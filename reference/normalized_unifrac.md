@@ -1,0 +1,164 @@
+# Normalized Weighted UniFrac
+
+Weighted UniFrac normalized by the tree length to allow comparison
+between trees.
+
+## Usage
+
+``` r
+normalized_unifrac(
+  counts,
+  tree = NULL,
+  margin = 1L,
+  pairs = NULL,
+  clust = NULL,
+  cpus = n_cpus()
+)
+```
+
+## Arguments
+
+- counts:
+
+  A numeric matrix of count data (samples \\\times\\ features).
+  Typically contains absolute abundances (integer counts), though
+  proportions are also accepted.
+
+- tree:
+
+  A `phylo`-class object representing the phylogenetic tree for the OTUs
+  in `counts`. The OTU identifiers given by `colnames(counts)` must be
+  present in `tree`. Can be omitted if a tree is embedded with the
+  `counts` object or as `attr(counts, 'tree')`. For
+  [`faith()`](https://cmmr.github.io/mieco/reference/faith.md),
+  [`hill_phylo()`](https://cmmr.github.io/mieco/reference/hill_phylo.md),
+  [`shannon_phylo()`](https://cmmr.github.io/mieco/reference/shannon_phylo.md)
+  and the UniFrac variants other than
+  [`weighted_unifrac()`](https://cmmr.github.io/mieco/reference/weighted_unifrac.md),
+  the result depends on where the tree is rooted; an unrooted tree (for
+  example from FastTree) should be rooted first, e.g. with
+  [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md),
+  and gets a warning when its root isn't at the midpoint.
+
+- margin:
+
+  The margin containing samples. `1` if samples are rows, `2` if samples
+  are columns. Ignored when `counts` is a special object class (e.g.
+  `phyloseq`). Default: `1`
+
+- pairs:
+
+  Which combinations of samples should distances be calculated for? The
+  default value (`NULL`) calculates all-vs-all. Provide a numeric or
+  logical vector specifying positions in the distance matrix to
+  calculate. See examples.
+
+- clust:
+
+  Whether and how to cluster the samples (rows and columns) before
+  returning the distance matrix: `NULL` (the default) or `FALSE` to keep
+  them in their input order, or one of
+  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)'s linkage
+  methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`,
+  `"ward.D2"`, `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or
+  `"pcoa"` to order them along the first axis of
+  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md). Clustering
+  **reorders the samples** of the result, with their labels (samples
+  without names are labelled with their positions in the input): its
+  `order` attribute gives each one's position in the input, so that
+  `meta[attr(d, "order"), ]` lines metadata up with them. mieco's
+  ordinations and tests put the samples back in their input order before
+  analysing them, so give them metadata in its usual order. Other
+  packages see the reordered matrix: give them metadata reordered by
+  `order`, or matched by name. The matrix's `display` list keeps `clust`
+  (`FALSE` as `"none"`; see
+  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)),
+  which
+  [`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)
+  follows: with `NULL` it clusters the samples for the heatmap
+  (`"average"`), and with `"none"` it keeps their order. `clust` needs
+  every distance, so it cannot be used with `pairs`.
+  [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md)'s
+  similarities are clustered as \\1 - \rho_p\\.
+
+- cpus:
+
+  How many parallel processing threads should be used. The default,
+  [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md), is the
+  CPU cores this R process may use, within any limits set on it. Results
+  are the same for any `cpus`.
+
+## Details
+
+The Normalized Weighted UniFrac distance is defined as:
+\$\$\frac{\sum\_{i=1}^{n} L_i\|P_i - Q_i\|}{\sum\_{i=1}^{n} L_i(P_i +
+Q_i)}\$\$
+
+Where:
+
+- \\n\\ : The number of branches in the tree.
+
+- \\L_i\\ : The length of the \\i\\-th branch.
+
+- \\P_i\\, \\Q_i\\ : The proportion of the community descending from
+  branch \\i\\ in sample P and Q.
+
+## Input Types
+
+The `counts` parameter is designed to accept a simple numeric matrix,
+but seamlessly supports objects from the following biological data
+packages:
+
+- `phyloseq`
+
+- `rbiom`
+
+- `SummarizedExperiment`
+
+- `TreeSummarizedExperiment`
+
+For large datasets, standard matrix operations may be slow. See
+[`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
+for details on using optimized formats (e.g. sparse matrices) and
+parallel processing.
+
+## References
+
+Lozupone, C. A., Hamady, M., Kelley, S. T., & Knight, R. (2007).
+Quantitative and qualitative beta diversity measures lead to different
+insights into factors that structure microbial communities. *Applied and
+Environmental Microbiology*, 73(5), 1576-1585.
+[doi:10.1128/AEM.01996-06](https://doi.org/10.1128/AEM.01996-06)
+
+## See also
+
+[`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md),
+[`vignette('bdiv')`](https://cmmr.github.io/mieco/articles/bdiv.md),
+`vignette('bdiv_guide')`
+
+Other Phylogenetic metrics:
+[`beta_mpd()`](https://cmmr.github.io/mieco/reference/beta_mpd.md),
+[`bwpd()`](https://cmmr.github.io/mieco/reference/bwpd.md),
+[`faith()`](https://cmmr.github.io/mieco/reference/faith.md),
+[`generalized_unifrac()`](https://cmmr.github.io/mieco/reference/generalized_unifrac.md),
+[`hill_phylo()`](https://cmmr.github.io/mieco/reference/hill_phylo.md),
+[`mpd()`](https://cmmr.github.io/mieco/reference/mpd.md),
+[`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md),
+[`philr_distance()`](https://cmmr.github.io/mieco/reference/philr_distance.md),
+[`shannon_phylo()`](https://cmmr.github.io/mieco/reference/shannon_phylo.md),
+[`unweighted_unifrac()`](https://cmmr.github.io/mieco/reference/unweighted_unifrac.md),
+[`variance_adjusted_unifrac()`](https://cmmr.github.io/mieco/reference/variance_adjusted_unifrac.md),
+[`weighted_unifrac()`](https://cmmr.github.io/mieco/reference/weighted_unifrac.md)
+
+## Examples
+
+``` r
+    normalized_unifrac(ex_counts, tree = ex_tree)
+#> # A dist: 4 samples (lower triangle)
+#> # Normalized Weighted UniFrac
+#>       Saliva  Gums  Nose
+#> Gums   0.434
+#> Nose   0.789 0.671
+#> Stool  0.971 0.987 0.993
+#> # Attributes: method
+```
