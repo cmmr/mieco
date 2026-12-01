@@ -337,7 +337,7 @@ first_distances <- function (
 #' @param conf_level  The confidence level of the intervals: a number
 #'        strictly between 0 and 1. Default: `0.95`, as q2's chart.
 #'
-#' @param n_resamples  The number of bootstrap resamples for each interval.
+#' @param n_bootstraps  The number of bootstrap resamples for each interval.
 #'        Default: `1000`, as q2's chart.
 #'
 #' @param seed  An integer seed for the bootstrap resamples. Default: `0`.
@@ -356,11 +356,11 @@ first_distances <- function (
 #'       (`sample`, `subject`, `group`, `state`, `value`), ordered by subject
 #'       and state; else `NULL`.}
 #'   }
-#'   Attributes `conf_level` and `n_resamples` describe the intervals.
+#'   Attributes `conf_level` and `n_bootstraps` describe the intervals.
 #'
 #' @details
 #' **The interval** is Vega's `ci0` and `ci1` aggregates, which q2's chart
-#' draws (Vega's `bootstrapCI()`): `n_resamples` times, the mean of as many
+#' draws (Vega's `bootstrapCI()`): `n_bootstraps` times, the mean of as many
 #' values as the group has, drawn from them with replacement; then the
 #' \eqn{\alpha/2} and \eqn{1 - \alpha/2} quantiles of those means (R's
 #' default [stats::quantile()] type 7), with \eqn{\alpha = 1 -}
@@ -408,17 +408,17 @@ first_distances <- function (
 #'
 volatility <- function (
     x, subjects, states, groups = NULL, data = NULL, conf_level = 0.95,
-    n_resamples = 1000L, seed = 0L ) {
+    n_bootstraps = 1000L, seed = 0L ) {
 
   validate_seed()
 
   if (!is.numeric(conf_level) || length(conf_level) != 1 || is.na(conf_level) ||
       conf_level <= 0 || conf_level >= 1)
     stop('`conf_level` must be a number strictly between 0 and 1.', call. = FALSE)
-  if (!is.numeric(n_resamples) || length(n_resamples) != 1 || !is.finite(n_resamples) ||
-      n_resamples < 1 || n_resamples %% 1 != 0 || n_resamples > 1e7)
-    stop('`n_resamples` must be a whole number from 1 to 1e7.', call. = FALSE)
-  n_resamples <- as.integer(n_resamples)
+  if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || !is.finite(n_bootstraps) ||
+      n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e7)
+    stop('`n_bootstraps` must be a whole number from 1 to 1e7.', call. = FALSE)
+  n_bootstraps <- as.integer(n_bootstraps)
 
   inp <- long_x(x, data, table = FALSE)
   if (missing(subjects)) subjects <- NULL
@@ -434,7 +434,7 @@ volatility <- function (
   #--------------------------------------------------------
   # Each group at each state, and the global control limits.
   #--------------------------------------------------------
-  vc     <- long_vol_cells(matrix(y, ncol = 1), st, grp, n_resamples, seed, 1 - conf_level)
+  vc     <- long_vol_cells(matrix(y, ncol = 1), st, grp, n_bootstraps, seed, 1 - conf_level)
   means  <- vc$means[, -1L]
   rownames(means) <- NULL
   global <- vc$global[1, ]
@@ -462,7 +462,7 @@ volatility <- function (
     list(means = means, global = global, trajectories = traj),
     class = 'mieco_volatility',
     conf_level  = conf_level,
-    n_resamples = n_resamples )
+    n_bootstraps = n_bootstraps )
 
   set_display(
     res, title = 'Volatility', ylab = inp$name, xlab = md$states_col,
@@ -879,7 +879,7 @@ print.mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...)
   cat(sprintf(
     'Means with %s%% bootstrap intervals (%d resamples):\n',
     format(100 * attr(x, 'conf_level', exact = TRUE)),
-    as.integer(attr(x, 'n_resamples', exact = TRUE)) ))
+    as.integer(attr(x, 'n_bootstraps', exact = TRUE)) ))
   head <- sprintf('A data.frame: %d %s %d', nrow(x$means), print_sym()$times, length(x$means))
   cat(print_table_lines(x$means, head, n = n, width = width, digits = digits), sep = '\n')
   tr <- x$trajectories
@@ -1055,7 +1055,7 @@ long_levels <- function (v) {
 # Returns list(means: data frame of variable (column index), group, state,
 # mean, lower, upper, n; global: a matrix, one row per variable).
 #------------------------------------------------------------------------------
-long_vol_cells <- function (ys, st, grp, n_resamples, seed, alpha, stream_hi = NULL) {
+long_vol_cells <- function (ys, st, grp, n_bootstraps, seed, alpha, stream_hi = NULL) {
 
   n     <- nrow(ys)
   st_u  <- sort(unique(st))
@@ -1083,7 +1083,7 @@ long_vol_cells <- function (ys, st, grp, n_resamples, seed, alpha, stream_hi = N
     if (cnt[[k]] == 0) NA_real_ else sum(vals[seq_len(cnt[[k]]) + pos[[k]]]) / cnt[[k]]
   }, numeric(1))
 
-  args <- c(n_resamples, seed, stream_hi)
+  args <- c(n_bootstraps, seed, stream_hi)
   ci <- .Call(C_volatility_ci, vals, as.integer(pos), as.integer(args), alpha)
 
   means <- data.frame(
@@ -1223,8 +1223,8 @@ long_frame <- function (labels, subj, st, pr, keep) {
 
 
 # The uniforms that volatility() draws for its cell `cell` (0-based) of
-# `n` values: n_resamples x n of them, resample after resample, for tests
+# `n` values: n_bootstraps x n of them, resample after resample, for tests
 # of its intervals against a direct implementation of Vega's bootstrapCI().
-volatility_details <- function (n, n_resamples, seed, cell) {
-  .Call(C_rng_dist, as.integer(n * n_resamples), 1L, 0, as.integer(seed), cell)
+volatility_details <- function (n, n_bootstraps, seed, cell) {
+  .Call(C_rng_dist, as.integer(n * n_bootstraps), 1L, 0, as.integer(seed), cell)
 }

@@ -22,20 +22,6 @@
 #'        `formula`; the metadata may then be given second, as in
 #'        `permanova(dm ~ treatment, meta)`.
 #'
-#' @param groups  The one variable to test: a vector or factor with one value per
-#'        sample, matched to the samples in `dm` by name when both are named,
-#'        else in the same order as `dm`. Or, when `data` is given, the name of
-#'        one of its columns (or a vector with one value per row of `data`).
-#'        Categories (factor, character, or logical) or a numeric
-#'        covariate. The same as `formula = ~ groups`. Give `groups` or
-#'        `formula`, not both.
-#'
-#' @param data  Sample metadata: a data frame with one row per sample,
-#'        holding the columns named in `groups`, `formula`, or `strata`.
-#'        Rows are matched to the samples in `dm` by row name, and rows for
-#'        other samples are ignored; without row names, they must be in the
-#'        same order as `dm`. Default: `NULL`.
-#'
 #' @param formula  Instead of `groups`, for models of several variables: a
 #'        one-sided formula naming the variables in `data` to test, such as
 #'        `~ treatment` or `~ treatment * site + ph`. Factors, numeric
@@ -44,6 +30,22 @@
 #'        tested, as in `vegan::dbrda()`. A left-hand side, if given, is
 #'        ignored. Give `groups` or `formula`: there is no default model
 #'        (as in `vegan::adonis2()`). Default: `NULL`.
+#'        As the second argument, one variable is also accepted (a column
+#'        name of `data`, or one value per sample): the same as `groups`.
+#'
+#' @param data  Sample metadata: a data frame with one row per sample,
+#'        holding the columns named in `groups`, `formula`, or `strata`.
+#'        Rows are matched to the samples in `dm` by row name, and rows for
+#'        other samples are ignored; without row names, they must be in the
+#'        same order as `dm`. Default: `NULL`.
+#'
+#' @param groups  The one variable to test: a vector or factor with one value per
+#'        sample, matched to the samples in `dm` by name when both are named,
+#'        else in the same order as `dm`. Or, when `data` is given, the name of
+#'        one of its columns (or a vector with one value per row of `data`).
+#'        Categories (factor, character, or logical) or a numeric
+#'        covariate. The same as `formula = ~ groups`. Give `groups` or
+#'        `formula`, not both.
 #'
 #' @param by  How to test the terms of `formula`:
 #'
@@ -224,13 +226,13 @@
 #'
 #'     # Several variables: a formula. Each term in turn, after the ones
 #'     # before it.
-#'     permanova(dm, data = meta, formula = ~ treatment + ph, by = 'terms')
+#'     permanova(dm, ~ treatment + ph, meta, by = 'terms')
 #'
 #'     # The same, in adonis2()'s style.
 #'     permanova(dm ~ treatment + ph, meta, by = 'terms')
 #'
 #'     # pH, after removing the effect of treatment.
-#'     permanova(dm, data = meta, formula = ~ ph + Condition(treatment))
+#'     permanova(dm, ~ ph + Condition(treatment), meta)
 #'
 #'     # Which treatments differ? Each pair of groups, with Holm-adjusted
 #'     # p-values.
@@ -241,9 +243,23 @@
 #'     permanova(dm, 'treatment', meta, pairwise = TRUE, p_adjust = 'BH')$pairwise
 #'
 permanova <- function (
-    dm, groups, data = NULL, formula = NULL, by = 'overall',
+    dm, formula = NULL, data = NULL, groups = NULL, by = 'overall',
     pairwise = FALSE, p_adjust = 'holm', permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
+
+  # The second argument takes a formula or, as shorthand, one variable
+  # (the same as `groups`).
+  if (!missing(formula) && !inherits(formula, 'formula') &&
+      !(is.null(formula) && !missing(groups))) {
+    if (is_formula_string(formula)) {
+      formula <- stats::as.formula(formula, env = parent.frame())
+    } else {
+      if (!missing(groups))
+        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+      groups  <- formula
+      formula <- NULL
+    }
+  }
 
   validate_seed()
   validate_cpus()
@@ -263,8 +279,8 @@ permanova <- function (
 
   if (inherits(data, 'formula') || inherits(groups, 'formula'))
     stop(
-      'Name the formula argument: permanova(dm, data = meta, formula = ~ a + b), ',
-      'or give the groups: permanova(dm, groups, data).', call. = FALSE )
+      'The formula comes before the data: permanova(dm, ~ a + b, data = meta), ',
+      'or one variable: permanova(dm, groups = "a", data = meta).', call. = FALSE )
 
   fd <- formula_dm(dm, formula)
   dv <- dist_vector(fd$dm)

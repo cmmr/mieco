@@ -72,7 +72,7 @@ then test: they feed [alpha_test.md](alpha_test.md) directly.
   `estimate_d()`.
 - Arguments: `q` (vector here; the glossary's `q`), `depths` (iNEXT's
   `size`), `max_depth` (`endpoint`), `n_depths` (`knots`; `n_<unit>`),
-  `n_boot` (`nboot`), `conf_level` (`conf`), `coverage` / `depth` (the
+  `n_bootstraps` (`nboot`), `conf_level` (`conf`), `coverage` / `depth` (the
   level of `estimateD()`, by `base`), `seed`, `margin`, `cpus`.
 - Same names in other packages: none known. Same purpose: iNEXT's
   `iNEXT()`, `estimateD()`, `ChaoRichness()`, `ChaoShannon()`,
@@ -86,11 +86,11 @@ then test: they feed [alpha_test.md](alpha_test.md) directly.
 ```r
 hill_extrapolation(
   counts, q = c(0, 1, 2), depths = NULL, max_depth = NULL,
-  n_depths = 40L, n_boot = 50L, conf_level = 0.95, margin = 1L,
+  n_depths = 40L, n_bootstraps = 50L, conf_level = 0.95, margin = 1L,
   seed = 0L, cpus = n_cpus() )
 
 hill_standardize(
-  counts, q = c(0, 1, 2), coverage = NULL, depth = NULL, n_boot = 50L,
+  counts, q = c(0, 1, 2), coverage = NULL, depth = NULL, n_bootstraps = 50L,
   conf_level = 0.95, margin = 1L, seed = 0L, cpus = n_cpus() )
 ```
 
@@ -104,7 +104,7 @@ hill_standardize(
   `size`); else `n_depths` knots from 1 to the endpoint, about half on
   each side of \eqn{n} (✱ the exact knot rule, from iNEXT's `m` column for
   several \eqn{n} and endpoints), always including \eqn{n}.
-- `n_boot = 0`: no intervals (iNEXT's `se = FALSE`, `nboot = 0`).
+- `n_bootstraps = 0`: no intervals (iNEXT's `se = FALSE`, `nboot = 0`).
 - `hill_standardize()`: give `coverage` (a level in (0, 1]) **or** `depth`
   (a whole number), not both. With neither, the coverage default of
   `estimateD(base = 'coverage')`: the smallest coverage among the samples
@@ -198,7 +198,7 @@ Per sample:
    reference sample, so read it as size \eqn{n} and confirm from iNEXT's
    interval widths), and recompute **every** output (each knot, each
    \eqn{q}, coverages, asymptotes) from it.
-3. `n_boot` replicates; SE = their SD; interval = estimate ±
+3. `n_bootstraps` replicates; SE = their SD; interval = estimate ±
    \eqn{z_{(1+\text{conf})/2}} SE (Appendix G: ±1.96 SE). ✱ Whether iNEXT
    truncates the lower limit (at 0, or at \eqn{S_{obs}} for richness).
    Coverage-based intervals: ✱ whether each replicate re-inverts the
@@ -206,7 +206,7 @@ Per sample:
    coverage").
 
 **RNG and threads:** replicate \eqn{b} of sample \eqn{i} uses its own PCG
-stream, `rng_seed(&r, seed, (uint64_t) i * n_boot + b)` (`rng_t` in
+stream, `rng_seed(&r, seed, (uint64_t) i * n_bootstraps + b)` (`rng_t` in
 `src/rng_dist.c`), so work can be split over samples and replicates in any
 way and give identical results for any `cpus`. The SD sums replicates in
 replicate order. R's RNG is never touched; iNEXT's intervals agree only
@@ -230,7 +230,7 @@ table and \eqn{n} categorical draws; slower for deep samples.)
 - The \eqn{q = 1} interpolation dominates: O(\eqn{n}) per knot per
   replicate. 300 samples × 50,000 reads × 40 knots × 51 fits ≈ 3 × 10¹¹
   hypergeometric terms before tail cutting; profile, and say in the docs
-  that `n_boot` and `n_depths` set the cost.
+  that `n_bootstraps` and `n_depths` set the cost.
 - Memory: O(\eqn{n + K}) per thread.
 
 ### Results
@@ -248,11 +248,11 @@ short `print()` method, as `print.mieco_test()`), with data frames:
   (`AsyEst`).
 - `info`: `sample, n, s_obs, coverage, f1, ..., f10` (`DataInfo`).
 
-Attributes: `conf_level`, `n_boot`.
+Attributes: `conf_level`, `n_bootstraps`.
 
 `hill_standardize()`: a numeric matrix, samples × orders, columns `q0`,
 `q1`, `q2`, so it goes straight into `alpha_test()`. Attributes: `lower`,
-`upper` (matrices, absent with `n_boot = 0`), `depth` and `coverage` (per
+`upper` (matrices, absent with `n_bootstraps = 0`), `depth` and `coverage` (per
 sample: the depth used and the coverage reached; one is the common level),
 `method` (per sample: rarefaction, observed, extrapolation), `level` and
 `base` (`'coverage'` or `'depth'`: what was held equal), `conf_level`.
@@ -299,7 +299,7 @@ plot(x, type = 'size', q = NULL, samples = NULL, ...)
 - `type`: `'size'` (iNEXT's type 1: estimate against depth),
   `'completeness'` (type 2: coverage against depth), `'coverage'` (type 3:
   estimate against coverage). Rarefaction solid, extrapolation dashed, the
-  observed point marked; interval bands when `n_boot > 0`; one colour per
+  observed point marked; interval bands when `n_bootstraps > 0`; one colour per
   sample, with a legend for up to about 10 samples (`samples =` picks a
   subset).
 - `q`: which order (default the first); one order per plot.
@@ -322,10 +322,10 @@ plot(x, type = 'size', q = NULL, samples = NULL, ...)
   `exp(shannon())`, `inv_simpson()` (and `hill()` once it exists);
   coverage at \eqn{m < n} equals rarefaction_curves.md's.
 - The spider example reproduces the paper's printed numbers.
-- Intervals: with `n_boot = 2000`, each SE within 10% of iNEXT's at
+- Intervals: with `n_bootstraps = 2000`, each SE within 10% of iNEXT's at
   `nboot = 2000` (✱ widen if Monte Carlo error needs it; seeds fixed so
   the test is stable).
-- Determinism: `identical()` for `cpus` 1, 2 and 4, and for `n_boot`
+- Determinism: `identical()` for `cpus` 1, 2 and 4, and for `n_bootstraps`
   replicate splits; the same `seed` gives identical intervals.
 - The binomial sampler: mean and variance over 10⁶ draws for small and
   large \eqn{np}; multinomial sums equal \eqn{n}.
@@ -334,9 +334,9 @@ plot(x, type = 'size', q = NULL, samples = NULL, ...)
   warning); `depths` beyond twice \eqn{n} (allowed; the docs warn
   extrapolation of richness is unreliable there).
 - Errors: non-integer counts; `q` outside \{0, 1, 2\}; both `coverage` and
-  `depth`; `coverage` outside (0, 1]; `n_boot` negative; `conf_level`.
+  `depth`; `coverage` outside (0, 1]; `n_bootstraps` negative; `conf_level`.
 - Plot: each `type` runs; title as above.
-- Smoke: one line each, `n_boot = 2`.
+- Smoke: one line each, `n_bootstraps = 2`.
 
 
 ## Docs
@@ -345,7 +345,7 @@ plot(x, type = 'size', q = NULL, samples = NULL, ...)
   interpolation, extrapolation and coverage mean; when to compare at equal
   depth versus equal coverage (Chao & Jost 2012); the reliability limits
   (richness to about twice the depth; Shannon and Simpson further); that
-  `hill_standardize()` output feeds `alpha_test()`; cost and `n_boot`.
+  `hill_standardize()` output feeds `alpha_test()`; cost and `n_bootstraps`.
 - "Differences from iNEXT": a different random stream (intervals differ
   within Monte Carlo error), abundance data only, \eqn{q \in \{0, 1, 2\}},
   `hill_standardize()`'s default base if it differs, the result shapes.
@@ -353,7 +353,7 @@ plot(x, type = 'size', q = NULL, samples = NULL, ...)
 - pkgdown: Alpha Diversity (a "Depth and coverage" subtitle, with
   `rarefaction_curve()`); `vignettes/adiv.Rmd`: an example; NEWS;
   NAMESPACE (`export()` ×2, `S3method(plot, ...)`, `S3method(print, ...)`).
-- parameter_names.md §1: `n_boot`, `coverage`.
+- parameter_names.md §1: `n_bootstraps`, `coverage`.
 
 
 ## Later steps
@@ -445,7 +445,7 @@ Settled from iNEXT 3.0.2's outputs (the black-box protocol; ✱ items):
   asymptotic richness's at \eqn{S_{obs}}); coverage limits at 0 and 1;
   upper limits aren't clipped. **iNEXT's asymptotic SEs always use 100
   replicates**, the next 100 draws after the curves', whatever `nboot`;
-  mieco uses `n_boot` for them too. At fixed coverage, each replicate
+  mieco uses `n_bootstraps` for them too. At fixed coverage, each replicate
   solves for its own depth for the level (iNEXT 3.0's "confidence limits at
   fixed coverage"), from the curves' draws. `estimateD()` uses the same
   draws. With these draws passed through the internal hook (`hx_run(boot =
@@ -489,12 +489,12 @@ Other decisions:
   over tasks in order, run in batches with interrupt checks between them on
   the main thread. Results are `identical()` for any `cpus`.
 - **Results:** as planned. `hill_extrapolation()`'s interval columns are
-  `NA` without a bootstrap (`n_boot` 0 or 1). `hill_standardize()` returns
+  `NA` without a bootstrap (`n_bootstraps` 0 or 1). `hill_standardize()` returns
   class `c('mieco_hill_standardize', 'matrix', 'array')` with a
   `print_mieco`-style preview (README: results never print every value);
   `is.matrix()` holds, and `unclass()` gives the plain matrix. Its `depth`
   must be a whole number (iNEXT accepts fractions).
-- **Names:** `n_boot` as planned, though the glossary has `n_resamples`
+- **Names:** `n_bootstraps` as planned, though the glossary has `n_bootstraps`
   (q2-longitudinal, 2026-11-24) for bootstrap counts; recorded in
   parameter_names.md for the user to unify if wanted.
 - **NumPy's sampler** ported from NumPy 2.3.5 into `src/rng_binomial.c`

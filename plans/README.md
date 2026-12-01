@@ -273,7 +273,7 @@ plots read.
   - `n_axes` (the number of axes returned), `axes` (**which** axes of an
     input ordination to use, as in `envfit()`), `cpus`, `seed`,
     `permutations`, `strata`;
-  - `groups`, `data`, `formula`;
+  - `groups`, `data`, `formula`, `term` (see [parameter_names.md](parameter_names.md) §7);
   - `given` (what is partialled out), `space` (sample positions:
     coordinates, geographic distances or spatial weights);
   - `margin`, `norm`, `pseudocount`;
@@ -302,7 +302,7 @@ plots read.
   constraint. `tests/full/test-wrapper_args.r` enforces the rule for
   every registered method, so adding a registry row whose function breaks
   it fails the tests.
-- **Pairwise tests** take `pairwise = FALSE` and `p_adjust = 'holm'`
+- **Pairwise tests** take `pairwise = FALSE` and `p_adjust = 'holm'`; per-feature tests take `p_adjust = 'BH'`
   (see [pairwise_tests.md](pairwise_tests.md)).
 - **Masking:** many names will mask vegan, ade4 or MASS functions when both
   packages are attached. Say so in a "Same names in other packages"

@@ -33,10 +33,13 @@
 #'        column of `data` (see **Repeated measures**). `NULL` (the
 #'        default) is `~ groups`.
 #'
-#' @param groups  The term of interest (a fixed effect): with `formula`, the name of one of
-#'        its terms (the one [plot()] shows by default); alone, the name of a
-#'        column of `data` or a vector with one value per sample, and the
-#'        model is `~ groups`.
+#' @param groups  One variable, as the whole model `~ groups`: the name of a
+#'        column of `data`, or a vector with one value per sample. Not used
+#'        with `formula`.
+#'
+#' @param term  With `formula`, the name of its term of interest (a fixed
+#'        effect; the one [plot()] shows by default). `NULL` (the default)
+#'        for the first term.
 #'
 #' @param zero_handling  How zeros of counts are replaced before taking
 #'        logs: `'pseudocount'` (add `pseudocount` to every value),
@@ -68,8 +71,8 @@
 #'
 #' @param p_adjust  How to adjust the p-values for testing every feature,
 #'        separately for each covariate: any method of [stats::p.adjust()]
-#'        (`'holm'`, the default, as mieco's other DA methods; `'BH'`, as
-#'        LinDA; `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
+#'        (`'BH'`, the default, as mieco's other DA methods and
+#'        LinDA; `'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
 #'        `'none'`). `NaN` p-values are left out of the family.
 #'
 #' @return A data frame of class `c('mieco_linda', 'data.frame')` with a
@@ -162,7 +165,6 @@
 #'   10\%.
 #' * Whether `counts` are counts or proportions is decided from the values
 #'   (LinDA's `feature.dat.type`).
-#' * `p_adjust` defaults to `'holm'` (LinDA: `'BH'`).
 #' * Factor levels are sorted in the C locale (LinDA: in the session's).
 #' * Of LinDA's mixed models, one random intercept, `(1 | id)`; random
 #'   slopes, several random terms and nested terms are not supported.
@@ -236,7 +238,7 @@
 #'       age = round(runif(30, 20, 60)) )
 #'     x[16:30, 1:4] <- x[16:30, 1:4] * 4
 #'
-#'     res <- linda(x, ~ grp + age, meta, groups = 'grp')
+#'     res <- linda(x, ~ grp + age, meta, term = 'grp')
 #'     res
 #'     plot(res)
 #'
@@ -246,13 +248,14 @@
 #'
 #'     # Two samples from each of 15 subjects: a random intercept per subject.
 #'     meta$subject <- rep(sprintf('s%02d', 1:15), 2)
-#'     linda(x, ~ grp + age + (1 | subject), meta, groups = 'grp')
+#'     linda(x, ~ grp + age + (1 | subject), meta, term = 'grp')
 #'
 linda <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     zero_handling = 'adaptive', pseudocount = NULL, corr_cut = 0.1,
-    outlier_pct = 0.03, standardize = TRUE, alpha = 0.05, p_adjust = 'holm',
+    outlier_pct = 0.03, standardize = TRUE, alpha = 0.05, p_adjust = 'BH',
     cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   linda_fit(environment())
 }

@@ -178,10 +178,10 @@ with its sample coverage there and its asymptotic estimates (Chao et al.
 then gives every sample's Hill numbers at one common **coverage** (the
 default: equally complete samples, as Chao & Jost 2012 recommend) or one
 common depth, ready to compare or test. Bootstrap intervals come with
-`n_boot`.
+`n_bootstraps`.
 
 ```r
-hill_standardize(ex_counts, n_boot = 0)
+hill_standardize(ex_counts, n_bootstraps = 0)
 #> # A matrix: 4 samples x 3 orders
 #> # Hill numbers at coverage 0.9967
 #>          q0   q1   q2
@@ -192,7 +192,7 @@ hill_standardize(ex_counts, n_boot = 0)
 #> # Attributes: depth, coverage, method, level, base, conf_level
 
 # The depth each sample needs to reach that coverage
-round(attr(hill_standardize(ex_counts, n_boot = 0), 'depth'))
+round(attr(hill_standardize(ex_counts, n_bootstraps = 0), 'depth'))
 #> Saliva   Gums   Nose  Stool 
 #>    318    336    205   1230 
 ```
@@ -261,7 +261,7 @@ does; `pairwise = TRUE` compares the diets within the one model, as emmeans'
 `pairs()`, with Satterthwaite's degrees of freedom:
 
 ```r
-alpha_lm(adiv, ~ diet + (1 | subject), meta, groups = 'diet', pairwise = TRUE)
+alpha_lm(adiv, ~ diet + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 #> # A data.frame: 2 x 8
 #> # Linear Mixed Model: F-tests of each term (marginal)
 #>   metric   term     df  sum_sq mean_sq     f den_df  p_value

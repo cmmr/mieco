@@ -204,7 +204,7 @@ several variables, and `Condition()` removes the effect of one before the
 others are fitted, as in `vegan`.
 
 ```{r}
-ord <- dbrda(dm, data = iris, formula = ~ Species + Condition(Sepal.Width))
+ord <- dbrda(dm, ~ Species + Condition(Sepal.Width), iris)
 attr(ord, 'inertia')
 ```
 

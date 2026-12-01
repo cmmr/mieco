@@ -15,7 +15,7 @@ dirmult_ttest(
   n_draws = 128L,
   alpha = 0.05,
   conf_level = 0.95,
-  p_adjust = "holm",
+  p_adjust = "BH",
   seed = 0L,
   cpus = n_cpus()
 )
@@ -81,8 +81,8 @@ difference. Strictly between 0 and 1. Default: \code{0.95}, as
 scikit-bio (which fixes it).}
 
 \item{p_adjust}{How to adjust the averaged p-values for testing every
-feature: one of \link[stats:p.adjust.methods]{stats::p.adjust.methods} (\code{'holm'}, the default,
-\code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BH'}, \code{'BY'}, \code{'fdr'},
+feature: one of \link[stats:p.adjust.methods]{stats::p.adjust.methods} (\code{'BH'}, the default, \code{'holm'},
+\code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'},
 or \code{'none'}).}
 
 \item{seed}{An integer seed for the random draws. The same \code{seed} gives

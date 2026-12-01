@@ -8,8 +8,8 @@
 #
 #   design        'groups': f(counts, groups, data = NULL, ...), one
 #                 categorical variable; 'formula': f(counts, formula = NULL,
-#                 data = NULL, groups = NULL, ...), a model, with `groups`
-#                 its term of interest (see da_test()).
+#                 data = NULL, groups = NULL, term = NULL, ...), a model,
+#                 with `term` its term of interest (see da_test()).
 #   effect        The result's column of effect sizes (NA: none).
 #   base          The base of its logs: 'e', '2', or 'norm' (natural logs
 #                 for a log-ratio `norm`, none otherwise); NA: no effect.
@@ -93,9 +93,9 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'        (see below). Programmatic access via `list_da_tests()`.
 #'
 #' @param groups  The grouping to compare: the name of a column of `data`,
-#'        or a vector with one value per sample. For a model method, the
-#'        term of interest: alone, it is the model (`formula = ~ groups`);
-#'        with `formula`, it names one of its terms (see below).
+#'        or a vector with one value per sample. For a model method, alone
+#'        it is the whole model (`formula = ~ groups`); with `formula`, it
+#'        names the term of interest (the method's `term`; see below).
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        matched to the samples of `counts` by name when both have names,
@@ -156,9 +156,10 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' **Groups and models.** *Group methods* compare the samples of one
 #' categorical variable: `groups`, a column name of `data` or one value per
 #' sample. *Model methods* fit a linear model, `formula`, of any number of
-#' variables; `groups` names its term of interest (the one their plots and
-#' post-hoc tests use by default), and `groups` alone is the same as
-#' `formula = ~ groups`. So `da_test(counts, m, 'status', meta)` compares
+#' variables. Here `groups` is always the variable to compare: alone it is
+#' the model `~ groups`, and with a `formula` of covariates it is passed on
+#' as the method's `term`, its term of interest (the one plots and post-hoc
+#' tests use by default). So `da_test(counts, m, 'status', meta)` compares
 #' the samples by `status` for every method `m`, and covariates go in
 #' `formula`: `da_test(counts, 'da_lm', 'status', meta, ~ status + age)`.
 #' A one-variable `formula` works for the group methods too; more than one
@@ -262,7 +263,9 @@ da_test <- function (counts, method, groups = NULL, data = NULL, formula = NULL,
     args <- c(list(quote(counts), groups = groups, data = data), args)
   }
   else {
-    args <- c(list(quote(counts), formula = formula, data = data, groups = groups), args)
+    # With a formula, the wrapper's `groups` is the model's term of interest.
+    model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
+    args  <- c(list(quote(counts), formula = formula, data = data), model, args)
   }
 
   # quote(counts), so that a large table isn't copied into the call.

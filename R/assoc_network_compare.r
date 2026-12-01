@@ -28,7 +28,7 @@
 #'
 #' @param permutations  How many permutations for the tests: of the
 #'        features' cluster labels, for the adjusted Rand index; and, with
-#'        `counts` and `groups`, of the samples' groups. Default `1000L`.
+#'        `counts` and `groups`, of the samples' groups. Default `999L`.
 #'        `0L` for no tests.
 #'
 #' @param counts  The count table both networks were estimated from (all
@@ -180,7 +180,7 @@
 #'     cmp$global
 #'
 assoc_network_compare <- function (
-    x, y, quantile = 0.75, permutations = 1000L,
+    x, y, quantile = 0.75, permutations = 999L,
     counts = NULL, groups = NULL, data = NULL,
     assoc_args = list(), network_args = list(),
     p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
@@ -197,7 +197,7 @@ assoc_network_compare <- function (
 # `group_perms`, one of the samples (n_samples x B) for the group test,
 # replacing the random ones (for exact comparisons with other software).
 network_compare_core <- function (
-    x, y, quantile = 0.75, permutations = 1000L,
+    x, y, quantile = 0.75, permutations = 999L,
     counts = NULL, groups = NULL, data = NULL,
     assoc_args = list(), network_args = list(),
     p_adjust = 'BH', seed = 0L, cpus = n_cpus(),

@@ -84,7 +84,7 @@ reviewers expect it, not because it is recommended.
 ```r
 lefse(counts, groups, data = NULL, subgroups = NULL, margin = 1L,
       total = 1e6, alpha = 0.05, wilcoxon = TRUE, wilcoxon_alpha = 0.05,
-      lda_threshold = 2, n_boots = 30L, boot_fraction = 0.67,
+      lda_threshold = 2, n_bootstraps = 30L, boot_fraction = 0.67,
       min_subgroup = 10L, one_against_one = FALSE, same_subgroups = FALSE,
       p_adjust = 'none', seed = 0L, cpus = n_cpus())
 ```
@@ -98,7 +98,7 @@ lefse(counts, groups, data = NULL, subgroups = NULL, margin = 1L,
 | `wilcoxon` | `--wilc` | `TRUE` |
 | `wilcoxon_alpha` | `-w` | 0.05 |
 | `lda_threshold` | `-l` | 2 |
-| `n_boots` | `-b` | 30 |
+| `n_bootstraps` | `-b` | 30 |
 | `boot_fraction` | `-f` | 0.67 |
 | `min_subgroup` | `--min_c` | 10 |
 | `one_against_one` | `-y` (`multiclass_strat`) | `FALSE` (one against all) |
@@ -237,7 +237,7 @@ p_value` (Kruskal-Wallis), `p_adjusted, wilcoxon` (logical: passed step 3;
 `NA` when step 2 failed or `wilcoxon = FALSE`), `lda_score` (`NA` when
 not computed), `reject`. Attributes: `method = 'lefse'`, `groups` (the
 classes, in order), `subgroups` (`NULL` or the subgroup names), `alpha`,
-`wilcoxon_alpha`, `lda_threshold`, `n_boots`, `boot_fraction`, `total`,
+`wilcoxon_alpha`, `lda_threshold`, `n_bootstraps`, `boot_fraction`, `total`,
 `p_adjust`, `means` (class × feature means of the scaled table, for the
 plot and for `enriched`). Printing: `print_table_result`, header "LEfSe:
 a vs b" (add to `print_df_label()`).
@@ -306,7 +306,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
 - Invariant to scaling a sample by a constant (with `total`).
 - Edge cases: a class with one sample; a feature absent everywhere; all
   features failing step 2 (empty `reject`, scores `NA`, no error); a
-  single surviving feature; `n_boots = 1`; three or more classes; NA in
+  single surviving feature; `n_bootstraps = 1`; three or more classes; NA in
   `groups` or `subgroups`; invalid `boot_fraction`.
 - Smoke line.
 
@@ -338,7 +338,7 @@ Rd page in *Differential abundance*:
   agree instead), keeps `|score| >= threshold` (LEfSe: `>`), and offers
   `p.adjust` on both tests. mieco follows LEfSe, which papers cite.
 - `parameter_names.md`: `subgroups`, `total`, `wilcoxon`,
-  `wilcoxon_alpha`, `lda_threshold`, `n_boots`, `boot_fraction`,
+  `wilcoxon_alpha`, `lda_threshold`, `n_bootstraps`, `boot_fraction`,
   `min_subgroup`, `one_against_one`, `same_subgroups` (new).
 - NEWS; pkgdown "Differential abundance".
 
@@ -442,7 +442,7 @@ Made while implementing:
   averaged in order: identical for any `cpus` (tested 1, 2, 3, 4, 8, and
   the rank-deficient case on 1 and 4).
 - **`run_parallel()` stays serial under 100 tasks**, so the bootstrap call
-  passes `max(100, n_boots)` once `threads_for()` has judged the work
+  passes `max(100, n_bootstraps)` once `threads_for()` has judged the work
   (found when 4 threads gave no speed-up).
 - **Result:** columns as the plan; `wilcoxon` is `NA` when not run;
   doubles' missing values are `NaN`; `enriched` and `log_max_mean` for

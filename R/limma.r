@@ -259,9 +259,10 @@
 #'     limma(x, groups = grp, trend = TRUE, cpus = 1)
 #'
 limma_voom <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, contrast = NULL,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, span = NULL, conf_level = 0.95,
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   limma_fit(environment(), voom = TRUE)
 }
@@ -270,9 +271,10 @@ limma_voom <- function (
 #' @rdname limma_voom
 #' @export
 limma <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, contrast = NULL,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'log', pseudocount = NULL, trend = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   limma_fit(environment(), voom = FALSE)
 }

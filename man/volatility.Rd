@@ -11,7 +11,7 @@ volatility(
   groups = NULL,
   data = NULL,
   conf_level = 0.95,
-  n_resamples = 1000L,
+  n_bootstraps = 1000L,
   seed = 0L
 )
 }
@@ -42,7 +42,7 @@ name, or else taken in order. Default: \code{NULL}.}
 \item{conf_level}{The confidence level of the intervals: a number
 strictly between 0 and 1. Default: \code{0.95}, as q2's chart.}
 
-\item{n_resamples}{The number of bootstrap resamples for each interval.
+\item{n_bootstraps}{The number of bootstrap resamples for each interval.
 Default: \code{1000}, as q2's chart.}
 
 \item{seed}{An integer seed for the bootstrap resamples. Default: \code{0}.}
@@ -62,7 +62,7 @@ for a single value, as Vega's), \code{lower_3sd}, \code{lower_2sd},
 (\code{sample}, \code{subject}, \code{group}, \code{state}, \code{value}), ordered by subject
 and state; else \code{NULL}.}
 }
-Attributes \code{conf_level} and \code{n_resamples} describe the intervals.
+Attributes \code{conf_level} and \code{n_bootstraps} describe the intervals.
 }
 \description{
 The numbers behind q2-longitudinal's volatility chart (a control chart of
@@ -73,7 +73,7 @@ samples), and each subject's trajectory.
 }
 \details{
 \strong{The interval} is Vega's \code{ci0} and \code{ci1} aggregates, which q2's chart
-draws (Vega's \code{bootstrapCI()}): \code{n_resamples} times, the mean of as many
+draws (Vega's \code{bootstrapCI()}): \code{n_bootstraps} times, the mean of as many
 values as the group has, drawn from them with replacement; then the
 \eqn{\alpha/2} and \eqn{1 - \alpha/2} quantiles of those means (R's
 default \code{\link[stats:quantile]{stats::quantile()}} type 7), with \eqn{\alpha = 1 -}

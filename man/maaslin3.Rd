@@ -9,6 +9,7 @@ maaslin3(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   norm = "percent",
   transform = "log",
@@ -21,9 +22,9 @@ maaslin3(
   subtract_median = FALSE,
   warn_prevalence = TRUE,
   small_random_effects = FALSE,
-  n_sims = 10000L,
+  n_draws = 10000L,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   seed = 0L,
   cpus = n_cpus()
 )
@@ -47,10 +48,13 @@ measures}). \code{NULL} (the default) is \code{~ groups}.}
 \code{groups} or \code{formula}. Its rows are matched to the samples of
 \code{counts} by name when both have names, else by position.}
 
-\item{groups}{The term of interest (a fixed effect): with \code{formula},
-the name of one of its terms (the one \code{\link[=plot]{plot()}} shows by default);
-alone, the name of a column of \code{data} or a vector with one value
-per sample, and the model is \code{~ groups}.}
+\item{groups}{One variable, as the whole model \code{~ groups}: the name of a
+column of \code{data}, or a vector with one value per sample. Not used
+with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest (a fixed
+effect; the one \code{\link[=plot]{plot()}} shows by default). \code{NULL} (the default)
+for the first term.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -101,7 +105,7 @@ prevalence model with its grouping as a fixed effect instead (as
 maaslin3's option of that name), which is better when the groups
 have few samples each (fewer than about 4). Default \code{FALSE}.}
 
-\item{n_sims}{The number of Monte Carlo draws for the median
+\item{n_draws}{The number of Monte Carlo draws for the median
 comparison's covariances. Default \code{10000}, as maaslin3.}
 
 \item{alpha}{The significance level for \code{reject}, \code{reject_abundance}
@@ -109,8 +113,8 @@ and \code{reject_prevalence} (maaslin3's \code{max_significance}). Default
 \code{0.05} (maaslin3: \code{0.1}).}
 
 \item{p_adjust}{How to adjust the p-values for testing many features
-and covariates: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the
-default, as mieco's other DA methods; \code{'BH'}, as maaslin3;
+and covariates: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the
+default, as mieco's other DA methods and maaslin3; \code{'holm'},
 \code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'},
 \code{'none'}). The abundance and prevalence p-values are adjusted
 together, as one family; the joint p-values separately.}
@@ -212,7 +216,7 @@ shift that the composition puts on all of them, so each coefficient
 features whose own p-value is below 0.95: \eqn{t_j = (\hat\beta_j -
 m)/\sqrt{se_j^2 + v_m - 2 c_j}}, with \eqn{v_m = \frac{\pi}{2}\,
 \mathrm{var}(\hat\beta)/n} the median's asymptotic variance and \eqn{c_j}
-its covariance with \eqn{\hat\beta_j}, estimated from \code{n_sims} Monte
+its covariance with \eqn{\hat\beta_j}, estimated from \code{n_draws} Monte
 Carlo draws of every coefficient from \eqn{N(\hat\beta_j, se_j^2)}. The
 t-test has the model's degrees of freedom (the normal distribution for
 prevalence). It is on by default for abundance only. Turn it off
@@ -278,8 +282,8 @@ adjustments and the median comparison through the model they have.
 \item The median comparison's draws come from PCG streams (\code{seed}), not R's
 random numbers, so its p-values agree with maaslin3's to Monte Carlo
 error (about 1\\% relative), and are the same for any \code{cpus}.
-\item \code{p_adjust} defaults to \code{'holm'} and \code{alpha} to \code{0.05} (maaslin3:
-\code{'BH'} and \code{0.1}).
+\item \code{alpha} defaults to \code{0.05} (maaslin3:
+\code{0.1}).
 \item Factor levels: a factor's own order, else sorted in the C locale;
 maaslin3 requires \code{reference} for a variable of more than two levels
 that isn't a factor.
@@ -345,7 +349,7 @@ For large datasets, standard matrix operations may be slow. See
     x[21:40, 1:4] <- x[21:40, 1:4] * 5
     x[21:40, 5]   <- x[21:40, 5] * rbinom(20, 1, 0.2)
 
-    res <- maaslin3(x, ~ grp + age, meta, groups = 'grp')
+    res <- maaslin3(x, ~ grp + age, meta, term = 'grp')
     res
     plot(res)
     plot(res, model = 'prevalence')
@@ -355,7 +359,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # Two samples from each of 20 subjects: a random intercept per subject.
     meta$subject <- rep(sprintf('s\%02d', 1:20), 2)
-    maaslin3(x, ~ grp + age + (1 | subject), meta, groups = 'grp')
+    maaslin3(x, ~ grp + age + (1 | subject), meta, term = 'grp')
 
 }
 \references{

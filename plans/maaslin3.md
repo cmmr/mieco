@@ -62,7 +62,7 @@ maaslin3(counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
          median_comparison_prevalence = FALSE,
          median_comparison_abundance_threshold = 0,
          median_comparison_prevalence_threshold = 0,
-         subtract_median = FALSE, warn_prevalence = TRUE, n_sims = 10000L,
+         subtract_median = FALSE, warn_prevalence = TRUE, n_draws = 10000L,
          alpha = 0.1, p_adjust = 'BH', seed = 0L, cpus = n_cpus())
 ```
 
@@ -84,7 +84,7 @@ maaslin3(counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
   that is what its users type (as zero replacements keep zCompositions'
   codes); `alpha` is its `max_significance` (default **0.1**, the
   reference's), `p_adjust` its `correction` (`'BH'`).
-- `n_sims`, `seed`: the median comparison's Monte Carlo (maaslin3 fixes
+- `n_draws`, `seed`: the median comparison's Monte Carlo (maaslin3 fixes
   10,000 draws from R's RNG); here PCG, so results are reproducible.
 - **Not ported:** filters (`min_abundance`, `min_prevalence`,
   `max_prevalence`, `min_variance`: left to the user, as in `ancombc()`),
@@ -116,7 +116,7 @@ maaslin3(counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
    - `use` = coefficients with p < 0.95; \eqn{m} = their median;
      \eqn{v_m = \frac{\pi}{2}\,\mathrm{var}(\beta_{use}) / n_{use}}
      (code: `0.25 * 2 * pi * var / n`).
-   - Monte Carlo: `n_sims` draws of every feature's \eqn{\beta^*_j \sim
+   - Monte Carlo: `n_draws` draws of every feature's \eqn{\beta^*_j \sim
      N(\hat\beta_j, se_j^2)}; \eqn{c_j = \mathrm{cov}(\beta^*_j,
      \mathrm{median}(\beta^*_{use}))} (sample covariance, \eqn{n - 1}).
    - Test: \eqn{t_j = (\hat\beta_j - m)/\sqrt{se_j^2 + v_m - 2c_j}}
@@ -150,7 +150,7 @@ maaslin3(counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
 Abundance: per-feature masked OLS through `src/feature_lm.c`
 ([da_test.md](da_test.md)); prevalence: per-feature IRLS in
 `src/maaslin3.c`; both threaded over feature blocks, deterministic. Median
-comparison: features × `n_sims` normals from PCG streams keyed by
+comparison: features × `n_draws` normals from PCG streams keyed by
 (seed, covariate, sim), the covariances accumulated per feature in sim
 order; never the full matrix (10,000 × D). `pt()` / `pnorm()` on the main
 thread.
@@ -231,7 +231,7 @@ median comparison (relative → absolute, assuming the typical feature is
 unchanged; turn it off for absolute data such as `qmp_scale()` output);
 the joint p-value; a "Differences from maaslin3" section (no filters;
 reference levels; PCG Monte Carlo; every feature reported). Glossary:
-`transform`, `augment`, `subtract_median`, `warn_prevalence`, `n_sims`,
+`transform`, `augment`, `subtract_median`, `warn_prevalence`, `n_draws`,
 the `median_comparison_*` names. NEWS.
 
 
@@ -333,7 +333,7 @@ Made while implementing:
   median_comparison_prevalence = FALSE,
   median_comparison_abundance_threshold = 0,
   median_comparison_prevalence_threshold = 0, subtract_median = FALSE,
-  warn_prevalence = TRUE, small_random_effects = FALSE, n_sims = 10000L,
+  warn_prevalence = TRUE, small_random_effects = FALSE, n_draws = 10000L,
   alpha = 0.05, p_adjust = 'holm', seed = 0L, cpus = n_cpus())`. No
   argument shadows `da_test()` or `da_sensitivity()`
   (`test-wrapper_args.r` passes).

@@ -15,7 +15,7 @@ indicator_species(
   combinations = NULL,
   negative = FALSE,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   permutations = 999L,
   strata = NULL,
   seed = 0L,
@@ -78,8 +78,8 @@ is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
 \code{0.05}.}
 
 \item{p_adjust}{How to adjust the p-values for testing every feature:
-any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default, as
-mieco's DA methods; \code{'BH'}, \code{'hochberg'}, \code{'hommel'},
+any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, as
+mieco's DA methods; \code{'holm'}, \code{'hochberg'}, \code{'hommel'},
 \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, or \code{'none'}, as
 \code{indicspecies::multipatt()}). Features without a p-value are left
 out of the family.}

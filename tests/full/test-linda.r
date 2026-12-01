@@ -116,9 +116,9 @@
   x    <- tb$counts
   meta <- tb$meta
   fo   <- ~ g + x + c2
-  base <- linda(x, fo, meta, groups = 'g', pseudocount = 0.5, cpus = 1L)
+  base <- linda(x, fo, meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   for (cpus in c(2L, 3L, 4L, 8L))
-    expect_identical(linda(x, fo, meta, groups = 'g', pseudocount = 0.5, cpus = cpus), base, info = cpus)
+    expect_identical(linda(x, fo, meta, term = 'g', pseudocount = 0.5, cpus = cpus), base, info = cpus)
 
   # A larger table, so that the threads really share the work.
   set.seed(1)
@@ -130,7 +130,7 @@
   rbi <- linda(big, ~ g + z, bmet, zero_handling = 'imputation', cpus = 1L)
   expect_identical(linda(big, ~ g + z, bmet, zero_handling = 'imputation', cpus = 4L), rbi)
 
-  fn <- function (counts, ...) linda(counts, fo, meta, groups = 'g', pseudocount = 0.5, cpus = 2L, ...)
+  fn <- function (counts, ...) linda(counts, fo, meta, term = 'g', pseudocount = 0.5, cpus = 2L, ...)
   tx <- t(x)
   expect_identical(fn(tx, margin = 2L), base)
   if (requireNamespace('Matrix', quietly = TRUE)) {
@@ -148,7 +148,7 @@
                    linda(x, groups = 'g', data = meta, pseudocount = 0.5, cpus = 1L))
   expect_identical(linda(x, groups = meta$g, pseudocount = 0.5, cpus = 1L)$log2_fc,
                    linda(x, ~ g, meta, pseudocount = 0.5, cpus = 1L)$log2_fc)
-  rs <- linda(x, 'g + x + c2', meta, groups = 'g', pseudocount = 0.5, cpus = 1L)
+  rs <- linda(x, 'g + x + c2', meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   expect_identical(format(attr(rs, 'formula')), format(fo))
   attr(rs, 'formula') <- fo
   expect_identical(rs, base)
@@ -161,14 +161,14 @@
   tb   <- ref$tables$subj
   xs   <- tb$counts
   fm   <- ~ g + x + (1 | subj)
-  rm1  <- linda(xs, fm, tb$meta, groups = 'g', pseudocount = 0.5, cpus = 1L)
+  rm1  <- linda(xs, fm, tb$meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   for (cpus in c(2L, 4L))
-    expect_identical(linda(xs, fm, tb$meta, groups = 'g', pseudocount = 0.5, cpus = cpus), rm1, info = cpus)
+    expect_identical(linda(xs, fm, tb$meta, term = 'g', pseudocount = 0.5, cpus = cpus), rm1, info = cpus)
   if (requireNamespace('Matrix', quietly = TRUE))
-    expect_identical(linda(Matrix::Matrix(t(xs), sparse = TRUE), fm, tb$meta, groups = 'g',
+    expect_identical(linda(Matrix::Matrix(t(xs), sparse = TRUE), fm, tb$meta, term = 'g',
                            pseudocount = 0.5, margin = 2L, cpus = 2L), rm1)
   expect_identical(da_test(xs, 'linda', 'g', tb$meta, fm, pseudocount = 0.5, cpus = 1L), rm1)
-  rs <- linda(xs, 'g + x + (1|subj)', tb$meta, groups = 'g', pseudocount = 0.5, cpus = 1L)
+  rs <- linda(xs, 'g + x + (1|subj)', tb$meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   expect_identical(format(attr(rs, 'formula')), '~g + x + (1 | subj)')
   expect_identical(rs$log2_fc, rm1$log2_fc)
   expect_identical(attr(rm1, 'random'), 'subj')
@@ -177,7 +177,7 @@
   expect_identical(dim(attr(rm1, 'vcov')), c(ncol(xs), 3L, 3L))
   expect_true(all(rm1$dof > 0 & rm1$dof <= nrow(xs) - 3 + 1e-8))
   # The term of interest is a fixed effect.
-  expect_error(linda(xs, fm, tb$meta, groups = 'subj'), 'term in `formula`')
+  expect_error(linda(xs, fm, tb$meta, term = 'subj'), 'term in `formula`')
   # Unsupported random effects, and bad groupings.
   expect_error(linda(xs, ~ g + (x | subj), tb$meta), 'random intercept')
   expect_error(linda(xs, ~ g + (1 | subj) + (1 | c2), tb$meta), 'random intercept')
@@ -307,7 +307,7 @@
   # -----------------------------------------------------------------------
 
   tb <- ref$tables$conf
-  r  <- linda(tb$counts, ~ g + c1 + c2, tb$meta, groups = 'c2', pseudocount = 0.5, cpus = 1L)
+  r  <- linda(tb$counts, ~ g + c1 + c2, tb$meta, term = 'c2', pseudocount = 0.5, cpus = 1L)
   expect_identical(class(r), c('mieco_linda', 'data.frame'))
   expect_identical(names(r), c('feature', 'covariate', 'log2_fc', 'se', 't', 'dof',
                                'p_value', 'p_adjusted', 'reject'))
@@ -315,7 +315,7 @@
   expect_identical(attr(r, 'method'), 'linda')
   expect_identical(attr(r, 'log_base'), 2)
   expect_identical(attr(r, 'alpha'), 0.05)
-  expect_identical(attr(r, 'p_adjust'), 'holm')
+  expect_identical(attr(r, 'p_adjust'), 'BH')
   expect_identical(attr(r, 'groups'), 'c2')
   expect_identical(attr(r, 'standardize'), TRUE)
   expect_identical(names(attr(r, 'bias')), c('gtrt', 'c1', 'c2north', 'c2south'))

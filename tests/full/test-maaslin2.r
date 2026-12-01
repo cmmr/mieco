@@ -16,7 +16,9 @@
 
   run <- function (nm, cpus = 1L) {
     tb <- ref$tables[[ref$case_table[[nm]]]]
-    do.call(maaslin2, c(list(tb$x, data = tb$meta, cpus = cpus), ref$cases[[nm]]))
+    args <- ref$cases[[nm]]
+    if (is.null(args$p_adjust)) args$p_adjust <- 'holm'   # the stored results' adjustment
+    do.call(maaslin2, c(list(tb$x, data = tb$meta, cpus = cpus), args))
   }
 
 
@@ -195,7 +197,7 @@
   expect_equal(maaslin2(tb$x / rowSums(tb$x), fm, tb$meta, cpus = 1L)$coef, r1$coef, tolerance = 1e-12)
 
   expect_identical(da_test(tb$x, 'maaslin2', 'grp', tb$meta, fm, cpus = 1L),
-                   maaslin2(tb$x, fm, tb$meta, groups = 'grp', cpus = 1L))
+                   maaslin2(tb$x, fm, tb$meta, term = 'grp', cpus = 1L))
   expect_identical(da_test(tb$x, 'MaAsLin 2', 'grp', tb$meta, cpus = 1L),
                    maaslin2(tb$x, groups = 'grp', data = tb$meta, cpus = 1L))
   expect_identical(match_da_test('MaAsLin2')$id, 'maaslin2')
@@ -228,7 +230,7 @@
   tb <- ref$tables$three
   x  <- tb$x
   pm <- tb$meta
-  r  <- maaslin2(x, ~ trt + age, pm, groups = 'trt', cpus = 1L)
+  r  <- maaslin2(x, ~ trt + age, pm, term = 'trt', cpus = 1L)
   expect_identical(class(r), c('mieco_maaslin2', 'data.frame'))
   expect_identical(names(r), c(
     'feature', 'covariate', 'coef', 'se', 'dof', 'n', 'n_nonzero', 'p_value',
@@ -242,7 +244,7 @@
   expect_identical(attr(r, 'analysis_method'), 'lm')
   expect_identical(attr(r, 'log_base'), 2)
   expect_identical(attr(r, 'alpha'), 0.05)
-  expect_identical(attr(r, 'p_adjust'), 'holm')
+  expect_identical(attr(r, 'p_adjust'), 'BH')
   expect_identical(attr(r, 'groups'), 'trt')
   expect_null(attr(r, 'random'))
   expect_identical(names(attr(r, 'mean')), colnames(x))
@@ -279,7 +281,7 @@
   # Plots.
   expect_identical(mieco:::da_plot_title(r), 'Volcano plot of MaAsLin 2')
   grDevices::pdf(NULL)
-  r <- maaslin2(x, ~ trt + age, pm, groups = 'trt')
+  r <- maaslin2(x, ~ trt + age, pm, term = 'trt')
   expect_identical(withVisible(plot(r))$visible, FALSE)
   expect_silent(plot(r))
   expect_silent(plot(r, 'age', labels = 0, main = 'x'))

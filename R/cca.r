@@ -29,15 +29,6 @@
 #'        metadata may then be given second, as in
 #'        `cca(counts ~ treatment, meta)`.
 #'
-#' @param groups  The one variable that constrains the ordination: a vector
-#'        or factor with one value per sample, matched to the samples in
-#'        `counts` by name when both are named, else in the same order. Or,
-#'        when `data` is given, the name of one of its columns (or a vector
-#'        with one value per row of `data`). Categories (factor, character,
-#'        or logical) or a numeric covariate. The same as
-#'        `formula = ~ groups`. Give `groups` or `formula`, or neither for an
-#'        unconstrained correspondence analysis.
-#'
 #' @param formula  Instead of `groups`, for models of several variables: a
 #'        one-sided formula naming the variables in `data` that constrain the
 #'        ordination, such as `~ treatment + ph`. Factors, numeric
@@ -47,6 +38,17 @@
 #'        `Condition()` terms, the result is the correspondence analysis of
 #'        the table after removing their effect. A left-hand side, if given,
 #'        is ignored. Default: `NULL`.
+#'        As the second argument, one variable is also accepted (a column
+#'        name of `data`, or one value per sample): the same as `groups`.
+#'
+#' @param groups  The one variable that constrains the ordination: a vector
+#'        or factor with one value per sample, matched to the samples in
+#'        `counts` by name when both are named, else in the same order. Or,
+#'        when `data` is given, the name of one of its columns (or a vector
+#'        with one value per row of `data`). Categories (factor, character,
+#'        or logical) or a numeric covariate. The same as
+#'        `formula = ~ groups`. Give `groups` or `formula`, or neither for an
+#'        unconstrained correspondence analysis.
 #'
 #' @param permutations  The number of permutations for `adj_r_squared`.
 #'        Default: `1000`, as `vegan::RsquareAdj()`. Alternatively, a matrix
@@ -235,8 +237,22 @@
 #'     cca(counts)
 #'
 cca <- function (
-    counts, groups, data = NULL, formula = NULL, margin = 1L, n_axes = 3L,
+    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, n_axes = 3L,
     permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
+
+  # The second argument takes a formula or, as shorthand, one variable
+  # (the same as `groups`).
+  if (!missing(formula) && !inherits(formula, 'formula') &&
+      !(is.null(formula) && !missing(groups))) {
+    if (is_formula_string(formula)) {
+      formula <- stats::as.formula(formula, env = parent.frame())
+    } else {
+      if (!missing(groups))
+        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+      groups  <- formula
+      formula <- NULL
+    }
+  }
 
   env       <- parent.frame()
   no_groups <- missing(groups)

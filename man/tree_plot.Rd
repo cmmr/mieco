@@ -217,7 +217,7 @@ the colours are mieco's palette, the same as \code{plot()}'s bar chart.
     set.seed(1)
     x <- matrix(rpois(30 * 6, 50), 30, 6, dimnames = list(NULL, ex_tree$tip.label))
     x[16:30, 1:2] <- x[16:30, 1:2] * 4
-    res <- lefse(x, rep(c('a', 'b'), each = 15), n_boots = 5, cpus = 1)
+    res <- lefse(x, rep(c('a', 'b'), each = 15), n_bootstraps = 5, cpus = 1)
     tree_plot(ex_tree, values = res, type = 'slanted')
 
 }

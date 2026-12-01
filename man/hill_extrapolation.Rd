@@ -14,7 +14,7 @@ hill_extrapolation(
   depths = NULL,
   max_depth = NULL,
   n_depths = 40L,
-  n_boot = 50L,
+  n_bootstraps = 50L,
   conf_level = 0.95,
   margin = 1L,
   seed = 0L,
@@ -29,7 +29,7 @@ hill_standardize(
   data = NULL,
   coverage = NULL,
   depth = NULL,
-  n_boot = 50L,
+  n_bootstraps = 50L,
   conf_level = 0.95,
   margin = 1L,
   seed = 0L,
@@ -72,7 +72,7 @@ With \code{depths}, larger depths are dropped.}
 \item{n_depths}{The number of depths in the default grid, a whole number
 of at least 2. Default: \code{40}.}
 
-\item{n_boot}{The number of bootstrap replicates for the standard errors
+\item{n_bootstraps}{The number of bootstrap replicates for the standard errors
 and intervals, a whole number; \code{0} for none. Default: \code{50}.}
 
 \item{conf_level}{The confidence level of the intervals, between 0 and 1.
@@ -100,7 +100,7 @@ least 1.}
 }
 \value{
 \code{hill_extrapolation()}: a list of class \code{mieco_hill_extrapolation}, of
-four data frames, with attributes \code{conf_level}, \code{n_boot} and \code{incidence}
+four data frames, with attributes \code{conf_level}, \code{n_bootstraps} and \code{incidence}
 (\code{TRUE} or \code{FALSE}):
 \itemize{
 \item \code{size}: the curves by depth (iNEXT's \code{size_based}), with columns
@@ -121,7 +121,7 @@ coverage.
 features seen once to ten times (iNEXT's \code{DataInfo}).
 }
 
-Without bootstrap (\code{n_boot} of 0 or 1), the interval and \code{se} columns are
+Without bootstrap (\code{n_bootstraps} of 0 or 1), the interval and \code{se} columns are
 \code{NA}. An empty sample has no rows in \code{size} and \code{coverage}, and \code{NA}s in
 \code{asymptotic} and \code{info} (with a warning).
 
@@ -137,7 +137,7 @@ column per order (\code{q0}, \code{q1}, \code{q2}), of class \code{mieco_hill_st
 attributes:
 \itemize{
 \item \code{lower}, \code{upper}: matrices of the interval limits (only with
-\code{n_boot > 1}).
+\code{n_bootstraps > 1}).
 \item With \code{incidence = TRUE}, the rows are groups, and the attribute
 \code{units} (each group's number of samples there) replaces \code{depth}, and
 \code{base} is \code{"units"} instead of \code{"depth"}.
@@ -270,9 +270,9 @@ extrapolated reliably.
 
 \section{Confidence intervals}{
 
-With \code{n_boot > 0}, each estimate gets a bootstrap standard error and the
+With \code{n_bootstraps > 0}, each estimate gets a bootstrap standard error and the
 interval estimate \eqn{\pm z_{(1 + \text{conf\_level})/2}} SE (Chao et
-al. 2014, Appendix G): \code{n_boot} times, a sample of the same size is drawn
+al. 2014, Appendix G): \code{n_bootstraps} times, a sample of the same size is drawn
 from the estimated community (the observed features, with their
 relative abundances adjusted for coverage, plus Chao1's undetected
 ones), and every estimate is recomputed from it. At a fixed coverage,
@@ -282,7 +282,7 @@ richness), and coverage limits at 0 and 1, as in iNEXT.
 
 Replicate \eqn{b} of sample \eqn{i} has its own random stream, from
 \code{seed}, so the results are the same for any \code{cpus}. The cost grows with
-\code{n_boot + 1} and with the number of depths (\code{n_depths}): set \code{n_boot = 0}
+\code{n_bootstraps + 1} and with the number of depths (\code{n_depths}): set \code{n_bootstraps = 0}
 for estimates alone.
 }
 
@@ -294,7 +294,7 @@ diversity beyond the sample's size, which iNEXT 3 (and mieco) take
 from Chao et al. (2023) rather than Chao et al.'s (2014) Eq. 10c.
 \item \strong{The bootstrap} draws from mieco's own random streams, so standard
 errors and intervals agree with iNEXT's only within Monte Carlo error.
-The asymptotes' intervals use the same \code{n_boot} replicates as the
+The asymptotes' intervals use the same \code{n_bootstraps} replicates as the
 curves; iNEXT's always use 100 (whatever \code{nboot}).
 \item \strong{Coverage-based depths} are found exactly; iNEXT finds them by a
 numerical search, which leaves its depths (and its estimates there)
@@ -338,24 +338,24 @@ duplicates dropped.
 
 \examples{
     # Richness, Shannon and Simpson diversity of each sample, by depth.
-    he <- hill_extrapolation(ex_counts, n_boot = 10)
+    he <- hill_extrapolation(ex_counts, n_bootstraps = 10)
     he
     head(he$asymptotic)
     plot(he, q = 1)
     plot(he, type = 'coverage')
 
     # Every sample at an equal coverage, then at an equal depth.
-    hill_standardize(ex_counts, n_boot = 10)
-    hill_standardize(ex_counts, depth = 1000, n_boot = 0)
+    hill_standardize(ex_counts, n_bootstraps = 10)
+    hill_standardize(ex_counts, depth = 1000, n_bootstraps = 0)
 
     # Incidence data: the gamma diversity of two groups of samples.
     set.seed(1)
     x   <- matrix(rpois(30 * 40, rep(rexp(40, 2), each = 30)), 30, 40)
     grp <- rep(c('A', 'B'), each = 15)
-    hi  <- hill_extrapolation(x, incidence = TRUE, groups = grp, n_boot = 10)
+    hi  <- hill_extrapolation(x, incidence = TRUE, groups = grp, n_bootstraps = 10)
     hi$info
     plot(hi)
-    hill_standardize(x, incidence = TRUE, groups = grp, n_boot = 10)
+    hill_standardize(x, incidence = TRUE, groups = grp, n_bootstraps = 10)
 
 }
 \references{

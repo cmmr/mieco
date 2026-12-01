@@ -54,7 +54,7 @@ the y axis is "Species richness" (\eqn{q = 0}), "Shannon diversity"
 units". The subtitle names the bands' confidence level.
 }
 \examples{
-    he <- hill_extrapolation(ex_counts, n_boot = 10)
+    he <- hill_extrapolation(ex_counts, n_bootstraps = 10)
     plot(he)
     plot(he, q = 2, type = 'coverage')
     plot(he, type = 'completeness', samples = c('Saliva', 'Stool'))

@@ -9,6 +9,7 @@ dirmult_lm(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   pseudocount = 0.5,
   scale_model = c("clr", "tss"),
@@ -18,7 +19,7 @@ dirmult_lm(
   n_draws = 1000L,
   se_type = c("hc3", "hc0", "classical"),
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   seed = 0L,
   cpus = n_cpus()
 )
@@ -43,10 +44,13 @@ measures}). \code{NULL} (the default) is \code{~ groups}.}
 \code{groups} or \code{formula}. Its rows are matched to the samples of
 \code{counts} by name when both have names, else by position.}
 
-\item{groups}{The term of interest: with \code{formula}, the name of one of
-its terms (the one \code{\link[=plot]{plot()}} shows by default); alone, the name of a
-column of \code{data} or a vector with one value per sample, and the
-model is \code{~ groups}.}
+\item{groups}{One variable, as the whole model \code{~ groups}: the name of a
+column of \code{data}, or a vector with one value per sample. Not used
+with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest (a fixed
+effect; the one \code{\link[=plot]{plot()}} shows by default). \code{NULL} (the default)
+for the first term.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -97,8 +101,8 @@ the mixed model's, and only \code{'classical'} may be given.}
 
 \item{p_adjust}{How to adjust each draw's p-values for testing every
 feature, separately for each covariate: any method of
-\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default, as mieco's other DA
-methods; \code{'BH'}, as ALDEx3; \code{'hochberg'}, \code{'hommel'},
+\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, as mieco's other DA
+methods and ALDEx3; \code{'holm'}, \code{'hochberg'}, \code{'hommel'},
 \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, \code{'none'}).}
 
 \item{seed}{An integer seed for the random draws. The same \code{seed} gives
@@ -242,7 +246,7 @@ own samplers (on PCG, not R's \code{rgamma()} and \code{rnorm()}), so for the sa
 data the results differ from ALDEx3's by Monte Carlo error only.
 Differences from ALDEx3: least squares by a QR decomposition, not the
 normal equations (more accurate for ill-conditioned designs); the
-defaults \code{p_adjust = 'holm'} (ALDEx3: \code{'BH'}) and \code{n_draws = 1000}
+default \code{n_draws = 1000}
 (2,000); ALDEx3 needs a scale model to be named, here \code{'clr'} with
 \code{scale_sd = 0.5} is the default; the intercept's rows are kept (ALDEx3's
 \code{summary()} drops them); a rank-deficient design is an error (as in

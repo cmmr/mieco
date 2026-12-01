@@ -236,9 +236,10 @@
 #'     plot(res, type = 'ql_disp')
 #'
 edger <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, contrast = NULL,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, abundance_trend = TRUE,
     robust = FALSE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   edger_fit(environment())
 }

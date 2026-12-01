@@ -6,8 +6,8 @@
 \usage{
 bioenv(
   dm,
-  data,
   formula = NULL,
+  data = NULL,
   method = "spearman",
   metric = "euclidean",
   max_vars = NULL,
@@ -20,17 +20,19 @@ bioenv(
 \code{\link[=beta_div]{beta_div()}} or \code{\link[=bray]{bray()}}, or a symmetric numeric matrix of
 distances.}
 
-\item{data}{The environmental variables: a data frame (or matrix) with
-one row per sample. Rows are matched to the samples in \code{dm} by row
-name, and rows for other samples are ignored; without row names,
-they must be in the same order as \code{dm}.}
-
 \item{formula}{Which variables to search: a one-sided formula over the
 columns of \code{data}, such as \code{~ N + P + K + pH} or
 \code{~ log(N) + P}, each of whose terms is one variable. They must be
 numeric. The default, \code{NULL}, searches every numeric column of
 \code{data}, skipping any others (and the column \code{given} names, if
-any).}
+any).
+The metadata may also be given second, as \code{bioenv(dm, data)} or
+\code{bioenv(dm, data, formula)}.}
+
+\item{data}{The environmental variables: a data frame (or matrix) with
+one row per sample. Rows are matched to the samples in \code{dm} by row
+name, and rows for other samples are ignored; without row names,
+they must be in the same order as \code{dm}.}
 
 \item{method}{The correlation coefficient: \code{'spearman'}, \code{'pearson'},
 or \code{'kendall'} (tau-b), as in \code{\link[stats:cor]{stats::cor()}}. Default:

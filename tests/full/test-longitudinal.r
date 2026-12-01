@@ -332,7 +332,7 @@ vo <- volatility('shannon', 'subject', 'state', 'group', meta)
 expect_inherits(vo, 'mieco_volatility')
 expect_identical(names(vo), c('means', 'global', 'trajectories'))
 expect_identical(attr(vo, 'conf_level'), 0.95)
-expect_identical(attr(vo, 'n_resamples'), 1000L)
+expect_identical(attr(vo, 'n_bootstraps'), 1000L)
 expect_identical(attr(vo, 'display')$title, 'Volatility')
 
 # Global limits: mean +/- k sd over the values.
@@ -365,7 +365,7 @@ for (k in seq_len(nrow(m))) {
   u <- volatility_details(length(i), 1000L, 0L, k - 1L)
   expect_equal(c(m$lower[k], m$upper[k]), boot_ci(meta$shannon[i], u, 1000L, 0.05), tolerance = 1e-14, info = k)
 }
-v2 <- volatility('shannon', 'subject', 'state', 'group', meta, conf_level = 0.8, n_resamples = 50L, seed = 7L)
+v2 <- volatility('shannon', 'subject', 'state', 'group', meta, conf_level = 0.8, n_bootstraps = 50L, seed = 7L)
 u  <- volatility_details(m$n[[3]], 50L, 7L, 2L)
 i  <- which(ok & meta$group == 'A' & meta$state == 7)
 expect_equal(c(v2$means$lower[3], v2$means$upper[3]), boot_ci(meta$shannon[i], u, 50L, 0.2), tolerance = 1e-14)
@@ -412,7 +412,7 @@ expect_true(is.na(none$means$mean[2]) && is.na(none$means$lower[2]))
 expect_identical(unname(none$global[['sd']]), 0)
 
 expect_error(volatility('shannon', 'subject', 'state', data = meta, conf_level = 1), '`conf_level`')
-expect_error(volatility('shannon', 'subject', 'state', data = meta, n_resamples = 0), '`n_resamples`')
+expect_error(volatility('shannon', 'subject', 'state', data = meta, n_bootstraps = 0), '`n_bootstraps`')
 expect_error(volatility('shannon', 'subject', 'subject', data = meta), 'different columns')
 expect_error(volatility('shannon', 'subject', 'group', data = meta), '`states` must be numeric')
 expect_error(volatility('shannon', 'subject', 'state', 'nope', meta), "'nope' is not one")

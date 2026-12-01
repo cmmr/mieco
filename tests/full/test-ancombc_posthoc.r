@@ -15,7 +15,7 @@
     tb <- ref$tables[[s$table]]
     fn <- if (s$method == 'ancombc') ancombc else ancombc2
     args <- list(
-      tb$counts, s$formula, tb$data, groups = s$groups,
+      tb$counts, s$formula, tb$data, term = s$groups,
       pseudocount = s$pseudocount, max_iters = s$max_iters, tol = s$tol,
       alpha = s$alpha, p_adjust = s$p_adjust, sensitivity = FALSE, cpus = 1L )
     if (s$method == 'ancombc2') args$var_quantile <- s$var_quantile
@@ -179,7 +179,7 @@
   x4   <- ref$tables$sparse$counts
   m4   <- ref$tables$sparse$data
   m4$trt4 <- rep(c('a', 'b', 'c', 'd'), length.out = nrow(x4))
-  fit4 <- ancombc2(x4, ~ trt4 + age, m4, groups = 'trt4', sensitivity = FALSE, cpus = 1L)
+  fit4 <- ancombc2(x4, ~ trt4 + age, m4, term = 'trt4', sensitivity = FALSE, cpus = 1L)
   tr4  <- ancombc_trend(fit4, patterns = list(umbrella = umb), n_bootstraps = 10L, cpus = 1L)
   cf4  <- attr(fit4, 'coef')[, 2:4]
   vc4  <- attr(fit4, 'vcov')[, 2:4, 2:4]
@@ -233,7 +233,7 @@
   expect_identical(unique(ancombc_dunnett(fit0)$comparison), c('gut', 'oral', 'skin'))
   expect_identical(unique(ancombc_pairwise(fit0)$comparison), c('gut', 'oral', 'skin', 'oral - gut', 'skin - gut', 'skin - oral'))
   tb  <- ref$tables$sim
-  fnog <- ancombc2(tb$counts, ~ site + ph + smoker, tb$data, sensitivity = FALSE, cpus = 1L)
+  fnog <- ancombc2(tb$counts, ~ site + ph + smoker, tb$data, sensitivity = FALSE, p_adjust = attr(fit, 'p_adjust'), cpus = 1L)
   expect_error(ancombc_global(fnog), '`groups` is required')
   expect_identical(ancombc_global(fnog, groups = 'site'), ancombc_global(fit))
   expect_identical(ancombc_pairwise(fnog, groups = 'site'), ancombc_pairwise(fit))
@@ -338,8 +338,8 @@
   # -----------------------------------------------------------------------
 
   tb  <- ref$tables$doc3
-  f0  <- ancombc2(tb$counts, ~ status + age, tb$data, groups = 'status', sensitivity = FALSE, cpus = 1L)
-  fs  <- ancombc2(tb$counts, ~ status + age, tb$data, groups = 'status', cpus = 1L)
+  f0  <- ancombc2(tb$counts, ~ status + age, tb$data, term = 'status', sensitivity = FALSE, cpus = 1L)
+  fs  <- ancombc2(tb$counts, ~ status + age, tb$data, term = 'status', cpus = 1L)
   fits <- attr(fs, 'sensitivity')$fits
   same <- function (main, rerun) Reduce(`&`, lapply(fits, function (f) rerun(f)$reject == main))
 
@@ -414,7 +414,7 @@
   fn <- fe; attr(fn, 'estimable') <- NULL
   expect_identical(ancombc_global(fa), ancombc_global(fn))
   xi <- ref$tables$doc3$counts[, c(1, 1)] + 1L; colnames(xi) <- c('A', 'B')
-  fi <- ancombc2(xi, ~ status, ref$tables$doc3$data, groups = 'status', sensitivity = FALSE, cpus = 1L)
+  fi <- ancombc2(xi, ~ status, ref$tables$doc3$data, term = 'status', sensitivity = FALSE, cpus = 1L)
   for (r in list(ancombc_global(fi), ancombc_trend(fi, n_bootstraps = 10L, cpus = 1L)))
     expect_true(all(is.nan(r$w)) && all(r$p_value == 1) && !any(r$reject))
 

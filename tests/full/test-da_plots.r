@@ -206,7 +206,7 @@
   }
 
   dt <- dirmult_ttest(x, grp, contrast = c('a', 'b'), n_draws = 16L, cpus = 1L)
-  rl <- da_lm(x, ~ grp + age, meta, groups = 'grp', pseudocount = 1, cpus = 1L)
+  rl <- da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1L)
   res <- list(dirmult_ttest = dt, ancombc = f, ancombc2 = fs, da_ttest = tt, da_lm = rl)
   for (nm in names(res)) {
     r <- res[[nm]]

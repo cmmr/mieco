@@ -22,20 +22,6 @@
 #'        the metadata may then be given second, as in
 #'        `dbrda(dm ~ treatment, meta)`.
 #'
-#' @param groups  The one variable that constrains the ordination: a vector
-#'        or factor with one value per sample, matched to the samples in `dm`
-#'        by name when both are named, else in the same order as `dm`. Or,
-#'        when `data` is given, the name of one of its columns (or a vector
-#'        with one value per row of `data`). Categories (factor, character,
-#'        or logical) or a numeric covariate. The same as
-#'        `formula = ~ groups`. Give `groups` or `formula`, not both.
-#'
-#' @param data  Sample metadata: a data frame with one row per sample,
-#'        holding the columns named in `groups` or `formula`. Rows are
-#'        matched to the samples in `dm` by row name, and rows for other
-#'        samples are ignored; without row names, they must be in the same
-#'        order as `dm`. Default: `NULL`.
-#'
 #' @param formula  Instead of `groups`, for models of several variables: a
 #'        one-sided formula naming the variables in `data` that constrain the
 #'        ordination, such as `~ treatment + ph`. Factors, numeric
@@ -46,6 +32,22 @@
 #'        after removing their effect. A left-hand side, if given, is
 #'        ignored. Give `groups` or `formula`: there is no default model.
 #'        Default: `NULL`.
+#'        As the second argument, one variable is also accepted (a column
+#'        name of `data`, or one value per sample): the same as `groups`.
+#'
+#' @param data  Sample metadata: a data frame with one row per sample,
+#'        holding the columns named in `groups` or `formula`. Rows are
+#'        matched to the samples in `dm` by row name, and rows for other
+#'        samples are ignored; without row names, they must be in the same
+#'        order as `dm`. Default: `NULL`.
+#'
+#' @param groups  The one variable that constrains the ordination: a vector
+#'        or factor with one value per sample, matched to the samples in `dm`
+#'        by name when both are named, else in the same order as `dm`. Or,
+#'        when `data` is given, the name of one of its columns (or a vector
+#'        with one value per row of `data`). Categories (factor, character,
+#'        or logical) or a numeric covariate. The same as
+#'        `formula = ~ groups`. Give `groups` or `formula`, not both.
 #'
 #' @param n_axes   The number of axes to return. Default: `3`. Reduced, with a
 #'        warning, to the number of axes with positive eigenvalues, which is
@@ -196,7 +198,21 @@
 #'     str(ord)
 #'
 dbrda <- function (
-    dm, groups, data = NULL, formula = NULL, n_axes = 3L, cpus = n_cpus() ) {
+    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+
+  # The second argument takes a formula or, as shorthand, one variable
+  # (the same as `groups`).
+  if (!missing(formula) && !inherits(formula, 'formula') &&
+      !(is.null(formula) && !missing(groups))) {
+    if (is_formula_string(formula)) {
+      formula <- stats::as.formula(formula, env = parent.frame())
+    } else {
+      if (!missing(groups))
+        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+      groups  <- formula
+      formula <- NULL
+    }
+  }
 
   validate_cpus()
   k <- ord_k(n_axes)
@@ -240,8 +256,8 @@ constrained_ord <- function (
 ord_formula_check <- function (fn, first, groups, data) {
   if (inherits(data, 'formula') || inherits(groups, 'formula'))
     stop(
-      'Name the formula argument: ', fn, '(', first, ', data = meta, formula = ~ a + b), ',
-      'or give the groups: ', fn, '(', first, ', groups, data).', call. = FALSE )
+      'The formula comes before the data: ', fn, '(', first, ', ~ a + b, data = meta), ',
+      'or one variable: ', fn, '(', first, ', groups = "a", data = meta).', call. = FALSE )
 }
 
 

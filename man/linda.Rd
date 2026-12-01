@@ -9,6 +9,7 @@ linda(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   zero_handling = "adaptive",
   pseudocount = NULL,
@@ -16,7 +17,7 @@ linda(
   outlier_pct = 0.03,
   standardize = TRUE,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   cpus = n_cpus()
 )
 }
@@ -41,10 +42,13 @@ default) is \code{~ groups}.}
 \code{groups} or \code{formula}. Its rows are matched to the samples of
 \code{counts} by name when both have names, else by position.}
 
-\item{groups}{The term of interest (a fixed effect): with \code{formula}, the name of one of
-its terms (the one \code{\link[=plot]{plot()}} shows by default); alone, the name of a
-column of \code{data} or a vector with one value per sample, and the
-model is \code{~ groups}.}
+\item{groups}{One variable, as the whole model \code{~ groups}: the name of a
+column of \code{data}, or a vector with one value per sample. Not used
+with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest (a fixed
+effect; the one \code{\link[=plot]{plot()}} shows by default). \code{NULL} (the default)
+for the first term.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -84,8 +88,8 @@ is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
 
 \item{p_adjust}{How to adjust the p-values for testing every feature,
 separately for each covariate: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}}
-(\code{'holm'}, the default, as mieco's other DA methods; \code{'BH'}, as
-LinDA; \code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'},
+(\code{'BH'}, the default, as mieco's other DA methods and
+LinDA; \code{'holm'}, \code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'},
 \code{'none'}). \code{NaN} p-values are left out of the family.}
 
 \item{cpus}{How many parallel processing threads should be used. The
@@ -191,7 +195,6 @@ example \code{counts[, colMeans(counts > 0) >= 0.1]} for a prevalence of
 10\\%.
 \item Whether \code{counts} are counts or proportions is decided from the values
 (LinDA's \code{feature.dat.type}).
-\item \code{p_adjust} defaults to \code{'holm'} (LinDA: \code{'BH'}).
 \item Factor levels are sorted in the C locale (LinDA: in the session's).
 \item Of LinDA's mixed models, one random intercept, \code{(1 | id)}; random
 slopes, several random terms and nested terms are not supported.
@@ -257,7 +260,7 @@ For large datasets, standard matrix operations may be slow. See
       age = round(runif(30, 20, 60)) )
     x[16:30, 1:4] <- x[16:30, 1:4] * 4
 
-    res <- linda(x, ~ grp + age, meta, groups = 'grp')
+    res <- linda(x, ~ grp + age, meta, term = 'grp')
     res
     plot(res)
 
@@ -267,7 +270,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # Two samples from each of 15 subjects: a random intercept per subject.
     meta$subject <- rep(sprintf('s\%02d', 1:15), 2)
-    linda(x, ~ grp + age + (1 | subject), meta, groups = 'grp')
+    linda(x, ~ grp + age + (1 | subject), meta, term = 'grp')
 
 }
 \references{

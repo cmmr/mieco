@@ -67,7 +67,7 @@ same thing.
 | `treatment`, `time`, `control`, `plots` | **(new, 2026-11-25, item 57)** each sample's treatment and time point, by `per_sample()`'s rule (time points are categories, so not `states`, which the longitudinal functions take as numbers); the control treatment (a level of `treatment`); and the experimental units whose series of samples are permuted whole (permute's `Plots(strata = )`) | `principal_response_curves` |
 | `baseline`, `replicates` | **(new, 2026-11-24)** the state that every other is compared with (`NULL`: consecutive states), and what to do with a subject's several samples at one state (`'error'`, `'drop'`, `'random'`; q2-longitudinal's `replicate_handling`) | `first_differences`, `first_distances` |
 | `matrix_norm` | **(new, 2026-11-24)** the norm of a matrix difference (`'frobenius'`, `'nuclear'`); not `norm`, which normalizes counts | `nmit` |
-| `n_resamples` | **(new, 2026-11-24)** an exact count of bootstrap resamples (`n_<unit>` rule) | `volatility`, `feature_volatility` |
+| `n_bootstraps` | **(new, 2026-11-24)** an exact count of bootstrap resamples (`n_<unit>` rule) | `volatility`, `feature_volatility` |
 | `test_size` | **(new, 2026-11-26, item 63)** the fraction of samples held out of a model to measure its accuracy on (scikit-learn's and q2's `test_size`; `0`: none) | `feature_volatility` |
 | `rfe`, `rfe_step`, `rfe_folds` | **(new, 2026-11-26, item 63)** recursive feature elimination with cross-validation (scikit-learn's RFECV; q2's `optimize_feature_selection`): whether to run it, how many features to drop each round (a fraction below 1 or a count; q2's `step`), and its number of folds (q2's `cv`; not `n_folds`, which is the forest's own cross-validation) | `feature_volatility` |
 | `backward` | **(new, 2026-11-26, item 69 follow-up)** whether to simplify a regression model by backward elimination of terms (Lichstein 2007), with `alpha` as the level a term's p-value must reach to stay (as `forward_select()`'s `alpha` for adding one) | `mantel_regression` |
@@ -104,14 +104,14 @@ same thing.
 | `subgroups`, `same_subgroups`, `min_subgroup` | **(new, 2026-11-24)** subclasses within the `groups` classes, by `per_sample()`'s rule (LEfSe's `-s`); whether to compare only same-named subgroups (`-e`); the size under which a subgroup is compared by its median alone (`--min_c`) | `lefse` |
 | `total` | **(new, 2026-11-24)** each sample is rescaled to sum to this (`NULL`: as given); `norm` takes names, not a target sum | `lefse` |
 | `wilcoxon`, `wilcoxon_alpha` | **(new, 2026-11-24)** whether to run LEfSe's Wilcoxon step, and its level (LEfSe's `--wilc`, `-w`) | `lefse` |
-| `lda_threshold`, `n_boots`, `boot_fraction`, `one_against_one` | **(new, 2026-11-24)** LEfSe's LDA-score cutoff (strict `>`, `-l`), bootstrap count and subsample fraction (`-b`, `-f`), and the multi-class rule (`-y`) | `lefse` |
+| `lda_threshold`, `n_bootstraps`, `boot_fraction`, `one_against_one` | **(new, 2026-11-24)** LEfSe's LDA-score cutoff (strict `>`, `-l`), bootstrap count and subsample fraction (`-b`, `-f`), and the multi-class rule (`-y`) | `lefse` |
 | `features` | in `decontam_frequency_plot()` (2026-11-24), **which** features to draw (names, indices or a logical vector, as `numerator`); not `sourcetracker(features = TRUE)`'s per-feature output switch | `decontam_frequency_plot` |
 | `depths`, `n_depths`, `max_depth` | **(new, 2026-11-24, item 38)** the depths of rarefaction curves (whole numbers ≥ 1; plural, since `depth` is one depth per sample), the number of points in the default grid (`n_<unit>` rule; q2's `steps`), and the largest depth computed (q2's name) | `rarefaction_curve`, `hill_extrapolation` (iNEXT's `size`, `knots`, `endpoint`); `depths` also `composition_power` (item 83: the reads of each simulated sample, HMP's `Nrs`) |
 | `analytic` | **(new, item 38)** which metrics to compute in closed form: `NULL` (those that have one), `TRUE` (all, an error if one has none) or `FALSE` (resample all) | `rarefaction_curve`; `alpha_power` (item 83: the power of a test, in closed form or by resampling the pilot) |
 | `sizes`, `effect_size`, `power`, `replace`, `df` | **(new, 2026-11-29, item 83)** the study sizes a power analysis evaluates, as the number of samples in **each** group (a vector, or a matrix with one column per group for unequal designs; the user chose `sizes` over scikit-bio's `min_counts` / `max_counts` / `counts_interval`); Cohen's d or f for a closed-form power (Evident's term); a target power to solve the size for; whether subjects are drawn with replacement (micropower's bootstrap; `FALSE`, scikit-bio's, by default); and which degrees of freedom a chi-square critical value takes (`'hmp'`, `'test'`) | `permanova_power`, `alpha_power`, `composition_power` (`df`) |
 | `pi`, `theta` | **(new, item 83)** each group's mean proportions (a groups x taxa matrix) and overdispersion, the Dirichlet-multinomial parameters (HMP's `group.pi`, `group.theta`) | `composition_power` |
 | `coverage` | **(new, item 38)** a target sample coverage in (0, 1], for coverage-based rarefaction (Chao & Jost 2012); exclusive with `depth`. Also the level of `hill_standardize()` (item 64), with `depth` its alternative | `rarefy`, `hill_standardize` |
-| `n_boot` | **(new, 2026-11-27, item 64)** the number of bootstrap replicates of Chao et al.'s (2014) Appendix G (iNEXT's `nboot`; `0`: no intervals). The plan's name; `n_resamples` (q2-longitudinal) and `n_boots` (LEfSe's `-b`) count other bootstraps | `hill_extrapolation`, `hill_standardize` |
+| `n_bootstraps` | **(new, 2026-11-27, item 64)** the number of bootstrap replicates of Chao et al.'s (2014) Appendix G (iNEXT's `nboot`; `0`: no intervals). The plan's name; `n_bootstraps` (q2-longitudinal) and `n_bootstraps` (LEfSe's `-b`) count other bootstraps | `hill_extrapolation`, `hill_standardize` |
 | `incidence` | **(new, 2026-11-30, item 89)** `TRUE` for incidence data: each group of samples (`groups`) is one assemblage and its samples the sampling units (iNEXT's `datatype = 'incidence_raw'`); `FALSE`, each sample's reads (`'abundance'`). The depth arguments then count samples | `hill_extrapolation`, `hill_standardize` |
 | `n` | **(new, 2026-11-24, item 46)** in `log_ratio_features()`, how many features to take from **each** end of a ranking (a whole number ≥ 1; Qurro's autoselection count). Not `n_features`, which the DA plots use for how many to show | `log_ratio_features` |
 | `index`, `n_sites` | **(new, 2026-11-24, item 52)** the family of a partition of beta diversity (`'sorensen'`, `'jaccard'`, `'bray'`, `'ruzicka'`: betapart's `index.family`; not `family`, which is an outcome distribution), and how many samples each random draw takes (betapart's `sites`; with `n_draws`, betapart's `samples`) | `beta_partition`, `beta_partition_multi` |
@@ -315,7 +315,7 @@ reuse §1's names and add these:
 | `min_samples` | **(item 39)** the fewest samples (after leaving out `NA`s) a pair needs for a correlation, at least 3 | `cross_assoc` (exists) |
 | `transform`, `augment`, `standardize` | **(added 2026-11-24, item 49)** maaslin3's names: the transform after `norm` (`'log'` = log2, `'none'`), the prevalence model's data augmentation, and the scaling of numeric covariates (as `linda()`'s `standardize`) | `maaslin3` (exists) |
 | `median_comparison_abundance`, `median_comparison_prevalence`, `median_comparison_abundance_threshold`, `median_comparison_prevalence_threshold`, `subtract_median`, `warn_prevalence`, `small_random_effects` | **(item 49)** maaslin3's own names, kept snake case and all because its users type them: whether each model is tested against the median coefficient, the radius around it given p = 1, whether reported coefficients have it subtracted, the flag for prevalence associations induced by abundance ones, and the grouping as a fixed effect in the prevalence model | `maaslin3` (exists) |
-| `n_sims` | **(item 49)** the number of Monte Carlo draws of the median comparison (maaslin3's fixed 10,000). Not `n_draws`, which counts posterior draws that each give a full result | `maaslin3` (exists) |
+| `n_draws` | **(item 49)** the number of Monte Carlo draws of the median comparison (maaslin3's fixed 10,000). Not `n_draws`, which counts posterior draws that each give a full result | `maaslin3` (exists) |
 | `transform` (values widened), `analysis_method`, `min_abundance`, `min_prevalence`, `min_variance` | **(added 2026-11-29, item 71)** MaAsLin 2's names: `transform` adds `'logit'` and `'ast'` to maaslin3's `'log'` and `'none'`; the per-feature model (`'lm'` only); and the filters: a feature is tested when more than `min_prevalence` (a proportion) of the samples have a value above `min_abundance`, and its variance is above `min_variance` | `maaslin2` (exists) |
 | `n_subsamples`, `subsample_size`, `max_instability`, `rule` | **(added 2026-11-28, item 65)** StARS: how many subsamples (pulsar's `rep.num`, `n_<unit>` rule), how many samples each (`NULL`: pulsar's rule), and the cap on the instability (pulsar's `thresh`, `max_` rule); and how MB combines two neighbourhoods into an edge (`'or'`, `'and'`: SpiecEasi's `sym`). With `n_lambdas`, `lambda_min_ratio`, `lambda`, `max_iters`, `tol` as in `coda_lasso` | `spiec_easi_mb` (all four), `spiec_easi_glasso` (all but `rule`) (exist) |
 | `bias_counts`, `winsorize`, `max_bias_corr`, `n_thresholds`, `n_splits` | **(added 2026-12-01, item 96)** SECOM: the table the sample biases are estimated from (ANCOMBC's `data` versus `aggregate_data`; `NULL`: `counts`; the name confirmed by the user), the lower and upper quantiles each feature is clamped to (`wins_quant`), the cutoff of the false-positive filter on each feature's correlation with the biases (`corr_cut`, `max_` rule), how many thresholds the cross-validation tries (`thresh_len`, `n_<unit>` rule), and how many random splits it averages over (`n_cv`; repeated random splits, not folds, so not `n_folds`) | `secom_pearson`, `secom_spearman` (all five), `secom_distance` (the first three) (exist) |
@@ -323,3 +323,49 @@ reuse §1's names and add these:
 Open naming questions for the user are flagged "ask" in the plans: the
 `da_test()` groups/formula convention ([da_test.md](da_test.md)).
 (`bias_counts`, [secom.md](secom.md), was confirmed on 2026-12-01.)
+
+
+## 7. The mieco audit (2026-12-01)
+
+Set when ecodive became mieco. These override anything above that
+disagrees.
+
+- **Metadata arguments have two shapes.**
+  - *Grouping-only functions* take `groups, data`: the two-group and
+    k-group tests, the discriminant ordinations, the plots.
+  - *Model-capable functions* take `formula, data`, in that order, second
+    and third: `permanova()`, `dbrda()`, `capscale()`, `rda()`, `cca()`,
+    `bioenv()`, and the model methods of `da_test()` and `alpha_test()`.
+    `groups` stays as the named shorthand for the one-variable model
+    `~ groups`. In `permanova()` and the constrained ordinations the second
+    argument also accepts one variable, so `permanova(dm, 'treatment',
+    meta)` still works.
+  - With `formula`, the term of interest is `term`, never `groups`
+    (`da_term()` in `R/da_design.r` enforces it). `groups` has one meaning
+    everywhere: the one variable that is the whole model.
+  - Outcomes to predict or correlate with are `y, data` (`mantel()`,
+    `random_forest()`, `coda_lasso()`). `mirkat()` keeps `groups` for its
+    outcome, as a `dist_test()` member, with `formula` for covariates.
+- **`p_adjust` defaults by what is adjusted:** `'BH'` across features (a
+  discovery list: every DA method, `simper()`, `indicator_species()`,
+  `lefse()`, the association functions), `'holm'` across pairwise
+  comparisons of groups or a handful of terms (`pairwise = TRUE`,
+  `mantel_correlogram()`). A reference's own default doesn't override the
+  rule; say so under "Differences from".
+- **`permutations` defaults to `999` wherever it gives p-values.** It stays
+  `1000` in `cca()` and `varpart()`, where permutations estimate the
+  expected R-squared (a mean, as `vegan::RsquareAdj()`), and small
+  elsewhere only where a reference's cost demands it.
+- **Counts of repetitions:** `permutations` (shuffles for a p-value),
+  `n_bootstraps` (resamples with replacement), `n_draws` (random draws from
+  a model or null distribution). Kept apart on purpose: `times` (the
+  rarefaction repeats of `rarefy()` and the `*_rarefied()` functions, the
+  name ecodive released), `n_repeats` (repeats of a cross-validation),
+  `n_subsamples` (StARS), `n_splits` and `n_folds`.
+- **Kept on purpose, after review:** `theta` (`ancom()`, `tsne()`, `bwpd()`,
+  `composition_power()`), `power` (`minkowski()` and `alpha_power()`),
+  `cutoff` (`ace()` and `mantel_correlogram()`), `standardize`, `index`,
+  `type` and `threshold` each keep their reference's name and default in
+  unrelated functions, for the reason `alpha` does in section 4.
+  `da_test(method)` stays `method`, because `deseq2()` takes DESeq2's own
+  `test`.

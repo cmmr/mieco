@@ -56,18 +56,18 @@
   res <- suppressWarnings(da_sensitivity(
     x, 'ancombc2', 'grp', meta, ~ grp + age, pseudocounts = TRUE, zeros = TRUE, cpus = 1 ))
   fits <- attr(res, 'fits')
-  base <- suppressWarnings(ancombc2(x, ~ grp + age, meta, groups = 'grp', cpus = 1))
+  base <- suppressWarnings(ancombc2(x, ~ grp + age, meta, term = 'grp', cpus = 1))
   expect_identical(fits[[1]], base)
   for (k in 1:3) {
     expect_identical(
       fits[[k + 1]],
-      ancombc2(x, ~ grp + age, meta, groups = 'grp', pseudocount = pcs[[k]], sensitivity = FALSE, cpus = 1),
+      ancombc2(x, ~ grp + age, meta, term = 'grp', pseudocount = pcs[[k]], sensitivity = FALSE, cpus = 1),
       info = k )
     expect_true(same_rows(res, k, fits[[k + 1]], 'log_fc'), info = k)
   }
   expect_identical(
     fits[[5]],
-    suppressWarnings(ancombc2(xz, ~ grp + age, meta, groups = 'grp', sensitivity = FALSE, cpus = 1)) )
+    suppressWarnings(ancombc2(xz, ~ grp + age, meta, term = 'grp', sensitivity = FALSE, cpus = 1)) )
   expect_true(same_rows(res, 0L, base, 'log_fc'))
   expect_identical(unique(res$covariate), c('grpb', 'age'))
   expect_identical(attr(res, 'covariate'), 'grpb')
@@ -96,7 +96,7 @@
     x, 'dirmult_lm', 'grp', meta, fm, n_draws = 16L, seed = 7L,
     pseudocounts = c(0.1, 1), scale_sds = c(0, 1), cpus = 1 )
   fits <- attr(res, 'fits')
-  dl <- function (...) dirmult_lm(x, fm, meta, 'grp', n_draws = 16L, seed = 7L, cpus = 1, ...)
+  dl <- function (...) dirmult_lm(x, fm, meta, term = 'grp', n_draws = 16L, seed = 7L, cpus = 1, ...)
   expect_identical(fits[[1]], dl())
   expect_identical(fits[[2]], dl(pseudocount = 0.1))
   expect_identical(fits[[3]], dl(pseudocount = 1))
@@ -118,9 +118,9 @@
   # drop it).
   res <- da_sensitivity(x, 'da_lm', 'grp', meta, ~ grp + age, pseudocount = 0.5, pseudocounts = 1, zeros = 'mult', cpus = 1)
   fits <- attr(res, 'fits')
-  expect_identical(fits[[1]], da_lm(x, ~ grp + age, meta, 'grp', pseudocount = 0.5, cpus = 1))
-  expect_identical(fits[[2]], da_lm(x, ~ grp + age, meta, 'grp', pseudocount = 1, cpus = 1))
-  expect_identical(fits[[3]], da_lm(xz, ~ grp + age, meta, 'grp', cpus = 1))
+  expect_identical(fits[[1]], da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 0.5, cpus = 1))
+  expect_identical(fits[[2]], da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1))
+  expect_identical(fits[[3]], da_lm(xz, ~ grp + age, meta, term = 'grp', cpus = 1))
   for (k in 0:2) expect_true(same_rows(res, k, fits[[k + 1]], 'estimate'), info = k)
 
   for (m in c('da_ttest', 'da_wilcoxon')) {
@@ -140,10 +140,10 @@
   res <- da_sensitivity(x, 'linda', 'grp', meta, ~ grp + age, zero_handling = 'pseudocount', pseudocount = 0.5,
                         pseudocounts = c(1, 2), zeros = 'mult', cpus = 1)
   fits <- attr(res, 'fits')
-  expect_identical(fits[[1]], linda(x, ~ grp + age, meta, 'grp', zero_handling = 'pseudocount', pseudocount = 0.5, cpus = 1))
-  expect_identical(fits[[2]], linda(x, ~ grp + age, meta, 'grp', zero_handling = 'pseudocount', pseudocount = 1, cpus = 1))
-  expect_identical(fits[[3]], linda(x, ~ grp + age, meta, 'grp', zero_handling = 'pseudocount', pseudocount = 2, cpus = 1))
-  expect_identical(fits[[4]], linda(xz, ~ grp + age, meta, 'grp', zero_handling = 'pseudocount', cpus = 1))
+  expect_identical(fits[[1]], linda(x, ~ grp + age, meta, term = 'grp', zero_handling = 'pseudocount', pseudocount = 0.5, cpus = 1))
+  expect_identical(fits[[2]], linda(x, ~ grp + age, meta, term = 'grp', zero_handling = 'pseudocount', pseudocount = 1, cpus = 1))
+  expect_identical(fits[[3]], linda(x, ~ grp + age, meta, term = 'grp', zero_handling = 'pseudocount', pseudocount = 2, cpus = 1))
+  expect_identical(fits[[4]], linda(xz, ~ grp + age, meta, term = 'grp', zero_handling = 'pseudocount', cpus = 1))
   for (k in 0:3) expect_true(same_rows(res, k, fits[[k + 1]], 'log2_fc'), info = k)
   expect_identical(attr(res, 'log_base'), 2)
   expect_identical(attr(res, 'covariate'), 'grpb')
@@ -151,14 +151,14 @@
 
   # lefse (no pseudocount: the zeros runs only; its seed in every run; no
   # log base).
-  res <- da_sensitivity(x, 'lefse', 'grp', meta, n_boots = 5L, seed = 4L, zeros = TRUE, cpus = 1)
+  res <- da_sensitivity(x, 'lefse', 'grp', meta, n_bootstraps = 5L, seed = 4L, zeros = TRUE, cpus = 1)
   fits <- attr(res, 'fits')
   zs <- list_zero_replacements('id')  # mult first; czm, gbm, sq, bl since item 55
   expect_identical(length(fits), 1L + length(zs))
-  expect_identical(fits[[1]], lefse(x, 'grp', meta, n_boots = 5L, seed = 4L, cpus = 1))
-  expect_identical(fits[[2]], lefse(xz, 'grp', meta, n_boots = 5L, seed = 4L, cpus = 1))
+  expect_identical(fits[[1]], lefse(x, 'grp', meta, n_bootstraps = 5L, seed = 4L, cpus = 1))
+  expect_identical(fits[[2]], lefse(xz, 'grp', meta, n_bootstraps = 5L, seed = 4L, cpus = 1))
   for (k in seq_along(zs)[-1])
-    expect_identical(fits[[k + 1]], lefse(replace_zeros(x, zs[[k]]), 'grp', meta, n_boots = 5L, seed = 4L, cpus = 1), info = zs[[k]])
+    expect_identical(fits[[k + 1]], lefse(replace_zeros(x, zs[[k]]), 'grp', meta, n_bootstraps = 5L, seed = 4L, cpus = 1), info = zs[[k]])
   for (k in seq_along(fits) - 1L) expect_true(same_rows(res, k, fits[[k + 1]], 'lda_score'), info = k)
   expect_identical(attr(res, 'log_base'), NA_real_)
   expect_error(da_sensitivity(x, 'lefse', 'grp', meta, pseudocounts = TRUE), 'no `pseudocount` argument')
@@ -373,7 +373,7 @@
   expect_silent(plot(res, n_features = 1))
   expect_silent(plot(res, 'traces', n_features = 1))
   expect_silent(plot(da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = 1, zeros = c('mult', 'czm'), cpus = 1), 'traces'))
-  expect_silent(plot(da_sensitivity(x, 'lefse', 'grp', meta, n_boots = 5L, seed = 4L, zeros = 'mult', cpus = 1), 'traces'))
+  expect_silent(plot(da_sensitivity(x, 'lefse', 'grp', meta, n_bootstraps = 5L, seed = 4L, zeros = 'mult', cpus = 1), 'traces'))
   grDevices::dev.off()
 
   # Warnings of the other runs are collected and given once, after the
@@ -388,7 +388,7 @@
 
   # A model's covariate of interest: of the term `groups` names, else the
   # first that isn't the intercept, also when the design lost its terms.
-  f <- da_lm(x, ~ grp + age, meta, 'grp', pseudocount = 1, cpus = 1)
+  f <- da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1)
   expect_identical(da_term_covariate(f), 'grpb')
   attr(f, 'groups') <- 'age'
   expect_identical(da_term_covariate(f), 'age')

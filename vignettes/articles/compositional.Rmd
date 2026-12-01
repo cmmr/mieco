@@ -756,14 +756,14 @@ sz[rowSums(sz) > 0, , drop = FALSE]
 Here two rare taxa were never seen in a treated sample.
 
 **More than two groups.** With a factor of three or more levels in the
-formula, name it as `groups` and run the post-hoc tests on the fit:
+formula, name it as `term` and run the post-hoc tests on the fit:
 `ancombc_global()` (does the taxon differ between any groups?),
 `ancombc_pairwise()` (every pair of levels), `ancombc_dunnett()` (each
 level against the reference) and `ancombc_trend()` (a monotone trend
 across ordered levels). Each has a `plot()` method.
 
 ```{r ancombc-posthoc, eval = FALSE}
-fit3 <- ancombc2(counts, ~ diet + age, meta3, groups = 'diet')
+fit3 <- ancombc2(counts, ~ diet + age, meta3, term = 'diet')
 ancombc_global(fit3)
 plot(ancombc_pairwise(fit3))
 ```

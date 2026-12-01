@@ -38,7 +38,7 @@
   expect_identical(ancom(t$counts, t$groups, p_adjust = 'none')$W, c(5L, 5L, 2L, 2L, 2L, 2L, 2L))
   expect_identical(ancom(t$counts, t$groups, p_adjust = 'none')$reject, c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
   t <- ref$tables$doc
-  res <- ancom(t$counts, t$groups)
+  res <- ancom(t$counts, t$groups, p_adjust = 'holm')
   expect_identical(res$W, c(0L, 4L, 0L, 1L, 1L, 0L, 1L))
   expect_identical(res$reject, c(FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
   expect_identical(attr(res, 'groups'), c('placebo', 'treatment'))
@@ -256,7 +256,7 @@
   expect_true(is.integer(res$W) && is.logical(res$reject))
   expect_identical(attr(res, 'groups'), c('ctl', 'hi', 'lo'))   # sorted
   expect_identical(attr(res, 'sig_test'), 'anova')
-  expect_identical(attr(res, 'p_adjust'), 'holm')
+  expect_identical(attr(res, 'p_adjust'), 'BH')
   expect_identical(attr(res, 'alpha'), 0.05)
   expect_identical(attr(res, 'tau'), 0.02)
   expect_identical(attr(res, 'theta'), 0.1)

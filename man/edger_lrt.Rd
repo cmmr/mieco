@@ -10,6 +10,7 @@ edger_lrt(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   contrast = NULL,
   margin = 1L,
   norm = "tmm",
@@ -54,6 +55,9 @@ factor's own order) the reference. \code{NULL} (the default) is
 \item{groups}{For \code{edger_lrt()}: as \code{\link[=edger]{edger()}}. For \code{edger_exact()}:
 the grouping to compare, the name of a column of \code{data} or one
 value per sample; two groups, or pick two with \code{contrast}.}
+
+\item{term}{For \code{edger_lrt()}, with \code{formula}: the name of its term of
+interest, as \code{\link[=edger]{edger()}}.}
 
 \item{contrast}{For \code{edger_lrt()}: as \code{\link[=edger]{edger()}}. For \code{edger_exact()}:
 \code{NULL} (the default) when \code{groups} has exactly two groups (the

@@ -27,7 +27,7 @@
 
     d <- lefse_details(
       inp$counts, inp$class, subgroups = inp$subclass, taxonomy = tax,
-      p_adjust = 'none', min_subgroup = st$min_c, n_boots = st$n_boots,
+      p_adjust = 'none', min_subgroup = st$min_c, n_bootstraps = st$n_boots,
       boot_fraction = st$f, jitter = cs$jitter[, sc, drop = FALSE],
       boots = cs$boots, cpus = 2L )
     r <- d$result

@@ -42,9 +42,12 @@
 #'        `counts` by name when both have names, else by position.
 #'
 #' @param groups  The grouping to compare: the name of a column of `data`,
-#'        or a vector with one value per sample. `da_lm()`: with `formula`,
-#'        the name of its term of interest (the one [plot()] shows by
-#'        default); alone, the model `~ groups`.
+#'        or a vector with one value per sample. `da_lm()`: one variable,
+#'        as the whole model `~ groups`; not used with `formula`.
+#'
+#' @param term  `da_lm()`, with `formula`: the name of its term of interest
+#'        (the one [plot()] shows by default), a variable of `data` that is
+#'        a term of `formula`. `NULL` (the default) for the first term.
 #'
 #' @param norm  How to transform each sample before testing: `'clr'` (the
 #'        default), `'log'` (log relative abundance, "log-TSS"), `'rclr'`,
@@ -73,8 +76,8 @@
 #'
 #' @param p_adjust  How to adjust the p-values for testing every feature
 #'        (separately for each covariate, in `da_lm()`): any method of
-#'        [stats::p.adjust()] (`'holm'`, the default, as mieco's other DA
-#'        methods; `'BH'`, as the benchmarks below; `'hochberg'`,
+#'        [stats::p.adjust()] (`'BH'`, the default, as mieco's other DA
+#'        methods and the benchmarks below; `'holm'`, `'hochberg'`,
 #'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`). `NaN`
 #'        p-values are left out of the family.
 #'
@@ -220,13 +223,13 @@
 #'
 #'     # A linear model, adjusted for a covariate.
 #'     meta <- data.frame(trt = grp, age = c(30, 41, 52, 33, 45, 50))
-#'     res <- da_lm(x, ~ trt + age, meta, groups = 'trt')
+#'     res <- da_lm(x, ~ trt + age, meta, term = 'trt')
 #'     res
 #'     plot(res)
 #'
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
-    pseudocount = NULL, alpha = 0.05, p_adjust = 'holm', cpus = n_cpus() ) {
+    pseudocount = NULL, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
   da_two_sample(environment(), 'da_wilcoxon')
@@ -238,7 +241,7 @@ da_wilcoxon <- function (
 da_ttest <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
     pseudocount = NULL, var_equal = FALSE, conf_level = 0.95, alpha = 0.05,
-    p_adjust = 'holm', cpus = n_cpus() ) {
+    p_adjust = 'BH', cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
   da_two_sample(environment(), 'da_ttest')
@@ -248,9 +251,10 @@ da_ttest <- function (
 #' @rdname da_wilcoxon
 #' @export
 da_lm <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     norm = 'clr', pseudocount = NULL, conf_level = 0.95, alpha = 0.05,
-    p_adjust = 'holm', cpus = n_cpus() ) {
+    p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   da_lm_fit(environment())
 }

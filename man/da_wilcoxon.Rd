@@ -15,7 +15,7 @@ da_wilcoxon(
   norm = "clr",
   pseudocount = NULL,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   cpus = n_cpus()
 )
 
@@ -30,7 +30,7 @@ da_ttest(
   var_equal = FALSE,
   conf_level = 0.95,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   cpus = n_cpus()
 )
 
@@ -39,12 +39,13 @@ da_lm(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
   conf_level = 0.95,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   cpus = n_cpus()
 )
 }
@@ -55,9 +56,8 @@ Types}. Negative values are allowed with \code{norm = 'none'}, for a
 table that is already transformed.}
 
 \item{groups}{The grouping to compare: the name of a column of \code{data},
-or a vector with one value per sample. \code{da_lm()}: with \code{formula},
-the name of its term of interest (the one \code{\link[=plot]{plot()}} shows by
-default); alone, the model \code{~ groups}.}
+or a vector with one value per sample. \code{da_lm()}: one variable,
+as the whole model \code{~ groups}; not used with \code{formula}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of
@@ -96,8 +96,8 @@ is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
 
 \item{p_adjust}{How to adjust the p-values for testing every feature
 (separately for each covariate, in \code{da_lm()}): any method of
-\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default, as mieco's other DA
-methods; \code{'BH'}, as the benchmarks below; \code{'hochberg'},
+\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, as mieco's other DA
+methods and the benchmarks below; \code{'holm'}, \code{'hochberg'},
 \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, \code{'none'}). \code{NaN}
 p-values are left out of the family.}
 
@@ -119,6 +119,10 @@ Every factor (and character or logical column) is coded with
 treatment contrasts, its first level (in sorted order, or a
 factor's own order) the reference. \code{NULL} (the default) is
 \code{~ groups}.}
+
+\item{term}{\code{da_lm()}, with \code{formula}: the name of its term of interest
+(the one \code{\link[=plot]{plot()}} shows by default), a variable of \code{data} that is
+a term of \code{formula}. \code{NULL} (the default) for the first term.}
 }
 \value{
 A data frame with a row per feature (\code{da_lm()}: per feature and
@@ -289,7 +293,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # A linear model, adjusted for a covariate.
     meta <- data.frame(trt = grp, age = c(30, 41, 52, 33, 45, 50))
-    res <- da_lm(x, ~ trt + age, meta, groups = 'trt')
+    res <- da_lm(x, ~ trt + age, meta, term = 'trt')
     res
     plot(res)
 

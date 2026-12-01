@@ -242,7 +242,7 @@
   expect_identical(attr(r1, 'scale_sd'), 0.5)
   expect_identical(attr(r1, 'se_type'), 'hc3')
   expect_identical(attr(r1, 'n_draws'), 40L)
-  expect_identical(attr(r1, 'p_adjust'), 'holm')
+  expect_identical(attr(r1, 'p_adjust'), 'BH')
   expect_identical(attr(r1, 'log_base'), 2)
   expect_identical(names(attr(r1, 'mean')), colnames(x))
   expect_identical(names(attr(r1, 'resid_sd')), colnames(x))

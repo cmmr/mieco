@@ -10,12 +10,13 @@ ancombc(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   pseudocount = NULL,
   max_iters = 100L,
   tol = 1e-05,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   sensitivity = FALSE,
   cpus = n_cpus()
 )
@@ -25,13 +26,14 @@ ancombc2(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   pseudocount = 0,
   var_quantile = 0.05,
   max_iters = 100L,
   tol = 1e-05,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   sensitivity = TRUE,
   cpus = n_cpus()
 )
@@ -57,16 +59,17 @@ else by position. A single vector or factor is taken as one
 variable named \code{group}. Not needed when \code{groups} is given as one
 value per sample.}
 
-\item{groups}{The term of interest. With \code{formula}, \code{NULL} (the
-default) or the name of a variable of \code{data} that is a term of
-\code{formula}: the grouping the post-hoc tests (\code{\link[=ancombc_global]{ancombc_global()}},
-\code{\link[=ancombc_pairwise]{ancombc_pairwise()}}, \code{\link[=ancombc_dunnett]{ancombc_dunnett()}}, \code{\link[=ancombc_trend]{ancombc_trend()}})
-compare by default (scikit-bio's \code{grouping}), which must then be
-categorical with at least three levels. It doesn't change the
-fit. Without \code{formula}, it is the model: \code{groups} alone is
+\item{groups}{One variable, as the whole model: \code{groups} alone is
 \code{formula = ~ groups}, given as the name of a column of \code{data} or as
 one value per sample (which becomes the variable \code{group}), as for
-\code{\link[=da_test]{da_test()}}'s other methods.}
+\code{\link[=da_test]{da_test()}}'s other methods. Not used with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest: a variable
+of \code{data} that is a term of \code{formula}, the grouping the post-hoc
+tests (\code{\link[=ancombc_global]{ancombc_global()}}, \code{\link[=ancombc_pairwise]{ancombc_pairwise()}},
+\code{\link[=ancombc_dunnett]{ancombc_dunnett()}}, \code{\link[=ancombc_trend]{ancombc_trend()}}) compare by default
+(scikit-bio's \code{grouping}), which must then be categorical with at
+least three levels. It doesn't change the fit. Default: \code{NULL}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -92,8 +95,8 @@ is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
 
 \item{p_adjust}{How to adjust the p-values for multiple testing, over
 the features, separately for each covariate: any method of
-\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default, \code{'hochberg'},
-\code{'hommel'}, \code{'bonferroni'}, \code{'BH'}, \code{'BY'}, \code{'fdr'}, \code{'none'}).}
+\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, \code{'holm'}, \code{'hochberg'},
+\code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, \code{'none'}).}
 
 \item{sensitivity}{The pseudocount sensitivity analysis (see \strong{False
 discoveries}): \code{TRUE} to refit with pseudocounts \code{0.1}, \code{0.5} and
@@ -388,7 +391,7 @@ For large datasets, standard matrix operations may be slow. See
     # ANCOM-BC2, with zeros as missing values, and (by default) the
     # sensitivity analysis: only decisions that hold at pseudocounts 0.1,
     # 0.5 and 1 too are kept in `reject_robust`.
-    res2 <- ancombc2(x, ~ status + age, meta, groups = 'status')
+    res2 <- ancombc2(x, ~ status + age, meta, term = 'status')
     res2[res2$reject, ]
 
     # ANCOMBC's preprocessing, done first: keep features present in at

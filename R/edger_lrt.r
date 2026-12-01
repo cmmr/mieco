@@ -19,6 +19,9 @@
 #'        the grouping to compare, the name of a column of `data` or one
 #'        value per sample; two groups, or pick two with `contrast`.
 #'
+#' @param term  For `edger_lrt()`, with `formula`: the name of its term of
+#'        interest, as [edger()].
+#'
 #' @param contrast  For `edger_lrt()`: as [edger()]. For `edger_exact()`:
 #'        `NULL` (the default) when `groups` has exactly two groups (the
 #'        first, sorted or the first factor level, is the reference), or two
@@ -159,9 +162,10 @@
 #'     head(ex)
 #'
 edger_lrt <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, contrast = NULL,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, alpha = 0.05, p_adjust = 'BH',
     cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   edger_disp_fit(environment(), 'lrt')
 }

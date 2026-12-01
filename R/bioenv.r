@@ -22,17 +22,19 @@
 #'        [beta_div()] or [bray()], or a symmetric numeric matrix of
 #'        distances.
 #'
-#' @param data  The environmental variables: a data frame (or matrix) with
-#'        one row per sample. Rows are matched to the samples in `dm` by row
-#'        name, and rows for other samples are ignored; without row names,
-#'        they must be in the same order as `dm`.
-#'
 #' @param formula  Which variables to search: a one-sided formula over the
 #'        columns of `data`, such as `~ N + P + K + pH` or
 #'        `~ log(N) + P`, each of whose terms is one variable. They must be
 #'        numeric. The default, `NULL`, searches every numeric column of
 #'        `data`, skipping any others (and the column `given` names, if
 #'        any).
+#'        The metadata may also be given second, as `bioenv(dm, data)` or
+#'        `bioenv(dm, data, formula)`.
+#'
+#' @param data  The environmental variables: a data frame (or matrix) with
+#'        one row per sample. Rows are matched to the samples in `dm` by row
+#'        name, and rows for other samples are ignored; without row names,
+#'        they must be in the same order as `dm`.
 #'
 #' @param method  The correlation coefficient: `'spearman'`, `'pearson'`,
 #'        or `'kendall'` (tau-b), as in [stats::cor()]. Default:
@@ -172,10 +174,20 @@
 #'     bioenv(dm, env, ~ ph + n + p + k, given = 'depth')
 #'
 bioenv <- function (
-    dm, data, formula = NULL, method = 'spearman', metric = 'euclidean',
+    dm, formula = NULL, data = NULL, method = 'spearman', metric = 'euclidean',
     max_vars = NULL, given = NULL, cpus = n_cpus() ) {
 
   validate_cpus()
+
+  # bioenv(dm, data) and bioenv(dm, data, formula): the metadata may come
+  # second, where `formula` is.
+  if (is.list(formula) || is.matrix(formula)) {
+    if (missing(data) || !(is.data.frame(data) || is.matrix(data))) {
+      swap    <- if (missing(data)) NULL else data
+      data    <- formula
+      formula <- swap
+    }
+  }
 
   method <- match.arg(method, c('spearman', 'pearson', 'kendall'))
   metric <- match.arg(metric, c('euclidean', 'mahalanobis', 'manhattan', 'gower'))

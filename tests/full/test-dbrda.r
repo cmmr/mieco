@@ -123,7 +123,7 @@
   expect_identical(no_display(dbrda(dmx ~ Management, meta, cpus = 1)), no_display(one))
   expect_identical(no_display(dbrda(dmx ~ Management, data = meta, cpus = 1)), no_display(one))
   expect_identical(no_display(dbrda(dmx ~ Management + A1, meta, cpus = 1)), no_display(ord))
-  expect_error(dbrda(dmx ~ A1, meta, ~ A1), 'Name the formula argument')
+  expect_error(dbrda(dmx ~ A1, meta, ~ A1), 'The formula comes before the data')
   expect_error(dbrda(dmx ~ A1, data = meta, formula = ~ A1), 'not both')
   # A formula without an environment (its left-hand side here the distances
   # themselves).
@@ -153,7 +153,7 @@
   expect_error(dbrda(d, meta$Managment, meta),         '`groups` is NULL')
   expect_error(dbrda(d, NULL, meta),                   '`groups` is NULL')
   expect_error(dbrda(d, formula = ~ Management),       '`data` is required')
-  expect_error(dbrda(d, meta, ~ A1),                   'Name the formula argument')
+  expect_error(dbrda(d, meta, ~ A1),                   'The formula comes before the data')
   expect_error(dbrda(d, 'Management', meta, formula = ~ A1), 'not both')
   expect_error(dbrda(d, meta),                         '`groups` must be a vector')
   expect_error(dbrda(d, 'Mangement', meta),            'not one')

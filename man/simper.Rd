@@ -10,7 +10,7 @@ simper(
   data = NULL,
   margin = 1L,
   norm = "none",
-  p_adjust = "holm",
+  p_adjust = "BH",
   permutations = 999L,
   strata = NULL,
   seed = 0L,
@@ -55,7 +55,7 @@ taxa: one of \code{stats::p.adjust.methods} (\code{'holm'}, \code{'hochberg'},
 \code{'hommel'}, \code{'bonferroni'}, \code{'BH'}, \code{'BY'}, \code{'fdr'}, or \code{'none'}),
 matched as \code{stats::p.adjust()} matches them. The taxa of each pair
 are adjusted together, leaving out those with a \code{p_value} of \code{NA}.
-Default: \code{'holm'}.}
+Default: \code{'BH'}.}
 
 \item{permutations}{The number of permutations. \code{0} skips the tests,
 and gives \code{NA} p-values. Default: \code{999}. Alternatively, a matrix

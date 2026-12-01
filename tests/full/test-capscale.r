@@ -212,7 +212,7 @@
 
   expect_error(capscale(d),                          '`groups` is required')
   expect_error(capscale(d, meta$Managment, meta),    '`groups` is NULL')
-  expect_error(capscale(d, meta, ~ A1),               'capscale\\(dm, data = meta')
+  expect_error(capscale(d, meta, ~ A1),               'capscale\\(dm, ~ a')
   expect_error(capscale(d, 'Management', meta, n_axes = 0), '`n_axes`')
   expect_error(capscale(d, 'Management', meta, cpus = 0))
 

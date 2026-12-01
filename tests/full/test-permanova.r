@@ -279,8 +279,8 @@
   expect_error(permanova(d ~ trt, 'ph', data = meta), 'not both')
   expect_error(permanova(d), '`groups` is required')
   expect_error(permanova(d, data = NULL, formula = ~ trt), '`data` is required with `formula`')
-  expect_error(permanova(d, meta, ~ trt), 'Name the formula argument')
-  expect_error(permanova(d, ~ trt, meta), 'Name the formula argument')
+  expect_error(permanova(d, meta, ~ trt), 'The formula comes before the data')
+  expect_identical(permanova(d, ~ trt, meta), permanova(d, 'trt', meta))
   expect_error(permanova(d, meta), '`groups` must be a vector')
   expect_error(permanova(d, 'trt'), '`data` is not given')
 
@@ -376,7 +376,7 @@
   expect_error(permanova(d, data = na, formula = ~ ph), 'Missing values')
   expect_error(permanova(d), '`groups` is required')
   expect_error(permanova(d, data = meta, formula = ~ Condition(site)), 'no terms')
-  expect_error(permanova(d, data = meta, formula = 'trt'), 'formula')
+  expect_identical(permanova(d, data = meta, formula = 'trt'), permanova(d, 'trt', meta))
 
 
 
@@ -454,8 +454,7 @@
     permanova(d,  data = unnamed, formula = ~ trt, permutations = 19, cpus = 1)$table[, 1:4] )
 
   # A character formula is parsed, not evaluated (R 3.6 evaluated it).
-  expect_error(permanova(d, data = meta, formula = 'trt'),       '`formula` must be a formula')
-  expect_error(permanova(d, data = meta, formula = c('~ a', '~ b')), '`formula` must be a formula')
+  expect_error(permanova(d, data = meta, formula = c('~ a', '~ b')), '`groups`')
   expect_identical(
     permanova(d, data = meta, formula = '~ trt + ph', permutations = 19, cpus = 1),
     permanova(d, data = meta,  formula = ~ trt + ph,  permutations = 19, cpus = 1) )

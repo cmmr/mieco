@@ -78,7 +78,7 @@ turn, as `adonis2()` does, and `strata` restricts permutations to within
 blocks (such as subjects in a repeated-measures design).
 
 ```{r}
-permanova(dm, data = iris, formula = ~ Species + Sepal.Width, by = 'terms')
+permanova(dm, ~ Species + Sepal.Width, iris, by = 'terms')
 ```
 
 

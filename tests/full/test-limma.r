@@ -96,7 +96,7 @@
   expect_true(all(is.nan(ft$f[!kb])))
 
   # `groups` picks the F-test's term; one column gives F = t^2.
-  rx <- limma_voom(ref$b_counts, ~ g + x, ref$b_meta, groups = 'x', cpus = 1L)
+  rx <- limma_voom(ref$b_counts, ~ g + x, ref$b_meta, term = 'x', cpus = 1L)
   fx <- attr(rx, 'f_test')
   expect_identical(attr(fx, 'covariates'), 'x')
   expect_true(maxrel(fx$f[kb], rows(rx, 'x')$t[kb]^2) < 1e-12)

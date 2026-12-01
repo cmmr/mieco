@@ -149,7 +149,7 @@ first_distances(dm, subjects, states, data = NULL, baseline = NULL,
 
 ```r
 volatility(x, subjects, states, groups = NULL, data = NULL,
-           conf_level = 0.95, n_resamples = 1000L, seed = 0L)
+           conf_level = 0.95, n_bootstraps = 1000L, seed = 0L)
 ```
 
 q2's volatility visualisation is an interactive Vega chart (a control
@@ -158,7 +158,7 @@ chart). mieco computes its numbers and draws it with `plot()`:
 - **Per (group, state):** `mean`, `n`, and a bootstrap confidence interval
   of the mean: Vega's `ci0` / `ci1` aggregate ops are
   `bootstrapCI(values, 1000, 0.05)` (Vega's `TupleStore.ci()`), i.e.
-  `n_resamples` resamples of the group's values with replacement (index
+  `n_bootstraps` resamples of the group's values with replacement (index
   `floor(u * n)`), their means sorted, and the type-7 quantiles at
   \eqn{\alpha/2} and \eqn{1 - \alpha/2} (d3's `quantile`, R's default
   `quantile(type = 7)`). Vega draws with `Math.random()`, so its interval
@@ -294,7 +294,7 @@ volatility chart of a chosen feature. Write its signature when
   `first_differences(baseline = s1)` then `wilcox.test()`); MAZ with
   `random_forest()`; linear mixed models via `alpha_lm()` with
   `(1 | subject)`.
-- NEWS; `baseline`, `replicates`, `matrix_norm`, `n_resamples` in
+- NEWS; `baseline`, `replicates`, `matrix_norm`, `n_bootstraps` in
   parameter_names.md.
 
 
@@ -484,7 +484,7 @@ Made while implementing:
 - **Signature:** `feature_volatility(counts, subjects, states, groups =
   NULL, data = NULL, n_features = 100L, test_size = 0.2, importance =
   'impurity', margin = 1L, norm = 'percent', pseudocount = NULL, n_trees =
-  100L, conf_level = 0.95, n_resamples = 1000L, seed = 0L, cpus = n_cpus(),
+  100L, conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
   ...)`: `volatility()`'s order (`subjects` may be missing or `NULL`);
   `...` takes only `max_features`, `min_samples_leaf`, `min_samples_split`,
   `max_depth`, `criterion`, `max_samples`, `n_folds` and `keep_forest`
@@ -536,7 +536,7 @@ Made while implementing:
   result). No `global` element: the control limits are `global_mean` ±
   k · `global_sd` of `features` (the same numbers as volatility()'s
   `global`), and `plot()` forms them. Attributes `method`, `conf_level`,
-  `n_resamples`, `test_size`; `display` has the title "Feature
+  `n_bootstraps`, `test_size`; `display` has the title "Feature
   Volatility", `xlab` (the `states` column) and `legend` (the `groups`
   column).
 - **`plot()`**: `layout()` of two panels (widths 1 : 2): grey importance

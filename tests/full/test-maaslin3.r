@@ -161,26 +161,26 @@
 
   tb <- ref$tables$mixed
   fm <- ~ grp + age
-  r1 <- maaslin3(tb$x, fm, tb$meta, n_sims = 500L, cpus = 1L)
+  r1 <- maaslin3(tb$x, fm, tb$meta, n_draws = 500L, cpus = 1L)
   for (cp in c(2L, 4L))
-    expect_identical(maaslin3(tb$x, fm, tb$meta, n_sims = 500L, cpus = cp), r1, info = cp)
-  rm1 <- maaslin3(tb$x, ~ grp + age + (1 | id), tb$meta, n_sims = 500L, cpus = 1L)
-  expect_identical(maaslin3(tb$x, ~ grp + age + (1 | id), tb$meta, n_sims = 500L, cpus = 4L), rm1)
-  expect_identical(maaslin3(t(tb$x), fm, tb$meta, margin = 2L, n_sims = 500L, cpus = 2L), r1)
+    expect_identical(maaslin3(tb$x, fm, tb$meta, n_draws = 500L, cpus = cp), r1, info = cp)
+  rm1 <- maaslin3(tb$x, ~ grp + age + (1 | id), tb$meta, n_draws = 500L, cpus = 1L)
+  expect_identical(maaslin3(tb$x, ~ grp + age + (1 | id), tb$meta, n_draws = 500L, cpus = 4L), rm1)
+  expect_identical(maaslin3(t(tb$x), fm, tb$meta, margin = 2L, n_draws = 500L, cpus = 2L), r1)
   xd <- tb$x; storage.mode(xd) <- 'double'
-  expect_identical(maaslin3(xd, fm, tb$meta, n_sims = 500L, cpus = 1L), r1)
+  expect_identical(maaslin3(xd, fm, tb$meta, n_draws = 500L, cpus = 1L), r1)
   if (requireNamespace('Matrix', quietly = TRUE))
-    expect_identical(maaslin3(Matrix::Matrix(tb$x, sparse = TRUE), fm, tb$meta, n_sims = 500L, cpus = 3L), r1)
+    expect_identical(maaslin3(Matrix::Matrix(tb$x, sparse = TRUE), fm, tb$meta, n_draws = 500L, cpus = 3L), r1)
   if (requireNamespace('slam', quietly = TRUE))
-    expect_identical(maaslin3(slam::as.simple_triplet_matrix(tb$x), fm, tb$meta, n_sims = 500L, cpus = 1L), r1)
+    expect_identical(maaslin3(slam::as.simple_triplet_matrix(tb$x), fm, tb$meta, n_draws = 500L, cpus = 1L), r1)
   # Proportions: the same as the counts (percent normalization).
-  expect_equal(maaslin3(tb$x / rowSums(tb$x), fm, tb$meta, n_sims = 500L, cpus = 1L)$coef_abundance,
+  expect_equal(maaslin3(tb$x / rowSums(tb$x), fm, tb$meta, n_draws = 500L, cpus = 1L)$coef_abundance,
                r1$coef_abundance, tolerance = 1e-12)
 
-  expect_identical(da_test(tb$x, 'maaslin3', 'grp', tb$meta, fm, n_sims = 500L, cpus = 1L),
-                   maaslin3(tb$x, fm, tb$meta, groups = 'grp', n_sims = 500L, cpus = 1L))
-  expect_identical(da_test(tb$x, 'MaAsLin 3', 'grp', tb$meta, n_sims = 500L, cpus = 1L),
-                   maaslin3(tb$x, groups = 'grp', data = tb$meta, n_sims = 500L, cpus = 1L))
+  expect_identical(da_test(tb$x, 'maaslin3', 'grp', tb$meta, fm, n_draws = 500L, cpus = 1L),
+                   maaslin3(tb$x, fm, tb$meta, term = 'grp', n_draws = 500L, cpus = 1L))
+  expect_identical(da_test(tb$x, 'MaAsLin 3', 'grp', tb$meta, n_draws = 500L, cpus = 1L),
+                   maaslin3(tb$x, groups = 'grp', data = tb$meta, n_draws = 500L, cpus = 1L))
   expect_error(match_da_test('maaslin'), 'maaslin2, maaslin3')
   expect_identical(match_da_test('MaAsLin3')$id, 'maaslin3')
   expect_identical(match_da_test('MaAsLin2')$id, 'maaslin2')
@@ -202,7 +202,7 @@
   x[, 2] <- x[, 2] + 1L             # present everywhere
   x[, 3] <- c(5L, rep(0L, 39))      # in one sample
   x[, 4] <- c(rep(3L, 10), rep(0L, 30))   # only in group a
-  r <- maaslin3(x, ~ grp, tb$meta, n_sims = 500L, cpus = 1L)
+  r <- maaslin3(x, ~ grp, tb$meta, n_draws = 500L, cpus = 1L)
   expect_identical(nrow(r), ncol(x))
   expect_identical(r$flag_abundance[1:4], c(
     'All linear values are the same', NA, 'All linear values are the same',
@@ -218,23 +218,23 @@
 
   # Separation: the augmentation keeps the prevalence estimate finite.
   xs <- tb$x; xs[1:20, 5] <- 0L; xs[21:40, 5] <- xs[21:40, 5] + 1L
-  r <- maaslin3(xs, ~ grp, tb$meta, n_sims = 500L, cpus = 1L)
+  r <- maaslin3(xs, ~ grp, tb$meta, n_draws = 500L, cpus = 1L)
   expect_true(is.finite(r$coef_prevalence[5]) && abs(r$coef_prevalence[5]) < 10)
-  r <- maaslin3(xs, ~ grp, tb$meta, augment = FALSE, warn_prevalence = FALSE, n_sims = 500L, cpus = 1L)
+  r <- maaslin3(xs, ~ grp, tb$meta, augment = FALSE, warn_prevalence = FALSE, n_draws = 500L, cpus = 1L)
   expect_true(r$coef_prevalence[5] > 20)
 
   # A rank-deficient design: a warning, and the aliased column flagged.
   md <- tb$meta; md$z <- rnorm(40); md$z2 <- 2 * md$z
-  expect_warning(r <- maaslin3(tb$x, ~ grp + z + z2, md, standardize = FALSE, n_sims = 500L, cpus = 1L), 'rank deficient')
+  expect_warning(r <- maaslin3(tb$x, ~ grp + z + z2, md, standardize = FALSE, n_draws = 500L, cpus = 1L), 'rank deficient')
   expect_true(all(r$flag_abundance[r$covariate == 'z2'] == 'Fitting error (NA p-value returned from fitting procedure)'))
   expect_true(all(is.finite(r$coef_abundance[r$covariate == 'grpb'])))
 
   # Few samples per random intercept group: the prevalence rows' flag.
   tb <- ref$tables$small
-  r <- maaslin3(tb$x, ~ trt + age + (1 | id), tb$meta, n_sims = 500L, cpus = 1L)
+  r <- maaslin3(tb$x, ~ trt + age + (1 | id), tb$meta, n_draws = 500L, cpus = 1L)
   expect_true(all(grepl('^<4 average', r$flag_prevalence) | !is.na(r$flag_prevalence)))
   expect_identical(attr(r, 'random'), 'id')
-  rs <- maaslin3(tb$x, ~ trt + age + (1 | id), tb$meta, small_random_effects = TRUE, n_sims = 500L, cpus = 1L)
+  rs <- maaslin3(tb$x, ~ trt + age + (1 | id), tb$meta, small_random_effects = TRUE, n_draws = 500L, cpus = 1L)
   expect_false(any(grepl('^<4 average', rs$flag_prevalence)))
   expect_identical(rs$coef_abundance, r$coef_abundance)
 
@@ -257,7 +257,7 @@
   expect_error(maaslin3(x, ~ grp + (age | id), pm), 'one random intercept')
   expect_error(maaslin3(x, ~ grp, pm, augment = NA), '`augment`')
   expect_error(maaslin3(x, ~ grp, pm, median_comparison_abundance_threshold = -1), 'threshold')
-  expect_error(maaslin3(x, ~ grp, pm, n_sims = 1), 'n_sims')
+  expect_error(maaslin3(x, ~ grp, pm, n_draws = 1), 'n_draws')
   expect_error(maaslin3(x, ~ grp, pm, alpha = 2), 'alpha')
   expect_error(maaslin3(x, ~ grp, pm, p_adjust = 'nope'))
   expect_error(maaslin3(x), 'formula')
@@ -267,7 +267,7 @@
   # Attributes, print and plot
   # -----------------------------------------------------------------------
 
-  r <- maaslin3(x, ~ grp + age, pm, groups = 'grp', n_sims = 500L, cpus = 1L)
+  r <- maaslin3(x, ~ grp + age, pm, term = 'grp', n_draws = 500L, cpus = 1L)
   expect_identical(class(r), c('mieco_maaslin3', 'data.frame'))
   expect_identical(names(r), c(
     'feature', 'covariate', 'coef_abundance', 'se_abundance', 'dof_abundance',
@@ -279,18 +279,18 @@
   expect_identical(attr(r, 'method'), 'maaslin3')
   expect_identical(attr(r, 'log_base'), 2)
   expect_identical(attr(r, 'alpha'), 0.05)
-  expect_identical(attr(r, 'p_adjust'), 'holm')
+  expect_identical(attr(r, 'p_adjust'), 'BH')
   expect_identical(attr(r, 'groups'), 'grp')
   expect_identical(names(attr(r, 'mean')), colnames(x))
   expect_equal(unname(attr(r, 'prevalence')), unname(colMeans(x > 0)))
   expect_true(all(r$null_prevalence == 0))
   expect_true(all(r$reject == (r$p_adjusted <= 0.05 & !is.na(r$p_adjusted)) | r$reject_abundance | r$reject_prevalence))
   expect_identical(attr(maaslin3(x, ~ grp, pm, norm = 'rclr', transform = 'none',
-                                 warn_prevalence = FALSE, n_sims = 500L), 'log_base'), exp(1))
+                                 warn_prevalence = FALSE, n_draws = 500L), 'log_base'), exp(1))
   expect_null(attr(r, 'display'))
   expect_true(any(grepl('MaAsLin 3', utils::capture.output(print(r)))))
   # subtract_median: the coefficients minus the median, the same p-values.
-  rsub <- maaslin3(x, ~ grp + age, pm, subtract_median = TRUE, n_sims = 500L, cpus = 1L)
+  rsub <- maaslin3(x, ~ grp + age, pm, subtract_median = TRUE, n_draws = 500L, cpus = 1L)
   expect_equal(rsub$coef_abundance, r$coef_abundance - r$null_abundance, tolerance = 1e-14)
   expect_identical(rsub$p_abundance, r$p_abundance)
   # Without a median comparison: tested against 0.
@@ -335,33 +335,33 @@
   # Two identical halves: every p-value is 1, so no feature enters the
   # median comparison, whose median is undefined.
   h  <- x[1:24, ]
-  rh <- suppressWarnings(maaslin3(rbind(h, h), ~ g, data.frame(g = rep(c('a', 'b'), each = 24)), n_sims = 50L, cpus = 1L))
+  rh <- suppressWarnings(maaslin3(rbind(h, h), ~ g, data.frame(g = rep(c('a', 'b'), each = 24)), n_draws = 50L, cpus = 1L))
   expect_true(all(is.na(rh$null_abundance)))
 
   # Given draws of the wrong shape.
   expect_error(
-    maaslin3_details(x, ~ grp + age, pm, n_sims = 50L, sims = list(abundance = list(grpb = matrix(0, 2, 2)))),
+    maaslin3_details(x, ~ grp + age, pm, n_draws = 50L, sims = list(abundance = list(grpb = matrix(0, 2, 2)))),
     '`sims` for grpb must be 20 x 50' )
 
   # A feature absent from group b: its abundance model, on the samples
   # where it is present, can't estimate grp.
   x2 <- x; x2[pm$grp == 'b', 1] <- 0
-  r2 <- suppressWarnings(maaslin3(x2, ~ grp + age + (1 | id), pm, n_sims = 50L, cpus = 1L))
+  r2 <- suppressWarnings(maaslin3(x2, ~ grp + age + (1 | id), pm, n_draws = 50L, cpus = 1L))
   expect_true(is.na(r2$coef_abundance[r2$feature == colnames(x)[1] & r2$covariate == 'grpb']))
   # Or with a random intercept and covariates collinear where it is
   # present: the column left out has no coefficient.
   x2 <- x; x2[1:10, 1] <- 0
   pz <- pm; pz$z <- 2 * pz$age; pz$z[1:10] <- seq(-1, 1, length.out = 10)
-  r2 <- suppressWarnings(maaslin3(x2, ~ grp + age + z + (1 | id), pz, n_sims = 50L, cpus = 1L))
+  r2 <- suppressWarnings(maaslin3(x2, ~ grp + age + z + (1 | id), pz, n_draws = 50L, cpus = 1L))
   f1 <- r2[r2$feature == colnames(x)[1], ]
   expect_identical(is.na(f1$coef_abundance), c(FALSE, FALSE, TRUE))
 
   # The forest plot's axis label follows the abundance scale.
   grDevices::pdf(NULL)
-  r3 <- maaslin3(x, ~ grp, pm, transform = 'none', warn_prevalence = FALSE, n_sims = 50L, cpus = 1L)
+  r3 <- maaslin3(x, ~ grp, pm, transform = 'none', warn_prevalence = FALSE, n_draws = 50L, cpus = 1L)
   expect_identical(attr(r3, 'log_base'), NA_real_)
   expect_true(inherits(plot(r3, type = 'forest'), 'mieco_maaslin3'))
-  r4 <- maaslin3(x, ~ grp, pm, norm = 'rclr', transform = 'none', warn_prevalence = FALSE, n_sims = 50L, cpus = 1L)
+  r4 <- maaslin3(x, ~ grp, pm, norm = 'rclr', transform = 'none', warn_prevalence = FALSE, n_draws = 50L, cpus = 1L)
   expect_true(inherits(plot(r4, type = 'forest'), 'mieco_maaslin3'))
   grDevices::dev.off()
 

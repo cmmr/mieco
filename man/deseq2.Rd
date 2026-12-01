@@ -9,6 +9,7 @@ deseq2(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   contrast = NULL,
   margin = 1L,
   norm = "rle_poscounts",
@@ -45,10 +46,13 @@ order) the reference, as DESeq2 does. Fixed effects only. \code{NULL}
 \code{groups} or \code{formula}. Its rows are matched to the samples of
 \code{counts} by name when both have names, else by position.}
 
-\item{groups}{The term of interest (a fixed effect): with \code{formula}, the name of one of
-its terms (the one \code{\link[=plot]{plot()}} shows by default); alone, the name of a
-column of \code{data} or a vector with one value per sample, and the
-model is \code{~ groups}.}
+\item{groups}{One variable, as the whole model \code{~ groups}: the name of a
+column of \code{data}, or a vector with one value per sample. Not used
+with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest (a fixed
+effect; the one \code{\link[=plot]{plot()}} shows by default). \code{NULL} (the default)
+for the first term.}
 
 \item{contrast}{\code{NULL} (the default) for a row per feature and design
 column (every one but the intercept), or \code{c(treatment, reference)}: two levels of a factor of \code{formula} (\code{groups}, if it

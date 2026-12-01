@@ -79,7 +79,7 @@ the samples and test it on another.
     meta <- data.frame(
       status = rep(c('mild', 'moderate', 'severe'), each = 5),
       row.names = rownames(x) )
-    fit <- ancombc2(x, ~ status, meta, groups = 'status')
+    fit <- ancombc2(x, ~ status, meta, term = 'status')
 
     # The two features that rose most with moderate status, over the two
     # that fell most.

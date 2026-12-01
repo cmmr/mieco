@@ -122,9 +122,9 @@
 #' extrapolated reliably.
 #'
 #' @section Confidence intervals:
-#' With `n_boot > 0`, each estimate gets a bootstrap standard error and the
+#' With `n_bootstraps > 0`, each estimate gets a bootstrap standard error and the
 #' interval estimate \eqn{\pm z_{(1 + \text{conf\_level})/2}} SE (Chao et
-#' al. 2014, Appendix G): `n_boot` times, a sample of the same size is drawn
+#' al. 2014, Appendix G): `n_bootstraps` times, a sample of the same size is drawn
 #' from the estimated community (the observed features, with their
 #' relative abundances adjusted for coverage, plus Chao1's undetected
 #' ones), and every estimate is recomputed from it. At a fixed coverage,
@@ -134,7 +134,7 @@
 #'
 #' Replicate \eqn{b} of sample \eqn{i} has its own random stream, from
 #' `seed`, so the results are the same for any `cpus`. The cost grows with
-#' `n_boot + 1` and with the number of depths (`n_depths`): set `n_boot = 0`
+#' `n_bootstraps + 1` and with the number of depths (`n_depths`): set `n_bootstraps = 0`
 #' for estimates alone.
 #'
 #' @section Differences from iNEXT:
@@ -143,7 +143,7 @@
 #'   from Chao et al. (2023) rather than Chao et al.'s (2014) Eq. 10c.
 #' * **The bootstrap** draws from mieco's own random streams, so standard
 #'   errors and intervals agree with iNEXT's only within Monte Carlo error.
-#'   The asymptotes' intervals use the same `n_boot` replicates as the
+#'   The asymptotes' intervals use the same `n_bootstraps` replicates as the
 #'   curves; iNEXT's always use 100 (whatever `nboot`).
 #' * **Coverage-based depths** are found exactly; iNEXT finds them by a
 #'   numerical search, which leaves its depths (and its estimates there)
@@ -210,7 +210,7 @@
 #' @param n_depths  The number of depths in the default grid, a whole number
 #'        of at least 2. Default: `40`.
 #'
-#' @param n_boot  The number of bootstrap replicates for the standard errors
+#' @param n_bootstraps  The number of bootstrap replicates for the standard errors
 #'        and intervals, a whole number; `0` for none. Default: `50`.
 #'
 #' @param conf_level  The confidence level of the intervals, between 0 and 1.
@@ -220,7 +220,7 @@
 #'
 #' @return
 #' `hill_extrapolation()`: a list of class `mieco_hill_extrapolation`, of
-#' four data frames, with attributes `conf_level`, `n_boot` and `incidence`
+#' four data frames, with attributes `conf_level`, `n_bootstraps` and `incidence`
 #' (`TRUE` or `FALSE`):
 #' * `size`: the curves by depth (iNEXT's `size_based`), with columns
 #'   `sample`, `q`, `depth`, `method` (`"rarefaction"`, `"observed"` or
@@ -239,7 +239,7 @@
 #'   `coverage` (at the sample's size), and `f1` to `f10`, the numbers of
 #'   features seen once to ten times (iNEXT's `DataInfo`).
 #'
-#' Without bootstrap (`n_boot` of 0 or 1), the interval and `se` columns are
+#' Without bootstrap (`n_bootstraps` of 0 or 1), the interval and `se` columns are
 #' `NA`. An empty sample has no rows in `size` and `coverage`, and `NA`s in
 #' `asymptotic` and `info` (with a warning).
 #'
@@ -302,24 +302,24 @@
 #' @export
 #' @examples
 #'     # Richness, Shannon and Simpson diversity of each sample, by depth.
-#'     he <- hill_extrapolation(ex_counts, n_boot = 10)
+#'     he <- hill_extrapolation(ex_counts, n_bootstraps = 10)
 #'     he
 #'     head(he$asymptotic)
 #'     plot(he, q = 1)
 #'     plot(he, type = 'coverage')
 #'
 #'     # Every sample at an equal coverage, then at an equal depth.
-#'     hill_standardize(ex_counts, n_boot = 10)
-#'     hill_standardize(ex_counts, depth = 1000, n_boot = 0)
+#'     hill_standardize(ex_counts, n_bootstraps = 10)
+#'     hill_standardize(ex_counts, depth = 1000, n_bootstraps = 0)
 #'
 #'     # Incidence data: the gamma diversity of two groups of samples.
 #'     set.seed(1)
 #'     x   <- matrix(rpois(30 * 40, rep(rexp(40, 2), each = 30)), 30, 40)
 #'     grp <- rep(c('A', 'B'), each = 15)
-#'     hi  <- hill_extrapolation(x, incidence = TRUE, groups = grp, n_boot = 10)
+#'     hi  <- hill_extrapolation(x, incidence = TRUE, groups = grp, n_bootstraps = 10)
 #'     hi$info
 #'     plot(hi)
-#'     hill_standardize(x, incidence = TRUE, groups = grp, n_boot = 10)
+#'     hill_standardize(x, incidence = TRUE, groups = grp, n_bootstraps = 10)
 #'
 hill_extrapolation <- function (
     counts,
@@ -330,7 +330,7 @@ hill_extrapolation <- function (
     depths     = NULL,
     max_depth  = NULL,
     n_depths   = 40L,
-    n_boot     = 50L,
+    n_bootstraps     = 50L,
     conf_level = 0.95,
     margin     = 1L,
     seed       = 0L,
@@ -343,7 +343,7 @@ hill_extrapolation <- function (
   if (!is.null(max_depth))
     max_depth <- rc_check_whole(max_depth, 'max_depth', 1, 'NULL or a whole number of at least 1')
   n_depths   <- rc_check_whole(n_depths, 'n_depths', 2, 'a whole number of at least 2')
-  n_boot     <- hx_check_n_boot(n_boot)
+  n_bootstraps     <- hx_check_n_boot(n_bootstraps)
   conf_level <- hx_check_conf(conf_level)
 
   n      <- asm$n
@@ -360,7 +360,7 @@ hill_extrapolation <- function (
     counts, margin, size = per_sam,
     cov_level = lapply(cov_sam, function (d) rep(NA_real_, length(d))),
     cov_given = cov_sam,
-    q = q, n_boot = n_boot, seed = seed, cpus = cpus, grp = asm$grp )
+    q = q, n_bootstraps = n_bootstraps, seed = seed, cpus = cpus, grp = asm$grp )
   res <- hx_mask_one(res, one, per_sam)
 
   z   <- stats::qnorm((1 + conf_level) / 2)
@@ -438,7 +438,7 @@ hill_extrapolation <- function (
       names(out[[tb]]) <- hx_inc_names(names(out[[tb]]))
   }
   attr(out, 'conf_level') <- conf_level
-  attr(out, 'n_boot')     <- n_boot
+  attr(out, 'n_bootstraps')     <- n_bootstraps
   attr(out, 'incidence')  <- incidence
   class(out) <- 'mieco_hill_extrapolation'
   out
@@ -464,7 +464,7 @@ hill_extrapolation <- function (
 #' (it prints a preview; `unclass()` gives the plain matrix), with
 #' attributes:
 #' * `lower`, `upper`: matrices of the interval limits (only with
-#'   `n_boot > 1`).
+#'   `n_bootstraps > 1`).
 #' * With `incidence = TRUE`, the rows are groups, and the attribute
 #'   `units` (each group's number of samples there) replaces `depth`, and
 #'   `base` is `"units"` instead of `"depth"`.
@@ -485,7 +485,7 @@ hill_standardize <- function (
     data       = NULL,
     coverage   = NULL,
     depth      = NULL,
-    n_boot     = 50L,
+    n_bootstraps     = 50L,
     conf_level = 0.95,
     margin     = 1L,
     seed       = 0L,
@@ -494,7 +494,7 @@ hill_standardize <- function (
   asm        <- hx_assemblages(environment())
   counts     <- asm$counts
   q          <- hx_check_q(q)
-  n_boot     <- hx_check_n_boot(n_boot)
+  n_bootstraps     <- hx_check_n_boot(n_bootstraps)
   conf_level <- hx_check_conf(conf_level)
   if (!is.null(coverage) && !is.null(depth))
     stop('Give `coverage` or `depth`, not both.', call. = FALSE)
@@ -518,7 +518,7 @@ hill_standardize <- function (
       counts, margin, size = lapply(seq_len(n), function (s) if (some[[s]]) 2 * totals[[s]] else numeric(0)),
       cov_level = lapply(totals, function (N) numeric(0)),
       cov_given = lapply(totals, function (N) numeric(0)),
-      q = numeric(0), n_boot = 0L, seed = seed, cpus = cpus, grp = grp )
+      q = numeric(0), n_bootstraps = 0L, seed = seed, cpus = cpus, grp = grp )
     coverage <- if (any(some)) min(two$size[, 4]) else 1
   }
   level <- if (base == 'coverage') as.double(coverage) else as.double(depth)
@@ -528,7 +528,7 @@ hill_standardize <- function (
     res <- hx_run(
       counts, margin, size = lapply(some, function (u) if (u) level else numeric(0)),
       cov_level = empty, cov_given = empty,
-      q = q, n_boot = n_boot, seed = seed, cpus = cpus, grp = grp )
+      q = q, n_bootstraps = n_bootstraps, seed = seed, cpus = cpus, grp = grp )
     est <- res$size[, 1:3, drop = FALSE]
     sd  <- res$size_sd[, 1:3, drop = FALSE]
     dep <- rep(level, sum(some))
@@ -539,7 +539,7 @@ hill_standardize <- function (
       counts, margin, size = empty,
       cov_level = lapply(some, function (u) if (u) level else numeric(0)),
       cov_given = lapply(some, function (u) if (u) NA_real_ else numeric(0)),
-      q = q, n_boot = n_boot, seed = seed, cpus = cpus, grp = grp )
+      q = q, n_bootstraps = n_bootstraps, seed = seed, cpus = cpus, grp = grp )
     est <- res$cov
     sd  <- res$cov_sd
     dep <- res$cov_depth
@@ -556,7 +556,7 @@ hill_standardize <- function (
   out <- fill(est)
 
   z  <- stats::qnorm((1 + conf_level) / 2)
-  if (n_boot > 1) {
+  if (n_bootstraps > 1) {
     lo <- est - z * sd
     lo[] <- pmax(0, lo)
     attr(out, 'lower') <- fill(lo)
@@ -593,7 +593,7 @@ hill_standardize <- function (
 # NULL, or a list of one numeric matrix per sample of bootstrap counts (for
 # tests). Returns the estimates and their bootstrap standard deviations,
 # one row per size or coverage row.
-hx_run <- function (counts, margin, size, cov_level, cov_given, q, n_boot,
+hx_run <- function (counts, margin, size, cov_level, cov_given, q, n_bootstraps,
                     seed, cpus, boot = NULL, grp = NULL) {
 
   size_pos <- as.integer(c(0L, cumsum(lengths(size))))
@@ -606,7 +606,7 @@ hx_run <- function (counts, margin, size, cov_level, cov_given, q, n_boot,
 
   r <- .Call(
     C_hill_ext, counts, margin, size_pos, sd_, cov_pos, cl, cg, need,
-    as.integer(n_boot), as.integer(seed), boot,
+    as.integer(n_bootstraps), as.integer(seed), boot,
     if (is.null(grp)) NULL else as.integer(grp),
     as.integer(length(size)), as.integer(cpus) )
 
@@ -630,7 +630,7 @@ hx_run <- function (counts, margin, size, cov_level, cov_given, q, n_boot,
   size_sd <- matrix(NA_real_, R, 4)
   cov_sd  <- matrix(NA_real_, C, 3)
   asy_sd  <- matrix(NA_real_, n, 3)
-  if (n_boot > 0) {
+  if (n_bootstraps > 0) {
     vp <- r$val_pos
     for (s in seq_len(n)) {
       v  <- r$sd[(vp[[s]] + 1L):vp[[s + 1L]]]
@@ -767,7 +767,7 @@ hx_assemblages <- function (env) {
   e   <- lapply(seq_len(G), function (g) numeric(0))
   S   <- hx_run(
     inp$counts, env$margin, size = e, cov_level = e, cov_given = e,
-    q = numeric(0), n_boot = 0L, seed = 0L, cpus = env$cpus,
+    q = numeric(0), n_bootstraps = 0L, seed = 0L, cpus = env$cpus,
     grp = inp$code )$info[, 3]
 
   none <- S < 1
@@ -823,11 +823,11 @@ hx_check_q <- function (q) {
 }
 
 
-hx_check_n_boot <- function (n_boot) {
-  if (!is.numeric(n_boot) || length(n_boot) != 1 || is.na(n_boot) ||
-      n_boot < 0 || n_boot %% 1 != 0 || n_boot > .Machine$integer.max)
-    stop('`n_boot` must be a whole number of at least 0.', call. = FALSE)
-  as.integer(n_boot)
+hx_check_n_boot <- function (n_bootstraps) {
+  if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || is.na(n_bootstraps) ||
+      n_bootstraps < 0 || n_bootstraps %% 1 != 0 || n_bootstraps > .Machine$integer.max)
+    stop('`n_bootstraps` must be a whole number of at least 0.', call. = FALSE)
+  as.integer(n_bootstraps)
 }
 
 
@@ -851,7 +851,7 @@ print.mieco_hill_extrapolation <- function (x, ...) {
   info <- x$info
   ns   <- nrow(info)
   q    <- unique(x$asymptotic$q)
-  nb   <- attr(x, 'n_boot', exact = TRUE)
+  nb   <- attr(x, 'n_bootstraps', exact = TRUE)
   cl   <- attr(x, 'conf_level', exact = TRUE)
   cat(if (inc) 'Interpolated and extrapolated Hill numbers (incidence data)\n'
       else 'Interpolated and extrapolated Hill numbers\n')
@@ -954,7 +954,7 @@ print.mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 #'
 #' @export
 #' @examples
-#'     he <- hill_extrapolation(ex_counts, n_boot = 10)
+#'     he <- hill_extrapolation(ex_counts, n_bootstraps = 10)
 #'     plot(he)
 #'     plot(he, q = 2, type = 'coverage')
 #'     plot(he, type = 'completeness', samples = c('Saliva', 'Stool'))

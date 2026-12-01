@@ -40,8 +40,8 @@
 #'        Strictly between 0 and 1. Default: `0.1`.
 #'
 #' @param p_adjust  How to adjust each feature's p-values for testing its
-#'        log ratios with every other feature: `'holm'` (the default),
-#'        `'bonferroni'`, `'BH'` (or `'fdr'`), `'BY'`, or `'none'`, as in
+#'        log ratios with every other feature: `'BH'` (the default; or `'fdr'`),
+#'        `'holm'`, `'bonferroni'`, `'BY'`, or `'none'`, as in
 #'        [stats::p.adjust()]. Each feature's p-values are one family (see
 #'        **Details**).
 #'
@@ -182,7 +182,7 @@
 #'
 ancom <- function (
     counts, groups, data = NULL, margin = 1L, pseudocount = NULL,
-    alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'holm',
+    alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
     sig_test = 'anova', cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
@@ -197,7 +197,7 @@ ancom <- function (
 # p_adjusted (D x D, row i is feature i's family; 1 on the diagonal)).
 ancom_details <- function (
     counts, groups, data = NULL, margin = 1L, pseudocount = NULL,
-    alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'holm',
+    alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
     sig_test = 'anova', cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL

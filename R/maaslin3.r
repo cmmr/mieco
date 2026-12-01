@@ -37,10 +37,13 @@
 #'        lme4: `~ status + age + (1 | subject)` (see **Repeated
 #'        measures**). `NULL` (the default) is `~ groups`.
 #'
-#' @param groups  The term of interest (a fixed effect): with `formula`,
-#'        the name of one of its terms (the one [plot()] shows by default);
-#'        alone, the name of a column of `data` or a vector with one value
-#'        per sample, and the model is `~ groups`.
+#' @param groups  One variable, as the whole model `~ groups`: the name of a
+#'        column of `data`, or a vector with one value per sample. Not used
+#'        with `formula`.
+#'
+#' @param term  With `formula`, the name of its term of interest (a fixed
+#'        effect; the one [plot()] shows by default). `NULL` (the default)
+#'        for the first term.
 #'
 #' @param norm  How abundances are normalized for the abundance model:
 #'        `'percent'` (the default; each sample's values divided by its
@@ -88,7 +91,7 @@
 #'        maaslin3's option of that name), which is better when the groups
 #'        have few samples each (fewer than about 4). Default `FALSE`.
 #'
-#' @param n_sims  The number of Monte Carlo draws for the median
+#' @param n_draws  The number of Monte Carlo draws for the median
 #'        comparison's covariances. Default `10000`, as maaslin3.
 #'
 #' @param alpha  The significance level for `reject`, `reject_abundance`
@@ -96,8 +99,8 @@
 #'        `0.05` (maaslin3: `0.1`).
 #'
 #' @param p_adjust  How to adjust the p-values for testing many features
-#'        and covariates: any method of [stats::p.adjust()] (`'holm'`, the
-#'        default, as mieco's other DA methods; `'BH'`, as maaslin3;
+#'        and covariates: any method of [stats::p.adjust()] (`'BH'`, the
+#'        default, as mieco's other DA methods and maaslin3; `'holm'`,
 #'        `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
 #'        `'none'`). The abundance and prevalence p-values are adjusted
 #'        together, as one family; the joint p-values separately.
@@ -182,7 +185,7 @@
 #' features whose own p-value is below 0.95: \eqn{t_j = (\hat\beta_j -
 #' m)/\sqrt{se_j^2 + v_m - 2 c_j}}, with \eqn{v_m = \frac{\pi}{2}\,
 #' \mathrm{var}(\hat\beta)/n} the median's asymptotic variance and \eqn{c_j}
-#' its covariance with \eqn{\hat\beta_j}, estimated from `n_sims` Monte
+#' its covariance with \eqn{\hat\beta_j}, estimated from `n_draws` Monte
 #' Carlo draws of every coefficient from \eqn{N(\hat\beta_j, se_j^2)}. The
 #' t-test has the model's degrees of freedom (the normal distribution for
 #' prevalence). It is on by default for abundance only. Turn it off
@@ -247,8 +250,8 @@
 #' * The median comparison's draws come from PCG streams (`seed`), not R's
 #'   random numbers, so its p-values agree with maaslin3's to Monte Carlo
 #'   error (about 1\% relative), and are the same for any `cpus`.
-#' * `p_adjust` defaults to `'holm'` and `alpha` to `0.05` (maaslin3:
-#'   `'BH'` and `0.1`).
+#' * `alpha` defaults to `0.05` (maaslin3:
+#'   `0.1`).
 #' * Factor levels: a factor's own order, else sorted in the C locale;
 #'   maaslin3 requires `reference` for a variable of more than two levels
 #'   that isn't a factor.
@@ -318,7 +321,7 @@
 #'     x[21:40, 1:4] <- x[21:40, 1:4] * 5
 #'     x[21:40, 5]   <- x[21:40, 5] * rbinom(20, 1, 0.2)
 #'
-#'     res <- maaslin3(x, ~ grp + age, meta, groups = 'grp')
+#'     res <- maaslin3(x, ~ grp + age, meta, term = 'grp')
 #'     res
 #'     plot(res)
 #'     plot(res, model = 'prevalence')
@@ -328,16 +331,17 @@
 #'
 #'     # Two samples from each of 20 subjects: a random intercept per subject.
 #'     meta$subject <- rep(sprintf('s%02d', 1:20), 2)
-#'     maaslin3(x, ~ grp + age + (1 | subject), meta, groups = 'grp')
+#'     maaslin3(x, ~ grp + age + (1 | subject), meta, term = 'grp')
 #'
 maaslin3 <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     norm = 'percent', transform = 'log', standardize = TRUE, augment = TRUE,
     median_comparison_abundance = TRUE, median_comparison_prevalence = FALSE,
     median_comparison_abundance_threshold = 0,
     median_comparison_prevalence_threshold = 0, subtract_median = FALSE,
-    warn_prevalence = TRUE, small_random_effects = FALSE, n_sims = 10000L,
-    alpha = 0.05, p_adjust = 'holm', seed = 0L, cpus = n_cpus() ) {
+    warn_prevalence = TRUE, small_random_effects = FALSE, n_draws = 10000L,
+    alpha = 0.05, p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   maaslin3_fit(environment())$result
 }
@@ -358,8 +362,8 @@ maaslin3_details <- function (
     median_comparison_abundance = TRUE, median_comparison_prevalence = FALSE,
     median_comparison_abundance_threshold = 0,
     median_comparison_prevalence_threshold = 0, subtract_median = FALSE,
-    warn_prevalence = TRUE, small_random_effects = FALSE, n_sims = 10000L,
-    alpha = 0.05, p_adjust = 'holm', seed = 0L, cpus = n_cpus(), sims = NULL ) {
+    warn_prevalence = TRUE, small_random_effects = FALSE, n_draws = 10000L,
+    alpha = 0.05, p_adjust = 'BH', seed = 0L, cpus = n_cpus(), sims = NULL ) {
 
   maaslin3_fit(environment(), sims = sims)
 }
@@ -428,11 +432,11 @@ maaslin3_fit <- function (env, sims = NULL) {
       stop('`', a, '` must be a single non-negative number.', call. = FALSE)
   }
 
-  n_sims <- env$n_sims
-  if (!is.numeric(n_sims) || length(n_sims) != 1L || !is.finite(n_sims) ||
-      n_sims < 2 || n_sims %% 1 != 0 || n_sims > .Machine$integer.max)
-    stop('`n_sims` must be a single integer, at least 2.', call. = FALSE)
-  n_sims <- as.integer(n_sims)
+  n_draws <- env$n_draws
+  if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
+      n_draws < 2 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
+    stop('`n_draws` must be a single integer, at least 2.', call. = FALSE)
+  n_draws <- as.integer(n_draws)
 
   validate_seed(env)
   alpha    <- env$alpha
@@ -526,13 +530,13 @@ maaslin3_fit <- function (env, sims = NULL) {
   if (env$median_comparison_abundance) {
     mca <- m3_median(
       abt, ab$xsd[, keep, drop = FALSE], env$median_comparison_abundance_threshold,
-      env$subtract_median, n_sims, env$seed, 0L, sims$abundance, covariates, cpus )
+      env$subtract_median, n_draws, env$seed, 0L, sims$abundance, covariates, cpus )
     abt <- mca$table
   }
   if (env$median_comparison_prevalence) {
     mcp <- m3_median(
       prt, pr$xsd[, keep, drop = FALSE], env$median_comparison_prevalence_threshold,
-      env$subtract_median, n_sims, env$seed, 1L, sims$prevalence, covariates, cpus )
+      env$subtract_median, n_draws, env$seed, 1L, sims$prevalence, covariates, cpus )
     prt <- mcp$table
   }
 
@@ -707,7 +711,7 @@ m3_adjust <- function (ta, tb, p_adjust) {
 # run_median_comparison()): each covariate's coefficients are tested
 # against their median over the features whose p-value is below 0.95,
 # allowing for the median's own variance and its covariance with each.
-m3_median <- function (tab, xsd, threshold, subtract, n_sims, seed, model, sims, covariates, cpus) {
+m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims, covariates, cpus) {
 
   K <- ncol(tab$coef)
   med <- sdm <- stats::setNames(rep(NA_real_, K), covariates)
@@ -735,11 +739,11 @@ m3_median <- function (tab, xsd, threshold, subtract, n_sims, seed, model, sims,
       if (!is.null(z)) {
         z <- as.matrix(z)
         storage.mode(z) <- 'double'
-        if (nrow(z) != length(ok) || ncol(z) != n_sims)
-          stop('`sims` for ', covariates[[k]], ' must be ', length(ok), ' x ', n_sims, '.', call. = FALSE)
+        if (nrow(z) != length(ok) || ncol(z) != n_draws)
+          stop('`sims` for ', covariates[[k]], ' must be ', length(ok), ' x ', n_draws, '.', call. = FALSE)
       }
       mc <- .Call(
-        C_maaslin3_median, as.double(b), as.double(s), use, n_sims, seed,
+        C_maaslin3_median, as.double(b), as.double(s), use, n_draws, seed,
         as.integer(model * 65536L + k), z, as.double(m), cpus )
       cvl[[k]] <- mc$cov
 

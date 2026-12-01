@@ -8,7 +8,7 @@ assoc_network_compare(
   x,
   y,
   quantile = 0.75,
-  permutations = 1000L,
+  permutations = 999L,
   counts = NULL,
   groups = NULL,
   data = NULL,
@@ -30,7 +30,7 @@ NetCoMi's \code{jaccQuant}.}
 
 \item{permutations}{How many permutations for the tests: of the
 features' cluster labels, for the adjusted Rand index; and, with
-\code{counts} and \code{groups}, of the samples' groups. Default \code{1000L}.
+\code{counts} and \code{groups}, of the samples' groups. Default \code{999L}.
 \code{0L} for no tests.}
 
 \item{counts}{The count table both networks were estimated from (all

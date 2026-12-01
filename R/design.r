@@ -487,3 +487,10 @@ perm_ss <- function (
 
   list(ss = t(res$ss), total = res$total)
 }
+
+
+
+# TRUE for a formula written as a string, such as '~ a + b'.
+is_formula_string <- function (x) {
+  is.character(x) && length(x) == 1L && !is.na(x) && grepl('~', x, fixed = TRUE)
+}

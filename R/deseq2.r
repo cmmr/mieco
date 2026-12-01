@@ -332,12 +332,13 @@
 #'     head(res$log2_fc_shrunk)
 #'     deseq2(x, ~ trt, meta, test = 'lrt', reduced = ~ 1, cpus = 1)
 deseq2 <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, contrast = NULL,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'rle_poscounts', fit_type = 'parametric',
     cooks = TRUE, refit_outliers = TRUE, min_replicates = 7L,
     independent_filter = TRUE, alpha = 0.05, p_adjust = 'BH', test = 'wald',
     reduced = NULL, lfc_threshold = 0, alternative = 'two.sided',
     shrink = 'none', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   deseq2_fit(environment())$result
 }

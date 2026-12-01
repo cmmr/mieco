@@ -6,9 +6,9 @@
 \usage{
 permanova(
   dm,
-  groups,
-  data = NULL,
   formula = NULL,
+  data = NULL,
+  groups = NULL,
   by = "overall",
   pairwise = FALSE,
   p_adjust = "holm",
@@ -27,20 +27,6 @@ its right, such as \code{dm ~ treatment}, in place of \code{dm} and
 \code{formula}; the metadata may then be given second, as in
 \code{permanova(dm ~ treatment, meta)}.}
 
-\item{groups}{The one variable to test: a vector or factor with one value per
-sample, matched to the samples in \code{dm} by name when both are named,
-else in the same order as \code{dm}. Or, when \code{data} is given, the name of
-one of its columns (or a vector with one value per row of \code{data}).
-Categories (factor, character, or logical) or a numeric
-covariate. The same as \code{formula = ~ groups}. Give \code{groups} or
-\code{formula}, not both.}
-
-\item{data}{Sample metadata: a data frame with one row per sample,
-holding the columns named in \code{groups}, \code{formula}, or \code{strata}.
-Rows are matched to the samples in \code{dm} by row name, and rows for
-other samples are ignored; without row names, they must be in the
-same order as \code{dm}. Default: \code{NULL}.}
-
 \item{formula}{Instead of \code{groups}, for models of several variables: a
 one-sided formula naming the variables in \code{data} to test, such as
 \code{~ treatment} or \code{~ treatment * site + ph}. Factors, numeric
@@ -48,7 +34,23 @@ covariates, and interactions are all allowed. Wrap variables in
 \code{Condition()} to remove their effect before the other terms are
 tested, as in \code{vegan::dbrda()}. A left-hand side, if given, is
 ignored. Give \code{groups} or \code{formula}: there is no default model
-(as in \code{vegan::adonis2()}). Default: \code{NULL}.}
+(as in \code{vegan::adonis2()}). Default: \code{NULL}.
+As the second argument, one variable is also accepted (a column
+name of \code{data}, or one value per sample): the same as \code{groups}.}
+
+\item{data}{Sample metadata: a data frame with one row per sample,
+holding the columns named in \code{groups}, \code{formula}, or \code{strata}.
+Rows are matched to the samples in \code{dm} by row name, and rows for
+other samples are ignored; without row names, they must be in the
+same order as \code{dm}. Default: \code{NULL}.}
+
+\item{groups}{The one variable to test: a vector or factor with one value per
+sample, matched to the samples in \code{dm} by name when both are named,
+else in the same order as \code{dm}. Or, when \code{data} is given, the name of
+one of its columns (or a vector with one value per row of \code{data}).
+Categories (factor, character, or logical) or a numeric
+covariate. The same as \code{formula = ~ groups}. Give \code{groups} or
+\code{formula}, not both.}
 
 \item{by}{How to test the terms of \code{formula}:
 \itemize{
@@ -279,13 +281,13 @@ names the method, and \code{print()} shows both.
 
     # Several variables: a formula. Each term in turn, after the ones
     # before it.
-    permanova(dm, data = meta, formula = ~ treatment + ph, by = 'terms')
+    permanova(dm, ~ treatment + ph, meta, by = 'terms')
 
     # The same, in adonis2()'s style.
     permanova(dm ~ treatment + ph, meta, by = 'terms')
 
     # pH, after removing the effect of treatment.
-    permanova(dm, data = meta, formula = ~ ph + Condition(treatment))
+    permanova(dm, ~ ph + Condition(treatment), meta)
 
     # Which treatments differ? Each pair of groups, with Holm-adjusted
     # p-values.

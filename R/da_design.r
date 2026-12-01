@@ -75,7 +75,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
     if (!is_name) {
       if (!is.null(formula))
         stop(
-          'With `formula`, `groups` must name its term of interest, a ',
+          '`term` must name the term of interest: a ',
           'column of `data` in `formula`.', call. = FALSE )
       if (!is.null(data) && 'group' %in% names(data))
         stop(
@@ -290,4 +290,29 @@ formula_random <- function (formula) {
 formula_with_random <- function (fixed, random) {
   rhs <- call('+', fixed[[length(fixed)]], call('(', call('|', 1, as.name(random))))
   stats::as.formula(call('~', rhs), env = environment(fixed))
+}
+
+
+
+# The term of interest of a model method. `groups` alone is the model
+# `~ groups`, and its own term of interest; with `formula`, `term` names the
+# term of interest. Returns what da_design() takes as `groups`.
+da_term <- function (formula, groups, term) {
+
+  if (!is.null(term)) {
+    if (!is.null(groups))
+      stop('Give `term` (with `formula`) or `groups` (alone), not both.', call. = FALSE)
+    if (is.null(formula))
+      stop(
+        '`term` names a term of `formula`. Without a `formula`, give `groups`: ',
+        'the model is then `~ groups`.', call. = FALSE )
+    return (term)
+  }
+
+  if (!is.null(groups) && !is.null(formula))
+    stop(
+      'With `formula`, name its term of interest with `term`, not `groups`. ',
+      '`groups` alone is the model `~ groups`.', call. = FALSE )
+
+  groups
 }

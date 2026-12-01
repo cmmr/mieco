@@ -16,7 +16,7 @@
       inp$counts, inp$class, subgroups = inp$subclass, p_adjust = 'none',
       wilcoxon = st$wilc == 1, one_against_one = st$multiclass == 1,
       same_subgroups = st$same_subcl == 1, min_subgroup = st$min_c,
-      n_boots = st$n_boots, boot_fraction = st$f, ... )
+      n_bootstraps = st$n_boots, boot_fraction = st$f, ... )
     if (details) do.call(lefse_details, c(args, list(jitter = cs$jitter, boots = cs$boots)))
     else do.call(lefse, args)
   }
@@ -177,7 +177,7 @@
 
   # p_adjust: on the Kruskal-Wallis p-values, before the alpha cut.
   rh <- lefse(y, g, cpus = 1L)
-  expect_identical(rh$p_adjusted, stats::p.adjust(rh$p_value, 'holm'))
+  expect_identical(rh$p_adjusted, stats::p.adjust(rh$p_value, 'BH'))
   rb <- lefse(y, g, p_adjust = 'fdr', cpus = 1L)
   expect_identical(attr(rb, 'p_adjust'), 'fdr')
   expect_identical(rb$p_adjusted, stats::p.adjust(rb$p_value, 'BH'))
@@ -209,7 +209,7 @@
 
   # One surviving feature; one bootstrap.
   one <- y[, c(1, 4:6)]
-  r <- lefse(one, g, total = NULL, p_adjust = 'none', alpha = 0.01, n_boots = 1L, cpus = 1L)
+  r <- lefse(one, g, total = NULL, p_adjust = 'none', alpha = 0.01, n_bootstraps = 1L, cpus = 1L)
   expect_identical(sum(!is.nan(r$lda_score)), 1L)
   expect_true(r$reject[1])
 
@@ -235,7 +235,7 @@
   expect_error(lefse(y, g, boot_fraction = 0), '`boot_fraction`')
   expect_error(lefse(y, g, boot_fraction = 1.5), '`boot_fraction`')
   expect_error(lefse(y, g, boot_fraction = 0.1), 'more than the 2 groups')
-  expect_error(lefse(y, g, n_boots = 0), '`n_boots`')
+  expect_error(lefse(y, g, n_bootstraps = 0), '`n_bootstraps`')
   expect_error(lefse(y, g, total = 0), '`total`')
   expect_error(lefse(y, g, alpha = 1), '`alpha`')
   expect_error(lefse(y, g, wilcoxon = NA), '`wilcoxon`')
@@ -276,7 +276,7 @@
   expect_identical(attr(r, 'groups'), c('a', 'b'))
   expect_identical(attr(r, 'subgroups'), c('s1', 's2'))
   expect_identical(attr(r, 'log_base'), NA_real_)
-  expect_identical(attr(r, 'p_adjust'), 'holm')
+  expect_identical(attr(r, 'p_adjust'), 'BH')
   expect_identical(dim(attr(r, 'means')), c(2L, ncol(x)))
   expect_identical(class(r), c('mieco_lefse', 'data.frame'))
 

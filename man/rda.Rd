@@ -6,9 +6,9 @@
 \usage{
 rda(
   counts,
-  groups,
-  data = NULL,
   formula = NULL,
+  data = NULL,
+  groups = NULL,
   margin = 1L,
   norm = "none",
   pseudocount = NULL,
@@ -26,21 +26,6 @@ such as \code{counts ~ treatment}, in place of \code{counts} and \code{formula};
 the metadata may then be given second, as in
 \code{rda(counts ~ treatment, meta)}.}
 
-\item{groups}{The one variable that constrains the ordination: a vector
-or factor with one value per sample, matched to the samples in
-\code{counts} by name when both are named, else in the same order. Or,
-when \code{data} is given, the name of one of its columns (or a vector
-with one value per row of \code{data}). Categories (factor, character,
-or logical) or a numeric covariate. The same as
-\code{formula = ~ groups}. Give \code{groups} or \code{formula}, or neither for an
-unconstrained RDA, which is a PCA.}
-
-\item{data}{Sample metadata: a data frame with one row per sample,
-holding the columns named in \code{groups} or \code{formula}. Rows are
-matched to the samples in \code{counts} by row name, and rows for other
-samples are ignored; without row names, they must be in the same
-order as the samples. Default: \code{NULL}.}
-
 \item{formula}{Instead of \code{groups}, for models of several variables: a
 one-sided formula naming the variables in \code{data} that constrain the
 ordination, such as \code{~ treatment + ph}. Factors, numeric
@@ -49,7 +34,24 @@ covariates, and interactions are all allowed. Wrap variables in
 \code{vegan::rda()}: \code{~ treatment + Condition(site)}. With only
 \code{Condition()} terms, the result is the PCA of the table after
 removing their effect. A left-hand side, if given, is ignored.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+As the second argument, one variable is also accepted (a column
+name of \code{data}, or one value per sample): the same as \code{groups}.}
+
+\item{data}{Sample metadata: a data frame with one row per sample,
+holding the columns named in \code{groups} or \code{formula}. Rows are
+matched to the samples in \code{counts} by row name, and rows for other
+samples are ignored; without row names, they must be in the same
+order as the samples. Default: \code{NULL}.}
+
+\item{groups}{The one variable that constrains the ordination: a vector
+or factor with one value per sample, matched to the samples in
+\code{counts} by name when both are named, else in the same order. Or,
+when \code{data} is given, the name of one of its columns (or a vector
+with one value per row of \code{data}). Categories (factor, character,
+or logical) or a numeric covariate. The same as
+\code{formula = ~ groups}. Give \code{groups} or \code{formula}, or neither for an
+unconstrained RDA, which is a PCA.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object

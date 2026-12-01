@@ -167,7 +167,7 @@
   expect_identical(rda(counts ~ Management, meta, norm = 'hellinger', cpus = 1), one)
   expect_identical(rda(counts ~ Management, data = meta, norm = 'hellinger', cpus = 1), one)
   expect_identical(rda(counts ~ Management + A1, meta, norm = 'hellinger', cpus = 1), ord)
-  expect_error(rda(counts ~ A1, meta, ~ A1), 'Name the formula argument')
+  expect_error(rda(counts ~ A1, meta, ~ A1), 'The formula comes before the data')
   expect_error(rda(counts ~ A1, data = meta, formula = ~ A1), 'not both')
 
   # count_ord() passes the same arguments on, and drops `seed`.
@@ -182,7 +182,7 @@
   expect_error(rda(counts, meta$Managment, meta),         '`groups` is NULL')
   expect_error(rda(counts, NULL, meta),                   '`groups` is NULL')
   expect_error(rda(counts, formula = ~ Management),       '`data` is required')
-  expect_error(rda(counts, meta, ~ A1),                   'Name the formula argument')
+  expect_error(rda(counts, meta, ~ A1),                   'The formula comes before the data')
   expect_error(rda(counts, 'Management', meta, formula = ~ A1), 'not both')
   expect_error(rda(counts, 'Mangement', meta),            'not one')
   bad <- meta

@@ -208,7 +208,7 @@
   # vegan's style: the table on the formula's left-hand side.
   expect_identical(cca(counts ~ Management, meta, cpus = 1), one)
   expect_identical(cca(counts ~ Management, data = meta, cpus = 1), one)
-  expect_error(cca(counts ~ A1, meta, ~ A1), 'Name the formula argument')
+  expect_error(cca(counts ~ A1, meta, ~ A1), 'The formula comes before the data')
   expect_error(cca(counts ~ A1, data = meta, formula = ~ A1), 'not both')
 
   # count_ord() passes the same arguments on, including `seed`.
@@ -225,7 +225,7 @@
   # Errors in the model.
   expect_error(cca(counts, meta$Managment, meta),         '`groups` is NULL')
   expect_error(cca(counts, formula = ~ Management),       '`data` is required')
-  expect_error(cca(counts, meta, ~ A1),                   'Name the formula argument')
+  expect_error(cca(counts, meta, ~ A1),                   'The formula comes before the data')
   expect_error(cca(counts, 'Management', meta, formula = ~ A1), 'not both')
   bad <- meta
   bad$A1[3] <- NA

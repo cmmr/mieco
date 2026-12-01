@@ -51,7 +51,7 @@ Where:
 estimates are slightly smaller than these for shallow samples with
 singletons.
 
-mieco before version 2.4.0 used the classic form without the fallback,
+ecodive, the predecessor of mieco, used the classic form without the fallback,
 which gave \code{Inf} without doubletons and \code{NaN} without singletons and
 doubletons.
 

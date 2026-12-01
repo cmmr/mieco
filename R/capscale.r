@@ -148,7 +148,21 @@
 #'     str(ord)
 #'
 capscale <- function (
-    dm, groups, data = NULL, formula = NULL, n_axes = 3L, cpus = n_cpus() ) {
+    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+
+  # The second argument takes a formula or, as shorthand, one variable
+  # (the same as `groups`).
+  if (!missing(formula) && !inherits(formula, 'formula') &&
+      !(is.null(formula) && !missing(groups))) {
+    if (is_formula_string(formula)) {
+      formula <- stats::as.formula(formula, env = parent.frame())
+    } else {
+      if (!missing(groups))
+        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+      groups  <- formula
+      formula <- NULL
+    }
+  }
 
   validate_cpus()
   k <- ord_k(n_axes)

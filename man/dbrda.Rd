@@ -4,7 +4,14 @@
 \alias{dbrda}
 \title{Distance-based Redundancy Analysis (db-RDA)}
 \usage{
-dbrda(dm, groups, data = NULL, formula = NULL, n_axes = 3L, cpus = n_cpus())
+dbrda(
+  dm,
+  formula = NULL,
+  data = NULL,
+  groups = NULL,
+  n_axes = 3L,
+  cpus = n_cpus()
+)
 }
 \arguments{
 \item{dm}{A \code{dist} object, such as from \code{\link[=beta_div]{beta_div()}} or \code{\link[=bray]{bray()}}, or a
@@ -15,20 +22,6 @@ right, such as \code{dm ~ treatment}, in place of \code{dm} and \code{formula};
 the metadata may then be given second, as in
 \code{dbrda(dm ~ treatment, meta)}.}
 
-\item{groups}{The one variable that constrains the ordination: a vector
-or factor with one value per sample, matched to the samples in \code{dm}
-by name when both are named, else in the same order as \code{dm}. Or,
-when \code{data} is given, the name of one of its columns (or a vector
-with one value per row of \code{data}). Categories (factor, character,
-or logical) or a numeric covariate. The same as
-\code{formula = ~ groups}. Give \code{groups} or \code{formula}, not both.}
-
-\item{data}{Sample metadata: a data frame with one row per sample,
-holding the columns named in \code{groups} or \code{formula}. Rows are
-matched to the samples in \code{dm} by row name, and rows for other
-samples are ignored; without row names, they must be in the same
-order as \code{dm}. Default: \code{NULL}.}
-
 \item{formula}{Instead of \code{groups}, for models of several variables: a
 one-sided formula naming the variables in \code{data} that constrain the
 ordination, such as \code{~ treatment + ph}. Factors, numeric
@@ -38,7 +31,23 @@ in \code{vegan::dbrda()}: \code{~ treatment + Condition(site)}. With only
 \code{Condition()} terms, the result is the unconstrained ordination
 after removing their effect. A left-hand side, if given, is
 ignored. Give \code{groups} or \code{formula}: there is no default model.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+As the second argument, one variable is also accepted (a column
+name of \code{data}, or one value per sample): the same as \code{groups}.}
+
+\item{data}{Sample metadata: a data frame with one row per sample,
+holding the columns named in \code{groups} or \code{formula}. Rows are
+matched to the samples in \code{dm} by row name, and rows for other
+samples are ignored; without row names, they must be in the same
+order as \code{dm}. Default: \code{NULL}.}
+
+\item{groups}{The one variable that constrains the ordination: a vector
+or factor with one value per sample, matched to the samples in \code{dm}
+by name when both are named, else in the same order as \code{dm}. Or,
+when \code{data} is given, the name of one of its columns (or a vector
+with one value per row of \code{data}). Categories (factor, character,
+or logical) or a numeric covariate. The same as
+\code{formula = ~ groups}. Give \code{groups} or \code{formula}, not both.}
 
 \item{n_axes}{The number of axes to return. Default: \code{3}. Reduced, with a
 warning, to the number of axes with positive eigenvalues, which is

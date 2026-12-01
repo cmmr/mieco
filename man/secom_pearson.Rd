@@ -41,7 +41,7 @@ secom_distance(
   bias_counts = NULL,
   winsorize = c(0.05, 0.95),
   max_bias_corr = 0.5,
-  permutations = 1000L,
+  permutations = 999L,
   clust = NULL,
   seed = 0L,
   cpus = n_cpus()
@@ -106,7 +106,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 
 \item{permutations}{\code{secom_distance()}: how many permutations to test
 each pair's distance correlation with; \code{0L} for no p-values.
-Default \code{1000L}. See \strong{Cost}.}
+Default \code{999L}. See \strong{Cost}.}
 }
 \value{
 A \code{dist} object \strong{over the features} (the packed lower

@@ -46,6 +46,7 @@ alpha_lm(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   by = "terms",
   pairwise = FALSE,
   p_adjust = "holm",
@@ -75,9 +76,8 @@ with a warning.}
 
 \item{groups}{The grouping to compare (\code{alpha_cor()}: the numeric
 variable to correlate with): the name of a column of \code{data}, or a
-vector with one value per sample. \code{alpha_lm()}: with \code{formula},
-the name of its term of interest (the one \code{pairwise = TRUE}
-compares and \code{\link[=plot]{plot()}} shows); alone, the model \code{~ groups}. Samples
+vector with one value per sample. \code{alpha_lm()}: one variable, as
+the whole model \code{~ groups}; not used with \code{formula}. Samples
 with a missing value (\code{NA}) are left out, with a warning.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
@@ -126,6 +126,11 @@ treatment contrasts, their first level (in sorted order, or a
 factor's own order) the reference. One random intercept, such as
 \code{(1 | subject)}, makes it a linear mixed model, for repeated
 measures of the same subjects. \code{NULL} (the default) is \code{~ groups}.}
+
+\item{term}{\code{alpha_lm()}, with \code{formula}: the name of its term of
+interest (the one \code{pairwise = TRUE} compares and \code{\link[=plot]{plot()}} shows),
+a variable of \code{data} that is a term of \code{formula}. \code{NULL} (the
+default) for the first term.}
 
 \item{by}{\code{alpha_lm()}: what to test, as \code{\link[=permanova]{permanova()}}'s \code{by}:
 \code{'terms'} (the default) for sequential F-tests of each term, in the
@@ -324,7 +329,7 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     plot(res, metric = 'observed')
 
     # Repeated measures of each subject: a random intercept.
-    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, groups = 'diet', pairwise = TRUE)
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 
     # A numeric variable.
     alpha_cor(adiv, 'age', meta)

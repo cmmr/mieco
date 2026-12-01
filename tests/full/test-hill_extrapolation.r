@@ -27,7 +27,7 @@
 
   for (nm in names(fx$tables)) {
     x  <- fx$tables[[nm]]
-    he <- hill_extrapolation(x, n_boot = 0, cpus = cpus)
+    he <- hill_extrapolation(x, n_bootstraps = 0, cpus = cpus)
     ref <- fx$curves[[nm]]
     s   <- he$size
 
@@ -85,7 +85,7 @@
   # The coverage table: one row per coverage level (sample, q), the depths
   # nondecreasing in coverage, and estimates equal to the size table's at
   # those depths.
-  he <- hill_extrapolation(fx$tables$ex, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$ex, n_bootstraps = 0, cpus = cpus)
   expect_false(any(duplicated(he$coverage[c('sample', 'q', 'coverage')])))
   for (s in unique(he$coverage$sample)) {
     cv <- he$coverage[he$coverage$sample == s & he$coverage$q == 0, ]
@@ -108,11 +108,11 @@
 
   for (g in fx$grids)
     expect_identical(mieco:::hx_grid(168, NULL, g$endpoint, g$knots), as.double(g$m), info = paste(g$endpoint, g$knots))
-  he <- hill_extrapolation(fx$tables$spider, depths = c(5, 500, 10), n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, depths = c(5, 500, 10), n_bootstraps = 0, cpus = cpus)
   expect_identical(unique(he$size$depth[he$size$sample == 'Girdled']), c(5, 10, 168, 500))
-  he <- hill_extrapolation(fx$tables$spider, depths = c(5, 500, 10), max_depth = 300, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, depths = c(5, 500, 10), max_depth = 300, n_bootstraps = 0, cpus = cpus)
   expect_identical(unique(he$size$depth[he$size$sample == 'Logged']), c(5, 10, 252))
-  he <- hill_extrapolation(fx$tables$spider, max_depth = 100, n_depths = 12, q = 2, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, max_depth = 100, n_depths = 12, q = 2, n_bootstraps = 0, cpus = cpus)
   expect_identical(unique(he$size$depth[he$size$sample == 'Girdled']), c(floor(seq(1, 100, length.out = 12))))
   expect_identical(unique(he$size$q), 2)
 
@@ -129,7 +129,7 @@
       # Base size.
       e <- ed[ed$table == tb & ed$base == 'size' & ed$given == given, ]
       for (lv in unique(e$depth)) {
-        hs <- hill_standardize(x, depth = lv, n_boot = 0, cpus = cpus)
+        hs <- hill_standardize(x, depth = lv, n_bootstraps = 0, cpus = cpus)
         r  <- e[e$depth == lv, ]
         v  <- unclass(hs)[cbind(match(r$sample, rownames(hs)), r$q + 1)]
         expect_true(rel(v, r$qD) < 1e-10, info = paste(tb, lv))
@@ -141,12 +141,12 @@
       # the samples' sizes.
       e <- ed[ed$table == tb & ed$base == 'coverage' & ed$given == given, ]
       if (!given) {
-        hs <- hill_standardize(x, n_boot = 0, cpus = cpus)
+        hs <- hill_standardize(x, n_bootstraps = 0, cpus = cpus)
         expect_true(abs(attr(hs, 'level') - min(e$SC)) < 1e-10, info = tb)
         expect_identical(attr(hs, 'base'), 'coverage')
       }
       for (lv in if (given) c(0.8, 0.95, 0.99, 1) else attr(hs, 'level')) {
-        hs <- hill_standardize(x, coverage = lv, n_boot = 0, cpus = cpus)
+        hs <- hill_standardize(x, coverage = lv, n_bootstraps = 0, cpus = cpus)
         r  <- e[abs(e$SC - lv) < 1e-6 | (given & e$depth != floor(e$depth) & FALSE), ]
         r  <- if (given) e[seq_len(nrow(e)) %in% which(round(e$SC, 6) == lv | !is.finite(e$depth) & lv == 1 | TRUE), ] else e
         r  <- r[sapply(seq_len(nrow(r)), function (i) {
@@ -222,7 +222,7 @@
 
   # The intervals: estimate +- z se, lower limits stopping at 0 (and the
   # asymptotic richness's at the observed richness), coverage's at 0 and 1.
-  he <- hill_extrapolation(fx$tables$spider, n_boot = 30, conf_level = 0.9, seed = 2, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, n_bootstraps = 30, conf_level = 0.9, seed = 2, cpus = cpus)
   z  <- stats::qnorm(0.95)
   s  <- he$size
   se <- (s$upper - s$estimate) / z
@@ -232,7 +232,7 @@
   expect_true(all(a$lower[a$q == 0] >= a$observed[a$q == 0]))
   expect_true(all(s$coverage_upper <= 1 & s$coverage_lower >= 0))
   expect_identical(attr(he, 'conf_level'), 0.9)
-  expect_identical(attr(he, 'n_boot'), 30L)
+  expect_identical(attr(he, 'n_bootstraps'), 30L)
 
 
 
@@ -243,7 +243,7 @@
     tb <- if (s == 'Girdled') 'spider' else 'ex'
     x  <- fx$tables[[tb]][s, , drop = FALSE]
     n  <- sum(x)
-    he <- hill_extrapolation(x, depths = c(floor(n / 2), 2 * n), n_boot = 2000, seed = 5, cpus = cpus)
+    he <- hill_extrapolation(x, depths = c(floor(n / 2), 2 * n), n_bootstraps = 2000, seed = 5, cpus = cpus)
     ref <- fx$se2000[[s]]
     expect_true(rel(he$asymptotic$se, ref$asy$se) < 0.1, info = s)
     sz <- ref$size[!ref$size$clipped & ref$size$se > 1e-8, ]
@@ -256,7 +256,7 @@
 
   # Identities. ====
 
-  he <- hill_extrapolation(ex_counts, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(ex_counts, n_bootstraps = 0, cpus = cpus)
   s0 <- he$size[he$size$q == 0 & he$size$method != 'extrapolation', ]
   rc <- rarefaction_curve(ex_counts, depths = sort(unique(s0$depth)), cpus = cpus)
   i  <- match(paste(s0$sample, s0$depth), paste(rc$sample, rc$depth))
@@ -276,7 +276,7 @@
 
   # Chao et al. (2014)'s worked example: girdled n = 168, 26 species,
   # Shannon and Simpson diversity 12.06 and 7.84, coverage 93%.
-  he <- hill_extrapolation(fx$tables$spider, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, n_bootstraps = 0, cpus = cpus)
   a  <- he$asymptotic[he$asymptotic$sample == 'Girdled', ]
   expect_identical(he$info$n[1], 168)
   expect_identical(he$info$s_obs[1], 26)
@@ -288,12 +288,12 @@
   # Determinism. ====
 
   x  <- fx$tables$ex
-  h1 <- hill_extrapolation(x, n_boot = 20, seed = 4, cpus = 1L)
-  for (cp in c(2L, 4L)) expect_identical(hill_extrapolation(x, n_boot = 20, seed = 4, cpus = cp), h1, info = cp)
-  expect_identical(hill_extrapolation(x, n_boot = 20, seed = 4, cpus = 3L), h1)
-  expect_false(identical(hill_extrapolation(x, n_boot = 20, seed = 5, cpus = 2L)$size$upper, h1$size$upper))
-  s1 <- hill_standardize(x, n_boot = 20, seed = 4, cpus = 1L)
-  for (cp in c(2L, 4L)) expect_identical(hill_standardize(x, n_boot = 20, seed = 4, cpus = cp), s1, info = cp)
+  h1 <- hill_extrapolation(x, n_bootstraps = 20, seed = 4, cpus = 1L)
+  for (cp in c(2L, 4L)) expect_identical(hill_extrapolation(x, n_bootstraps = 20, seed = 4, cpus = cp), h1, info = cp)
+  expect_identical(hill_extrapolation(x, n_bootstraps = 20, seed = 4, cpus = 3L), h1)
+  expect_false(identical(hill_extrapolation(x, n_bootstraps = 20, seed = 5, cpus = 2L)$size$upper, h1$size$upper))
+  s1 <- hill_standardize(x, n_bootstraps = 20, seed = 4, cpus = 1L)
+  for (cp in c(2L, 4L)) expect_identical(hill_standardize(x, n_bootstraps = 20, seed = 4, cpus = cp), s1, info = cp)
 
   # Replicates in blocks: the first 20 of 21 replicates' streams are those of
   # 20 (one stream per replicate), so means of their values agree.
@@ -311,9 +311,9 @@
   expect_identical(rb$cov[2, ], rep(NA_real_, 3))
 
   # Sparse and dense, and margin = 2.
-  expect_identical(hill_extrapolation(Matrix::Matrix(x, sparse = TRUE), n_boot = 5, cpus = cpus), hill_extrapolation(x, n_boot = 5, cpus = cpus))
-  expect_identical(hill_extrapolation(t(x), margin = 2L, n_boot = 5, cpus = cpus), hill_extrapolation(x, n_boot = 5, cpus = cpus))
-  expect_identical(hill_standardize(t(x), margin = 2L, n_boot = 5, cpus = cpus), hill_standardize(x, n_boot = 5, cpus = cpus))
+  expect_identical(hill_extrapolation(Matrix::Matrix(x, sparse = TRUE), n_bootstraps = 5, cpus = cpus), hill_extrapolation(x, n_bootstraps = 5, cpus = cpus))
+  expect_identical(hill_extrapolation(t(x), margin = 2L, n_bootstraps = 5, cpus = cpus), hill_extrapolation(x, n_bootstraps = 5, cpus = cpus))
+  expect_identical(hill_standardize(t(x), margin = 2L, n_bootstraps = 5, cpus = cpus), hill_standardize(x, n_bootstraps = 5, cpus = cpus))
 
 
 
@@ -349,57 +349,57 @@
 
   # f2 = 0, f1 = 0, all singletons, one feature: covered by the 'edge'
   # fixture above. One feature: every estimate 1.
-  he <- hill_extrapolation(matrix(c(10, 0), 1), n_boot = 5, cpus = cpus)
+  he <- hill_extrapolation(matrix(c(10, 0), 1), n_bootstraps = 5, cpus = cpus)
   expect_true(all(he$size$estimate == 1) && all(he$asymptotic$estimate == 1))
   # All singletons: Simpson's asymptote is infinite, as in iNEXT.
-  he <- hill_extrapolation(matrix(1, 1, 5), n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(matrix(1, 1, 5), n_bootstraps = 0, cpus = cpus)
   expect_identical(he$asymptotic$estimate[3], Inf)
   # f1 = 0: coverage 1 at the sample's size, no extrapolated gain in
   # richness.
-  he <- hill_extrapolation(matrix(c(2, 2, 3, 5), 1), n_boot = 5, cpus = cpus)
+  he <- hill_extrapolation(matrix(c(2, 2, 3, 5), 1), n_bootstraps = 5, cpus = cpus)
   s  <- he$size[he$size$q == 0 & he$size$method == 'extrapolation', ]
   expect_true(all(s$estimate == 4) && all(s$coverage == 1))
   expect_identical(nrow(he$coverage[he$coverage$q == 0 & he$coverage$method == 'extrapolation', ]), 0L)
 
   # An empty sample: no rows, NAs, and a warning.
   x0 <- rbind(fx$tables$ex, Empty = 0)
-  expect_warning(he <- hill_extrapolation(x0, n_boot = 5, cpus = cpus), '1 empty sample \\(Empty\\)')
+  expect_warning(he <- hill_extrapolation(x0, n_bootstraps = 5, cpus = cpus), '1 empty sample \\(Empty\\)')
   expect_false('Empty' %in% he$size$sample)
   expect_true(all(is.na(he$asymptotic$estimate[he$asymptotic$sample == 'Empty'])))
   expect_true(is.na(he$info$coverage[he$info$sample == 'Empty']))
-  expect_identical(he$size, suppressWarnings(hill_extrapolation(fx$tables$ex, n_boot = 5, cpus = cpus))$size)
-  expect_warning(hs <- hill_standardize(x0, n_boot = 5, cpus = cpus), 'empty')
+  expect_identical(he$size, suppressWarnings(hill_extrapolation(fx$tables$ex, n_bootstraps = 5, cpus = cpus))$size)
+  expect_warning(hs <- hill_standardize(x0, n_bootstraps = 5, cpus = cpus), 'empty')
   expect_true(all(is.na(hs['Empty', ])) && is.na(attr(hs, 'depth')[['Empty']]))
 
   # Depths beyond twice the size are allowed.
-  he <- hill_extrapolation(fx$tables$spider, max_depth = 2000, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, max_depth = 2000, n_bootstraps = 0, cpus = cpus)
   expect_true(max(he$size$depth) == 2000 && all(is.finite(he$size$estimate)))
 
   # Coverage 1: the asymptotes, at depth Inf; a coverage below that of one
   # observation: depth 1.
-  hs <- hill_standardize(fx$tables$spider, coverage = 1, n_boot = 0, cpus = cpus)
-  he <- hill_extrapolation(fx$tables$spider, n_boot = 0, cpus = cpus)
+  hs <- hill_standardize(fx$tables$spider, coverage = 1, n_bootstraps = 0, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$spider, n_bootstraps = 0, cpus = cpus)
   expect_identical(unname(attr(hs, 'depth')), c(Inf, Inf))
   expect_true(rel(as.vector(t(unclass(hs))), he$asymptotic$estimate) < 1e-14)
-  hs <- hill_standardize(fx$tables$spider, coverage = 0.01, n_boot = 0, cpus = cpus)
+  hs <- hill_standardize(fx$tables$spider, coverage = 0.01, n_bootstraps = 0, cpus = cpus)
   expect_identical(unname(attr(hs, 'depth')), c(1, 1))
   expect_true(all(unclass(hs) == 1))
 
   # Unnamed tables.
-  he <- hill_extrapolation(unname(fx$tables$spider), n_boot = 0, q = 0, cpus = cpus)
+  he <- hill_extrapolation(unname(fx$tables$spider), n_bootstraps = 0, q = 0, cpus = cpus)
   expect_identical(he$info$sample, c('1', '2'))
-  hs <- hill_standardize(unname(fx$tables$spider), depth = 50, n_boot = 0, cpus = cpus)
+  hs <- hill_standardize(unname(fx$tables$spider), depth = 50, n_bootstraps = 0, cpus = cpus)
   expect_identical(names(attr(hs, 'depth')), c('1', '2'))
 
   # A sample of one observation: no rarefied depths below its size.
-  he <- hill_extrapolation(matrix(c(1, 0), 1), q = 0, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(matrix(c(1, 0), 1), q = 0, n_bootstraps = 0, cpus = cpus)
   expect_identical(he$size$depth, c(1, 2))
 
   # hill_standardize() with an empty sample at a fixed depth, and with
   # every sample empty (the default coverage is then 1).
-  expect_warning(hs <- hill_standardize(x0, depth = 10, n_boot = 0, cpus = cpus), 'empty')
+  expect_warning(hs <- hill_standardize(x0, depth = 10, n_bootstraps = 0, cpus = cpus), 'empty')
   expect_true(all(is.na(hs['Empty', ])) && all(is.finite(hs[1, ])))
-  expect_warning(hs <- hill_standardize(matrix(0, 2, 3), n_boot = 0, cpus = cpus), '2 empty samples')
+  expect_warning(hs <- hill_standardize(matrix(0, 2, 3), n_bootstraps = 0, cpus = cpus), '2 empty samples')
   expect_identical(attr(hs, 'level'), 1)
   expect_true(all(is.na(unclass(hs))))
 
@@ -407,7 +407,7 @@
 
   # hill_standardize()'s result. ====
 
-  hs <- hill_standardize(fx$tables$ex, q = c(2, 0), n_boot = 10, cpus = cpus)
+  hs <- hill_standardize(fx$tables$ex, q = c(2, 0), n_bootstraps = 10, cpus = cpus)
   expect_true(inherits(hs, 'mieco_hill_standardize') && is.matrix(hs))
   expect_identical(colnames(hs), c('q2', 'q0'))
   expect_identical(rownames(hs), rownames(fx$tables$ex))
@@ -416,7 +416,7 @@
     c('dim', 'dimnames', 'lower', 'upper', 'depth', 'coverage', 'method', 'level', 'base', 'conf_level', 'incidence', 'class') )
   expect_true(all(attr(hs, 'lower') <= unclass(hs) & unclass(hs) <= attr(hs, 'upper')))
   expect_true(all(abs(attr(hs, 'coverage') - attr(hs, 'level')) < 1e-12))
-  hs <- hill_standardize(fx$tables$ex, depth = 500, n_boot = 0, cpus = cpus)
+  hs <- hill_standardize(fx$tables$ex, depth = 500, n_bootstraps = 0, cpus = cpus)
   expect_null(attr(hs, 'lower'))
   expect_identical(attr(hs, 'base'), 'depth')
   expect_identical(unname(attr(hs, 'method')), c('extrapolation', 'rarefaction', 'rarefaction', 'rarefaction'))
@@ -430,8 +430,8 @@
   expect_error(hill_extrapolation(-ex_counts), 'negative')
   expect_error(hill_extrapolation(ex_counts, q = 3), '`q` must be one or more of 0, 1 and 2')
   expect_error(hill_extrapolation(ex_counts, q = numeric(0)), '`q` must be')
-  expect_error(hill_extrapolation(ex_counts, n_boot = -1), '`n_boot` must be')
-  expect_error(hill_extrapolation(ex_counts, n_boot = 1.5), '`n_boot` must be')
+  expect_error(hill_extrapolation(ex_counts, n_bootstraps = -1), '`n_bootstraps` must be')
+  expect_error(hill_extrapolation(ex_counts, n_bootstraps = 1.5), '`n_bootstraps` must be')
   expect_error(hill_extrapolation(ex_counts, conf_level = 1), '`conf_level` must be')
   expect_error(hill_extrapolation(ex_counts, n_depths = 1), '`n_depths` must be')
   expect_error(hill_extrapolation(ex_counts, max_depth = 0), '`max_depth` must be')
@@ -448,18 +448,18 @@
 
   # Printing and plotting. ====
 
-  he <- hill_extrapolation(fx$tables$ex, n_boot = 5, cpus = cpus)
+  he <- hill_extrapolation(fx$tables$ex, n_bootstraps = 5, cpus = cpus)
   out <- utils::capture.output(print(he))
   expect_true(any(grepl('Interpolated and extrapolated Hill numbers', out)))
   expect_true(any(grepl('95% intervals from 5 bootstrap replicates', out)))
-  out <- utils::capture.output(print(hill_standardize(fx$tables$ex, depth = 100, n_boot = 0)))
+  out <- utils::capture.output(print(hill_standardize(fx$tables$ex, depth = 100, n_bootstraps = 0)))
   expect_true(any(grepl('Hill numbers at depth 100', out)))
-  out <- utils::capture.output(print(hill_standardize(fx$tables$ex, coverage = 0.99, n_boot = 0)))
+  out <- utils::capture.output(print(hill_standardize(fx$tables$ex, coverage = 0.99, n_bootstraps = 0)))
   expect_true(any(grepl('Hill numbers at coverage 0.99', out)))
   # Singular words: one sample, one depth, one order, no intervals.
-  he1 <- hill_extrapolation(matrix(c(3, 2), 1), depths = 5, q = 0, n_boot = 0, cpus = cpus)
+  he1 <- hill_extrapolation(matrix(c(3, 2), 1), depths = 5, q = 0, n_bootstraps = 0, cpus = cpus)
   expect_stdout(print(he1), '1 sample; q = 0; 1 depth by size; no intervals')
-  expect_stdout(print(hill_standardize(matrix(c(3, 2), 1), q = 0, n_boot = 0, cpus = cpus)), '1 sample .+ 1 order')
+  expect_stdout(print(hill_standardize(matrix(c(3, 2), 1), q = 0, n_bootstraps = 0, cpus = cpus)), '1 sample .+ 1 order')
 
   invisibly <- function (x, ...) {
     v <- withVisible(plot(x, ...))
@@ -470,15 +470,15 @@
     expect_true(invisibly(he, type = type), info = type)
   expect_true(invisibly(he, q = 2, samples = c('Saliva', 'Stool'), legend = NULL, col = c('red', 'blue')))
   expect_true(invisibly(he, samples = 2:3, main = 'Mine', log = 'x'))
-  expect_true(invisibly(hill_extrapolation(fx$tables$ex, n_boot = 0, cpus = cpus), q = 1))
+  expect_true(invisibly(hill_extrapolation(fx$tables$ex, n_bootstraps = 0, cpus = cpus), q = 1))
   expect_error(plot(he, q = 3), '`q` must be one of')
   expect_error(plot(he, type = 'c'), '`type` must be one of')
   expect_error(plot(he, samples = 'nope'), '`samples` must name')
-  expect_error(plot(hill_extrapolation(fx$tables$ex, q = 0, n_boot = 0), q = 1), '`q` must be one of')
+  expect_error(plot(hill_extrapolation(fx$tables$ex, q = 0, n_bootstraps = 0), q = 1), '`q` must be one of')
   # Nothing to draw: no rows at all, or none for the samples asked for.
-  h0 <- suppressWarnings(hill_extrapolation(matrix(0, 2, 3), n_boot = 0, cpus = cpus))
+  h0 <- suppressWarnings(hill_extrapolation(matrix(0, 2, 3), n_bootstraps = 0, cpus = cpus))
   expect_error(plot(h0), 'nothing to draw')
-  hz <- suppressWarnings(hill_extrapolation(rbind(fx$tables$ex, Empty = 0), n_boot = 0, cpus = cpus))
+  hz <- suppressWarnings(hill_extrapolation(rbind(fx$tables$ex, Empty = 0), n_bootstraps = 0, cpus = cpus))
   expect_error(plot(hz, samples = 'Empty'), 'None of the samples has any rows')
   # A sample without rows in the table drawn (here, a filtered result) is
   # left out.

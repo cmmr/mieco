@@ -9,12 +9,13 @@ fastancom(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   pseudocount = NULL,
   alpha = 0.05,
   detect_rate = 0.7,
   ref_rate = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   cpus = n_cpus()
 )
 }
@@ -36,11 +37,13 @@ order) the reference. The model must have an intercept. \code{NULL}
 \code{groups} or \code{formula}. Its rows are matched to the samples of
 \code{counts} by name when both have names, else by position.}
 
-\item{groups}{The term of interest, whose effect is tested: with
-\code{formula}, the name of one of its terms (required when \code{formula}
-has more than one); alone, the name of a column of \code{data} or a
-vector with one value per sample, and the model is \code{~ groups}.
-fastANCOM's \code{x}; the other terms are its covariates \code{Z}.}
+\item{groups}{One variable, as the whole model \code{~ groups}: the name of a
+column of \code{data}, or a vector with one value per sample. Not used
+with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest, whose
+effect is tested (required when \code{formula} has more than one
+term). fastANCOM's \code{x}; the other terms are its covariates \code{Z}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -66,8 +69,8 @@ Above 0 and at most 0.5. fastANCOM's \code{ref.rate}. Default \code{0.05}.}
 
 \item{p_adjust}{How to adjust the log2 fold changes' p-values for
 testing every feature, separately for each comparison: any method
-of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default, as mieco's other
-DA methods; \code{'BH'}, as fastANCOM's \code{log2FC.qval}; \code{'hochberg'},
+of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, as mieco's other
+DA methods and fastANCOM's \code{log2FC.qval}; \code{'holm'}, \code{'hochberg'},
 \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, \code{'none'}). \code{NaN}
 p-values are left out of the family. The decisions (\code{reject})
 don't use them.}
@@ -193,7 +196,6 @@ are mieco's own: the F-test of all the term's coefficients for the
 global test (\eqn{W} as \code{\link[=ancom]{ancom()}}'s with \code{sig_test = 'anova'} without
 covariates), and each pair of levels as a contrast of the same fits
 (the variance from all the samples, as in a linear model).
-\item \code{p_adjust} defaults to \code{'holm'} (fastANCOM: \code{'BH'}).
 }
 
 \strong{Computation.} The \eqn{D} fits use one QR decomposition of the
@@ -247,7 +249,7 @@ For large datasets, standard matrix operations may be slow. See
     meta <- data.frame(
       grp = rep(c('a', 'b', 'c'), each = 20),
       age = round(runif(60, 20, 60)) )
-    fastancom(x, ~ grp + age, meta, groups = 'grp', pseudocount = 0.5)
+    fastancom(x, ~ grp + age, meta, term = 'grp', pseudocount = 0.5)
 
 }
 \references{

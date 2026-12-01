@@ -73,8 +73,8 @@
 #'        `0.05`.
 #'
 #' @param p_adjust  How to adjust the p-values for testing every feature:
-#'        any method of [stats::p.adjust()] (`'holm'`, the default, as
-#'        mieco's DA methods; `'BH'`, `'hochberg'`, `'hommel'`,
+#'        any method of [stats::p.adjust()] (`'BH'`, the default, as
+#'        mieco's DA methods; `'holm'`, `'hochberg'`, `'hommel'`,
 #'        `'bonferroni'`, `'BY'`, `'fdr'`, or `'none'`, as
 #'        `indicspecies::multipatt()`). Features without a p-value are left
 #'        out of the family.
@@ -300,7 +300,7 @@ indicator_species <- function (
     counts, groups, data = NULL, margin = 1L,
     index = c('indval_g', 'indval', 'r', 'r_g'),
     min_order = 1L, max_order = NULL, combinations = NULL,
-    negative = FALSE, alpha = 0.05, p_adjust = 'holm',
+    negative = FALSE, alpha = 0.05, p_adjust = 'BH',
     permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
@@ -315,7 +315,7 @@ indicator_species_details <- function (
     counts, groups, data = NULL, margin = 1L,
     index = c('indval_g', 'indval', 'r', 'r_g'),
     min_order = 1L, max_order = NULL, combinations = NULL,
-    negative = FALSE, alpha = 0.05, p_adjust = 'holm',
+    negative = FALSE, alpha = 0.05, p_adjust = 'BH',
     permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL

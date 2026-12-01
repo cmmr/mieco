@@ -104,7 +104,7 @@
   expect_true(maxrel(x$result$p_value, 2 * colMeans(pt(-abs(tt), r$draws$dof))) < 1e-12)
   expect_true(maxrel(x$result$ci_lower, apply(dsh - q, 2, min) / log(2), floor = 1) < 1e-12)
   expect_true(maxrel(x$result$ci_upper, apply(dsh + q, 2, max) / log(2), floor = 1) < 1e-12)
-  expect_identical(x$result$p_adjusted, p.adjust(x$result$p_value, 'holm'))
+  expect_identical(x$result$p_adjusted, p.adjust(x$result$p_value, 'BH'))
   expect_identical(attr(x$result, 'scale_sd'), 0.7)
   expect_identical(given(r, scale_sd = 0)$shift, rep(0, r$n_draws))
 
@@ -281,10 +281,10 @@
   expect_identical(attr(res, 'scale_sd'), 0)
   expect_identical(attr(res, 'alpha'), 0.05)
   expect_identical(attr(res, 'conf_level'), 0.95)
-  expect_identical(attr(res, 'p_adjust'), 'holm')
+  expect_identical(attr(res, 'p_adjust'), 'BH')
   expect_identical(attr(res, 'seed'), 0L)
   expect_true(all(res$ci_lower <= res$log2_fc & res$log2_fc <= res$ci_upper))
-  expect_identical(res$p_adjusted, p.adjust(res$p_value, 'holm'))
+  expect_identical(res$p_adjusted, p.adjust(res$p_value, 'BH'))
 
   # The reversed contrast mirrors the results, from the same draws, with or
   # without the scale model.

@@ -431,7 +431,7 @@
   set.seed(6)
   xf <- matrix(rpois(30 * 6, 50), 30, 6, dimnames = list(NULL, et$tip.label))
   xf[16:30, 1:2] <- xf[16:30, 1:2] * 4
-  rf <- lefse(xf, rep(c('a', 'b'), each = 15), n_boots = 5L, cpus = 1L)
+  rf <- lefse(xf, rep(c('a', 'b'), each = 15), n_bootstraps = 5L, cpus = 1L)
   zf <- draw(et, values = rf, type = 'unrooted')
   i  <- match(et$tip.label, rf$feature)
   expect_identical(as.character(zf$value[1:6]), ifelse(rf$reject, rf$enriched, NA)[i])

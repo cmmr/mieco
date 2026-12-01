@@ -21,7 +21,7 @@ feature_volatility(
   pseudocount = NULL,
   n_trees = 100L,
   conf_level = 0.95,
-  n_resamples = 1000L,
+  n_bootstraps = 1000L,
   seed = 0L,
   cpus = n_cpus(),
   ...
@@ -100,7 +100,7 @@ the chart always use relative abundances, as q2's do.}
 \item{conf_level}{The confidence level of the chart's intervals: a
 number strictly between 0 and 1. Default: \code{0.95}, as q2's chart.}
 
-\item{n_resamples}{The number of bootstrap resamples for each interval.
+\item{n_bootstraps}{The number of bootstrap resamples for each interval.
 Default: \code{1000}, as q2's chart.}
 
 \item{seed}{An integer seed for the split, the forest and the bootstrap
@@ -160,7 +160,7 @@ predictions, and (with \code{keep_forest}, the default) the forest for
 \code{predict()}.}
 }
 
-Attributes \code{conf_level} and \code{n_resamples} describe the intervals, and
+Attributes \code{conf_level} and \code{n_bootstraps} describe the intervals, and
 \code{test_size} the held-out samples. Its title (see \link{mieco_display}) is
 "Feature Volatility".
 }

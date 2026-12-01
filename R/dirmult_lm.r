@@ -35,10 +35,13 @@
 #'        lme4: `~ status + age + (1 | subject)` (see **Repeated
 #'        measures**). `NULL` (the default) is `~ groups`.
 #'
-#' @param groups  The term of interest: with `formula`, the name of one of
-#'        its terms (the one [plot()] shows by default); alone, the name of a
-#'        column of `data` or a vector with one value per sample, and the
-#'        model is `~ groups`.
+#' @param groups  One variable, as the whole model `~ groups`: the name of a
+#'        column of `data`, or a vector with one value per sample. Not used
+#'        with `formula`.
+#'
+#' @param term  With `formula`, the name of its term of interest (a fixed
+#'        effect; the one [plot()] shows by default). `NULL` (the default)
+#'        for the first term.
 #'
 #' @param pseudocount  The Dirichlet prior: a positive number added to every
 #'        value, zero or not, before drawing. Default: `0.5`, as ALDEx3 and
@@ -85,8 +88,8 @@
 #'
 #' @param p_adjust  How to adjust each draw's p-values for testing every
 #'        feature, separately for each covariate: any method of
-#'        [stats::p.adjust()] (`'holm'`, the default, as mieco's other DA
-#'        methods; `'BH'`, as ALDEx3; `'hochberg'`, `'hommel'`,
+#'        [stats::p.adjust()] (`'BH'`, the default, as mieco's other DA
+#'        methods and ALDEx3; `'holm'`, `'hochberg'`, `'hommel'`,
 #'        `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`).
 #'
 #' @param seed  An integer seed for the random draws. The same `seed` gives
@@ -218,7 +221,7 @@
 #' data the results differ from ALDEx3's by Monte Carlo error only.
 #' Differences from ALDEx3: least squares by a QR decomposition, not the
 #' normal equations (more accurate for ill-conditioned designs); the
-#' defaults `p_adjust = 'holm'` (ALDEx3: `'BH'`) and `n_draws = 1000`
+#' default `n_draws = 1000`
 #' (2,000); ALDEx3 needs a scale model to be named, here `'clr'` with
 #' `scale_sd = 0.5` is the default; the intercept's rows are kept (ALDEx3's
 #' `summary()` drops them); a rank-deficient design is an error (as in
@@ -296,11 +299,12 @@
 #'     plot(sens, 'traces')
 #'
 dirmult_lm <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     pseudocount = 0.5, scale_model = c('clr', 'tss'), scale_sd = 0.5,
     load = NULL, load_sd = NULL, n_draws = 1000L,
-    se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'holm',
+    se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'BH',
     seed = 0L, cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   dirmult_lm_fit(environment(), given = c(
     scale_model = !missing(scale_model), scale_sd = !missing(scale_sd),
@@ -323,7 +327,7 @@ dirmult_lm_details <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
     pseudocount = 0.5, scale_model = c('clr', 'tss'), scale_sd = 0.5,
     load = NULL, load_sd = NULL, n_draws = 1000L,
-    se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'holm',
+    se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'BH',
     seed = 0L, cpus = n_cpus(), gamma_draws = NULL, scale_draws = NULL ) {
 
   dirmult_lm_fit(

@@ -16,12 +16,12 @@ lefse(
   wilcoxon = TRUE,
   wilcoxon_alpha = 0.05,
   lda_threshold = 2,
-  n_boots = 30L,
+  n_bootstraps = 30L,
   boot_fraction = 0.67,
   min_subgroup = 10L,
   one_against_one = FALSE,
   same_subgroups = FALSE,
-  p_adjust = "holm",
+  p_adjust = "BH",
   seed = 0L,
   cpus = n_cpus()
 )
@@ -77,7 +77,7 @@ Default \code{TRUE}.}
 \item{lda_threshold}{Features are reported (\code{reject}) when their LDA
 score is above this (LEfSe's \code{-l}). Default \code{2}.}
 
-\item{n_boots}{The number of bootstrap subsamples the LDA is fitted to
+\item{n_bootstraps}{The number of bootstrap subsamples the LDA is fitted to
 (LEfSe's \code{-b}). Default \code{30}.}
 
 \item{boot_fraction}{The size of each bootstrap subsample, as a fraction
@@ -99,8 +99,8 @@ Default \code{FALSE}: every subgroup of one class against every
 subgroup of the other.}
 
 \item{p_adjust}{How to adjust the Kruskal-Wallis p-values for testing
-every feature: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}}: \code{'holm'} (the
-default, as mieco's other DA methods), \code{'BH'} (recommended, as
+every feature: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}}: \code{'BH'} (the
+default, as mieco's other DA methods and
 the benchmarks), or \code{'none'} (LEfSe, which has no adjustment).}
 
 \item{seed}{An integer seed for the jitter and the bootstrap subsamples.
@@ -137,7 +137,7 @@ Missing values are \code{NaN} (all of a feature's values tied gives \code{NaN}
 Kruskal-Wallis statistics and p-values, and the feature fails).
 Attributes: \code{method} (\code{"lefse"}), \code{groups} (the classes, in order),
 \code{subgroups} (the subgroups' names, or \code{NULL}), \code{alpha},
-\code{wilcoxon_alpha}, \code{lda_threshold}, \code{n_boots}, \code{boot_fraction}, \code{total}
+\code{wilcoxon_alpha}, \code{lda_threshold}, \code{n_bootstraps}, \code{boot_fraction}, \code{total}
 (\code{NA} for none), \code{p_adjust}, \code{log_base} (\code{NA}: the score is a
 \eqn{\log_{10}} of a difference, not a log fold change), and \code{means}
 (the class \eqn{\times} feature matrix of class means of the rescaled
@@ -176,7 +176,7 @@ with more, when one class differs from all others (or, with
 \item \strong{LDA effect size}, for the features that passed. In each class where
 a feature has few distinct values (at most half the class's samples,
 or 4), each of its values \eqn{v} is jittered to \eqn{|v + e|},
-\eqn{e \sim N(0, \max(0.05 v, 0.01)^2)}. Then, \code{n_boots} times, a
+\eqn{e \sim N(0, \max(0.05 v, 0.01)^2)}. Then, \code{n_bootstraps} times, a
 subsample of \code{boot_fraction} of the samples is drawn with replacement
 (drawn again, up to 1000 times, while a class has too few samples or
 a feature too few distinct values in a class), and a linear
@@ -251,7 +251,7 @@ and punctuation, and prefixes names that start with a digit with
 (so a two-rank table is rescaled by both levels); here \code{taxonomy}
 always rescales by the first rank. Without \code{taxonomy}, every column is
 a feature, and a sample's total is the sum of all of them.
-\item \code{p_adjust} is new, and its default (\code{'holm'}) adjusts the
+\item \code{p_adjust} is new, and its default (\code{'BH'}) adjusts the
 Kruskal-Wallis p-values; LEfSe adjusts nothing (\code{'none'}).
 \item Not offered: LEfSe's \code{-s} (which \emph{widens} the Wilcoxon level to
 \eqn{1 - (1 - \alpha)^k} or \eqn{k\alpha} for \eqn{k} comparisons), \code{-c}

@@ -52,16 +52,17 @@
 #'        variable named `group`. Not needed when `groups` is given as one
 #'        value per sample.
 #'
-#' @param groups  The term of interest. With `formula`, `NULL` (the
-#'        default) or the name of a variable of `data` that is a term of
-#'        `formula`: the grouping the post-hoc tests ([ancombc_global()],
-#'        [ancombc_pairwise()], [ancombc_dunnett()], [ancombc_trend()])
-#'        compare by default (scikit-bio's `grouping`), which must then be
-#'        categorical with at least three levels. It doesn't change the
-#'        fit. Without `formula`, it is the model: `groups` alone is
+#' @param groups  One variable, as the whole model: `groups` alone is
 #'        `formula = ~ groups`, given as the name of a column of `data` or as
 #'        one value per sample (which becomes the variable `group`), as for
-#'        [da_test()]'s other methods.
+#'        [da_test()]'s other methods. Not used with `formula`.
+#'
+#' @param term  With `formula`, the name of its term of interest: a variable
+#'        of `data` that is a term of `formula`, the grouping the post-hoc
+#'        tests ([ancombc_global()], [ancombc_pairwise()],
+#'        [ancombc_dunnett()], [ancombc_trend()]) compare by default
+#'        (scikit-bio's `grouping`), which must then be categorical with at
+#'        least three levels. It doesn't change the fit. Default: `NULL`.
 #'
 #' @param pseudocount  The value added to every abundance before taking
 #'        logs. For `ancombc()`, `NULL` (the default) follows the shared
@@ -89,8 +90,8 @@
 #'
 #' @param p_adjust  How to adjust the p-values for multiple testing, over
 #'        the features, separately for each covariate: any method of
-#'        [stats::p.adjust()] (`'holm'`, the default, `'hochberg'`,
-#'        `'hommel'`, `'bonferroni'`, `'BH'`, `'BY'`, `'fdr'`, `'none'`).
+#'        [stats::p.adjust()] (`'BH'`, the default, `'holm'`, `'hochberg'`,
+#'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`).
 #'
 #' @param sensitivity  The pseudocount sensitivity analysis (see **False
 #'        discoveries**): `TRUE` to refit with pseudocounts `0.1`, `0.5` and
@@ -356,7 +357,7 @@
 #'     # ANCOM-BC2, with zeros as missing values, and (by default) the
 #'     # sensitivity analysis: only decisions that hold at pseudocounts 0.1,
 #'     # 0.5 and 1 too are kept in `reject_robust`.
-#'     res2 <- ancombc2(x, ~ status + age, meta, groups = 'status')
+#'     res2 <- ancombc2(x, ~ status + age, meta, term = 'status')
 #'     res2[res2$reject, ]
 #'
 #'     # ANCOMBC's preprocessing, done first: keep features present in at
@@ -366,9 +367,10 @@
 #'     x <- x[rowSums(x) >= 10, , drop = FALSE]
 #'
 ancombc <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, pseudocount = NULL,
-    max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'holm',
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = NULL,
+    max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'BH',
     sensitivity = FALSE, cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   ancombc_fit(environment(), v2 = FALSE)
 }
@@ -378,9 +380,10 @@ ancombc <- function (
 #' @rdname ancombc
 #' @export
 ancombc2 <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, pseudocount = 0,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 0,
     var_quantile = 0.05, max_iters = 100L, tol = 1e-5, alpha = 0.05,
-    p_adjust = 'holm', sensitivity = TRUE, cpus = n_cpus() ) {
+    p_adjust = 'BH', sensitivity = TRUE, cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   ancombc_fit(environment(), v2 = TRUE)
 }
@@ -624,9 +627,11 @@ ancombc_sensitivity <- function (out, env, v2, pcs) {
 
   args <- list(
     counts = env$counts, formula = env$formula, data = env$data,
-    groups = env$groups, margin = env$margin, max_iters = env$max_iters,
+    margin = env$margin, max_iters = env$max_iters,
     tol = env$tol, alpha = env$alpha, p_adjust = env$p_adjust,
     sensitivity = FALSE, cpus = env$cpus )
+  # env$groups is the term of interest: `term` with a formula, else `groups`.
+  if (is.null(env$formula)) args$groups <- env$groups else args$term <- env$groups
   if (v2) args$var_quantile <- env$var_quantile
   f <- if (v2) ancombc2 else ancombc
 

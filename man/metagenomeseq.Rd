@@ -24,6 +24,7 @@ metagenomeseq_zig(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   css_offset = TRUE,
   df_method = "modified",
@@ -41,8 +42,8 @@ Whole numbers are not required, but values must not be negative.}
 
 \item{groups}{For \code{metagenomeseq()}: the grouping to compare, the name
 of a column of \code{data} or one value per sample; two groups, or pick
-two with \code{contrast}. For \code{metagenomeseq_zig()}, the term of
-interest of \code{formula}, as \code{\link[=da_lm]{da_lm()}}.}
+two with \code{contrast}. For \code{metagenomeseq_zig()}: one variable, as
+the whole model \code{~ groups}, as \code{\link[=da_lm]{da_lm()}}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of
@@ -91,6 +92,9 @@ Every factor (and character or logical column) is coded with
 treatment contrasts, its first level (in sorted order, or a
 factor's own order) the reference. \code{NULL} (the default) is
 \code{~ groups}.}
+
+\item{term}{For \code{metagenomeseq_zig()}, with \code{formula}: the name of its
+term of interest, as \code{\link[=da_lm]{da_lm()}}.}
 
 \item{css_offset}{For \code{metagenomeseq_zig()}: \code{TRUE} (the default,
 metagenomeSeq's \code{useCSSoffset}) to add each sample's

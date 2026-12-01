@@ -115,7 +115,7 @@ expect_identical(names(fv$features), c(
 expect_identical(nrow(fv$features), 8L)
 expect_identical(attr(fv, 'method'), 'feature_volatility')
 expect_identical(attr(fv, 'conf_level'), 0.95)
-expect_identical(attr(fv, 'n_resamples'), 1000L)
+expect_identical(attr(fv, 'n_bootstraps'), 1000L)
 expect_identical(attr(fv, 'test_size'), 0.2)
 expect_inherits(fv$forest, 'mieco_random_forest')
 expect_identical(attr(fv$forest, 'n_trees'), 100L)
@@ -298,9 +298,9 @@ expect_equal(f4$abundances, rel[, f4$features$feature], tolerance = 1e-14)
 
 # Interval settings.
 f5 <- feature_volatility(cnt, 'subject', 'state', data = meta, n_features = 2, n_trees = 20, rfe = FALSE,
-                         conf_level = 0.8, n_resamples = 50L, cpus = 1L)
+                         conf_level = 0.8, n_bootstraps = 50L, cpus = 1L)
 expect_identical(attr(f5, 'conf_level'), 0.8)
-expect_identical(attr(f5, 'n_resamples'), 50L)
+expect_identical(attr(f5, 'n_bootstraps'), 50L)
 
 
 
@@ -374,7 +374,7 @@ expect_error(fvq(test_size = -0.1), '`test_size` must be a number')
 expect_error(fvq(test_size = 0.99), 'leaves fewer than two')
 expect_error(fvq(importance = 'both'), "`importance` must be 'impurity' or 'permutation'")
 expect_error(fvq(conf_level = 1), '`conf_level`')
-expect_error(fvq(n_resamples = 0), '`n_resamples`')
+expect_error(fvq(n_bootstraps = 0), '`n_bootstraps`')
 expect_error(fvq(class_weight = 'balanced'), "Unknown argument 'class_weight'")
 expect_error(fvq(folds = 1), 'Unknown argument')
 expect_error(fvq(class_weight = 'balanced', folds = 1), "Unknown arguments 'class_weight', 'folds'", fixed = TRUE)

@@ -174,7 +174,7 @@
 #'       status = rep(c('mild', 'moderate', 'severe'), each = 5),
 #'       age    = c(25, 48, 23, 35, 52, 51, 18, 29, 40, 29, 44, 39, 26, 37, 46),
 #'       row.names = rownames(x) )
-#'     fit <- ancombc2(x, ~ status + age, meta, groups = 'status')
+#'     fit <- ancombc2(x, ~ status + age, meta, term = 'status')
 #'
 #'     res <- ancombc_global(fit)
 #'     res
@@ -503,12 +503,12 @@ posthoc_setup <- function (env, boot = FALSE) {
     sensitivity = attr(fit, 'sensitivity') )
 
   if (boot) {
-    n_boot <- env$n_bootstraps
-    if (!is.numeric(n_boot) || length(n_boot) != 1L || !is.finite(n_boot) ||
-        n_boot < 1 || n_boot %% 1 != 0 || n_boot > .Machine$integer.max)
+    n_bootstraps <- env$n_bootstraps
+    if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1L || !is.finite(n_bootstraps) ||
+        n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > .Machine$integer.max)
       stop('`n_bootstraps` must be a single positive integer.', call. = FALSE)
     validate_seed(env)
-    out$n_bootstraps <- as.integer(n_boot)
+    out$n_bootstraps <- as.integer(n_bootstraps)
     out$seed         <- env$seed
   }
 

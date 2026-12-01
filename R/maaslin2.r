@@ -67,8 +67,8 @@
 #'        `max_significance`). Default `0.05` (MaAsLin 2: `0.25`).
 #'
 #' @param p_adjust  How to adjust the p-values for testing many features
-#'        and covariates: any method of [stats::p.adjust()] (`'holm'`, the
-#'        default, as mieco's other DA methods; `'BH'`, as MaAsLin 2;
+#'        and covariates: any method of [stats::p.adjust()] (`'BH'`, the
+#'        default, as mieco's other DA methods and MaAsLin 2; `'holm'`,
 #'        `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
 #'        `'none'`). Every feature's and covariate's p-value is adjusted
 #'        together, as one family.
@@ -167,8 +167,8 @@
 #' * A mixed model that doesn't converge is flagged (with `NaN` results).
 #'   MaAsLin 2 reports lme4's fit, and logs any warning it gives (such as
 #'   lme4's for covariates on very different scales).
-#' * `p_adjust` defaults to `'holm'` and `alpha` to `0.05` (MaAsLin 2:
-#'   `'BH'` and `0.25`).
+#' * `alpha` defaults to `0.05` (MaAsLin 2:
+#'   `0.25`).
 #' * Factor levels: a factor's own order, else sorted in the C locale,
 #'   the first level the reference; there is no `reference` argument (make
 #'   the variable a factor with its levels in order). MaAsLin 2 sorts in
@@ -242,7 +242,7 @@
 #'       age = round(runif(40, 20, 60)) )
 #'     x[21:40, 1:4] <- x[21:40, 1:4] * 5
 #'
-#'     res <- maaslin2(x, ~ grp + age, meta, groups = 'grp')
+#'     res <- maaslin2(x, ~ grp + age, meta, term = 'grp')
 #'     res
 #'     plot(res)
 #'
@@ -256,13 +256,14 @@
 #'
 #'     # Two samples from each of 20 subjects: a random intercept per subject.
 #'     meta$subject <- rep(sprintf('s%02d', 1:20), 2)
-#'     maaslin2(x, ~ grp + age + (1 | subject), meta, groups = 'grp')
+#'     maaslin2(x, ~ grp + age + (1 | subject), meta, term = 'grp')
 #'
 maaslin2 <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     norm = 'percent', transform = 'log', analysis_method = 'lm',
     min_abundance = 0, min_prevalence = 0.1, min_variance = 0,
-    standardize = TRUE, alpha = 0.05, p_adjust = 'holm', cpus = n_cpus() ) {
+    standardize = TRUE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   env <- environment()
 

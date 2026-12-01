@@ -7,10 +7,15 @@
 [![joss](https://joss.theoj.org/papers/10.21105/joss.09777/status.svg)](https://doi.org/10.21105/joss.09777)
 <!-- badges: end -->
 
-`mieco` is an R package for ecological diversity analysis, from a count
-table to figures and p-values: alpha and beta diversity, ordination, and
-permutation tests, all in parallelized and memory-efficient C. It is designed
-to handle large datasets, such as those common in microbiome research.
+`mieco` (Mi[crobial] Eco[logy]) is an R package for microbial ecology,
+from a count table to figures and p-values: alpha and beta diversity,
+ordination, permutation tests, differential abundance, networks and more,
+all in parallelized and memory-efficient C. It is designed to handle large
+datasets, such as those common in microbiome research.
+
+`mieco` is the successor to [`ecodive`](https://github.com/cmmr/ecodive),
+which keeps its original scope of alpha and beta diversity metrics. Code
+written for `ecodive` runs with `library(mieco)`.
 
 
 ## Why mieco?

@@ -91,7 +91,7 @@
     alpha_wilcoxon = quote(alpha_wilcoxon(x, 'g', meta, pairwise = TRUE, cpus = 1)),
     alpha_kruskal  = quote(alpha_kruskal(x, 'g', meta, pairwise = TRUE, cpus = 1)),
     alpha_ttest    = quote(alpha_ttest(x, 'g', meta, contrast = c('b', 'a'), cpus = 1)),
-    alpha_lm       = quote(alpha_lm(x, ~ g + age, meta, groups = 'g', pairwise = TRUE, cpus = 1)),
+    alpha_lm       = quote(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1)),
     alpha_cor      = quote(alpha_cor(x, 'age', meta, method = 'pearson', cpus = 1)) )
   wrapped <- list(
     alpha_wilcoxon = quote(alpha_test(x, 'alpha_wilcoxon', 'g', meta, pairwise = TRUE, cpus = 1)),
@@ -500,7 +500,7 @@
   expect_identical(alpha_lm(x, groups = meta$g, cpus = 1)$f, r$f)
 
   # Pairs: contrasts of the one model (emmeans' pairs()).
-  r  <- alpha_lm(x, ~ g + age, meta, groups = 'g', pairwise = TRUE, conf_level = 0.9, cpus = 1)
+  r  <- alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, conf_level = 0.9, cpus = 1)
   pw <- attr(r, 'pairwise')
   expect_identical(names(pw), c(
     'metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't', 'ci_lower', 'ci_upper', 'p_value', 'p_adjusted' ))
@@ -517,10 +517,10 @@
     expect_true(maxrel(p$ci_lower, est + se * qt(0.05, fit$df.residual)) < 1e-10)
     expect_identical(p$p_adjusted, p.adjust(p$p_value, 'holm'))
   }
-  expect_error(alpha_lm(x, ~ g * age, meta, groups = 'g', pairwise = TRUE), 'interaction')
+  expect_error(alpha_lm(x, ~ g * age, meta, term = 'g', pairwise = TRUE), 'interaction')
   # Without an intercept (a column per group): the same contrasts.
-  expect_equal(attr(alpha_lm(x, ~ 0 + g + age, meta, groups = 'g', pairwise = TRUE, conf_level = 0.9, cpus = 1), 'pairwise'), pw)
-  expect_error(alpha_lm(x, ~ g + age, meta, groups = 'age', pairwise = TRUE), 'numeric')
+  expect_equal(attr(alpha_lm(x, ~ 0 + g + age, meta, term = 'g', pairwise = TRUE, conf_level = 0.9, cpus = 1), 'pairwise'), pw)
+  expect_error(alpha_lm(x, ~ g + age, meta, term = 'age', pairwise = TRUE), 'numeric')
   expect_error(alpha_lm(x, ~ g + age, meta, pairwise = TRUE), 'needs `groups`')
   expect_error(alpha_lm(x, ~ g, meta, by = 'zzz'), "`by` must be")
   expect_error(alpha_lm(x, ~ g, meta, p_adjust = 'BH'), 'only used with')
@@ -576,7 +576,7 @@
         expect_true(maxrel(b[[col]], d[[col]]) < 1e-6, info = paste(info, col))
       expect_true(maxrel(b$p_value, d$p_value) < 1e-5, info = info)
       if (f == 'add') {
-        r3 <- quiet(alpha_lm(rx, fm, rm, groups = 'trt', pairwise = TRUE, conf_level = 0.9, cpus = 1))
+        r3 <- quiet(alpha_lm(rx, fm, rm, term = 'trt', pairwise = TRUE, conf_level = 0.9, cpus = 1))
         p  <- attr(r3, 'pairwise')
         p  <- p[p$metric == k, ]
         expect_identical(paste(p$group1, '-', p$group2), e$pairs$contrast)
@@ -612,7 +612,7 @@
   expect_error(alpha_lm(rx, ~ trt + (time | subject), rm), 'one random intercept')
   cf <- data.frame(s = rep(c('p', 'q', 'r'), each = 4), g = rep(c('a', 'b', 'c'), each = 4))
   expect_error(alpha_lm(rnorm(12), ~ g + (1 | s), cf), 'confounded')
-  r <- quiet(alpha_lm(rx, ~ trt + time + (1 | subject), rm, groups = 'trt', pairwise = TRUE, cpus = 1))
+  r <- quiet(alpha_lm(rx, ~ trt + time + (1 | subject), rm, term = 'trt', pairwise = TRUE, cpus = 1))
   expect_identical(nrow(attr(r, 'pairwise')), 9L)
 
 
@@ -687,7 +687,7 @@
     alpha_kruskal(xb, 'g', mb, pairwise = TRUE, cpus = cpus),
     alpha_kruskal(xb, 'g', mb, pairwise = TRUE, posthoc = 'kruskal', cpus = cpus),
     alpha_lm(xb, f1, mb, by = 'onedf', cpus = cpus),
-    alpha_lm(xb, f2, mb, groups = 'g', pairwise = TRUE, cpus = cpus),
+    alpha_lm(xb, f2, mb, term = 'g', pairwise = TRUE, cpus = cpus),
     alpha_cor(xb, 't', mb, cpus = cpus) ))
   one <- runs(1L)
   expect_identical(runs(2L), one)
@@ -720,7 +720,7 @@
   expect_true(drawn(alpha_wilcoxon(x, 'g', meta, contrast = c('a', 'c'), cpus = 1)))
   expect_true(drawn(alpha_wilcoxon(x, 'g', meta, contrast = c('a', NA), cpus = 1), type = 'forest'))
   expect_true(drawn(alpha_ttest(x, 'g', meta, pairwise = TRUE, cpus = 1), main = 'Mine'))
-  expect_true(drawn(alpha_lm(x, ~ g + age, meta, groups = 'g', pairwise = TRUE, cpus = 1)))
+  expect_true(drawn(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1)))
   expect_true(drawn(alpha_lm(x, ~ age, meta, cpus = 1)))
   expect_true(drawn(alpha_cor(x, 'age', meta, cpus = 1)))
   expect_error(plot(r, metric = 'zzz'), '`metric` must be')
@@ -808,7 +808,7 @@
   # The other pairwise headers; the other `by` labels.
   out <- capture.output(print(alpha_kruskal(x, 'g', meta, pairwise = TRUE, posthoc = 'kruskal', p_adjust = 'none', cpus = 1)))
   expect_true(any(grepl('Kruskal-Wallis tests of each pair (p-values not adjusted)', out, fixed = TRUE)))
-  out <- capture.output(print(alpha_lm(x, ~ g + age, meta, groups = 'g', pairwise = TRUE, cpus = 1)))
+  out <- capture.output(print(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1)))
   expect_true(any(grepl("Pairwise contrasts (p-values adjusted by Holm's method)", out, fixed = TRUE)))
   expect_identical(mieco:::alpha_print_label(alpha_lm(x, ~ g, meta, by = 'margin', cpus = 1)),
                    'Linear Model: F-tests of each term (marginal)')

@@ -13,7 +13,7 @@ ancom(
   alpha = 0.05,
   tau = 0.02,
   theta = 0.1,
-  p_adjust = "holm",
+  p_adjust = "BH",
   sig_test = "anova",
   cpus = n_cpus()
 )
@@ -60,8 +60,8 @@ of features, for anything to be declared differentially abundant.
 Strictly between 0 and 1. Default: \code{0.1}.}
 
 \item{p_adjust}{How to adjust each feature's p-values for testing its
-log ratios with every other feature: \code{'holm'} (the default),
-\code{'bonferroni'}, \code{'BH'} (or \code{'fdr'}), \code{'BY'}, or \code{'none'}, as in
+log ratios with every other feature: \code{'BH'} (the default; or \code{'fdr'}),
+\code{'holm'}, \code{'bonferroni'}, \code{'BY'}, or \code{'none'}, as in
 \code{\link[stats:p.adjust]{stats::p.adjust()}}. Each feature's p-values are one family (see
 \strong{Details}).}
 

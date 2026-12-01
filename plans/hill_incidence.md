@@ -110,12 +110,12 @@ the docs say so. The result tables rename their columns as iNEXT does
 ```r
 hill_extrapolation(
   counts, q = c(0, 1, 2), incidence = FALSE, groups = NULL, data = NULL,
-  depths = NULL, max_depth = NULL, n_depths = 40L, n_boot = 50L,
+  depths = NULL, max_depth = NULL, n_depths = 40L, n_bootstraps = 50L,
   conf_level = 0.95, margin = 1L, seed = 0L, cpus = n_cpus() )
 
 hill_standardize(
   counts, q = c(0, 1, 2), incidence = FALSE, groups = NULL, data = NULL,
-  coverage = NULL, depth = NULL, n_boot = 50L, conf_level = 0.95,
+  coverage = NULL, depth = NULL, n_bootstraps = 50L, conf_level = 0.95,
   margin = 1L, seed = 0L, cpus = n_cpus() )
 ```
 
@@ -226,7 +226,7 @@ item 64 did with `rmultinom()`; the incidence draws are likely
 asymptotic SEs again use a fixed 100 replicates.
 
 **Streams and threads:** replicate b of assemblage g uses PCG stream
-`(seed, g * n_boot + b)`, as item 64 (assemblage index for sample index).
+`(seed, g * n_bootstraps + b)`, as item 64 (assemblage index for sample index).
 Tasks of 8 replicates, Welford within, Chan's update across tasks in
 order: identical for any `cpus`.
 
@@ -320,7 +320,7 @@ as item 64's ("Sample-size-based ..." stays: iNEXT uses it for both).
   a group (counts as a unit with no incidences: ✱ check what iNEXT's
   `incidence_raw` does with an all-zero column); `groups` without
   `incidence` (error); non-integer counts allowed with `incidence = TRUE`.
-- Smoke: one line, `incidence = TRUE`, `n_boot = 2`.
+- Smoke: one line, `incidence = TRUE`, `n_bootstraps = 2`.
 
 
 ## Docs

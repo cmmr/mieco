@@ -82,7 +82,7 @@
         expect_identical(is.na(r$p_value), is.na(e$p_value), info = info)
         expect_true(all(r$p_value[ok] >= e$p_value[ok]), info = info)
         expect_equal(attr(res, 'overall')[[pr]], e$overall[[1]], tolerance = 1e-10, info = info)
-        expect_equal(r$p_adjusted, p.adjust(r$p_value, 'holm'), info = info)
+        expect_equal(r$p_adjusted, p.adjust(r$p_value, 'BH'), info = info)
       }
 
       # Results are identical for any number of threads.
@@ -137,7 +137,7 @@
   }
 
   expect_identical(attr(res, 'n_perm'), 99L)
-  expect_identical(attr(res, 'p_adjust'), 'holm')
+  expect_identical(attr(res, 'p_adjust'), 'BH')
   expect_identical(attr(res, 'permutation'), 'free')
   expect_identical(unique(res$pair), c('a-b', 'a-c', 'b-c'))
   expect_true(all(res$p_value > 0 & res$p_value <= 1, na.rm = TRUE))

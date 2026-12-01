@@ -239,8 +239,11 @@
 #'
 #' @param groups  For `metagenomeseq()`: the grouping to compare, the name
 #'        of a column of `data` or one value per sample; two groups, or pick
-#'        two with `contrast`. For `metagenomeseq_zig()`, the term of
-#'        interest of `formula`, as [da_lm()].
+#'        two with `contrast`. For `metagenomeseq_zig()`: one variable, as
+#'        the whole model `~ groups`, as [da_lm()].
+#'
+#' @param term  For `metagenomeseq_zig()`, with `formula`: the name of its
+#'        term of interest, as [da_lm()].
 #'
 #' @param contrast  `NULL` (the default) when `groups` has exactly two
 #'        groups: the first (sorted, or the first factor level) is the
@@ -514,9 +517,10 @@ metagenomeseq <- function (
 #' @rdname metagenomeseq
 #' @export
 metagenomeseq_zig <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     css_offset = TRUE, df_method = 'modified', max_iters = 10L, tol = 1e-4,
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   mgs_zig_fit(environment())
 }

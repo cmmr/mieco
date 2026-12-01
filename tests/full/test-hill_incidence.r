@@ -49,7 +49,7 @@
 
   for (nm in names(fx$freq)) {
     b   <- tabs[[nm]]
-    he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_boot = 0, cpus = cpus)
+    he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 0, cpus = cpus)
     ref <- fx$curves[[nm]]
     s   <- he$size
     expect_identical(names(s), c('group', 'q', 'units', 'method', 'estimate', 'lower', 'upper', 'coverage', 'coverage_lower', 'coverage_upper'))
@@ -124,7 +124,7 @@
 
       e <- ed[ed$table == tb & ed$base == 'size' & ed$given == given, ]
       for (lv in unique(e$units)) {
-        hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = lv, n_boot = 0, cpus = cpus)
+        hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = lv, n_bootstraps = 0, cpus = cpus)
         r  <- e[e$units == lv, ]
         v  <- unclass(hs)[cbind(match(r$group, rownames(hs)), r$q + 1)]
         expect_true(rel(v, r$qD) < 1e-10, info = paste(tb, lv))
@@ -138,15 +138,15 @@
       if (!given) {
         # The default level: the smallest coverage at twice the groups' T
         # (iNEXT's SC column carries its search's error, about 1e-7 here).
-        hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_boot = 0, cpus = cpus)
-        h2 <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, q = 0, n_boot = 0, cpus = cpus)$size
+        hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 0, cpus = cpus)
+        h2 <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, q = 0, n_bootstraps = 0, cpus = cpus)$size
         T2 <- 2 * vapply(fx$freq[[tb]], `[[`, 0, 1)
         expect_identical(attr(hs, 'level'), min(h2$coverage[h2$units == T2[h2$group]]), info = tb)
         expect_true(max(abs(attr(hs, 'level') - e$SC)) < 1e-6, info = tb)
         expect_identical(attr(hs, 'base'), 'coverage')
       }
       for (lv in if (given) c(0.8, 0.95, 0.99, 1) else attr(hs, 'level')) {
-        hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, coverage = lv, n_boot = 0, cpus = cpus)
+        hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, coverage = lv, n_bootstraps = 0, cpus = cpus)
         r  <- e[if (given) abs(e$SC - lv) < 1e-6 | (lv == 1 & !is.finite(e$units)) else TRUE, ]
         r  <- r[sapply(seq_len(nrow(r)), function (i) {
           d <- attr(hs, 'units')[[r$group[i]]]
@@ -223,7 +223,7 @@
   # Standard errors by distribution: mieco's draws (independent binomials)
   # against iNEXT's, both from 2,000 replicates (for the asymptotes,
   # iNEXT's from 20 runs of 100).
-  he  <- hill_extrapolation(b$x, incidence = TRUE, depths = c(100, 400), n_boot = 2000, seed = 5, cpus = cpus)
+  he  <- hill_extrapolation(b$x, incidence = TRUE, depths = c(100, 400), n_bootstraps = 2000, seed = 5, cpus = cpus)
   ref <- fx$se2000
   expect_true(rel(he$asymptotic$se, ref$asy$se) < 0.1)
   h   <- he$size[match(paste(ref$size$q, ref$size$units), paste(he$size$q, he$size$units)), ]
@@ -233,7 +233,7 @@
   # The intervals: estimate +- z se, lower limits stopping at 0 (the
   # asymptotic richness's at the observed richness), coverage's at 0 and 1.
   b  <- tabs$sim
-  he <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_boot = 30, conf_level = 0.9, seed = 2, cpus = cpus)
+  he <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 30, conf_level = 0.9, seed = 2, cpus = cpus)
   z  <- stats::qnorm(0.95)
   s  <- he$size
   se <- (s$upper - s$estimate) / z
@@ -247,7 +247,7 @@
   # A tiny group whose replicates can hold no incidences at all (each has
   # probability (2/3)^3): those count as no diversity and no coverage.
   tiny <- rbind(a = c(2, 0), b = c(0, 0), c = c(0, 0))
-  ht   <- hill_extrapolation(tiny, incidence = TRUE, n_boot = 40, cpus = cpus)
+  ht   <- hill_extrapolation(tiny, incidence = TRUE, n_bootstraps = 40, cpus = cpus)
   expect_true(all(is.finite(ht$size$upper)) && all(ht$size$lower >= 0))
   expect_true(all(ht$size$coverage_lower >= 0 & ht$size$coverage_upper <= 1))
 
@@ -261,20 +261,20 @@
   ab <- matrix(x, 1, dimnames = list('one', paste0('f', seq_along(x))))
   un <- matrix(0, sum(x), length(x), dimnames = list(NULL, colnames(ab)))
   un[cbind(seq_len(sum(x)), rep(seq_along(x), x))] <- 1
-  ha <- hill_extrapolation(ab, n_boot = 0, cpus = cpus)
-  hi <- hill_extrapolation(un, incidence = TRUE, groups = rep('one', sum(x)), n_boot = 0, cpus = cpus)
+  ha <- hill_extrapolation(ab, n_bootstraps = 0, cpus = cpus)
+  hi <- hill_extrapolation(un, incidence = TRUE, groups = rep('one', sum(x)), n_bootstraps = 0, cpus = cpus)
   for (tb in c('size', 'coverage', 'asymptotic')) {
     u <- hi[[tb]]; names(u) <- names(ha[[tb]])
     expect_equal(u, ha[[tb]], tolerance = 1e-14, info = tb)
   }
   expect_identical(
-    unclass(hill_standardize(un, incidence = TRUE, groups = rep('one', sum(x)), coverage = 0.9, n_boot = 0))[1, ],
-    unclass(hill_standardize(ab, coverage = 0.9, n_boot = 0))[1, ] )
+    unclass(hill_standardize(un, incidence = TRUE, groups = rep('one', sum(x)), coverage = 0.9, n_bootstraps = 0))[1, ],
+    unclass(hill_standardize(ab, coverage = 0.9, n_bootstraps = 0))[1, ] )
 
   # The q = 0 curve is species_accumulation()'s exact curve, and the q = 0
   # asymptote species_pool()'s Chao2 (classic, with (T - 1)/T).
   b  <- tabs$sim
-  he <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, depths = 1:20, max_depth = 20, q = 0, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, depths = 1:20, max_depth = 20, q = 0, n_bootstraps = 0, cpus = cpus)
   sa <- species_accumulation(b$x, groups = b$groups, cpus = cpus)
   i  <- match(paste(he$size$group, he$size$units), paste(sa$group, sa$sites))
   expect_false(anyNA(i))
@@ -283,14 +283,14 @@
   expect_true(rel(he$asymptotic$estimate, sp$chao2[match(he$asymptotic$group, sp$group)]) < 1e-12)
 
   # One sampling unit holds U / T features on average (q = 0, 1, 2 alike).
-  he <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, depths = 1, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, depths = 1, n_bootstraps = 0, cpus = cpus)
   r1 <- he$size[he$size$units == 1, ]
   ui <- he$info$incidences / he$info$units
   expect_equal(r1$estimate, rep(ui, each = 3), tolerance = 1e-12)
 
   # Ant data, h50m: Chao et al. (2014)'s Example 2 (T = 599, U = 5,976,
   # 227 species, Q1 = 49, Q2 = 23).
-  ha <- hill_extrapolation(tabs$ant$x, incidence = TRUE, groups = tabs$ant$groups, n_boot = 0, cpus = cpus)
+  ha <- hill_extrapolation(tabs$ant$x, incidence = TRUE, groups = tabs$ant$groups, n_bootstraps = 0, cpus = cpus)
   i  <- ha$info[ha$info$group == 'h50m', ]
   expect_identical(c(i$units, i$incidences, i$s_obs, i$Q1, i$Q2), c(599, 5976, 227, 49, 23))
   expect_identical(round(i$coverage, 4), 0.9918)
@@ -300,36 +300,36 @@
   # Determinism, table types, groups. ====
 
   b  <- tabs$sim
-  h1 <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = 1L)
-  for (cp in c(2L, 4L)) expect_identical(hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = cp), h1, info = cp)
-  expect_false(identical(hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 5, cpus = 2L)$size$upper, h1$size$upper))
-  s1 <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = 1L)
-  for (cp in c(2L, 4L)) expect_identical(hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = cp), s1, info = cp)
+  h1 <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = 1L)
+  for (cp in c(2L, 4L)) expect_identical(hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cp), h1, info = cp)
+  expect_false(identical(hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 5, cpus = 2L)$size$upper, h1$size$upper))
+  s1 <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = 1L)
+  for (cp in c(2L, 4L)) expect_identical(hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cp), s1, info = cp)
 
   # Sparse and dense; margin = 2; groups from `data`; presence only.
-  expect_identical(hill_extrapolation(Matrix::Matrix(b$x, sparse = TRUE), incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = cpus), h1)
-  expect_identical(hill_extrapolation(t(b$x), margin = 2L, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = cpus), h1)
+  expect_identical(hill_extrapolation(Matrix::Matrix(b$x, sparse = TRUE), incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
+  expect_identical(hill_extrapolation(t(b$x), margin = 2L, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
   md <- data.frame(site = b$groups, row.names = rownames(b$x))
-  expect_identical(hill_extrapolation(b$x, incidence = TRUE, groups = 'site', data = md, n_boot = 20, seed = 4, cpus = cpus), h1)
-  expect_identical(hill_extrapolation((b$x > 0) * 0.5, incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = cpus), h1)
-  expect_identical(hill_standardize(Matrix::Matrix(b$x, sparse = TRUE), incidence = TRUE, groups = b$groups, n_boot = 20, seed = 4, cpus = cpus), s1)
+  expect_identical(hill_extrapolation(b$x, incidence = TRUE, groups = 'site', data = md, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
+  expect_identical(hill_extrapolation((b$x > 0) * 0.5, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
+  expect_identical(hill_standardize(Matrix::Matrix(b$x, sparse = TRUE), incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), s1)
 
   # Groups: factor levels in order (unused ones dropped); NA groups left
   # out; NULL is one group of every sample.
   f  <- factor(b$groups, levels = c('c', 'zz', 'a', 'b'))
-  hf <- hill_extrapolation(b$x, incidence = TRUE, groups = f, n_boot = 0, cpus = cpus)
+  hf <- hill_extrapolation(b$x, incidence = TRUE, groups = f, n_bootstraps = 0, cpus = cpus)
   expect_identical(hf$info$group, c('c', 'a', 'b'))
   ga <- ifelse(b$groups == 'a', 'a', NA)
-  hn <- hill_extrapolation(b$x, incidence = TRUE, groups = ga, n_boot = 0, cpus = cpus)
-  ho <- hill_extrapolation(b$x[b$groups == 'a', ], incidence = TRUE, n_boot = 0, cpus = cpus)
+  hn <- hill_extrapolation(b$x, incidence = TRUE, groups = ga, n_bootstraps = 0, cpus = cpus)
+  ho <- hill_extrapolation(b$x[b$groups == 'a', ], incidence = TRUE, n_bootstraps = 0, cpus = cpus)
   expect_identical(hn$size$estimate, ho$size$estimate)
   expect_identical(ho$info$group, 'all')
 
   # An empty sample inside a group is a sampling unit with no incidences.
   xe <- rbind(b$x[b$groups == 'a', ], empty = 0)
-  he <- hill_extrapolation(xe, incidence = TRUE, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(xe, incidence = TRUE, n_bootstraps = 0, cpus = cpus)
   fr <- c(21, colSums(b$x[b$groups == 'a', ] > 0))
-  hf <- hill_extrapolation(build(list(all = fr))$x, incidence = TRUE, n_boot = 0, cpus = cpus)
+  hf <- hill_extrapolation(build(list(all = fr))$x, incidence = TRUE, n_bootstraps = 0, cpus = cpus)
   expect_identical(he$info$units, 21)
   expect_equal(he$size, hf$size, tolerance = 1e-14)
 
@@ -339,7 +339,7 @@
 
   # T = 2 (iNEXT fails there): the formulas hold.
   x2 <- rbind(c(1, 1, 0, 1), c(1, 0, 1, 0))   # Y = 2, 1, 1, 1: Q1 = 3, Q2 = 1
-  he <- hill_extrapolation(x2, incidence = TRUE, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(x2, incidence = TRUE, n_bootstraps = 0, cpus = cpus)
   a  <- he$asymptotic
   expect_equal(a$estimate[1], 4 + (1 / 2) * 9 / 2, tolerance = 1e-14)          # Chao2
   expect_equal(a$estimate[3], (1 - 1 / 2) * 25 / 2, tolerance = 1e-14)         # (1 - 1/T) U^2 / sum Y(Y - 1)
@@ -349,7 +349,7 @@
   # A group of one sample: the observed values only, with a warning.
   x1 <- rbind(b$x[1:3, ], b$x[4, , drop = FALSE])
   g1 <- c('a', 'a', 'a', 'z')
-  expect_warning(he <- hill_extrapolation(x1, incidence = TRUE, groups = g1, n_boot = 5, cpus = cpus), "group of one sample \\('z'\\)")
+  expect_warning(he <- hill_extrapolation(x1, incidence = TRUE, groups = g1, n_bootstraps = 5, cpus = cpus), "group of one sample \\('z'\\)")
   z1 <- he$size[he$size$group == 'z', ]
   expect_identical(unique(z1$units), 1)
   expect_identical(z1$method, rep('observed', 3))
@@ -359,36 +359,36 @@
   za <- he$asymptotic[he$asymptotic$group == 'z', ]
   expect_true(all(is.na(za$estimate)) && all(is.finite(za$observed)))
   expect_true(is.na(he$info$coverage[he$info$group == 'z']))
-  expect_warning(hs <- hill_standardize(x1, incidence = TRUE, groups = g1, n_boot = 0, cpus = cpus), 'one sample')
+  expect_warning(hs <- hill_standardize(x1, incidence = TRUE, groups = g1, n_bootstraps = 0, cpus = cpus), 'one sample')
   expect_true(all(is.na(hs['z', ])) && all(is.finite(hs['a', ])))
 
   # A group with no incidences: no estimates, with a warning.
   x0 <- rbind(b$x[1:3, ], 0, 0)
   g0 <- c('a', 'a', 'a', 'e', 'e')
-  expect_warning(he <- hill_extrapolation(x0, incidence = TRUE, groups = g0, n_boot = 5, cpus = cpus), "no incidences \\('e'\\)")
+  expect_warning(he <- hill_extrapolation(x0, incidence = TRUE, groups = g0, n_bootstraps = 5, cpus = cpus), "no incidences \\('e'\\)")
   expect_false(any(he$size$group == 'e'))
   expect_true(all(is.na(he$asymptotic$estimate[he$asymptotic$group == 'e'])))
   expect_identical(he$info$units[he$info$group == 'e'], 2)
-  expect_warning(hs <- hill_standardize(x0, incidence = TRUE, groups = g0, depth = 2, n_boot = 0, cpus = cpus), 'no incidences')
+  expect_warning(hs <- hill_standardize(x0, incidence = TRUE, groups = g0, depth = 2, n_bootstraps = 0, cpus = cpus), 'no incidences')
   expect_true(all(is.na(hs['e', ])))
 
   # Several such groups, and no group with estimates at all.
   x3 <- rbind(b$x[1:2, ], 0, 0, b$x[3, , drop = FALSE], b$x[4, , drop = FALSE])
   ws <- character(0)
   he <- withCallingHandlers(
-    hill_extrapolation(x3, incidence = TRUE, groups = c('a', 'a', 'c', 'c', 'd', 'e'), n_boot = 0, cpus = cpus),
+    hill_extrapolation(x3, incidence = TRUE, groups = c('a', 'a', 'c', 'c', 'd', 'e'), n_bootstraps = 0, cpus = cpus),
     warning = function (w) { ws <<- c(ws, conditionMessage(w)); invokeRestart('muffleWarning') } )
   expect_identical(length(ws), 2L)
   expect_true(grepl("^1 group with no incidences \\('c'\\)", ws[[1]]))
   expect_true(grepl("^2 groups of one sample \\('d', 'e'\\)", ws[[2]]))
   expect_identical(sort(unique(he$size$group)), c('a', 'd', 'e'))
-  expect_warning(he <- hill_extrapolation(matrix(0, 4, 3), incidence = TRUE, groups = c(1, 1, 2, 2), n_boot = 3, cpus = cpus), '2 groups with no incidences')
+  expect_warning(he <- hill_extrapolation(matrix(0, 4, 3), incidence = TRUE, groups = c(1, 1, 2, 2), n_bootstraps = 3, cpus = cpus), '2 groups with no incidences')
   expect_identical(c(nrow(he$size), nrow(he$coverage)), c(0L, 0L))
   expect_true(all(is.na(he$asymptotic$estimate)))
   expect_identical(he$info$units, c(2, 2))
 
   # Every feature in one unit: an infinite Simpson asymptote.
-  he <- hill_extrapolation(diag(3), incidence = TRUE, n_boot = 0, cpus = cpus)
+  he <- hill_extrapolation(diag(3), incidence = TRUE, n_bootstraps = 0, cpus = cpus)
   expect_identical(he$asymptotic$estimate[3], Inf)
 
 
@@ -408,7 +408,7 @@
   # hill_standardize(), alpha_test(), printing and plotting. ====
 
   b  <- tabs$ant
-  hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 100, n_boot = 10, cpus = cpus)
+  hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 100, n_bootstraps = 10, cpus = cpus)
   expect_true(inherits(hs, 'mieco_hill_standardize') && is.matrix(hs))
   expect_identical(rownames(hs), sort(unique(b$groups)))
   expect_identical(colnames(hs), c('q0', 'q1', 'q2'))
@@ -419,8 +419,8 @@
   out <- capture.output(print(hs))
   expect_true(any(grepl('5 groups', out)) && any(grepl('at 100 sampling units', out)))
   expect_true(any(grepl('at 1 sampling unit$', capture.output(print(
-    hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 1, n_boot = 0, cpus = cpus) )))))
-  hc <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_boot = 0, cpus = cpus)
+    hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 1, n_bootstraps = 0, cpus = cpus) )))))
+  hc <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 0, cpus = cpus)
   expect_true(any(grepl('at coverage', capture.output(print(hc)))))
 
   # alpha_test() takes it, one row per group.
@@ -428,7 +428,7 @@
   at <- alpha_test(hs, 'cor', groups = elev)
   expect_true(inherits(at, 'data.frame') || inherits(at, 'mieco_test') || is.list(at))
 
-  he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_boot = 5, cpus = cpus)
+  he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 5, cpus = cpus)
   out <- capture.output(print(he))
   expect_true(any(grepl('incidence data', out)) && any(grepl('5 groups', out)))
   expect_identical(mieco:::hx_plot_labels('depth', 0, 0.95, TRUE, TRUE)$xlab, 'Number of sampling units')

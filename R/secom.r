@@ -77,7 +77,7 @@
 #'
 #' @param permutations  `secom_distance()`: how many permutations to test
 #'        each pair's distance correlation with; `0L` for no p-values.
-#'        Default `1000L`. See **Cost**.
+#'        Default `999L`. See **Cost**.
 #'
 #' @param seed  An integer seed for the cross-validation splits and the
 #'        permutations. The same `seed` gives the same results, for any
@@ -322,7 +322,7 @@ secom_spearman <- function (
 #' @export
 secom_distance <- function (
     counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
-    winsorize = c(0.05, 0.95), max_bias_corr = 0.5, permutations = 1000L,
+    winsorize = c(0.05, 0.95), max_bias_corr = 0.5, permutations = 999L,
     clust = NULL, seed = 0L, cpus = n_cpus() ) {
 
   secom_fit(environment(), 'secom_distance')
@@ -339,7 +339,7 @@ secom_distance <- function (
 secom_details <- function (
     counts, id = 'secom_pearson', margin = 1L, pseudocount = 0,
     bias_counts = NULL, winsorize = c(0.05, 0.95), max_bias_corr = 0.5,
-    n_thresholds = 100L, n_splits = 10L, permutations = 1000L, seed = 0L,
+    n_thresholds = 100L, n_splits = 10L, permutations = 999L, seed = 0L,
     cpus = n_cpus(), splits = NULL ) {
 
   clust <- NULL

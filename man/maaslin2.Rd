@@ -9,6 +9,7 @@ maaslin2(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   margin = 1L,
   norm = "percent",
   transform = "log",
@@ -18,7 +19,7 @@ maaslin2(
   min_variance = 0,
   standardize = TRUE,
   alpha = 0.05,
-  p_adjust = "holm",
+  p_adjust = "BH",
   cpus = n_cpus()
 )
 }
@@ -41,10 +42,13 @@ measures}). \code{NULL} (the default) is \code{~ groups}.}
 \code{groups} or \code{formula}. Its rows are matched to the samples of
 \code{counts} by name when both have names, else by position.}
 
-\item{groups}{The term of interest (a fixed effect): with \code{formula},
-the name of one of its terms (the one \code{\link[=plot]{plot()}} shows by default);
-alone, the name of a column of \code{data} or a vector with one value
-per sample, and the model is \code{~ groups}.}
+\item{groups}{One variable, as the whole model \code{~ groups}: the name of a
+column of \code{data}, or a vector with one value per sample. Not used
+with \code{formula}.}
+
+\item{term}{With \code{formula}, the name of its term of interest (a fixed
+effect; the one \code{\link[=plot]{plot()}} shows by default). \code{NULL} (the default)
+for the first term.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -93,8 +97,8 @@ standard deviation; \code{FALSE} for coefficients per unit.}
 \code{max_significance}). Default \code{0.05} (MaAsLin 2: \code{0.25}).}
 
 \item{p_adjust}{How to adjust the p-values for testing many features
-and covariates: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the
-default, as mieco's other DA methods; \code{'BH'}, as MaAsLin 2;
+and covariates: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the
+default, as mieco's other DA methods and MaAsLin 2; \code{'holm'},
 \code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'},
 \code{'none'}). Every feature's and covariate's p-value is adjusted
 together, as one family.}
@@ -206,8 +210,8 @@ as results there.
 \item A mixed model that doesn't converge is flagged (with \code{NaN} results).
 MaAsLin 2 reports lme4's fit, and logs any warning it gives (such as
 lme4's for covariates on very different scales).
-\item \code{p_adjust} defaults to \code{'holm'} and \code{alpha} to \code{0.05} (MaAsLin 2:
-\code{'BH'} and \code{0.25}).
+\item \code{alpha} defaults to \code{0.05} (MaAsLin 2:
+\code{0.25}).
 \item Factor levels: a factor's own order, else sorted in the C locale,
 the first level the reference; there is no \code{reference} argument (make
 the variable a factor with its levels in order). MaAsLin 2 sorts in
@@ -266,7 +270,7 @@ For large datasets, standard matrix operations may be slow. See
       age = round(runif(40, 20, 60)) )
     x[21:40, 1:4] <- x[21:40, 1:4] * 5
 
-    res <- maaslin2(x, ~ grp + age, meta, groups = 'grp')
+    res <- maaslin2(x, ~ grp + age, meta, term = 'grp')
     res
     plot(res)
 
@@ -280,7 +284,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # Two samples from each of 20 subjects: a random intercept per subject.
     meta$subject <- rep(sprintf('s\%02d', 1:20), 2)
-    maaslin2(x, ~ grp + age + (1 | subject), meta, groups = 'grp')
+    maaslin2(x, ~ grp + age + (1 | subject), meta, term = 'grp')
 
 }
 \references{

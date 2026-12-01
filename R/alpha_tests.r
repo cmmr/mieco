@@ -30,10 +30,14 @@
 #'
 #' @param groups  The grouping to compare (`alpha_cor()`: the numeric
 #'        variable to correlate with): the name of a column of `data`, or a
-#'        vector with one value per sample. `alpha_lm()`: with `formula`,
-#'        the name of its term of interest (the one `pairwise = TRUE`
-#'        compares and [plot()] shows); alone, the model `~ groups`. Samples
+#'        vector with one value per sample. `alpha_lm()`: one variable, as
+#'        the whole model `~ groups`; not used with `formula`. Samples
 #'        with a missing value (`NA`) are left out, with a warning.
+#'
+#' @param term  `alpha_lm()`, with `formula`: the name of its term of
+#'        interest (the one `pairwise = TRUE` compares and [plot()] shows),
+#'        a variable of `data` that is a term of `formula`. `NULL` (the
+#'        default) for the first term.
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        holding `groups` and the variables of `formula`. Its rows are
@@ -292,7 +296,7 @@
 #'     plot(res, metric = 'observed')
 #'
 #'     # Repeated measures of each subject: a random intercept.
-#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, groups = 'diet', pairwise = TRUE)
+#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 #'
 #'     # A numeric variable.
 #'     alpha_cor(adiv, 'age', meta)
@@ -335,8 +339,9 @@ alpha_kruskal <- function (
 #' @rdname alpha_wilcoxon
 #' @export
 alpha_lm <- function (
-    x, formula = NULL, data = NULL, groups = NULL, by = 'terms',
+    x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'terms',
     pairwise = FALSE, p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   p_given  <- !missing(p_adjust)
   by_given <- !missing(by)
@@ -910,7 +915,7 @@ alpha_lm_fit <- function (env, xname) {
     if (!is_name) {
       if (!is.null(formula))
         stop(
-          'With `formula`, `groups` must name its term of interest, a ',
+          '`term` must name the term of interest: a ',
           'column of `data` in `formula`.', call. = FALSE )
       if (!is.null(data) && 'group' %in% names(data))
         stop(

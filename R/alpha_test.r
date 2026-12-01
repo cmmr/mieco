@@ -10,7 +10,7 @@
 #
 #   design   'groups': f(x, groups, data = NULL, ...), one variable;
 #            'formula': f(x, formula = NULL, data = NULL, groups = NULL,
-#            ...), a model, with `groups` its term of interest.
+#            term = NULL, ...), a model, with `term` its term of interest.
 #   groups   The kinds of variable `groups` may be: "categorical" (factor,
 #            character, or logical) and/or "numeric".
 #
@@ -63,8 +63,8 @@ ALPHA_TESTS <- local({
 #'        a vector with one value per sample, matched to the samples of `x`
 #'        by name when both are named, else in the same order. For
 #'        [alpha_lm()] with `formula`, the name of its term of interest; see
-#'        below. Each test takes categorical groups, numeric values, or
-#'        both: see `list_alpha_tests()`.
+#'        below. Each test takes categorical groups, numeric
+#'        values, or both: see `list_alpha_tests()`.
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        matched to the samples of `x` by row name when both have names,
@@ -118,8 +118,9 @@ ALPHA_TESTS <- local({
 #' **Groups and models.** The group tests compare the samples by one
 #' variable, `groups`: a column name of `data`, or one value per sample.
 #' [alpha_lm()] fits a model, `formula`, of any number of variables;
-#' `groups` names its term of interest (the one `pairwise = TRUE` compares
-#' and plots show), and `groups` alone is `formula = ~ groups`. A
+#' `groups` alone is `formula = ~ groups`, and with `formula` it is passed
+#' on as [alpha_lm()]'s `term`, the term of interest (the one
+#' `pairwise = TRUE` compares and plots show). A
 #' one-variable `formula` works for the group tests too. Samples with a
 #' missing value (`NA`) in `groups` or a variable of `formula` are left
 #' out, with a warning.
@@ -196,7 +197,9 @@ alpha_test <- function (x, test, groups = NULL, data = NULL, formula = NULL, ...
     args <- c(list(groups = groups, data = data), args)
   }
   else {
-    args <- c(list(formula = formula, data = data, groups = groups), args)
+    # With a formula, the wrapper's `groups` is the model's term of interest.
+    model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
+    args  <- c(list(formula = formula, data = data), model, args)
   }
 
   # x's own expression, so that the test labels a vector by its name as a

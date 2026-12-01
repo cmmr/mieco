@@ -7,6 +7,23 @@
   for ecodive runs with `library(mieco)` in place of `library(ecodive)`,
   apart from the argument changes noted here.
 
+* Arguments follow one scheme across the package:
+  * Functions that fit a model take `formula` second and `data` third:
+    `permanova(dm, ~ treatment + site, meta)`. One variable is still
+    accepted there (`permanova(dm, 'treatment', meta)`), and `groups`
+    remains as the named shorthand for a one-variable model. This applies
+    to `permanova()`, `dbrda()`, `capscale()`, `rda()`, `cca()` and
+    `bioenv()`.
+  * In the model methods of differential abundance and `alpha_lm()`,
+    `groups` alone is the model `~ groups`; with `formula`, the new `term`
+    argument names the term of interest.
+  * `p_adjust` defaults to `'BH'` where p-values are adjusted across
+    features (the differential abundance methods, `simper()`,
+    `indicator_species()`, `lefse()`), and to `'holm'` where they are
+    adjusted across pairwise comparisons of groups.
+  * Bootstrap counts are `n_bootstraps` everywhere, and counts of random
+    draws are `n_draws`.
+
 * mieco covers a whole microbial ecology analysis: besides alpha and beta
   diversity, it ordinates samples and tests what explains their distances
   (see below). `vignette("ordination")` and `vignette("stat_tests")`
@@ -660,7 +677,7 @@
   each taxon's contribution, with its sd, ratio, the groups' mean
   abundances and the cumulative proportion, following ecopy's `simper()`,
   and gives each taxon a permutation p-value (Clarke 1993), adjusted within
-  each pair by `p_adjust` (Holm's method by default). It gives the same
+  each pair by `p_adjust` (Benjamini-Hochberg by default). It gives the same
   results as `vegan::simper()` and `summary()` of it, as one data frame.
   Its p-values count permuted contributions at least as large as the
   observed one, as Clarke (1993) does; vegan counts only larger ones, which
@@ -1071,7 +1088,7 @@
 * New `ancom()` runs ANCOM (Mandal et al. 2015), the analysis of
   composition of microbiomes: it tests every log ratio between two features
   for a difference between `groups` (`sig_test = 'anova'`, or `'kruskal'`),
-  adjusts each feature's p-values (`p_adjust`, Holm by default), and
+  adjusts each feature's p-values (`p_adjust`, Benjamini-Hochberg by default), and
   declares the features whose W, the number of their significant log
   ratios, passes scikit-bio's cutoff rule. Its `W` and decisions are
   identical to scikit-bio's `ancom()` in every reference case, including
@@ -1164,7 +1181,7 @@
   `'lm'` or `'ALDEx2'` work too). Its result is the method's own, unchanged.
   It sets one convention for what to compare: group methods take `groups`
   (a column of `data`, or one value per sample); model methods take
-  `formula`, with `groups` naming the term of interest, and `groups` alone
+  `formula`, with `term` naming the term of interest, and `groups` alone
   is `formula = ~ groups`. `ancombc()` and `ancombc2()` follow it: `formula`
   and `data` now default to `NULL`, `ancombc(counts, groups = grp)` fits
   `~ group`, and their `groups` need only be a term of `formula`; that it is
@@ -1177,7 +1194,7 @@
   false discoveries (Wirbel et al. 2024; Pelto et al. 2025): Wilcoxon's
   rank-sum test, Welch's (or Student's, `var_equal = TRUE`) t-test, and a
   linear model of any `formula`, each feature's p-values adjusted with
-  `p_adjust` (default `'holm'`, as the other DA methods). They give the
+  `p_adjust` (default `'BH'`, as the other DA methods). They give the
   results of `wilcox.test()`, `t.test()` and `summary(lm())` / `confint()`
   feature by feature, to about 1e-12, from a sparse table without a dense
   copy, in parallel C, identical for any `cpus`. `da_wilcoxon()` follows
@@ -1811,7 +1828,7 @@
   Given LEfSe's own jitter and subsamples, the scores match LEfSe's to
   rounding, more features than samples included; the tests match R's
   `kruskal.test()` and coin's `wilcox_test()`. New `p_adjust` (default
-  `'holm'`; LEfSe adjusts nothing, `'none'`). Threaded C over a sparse
+  `'BH'`; LEfSe adjusts nothing, `'none'`). Threaded C over a sparse
   table, the bootstraps with one random stream each, so the same for any
   `cpus`. `plot()` draws LEfSe's bar chart of LDA scores. It joins
   `da_test()` (`"lefse"`, alias `"lefser"`) and `da_sensitivity()` (zero
@@ -1829,7 +1846,7 @@
   supplied matrix). Matches indicspecies' `multipatt()` and `strassoc()`
   and labdsv's `indval()` to rounding, with identical p-values given the
   same permutations; ties between combinations go the same way every time
-  (multipatt breaks them at random). New `p_adjust` (default `'holm'`;
+  (multipatt breaks them at random). New `p_adjust` (default `'BH'`;
   multipatt adjusts nothing, `'none'`). Threaded C over a sparse table,
   permutations in fixed blocks, so the same for any `cpus`. `plot()` draws
   the indicators' values as bars, or their groups' means as a heatmap. It

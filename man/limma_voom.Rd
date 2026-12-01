@@ -10,6 +10,7 @@ limma_voom(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   contrast = NULL,
   margin = 1L,
   norm = "tmm",
@@ -26,6 +27,7 @@ limma(
   formula = NULL,
   data = NULL,
   groups = NULL,
+  term = NULL,
   contrast = NULL,
   margin = 1L,
   norm = "log",
@@ -57,9 +59,12 @@ factor's own order) the reference. \code{NULL} (the default) is
 \code{counts} by name when both have names, else by position.}
 
 \item{groups}{The grouping to compare: the name of a column of \code{data},
-or a vector with one value per sample. \code{da_lm()}: with \code{formula},
-the name of its term of interest (the one \code{\link[=plot]{plot()}} shows by
-default); alone, the model \code{~ groups}.}
+or a vector with one value per sample. \code{da_lm()}: one variable,
+as the whole model \code{~ groups}; not used with \code{formula}.}
+
+\item{term}{\code{da_lm()}, with \code{formula}: the name of its term of interest
+(the one \code{\link[=plot]{plot()}} shows by default), a variable of \code{data} that is
+a term of \code{formula}. \code{NULL} (the default) for the first term.}
 
 \item{contrast}{\code{NULL} (the default) to test every coefficient of the
 design except the intercept, each against zero; or two levels of

@@ -32,11 +32,13 @@
 #'        order) the reference. The model must have an intercept. `NULL`
 #'        (the default) is `~ groups`.
 #'
-#' @param groups  The term of interest, whose effect is tested: with
-#'        `formula`, the name of one of its terms (required when `formula`
-#'        has more than one); alone, the name of a column of `data` or a
-#'        vector with one value per sample, and the model is `~ groups`.
-#'        fastANCOM's `x`; the other terms are its covariates `Z`.
+#' @param groups  One variable, as the whole model `~ groups`: the name of a
+#'        column of `data`, or a vector with one value per sample. Not used
+#'        with `formula`.
+#'
+#' @param term  With `formula`, the name of its term of interest, whose
+#'        effect is tested (required when `formula` has more than one
+#'        term). fastANCOM's `x`; the other terms are its covariates `Z`.
 #'
 #' @param pseudocount  The value added to every abundance before taking
 #'        logs. `NULL` (the default) follows the shared rule: nothing is
@@ -58,8 +60,8 @@
 #'
 #' @param p_adjust  How to adjust the log2 fold changes' p-values for
 #'        testing every feature, separately for each comparison: any method
-#'        of [stats::p.adjust()] (`'holm'`, the default, as mieco's other
-#'        DA methods; `'BH'`, as fastANCOM's `log2FC.qval`; `'hochberg'`,
+#'        of [stats::p.adjust()] (`'BH'`, the default, as mieco's other
+#'        DA methods and fastANCOM's `log2FC.qval`; `'holm'`, `'hochberg'`,
 #'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`). `NaN`
 #'        p-values are left out of the family. The decisions (`reject`)
 #'        don't use them.
@@ -172,7 +174,6 @@
 #'   global test (\eqn{W} as [ancom()]'s with `sig_test = 'anova'` without
 #'   covariates), and each pair of levels as a contrast of the same fits
 #'   (the variance from all the samples, as in a linear model).
-#' * `p_adjust` defaults to `'holm'` (fastANCOM: `'BH'`).
 #'
 #' **Computation.** The \eqn{D} fits use one QR decomposition of the
 #' design; the \eqn{D(D - 1)/2} tests then take \eqn{O(n)} each, in
@@ -232,12 +233,13 @@
 #'     meta <- data.frame(
 #'       grp = rep(c('a', 'b', 'c'), each = 20),
 #'       age = round(runif(60, 20, 60)) )
-#'     fastancom(x, ~ grp + age, meta, groups = 'grp', pseudocount = 0.5)
+#'     fastancom(x, ~ grp + age, meta, term = 'grp', pseudocount = 0.5)
 #'
 fastancom <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     pseudocount = NULL, alpha = 0.05, detect_rate = 0.7, ref_rate = 0.05,
-    p_adjust = 'holm', cpus = n_cpus() ) {
+    p_adjust = 'BH', cpus = n_cpus() ) {
+  groups <- da_term(formula, groups, term)
 
   fastancom_fit(environment())
 }

@@ -84,7 +84,7 @@
 #' @param lda_threshold  Features are reported (`reject`) when their LDA
 #'        score is above this (LEfSe's `-l`). Default `2`.
 #'
-#' @param n_boots  The number of bootstrap subsamples the LDA is fitted to
+#' @param n_bootstraps  The number of bootstrap subsamples the LDA is fitted to
 #'        (LEfSe's `-b`). Default `30`.
 #'
 #' @param boot_fraction  The size of each bootstrap subsample, as a fraction
@@ -106,8 +106,8 @@
 #'        subgroup of the other.
 #'
 #' @param p_adjust  How to adjust the Kruskal-Wallis p-values for testing
-#'        every feature: any method of [stats::p.adjust()]: `'holm'` (the
-#'        default, as mieco's other DA methods), `'BH'` (recommended, as
+#'        every feature: any method of [stats::p.adjust()]: `'BH'` (the
+#'        default, as mieco's other DA methods and
 #'        the benchmarks), or `'none'` (LEfSe, which has no adjustment).
 #'
 #' @param seed  An integer seed for the jitter and the bootstrap subsamples.
@@ -138,7 +138,7 @@
 #'   Kruskal-Wallis statistics and p-values, and the feature fails).
 #'   Attributes: `method` (`"lefse"`), `groups` (the classes, in order),
 #'   `subgroups` (the subgroups' names, or `NULL`), `alpha`,
-#'   `wilcoxon_alpha`, `lda_threshold`, `n_boots`, `boot_fraction`, `total`
+#'   `wilcoxon_alpha`, `lda_threshold`, `n_bootstraps`, `boot_fraction`, `total`
 #'   (`NA` for none), `p_adjust`, `log_base` (`NA`: the score is a
 #'   \eqn{\log_{10}} of a difference, not a log fold change), and `means`
 #'   (the class \eqn{\times} feature matrix of class means of the rescaled
@@ -168,7 +168,7 @@
 #' 3. **LDA effect size**, for the features that passed. In each class where
 #'    a feature has few distinct values (at most half the class's samples,
 #'    or 4), each of its values \eqn{v} is jittered to \eqn{|v + e|},
-#'    \eqn{e \sim N(0, \max(0.05 v, 0.01)^2)}. Then, `n_boots` times, a
+#'    \eqn{e \sim N(0, \max(0.05 v, 0.01)^2)}. Then, `n_bootstraps` times, a
 #'    subsample of `boot_fraction` of the samples is drawn with replacement
 #'    (drawn again, up to 1000 times, while a class has too few samples or
 #'    a feature too few distinct values in a class), and a linear
@@ -243,7 +243,7 @@
 #'   (so a two-rank table is rescaled by both levels); here `taxonomy`
 #'   always rescales by the first rank. Without `taxonomy`, every column is
 #'   a feature, and a sample's total is the sum of all of them.
-#' * `p_adjust` is new, and its default (`'holm'`) adjusts the
+#' * `p_adjust` is new, and its default (`'BH'`) adjusts the
 #'   Kruskal-Wallis p-values; LEfSe adjusts nothing (`'none'`).
 #' * Not offered: LEfSe's `-s` (which *widens* the Wilcoxon level to
 #'   \eqn{1 - (1 - \alpha)^k} or \eqn{k\alpha} for \eqn{k} comparisons), `-c`
@@ -337,8 +337,8 @@ lefse <- function (
     counts, groups, data = NULL, subgroups = NULL, taxonomy = NULL,
     margin = 1L, total = 1e6,
     alpha = 0.05, wilcoxon = TRUE, wilcoxon_alpha = 0.05, lda_threshold = 2,
-    n_boots = 30L, boot_fraction = 0.67, min_subgroup = 10L,
-    one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'holm',
+    n_bootstraps = 30L, boot_fraction = 0.67, min_subgroup = 10L,
+    one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'BH',
     seed = 0L, cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
@@ -349,7 +349,7 @@ lefse <- function (
 
 # lefse(), and the details behind it, for tests: `jitter` (n x p, the
 # jittered values of the features that reach the LDA, in table order) and
-# `boots` (m x n_boots, 1-based samples of each bootstrap) replace the
+# `boots` (m x n_bootstraps, 1-based samples of each bootstrap) replace the
 # random draws. Returns list(result, features (the 1-based features scored),
 # x (their jittered values), boots (the samples drawn, 1-based), lda (p x
 # pairs of classes: each pair's averaged effect), pairs, wilcoxon (each
@@ -359,8 +359,8 @@ lefse_details <- function (
     counts, groups, data = NULL, subgroups = NULL, taxonomy = NULL,
     margin = 1L, total = 1e6,
     alpha = 0.05, wilcoxon = TRUE, wilcoxon_alpha = 0.05, lda_threshold = 2,
-    n_boots = 30L, boot_fraction = 0.67, min_subgroup = 10L,
-    one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'holm',
+    n_bootstraps = 30L, boot_fraction = 0.67, min_subgroup = 10L,
+    one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'BH',
     seed = 0L, cpus = n_cpus(), jitter = NULL, boots = NULL ) {
 
   if (missing(groups)) groups <- NULL
@@ -461,9 +461,9 @@ lefse_run <- function (env) {
 
     bts <- env$boots
     if (!is.null(bts)) {
-      if (!is.numeric(bts) || !identical(dim(bts), c(m, as.integer(env$n_boots))) ||
+      if (!is.numeric(bts) || !identical(dim(bts), c(m, as.integer(env$n_bootstraps))) ||
           anyNA(bts) || any(bts < 1 | bts > n | bts %% 1 != 0))
-        stop('`boots` must be a ', m, ' x ', env$n_boots, ' matrix of sample indices.', call. = FALSE)
+        stop('`boots` must be a ', m, ' x ', env$n_bootstraps, ' matrix of sample indices.', call. = FALSE)
       bts <- matrix(as.integer(bts) - 1L, m)
     }
 
@@ -471,7 +471,7 @@ lefse_run <- function (env) {
 
     lda <- .Call(
       C_lefse_lda, x, fl - 1L, jittered, cls - 1L, k,
-      pairs[1L, ] - 1L, pairs[2L, ] - 1L, env$n_boots, m, min_cl, bts,
+      pairs[1L, ] - 1L, pairs[2L, ] - 1L, env$n_bootstraps, m, min_cl, bts,
       env$seed, cpus )
 
     mx <- apply(lda$means, 1L, max)
@@ -508,7 +508,7 @@ lefse_run <- function (env) {
   attr(out, 'alpha')          <- env$alpha
   attr(out, 'wilcoxon_alpha') <- env$wilcoxon_alpha
   attr(out, 'lda_threshold')  <- env$lda_threshold
-  attr(out, 'n_boots')        <- env$n_boots
+  attr(out, 'n_bootstraps')        <- env$n_bootstraps
   attr(out, 'boot_fraction')  <- env$boot_fraction
   attr(out, 'total')          <- total
   attr(out, 'p_adjust')       <- env$p_adjust
@@ -612,7 +612,7 @@ lefse_input <- function (env) {
       stop('`', arg, '` must be a whole number of at least ', lo, '.', call. = FALSE)
     env[[arg]] <- as.integer(v)
   }
-  int('n_boots', 1L)
+  int('n_bootstraps', 1L)
   int('min_subgroup', 0L)
 
   for (arg in c('wilcoxon', 'one_against_one', 'same_subgroups'))

@@ -24,8 +24,8 @@ matching is supported (see below). Programmatic access via
 a vector with one value per sample, matched to the samples of \code{x}
 by name when both are named, else in the same order. For
 \code{\link[=alpha_lm]{alpha_lm()}} with \code{formula}, the name of its term of interest; see
-below. Each test takes categorical groups, numeric values, or
-both: see \code{list_alpha_tests()}.}
+below. Each test takes categorical groups, numeric
+values, or both: see \code{list_alpha_tests()}.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 matched to the samples of \code{x} by row name when both have names,
@@ -81,8 +81,9 @@ was sequenced. Test values that are comparable: rarefied
 \strong{Groups and models.} The group tests compare the samples by one
 variable, \code{groups}: a column name of \code{data}, or one value per sample.
 \code{\link[=alpha_lm]{alpha_lm()}} fits a model, \code{formula}, of any number of variables;
-\code{groups} names its term of interest (the one \code{pairwise = TRUE} compares
-and plots show), and \code{groups} alone is \code{formula = ~ groups}. A
+\code{groups} alone is \code{formula = ~ groups}, and with \code{formula} it is passed
+on as \code{\link[=alpha_lm]{alpha_lm()}}'s \code{term}, the term of interest (the one
+\code{pairwise = TRUE} compares and plots show). A
 one-variable \code{formula} works for the group tests too. Samples with a
 missing value (\code{NA}) in \code{groups} or a variable of \code{formula} are left
 out, with a warning.

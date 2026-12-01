@@ -21,9 +21,9 @@ Types}.}
 (see below). Programmatic access via \code{list_da_tests()}.}
 
 \item{groups}{The grouping to compare: the name of a column of \code{data},
-or a vector with one value per sample. For a model method, the
-term of interest: alone, it is the model (\code{formula = ~ groups});
-with \code{formula}, it names one of its terms (see below).}
+or a vector with one value per sample. For a model method, alone
+it is the whole model (\code{formula = ~ groups}); with \code{formula}, it
+names the term of interest (the method's \code{term}; see below).}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 matched to the samples of \code{counts} by name when both have names,
@@ -88,9 +88,10 @@ or model to compare.
 \strong{Groups and models.} \emph{Group methods} compare the samples of one
 categorical variable: \code{groups}, a column name of \code{data} or one value per
 sample. \emph{Model methods} fit a linear model, \code{formula}, of any number of
-variables; \code{groups} names its term of interest (the one their plots and
-post-hoc tests use by default), and \code{groups} alone is the same as
-\code{formula = ~ groups}. So \code{da_test(counts, m, 'status', meta)} compares
+variables. Here \code{groups} is always the variable to compare: alone it is
+the model \code{~ groups}, and with a \code{formula} of covariates it is passed on
+as the method's \code{term}, its term of interest (the one plots and post-hoc
+tests use by default). So \code{da_test(counts, m, 'status', meta)} compares
 the samples by \code{status} for every method \code{m}, and covariates go in
 \code{formula}: \code{da_test(counts, 'da_lm', 'status', meta, ~ status + age)}.
 A one-variable \code{formula} works for the group methods too; more than one

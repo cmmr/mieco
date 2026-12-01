@@ -119,7 +119,7 @@
 #' @param conf_level  The confidence level of the chart's intervals: a
 #'        number strictly between 0 and 1. Default: `0.95`, as q2's chart.
 #'
-#' @param n_resamples  The number of bootstrap resamples for each interval.
+#' @param n_bootstraps  The number of bootstrap resamples for each interval.
 #'        Default: `1000`, as q2's chart.
 #'
 #' @param seed  An integer seed for the split, the forest and the bootstrap
@@ -174,7 +174,7 @@
 #'     `predict()`.}
 #' }
 #'
-#' Attributes `conf_level` and `n_resamples` describe the intervals, and
+#' Attributes `conf_level` and `n_bootstraps` describe the intervals, and
 #' `test_size` the held-out samples. Its title (see [mieco_display]) is
 #' "Feature Volatility".
 #'
@@ -265,7 +265,7 @@ feature_volatility <- function (
     n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
     rfe_folds = 5L, importance = 'impurity',
     margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
-    conf_level = 0.95, n_resamples = 1000L, seed = 0L, cpus = n_cpus(),
+    conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ... ) {
 
   if (missing(subjects)) subjects <- NULL
@@ -287,7 +287,7 @@ feature_volatility_details <- function (
     n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
     rfe_folds = 5L, importance = 'impurity',
     margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
-    conf_level = 0.95, n_resamples = 1000L, seed = 0L, cpus = n_cpus(),
+    conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ..., numpy_random_state = NULL, sparse = NULL ) {
 
   if (missing(subjects)) subjects <- NULL
@@ -360,11 +360,11 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
   if (!is.numeric(conf_level) || length(conf_level) != 1 || is.na(conf_level) ||
       conf_level <= 0 || conf_level >= 1)
     stop('`conf_level` must be a number strictly between 0 and 1.', call. = FALSE)
-  n_resamples <- env$n_resamples
-  if (!is.numeric(n_resamples) || length(n_resamples) != 1 || !is.finite(n_resamples) ||
-      n_resamples < 1 || n_resamples %% 1 != 0 || n_resamples > 1e7)
-    stop('`n_resamples` must be a whole number from 1 to 1e7.', call. = FALSE)
-  n_resamples <- as.integer(n_resamples)
+  n_bootstraps <- env$n_bootstraps
+  if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || !is.finite(n_bootstraps) ||
+      n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e7)
+    stop('`n_bootstraps` must be a whole number from 1 to 1e7.', call. = FALSE)
+  n_bootstraps <- as.integer(n_bootstraps)
 
 
   #--------------------------------------------------------
@@ -451,7 +451,7 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
   # The chart's means and intervals: cell k of feature f
   # draws from PCG stream 2^52 + (f - 1) * cells + k.
   #--------------------------------------------------------
-  vc <- long_vol_cells(rel, st, grp, n_resamples, seed, 1 - conf_level, stream_hi = 2^20)
+  vc <- long_vol_cells(rel, st, grp, n_bootstraps, seed, 1 - conf_level, stream_hi = 2^20)
   means <- vc$means
   means$variable <- top$feature[means$variable]
   names(means)[[1]] <- 'feature'
@@ -498,7 +498,7 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
     class       = 'mieco_feature_volatility',
     method      = 'feature_volatility',
     conf_level  = conf_level,
-    n_resamples = n_resamples,
+    n_bootstraps = n_bootstraps,
     test_size   = test_size )
 
   set_display(
@@ -652,7 +652,7 @@ plot.mieco_feature_volatility <- function (
     list(means = m, global = global, trajectories = tr),
     class = 'mieco_volatility',
     conf_level = attr(x, 'conf_level', exact = TRUE),
-    n_resamples = attr(x, 'n_resamples', exact = TRUE) )
+    n_bootstraps = attr(x, 'n_bootstraps', exact = TRUE) )
   vol <- set_display(
     vol, title = fname, ylab = 'Relative abundance',
     xlab = get_display(x, 'xlab'), legend = get_display(x, 'legend') )

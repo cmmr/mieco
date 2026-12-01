@@ -32,7 +32,7 @@
     f <- if (cs == 'covariate') ~ grp + z else stats::as.formula(paste('~', v))
 
     e <- fastancom(
-      r$counts, f, r$meta, groups = v, pseudocount = a$pseudo, alpha = a$sig,
+      r$counts, f, r$meta, term = v, pseudocount = a$pseudo, alpha = a$sig,
       detect_rate = a$detect, ref_rate = a$ref, p_adjust = 'BH', cpus = 1L )
 
     expect_identical(e$feature, colnames(r$counts), info = cs)
@@ -94,7 +94,7 @@
   x[meta$status == 'mid', 1:3] <- x[meta$status == 'mid', 1:3] * 4
   x[meta$status == 'hi', 4:6]  <- x[meta$status == 'hi', 4:6] * 4
 
-  e <- fastancom(x, ~ status + age, meta, groups = 'status', pseudocount = 0.5,
+  e <- fastancom(x, ~ status + age, meta, term = 'status', pseudocount = 0.5,
                  ref_rate = 0.12, cpus = 1L)
 
   cmps <- c('status', 'statuslo', 'statusmid', 'statusmid - statuslo')
@@ -158,7 +158,7 @@
       expect_true(maxrel(r$se, se) < 1e-10, info = cm)
       expect_true(maxrel(r$p_value, 2 * stats::pt(-abs(est / se), dof)) < 1e-10, info = cm)
     }
-    expect_identical(r$p_adjusted, stats::p.adjust(r$p_value, 'holm'), info = cm)
+    expect_identical(r$p_adjusted, stats::p.adjust(r$p_value, 'BH'), info = cm)
     expect_identical(r$reject, mieco:::fastancom_reject(W, K, 0.7)$reject, info = cm)
   }
 
@@ -188,11 +188,11 @@
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(fn(slam::as.simple_triplet_matrix(r$counts)), base)
 
-  e3b <- fastancom(x, ~ status + age, meta, groups = 'status', pseudocount = 0.5, ref_rate = 0.12, cpus = 4L)
+  e3b <- fastancom(x, ~ status + age, meta, term = 'status', pseudocount = 0.5, ref_rate = 0.12, cpus = 4L)
   expect_identical(e3b, e)
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(
-      fastancom(Matrix::Matrix(x, sparse = TRUE), ~ status + age, meta, groups = 'status',
+      fastancom(Matrix::Matrix(x, sparse = TRUE), ~ status + age, meta, term = 'status',
                 pseudocount = 0.5, ref_rate = 0.12, cpus = 3L), e )
 
   expect_identical(da_test(r$counts, 'fastancom', 'group', r$meta, pseudocount = 0.5), base)
@@ -284,10 +284,10 @@
   m2 <- data.frame(g = g2, a = 1:10, b = 2 * (1:10))
   expect_error(fastancom(y, ~ g + a, m2), '`groups` is required')
   expect_error(fastancom(y, ~ g - 1, m2), 'intercept')
-  expect_error(fastancom(y, ~ g + a + b, m2, groups = 'g'), 'rank deficient')
-  expect_error(fastancom(y[c(1, 2, 6), ], ~ g + a, m2[c(1, 2, 6), ], groups = 'g'), 'more samples')
+  expect_error(fastancom(y, ~ g + a + b, m2, term = 'g'), 'rank deficient')
+  expect_error(fastancom(y[c(1, 2, 6), ], ~ g + a, m2[c(1, 2, 6), ], term = 'g'), 'more samples')
   expect_error(fastancom(y, ~ g, data.frame(g = c(NA, g2[-1]))), 'Missing values')
-  expect_error(fastancom(y, ~ g + a, m2, groups = 'b'), 'term in `formula`')
+  expect_error(fastancom(y, ~ g + a, m2, term = 'b'), 'term in `formula`')
   y0 <- y; y0[1, 1] <- 0
   expect_error(fastancom(y0, groups = g2, pseudocount = 0), 'pseudocount = 0')
   expect_error(fastancom(y, groups = g2, pseudocount = -1), 'pseudocount')
@@ -316,7 +316,7 @@
   expect_identical(attr(e, 'alpha'), 0.05)
   expect_identical(attr(e, 'detect_rate'), 0.7)
   expect_identical(attr(e, 'ref_rate'), 0.12)
-  expect_identical(attr(e, 'p_adjust'), 'holm')
+  expect_identical(attr(e, 'p_adjust'), 'BH')
   expect_identical(attr(e, 'pseudocount'), 0.5)
   expect_identical(attr(e, 'dof'), 14L)
   expect_identical(names(attr(e, 'cutoff')), cmps)

@@ -14,7 +14,7 @@
     tb <- ref$tables[[s$table]]
     fn <- if (s$method == 'ancombc') ancombc else ancombc2
     args <- list(
-      tb$counts, s$formula, tb$data, groups = s$groups,
+      tb$counts, s$formula, tb$data, term = s$groups,
       pseudocount = s$pseudocount, max_iters = s$max_iters, tol = s$tol,
       alpha = s$alpha, p_adjust = s$p_adjust, sensitivity = FALSE, cpus = 1L )
     if (s$method == 'ancombc2') args$var_quantile <- s$var_quantile
@@ -138,13 +138,13 @@
   for (fn in c('ancombc', 'ancombc2')) {
     f  <- get(fn)
     pc <- if (fn == 'ancombc') 0.5 else 0
-    r1 <- f(x, ~ site + ph + smoker, meta, groups = 'site', pseudocount = pc, cpus = 1L)
+    r1 <- f(x, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = 1L)
     for (cpus in c(2L, 3L, 8L))
-      expect_identical(f(x, ~ site + ph + smoker, meta, groups = 'site', pseudocount = pc, cpus = cpus), r1, info = paste(fn, cpus))
-    expect_identical(f(sp, ~ site + ph + smoker, meta, groups = 'site', pseudocount = pc, cpus = 4L), r1, info = fn)
-    expect_identical(f(sl, ~ site + ph + smoker, meta, groups = 'site', pseudocount = pc, cpus = 2L), r1, info = fn)
-    expect_identical(f(t(x), ~ site + ph + smoker, meta, groups = 'site', margin = 2L, pseudocount = pc, cpus = 2L), r1, info = fn)
-    expect_identical(f(Matrix::t(sp), ~ site + ph + smoker, meta, groups = 'site', margin = 2L, pseudocount = pc, cpus = 4L), r1, info = fn)
+      expect_identical(f(x, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = cpus), r1, info = paste(fn, cpus))
+    expect_identical(f(sp, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = 4L), r1, info = fn)
+    expect_identical(f(sl, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = 2L), r1, info = fn)
+    expect_identical(f(t(x), ~ site + ph + smoker, meta, term = 'site', margin = 2L, pseudocount = pc, cpus = 2L), r1, info = fn)
+    expect_identical(f(Matrix::t(sp), ~ site + ph + smoker, meta, term = 'site', margin = 2L, pseudocount = pc, cpus = 4L), r1, info = fn)
     no_f <- function (r) {   # the formula's environment differs
       attr(r, 'formula') <- NULL
       sens <- attr(r, 'sensitivity')
@@ -154,8 +154,8 @@
       }
       r
     }
-    expect_identical(no_f(f(x, 'site + ph + smoker', meta, groups = 'site', pseudocount = pc, cpus = 1L)), no_f(r1), info = fn)
-    expect_identical(no_f(f(x, '~ site + ph + smoker', meta, groups = 'site', pseudocount = pc, cpus = 1L)), no_f(r1), info = fn)
+    expect_identical(no_f(f(x, 'site + ph + smoker', meta, term = 'site', pseudocount = pc, cpus = 1L)), no_f(r1), info = fn)
+    expect_identical(no_f(f(x, '~ site + ph + smoker', meta, term = 'site', pseudocount = pc, cpus = 1L)), no_f(r1), info = fn)
   }
 
   # Many features, zeros as missing values: several feature blocks per
@@ -164,10 +164,10 @@
   big <- matrix(rpois(30 * 300, rep(rexp(300, 0.05), each = 30)), 30, 300)
   big[sample(length(big), 800)] <- 0L
   bmeta <- data.frame(g = rep(c('a', 'b', 'c'), 10), z = rnorm(30))
-  r1 <- ancombc2(big, ~ g + z, bmeta, groups = 'g', sensitivity = FALSE, cpus = 1L)
+  r1 <- ancombc2(big, ~ g + z, bmeta, term = 'g', sensitivity = FALSE, cpus = 1L)
   for (cpus in c(2L, 4L))
-    expect_identical(ancombc2(big, ~ g + z, bmeta, groups = 'g', sensitivity = FALSE, cpus = cpus), r1, info = cpus)
-  expect_identical(ancombc2(Matrix::Matrix(big, sparse = TRUE), ~ g + z, bmeta, groups = 'g', sensitivity = FALSE, cpus = 3L), r1)
+    expect_identical(ancombc2(big, ~ g + z, bmeta, term = 'g', sensitivity = FALSE, cpus = cpus), r1, info = cpus)
+  expect_identical(ancombc2(Matrix::Matrix(big, sparse = TRUE), ~ g + z, bmeta, term = 'g', sensitivity = FALSE, cpus = 3L), r1)
 
 
   # -----------------------------------------------------------------------
@@ -204,7 +204,7 @@
 
   x    <- ref$tables$doc2$counts + 1L
   meta <- ref$tables$doc2$data
-  res  <- ancombc(x, ~ status + age, meta, groups = 'status', cpus = 1L)
+  res  <- ancombc(x, ~ status + age, meta, term = 'status', cpus = 1L)
 
   expect_identical(names(res), c('feature', 'covariate', 'log_fc', 'se', 'w', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(res$feature, rep(colnames(x), each = 4L))
@@ -212,7 +212,7 @@
   expect_equal(res$w, res$log_fc / res$se)
   expect_identical(attr(res, 'method'), 'ancombc')
   expect_identical(attr(res, 'groups'), 'status')
-  expect_identical(attr(res, 'p_adjust'), 'holm')
+  expect_identical(attr(res, 'p_adjust'), 'BH')
   expect_identical(attr(res, 'pseudocount'), 0)
   expect_null(attr(res, 'var_quantile'))
   expect_null(attr(res, 'sample_fractions'))
@@ -245,7 +245,7 @@
 
   # data matched by row name; a vector as `data`; unnamed counts.
   shuffled <- meta[15:1, ]
-  expect_identical(plain(ancombc(x, ~ status + age, shuffled, groups = 'status', cpus = 1L)), plain(res))
+  expect_identical(plain(ancombc(x, ~ status + age, shuffled, term = 'status', cpus = 1L)), plain(res))
   r4 <- ancombc(x, ~ group, setNames(meta$status, rownames(x)), cpus = 1L)
   expect_identical(r4$log_fc[r4$covariate != 'age'], ancombc(x, ~ status, meta, cpus = 1L)$log_fc)
   expect_identical(ancombc(unname(x), ~ status, meta, cpus = 1L)$feature, rep(as.character(1:8), each = 3L))
@@ -303,14 +303,14 @@
   # -----------------------------------------------------------------------
 
   tb  <- ref$tables$doc3
-  f0  <- ancombc2(tb$counts, ~ status + age, tb$data, groups = 'status', sensitivity = FALSE, cpus = 1L)
-  fs  <- ancombc2(tb$counts, ~ status + age, tb$data, groups = 'status', cpus = 1L)
+  f0  <- ancombc2(tb$counts, ~ status + age, tb$data, term = 'status', sensitivity = FALSE, cpus = 1L)
+  fs  <- ancombc2(tb$counts, ~ status + age, tb$data, term = 'status', cpus = 1L)
 
   # On by default for ancombc2() (as ANCOMBC), off for ancombc(); the main
   # columns are the same either way, and two are added.
   expect_identical(formals(ancombc2)$sensitivity, TRUE)
   expect_identical(formals(ancombc)$sensitivity, FALSE)
-  expect_identical(fs, ancombc2(tb$counts, ~ status + age, tb$data, groups = 'status', sensitivity = TRUE, cpus = 1L))
+  expect_identical(fs, ancombc2(tb$counts, ~ status + age, tb$data, term = 'status', sensitivity = TRUE, cpus = 1L))
   expect_null(attr(ancombc(tb$counts + 1L, ~ status, tb$data, cpus = 1L), 'sensitivity'))
   expect_identical(names(f0), c('feature', 'covariate', 'log_fc', 'se', 'w', 'p_value', 'p_adjusted', 'reject'))
   expect_null(attr(f0, 'sensitivity'))
@@ -324,7 +324,7 @@
 
   # The rule: the decision is the same in the fits at 0.1, 0.5 and 1.
   man <- lapply(c(0.1, 0.5, 1), function (pc)
-    ancombc2(tb$counts, ~ status + age, tb$data, groups = 'status', pseudocount = pc, sensitivity = FALSE, cpus = 1L) )
+    ancombc2(tb$counts, ~ status + age, tb$data, term = 'status', pseudocount = pc, sensitivity = FALSE, cpus = 1L) )
   passed <- Reduce(`&`, lapply(man, function (m) m$reject == f0$reject))
   expect_identical(fs$passed_ss, passed)
   expect_identical(fs$reject_robust, f0$reject & passed)
@@ -381,14 +381,14 @@
   m3 <- meta; m3$age2 <- m3$age * 2
   expect_warning(ancombc(x, ~ age + age2, m3, cpus = 1L), 'rank deficient')
   # The term of interest's checks are the post-hoc tests' (da_test.md).
-  fa <- ancombc(x, ~ status + age, meta, groups = 'age', cpus = 1L)
+  fa <- ancombc(x, ~ status + age, meta, term = 'age', cpus = 1L)
   expect_identical(attr(fa, 'groups'), 'age')
   expect_error(ancombc_global(fa), 'categorical')
-  expect_error(ancombc(x, ~ status + age, meta, groups = 'nope'), 'column of `data`')
+  expect_error(ancombc(x, ~ status + age, meta, term = 'nope'), 'column of `data`')
   m3 <- meta; m3$two <- rep(c('u', 'v', 'u'), 5)
-  expect_error(ancombc(x, ~ status + age, m3, groups = 'two'), 'term in `formula`')
-  expect_error(ancombc_global(ancombc(x, ~ two + age, m3, groups = 'two', cpus = 1L)), 'three')
-  expect_error(ancombc(x, ~ status, meta, groups = 1), 'name')
+  expect_error(ancombc(x, ~ status + age, m3, term = 'two'), 'term in `formula`')
+  expect_error(ancombc_global(ancombc(x, ~ two + age, m3, term = 'two', cpus = 1L)), 'three')
+  expect_error(ancombc(x, ~ status, meta, term = 1), 'name')
   for (arg in c('alpha')) for (v in list(0, 1, NA, 'a', c(0.1, 0.2)))
     expect_error(do.call(ancombc, setNames(list(x, ~ status, meta, v), c('counts', 'formula', 'data', arg))), 'between 0 and 1')
   expect_error(ancombc(x, ~ status, meta, tol = 0), '`tol`')

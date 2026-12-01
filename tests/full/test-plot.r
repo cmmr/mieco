@@ -674,7 +674,7 @@
     status = rep(c('mild', 'moderate', 'severe'), each = 5),
     age    = c(25, 48, 23, 35, 52, 51, 18, 29, 40, 29, 44, 39, 26, 37, 46),
     row.names = rownames(ax) )
-  fit  <- ancombc2(ax, ~ status + age, am, groups = 'status', cpus = cpus)
+  fit  <- ancombc2(ax, ~ status + age, am, term = 'status', cpus = cpus)
   fit1 <- ancombc(ax + 1, ~ status + age, am, cpus = cpus)
 
   # Volcano plots, of the first covariate after the intercept by default.

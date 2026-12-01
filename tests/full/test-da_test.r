@@ -74,7 +74,7 @@
     expect_true(maxrel(r$p_value, e[, 2]) < 1e-12, info = norm)
     expect_true(maxrel(r$median_diff, e[, 3]) < 1e-12, info = norm)
     if (norm != 'rclr') expect_true(maxrel(r$auc, e[, 1] / (12 * 12)) < 1e-15, info = norm)
-    expect_true(maxrel(r$p_adjusted, stats::p.adjust(e[, 2], 'holm')) < 1e-12, info = norm)
+    expect_true(maxrel(r$p_adjusted, stats::p.adjust(e[, 2], 'BH')) < 1e-12, info = norm)
   }
 
   # The exact branch (5 vs 6, no ties), the normal one (60 vs 60), and ties.
@@ -357,7 +357,7 @@
   xc <- x; xc[, 2] <- 5L
   r <- da_ttest(xc, 'grp', meta, norm = 'none', cpus = 1L)
   expect_true(is.nan(r$t[[2]]) && is.nan(r$p_value[[2]]) && !r$reject[[2]])
-  expect_identical(r$p_adjusted[-2], stats::p.adjust(r$p_value[-2], 'holm'))
+  expect_identical(r$p_adjusted[-2], stats::p.adjust(r$p_value[-2], 'BH'))
   r <- da_wilcoxon(xc, 'grp', meta, norm = 'none', cpus = 1L)
   expect_true(r$p_value[[2]] == 1 && !r$reject[[2]])   # every rank sum the same
   r <- da_lm(xc, ~ grp, meta, norm = 'none', cpus = 1L)
@@ -397,7 +397,7 @@
   expect_error(da_lm(x, pseudocount = 1), '`formula` or `groups` is required')
   expect_error(da_lm(x, ~ grp, pseudocount = 1), '`data` is required')
   expect_error(da_lm(x, ~ grp + nope, meta, pseudocount = 1), 'nope')
-  expect_error(da_lm(x, ~ grp, meta, groups = 'age', pseudocount = 1), 'term in `formula`')
+  expect_error(da_lm(x, ~ grp, meta, term = 'age', pseudocount = 1), 'term in `formula`')
   expect_error(da_lm(x, ~ grp, meta, groups = meta$grp, pseudocount = 1), 'term of interest')
   expect_error(da_lm(x[1:3, ], ~ age + g3, meta, pseudocount = 1), 'more samples than design columns')
   xna <- x + 0; xna[1, 1] <- NA
@@ -428,7 +428,7 @@
   expect_identical(class(r), c('mieco_da_wilcoxon', 'data.frame'))
   expect_true(any(grepl('Wilcoxon Rank-Sum Test', utils::capture.output(print(r)))))
 
-  rl <- da_lm(x, ~ grp + g3, meta, groups = 'g3', pseudocount = pc, cpus = 1L)
+  rl <- da_lm(x, ~ grp + g3, meta, term = 'g3', pseudocount = pc, cpus = 1L)
   expect_identical(names(rl), c('feature', 'covariate', 'estimate', 'se', 't', 'ci_lower',
                                 'ci_upper', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(rl, 'method'), 'da_lm')
@@ -452,24 +452,24 @@
 
   xi <- x + 1L
   expect_identical(da_test(xi, 'ancom', 'grp', meta, cpus = 1L), ancom(xi, 'grp', meta, cpus = 1L))
-  expect_identical(da_test(xi, 'ancombc', 'grp', meta, ~ grp + age, cpus = 1L),
-                   ancombc(xi, ~ grp + age, meta, groups = 'grp', cpus = 1L))
+  expect_identical(da_test(xi, 'ancombc', formula = ~ grp + age, data = meta, term = 'grp', cpus = 1L),
+                   ancombc(xi, ~ grp + age, meta, term = 'grp', cpus = 1L))
   expect_identical(da_test(x, 'ancombc2', formula = ~ grp + age, data = meta, cpus = 1L),
                    ancombc2(x, ~ grp + age, meta, cpus = 1L))
   expect_identical(da_test(xi, 'dirmult_ttest', 'grp', meta, n_draws = 8L, seed = 3L, cpus = 1L),
                    dirmult_ttest(xi, 'grp', meta, n_draws = 8L, seed = 3L, cpus = 1L))
-  expect_identical(da_test(xi, 'dirmult_lm', 'grp', meta, ~ grp + age, n_draws = 8L, seed = 3L, cpus = 1L),
-                   dirmult_lm(xi, ~ grp + age, meta, groups = 'grp', n_draws = 8L, seed = 3L, cpus = 1L))
-  expect_identical(da_test(x, 'linda', 'grp', meta, ~ grp + age, pseudocount = 1, cpus = 1L),
-                   linda(x, ~ grp + age, meta, groups = 'grp', pseudocount = 1, cpus = 1L))
-  expect_identical(da_test(x, 'lefse', 'grp', meta, n_boots = 4L, seed = 2L, cpus = 1L),
-                   lefse(x, 'grp', meta, n_boots = 4L, seed = 2L, cpus = 1L))
+  expect_identical(da_test(xi, 'dirmult_lm', formula = ~ grp + age, data = meta, term = 'grp', n_draws = 8L, seed = 3L, cpus = 1L),
+                   dirmult_lm(xi, ~ grp + age, meta, term = 'grp', n_draws = 8L, seed = 3L, cpus = 1L))
+  expect_identical(da_test(x, 'linda', formula = ~ grp + age, data = meta, term = 'grp', pseudocount = 1, cpus = 1L),
+                   linda(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1L))
+  expect_identical(da_test(x, 'lefse', 'grp', meta, n_bootstraps = 4L, seed = 2L, cpus = 1L),
+                   lefse(x, 'grp', meta, n_bootstraps = 4L, seed = 2L, cpus = 1L))
   expect_identical(da_test(x, 'da_wilcoxon', 'grp', meta, pseudocount = 1, cpus = 1L),
                    da_wilcoxon(x, 'grp', meta, pseudocount = 1, cpus = 1L))
   expect_identical(da_test(x, 'da_ttest', meta$grp, norm = 'percent', seed = 9L, cpus = 1L),
                    da_ttest(x, meta$grp, norm = 'percent', cpus = 1L))
-  expect_identical(da_test(x, 'lm', 'grp', meta, ~ grp + age, pseudocount = 1, cpus = 1L),
-                   da_lm(x, ~ grp + age, meta, groups = 'grp', pseudocount = 1, cpus = 1L))
+  expect_identical(da_test(x, 'lm', formula = ~ grp + age, data = meta, term = 'grp', pseudocount = 1, cpus = 1L),
+                   da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1L))
   expect_identical(da_test(counts = x, method = 'da_lm', groups = 'grp', data = meta, pseudocount = 1),
                    da_lm(x, data = meta, groups = 'grp', pseudocount = 1))
 

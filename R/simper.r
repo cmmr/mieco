@@ -52,7 +52,7 @@
 #'        `'hommel'`, `'bonferroni'`, `'BH'`, `'BY'`, `'fdr'`, or `'none'`),
 #'        matched as `stats::p.adjust()` matches them. The taxa of each pair
 #'        are adjusted together, leaving out those with a `p_value` of `NA`.
-#'        Default: `'holm'`.
+#'        Default: `'BH'`.
 #'
 #' @param permutations  The number of permutations. `0` skips the tests,
 #'        and gives `NA` p-values. Default: `999`. Alternatively, a matrix
@@ -211,7 +211,7 @@
 #'     mean(as.matrix(bray(ex_counts))[1:2, 3:4])
 simper <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    p_adjust = 'holm', permutations = 999L, strata = NULL, seed = 0L,
+    p_adjust = 'BH', permutations = 999L, strata = NULL, seed = 0L,
     cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL

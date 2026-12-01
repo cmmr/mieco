@@ -236,9 +236,9 @@
   expect_true(all(is.na(e2$a)))
   expect_identical(e2$combination[[5]], 'c')
 
-  # Holm over the tested features only.
+  # BH over the tested features only.
   e3 <- indicator_species(ez, eg, permutations = 99, cpus = 1L)
-  expect_equal(e3$p_adjusted, stats::p.adjust(e1$p_value, 'holm'))
+  expect_equal(e3$p_adjusted, stats::p.adjust(e1$p_value, 'BH'))
 
   # A group of one sample, two groups, no permutations.
   g1 <- c(rep('a', 8), 'b')
@@ -312,7 +312,7 @@
     c('names', 'row.names', 'class', 'method', 'index', 'groups', 'combinations',
       'alpha', 'p_adjust', 'n_perm', 'permutation', 'means') )
   expect_identical(attr(r1, 'method'), 'indicator_species')
-  expect_identical(attr(r1, 'p_adjust'), 'holm')
+  expect_identical(attr(r1, 'p_adjust'), 'BH')
   expect_identical(attr(r1, 'permutation'), 'free')
   expect_identical(dim(attr(r1, 'means')), c(4L, 80L))
   expect_equal(attr(r1, 'means')['p', ], colMeans(y[yg == 'p', ]))

@@ -168,7 +168,7 @@ the subtitle; for a model result, the bars are \code{covariate}'s effects.
       status = rep(c('mild', 'moderate', 'severe'), each = 5),
       age    = c(25, 48, 23, 35, 52, 51, 18, 29, 40, 29, 44, 39, 26, 37, 46),
       row.names = rownames(x) )
-    fit <- ancombc2(x, ~ status + age, meta, groups = 'status')
+    fit <- ancombc2(x, ~ status + age, meta, term = 'status')
 
     # Moderate against mild, then age.
     plot(fit)
