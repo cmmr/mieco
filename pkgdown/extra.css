@@ -1,0 +1,74 @@
+.nav-text.text-muted {
+  color: white !important;
+}
+
+h3 {
+  margin-top: 30px;
+}
+
+.active>.nav-link {
+  color: white !important;
+}
+
+th>.eg {
+  font-size: smaller;
+  font-style: italic;
+  font-weight: lighter;
+}
+
+.template-article #main>div {
+  margin-bottom: 40px; 
+}
+
+.template-article .section.level3 {
+  margin-top: 50px; 
+}
+
+
+/* Restore two-column layout for reference index on large screens */
+/* Target the specific container for the reference index */
+.template-reference-index dl {
+  display: grid !important;
+  /* 1st col: as wide as the longest function name, but at most half the
+     width; 2nd col (the title): the rest, never overflowing */
+  grid-template-columns: fit-content(50%) minmax(0, 1fr) !important;
+  column-gap: 3rem;
+  row-gap: 0.5rem;
+  align-items: baseline; /* Aligns the text baselines of name and description */
+}
+
+.template-reference-index dt {
+  grid-column: 1;
+  float: none !important; /* Reset any floats from legacy styles */
+  width: auto !important;
+  font-weight: bold;
+}
+
+/* One function name per line, when a manual page documents several, so
+   they don't widen the first column and squeeze the titles. */
+.template-reference-index dt > code {
+  display: block;
+  width: fit-content;
+}
+
+.template-reference-index dt > code + code {
+  margin-top: 0.25rem;
+}
+
+.template-reference-index dd {
+  grid-column: 2;
+  margin-left: 0 !important; /* Reset browser default indentation */
+  margin-bottom: 0 !important; /* Let the grid row-gap handle spacing */
+  padding-left: 0 !important;
+}
+
+/* Optional: Stack them again on mobile screens for readability */
+@media (max-width: 768px) {
+  .template-reference-index dl {
+    display: block !important;
+  }
+  .template-reference-index dt {
+    margin-top: 1rem;
+  }
+}
+

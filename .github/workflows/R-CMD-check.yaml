@@ -1,0 +1,132 @@
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
+# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+
+name: R CMD check
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - man/**
+      - R/**
+      - src/**
+      - tests/**
+      - .Rbuildignore
+      - DESCRIPTION
+      - NAMESPACE
+      - .github/workflows/R-CMD-check.yaml
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    
+    timeout-minutes: 60
+    
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: macos-latest,     r: 'devel'}
+          - {os: macos-latest,     r: 'release'}
+          - {os: macos-latest,     r: 'oldrel-1'}
+          - {os: macos-15,         r: 'release'}
+          
+          - {os: windows-latest,   r: 'devel'}
+          - {os: windows-latest,   r: 'release'}
+          - {os: windows-latest,   r: 'oldrel-1'}
+          # x64 only: R 3.6 on Windows also checks 32-bit (i386), whose x87
+          # arithmetic (80-bit registers, double rounding) differs in the
+          # last bits everywhere. R dropped 32-bit Windows in 4.2.
+          - {os: windows-latest,   r: '3.6', check-args: 'c("--no-manual", "--as-cran", "--no-multiarch")'}
+          - {os: windows-2022,     r: 'release'}
+          
+          - {os: ubuntu-latest,    r: 'devel' }
+          - {os: ubuntu-latest,    r: 'release'}
+          - {os: ubuntu-latest,    r: 'oldrel-1'}
+          - {os: ubuntu-24.04,     r: '3.6'}
+          - {os: ubuntu-22.04,     r: 'release'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: true
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # .Rbuildignore keeps the full test suite (tests/full) out of the CRAN
+      # tarball. Delete that line so this build includes it and R CMD check
+      # runs it. The step fails if the line is missing, rather than test less.
+      - name: Include the full test suite
+        run: |
+          grep -qxF '^tests/full$' .Rbuildignore
+          grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp
+          mv .Rbuildignore.tmp .Rbuildignore
+        shell: bash
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: true
+
+      # R >= 4.7 on macOS links Fortran/LAPACK packages against the flang
+      # runtime in /opt/R/flang-23, and no repository serves R 4.7 macOS
+      # binaries yet, so packages build from source and need CRAN's static
+      # system libraries in /opt/R/<arch>: e.g. libintl.h (gettext) for
+      # Matrix. Same step as cmmr/rbiom.
+      - name: Install macOS build tools
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          libdir="/opt/R/$(uname -m)"
+          echo "FLIBS: $(R CMD config FLIBS)"
+          ls -d /opt/R/* 2>/dev/null || echo "/opt/R is empty"
+
+          install_tarball() {
+            echo "Installing $1"
+            curl -fsSL "$1" | sudo tar -xJf - -C /
+          }
+
+          if R CMD config FLIBS | grep -q '/opt/R/flang-23'; then
+            # flang needs SDKROOT set, even when the image already provides it.
+            echo "SDKROOT=$(xcrun --show-sdk-path)" >> "$GITHUB_ENV"
+            [ -d /opt/R/flang-23 ] ||
+              install_tarball https://mac.r-project.org/tools/flang-23.1.0-darwin23.tar.xz
+          fi
+
+          headers="jpeglib.h png.h libintl.h"
+          for h in $headers; do
+            if [ ! -f "$libdir/include/$h" ]; then
+              urls=$(SILENT_INSTALL_R=1 Rscript -e 'source("https://mac.r-project.org/bin/install.R"); cat(install.libs(c("jpeg", "libpng", "gettext"), action = "list", quiet = TRUE), sep = "\n")')
+              for url in $urls; do install_tarball "$url"; done
+              break
+            fi
+          done
+
+          # Fail here rather than midway through building dependencies.
+          for h in $headers; do ls -l "$libdir/include/$h"; done
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+          args: ${{ matrix.config.check-args || 'c("--no-manual", "--as-cran")' }}
+
+      - name: Show install log
+        if: always()
+        run: find . -name '00install.out' -exec cat {} +
+        shell: bash
