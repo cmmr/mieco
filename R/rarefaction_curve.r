@@ -392,7 +392,7 @@ rarefaction_curve <- function (
 # one, without duplicates (by ID). A list of match_metric() results.
 rc_match_metrics <- function (metric) {
   if (!is.character(metric) || length(metric) == 0 || anyNA(metric))
-    stop('`metric` must be one or more alpha diversity metric names.', call. = FALSE)
+    stop_input('`metric` must be one or more alpha diversity metric names.', arg = 'metric')
   mets <- lapply(metric, match_metric, div = 'alpha')
   ids  <- vapply(mets, `[[`, '', 'id')
   mets[!duplicated(ids)]
@@ -406,7 +406,7 @@ rc_check_depths <- function (depths) {
   if (!is.numeric(depths) || !is.null(dim(depths)) || length(depths) == 0 ||
       anyNA(depths) || any(depths < 1) || any(depths %% 1 != 0) ||
       any(depths > .Machine$integer.max))
-    stop('`depths` must be NULL or whole numbers of at least 1.', call. = FALSE)
+    stop_input('`depths` must be NULL or whole numbers of at least 1.', arg = 'depths')
   sort(unique(as.integer(depths)))
 }
 
@@ -415,7 +415,7 @@ rc_check_depths <- function (depths) {
 rc_check_whole <- function (v, arg, lo, must) {
   if (!is.numeric(v) || length(v) != 1 || !is.null(dim(v)) || is.na(v) ||
       v < lo || v %% 1 != 0 || v > .Machine$integer.max)
-    stop('`', arg, '` must be ', must, '.', call. = FALSE)
+    stop_input('`', arg, '` must be ', must, '.', arg = arg)
   as.integer(v)
 }
 
@@ -430,14 +430,14 @@ rc_check_analytic <- function (analytic, ids) {
   if (is.null(analytic)) return (intersect(ids, RC_CLOSED_FORMS))
   if (identical(analytic, FALSE)) return (character(0))
   if (!identical(analytic, TRUE))
-    stop('`analytic` must be NULL, TRUE or FALSE.', call. = FALSE)
+    stop_input('`analytic` must be NULL, TRUE or FALSE.', arg = 'analytic')
   no <- setdiff(ids, RC_CLOSED_FORMS)
   if (length(no))
-    stop(
+    stop_input(
       '`analytic = TRUE` needs a closed form, which only ',
       paste0('"', RC_CLOSED_FORMS, '"', collapse = ', '), ' has; not ',
       paste0('"', no, '"', collapse = ', '), '. ',
-      'Use `analytic = NULL` to resample the other metrics.', call. = FALSE )
+      'Use `analytic = NULL` to resample the other metrics.', arg = 'analytic' )
   ids
 }
 
@@ -556,25 +556,25 @@ plot.mieco_rarefaction_curve <- function (
 
   have <- unique(x$metric)
   if (length(have) == 0)
-    stop('`x` has no rows: there is nothing to draw.', call. = FALSE)
+    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
   if (is.null(metric)) {
     id <- have[[1]]
   }
   else {
     id <- match_metric(metric, div = 'alpha')$id
     if (!id %in% have)
-      stop(
+      stop_input(
         '`metric = "', metric, '"` is not in `x`, which has ',
-        paste0('"', have, '"', collapse = ', '), '.', call. = FALSE )
+        paste0('"', have, '"', collapse = ', '), '.', arg = 'metric' )
   }
 
   if (!is.null(depth)) {
     if (type == 'coverage')
-      stop(
+      stop_input(
         '`depth` marks a depth on the x axis, which is coverage here; ',
-        'use type = "depth" or "completeness".', call. = FALSE )
+        'use type = "depth" or "completeness".', arg = 'depth' )
     if (!is.numeric(depth) || length(depth) != 1 || is.na(depth) || depth < 0)
-      stop('`depth` must be a single number of at least 0, or NULL.', call. = FALSE)
+      stop_input('`depth` must be a single number of at least 0, or NULL.', arg = 'depth')
   }
 
   totals <- attr(x, 'totals', exact = TRUE)
@@ -673,5 +673,5 @@ rc_plot_type <- function (type) {
     hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
     if (length(hit) == 1) return (hit)
   }
-  stop('`type` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE)
+  stop_input('`type` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = 'type')
 }

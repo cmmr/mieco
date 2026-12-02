@@ -202,16 +202,16 @@ bioenv <- function (
   n <- x$n
 
   if (n < 3)
-    stop('`dm` must have at least 3 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 3 samples.', arg = 'dm')
 
 
   #--------------------------------------------------------
   # `data`'s rows, aligned with dm's samples.
   #--------------------------------------------------------
   if (missing(data) || is.null(data))
-    stop('`data` is required: a data.frame of environmental variables.', call. = FALSE)
+    stop_input('`data` is required: a data.frame of environmental variables.', arg = 'data')
   if (!is.data.frame(data) && !is.matrix(data))
-    stop('`data` must be a data.frame.', call. = FALSE)
+    stop_input('`data` must be a data.frame.', arg = 'data')
 
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
@@ -226,18 +226,18 @@ bioenv <- function (
   if (!is.null(given)) {
     if (is.character(given) && length(given) == 1) {
       if (is.na(given) || !given %in% names(data))
-        stop('`given` is not a column of `data`: ', name_list(given), call. = FALSE)
+        stop_input('`given` is not a column of `data`: ', name_list(given), arg = 'given')
       given_col <- given
       given     <- data[[given]][idx]
       if (!is.numeric(given))
-        stop('`data` column ', name_list(given_col), ' is not numeric.', call. = FALSE)
+        stop_input('`data` column ', name_list(given_col), ' is not numeric.', arg = 'data')
       if (anyNA(given))
-        stop('Missing values (NA) in `data` column ', name_list(given_col), '.', call. = FALSE)
+        stop_input('Missing values (NA) in `data` column ', name_list(given_col), '.', arg = 'data', columns = given_col, class = 'mieco_na_error')
       given <- unname(as.double(given))
     }
     else if (is.atomic(given) && is.null(dim(given)) && !inherits(given, 'dist')) {
       if (!is.numeric(given))
-        stop('`given` must be distances, numeric values, or a column name of `data`.', call. = FALSE)
+        stop_input('`given` must be distances, numeric values, or a column name of `data`.', arg = 'given')
       given <- unname(per_sample(given, 'given', data, idx, x$labels, n))
     }
     given <- mantel_align(mantel_dist(given, 'given'), 'given', x$labels, n)
@@ -256,7 +256,7 @@ bioenv <- function (
   else {
     if (!is.numeric(max_vars) || length(max_vars) != 1 || is.na(max_vars) ||
         max_vars < 1 || max_vars %% 1 != 0)
-      stop('`max_vars` must be a whole number, 1 or more.', call. = FALSE)
+      stop_input('`max_vars` must be a whole number, 1 or more.', arg = 'max_vars')
     max_vars <- as.integer(min(max_vars, p))
   }
 
@@ -279,7 +279,7 @@ bioenv <- function (
   storage.mode(z) <- 'double'
 
   if (!all(is.finite(z)))
-    stop('The variables are too large or small to standardize.', call. = FALSE)
+    stop_input('The variables are too large or small to standardize.')
 
 
   #--------------------------------------------------------
@@ -287,8 +287,8 @@ bioenv <- function (
   #--------------------------------------------------------
   for (v in list(list(x$dm, 'dm'), list(given, 'given')))
     if (!is.null(v[[1]]) && all(v[[1]] == v[[1]][[1]]))
-      stop('`', v[[2]], '` has the same distance between every pair of ',
-           'samples, so it has no correlation with anything.', call. = FALSE)
+      stop_input('`', v[[2]], '` has the same distance between every pair of ',
+           'samples, so it has no correlation with anything.')
 
   targets <- if (is.null(given)) list(x$dm) else list(x$dm, given)
   ties    <- NULL
@@ -297,8 +297,8 @@ bioenv <- function (
   if (!is.null(given)) {
     rxz <- mantel_cor(x$dm, list(given), method, perm_matrix(0L, n), NULL, 0L, 1L)[[1]]
     if (abs(rxz) >= 1 - 1e-12)
-      stop('`dm` and `given` are perfectly correlated, so there is no ',
-           'partial correlation.', call. = FALSE)
+      stop_input('`dm` and `given` are perfectly correlated, so there is no ',
+           'partial correlation.', arg = 'dm')
   }
 
   if (method == 'kendall') {
@@ -357,7 +357,7 @@ bioenv_vars <- function (data, formula, given_col) {
     keep <- vapply(data, function (v) is.numeric(v) && is.null(dim(v)), logical(1))
     keep[names(data) %in% given_col] <- FALSE
     if (!any(keep))
-      stop('`data` has no numeric columns to search.', call. = FALSE)
+      stop_input('`data` has no numeric columns to search.', arg = 'data')
     env <- data[keep]
   }
   else {
@@ -365,12 +365,12 @@ bioenv_vars <- function (data, formula, given_col) {
     if (is.character(formula)) {
       f <- tryCatch(str2lang(formula), error = function (e) NULL)
       if (!is.call(f) || !identical(f[[1]], as.name('~')))
-        stop('`formula` must be a formula, such as `~ N + P + pH`.', call. = FALSE)
+        stop_input('`formula` must be a formula, such as `~ N + P + pH`.', arg = 'formula')
       formula <- eval(f)
       environment(formula) <- parent.frame(2)
     }
     if (!inherits(formula, 'formula'))
-      stop('`formula` must be a formula, such as `~ N + P + pH`.', call. = FALSE)
+      stop_input('`formula` must be a formula, such as `~ N + P + pH`.', arg = 'formula')
 
     env <- environment(formula)
     if (length(formula) == 3) formula <- formula[-2]
@@ -378,18 +378,18 @@ bioenv_vars <- function (data, formula, given_col) {
 
     tt <- tryCatch(
       stats::terms(formula, data = data, specials = 'Condition'),
-      error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+      error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
     if (length(attr(tt, 'specials')$Condition))
-      stop('`formula` cannot have Condition() terms: give the distances ',
-           'to partial out as `given`.', call. = FALSE)
+      stop_input('`formula` cannot have Condition() terms: give the distances ',
+           'to partial out as `given`.', arg = 'formula')
 
     labs <- attr(tt, 'term.labels')
     if (!length(labs))
-      stop('`formula` has no variables.', call. = FALSE)
+      stop_input('`formula` has no variables.', arg = 'formula')
     if (any(attr(tt, 'order') > 1))
-      stop('`formula` cannot have interactions: ',
-           name_list(labs[attr(tt, 'order') > 1]), call. = FALSE)
+      stop_input('`formula` cannot have interactions: ',
+           name_list(labs[attr(tt, 'order') > 1]), arg = 'formula')
 
     vars    <- all.vars(tt)
     missing <- vars[!vars %in% names(data)]
@@ -397,16 +397,16 @@ bioenv_vars <- function (data, formula, given_col) {
       obj <- get0(v, envir = environment(formula), inherits = TRUE)
       !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
     if (length(missing))
-      stop('Not found in `data`: ', name_list(missing), call. = FALSE)
+      stop_input('Not found in `data`: ', name_list(missing))
 
     mf <- tryCatch(
       stats::model.frame(tt, data, na.action = stats::na.pass),
-      error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+      error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
     bad <- labs[!vapply(mf[labs], function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
     if (length(bad))
-      stop('Not numeric: ', name_list(bad), '. BIOENV standardizes ',
-           'numeric variables; leave factors out of `formula`.', call. = FALSE)
+      stop_input('Not numeric: ', name_list(bad), '. BIOENV standardizes ',
+           'numeric variables; leave factors out of `formula`.')
 
     env <- as.data.frame(lapply(mf[labs], as.double), optional = TRUE)
     names(env) <- labs
@@ -414,16 +414,16 @@ bioenv_vars <- function (data, formula, given_col) {
 
   na <- names(env)[vapply(env, anyNA, logical(1))]
   if (length(na))
-    stop('Missing values (NA) in ', name_list(na), '.', call. = FALSE)
+    stop_input('Missing values (NA) in ', name_list(na), '.', arg = 'data', columns = na, class = 'mieco_na_error')
 
   inf <- names(env)[vapply(env, function (v) any(is.infinite(v)), logical(1))]
   if (length(inf))
-    stop('Infinite values in ', name_list(inf), '.', call. = FALSE)
+    stop_input('Infinite values in ', name_list(inf), '.')
 
   const <- names(env)[vapply(env, function (v) all(v == v[[1]]), logical(1))]
   if (length(const))
-    stop('The same value for every sample, so it cannot be standardized: ',
-         name_list(const), '.', call. = FALSE)
+    stop_input('The same value for every sample, so it cannot be standardized: ',
+         name_list(const), '.')
 
   env
 }

@@ -253,19 +253,19 @@ fastancom_fit <- function (env) {
   #--------------------------------------------------------
   pc <- env$pseudocount
   if (!is.null(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
-    stop('`pseudocount` must be NULL or a single non-negative number.', call. = FALSE)
+    stop_input('`pseudocount` must be NULL or a single non-negative number.', arg = 'pseudocount')
 
   na_rule(env, 'counts', c('groups', 'formula'))
   info <- log_ratio_input('fastANCOM', env = env, zero_ok = TRUE, dense_out = FALSE)
   counts <- env$counts
   pc     <- as.double(env$pseudocount)
   if (pc == 0 && fastancom_has_zeros(counts))
-    stop('`counts` has zeros, and `pseudocount = 0` leaves their logs undefined.', call. = FALSE)
+    stop_input('`counts` has zeros, and `pseudocount = 0` leaves their logs undefined.', arg = 'counts')
 
   for (arg in c('alpha', 'detect_rate')) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || !(v > 0 && v < 1))
-      stop('`', arg, '` must be a single number strictly between 0 and 1.', call. = FALSE)
+      stop_input('`', arg, '` must be a single number strictly between 0 and 1.', arg = arg)
   }
   alpha       <- as.double(env$alpha)
   detect_rate <- as.double(env$detect_rate)
@@ -273,7 +273,7 @@ fastancom_fit <- function (env) {
   ref_rate <- env$ref_rate
   if (!is.numeric(ref_rate) || length(ref_rate) != 1L || is.na(ref_rate) ||
       !(ref_rate > 0 && ref_rate <= 0.5))
-    stop('`ref_rate` must be a single number above 0 and at most 0.5.', call. = FALSE)
+    stop_input('`ref_rate` must be a single number above 0 and at most 0.5.', arg = 'ref_rate')
   ref_rate <- as.double(ref_rate)
 
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
@@ -292,9 +292,9 @@ fastancom_fit <- function (env) {
       }
     })
   if (rank_def)
-    stop(
+    stop_input(
       'The design is rank deficient: some of its columns are combinations ',
-      'of others. Remove the redundant terms from `formula`.', call. = FALSE )
+      'of others. Remove the redundant terms from `formula`.' )
 
   X <- des$X
   n <- info$n
@@ -302,17 +302,17 @@ fastancom_fit <- function (env) {
   P <- ncol(X)
 
   if (des$intercept < 0L)
-    stop(
+    stop_input(
       'fastANCOM needs a model with an intercept: `formula` must not ',
-      'remove it (`- 1` or `+ 0`).', call. = FALSE )
+      'remove it (`- 1` or `+ 0`).' )
 
   labels <- attr(X, 'term.labels')
   term   <- des$groups
   if (is.null(term)) {
     if (length(labels) != 1L)
-      stop(
+      stop_input(
         '`groups` is required when `formula` has more than one term: give ',
-        'the term of interest, one of ', name_list(labels), '.', call. = FALSE )
+        'the term of interest, one of ', name_list(labels), '.', arg = 'groups' )
     term <- labels
   }
   tcols <- which(attr(X, 'assign') == match(term, gsub('`', '', labels, fixed = TRUE)))
@@ -583,13 +583,13 @@ plot.mieco_fastancom <- function (
   }
 
   if (!any(is.finite(r$log2_fc)))
-    stop(
+    stop_input(
       '`covariate = "', covariate, '"` is a global test, with no log2 fold ',
-      'changes: use `type = "w"`, or a pairwise comparison.', call. = FALSE )
+      'changes: use `type = "w"`, or a pairwise comparison.', arg = 'covariate' )
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   q <- stats::qt((1 + conf_level) / 2, attr(x, 'dof', exact = TRUE))
 

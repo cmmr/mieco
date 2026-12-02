@@ -286,10 +286,10 @@ da_input <- function (env) {
 
   norm <- env$norm
   if (!is.character(norm) || length(norm) != 1L || is.na(norm))
-    stop(
+    stop_input(
       "`norm` must be one of 'clr', 'log', 'rclr', 'percent', 'chord', ",
       "'hellinger', 'binary', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', ",
-      "or 'none'.", call. = FALSE )
+      "or 'none'.", arg = 'norm' )
   norm_name <- match.arg(
     tolower(norm), c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log',
                      'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr') )
@@ -297,11 +297,11 @@ da_input <- function (env) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (norm_name != 'none' && any(vals < 0))
-    stop("`counts` must not contain negative values (except with norm = 'none').", call. = FALSE)
+    stop_input("`counts` must not contain negative values (except with norm = 'none').", arg = 'counts')
   remove('vals')
 
   validate_norm(env)
@@ -311,7 +311,7 @@ da_input <- function (env) {
     if (!exists(arg, envir = env, inherits = FALSE)) next
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || !(v > 0 && v < 1))
-      stop('`', arg, '` must be a single number strictly between 0 and 1.', call. = FALSE)
+      stop_input('`', arg, '` must be a single number strictly between 0 and 1.', arg = arg)
     env[[arg]] <- as.double(v)
   }
   env$p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
@@ -324,7 +324,7 @@ da_input <- function (env) {
 
   D <- as.integer(dims[[3L - margin]])
   n <- as.integer(dims[[margin]])
-  if (D < 1L) stop('`counts` must have at least one feature.', call. = FALSE)  # nocov: validate_counts() needs one
+  if (D < 1L) stop_input('`counts` must have at least one feature.', arg = 'counts')  # nocov: validate_counts() needs one
 
   features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
   list(
@@ -487,7 +487,7 @@ da_two_sample <- function (env, id) {
   if (ttest) {
     ve <- env$var_equal
     if (!isTRUE(ve) && !isFALSE(ve))
-      stop('`var_equal` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`var_equal` must be TRUE or FALSE.', arg = 'var_equal')
   }
 
   des <- test_group_values(env$groups, env$data, info$n, info$samples, ref = '`counts`')

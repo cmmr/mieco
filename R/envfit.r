@@ -190,14 +190,14 @@ envfit <- function (
   validate_cpus()
 
   if (!isTRUE(na.rm) && !isFALSE(na.rm))
-    stop('`na.rm` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`na.rm` must be TRUE or FALSE.', arg = 'na.rm')
 
   if (is.null(data) && is.null(counts))
-    stop('Give `data` (sample metadata), `counts` (a feature table), or both.', call. = FALSE)
+    stop_input('Give `data` (sample metadata), `counts` (a feature table), or both.')
 
   if (is.null(counts) && (!identical(norm, 'none') || !identical(as.numeric(margin), 1) ||
                           !is.null(pseudocount)))
-    stop('`margin`, `norm`, and `pseudocount` only apply to `counts`.', call. = FALSE)
+    stop_input('`margin`, `norm`, and `pseudocount` only apply to `counts`.', arg = 'margin')
 
 
   #--------------------------------------------------------
@@ -240,7 +240,7 @@ envfit <- function (
 
   n <- nrow(x)
   if (n < 2)
-    stop('At least 2 samples are needed.', call. = FALSE)
+    stop_input('At least 2 samples are needed.')
 
 
   # Strata codes for the samples kept.
@@ -249,7 +249,7 @@ envfit <- function (
   pm <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
 
   #--------------------------------------------------------
@@ -261,7 +261,7 @@ envfit <- function (
   qx <- qr(xc, tol = 1e-7)
   rk <- qx$rank
   if (rk == 0)
-    stop('All samples have the same coordinates in `ord`.', call. = FALSE)
+    stop_input('All samples have the same coordinates in `ord`.')
   q  <- qr.Q(qx)[, seq_len(rk), drop = FALSE]
 
   fit <- list(
@@ -452,12 +452,12 @@ envfit_ord <- function (ord, axes) {
 
   if (is.data.frame(ord)) {
     if (!all(vapply(ord, is.numeric, logical(1))))
-      stop('`ord` must be a numeric matrix or data frame of coordinates.', call. = FALSE)
+      stop_input('`ord` must be a numeric matrix or data frame of coordinates.', arg = 'ord')
     ord <- as.matrix(ord)
   }
 
   if (!is.matrix(ord) || !is.numeric(ord) || nrow(ord) < 1 || ncol(ord) < 1)
-    stop('`ord` must be a numeric matrix of coordinates, one row per sample.', call. = FALSE)
+    stop_input('`ord` must be a numeric matrix of coordinates, one row per sample.', arg = 'ord')
 
   dn <- dimnames(ord)
   x  <- unclass(ord)
@@ -473,13 +473,13 @@ envfit_ord <- function (ord, axes) {
     if (is.character(axes)) {
       idx <- match(axes, cn)
       if (anyNA(idx))
-        stop('`axes` not in `ord`: ', name_list(axes[is.na(idx)]), call. = FALSE)
+        stop_input('`axes` not in `ord`: ', name_list(axes[is.na(idx)]), arg = 'axes')
       axes <- idx
     }
     if (!is.numeric(axes) || length(axes) < 1 || anyNA(axes) || any(axes %% 1 != 0) ||
         any(axes < 1 | axes > ncol(x)) || anyDuplicated(axes))
-      stop('`axes` must be distinct column numbers or names of `ord`, ',
-           'between 1 and ', ncol(x), '.', call. = FALSE)
+      stop_input('`axes` must be distinct column numbers or names of `ord`, ',
+           'between 1 and ', ncol(x), '.', arg = 'axes')
     axes <- as.integer(axes)
   }
   else {
@@ -490,7 +490,7 @@ envfit_ord <- function (ord, axes) {
   dimnames(x) <- list(rn, cn[axes])
 
   if (any(is.infinite(x)))
-    stop('`ord` must not contain infinite values.', call. = FALSE)
+    stop_input('`ord` must not contain infinite values.', arg = 'ord')
 
   x
 }
@@ -509,14 +509,14 @@ envfit_env <- function (data, x, strata, has_counts = FALSE) {
 
   if (is.null(dim(data))) {
     if (!is.atomic(data))
-      stop('`data` must be a data frame, matrix, vector, or factor.', call. = FALSE)
+      stop_input('`data` must be a data frame, matrix, vector, or factor.', arg = 'data')
     nms  <- names(data)
     data <- data.frame(group = data, stringsAsFactors = FALSE)
     if (!is.null(nms) && !anyDuplicated(nms)) rownames(data) <- nms
   }
   if (!is.data.frame(data)) {
     if (!is.matrix(data))
-      stop('`data` must be a data frame, matrix, vector, or factor.', call. = FALSE)
+      stop_input('`data` must be a data frame, matrix, vector, or factor.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
   }
 
@@ -529,20 +529,20 @@ envfit_env <- function (data, x, strata, has_counts = FALSE) {
   if (!is.null(col)) data[[col]] <- NULL
 
   if (ncol(data) == 0 && !has_counts)
-    stop('`data` has no variables to fit.', call. = FALSE)
+    stop_input('`data` has no variables to fit.', arg = 'data')
 
   data <- data[idx, , drop = FALSE]
 
   ok <- vapply(data, function (v) is.null(dim(v)) &&
     (is.numeric(v) || is.factor(v) || is.character(v) || is.logical(v)), logical(1))
   if (!all(ok))
-    stop('Columns of `data` must be numeric, factor, character, or logical: ',
-         name_list(names(data)[!ok]), call. = FALSE)
+    stop_input('Columns of `data` must be numeric, factor, character, or logical: ',
+         name_list(names(data)[!ok]))
 
   inf <- names(data)[vapply(data, function (v) is.numeric(v) && any(is.infinite(v)), logical(1))]
   if (length(inf))
-    stop('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf), call. = FALSE)
+    stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
+         name_list(inf))
 
   list(data = data, strata = strata)
 }

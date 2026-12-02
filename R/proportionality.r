@@ -306,7 +306,7 @@ proportionality <- function (method, what, denominator, env = parent.frame()) {
   cpus        <- env$cpus
 
   if (info$n < 2L)
-    stop('`counts` must have at least 2 samples for ', what, '.', call. = FALSE)
+    stop_input('`counts` must have at least 2 samples for ', what, '.', arg = 'counts')
 
   D    <- info$D
   keep <- seq_len(D)
@@ -316,9 +316,9 @@ proportionality <- function (method, what, denominator, env = parent.frame()) {
     if (length(ref) == 1L) {
       keep <- keep[-ref]
       if (length(keep) < 2L)
-        stop(
+        stop_input(
           '`counts` must have at least 2 features besides the `denominator` ',
-          'for ', what, '.', call. = FALSE )
+          'for ', what, '.', arg = 'counts' )
     }
   }
 

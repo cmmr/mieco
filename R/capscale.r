@@ -158,7 +158,7 @@ capscale <- function (
       formula <- stats::as.formula(formula, env = parent.frame())
     } else {
       if (!missing(groups))
-        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+        stop_input('Give `groups` or `formula`, not both.')
       groups  <- formula
       formula <- NULL
     }

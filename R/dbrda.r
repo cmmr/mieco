@@ -210,7 +210,7 @@ dbrda <- function (
       formula <- stats::as.formula(formula, env = parent.frame())
     } else {
       if (!missing(groups))
-        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+        stop_input('Give `groups` or `formula`, not both.')
       groups  <- formula
       formula <- NULL
     }
@@ -260,9 +260,9 @@ constrained_ord <- function (
 # A formula given in place of `data` or `groups` is an error.
 ord_formula_check <- function (fn, first, groups, data) {
   if (inherits(data, 'formula') || inherits(groups, 'formula'))
-    stop(
+    stop_input(
       'The formula comes before the data: ', fn, '(', first, ', ~ a + b, data = meta), ',
-      'or one variable: ', fn, '(', first, ', groups = "a", data = meta).', call. = FALSE )
+      'or one variable: ', fn, '(', first, ', groups = "a", data = meta).' )
 }
 
 
@@ -278,7 +278,7 @@ ord_model <- function (
   if (!is.null(groups)) {
 
     if (!is.null(formula))
-      stop('Give `groups` or `formula`, not both.', call. = FALSE)
+      stop_input('Give `groups` or `formula`, not both.')
 
     g       <- test_groups(groups, data, n, labels)
     data    <- g$data
@@ -286,13 +286,13 @@ ord_model <- function (
   }
   else if (is.null(formula)) {
     if (optional && no_groups) return (list(x = NULL, z = NULL, mf = NULL))
-    stop(
+    stop_input(
       if (no_groups) '`groups` is required: one value per sample, or a column name of `data`. '
       else '`groups` is NULL (a misspelled column, such as meta$tretment?). ',
-      'Or give `data` and a `formula`, such as `formula = ~ a + b`.', call. = FALSE )
+      'Or give `data` and a `formula`, such as `formula = ~ a + b`.' )
   }
   else if (is.null(data)) {
-    stop('`data` is required with `formula`: the sample metadata.', call. = FALSE)
+    stop_input('`data` is required with `formula`: the sample metadata.', arg = 'data')
   }
 
   design <- model_design(

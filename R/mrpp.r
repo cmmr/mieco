@@ -213,7 +213,7 @@ mrpp <- function (
   n   <- dv$n
 
   if (n < 2)
-    stop('`dm` must have at least 2 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 2 samples.', arg = 'dm')
 
   if (missing(groups)) groups <- NULL
 
@@ -227,7 +227,7 @@ mrpp <- function (
   grp <- des$groups
 
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   grp   <- factor(grp, exclude = NULL)  # a factor's NA level is a group
   lvls  <- levels(grp)
@@ -328,7 +328,7 @@ mrpp_weights <- function (weights) {
     if (w %in% opts) return (w)
   }
 
-  stop("`weights` must be 'n', 'n-1', or 'n(n-1)' (or 1, 2, or 3).", call. = FALSE)
+  stop_input("`weights` must be 'n', 'n-1', or 'n(n-1)' (or 1, 2, or 3).", arg = 'weights')
 }
 
 

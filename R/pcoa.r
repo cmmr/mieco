@@ -210,7 +210,7 @@ pcoa <- function (dm, n_axes = 3L, correction = 'none', cpus = n_cpus()) {
 
   if (!is.character(correction) || length(correction) != 1 || is.na(correction) ||
       is.na(correction <- pmatch(correction, c('none', 'lingoes', 'cailliez'))))
-    stop('`correction` must be "none", "lingoes", or "cailliez".', call. = FALSE)
+    stop_input('`correction` must be "none", "lingoes", or "cailliez".', arg = 'correction')
   id         <- correction - 1L
   correction <- c('none', 'lingoes', 'cailliez')[[correction]]
 

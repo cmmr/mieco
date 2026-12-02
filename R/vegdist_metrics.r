@@ -9,7 +9,7 @@
 # Refuses negative values in `counts` (already validated).
 vd_nonneg <- function (counts) {
   if (isTRUE(any(stored_values(counts) < 0)))
-    stop('`counts` contains negative values.', call. = FALSE)
+    stop_input('`counts` contains negative values.', arg = 'counts')
   invisible()
 }
 

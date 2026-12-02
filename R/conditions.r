@@ -35,9 +35,12 @@
 #'   samples at fault.
 #' * `columns` : The columns of `data` at fault.
 #'
-#' Every message names the argument in backticks, says what is wrong, and
-#' what to do. A few errors come from mieco's C code; these are plain
-#' errors, as R's own are.
+#' Messages name the argument in backticks, say what is wrong, and, where
+#' it isn't plain, what to do. `arg` is set wherever one argument is at
+#' fault; it is `NULL` for errors about the data as a whole (too few
+#' samples for a method, a design that can't be fitted). Errors from mieco's
+#' C code, and from checks of internal arguments that only the tests use,
+#' are plain errors, as R's own are.
 #'
 #' **Warnings**
 #'
@@ -80,6 +83,11 @@
 #'         if (identical(e$arg, 'groups'))
 #'           stop('`habitat` is not a column of the sample table.', call. = FALSE)
 #'         stop(e) }))
+#'
+#'     # Samples that have no row in `data`.
+#'     tryCatch(
+#'       permanova(dm, 'site', meta[-1, ]),
+#'       mieco_match_error = function (e) e$samples )
 #'
 #'     # The samples left out for a missing value, and a quiet run.
 #'     withCallingHandlers(
@@ -125,6 +133,20 @@ stop_mieco <- function (..., class = NULL) {
   stop(mieco_condition(
     .makeMessage(...),
     c(class, 'mieco_error', 'error', 'condition') ))
+}
+
+
+# Re-raise the error `e`, caught from a shared helper, in the caller's terms:
+# `message` replaces its message and `arg`, when given, its argument. One of
+# mieco's errors keeps its class and other fields; any other becomes an
+# input error.
+restate_error <- function (e, message, arg = NULL) {
+  if (inherits(e, 'mieco_error')) {
+    e$message <- message
+    if (!is.null(arg)) e$arg <- arg
+    stop(e)
+  }
+  stop_input(message, arg = arg)
 }
 
 

@@ -384,17 +384,17 @@ deseq2_fit <- function (env, inject = NULL) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (any(vals != round(vals)))
-    stop(
+    stop_input(
       'DESeq2 models counts: `counts` must be whole numbers (not ',
-      'proportions or normalized values).', call. = FALSE )
+      'proportions or normalized values).' )
   if (!any(vals != 0))
-    stop('Every feature is zero in every sample.', call. = FALSE)
+    stop_input('Every feature is zero in every sample.')
   remove('vals')
 
   switch(
@@ -409,7 +409,7 @@ deseq2_fit <- function (env, inject = NULL) {
 
   flag <- function (arg) {
     v <- env[[arg]]
-    if (!isTRUE(v) && !isFALSE(v)) stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+    if (!isTRUE(v) && !isFALSE(v)) stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
     v
   }
   cooks   <- flag('cooks')
@@ -418,13 +418,13 @@ deseq2_fit <- function (env, inject = NULL) {
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
-    stop('`alpha` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
   one_of <- function (arg, opts) {
     v <- env[[arg]]
     if (!is.character(v) || length(v) != 1L || is.na(v) || !tolower(v) %in% opts)
-      stop('`', arg, '` must be ', paste0("'", opts, "'", collapse = ', '), '.', call. = FALSE)
+      stop_input('`', arg, '` must be ', paste0("'", opts, "'", collapse = ', '), '.', arg = arg)
     tolower(v)
   }
   fit_type    <- one_of('fit_type', c('parametric', 'mean'))
@@ -435,24 +435,24 @@ deseq2_fit <- function (env, inject = NULL) {
   min_rep <- env$min_replicates
   if (!is.numeric(min_rep) || length(min_rep) != 1L || is.na(min_rep) || min_rep < 1 ||
       (is.finite(min_rep) && min_rep != round(min_rep)))
-    stop('`min_replicates` must be a whole number of at least 1, or Inf.', call. = FALSE)
+    stop_input('`min_replicates` must be a whole number of at least 1, or Inf.', arg = 'min_replicates')
 
   lfc_t <- env$lfc_threshold
   if (!is.numeric(lfc_t) || length(lfc_t) != 1L || !is.finite(lfc_t) || lfc_t < 0)
-    stop('`lfc_threshold` must be a single non-negative number.', call. = FALSE)
+    stop_input('`lfc_threshold` must be a single non-negative number.', arg = 'lfc_threshold')
   if (test == 'lrt' && (lfc_t > 0 || alternative != 'two.sided'))
-    stop(
+    stop_input(
       '`lfc_threshold` and `alternative` apply to the Wald test, not to ',
-      '`deseq2_lrt()`.', call. = FALSE )  # nocov: deseq2_lrt() takes neither
+      '`deseq2_lrt()`.', arg = 'lfc_threshold' )  # nocov: deseq2_lrt() takes neither
   if (alternative == 'equivalence' && lfc_t == 0)
-    stop('`alternative = "equivalence"` needs a positive `lfc_threshold`.', call. = FALSE)
+    stop_input('`alternative = "equivalence"` needs a positive `lfc_threshold`.', arg = 'alternative')
 
 
   #--------------------------------------------------------
   # The design (and the reduced one, for the LRT).
   #--------------------------------------------------------
   if (!is.null(formula_random(env$formula)$random))
-    stop('deseq2() fits fixed effects only: `formula` must not have `(1 | ...)`.', call. = FALSE)
+    stop_input('deseq2() fits fixed effects only: `formula` must not have `(1 | ...)`.')
   des <- withCallingHandlers(
     da_design(env$formula, env$data, env$groups, samples, n, 'DESeq2'),
     warning = function (w)
@@ -463,11 +463,11 @@ deseq2_fit <- function (env, inject = NULL) {
   attributes(Xd) <- list(dim = dim(X))
   storage.mode(Xd) <- 'double'
   if (qr(Xd)$rank < P)
-    stop(
+    stop_input(
       'The design is rank deficient: some of its columns are combinations ',
-      'of others. Remove the redundant terms from `formula`.', call. = FALSE )
+      'of others. Remove the redundant terms from `formula`.' )
   if (n - P < 1)  # nocov: da_design() needs more samples than columns
-    stop('DESeq2 needs more samples than design columns.', call. = FALSE)  # nocov
+    stop_input('DESeq2 needs more samples than design columns.')  # nocov
 
   cells  <- deseq2_cells(Xd)
   cell_n <- tabulate(cells)
@@ -475,11 +475,11 @@ deseq2_fit <- function (env, inject = NULL) {
   X0 <- NULL
   if (test == 'lrt') {
     if (is.null(env$reduced))
-      stop('`deseq2_lrt()` needs `reduced`, a formula nested in `formula`, such as `~ 1`.', call. = FALSE)
+      stop_input('`deseq2_lrt()` needs `reduced`, a formula nested in `formula`, such as `~ 1`.')
     X0 <- deseq2_reduced(env$reduced, des, samples, n)
   }
   else if (!is.null(env$reduced))
-    stop('`reduced` is for `deseq2_lrt()`.', call. = FALSE)  # nocov: deseq2() has no `reduced`
+    stop_input('`reduced` is for `deseq2_lrt()`.', arg = 'reduced')  # nocov: deseq2() has no `reduced`
 
   ct <- deseq2_contrast(env$contrast, des)
 
@@ -494,20 +494,20 @@ deseq2_fit <- function (env, inject = NULL) {
   }
   else if (is.numeric(norm)) {
     if (length(norm) != n || !all(is.finite(norm)) || any(norm <= 0))
-      stop('Size factors given as `norm` must be positive, one per sample.', call. = FALSE)
+      stop_input('Size factors given as `norm` must be positive, one per sample.')
     sf   <- as.double(norm)
     norm <- 'given'
   }
   else {
     if (!is.character(norm) || length(norm) != 1L || is.na(norm))
-      stop(
+      stop_input(
         "`norm` must be 'rle_poscounts', 'rle', 'css', 'tmm', 'gmpr', ",
-        "'iterate', or a vector of size factors.", call. = FALSE )
+        "'iterate', or a vector of size factors.", arg = 'norm' )
     opts <- c('rle_poscounts', 'rle', 'css', 'tmm', 'gmpr', 'iterate')
     if (!tolower(norm) %in% opts)
-      stop(
+      stop_input(
         "`norm` must be 'rle_poscounts', 'rle', 'css', 'tmm', 'gmpr', ",
-        "'iterate', or a vector of size factors.", call. = FALSE )
+        "'iterate', or a vector of size factors.", arg = 'norm' )
     norm <- tolower(norm)
     sf <- if (norm == 'iterate') NULL
           else as.double(size_factors(counts, norm, margin, cpus))
@@ -521,7 +521,7 @@ deseq2_fit <- function (env, inject = NULL) {
   if (is.null(sf)) sf <- deseq2_iterate_sf(counts, margin, fit_type, cpus)
   names(sf) <- samples
   if (any(!is.finite(sf) | sf <= 0))  # nocov: size_factors() checks
-    stop('The size factors must be positive.', call. = FALSE)  # nocov
+    stop_mieco('The size factors must be positive.')  # nocov
 
 
   #--------------------------------------------------------
@@ -617,7 +617,7 @@ deseq2_fit <- function (env, inject = NULL) {
   else {
     js <- if (!is.null(ct)) 0L else setdiff(seq_len(P), des$intercept + 1L)
     if (!length(js))
-      stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+      stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
     tab <- lapply(js, function (j) {
       est <- (if (j == 0L) B$contrast[, 1] else B$beta[, j]) / log(2)
       se  <- (if (j == 0L) B$contrast_se[, 1] else B$se[, j]) / log(2)
@@ -724,9 +724,9 @@ deseq2_trend <- function (disp, m, zero, fit_type) {
 
   use <- !zero & disp >= 1e-7
   if (!any(use))
-    stop(
+    stop_input(
       'Every gene-wise dispersion estimate is below 1e-7 (no counts vary ',
-      'more than Poisson): DESeq2 can\'t fit a trend.', call. = FALSE )
+      'more than Poisson): DESeq2 can\'t fit a trend.' )
 
   if (fit_type == 'parametric') {
     coefs <- deseq2_parametric(disp[use], m[use])
@@ -931,7 +931,7 @@ deseq2_reduced <- function (reduced, des, samples, n) {
     reduced <- tryCatch(stats::as.formula(txt, env = globalenv()), error = function (e) NULL)
   }
   if (!inherits(reduced, 'formula'))
-    stop('`reduced` must be a formula, such as `~ 1`.', call. = FALSE)
+    stop_input('`reduced` must be a formula, such as `~ 1`.', arg = 'reduced')
   if (length(reduced) == 3L) reduced <- reduced[-2L]
 
   data <- des$data
@@ -939,7 +939,7 @@ deseq2_reduced <- function (reduced, des, samples, n) {
   tt <- stats::terms(reduced, data = data)
   miss <- setdiff(all.vars(tt), names(data))
   if (length(miss))
-    stop('Not found in `data`: ', name_list(miss), call. = FALSE)
+    stop_input('Not found in `data`: ', name_list(miss))
   mf <- stats::model.frame(tt, data, na.action = stats::na.pass)
   is_fac <- vapply(mf, is.factor, logical(1))
   ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
@@ -951,11 +951,11 @@ deseq2_reduced <- function (reduced, des, samples, n) {
   attributes(X) <- list(dim = dim(X))
   P0 <- ncol(X0)
   if (P0 >= ncol(X))
-    stop('`reduced` must have fewer design columns than `formula`.', call. = FALSE)
+    stop_input('`reduced` must have fewer design columns than `formula`.', arg = 'reduced')
   if (qr(X0)$rank < P0)
-    stop('The reduced design is rank deficient.', call. = FALSE)
+    stop_input('The reduced design is rank deficient.')
   if (qr(cbind(X, X0))$rank > ncol(X))
-    stop('`reduced` must be nested in `formula`.', call. = FALSE)
+    stop_input('`reduced` must be nested in `formula`.', arg = 'reduced')
   attr(X0, 'formula') <- reduced
   X0
 }
@@ -986,7 +986,7 @@ deseq2_contrast <- function (contrast, des) {
   if (is.null(contrast)) return (NULL)
   if (!is.character(contrast) || length(contrast) != 2L || anyNA(contrast) ||
       contrast[[1]] == contrast[[2]])
-    stop('`contrast` must be two different levels: c(treatment, reference).', call. = FALSE)
+    stop_input('`contrast` must be two different levels: c(treatment, reference).', arg = 'contrast')
 
   X   <- des$X
   lev <- attr(X, 'xlevels')
@@ -994,20 +994,20 @@ deseq2_contrast <- function (contrast, des) {
   if (is.null(v) || !v %in% names(lev)) {
     hit <- names(lev)[vapply(lev, function (l) all(contrast %in% l), logical(1))]
     if (!length(hit))
-      stop(
+      stop_input(
         '`contrast` must name two levels of a categorical variable of ',
-        '`formula`: ', name_list(contrast), call. = FALSE )
+        '`formula`: ', name_list(contrast), arg = 'contrast' )
     v <- hit[[1]]
   }
   if (!all(contrast %in% lev[[v]]))
-    stop('`contrast` must name two levels of `', v, '`: ', name_list(lev[[v]]), call. = FALSE)
+    stop_input('`contrast` must name two levels of `', v, '`: ', name_list(lev[[v]]), arg = 'contrast')
 
   vec <- stats::setNames(rep(0, ncol(X)), colnames(X))
   for (k in 1:2) {
     nm <- paste0(v, contrast[[k]])
     if (nm %in% names(vec)) vec[[nm]] <- if (k == 1L) 1 else -1
     else if (contrast[[k]] != lev[[v]][[1]])  # nocov start: a level of an interaction only
-      stop('`contrast`: no design column for level `', contrast[[k]], '` of `', v, '`.', call. = FALSE)  # nocov end
+      stop_input('`contrast`: no design column for level `', contrast[[k]], '` of `', v, '`.', arg = 'contrast')  # nocov end
   }
   list(vec = unname(vec), label = sprintf('%s: %s vs %s', v, contrast[[1]], contrast[[2]]),
        var = v, levels = contrast)
@@ -1086,7 +1086,7 @@ deseq2_relevel <- function (des, ct) {
 deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 
   if (any(.Call(C_deseq2_sample_totals, counts, margin) <= 0))
-    stop("norm = 'iterate' needs every sample to have a non-zero count.", call. = FALSE)
+    stop_input("norm = 'iterate' needs every sample to have a non-zero count.")
   n   <- count_samples(counts, margin)$n
   X1  <- matrix(1, n, 1)
   ctl <- c(1e-8, max(10, n), 0.5, 1e-6 / log(2)^2, 1e-8, 100, 1)
@@ -1177,10 +1177,10 @@ plot.mieco_deseq2 <- function (
   }
 
   if (!isTRUE(shrunk) && !isFALSE(shrunk))
-    stop('`shrunk` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`shrunk` must be TRUE or FALSE.', arg = 'shrunk')
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   covariate <- da_rank_covariate(x, covariate)
   r   <- x[x$covariate == covariate, , drop = FALSE]
@@ -1213,10 +1213,10 @@ deseq2_plot_dispersion <- function (x, args) {
   df <- attr(x, 'dispersion', exact = TRUE)
   out <- attr(x, 'disp_outlier', exact = TRUE)
   if (is.null(dg) || is.null(df) || is.null(m))  # nocov start
-    stop('This result has no dispersions: fit it again with this version of mieco.', call. = FALSE)  # nocov end
+    stop_input('This result has no dispersions: fit it again with this version of mieco.')  # nocov end
   ok <- is.finite(m) & m > 0 & is.finite(dg) & is.finite(df)
   if (!any(ok))
-    stop('No feature has dispersions to plot.', call. = FALSE)
+    stop_input('No feature has dispersions to plot.')
   ylim <- range(dg[ok], df[ok], dt[ok & is.finite(dt)], finite = TRUE)
 
   # Room for the y axis's labels (1e-08).

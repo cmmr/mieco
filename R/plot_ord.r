@@ -465,9 +465,9 @@ plot.mieco_ord <- function (
   # is plot.default()'s, such as type = "n".
   if (identical(type, 'rank')) {
     if (overlays)
-      stop('`ellipses`, `hulls` and `spiders` are drawn around samples, not in a rank plot.', call. = FALSE)
+      stop_input('`ellipses`, `hulls` and `spiders` are drawn around samples, not in a rank plot.', arg = 'ellipses')
     if (!is.numeric(axes) || length(axes) < 1L)
-      stop('`axes` must be an axis number.', call. = FALSE)
+      stop_input('`axes` must be an axis number.', arg = 'axes')
     ord_plot_rank(
       x, axes, loadings, args, numerator, denominator,
       if (missing(legend)) 'topleft' else pos )
@@ -477,10 +477,10 @@ plot.mieco_ord <- function (
   if (!identical(type, 'samples')) args$type <- type
   for (arg in c('biplot', 'centroids', 'target'))
     if (!isTRUE(get(arg)) && !isFALSE(get(arg)))
-      stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
 
   if (ncol(x) > 1) axes <- plot_axes(axes, ncol(x))
-  else if (ncol(x) == 0) stop('`x` has no axes to plot.', call. = FALSE)
+  else if (ncol(x) == 0) stop_input('`x` has no axes to plot.', arg = 'x')
   ord_scaling_arg(scaling)
   xy   <- unclass(x)
   attributes(xy) <- att[c('dim', 'dimnames')]
@@ -782,7 +782,7 @@ plot_groups <- function (n, labels, groups, data, stored = NULL, ref = '`x`') {
     idx <- NULL
     if (!is.null(data)) {
       if (!is.data.frame(data) && !is.matrix(data))
-        stop('`data` must be a data.frame.', call. = FALSE)
+        stop_input('`data` must be a data.frame.', arg = 'data')
       data <- as.data.frame(data, stringsAsFactors = FALSE)
       dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
       idx  <- match_rows(labels, n, dn, nrow(data), ref = ref)
@@ -917,10 +917,9 @@ ord_scaling_arg <- function (scaling) {
     if (!is.na(i)) return (canon[[i]])
   }
 
-  stop(
+  stop_input(
     "`scaling` must be 'form', 'covariance', 'contribution' or 'symmetric', ",
-    "or vegan's scaling 1, 2 or 3 ('sites', 'species' or 'symmetric').",
-    call. = FALSE )
+    "or vegan's scaling 1, 2 or 3 ('sites', 'species' or 'symmetric').", arg = 'scaling' )
 }
 
 
@@ -962,25 +961,24 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   veg_f  <- length(method) == 1 && method %in% ORD_VEGAN_FAMILY
 
   if (given && !pca_f && !veg_f)
-    stop(
+    stop_input(
       '`scaling` applies to the results of pca(), rpca(), rpca_phylo(), rda(), ',
-      'cca() and ca(), not ', if (length(method) == 1) paste0(method, '()') else 'this one', '.',
-      call. = FALSE )
+      'cca() and ca(), not ', if (length(method) == 1) paste0(method, '()') else 'this one', '.', arg = 'scaling' )
   if (pca_f && identical(s, 'symmetric'))
-    stop(
+    stop_input(
       "`scaling = 'symmetric'` (vegan's 3) is for rda(), cca() and ca(). ",
-      "A ", method, "() biplot takes 'form', 'covariance' or 'contribution'.", call. = FALSE )
+      "A ", method, "() biplot takes 'form', 'covariance' or 'contribution'.", arg = 'scaling' )
   if (veg_f && identical(s, 'contribution'))
-    stop(
+    stop_input(
       "`scaling = 'contribution'` is for pca(), rpca() and rpca_phylo(). ",
-      "An ", method, "() result takes vegan's scaling 1, 2 or 3.", call. = FALSE )
+      "An ", method, "() result takes vegan's scaling 1, 2 or 3.", arg = 'scaling' )
   if (!is.null(links)) {
     if (!pca_f)
-      stop('`links` are drawn only for the results of pca(), rpca() and rpca_phylo().', call. = FALSE)
+      stop_input('`links` are drawn only for the results of pca(), rpca() and rpca_phylo().', arg = 'links')
     if (!identical(s, 'covariance'))
-      stop(
+      stop_input(
         "`links` needs `scaling = 'covariance'`: only there do link lengths ",
-        "approximate the standard deviations of log ratios.", call. = FALSE )
+        "approximate the standard deviations of log ratios.", arg = 'links' )
   }
 
   # What the result holds is vegan's scaling 2, or else a form biplot.
@@ -1128,9 +1126,9 @@ ord_links_norm_msg <- function (norm, scale) {
 ord_link_pairs <- function (links, nms) {
 
   bad <- function ()
-    stop(
+    stop_input(
       '`links` must be a vector of at least two features (names or positions ',
-      'in the loadings), or a two-column matrix of pairs of them.', call. = FALSE )
+      'in the loadings), or a two-column matrix of pairs of them.', arg = 'links' )
 
   is_mat <- is.matrix(links) || is.data.frame(links)
   if (is.data.frame(links)) links <- as.matrix(links)
@@ -1142,7 +1140,7 @@ ord_link_pairs <- function (links, nms) {
   idx <- if (is.character(v)) match(v, nms)
          else ifelse(v == round(v) & v >= 1 & v <= p, as.integer(v), NA_integer_)
   if (anyNA(idx))
-    stop('`links` names features not in the loadings: ', name_list(unique(v[is.na(idx)])), '.', call. = FALSE)
+    stop_input('`links` names features not in the loadings: ', name_list(unique(v[is.na(idx)])), '.', arg = 'links')
 
   if (is_mat) {
     pairs <- matrix(idx, ncol = 2)
@@ -1150,12 +1148,12 @@ ord_link_pairs <- function (links, nms) {
   else {
     u <- unique(idx)
     if (length(u) < 2)
-      stop('`links` needs at least two features: every pair among them is linked.', call. = FALSE)
+      stop_input('`links` needs at least two features: every pair among them is linked.', arg = 'links')
     pairs <- t(utils::combn(u, 2))
   }
 
   if (any(pairs[, 1] == pairs[, 2]))
-    stop('`links` pairs a feature with itself.', call. = FALSE)
+    stop_input('`links` pairs a feature with itself.', arg = 'links')
 
   pairs
 }

@@ -281,7 +281,7 @@ ternary_plot <- function (
 
   for (arg in c('center', 'grid'))
     if (!isTRUE(get(arg)) && !isFALSE(get(arg)))
-      stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   ellipses <- plot_ellipses_arg(ellipses, conf_level)
   hulls    <- plot_hulls_arg(hulls)
   spiders  <- plot_spiders_arg(spiders)
@@ -291,11 +291,11 @@ ternary_plot <- function (
 
   vals <- stored_values(counts)
   if (!is.numeric(vals) && !is.logical(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   remove('vals')
 
@@ -311,11 +311,11 @@ ternary_plot <- function (
 
   if (is.null(parts)) {
     if (center)
-      stop('`center` applies to samples mode only (with `parts`): ',
-           'in features mode, group means are often 0.', call. = FALSE)
+      stop_input('`center` applies to samples mode only (with `parts`): ',
+           'in features mode, group means are often 0.', arg = 'center')
     if (ellipses != 'none' || hulls || !is.null(spiders))
-      stop('`ellipses`, `hulls` and `spiders` apply to samples mode only (with `parts`): ',
-           'in features mode, group means are often 0.', call. = FALSE)
+      stop_input('`ellipses`, `hulls` and `spiders` apply to samples mode only (with `parts`): ',
+           'in features mode, group means are often 0.', arg = 'ellipses')
     res <- tp_features(counts, margin, n, D, snames, fnames, groups, data, col, pch)
   }
   else {
@@ -371,14 +371,12 @@ tp_parts <- function (parts, fnames, D) {
   if (is.list(parts)) {
 
     if (length(parts) != 3L)
-      stop(sprintf(
-        'A list `parts` must have 3 elements, one per part (it has %d).', length(parts)),
-        call. = FALSE )
+      stop_input(sprintf(
+        'A list `parts` must have 3 elements, one per part (it has %d).', length(parts)) )
 
     is_na <- vapply(parts, function (x) length(x) == 1L && is.atomic(x) && is.na(x), TRUE)
     if (sum(is_na) > 1L)
-      stop('Only one element of `parts` may be NA (every feature in neither other part).',
-           call. = FALSE)
+      stop_input('Only one element of `parts` may be NA (every feature in neither other part).')
 
     idx <- vector('list', 3L)
     for (k in which(!is_na)) idx[[k]] <- pick(parts[[k]], sprintf('parts[[%d]]', k))
@@ -386,20 +384,18 @@ tp_parts <- function (parts, fnames, D) {
     all_i <- unlist(idx)
     if (anyDuplicated(all_i)) {
       dup <- unique(all_i[duplicated(all_i)])
-      stop(sprintf(
+      stop_input(sprintf(
         '`parts` selects %s more than once: %s.',
         if (length(dup) == 1L) 'a feature' else 'features',
-        if (is.null(fnames)) paste(utils::head(dup, 5), collapse = ', ') else name_list(fnames[dup]) ),
-        call. = FALSE )
+        if (is.null(fnames)) paste(utils::head(dup, 5), collapse = ', ') else name_list(fnames[dup]) ), arg = 'parts' )
     }
 
     if (any(is_na)) {
       k    <- which(is_na)
       rest <- setdiff(seq_len(D), all_i)
       if (length(rest) == 0L)
-        stop(sprintf(
-          '`parts[[%d]]` is NA, for every feature in neither other part, but there are none.', k),
-          call. = FALSE )
+        stop_input(sprintf(
+          '`parts[[%d]]` is NA, for every feature in neither other part, but there are none.', k) )
       idx[[k]] <- rest
     }
 
@@ -415,9 +411,9 @@ tp_parts <- function (parts, fnames, D) {
   else {
     i <- pick(parts, 'parts')
     if (length(i) != 3L)
-      stop(sprintf(
+      stop_input(sprintf(
         '`parts` must select exactly 3 features, or be a list of 3 sets of them (it selects %d).',
-        length(i) ), call. = FALSE )
+        length(i) ), arg = 'parts' )
     idx <- as.list(i)
     lab <- tp_feature_name(i, fnames)
     nm  <- names(parts)
@@ -451,7 +447,7 @@ tp_samples <- function (
   Y    <- .Call(C_ternary_sums, counts, margin, part)
   keep <- which(rowSums(Y) > 0)
   if (length(keep) == 0L)
-    stop('Every sample has 0 in all three parts, so there is nothing to draw.', call. = FALSE)
+    stop_input('Every sample has 0 in all three parts, so there is nothing to draw.')
   if (length(keep) < n) {
     drop <- setdiff(seq_len(n), keep)
     warning(
@@ -582,8 +578,8 @@ tp_path <- function (E, closed) {
 tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col, pch) {
 
   if (is.null(groups))
-    stop('Give `parts` (3 features, or 3 sets of them) for samples mode, ',
-         'or `groups` with exactly 3 levels for features mode.', call. = FALSE)
+    stop_input('Give `parts` (3 features, or 3 sets of them) for samples mode, ',
+         'or `groups` with exactly 3 levels for features mode.')
 
   g <- plot_groups(n, snames, groups, data, ref = '`counts`')
   v <- if (!is.null(g$values)) g$values else g$f
@@ -591,9 +587,9 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
   f <- factor(f, levels = levels(f)[!is.na(levels(f))])
   k <- nlevels(f)
   if (k != 3L)
-    stop(sprintf(
+    stop_input(sprintf(
       'Without `parts`, `groups` must have exactly 3 levels (it has %d): ', k),
-      'each feature is placed by its mean abundance in the 3 groups.', call. = FALSE)
+      'each feature is placed by its mean abundance in the 3 groups.')
   lev <- levels(f)
 
   gi  <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
@@ -601,11 +597,10 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
 
   empty <- which(res$sizes == 0L)
   if (length(empty))
-    stop(sprintf(
+    stop_input(sprintf(
       '%s %s no samples with counts above 0: %s.',
       if (length(empty) == 1L) 'Group' else 'Groups',
-      if (length(empty) == 1L) 'has' else 'have', name_list(lev[empty]) ),
-      call. = FALSE )
+      if (length(empty) == 1L) 'has' else 'have', name_list(lev[empty]) ) )
   zero <- which(gi >= 0L & !(res$totals > 0))
   if (length(zero))
     warning(
@@ -618,7 +613,7 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
   tot  <- rowSums(M)
   keep <- which(tot > 0)
   if (length(keep) == 0L)  # nocov start: each group has a sample with counts (checked above)
-    stop('No feature has counts in the 3 groups, so there is nothing to draw.', call. = FALSE)
+    stop_input('No feature has counts in the 3 groups, so there is nothing to draw.')
   # nocov end
   P   <- M[keep, , drop = FALSE] / tot[keep]
   ab  <- res$overall[keep]
@@ -634,22 +629,21 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
 
   if (!is.null(col)) {
     if (!is.character(col) && !is.numeric(col))
-      stop('`col` must be a vector of colours.', call. = FALSE)
+      stop_input('`col` must be a vector of colours.', arg = 'col')
     cn <- names(col)
     if (!is.null(cn) && all(nzchar(cn))) {
       all_names <- tp_feature_name(seq_len(D), fnames)
       bad <- setdiff(cn, all_names)
       if (length(bad))
-        stop('`col` names features not in `counts`: ', name_list(bad), '.', call. = FALSE)
+        stop_input('`col` names features not in `counts`: ', name_list(bad), '.', arg = 'col')
       hit <- match(cn, nms)
       pcol[hit[!is.na(hit)]] <- col[!is.na(hit)]
     }
     else if (length(col) == 1L) pcol[] <- col
     else if (length(col) == D)  pcol <- col[keep]
     else
-      stop(sprintf(
-        'In features mode, `col` must be one colour, one per feature (%d), or named by feature.', D),
-        call. = FALSE )
+      stop_input(sprintf(
+        'In features mode, `col` must be one colour, one per feature (%d), or named by feature.', D) )
     legend <- NULL
   }
 

@@ -436,7 +436,7 @@ phylo_null_model <- function (null_model, stat) {
     msg <- paste0("`null_model` must be one of ", name_list(ok, max = 10), ".")
     if (identical(key(null_model), 'exact'))
       msg <- paste(msg, 'No exact null moments are implemented for MNTD.')
-    stop(msg, call. = FALSE)
+    stop_input(msg)
   }
   ok[[i]]
 }
@@ -453,15 +453,15 @@ phylo_ses <- function (
     margin, seed, cpus, null_tables = NULL ) {
 
   if (!is.logical(weighted) || length(weighted) != 1 || is.na(weighted))
-    stop('`weighted` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
   model <- phylo_null_model(null_model, stat)
 
   if (!is.numeric(n_draws) || length(n_draws) != 1 || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > 1e8)
-    stop('`n_draws` must be a whole number from 1 to 1e8.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number from 1 to 1e8.', arg = 'n_draws')
   if (!is.numeric(n_swaps) || length(n_swaps) != 1 || !is.finite(n_swaps) ||
       n_swaps < 0 || n_swaps %% 1 != 0 || n_swaps > .Machine$integer.max)
-    stop('`n_swaps` must be a whole number of at least 0.', call. = FALSE)
+    stop_input('`n_swaps` must be a whole number of at least 0.', arg = 'n_swaps')
   n_draws <- as.integer(n_draws)
   n_swaps <- as.integer(n_swaps)
 
@@ -522,7 +522,7 @@ phylo_core <- function (
     seed, cpus, null_tables = NULL ) {
 
   if (!is.null(tree) && !is.null(taxa_dm))
-    stop('Give either `tree` or `taxa_dm`, not both.', call. = FALSE)
+    stop_input('Give either `tree` or `taxa_dm`, not both.')
   use_dm <- !is.null(taxa_dm)
 
   validate_counts()
@@ -543,7 +543,7 @@ phylo_core <- function (
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   remove('vals')
 
   n        <- as.integer(dims[[1]])
@@ -566,23 +566,21 @@ phylo_core <- function (
   }
   else {
     if (is.null(tree))
-      stop(
+      stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
         'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.',
-        call. = FALSE )
+        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
     if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
-      stop('`tree` is not a valid phylo object.', call. = FALSE)
+      stop_input('`tree` is not a valid phylo object.', arg = 'tree')
     if (is.null(features))
-      stop(
-        '`counts` must have taxa names, to match them to the tips of `tree`.',
-        call. = FALSE )
+      stop_input(
+        '`counts` must have taxa names, to match them to the tips of `tree`.', arg = 'counts' )
     tips   <- as.character(tree$tip.label)
     labels <- if (all_tips) c(features, setdiff(tips, features)) else features
     if (is.null(tree$edge.length) || anyNA(tree$edge.length))
-      stop('`tree` must have branch lengths, with none missing.', call. = FALSE)
+      stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')
     if (!is.numeric(tree$edge.length) || any(tree$edge.length < 0))
-      stop('`tree` must not have negative branch lengths.', call. = FALSE)
+      stop_input('`tree` must not have negative branch lengths.', arg = 'tree')
     if (length(labels) >= 2L) {
       tr   <- philr_tree(tree, labels)
       epar <- tr$edge_par
@@ -600,15 +598,15 @@ phylo_core <- function (
   sup <- NULL
   if (supplied) {
     if (!is.list(null_tables) || length(null_tables) < 1L)
-      stop('`null_tables` must be a list of tables.', call. = FALSE) # nocov
+      stop_input('`null_tables` must be a list of tables.', arg = 'null_tables') # nocov
     n_draws <- length(null_tables)
     sup <- matrix(0, n * n_draws, T)
     for (r in seq_len(n_draws)) {
       x <- as.matrix(null_tables[[r]])
       j <- match(colnames(x), labels)
       if (nrow(x) != n || anyNA(j))  # nocov start: internal hook, given well-formed tables
-        stop('`null_tables[[', r, ']]` must have one row per sample and columns ',
-             'named by tips.', call. = FALSE)  # nocov end
+        stop_input('`null_tables[[', r, ']]` must have one row per sample and columns ',
+             'named by tips.')  # nocov end
       sup[(r - 1L) * n + seq_len(n), j] <- x
     }
     model <- 'supplied'
@@ -649,35 +647,35 @@ phylo_taxa_dm <- function (taxa_dm, features, D, all_tips) {
   v <- tryCatch(
     dist_vector(taxa_dm),
     error = function (e)
-      stop(gsub('`dm`', '`taxa_dm`', conditionMessage(e), fixed = TRUE), call. = FALSE) )
+      restate_error(e, gsub('`dm`', '`taxa_dm`', conditionMessage(e), fixed = TRUE), arg = 'taxa_dm') )
 
   if (anyNA(v$dm) || any(!is.finite(v$dm)) || any(v$dm < 0))  # nocov start: dist_vector() checks these
-    stop('`taxa_dm` must have finite, non-negative values.', call. = FALSE)  # nocov end
+    stop_input('`taxa_dm` must have finite, non-negative values.', arg = 'taxa_dm')  # nocov end
 
   labels <- if (!is.null(v$labels)) as.character(v$labels)
 
   if (is.null(labels) || is.null(features)) {
     if (v$n != D)
-      stop(
+      stop_input(
         '`taxa_dm` must have one row per taxon of `counts` (', D, '), or ',
-        'labels to match them by.', call. = FALSE )
+        'labels to match them by.', arg = 'taxa_dm' )
     return (list(dm = v$dm, labels = if (is.null(features)) as.character(seq_len(D)) else features))
   }
 
   if (anyDuplicated(labels))
-    stop('`taxa_dm` has duplicated labels: ',
-      dQuote(labels[anyDuplicated(labels)], FALSE), '.', call. = FALSE)
+    stop_input('`taxa_dm` has duplicated labels: ',
+      dQuote(labels[anyDuplicated(labels)], FALSE), '.', arg = 'taxa_dm')
   if (anyDuplicated(features))
-    stop('`counts` has duplicated taxa names: ',
-      dQuote(features[anyDuplicated(features)], FALSE), '.', call. = FALSE)
+    stop_input('`counts` has duplicated taxa names: ',
+      dQuote(features[anyDuplicated(features)], FALSE), '.', arg = 'counts')
 
   missing <- setdiff(features, labels)
   if (length(missing))
-    stop(
+    stop_input(
       length(missing), ' tax', if (length(missing) > 1) 'a' else 'on', ' of `counts` ',
       if (length(missing) > 1) 'are' else 'is', ' not in `taxa_dm`: ',
       paste(dQuote(utils::head(missing, 5), FALSE), collapse = ', '),
-      if (length(missing) > 5) sprintf(', and %d more', length(missing) - 5), '.', call. = FALSE )
+      if (length(missing) > 5) sprintf(', and %d more', length(missing) - 5), '.' )
 
   keep <- if (all_tips) c(features, setdiff(labels, features)) else features
   i    <- match(keep, labels)
@@ -721,7 +719,7 @@ phylo_ses_plot <- function (x, groups, col, fallback, ...) {
 
   args <- list(...)
   if (!col %in% names(x) || nrow(x) == 0)
-    stop('`x` has no `', col, '` values to plot.', call. = FALSE)
+    stop_input('`x` has no `', col, '` values to plot.', arg = 'x')
 
   v   <- x[[col]]
   lab <- if ('sample' %in% names(x)) as.character(x$sample) else as.character(seq_along(v))
@@ -731,12 +729,12 @@ phylo_ses_plot <- function (x, groups, col, fallback, ...) {
   ord <- order(v, na.last = NA)
   if (!is.null(groups)) {
     if (length(groups) != nrow(x))
-      stop('`groups` must have one value per row of `x`.', call. = FALSE)
+      stop_input('`groups` must have one value per row of `x`.', arg = 'groups')
     g   <- factor(groups)
     ord <- ord[order(g[ord], v[ord])]
   }
   if (length(ord) == 0)
-    stop('`x` has no finite `', col, '` values to plot.', call. = FALSE)
+    stop_input('`x` has no finite `', col, '` values to plot.', arg = 'x')
 
   model <- attr(x, 'null_model', exact = TRUE)
   nd    <- attr(x, 'n_draws', exact = TRUE)

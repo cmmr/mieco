@@ -109,9 +109,9 @@ alpha_plot <- function (x, metric, type, ...) {
   id   <- attr(x, 'method', exact = TRUE)
   vals <- attr(x, 'values', exact = TRUE)
   if (is.null(id) || is.null(vals))
-    stop(
+    stop_input(
       '`x` has no `values` attribute (or `method`), which its plot needs: ',
-      'plot the result as returned.', call. = FALSE )
+      'plot the result as returned.', arg = 'x' )
 
   metrics <- colnames(vals$x)
   if (is.null(metric)) metric <- 1L
@@ -119,9 +119,9 @@ alpha_plot <- function (x, metric, type, ...) {
        else if (is.numeric(metric) && length(metric) == 1L && metric == round(metric)) as.integer(metric)
        else NA_integer_
   if (is.na(j) || j < 1L || j > length(metrics))
-    stop(
+    stop_input(
       '`metric` must be one of ', paste0('"', metrics, '"', collapse = ', '),
-      ', or a number from 1 to ', length(metrics), '.', call. = FALSE )
+      ', or a number from 1 to ', length(metrics), '.', arg = 'metric' )
   mname <- metrics[[j]]
 
   g       <- vals$groups
@@ -133,10 +133,10 @@ alpha_plot <- function (x, metric, type, ...) {
     if (!is.null(pairs) && any(is.finite(pairs$effect))) 'forest',
     if (numeric) 'scatter' )
   if (!length(choices))
-    stop('This result has no variable to plot the values by.', call. = FALSE)
+    stop_input('This result has no variable to plot the values by.')
   if (is.null(type)) type <- choices[[1]]
   if (!is.character(type) || length(type) != 1L || !type %in% choices)
-    stop('`type` must be ', paste0('"', choices, '"', collapse = ' or '), ' for this result.', call. = FALSE)
+    stop_input('`type` must be ', paste0('"', choices, '"', collapse = ' or '), ' for this result.', arg = 'type')
 
   title <- paste(alpha_print_label_short(x), 'of', alpha_metric_name(mname))
   y     <- vals$x[, j]

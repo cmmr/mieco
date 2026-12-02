@@ -242,16 +242,16 @@ umap <- function (
   if (!is.null(init_mtx)) {
     init_mtx <- ord_init_matrix(init_mtx, n, k)
     if (n >= 2 && any(apply(init_mtx, 2L, function (v) all(v == v[[1]]))))
-      stop('`init` must not have a column whose values are all the same.', call. = FALSE)
+      stop_input('`init` must not have a column whose values are all the same.', arg = 'init')
   }
 
   # Coordinates (n x k) and the graph's edges (up to 2n(n_neighbors - 1))
   # are indexed with ints in C.
   if (as.double(n) * k > .Machine$integer.max)
-    stop('`n_axes` is too large: ', n, ' samples times `n_axes` dimensions must be ',
-         'at most ', .Machine$integer.max, '.', call. = FALSE)
+    stop_input('`n_axes` is too large: ', n, ' samples times `n_axes` dimensions must be ',
+         'at most ', .Machine$integer.max, '.', arg = 'n_axes')
   if (2 * as.double(n) * (min(n_neighbors, n) - 1) > .Machine$integer.max)  # nocov start: needs over 32,768 samples
-    stop('`n_neighbors` is too large for ', n, ' samples.', call. = FALSE)  # nocov end
+    stop_input('`n_neighbors` is too large for ', n, ' samples.', arg = 'n_neighbors')  # nocov end
 
   if (is.null(n_epochs))
     n_epochs <- if (n <= 10000) 500L else 200L # nocov (200 needs over 10,000 samples)
@@ -261,9 +261,9 @@ umap <- function (
   result <- function (x, init) {
     x <- unname(x)
     if (!all(is.finite(x)))
-      stop(
+      stop_input(
         'UMAP diverged: coordinates became infinite or NaN. ',
-        'Try a smaller `learning_rate` or `repulsion_strength`.', call. = FALSE )
+        'Try a smaller `learning_rate` or `repulsion_strength`.' )
     if (n > 0) x <- ord_flip(scale(x, center = TRUE, scale = FALSE))
     ord_result(
       matrix(x, n, k), 'umap', labels, prefix = 'UMAP', from = dv$title,

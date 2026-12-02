@@ -316,10 +316,10 @@ assoc_network <- function (
   #--------------------------------------------------------
   if (!is.null(threshold) &&
       (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold < 0))
-    stop('`threshold` must be NULL or a single non-negative number.', call. = FALSE)
+    stop_input('`threshold` must be NULL or a single non-negative number.', arg = 'threshold')
 
   if (!is.null(alpha) && (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1))
-    stop('`alpha` must be NULL or a single number above 0 and at most 1.', call. = FALSE)
+    stop_input('`alpha` must be NULL or a single number above 0 and at most 1.', arg = 'alpha')
 
   p_adjust <- network_p_adjust(p_adjust)
   sign     <- network_choice(sign, c('signed', 'unsigned', 'positive'), 'sign')
@@ -327,23 +327,23 @@ assoc_network <- function (
 
   cents <- c('degree', 'betweenness', 'closeness', 'eigenvector')
   if (!is.character(hubs) || length(hubs) < 1L || anyNA(hubs) || !all(hubs %in% cents))
-    stop(
+    stop_input(
       '`hubs` must name one or more of ',
-      paste0('"', cents, '"', collapse = ', '), '.', call. = FALSE )
+      paste0('"', cents, '"', collapse = ', '), '.', arg = 'hubs' )
   hubs <- unique(hubs)
 
   if (!is.numeric(hub_quantile) || length(hub_quantile) != 1L || is.na(hub_quantile) ||
       hub_quantile < 0 || hub_quantile > 1)
-    stop('`hub_quantile` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`hub_quantile` must be a single number from 0 to 1.', arg = 'hub_quantile')
 
   if (!is.logical(weighted_degree) || length(weighted_degree) != 1L || is.na(weighted_degree))
-    stop('`weighted_degree` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted_degree` must be TRUE or FALSE.', arg = 'weighted_degree')
 
   if (!is.numeric(role_cutoffs) || length(role_cutoffs) != 2L || !all(is.finite(role_cutoffs)) ||
       role_cutoffs[[2]] < 0 || role_cutoffs[[2]] > 1)
-    stop(
+    stop_input(
       '`role_cutoffs` must be two numbers: a within-module degree z-score, ',
-      'and a participation coefficient from 0 to 1.', call. = FALSE )
+      'and a participation coefficient from 0 to 1.', arg = 'role_cutoffs' )
   role_cutoffs <- as.double(role_cutoffs)
 
   validate_cpus()
@@ -351,9 +351,9 @@ assoc_network <- function (
   a <- network_input(x)
 
   if (!is.null(alpha) && is.null(a$p_value))
-    stop(
+    stop_input(
       '`alpha` needs p-values, and `x` has none. ',
-      'Run sparcc() with `permutations` to get them.', call. = FALSE )
+      'Run sparcc() with `permutations` to get them.', arg = 'alpha' )
 
 
   #--------------------------------------------------------
@@ -447,10 +447,10 @@ network_input <- function (x) {
   if (inherits(x, 'dist')) {
     info <- feature_assoc_info(dist_metric_of(x))
     if (!is.null(info) && identical(info$kind, 'dissimilarity'))
-      stop(
+      stop_input(
         '`x` is from ', info$id, '(), a dissimilarity, not an association ',
         'on a correlation scale. Use rho_p(), or convert it to a similarity ',
-        'matrix with 1 on the diagonal, such as 1 / (1 + as.matrix(x)).', call. = FALSE )
+        'matrix with 1 on the diagonal, such as 1 / (1 + as.matrix(x)).', arg = 'x' )
   }
 
   a <- assoc_pairs_input(x)
@@ -458,7 +458,7 @@ network_input <- function (x) {
   if (is.null(a$method)) {
     v <- a$values[!is.na(a$values)]
     if (any(abs(v) > 1 + 1e-8))
-      stop('`x` must have values from -1 to 1.', call. = FALSE)
+      stop_input('`x` must have values from -1 to 1.', arg = 'x')
   }
   a
 }
@@ -699,17 +699,17 @@ network_components <- function (n, from, to) {
 
 network_p_adjust <- function (p_adjust) {
   if (!is.character(p_adjust) || length(p_adjust) != 1L || !p_adjust %in% stats::p.adjust.methods)
-    stop(
+    stop_input(
       '`p_adjust` must be one of ',
-      paste0('"', stats::p.adjust.methods, '"', collapse = ', '), '.', call. = FALSE )
+      paste0('"', stats::p.adjust.methods, '"', collapse = ', '), '.', arg = 'p_adjust' )
   p_adjust
 }
 
 network_choice <- function (x, choices, name) {
   if (!is.character(x) || length(x) != 1L || is.na(x) || !x %in% choices)
-    stop(
+    stop_input(
       '`', name, '` must be one of ',
-      paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE )
+      paste0('"', choices, '"', collapse = ', '), '.', arg = name )
   x
 }
 

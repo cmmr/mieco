@@ -326,11 +326,11 @@ nodf_input <- function (env = parent.frame()) {
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
 
   flag <- function (x, nm) {
     if (!is.logical(x) || length(x) != 1L || is.na(x))
-      stop('`', nm, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', nm, '` must be TRUE or FALSE.', arg = nm)
     x
   }
   order   <- flag(env$order, 'order')
@@ -396,7 +396,7 @@ nodf_test_core <- function (
     margin = 1L, seed = 0L, cpus = n_cpus(), null_tables = NULL ) {
 
   if (!is.logical(weighted) || length(weighted) != 1L || is.na(weighted))
-    stop('`weighted` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
   null_model <- niche_match(
     null_model, names(NODF_NULL_MODELS), '`null_model`', aliases = NODF_NULL_ALIASES )
   alternative <- niche_match(alternative, c('greater', 'less', 'two.sided'), '`alternative`')
@@ -404,7 +404,7 @@ nodf_test_core <- function (
   if (!is.null(null_tables)) n_draws <- length(null_tables)
   if (!is.numeric(n_draws) || length(n_draws) != 1L || is.na(n_draws) ||
       n_draws < 1 || n_draws > .Machine$integer.max || n_draws %% 1 != 0)
-    stop('`n_draws` must be a whole number of at least 1.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number of at least 1.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   seq_model <- null_model %in% c('curveball', 'independent_swap', 'trial_swap')
@@ -412,7 +412,7 @@ nodf_test_core <- function (
   else {
     if (!is.numeric(n_swaps) || length(n_swaps) != 1L || is.na(n_swaps) ||
         n_swaps < 0 || n_swaps > .Machine$integer.max || n_swaps %% 1 != 0)
-      stop('`n_swaps` must be NULL or a whole number of at least 0.', call. = FALSE)
+      stop_input('`n_swaps` must be NULL or a whole number of at least 0.', arg = 'n_swaps')
     n_swaps <- as.integer(n_swaps)
   }
   validate_seed()
@@ -426,7 +426,7 @@ nodf_test_core <- function (
     null_tables <- lapply(null_tables, function (m) {
       m <- as.matrix(m)
       if (!identical(as.integer(dim(m)), c(n, D)) || !is.numeric(m))
-        stop('Each null table must be a numeric ', n, ' x ', D, ' matrix.', call. = FALSE)
+        stop_input('Each null table must be a numeric ', n, ' x ', D, ' matrix.')
       storage.mode(m) <- 'double'
       m
     })
@@ -589,7 +589,7 @@ plot.mieco_nodf <- function (x, ...) {
   smp   <- attr(x, 'samples', exact = TRUE)
   fts   <- attr(x, 'features', exact = TRUE)
   if (is.null(cells) || is.null(smp) || is.null(fts))
-    stop('`x` has no table to plot: make it with nodf() or weighted_nodf().', call. = FALSE)
+    stop_input('`x` has no table to plot: make it with nodf() or weighted_nodf().', arg = 'x')
 
   n <- length(smp)
   D <- length(fts)

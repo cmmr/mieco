@@ -270,9 +270,9 @@ list_feature_assocs <- function (
 #'
 match_feature_assoc <- function (method) {
 
-  if (!is.character(method)) stop('`method` must be a character vector')
-  if (length(method) != 1)   stop('`method` must be length 1')
-  if (is.na(method))         stop('`method` must not be NA')
+  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
+  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
+  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
 
   df <- FEATURE_ASSOCS
 
@@ -282,17 +282,17 @@ match_feature_assoc <- function (method) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop('`method` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
 
   match <- match_name(needle, 'FEATURE_ASSOCS', df$id)
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'method' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'method' )
 
   feature_assoc_entry(df[df$id == match,])
 }

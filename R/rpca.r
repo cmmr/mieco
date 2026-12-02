@@ -366,7 +366,7 @@ rpca <- function (
   min_feature_frequency <- ord_arg(min_feature_frequency, '`min_feature_frequency` must be a number from 0 to 100.', hi = 100)
 
   if (!isTRUE(distances) && !isFALSE(distances))
-    stop('`distances` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`distances` must be TRUE or FALSE.', arg = 'distances')
 
 
   # Sample and feature names, with samples first. Unnamed ones are numbered,
@@ -431,8 +431,7 @@ rpca_finish <- function (res, k, method, samples, features, what, distances, ...
   # the data (the rclr values' sum of squares) or on the first axis.
   keep <- s2 > sqrt(.Machine$double.eps) * max(res$ss, s2[[1]])
   if (!any(keep))
-    stop(
-      call. = FALSE,
+    stop_input(
       'There is no variation to ordinate: after the robust clr transform, ',
       'all samples are the same (to within rounding error).' )
   if (!all(keep))

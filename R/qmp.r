@@ -263,7 +263,7 @@ qmp_rarefy <- function (
 
   if (any(target < 1)) {
     bad <- which(target < 1)
-    stop(
+    stop_input(
       sprintf(
         paste0(
           '%d sample%s would be rarefied to 0 reads (%s): %s load is too ',
@@ -273,8 +273,7 @@ qmp_rarefy <- function (
         name_list(if (is.null(info$labels)) bad else info$labels[bad]),
         if (length(bad) == 1) 'its' else 'their', min(depths),
         if (length(bad) == 1) 'its' else 'their',
-        if (length(bad) == 1) 'it' else 'them' ),
-      call. = FALSE )
+        if (length(bad) == 1) 'it' else 'them' ) )
   }
 
   # Step 3: rarefy each sample to its own target (as rarefy(depth =)).
@@ -311,11 +310,11 @@ qmp_input <- function (env = parent.frame()) {
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   remove('vals')
 
   smp  <- count_samples(counts, env$margin)
@@ -337,13 +336,12 @@ qmp_input <- function (env = parent.frame()) {
 qmp_load <- function (load, data, labels, n) {
 
   if (is.null(load))
-    stop('`load` is required: one value per sample, or a column name of `data`.',
-         call. = FALSE)
+    stop_input('`load` is required: one value per sample, or a column name of `data`.', arg = 'load')
 
   idx <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, dn, nrow(data), ref = '`counts`')
@@ -355,7 +353,7 @@ qmp_load <- function (load, data, labels, n) {
   what <- if (is.null(src)) '`load`' else paste0('`data` column ', name_list(src))
 
   if (!is.numeric(val) || is.factor(val))
-    stop(what, ' must be numeric: each sample\'s total microbial load.', call. = FALSE)
+    stop_input(what, ' must be numeric: each sample\'s total microbial load.')
 
   # An exception to ?mieco_missing: the result has every sample of `counts`.
   if (anyNA(val)) {
@@ -372,12 +370,11 @@ qmp_load <- function (load, data, labels, n) {
 
   bad <- which(!is.finite(val) | val <= 0)
   if (length(bad))
-    stop(
+    stop_input(
       sprintf(
         '%s must be finite and greater than 0, but is not for %d sample%s: %s',
         what, length(bad), if (length(bad) == 1) '' else 's',
-        name_list(if (is.null(labels)) bad else labels[bad]) ),
-      call. = FALSE )
+        name_list(if (is.null(labels)) bad else labels[bad]) ) )
 
   stats::setNames(as.double(val), labels)
 }
@@ -387,13 +384,12 @@ qmp_load <- function (load, data, labels, n) {
 qmp_empty <- function (totals, labels) {
   bad <- which(totals <= 0)
   if (length(bad))
-    stop(
+    stop_input(
       sprintf(
         '%d sample%s in `counts` %s empty (no counts): %s',
         length(bad), if (length(bad) == 1) '' else 's',
         if (length(bad) == 1) 'is' else 'are',
-        name_list(if (is.null(labels)) bad else labels[bad]) ),
-      call. = FALSE )
+        name_list(if (is.null(labels)) bad else labels[bad]) ) )
 }
 
 

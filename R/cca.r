@@ -248,7 +248,7 @@ cca <- function (
       formula <- stats::as.formula(formula, env = parent.frame())
     } else {
       if (!missing(groups))
-        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+        stop_input('Give `groups` or `formula`, not both.')
       groups  <- formula
       formula <- NULL
     }
@@ -267,9 +267,9 @@ cca <- function (
     }
     ord_formula_check('cca', 'counts', groups, data)
     if (!is.null(formula))
-      stop(
+      stop_input(
         'Give either a formula with the table on its left-hand side, ',
-        'or `counts` and `formula`, not both.', call. = FALSE )
+        'or `counts` and `formula`, not both.' )
     fd      <- formula_dm(counts, NULL)
     counts  <- fd$dm
     formula <- fd$formula
@@ -312,7 +312,7 @@ cca <- function (
       if (n_perm > 0) pm$perms, n_perm, seed, FALSE, cpus )
 
     if (!is.null(res$empty))
-      stop(cca_empty_msg(res$empty, dn[[1]]), call. = FALSE)
+      stop_input(cca_empty_msg(res$empty, dn[[1]]))
 
     if (!res$converged) # nocov start
       warning('CCA did not converge; coordinates may be inexact.', call. = FALSE)
@@ -498,7 +498,7 @@ ca <- function (counts, margin = 1L, n_axes = 3L, cpus = n_cpus()) {
       NULL, 0L, 0L, FALSE, cpus )
 
     if (!is.null(res$empty))
-      stop(cca_empty_msg(res$empty, dn[[1]], 'CA'), call. = FALSE)
+      stop_input(cca_empty_msg(res$empty, dn[[1]], 'CA'))
 
     if (!res$converged) # nocov start
       warning('CA did not converge; coordinates may be inexact.', call. = FALSE)
@@ -601,5 +601,5 @@ cca_empty_check <- function (counts, margin, labels, what = 'CCA') {
     'base'   = sum(counts),
     'slam'   = sum(counts$v),
     'Matrix' = sum(counts) )
-  if (!isTRUE(tot > 0)) stop(cca_empty_msg(1L, labels, what), call. = FALSE)
+  if (!isTRUE(tot > 0)) stop_input(cca_empty_msg(1L, labels, what))
 }

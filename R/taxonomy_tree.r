@@ -20,7 +20,7 @@
 # all). `counts` is the original counts argument, for `taxonomy = TRUE`.
 taxonomy_table <- function (taxonomy, features = NULL, counts = NULL) {
 
-  bad <- function (...) stop('`taxonomy` ', ..., call. = FALSE)
+  bad <- function (...) stop_input('`taxonomy` ', ..., arg = 'taxonomy')
 
   if (isTRUE(taxonomy)) taxonomy <- taxonomy_embedded(counts)
 
@@ -112,8 +112,8 @@ taxonomy_embedded <- function (counts) {
     }
   }
   if (is.null(tax) || (!is.null(dim(tax)) && ncol(tax) == 0L))
-    stop('`taxonomy = TRUE` needs a taxonomy table in `counts` (a phyloseq, ',
-         'rbiom or TreeSummarizedExperiment object with one).', call. = FALSE)
+    stop_input('`taxonomy = TRUE` needs a taxonomy table in `counts` (a phyloseq, ',
+         'rbiom or TreeSummarizedExperiment object with one).', arg = 'taxonomy')
   tax
 }
 
@@ -167,12 +167,12 @@ taxonomy_tree <- function (tab) {
   }
 
   if (n_cl == 0L)
-    stop('`taxonomy` gives no clades: every feature lacks a name at the first rank.', call. = FALSE)
+    stop_input('`taxonomy` gives no clades: every feature lacks a name at the first rank.', arg = 'taxonomy')
 
   dup <- unique(lab[duplicated(lab)])
   if (length(dup))
-    stop('`taxonomy` gives different lineages the same label (a name contains "|"): ',
-         paste0('"', utils::head(dup, 5L), '"', collapse = ', '), '.', call. = FALSE)
+    stop_input('`taxonomy` gives different lineages the same label (a name contains "|"): ',
+         paste0('"', utils::head(dup, 5L), '"', collapse = ', '), '.', arg = 'taxonomy')
 
   info$label <- lab
 

@@ -338,13 +338,13 @@ conqur_tune <- function (
   refs <- if (is.null(ref_batch)) lev else {
     if (!is.atomic(ref_batch) || !length(ref_batch) || anyNA(ref_batch) ||
         !all(as.character(ref_batch) %in% lev))
-      stop('`ref_batch` must be one or more of the batches: ', name_list(lev), '.', call. = FALSE)
+      stop_input('`ref_batch` must be one or more of the batches: ', name_list(lev), '.', arg = 'ref_batch')
     unique(as.character(ref_batch))
   }
 
   flag_set <- function (v, arg) {
     if (!is.logical(v) || !length(v) || anyNA(v))
-      stop('`', arg, '` must be TRUE, FALSE, or both.', call. = FALSE)
+      stop_input('`', arg, '` must be TRUE, FALSE, or both.', arg = arg)
     unique(v)
   }
   ll  <- flag_set(logistic_lasso, 'logistic_lasso')
@@ -352,13 +352,13 @@ conqur_tune <- function (
   itp <- flag_set(interpolate, 'interpolate')
   if (!is.character(quantile_type) || !length(quantile_type) || anyNA(quantile_type) ||
       !all(quantile_type %in% c('standard', 'lasso', 'composite')))
-    stop('`quantile_type` must be one or more of "standard", "lasso" and "composite".', call. = FALSE)
+    stop_input('`quantile_type` must be one or more of "standard", "lasso" and "composite".', arg = 'quantile_type')
   if (!is.character(lambda_quantile) || !length(lambda_quantile) || anyNA(lambda_quantile) ||
       !all(lambda_quantile %in% c('2p/n', '2p/logn')))
-    stop('`lambda_quantile` must be one or both of "2p/n" and "2p/logn".', call. = FALSE)
+    stop_input('`lambda_quantile` must be one or both of "2p/n" and "2p/logn".', arg = 'lambda_quantile')
   if (!is.numeric(prevalence) || length(prevalence) < 2 || anyNA(prevalence) ||
       any(prevalence < 0 | prevalence > 1) || any(diff(prevalence) <= 0))
-    stop('`prevalence` must be two or more increasing values in [0, 1].', call. = FALSE)
+    stop_input('`prevalence` must be two or more increasing values in [0, 1].', arg = 'prevalence')
 
   # The candidate strategies.
   cands <- list()
@@ -454,7 +454,7 @@ conqur_tune <- function (
 # Counts must be whole numbers.
 conqur_counts <- function (info) {
   if (any(info$vals != round(info$vals)))
-    stop('`counts` must be whole numbers: ConQuR models counts.', call. = FALSE)
+    stop_input('`counts` must be whole numbers: ConQuR models counts.', arg = 'counts')
 }
 
 
@@ -468,7 +468,7 @@ conqur_options <- function (
   if (!is.null(ref_batch)) {
     if (!is.atomic(ref_batch) || length(ref_batch) != 1 || is.na(ref_batch) ||
         !as.character(ref_batch) %in% lev)
-      stop('`ref_batch` must be one of the batches: ', name_list(lev), '.', call. = FALSE)
+      stop_input('`ref_batch` must be one of the batches: ', name_list(lev), '.', arg = 'ref_batch')
     ref <- match(as.character(ref_batch), lev)
   }
 
@@ -479,18 +479,18 @@ conqur_options <- function (
 
   if (!is.character(quantile_type) || length(quantile_type) != 1 || is.na(quantile_type) ||
       !quantile_type %in% c('standard', 'lasso', 'composite'))
-    stop('`quantile_type` must be "standard", "lasso" or "composite".', call. = FALSE)
+    stop_input('`quantile_type` must be "standard", "lasso" or "composite".', arg = 'quantile_type')
   if (!is.character(lambda_quantile) || length(lambda_quantile) != 1 || is.na(lambda_quantile) ||
       !lambda_quantile %in% c('2p/n', '2p/logn'))
-    stop('`lambda_quantile` must be "2p/n" or "2p/logn".', call. = FALSE)
+    stop_input('`lambda_quantile` must be "2p/n" or "2p/logn".', arg = 'lambda_quantile')
   if (!is.numeric(delta) || length(delta) != 1 || is.na(delta) || !(delta > 0 && delta < 0.5))
-    stop('`delta` must be a single number in (0, 0.5).', call. = FALSE)
+    stop_input('`delta` must be a single number in (0, 0.5).', arg = 'delta')
   if (!is.numeric(taus) || !length(taus) || anyNA(taus) || any(taus <= 0 | taus >= 1))
-    stop('`taus` must be quantile levels in (0, 1).', call. = FALSE)
+    stop_input('`taus` must be quantile levels in (0, 1).', arg = 'taus')
   taus <- sort(unique(as.double(taus)))
   if (!is.numeric(n_folds) || length(n_folds) != 1 || is.na(n_folds) ||
       n_folds < 3 || n_folds %% 1 != 0)
-    stop('`n_folds` must be a whole number, 3 or more.', call. = FALSE)
+    stop_input('`n_folds` must be a whole number, 3 or more.', arg = 'n_folds')
 
   list(
     ref = ref, ref_batch = lev[[ref]], logistic_lasso = logistic_lasso,

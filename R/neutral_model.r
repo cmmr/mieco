@@ -286,7 +286,7 @@ neutral_model <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
   conf_level <- as.double(conf_level)
 
   n  <- info$n
@@ -301,9 +301,9 @@ neutral_model <- function (
     g <- per_sample(groups, 'groups', info$data, info$idx, info$labels, n, ref = '`counts`')
     f <- if (is.factor(g)) droplevels(g) else factor(g)
     if (nlevels(f) == 0)
-      stop(
+      stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
-        ' has no groups: every value is NA.', call. = FALSE )
+        ' has no groups: every value is NA.' )
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
   }
@@ -316,7 +316,7 @@ neutral_model <- function (
   depth <- info$depth
   empty <- depth == 0 & code >= 0L
   if (all(depth[code >= 0L] == 0))
-    stop('Every sample in `counts` is empty (no counts).', call. = FALSE)
+    stop_input('Every sample in `counts` is empty (no counts).')
   if (any(empty)) {
     warning(
       'Left out ', sum(empty), ' sample', if (sum(empty) == 1) '' else 's',
@@ -341,9 +341,9 @@ neutral_model <- function (
     what <- if (grouped) paste0(' in group ', name_list(gl)) else ''
     n_g  <- sum(in_g)
     if (n_g < 2L)
-      stop(
+      stop_input(
         'The neutral model needs at least 2 samples', what, ', but ',
-        if (n_g == 1L) 'there is 1.' else 'there are none.', call. = FALSE )
+        if (n_g == 1L) 'there is 1.' else 'there are none.' )
 
     d_g <- depth[in_g]
     N   <- mean(d_g)
@@ -353,9 +353,9 @@ neutral_model <- function (
     p   <- if (is.null(p_pool)) st$total[k, ] / sum(d_g) else p_pool
     keep <- p > 0 & occ > 0
     if (sum(keep) < 2L)
-      stop(
+      stop_input(
         'The neutral model needs at least 2 features with counts', what,
-        ', but there ', if (sum(keep) == 1L) 'is 1.' else 'are none.', call. = FALSE )
+        ', but there ', if (sum(keep) == 1L) 'is 1.' else 'are none.' )
 
     ord <- which(keep)[order(p[keep], method = 'radix')]
     fit <- neutral_fit(p[ord], occ[ord], N, n_g, conf_level, what)
@@ -438,13 +438,13 @@ neutral_input <- function (env = parent.frame()) {
   D <- as.integer(dims[[3L - margin]])
   features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
   if (D == 0L)  # nocov start: validate_counts() requires a feature
-    stop('`counts` has no features.', call. = FALSE)  # nocov end
+    stop_input('`counts` has no features.', arg = 'counts')  # nocov end
 
   data <- env$data
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(smp$labels, smp$n, rn, nrow(data), ref = '`counts`')
@@ -465,15 +465,15 @@ neutral_check_counts <- function (counts, what) {
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop(what, ' must be numeric.', call. = FALSE)
+    stop_input(what, ' must be numeric.')
   if (!all(is.finite(vals)))
-    stop(what, ' must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input(what, ' must not contain NA, NaN, or infinite values.')
   if (any(vals < 0))
-    stop(what, ' must not contain negative values.', call. = FALSE)
+    stop_input(what, ' must not contain negative values.')
   if (any(vals != round(vals)))
-    stop(
+    stop_input(
       what, ' must be counts (whole numbers), not proportions: the reads per ',
-      'sample, N, set the detection limit 1/N.', call. = FALSE )
+      'sample, N, set the detection limit 1/N.' )
   counts
 }
 
@@ -488,7 +488,7 @@ neutral_pool <- function (pool, info, features, present) {
   env$margin <- info$margin
   tryCatch(
     { validate_counts(env); validate_margin(env) },
-    error = function (e) stop('`pool`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) restate_error(e, paste0('`pool`: ', conditionMessage(e)), arg = 'pool') )
   pool   <- neutral_check_counts(env$counts, '`pool`')
   margin <- env$margin
 
@@ -501,30 +501,29 @@ neutral_pool <- function (pool, info, features, present) {
   st     <- .Call(C_neutral_stats, pool, margin, rep(0L, n_pool), 1L, info$cpus)
   total  <- st$total[1, ]
   if (!(sum(total) > 0))
-    stop('`pool` is empty (no counts).', call. = FALSE)
+    stop_input('`pool` is empty (no counts).', arg = 'pool')
   rel <- total / sum(total)
 
   if (!is.null(info$features) && !is.null(pf)) {
     if (anyDuplicated(pf))
-      stop('`pool` has duplicate feature names.', call. = FALSE)
+      stop_input('`pool` has duplicate feature names.', arg = 'pool')
     idx  <- match(features, pf)
     miss <- is.na(idx) & present
     if (any(miss))
-      stop(
+      stop_input(
         sum(miss), ' feature', if (sum(miss) == 1) '' else 's', ' in `counts` ',
         if (sum(miss) == 1) 'is' else 'are', ' not in `pool`: ',
-        name_list(features[miss]), '.', call. = FALSE )
+        name_list(features[miss]), '.' )
     out <- rel[idx]
     out[is.na(out)] <- 0
     return (out)
   }
 
   if (length(rel) != length(features))
-    stop(
+    stop_input(
       sprintf(
         '`pool` has %d features, but `counts` has %d. Name the features of both to match them by name.',
-        length(rel), length(features) ),
-      call. = FALSE )
+        length(rel), length(features) ), arg = 'pool' )
   rel
 }
 
@@ -828,22 +827,22 @@ plot.mieco_neutral_model <- function (
 
   m <- attr(x, 'm', exact = TRUE)
   if (is.null(m) || is.null(attr(x, 'n_individuals', exact = TRUE)))
-    stop(
+    stop_input(
       '`x` has lost the attributes of its fit (rows taken with `[` drop ',
-      'them): plot the whole neutral_model() result.', call. = FALSE )
+      'them): plot the whole neutral_model() result.', arg = 'x' )
 
   grouped <- 'group' %in% names(x)
   lev     <- if (grouped) names(m) else NULL
   ks      <- if (grouped) which(lev %in% as.character(x$group)) else 1L
   if (!is.null(group)) {
     if (!grouped)
-      stop('`group` is only for a result made with `groups`.', call. = FALSE)
+      stop_input('`group` is only for a result made with `groups`.', arg = 'group')
     ks <- if (is.numeric(group)) group else match(group, lev)
     if (length(ks) == 0 || anyNA(ks) || any(ks < 1 | ks > length(lev) | ks != round(ks)))
-      stop('`group` must name groups of `x`: ', name_list(lev), '.', call. = FALSE)
+      stop_input('`group` must name groups of `x`: ', name_list(lev), '.', arg = 'group')
   }
   if (length(ks) == 0 || nrow(x) == 0)
-    stop('`x` has no rows to plot.', call. = FALSE)
+    stop_input('`x` has no rows to plot.', arg = 'x')
 
   if (length(ks) > 1L) {
     old <- graphics::par(mfrow = rev(grDevices::n2mfrow(length(ks))))

@@ -252,19 +252,19 @@ permanova_power <- function (
   if (is.matrix(permutations) || !is.numeric(permutations) || length(permutations) != 1 ||
       !is.finite(permutations) || permutations < 1 || permutations %% 1 != 0 ||
       permutations > 1e8)
-    stop('`permutations` must be a whole number from 1 to 1e8.', call. = FALSE)
+    stop_input('`permutations` must be a whole number from 1 to 1e8.', arg = 'permutations')
   permutations <- as.integer(permutations)
   if (1 / (permutations + 1) >= alpha)
-    stop(
+    stop_input(
       'With ', permutations, ' permutations, no p-value can be below `alpha` = ',
-      alpha, ': use at least ', ceiling(1 / alpha), ' permutations.', call. = FALSE )
+      alpha, ': use at least ', ceiling(1 / alpha), ' permutations.' )
 
   if (missing(groups)) groups <- NULL
   na_rule(environment(), 'dm', 'groups')
   dv <- dist_vector(dm)
   n  <- dv$n
   if (n < 3)
-    stop('`dm` must have at least 3 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 3 samples.', arg = 'dm')
 
   g   <- power_groups(test_group_values(groups, data, n, dv$labels)$groups)
   lev <- levels(g)
@@ -285,7 +285,7 @@ permanova_power <- function (
   df1 <- G - 1
   df2 <- n - G
   if (!(sst > 0))
-    stop('All distances in `dm` are 0, so there is nothing to test.', call. = FALSE)
+    stop_input('All distances in `dm` are 0, so there is nothing to test.')
   pilot <- list(
     statistic     = if (df2 > 0) (ssa / df1) / (ssw / df2) else NA_real_,
     r_squared     = ssa / sst,
@@ -501,7 +501,7 @@ alpha_power <- function (
   if (!is.null(power)) power <- power_level(power, 'power')
   if (!is.null(effect_size) &&
       (!is.numeric(effect_size) || length(effect_size) != 1 || !is.finite(effect_size) || effect_size < 0))
-    stop('`effect_size` must be a single number of at least 0.', call. = FALSE)
+    stop_input('`effect_size` must be a single number of at least 0.', arg = 'effect_size')
 
 
   #--------------------------------------------------------
@@ -509,10 +509,10 @@ alpha_power <- function (
   #--------------------------------------------------------
   if (is.null(x)) {
     if (is.null(effect_size))
-      stop('Give the pilot\'s values `x`, or an `effect_size`.', call. = FALSE)
+      stop_input('Give the pilot\'s values `x`, or an `effect_size`.')
     G <- if (is.matrix(sizes)) ncol(sizes) else if (is.null(groups)) 2L else groups
     if (!is.numeric(G) || length(G) != 1 || !is.finite(G) || G < 2 || G %% 1 != 0)
-      stop('Without `x`, `groups` must be the number of groups: a whole number of at least 2.', call. = FALSE)
+      stop_input('Without `x`, `groups` must be the number of groups: a whole number of at least 2.')
     G   <- as.integer(G)
     lev <- if (is.matrix(sizes) && !is.null(colnames(sizes))) colnames(sizes) else as.character(seq_len(G))
     X   <- NULL
@@ -532,30 +532,30 @@ alpha_power <- function (
     if (G == 2L) 'alpha_ttest' else 'alpha_lm'
   } else match_alpha_test(test)$id
   if (!id %in% c('alpha_ttest', 'alpha_wilcoxon', 'alpha_kruskal', 'alpha_lm'))
-    stop(
+    stop_input(
       'alpha_power() supports the tests alpha_ttest, alpha_wilcoxon, ',
-      'alpha_kruskal and alpha_lm (one-way), not ', id, '.', call. = FALSE )
+      'alpha_kruskal and alpha_lm (one-way), not ', id, '.' )
   two <- id %in% c('alpha_ttest', 'alpha_wilcoxon')
   if (two && G > 2L)
-    stop(
+    stop_input(
       '`test = "', id, '"` compares two groups, but there are ', G, ': plan ',
-      'for alpha_lm (one-way ANOVA) or alpha_kruskal instead.', call. = FALSE )
+      'for alpha_lm (one-way ANOVA) or alpha_kruskal instead.', arg = 'test' )
 
   has_form <- id %in% c('alpha_ttest', 'alpha_lm')
   if (is.null(analytic)) analytic <- has_form
   if (analytic && !has_form)
-    stop(
+    stop_input(
       '`', id, '` has no closed-form power: use `analytic = FALSE` (or NULL) ',
-      'to resample the pilot\'s values.', call. = FALSE )
+      'to resample the pilot\'s values.', arg = id )
   if (!analytic) {
     if (is.null(X))
-      stop(
+      stop_input(
         'Resampling (`analytic = FALSE`) needs the pilot\'s values `x`; an ',
-        '`effect_size` alone needs the closed form.', call. = FALSE )
+        '`effect_size` alone needs the closed form.' )
     if (!is.null(power))
-      stop('`power` (solving for the size) needs the closed form (`analytic = TRUE`).', call. = FALSE)
+      stop_input('`power` (solving for the size) needs the closed form (`analytic = TRUE`).', arg = 'power')
     if (!is.null(effect_size))
-      stop('`effect_size` is for the closed form: resampling uses the pilot\'s values.', call. = FALSE)
+      stop_input('`effect_size` is for the closed form: resampling uses the pilot\'s values.', arg = 'effect_size')
   }
   type <- if (two) 'cohen_d' else 'cohen_f'
 
@@ -618,7 +618,7 @@ alpha_power <- function (
       gj <- g[ok]
       ng <- tabulate(as.integer(gj), G)
       if (any(ng == 0))
-        stop('Group "', lev[ng == 0][[1]], '" has no values for metric ', metrics[[j]], '.', call. = FALSE)
+        stop_input('Group "', lev[ng == 0][[1]], '" has no values for metric ', metrics[[j]], '.')
       sz <- power_sizes(sizes, lev, ng, min(ng) - 1L, FALSE)
       hits <- vapply(seq_len(nrow(sz$sizes)), function (s) {
         p <- alpha_power_draws(v, gj, sz$sizes[s, ], s - 1L, n_draws, id, seed, cpus)
@@ -696,19 +696,19 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
 # A probability strictly between 0 and 1.
 power_level <- function (v, arg) {
   if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v <= 0 || v >= 1)
-    stop('`', arg, '` must be a single number between 0 and 1.', call. = FALSE)
+    stop_input('`', arg, '` must be a single number between 0 and 1.', arg = arg)
   as.double(v)
 }
 
 power_flag <- function (v, arg) {
   if (!is.logical(v) || length(v) != 1 || is.na(v))
-    stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   v
 }
 
 power_n_draws <- function (v) {
   if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v < 1 || v %% 1 != 0 || v > 1e7)
-    stop('`n_draws` must be a whole number from 1 to 1e7.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number from 1 to 1e7.', arg = 'n_draws')
   as.integer(v)
 }
 
@@ -716,10 +716,10 @@ power_n_draws <- function (v) {
 # The pilot's groups as a factor of at least two groups.
 power_groups <- function (g) {
   if (!(is.factor(g) || is.character(g) || is.logical(g)))
-    stop('`groups` must be categorical: a factor, character, or logical vector.', call. = FALSE)
+    stop_input('`groups` must be categorical: a factor, character, or logical vector.', arg = 'groups')
   g <- droplevels(factor(g, exclude = NULL))
   if (nlevels(g) < 2L)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
   g
 }
 
@@ -736,22 +736,22 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE) {
   if (is.null(sizes)) {
     if (top < 2) {
       small <- lev[which.min(ng)]
-      stop('Group "', small, '" has only ', min(ng), ' sample: give `sizes`, or `replace = TRUE`.', call. = FALSE)
+      stop_input('Group "', small, '" has only ', min(ng), ' sample: give `sizes`, or `replace = TRUE`.')
     }
     sizes <- unique(round(seq(min(3, top), top, length.out = 10)))
   }
 
   if (!is.numeric(sizes) || length(sizes) == 0 || anyNA(sizes) || any(!is.finite(sizes)) ||
       any(sizes < 1) || any(sizes %% 1 != 0) || any(sizes > 1e6))
-    stop('`sizes` must be whole numbers of at least 1.', call. = FALSE)
+    stop_input('`sizes` must be whole numbers of at least 1.', arg = 'sizes')
 
   if (is.matrix(sizes)) {
     if (ncol(sizes) != G)
-      stop('A `sizes` matrix must have one column per group (', G, ').', call. = FALSE)
+      stop_input('A `sizes` matrix must have one column per group (', G, ').')
     if (!is.null(colnames(sizes))) {
       i <- match(lev, colnames(sizes))
       if (anyNA(i))
-        stop('The columns of `sizes` must be named by the groups: ', name_list(lev), '.', call. = FALSE)
+        stop_input('The columns of `sizes` must be named by the groups: ', name_list(lev), '.')
       sizes <- sizes[, i, drop = FALSE]
     }
     m     <- matrix(as.integer(sizes), nrow(sizes), G)
@@ -763,15 +763,15 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE) {
   }
 
   if (need_df && any(rowSums(m) <= G))
-    stop('Each study needs more samples in all than groups (', G, '), to leave residual degrees of freedom.', call. = FALSE)
+    stop_input('Each study needs more samples in all than groups (', G, '), to leave residual degrees of freedom.')
 
   if (!replace && !is.null(ng)) {
     over <- which(apply(m, 2L, max) > ng)
     if (length(over))
-      stop(
+      stop_input(
         'Group "', lev[[over[[1]]]], '" has ', ng[[over[[1]]]], ' samples, ',
         'fewer than the ', max(m[, over[[1]]]), ' in `sizes`: draw with ',
-        '`replace = TRUE`, or give smaller `sizes`.', call. = FALSE )
+        '`replace = TRUE`, or give smaller `sizes`.' )
   }
 
   colnames(m) <- lev
@@ -947,7 +947,7 @@ plot.mieco_power <- function (x, legend = 'bottomright', col = NULL, ...) {
 
   pos <- plot_legend_pos(legend)
   if (nrow(x) == 0)
-    stop('`x` has no rows: there is nothing to draw.', call. = FALSE)
+    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
 
   df    <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
   args  <- list(...)

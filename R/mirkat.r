@@ -287,7 +287,7 @@ mirkat <- function (
   m   <- length(dvs)
 
   if (n < 3)
-    stop('`dm` must have at least 3 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 3 samples.', arg = 'dm')
 
 
   #--------------------------------------------------------
@@ -300,26 +300,26 @@ mirkat <- function (
   if (is.factor(y) || is.character(y) || is.logical(y)) {
     cats <- if (is.factor(y)) levels(droplevels(y)) else sort(unique(as.character(y)))
     if (length(cats) != 2)
-      stop(
+      stop_input(
         'A categorical outcome must have two categories (a binary outcome); ',
         '`groups` has ', length(cats), '. MiRKAT tests continuous and binary ',
-        'outcomes only.', call. = FALSE )
+        'outcomes only.' )
     y       <- as.numeric(as.character(y) == cats[[2]])
     outcome <- 'binary'
   }
   else if (is.numeric(y)) {
     y <- as.double(y)
     if (!all(is.finite(y)))
-      stop('`groups` must have finite values.', call. = FALSE)
+      stop_input('`groups` must have finite values.', arg = 'groups')
     if (max(y) - min(y) <= 1e-12 * max(abs(y)))
-      stop('The outcome (`groups`) is constant: there is nothing to test.', call. = FALSE)
+      stop_input('The outcome (`groups`) is constant: there is nothing to test.')
     outcome <- 'continuous'
   }
   else {
-    stop(
+    stop_input(
       '`groups` must be numeric (a continuous outcome), or a factor, ',
       'character, or logical vector with two categories (a binary ',
-      'outcome).', call. = FALSE )
+      'outcome).', arg = 'groups' )
   }
 
 
@@ -330,7 +330,7 @@ mirkat <- function (
   Z <- matrix(1, n, 1)
   if (!is.null(formula)) {
     if (is.null(data))
-      stop('`data` is required with `formula`: the sample metadata.', call. = FALSE)
+      stop_input('`data` is required with `formula`: the sample metadata.', arg = 'data')
     des <- model_design(g$data, formula, lab, n, env = parent.frame())
     Z   <- cbind(Z, des$x, des$z)
   }
@@ -339,9 +339,9 @@ mirkat <- function (
   Z  <- Z[, qz$pivot[seq_len(d)], drop = FALSE]
 
   if (n - d < 2)
-    stop(
+    stop_input(
       'Too few samples (', n, ') for the null model\'s ', d, ' columns: ',
-      'at least ', d + 2, ' are needed.', call. = FALSE )
+      'at least ', d + 2, ' are needed.' )
 
   null <- mirkat_null(y, Z, outcome)
 
@@ -364,7 +364,7 @@ mirkat <- function (
   pm        <- if (need_perm) perm_matrix(permutations, n) else list(n_perm = 0L, perms = NULL)
 
   if (!is.null(pm$perms) && !is.null(strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   how   <- NULL
   numer <- NULL   # Twice each permutation p-value's numerator.
@@ -462,7 +462,7 @@ mirkat <- function (
 # match.arg() with mieco's message.
 mirkat_choice <- function (x, arg, choices) {
   if (!is.character(x) || length(x) != 1 || is.na(x) || !x %in% choices)
-    stop('`', arg, '` must be ', paste0("'", choices, "'", collapse = ', '), '.', call. = FALSE)
+    stop_input('`', arg, '` must be ', paste0("'", choices, "'", collapse = ', '), '.', arg = arg)
   x
 }
 
@@ -484,14 +484,14 @@ mirkat_dists <- function (dm) {
   }
 
   if (!is.list(dm) || length(dm) == 0)
-    stop(
+    stop_input(
       '`dm` must be a dist object or a symmetric matrix of distances, or a ',
-      'list of them.', call. = FALSE )
+      'list of them.', arg = 'dm' )
 
   dvs <- lapply(dm, dist_vector)
   n   <- dvs[[1]]$n
   if (any(vapply(dvs, `[[`, integer(1), 'n') != n))
-    stop('The distance matrices in `dm` must all have the same samples.', call. = FALSE)
+    stop_input('The distance matrices in `dm` must all have the same samples.')
 
   # Names: the list's, else each one's metric.
   nms <- names(dm)
@@ -509,7 +509,7 @@ mirkat_dists <- function (dm) {
     if (is.null(lab) || is.null(li) || identical(li, lab)) next
     o <- match(lab, li)
     if (anyNA(o) || anyDuplicated(lab))
-      stop('The distance matrices in `dm` must all have the same samples.', call. = FALSE)
+      stop_input('The distance matrices in `dm` must all have the same samples.')
     full <- mirkat_full(dvs[[i]]$dm, n)[o, o]
     dvs[[i]]$dm     <- full[lower.tri(full)]
     dvs[[i]]$labels <- lab
@@ -565,10 +565,9 @@ mirkat_null <- function (y, Z, outcome) {
   }
 
   fail <- function (msg)
-    stop(
+    stop_mieco(
       'The logistic regression of the outcome on the covariates failed (',
-      msg, '): the groups may be completely separated by the covariates.',
-      call. = FALSE )
+      msg, '): the groups may be completely separated by the covariates.' )
 
   fit <- withCallingHandlers(
     stats::glm.fit(Z, y, family = stats::binomial()),

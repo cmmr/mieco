@@ -223,21 +223,21 @@ composition_plot <- function (
   if (is.null(clust)) clust <- 'none'
 
   if (!isTRUE(heatmap) && !isFALSE(heatmap))
-    stop('`heatmap` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`heatmap` must be TRUE or FALSE.', arg = 'heatmap')
   legend <- cb_legend(legend)
 
   if (!is.null(n_features)) {
     n_features <- plot_count(n_features, 'n_features')
-    if (n_features < 1) stop('`n_features` must be at least 1.', call. = FALSE)
+    if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   }
   n_feature_groups <- plot_count(n_feature_groups, 'n_feature_groups')
-  if (n_feature_groups < 1) stop('`n_feature_groups` must be at least 1.', call. = FALSE)
+  if (n_feature_groups < 1) stop_input('`n_feature_groups` must be at least 1.', arg = 'n_feature_groups')
 
   vals <- stored_values(counts)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
 
 
@@ -263,7 +263,7 @@ composition_plot <- function (
   mt   <- .Call(C_comp_bar_means, counts, margin, cpus)
   keep <- which(mt$totals > 0)
   if (length(keep) == 0)
-    stop('`counts` has no sample with counts above 0, so there is nothing to draw.', call. = FALSE)
+    stop_input('`counts` has no sample with counts above 0, so there is nothing to draw.', arg = 'counts')
   if (length(keep) < n) {
     drop <- setdiff(seq_len(n), keep)
     warning(
@@ -351,7 +351,7 @@ composition_plot <- function (
 cb_legend <- function (legend) {
   if (is.null(legend) || isFALSE(legend) || identical(legend, NA)) return (NULL)
   if (!is.character(legend) || length(legend) != 1 || !legend %in% c('right', 'bottom'))
-    stop('`legend` must be "right", "bottom", or NULL for none.', call. = FALSE)
+    stop_input('`legend` must be "right", "bottom", or NULL for none.', arg = 'legend')
   legend
 }
 
@@ -395,7 +395,7 @@ cb_groups <- function (groups, data, n, labels) {
   idx <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, dn, nrow(data), ref = '`counts`')
@@ -500,19 +500,18 @@ cb_select <- function (means, fnames, feature_groups, n_features, n_feature_grou
 cb_feature_groups <- function (fg, fnames, p, named) {
 
   if (!is.atomic(fg) || !is.null(dim(fg)) || length(fg) == 0)
-    stop('`feature_groups` must be a vector with one value per feature of `counts`.', call. = FALSE)
+    stop_input('`feature_groups` must be a vector with one value per feature of `counts`.', arg = 'feature_groups')
 
   nm <- names(fg)
   if (named && !is.null(nm) && !anyNA(nm) && !anyDuplicated(nm) && all(fnames %in% nm)) {
     fg <- fg[match(fnames, nm)]
   }
   else if (length(fg) != p) {
-    stop(
+    stop_input(
       sprintf('`feature_groups` has %d value%s, but `counts` has %d feature%s.',
         length(fg), if (length(fg) == 1) '' else 's', p, if (p == 1) '' else 's'),
       if (named && !is.null(nm))
-        '\nName its values by feature to match them to the features by name.',
-      call. = FALSE )
+        '\nName its values by feature to match them to the features by name.', arg = 'feature_groups' )
   }
 
   lev <- if (is.factor(fg)) levels(fg) else NULL
@@ -549,21 +548,20 @@ cb_colours <- function (seg, col) {
 
   if (!is.null(col)) {
     if (!is.character(col) && !is.numeric(col))
-      stop('`col` must be a vector of colours.', call. = FALSE)
+      stop_input('`col` must be a vector of colours.', arg = 'col')
     nm <- names(col)
     if (!is.null(nm) && all(nzchar(nm))) {
       bad <- setdiff(nm, seg$label)
       if (length(bad))
-        stop('`col` names segments that are not drawn: ', name_list(bad), '.', call. = FALSE)
+        stop_input('`col` names segments that are not drawn: ', name_list(bad), '.', arg = 'col')
       cols[nm] <- col
     }
     else if (length(col) == K) {
       cols[] <- col
     }
     else {
-      stop(
-        sprintf('`col` must have one colour per segment (%d), or be named by segment.', K),
-        call. = FALSE )
+      stop_input(
+        sprintf('`col` must have one colour per segment (%d), or be named by segment.', K), arg = 'col' )
     }
   }
 

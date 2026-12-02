@@ -512,9 +512,9 @@ decontam <- function (
   do_prev <- method %in% c('prevalence', 'combined', 'minimum', 'either', 'both')
 
   if (do_prev && is.null(neg))
-    stop('`neg` is required for the prevalence test (method "', method, '").', call. = FALSE)
+    stop_input('`neg` is required for the prevalence test (method "', method, '").', arg = 'neg')
   if (do_freq && is.null(conc))
-    stop('`conc` is required for the frequency test (method "', method, '").', call. = FALSE)
+    stop_input('`conc` is required for the frequency test (method "', method, '").', arg = 'conc')
 
   two <- method %in% c('either', 'both')
   threshold <- decontam_threshold(threshold, two)
@@ -570,7 +570,7 @@ decontam_not <- function (
   if (missing(neg)) neg <- NULL
   info <- decontam_input()
   if (is.null(neg))
-    stop('`neg` is required: which samples are negative controls.', call. = FALSE)
+    stop_input('`neg` is required: which samples are negative controls.', arg = 'neg')
   threshold <- decontam_threshold(threshold, FALSE)
 
   core   <- decontam_core(info, NULL, neg, NULL, FALSE, TRUE, 'minimum', cpus)
@@ -616,19 +616,19 @@ decontam_input <- function (env = parent.frame()) {
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   remove('vals')
 
   norm <- env$norm
   if (!is.character(norm) || length(norm) != 1 || is.na(norm) ||
       !tolower(norm) %in% c('percent', 'none'))
-    stop(
+    stop_input(
       '`norm` must be "percent" or "none": both tests need non-negative ',
-      'relative abundances.', call. = FALSE )
+      'relative abundances.', arg = 'norm' )
   norm <- if (tolower(norm) == 'percent') NORM_PERCENT else NORM_NONE
 
   margin <- env$margin
@@ -646,7 +646,7 @@ decontam_input <- function (env = parent.frame()) {
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(smp$labels, smp$n, rn, nrow(data), ref = '`counts`')
@@ -666,7 +666,7 @@ decontam_choice <- function (v, choices, arg) {
   if (identical(v, choices)) return (choices[[1]])
   i <- if (is.character(v) && length(v) == 1 && !is.na(v)) pmatch(tolower(v), choices) else NA
   if (is.na(i))
-    stop('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE)
+    stop_input('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = arg)
   choices[[i]]
 }
 
@@ -676,16 +676,16 @@ decontam_choice <- function (v, choices, arg) {
 decontam_threshold <- function (threshold, two) {
   if (!is.numeric(threshold) || length(threshold) == 0 || anyNA(threshold) ||
       any(threshold < 0 | threshold > 1))
-    stop('`threshold` must be a number from 0 to 1.', call. = FALSE)
+    stop_input('`threshold` must be a number from 0 to 1.', arg = 'threshold')
   if (two) {
     if (length(threshold) > 2)
-      stop('`threshold` must be one or two numbers (frequency, prevalence).', call. = FALSE)
+      stop_input('`threshold` must be one or two numbers (frequency, prevalence).', arg = 'threshold')
     return (rep_len(as.double(threshold), 2L))
   }
   if (length(threshold) != 1)
-    stop(
+    stop_input(
       '`threshold` must be a single number; two (frequency, prevalence) ',
-      'only with method "either" or "both".', call. = FALSE )
+      'only with method "either" or "both".', arg = 'threshold' )
   as.double(threshold)
 }
 
@@ -724,7 +724,7 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
 
   # Samples with no counts are left out, as decontam does.
   if (!any(keep))
-    stop('Every sample in `counts` is empty (no counts).', call. = FALSE)
+    stop_input('Every sample in `counts` is empty (no counts).')
   if (!all(keep))
     warning(
       'Removed ', sum(!keep), ' sample', if (sum(!keep) == 1) '' else 's',
@@ -735,7 +735,7 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
   if (!is.null(neg)) {
     v <- decontam_values(neg, 'neg', info)
     if (!is.logical(v$val))
-      stop(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.', call. = FALSE)
+      stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.')
     neg_code <- ifelse(is.na(v$val), -1L, as.integer(v$val))
   }
 
@@ -744,12 +744,12 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
   if (do_freq) {
     v <- decontam_values(conc, 'conc', info)
     if (!is.numeric(v$val))
-      stop(v$what, ' must be numeric: each sample\'s DNA concentration.', call. = FALSE)
+      stop_input(v$what, ' must be numeric: each sample\'s DNA concentration.')
     bad <- which(keep & (is.na(v$val) | !is.finite(v$val) | v$val <= 0))
     if (length(bad))
-      stop(
+      stop_input(
         v$what, ' must be finite and greater than 0, but is not for ',
-        decontam_samples(bad, info$labels), call. = FALSE )
+        decontam_samples(bad, info$labels) )
     logc <- ifelse(keep, log(as.double(v$val)), 0)
   }
 
@@ -768,9 +768,9 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
     f    <- factor(v$val[keep])
     tab  <- table(f)
     if (any(tab < 2))
-      stop(
+      stop_input(
         'Every batch needs at least 2 samples, but ', name_list(names(tab)[tab < 2]),
-        if (sum(tab < 2) == 1) ' has' else ' have', ' fewer.', call. = FALSE )
+        if (sum(tab < 2) == 1) ' has' else ' have', ' fewer.' )
     if (any(tab <= 4))
       warning(
         'Some batches have very few (<= 4) samples: ', name_list(names(tab)[tab <= 4]), '.',
@@ -985,7 +985,7 @@ decontam_plot_scores <- function (x, legend, ...) {
   vals <- if (two) list(x$p_freq, x$p_prev) else list(x$p)
   vals <- lapply(vals, function (v) v[is.finite(v)])
   if (all(lengths(vals) == 0))
-    stop('There are no scores to plot: every score is NA.', call. = FALSE)
+    stop_input('There are no scores to plot: every score is NA.')
 
   xlab <- if (info$not) 'Non-contaminant score (1 - prevalence score)'
           else switch(
@@ -1036,9 +1036,9 @@ decontam_plot_prevalence <- function (x, legend, ...) {
   n_neg <- attr(x, 'n_neg', exact = TRUE)
   n_pos <- attr(x, 'n_pos', exact = TRUE)
   if (all(is.na(x$prev_neg)) || !isTRUE(n_neg > 0) || !isTRUE(n_pos > 0))
-    stop(
+    stop_input(
       'The prevalence plot needs negative controls and true samples: run ',
-      'decontam() with `neg`.', call. = FALSE )
+      'decontam() with `neg`.' )
 
   args <- list(...)
   pos  <- plot_legend_pos(legend)
@@ -1136,16 +1136,16 @@ decontam_frequency_plot <- function (
   info <- decontam_input()
   pos  <- plot_legend_pos(legend)
   if (!isTRUE(models) && !isFALSE(models))
-    stop('`models` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`models` must be TRUE or FALSE.', arg = 'models')
   if (!isTRUE(log) && !isFALSE(log))
-    stop('`log` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`log` must be TRUE or FALSE.', arg = 'log')
   if (is.null(conc))
-    stop('`conc` is required: each sample\'s DNA concentration.', call. = FALSE)
+    stop_input('`conc` is required: each sample\'s DNA concentration.', arg = 'conc')
 
   idx  <- feature_set(features, info$features, info$D, 'features')
   keep <- info$keep
   if (!any(keep))
-    stop('Every sample in `counts` is empty (no counts).', call. = FALSE)
+    stop_input('Every sample in `counts` is empty (no counts).')
   if (!all(keep))
     warning(
       'Removed ', sum(!keep), ' sample', if (sum(!keep) == 1) '' else 's',
@@ -1153,18 +1153,18 @@ decontam_frequency_plot <- function (
 
   v <- decontam_values(conc, 'conc', info)
   if (!is.numeric(v$val))
-    stop(v$what, ' must be numeric: each sample\'s DNA concentration.', call. = FALSE)
+    stop_input(v$what, ' must be numeric: each sample\'s DNA concentration.')
   bad <- which(keep & (is.na(v$val) | !is.finite(v$val) | v$val <= 0))
   if (length(bad))
-    stop(v$what, ' must be finite and greater than 0, but is not for ',
-         decontam_samples(bad, info$labels), call. = FALSE)
+    stop_input(v$what, ' must be finite and greater than 0, but is not for ',
+         decontam_samples(bad, info$labels))
   cval <- as.double(v$val)
 
   negv <- rep(FALSE, info$n)
   if (!is.null(neg)) {
     v <- decontam_values(neg, 'neg', info)
     if (!is.logical(v$val))
-      stop(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.', call. = FALSE)
+      stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.')
     negv <- v$val
   }
 

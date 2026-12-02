@@ -197,7 +197,7 @@ composition_power <- function (
   alpha      <- power_level(alpha, 'alpha')
   conf_level <- power_level(conf_level, 'conf_level')
   if (!is.character(df) || length(df) != 1 || !df %in% c('hmp', 'test'))
-    stop("`df` must be 'hmp' or 'test'.", call. = FALSE)
+    stop_input("`df` must be 'hmp' or 'test'.", arg = 'df')
 
 
   #--------------------------------------------------------
@@ -207,7 +207,7 @@ composition_power <- function (
   if (!is.null(counts)) {
 
     if (!is.null(pi) || !is.null(theta))
-      stop('Give `counts` (a pilot), or `pi` and `theta`, not both.', call. = FALSE)
+      stop_input('Give `counts` (a pilot), or `pi` and `theta`, not both.')
 
     env  <- environment()
     info <- dirmult_input(env, 'composition_power()')
@@ -224,13 +224,13 @@ composition_power <- function (
     taxa <- if (is.null(info$features)) as.character(seq_len(info$D)) else info$features
     keep <- colSums(X) > 0
     if (sum(keep) < 2L)
-      stop('`counts` must have reads in at least 2 taxa.', call. = FALSE)
+      stop_input('`counts` must have reads in at least 2 taxa.', arg = 'counts')
     X    <- X[, keep, drop = FALSE]
     taxa <- taxa[keep]
 
     dep <- rowSums(X)
     if (any(dep == 0))
-      stop('Every sample in `counts` must have reads.', call. = FALSE)
+      stop_input('Every sample in `counts` must have reads.')
 
     est   <- .Call(C_xmcupo, X, codes, G, FALSE)
     pmat  <- t(est$pi)
@@ -243,34 +243,34 @@ composition_power <- function (
   else {
 
     if (is.null(pi) || is.null(theta))
-      stop('Give the pilot\'s `counts`, or both `pi` and `theta`.', call. = FALSE)
+      stop_input('Give the pilot\'s `counts`, or both `pi` and `theta`.')
     if (is.null(depths))
-      stop('`depths` is required with `pi`: the reads of each simulated sample.', call. = FALSE)
+      stop_input('`depths` is required with `pi`: the reads of each simulated sample.', arg = 'depths')
     if (is.null(sizes))
-      stop('`sizes` is required with `pi`: the samples per group to simulate.', call. = FALSE)
+      stop_input('`sizes` is required with `pi`: the samples per group to simulate.', arg = 'sizes')
 
     if (is.data.frame(pi)) pi <- as.matrix(pi)
     if (!is.matrix(pi) || !is.numeric(pi) || nrow(pi) < 2 || ncol(pi) < 2 ||
         any(!is.finite(pi)) || any(pi < 0))
-      stop('`pi` must be a numeric matrix with one row per group (at least 2) and one column per taxon (at least 2), of proportions.', call. = FALSE)
+      stop_input('`pi` must be a numeric matrix with one row per group (at least 2) and one column per taxon (at least 2), of proportions.', arg = 'pi')
     rs <- rowSums(pi)
     if (any(rs <= 0))
-      stop('Each row of `pi` must have a positive sum.', call. = FALSE)
+      stop_input('Each row of `pi` must have a positive sum.')
     pmat <- pi / rs
     G    <- nrow(pmat)
     lev  <- if (is.null(rownames(pi))) as.character(seq_len(G)) else rownames(pi)
     taxa <- if (is.null(colnames(pi))) as.character(seq_len(ncol(pi))) else colnames(pi)
 
     if (!is.numeric(theta) || !length(theta) %in% c(1L, G) || any(!is.finite(theta)))
-      stop('`theta` must be one number, or one per group (row of `pi`).', call. = FALSE)
+      stop_input('`theta` must be one number, or one per group (row of `pi`).', arg = 'theta')
     th <- rep_len(as.double(theta), G)
   }
 
   if (any(th >= 1, na.rm = TRUE) || anyNA(th))
-    stop('`theta` must be below 1.', call. = FALSE)
+    stop_input('`theta` must be below 1.', arg = 'theta')
   if (any(th < 0)) {
     if (is.null(pilot))
-      stop('`theta` must be at least 0.', call. = FALSE)
+      stop_input('`theta` must be at least 0.', arg = 'theta')
     warning(
       'Group', if (sum(th < 0) > 1) 's', ' ', name_list(lev[th < 0]), ' vary less ',
       'than a multinomial (theta estimated below 0): simulated with theta = 0.',
@@ -287,11 +287,11 @@ composition_power <- function (
   #--------------------------------------------------------
   if (!is.list(depths)) depths <- rep(list(depths), G)
   if (length(depths) != G)
-    stop('A list of `depths` must have one vector per group (', G, ').', call. = FALSE)
+    stop_input('A list of `depths` must have one vector per group (', G, ').')
   for (d in depths)
     if (!is.numeric(d) || length(d) == 0 || any(!is.finite(d)) || any(d < 1) ||
         any(d %% 1 != 0) || any(d > 2^53))
-      stop('`depths` must be whole numbers of at least 1.', call. = FALSE)
+      stop_input('`depths` must be whole numbers of at least 1.', arg = 'depths')
   doff <- as.integer(c(0, cumsum(lengths(depths))))
 
   sz <- power_sizes(sizes, lev, NULL, NULL, TRUE, need_df = FALSE)

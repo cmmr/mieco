@@ -306,9 +306,9 @@ tsne <- function (
 
   choices <- c('auto', 'exact', 'barnes_hut')
   if (!is.character(gradient) || length(gradient) != 1 || !gradient %in% choices)
-    stop('`gradient` must be "auto", "exact", or "barnes_hut".', call. = FALSE)
+    stop_input('`gradient` must be "auto", "exact", or "barnes_hut".', arg = 'gradient')
   if (gradient == 'barnes_hut' && k > 3)
-    stop('`gradient = "barnes_hut"` supports at most `n_axes = 3` dimensions.', call. = FALSE)
+    stop_input('`gradient = "barnes_hut"` supports at most `n_axes = 3` dimensions.', arg = 'gradient')
 
   ia       <- ord_init_arg(init, c('pcoa', 'random'))
   init     <- ia$init
@@ -322,13 +322,13 @@ tsne <- function (
 
   # Coordinates (n x k) are indexed with ints in C.
   if (as.double(n) * k > .Machine$integer.max)
-    stop('`n_axes` is too large: ', n, ' samples times `n_axes` dimensions must be ',
-         'at most ', .Machine$integer.max, '.', call. = FALSE)
+    stop_input('`n_axes` is too large: ', n, ' samples times `n_axes` dimensions must be ',
+         'at most ', .Machine$integer.max, '.', arg = 'n_axes')
 
   if (!is.null(init_mtx)) {
     init_mtx <- ord_init_matrix(init_mtx, n, k)
     if (n >= 2 && any(apply(init_mtx, 2L, function (v) all(v == v[[1]]))))
-      stop('`init` must not have a column whose values are all the same.', call. = FALSE)
+      stop_input('`init` must not have a column whose values are all the same.', arg = 'init')
   }
 
 
@@ -402,9 +402,9 @@ tsne <- function (
   res  <- .Call(C_tsne_run, P, init_mtx, iopt, dopt)
 
   if (res$diverged)
-    stop(
+    stop_input(
       't-SNE diverged: coordinates became infinite or NaN. ',
-      'Try a smaller `learning_rate` or `early_exaggeration`.', call. = FALSE )
+      'Try a smaller `learning_rate` or `early_exaggeration`.' )
 
   result(res$points, res$kl, res$n_iter)
 }

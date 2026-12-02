@@ -499,11 +499,11 @@ hill_standardize <- function (
   n_bootstraps     <- hx_check_n_boot(n_bootstraps)
   conf_level <- hx_check_conf(conf_level)
   if (!is.null(coverage) && !is.null(depth))
-    stop('Give `coverage` or `depth`, not both.', call. = FALSE)
+    stop_input('Give `coverage` or `depth`, not both.')
   if (!is.null(coverage) &&
       (!is.numeric(coverage) || length(coverage) != 1 || is.na(coverage) ||
        coverage <= 0 || coverage > 1))
-    stop('`coverage` must be NULL or a single number in (0, 1].', call. = FALSE)
+    stop_input('`coverage` must be NULL or a single number in (0, 1].', arg = 'coverage')
   if (!is.null(depth))
     depth <- rc_check_whole(depth, 'depth', 1, 'NULL or a whole number of at least 1')
 
@@ -746,11 +746,11 @@ hx_inc_names <- function (nms) {
 hx_assemblages <- function (env) {
   incidence <- env$incidence
   if (!is.logical(incidence) || length(incidence) != 1 || is.na(incidence))
-    stop('`incidence` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`incidence` must be TRUE or FALSE.', arg = 'incidence')
 
   if (!incidence) {
     if (!is.null(env$groups) || !is.null(env$data))
-      stop('`groups` and `data` are used only with `incidence = TRUE`.', call. = FALSE)
+      stop_input('`groups` and `data` are used only with `incidence = TRUE`.', arg = 'groups')
     counts <- rarefied_counts(env)
     info   <- count_samples(counts, env$margin)
     n      <- info$n
@@ -820,7 +820,7 @@ hx_warn_empty <- function (totals, labels) {
 
 hx_check_q <- function (q) {
   if (!is.numeric(q) || length(q) == 0 || anyNA(q) || !all(q %in% c(0, 1, 2)))
-    stop('`q` must be one or more of 0, 1 and 2.', call. = FALSE)
+    stop_input('`q` must be one or more of 0, 1 and 2.', arg = 'q')
   unique(as.double(q))
 }
 
@@ -828,7 +828,7 @@ hx_check_q <- function (q) {
 hx_check_n_boot <- function (n_bootstraps) {
   if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || is.na(n_bootstraps) ||
       n_bootstraps < 0 || n_bootstraps %% 1 != 0 || n_bootstraps > .Machine$integer.max)
-    stop('`n_bootstraps` must be a whole number of at least 0.', call. = FALSE)
+    stop_input('`n_bootstraps` must be a whole number of at least 0.', arg = 'n_bootstraps')
   as.integer(n_bootstraps)
 }
 
@@ -836,7 +836,7 @@ hx_check_n_boot <- function (n_bootstraps) {
 hx_check_conf <- function (conf_level) {
   if (!is.numeric(conf_level) || length(conf_level) != 1 || is.na(conf_level) ||
       conf_level <= 0 || conf_level >= 1)
-    stop('`conf_level` must be a single number between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number between 0 and 1.', arg = 'conf_level')
   as.double(conf_level)
 }
 
@@ -981,10 +981,10 @@ plot.mieco_hill_extrapolation <- function (
 
   have <- unique(x$size$q)
   if (length(have) == 0)
-    stop('`x` has no rows: there is nothing to draw.', call. = FALSE)
+    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
   if (is.null(q)) q <- have[[1]]
   if (!is.numeric(q) || length(q) != 1 || !q %in% have)
-    stop('`q` must be one of ', paste(have, collapse = ', '), ', the orders in `x`.', call. = FALSE)
+    stop_input('`q` must be one of ', paste(have, collapse = ', '), ', the orders in `x`.', arg = 'q')
 
   labs <- x$info$sample
   if (is.null(samples)) {
@@ -993,12 +993,12 @@ plot.mieco_hill_extrapolation <- function (
   else {
     keep <- if (is.numeric(samples)) labs[samples] else as.character(samples)
     if (anyNA(keep) || !all(keep %in% labs))
-      stop('`samples` must name samples of `x`, or give their positions.', call. = FALSE)
+      stop_input('`samples` must name samples of `x`, or give their positions.', arg = 'samples')
     keep <- unique(keep)
   }
   keep <- keep[keep %in% x$size$sample]
   if (length(keep) == 0)
-    stop('None of the samples has any rows to draw.', call. = FALSE)
+    stop_input('None of the samples has any rows to draw.')
   k    <- length(keep)
   cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
 
@@ -1079,5 +1079,5 @@ hx_plot_type <- function (type) {
     hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
     if (length(hit) == 1) return (if (hit == 'size') 'depth' else hit)
   }
-  stop('`type` must be one of "depth" (or "size"), "completeness", "coverage".', call. = FALSE)
+  stop_input('`type` must be one of "depth" (or "size"), "completeness", "coverage".', arg = 'type')
 }

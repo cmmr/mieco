@@ -29,27 +29,27 @@ plot_ellipses_arg <- function (ellipses, conf_level, kinds = PLOT_ELLIPSE_KINDS)
     '`ellipses` must be ', paste0('"', all[-length(all)], '"', collapse = ', '),
     ' or "', all[[length(all)]], '".' )
   if (!is.character(ellipses) || length(ellipses) != 1L || is.na(ellipses) || !nzchar(ellipses))
-    stop(msg, call. = FALSE)
+    stop_input(msg)
 
   kind <- if (ellipses %in% all) ellipses else {
     hit <- all[startsWith(all, ellipses)]
     if (length(hit) > 1L)
-      stop(sprintf(
+      stop_input(sprintf(
         '`ellipses = "%s"` is ambiguous: it could be %s.', ellipses,
-        paste0('"', hit, '"', collapse = ' or ') ), call. = FALSE)
-    if (length(hit) == 0L) stop(msg, call. = FALSE)
+        paste0('"', hit, '"', collapse = ' or ') ), arg = 'ellipses')
+    if (length(hit) == 0L) stop_input(msg)
     hit
   }
 
   if (is.null(conf_level)) {
     if (!kind %in% c('none', 'sd', 'se', 'ehull'))
-      stop(
+      stop_input(
         '`conf_level = NULL` (one standard deviation or error) is for ',
-        '`ellipses = "sd"` or `"se"`.', call. = FALSE )
+        '`ellipses = "sd"` or `"se"`.', arg = 'conf_level' )
   }
   else if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
            !(conf_level > 0 && conf_level < 1)) {
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
   }
 
   kind
@@ -59,7 +59,7 @@ plot_ellipses_arg <- function (ellipses, conf_level, kinds = PLOT_ELLIPSE_KINDS)
 # Checks `hulls`: TRUE or FALSE.
 plot_hulls_arg <- function (hulls) {
   if (!isTRUE(hulls) && !isFALSE(hulls))
-    stop('`hulls` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`hulls` must be TRUE or FALSE.', arg = 'hulls')
   hulls
 }
 
@@ -73,7 +73,7 @@ plot_spiders_arg <- function (spiders) {
     i <- pmatch(spiders, c('centroid', 'median'))
     if (!is.na(i)) return (c('centroid', 'median')[[i]])
   }
-  stop('`spiders` must be TRUE, FALSE, "centroid" or "median".', call. = FALSE)
+  stop_input('`spiders` must be TRUE, FALSE, "centroid" or "median".', arg = 'spiders')
 }
 
 
@@ -83,7 +83,7 @@ plot_fill_arg <- function (fill) {
   if (isFALSE(fill)) return (0)
   if (isTRUE(fill))  return (0.25)
   if (!is.numeric(fill) || length(fill) != 1L || is.na(fill) || fill < 0 || fill > 1)
-    stop('`fill` must be TRUE, FALSE, or an opacity from 0 to 1.', call. = FALSE)
+    stop_input('`fill` must be TRUE, FALSE, or an opacity from 0 to 1.', arg = 'fill')
   as.double(fill)
 }
 

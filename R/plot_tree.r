@@ -262,7 +262,7 @@ tree_plot <- function (
     clade_labels = NULL, legend = TRUE, col = NULL, ... ) {
 
   if (!isTRUE(legend) && !isFALSE(legend))
-    stop('`legend` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`legend` must be TRUE or FALSE.', arg = 'legend')
 
   src <- tree_plot_source(tree, values, groups, data, axes)
   tr  <- src$tree
@@ -355,8 +355,8 @@ tree_layout <- function (tree, aligned = FALSE) {
 
   no_len <- is.null(w$x) || all(tree$edge.length == 0)
   if (!aligned && !no_len && any(tree$edge.length < 0))
-    stop('`tree` has negative branch lengths, which this type cannot ',
-         'draw: use type = \'cladogram\' or \'radial\'.', call. = FALSE)
+    stop_input('`tree` has negative branch lengths, which this type cannot ',
+         'draw: use type = \'cladogram\' or \'radial\'.', arg = 'tree')
 
   x <- if (aligned || no_len) as.double(w$height[[root]] - w$height) else w$x
 
@@ -403,18 +403,18 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
 
   only <- function (what) {
     if (!is.null(groups) || !is.null(data))
-      stop('`groups` and `data` are only used with a philr() result.', call. = FALSE)
+      stop_input('`groups` and `data` are only used with a philr() result.', arg = 'groups')
     if (!is.null(values))
-      stop('`values` can\'t be given with ', what, ', which has its own.', call. = FALSE)
+      stop_input('`values` can\'t be given with ', what, ', which has its own.', arg = 'values')
   }
   meth <- attr(tree, 'method', exact = TRUE)
 
   if (inherits(tree, 'mieco_lefse')) {
     tr <- attr(tree, 'tree', exact = TRUE)
     if (is.null(tr))
-      stop('A lefse() result has no tree to draw: run lefse() with ',
+      stop_input('A lefse() result has no tree to draw: run lefse() with ',
            '`taxonomy` for its clade tree, or give it as `values` with a ',
-           'tree whose labels are its features.', call. = FALSE)
+           'tree whose labels are its features.')
     only('a lefse() result')
     out$tree   <- tr
     out$values <- tree
@@ -427,7 +427,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
     L <- attr(tree, 'loadings', exact = TRUE)
     if (!is.numeric(axes) || length(axes) != 1L || is.na(axes) || axes %% 1 != 0 ||
         axes < 1 || axes > ncol(L))
-      stop(sprintf('`axes` must be one axis number from 1 to %d.', ncol(L)), call. = FALSE)
+      stop_input(sprintf('`axes` must be one axis number from 1 to %d.', ncol(L)), arg = 'axes')
     out$tree   <- attr(tree, 'tree', exact = TRUE)
     out$values <- stats::setNames(as.double(L[, axes]), rownames(L))
     out$kind   <- 'rpca_phylo'
@@ -440,7 +440,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
 
   if (identical(meth, 'philr') && is.matrix(tree)) {
     if (!is.null(values))
-      stop('`values` can\'t be given with a philr() result, which has its own.', call. = FALSE)
+      stop_input('`values` can\'t be given with a philr() result, which has its own.', arg = 'values')
     tr <- attr(tree, 'tree', exact = TRUE)
     x  <- unclass(tree)
     nl <- tr$node.label
@@ -450,7 +450,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
     out$title <- 'PhILR balances'
     if (is.null(groups)) {
       if (!is.null(data))
-        stop('`data` is only used with `groups`.', call. = FALSE)
+        stop_input('`data` is only used with `groups`.', arg = 'data')
       out$values <- colMeans(x)
       out$key    <- 'Mean balance'
     }
@@ -458,7 +458,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
       g <- test_group_values(groups, data, nrow(x), rownames(x), ref = 'the philr() result')$groups
       lev <- if (is.factor(g)) levels(g) else sort(unique(g), method = 'radix')
       if (length(lev) != 2L)
-        stop('`groups` must have exactly two groups; it has ', length(lev), '.', call. = FALSE)
+        stop_input('`groups` must have exactly two groups; it has ', length(lev), '.', arg = 'groups')
       a <- g == lev[[1]]
       out$values <- colMeans(x[!a, , drop = FALSE]) - colMeans(x[a, , drop = FALSE])
       out$key    <- sprintf('Balance: %s - %s', lev[[2]], lev[[1]])
@@ -468,7 +468,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
   }
 
   if (!is.null(groups) || !is.null(data))
-    stop('`groups` and `data` are only used with a philr() result.', call. = FALSE)
+    stop_input('`groups` and `data` are only used with a philr() result.', arg = 'groups')
 
   if (inherits(tree, 'phylo')) return (out)
 
@@ -481,8 +481,8 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
     return (out)
   }
 
-  stop('`tree` must be a phylo tree, an rpca_phylo(), philr() or lefse() ',
-       'result, or a taxonomy table.', call. = FALSE)
+  stop_input('`tree` must be a phylo tree, an rpca_phylo(), philr() or lefse() ',
+       'result, or a taxonomy table.', arg = 'tree')
 }
 
 
@@ -493,7 +493,7 @@ tree_lefse_values <- function (src, res, lab) {
 
   idx <- match(lab, res$feature)
   if (all(is.na(idx)))
-    stop('None of the lefse() result\'s features are tip or node labels of `tree`.', call. = FALSE)
+    stop_input('None of the lefse() result\'s features are tip or node labels of `tree`.')
 
   grp  <- attr(res, 'groups', exact = TRUE)
   rep  <- res$reject %in% TRUE
@@ -527,14 +527,14 @@ tree_values <- function (values, tree) {
   ok   <- (is.numeric(values) || is.factor(values) || is.character(values) || is.logical(values)) &&
     is.null(dim(values))
   if (!ok)
-    stop('`values` must be a numeric, factor, character or logical vector, ',
-         'or a lefse() result.', call. = FALSE)
+    stop_input('`values` must be a numeric, factor, character or logical vector, ',
+         'or a lefse() result.', arg = 'values')
 
   nm <- names(values)
   if (is.null(nm)) {
     if (length(values) != N)
-      stop('`values` must be named by tip and node labels, or have one value ',
-           'per node (Ntip + Nnode = ', N, ').', call. = FALSE)
+      stop_input('`values` must be named by tip and node labels, or have one value ',
+           'per node (Ntip + Nnode = ', N, ').', arg = 'values')
     return (values)
   }
 
@@ -542,9 +542,9 @@ tree_values <- function (values, tree) {
   idx <- match(nm, lab)
   bad <- unique(nm[is.na(idx)])
   if (length(bad))
-    stop('`values` has names that are not tip or node labels of `tree`: ',
+    stop_input('`values` has names that are not tip or node labels of `tree`: ',
          paste0('"', utils::head(bad, 5L), '"', collapse = ', '),
-         if (length(bad) > 5L) ', ...', '.', call. = FALSE)
+         if (length(bad) > 5L) ', ...', '.', arg = 'values')
 
   out <- values[rep(NA_integer_, N)]
   out[idx] <- values
@@ -574,7 +574,7 @@ tree_clade_depths <- function (clade_labels) {
   ok <- is.numeric(clade_labels) && length(clade_labels) >= 1L && !anyNA(clade_labels) &&
     all(clade_labels %% 1 == 0) && all(clade_labels >= 1)
   if (!ok)
-    stop('`clade_labels` must be depths (whole numbers of at least 1), or NULL.', call. = FALSE)
+    stop_input('`clade_labels` must be depths (whole numbers of at least 1), or NULL.', arg = 'clade_labels')
   sort(unique(as.integer(clade_labels)))
 }
 
@@ -599,7 +599,7 @@ tree_style <- function (d) {
     else {
       if (!is.null(names(pal)) && all(lev %in% names(pal))) pal <- pal[lev]
       else if (length(pal) < k)
-        stop('`col` must have a colour per level of `values` (', k, '), or be named by level.', call. = FALSE)
+        stop_input('`col` must have a colour per level of `values` (', k, '), or be named by level.', arg = 'col')
       pal <- unname(pal[seq_len(k)])
     }
     code <- as.integer(val)
@@ -613,7 +613,7 @@ tree_style <- function (d) {
     pal <- d$col
     if (is.null(pal)) pal <- grDevices::hcl.colors(65, 'Blue-Red 3')
     else {
-      if (length(pal) < 2L) stop('`col` must be two or more colours for numeric values.', call. = FALSE)
+      if (length(pal) < 2L) stop_input('`col` must be two or more colours for numeric values.', arg = 'col')
       pal <- grDevices::colorRampPalette(pal)(65)
     }
     ok <- is.finite(val)

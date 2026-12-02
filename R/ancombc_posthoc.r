@@ -350,13 +350,13 @@ ancombc_trend_fit <- function (env, null_draws) {
   }
   if (is.matrix(patterns)) patterns <- list(patterns)
   if (!is.list(patterns) || length(patterns) == 0L)
-    stop('`patterns` must be a list of constraint matrices.', call. = FALSE)
+    stop_input('`patterns` must be a list of constraint matrices.', arg = 'patterns')
   for (i in seq_along(patterns)) {
     p <- patterns[[i]]
     if (!is.numeric(p) || !is.matrix(p) || ncol(p) != k || nrow(p) < 1L || !all(is.finite(p)))
-      stop(
+      stop_input(
         'Each of `patterns` must be a numeric matrix with one column per ',
-        'coefficient of `groups` (', k, ').', call. = FALSE )
+        'coefficient of `groups` (', k, ').' )
     storage.mode(p) <- 'double'
     patterns[[i]] <- unname(p)
   }
@@ -369,7 +369,7 @@ ancombc_trend_fit <- function (env, null_draws) {
   if (!is.null(names(nodes)) && all(names(nodes) %in% nms)) nodes <- nodes[nms]
   if (!is.numeric(nodes) || length(nodes) != length(patterns) || anyNA(nodes) ||
       any(nodes %% 1 != 0) || any(nodes < 1 | nodes > k))
-    stop('`nodes` must give each pattern a coefficient between 1 and ', k, '.', call. = FALSE)
+    stop_input('`nodes` must give each pattern a coefficient between 1 and ', k, '.', arg = 'nodes')
 
 
   #--------------------------------------------------------
@@ -426,7 +426,7 @@ posthoc_setup <- function (env, boot = FALSE) {
   fit <- env$fit
   if (!inherits(fit, 'mieco_ancombc') || is.null(attr(fit, 'coef')) ||
       is.null(attr(attr(fit, 'design'), 'xlevels')))
-    stop('`fit` must be a result of ancombc() or ancombc2().', call. = FALSE)
+    stop_input('`fit` must be a result of ancombc() or ancombc2().', arg = 'fit')
 
   validate_cpus(env)
 
@@ -436,26 +436,26 @@ posthoc_setup <- function (env, boot = FALSE) {
   terms  <- attr(design, 'term.labels')
 
   if (is.null(groups))
-    stop(
+    stop_input(
       '`groups` is required: the fit was made without one, so name a ',
-      'categorical variable of its formula.', call. = FALSE )
+      'categorical variable of its formula.', arg = 'groups' )
   if (!is.character(groups) || length(groups) != 1L || is.na(groups))
-    stop('`groups` must be the name of a variable in the fit\'s formula.', call. = FALSE)
+    stop_input('`groups` must be the name of a variable in the fit\'s formula.', arg = 'groups')
   term <- match(groups, terms)
   if (is.na(term))
-    stop('`groups` must be a term in the fit\'s formula: ', name_list(groups), ' is not.', call. = FALSE)
+    stop_input('`groups` must be a term in the fit\'s formula: ', name_list(groups), ' is not.', arg = 'groups')
   if (!groups %in% names(xlev))
-    stop('`groups` (', name_list(groups), ') must be categorical.', call. = FALSE)
+    stop_input('`groups` (', name_list(groups), ') must be categorical.', arg = 'groups')
   lev <- xlev[[groups]]
   if (length(lev) < 3L)
-    stop('`groups` must have at least three observed levels.', call. = FALSE)
+    stop_input('`groups` must have at least three observed levels.', arg = 'groups')
   gi <- which(attr(design, 'assign') == term)
   if (length(gi) < 2L)
     # nocov start (the fits' designs code a factor of three or more levels
     # in two or more columns, by treatment or full coding)
-    stop(
+    stop_input(
       '`groups` (', name_list(groups), ') gives fewer than two design columns: ',
-      'it must be categorical.', call. = FALSE )
+      'it must be categorical.', arg = 'groups' )
     # nocov end
 
   # Treatment coding (with an intercept): the levels after the first, each
@@ -471,7 +471,7 @@ posthoc_setup <- function (env, boot = FALSE) {
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
-    stop('`alpha` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
 
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
@@ -506,7 +506,7 @@ posthoc_setup <- function (env, boot = FALSE) {
     n_bootstraps <- env$n_bootstraps
     if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1L || !is.finite(n_bootstraps) ||
         n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > .Machine$integer.max)
-      stop('`n_bootstraps` must be a single positive integer.', call. = FALSE)
+      stop_input('`n_bootstraps` must be a single positive integer.', arg = 'n_bootstraps')
     validate_seed(env)
     out$n_bootstraps <- as.integer(n_bootstraps)
     out$seed         <- env$seed
@@ -681,15 +681,15 @@ structural_zeros <- function (counts, groups, data = NULL, margin = 1L, neg_lb =
   na_rule(environment(), 'counts', 'groups')
 
   if (!isTRUE(neg_lb) && !isFALSE(neg_lb))
-    stop('`neg_lb` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`neg_lb` must be TRUE or FALSE.', arg = 'neg_lb')
 
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   remove('vals')
 
   switch(

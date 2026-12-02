@@ -225,7 +225,7 @@ plsda <- function (
   k <- ord_k(n_axes)
 
   if (!isTRUE(scale) && !isFALSE(scale))
-    stop('`scale` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`scale` must be TRUE or FALSE.', arg = 'scale')
 
 
   # Dimensions and names, with samples first.
@@ -252,7 +252,7 @@ plsda <- function (
   ng  <- length(lev)
 
   if (ng < 2)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
 
   y <- outer(as.integer(grp), seq_len(ng), '==') + 0
   y <- sweep(y, 2L, colMeans(y))

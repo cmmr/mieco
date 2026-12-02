@@ -303,9 +303,9 @@ list_count_ords <- function (
 #'
 match_count_ord <- function (method) {
 
-  if (!is.character(method)) stop('`method` must be a character vector')
-  if (length(method) != 1)   stop('`method` must be length 1')
-  if (is.na(method))         stop('`method` must not be NA')
+  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
+  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
+  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
 
   df <- COUNT_ORDS
 
@@ -315,29 +315,29 @@ match_count_ord <- function (method) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop('`method` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
 
   # Methods of the other wrappers.
   if (needle %in% names(exact_names('ORDINATIONS'))) {
     id <- exact_names('ORDINATIONS')[[needle]]
-    stop(
+    stop_input(
       '`method = "', method, '"`: ', id, '() takes distances, not a count table. ',
-      'Use dist_ord(dm, "', id, '"), or call ', id, '() directly.' )
+      'Use dist_ord(dm, "', id, '"), or call ', id, '() directly.', arg = 'method' )
   }
   if (needle %in% names(exact_names('DIST_TESTS')))
-    stop('`method = "', method, '"` is a test, not an ordination: use dist_test().')
+    stop_input('`method = "', method, '"` is a test, not an ordination: use dist_test().', arg = 'method')
   if (needle %in% names(exact_names('DA_TESTS')))
-    stop('`method = "', method, '"` is a differential abundance test, not an ordination: use da_test().')
+    stop_input('`method = "', method, '"` is a differential abundance test, not an ordination: use da_test().', arg = 'method')
 
   match <- match_name(needle, 'COUNT_ORDS', df$id)
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'method' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'method' )
 
   count_ord_info(df[df$id == match,])
 }

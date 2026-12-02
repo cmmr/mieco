@@ -43,9 +43,9 @@ validate_clust <- function (env = parent.frame()) {
     return (invisible())
   }
   if (!is.character(clust) || length(clust) != 1 || !clust %in% DIST_CLUST)
-    stop(
+    stop_input(
       '`clust` must be NULL, FALSE, or one of ',
-      paste0('"', DIST_CLUST, '"', collapse = ', '), '.', call. = FALSE )
+      paste0('"', DIST_CLUST, '"', collapse = ', '), '.', arg = 'clust' )
   invisible()
 }
 
@@ -62,9 +62,9 @@ dist_clust <- function (d, clust, cpus = 1L) {
 
   if (!identical(clust, 'none')) {
     if (anyNA(d))
-      stop(
+      stop_input(
         '`clust` needs every distance, so it cannot be used with `pairs` ',
-        '(or distances that are NA).', call. = FALSE )
+        '(or distances that are NA).', arg = 'clust' )
     ord <- dist_clust_order(d, clust, cpus)
     d   <- dist_reorder(d, ord)
     attr(d, 'order') <- ord

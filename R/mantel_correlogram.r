@@ -231,11 +231,11 @@ mantel_correlogram <- function (
   for (arg in c('cutoff', 'progressive')) {
     v <- get(arg)
     if (!isTRUE(v) && !isFALSE(v))
-      stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   }
 
   if (!is.null(breaks) && !is.null(n_classes))
-    stop('Give `breaks` or `n_classes`, not both.', call. = FALSE)
+    stop_input('Give `breaks` or `n_classes`, not both.')
 
   if (missing(y)) y <- NULL
   inp    <- mantel_inputs(dm, y, data, NULL, strata, coords = TRUE)
@@ -247,7 +247,7 @@ mantel_correlogram <- function (
 
   pm <- perm_matrix(permutations, n)
   if (!is.null(pm$perms) && !is.null(strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
 
   #--------------------------------------------------------
@@ -390,9 +390,9 @@ correlogram_p_adjust <- function (p_adjust) {
             pmatch(p_adjust, opts)
           else NA_integer_
   if (is.na(m))
-    stop(
+    stop_input(
       '`p_adjust` must be one of ', paste0("'", opts, "'", collapse = ', '),
-      ' (see stats::p.adjust()).', call. = FALSE )
+      ' (see stats::p.adjust()).', arg = 'p_adjust' )
   opts[[m]]
 }
 
@@ -408,7 +408,7 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
   if (!is.null(breaks)) {
     if (!is.numeric(breaks) || length(breaks) < 2 || !all(is.finite(breaks)) ||
         any(diff(breaks) <= 0))
-      stop('`breaks` must be at least two finite numbers, in increasing order.', call. = FALSE)
+      stop_input('`breaks` must be at least two finite numbers, in increasing order.', arg = 'breaks')
     return (as.double(breaks))
   }
 
@@ -417,14 +417,14 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
   }
   else if (!is.numeric(n_classes) || length(n_classes) != 1 || !is.finite(n_classes) ||
            n_classes < 1 || n_classes != round(n_classes)) {
-    stop('`n_classes` must be a whole number of at least 1.', call. = FALSE)
+    stop_input('`n_classes` must be a whole number of at least 1.', arg = 'n_classes')
   }
 
   lo <- min(yv)
   hi <- max(yv)
   if (!(hi > lo))
-    stop('`y` has the same distance between every pair of samples, so it ',
-         'has no distance classes.', call. = FALSE)
+    stop_input('`y` has the same distance between every pair of samples, so it ',
+         'has no distance classes.', arg = 'y')
 
   seq(lo, hi, length.out = n_classes + 1)
 }
@@ -464,14 +464,14 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
 plot.mieco_mantel_correlogram <- function (x, alpha = 0.05, ...) {
 
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
-    stop('`alpha` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')
 
   if (!all(c('class_mid', 'r', 'p_value', 'p_adjusted') %in% names(x)))
-    stop('`x` must be a mantel_correlogram() result.', call. = FALSE)
+    stop_input('`x` must be a mantel_correlogram() result.', arg = 'x')
 
   ok <- !is.na(x$r)
   if (!any(ok))
-    stop('`x` has no tested classes to plot.', call. = FALSE)
+    stop_input('`x` has no tested classes to plot.', arg = 'x')
 
   mid <- x$class_mid[ok]
   r   <- x$r[ok]

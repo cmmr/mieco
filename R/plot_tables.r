@@ -55,13 +55,13 @@ plot.mieco_envfit <- function (
     x, add = FALSE, axes = c(1, 2), p_max = 1, col = 'blue3', ... ) {
 
   if (!isTRUE(add) && !isFALSE(add))
-    stop('`add` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`add` must be TRUE or FALSE.', arg = 'add')
   if (!is.numeric(p_max) || length(p_max) != 1 || is.na(p_max))
-    stop('`p_max` must be a number.', call. = FALSE)
+    stop_input('`p_max` must be a number.', arg = 'p_max')
 
   cols <- setdiff(names(x), c('variable', 'level', 'r2', 'p_value', 'z'))
   if (length(cols) < 2)
-    stop('`x` has only one axis: there is nothing to draw in two dimensions.', call. = FALSE)
+    stop_input('`x` has only one axis: there is nothing to draw in two dimensions.', arg = 'x')
   cols <- cols[plot_axes(axes, length(cols))]
 
   p    <- x$p_value
@@ -153,12 +153,12 @@ plot.mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
   n_taxa <- plot_count(n_taxa, 'n_taxa')
   args   <- list(...)
   if (n_taxa < 1)
-    stop('`n_taxa` must be at least 1.', call. = FALSE)
+    stop_input('`n_taxa` must be at least 1.', arg = 'n_taxa')
 
   all_pairs <- unique(x$pair)
   if (is.null(pairs)) pairs <- all_pairs
   if (!is.character(pairs) || length(pairs) == 0 || !all(pairs %in% all_pairs))
-    stop('`pairs` must be among ', name_list(all_pairs), '.', call. = FALSE)
+    stop_input('`pairs` must be among ', name_list(all_pairs), '.', arg = 'pairs')
   pairs <- all_pairs[all_pairs %in% pairs]
 
   overall <- attr(x, 'overall', exact = TRUE)
@@ -440,7 +440,7 @@ plot_forest <- function (
 
   n <- plot_count(n, 'n_features')
   if (n < 1)
-    stop('`n_features` must be at least 1.', call. = FALSE)
+    stop_input('`n_features` must be at least 1.', arg = 'n_features')
 
   ok  <- which(is.finite(est))
   top <- utils::head(ok[order(p[ok])], n)
@@ -538,7 +538,7 @@ plot_ranked <- function (
 
   n <- plot_count(n, 'n_features')
   if (n < 1)
-    stop('`n_features` must be at least 1.', call. = FALSE)
+    stop_input('`n_features` must be at least 1.', arg = 'n_features')
 
   D   <- length(stat)
   ord <- utils::head(order(stat, decreasing = TRUE), n)

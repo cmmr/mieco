@@ -377,10 +377,9 @@ alpha_label <- function (expr) {
 # metrics, samples).
 alpha_values <- function (x, xname) {
 
-  bad <- function () stop(
+  bad <- function () stop_input(
     '`x` must be a numeric vector with one value per sample, or a numeric ',
-    'matrix or data frame with a row per sample and a column per metric.',
-    call. = FALSE )
+    'matrix or data frame with a row per sample and a column per metric.', arg = 'x' )
 
   if (is.data.frame(x)) {
     if (!length(x) || !all(vapply(x, is.numeric, logical(1)))) bad()
@@ -401,15 +400,15 @@ alpha_values <- function (x, xname) {
   }
   else bad()
 
-  if (ncol(X) < 1L) stop('`x` must have at least one metric (column).', call. = FALSE)
-  if (nrow(X) < 2L) stop('`x` must have at least two samples.', call. = FALSE)
+  if (ncol(X) < 1L) stop_input('`x` must have at least one metric (column).', arg = 'x')
+  if (nrow(X) < 2L) stop_input('`x` must have at least two samples.', arg = 'x')
 
   if (is.null(metrics)) metrics <- as.character(seq_len(ncol(X)))
   blank <- is.na(metrics) | !nzchar(metrics)
   metrics[blank] <- as.character(which(blank))
   if (!is.null(samples) && (anyNA(samples) || anyDuplicated(samples))) {
     if (anyDuplicated(samples))
-      stop('`x` has duplicate sample names.', call. = FALSE)
+      stop_input('`x` has duplicate sample names.', arg = 'x')
     samples <- NULL
   }
 
@@ -428,7 +427,7 @@ alpha_data <- function (data) {
   }
   if (!is.data.frame(data)) {
     if (!is.matrix(data))
-      stop('`data` must be a data.frame, matrix, vector, or factor.', call. = FALSE)
+      stop_input('`data` must be a data.frame, matrix, vector, or factor.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
   }
   data
@@ -441,11 +440,11 @@ alpha_data <- function (data) {
 alpha_variable <- function (groups, data, n, samples) {
 
   if (is.null(groups))
-    stop('`groups` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`groups` is required: one value per sample, or a column name of `data`.', arg = 'groups')
   if (!is.atomic(groups) || !is.null(dim(groups)))
-    stop(
+    stop_input(
       '`groups` must be a vector or factor with one value per sample, ',
-      'or the name of a column of `data`.', call. = FALSE )
+      'or the name of a column of `data`.', arg = 'groups' )
 
   data <- alpha_data(data)
   idx  <- NULL
@@ -503,13 +502,13 @@ alpha_factor <- function (v) {
 
 alpha_conf_level <- function (v) {
   if (!is.numeric(v) || length(v) != 1L || is.na(v) || !(v > 0 && v < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
   as.double(v)
 }
 
 
 alpha_flag <- function (v, arg) {
-  if (!isTRUE(v) && !isFALSE(v)) stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+  if (!isTRUE(v) && !isFALSE(v)) stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   v
 }
 
@@ -574,12 +573,12 @@ alpha_group_input <- function (env, xname, categorical = TRUE) {
   if (categorical) {
     g <- alpha_factor(g)
     if (nlevels(g) < 2L)
-      stop('`groups` must have at least two different values.', call. = FALSE)
+      stop_input('`groups` must have at least two different values.', arg = 'groups')
   }
   else if (!is.numeric(g) || is.factor(g)) {
-    stop(
+    stop_input(
       '`groups` must be numeric for a correlation; for categorical groups, ',
-      'use alpha_wilcoxon(), alpha_kruskal(), or alpha_lm().', call. = FALSE )
+      'use alpha_wilcoxon(), alpha_kruskal(), or alpha_lm().', arg = 'groups' )
   }
 
   alpha_missing_warning(X, vals$metrics)
@@ -611,7 +610,7 @@ alpha_two_sample <- function (env, id, xname) {
   #--------------------------------------------------------
   if (pairwise) {
     if (!is.null(env$contrast))
-      stop('Give `contrast` or `pairwise = TRUE`, not both.', call. = FALSE)
+      stop_input('Give `contrast` or `pairwise = TRUE`, not both.')
     combos <- utils::combn(length(lev), 2L)
     gi     <- as.integer(g)
     sides  <- lapply(seq_len(ncol(combos)), function (k)
@@ -622,10 +621,10 @@ alpha_two_sample <- function (env, id, xname) {
   }
   else {
     if (is.null(env$contrast) && length(lev) > 2L)
-      stop(
+      stop_input(
         '`groups` has ', length(lev), ' groups: give `contrast = c(group1, ',
         'group2)` to compare two of them, or `pairwise = TRUE` to compare ',
-        'every pair, or test them all with alpha_kruskal().', call. = FALSE )
+        'every pair, or test them all with alpha_kruskal().', arg = 'groups' )
     ct <- if (is.null(env$contrast)) dirmult_contrast(g, lev[1:2]) else dirmult_contrast(g, env$contrast)
     sides    <- list(ct$side)
     g1       <- ct$contrast[[1]]
@@ -763,9 +762,9 @@ alpha_kruskal_fit <- function (env, xname) {
   posthoc <- env$posthoc
   if (!is.character(posthoc) || length(posthoc) != 1L || is.na(posthoc) ||
       !posthoc %in% c('dunn', 'kruskal'))
-    stop("`posthoc` must be 'dunn' or 'kruskal'.", call. = FALSE)
+    stop_input("`posthoc` must be 'dunn' or 'kruskal'.", arg = 'posthoc')
   if (!pairwise && env$ph_given)
-    stop('`posthoc` is only used with `pairwise = TRUE`.', call. = FALSE)
+    stop_input('`posthoc` is only used with `pairwise = TRUE`.', arg = 'posthoc')
 
   inp <- alpha_group_input(env, xname)
   X   <- inp$X
@@ -873,7 +872,7 @@ alpha_lm_fit <- function (env, xname) {
   by <- env$by
   if (!is.character(by) || length(by) != 1L || is.na(by) ||
       !by %in% c('terms', 'margin', 'overall', 'onedf'))
-    stop("`by` must be 'terms', 'margin', 'overall', or 'onedf'.", call. = FALSE)
+    stop_input("`by` must be 'terms', 'margin', 'overall', or 'onedf'.", arg = 'by')
 
   na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
@@ -886,9 +885,9 @@ alpha_lm_fit <- function (env, xname) {
   if (mixed) {
     if (!env$by_given) by <- 'margin'
     else if (by %in% c('terms', 'overall'))
-      stop(
+      stop_input(
         "`by = '", by, "'` isn't available for mixed models (with a random ",
-        "intercept): use 'margin' or 'onedf'.", call. = FALSE )
+        "intercept): use 'margin' or 'onedf'.", arg = 'by' )
   }
 
 
@@ -899,9 +898,9 @@ alpha_lm_fit <- function (env, xname) {
   formula <- rnd$fixed
   groups  <- env$groups
   if (is.null(formula) && is.null(groups))
-    stop(
+    stop_input(
       '`formula` or `groups` is required, such as `formula = ~ treatment + age` ',
-      'or `groups = "treatment"`.', call. = FALSE )
+      'or `groups = "treatment"`.', arg = 'formula' )
 
   data <- alpha_data(env$data)
   idx  <- NULL
@@ -913,20 +912,20 @@ alpha_lm_fit <- function (env, xname) {
 
   if (!is.null(groups)) {
     if (!is.atomic(groups) || !is.null(dim(groups)))
-      stop(
+      stop_input(
         '`groups` must be the name of a column of `data`, or a vector with ',
-        'one value per sample.', call. = FALSE )
+        'one value per sample.', arg = 'groups' )
     is_name <- is.character(groups) && length(groups) == 1L && !is.na(groups) &&
       !is.null(data) && groups %in% names(data)
     if (!is_name) {
       if (!is.null(formula))
-        stop(
+        stop_input(
           '`term` must name the term of interest: a ',
-          'column of `data` in `formula`.', call. = FALSE )
+          'column of `data` in `formula`.', arg = 'term' )
       if (!is.null(data) && 'group' %in% names(data))
-        stop(
+        stop_input(
           '`data` already has a column named "group": give `groups` as the ',
-          'name of a column of `data`.', call. = FALSE )
+          'name of a column of `data`.', arg = 'data' )
       gv <- per_sample(groups, 'groups', data, idx, samples, n, ref = '`x`')
       if (is.null(al)) al <- data.frame(group = gv, stringsAsFactors = FALSE)
       else             al[['group']] <- gv
@@ -936,7 +935,7 @@ alpha_lm_fit <- function (env, xname) {
       formula <- stats::as.formula(call('~', as.name(groups)), env = globalenv())
   }
   if (is.null(al))
-    stop('`data` is required: a data.frame of sample metadata.', call. = FALSE)
+    stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
 
   f    <- formula
   if (is.character(f) && length(f) == 1L && !is.na(f))
@@ -973,23 +972,23 @@ alpha_lm_fit <- function (env, xname) {
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop('Not found in `data`: ', name_list(v), call. = FALSE)
+      stop_input('Not found in `data`: ', name_list(v))
     codes <- as.integer(factor(as.character(des$data[[v]])))
     J <- max(codes)
     if (J < 2L)
-      stop('The random intercept\'s `', v, '` must have at least two values.', call. = FALSE)
+      stop_input('The random intercept\'s `', v, '` must have at least two values.')
     if (J >= nk)
-      stop(
+      stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', nk, ' samples).', call. = FALSE )
+        'are samples (', J, ' values, ', nk, ' samples).' )
     if (qr(dX)$rank < P)
-      stop('A mixed model needs a design of full rank.', call. = FALSE)
+      stop_input('A mixed model needs a design of full rank.')
     Z <- outer(codes, seq_len(J), '==') + 0
     if (qr(cbind(dX, Z))$rank == P)
-      stop(
+      stop_input(
         'The random intercept\'s `', v, '` is confounded with the fixed ',
         'effects (they fix each of its values\' mean), so its variance ',
-        'can\'t be estimated.', call. = FALSE )
+        'can\'t be estimated.' )
 
     fit <- .Call(C_alpha_lmm, dX, Y, codes, env$cpus)
     failed <- which(!is.finite(fit$sigma))
@@ -1058,7 +1057,7 @@ alpha_lm_fit <- function (env, xname) {
   else if (by == 'margin') {
     scope <- stats::drop.scope(stats::terms(des$formula))
     if (!length(scope))
-      stop('`formula` has no terms to test.', call. = FALSE)
+      stop_input('`formula` has no terms to test.', arg = 'formula')
     parts <- lapply(match(scope, tl), function (t) {
       cols <- which(asg == t)
       if (mixed) {
@@ -1132,25 +1131,25 @@ alpha_lm_fit <- function (env, xname) {
 
     gname <- des$groups
     if (is.null(gname))
-      stop('`pairwise = TRUE` needs `groups`: the factor whose levels to compare.', call. = FALSE)
+      stop_input('`pairwise = TRUE` needs `groups`: the factor whose levels to compare.', arg = 'pairwise')
     lev <- attr(X, 'xlevels')[[gname]]
     if (is.null(lev))
-      stop(
+      stop_input(
         '`pairwise = TRUE` compares the levels of a categorical `groups`, but `',
-        gname, '` is numeric.', call. = FALSE )
+        gname, '` is numeric.', arg = 'pairwise' )
     tt <- stats::terms(des$formula)
     fm <- attr(tt, 'factors')
     if (any(fm[gname, ] > 0 & attr(tt, 'order') > 1L))
-      stop(
+      stop_input(
         '`pairwise = TRUE` needs `', gname, '` not to be in an interaction: ',
-        'its differences then depend on the other variable.', call. = FALSE )
+        'its differences then depend on the other variable.', arg = 'pairwise' )
 
     ti   <- match(gname, tl)
     cols <- which(asg == ti)
     L    <- length(lev)
     colf <- if (length(cols) == L - 1L) c(NA, cols) else if (length(cols) == L) cols
     if (is.null(colf))
-      stop('`pairwise = TRUE` needs `', gname, '` coded with treatment contrasts.', call. = FALSE) # nocov
+      stop_input('`pairwise = TRUE` needs `', gname, '` coded with treatment contrasts.', arg = 'pairwise') # nocov
 
     combos <- utils::combn(L, 2L)
     a      <- (1 - conf_level) / 2
@@ -1279,13 +1278,13 @@ alpha_cor_fit <- function (env, xname) {
   method     <- env$method
   if (!is.character(method) || length(method) != 1L || is.na(method) ||
       !method %in% c('spearman', 'pearson'))
-    stop("`method` must be 'spearman' or 'pearson'.", call. = FALSE)
+    stop_input("`method` must be 'spearman' or 'pearson'.", arg = 'method')
 
   inp <- alpha_group_input(env, xname, categorical = FALSE)
   X   <- inp$X
   y   <- as.double(inp$groups)
   if (!all(is.finite(y)))
-    stop('`groups` must not have infinite values.', call. = FALSE)
+    stop_input('`groups` must not have infinite values.', arg = 'groups')
 
   res <- .Call(C_alpha_cor, X, y, method == 'spearman', env$cpus)
   n   <- res$n

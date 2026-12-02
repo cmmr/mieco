@@ -43,9 +43,9 @@ dist_vector <- function (dm) {
   }
 
   if (inherits(dm, 'formula'))
-    stop(
+    stop_input(
       '`dm` must be a dist object or a symmetric matrix, not a formula. ',
-      'Give the formula separately, e.g. permanova(dm, ~ group, meta).', call. = FALSE )
+      'Give the formula separately, e.g. permanova(dm, ~ group, meta).', arg = 'dm' )
 
   if (inherits(dm, 'dist')) {
 
@@ -55,7 +55,7 @@ dist_vector <- function (dm) {
 
     # As double: n * (n - 1) overflows an integer from n = 46342.
     if (length(n) != 1 || is.na(n) || n < 0 || length(dm) != as.double(n) * (n - 1) / 2)
-      stop('`dm` is not a valid dist object.', call. = FALSE)
+      stop_input('`dm` is not a valid dist object.', arg = 'dm')
   }
   else {
 
@@ -63,30 +63,30 @@ dist_vector <- function (dm) {
     n  <- nrow(dm)
 
     if (!is.numeric(dm) || is.null(n) || n != ncol(dm) || !isSymmetric(unname(dm)))
-      stop('`dm` must be a dist object or a symmetric numeric matrix.', call. = FALSE)
+      stop_input('`dm` must be a dist object or a symmetric numeric matrix.', arg = 'dm')
 
     labels <- if (is.null(rownames(dm))) colnames(dm) else rownames(dm)
     dm     <- dm[lower.tri(dm)]
   }
 
   if (!is.numeric(dm))
-    stop('`dm` must be numeric.', call. = FALSE)
+    stop_input('`dm` must be numeric.', arg = 'dm')
   if (!is.double(dm)) storage.mode(dm) <- 'double'
   attributes(dm) <- NULL
 
   if (length(dm)) {
 
     if (!all(is.finite(dm)))
-      stop('`dm` must not contain NA, NaN, or infinite values.', call. = FALSE)
+      stop_input('`dm` must not contain NA, NaN, or infinite values.', arg = 'dm')
 
     top <- max(dm)
     if (top > 1e150)
-      stop('`dm` has distances too large to square (over 1e150); rescale them.', call. = FALSE)
+      stop_input('`dm` has distances too large to square (over 1e150); rescale them.', arg = 'dm')
 
     low <- min(dm)
     if (low < 0) {
       if (low < -1e-12 * max(top, 0))
-        stop('`dm` must not contain negative distances.', call. = FALSE)
+        stop_input('`dm` must not contain negative distances.', arg = 'dm')
       dm[dm < 0] <- 0  # rounding error
     }
   }
@@ -106,9 +106,9 @@ formula_dm <- function (dm, formula) {
     return (list(dm = dm, formula = formula))
 
   if (!is.null(formula))
-    stop(
+    stop_input(
       'Give either a formula with the distances on its left-hand side (`dm`), ',
-      'or `dm` and `formula`, not both.', call. = FALSE )
+      'or `dm` and `formula`, not both.' )
 
   env <- environment(dm)
   lhs <- eval(dm[[2]], envir = if (is.null(env)) globalenv() else env)
@@ -127,7 +127,7 @@ ord_arg <- function (x, msg, whole = FALSE, lo = 0, hi = Inf) {
   ok <- is.numeric(x) && length(x) == 1 && is.finite(x) && x >= lo && x <= hi &&
     (!whole || x == floor(x))  # not x %% 1, which warns for huge x
 
-  if (!isTRUE(ok)) stop(msg, call. = FALSE)
+  if (!isTRUE(ok)) stop_input(msg)
 
   if (whole) as.integer(min(x, .Machine$integer.max)) else as.double(x)
 }
@@ -165,8 +165,8 @@ ord_init_arg <- function (init, choices) {
     return (list(init = 'matrix', mtx = init))
 
   if (!is.character(init) || length(init) != 1 || !init %in% choices)
-    stop('`init` must be ', paste0('"', choices, '"', collapse = ', '),
-         ', or a numeric matrix.', call. = FALSE)
+    stop_input('`init` must be ', paste0('"', choices, '"', collapse = ', '),
+         ', or a numeric matrix.', arg = 'init')
 
   list(init = init, mtx = NULL)
 }
@@ -178,8 +178,8 @@ ord_init_matrix <- function (mtx, n, k) {
 
   mtx <- unname(as.matrix(mtx))
   if (!is.numeric(mtx) || !identical(dim(mtx), c(n, k)) || !all(is.finite(mtx)))
-    stop('`init` must be a numeric matrix with ', n, ' rows and ', k,
-         ' columns, without NA or infinite values.', call. = FALSE)
+    stop_input('`init` must be a numeric matrix with ', n, ' rows and ', k,
+         ' columns, without NA or infinite values.', arg = 'init')
 
   storage.mode(mtx) <- 'double'
   mtx

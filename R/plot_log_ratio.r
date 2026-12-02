@@ -160,7 +160,7 @@ plot.mieco_log_ratio <- function (
   nms  <- names(v)
   v    <- unname(as.double(v))
   n    <- length(v)
-  if (n == 0) stop('`x` has no samples to plot.', call. = FALSE)
+  if (n == 0) stop_input('`x` has no samples to plot.', arg = 'x')
 
   g    <- plot_groups(n, nms, groups, data)
   look <- ord_plot_look(g, col, pch)
@@ -169,7 +169,7 @@ plot.mieco_log_ratio <- function (
   ylab <- log_ratio_ylab(x)
   sub  <- log_ratio_plot_sub(x)
 
-  if (!any(ok)) stop('`x` has no defined values to plot.', call. = FALSE)
+  if (!any(ok)) stop_input('`x` has no defined values to plot.', arg = 'x')
 
 
   # A numeric variable: a scatter plot.

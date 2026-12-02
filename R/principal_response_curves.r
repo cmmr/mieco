@@ -224,8 +224,8 @@ principal_response_curves <- function (
     norm = 'none', pseudocount = NULL, n_axes = 1L, scaling = 'symmetric',
     permutations = 999L, strata = NULL, plots = NULL, seed = 0L, cpus = n_cpus() ) {
 
-  if (missing(treatment)) stop('`treatment` is required: one value per sample, or a column name of `data`.', call. = FALSE)
-  if (missing(time))      stop('`time` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+  if (missing(treatment)) stop_input('`treatment` is required: one value per sample, or a column name of `data`.', arg = 'treatment')
+  if (missing(time))      stop_input('`time` is required: one value per sample, or a column name of `data`.', arg = 'time')
 
   norm_arg <- norm
 
@@ -240,9 +240,9 @@ principal_response_curves <- function (
 
   scaling <- ord_scaling_arg(scaling)
   if (identical(scaling, 'contribution'))
-    stop(
+    stop_input(
       "`scaling` must be vegan's scaling 1, 2 or 3 ('sites', 'species' or ",
-      "'symmetric').", call. = FALSE )
+      "'symmetric').", arg = 'scaling' )
   scaling <- c(form = 'sites', covariance = 'species', symmetric = 'symmetric')[[scaling]]
 
 
@@ -262,12 +262,12 @@ principal_response_curves <- function (
   labels <- dn[[1]]
 
   if (n < 3)
-    stop('`counts` must have at least 3 samples.', call. = FALSE)
+    stop_input('`counts` must have at least 3 samples.', arg = 'counts')
 
   idx <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, rn, nrow(data), ref = '`counts`')
@@ -276,9 +276,9 @@ principal_response_curves <- function (
   value <- function (v, arg) {
     v <- per_sample(v, arg, data, idx, labels, n, ref = '`counts`')
     if (is.null(v))
-      stop('`', arg, '` is NULL (a misspelled column, such as meta$tretment?).', call. = FALSE)
+      stop_input('`', arg, '` is NULL (a misspelled column, such as meta$tretment?).', arg = arg)
     if (anyNA(v))
-      stop('`', arg, '` must not contain NAs.', call. = FALSE)
+      stop_input('`', arg, '` must not contain NAs.', arg = arg, class = 'mieco_na_error')
     v
   }
 
@@ -290,20 +290,20 @@ principal_response_curves <- function (
   }
   else if (!(is.atomic(control) && length(control) == 1 && !is.na(control) &&
              as.character(control) %in% levels(trt))) {
-    stop('`control` must be one of the treatments: ', name_list(levels(trt)), '.', call. = FALSE)
+    stop_input('`control` must be one of the treatments: ', name_list(levels(trt)), '.', arg = 'control')
   }
   control <- as.character(control)
 
   if (nlevels(trt) < 2)
-    stop('`treatment` must have at least two values: the control and a treatment.', call. = FALSE)
+    stop_input('`treatment` must have at least two values: the control and a treatment.', arg = 'treatment')
 
   st <- per_sample(strata, 'strata', data, idx, labels, n, ref = '`counts`')
   pl <- per_sample(plots,  'plots',  data, idx, labels, n, ref = '`counts`')
-  if (!is.null(pl) && anyNA(pl)) stop('`plots` must not contain NAs.', call. = FALSE)
+  if (!is.null(pl) && anyNA(pl)) stop_input('`plots` must not contain NAs.', arg = 'plots', class = 'mieco_na_error')
 
   pm <- perm_matrix(permutations, n)
   if (sum(!is.null(st), !is.null(pl), !is.null(pm$perms)) > 1)
-    stop('Give only one of `strata`, `plots` and a `permutations` matrix.', call. = FALSE)
+    stop_input('Give only one of `strata`, `plots` and a `permutations` matrix.')
 
 
   #--------------------------------------------------------
@@ -329,7 +329,7 @@ principal_response_curves <- function (
 
   n_con <- length(attr(ord, 'constrained_eig'))
   if (n_con == 0)
-    stop('The treatments explain none of the variation left by time: there are no response curves.', call. = FALSE)
+    stop_input('The treatments explain none of the variation left by time: there are no response curves.')
   if (k > n_con) {
     warning(sprintf('`n_axes` reduced to %d, the number of constrained axes.', n_con), call. = FALSE)
     k <- n_con
@@ -538,11 +538,11 @@ prc_plot_perms <- function (plots, tim, n_perm, seed) {
   ok  <- n == np * nt && !anyDuplicated(cbind(as.integer(pf), as.integer(tim)))
   if (ok) pos[cbind(as.integer(pf), as.integer(tim))] <- seq_len(n)
   if (!ok || anyNA(pos))
-    stop(
+    stop_input(
       '`plots` must give each plot one sample at each time point, so that ',
-      'whole plots can be permuted.', call. = FALSE )
+      'whole plots can be permuted.', arg = 'plots' )
   if (np < 2)  # nocov start: one plot's treatments vary only with time, so the fit fails first
-    stop('`plots` must have at least two plots to permute.', call. = FALSE)  # nocov end
+    stop_input('`plots` must have at least two plots to permute.', arg = 'plots')  # nocov end
 
   if (n_perm == 0) return (list(n_perm = 0L, perms = NULL))
 
@@ -677,7 +677,7 @@ plot.mieco_prc <- function (
   k <- ncol(x$weights)
   if (!is.numeric(axis) || length(axis) != 1 || !is.finite(axis) ||
       axis != round(axis) || axis < 1 || axis > k)
-    stop(sprintf('`axis` must be an axis number from 1 to %d.', k), call. = FALSE)
+    stop_input(sprintf('`axis` must be an axis number from 1 to %d.', k), arg = 'axis')
   axis <- as.integer(axis)
   pos  <- plot_legend_pos(legend)
   n_sp <- plot_count(species, 'species')

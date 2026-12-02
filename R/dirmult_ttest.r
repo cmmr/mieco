@@ -353,24 +353,24 @@ dirmult_ttest_fit <- function (env, details = FALSE, gamma_draws = NULL) {
 
   pc <- env$pseudocount
   if (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc <= 0)
-    stop('`pseudocount` must be a single positive number.', call. = FALSE)
+    stop_input('`pseudocount` must be a single positive number.', arg = 'pseudocount')
   pc <- as.double(pc)
 
   scale_sd <- env$scale_sd
   if (!is.numeric(scale_sd) || length(scale_sd) != 1L || !is.finite(scale_sd) || scale_sd < 0)
-    stop('`scale_sd` must be a single non-negative number.', call. = FALSE)
+    stop_input('`scale_sd` must be a single non-negative number.', arg = 'scale_sd')
   scale_sd <- as.double(scale_sd)
 
   n_draws <- env$n_draws
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
-    stop('`n_draws` must be a single positive integer.', call. = FALSE)
+    stop_input('`n_draws` must be a single positive integer.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   for (arg in c('alpha', 'conf_level')) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || !(v > 0 && v < 1))
-      stop('`', arg, '` must be a single number strictly between 0 and 1.', call. = FALSE)
+      stop_input('`', arg, '` must be a single number strictly between 0 and 1.', arg = arg)
   }
   alpha      <- as.double(env$alpha)
   conf_level <- as.double(env$conf_level)
@@ -475,11 +475,11 @@ dirmult_input <- function (env, what = 'a Dirichlet-multinomial t-test') {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   remove('vals')
 
   switch(
@@ -491,7 +491,7 @@ dirmult_input <- function (env, what = 'a Dirichlet-multinomial t-test') {
   D <- as.integer(dims[[3L - margin]])
   n <- as.integer(dims[[margin]])
   if (D < 2L)
-    stop('`counts` must have at least 2 features for ', what, '.', call. = FALSE)
+    stop_input('`counts` must have at least 2 features for ', what, '.', arg = 'counts')
 
   list(
     D        = D,
@@ -514,7 +514,7 @@ dirmult_contrast <- function (val, contrast) {
   gi  <- if (is.factor(val)) as.integer(val) else match(val, lev)
 
   if (length(lev) < 2L)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
 
   if (is.null(contrast)) {
     trt <- 1L
@@ -523,23 +523,22 @@ dirmult_contrast <- function (val, contrast) {
   else {
     if (is.factor(contrast)) contrast <- as.character(contrast)
     if (!is.atomic(contrast) || length(contrast) != 2L || is.na(contrast[[1]]))
-      stop(
+      stop_input(
         '`contrast` must be two groups, c(treatment, reference), or ',
-        'c(treatment, NA) to compare with all other samples.', call. = FALSE )
+        'c(treatment, NA) to compare with all other samples.', arg = 'contrast' )
 
     find <- function (x) {
       i <- match(as.character(x), lab)
       if (is.na(i))
-        stop(
+        stop_input(
           '`contrast` group "', x, '" is not one of the groups in `groups` ',
-          '(with samples): ', paste0('"', lab, '"', collapse = ', '), '.',
-          call. = FALSE )
+          '(with samples): ', paste0('"', lab, '"', collapse = ', '), '.', arg = 'contrast' )
       i
     }
     trt <- find(contrast[[1]])
     ref <- if (is.na(contrast[[2]])) NA_integer_ else find(contrast[[2]])
     if (identical(trt, ref))
-      stop('The two groups in `contrast` must be different.', call. = FALSE)
+      stop_input('The two groups in `contrast` must be different.')
   }
 
   side <- integer(length(gi))

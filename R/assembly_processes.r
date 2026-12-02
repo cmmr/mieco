@@ -593,7 +593,7 @@ assembly_dist <- function (v, n, samples) {
 assembly_n_draws <- function (n_draws, min = 1) {
   if (!is.numeric(n_draws) || length(n_draws) != 1 || !is.finite(n_draws) ||
       n_draws < min || n_draws %% 1 != 0 || n_draws > 1e8)
-    stop('`n_draws` must be a whole number from ', min, ' to 1e8.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number from ', min, ' to 1e8.', arg = 'n_draws')
   as.integer(n_draws)
 }
 
@@ -603,7 +603,7 @@ assembly_n_draws <- function (n_draws, min = 1) {
 bphylo_inputs <- function (env = parent.frame()) {
 
   if (!is.null(env$tree) && !is.null(env$taxa_dm))
-    stop('Give either `tree` or `taxa_dm`, not both.', call. = FALSE)
+    stop_input('Give either `tree` or `taxa_dm`, not both.')
   use_dm <- !is.null(env$taxa_dm)
 
   validate_counts(env)
@@ -627,7 +627,7 @@ bphylo_inputs <- function (env = parent.frame()) {
 
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals)) stop('`counts` must be numeric.', call. = FALSE)
+  if (!is.numeric(vals)) stop_input('`counts` must be numeric.', arg = 'counts')
 
   n        <- as.integer(dims[[1]])
   D        <- as.integer(dims[[2]])
@@ -641,19 +641,18 @@ bphylo_inputs <- function (env = parent.frame()) {
   }
   else {
     if (is.null(tree))
-      stop(
+      stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
         'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.',
-        call. = FALSE )
+        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
     if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
-      stop('`tree` is not a valid phylo object.', call. = FALSE)
+      stop_input('`tree` is not a valid phylo object.', arg = 'tree')
     if (is.null(features))
-      stop('`counts` must have taxa names, to match them to the tips of `tree`.', call. = FALSE)
+      stop_input('`counts` must have taxa names, to match them to the tips of `tree`.', arg = 'counts')
     if (is.null(tree$edge.length) || anyNA(tree$edge.length))
-      stop('`tree` must have branch lengths, with none missing.', call. = FALSE)
+      stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')
     if (!is.numeric(tree$edge.length) || any(tree$edge.length < 0))
-      stop('`tree` must not have negative branch lengths.', call. = FALSE)
+      stop_input('`tree` must not have negative branch lengths.', arg = 'tree')
     if (D >= 2L) {
       tr   <- philr_tree(tree, features)
       epar <- tr$edge_par
@@ -702,7 +701,7 @@ beta_nti_core <- function (
     null_perms = NULL ) {
 
   if (!is.logical(weighted) || length(weighted) != 1 || is.na(weighted))
-    stop('`weighted` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
   n_draws <- assembly_n_draws(n_draws)
   inp     <- bphylo_inputs()
 
@@ -710,7 +709,7 @@ beta_nti_core <- function (
   if (!is.null(null_perms)) {
     null_perms <- as.matrix(null_perms)
     if (ncol(null_perms) != inp$D)
-      stop('`null_perms` must have one column per taxon.', call. = FALSE) # nocov
+      stop_input('`null_perms` must have one column per taxon.', arg = 'null_perms') # nocov
     n_draws <- nrow(null_perms)
     perms   <- as.integer(t(null_perms) - 1L)
   }
@@ -751,11 +750,11 @@ raup_crick_core <- function (
 
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals)) stop('`counts` must be numeric.', call. = FALSE)
+  if (!is.numeric(vals)) stop_input('`counts` must be numeric.', arg = 'counts')
   if (mode == 0L && any(vals %% 1 != 0, na.rm = TRUE))
-    stop(
+    stop_input(
       '`counts` must be whole numbers (counts of individuals) for ',
-      'raup_crick_bray(): rarefy them first, with rarefy().', call. = FALSE )
+      'raup_crick_bray(): rarefy them first, with rarefy().', arg = 'counts' )
   remove('vals')
 
   switch(
@@ -817,7 +816,7 @@ assembly_triangle <- function (x, what) {
   if (is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x)) {
     return (list(v = x[lower.tri(x)], n = nrow(x), labels = rownames(x)))
   }
-  stop('`', what, '` must be a result of ', what, '(), a dist, or a square matrix.', call. = FALSE)
+  stop_input('`', what, '` must be a result of ', what, '(), a dist, or a square matrix.', arg = what)
 }
 
 
@@ -828,7 +827,7 @@ assembly_core <- function (
   for (a in c('nti_threshold', 'rc_threshold')) {
     v <- get(a)
     if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v < 0)
-      stop('`', a, '` must be a single non-negative number.', call. = FALSE)
+      stop_input('`', a, '` must be a single non-negative number.', arg = a)
   }
   given <- !is.null(beta_nti) && !is.null(rc_bray)
   if (!given) n_draws <- assembly_n_draws(n_draws)
@@ -853,9 +852,9 @@ assembly_core <- function (
     labels <- if (length(t1$labels)) as.character(t1$labels)
   }
   else {
-    stop('`counts` is required, unless `beta_nti` and `rc_bray` are both given.', call. = FALSE)
+    stop_input('`counts` is required, unless `beta_nti` and `rc_bray` are both given.', arg = 'counts')
   }
-  if (n < 2) stop('`counts` must have at least two samples.', call. = FALSE)
+  if (n < 2) stop_input('`counts` must have at least two samples.', arg = 'counts')
 
   # Within-group pairs.
   g     <- NULL
@@ -866,7 +865,7 @@ assembly_core <- function (
     gi    <- as.character(g)
     pairs <- which(gi[ij[, 2]] == gi[ij[, 1]])
     if (length(pairs) == 0)
-      stop('No group has two or more samples.', call. = FALSE)
+      stop_input('No group has two or more samples.')
   }
 
   # The statistics.
@@ -879,11 +878,11 @@ assembly_core <- function (
   t1 <- assembly_triangle(beta_nti, 'beta_nti')
   t2 <- assembly_triangle(rc_bray, 'rc_bray')
   if (t1$n != n || t2$n != n)
-    stop('`beta_nti` and `rc_bray` must be over the same samples as `counts`.', call. = FALSE)
+    stop_input('`beta_nti` and `rc_bray` must be over the same samples as `counts`.', arg = 'beta_nti')
   if (!is.null(labels) && length(t1$labels) && !identical(as.character(t1$labels), labels))
-    stop('`beta_nti` is not over the same samples as `counts`.', call. = FALSE)
+    stop_input('`beta_nti` is not over the same samples as `counts`.', arg = 'beta_nti')
   if (!is.null(labels) && length(t2$labels) && !identical(as.character(t2$labels), labels))
-    stop('`rc_bray` is not over the same samples as `counts`.', call. = FALSE)
+    stop_input('`rc_bray` is not over the same samples as `counts`.', arg = 'rc_bray')
 
   keep <- if (is.null(pairs)) seq_len(nrow(ij)) else pairs
   keep <- keep[!is.na(t1$v[keep])]
@@ -961,7 +960,7 @@ plot.mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
   if (type == 'bar') {
     props <- attr(x, 'proportions', exact = TRUE)
     if (!is.data.frame(props) || nrow(props) == 0)
-      stop('`x` has no proportions to plot.', call. = FALSE)
+      stop_input('`x` has no proportions to plot.', arg = 'x')
     if (nrow(props) > 1) props <- props[-1, , drop = FALSE]  # the groups
     m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
     m[is.na(m)] <- 0
@@ -983,7 +982,7 @@ plot.mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
   }
 
   if (!all(c('beta_nti', 'rc_bray', 'process') %in% names(x)) || nrow(x) == 0)
-    stop('`x` has no pairs to plot.', call. = FALSE)
+    stop_input('`x` has no pairs to plot.', arg = 'x')
   t1 <- attr(x, 'nti_threshold', exact = TRUE)
   t2 <- attr(x, 'rc_threshold', exact = TRUE)
   k  <- as.integer(x$process)

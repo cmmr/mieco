@@ -349,28 +349,28 @@ dirmult_lm_fit <- function (
 
   pc <- env$pseudocount
   if (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc <= 0)
-    stop('`pseudocount` must be a single positive number.', call. = FALSE)
+    stop_input('`pseudocount` must be a single positive number.', arg = 'pseudocount')
   pc <- as.double(pc)
 
   n_draws <- env$n_draws
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
-    stop('`n_draws` must be a single positive integer.', call. = FALSE)
+    stop_input('`n_draws` must be a single positive integer.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
-    stop('`alpha` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
   alpha <- as.double(alpha)
 
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
   se_type <- env$se_type
   if (!is.character(se_type) || length(se_type) < 1L || anyNA(se_type))
-    stop("`se_type` must be 'hc3', 'hc0', or 'classical'.", call. = FALSE)
+    stop_input("`se_type` must be 'hc3', 'hc0', or 'classical'.", arg = 'se_type')
   se_type <- tryCatch(
     match.arg(tolower(se_type[[1L]]), c('hc3', 'hc0', 'classical')),
-    error = function (e) stop("`se_type` must be 'hc3', 'hc0', or 'classical'.", call. = FALSE) )
+    error = function (e) stop_input("`se_type` must be 'hc3', 'hc0', or 'classical'.", arg = 'se_type') )
 
 
   #--------------------------------------------------------
@@ -388,33 +388,33 @@ dirmult_lm_fit <- function (
   attributes(dX) <- list(dim = dim(X))
   storage.mode(dX) <- 'double'
   if (qr(dX, tol = 1e-7)$rank < P)
-    stop(
+    stop_input(
       'The design is rank deficient: some of its columns are combinations of ',
       'others, so their coefficients are not unique. Remove the redundant ',
-      'terms from `formula`.', call. = FALSE )
+      'terms from `formula`.' )
 
   mixed <- !is.null(rnd$random)
   codes <- NULL
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop('Not found in `data`: ', name_list(v), call. = FALSE)
+      stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
     if (anyNA(idv))
-      stop('Missing values (NA) in `data` column ', name_list(v), call. = FALSE)
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
-      stop('The random intercept\'s `', v, '` must have at least two values.', call. = FALSE)
+      stop_input('The random intercept\'s `', v, '` must have at least two values.')
     if (J >= n)
-      stop(
+      stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', n, ' samples).', call. = FALSE )
+        'are samples (', J, ' values, ', n, ' samples).' )
     if (given[['se_type']] && se_type != 'classical')
-      stop(
+      stop_input(
         '`se_type = "', se_type, '"`: with a random intercept, the standard ',
         'errors are the mixed model\'s (REML), not heteroskedasticity-',
-        'consistent ones.', call. = FALSE )
+        'consistent ones.', arg = 'se_type' )
     se_type <- 'classical'
   }
 
@@ -428,14 +428,14 @@ dirmult_lm_fit <- function (
 
   if (!is.null(load)) {
     if (given[['scale_model']] || given[['scale_sd']])
-      stop(
+      stop_input(
         'With `load`, the scale model is the measured load and its error ',
         '(`load_sd`): give `scale_model` and `scale_sd` only without ',
-        '`load`.', call. = FALSE )
+        '`load`.' )
     if (is.null(env$load_sd))
-      stop(
+      stop_input(
         '`load_sd` is required with `load`: the standard deviation of each ',
-        'log2 load\'s error, one value or one per sample.', call. = FALSE )
+        'log2 load\'s error, one value or one per sample.', arg = 'load_sd' )
     load <- qmp_load(load, env$data, info$samples, n)
     mu   <- log2(load)
     lsd  <- env$load_sd
@@ -450,7 +450,7 @@ dirmult_lm_fit <- function (
       lsd <- per_sample(lsd, 'load_sd', dat, idx, info$samples, n, ref = '`counts`')
     }
     if (!is.numeric(lsd) || is.factor(lsd) || length(lsd) < 1L || !all(is.finite(lsd)) || any(lsd < 0))
-      stop('`load_sd` must be non-negative numbers: one, or one per sample.', call. = FALSE)
+      stop_input('`load_sd` must be non-negative numbers: one, or one per sample.', arg = 'load_sd')
     lsd <- rep_len(as.double(lsd), n)
     mode <- 2L
     scale_model <- 'load'
@@ -458,15 +458,15 @@ dirmult_lm_fit <- function (
   }
   else {
     if (!is.null(env$load_sd))
-      stop('`load_sd` is only for `load`, which is not given.', call. = FALSE)
+      stop_input('`load_sd` is only for `load`, which is not given.', arg = 'load_sd')
     sm <- env$scale_model
     if (!is.character(sm) || length(sm) < 1L || anyNA(sm))
-      stop("`scale_model` must be 'clr' or 'tss'.", call. = FALSE)
+      stop_input("`scale_model` must be 'clr' or 'tss'.", arg = 'scale_model')
     scale_model <- tryCatch(
       match.arg(tolower(sm[[1L]]), c('clr', 'tss')),
-      error = function (e) stop("`scale_model` must be 'clr' or 'tss'.", call. = FALSE) )
+      error = function (e) stop_input("`scale_model` must be 'clr' or 'tss'.", arg = 'scale_model') )
     if (!is.numeric(scale_sd) || length(scale_sd) != 1L || !is.finite(scale_sd) || scale_sd < 0)
-      stop('`scale_sd` must be a single non-negative number.', call. = FALSE)
+      stop_input('`scale_sd` must be a single non-negative number.', arg = 'scale_sd')
     scale_sd <- as.double(scale_sd)
     mode <- if (scale_model == 'clr') 0L else 1L
   }
@@ -637,7 +637,7 @@ plot.mieco_dirmult_lm <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r <- x[x$covariate == covariate, , drop = FALSE]
   q <- suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof))

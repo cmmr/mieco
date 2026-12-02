@@ -218,7 +218,7 @@ ancom_fit <- function (env, details) {
   for (arg in c('alpha', 'tau', 'theta')) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || !(v > 0 && v < 1))
-      stop('`', arg, '` must be a single number strictly between 0 and 1.', call. = FALSE)
+      stop_input('`', arg, '` must be a single number strictly between 0 and 1.', arg = arg)
   }
   alpha <- as.double(env$alpha)
   tau   <- as.double(env$tau)
@@ -237,11 +237,11 @@ ancom_fit <- function (env, details) {
   gi  <- if (is.factor(val)) as.integer(val) else match(val, lev)
 
   if (length(lev) < 2L)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
   if (length(lev) == info$n)
-    stop(
+    stop_input(
       'Every sample is in a group of its own: ANCOM needs replicates ',
-      'within at least one group.', call. = FALSE )
+      'within at least one group.' )
 
 
   D   <- info$D
@@ -325,9 +325,9 @@ ancom_p_adjust <- function (p_adjust) {
   m  <- tryCatch(pairwise_method(TRUE, p_adjust, TRUE), error = function (e) NA)
   if (identical(m, 'fdr')) m <- 'BH'
   if (!isTRUE(m %in% ok))
-    stop(
+    stop_input(
       '`p_adjust` must be one of ', paste0("'", ok, "'", collapse = ', '),
-      " (or 'fdr', the same as 'BH').", call. = FALSE )
+      " (or 'fdr', the same as 'BH').", arg = 'p_adjust' )
   m
 }
 
@@ -337,10 +337,10 @@ ancom_p_adjust <- function (p_adjust) {
 ancom_sig_test <- function (sig_test) {
   msg <- "`sig_test` must be 'anova' or 'kruskal'."
   if (!is.character(sig_test) || length(sig_test) != 1L || is.na(sig_test))
-    stop(msg, call. = FALSE)
+    stop_input(msg)
   s <- tolower(sig_test)
   if (s == 'f_oneway') return ('anova')
   m <- pmatch(s, c('anova', 'kruskal'))
-  if (is.na(m)) stop(msg, call. = FALSE)
+  if (is.na(m)) stop_input(msg)
   c('anova', 'kruskal')[[m]]
 }

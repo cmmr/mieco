@@ -182,7 +182,7 @@ pcoa_biplot <- function (
     all(is.finite(ord))
 
   if (!isTRUE(ok))
-    stop('`ord` must be a result from pcoa().', call. = FALSE)
+    stop_input('`ord` must be a result from pcoa().', arg = 'ord')
 
   n      <- nrow(ord)
   k      <- ncol(ord)
@@ -211,7 +211,7 @@ pcoa_biplot <- function (
 
   if (is.matrix(counts) && !is.double(counts)) {
     if (!is.numeric(counts) && !is.logical(counts))
-      stop('`counts` must be numeric.', call. = FALSE)
+      stop_input('`counts` must be numeric.', arg = 'counts')
     storage.mode(counts) <- 'double'
   }
 
@@ -239,9 +239,9 @@ pcoa_biplot <- function (
     scores <- .Call(C_pcoa_biplot, counts, margin, norm, pseudocount, P, map, cpus)
 
     if (!all(is.finite(scores)))
-      stop(
+      stop_input(
         '`counts` gives scores beyond the range of double precision numbers; ',
-        'rescale it.', call. = FALSE )
+        'rescale it.', arg = 'counts' )
   }
 
   dimnames(scores) <- list(feat_names, colnames(ord))

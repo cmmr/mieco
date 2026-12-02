@@ -390,9 +390,9 @@ lefse_run <- function (env) {
 
   m <- as.integer(n * env$boot_fraction)
   if (m <= k)
-    stop(
+    stop_input(
       '`boot_fraction` leaves ', m, ' samples per bootstrap subsample: ',
-      'it must leave more than the ', k, ' groups.', call. = FALSE )
+      'it must leave more than the ', k, ' groups.', arg = 'boot_fraction' )
 
   total <- if (is.null(env$total)) NA_real_ else env$total
 
@@ -453,7 +453,7 @@ lefse_run <- function (env) {
     if (!is.null(env$jitter)) {
       x <- env$jitter
       if (!is.numeric(x) || !identical(dim(x), c(n, length(fl))) || any(!is.finite(x)))
-        stop('`jitter` must be a finite ', n, ' x ', length(fl), ' matrix.', call. = FALSE)
+        stop_input('`jitter` must be a finite ', n, ' x ', length(fl), ' matrix.', arg = 'jitter')
       storage.mode(x) <- 'double'
       dimnames(x) <- NULL
       jittered <- TRUE
@@ -463,7 +463,7 @@ lefse_run <- function (env) {
     if (!is.null(bts)) {
       if (!is.numeric(bts) || !identical(dim(bts), c(m, as.integer(env$n_bootstraps))) ||
           anyNA(bts) || any(bts < 1 | bts > n | bts %% 1 != 0))
-        stop('`boots` must be a ', m, ' x ', env$n_bootstraps, ' matrix of sample indices.', call. = FALSE)
+        stop_input('`boots` must be a ', m, ' x ', env$n_bootstraps, ' matrix of sample indices.', arg = 'boots')
       bts <- matrix(as.integer(bts) - 1L, m)
     }
 
@@ -586,18 +586,18 @@ lefse_input <- function (env) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   remove('vals')
 
   num <- function (arg, lo, hi, lo_ok = FALSE, hi_ok = FALSE, what) {
     v <- env[[arg]]
     ok <- is.numeric(v) && length(v) == 1L && !is.na(v) && is.finite(v) &&
       (if (lo_ok) v >= lo else v > lo) && (if (hi_ok) v <= hi else v < hi)  # nocov: no check passes lo_ok = TRUE
-    if (!ok) stop('`', arg, '` must be ', what, '.', call. = FALSE)
+    if (!ok) stop_input('`', arg, '` must be ', what, '.', arg = arg)
     env[[arg]] <- as.double(v)
   }
   num('alpha',          0, 1, what = 'a single number strictly between 0 and 1')
@@ -611,7 +611,7 @@ lefse_input <- function (env) {
   int <- function (arg, lo) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || !is.finite(v) || v %% 1 != 0 || v < lo || v > .Machine$integer.max)
-      stop('`', arg, '` must be a whole number of at least ', lo, '.', call. = FALSE)
+      stop_input('`', arg, '` must be a whole number of at least ', lo, '.', arg = arg)
     env[[arg]] <- as.integer(v)
   }
   int('n_bootstraps', 1L)
@@ -619,7 +619,7 @@ lefse_input <- function (env) {
 
   for (arg in c('wilcoxon', 'one_against_one', 'same_subgroups'))
     if (!isTRUE(env[[arg]]) && !isFALSE(env[[arg]]))
-      stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
 
   env$p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
@@ -632,7 +632,7 @@ lefse_input <- function (env) {
 
   D <- as.integer(dims[[3L - margin]])
   n <- as.integer(dims[[margin]])
-  if (D < 1L) stop('`counts` must have at least one feature.', call. = FALSE) # nocov: validate_counts() refuses empty tables
+  if (D < 1L) stop_input('`counts` must have at least one feature.', arg = 'counts') # nocov: validate_counts() refuses empty tables
 
   features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
   list(
@@ -658,7 +658,7 @@ lefse_groups <- function (env, n, samples) {
   cls <- match(val, lev)
   lev <- as.character(lev)
   if (length(lev) < 2L)
-    stop('`groups` must have at least two groups.', call. = FALSE)
+    stop_input('`groups` must have at least two groups.', arg = 'groups')
 
   if (is.null(env$subgroups)) {
     return (list(
@@ -675,7 +675,7 @@ lefse_groups <- function (env, n, samples) {
   }
   sv <- per_sample(env$subgroups, 'subgroups', data, idx, samples, n, ref = ref)
   if (anyNA(sv))
-    stop('`subgroups` must not contain NAs.', call. = FALSE)
+    stop_input('`subgroups` must not contain NAs.', arg = 'subgroups', class = 'mieco_na_error')
 
   slev <- if (is.factor(sv)) levels(droplevels(sv)) else sort(unique(sv), method = 'radix')
   scode <- match(sv, slev)

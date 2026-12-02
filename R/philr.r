@@ -340,9 +340,9 @@ philr_weight_arg <- function (x, choices, arg) {
     if (!is.na(i)) return (choices[[i]])
   }
 
-  stop(
+  stop_input(
     '`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '),
-    ', or a numeric vector.', call. = FALSE )
+    ', or a numeric vector.', arg = arg )
 }
 
 
@@ -356,47 +356,46 @@ philr_weight_arg <- function (x, choices, arg) {
 philr_tree <- function (tree, features) {
 
   if (is.null(tree))
-    stop(
+    stop_input(
       '`tree` is required: a phylo object whose tips are the features of ',
       '`counts` (or a phyloseq, rbiom or TreeSummarizedExperiment object ',
-      'that holds one).', call. = FALSE )
+      'that holds one).', arg = 'tree' )
 
   if (!inherits(tree, 'phylo') || !is.matrix(tree$edge) || ncol(tree$edge) != 2L ||
       is.null(tree$tip.label) || nrow(tree$edge) < 1L)
-    stop('`tree` is not a valid phylo object.', call. = FALSE)
+    stop_input('`tree` is not a valid phylo object.', arg = 'tree')
 
   if (is.null(features))
-    stop(
-      '`counts` must have feature names, to match them to the tips of `tree`.',
-      call. = FALSE )
+    stop_input(
+      '`counts` must have feature names, to match them to the tips of `tree`.', arg = 'counts' )
 
   tips <- as.character(tree$tip.label)
   if (anyDuplicated(features))
-    stop('`counts` has duplicated feature names: ',
-      dQuote(features[anyDuplicated(features)], FALSE), '.', call. = FALSE)
+    stop_input('`counts` has duplicated feature names: ',
+      dQuote(features[anyDuplicated(features)], FALSE), '.', arg = 'counts')
   if (anyDuplicated(tips))
-    stop('`tree` has duplicated tip labels: ',
-      dQuote(tips[anyDuplicated(tips)], FALSE), '.', call. = FALSE)
+    stop_input('`tree` has duplicated tip labels: ',
+      dQuote(tips[anyDuplicated(tips)], FALSE), '.', arg = 'tree')
 
   missing <- setdiff(features, tips)
   if (length(missing))
-    stop(
+    stop_input(
       length(missing), ' feature', if (length(missing) > 1) 's', ' of `counts` ',
       if (length(missing) > 1) 'are' else 'is', ' not in `tree`: ',
       paste(dQuote(utils::head(missing, 5), FALSE), collapse = ', '),
-      if (length(missing) > 5) sprintf(', and %d more', length(missing) - 5), '.', call. = FALSE )
+      if (length(missing) > 5) sprintf(', and %d more', length(missing) - 5), '.' )
 
   edge <- tree$edge
   if (!is.integer(edge)) {
     if (!is.numeric(edge) || any(edge %% 1 != 0, na.rm = TRUE))
-      stop('`tree` is not a valid phylo object: malformed edge matrix.', call. = FALSE)
+      stop_input('`tree` is not a valid phylo object: malformed edge matrix.', arg = 'tree')
     edge <- matrix(as.integer(edge), ncol = 2L)
   }
 
   len <- tree$edge.length
   if (!is.null(len)) {
     if (!is.numeric(len))
-      stop('`tree`\'s branch lengths must be numbers.', call. = FALSE)
+      stop_input('`tree`\'s branch lengths must be numbers.', arg = 'tree')
     len <- as.double(len)
   }
 
@@ -451,7 +450,7 @@ philr_part_weights <- function (pw, counts, margin, pc, info) {
   if (is.numeric(pw)) {
     p <- philr_named_weights(pw, info$features, D, 'part_weights', 'feature')
     if (!all(is.finite(p) & p > 0))
-      stop('`part_weights` must be positive numbers.', call. = FALSE)
+      stop_input('`part_weights` must be positive numbers.', arg = 'part_weights')
     return (stats::setNames(p, info$features))
   }
 
@@ -473,13 +472,13 @@ philr_part_weights <- function (pw, counts, margin, pc, info) {
 
   if (!all(is.finite(p) & p > 0)) {
     bad <- which(!(is.finite(p) & p > 0))
-    stop(
+    stop_input(
       '`part_weights = "', pw, '"` gives ',
       if (startsWith(pw, 'anorm')) 'a weight of 0 to features that have the same value in every sample'
       else 'weights that are not positive numbers',
       ' (', if (is.null(info$features)) paste(utils::head(bad, 5), collapse = ', ') # nocov (philr_tree() requires feature names)
             else paste(dQuote(utils::head(info$features[bad], 5), FALSE), collapse = ', '),
-      if (length(bad) > 5) sprintf(', and %d more', length(bad) - 5), '). Remove them, or choose other weights.', call. = FALSE )
+      if (length(bad) > 5) sprintf(', and %d more', length(bad) - 5), '). Remove them, or choose other weights.', arg = 'part_weights' )
   }
 
   stats::setNames(p, info$features)
@@ -495,7 +494,7 @@ philr_ilr_weights <- function (iw, tr) {
   if (is.numeric(iw)) {
     f <- philr_named_weights(iw, tr$names, ni, 'ilr_weights', 'coordinate')
     if (!all(is.finite(f) & f >= 0))
-      stop('`ilr_weights` must be non-negative numbers.', call. = FALSE)
+      stop_input('`ilr_weights` must be non-negative numbers.', arg = 'ilr_weights')
     return (stats::setNames(f, tr$names))
   }
 
@@ -503,9 +502,9 @@ philr_ilr_weights <- function (iw, tr) {
 
   v <- if (iw == 'mean.descendants') tr$md else tr$blw
   if (anyNA(v))
-    stop(
+    stop_input(
       '`ilr_weights = "', iw, '"` needs `tree` to have branch lengths, ',
-      'with none missing and at least one positive.', call. = FALSE )
+      'with none missing and at least one positive.', arg = 'ilr_weights' )
   if (iw == 'blw.sqrt') v <- sqrt(v)
 
   f <- numeric(ni)
@@ -524,19 +523,18 @@ philr_named_weights <- function (w, nms, n, arg, what) {
   if (!is.null(nms) && !is.null(names(w))) {
     miss <- setdiff(nms, names(w))
     if (length(miss))
-      stop(
+      stop_input(
         '`', arg, '` has no value for ', length(miss), ' ', what,
         if (length(miss) > 1) 's', ': ',
         paste(dQuote(utils::head(miss, 5), FALSE), collapse = ', '),
-        if (length(miss) > 5) sprintf(', and %d more', length(miss) - 5), '.', call. = FALSE )
+        if (length(miss) > 5) sprintf(', and %d more', length(miss) - 5), '.', arg = arg )
     if (anyDuplicated(names(w)))
-      stop('`', arg, '` has duplicated names.', call. = FALSE)
+      stop_input('`', arg, '` has duplicated names.', arg = arg)
     return (unname(w[nms]))
   }
 
   if (length(w) != n)
-    stop(
-      '`', arg, '` must have one value per ', what, ' (', n, '), or names.',
-      call. = FALSE )
+    stop_input(
+      '`', arg, '` must have one value per ', what, ' (', n, '), or names.', arg = arg )
   unname(w)
 }

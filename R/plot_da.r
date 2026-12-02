@@ -272,10 +272,10 @@ da_plot_need <- function (x, type, needs, column) {
   nm  <- needs[[type]]
   has <- if (column) nm %in% names(x) else !is.null(attr(x, nm, exact = TRUE))
   if (!has)
-    stop(
+    stop_input(
       'This result has no `', nm, '` ', if (column) 'column' else 'attribute',
       ', which `type = "', type, '"` plots: fit it again with this version ',
-      'of mieco.', call. = FALSE )
+      'of mieco.' )
   invisible()
 }
 
@@ -286,9 +286,8 @@ da_plot_binary <- function (x, covariate) {
   X   <- attr(x, 'design', exact = TRUE)
   col <- if (!is.null(X) && covariate %in% colnames(X)) X[, covariate]
   if (is.null(col) || !all(col %in% c(0, 1)) || length(unique(col)) != 2L)
-    stop(
+    stop_input(
       '`type = "effect"` needs a two-level comparison (a design column of ',
-      '0s and 1s), and `', covariate, '` isn\'t one; use "ma" or "forest".',
-      call. = FALSE )
+      '0s and 1s), and `', covariate, '` isn\'t one; use "ma" or "forest".', arg = 'type' )
   invisible()
 }

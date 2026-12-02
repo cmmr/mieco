@@ -257,9 +257,9 @@ mantel_regression <- function (
   validate_cpus()
 
   if (!isTRUE(backward) && !isFALSE(backward))
-    stop('`backward` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`backward` must be TRUE or FALSE.', arg = 'backward')
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
-    stop('`alpha` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')
 
   method <- match.arg(method, c('pearson', 'spearman'))
 
@@ -268,10 +268,9 @@ mantel_regression <- function (
 
   if (any(vapply(dots, function (v) inherits(v, 'formula'), logical(1))) ||
       inherits(data, 'formula'))
-    stop(
+    stop_input(
       'Name the formula argument: mantel_regression(dm, data = meta, ',
-      'formula = ~ a + b), or give mantel_regression(dm ~ a + b, data = meta).',
-      call. = FALSE )
+      'formula = ~ a + b), or give mantel_regression(dm ~ a + b, data = meta).' )
 
   fd      <- formula_dm(dm, formula)
   dm      <- fd$dm
@@ -301,7 +300,7 @@ mantel_regression <- function (
   x <- mantel_dist(dm, 'dm')
   n <- x$n
   if (n < 3)
-    stop('`dm` must have at least 3 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 3 samples.', arg = 'dm')
   labels <- x$labels
 
 
@@ -312,11 +311,11 @@ mantel_regression <- function (
   term_labels <- character(0)
   if (!is.null(formula)) {
     if (is.null(data))
-      stop('`data` is required with `formula`: the sample metadata.', call. = FALSE)
+      stop_input('`data` is required with `formula`: the sample metadata.', arg = 'data')
     if (is.character(formula)) {
       f <- tryCatch(str2lang(formula), error = function (e) NULL)
       if (!is.call(f) || !identical(f[[1]], as.name('~')))
-        stop('`formula` must be a formula, such as `~ ph + temp`.', call. = FALSE)
+        stop_input('`formula` must be a formula, such as `~ ph + temp`.', arg = 'formula')
       formula <- eval(f)
       environment(formula) <- parent.frame()
     }
@@ -329,7 +328,7 @@ mantel_regression <- function (
   }
   else {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     des <- model_design(
       data, formula = if (is.null(formula)) ~ 1 else formula, labels = labels,
       n = n, strata = strata, allow_empty = TRUE, env = parent.frame() )
@@ -341,7 +340,7 @@ mantel_regression <- function (
   for (lab in term_labels) {
     v <- tryCatch(
       eval(str2lang(lab), des$data, environment(formula)),
-      error = function (e) stop('Cannot evaluate term `', lab, '`: ', conditionMessage(e), call. = FALSE) )
+      error = function (e) stop_input('Cannot evaluate term `', lab, '`: ', conditionMessage(e), arg = 'formula') )
     terms[[length(terms) + 1L]] <- mrm_values_dist(v, lab, n)
   }
 
@@ -359,27 +358,27 @@ mantel_regression <- function (
 
   p <- length(terms)
   if (p == 0)
-    stop(
+    stop_input(
       'Give at least one explanatory term: distances in `...`, or a ',
-      '`formula` with `data`.', call. = FALSE )
+      '`formula` with `data`.' )
 
   if (anyDuplicated(term_labels))
-    stop('Two terms are named ', name_list(term_labels[duplicated(term_labels)][[1]]),
-         '. Name each term in `...` differently.', call. = FALSE)
+    stop_input('Two terms are named ', name_list(term_labels[duplicated(term_labels)][[1]]),
+         '. Name each term in `...` differently.')
 
   N  <- length(x$dm)
   df <- N - p - 1
   if (df < 1)
-    stop(
+    stop_input(
       'There are too few pairs of samples (', N, ') for ', p, ' term',
-      if (p > 1) 's', ': at least ', p + 2, ' are needed.', call. = FALSE )
+      if (p > 1) 's', ': at least ', p + 2, ' are needed.' )
 
   pm <- perm_matrix(permutations, n)
   if (!is.null(pm$perms) && !is.null(strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
   if (backward && pm$n_perm == 0)
-    stop('Backward elimination needs permutations: its decisions use the ',
-         'permutation p-values.', call. = FALSE)
+    stop_input('Backward elimination needs permutations: its decisions use the ',
+         'permutation p-values.')
 
 
   #--------------------------------------------------------
@@ -394,16 +393,16 @@ mantel_regression <- function (
   }
 
   if (all(y == y[[1]]))
-    stop('`dm` has the same distance between every pair of samples, so ',
-         'there is nothing to explain.', call. = FALSE)
+    stop_input('`dm` has the same distance between every pair of samples, so ',
+         'there is nothing to explain.', arg = 'dm')
 
   qrx <- qr(X - rep(colMeans(X), each = N))
   if (qrx$rank < p) {
     bad <- term_labels[qrx$pivot[seq.int(qrx$rank + 1L, p)]]
-    stop(
+    stop_input(
       'Collinear terms: ', name_list(bad), ' ', if (length(bad) > 1) 'are' else 'is',
       ' a linear combination of the other terms (or the same for every ',
-      'pair of samples).', call. = FALSE )
+      'pair of samples).' )
   }
 
 
@@ -567,18 +566,18 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
 mrm_term_labels <- function (formula) {
 
   if (!inherits(formula, 'formula'))
-    stop('`formula` must be a formula, such as `~ ph + temp`.', call. = FALSE)
+    stop_input('`formula` must be a formula, such as `~ ph + temp`.', arg = 'formula')
 
   tt <- tryCatch(
     stats::terms(formula, specials = 'Condition'),
-    error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
   if (length(attr(tt, 'specials')$Condition))
-    stop('`formula` cannot have Condition() terms: every term of a ',
-         'regression is fitted together.', call. = FALSE)
+    stop_input('`formula` cannot have Condition() terms: every term of a ',
+         'regression is fitted together.', arg = 'formula')
 
   if (any(attr(tt, 'order') > 1))
-    stop('`formula` cannot have interactions.', call. = FALSE)
+    stop_input('`formula` cannot have interactions.', arg = 'formula')
 
   attr(tt, 'term.labels')
 }
@@ -595,7 +594,7 @@ mrm_values_dist <- function (v, arg, n) {
 
   if (is.data.frame(v)) {
     if (!all(vapply(v, is.numeric, logical(1))))
-      stop('Term ', name_list(arg), ' must be numeric to be coordinates.', call. = FALSE)
+      stop_input('Term ', name_list(arg), ' must be numeric to be coordinates.')
     v <- as.matrix(v)
   }
 
@@ -603,43 +602,43 @@ mrm_values_dist <- function (v, arg, n) {
 
   if (is.matrix(v)) {
     if (!is.numeric(v))
-      stop('Term ', name_list(arg), ' must be numeric to be coordinates.', call. = FALSE)
+      stop_input('Term ', name_list(arg), ' must be numeric to be coordinates.')
     if (nrow(v) != n)  # nocov start: model_design() and match_rows() check the rows first
-      stop('Term ', name_list(arg), ' has ', nrow(v), ' rows, but `dm` has ', n,
-           ' samples.', call. = FALSE)  # nocov end
+      stop_input('Term ', name_list(arg), ' has ', nrow(v), ' rows, but `dm` has ', n,
+           ' samples.')  # nocov end
     if (!all(is.finite(v)))
-      stop('Term ', name_list(arg), ' must not contain NA, NaN, or infinite values.', call. = FALSE)
+      stop_input('Term ', name_list(arg), ' must not contain NA, NaN, or infinite values.')
     storage.mode(v) <- 'double'
     d <- as.vector(coord_dist(unname(v)))
     if (!all(is.finite(d)))
-      stop('The distances of term ', name_list(arg), ' are too large.', call. = FALSE)
+      stop_input('The distances of term ', name_list(arg), ' are too large.')
     return (d)
   }
 
   if (!is.atomic(v) || length(v) != n)  # nocov start: model_design() and per_sample() check this first
-    stop('Term ', name_list(arg), ' must have one value per sample (', n, ').', call. = FALSE)  # nocov end
+    stop_input('Term ', name_list(arg), ' must have one value per sample (', n, ').')  # nocov end
 
   j <- rep.int(seq_len(n - 1L), (n - 1L):1)
   i <- j + sequence((n - 1L):1)
 
   if (is.factor(v) || is.character(v) || is.logical(v)) {
     if (anyNA(v))
-      stop('Term ', name_list(arg), ' must not contain NAs.', call. = FALSE)
+      stop_input('Term ', name_list(arg), ' must not contain NAs.', arg = 'formula', class = 'mieco_na_error')
     v <- as.character(v)
     return (as.double(v[i] != v[j]))
   }
 
   if (!is.numeric(v))
-    stop('Term ', name_list(arg), ' must be numeric, a factor, character, ',
-         'or logical.', call. = FALSE)
+    stop_input('Term ', name_list(arg), ' must be numeric, a factor, character, ',
+         'or logical.')
 
   v <- unname(as.double(v))
   if (!all(is.finite(v)))
-    stop('Term ', name_list(arg), ' must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('Term ', name_list(arg), ' must not contain NA, NaN, or infinite values.')
 
   d <- abs(v[i] - v[j])
   if (!all(is.finite(d)))
-    stop('The differences between values of term ', name_list(arg), ' are too large.', call. = FALSE)
+    stop_input('The differences between values of term ', name_list(arg), ' are too large.')
   d
 }
 
@@ -664,13 +663,13 @@ mrm_dot_dist <- function (v, arg, des, data, labels, n) {
   }
 
   if (!is.atomic(v) || is.null(v))
-    stop('`', arg, '` must be distances, coordinates, one value per sample, ',
-         'or a column name of `data`.', call. = FALSE)
+    stop_input('`', arg, '` must be distances, coordinates, one value per sample, ',
+         'or a column name of `data`.', arg = arg)
 
   df <- if (is.null(data)) NULL else as.data.frame(data, stringsAsFactors = FALSE)
 
   if (!is.null(df) && is.character(v) && length(v) == 1 && !is.na(v) && !v %in% names(df))
-    stop('`', arg, '` is not a column of `data`: ', name_list(v), call. = FALSE)
+    stop_input('`', arg, '` is not a column of `data`: ', name_list(v), arg = arg)
 
   vals <- per_sample(v, arg, df, des$idx, labels, n)
   mrm_values_dist(vals, arg, n)
@@ -766,15 +765,15 @@ as.data.frame.mieco_mantel_regression <- function (x, row.names = NULL, optional
 plot.mieco_mantel_regression <- function (x, alpha = 0.05, ...) {
 
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
-    stop('`alpha` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')
 
   cf <- x$coefficients
   if (!is.data.frame(cf) || !all(c('term', 'std_estimate', 'p_value') %in% names(cf)))
-    stop('`x` must be a mantel_regression() result.', call. = FALSE)
+    stop_input('`x` must be a mantel_regression() result.', arg = 'x')
 
   cf  <- cf[cf$term != '(Intercept)', , drop = FALSE]
   if (nrow(cf) == 0)
-    stop('`x` has no terms to plot: backward elimination removed them all.', call. = FALSE)
+    stop_input('`x` has no terms to plot: backward elimination removed them all.', arg = 'x')
   idx <- rev(seq_len(nrow(cf)))  # dotchart() draws from the bottom up.
   est <- cf$std_estimate[idx]
   sig <- !is.na(cf$p_value[idx]) & cf$p_value[idx] <= alpha

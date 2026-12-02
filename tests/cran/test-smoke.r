@@ -879,6 +879,15 @@
   expect_error(pcoa(dm, n_axes = 0), '`n_axes`')
   expect_error(dist_ord(dm, 'no_such_method'))
   expect_error(dist_test(dm, 'no_such_test', 'grp', meta))
+  expect_error(pcoa(dm, n_axes = 0), class = 'mieco_input_error')
+  e <- tryCatch(permanova(dm, 'no_such_column', meta), mieco_input_error = function (e) e)
+  expect_true(inherits(e, 'mieco_error') && identical(e$arg, 'groups'))
+
+  # Missing metadata: those samples are left out, with one classed warning.
+  mna <- meta
+  mna$grp[1] <- NA
+  expect_warning(z <- permanova(dm, 'grp', mna, permutations = 9, cpus = cpus), class = 'mieco_na_dropped')
+  expect_identical(z$n_samples, nrow(meta) - 1L)
 
   expect_true(n_cpus() >= 1)
   expect_true(n_cpus() <= max_cpus())

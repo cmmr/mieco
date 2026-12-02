@@ -252,7 +252,7 @@ rda <- function (
       formula <- stats::as.formula(formula, env = parent.frame())
     } else {
       if (!missing(groups))
-        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+        stop_input('Give `groups` or `formula`, not both.')
       groups  <- formula
       formula <- NULL
     }
@@ -271,9 +271,9 @@ rda <- function (
     }
     ord_formula_check('rda', 'counts', groups, data)
     if (!is.null(formula))
-      stop(
+      stop_input(
         'Give either a formula with the table on its left-hand side, ',
-        'or `counts` and `formula`, not both.', call. = FALSE )
+        'or `counts` and `formula`, not both.' )
     fd      <- formula_dm(counts, NULL)
     counts  <- fd$dm
     formula <- fd$formula
@@ -291,7 +291,7 @@ rda <- function (
   k <- ord_k(n_axes)
 
   if (!isTRUE(scale) && !isFALSE(scale))
-    stop('`scale` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`scale` must be TRUE or FALSE.', arg = 'scale')
 
 
   # Dimensions and names, with samples first.

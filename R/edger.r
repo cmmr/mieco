@@ -254,16 +254,16 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
 
   flag <- function (arg) {
     v <- env[[arg]]
-    if (!isTRUE(v) && !isFALSE(v)) stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+    if (!isTRUE(v) && !isFALSE(v)) stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
     v
   }
 
   opts <- c('tmm', 'none', 'rle', 'rle_poscounts', 'css', 'gmpr')
   norm <- env$norm
   if (!is.character(norm) || length(norm) != 1L || is.na(norm) || !tolower(norm) %in% opts)
-    stop(
+    stop_input(
       "`norm` must be one of 'tmm', 'none', 'rle', 'rle_poscounts', 'css', ",
-      "or 'gmpr'.", call. = FALSE )
+      "or 'gmpr'.", arg = 'norm' )
   env$norm        <- tolower(norm)
   env$pseudocount <- NULL
   filter <- flag('filter')
@@ -278,7 +278,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   remove('vals', 'counts')
 
   des <- da_design(env$formula, env$data, env$groups, info$samples, n, 'edger')
@@ -445,7 +445,7 @@ edger_tests <- function (des, dX, contrast) {
   }
   tst <- setdiff(seq_len(P), int)
   if (!length(tst))
-    stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+    stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
   red  <- lapply(tst, function (j) dX[, -j, drop = FALSE])
   cw   <- diag(P)[, tst, drop = FALSE]
   covs <- colnames(X)[tst]
@@ -533,7 +533,7 @@ edger_plot_ql <- function (x, args) {
   sp <- attr(x, 's2_post', exact = TRUE)
   pr <- attr(x, 's2_prior', exact = TRUE)
   if (is.null(a) || is.null(s2) || is.null(sp))  # nocov start
-    stop('This result has no quasi-dispersions: fit it again with this version of mieco.', call. = FALSE)  # nocov end
+    stop_input('This result has no quasi-dispersions: fit it again with this version of mieco.')  # nocov end
   i  <- which(is.finite(a) & is.finite(s2) & is.finite(sp))
   qr <- function (v) v^0.25
   plot_do(

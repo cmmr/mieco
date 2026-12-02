@@ -91,26 +91,26 @@
 assoc_network_diff <- function (x, y, alpha = 0.05, p_adjust = 'BH', n_samples = NULL) {
 
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1)
-    stop('`alpha` must be a single number above 0 and at most 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number above 0 and at most 1.', arg = 'alpha')
   p_adjust <- network_p_adjust(p_adjust)
 
   if (!is.null(n_samples) &&
       (!is.numeric(n_samples) || !length(n_samples) %in% 1:2 || anyNA(n_samples)))
-    stop('`n_samples` must be NULL, or one or two numbers.', call. = FALSE)
+    stop_input('`n_samples` must be NULL, or one or two numbers.', arg = 'n_samples')
 
   ax <- diff_input(x, 'x')
   ay <- diff_input(y, 'y')
 
   if (!identical(ax$method, ay$method))
-    stop(
+    stop_input(
       '`x` and `y` must come from the same method; they are ',
-      diff_method_name(ax$method), ' and ', diff_method_name(ay$method), '.', call. = FALSE )
+      diff_method_name(ax$method), ' and ', diff_method_name(ay$method), '.', arg = 'x' )
 
   # Features, matched by name; x's input order.
   lx <- character(ax$n); lx[ax$position] <- ax$labels
   ly <- character(ay$n); ly[ay$position] <- ay$labels
   if (ax$n != ay$n || !setequal(lx, ly) || anyDuplicated(lx))
-    stop('`x` and `y` must be over the same features (matched by name).', call. = FALSE)
+    stop_input('`x` and `y` must be over the same features (matched by name).', arg = 'x')
 
   n  <- ax$n
   vx <- packed_in_order(ax, ax$position)
@@ -168,9 +168,9 @@ diff_input <- function (x, nm) {
     m    <- dist_metric_of(x)
     info <- feature_assoc_info(m)
     if (!is.null(info) && !isTRUE(info$fisher_z))
-      stop(
+      stop_input(
         '`', nm, '` is from ', m, '(), whose values are not Pearson-type ',
-        'correlations, so Fisher\'s z does not apply.', call. = FALSE )
+        'correlations, so Fisher\'s z does not apply.', arg = nm )
   }
 
   a <- assoc_pairs_input(x)
@@ -214,10 +214,10 @@ diff_n <- function (a, v, n_samples, which, nm) {
   n <- if (!is.null(n_samples)) n_samples[[min(which, length(n_samples))]]
        else a$n_samples
   if (is.null(n))
-    stop(
+    stop_input(
       '`', nm, '` has no `n_samples`: give the numbers of samples with ',
-      '`n_samples`.', call. = FALSE )
+      '`n_samples`.', arg = nm )
   if (any(n <= 3, na.rm = TRUE))
-    stop('Fisher\'s z needs more than 3 samples in each group.', call. = FALSE)
+    stop_input('Fisher\'s z needs more than 3 samples in each group.')
   n
 }

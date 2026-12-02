@@ -209,18 +209,18 @@ network_compare_core <- function (
   # Arguments.
   #--------------------------------------------------------
   if (!inherits(x, 'mieco_network') || !inherits(y, 'mieco_network'))
-    stop('`x` and `y` must be networks from assoc_network().', call. = FALSE)
+    stop_input('`x` and `y` must be networks from assoc_network().', arg = 'x')
 
   if (!is.numeric(quantile) || length(quantile) != 1L || is.na(quantile) || quantile < 0 || quantile > 1)
-    stop('`quantile` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`quantile` must be a single number from 0 to 1.', arg = 'quantile')
 
   if (!is.numeric(permutations) || length(permutations) != 1L || !is.finite(permutations) ||
       permutations < 0 || permutations %% 1 != 0 || permutations > 1e8)
-    stop('`permutations` must be a whole number from 0 to 1e8.', call. = FALSE)
+    stop_input('`permutations` must be a whole number from 0 to 1e8.', arg = 'permutations')
   permutations <- as.integer(permutations)
 
   if (!is.list(assoc_args) || !is.list(network_args))
-    stop('`assoc_args` and `network_args` must be lists.', call. = FALSE)
+    stop_input('`assoc_args` and `network_args` must be lists.', arg = 'assoc_args')
 
   p_adjust <- network_p_adjust(p_adjust)
   validate_seed()
@@ -229,12 +229,12 @@ network_compare_core <- function (
   mx <- attr(x, 'method', exact = TRUE)
   my <- attr(y, 'method', exact = TRUE)
   if (!identical(mx, my))
-    stop('`x` and `y` must be made from associations of the same method.', call. = FALSE)
+    stop_input('`x` and `y` must be made from associations of the same method.', arg = 'x')
 
   fx <- x$nodes$feature
   fy <- y$nodes$feature
   if (length(fx) != length(fy) || !setequal(fx, fy) || anyDuplicated(fx))
-    stop('`x` and `y` must be over the same features (matched by name).', call. = FALSE)
+    stop_input('`x` and `y` must be over the same features (matched by name).', arg = 'x')
   iy <- match(fx, fy)
   ny <- y$nodes[iy, , drop = FALSE]
   nx <- x$nodes
@@ -314,12 +314,12 @@ network_compare_core <- function (
   if (!is.null(counts)) {
 
     if (is.null(groups))
-      stop('`counts` needs `groups`: the samples\' two groups.', call. = FALSE)
+      stop_input('`counts` needs `groups`: the samples\' two groups.', arg = 'counts')
     if (is.null(mx))
-      stop(
+      stop_input(
         'The group-permutation tests re-estimate the associations, so `x` ',
         'and `y` must be made from results of an association method, not ',
-        'matrices.', call. = FALSE )
+        'matrices.' )
 
     gt <- network_group_test(
       x, y, mx, counts, groups, data, assoc_args, network_args,
@@ -333,7 +333,7 @@ network_compare_core <- function (
     grp_names        <- gt$levels
   }
   else if (!is.null(groups)) {
-    stop('`groups` needs `counts`: the count table both networks were made from.', call. = FALSE)
+    stop_input('`groups` needs `counts`: the count table both networks were made from.', arg = 'groups')
   }
 
   res <- structure(
@@ -420,7 +420,7 @@ network_group_test <- function (
   g <- test_group_values(groups, data, n, lab, ref = '`counts`')$groups
   g <- if (is.factor(g)) droplevels(g) else factor(g)
   if (nlevels(g) != 2L)
-    stop('`groups` must have exactly two different values.', call. = FALSE)
+    stop_input('`groups` must have exactly two different values.', arg = 'groups')
   lev <- levels(g)
   gi  <- as.integer(g)
 

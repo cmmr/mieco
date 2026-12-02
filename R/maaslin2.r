@@ -282,48 +282,48 @@ maaslin2 <- function (
 
   am <- analysis_method
   if (is.character(am) && length(am) == 1L && !is.na(am) && tolower(am) %in% c('cplm', 'negbin', 'zinb'))
-    stop(
+    stop_input(
       "`analysis_method = '", am, "'`: of MaAsLin 2's models, mieco has the ",
       "linear model ('lm') only. Its count models inflated the false ",
-      'discovery rate in its own benchmark (Mallick et al. 2021).', call. = FALSE )
+      'discovery rate in its own benchmark (Mallick et al. 2021).', arg = 'analysis_method' )
   analysis_method <- m2_choice(am, 'analysis_method', c('lm', 'lm'))
 
   if (transform %in% c('logit', 'ast') && !norm %in% c('percent', 'none'))
-    stop(
+    stop_input(
       "`transform = '", transform, "'` can only be used with `norm = 'percent'` ",
-      "or `'none'`, as in MaAsLin 2.", call. = FALSE )
+      "or `'none'`, as in MaAsLin 2.", arg = 'transform' )
   if (norm == 'clr' && transform == 'log')
-    stop(
+    stop_input(
       "`transform = 'log'` needs positive values, and clr values are logs ",
-      "already (with negative values): use `transform = 'none'`.", call. = FALSE )
+      "already (with negative values): use `transform = 'none'`.", arg = 'transform' )
 
   vals <- stored_values(counts)
   if (norm != 'none' || transform %in% c('log', 'logit')) {
     if (any(vals < 0))
-      stop('`counts` must not contain negative values', if (norm == 'none')
-        paste0(" (except with norm = 'none' and transform = 'none' or 'ast')"), '.', call. = FALSE)
+      stop_input('`counts` must not contain negative values', if (norm == 'none')
+        paste0(" (except with norm = 'none' and transform = 'none' or 'ast')"), '.', arg = 'counts')
   }
   if (norm == 'none' && transform == 'logit' && any(vals > 1))
-    stop(
+    stop_input(
       "`transform = 'logit'` needs proportions, values between 0 and 1: ",
-      "use `norm = 'percent'`.", call. = FALSE )
+      "use `norm = 'percent'`.", arg = 'transform' )
   if (norm == 'none' && transform == 'ast' && any(abs(vals) > 1))
-    stop(
+    stop_input(
       'AST transform is only valid for values between -1 and 1. Please ',
       'select an appropriate normalization option or normalize your data ',
-      'prior to running.', call. = FALSE )
+      'prior to running.' )
   remove('vals')
 
   for (a in c('min_abundance', 'min_variance')) {
     v <- env[[a]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v))
-      stop('`', a, '` must be a single finite number.', call. = FALSE)
+      stop_input('`', a, '` must be a single finite number.', arg = a)
   }
   if (!is.numeric(min_prevalence) || length(min_prevalence) != 1L || is.na(min_prevalence) ||
       min_prevalence < 0 || min_prevalence > 1)
-    stop('`min_prevalence` must be a single number between 0 and 1.', call. = FALSE)
+    stop_input('`min_prevalence` must be a single number between 0 and 1.', arg = 'min_prevalence')
   if (!isTRUE(standardize) && !isFALSE(standardize))
-    stop('`standardize` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`standardize` must be TRUE or FALSE.', arg = 'standardize')
 
   alpha    <- env$alpha
   p_adjust <- env$p_adjust
@@ -344,7 +344,7 @@ maaslin2 <- function (
 
   keep <- setdiff(seq_len(P), des$intercept + 1L)
   if (!length(keep))
-    stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+    stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
   covariates <- colnames(X)[keep]
   K <- length(keep)
 
@@ -353,23 +353,23 @@ maaslin2 <- function (
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop('Not found in `data`: ', name_list(v), call. = FALSE)
+      stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
     if (anyNA(idv))
-      stop('Missing values (NA) in `data` column ', name_list(v), call. = FALSE)
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
     idf   <- factor(as.character(idv), levels = sort(unique(as.character(idv)), method = 'radix'))
     codes <- as.integer(idf)
     J <- max(codes)
     if (J < 2L)
-      stop('The random intercept\'s `', v, '` must have at least two values.', call. = FALSE)
+      stop_input('The random intercept\'s `', v, '` must have at least two values.')
     if (J >= n)
-      stop(
+      stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', n, ' samples).', call. = FALSE )
+        'are samples (', J, ' values, ', n, ' samples).' )
     if (qr(dX)$rank < P)
-      stop(
+      stop_input(
         'With a random intercept, the design must be of full rank: no column ',
-        'may be a combination of others.', call. = FALSE )
+        'may be a combination of others.' )
   }
 
 
@@ -387,15 +387,15 @@ maaslin2 <- function (
 
   st <- fit$status
   if (all(st %in% 1:2))
-    stop(
+    stop_input(
       'No feature passes the filters (min_abundance = ', min_abundance,
       ', min_prevalence = ', min_prevalence, ', min_variance = ', min_variance,
-      '): lower them.', call. = FALSE )
+      '): lower them.' )
   if (any(st == 5L))  # nocov start: the R checks above catch these
-    stop(
+    stop_input(
       'AST transform is only valid for values between -1 and 1. Please ',
       'select an appropriate normalization option or normalize your data ',
-      'prior to running.', call. = FALSE )  # nocov end
+      'prior to running.' )  # nocov end
 
   coef <- fit$coef[, keep, drop = FALSE]
   se   <- fit$se[, keep, drop = FALSE]
@@ -469,11 +469,11 @@ maaslin2 <- function (
 m2_choice <- function (x, what, opts) {
   opts <- unique(opts)
   if (!is.character(x) || length(x) != 1L || is.na(x) || !tolower(x) %in% opts)
-    stop('`', what, '` must be ',
+    stop_input('`', what, '` must be ',
          if (length(opts) == 1L) paste0("'", opts, "'")
          else paste0(paste0("'", opts[-length(opts)], "'", collapse = ', '),
                      ", or '", opts[[length(opts)]], "'"),
-         '.', call. = FALSE)
+         '.', arg = what)
   tolower(x)
 }
 
@@ -546,7 +546,7 @@ plot.mieco_maaslin2 <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r   <- x[x$covariate == covariate, , drop = FALSE]
   q   <- suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof))
@@ -581,11 +581,11 @@ m2_sample_error <- function (e, norm, samples) {
   s  <- as.integer(m[[3]])
   nm <- if (is.null(samples)) s else paste0("'", samples[[s]], "'")
   if (m[[2]] == '1')
-    stop(
+    stop_input(
       'Sample ', nm, ' has no counts in the features kept by the filters; ',
       "MaAsLin 2's ", toupper(norm), ' normalization needs some. Remove it, ',
-      'or lower `min_abundance`, `min_prevalence` or `min_variance`.', call. = FALSE )
-  stop(
+      'or lower `min_abundance`, `min_prevalence` or `min_variance`.' )
+  stop_input(
     'Sample ', nm, "'s values are too small for CSS normalization (its ",
-    'factor is not positive). Scale them up, or choose another `norm`.', call. = FALSE )
+    'factor is not positive). Scale them up, or choose another `norm`.' )
 }

@@ -315,10 +315,10 @@ mantel_partial <- function (
     seed = 0L, cpus = n_cpus() ) {
 
   if (missing(given) || is.null(given))
-    stop(
+    stop_input(
       '`given` is required: the distances whose effect is removed, as a dist ',
       'object, a matrix, one value per sample, or a column name of `data`. ',
-      'For a simple Mantel test, use mantel().', call. = FALSE )
+      'For a simple Mantel test, use mantel().', arg = 'given' )
 
   mantel_core(
     dm, y, data = data, given = given, method = method,
@@ -352,7 +352,7 @@ mantel_core <- function (
   pm <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   result <- function (r_all) mantel_result(
     r_all, method, alternative, partial = !is.null(g), n = n, from = from,
@@ -421,10 +421,10 @@ mantel_inputs <- function (dm, y, data, given, strata, coords = FALSE) {
   n <- x$n
 
   if (n < 3)
-    stop('`dm` must have at least 3 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 3 samples.', arg = 'dm')
 
   if (missing(y) || is.null(y))
-    stop('`y` is required: distances, one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`y` is required: distances, one value per sample, or a column name of `data`.', arg = 'y')
 
 
   #--------------------------------------------------------
@@ -435,13 +435,13 @@ mantel_inputs <- function (dm, y, data, given, strata, coords = FALSE) {
     for (arg in c('y', 'given')) {
       v <- get(arg)
       if (is.character(v) && length(v) == 1)
-        stop('`', arg, '` names a column, but `data` is not given.', call. = FALSE)
+        stop_input('`', arg, '` names a column, but `data` is not given.', arg = arg)
     }
     strata <- strata_codes(per_sample(strata, 'strata', NULL, NULL, x$labels, n))
   }
   else {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     des <- model_design(
       data, formula = ~ 1, labels = x$labels, n = n, strata = strata,
       allow_empty = TRUE )
@@ -503,19 +503,19 @@ mantel_coords <- function (data, cols = NULL) {
 
   if (!is.null(cols)) {
     if (anyNA(cols) || !all(cols %in% colnames(data)))
-      stop('`y` names columns that are not in `data`: ',
-           name_list(setdiff(cols, colnames(data))), call. = FALSE)
+      stop_input('`y` names columns that are not in `data`: ',
+           name_list(setdiff(cols, colnames(data))), arg = 'y')
     data <- data[, cols, drop = FALSE]
     rownames(data) <- NULL
   }
 
   ok <- if (is.data.frame(data)) all(vapply(data, is.numeric, logical(1))) else is.numeric(data)
   if (!ok)
-    stop('`y` coordinates must be numeric.', call. = FALSE)
+    stop_input('`y` coordinates must be numeric.', arg = 'y')
 
   m <- as.matrix(data)
   if (!all(is.finite(m)))
-    stop('`y` coordinates must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`y` coordinates must not contain NA, NaN, or infinite values.', arg = 'y')
   storage.mode(m) <- 'double'
 
   coord_dist(m)
@@ -582,7 +582,7 @@ mantel_dist <- function (v, arg) {
   if (arg != 'dm' && is.numeric(v) && is.null(dim(v)) && !inherits(v, 'dist')) {
 
     if (!all(is.finite(v)))
-      stop('`', arg, '` must not contain NA, NaN, or infinite values.', call. = FALSE)
+      stop_input('`', arg, '` must not contain NA, NaN, or infinite values.', arg = arg)
 
     # |v[i] - v[j]|, in stats::dist(v)'s order (which vegan users pass):
     # the same values, without its square and root (which overflow or
@@ -593,7 +593,7 @@ mantel_dist <- function (v, arg) {
     j <- rep.int(seq_len(m - 1L), (m - 1L):1)
     d <- abs(v[j + sequence((m - 1L):1)] - v[j])
     if (!all(is.finite(d)))
-      stop('The differences between values of `', arg, '` are too large.', call. = FALSE)
+      stop_input('The differences between values of `', arg, '` are too large.')
     return (list(dm = d, n = m, labels = nms))
   }
 
@@ -607,7 +607,7 @@ mantel_dist <- function (v, arg) {
           'a symmetric numeric matrix.',
           'a symmetric numeric matrix, or a numeric vector with one value per sample.',
           msg, fixed = TRUE )
-      stop(msg, call. = FALSE)
+      stop_input(msg)
     })
 }
 
@@ -620,21 +620,21 @@ mantel_dist <- function (v, arg) {
 mantel_align <- function (v, arg, labels, n) {
 
   if (v$n != n)
-    stop('`', arg, '` has ', v$n, ' samples, but `dm` has ', n, '.', call. = FALSE)
+    stop_input('`', arg, '` has ', v$n, ' samples, but `dm` has ', n, '.', arg = arg)
 
   if (is.null(labels) || is.null(v$labels) || identical(labels, v$labels))
     return (v$dm)
 
   if (anyDuplicated(labels))
-    stop('`dm` has duplicate sample names.', call. = FALSE)
+    stop_input('`dm` has duplicate sample names.', arg = 'dm')
   if (anyDuplicated(v$labels))
-    stop('`', arg, '` has duplicate sample names.', call. = FALSE)
+    stop_input('`', arg, '` has duplicate sample names.', arg = arg)
 
   idx <- match(labels, v$labels)
   if (anyNA(idx))
-    stop('`', arg, '` has no samples named ',
+    stop_input('`', arg, '` has no samples named ',
          paste0('"', utils::head(labels[is.na(idx)], 5), '"', collapse = ', '),
-         if (sum(is.na(idx)) > 5) sprintf(', and %d more', sum(is.na(idx)) - 5), '.', call. = FALSE)
+         if (sum(is.na(idx)) > 5) sprintf(', and %d more', sum(is.na(idx)) - 5), '.', arg = arg)
 
   # Pair (i, j), i > j, of dm is pair (idx[i], idx[j]) of v.
   j  <- rep.int(seq_len(n - 1L), (n - 1L):1)
@@ -658,18 +658,18 @@ mantel_column <- function (v, arg, data) {
   if (!is.character(v) || length(v) != 1) return (v)
 
   if (is.na(v) || !v %in% colnames(data))
-    stop('`', arg, '` is not a column of `data`: ', name_list(v), call. = FALSE)
+    stop_input('`', arg, '` is not a column of `data`: ', name_list(v), arg = arg)
 
   col <- data[[v]]
 
   if (!is.numeric(col))
-    stop(
+    stop_input(
       '`data` column ', name_list(v), ' is not numeric. A Mantel test correlates ',
       'distances; to test a categorical variable, use permanova(), mrpp(), or ',
-      'anosim().', call. = FALSE )
+      'anosim().', arg = 'data' )
 
   if (anyNA(col))
-    stop('Missing values (NA) in `data` column ', name_list(v), '.', call. = FALSE)
+    stop_input('Missing values (NA) in `data` column ', name_list(v), '.', arg = 'data', columns = v, class = 'mieco_na_error')
 
   unname(as.double(col))
 }

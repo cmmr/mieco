@@ -229,27 +229,26 @@ capda <- function (
   g   <- nlevels(grp)
 
   if (g < 2)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
 
   pm <- perm_matrix(permutations, n)
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
 
   # How many PCoA axes to compute.
   if (!is.null(n_pcoa_axes)) {
     if (n_pcoa_axes > n - g)
-      stop(sprintf(paste0(
+      stop_input(sprintf(paste0(
         '`n_pcoa_axes` must be at most the number of samples minus the ',
-        'number of groups: %d - %d = %d.'), n, g, n - g), call. = FALSE )
+        'number of groups: %d - %d = %d.'), n, g, n - g), arg = 'n_pcoa_axes' )
     k <- n_pcoa_axes
   }
   else {
     if (n - g - 1 < 1)
-      stop(sprintf(paste0(
+      stop_input(sprintf(paste0(
         'capda() needs at least two more samples than groups to choose ',
-        '`n_pcoa_axes` (%d samples, %d groups); or give `n_pcoa_axes`.'), n, g),
-        call. = FALSE )
+        '`n_pcoa_axes` (%d samples, %d groups); or give `n_pcoa_axes`.'), n, g) )
     k <- min(if (is.null(max_pcoa_axes)) 50L else max_pcoa_axes, n - g - 1L)
   }
 
@@ -263,11 +262,11 @@ capda <- function (
   points <- res$points[, seq_len(n_pos), drop = FALSE]
 
   if (!is.null(n_pcoa_axes) && n_pos < n_pcoa_axes)
-    stop(sprintf(
+    stop_input(sprintf(
       'Only %d PCoA axes have positive eigenvalues: `n_pcoa_axes` must be at most %d.',
-      n_pos, n_pos ), call. = FALSE )
+      n_pos, n_pos ) )
   if (n_pos < 1)
-    stop('The distances have no PCoA axes with positive eigenvalues.', call. = FALSE)
+    stop_input('The distances have no PCoA axes with positive eigenvalues.')
 
 
   # Leave-one-out classification success for each m, NA (misclassified)
@@ -296,9 +295,9 @@ capda <- function (
   x   <- points[, seq_len(m), drop = FALSE]
   fit <- if (m < m_sing) lda_fit(x, grp, prior, cpus)
   if (is.null(fit))
-    stop(sprintf(
+    stop_input(sprintf(
       'The pooled within-group covariance of the first %d PCoA axes is singular%s',
-      m, if (m > 1) ': give a smaller `n_pcoa_axes`.' else '.' ), call. = FALSE )
+      m, if (m > 1) ': give a smaller `n_pcoa_axes`.' else '.' ) )
 
   r <- length(fit$sv)
   if (r == 0)

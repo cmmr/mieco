@@ -210,15 +210,15 @@ forward_select <- function (
   validate_cpus()
 
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha <= 0 || alpha > 1)
-    stop('`alpha` must be a number greater than 0 and at most 1.', call. = FALSE)
+    stop_input('`alpha` must be a number greater than 0 and at most 1.', arg = 'alpha')
 
   if (!isTRUE(global_test) && !isFALSE(global_test))
-    stop('`global_test` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`global_test` must be TRUE or FALSE.', arg = 'global_test')
 
   if (!is.null(max_vars) && (
       !is.numeric(max_vars) || length(max_vars) != 1 || is.na(max_vars) ||
       max_vars < 1 || max_vars %% 1 != 0 ))
-    stop('`max_vars` must be a whole number, 1 or more, or NULL.', call. = FALSE)
+    stop_input('`max_vars` must be a whole number, 1 or more, or NULL.', arg = 'max_vars')
 
 
   #--------------------------------------------------------
@@ -231,20 +231,20 @@ forward_select <- function (
   n <- y$n
 
   if (n < 3)
-    stop('`x` must have at least 3 samples.', call. = FALSE)
+    stop_input('`x` must have at least 3 samples.', arg = 'x')
 
   if (missing(data) || is.null(data))
-    stop('`data` is required: a data.frame of the candidate variables.', call. = FALSE)
+    stop_input('`data` is required: a data.frame of the candidate variables.', arg = 'data')
   if (inherits(data, 'formula'))
-    stop('Give `formula` before `data`: forward_select(x, ~ a + b, data).', call. = FALSE)
+    stop_input('Give `formula` before `data`: forward_select(x, ~ a + b, data).')
   if (!is.data.frame(data) && !is.matrix(data))
-    stop('`data` must be a data.frame.', call. = FALSE)
+    stop_input('`data` must be a data.frame.', arg = 'data')
 
   des <- model_design(data, formula, y$labels, n, strata, env = env)
   pm  <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   terms_ <- des$term_labels
   n_t    <- length(terms_)
@@ -256,7 +256,7 @@ forward_select <- function (
   model <- response_cross(y, xz, cpus)
   total <- model$total
   if (!(total > 0))
-    stop('`x` has no variation: every sample is the same.', call. = FALSE)
+    stop_input('`x` has no variation: every sample is the same.', arg = 'x')
 
 
   #--------------------------------------------------------
@@ -342,8 +342,8 @@ forward_select <- function (
   #--------------------------------------------------------
   all_fit <- fit_terms(seq_len(n_t))
   if (all_fit$rank == 0)
-    stop('No candidate varies among the samples (or all are aliased ',
-         'with the `Condition()` terms).', call. = FALSE)
+    stop_input('No candidate varies among the samples (or all are aliased ',
+         'with the `Condition()` terms).')
 
   global <- list(F = obs_f(all_fit, base), p = NA_real_)
   if (global_test && testing) {

@@ -220,11 +220,11 @@ dmm_core <- function (
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (any(vals %% 1 != 0))
     warning(
       '`counts` has values that are not whole numbers. dmm() models raw ',
@@ -239,26 +239,26 @@ dmm_core <- function (
   if (is.null(features)) features <- as.character(seq_len(S))
 
   if (n < 2)
-    stop('dmm() needs at least 2 samples.', call. = FALSE)
+    stop_input('dmm() needs at least 2 samples.')
   if (S < 2)
-    stop('dmm() needs at least 2 features.', call. = FALSE)
+    stop_input('dmm() needs at least 2 features.')
 
   tot <- sample_totals(counts, margin)
   if (any(tot <= 0))
-    stop(
+    stop_input(
       'Every sample needs a positive total; these have none: ',
-      name_list(samples[tot <= 0]), '.', call. = FALSE )
+      name_list(samples[tot <= 0]), '.' )
 
   n_types   <- dmm_n_types(n_types, n, default_k)
   n_starts  <- dmm_count(n_starts,  'n_starts')
   max_iters <- dmm_count(max_iters, 'max_iters')
   validate_seed()
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol < 0)
-    stop('`tol` must be a single non-negative number.', call. = FALSE)
+    stop_input('`tol` must be a single non-negative number.', arg = 'tol')
   for (nm in c('eta', 'nu')) {
     v <- get(nm)
     if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v <= 0)
-      stop('`', nm, '` must be a single positive number.', call. = FALSE)
+      stop_input('`', nm, '` must be a single positive number.', arg = nm)
   }
 
   if (!is.null(init)) {
@@ -276,9 +276,9 @@ dmm_core <- function (
 
   bad <- vapply(fits, function (f) f[[1]] == 0L, TRUE)
   if (any(bad))
-    stop(
+    stop_input(
       'Could not start ', paste(n_types[bad], collapse = ', '),
-      ' types: there are fewer distinct samples. Try smaller `n_types`.', call. = FALSE )
+      ' types: there are fewer distinct samples. Try smaller `n_types`.' )
 
   M    <- n_types * S + n_types - 1
   nle  <- vapply(fits, `[[`, 0, 2)
@@ -355,10 +355,10 @@ dmm_n_types <- function (n_types, n, default = FALSE) {
   if (default) return (seq_len(min(7L, n)))
   if (!is.numeric(n_types) || length(n_types) == 0 || anyNA(n_types) ||
       any(n_types %% 1 != 0))
-    stop('`n_types` must be whole numbers.', call. = FALSE)
+    stop_input('`n_types` must be whole numbers.', arg = 'n_types')
   n_types <- sort(unique(as.integer(n_types)))
   if (any(n_types < 1) || any(n_types > n))
-    stop('`n_types` must be between 1 and ', n, ' (the number of samples).', call. = FALSE)
+    stop_input('`n_types` must be between 1 and ', n, ' (the number of samples).', arg = 'n_types')
   n_types
 }
 
@@ -366,7 +366,7 @@ dmm_n_types <- function (n_types, n, default = FALSE) {
 dmm_count <- function (x, what) {
   if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x < 1 || x %% 1 != 0 ||
       x > .Machine$integer.max)
-    stop('`', what, '` must be a single positive whole number.', call. = FALSE)
+    stop_input('`', what, '` must be a single positive whole number.', arg = what)
   as.integer(x)
 }
 

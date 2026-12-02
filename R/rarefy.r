@@ -154,7 +154,7 @@ rarefy <- function (
   assert_integer_counts()
   
   if (!is.null(coverage) && !is.null(depth))
-    stop('Give `depth` or `coverage`, not both.', call. = FALSE)
+    stop_input('Give `depth` or `coverage`, not both.')
   
   
   # Ensure counts are double
@@ -172,7 +172,7 @@ rarefy <- function (
   # (so that it is dropped, or returned unrarefied, as for a depth).
   if (!is.null(coverage)) {
     if (any(stored_values(counts) < 0))
-      stop('`counts` must not contain negative values.', call. = FALSE)
+      stop_input('`counts` must not contain negative values.', arg = 'counts')
     depth <- .Call(C_coverage_depth, counts, margin, coverage, cpus)
     names(depth) <- count_samples(counts, margin)$labels
   }

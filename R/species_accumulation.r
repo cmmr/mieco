@@ -243,9 +243,9 @@ species_accumulation <- function (
     if (method == 'random') {
       pm <- perm_matrix(permutations, inp$n)
       if (pm$n_perm < 1)
-        stop('`permutations` must be at least 1.', call. = FALSE)
+        stop_input('`permutations` must be at least 1.', arg = 'permutations')
       if (!is.null(pm$perms) && inp$grouped)
-        stop('A `permutations` matrix needs `groups = NULL`.', call. = FALSE)
+        stop_input('A `permutations` matrix needs `groups = NULL`.')
       perms  <- pm$perms
       n_perm <- pm$n_perm
       first  <- 1L
@@ -588,9 +588,9 @@ species_pool_accumulation <- function (
 
   pm <- perm_matrix(permutations, inp$n)
   if (pm$n_perm < 1)
-    stop('`permutations` must be at least 1.', call. = FALSE)
+    stop_input('`permutations` must be at least 1.', arg = 'permutations')
   if (!is.null(pm$perms) && inp$grouped)
-    stop('A `permutations` matrix needs `groups = NULL`.', call. = FALSE)
+    stop_input('A `permutations` matrix needs `groups = NULL`.')
 
   few <- inp$n_sites < min_sites
   if (any(few))
@@ -669,14 +669,14 @@ sa_choice <- function (v, choices, arg) {
     hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
     if (length(hit) == 1) return (hit)
   }
-  stop('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE)
+  stop_input('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = arg)
 }
 
 
 # A single TRUE or FALSE.
 sa_flag <- function (v, arg) {
   if (!(identical(v, TRUE) || identical(v, FALSE)))
-    stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   v
 }
 
@@ -699,11 +699,11 @@ sa_input <- function (env, integer = FALSE) {
   margin <- env$margin
   vals   <- stored_values(counts)
   if (!is.numeric(vals) && !is.logical(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (anyNA(vals))
-    stop('`counts` must not contain missing values (NA).', call. = FALSE)
+    stop_input('`counts` must not contain missing values (NA).', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
 
   if (is.matrix(counts)) {
     if (!is.double(counts)) storage.mode(counts) <- 'double'
@@ -720,7 +720,7 @@ sa_input <- function (env, integer = FALSE) {
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, rn, nrow(data), ref = '`counts`')
@@ -734,9 +734,9 @@ sa_input <- function (env, integer = FALSE) {
     g <- per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`')
     f <- if (is.factor(g)) droplevels(g) else factor(g)
     if (nlevels(f) == 0)
-      stop(
+      stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
-        ' has no groups: every value is NA.', call. = FALSE )
+        ' has no groups: every value is NA.' )
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
   }
@@ -851,9 +851,9 @@ plot.mieco_species_accumulation <- function (
   pos  <- plot_legend_pos(legend)
   type <- sa_choice(type, c('curve', 'boxplot'), 'type')
   if (!is.numeric(ci) || length(ci) != 1 || is.na(ci) || ci < 0)
-    stop('`ci` must be a single number of at least 0.', call. = FALSE)
+    stop_input('`ci` must be a single number of at least 0.', arg = 'ci')
   if (nrow(x) == 0)
-    stop('`x` has no rows: there is nothing to draw.', call. = FALSE)
+    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
 
   acc  <- attr(x, 'accumulator', exact = TRUE)
   lab  <- sa_plot_labels(x)
@@ -863,7 +863,7 @@ plot.mieco_species_accumulation <- function (
 
   if (type == 'boxplot') {
     if (!identical(acc, 'random'))
-      stop('`type = "boxplot"` needs `method = "random"`.', call. = FALSE)
+      stop_input('`type = "boxplot"` needs `method = "random"`.', arg = 'type')
     perm <- attr(x, 'richness_perm', exact = TRUE)
     g    <- sa_plot_group(group, lev)
     if (is.list(perm)) perm <- perm[[g]]
@@ -915,7 +915,7 @@ plot.mieco_species_pool_accumulation <- function (
 
   pos <- plot_legend_pos(legend)
   if (nrow(x) == 0)
-    stop('`x` has no rows: there is nothing to draw.', call. = FALSE)
+    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
   x0 <- x
 
   if ('group' %in% names(x)) {
@@ -925,11 +925,11 @@ plot.mieco_species_pool_accumulation <- function (
   have <- levels(x$estimator)
   if (is.null(estimators)) estimators <- have
   if (!is.character(estimators) || length(estimators) == 0 || !all(estimators %in% have))
-    stop('`estimators` must be some of ', paste0('"', have, '"', collapse = ', '), '.', call. = FALSE)
+    stop_input('`estimators` must be some of ', paste0('"', have, '"', collapse = ', '), '.', arg = 'estimators')
   estimators <- unique(estimators)
   x <- x[as.character(x$estimator) %in% estimators, , drop = FALSE]
   if (nrow(x) == 0)
-    stop('There are no rows to draw.', call. = FALSE)  # nocov: every group with rows has every estimator
+    stop_input('There are no rows to draw.')  # nocov: every group with rows has every estimator
 
   k    <- length(estimators)
   cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
@@ -973,8 +973,8 @@ sa_plot_group <- function (group, lev) {
   if (is.null(group)) return (1L)
   g <- if (is.numeric(group)) as.integer(group) else match(as.character(group), lev)
   if (length(g) != 1 || is.na(g) || g < 1 || g > length(lev))
-    stop('`group` must be one of ', paste0('"', lev, '"', collapse = ', '),
-         ', or its position.', call. = FALSE)
+    stop_input('`group` must be one of ', paste0('"', lev, '"', collapse = ', '),
+         ', or its position.', arg = 'group')
   g
 }
 

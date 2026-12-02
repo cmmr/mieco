@@ -141,7 +141,7 @@ variation_array <- function (
   info <- log_ratio_input(what, zero_ok = TRUE, dense_out = FALSE)
 
   if (info$n < 2L)
-    stop('`counts` must have at least 2 samples for ', what, '.', call. = FALSE)
+    stop_input('`counts` must have at least 2 samples for ', what, '.', arg = 'counts')
 
   D <- info$D
   if (D > 2000L)
@@ -294,13 +294,13 @@ plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 
   args <- list(...)
   if (!isTRUE(key) && !isFALSE(key))
-    stop('`key` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`key` must be TRUE or FALSE.', arg = 'key')
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
-    stop('`digits` must be a number of at least 0.', call. = FALSE)
+    stop_input('`digits` must be a number of at least 0.', arg = 'digits')
 
   D <- nrow(x)
   if (length(D) != 1 || is.na(D) || D < 2 || ncol(x) != D)
-    stop('`x` must be a variation array of at least 2 features.', call. = FALSE)
+    stop_input('`x` must be a variation array of at least 2 features.', arg = 'x')
 
   m      <- va_plain(x)
   labels <- rownames(m)
@@ -527,11 +527,11 @@ zero_pattern <- function (counts, margin = 1L) {
 
   vals <- stored_values(counts)
   if (!is.numeric(vals) && !is.logical(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   remove('vals')
 
@@ -543,7 +543,7 @@ zero_pattern <- function (counts, margin = 1L) {
   n <- as.integer(dims[[margin]])
   D <- as.integer(dims[[3L - margin]])
   if (n < 1L || D < 1L)
-    stop('`counts` must have at least 1 sample and 1 feature.', call. = FALSE) # nocov (validate_counts() requires both)
+    stop_input('`counts` must have at least 1 sample and 1 feature.', arg = 'counts') # nocov (validate_counts() requires both)
   snames <- if (length(dn[[margin]])) as.character(dn[[margin]])
   fnames <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
 
@@ -654,8 +654,8 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
   args <- list(...)
   n_patterns <- plot_count(n_patterns, 'n_patterns')
   n_features <- plot_count(n_features, 'n_features')
-  if (n_patterns < 1) stop('`n_patterns` must be at least 1.', call. = FALSE)
-  if (n_features < 1) stop('`n_features` must be at least 1.', call. = FALSE)
+  if (n_patterns < 1) stop_input('`n_patterns` must be at least 1.', arg = 'n_patterns')
+  if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
 
   pat   <- attr(x, 'patterns', exact = TRUE)
   ns    <- attr(x, 'n_samples', exact = TRUE)
@@ -663,7 +663,7 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
   n     <- attr(x, 'n', exact = TRUE)
   D     <- attr(x, 'D', exact = TRUE)
   if (!is.matrix(pat) || length(zeros) != D || length(ns) != nrow(pat))
-    stop('`x` must be a result of zero_pattern().', call. = FALSE)
+    stop_input('`x` must be a result of zero_pattern().', arg = 'x')
   fn <- colnames(pat)
   if (is.null(fn)) fn <- as.character(seq_len(D))
   P  <- nrow(pat)

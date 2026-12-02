@@ -254,9 +254,9 @@ diablo <- function (
   if (missing(n_axes) && max(lengths(nf)) > 1) n_axes <- max(lengths(nf))
   k <- ord_k(n_axes)
   for (q in seq_len(Q)) if (length(nf[[q]]) != 1 && length(nf[[q]]) != k)
-    stop(sprintf(
+    stop_input(sprintf(
       '`n_features` has %d values for block "%s"; give one, or one per component (`n_axes` = %d).',
-      length(nf[[q]]), bn[[q]], k ), call. = FALSE )
+      length(nf[[q]]), bn[[q]], k ), arg = 'n_features' )
 
   grp <- splsda_groups(groups, data, n, bl$samples)
   lev <- levels(grp)
@@ -328,7 +328,7 @@ DIABLO_PREFIX <- 'DIABLO'
 
 diablo_tol <- function (tol) {
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol <= 0)
-    stop('`tol` must be a number greater than 0.', call. = FALSE)
+    stop_input('`tol` must be a number greater than 0.', arg = 'tol')
 }
 
 # One block's ordination, from C_diablo()'s list `r`.
@@ -425,17 +425,17 @@ diablo_cor_mat <- function (x) {
 diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_two = FALSE) {
 
   if (!is.list(counts) || is.data.frame(counts) || length(counts) < 1)
-    stop('`counts` must be a list of tables (blocks) over the same samples.', call. = FALSE)
+    stop_input('`counts` must be a list of tables (blocks) over the same samples.', arg = 'counts')
   Q  <- length(counts)
   bn <- names(counts)
   if (is.null(bn)) bn <- paste0('block', seq_len(Q))
   if (anyNA(bn) || any(!nzchar(bn)))
-    stop('Every block in `counts` must be named (or none).', call. = FALSE)
+    stop_input('Every block in `counts` must be named (or none).')
   if (anyDuplicated(bn))
-    stop(sprintf('Block names must be unique; %s is repeated.',
-                 name_list(unique(bn[duplicated(bn)]))), call. = FALSE)
+    stop_input(sprintf('Block names must be unique; %s is repeated.',
+                 name_list(unique(bn[duplicated(bn)]))))
   if ('Y' %in% bn)
-    stop('"Y" is reserved for the groups; rename that block.', call. = FALSE)
+    stop_input('"Y" is reserved for the groups; rename that block.')
 
   margin      <- diablo_setting(margin, 'margin', bn)
   norm        <- diablo_setting(norm, 'norm', bn)
@@ -444,7 +444,7 @@ diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_
 
   blocks <- lapply(seq_len(Q), function (q) tryCatch(
     diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]),
-    error = function (e) stop(sprintf('Block "%s": %s', bn[[q]], conditionMessage(e)), call. = FALSE),
+    error = function (e) restate_error(e, sprintf('Block "%s": %s', bn[[q]], conditionMessage(e))),
     warning = function (w) {
       warning(sprintf('Block "%s": %s', bn[[q]], conditionMessage(w)), call. = FALSE)
       suppressWarnings(diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]))
@@ -457,15 +457,15 @@ diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_
   if (all(!vapply(sams, is.null, logical(1)))) {
     s1 <- sams[[1]]
     if (anyDuplicated(s1))
-      stop(sprintf('Block "%s" has repeated sample names.', bn[[1]]), call. = FALSE)
+      stop_input(sprintf('Block "%s" has repeated sample names.', bn[[1]]))
     for (q in seq_len(Q)[-1]) {
       sq <- sams[[q]]
       if (anyDuplicated(sq))
-        stop(sprintf('Block "%s" has repeated sample names.', bn[[q]]), call. = FALSE)
+        stop_input(sprintf('Block "%s" has repeated sample names.', bn[[q]]))
       if (length(sq) != length(s1) || !setequal(sq, s1))
-        stop(sprintf(
+        stop_input(sprintf(
           'Blocks "%s" and "%s" have different samples; every block must have the same samples.',
-          bn[[1]], bn[[q]] ), call. = FALSE )
+          bn[[1]], bn[[q]] ) )
       if (!identical(sq, s1)) {
         b  <- blocks[[q]]
         tr <- splsda_triplets(b$counts, b$margin, cpus)
@@ -478,9 +478,9 @@ diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_
   }
   else {
     if (length(unique(ns)) > 1)
-      stop(sprintf(
+      stop_input(sprintf(
         'The blocks have different numbers of samples (%s); without sample names in every block, they must have the same samples in the same order.',
-        paste(ns, collapse = ', ') ), call. = FALSE )
+        paste(ns, collapse = ', ') ) )
     samples <- NULL
   }
 
@@ -506,11 +506,11 @@ diablo_setting <- function (x, arg, bn) {
   }
   if (!is.null(names(x)) && all(nzchar(names(x)))) {
     if (!setequal(names(x), bn) || length(x) != Q)
-      stop(sprintf('`%s` must have one value per block, named %s.', arg, name_list(bn)), call. = FALSE)
+      stop_input(sprintf('`%s` must have one value per block, named %s.', arg, name_list(bn)), arg = arg)
     return (unname(x[bn]))
   }
   if (length(x) != Q)
-    stop(sprintf('`%s` must have one value, or one per block (%d).', arg, Q), call. = FALSE)
+    stop_input(sprintf('`%s` must have one value, or one per block (%d).', arg, Q), arg = arg)
   unname(x)
 }
 
@@ -521,7 +521,7 @@ diablo_block <- function (counts, margin, norm, pseudocount, scale) {
   if (is.null(norm))   norm   <- 'none'
   if (is.null(scale))  scale  <- TRUE
   if (!is.character(norm) || length(norm) != 1)
-    stop('`norm` must be one of the normalizations, such as "none" or "clr".')
+    stop_input('`norm` must be one of the normalizations, such as "none" or "clr".', arg = 'norm')
   splsda_flag(scale, 'scale')
   if (is.data.frame(counts)) counts <- as.matrix(counts)
 
@@ -529,11 +529,11 @@ diablo_block <- function (counts, margin, norm, pseudocount, scale) {
   validate_norm()
   validate_margin()
   if (anyNA(stored_values(counts)))
-    stop('`counts` must not contain NA, NaN, or infinite values.')
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   validate_pseudocount()
 
   sh <- splsda_shape(counts, margin)
-  if (sh$n < 2) stop('`counts` must have at least 2 samples.')
+  if (sh$n < 2) stop_input('`counts` must have at least 2 samples.', arg = 'counts')
   list(
     counts = counts, margin = margin, norm = norm, pseudocount = pseudocount,
     scale = scale, n = sh$n, p = sh$p, samples = sh$dn[[1]], features = sh$dn[[2]] )
@@ -548,29 +548,28 @@ diablo_design <- function (design, bn) {
     design <- if (design == 'full') 1 else 0
   }
   if (!is.numeric(design))
-    stop('`design` must be a number between 0 and 1, "full", "null", or a matrix.', call. = FALSE)
+    stop_input('`design` must be a number between 0 and 1, "full", "null", or a matrix.', arg = 'design')
 
   if (length(design) == 1 && !is.matrix(design)) {
     if (!is.finite(design) || design < 0 || design > 1)
-      stop('`design` must be between 0 and 1.', call. = FALSE)
+      stop_input('`design` must be between 0 and 1.', arg = 'design')
     C <- matrix(design, Q, Q)
   }
   else {
     C <- as.matrix(design)
     if (nrow(C) != Q || ncol(C) != Q)
-      stop(sprintf('`design` must be a %d x %d matrix, one row and column per block.', Q, Q),
-           call. = FALSE)
+      stop_input(sprintf('`design` must be a %d x %d matrix, one row and column per block.', Q, Q), arg = 'design')
     dn <- dimnames(C)
     if (!is.null(dn[[1]]) && !is.null(dn[[2]])) {
       if (!setequal(dn[[1]], bn) || !setequal(dn[[2]], bn))
-        stop(sprintf('`design`\'s row and column names must be the blocks\' names (%s).',
-                     name_list(bn)), call. = FALSE)
+        stop_input(sprintf('`design`\'s row and column names must be the blocks\' names (%s).',
+                     name_list(bn)), arg = 'design')
       C <- C[bn, bn, drop = FALSE]
     }
     if (any(!is.finite(C)) || any(C < 0) || any(C > 1))
-      stop('`design` must be between 0 and 1.', call. = FALSE)
+      stop_input('`design` must be between 0 and 1.', arg = 'design')
     if (!isTRUE(all.equal(C, t(C), check.attributes = FALSE)))
-      stop('`design` must be symmetric.', call. = FALSE)
+      stop_input('`design` must be symmetric.', arg = 'design')
   }
   storage.mode(C) <- 'double'
   diag(C) <- 0
@@ -682,20 +681,20 @@ predict.mieco_diablo <- function (
     object, counts, margin = 1L, n_axes = NULL, prediction = 'max',
     vote = 'weighted', type = 'class', cpus = n_cpus(), ... ) {
 
-  if (missing(counts)) stop('`counts` (the new samples) is required.', call. = FALSE)
+  if (missing(counts)) stop_input('`counts` (the new samples) is required.', arg = 'counts')
   prediction <- splsda_match(prediction, 'prediction', c('max', 'centroids', 'mahalanobis'))
   vote       <- splsda_match(vote, 'vote', c('weighted', 'majority'))
   type       <- splsda_match(type, 'type', c('class', 'blocks', 'scores', 'dummy'))
   validate_cpus()
 
   if (!inherits(object, 'mieco_diablo') || !is.list(object$scores))
-    stop('`object` must be a diablo() result.', call. = FALSE)
+    stop_input('`object` must be a diablo() result.', arg = 'object')
   bn <- names(object$scores)
   if (!is.list(counts) || is.data.frame(counts) || is.null(names(counts)))
-    stop('`counts` must be a named list of tables, named as the fit\'s blocks.', call. = FALSE)
+    stop_input('`counts` must be a named list of tables, named as the fit\'s blocks.', arg = 'counts')
   extra <- setdiff(names(counts), bn)
   if (length(extra))
-    stop(sprintf('`counts` has blocks the fit doesn\'t: %s.', name_list(extra)), call. = FALSE)
+    stop_input(sprintf('`counts` has blocks the fit doesn\'t: %s.', name_list(extra)), arg = 'counts')
   use <- bn[bn %in% names(counts)]
   if (length(use) < length(bn))
     warning(sprintf(
@@ -707,14 +706,14 @@ predict.mieco_diablo <- function (
   names(margin) <- names(counts)
 
   kk <- ncol(object$scores[[1]])
-  if (kk == 0) stop('`object` has no components.', call. = FALSE)
+  if (kk == 0) stop_input('`object` has no components.', arg = 'object')
   h <- if (is.null(n_axes)) kk else splsda_whole(n_axes, 'n_axes', 1)
   if (h > kk)
-    stop(sprintf('`n_axes` (%d) is more than the fit\'s %d components.', h, kk), call. = FALSE)
+    stop_input(sprintf('`n_axes` (%d) is more than the fit\'s %d components.', h, kk), arg = 'n_axes')
 
   sc <- lapply(use, function (b) tryCatch(
     diablo_project(object$scores[[b]], counts[[b]], margin[[b]], h, cpus),
-    error = function (e) stop(sprintf('Block "%s": %s', b, conditionMessage(e)), call. = FALSE),
+    error = function (e) restate_error(e, sprintf('Block "%s": %s', b, conditionMessage(e))),
     warning = function (w) {
       warning(sprintf('Block "%s": %s', b, conditionMessage(w)), call. = FALSE)
       suppressWarnings(diablo_project(object$scores[[b]], counts[[b]], margin[[b]], h, cpus))
@@ -727,13 +726,12 @@ predict.mieco_diablo <- function (
     s1 <- sams[[1]]
     for (b in use[-1]) {
       if (!setequal(sams[[b]], s1) || length(sams[[b]]) != length(s1))
-        stop(sprintf('Blocks "%s" and "%s" of `counts` have different samples.', use[[1]], b),
-             call. = FALSE)
+        stop_input(sprintf('Blocks "%s" and "%s" of `counts` have different samples.', use[[1]], b))
       sc[[b]] <- sc[[b]][s1, , drop = FALSE]
     }
   }
   else if (length(unique(vapply(sc, nrow, integer(1)))) > 1)
-    stop('The blocks of `counts` have different numbers of samples.', call. = FALSE)
+    stop_input('The blocks of `counts` have different numbers of samples.')
   s1 <- rownames(sc[[1]])
   nn <- nrow(sc[[1]])
 
@@ -794,15 +792,15 @@ diablo_project <- function (s, counts, margin, h, cpus) {
   sh <- splsda_shape(counts, margin)
   if (is.null(feats) || is.null(sh$dn[[2]])) {
     if (sh$p != p)
-      stop(sprintf(
+      stop_input(sprintf(
         '`counts` has %d features, but the fit has %d; give both feature names.',
-        sh$p, p ), call. = FALSE )
+        sh$p, p ), arg = 'counts' )
     col <- seq_len(p)
   }
   else {
     col  <- match(sh$dn[[2]], feats)
     miss <- p - length(unique(col[!is.na(col)]))
-    if (miss == p) stop('`counts` has none of the fit\'s features.', call. = FALSE)
+    if (miss == p) stop_input('`counts` has none of the fit\'s features.', arg = 'counts')
     if (miss > 0)
       warning(sprintf(
         '%d of the fit\'s %d features %s not in `counts`; taken as 0.',
@@ -825,7 +823,7 @@ diablo_project <- function (s, counts, margin, h, cpus) {
     C_splsda_project, stm, 1L, norm, as.double(att$pseudocount), as.double(att$center),
     as.double(wf), Ws, cpus )
   if (!all(is.finite(scores)))
-    stop('The normalized `counts` contain NA, NaN, or infinite values.', call. = FALSE) # nocov
+    stop_mieco('The normalized `counts` contain NA, NaN, or infinite values.') # nocov
   dimnames(scores) <- list(sh$dn[[1]], colnames(s)[hh])
   scores
 }
@@ -1008,16 +1006,16 @@ diablo_tune <- function (
   max_iters  <- splsda_whole(max_iters, 'max_iters', 1)
   diablo_tol(tol)
   if (!is.numeric(alpha) || length(alpha) != 1 || !is.finite(alpha) || alpha <= 0 || alpha >= 1)
-    stop('`alpha` must be a number between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a number between 0 and 1.', arg = 'alpha')
   if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed) || seed %% 1 != 0)
-    stop('`seed` must be a whole number.', call. = FALSE)
+    stop_input('`seed` must be a whole number.', arg = 'seed')
   seed <- as.integer(seed)
 
   na_rule(environment(), 'counts', c('groups', 'folds'), margin = margin)
   bl  <- diablo_blocks(counts, margin, norm, pseudocount, scale, cpus)
   for (q in seq_along(bl$blocks))
     tryCatch(splsda_local_norm(NORM_NAMES[[bl$norms[[q]] + 1L]]), error = function (e)
-      stop(sprintf('Block "%s": %s', names(bl$blocks)[[q]], conditionMessage(e)), call. = FALSE))
+      restate_error(e, sprintf('Block "%s": %s', names(bl$blocks)[[q]], conditionMessage(e))))
   Q   <- length(bl$blocks)
   bn  <- names(bl$blocks)
   n   <- bl$n
@@ -1037,9 +1035,9 @@ diablo_tune <- function (
     g <- grids[[q]]
     if (!is.list(g)) g <- rep(list(g), H)
     if (length(g) != H)
-      stop(sprintf(
+      stop_input(sprintf(
         '`n_features` has %d grids for block "%s"; give one, or one per component (`n_axes` = %d).',
-        length(g), bn[[q]], H ), call. = FALSE )
+        length(g), bn[[q]], H ), arg = 'n_features' )
     lapply(g, function (v) sort(unique(pmin(splsda_n_features(v), p[[q]])))) })
   names(grids) <- bn
   combos <- lapply(seq_len(H), function (h) {
@@ -1142,18 +1140,18 @@ diablo_folds <- function (folds, data, n, n_folds, n_repeats, grp, seed, sams) {
     if (is.matrix(folds) || is.data.frame(folds)) {
       fm <- as.matrix(folds)
       if (nrow(fm) != n)
-        stop(sprintf('`folds` must have one row per sample (%d).', n), call. = FALSE)
+        stop_input(sprintf('`folds` must have one row per sample (%d).', n), arg = 'folds')
       fm <- lapply(seq_len(ncol(fm)), function (r) fm[, r])
     }
     else {
       idx <- if (is.null(data)) NULL else splsda_data_rows(data, n, sams)
       fm  <- list(per_sample(folds, 'folds', data, idx, sams, n, ref = '`counts`'))
     }
-    if (length(fm) < 1) stop('`folds` must have at least one column.', call. = FALSE)
+    if (length(fm) < 1) stop_input('`folds` must have at least one column.', arg = 'folds')
     fold <- vapply(fm, function (f) {
-      if (anyNA(f)) stop('`folds` must not contain NAs.', call. = FALSE)
+      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
       ff <- factor(f, levels = sort(unique(f), method = 'radix'))
-      if (nlevels(ff) < 2) stop('`folds` must have at least two folds.', call. = FALSE)
+      if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
       as.integer(ff)
     }, integer(n))
     fold <- matrix(fold, nrow = n)
@@ -1162,8 +1160,7 @@ diablo_folds <- function (folds, data, n, n_folds, n_repeats, grp, seed, sams) {
     n_folds   <- splsda_whole(n_folds, 'n_folds', 2)
     n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
     if (n_folds > n)
-      stop(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n),
-           call. = FALSE)
+      stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n), arg = 'n_folds')
     if (n_folds == n) fold <- matrix(seq_len(n), ncol = 1)
     else fold <- vapply(seq_len(n_repeats), function (r)
       as.integer(rf_folds(grp, TRUE, n_folds, pair_seed(seed, r))), integer(n))
@@ -1171,7 +1168,7 @@ diablo_folds <- function (folds, data, n, n_folds, n_repeats, grp, seed, sams) {
   }
   for (r in seq_len(ncol(fold))) for (f in unique(fold[, r]))
     if (sum(fold[, r] != f) < 2)
-      stop(sprintf('Fold %s leaves fewer than two training samples.', f), call. = FALSE)
+      stop_input(sprintf('Fold %s leaves fewer than two training samples.', f))
   fold
 }
 
@@ -1382,13 +1379,13 @@ plot.mieco_diablo <- function (
   sc   <- x$scores
   bn   <- names(sc)
   k    <- ncol(sc[[1]])
-  if (k == 0) stop('`x` has no components to plot.', call. = FALSE)
+  if (k == 0) stop_input('`x` has no components to plot.', arg = 'x')
 
   if (is.null(blocks)) use <- bn
   else {
     use <- if (is.numeric(blocks)) bn[blocks] else blocks
     if (!length(use) || anyNA(use) || !all(use %in% bn))
-      stop(sprintf('`blocks` must name blocks of `x` (%s).', name_list(bn)), call. = FALSE)
+      stop_input(sprintf('`blocks` must name blocks of `x` (%s).', name_list(bn)), arg = 'blocks')
     use <- unique(use)
   }
 
@@ -1406,13 +1403,13 @@ plot.mieco_diablo <- function (
   ax1 <- function (a, what) {
     if (is.null(a)) a <- 1L
     if (!is.numeric(a) || length(a) != 1 || !is.finite(a) || a %% 1 != 0 || a < 1 || a > k)
-      stop(sprintf('`axis` must be a component number from 1 to %d.', k), call. = FALSE)
+      stop_input(sprintf('`axis` must be a component number from 1 to %d.', k), arg = 'axis')
     as.integer(a)
   }
 
   if (type == 'samples') {
     if (k > 1 && (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k))))
-      stop(sprintf('`axes` must be two component numbers from 1 to %d.', k), call. = FALSE)
+      stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
     op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0))
     on.exit(graphics::par(op))
     for (b in use) {
@@ -1428,7 +1425,7 @@ plot.mieco_diablo <- function (
   if (type == 'diablo') {
     a  <- ax1(axis)
     Q  <- length(use)
-    if (Q < 2) stop('`type = "diablo"` needs at least two blocks.', call. = FALSE)
+    if (Q < 2) stop_input('`type = "diablo"` needs at least two blocks.', arg = 'type')
     op <- graphics::par(mfrow = c(Q, Q), mar = c(1.5, 1.5, 0.5, 0.5), oma = c(1, 1, 3, 1))
     on.exit(graphics::par(op))
     pc <- gcol[as.integer(grp)]
@@ -1458,9 +1455,9 @@ plot.mieco_diablo <- function (
   }
 
   if (type == 'variables') {
-    if (k < 2) stop('`type = "variables"` needs at least two components.', call. = FALSE)
+    if (k < 2) stop_input('`type = "variables"` needs at least two components.', arg = 'type')
     if (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k)))
-      stop(sprintf('`axes` must be two component numbers from 1 to %d.', k), call. = FALSE)
+      stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
     th <- seq(0, 2 * pi, length.out = 200)
     do.call(graphics::plot, c(list(
       0, 0, type = 'n', xlim = c(-1, 1), ylim = c(-1, 1), asp = 1,
@@ -1507,10 +1504,10 @@ plot.mieco_diablo <- function (
   # Circos.
   comps <- if (is.null(axis)) seq_len(k) else {
     if (!is.numeric(axis) || any(!axis %in% seq_len(k)))
-      stop(sprintf('`axis` must be component numbers from 1 to %d.', k), call. = FALSE)
+      stop_input(sprintf('`axis` must be component numbers from 1 to %d.', k), arg = 'axis')
     unique(as.integer(axis)) }
   if (!is.numeric(cutoff) || length(cutoff) != 1 || !is.finite(cutoff) || cutoff < 0 || cutoff > 1)
-    stop('`cutoff` must be a number between 0 and 1.', call. = FALSE)
+    stop_input('`cutoff` must be a number between 0 and 1.', arg = 'cutoff')
   S <- diablo_similarity(x, use, comps)
   ff <- attr(S, 'block')
   nf <- length(ff)

@@ -262,11 +262,11 @@ isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_c
 
     # n_neighbors = NULL with a radius, as in scikit-learn, is fine.
     if (!missing(n_neighbors) && !is.null(n_neighbors))
-      stop('Give `n_neighbors` or `radius`, not both.', call. = FALSE)
+      stop_input('Give `n_neighbors` or `radius`, not both.')
 
     # Not ord_arg(): an infinite radius is allowed.
     if (!is.numeric(radius) || length(radius) != 1 || is.na(radius) || radius < 0)
-      stop('`radius` must be a number of at least 0, or NULL.', call. = FALSE)
+      stop_input('`radius` must be a number of at least 0, or NULL.', arg = 'radius')
 
     radius      <- as.double(radius)
     n_neighbors <- NA_integer_
@@ -322,9 +322,9 @@ isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_c
     # them, but a geodesic sums up to n - 1 of them. Hold the geodesics,
     # which go to pcoa's engine next, to the same limit.
     if (geo$max > 1e150)
-      stop(
+      stop_input(
         '`dm` is too large: its geodesic distances (sums of distances) ',
-        'exceed 1e150, too large to square; rescale `dm`.', call. = FALSE )
+        'exceed 1e150, too large to square; rescale `dm`.', arg = 'dm' )
 
     components <- geo$components
     membership <- geo$membership

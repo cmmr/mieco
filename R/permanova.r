@@ -257,7 +257,7 @@ permanova <- function (
       formula <- stats::as.formula(formula, env = parent.frame())
     } else {
       if (!missing(groups))
-        stop('Give `groups` or `formula`, not both.', call. = FALSE)
+        stop_input('Give `groups` or `formula`, not both.')
       groups  <- formula
       formula <- NULL
     }
@@ -280,9 +280,9 @@ permanova <- function (
   if (no_groups) groups <- NULL
 
   if (inherits(data, 'formula') || inherits(groups, 'formula'))
-    stop(
+    stop_input(
       'The formula comes before the data: permanova(dm, ~ a + b, data = meta), ',
-      'or one variable: permanova(dm, groups = "a", data = meta).', call. = FALSE )
+      'or one variable: permanova(dm, groups = "a", data = meta).' )
 
   fd <- formula_dm(dm, formula)
   dm <- fd$dm
@@ -293,7 +293,7 @@ permanova <- function (
 
 
   if (n < 2)
-    stop('`dm` must have at least 2 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 2 samples.', arg = 'dm')
 
 
   #--------------------------------------------------------
@@ -308,7 +308,7 @@ permanova <- function (
   if (!is.null(groups)) {
 
     if (!is.null(formula))
-      stop('Give `groups` or `formula`, not both.', call. = FALSE)
+      stop_input('Give `groups` or `formula`, not both.')
 
     g       <- test_groups(groups, data, n, dv$labels, strata)
     data    <- g$data
@@ -316,30 +316,30 @@ permanova <- function (
     formula <- stats::as.formula(call('~', as.name(g$col)), env = env)
   }
   else if (is.null(formula)) {
-    stop(
+    stop_input(
       if (no_groups) '`groups` is required: one value per sample, or a column name of `data`. '
       else '`groups` is NULL (a misspelled column, such as meta$tretment?). ',
-      'Or give `data` and a `formula`, such as `formula = ~ a + b`.', call. = FALSE )
+      'Or give `data` and a `formula`, such as `formula = ~ a + b`.' )
   }
   else if (is.null(data)) {
-    stop('`data` is required with `formula`: the sample metadata.', call. = FALSE)
+    stop_input('`data` is required with `formula`: the sample metadata.', arg = 'data')
   }
 
   des <- model_design(data, formula, dv$labels, n, strata, env = env)
   pm  <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   # pairwise = TRUE: the one categorical variable whose groups are compared.
   pair_groups <- NULL
   if (pairwise) {
     v <- if (length(des$term_labels) == 1 && is.null(des$z)) des$data[[des$term_labels]]
     if (!(is.factor(v) || is.character(v) || is.logical(v)))
-      stop(
+      stop_input(
         '`pairwise = TRUE` compares the groups of one categorical variable: ',
         'give it as `groups`, or as the only term of `formula`, with no ',
-        '`Condition()`.', call. = FALSE )
+        '`Condition()`.', arg = 'pairwise' )
     pair_groups <- droplevels(factor(v, exclude = NULL))
   }
 

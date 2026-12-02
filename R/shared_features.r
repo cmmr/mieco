@@ -179,7 +179,7 @@ shared_features <- function (
     norm = 'percent', margin = 1L, cpus = n_cpus() ) {
 
   if (missing(groups) || is.null(groups))
-    stop('`groups` is required: the group of each sample.', call. = FALSE)
+    stop_input('`groups` is required: the group of each sample.', arg = 'groups')
 
   info <- core_input(grids = FALSE)
   shared_compute(info)
@@ -202,11 +202,11 @@ shared_compute <- function (info) {
 
   n_g <- stats::setNames(as.integer(st$n_samples), lev)
   if (sum(n_g > 0) < 2)
-    stop(
+    stop_input(
       'shared_features() needs at least 2 groups with samples; `groups` has ',
       if (G == 1) paste('only', name_list(lev)) else
         paste0(sum(n_g > 0), ' (', name_list(lev[n_g > 0]), ')'),
-      '.', call. = FALSE )
+      '.' )
 
   # Each feature is in each group, or not (features x groups).
   np       <- matrix(st$n_present[, , 1L], G)
@@ -420,29 +420,29 @@ plot.mieco_shared_features <- function (
   ss   <- attr(x, 'set_sizes', exact = TRUE)
   if (is.null(ss) || !is.matrix(pat) || nrow(pat) != nrow(x) ||
       is.null(attr(x, 'n_absent', exact = TRUE)))
-    stop(
+    stop_input(
       '`x` must be a whole shared_features() result: its rows must match its ',
-      '`patterns` attribute, which rows taken with `[` do not.', call. = FALSE )
+      '`patterns` attribute, which rows taken with `[` do not.', arg = 'x' )
   if (nrow(x) == 0)
-    stop(
+    stop_input(
       '`x` has no features in any group to plot: lower `detection` or ',
-      '`prevalence` in shared_features().', call. = FALSE )
+      '`prevalence` in shared_features().', arg = 'x' )
 
   type <- test_plot_type(type, c('auto', 'venn', 'upset'))
   if (!isTRUE(weighted) && !isFALSE(weighted))
-    stop('`weighted` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
   if (identical(order_by, c('size', 'degree'))) order_by <- 'size'
   if (!is.character(order_by) || length(order_by) != 1 || !order_by %in% c('size', 'degree'))
-    stop('`order_by` must be "size" or "degree".', call. = FALSE)
+    stop_input('`order_by` must be "size" or "degree".', arg = 'order_by')
   n_intersections <- plot_count(n_intersections, 'n_intersections')
-  if (n_intersections < 1) stop('`n_intersections` must be at least 1.', call. = FALSE)
+  if (n_intersections < 1) stop_input('`n_intersections` must be at least 1.', arg = 'n_intersections')
 
   G <- length(ss)
   if (type == 'auto') type <- if (G <= 3L) 'venn' else 'upset'
   if (type == 'venn' && G > 5L)
-    stop(
+    stop_input(
       'A Venn diagram draws 2 to 5 groups, and `x` has ', G,
-      ': use type = "upset".', call. = FALSE )
+      ': use type = "upset".' )
 
   if (type == 'venn') shared_plot_venn(x, names(ss), weighted, col, args)
   else shared_plot_upset(x, ss, weighted, n_intersections, order_by, col, args)

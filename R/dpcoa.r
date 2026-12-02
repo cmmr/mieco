@@ -186,7 +186,7 @@ dpcoa <- function (
     cpus    = n_cpus() ) {
 
   if (!is.null(tree) && !is.null(taxa_dm))
-    stop('Give either `tree` or `taxa_dm`, not both.', call. = FALSE)
+    stop_input('Give either `tree` or `taxa_dm`, not both.')
   use_dm <- !is.null(taxa_dm)
 
   validate_counts()
@@ -210,7 +210,7 @@ dpcoa <- function (
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   remove('vals')
 
   n        <- as.integer(dims[[1]])
@@ -219,7 +219,7 @@ dpcoa <- function (
   features <- if (length(dn[[2]])) as.character(dn[[2]])
 
   if (D < 2L)
-    stop('`counts` must have at least 2 taxa for DPCoA.', call. = FALSE)
+    stop_input('`counts` must have at least 2 taxa for DPCoA.', arg = 'counts')
 
   k <- min(k, n - 1L, D - 1L)
 
@@ -232,14 +232,13 @@ dpcoa <- function (
   }
   else {
     if (is.null(tree))
-      stop(
+      stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
         'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.',
-        call. = FALSE )
+        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
     tr <- philr_tree(tree, features)
     if (is.null(tree$edge.length) || anyNA(tr$edge_len))
-      stop('`tree` must have branch lengths, with none missing.', call. = FALSE)
+      stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')
     epar <- tr$edge_par
     echd <- tr$edge_child
     elen <- tr$edge_len
@@ -249,14 +248,14 @@ dpcoa <- function (
   res <- .Call(C_dpcoa, counts, margin, epar, echd, elen, dm, k, cpus)
 
   if (!is.null(res$empty))
-    stop(cca_empty_msg(res$empty, samples, 'DPCoA'), call. = FALSE)
+    stop_input(cca_empty_msg(res$empty, samples, 'DPCoA'))
 
   if (!is.null(res$neg))
-    stop(
+    stop_input(
       '`taxa_dm` is not Euclidean: its PCoA has a negative eigenvalue (',
       signif(res$neg, 3), ' times its trace), and DPCoA needs Euclidean ',
       'dissimilarities. Square roots of distances are often Euclidean; or ',
-      'apply a Lingoes or Cailliez correction first.', call. = FALSE )
+      'apply a Lingoes or Cailliez correction first.', arg = 'taxa_dm' )
 
   if (!res$converged) # nocov start
     warning('DPCoA did not converge; results may be inexact.', call. = FALSE)
@@ -288,32 +287,32 @@ dpcoa_taxa_dm <- function (taxa_dm, features, D) {
   v <- tryCatch(
     dist_vector(taxa_dm),
     error = function (e)
-      stop(gsub('`dm`', '`taxa_dm`', conditionMessage(e), fixed = TRUE), call. = FALSE) )
+      restate_error(e, gsub('`dm`', '`taxa_dm`', conditionMessage(e), fixed = TRUE), arg = 'taxa_dm') )
 
   labels <- if (!is.null(v$labels)) as.character(v$labels)
 
   if (is.null(labels) || is.null(features)) {
     if (v$n != D)
-      stop(
+      stop_input(
         '`taxa_dm` must have one row per taxon of `counts` (', D, '), or ',
-        'labels to match them by.', call. = FALSE )
+        'labels to match them by.', arg = 'taxa_dm' )
     return (v$dm)
   }
 
   if (anyDuplicated(labels))
-    stop('`taxa_dm` has duplicated labels: ',
-      dQuote(labels[anyDuplicated(labels)], FALSE), '.', call. = FALSE)
+    stop_input('`taxa_dm` has duplicated labels: ',
+      dQuote(labels[anyDuplicated(labels)], FALSE), '.', arg = 'taxa_dm')
   if (anyDuplicated(features))
-    stop('`counts` has duplicated taxa names: ',
-      dQuote(features[anyDuplicated(features)], FALSE), '.', call. = FALSE)
+    stop_input('`counts` has duplicated taxa names: ',
+      dQuote(features[anyDuplicated(features)], FALSE), '.', arg = 'counts')
 
   missing <- setdiff(features, labels)
   if (length(missing))
-    stop(
+    stop_input(
       length(missing), ' tax', if (length(missing) > 1) 'a' else 'on', ' of `counts` ',
       if (length(missing) > 1) 'are' else 'is', ' not in `taxa_dm`: ',
       paste(dQuote(utils::head(missing, 5), FALSE), collapse = ', '),
-      if (length(missing) > 5) sprintf(', and %d more', length(missing) - 5), '.', call. = FALSE )
+      if (length(missing) > 5) sprintf(', and %d more', length(missing) - 5), '.' )
 
   i <- match(features, labels)
   if (identical(i, seq_len(v$n))) return (v$dm)

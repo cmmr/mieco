@@ -213,9 +213,9 @@ network_plot_roles <- function (x, labels, legend, args) {
   cut    <- attr(x, 'role_cutoffs', exact = TRUE)
   legend <- plot_legend_pos(legend)
   if (is.null(nodes$role) || is.null(cut) || all(is.na(nodes$within_module)))
-    stop(
+    stop_input(
       'The network has no Zi-Pi roles: make it with assoc_network() and ',
-      '`clusters = "greedy"`.', call. = FALSE )
+      '`clusters = "greedy"`.' )
 
   nd   <- nodes[!is.na(nodes$role), , drop = FALSE]
   lev  <- levels(nodes$role)
@@ -273,7 +273,7 @@ network_sign_col <- function (sign) {
 network_plot_layout <- function (layout, features, cluster, degree, ends, isolated) {
 
   if (!isTRUE(isolated) && !isFALSE(isolated))
-    stop('`isolated` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`isolated` must be TRUE or FALSE.', arg = 'isolated')
 
   linked <- features %in% ends
   keep   <- if (isolated) rep(TRUE, length(features)) else linked
@@ -281,9 +281,9 @@ network_plot_layout <- function (layout, features, cluster, degree, ends, isolat
   if (!is.null(layout)) {
     if (!is.matrix(layout) || !is.numeric(layout) || ncol(layout) != 2L ||
         is.null(rownames(layout)) || !all(features[keep] %in% rownames(layout)))
-      stop(
+      stop_input(
         '`layout` must be a numeric matrix with two columns and the ',
-        'features\' names as row names.', call. = FALSE )
+        'features\' names as row names.', arg = 'layout' )
     pos <- layout[features[keep], , drop = FALSE]
     return (pos)
   }

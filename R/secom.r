@@ -369,22 +369,22 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < min ||
         v %% 1 != 0 || v > .Machine$integer.max)
-      stop(
+      stop_input(
         '`', arg, '` must be a single ',
-        if (min > 0) 'positive' else 'non-negative', ' integer.', call. = FALSE )
+        if (min > 0) 'positive' else 'non-negative', ' integer.', arg = arg )
     as.integer(v)
   }
 
   wins <- env$winsorize
   if (!is.numeric(wins) || length(wins) != 2L || anyNA(wins) ||
       wins[[1]] < 0 || wins[[2]] > 1 || wins[[1]] > wins[[2]])
-    stop(
+    stop_input(
       '`winsorize` must be two probabilities, the lower one first, ',
-      'such as c(0.05, 0.95).', call. = FALSE )
+      'such as c(0.05, 0.95).', arg = 'winsorize' )
 
   mbc <- env$max_bias_corr
   if (!is.numeric(mbc) || length(mbc) != 1L || is.na(mbc))
-    stop('`max_bias_corr` must be a single number.', call. = FALSE)
+    stop_input('`max_bias_corr` must be a single number.', arg = 'max_bias_corr')
 
   kind <- switch(id, secom_pearson = 0L, secom_spearman = 1L, secom_dcor = 2L)
   linear <- kind < 2L
@@ -414,9 +414,9 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
     info$bias, info$bias_margin, as.double(wins) )
 
   if (prep$n_bias == 0L)
-    stop(
+    stop_input(
       'No feature can be used to estimate the sample biases: each needs ',
-      'non-zero counts in at least 2 samples, not all equal.', call. = FALSE )
+      'non-zero counts in at least 2 samples, not all equal.' )
 
   if (info$D_bias < 50L)
     warning(sprintf(
@@ -559,13 +559,13 @@ secom_input <- function (env) {
   margin <- env$margin
 
   if (tab$D < 2L)
-    stop('`counts` must have at least 2 features for SECOM.', call. = FALSE)
+    stop_input('`counts` must have at least 2 features for SECOM.', arg = 'counts')
   if (tab$n < 3L)
-    stop('`counts` must have at least 3 samples for SECOM.', call. = FALSE)
+    stop_input('`counts` must have at least 3 samples for SECOM.', arg = 'counts')
 
   pc <- env$pseudocount
   if (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0)
-    stop('`pseudocount` must be a single non-negative number.', call. = FALSE)
+    stop_input('`pseudocount` must be a single non-negative number.', arg = 'pseudocount')
 
   bias <- NULL
   bmargin <- margin
@@ -581,13 +581,13 @@ secom_input <- function (env) {
     bmargin <- be$margin
 
     if (bt$n != tab$n)
-      stop(
+      stop_input(
         '`bias_counts` must have the same samples as `counts`: it has ',
-        bt$n, ', and `counts` has ', tab$n, '.', call. = FALSE )
+        bt$n, ', and `counts` has ', tab$n, '.', arg = 'bias_counts' )
     if (!is.null(tab$samples) && !is.null(bt$samples) &&
         !identical(bt$samples, tab$samples)) {
       if (!setequal(bt$samples, tab$samples) || anyDuplicated(bt$samples))
-        stop('`bias_counts` must have the same samples as `counts`.', call. = FALSE)
+        stop_input('`bias_counts` must have the same samples as `counts`.', arg = 'bias_counts')
       i <- match(tab$samples, bt$samples)
       bt$counts <- if (bmargin == 1L) bt$counts[i, , drop = FALSE]
                    else               bt$counts[, i, drop = FALSE]
@@ -616,11 +616,11 @@ secom_table <- function (counts, what, env) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop(what, ' must be numeric.', call. = FALSE)
+    stop_input(what, ' must be numeric.')
   if (!all(is.finite(vals)))
-    stop(what, ' must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input(what, ' must not contain NA, NaN, or infinite values.')
   if (any(vals < 0))
-    stop(what, ' must not contain negative values.', call. = FALSE)
+    stop_input(what, ' must not contain negative values.')
   remove('vals')
 
   margin <- env$margin

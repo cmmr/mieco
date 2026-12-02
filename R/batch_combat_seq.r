@@ -397,7 +397,7 @@ combat_seq <- function (
 
   info <- batch_input()
   if (any(info$vals != round(info$vals)))
-    stop('`counts` must be whole numbers: ComBat-seq models counts.', call. = FALSE)
+    stop_input('`counts` must be whole numbers: ComBat-seq models counts.', arg = 'counts')
 
   shrink      <- batch_flag(shrink, 'shrink')
   shrink_disp <- batch_flag(shrink_disp, 'shrink_disp')
@@ -408,7 +408,7 @@ combat_seq <- function (
     if (!is.numeric(n_shrink_features) || length(n_shrink_features) != 1 ||
         is.na(n_shrink_features) || n_shrink_features < 1 ||
         n_shrink_features %% 1 != 0 || n_shrink_features > .Machine$integer.max)
-      stop('`n_shrink_features` must be NULL or a single positive integer.', call. = FALSE)
+      stop_input('`n_shrink_features` must be NULL or a single positive integer.', arg = 'n_shrink_features')
     n_sub <- as.integer(n_shrink_features)
   }
 
@@ -438,16 +438,15 @@ combat_seq <- function (
 
   switch(
     as.character(res$status),
-    '1' = stop(
+    '1' = stop_input(
       'No feature has a count above 0 in every batch, so none can be ',
-      'adjusted: ComBat-seq leaves features absent from a batch unchanged.',
-      call. = FALSE ),
-    '2' = stop(
+      'adjusted: ComBat-seq leaves features absent from a batch unchanged.' ),
+    '2' = stop_input(
       'Batch ', name_list(lev[res$which]), ' has no feature with 5 or more ',
-      'counts, so its dispersion can\'t be estimated.', call. = FALSE ),
-    '3' = stop(
+      'counts, so its dispersion can\'t be estimated.' ),
+    '3' = stop_input(
       '`n_shrink_features` must be less than the number of features adjusted (',
-      sum(res$keep), ').', call. = FALSE ) )
+      sum(res$keep), ').', arg = 'n_shrink_features' ) )
 
   cd <- res$common
   names(cd) <- lev

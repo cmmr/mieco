@@ -176,9 +176,9 @@ procrustes <- function (
   validate_cpus()
 
   if (!is.logical(symmetric) || length(symmetric) != 1 || is.na(symmetric))
-    stop('`symmetric` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`symmetric` must be TRUE or FALSE.', arg = 'symmetric')
   if (!is.logical(dilate) || length(dilate) != 1 || is.na(dilate))
-    stop('`dilate` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`dilate` must be TRUE or FALSE.', arg = 'dilate')
 
   cf <- procrustes_inputs(ord, target, axes, n_axes, cpus)
 
@@ -306,7 +306,7 @@ procrustes_test <- function (
   pm     <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   fit <- procrustes_fit(cf, symmetric = TRUE, dilate = TRUE)
   ss  <- attr(fit, 'ss')
@@ -375,31 +375,31 @@ procrustes_inputs <- function (ord, target, axes, n_axes, cpus) {
 
   if (!is.null(ry) && !is.null(rx)) {
 
-    if (anyDuplicated(ry)) stop('`ord` has duplicate sample names.', call. = FALSE)
-    if (anyDuplicated(rx)) stop('`target` has duplicate sample names.', call. = FALSE)
+    if (anyDuplicated(ry)) stop_input('`ord` has duplicate sample names.', arg = 'ord')
+    if (anyDuplicated(rx)) stop_input('`target` has duplicate sample names.', arg = 'target')
 
     miss_x <- setdiff(ry, rx)
     miss_y <- setdiff(rx, ry)
     if (length(miss_x) || length(miss_y)) {
       which_arg <- if (length(miss_x)) c('target', 'ord') else c('ord', 'target')
       miss      <- if (length(miss_x)) miss_x else miss_y
-      stop('`', which_arg[1], '` has no samples named ',
+      stop_input('`', which_arg[1], '` has no samples named ',
            paste0('"', utils::head(miss, 5), '"', collapse = ', '),
            if (length(miss) > 5) sprintf(', and %d more', length(miss) - 5), ', which `', which_arg[2], '` has. ',
-           'Both must have the same samples.', call. = FALSE)
+           'Both must have the same samples.')
     }
 
     x <- x[match(ry, rx), , drop = FALSE]
   }
   else if (nrow(x) != nrow(y)) {
-    stop('`ord` has ', nrow(y), ' samples, but `target` has ', nrow(x), '.', call. = FALSE)
+    stop_input('`ord` has ', nrow(y), ' samples, but `target` has ', nrow(x), '.', arg = 'ord')
   }
 
   labels <- if (!is.null(ry)) ry else rx
   n      <- nrow(y)
 
   if (n < 2)
-    stop('`ord` and `target` must have at least 2 samples.', call. = FALSE)
+    stop_input('`ord` and `target` must have at least 2 samples.', arg = 'ord')
 
 
   #--------------------------------------------------------
@@ -415,9 +415,8 @@ procrustes_inputs <- function (ord, target, axes, n_axes, cpus) {
   else {
     if (!is.numeric(axes) || length(axes) < 1 || anyNA(axes) || any(axes %% 1 != 0) ||
         any(axes < 1 | axes > max(ky, kx)) || anyDuplicated(axes))
-      stop('`axes` must be distinct whole numbers between 1 and ', max(ky, kx),
-           ' (the number of columns of `ord` or `target`, whichever is more).',
-           call. = FALSE)
+      stop_input('`axes` must be distinct whole numbers between 1 and ', max(ky, kx),
+           ' (the number of columns of `ord` or `target`, whichever is more).', arg = 'axes')
     axes <- as.integer(axes)
   }
 
@@ -445,21 +444,20 @@ procrustes_coords <- function (v, arg, n_axes, cpus) {
   if (inherits(v, 'dist')) {
     v <- tryCatch(
       pcoa(v, n_axes = n_axes, cpus = cpus),
-      error = function (e) stop(
-        gsub('`dm`', paste0('`', arg, '`'), conditionMessage(e), fixed = TRUE),
-        call. = FALSE ))
+      error = function (e) stop_input(
+        gsub('`dm`', paste0('`', arg, '`'), conditionMessage(e), fixed = TRUE) ))
   }
 
   if (is.data.frame(v)) {
     if (!all(vapply(v, is.numeric, logical(1))))
-      stop('`', arg, '` must be a numeric matrix or data frame of coordinates, ',
-           'or a dist object.', call. = FALSE)
+      stop_input('`', arg, '` must be a numeric matrix or data frame of coordinates, ',
+           'or a dist object.', arg = arg)
     v <- as.matrix(v)
   }
 
   if (!is.matrix(v) || !is.numeric(v) || nrow(v) < 1 || ncol(v) < 1)
-    stop('`', arg, '` must be a numeric matrix of coordinates, one row per ',
-         'sample, or a dist object.', call. = FALSE)
+    stop_input('`', arg, '` must be a numeric matrix of coordinates, one row per ',
+         'sample, or a dist object.', arg = arg)
 
   dn <- dimnames(v)
   m  <- unclass(v)
@@ -467,7 +465,7 @@ procrustes_coords <- function (v, arg, n_axes, cpus) {
   storage.mode(m) <- 'double'
 
   if (!all(is.finite(m)))
-    stop('`', arg, '` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`', arg, '` must not contain NA, NaN, or infinite values.', arg = arg)
 
   cn <- dn[[2]]
   if (is.null(cn)) cn <- rep('', ncol(m))
@@ -497,8 +495,8 @@ procrustes_fit <- function (cf, symmetric, dilate) {
   ssx <- sum(x * x)
   ssy <- sum(y * y)
 
-  if (!(ssx > 0)) stop('`target` has no variation: every sample is at the same point.', call. = FALSE)
-  if (!(ssy > 0)) stop('`ord` has no variation: every sample is at the same point.', call. = FALSE)
+  if (!(ssx > 0)) stop_input('`target` has no variation: every sample is at the same point.', arg = 'target')
+  if (!(ssy > 0)) stop_input('`ord` has no variation: every sample is at the same point.', arg = 'ord')
 
   if (symmetric) {
     x <- x / sqrt(ssx)

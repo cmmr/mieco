@@ -229,7 +229,7 @@ oplsda <- function (
     whole = TRUE, lo = 0 )
 
   if (!isTRUE(scale) && !isFALSE(scale))
-    stop('`scale` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`scale` must be TRUE or FALSE.', arg = 'scale')
 
 
   # Dimensions and names, with samples first.
@@ -254,11 +254,11 @@ oplsda <- function (
   lev <- levels(grp)
 
   if (length(lev) < 2)
-    stop('`groups` must have two different values.', call. = FALSE)
+    stop_input('`groups` must have two different values.', arg = 'groups')
   if (length(lev) > 2)
-    stop(
+    stop_input(
       '`groups` has ', length(lev), ' different values, but oplsda() ',
-      'takes exactly two; use plsda() for more.', call. = FALSE )
+      'takes exactly two; use plsda() for more.', arg = 'groups' )
 
   y <- (as.integer(grp) == 2L) + 0
   y <- y - mean(y)
@@ -269,9 +269,9 @@ oplsda <- function (
   res <- .Call(C_oplsda, counts, margin, norm, pseudocount, scale, y, k_max, cpus)
 
   if (is.null(res))
-    stop(
+    stop_input(
       'the table has no covariance with `groups` ',
-      '(for instance, every feature is constant).', call. = FALSE )
+      '(for instance, every feature is constant).' )
 
   kk <- ncol(res$scores) - 1L
   if (kk < k_max)

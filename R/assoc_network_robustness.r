@@ -308,20 +308,20 @@ network_robustness_core <- function (
 
   if (!is.numeric(fractions) || length(fractions) < 1L || anyNA(fractions) ||
       any(fractions < 0) || any(fractions > 1))
-    stop('`fractions` must be numbers from 0 to 1.', call. = FALSE)
+    stop_input('`fractions` must be numbers from 0 to 1.', arg = 'fractions')
   fractions <- sort(unique(as.double(fractions)))
 
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > 1e7)
-    stop('`n_draws` must be a whole number from 1 to 1e7.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number from 1 to 1e7.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   if (!is.logical(weighted) || length(weighted) != 1L || is.na(weighted))
-    stop('`weighted` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
 
   if (!is.logical(natural_connectivity) || length(natural_connectivity) != 1L ||
       is.na(natural_connectivity))
-    stop('`natural_connectivity` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`natural_connectivity` must be TRUE or FALSE.', arg = 'natural_connectivity')
 
   validate_seed()
   validate_cpus()
@@ -330,7 +330,7 @@ network_robustness_core <- function (
   e     <- net$edges
   g     <- network_linked(feats, e$from, e$to)
   n     <- length(g$nodes)
-  if (n == 0L) stop('The network has no edges.', call. = FALSE)
+  if (n == 0L) stop_input('The network has no edges.')
 
 
   #--------------------------------------------------------
@@ -339,14 +339,14 @@ network_robustness_core <- function (
   b <- rep(1, n)
   if (weighted) {
     if (is.null(counts))
-      stop(
+      stop_input(
         '`weighted = TRUE` needs `counts`, the table the network was made ',
-        'from, for the features\' mean relative abundances.', call. = FALSE )
+        'from, for the features\' mean relative abundances.', arg = 'weighted' )
     ab <- feature_mean_rel(counts, margin, cpus)
     if (is.null(ab$features) || !all(feats[g$nodes] %in% ab$features))
-      stop(
+      stop_input(
         '`counts` must have every feature of the network that has edges, ',
-        'with the same names.', call. = FALSE )
+        'with the same names.', arg = 'counts' )
     b <- ab$mean[match(feats[g$nodes], ab$features)]
   }
 
@@ -362,9 +362,9 @@ network_robustness_core <- function (
       betweenness = list(-nd$betweenness),
       keystone    = {
         if (is.null(nd$role) || all(is.na(nd$within_module)))
-          stop(
+          stop_input(
             '`removal = "keystone"` needs the Zi-Pi roles of a network made ',
-            'with `clusters = "greedy"`.', call. = FALSE )
+            'with `clusters = "greedy"`.', arg = 'removal' )
         ks <- !is.na(nd$role) & nd$role != 'peripheral'
         list(!ks, ifelse(ks, -nd$within_module, 0), -nd$degree)
       } )
@@ -431,7 +431,7 @@ network_robustness_core <- function (
 network_check <- function (net) {
   if (!inherits(net, 'mieco_network') || !is.list(net) ||
       !is.data.frame(net$nodes) || !is.data.frame(net$edges))
-    stop('`net` must be a network from assoc_network().', call. = FALSE)
+    stop_input('`net` must be a network from assoc_network().', arg = 'net')
   invisible(net)
 }
 
@@ -454,7 +454,7 @@ feature_mean_rel <- function (counts, margin = 1L, cpus = n_cpus()) {
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals) && !is.logical(vals) || !all(is.finite(vals)) || any(vals < 0))
-    stop('`counts` must have non-negative, finite values.', call. = FALSE)
+    stop_input('`counts` must have non-negative, finite values.', arg = 'counts')
   remove('vals')
 
   res <- .Call(C_feature_rel_stats, counts, margin, cpus)
@@ -550,7 +550,7 @@ plot.mieco_network_robustness <- function (
   args  <- list(...)
   cols  <- c('surviving', 'lcc_fraction', 'natural_connectivity')
   if (!is.character(which) || length(which) < 1L || anyNA(which) || !all(which %in% cols))
-    stop('`which` must name one or more of ', paste0('"', cols, '"', collapse = ', '), '.', call. = FALSE)
+    stop_input('`which` must name one or more of ', paste0('"', cols, '"', collapse = ', '), '.', arg = 'which')
   which <- unique(which)
   labs  <- c(
     surviving = 'Surviving fraction', lcc_fraction = 'Largest component fraction',
@@ -599,13 +599,13 @@ plot.mieco_network_vulnerability <- function (x, n_features = 30, ...) {
 
   args <- list(...)
   if (!is.numeric(n_features) || length(n_features) != 1L || is.na(n_features) || n_features < 1)
-    stop('`n_features` must be at least 1.', call. = FALSE)
+    stop_input('`n_features` must be at least 1.', arg = 'n_features')
 
   df <- as.data.frame(unclass(x))
   df <- df[!is.na(df$vulnerability), , drop = FALSE]
   df <- df[order(-df$vulnerability, seq_len(nrow(df))), , drop = FALSE]
   df <- df[seq_len(min(nrow(df), n_features)), , drop = FALSE]
-  if (nrow(df) == 0L) stop('No feature has a vulnerability: the network has no edges.', call. = FALSE)
+  if (nrow(df) == 0L) stop_input('No feature has a vulnerability: the network has no edges.')
 
   v <- rev(df$vulnerability)
   names(v) <- rev(df$feature)

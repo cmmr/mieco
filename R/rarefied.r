@@ -477,12 +477,12 @@ rarefied_setup <- function (div, env = parent.frame()) {
   depth <- env$depth
   if (!is.null(depth)) {
     if (is.numeric(depth) && length(depth) > 1)
-      stop(
+      stop_input(
         '`depth` must be a single whole number: one depth for every sample. ',
-        'To rarefy each sample to a depth of its own, use rarefy().', call. = FALSE )
+        'To rarefy each sample to a depth of its own, use rarefy().', arg = 'depth' )
     if (!is.numeric(depth) || !is.null(dim(depth)) || length(depth) != 1 ||
         is.na(depth) || depth < 1 || depth %% 1 != 0 || depth > .Machine$integer.max)
-      stop('`depth` must be NULL or a single whole number of at least 1.', call. = FALSE)
+      stop_input('`depth` must be NULL or a single whole number of at least 1.', arg = 'depth')
     depth <- as.integer(depth)
   }
 
@@ -493,7 +493,7 @@ rarefied_setup <- function (div, env = parent.frame()) {
   # sd
   sd <- env$sd
   if (!(identical(sd, TRUE) || identical(sd, FALSE)))
-    stop('`sd` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`sd` must be TRUE or FALSE.', arg = 'sd')
 
 
   # The samples kept: the same in every iteration, as rarefy() drops them.
@@ -507,10 +507,10 @@ rarefied_setup <- function (div, env = parent.frame()) {
   min_n   <- if (div == 'beta') 2L else 1L
 
   if (n_keep < min_n)
-    stop(sprintf(
+    stop_input(sprintf(
       'Only %d of the %d samples %s at least %d observations; %s needed.',
       n_keep, length(keep), if (n_keep == 1) 'has' else 'have', depth,
-      if (div == 'beta') 'at least two are' else 'at least one is' ), call. = FALSE)
+      if (div == 'beta') 'at least two are' else 'at least one is' ))
 
   if (n_keep < length(keep))
     warning(sprintf(
@@ -550,7 +550,7 @@ rarefied_counts <- function (env) {
   counts <- env$counts
 
   if (isTRUE(any(stored_values(counts) < 0)))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
 
   if (is.matrix(counts)) {
     if (!is.double(counts)) counts[] <- as.double(counts)
@@ -567,7 +567,7 @@ rarefied_counts <- function (env) {
 rarefied_times <- function (times) {
   if (!is.numeric(times) || length(times) != 1 || is.na(times) ||
       times < 1 || times %% 1 != 0 || times > .Machine$integer.max)
-    stop('`times` must be a whole number of at least 1.', call. = FALSE)
+    stop_input('`times` must be a whole number of at least 1.', arg = 'times')
   as.integer(times)
 }
 
@@ -577,18 +577,18 @@ rarefied_times <- function (times) {
 rarefied_average <- function (average, div) {
   choices <- if (div == 'beta') c('mean', 'median', 'medoid') else c('mean', 'median')
   if (!is.character(average) || length(average) != 1 || is.na(average) || !nzchar(average))
-    stop('`average` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE)
+    stop_input('`average` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = 'average')
   needle  <- tolower(average)
   hit     <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
   if (length(hit) != 1) {
     if (div == 'alpha' && nchar(needle) >= 4 && startsWith('medoid', needle))
-      stop(
+      stop_input(
         '`average = "medoid"` is only for beta diversity; ',
-        'use "mean" or "median" for alpha diversity.', call. = FALSE )
-    stop(
+        'use "mean" or "median" for alpha diversity.', arg = 'average' )
+    stop_input(
       '`average = "', average, '"` must be one of ',
       paste0('"', choices, '"', collapse = ', '),
-      if (length(hit) > 1) ' (it matches several)', '.', call. = FALSE )
+      if (length(hit) > 1) ' (it matches several)', '.', arg = 'average' )
   }
   hit
 }

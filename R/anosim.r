@@ -189,7 +189,7 @@ anosim <- function (
   n  <- dv$n
 
   if (n < 2)
-    stop('`dm` must have at least 2 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 2 samples.', arg = 'dm')
 
   if (missing(groups)) groups <- NULL
 
@@ -198,7 +198,7 @@ anosim <- function (
   pm  <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(grp$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   lev   <- levels(grp$groups)
   codes <- as.integer(grp$groups) - 1L
@@ -206,9 +206,9 @@ anosim <- function (
   n_w   <- sum(as.double(sizes) * (sizes - 1) / 2)  # pairs within groups
 
   if (length(lev) < 2)
-    stop('`groups` must have at least 2 different values.', call. = FALSE)
+    stop_input('`groups` must have at least 2 different values.', arg = 'groups')
   if (n_w == 0)
-    stop('Every group has only one sample: ANOSIM needs groups with replicates.', call. = FALSE)
+    stop_input('Every group has only one sample: ANOSIM needs groups with replicates.')
 
 
   #--------------------------------------------------------

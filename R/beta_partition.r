@@ -77,9 +77,8 @@ part_index <- function (index) {
     ok <- index %in% PARTITIONS$index
   }
   if (!ok)
-    stop(
-      '`index` must be one of "sorensen", "jaccard", "bray" or "ruzicka".',
-      call. = FALSE )
+    stop_input(
+      '`index` must be one of "sorensen", "jaccard", "bray" or "ruzicka".', arg = 'index' )
   as.list(PARTITIONS[match(index, PARTITIONS$index), ])
 }
 
@@ -90,18 +89,18 @@ part_index <- function (index) {
 # to validate_norm().
 part_norm <- function (norm, incidence) {
   if (!is.character(norm) || length(norm) != 1 || is.na(norm))
-    stop('`norm` must be a single string.', call. = FALSE)
+    stop_input('`norm` must be a single string.', arg = 'norm')
   m <- pmatch(tolower(norm), NORM_NAMES)
   if (is.na(m)) return (invisible())
   if (incidence && m != 1L)
-    stop(
+    stop_input(
       "`norm` is only used by the abundance indices ('bray', 'ruzicka'); ",
-      "the incidence indices use presence and absence.", call. = FALSE )
+      "the incidence indices use presence and absence.", arg = 'norm' )
   if (NORM_NAMES[[m]] %in% c('clr', 'rclr', 'log'))
-    stop(
+    stop_input(
       "`norm = '", norm, "'` gives negative values, which the abundance ",
       "partition can't use. Use one that keeps them non-negative, such as ",
-      "'none', 'percent', 'hellinger' or 'tmm'.", call. = FALSE )
+      "'none', 'percent', 'hellinger' or 'tmm'.", arg = 'norm' )
   invisible()
 }
 
@@ -109,9 +108,9 @@ part_norm <- function (norm, incidence) {
 # Refuses negative values in `counts` (already validated).
 part_nonneg <- function (counts) {
   if (isTRUE(any(stored_values(counts) < 0)))
-    stop(
+    stop_input(
       '`counts` contains negative values; the partition of beta diversity ',
-      'needs abundances of at least 0.', call. = FALSE )
+      'needs abundances of at least 0.', arg = 'counts' )
   invisible()
 }
 
@@ -597,17 +596,16 @@ beta_partition_multi <- function (
 
   n <- if (margin == 1L) nrow(counts) else ncol(counts)
   if (n < 2)
-    stop('`counts` must have at least two samples.', call. = FALSE)
+    stop_input('`counts` must have at least two samples.', arg = 'counts')
 
   if (!is.null(n_sites)) {
     if (!is.numeric(n_sites) || length(n_sites) != 1 || is.na(n_sites) ||
         n_sites %% 1 != 0 || n_sites < 2 || n_sites > n)
-      stop(sprintf(
-        '`n_sites` must be NULL or a whole number from 2 to %d (the number of samples).', n ),
-        call. = FALSE )
+      stop_input(sprintf(
+        '`n_sites` must be NULL or a whole number from 2 to %d (the number of samples).', n ), arg = 'n_sites' )
     if (!is.numeric(n_draws) || length(n_draws) != 1 || is.na(n_draws) ||
         n_draws %% 1 != 0 || n_draws < 1 || n_draws > .Machine$integer.max)
-      stop('`n_draws` must be a whole number of at least 1.', call. = FALSE)
+      stop_input('`n_draws` must be a whole number of at least 1.', arg = 'n_draws')
     n_sites <- as.integer(n_sites)
     n_draws <- as.integer(n_draws)
   }
@@ -731,7 +729,7 @@ plot.mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 't
   pair_grp <- NULL
   if (!is.null(groups)) {
     if (length(groups) != n)
-      stop(sprintf('`groups` must have one value per sample (%d).', n), call. = FALSE)
+      stop_input(sprintf('`groups` must have one value per sample (%d).', n), arg = 'groups')
     ord <- attr(x[[3]], 'order', exact = TRUE)
     if (!is.null(ord)) groups <- groups[ord]
     groups <- as.factor(groups)

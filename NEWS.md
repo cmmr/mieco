@@ -78,6 +78,15 @@
   * DESeq2's likelihood ratio test is its own function, `deseq2_lrt()`
     (as `edger_lrt()` is), and a `da_test()` method; `deseq2()` no longer
     takes `test` or `reduced`.
+  * Errors are classed conditions that code can catch by class: every
+    error from mieco's R code is a `mieco_error`; a bad argument or input
+    is a `mieco_input_error` (with fields `arg`, `samples` and `columns`),
+    metadata that can't be matched to the samples a `mieco_match_error`,
+    and a missing value where no sample can be left out a
+    `mieco_na_error`. The warning for samples left out for missing
+    metadata is a `mieco_na_dropped`. See `?mieco_conditions`. Messages
+    of the shared argument checks no longer start with R's `stopifnot()`
+    text (such as `cpus > 0 is not TRUE`).
 
 * mieco covers a whole microbial ecology analysis: besides alpha and beta
   diversity, it ordinates samples and tests what explains their distances

@@ -110,28 +110,28 @@ registry_info <- function (info, design = 'none') {
 wrapper_design <- function (id, design, groups, given, data, formula = NULL, style = 'condition') {
 
   if (inherits(given, 'formula') || is_formula_string(given))
-    stop(
+    stop_input(
       '`given` names columns of `data`, such as `given = c("age", "sex")`. ',
-      'Give a formula by name: `formula = ~ ...`.', call. = FALSE )
+      'Give a formula by name: `formula = ~ ...`.', arg = 'given' )
 
   compact <- function (x) x[!vapply(x, is.null, logical(1))]
 
   if (design == 'none') {
     if (!is.null(groups) || !is.null(given) || !is.null(formula))
-      stop(
+      stop_input(
         '`', id, '` takes no `groups`, `given` or `formula`: it has no model of the ',
-        'samples. See the `design` column of the methods\' list.', call. = FALSE )
+        'samples. See the `design` column of the methods\' list.', arg = id )
     return (list())
   }
 
   if (design == 'groups') {
     if (!is.null(given))
-      stop(
+      stop_input(
         '`', id, '` takes one variable, `groups`, and no `given`. The ',
-        'methods whose `design` is "model" take both.', call. = FALSE )
+        'methods whose `design` is "model" take both.', arg = id )
     if (!is.null(formula))
-      stop(
-        '`', id, '` takes one variable, as `groups`, not a `formula`.', call. = FALSE )
+      stop_input(
+        '`', id, '` takes one variable, as `groups`, not a `formula`.', arg = id )
     return (compact(list(groups = groups, data = data)))
   }
 
@@ -142,20 +142,18 @@ wrapper_design <- function (id, design, groups, given, data, formula = NULL, sty
     return (compact(list(groups = groups, data = data, formula = formula)))
 
   if (!is.null(formula))
-    stop(
-      'Give `formula`, or column names as `groups` and `given`, not both.',
-      call. = FALSE )
+    stop_input(
+      'Give `formula`, or column names as `groups` and `given`, not both.' )
 
   columns <- function (x, arg) {
     if (!is.character(x) || anyNA(x) || is.null(cn) || !all(x %in% cn))
-      stop(
+      stop_input(
         if (arg == 'given') '`given`' else 'With `given` or several `groups`, `groups`',
         ' must name columns of `data`.',
         if (is.character(x) && !is.null(cn) && !anyNA(x))
-          paste0(' Not found: ', paste(setdiff(x, cn), collapse = ', '), '.'),
-        call. = FALSE )
+          paste0(' Not found: ', paste(setdiff(x, cn), collapse = ', '), '.') )
     if (any(grepl('`', x, fixed = TRUE)))
-      stop('Column names with a backtick can\'t be used in `', arg, '`.', call. = FALSE)
+      stop_input('Column names with a backtick can\'t be used in `', arg, '`.')
     unique(x)
   }
 
@@ -172,15 +170,14 @@ wrapper_design <- function (id, design, groups, given, data, formula = NULL, sty
   groups <- if (is.null(groups)) character(0) else columns(groups, 'groups')
 
   if (length(both <- intersect(groups, given)))
-    stop(
-      'In both `groups` and `given`: ', paste(both, collapse = ', '), '.',
-      call. = FALSE )
+    stop_input(
+      'In both `groups` and `given`: ', paste(both, collapse = ', '), '.' )
 
   bt <- function (x) paste0('`', x, '`')
 
   if (style == 'additive') {
     if (length(groups) == 0L)
-      stop('`', id, '` needs `groups`: `given` alone leaves nothing to test.', call. = FALSE)
+      stop_input('`', id, '` needs `groups`: `given` alone leaves nothing to test.', arg = id)
     rhs  <- c(bt(groups), if (length(given)) bt(given))
     term <- groups[[1L]]
   }
@@ -314,9 +311,9 @@ list_methods <- function (wrapper) {
 
   if (!is.character(wrapper) || length(wrapper) != 1L || is.na(wrapper) ||
       !wrapper %in% WRAPPERS$wrapper)
-    stop(
+    stop_input(
       '`wrapper` must be one of ', paste0('"', WRAPPERS$wrapper, '"', collapse = ', '),
-      '.', call. = FALSE )
+      '.', arg = 'wrapper' )
 
   if (wrapper %in% c('alpha_div', 'beta_div')) {
     df         <- list_metrics(sub('_div', '', wrapper, fixed = TRUE))

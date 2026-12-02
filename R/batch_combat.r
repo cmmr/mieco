@@ -422,7 +422,7 @@ combat <- function (
 
   if (!is.character(norm) || length(norm) != 1 || is.na(norm) ||
       !tolower(norm) %in% c('none', 'clr', 'log'))
-    stop('`norm` must be "none", "clr" or "log".', call. = FALSE)
+    stop_input('`norm` must be "none", "clr" or "log".', arg = 'norm')
   norm <- tolower(norm)
 
   info <- batch_input(nonneg = norm != 'none')
@@ -452,7 +452,7 @@ combat <- function (
   if (!is.null(ref_batch)) {
     if (!is.atomic(ref_batch) || length(ref_batch) != 1 || is.na(ref_batch) ||
         !as.character(ref_batch) %in% lev)
-      stop('`ref_batch` must be one of the batches: ', name_list(lev), '.', call. = FALSE)
+      stop_input('`ref_batch` must be one of the batches: ', name_list(lev), '.', arg = 'ref_batch')
     ref <- match(as.character(ref_batch), lev) - 1L
   }
 
@@ -476,23 +476,20 @@ combat <- function (
   feat <- function (f) name_list(if (is.null(info$features)) f else info$features[f])
   switch(
     as.character(res$status),
-    '1' = stop(
+    '1' = stop_input(
       'Fewer than two features vary within every batch (of two or more ',
-      'samples), so the priors can\'t be estimated: ComBat needs at least two.',
-      call. = FALSE ),
-    '2' = stop(
+      'samples), so the priors can\'t be estimated: ComBat needs at least two.' ),
+    '2' = stop_mieco(
       'The shrinkage of batch ', name_list(lev[res$which[[1]]]), '\'s effects ',
-      'did not converge in ', it$max_iters, ' iterations (`max_iters`).',
-      call. = FALSE ),
-    '3' = stop(
+      'did not converge in ', it$max_iters, ' iterations (`max_iters`).' ),
+    '3' = stop_mieco(
       'The shrinkage of batch ', name_list(lev[res$which[[1]]]), '\'s effects ',
       'gave NaN (sva stops here too, with "missing value where TRUE/FALSE ',
-      'needed"). Try `parametric = FALSE` or `mean_only = TRUE`.', call. = FALSE ),
-    '4' = stop(
+      'needed"). Try `parametric = FALSE` or `mean_only = TRUE`.' ),
+    '4' = stop_mieco(
       'The non-parametric estimate for feature ', feat(res$which[[2]]),
-      ' in batch ', name_list(lev[res$which[[1]]]), ' has no finite weight.',
-      call. = FALSE ),
-    '5' = stop('The design is rank deficient.', call. = FALSE) )  # nocov
+      ' in batch ', name_list(lev[res$which[[1]]]), ' has no finite weight.' ),
+    '5' = stop_input('The design is rank deficient.') )  # nocov
 
   n_iters <- res$n_iters
   names(n_iters) <- lev

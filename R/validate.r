@@ -66,14 +66,14 @@ validate_alpha <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`alpha` must be a single number between 0 and 1.')
+      stop_input('`alpha` must be a single number between 0 and 1.', arg = 'alpha')
   )
 }
 
 
 validate_bias_corrected <- function (env = parent.frame()) {
   if (!(identical(env$bias_corrected, TRUE) || identical(env$bias_corrected, FALSE)))
-    stop('`bias_corrected` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`bias_corrected` must be TRUE or FALSE.', arg = 'bias_corrected')
 }
 
 
@@ -142,7 +142,7 @@ validate_counts <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`counts` must be a valid numeric matrix.')
+      stop_input('`counts` must be a valid numeric matrix, with at least one sample and one feature.', arg = 'counts')
   )
 }
 
@@ -169,7 +169,7 @@ validate_cpus <- function (env = parent.frame()) {
     }),
 
     error = function (e)
-      stop(e$message, '\n`cpus` must be an integer greater than 0.')
+      stop_input('`cpus` must be an integer greater than 0.', arg = 'cpus')
   )
 
   # No more threads than the process may use. Results are the same for any
@@ -193,7 +193,7 @@ validate_cutoff <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`cutoff` must be a positive integer.')
+      stop_input('`cutoff` must be a positive integer.', arg = 'cutoff')
   )
 }
 
@@ -211,7 +211,7 @@ validate_coverage <- function (env = parent.frame()) {
       }
     }),
     error = function (e)
-      stop(e$message, '\n`coverage` must be NULL or a single number greater than 0 and at most 1.')
+      stop_input('`coverage` must be NULL or a single number greater than 0 and at most 1.', arg = 'coverage')
   )
 }
 
@@ -238,7 +238,7 @@ validate_depth <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`depth` must be a positive integer, one per sample, or NULL.')
+      stop_input('`depth` must be a positive integer, one per sample, or NULL.', arg = 'depth')
   )
 }
 
@@ -259,7 +259,7 @@ validate_digits <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`digits` must be an integer between 0 and 10.')
+      stop_input('`digits` must be an integer between 0 and 10.', arg = 'digits')
   )
 }
 
@@ -270,7 +270,7 @@ validate_drop <- function (env = parent.frame()) {
       stopifnot(identical(drop, TRUE) || identical(drop, FALSE))
     }),
     error = function (e) 
-      stop(e$message, '\n`drop` must be either TRUE or FALSE.')
+      stop_input('`drop` must be either TRUE or FALSE.', arg = 'drop')
   )
 }
 
@@ -287,7 +287,7 @@ validate_newick <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`newick` must be a character string.')
+      stop_input('`newick` must be a character string.', arg = 'newick')
   )
 }
 
@@ -298,7 +298,7 @@ validate_pairs <- function (env = parent.frame()) {
   n_samples <- with(env, if (margin == 1L) nrow(counts) else ncol(counts))
 
   if (n_samples < 2)
-    stop('`counts` must have at least two samples.')
+    stop_input('`counts` must have at least two samples.', arg = 'counts')
 
   env$n_samples <- n_samples
 
@@ -315,21 +315,24 @@ validate_pairs <- function (env = parent.frame()) {
             mapply(pairs, m[1,], m[2,])
           })
         
+        if (anyNA(pairs))
+          stop_input('`pairs` must be indices or TRUE/FALSE values, without NA.', arg = 'pairs')
+
         if (is.logical(pairs)) {
           if (length(pairs) != n_distances)
-            stop('logical vector `pairs` must have length ', n_distances)
+            stop_input('`pairs`, as a logical vector, must have one value per pair of samples (', n_distances, ').', arg = 'pairs')
           pairs <- which(pairs)
         }
         else if (is.numeric(pairs)) {
           if (is.double(pairs)) {
-            if (any(pairs %% 1 > 0)) stop('non-integer values')
+            if (any(pairs %% 1 > 0)) stop_input('`pairs` must be whole numbers: the indices of pairs of samples.', arg = 'pairs')
             pairs <- as.integer(pairs)
           }
           if (!isTRUE(all(pairs >= 1 & pairs <= n_distances)))
-            stop('expected `pairs` values between 1 and ', n_distances)
+            stop_input('`pairs` must be between 1 and ', n_distances, ', the number of pairs of samples.', arg = 'pairs')
         }
         else {
-          stop('cannot be ', typeof(pairs))
+          stop_input('`pairs` must be a numeric or logical vector, or a function, not ', typeof(pairs), '.', arg = 'pairs')
         }
 
         remove('n_distances')
@@ -339,7 +342,8 @@ validate_pairs <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`pairs` must be a numeric or logical vector.')
+      if (inherits(e, 'mieco_input_error')) stop(e)
+      else stop_input('`pairs` could not be evaluated: ', conditionMessage(e), arg = 'pairs')
   )
 }
 
@@ -356,7 +360,7 @@ validate_power <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`power` must be a single number.')
+      stop_input('`power` must be a single number.', arg = 'power')
   )
 }
 
@@ -368,16 +372,16 @@ validate_pseudocount <- function (env = parent.frame()) {
 
       # sqrt() of a negative proportion would be NaN.
       if (identical(norm, NORM_HELLINGER) && isTRUE(any(stored_values(counts) < 0)))
-        stop('`counts` contains negative values; cannot perform Hellinger normalization.')
+        stop_input('`counts` contains negative values; cannot perform Hellinger normalization.', arg = 'counts')
 
       # sqrt() of a negative feature total would be NaN.
       if (identical(norm, NORM_CHISQ) && isTRUE(any(stored_values(counts) < 0)))
-        stop('`counts` contains negative values; cannot perform chi-square normalization.')
+        stop_input('`counts` contains negative values; cannot perform chi-square normalization.', arg = 'counts')
 
       # Size factors are defined for counts.
       if (norm >= NORM_CSS && isTRUE(any(stored_values(counts) < 0)))
-        stop('`counts` contains negative values; cannot perform ',
-             SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.')
+        stop_input('`counts` contains negative values; cannot perform ',
+             SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.', arg = 'counts')
 
       pseudocount <- 0
     }
@@ -408,19 +412,19 @@ log_pseudocount <- function (
   val_range <- range(pc_vals)
 
   if (length(val_range) == 2 && !all(is.finite(val_range)))
-    stop('`counts` contains non-finite values; cannot perform ', what, '.')
+    stop_input('`counts` contains non-finite values; cannot perform ', what, '.', arg = 'counts')
 
   min_val <- val_range[1]
   max_val <- val_range[2]
 
   if (min_val < 0)
-    stop('`counts` contains negative values; cannot perform ', what, '.')
+    stop_input('`counts` contains negative values; cannot perform ', what, '.', arg = 'counts')
 
   if (max_val == 0)
-    stop('`counts` contains only zeros; cannot perform ', what, '.')
+    stop_input('`counts` contains only zeros; cannot perform ', what, '.', arg = 'counts')
 
   if (!constant_ok && min_val == max_val)
-    stop('`counts` contains a single unique value; cannot perform ', what, '.')
+    stop_input('`counts` contains a single unique value; cannot perform ', what, '.', arg = 'counts')
 
 
   if (!is.null(pseudocount)) {
@@ -435,7 +439,7 @@ log_pseudocount <- function (
         stopifnot(isTRUE(pseudocount > 0) || (zero_ok && pseudocount == 0))
       },
       error = function (e) {
-        stop(
+        stop_input(
           if (zero_ok) '`pseudocount` must be a single non-negative number.'
           else         '`pseudocount` must be a single positive number.' )
     })
@@ -477,7 +481,7 @@ validate_margin <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`margin` must be 1 or 2.')
+      stop_input('`margin` must be 1 or 2.', arg = 'margin')
   )
 }
 
@@ -512,7 +516,7 @@ validate_norm <- function (env = parent.frame()) {
 validate_q <- function (env = parent.frame()) {
   q <- env$q
   if (!is.numeric(q) || length(q) != 1 || is.na(q) || q < 0)
-    stop('`q` must be a single number of at least 0 (Inf is allowed).', call. = FALSE)
+    stop_input('`q` must be a single number of at least 0 (Inf is allowed).', arg = 'q')
   env$q <- as.double(q)
 }
 
@@ -533,7 +537,7 @@ validate_seed <- function (env = parent.frame()) {
     }),
 
     error = function (e)
-      stop(e$message, '\n`seed` must be an integer between -2147483647 and 2147483647.')
+      stop_input('`seed` must be an integer between -2147483647 and 2147483647.', arg = 'seed')
   )
 }
 
@@ -541,7 +545,7 @@ validate_seed <- function (env = parent.frame()) {
 validate_theta <- function (env = parent.frame()) {
   theta <- env$theta
   if (!is.numeric(theta) || length(theta) != 1 || is.na(theta) || theta < 0 || theta > 1)
-    stop('`theta` must be a single number between 0 and 1.', call. = FALSE)
+    stop_input('`theta` must be a single number between 0 and 1.', arg = 'theta')
   env$theta <- as.double(theta)
 }
 
@@ -564,7 +568,7 @@ validate_times <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`times` must be an integer greater than 0.')
+      stop_input('`times` must be an integer greater than 0.', arg = 'times')
   )
 }
 
@@ -630,7 +634,7 @@ validate_tree <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`tree` is not a valid phylo object.')
+      stop_input('`tree` is not a valid phylo object, or its tips are not the features of `counts` (', conditionMessage(e), ').', arg = 'tree')
   )
 }
 
@@ -647,7 +651,7 @@ validate_underscores <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop(e$message, '\n`underscores` must be TRUE or FALSE.')
+      stop_input('`underscores` must be TRUE or FALSE.', arg = 'underscores')
   )
 }
 
@@ -658,7 +662,7 @@ validate_warn <- function (env = parent.frame()) {
       stopifnot(identical(warn, TRUE) || identical(warn, FALSE))
     }),
     error = function (e) 
-      stop(e$message, '\n`warn` must be either TRUE or FALSE.')
+      stop_input('`warn` must be either TRUE or FALSE.', arg = 'warn')
   )
 }
 
@@ -675,7 +679,7 @@ assert_integer_counts <- function (env = parent.frame()) {
       'Matrix' = all(counts@x %% 1 == 0) )
     
     if (!isTRUE(all_ints))
-      stop('`counts` must be whole numbers (integers).')
+      stop_input('`counts` must be whole numbers (integers).', arg = 'counts')
     
     remove('all_ints')
   })

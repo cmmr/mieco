@@ -112,11 +112,11 @@ plot.mieco_dist <- function (
     return (invisible(x))
   }
   if (!isTRUE(key) && !isFALSE(key))
-    stop('`key` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`key` must be TRUE or FALSE.', arg = 'key')
 
   n <- attr(x, 'Size', exact = TRUE)
   if (length(n) != 1 || is.na(n) || n < 2)
-    stop('`x` must have at least 2 samples to plot.', call. = FALSE)
+    stop_input('`x` must have at least 2 samples to plot.', arg = 'x')
 
   labels <- attr(x, 'Labels', exact = TRUE)
   names_ <- if (is.null(labels)) as.character(seq_len(n)) else as.character(labels)

@@ -302,7 +302,7 @@ nmds <- function (
   validate_seed()
 
   if (!is.character(ties) || length(ties) != 1 || !ties %in% c('primary', 'secondary'))
-    stop('`ties` must be "primary" or "secondary".', call. = FALSE)
+    stop_input('`ties` must be "primary" or "secondary".', arg = 'ties')
 
   smacof_fit(dm, n_axes, n_starts, max_iters, tol, seed, cpus, 'nmds', ties = ties)
 }
@@ -344,12 +344,12 @@ smacof_fit <- function (dm, k, n_starts, max_iters, tol, seed, cpus, method, tie
     return (result(matrix(0, n, 0), 0, TRUE, 0L, 0L, 0L, 1L))
 
   if (method == 'nmds' && n > 65536)
-    stop('nmds() supports at most 65,536 samples.', call. = FALSE) # nocov
+    stop_input('nmds() supports at most 65,536 samples.') # nocov
 
   # dist_vector() has rejected NA, negative, and huge distances.
   mx <- max(dm)
   if (mx <= 0)
-    stop('`dm` must have at least one distance greater than 0.', call. = FALSE)
+    stop_input('`dm` must have at least one distance greater than 0.', arg = 'dm')
 
   # The C code reads dm as dm * dscale: a power of 2 (so exact) that brings
   # the largest distance to (1/2, 1], so that no squares overflow or

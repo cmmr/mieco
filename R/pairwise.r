@@ -22,11 +22,11 @@
 pairwise_method <- function (pairwise, p_adjust, p_given) {
 
   if (!isTRUE(pairwise) && !isFALSE(pairwise))
-    stop('`pairwise` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`pairwise` must be TRUE or FALSE.', arg = 'pairwise')
 
   if (!pairwise) {
     if (p_given)
-      stop('`p_adjust` is only used with `pairwise = TRUE`.', call. = FALSE)
+      stop_input('`p_adjust` is only used with `pairwise = TRUE`.', arg = 'p_adjust')
     return (NULL)
   }
 
@@ -36,9 +36,9 @@ pairwise_method <- function (pairwise, p_adjust, p_given) {
           else NA_integer_
 
   if (is.na(m))
-    stop(
+    stop_input(
       '`p_adjust` must be one of ', paste0("'", opts, "'", collapse = ', '),
-      ' (see stats::p.adjust()).', call. = FALSE )
+      ' (see stats::p.adjust()).', arg = 'p_adjust' )
 
   opts[[m]]
 }

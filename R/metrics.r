@@ -253,7 +253,7 @@ list_metrics <- function (
     if (!is.null(v) && !is.na(v)) {
       
       if (length(bad <- setdiff(v, METRICS[[k]])) > 0)
-        stop(
+        stop_input(
           "Invalid value for `", k, "`: ", paste(collapse = ", ", bad), "\n",
           "Options are: NULL, ", paste(collapse = ", ", sort(unique(METRICS[[k]]))), "." )
       
@@ -303,8 +303,8 @@ list_metrics <- function (
 match_metric <- function (
     metric, div = NULL, phylo = NULL, weighted = NULL, int_only = NULL, true_metric = NULL ) {
     
-  if (!is.character(metric)) stop('`metric` must be a character vector')
-  if (length(metric) != 1)   stop('`metric` must be length 1')
+  if (!is.character(metric)) stop_input('`metric` must be a character vector', arg = 'metric')
+  if (length(metric) != 1)   stop_input('`metric` must be length 1', arg = 'metric')
   
   
   df <- list_metrics(
@@ -324,17 +324,17 @@ match_metric <- function (
   else {
     
     needle <- gsub('[^a-z]', '', tolower(metric))
-    if (nchar(needle) == 0) stop('`metric` must contain alphabetic characters')
+    if (nchar(needle) == 0) stop_input('`metric` must contain alphabetic characters', arg = 'metric')
     
     match <- match_name(needle, 'METRICS', df$id)
 
-    if (length(match) > 1) stop(
+    if (length(match) > 1) stop_input(
       '`metric = "', metric, '"` matches multiple options: ', 
-      paste(collapse = ', ', sort(match)) )
+      paste(collapse = ', ', sort(match)), arg = 'metric' )
     
-    if (length(match) == 0) stop(
+    if (length(match) == 0) stop_input(
       '`metric = "', metric, '"` does not match any option: \n', 
-      paste(collapse = '\n', strwrap(paste(collapse = ', ', sort(df$id)))) )
+      paste(collapse = '\n', strwrap(paste(collapse = ', ', sort(df$id)))), arg = 'metric' )
     
     metric <- as.list(df[df$id == match,])
   }

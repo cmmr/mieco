@@ -199,9 +199,9 @@ alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., 
   if (test$design == 'groups') {
     if (!is.null(formula)) {
       if (!is.null(groups))
-        stop(
+        stop_input(
           '`', test$id, '` tests one variable: give `groups` or a formula ',
-          'of one variable, not both.', call. = FALSE )
+          'of one variable, not both.' )
       groups <- da_formula_groups(formula, test$id, models = '`alpha_lm`')
     }
     wrapper_design(test$id, 'groups', groups, given, data)
@@ -312,7 +312,7 @@ list_alpha_tests <- function (
 
     kinds <- c('categorical', 'numeric')
     if (length(bad <- setdiff(groups, kinds)) > 0)
-      stop(
+      stop_input(
         "Invalid value for `groups`: ", paste(collapse = ", ", bad), "\n",
         "Options are: NULL, ", paste(collapse = ", ", kinds), "." )
 
@@ -349,9 +349,9 @@ list_alpha_tests <- function (
 #'
 match_alpha_test <- function (test) {
 
-  if (!is.character(test)) stop('`test` must be a character vector')
-  if (length(test) != 1)   stop('`test` must be length 1')
-  if (is.na(test))         stop('`test` must not be NA')
+  if (!is.character(test)) stop_input('`test` must be a character vector', arg = 'test')
+  if (length(test) != 1)   stop_input('`test` must be length 1', arg = 'test')
+  if (is.na(test))         stop_input('`test` must not be NA', arg = 'test')
 
   df <- ALPHA_TESTS
 
@@ -361,38 +361,38 @@ match_alpha_test <- function (test) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(test))
-  if (nchar(needle) == 0) stop('`test` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`test` must contain alphabetic characters', arg = 'test')
 
   # The other wrappers' methods, unless also a name here.
   if (!needle %in% names(exact_names('ALPHA_TESTS'))) {
     if (needle %in% names(exact_names('DIST_TESTS')))
-      stop(
+      stop_input(
         '`test = "', test, '"` is a test of a distance matrix, not of alpha ',
-        'diversity values: use dist_test().', call. = FALSE )
+        'diversity values: use dist_test().', arg = 'test' )
     if (needle %in% names(exact_names('DA_TESTS')))
-      stop(
+      stop_input(
         '`test = "', test, '"` is a differential abundance test of a count ',
-        'table: use da_test().', call. = FALSE )
+        'table: use da_test().', arg = 'test' )
     for (reg in c('COUNT_ORDS', 'ORDINATIONS'))
       if (needle %in% names(exact_names(reg)))
-        stop(
+        stop_input(
           '`test = "', test, '"` is an ordination, not a test: use ',
-          if (reg == 'COUNT_ORDS') 'count_ord()' else 'dist_ord()', '.', call. = FALSE )
+          if (reg == 'COUNT_ORDS') 'count_ord()' else 'dist_ord()', '.', arg = 'test' )
     if (needle %in% names(exact_names('METRICS')))
-      stop(
+      stop_input(
         '`test = "', test, '"` is a diversity metric, not a test: compute ',
-        'it with alpha_div(), then test the values with alpha_test().', call. = FALSE )
+        'it with alpha_div(), then test the values with alpha_test().', arg = 'test' )
   }
 
   match <- match_name(needle, 'ALPHA_TESTS', df$id)
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`test = "', test, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'test' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`test = "', test, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'test' )
 
   alpha_test_info(df[df$id == match,])
 }
@@ -459,7 +459,7 @@ alpha_method_name <- function (id) {
 alpha_table <- function (x) {
 
   if (!inherits(x, 'mieco_alpha_test'))
-    stop('`x` must be a result of alpha_test() or of one of its tests.', call. = FALSE)
+    stop_input('`x` must be a result of alpha_test() or of one of its tests.', arg = 'x')
 
   n     <- nrow(x)
   first <- function (cols) { hit <- cols[cols %in% names(x)]; if (length(hit)) hit[[1L]] else NA_character_ }

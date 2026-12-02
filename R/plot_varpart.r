@@ -44,13 +44,13 @@
 plot.mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
 
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
-    stop('`digits` must be a number of at least 0.', call. = FALSE)
+    stop_input('`digits` must be a number of at least 0.', arg = 'digits')
 
   labs <- attr(x, 'set_labels', exact = TRUE)
   k    <- length(labs)
   lay  <- if (k %in% 2:4) venn_layout(k)
   if (is.null(lay))
-    stop('`x` must partition 2, 3 or 4 sets.', call. = FALSE)
+    stop_input('`x` must partition 2, 3 or 4 sets.', arg = 'x')
 
   if (is.null(col)) col <- plot_palette(k)
   col <- rep_len(col, k)

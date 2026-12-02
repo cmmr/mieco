@@ -183,21 +183,21 @@ dbmem <- function (
 
   if (!is.character(autocor) || length(autocor) != 1 || is.na(autocor) ||
       is.na(code <- pmatch(autocor, c('positive', 'negative', 'non-null', 'all'))))
-    stop('`autocor` must be "positive", "negative", "non-null", or "all".', call. = FALSE)
+    stop_input('`autocor` must be "positive", "negative", "non-null", or "all".', arg = 'autocor')
 
   if (missing(space) || is.null(space))
-    stop('`space` is required: coordinates, or distances.', call. = FALSE)
+    stop_input('`space` is required: coordinates, or distances.', arg = 'space')
 
   if (!is.null(threshold) && (
       !is.numeric(threshold) || length(threshold) != 1 || is.na(threshold) ||
       !is.finite(threshold) || !(threshold > 0) ))
-    stop('`threshold` must be a positive number, or NULL.', call. = FALSE)
+    stop_input('`threshold` must be a positive number, or NULL.', arg = 'threshold')
 
   sp <- moran_space(space, data, distances = TRUE)
   n  <- sp$n
 
   if (n < 3)
-    stop('`space` must have at least 3 samples.', call. = FALSE)
+    stop_input('`space` must have at least 3 samples.', arg = 'space')
 
   res <- .Call(
     C_dbmem, sp$w, n, if (is.null(threshold)) NA_real_ else as.double(threshold),
@@ -205,13 +205,13 @@ dbmem <- function (
 
   if (res$n_pairs == 0) {
     if (res$mst == 0)
-      stop('Every sample of `space` is at the same place.', call. = FALSE)
-    stop(
+      stop_input('Every sample of `space` is at the same place.')
+    stop_input(
       sprintf(
         'No two samples are within `threshold` (%s) of each other. ',
         format(res$threshold, digits = 4) ),
       'The default, the longest edge of the minimum spanning tree, is ',
-      format(res$mst, digits = 4), '.', call. = FALSE )
+      format(res$mst, digits = 4), '.' )
   }
 
   # With the same allowance for rounding as the neighbours (src/dbmem.c).
@@ -327,15 +327,15 @@ plot.mieco_dbmem <- function (x, coords = NULL, mems = NULL, ...) {
   if (is.null(coords)) {
 
     if (!is.null(mems))
-      stop('`mems` needs `coords`: give the samples\' coordinates to map MEMs.', call. = FALSE)
+      stop_input('`mems` needs `coords`: give the samples\' coordinates to map MEMs.', arg = 'mems')
 
     mi <- attr(x, 'moran_i', exact = TRUE)
     if (is.null(mi))
-      stop(
+      stop_input(
         '`x` has lost its Moran\'s I (parts taken with `[` drop it): ',
-        'plot the whole result.', call. = FALSE )
+        'plot the whole result.', arg = 'x' )
     if (k == 0)
-      stop('`x` has no MEMs to plot.', call. = FALSE)
+      stop_input('`x` has no MEMs to plot.', arg = 'x')
 
     plot_do(
       graphics::barplot, c(list(unname(mi)), args),
@@ -352,31 +352,31 @@ plot.mieco_dbmem <- function (x, coords = NULL, mems = NULL, ...) {
   # Maps over the coordinates.
   #--------------------------------------------------------
   if (k == 0)
-    stop('`x` has no MEMs to plot.', call. = FALSE)
+    stop_input('`x` has no MEMs to plot.', arg = 'x')
 
   if (!is.data.frame(coords) && !is.matrix(coords))
-    stop('`coords` must be a matrix or data frame of the samples\' coordinates.', call. = FALSE)
+    stop_input('`coords` must be a matrix or data frame of the samples\' coordinates.', arg = 'coords')
   cd  <- as.data.frame(coords, stringsAsFactors = FALSE)
   num <- which(vapply(cd, is.numeric, logical(1)))
   if (length(num) < 2 || nrow(cd) != nrow(x))
-    stop(
+    stop_input(
       '`coords` must have one row per sample of `x` (', nrow(x), ') and ',
-      'at least two numeric columns.', call. = FALSE )
+      'at least two numeric columns.', arg = 'coords' )
   xy <- as.matrix(cd[, num[1:2]])
   if (!all(is.finite(xy)))
-    stop('`coords` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`coords` must not contain NA, NaN, or infinite values.', arg = 'coords')
   lab <- colnames(xy)
 
   if (is.null(mems)) mems <- seq_len(min(4L, k))
   if (is.character(mems)) {
     idx <- match(mems, nms)
     if (anyNA(idx))
-      stop('`mems` names MEMs that are not in `x`: ', name_list(mems[is.na(idx)]), call. = FALSE)
+      stop_input('`mems` names MEMs that are not in `x`: ', name_list(mems[is.na(idx)]), arg = 'mems')
     mems <- idx
   }
   if (!is.numeric(mems) || !length(mems) || anyNA(mems) || any(mems %% 1 != 0) ||
       any(mems < 1) || any(mems > k))
-    stop('`mems` must be column numbers or names of `x`, from 1 to ', k, '.', call. = FALSE)
+    stop_input('`mems` must be column numbers or names of `x`, from 1 to ', k, '.', arg = 'mems')
   mems <- as.integer(mems)
 
   if (length(mems) > 1) {

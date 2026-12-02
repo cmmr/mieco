@@ -256,13 +256,13 @@ coda_dendrogram <- function (
 
   type  <- match.arg(type)
   if (!isTRUE(horiz) && !isFALSE(horiz))
-    stop('`horiz` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`horiz` must be TRUE or FALSE.', arg = 'horiz')
   n_lab <- plot_count(labels, 'labels')
   pos   <- plot_legend_pos(legend)
   lim   <- cd_limits(limits)
 
   if (!is.null(basis) && !is.null(tree) && !isFALSE(tree))
-    stop('Give `basis` or `tree`, not both.', call. = FALSE)
+    stop_input('Give `basis` or `tree`, not both.')
 
 
   # The table, and the tree's partition (whose errors come before the
@@ -325,9 +325,9 @@ coda_dendrogram <- function (
 
   tot <- vapply(st, function (s) sum(s$var), 0)
   if (!any(!is.na(tot)))
-    stop(
+    stop_input(
       if (is.null(g$f)) 'A CoDa-dendrogram needs at least 2 samples.'
-      else 'A CoDa-dendrogram needs a group of at least 2 samples.', call. = FALSE )
+      else 'A CoDa-dendrogram needs a group of at least 2 samples.' )
   lay_k <- which.max(tot)
 
   one <- which(is.na(tot))
@@ -397,7 +397,7 @@ cd_limits <- function (limits) {
   if (is.null(limits)) return (NULL)
   if (!is.numeric(limits) || length(limits) != 2L || !all(is.finite(limits)) ||
       !(limits[[2L]] > 0) || limits[[1L]] != -limits[[2L]])
-    stop('`limits` must be NULL or c(-u, u), with u > 0.', call. = FALSE)
+    stop_input('`limits` must be NULL or c(-u, u), with u > 0.', arg = 'limits')
   as.double(limits)
 }
 
@@ -409,9 +409,9 @@ cd_limits <- function (limits) {
 cd_basis_sbp <- function (basis, D, features) {
   b <- ilr_basis(basis, D, features)
   if (!b$sbp)
-    stop(
+    stop_input(
       '`basis` must be a sequential binary partition (a matrix of 1, -1 and 0): ',
-      'an orthonormal basis has no tree to draw.', call. = FALSE )
+      'an orthonormal basis has no tree to draw.', arg = 'basis' )
   sbp <- sign(b$basis)
   if (is.null(rownames(basis))) rownames(sbp) <- paste0('b', seq_len(nrow(sbp)))
   sbp
@@ -428,8 +428,8 @@ cd_basis_sbp <- function (basis, D, features) {
 #------------------------------------------------------------------------------
 sbp_tree <- function (sbp) {
 
-  bad <- function (...) stop(
-    '`basis` is not a sequential binary partition: ', ..., call. = FALSE )
+  bad <- function (...) stop_input(
+    '`basis` is not a sequential binary partition: ', ..., arg = 'basis' )
 
   nb   <- nrow(sbp)
   D    <- ncol(sbp)

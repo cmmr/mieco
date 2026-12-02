@@ -327,8 +327,8 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
   n <- as.integer(dims[[1]])
   p <- as.integer(dims[[2]])
-  if (n < 3) stop('`counts` must have at least three samples.', call. = FALSE)
-  if (p < 2) stop('`counts` must have at least two features.', call. = FALSE)
+  if (n < 3) stop_input('`counts` must have at least three samples.', arg = 'counts')
+  if (p < 2) stop_input('`counts` must have at least two features.', arg = 'counts')
   feats <- if (is.null(dn[[2]])) sprintf('F%d', seq_len(p)) else dn[[2]]
   sams  <- dn[[1]]
 
@@ -337,25 +337,25 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   l1_ratio <- env$l1_ratio
   if (!is.numeric(l1_ratio) || length(l1_ratio) != 1 || is.na(l1_ratio) ||
       l1_ratio < 0 || l1_ratio > 1)
-    stop('`l1_ratio` must be a number from 0 to 1.', call. = FALSE)
+    stop_input('`l1_ratio` must be a number from 0 to 1.', arg = 'l1_ratio')
   l1_ratio <- as.double(l1_ratio)
   standardize <- env$standardize
   if (!is.logical(standardize) || length(standardize) != 1 || is.na(standardize))
-    stop('`standardize` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`standardize` must be TRUE or FALSE.', arg = 'standardize')
   select <- match.arg(env$select, if (pairwise) c('1se', 'min') else c('min', '1se'))
   tol <- env$tol
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol <= 0)
-    stop('`tol` must be a positive number.', call. = FALSE)
+    stop_input('`tol` must be a positive number.', arg = 'tol')
   max_iters <- cl_count(env$max_iters, 'max_iters', 1)
   n_lambdas <- cl_count(env$n_lambdas, 'n_lambdas', 1)
   lmr <- env$lambda_min_ratio
   if (!is.null(lmr) && (!is.numeric(lmr) || length(lmr) != 1 || !is.finite(lmr) ||
                         lmr <= 0 || lmr >= 1))
-    stop('`lambda_min_ratio` must be a number between 0 and 1.', call. = FALSE)
+    stop_input('`lambda_min_ratio` must be a number between 0 and 1.', arg = 'lambda_min_ratio')
   lambda <- env$lambda
   if (!is.null(lambda)) {
     if (!is.numeric(lambda) || length(lambda) < 1 || !all(is.finite(lambda)) || any(lambda < 0))
-      stop('`lambda` must be non-negative numbers.', call. = FALSE)
+      stop_input('`lambda` must be non-negative numbers.', arg = 'lambda')
     lambda <- sort(as.double(lambda), decreasing = TRUE)
   }
 
@@ -365,13 +365,13 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(sams, n, rn, nrow(data), ref = '`counts`')
   }
   if (is.null(env$y))
-    stop('`y` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`y` is required: one value per sample, or a column name of `data`.', arg = 'y')
   yv <- per_sample(env$y, 'y', data, idx, sams, n, ref = '`counts`')
   fv <- per_sample(env$folds, 'folds', data, idx, sams, n, ref = '`counts`')
   gm <- cl_given(env$given, data, idx, sams, n)
@@ -388,11 +388,11 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     keep <- keep & gok
   }
   keep <- which(keep)
-  if (length(keep) < 3) stop('Fewer than three samples are left to fit.', call. = FALSE)
+  if (length(keep) < 3) stop_input('Fewer than three samples are left to fit.')
   yv <- yv[keep]
   if (!is.null(fv)) {
     fv <- fv[keep]
-    if (anyNA(fv)) stop('`folds` must not contain NAs.', call. = FALSE)
+    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
   }
   sam_out <- if (is.null(sams)) as.character(keep) else sams[keep]
   nk <- length(keep)
@@ -406,20 +406,20 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     else if (is.logical(yv)) yf <- factor(yv, levels = c(FALSE, TRUE))[, drop = TRUE]
     else yf <- factor(yv, levels = sort(unique(yv), method = 'radix'))
     if (nlevels(yf) > 2)
-      stop('`y` has ', nlevels(yf), ' classes; only two are supported (binomial).', call. = FALSE)
-    if (nlevels(yf) < 2) stop('`y` must have two classes.', call. = FALSE)
+      stop_input('`y` has ', nlevels(yf), ' classes; only two are supported (binomial).', arg = 'y')
+    if (nlevels(yf) < 2) stop_input('`y` must have two classes.', arg = 'y')
     if (identical(family, 'gaussian'))
-      stop("`family = 'gaussian'` needs a numeric `y`.", call. = FALSE)
+      stop_input("`family = 'gaussian'` needs a numeric `y`.", arg = 'family')
     family <- 'binomial'
     ycode  <- as.double(as.integer(yf) - 1L)
     y_out  <- yf
   }
   else if (is.numeric(yv)) {
-    if (!all(is.finite(yv))) stop('`y` must be finite.', call. = FALSE)
+    if (!all(is.finite(yv))) stop_input('`y` must be finite.', arg = 'y')
     if (identical(family, 'binomial')) {
       if (!all(yv %in% c(0, 1)))
-        stop("`family = 'binomial'` needs `y` of two classes, or 0 and 1.", call. = FALSE)
-      if (length(unique(yv)) < 2) stop('`y` must have two classes.', call. = FALSE)
+        stop_input("`family = 'binomial'` needs `y` of two classes, or 0 and 1.", arg = 'family')
+      if (length(unique(yv)) < 2) stop_input('`y` must have two classes.', arg = 'y')
       y_out <- factor(yv, levels = c(0, 1))
     }
     else {
@@ -429,7 +429,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     ycode <- as.double(yv)
   }
   else {
-    stop('`y` must be numeric, or a factor, character or logical vector.', call. = FALSE)
+    stop_input('`y` must be numeric, or a factor, character or logical vector.', arg = 'y')
   }
   binom <- family == 'binomial'
 
@@ -438,31 +438,29 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   if (!is.null(fv)) {
     ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
-      stop('Every fold in `folds` must have samples.', call. = FALSE)
-    if (nlevels(ff) < 2) stop('`folds` must have at least two folds.', call. = FALSE)
+      stop_input('Every fold in `folds` must have samples.')
+    if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
     fold <- as.integer(ff)
     K    <- nlevels(ff)
   }
   else {
     K <- cl_count(env$n_folds, 'n_folds', 0)
     if (K == 1L) K <- 0L
-    if (K > nk) stop(sprintf('`n_folds` (%d) is larger than the number of samples (%d).', K, nk),
-                     call. = FALSE)
+    if (K > nk) stop_input(sprintf('`n_folds` (%d) is larger than the number of samples (%d).', K, nk), arg = 'n_folds')
     fold <- if (K >= 2) rf_folds(if (binom) y_out else ycode, binom, K, seed) else integer(nk)
   }
   if (K >= 2) {
     for (f in seq_len(K)) {
       tr <- fold != f
       if (sum(tr) < 2)
-        stop('Each fold must leave at least two samples to train on.', call. = FALSE)
+        stop_input('Each fold must leave at least two samples to train on.')
       if (binom && length(unique(ycode[tr])) < 2)
-        stop('The training samples of fold ', f, ' all have one class; use fewer folds.',
-             call. = FALSE)
+        stop_input('The training samples of fold ', f, ' all have one class; use fewer folds.')
     }
   }
   else if (is.null(lambda) || length(lambda) > 1) {
-    stop('Choosing `lambda` needs cross-validation (`n_folds` of 2 or more), ',
-         'or give a single `lambda`.', call. = FALSE)
+    stop_input('Choosing `lambda` needs cross-validation (`n_folds` of 2 or more), ',
+         'or give a single `lambda`.')
   }
 
 
@@ -476,7 +474,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   dimnames(L) <- NULL
   L <- log(L[keep, , drop = FALSE] + pc)
   if (!all(is.finite(L)))
-    stop('The log `counts` contain NA, NaN, or infinite values.', call. = FALSE) # nocov
+    stop_mieco('The log `counts` contain NA, NaN, or infinite values.') # nocov
 
   Z <- NULL
   if (!is.null(gm)) Z <- cl_given_matrix(gm, keep)
@@ -555,8 +553,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 # A whole number >= `lo`.
 cl_count <- function (x, arg, lo) {
   if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x %% 1 != 0 || x < lo)
-    stop('`', arg, '` must be a whole number', if (lo > 0) sprintf(' of at least %d', lo), '.',
-         call. = FALSE)
+    stop_input('`', arg, '` must be a whole number', if (lo > 0) sprintf(' of at least %d', lo), '.', arg = arg)
   as.integer(x)
 }
 
@@ -573,19 +570,19 @@ cl_given <- function (given, data, idx, labels, n) {
 
   if (inherits(given, 'formula')) {
     if (is.null(data))
-      stop('`given` is a formula, but `data` is not given.', call. = FALSE)
+      stop_input('`given` is a formula, but `data` is not given.', arg = 'given')
     if (length(given) != 2)
-      stop('`given` must be a one-sided formula, such as ~ age + sex.', call. = FALSE)
+      stop_input('`given` must be a one-sided formula, such as ~ age + sex.', arg = 'given')
     df <- data[idx, , drop = FALSE]
     tt <- stats::terms(given, data = df)
   }
   else if (is.character(given) && is.null(dim(given))) {
     if (is.null(data))
-      stop('`given` names columns, but `data` is not given.', call. = FALSE)
+      stop_input('`given` names columns, but `data` is not given.', arg = 'given')
     miss <- setdiff(given, names(data))
     if (length(miss))
-      stop('`given` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
-           ' of `data`.', call. = FALSE)
+      stop_input('`given` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
+           ' of `data`.', arg = 'given')
     df   <- data[idx, given, drop = FALSE]
     tt   <- stats::terms(~ ., data = df)
     cols <- given
@@ -593,8 +590,8 @@ cl_given <- function (given, data, idx, labels, n) {
   else {
     if (is.matrix(given)) given <- as.data.frame(given)
     if (!is.data.frame(given))
-      stop('`given` must be a formula, column names of `data`, or a data frame ',
-           'with one row per sample.', call. = FALSE)
+      stop_input('`given` must be a formula, column names of `data`, or a data frame ',
+           'with one row per sample.', arg = 'given')
     rn <- if (.row_names_info(given) > 0) rownames(given) else NULL
     if (!is.null(rn) && (anyNA(rn) || anyDuplicated(rn))) rn <- NULL
     df <- given[match_rows(labels, n, rn, nrow(given), ref = '`counts`', what = '`given`'),
@@ -613,7 +610,7 @@ cl_given <- function (given, data, idx, labels, n) {
     mm  <- matrix(NA_real_, n, ncol(mok), dimnames = list(NULL, colnames(mok)))
     mm[ok, ] <- mok
   }
-  if (ncol(mm) == 0) stop('`given` has no covariates.', call. = FALSE)
+  if (ncol(mm) == 0) stop_input('`given` has no covariates.', arg = 'given')
   list(mm = mm, terms = stats::delete.response(tt), xlevels = xlevels, cols = cols)
 }
 
@@ -704,7 +701,7 @@ cl_zerosum <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
       as.double(v), as.integer(standardize), as.double(tol), as.integer(max_iters),
       1L, as.integer(zero_sum), as.integer(cpus) )
     if (out$n_fit < nl) {
-      if (out$n_fit < 1) stop('The fit failed at the first `lambda`.', call. = FALSE) # nocov
+      if (out$n_fit < 1) stop_mieco('The fit failed at the first `lambda`.') # nocov
       # nocov start (zeroSum's guard: an error that becomes NaN or infinite
       # only after the first lambda; the binomial link is bounded, and a
       # gaussian y large enough to overflow does so at the first lambda)
@@ -822,7 +819,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
   if (any(out$maxit > 0))
     warning('`max_iters` was reached before convergence; the path stops there.', call. = FALSE)
   nf <- out$n_done[[K + 1L]]
-  if (nf < 1) stop('`max_iters` was reached at the first `lambda`.', call. = FALSE)
+  if (nf < 1) stop_input('`max_iters` was reached at the first `lambda`.', arg = 'max_iters')
   keep <- seq_len(nf)
   lambda <- lambda[keep]
 
@@ -957,7 +954,7 @@ predict.mieco_coda_lasso <- function (
     type = c('link', 'response'), ... ) {
 
   type <- match.arg(type)
-  if (missing(counts)) stop('`counts` (the new samples) is required.', call. = FALSE)
+  if (missing(counts)) stop_input('`counts` (the new samples) is required.', arg = 'counts')
   with(environment(), { validate_counts(); validate_margin() })
 
   feats <- object$feature
@@ -976,22 +973,21 @@ predict.mieco_coda_lasso <- function (
   cn <- dn[[2]]
   if (is.null(cn)) {
     if (ncol(x) != length(feats))
-      stop('`counts` has no feature names and ', ncol(x), ' features; the fit has ',
-           length(feats), '.', call. = FALSE)
+      stop_input('`counts` has no feature names and ', ncol(x), ' features; the fit has ',
+           length(feats), '.', arg = 'counts')
     cols <- sel
   }
   else {
     cols <- match(feats[sel], cn)
     if (anyNA(cols))
-      stop('`counts` lacks selected feature', if (sum(is.na(cols)) > 1) 's', ' ',
-           name_list(feats[sel][is.na(cols)]), '.', call. = FALSE)
+      stop_input('`counts` lacks selected feature', if (sum(is.na(cols)) > 1) 's', ' ',
+           name_list(feats[sel][is.na(cols)]), '.', arg = 'counts')
   }
   eta <- rep(attr(object, 'intercept', exact = TRUE), nn)
   if (length(sel)) {
     xs <- x[, cols, drop = FALSE] + pc
     if (any(xs <= 0))
-      stop('`counts` has zeros in selected features, and the fit used no pseudocount.',
-           call. = FALSE)
+      stop_input('`counts` has zeros in selected features, and the fit used no pseudocount.', arg = 'counts')
     eta <- eta + drop(log(xs) %*% beta[sel])
   }
 
@@ -999,11 +995,11 @@ predict.mieco_coda_lasso <- function (
   if (!is.null(gm)) {
     df <- if (!is.null(given)) as.data.frame(given) else data
     if (is.null(df))
-      stop('The fit adjusted for `given`; supply the new samples\' ',
-           if (is.null(gm$cols)) '`data`' else '`given` (or `data`)', '.', call. = FALSE)
+      stop_input('The fit adjusted for `given`; supply the new samples\' ',
+           if (is.null(gm$cols)) '`data`' else '`given` (or `data`)', '.')
     df <- as.data.frame(df)
     if (nrow(df) != nn)
-      stop('`data` (or `given`) must have one row per new sample.', call. = FALSE)
+      stop_input('`data` (or `given`) must have one row per new sample.', arg = 'data')
     mf <- stats::model.frame(gm$terms, df, na.action = stats::na.pass, xlev = gm$xlevels)
     mm <- stats::model.matrix(gm$terms, mf)
     cov <- attr(object, 'covariates', exact = TRUE)
@@ -1132,9 +1128,9 @@ plot.mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
   args <- list(...)
   if (!is.numeric(n_features) || length(n_features) != 1 || is.na(n_features) ||
       n_features < 1)
-    stop('`n_features` must be a positive number.', call. = FALSE)
+    stop_input('`n_features` must be a positive number.', arg = 'n_features')
   main <- cl_name(x)
-  if (is.null(main)) stop('`x` is not a whole coda_lasso() result.', call. = FALSE)
+  if (is.null(main)) stop_input('`x` is not a whole coda_lasso() result.', arg = 'x')
   switch(type,
     signature = cl_plot_signature(x, as.integer(n_features), main, args),
     path      = cl_plot_path(x, main, args),
@@ -1217,7 +1213,7 @@ cl_plot_signature <- function (x, n_features, main, args) {
 cl_plot_path <- function (x, main, args) {
   cp  <- attr(x, 'coef_path', exact = TRUE)
   lam <- attr(x, 'path', exact = TRUE)$lambda
-  if (length(lam) < 2) stop('The fit has a single lambda: no path to plot.', call. = FALSE)
+  if (length(lam) < 2) stop_input('The fit has a single lambda: no path to plot.')
   nz  <- rowSums(cp != 0) > 0
   col <- ifelse(x$coefficient > 0, PLOT_HIGHLIGHT,
                 ifelse(x$coefficient < 0, 'royalblue3', PLOT_MUTED))
@@ -1234,7 +1230,7 @@ cl_plot_path <- function (x, main, args) {
 cl_plot_cv <- function (x, main, args) {
   path <- attr(x, 'path', exact = TRUE)
   if (all(is.na(path$cv_error)))
-    stop('The fit has no cross-validation to plot.', call. = FALSE)
+    stop_input('The fit has no cross-validation to plot.')
   ll <- log(path$lambda)
   lo <- path$cv_error - path$cv_se
   hi <- path$cv_error + path$cv_se

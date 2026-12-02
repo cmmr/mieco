@@ -337,20 +337,20 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
 
   vals <- stored_values(counts)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
 
   # The units: relative abundances or the table's own.
   norm <- env$norm
   k    <- if (is.character(norm) && length(norm) == 1 && !is.na(norm))
             pmatch(tolower(norm), c('percent', 'none'))
   if (is.null(k) || is.na(k))
-    stop(
+    stop_input(
       '`norm` must be "percent" (relative abundances) or "none" (the ',
-      "table's own values).", call. = FALSE )
+      "table's own values).", arg = 'norm' )
   norm <- c('percent', 'none')[[k]]
   pct  <- norm == 'percent'
 
@@ -360,24 +360,24 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
 
   detection <- env$detection
   if (length(detection) != 1 || !det_ok(detection))
-    stop('`detection` must be a single number ', det_msg, '.', call. = FALSE)
+    stop_input('`detection` must be a single number ', det_msg, '.', arg = 'detection')
   detection <- as.double(detection)
 
   prevalence <- env$prevalence
   if (!is.numeric(prevalence) || length(prevalence) != 1 || !is.finite(prevalence) ||
       prevalence < 0 || prevalence > 1)
-    stop('`prevalence` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`prevalence` must be a single number from 0 to 1.', arg = 'prevalence')
   prevalence <- as.double(prevalence)
 
   detections  <- if (grids) env$detections else detection
   if (!is.null(detections) && (length(detections) == 0 || !det_ok(detections)))
-    stop('`detections` must be NULL or numbers ', det_msg, '.', call. = FALSE)
+    stop_input('`detections` must be NULL or numbers ', det_msg, '.', arg = 'detections')
 
   prevalences <- if (grids) env$prevalences else prevalence
   if (!is.null(prevalences) &&
       (!is.numeric(prevalences) || length(prevalences) == 0 ||
        !all(is.finite(prevalences)) || any(prevalences < 0 | prevalences > 1)))
-    stop('`prevalences` must be NULL or numbers from 0 to 1.', call. = FALSE)
+    stop_input('`prevalences` must be NULL or numbers from 0 to 1.', arg = 'prevalences')
   if (is.null(prevalences)) prevalences <- seq(0.5, 1, length.out = 11L)
   prevalences <- sort(unique(c(as.double(prevalences), prevalence)))
 
@@ -399,7 +399,7 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(smp$labels, n, rn, nrow(data), ref = '`counts`')
@@ -413,9 +413,9 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     g <- per_sample(groups, 'groups', data, idx, smp$labels, n, ref = '`counts`')
     f <- if (is.factor(g)) droplevels(g) else factor(g)
     if (nlevels(f) == 0)
-      stop(
+      stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
-        ' has no groups: every value is NA.', call. = FALSE )
+        ' has no groups: every value is NA.' )
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
   }
@@ -428,7 +428,7 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
   depth <- sample_totals(counts, margin)
   empty <- depth == 0 & code >= 0L
   if (all(empty[code >= 0L]))
-    stop('Every sample in `counts` is empty (all values are 0).', call. = FALSE)
+    stop_input('Every sample in `counts` is empty (all values are 0).')
   if (any(empty))
     warning(
       'Left out ', sum(empty), ' sample', if (sum(empty) == 1) '' else 's',
@@ -676,29 +676,29 @@ plot.mieco_core_features <- function (
   if (any(vapply(need, function (a) is.null(attr(x, a, exact = TRUE)), logical(1))) ||
       !is.matrix(attr(x, 'n_present_grid', exact = TRUE)) ||
       nrow(attr(x, 'n_present_grid', exact = TRUE)) != nrow(x))
-    stop(
+    stop_input(
       '`x` has lost the attributes its plots read (rows taken with `[` drop ',
-      'them): plot the whole core_features() result.', call. = FALSE )
+      'them): plot the whole core_features() result.', arg = 'x' )
 
   grouped <- 'group' %in% names(x)
   choices <- c('detection', 'groups', 'size', 'abundance')
   if (is.null(type)) type <- if (grouped) 'groups' else 'detection'
   type <- test_plot_type(type, choices)
   if (type == 'groups' && !grouped)
-    stop('`type = "groups"` is only for a result made with `groups`.', call. = FALSE)
+    stop_input('`type = "groups"` is only for a result made with `groups`.', arg = 'type')
 
   n_features <- plot_count(n_features, 'n_features')
-  if (n_features < 1) stop('`n_features` must be at least 1.', call. = FALSE)
+  if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
 
   ns  <- attr(x, 'n_samples', exact = TRUE)
   lev <- if (grouped) names(ns) else NULL
   k   <- 1L
   if (!is.null(group)) {
     if (!grouped)
-      stop('`group` is only for a result made with `groups`.', call. = FALSE)
+      stop_input('`group` is only for a result made with `groups`.', arg = 'group')
     k <- if (is.numeric(group)) group else match(group, lev)
     if (length(k) != 1 || is.na(k) || k < 1 || k > length(lev) || k != round(k))
-      stop('`group` must name one group of `x`: ', name_list(lev), '.', call. = FALSE)
+      stop_input('`group` must name one group of `x`: ', name_list(lev), '.', arg = 'group')
   }
 
   switch(
@@ -776,7 +776,7 @@ core_plot_detection <- function (x, k, lev, n_features, args) {
 
   rows <- if (is.null(lev)) seq_len(nrow(x)) else which(x$group == lev[[k]])
   if (length(rows) == 0)
-    stop('`x` has no features to plot', if (!is.null(lev)) paste0(' in group ', name_list(lev[[k]])), '.', call. = FALSE)
+    stop_input('`x` has no features to plot', if (!is.null(lev)) paste0(' in group ', name_list(lev[[k]])), '.', arg = 'x')
   ng   <- attr(x, 'n_samples', exact = TRUE)[[k]]
   det  <- attr(x, 'detections', exact = TRUE)
   norm <- attr(x, 'norm', exact = TRUE)
@@ -811,7 +811,7 @@ core_plot_groups <- function (x, lev, n_features, args) {
 
   feats <- unique(x$feature[x$core])
   if (length(feats) == 0)
-    stop('`x` has no core features in any group to plot.', call. = FALSE)
+    stop_input('`x` has no core features in any group to plot.', arg = 'x')
 
   G  <- length(lev)
   gi <- match(as.character(x$group), lev)

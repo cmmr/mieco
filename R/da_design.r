@@ -35,9 +35,9 @@
 da_design <- function (formula, data, groups, labels, n, what, standardize = FALSE) {
 
   if (is.null(formula) && is.null(groups))
-    stop(
+    stop_input(
       '`formula` or `groups` is required, such as `formula = ~ status + age` ',
-      'or `groups = "status"`.', call. = FALSE )
+      'or `groups = "status"`.', arg = 'formula' )
 
   if (!is.null(data) && is.null(dim(data)) && is.atomic(data)) {
     nms  <- names(data)
@@ -46,7 +46,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   }
   if (!is.null(data) && !is.data.frame(data)) {
     if (!is.matrix(data))
-      stop('`data` must be a data.frame, matrix, vector, or factor.', call. = FALSE)
+      stop_input('`data` must be a data.frame, matrix, vector, or factor.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
   }
 
@@ -65,22 +65,22 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   if (!is.null(groups)) {
 
     if (!is.atomic(groups) || !is.null(dim(groups)))
-      stop(
+      stop_input(
         '`groups` must be the name of a column of `data`, or a vector with ',
-        'one value per sample.', call. = FALSE )
+        'one value per sample.', arg = 'groups' )
 
     is_name <- is.character(groups) && length(groups) == 1L && !is.na(groups) &&
       !is.null(data) && groups %in% names(data)
 
     if (!is_name) {
       if (!is.null(formula))
-        stop(
+        stop_input(
           '`term` must name the term of interest: a ',
-          'column of `data` in `formula`.', call. = FALSE )
+          'column of `data` in `formula`.', arg = 'term' )
       if (!is.null(data) && 'group' %in% names(data))
-        stop(
+        stop_input(
           '`data` already has a column named "group": give `groups` as the ',
-          'name of a column of `data`.', call. = FALSE )
+          'name of a column of `data`.', arg = 'data' )
       group_vals <- per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`')
       groups     <- 'group'
     }
@@ -91,7 +91,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
 
   if (is.null(data)) {
     if (is.null(group_vals))
-      stop('`data` is required: a data.frame of sample metadata.', call. = FALSE)
+      stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
     data <- data.frame(group = group_vals, stringsAsFactors = FALSE)
   }
   else {
@@ -108,12 +108,12 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
     txt <- if (grepl('~', formula, fixed = TRUE)) formula else paste('~', formula)
     f   <- tryCatch(str2lang(txt), error = function (e) NULL)
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop('`formula` must be a formula, such as `~ status + age`.', call. = FALSE)
+      stop_input('`formula` must be a formula, such as `~ status + age`.', arg = 'formula')
     formula <- eval(f)
     environment(formula) <- env
   }
   if (!inherits(formula, 'formula'))
-    stop('`formula` must be a formula, such as `~ status + age`.', call. = FALSE)
+    stop_input('`formula` must be a formula, such as `~ status + age`.', arg = 'formula')
   if (length(formula) == 3L) {
     env     <- environment(formula)
     formula <- formula[-2L]
@@ -122,30 +122,30 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
 
   tt <- tryCatch(
     stats::terms(formula, data = data),
-    error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
   vars    <- all.vars(tt)
   missing <- vars[!vars %in% names(data)]
   if (length(missing))
-    stop('Not found in `data`: ', name_list(missing), call. = FALSE)
+    stop_input('Not found in `data`: ', name_list(missing))
 
   na <- vars[vapply(data[vars], anyNA, logical(1))]
   if (length(na))
-    stop('Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
-         name_list(na), call. = FALSE)
+    stop_input('Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
+         name_list(na), arg = 'data', columns = na, class = 'mieco_na_error')
 
   inf <- vars[vapply(data[vars], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))
-    stop('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf), call. = FALSE)
+    stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
+         name_list(inf))
 
 
   if (standardize) {
     const <- vars[vapply(data[vars], function (v) is.numeric(v) && !isTRUE(stats::sd(v) > 0), logical(1))]
     if (length(const))
-      stop(
+      stop_input(
         'A numeric variable in `formula` has a single value, so it can\'t be ',
-        'standardized: ', name_list(const), call. = FALSE )
+        'standardized: ', name_list(const) )
     for (v in vars) if (is.numeric(data[[v]])) data[[v]] <- as.vector(scale(data[[v]]))
   }
 
@@ -169,25 +169,25 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   is_fac <- vapply(mf, is.factor, logical(1))
   one    <- names(mf)[is_fac][vapply(mf[is_fac], nlevels, integer(1)) < 2L]
   if (length(one))
-    stop('A categorical variable in `formula` has a single value: ', name_list(one), call. = FALSE)
+    stop_input('A categorical variable in `formula` has a single value: ', name_list(one))
 
   ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
   X   <- tryCatch(
     stats::model.matrix(tt, mf, contrasts.arg = if (length(ctr)) ctr),
-    error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
   if (standardize && !all(is.finite(X)))
-    stop(
+    stop_input(
       'The design has non-finite values. With `standardize = TRUE`, ',
       'functions in `formula` (such as log(x)) apply to the standardized ',
-      'variables: use `standardize = FALSE`.', call. = FALSE )
+      'variables: use `standardize = FALSE`.' )
 
   P <- ncol(X)
   if (P == 0L)
-    stop('`formula` has no terms.', call. = FALSE)
+    stop_input('`formula` has no terms.', arg = 'formula')
   if (n <= P)
-    stop(
+    stop_input(
       what, ' needs more samples than design columns: ', n, ' sample',
-      if (n != 1L) 's', ', ', P, ' column', if (P != 1L) 's', '.', call. = FALSE )
+      if (n != 1L) 's', ', ', P, ' column', if (P != 1L) 's', '.' )
   if (qr(X)$rank < P)
     warning(
       'The design is rank deficient: some of its columns are combinations of ',
@@ -226,7 +226,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   if (!is.null(groups)) {
     term <- match(groups, gsub('`', '', attr(tt, 'term.labels'), fixed = TRUE))
     if (is.na(term))
-      stop('`groups` must be a term in `formula`: ', name_list(groups), ' is not.', call. = FALSE)
+      stop_input('`groups` must be a term in `formula`: ', name_list(groups), ' is not.', arg = 'groups')
   }
 
   # For the post-hoc tests: the terms, and the levels of each factor.
@@ -274,11 +274,11 @@ formula_random <- function (formula) {
       identical(e[[2L]], 1) && is.name(e[[3L]])
   }
   if (!all(vapply(parts[bar], ok, logical(1))) || sum(bar) > 1L)
-    stop(
+    stop_input(
       'Of random effects, `formula` may have one random intercept, such as ',
-      '`(1 | subject)`, of a column of `data`.', call. = FALSE )
+      '`(1 | subject)`, of a column of `data`.' )
   if (all(bar))
-    stop('`formula` must have at least one fixed effect besides `(1 | ...)`.', call. = FALSE)
+    stop_input('`formula` must have at least one fixed effect besides `(1 | ...)`.', arg = 'formula')
 
   fixed <- Reduce(function (a, b) call('+', a, b), parts[!bar])
   out   <- stats::as.formula(call('~', fixed), env = environment(f))
@@ -301,18 +301,18 @@ da_term <- function (formula, groups, term) {
 
   if (!is.null(term)) {
     if (!is.null(groups))
-      stop('Give `term` (with `formula`) or `groups` (alone), not both.', call. = FALSE)
+      stop_input('Give `term` (with `formula`) or `groups` (alone), not both.')
     if (is.null(formula))
-      stop(
+      stop_input(
         '`term` names a term of `formula`. Without a `formula`, give `groups`: ',
-        'the model is then `~ groups`.', call. = FALSE )
+        'the model is then `~ groups`.', arg = 'term' )
     return (term)
   }
 
   if (!is.null(groups) && !is.null(formula))
-    stop(
+    stop_input(
       'With `formula`, name its term of interest with `term`, not `groups`. ',
-      '`groups` alone is the model `~ groups`.', call. = FALSE )
+      '`groups` alone is the model `~ groups`.' )
 
   groups
 }

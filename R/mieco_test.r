@@ -95,17 +95,17 @@ new_mieco_test <- function (
 test_groups <- function (groups, data, n, labels, strata = NULL, ref = '`dm`') {
 
   if (is.null(groups))
-    stop('`groups` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`groups` is required: one value per sample, or a column name of `data`.', arg = 'groups')
 
   if (!is.atomic(groups) || !is.null(dim(groups)))
-    stop(
+    stop_input(
       '`groups` must be a vector or factor with one value per sample, ',
-      'or the name of a column of `data`.', call. = FALSE )
+      'or the name of a column of `data`.', arg = 'groups' )
 
   idx <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, dn, nrow(data), ref = ref)
@@ -117,10 +117,10 @@ test_groups <- function (groups, data, n, labels, strata = NULL, ref = '`dm`') {
 
   # Values for samples not in `dm` were left out, even NAs.
   if (anyNA(val))
-    stop(
+    stop_input(
       if (is.null(src)) '`groups` must not contain NAs.'
       else paste0('Missing values (NA) in `data` column ', name_list(src), '.'),
-      call. = FALSE )
+      arg = if (is.null(src)) 'groups' else 'data', columns = src, class = 'mieco_na_error' )
 
   # A factor's NA level (from addNA()) is a group like any other, as in
   # model.matrix(); anyNA() is FALSE for it. Name it "NA", so that it can

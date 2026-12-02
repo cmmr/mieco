@@ -27,13 +27,13 @@ rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(cova
   # Ordinations: a column of the loadings.
   if (inherits(x, 'mieco_ord')) {
     if (has_cov)
-      stop('`covariate` is for differential abundance results; give `axes` for an ordination.', call. = FALSE)
+      stop_input('`covariate` is for differential abundance results; give `axes` for an ordination.', arg = 'covariate')
     load <- attr(x, 'loadings', exact = TRUE)
     if (is.null(load) || !is.matrix(load) || nrow(load) == 0L)
-      stop(
+      stop_input(
         'This ordination has no feature loadings to rank: ranks need an ',
         'ordination of a count table with a `loadings` attribute, such as ',
-        'pca(), rpca(), rpca_phylo() or rda().', call. = FALSE )
+        'pca(), rpca(), rpca_phylo() or rda().' )
     axis <- rank_axis(axes, ncol(load))
     nm   <- colnames(load)[axis]
     if (is.null(nm) || is.na(nm) || !nzchar(nm)) nm <- colnames(x)[axis]
@@ -54,22 +54,22 @@ rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(cova
   }
 
   if (has_axes)
-    stop('`axes` is for ordinations; for a differential abundance result, give `covariate`.', call. = FALSE)
+    stop_input('`axes` is for ordinations; for a differential abundance result, give `covariate`.', arg = 'axes')
 
   # DA results: the registry's effect column.
   if (is.data.frame(x)) {
     method <- attr(x, 'method', exact = TRUE)
     i      <- match(paste0('', method), DA_TESTS$id)
     if (is.na(i))
-      stop(
+      stop_input(
         '`x` must be the result of a differential abundance method (see ',
         'list_da_tests()), an ordination with loadings, or a named numeric ',
-        'vector.', call. = FALSE )
+        'vector.', arg = 'x' )
     col <- DA_TESTS$effect[[i]]
     if (is.na(col) || !isTRUE(DA_TESTS$signed[[i]]) || !col %in% names(x))
-      stop(
+      stop_input(
         method, '() results have no signed effect, so they rank no features ',
-        'into a reference frame.', call. = FALSE )
+        'into a reference frame.' )
     r   <- x
     cov <- NULL
     if ('covariate' %in% names(x)) {
@@ -77,9 +77,9 @@ rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(cova
       r   <- x[x$covariate == cov, , drop = FALSE]
     }
     else if (has_cov)
-      stop(
+      stop_input(
         '`covariate` is for model results (with a `covariate` column); ',
-        method, '() results have none.', call. = FALSE )
+        method, '() results have none.', arg = 'covariate' )
     return (list(
       effect = as.double(r[[col]]), feature = as.character(r$feature),
       reject = if ('reject' %in% names(r)) r$reject %in% TRUE,
@@ -90,7 +90,7 @@ rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(cova
   # A vector of effects.
   if (is.numeric(x) && is.null(dim(x)) && !is.object(x)) {
     if (has_cov)
-      stop('`covariate` is for differential abundance results.', call. = FALSE)
+      stop_input('`covariate` is for differential abundance results.', arg = 'covariate')
     feat <- names(x)
     if (is.null(feat)) feat <- seq_along(x)
     return (list(
@@ -98,10 +98,10 @@ rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(cova
       what = NULL, kind = 'vector', axis = NULL ))
   }
 
-  stop(
+  stop_input(
     '`x` must be the result of a differential abundance method (see ',
     'list_da_tests()), an ordination with loadings, or a named numeric ',
-    'vector.', call. = FALSE )
+    'vector.', arg = 'x' )
 }
 
 
@@ -119,7 +119,7 @@ rank_axis <- function (axes, n) {
   ok <- is.numeric(axes) && length(axes) >= 1L && is.finite(axes[[1]]) &&
     axes[[1]] == floor(axes[[1]]) && axes[[1]] >= 1 && axes[[1]] <= n
   if (!ok)
-    stop(sprintf('`axes` must be an axis number from 1 to %d.', n), call. = FALSE)
+    stop_input(sprintf('`axes` must be an axis number from 1 to %d.', n), arg = 'axes')
   as.integer(axes[[1]])
 }
 
@@ -138,7 +138,7 @@ da_rank_covariate <- function (x, covariate) {
     else covariate <- da_term_covariate(x)
   }
   if (!is.character(covariate) || length(covariate) != 1 || !covariate %in% covs)
-    stop('`covariate` must be one of ', name_list(covs), '.', call. = FALSE)
+    stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
   covariate
 }
 
@@ -200,7 +200,7 @@ plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft
 
   m <- nrow(lay)
   if (m == 0)
-    stop('No feature has a finite effect to rank.', call. = FALSE)
+    stop_input('No feature has a finite effect to rank.')
 
   # Room for the names at the bars' ends.
   ylim <- range(0, lay$effect)
@@ -242,10 +242,10 @@ rank_selection <- function (numerator, denominator, feature) {
   den  <- if (!is.null(denominator)) feature_set(denominator, feat, D, 'denominator', 'the result')
   shared <- intersect(num, den)
   if (length(shared))
-    stop(sprintf(
+    stop_input(sprintf(
       '`numerator` and `denominator` must not share features, but they share %s: %s.',
       if (length(shared) == 1L) '1 feature' else paste(length(shared), 'features'),
-      name_list(feature[shared]) ), call. = FALSE )
+      name_list(feature[shared]) ), arg = 'numerator' )
   list(num = num, den = den)
 }
 
@@ -286,6 +286,6 @@ ord_plot_rank <- function (x, axes, labels, args, num, den, legend) {
 # `numerator` and `denominator` are only for rank plots.
 rank_only <- function (type, num, den) {
   if (!identical(type, 'rank') && (!is.null(num) || !is.null(den)))
-    stop('`numerator` and `denominator` are for `type = "rank"`.', call. = FALSE)
+    stop_input('`numerator` and `denominator` are for `type = "rank"`.', arg = 'numerator')
   invisible()
 }

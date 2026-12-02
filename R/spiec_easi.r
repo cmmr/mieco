@@ -382,21 +382,21 @@ spiec_easi_run <- function (
   cpus <- env$cpus
 
   if (D < 3L)
-    stop('`counts` must have at least 3 features for SPIEC-EASI.', call. = FALSE)
+    stop_input('`counts` must have at least 3 features for SPIEC-EASI.', arg = 'counts')
   if (n < 4L)
-    stop('`counts` must have at least 4 samples for SPIEC-EASI.', call. = FALSE)
+    stop_input('`counts` must have at least 4 samples for SPIEC-EASI.', arg = 'counts')
 
   count_arg <- function (arg, min) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < min ||
         v %% 1 != 0 || v > .Machine$integer.max)
-      stop('`', arg, '` must be a single integer of at least ', min, '.', call. = FALSE)
+      stop_input('`', arg, '` must be a single integer of at least ', min, '.', arg = arg)
     as.integer(v)
   }
   num_arg <- function (arg, lo, hi, what) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || !(v > lo) || !(v < hi))
-      stop('`', arg, '` must be ', what, '.', call. = FALSE)
+      stop_input('`', arg, '` must be ', what, '.', arg = arg)
     as.double(v)
   }
 
@@ -404,7 +404,7 @@ spiec_easi_run <- function (
   tol       <- num_arg('tol', 0, Inf, 'a single positive number')
   cap       <- env$max_instability
   if (!is.numeric(cap) || length(cap) != 1L || !is.finite(cap) || cap <= 0 || cap > 1)
-    stop('`max_instability` must be a single number above 0 and at most 1.', call. = FALSE)
+    stop_input('`max_instability` must be a single number above 0 and at most 1.', arg = 'max_instability')
   cap <- as.double(cap)
 
   lambda <- env$lambda
@@ -415,7 +415,7 @@ spiec_easi_run <- function (
   else {
     if (!is.numeric(lambda) || length(lambda) < 1L || !all(is.finite(lambda)) ||
         any(lambda < 0) || any(diff(lambda) >= 0))
-      stop('`lambda` must be NULL or a decreasing vector of non-negative numbers.', call. = FALSE)
+      stop_input('`lambda` must be NULL or a decreasing vector of non-negative numbers.', arg = 'lambda')
     lambda    <- as.double(lambda)
     n_lambdas <- length(lambda)
     ratio     <- 0
@@ -430,11 +430,10 @@ spiec_easi_run <- function (
     }
     else {
       if (!is.numeric(m) || length(m) != 1L || !is.finite(m) || m %% 1 != 0 || m < 2)
-        stop('`subsample_size` must be NULL or a single integer of at least 2.', call. = FALSE)
+        stop_input('`subsample_size` must be NULL or a single integer of at least 2.', arg = 'subsample_size')
       if (m >= n)
-        stop(
-          '`subsample_size` must be smaller than the number of samples (', n, ').',
-          call. = FALSE )
+        stop_input(
+          '`subsample_size` must be smaller than the number of samples (', n, ').', arg = 'subsample_size' )
     }
     m <- as.integer(m)
     subs <- NULL
@@ -462,7 +461,7 @@ spiec_easi_run <- function (
     estimator, as.integer(rule_and), as.integer(pen_diag), max_iters, tol,
     cap, isTRUE(details), as.double(state_bytes), nt )
 
-  if (st$fail == 1L) stop('Memory allocation failed.', call. = FALSE)      # nocov
+  if (st$fail == 1L) stop_mieco('Memory allocation failed.')      # nocov
 
   # StARS stops at the first lambda whose instability is above the cap
   # (no smaller one can be selected), or before the first lambda whose fit
@@ -589,11 +588,11 @@ spiec_easi_run <- function (
 # definite: near lambda = 0 when the correlation matrix is singular (more
 # features than samples), or at lambda = 0 itself.
 spiec_easi_fail <- function (lambda) {
-  stop(sprintf(
+  stop_mieco(sprintf(
     paste0(
       'The graphical lasso failed at lambda = %g: the correlation matrix is ',
       'too ill-conditioned there. Use a larger `lambda_min_ratio` or `lambda`, ',
-      'or spiec_easi_mb().' ), lambda), call. = FALSE )
+      'or spiec_easi_mb().' ), lambda) )
 }
 
 
@@ -611,11 +610,11 @@ spiec_easi_plot_stability <- function (x, args) {
   sel  <- attr(x, 'lambda_selected', exact = TRUE)
   cap  <- attr(x, 'max_instability', exact = TRUE)
   if (is.null(lam) || is.null(inst) || is.null(sel) || is.null(cap))
-    stop(
+    stop_input(
       '`type = "stability"` needs the StARS path of a spiec_easi_mb() or ',
-      'spiec_easi_glasso() result.', call. = FALSE )
+      'spiec_easi_glasso() result.', arg = 'type' )
   if (any(lam <= 0))
-    stop('`type = "stability"` needs positive lambdas (a log scale).', call. = FALSE)
+    stop_input('`type = "stability"` needs positive lambdas (a log scale).', arg = 'type')
 
   main <- display_title(x)
   if (is.null(main)) main <- 'SPIEC-EASI'

@@ -271,7 +271,7 @@ diffusion_map <- function (
   kernels <- c('gaussian', 'adaptive', 'umap')
   if (!is.character(kernel) || length(kernel) != 1 ||
       is.na(kernel <- pmatch(kernel, kernels)))
-    stop('`kernel` must be "gaussian", "adaptive", or "umap".', call. = FALSE)
+    stop_input('`kernel` must be "gaussian", "adaptive", or "umap".', arg = 'kernel')
   kernel <- kernels[[kernel]]
 
   explicit    <- !missing(n_neighbors)
@@ -286,11 +286,11 @@ diffusion_map <- function (
     } else {
       epsilon <- ord_arg(epsilon, '`epsilon` must be "bgh" or a positive number.')
       if (epsilon == 0)
-        stop('`epsilon` must be "bgh" or a positive number.', call. = FALSE)
+        stop_input('`epsilon` must be "bgh" or a positive number.', arg = 'epsilon')
     }
   } else {
     if (!missing(epsilon))
-      stop('`epsilon` is only used with kernel = "gaussian".', call. = FALSE)
+      stop_input('`epsilon` is only used with kernel = "gaussian".', arg = 'epsilon')
     epsilon <- NA_real_
   }
 
@@ -335,10 +335,10 @@ diffusion_map <- function (
     if (kernel == 'gaussian') epsilon <- graph$epsilon
 
     if (anyNA(graph$x))
-      stop(
+      stop_input(
         'The adaptive kernel is undefined between linked samples whose ',
         'median distance to their neighbors is 0 (duplicates); increase ',
-        '`n_neighbors`, or use kernel = "gaussian".', call. = FALSE )
+        '`n_neighbors`, or use kernel = "gaussian".' )
 
     res <- .Call(C_diffmap_eigen, graph$p, graph$j, graph$x, alpha, k, cpus)
     rm(graph)

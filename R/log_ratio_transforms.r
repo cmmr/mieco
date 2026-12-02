@@ -102,11 +102,11 @@ alr <- function (
     counts, denominator, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
 
   if (missing(denominator))
-    stop(
+    stop_input(
       '`denominator` is required: the name or index of the feature that the ',
       'others are divided by. There is no default, because every coordinate is ',
       'relative to it: choose a feature that is present in every sample, abundant ',
-      'and stable.', call. = FALSE )
+      'and stable.', arg = 'denominator' )
 
   info <- log_ratio_input('the additive log-ratio transform')
   den  <- feature_index(denominator, info$features, info$D, 'denominator')
@@ -302,9 +302,9 @@ log_ratio_input <- function (
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   remove('vals')
 
   switch(
@@ -316,7 +316,7 @@ log_ratio_input <- function (
   D <- as.integer(dims[[3L - margin]])
   n <- as.integer(dims[[margin]])
   if (D < 2L)
-    stop('`counts` must have at least 2 features for ', what, '.', call. = FALSE)
+    stop_input('`counts` must have at least 2 features for ', what, '.', arg = 'counts')
 
   features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
   checked  <- if (is.function(check)) check(features)
@@ -346,28 +346,28 @@ feature_index <- function (x, features, D, arg) {
   msg <- sprintf('`%s` must be one feature: its name, its 1-based index, or a logical vector with one TRUE.', arg)
 
   if (is.factor(x)) x <- as.character(x)
-  if (length(x) == 0L || anyNA(x)) stop(msg, call. = FALSE)
+  if (length(x) == 0L || anyNA(x)) stop_input(msg)
 
   if (is.character(x)) {
-    if (length(x) != 1L) stop(msg, call. = FALSE)
+    if (length(x) != 1L) stop_input(msg)
     if (is.null(features))
-      stop(sprintf('`counts` has no feature names; give `%s` as an index.', arg), call. = FALSE)
+      stop_input(sprintf('`counts` has no feature names; give `%s` as an index.', arg), arg = 'counts')
     i <- match(x, features)
     if (is.na(i))
-      stop(sprintf('`%s` "%s" is not a feature of `counts`.', arg, x), call. = FALSE)
+      stop_input(sprintf('`%s` "%s" is not a feature of `counts`.', arg, x), arg = arg)
     return (i)
   }
 
   if (is.logical(x)) {
     if (length(x) != D || sum(x) != 1L)
-      stop(msg, ' A logical `', arg, '` needs one value per feature.', call. = FALSE)
+      stop_input(msg, ' A logical `', arg, '` needs one value per feature.')
     return (which(x))
   }
 
   if (!is.numeric(x) || length(x) != 1L || x %% 1 != 0)
-    stop(msg, call. = FALSE)
+    stop_input(msg)
   if (x < 1 || x > D)
-    stop(sprintf('`%s` = %s is not a feature index: `counts` has %d features.', arg, x, D), call. = FALSE)
+    stop_input(sprintf('`%s` = %s is not a feature index: `counts` has %d features.', arg, x, D), arg = arg)
   as.integer(x)
 }
 
@@ -424,29 +424,27 @@ ilr_basis <- function (basis, D, features = NULL) {
     basis <- as.matrix(basis)
 
   if (!is.matrix(basis) || !(is.numeric(basis) || is.logical(basis)) || !all(is.finite(basis)))
-    stop('`basis` must be NULL or a numeric matrix with finite values.', call. = FALSE)
+    stop_input('`basis` must be NULL or a numeric matrix with finite values.', arg = 'basis')
   storage.mode(basis) <- 'double'
 
   if (!identical(dim(basis), c(nc, D)))
-    stop(sprintf(
+    stop_input(sprintf(
       '`basis` must be a %d x %d matrix (one row per coordinate, one column per feature), not %d x %d.%s',
       nc, D, nrow(basis), ncol(basis),
-      if (identical(dim(basis), c(D, nc))) ' Transposed? Try t(basis).' else '' ),
-      call. = FALSE )
+      if (identical(dim(basis), c(D, nc))) ' Transposed? Try t(basis).' else '' ), arg = 'basis' )
 
 
   # Columns to features, by name when both have them.
   if (!is.null(colnames(basis)) && !is.null(features)) {
     if (anyDuplicated(colnames(basis)))
-      stop('`basis` has duplicated column names.', call. = FALSE)
+      stop_input('`basis` has duplicated column names.', arg = 'basis')
     if (!setequal(colnames(basis), features)) {
       miss <- setdiff(features, colnames(basis))
       extra <- setdiff(colnames(basis), features)
-      stop(
+      stop_input(
         "`basis`'s column names don't match the features of `counts`.",
         if (length(miss))  paste0(' Not in `basis`: ',  paste(utils::head(miss,  5), collapse = ', '), if (length(miss) > 5)  sprintf(', and %d more', length(miss) - 5),  '.'),
-        if (length(extra)) paste0(' Not in `counts`: ', paste(utils::head(extra, 5), collapse = ', '), if (length(extra) > 5) sprintf(', and %d more', length(extra) - 5), '.'),
-        call. = FALSE )
+        if (length(extra)) paste0(' Not in `counts`: ', paste(utils::head(extra, 5), collapse = ', '), if (length(extra) > 5) sprintf(', and %d more', length(extra) - 5), '.'), arg = 'basis' )
     }
     basis <- basis[, features, drop = FALSE]
   }
@@ -466,9 +464,9 @@ ilr_basis <- function (basis, D, features = NULL) {
     no_neg <- which(rowSums(basis == -1) == 0)
     bad    <- sort(union(no_pos, no_neg))
     if (length(bad))
-      stop(sprintf(
+      stop_input(sprintf(
         '`basis` is a sequential binary partition (entries 1, -1 and 0), but row %d has no %s. Each row needs both: 1 for the numerator, -1 for the denominator.',
-        bad[[1]], if (bad[[1]] %in% no_pos) '1' else '-1' ), call. = FALSE )
+        bad[[1]], if (bad[[1]] %in% no_pos) '1' else '-1' ), arg = 'basis' )
     basis <- sbp_basis(basis)
   }
 
@@ -476,11 +474,11 @@ ilr_basis <- function (basis, D, features = NULL) {
   # Orthonormal, as scikit-bio's _check_basis(), and in clr coordinates.
   eye <- diag(nc)
   if (!all(abs(tcrossprod(basis) - eye) < 1e-4 * eye + 1e-6))
-    stop(
+    stop_input(
       if (sbp) '`basis` is not a valid sequential binary partition: its balances are not orthogonal.'
-      else     '`basis` is not orthonormal.', call. = FALSE )
+      else     '`basis` is not orthonormal.' )
   if (!all(abs(rowSums(basis)) < 1e-6 * sqrt(D)))
-    stop('Each row of `basis` must sum to 0: a basis of clr coordinates.', call. = FALSE)
+    stop_input('Each row of `basis` must sum to 0: a basis of clr coordinates.')
 
 
   list(basis = basis, names = nm, csr = basis_csr(basis), sbp = sbp)

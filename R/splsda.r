@@ -177,14 +177,14 @@ splsda <- function (
   if (missing(n_axes) && length(nf) > 1) n_axes <- length(nf)
   k  <- ord_k(n_axes)
   if (length(nf) != 1 && length(nf) != k)
-    stop(sprintf(
+    stop_input(sprintf(
       '`n_features` has %d values; give one, or one per component (`n_axes` = %d).',
-      length(nf), k ), call. = FALSE )
+      length(nf), k ), arg = 'n_features' )
 
   splsda_flag(scale, 'scale')
   max_iters <- splsda_whole(max_iters, 'max_iters', 1)
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol <= 0)
-    stop('`tol` must be a number greater than 0.', call. = FALSE)
+    stop_input('`tol` must be a number greater than 0.', arg = 'tol')
 
   sh <- splsda_shape(counts, margin)
   n  <- sh$n
@@ -367,7 +367,7 @@ predict.mieco_splsda <- function (
     object, counts, margin = 1L, n_axes = NULL, prediction = 'max',
     type = 'class', cpus = n_cpus(), ... ) {
 
-  if (missing(counts)) stop('`counts` (the new samples) is required.', call. = FALSE)
+  if (missing(counts)) stop_input('`counts` (the new samples) is required.', arg = 'counts')
   prediction <- splsda_match(prediction, 'prediction', c('max', 'centroids', 'mahalanobis'))
   type       <- splsda_match(type, 'type', c('class', 'scores', 'dummy'))
 
@@ -378,16 +378,16 @@ predict.mieco_splsda <- function (
   att  <- attributes(object)
   nm   <- att$norm
   if (is.null(nm) || is.null(att$weights) || is.null(att$center))
-    stop('`object` must be an splsda() result.', call. = FALSE)
+    stop_input('`object` must be an splsda() result.', arg = 'object')
   splsda_local_norm(nm)
 
   w    <- att$weights
   P    <- att$loadings
   kk   <- ncol(w)
-  if (kk == 0) stop('`object` has no components.', call. = FALSE)
+  if (kk == 0) stop_input('`object` has no components.', arg = 'object')
   h    <- if (is.null(n_axes)) kk else splsda_whole(n_axes, 'n_axes', 1)
   if (h > kk)
-    stop(sprintf('`n_axes` (%d) is more than the fit\'s %d components.', h, kk), call. = FALSE)
+    stop_input(sprintf('`n_axes` (%d) is more than the fit\'s %d components.', h, kk), arg = 'n_axes')
 
   feats <- rownames(w)
   p     <- nrow(w)
@@ -396,15 +396,15 @@ predict.mieco_splsda <- function (
   sh <- splsda_shape(counts, margin)
   if (is.null(feats) || is.null(sh$dn[[2]])) {
     if (sh$p != p)
-      stop(sprintf(
+      stop_input(sprintf(
         '`counts` has %d features, but the fit has %d; give both feature names.',
-        sh$p, p ), call. = FALSE )
+        sh$p, p ), arg = 'counts' )
     col <- seq_len(p)
   }
   else {
     col <- match(sh$dn[[2]], feats)
     miss <- p - length(unique(col[!is.na(col)]))
-    if (miss == p) stop('`counts` has none of the fit\'s features.', call. = FALSE)
+    if (miss == p) stop_input('`counts` has none of the fit\'s features.', arg = 'counts')
     if (miss > 0)
       warning(sprintf(
         '%d of the fit\'s %d features %s not in `counts`; taken as 0.',
@@ -428,7 +428,7 @@ predict.mieco_splsda <- function (
     C_splsda_project, stm, 1L, norm, as.double(pc), as.double(att$center),
     as.double(wf), Ws, cpus )
   if (!all(is.finite(scores)))
-    stop('The normalized `counts` contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('The normalized `counts` contain NA, NaN, or infinite values.')
   dimnames(scores) <- list(sh$dn[[1]], colnames(object)[seq_len(h)])
 
   if (type == 'scores') return (scores)
@@ -596,11 +596,11 @@ splsda_tune <- function (
   splsda_local_norm(NORM_NAMES[[norm + 1L]])
   max_iters <- splsda_whole(max_iters, 'max_iters', 1)
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol <= 0)
-    stop('`tol` must be a number greater than 0.', call. = FALSE)
+    stop_input('`tol` must be a number greater than 0.', arg = 'tol')
   if (!is.numeric(alpha) || length(alpha) != 1 || !is.finite(alpha) || alpha <= 0 || alpha >= 1)
-    stop('`alpha` must be a number between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a number between 0 and 1.', arg = 'alpha')
   if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed) || seed %% 1 != 0)
-    stop('`seed` must be a whole number.', call. = FALSE)
+    stop_input('`seed` must be a whole number.', arg = 'seed')
   seed <- as.integer(seed)
 
   sh  <- splsda_shape(counts, margin)
@@ -614,7 +614,7 @@ splsda_tune <- function (
 
   # The grids, one per component.
   if (is.list(n_features)) {
-    if (length(n_features) < 1) stop('`n_features` must not be empty.', call. = FALSE)
+    if (length(n_features) < 1) stop_input('`n_features` must not be empty.', arg = 'n_features')
     grids <- lapply(n_features, splsda_n_features)
     if (is.null(n_axes)) n_axes <- length(grids)
   }
@@ -622,9 +622,9 @@ splsda_tune <- function (
   H <- if (is.null(n_axes)) ng else splsda_whole(n_axes, 'n_axes', 1)
   if (length(grids) == 1) grids <- rep(grids, H)
   if (length(grids) != H)
-    stop(sprintf(
+    stop_input(sprintf(
       '`n_features` has %d grids; give one, or one per component (`n_axes` = %d).',
-      length(grids), H ), call. = FALSE )
+      length(grids), H ), arg = 'n_features' )
   grids <- lapply(grids, function (g) sort(unique(pmin(g, p))))
 
 
@@ -633,18 +633,18 @@ splsda_tune <- function (
     if (is.matrix(folds) || is.data.frame(folds)) {
       fm <- as.matrix(folds)
       if (nrow(fm) != n)
-        stop(sprintf('`folds` must have one row per sample (%d).', n), call. = FALSE)
+        stop_input(sprintf('`folds` must have one row per sample (%d).', n), arg = 'folds')
       fm <- lapply(seq_len(ncol(fm)), function (r) fm[, r])
     }
     else {
       idx <- if (is.null(data)) NULL else splsda_data_rows(data, n, dn[[1]])
       fm  <- list(per_sample(folds, 'folds', data, idx, dn[[1]], n, ref = '`counts`'))
     }
-    if (length(fm) < 1) stop('`folds` must have at least one column.', call. = FALSE)
+    if (length(fm) < 1) stop_input('`folds` must have at least one column.', arg = 'folds')
     fold <- vapply(fm, function (f) {
-      if (anyNA(f)) stop('`folds` must not contain NAs.', call. = FALSE)
+      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
       ff <- factor(f, levels = sort(unique(f), method = 'radix'))
-      if (nlevels(ff) < 2) stop('`folds` must have at least two folds.', call. = FALSE)
+      if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
       as.integer(ff)
     }, integer(n))
     fold <- matrix(fold, nrow = n)
@@ -653,8 +653,7 @@ splsda_tune <- function (
     n_folds   <- splsda_whole(n_folds, 'n_folds', 2)
     n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
     if (n_folds > n)
-      stop(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n),
-           call. = FALSE)
+      stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n), arg = 'n_folds')
     if (n_folds == n) fold <- matrix(seq_len(n), ncol = 1)
     else fold <- vapply(seq_len(n_repeats), function (r)
       as.integer(rf_folds(grp, TRUE, n_folds, pair_seed(seed, r))), integer(n))
@@ -663,7 +662,7 @@ splsda_tune <- function (
   R <- ncol(fold)
   for (r in seq_len(R)) for (f in unique(fold[, r]))
     if (sum(fold[, r] != f) < 2)
-      stop(sprintf('Fold %s leaves fewer than two training samples.', f), call. = FALSE)
+      stop_input(sprintf('Fold %s leaves fewer than two training samples.', f))
 
   tr <- splsda_triplets(counts, margin, cpus)
 
@@ -820,27 +819,27 @@ plot.mieco_splsda_tune <- function (x, ...) {
 # n_features: whole numbers of at least 1.
 splsda_n_features <- function (x) {
   if (!is.numeric(x) || length(x) < 1 || any(!is.finite(x)) || any(x %% 1 != 0) || any(x < 1))
-    stop('`n_features` must be whole numbers of at least 1.', call. = FALSE)
+    stop_input('`n_features` must be whole numbers of at least 1.', arg = 'n_features')
   as.integer(x)
 }
 
 splsda_whole <- function (x, arg, lo) {
   if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x %% 1 != 0 || x < lo)
-    stop(sprintf('`%s` must be a whole number of at least %d.', arg, lo), call. = FALSE)
+    stop_input(sprintf('`%s` must be a whole number of at least %d.', arg, lo), arg = arg)
   as.integer(x)
 }
 
 splsda_flag <- function (x, arg) {
   if (!isTRUE(x) && !isFALSE(x))
-    stop(sprintf('`%s` must be TRUE or FALSE.', arg), call. = FALSE)
+    stop_input(sprintf('`%s` must be TRUE or FALSE.', arg), arg = arg)
 }
 
 splsda_match <- function (x, arg, choices) {
   if (!is.character(x) || length(x) != 1 || is.na(x))
-    stop(sprintf('`%s` must be one of %s.', arg, name_list(choices)), call. = FALSE)
+    stop_input(sprintf('`%s` must be one of %s.', arg, name_list(choices)), arg = arg)
   i <- pmatch(tolower(x), choices)
   if (is.na(i))
-    stop(sprintf('`%s` must be one of %s.', arg, name_list(choices)), call. = FALSE)
+    stop_input(sprintf('`%s` must be one of %s.', arg, name_list(choices)), arg = arg)
   choices[[i]]
 }
 
@@ -849,9 +848,9 @@ splsda_match <- function (x, arg, choices) {
 splsda_local_norm <- function (nm) {
   ok <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log')
   if (!nm %in% ok)
-    stop(sprintf(
+    stop_input(sprintf(
       '`norm = "%s"` depends on all the samples together, so new or held-out samples can\'t be normalized as the fit\'s; use one of %s.',
-      nm, name_list(ok) ), call. = FALSE )
+      nm, name_list(ok) ), arg = 'norm' )
 }
 
 # Dimensions and names, with samples first.
@@ -880,7 +879,7 @@ splsda_groups <- function (groups, data, n, sams) {
   grp <- tg$data[[tg$col]]
   grp <- if (is.factor(grp)) droplevels(grp) else factor(grp)
   if (nlevels(grp) < 2)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
   grp
 }
 
@@ -933,10 +932,9 @@ splsda_classify <- function (tn, tr, q, grp, ys, prediction) {
   h   <- ncol(tr)
   res <- tr - cen[match(as.integer(grp), pg), , drop = FALSE]
   S   <- crossprod(res) / nrow(tr)
-  Si  <- tryCatch(solve(S), error = function (e) stop(
+  Si  <- tryCatch(solve(S), error = function (e) stop_input(
     'The within-group covariance of the scores is singular, so `prediction = ',
-    '"mahalanobis"` is undefined; use fewer components or another `prediction`.',
-    call. = FALSE ))
+    '"mahalanobis"` is undefined; use fewer components or another `prediction`.' ))
 
   vapply(seq_len(nrow(tn)), function (i) {
     D <- -sweep(cen, 2L, tn[i, ])          # K x h: x - g_k

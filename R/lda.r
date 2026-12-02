@@ -187,7 +187,7 @@ lda <- function (
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   remove('vals')
 
 
@@ -212,11 +212,10 @@ lda <- function (
   g   <- nlevels(grp)
 
   if (g < 2)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
   if (n <= g)
-    stop(sprintf(
-      'lda() needs more samples than groups: %d samples, %d groups.', n, g ),
-      call. = FALSE )
+    stop_input(sprintf(
+      'lda() needs more samples than groups: %d samples, %d groups.', n, g ) )
 
   prior <- lda_prior(prior, grp)
 
@@ -229,7 +228,7 @@ lda <- function (
   if (margin == 2L) x <- t(x)
   storage.mode(x) <- 'double'
   if (!all(is.finite(x)))
-    stop('The normalized `counts` contain NA, NaN, or infinite values.', call. = FALSE) # nocov
+    stop_mieco('The normalized `counts` contain NA, NaN, or infinite values.') # nocov
 
   fit <- lda_fit(x, grp, prior, cpus)
   if (is.null(fit)) lda_singular(n, p, g)
@@ -276,18 +275,17 @@ lda_prior <- function (prior, grp) {
   else {
     if (!is.numeric(prior) || !is.null(dim(prior)) || length(prior) != length(lev) ||
         !all(is.finite(prior)) || any(prior <= 0))
-      stop(sprintf(
-        '`prior` must be %d positive numbers, one per group.', length(lev) ),
-        call. = FALSE )
+      stop_input(sprintf(
+        '`prior` must be %d positive numbers, one per group.', length(lev) ), arg = 'prior' )
     if (!is.null(names(prior))) {
       if (!setequal(names(prior), lev) || anyDuplicated(names(prior)))
-        stop(
+        stop_input(
           '`prior` names must be the groups: ',
-          paste0('"', lev, '"', collapse = ', '), '.', call. = FALSE )
+          paste0('"', lev, '"', collapse = ', '), '.', arg = 'prior' )
       prior <- prior[lev]
     }
     if (abs(sum(prior) - 1) > 1e-5)
-      stop('`prior` must add up to 1.', call. = FALSE)
+      stop_input('`prior` must add up to 1.', arg = 'prior')
     prior <- as.vector(prior) / sum(prior)
   }
 
@@ -312,13 +310,13 @@ lda_flip <- function (scores, scaling) {
 
 
 lda_singular <- function (n, p, g) {
-  stop(
+  stop_input(
     'The pooled within-group covariance is singular ',
     sprintf('(%d samples, %d groups, %d features): ', n, g, p),
     'LDA needs more samples than features plus groups, and no feature that ',
     'is constant within groups or collinear with others. Use fewer ',
     'features, or capda(), which runs LDA on the first few PCoA axes of ',
-    'the distances between samples.', call. = FALSE )
+    'the distances between samples.' )
 }
 
 

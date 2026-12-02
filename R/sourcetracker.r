@@ -305,13 +305,13 @@ sourcetracker_fit <- function (env, details = FALSE) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (!all(vals %% 1 == 0))
-    stop('`counts` must be whole numbers (integers).', call. = FALSE)
+    stop_input('`counts` must be whole numbers (integers).', arg = 'counts')
   remove('vals')
 
   switch(
@@ -331,16 +331,16 @@ sourcetracker_fit <- function (env, details = FALSE) {
   one_num <- function (arg, ok, what) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || !is.finite(v) || !ok(v))
-      stop('`', arg, '` must be ', what, '.', call. = FALSE)
+      stop_input('`', arg, '` must be ', what, '.', arg = arg)
     as.double(v)
   }
   one_int <- function (arg, min, max = .Machine$integer.max) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || v %% 1 != 0 || v < min || v > max)
-      stop(
+      stop_input(
         '`', arg, '` must be a single integer ',
         if (min == 0) 'of at least 0' else 'greater than 0',
-        if (max < .Machine$integer.max) paste(' and at most', max), '.', call. = FALSE )
+        if (max < .Machine$integer.max) paste(' and at most', max), '.', arg = arg )
     as.integer(v)
   }
   one_depth <- function (arg) {
@@ -348,13 +348,13 @@ sourcetracker_fit <- function (env, details = FALSE) {
     if (is.null(v)) return (0L)
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || v %% 1 != 0 ||
         v < 1 || v > .Machine$integer.max)
-      stop('`', arg, '` must be a single positive integer, or NULL for no rarefaction.', call. = FALSE)
+      stop_input('`', arg, '` must be a single positive integer, or NULL for no rarefaction.', arg = arg)
     as.integer(v)
   }
   one_flag <- function (arg) {
     v <- env[[arg]]
     if (!is.logical(v) || length(v) != 1L || is.na(v))
-      stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
     v
   }
 
@@ -374,7 +374,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
 
   n_passes <- n_burnin + (n_draws - 1) * thin + 1
   if (n_passes > .Machine$integer.max || (as.double(n_restarts) * n_draws) > .Machine$integer.max)
-    stop('`n_burnin`, `n_draws`, `thin` and `n_restarts` give too many passes or draws.', call. = FALSE)
+    stop_input('`n_burnin`, `n_draws`, `thin` and `n_restarts` give too many passes or draws.', arg = 'n_burnin')
   passes <- st_draw_passes(n_burnin, n_draws, thin)
 
 
@@ -385,13 +385,13 @@ sourcetracker_fit <- function (env, details = FALSE) {
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     dn_data <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(samples, n, dn_data, nrow(data), ref = '`counts`')
   }
   if (is.null(env$sources))
-    stop('`sources` is required: one value per sample (NA for sinks), or a column name of `data`.', call. = FALSE)
+    stop_input('`sources` is required: one value per sample (NA for sinks), or a column name of `data`.', arg = 'sources')
   lab <- per_sample(env$sources, 'sources', data, idx, samples, n, ref = '`counts`')
 
   if (is.factor(lab)) {
@@ -404,22 +404,22 @@ sourcetracker_fit <- function (env, details = FALSE) {
   }
   E <- length(envs)
   if (E == 0L)
-    stop('`sources` has no source samples: give each source sample its environment, and NA for sinks.', call. = FALSE)
+    stop_input('`sources` has no source samples: give each source sample its environment, and NA for sinks.', arg = 'sources')
   if ('Unknown' %in% envs)
-    stop('"Unknown" can\'t be a source environment: it names the unknown source.', call. = FALSE)
+    stop_input('"Unknown" can\'t be a source environment: it names the unknown source.')
 
   env_idx <- match(lab, envs) - 1L
   env_idx[is.na(env_idx)] <- -1L
 
   sink_rows <- which(is.na(lab))
   if (!loo && length(sink_rows) == 0L)
-    stop('`sources` has no sinks (NA values). Use `loo = TRUE` to track each environment against the others.', call. = FALSE)
+    stop_input('`sources` has no sinks (NA values). Use `loo = TRUE` to track each environment against the others.', arg = 'sources')
 
   sample_names <- if (is.null(samples)) as.character(seq_len(n)) else samples
 
   n_sinks <- if (loo) E else length(sink_rows)
   if (as.double(n_sinks) * n_restarts * n_draws * (E + 1) > .Machine$integer.max)
-    stop('Too many sinks and draws: reduce `n_restarts` or `n_draws`.', call. = FALSE)
+    stop_input('Too many sinks and draws: reduce `n_restarts` or `n_draws`.')
 
 
   #--------------------------------------------------------
@@ -429,31 +429,31 @@ sourcetracker_fit <- function (env, details = FALSE) {
   env_sums  <- rowSums(collapsed)
 
   if (any(env_sums > .Machine$integer.max))
-    stop('A source environment has more than 2^31 - 1 reads after pooling.', call. = FALSE)
+    stop_input('A source environment has more than 2^31 - 1 reads after pooling.')
   if (depth > 0L && any(env_sums < depth)) {
     low <- envs[env_sums < depth]
-    stop(sprintf(
+    stop_input(sprintf(
       '%d source environment%s %s fewer than `depth` (%d) reads after pooling (the shallowest has %s): %s',
       length(low), if (length(low) == 1) '' else 's', if (length(low) == 1) 'has' else 'have',
-      depth, format(min(env_sums)), name_list(low) ), call. = FALSE)
+      depth, format(min(env_sums)), name_list(low) ))
   }
   if (any(env_sums == 0) && (loo || alpha1 == 0))
-    stop(
+    stop_input(
       'Source environment', if (sum(env_sums == 0) == 1) ' ' else 's ',
       name_list(envs[env_sums == 0]), ' ha', if (sum(env_sums == 0) == 1) 's' else 've',
-      ' no reads after pooling', if (!loo) ', so `alpha1` must be positive', '.', call. = FALSE )
+      ' no reads after pooling', if (!loo) ', so `alpha1` must be positive', '.' )
 
   if (!loo) {
     sums <- sample_sums(counts, margin)[sink_rows]
     if (any(sums > .Machine$integer.max))
-      stop('A sink has more than 2^31 - 1 reads.', call. = FALSE)
+      stop_input('A sink has more than 2^31 - 1 reads.')
     low <- if (sink_depth > 0L) sums < sink_depth else sums == 0
     if (any(low))
-      stop(sprintf(
+      stop_input(sprintf(
         '%d sink%s %s %s: %s',
         sum(low), if (sum(low) == 1) '' else 's', if (sum(low) == 1) 'has' else 'have',
         if (sink_depth > 0L) sprintf('fewer than `sink_depth` (%d) reads', sink_depth) else 'no reads',
-        name_list(sample_names[sink_rows][low]) ), call. = FALSE)
+        name_list(sample_names[sink_rows][low]) ))
   }
 
 

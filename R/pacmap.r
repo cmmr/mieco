@@ -254,21 +254,21 @@ pacmap <- function (
   if (!is.null(init_mtx)) {
     init_mtx <- ord_init_matrix(init_mtx, n, k)
     if (n >= 2 && any(apply(init_mtx, 2L, function (v) all(v == v[[1]]))))
-      stop('`init` must not have a column whose values are all the same.', call. = FALSE)
+      stop_input('`init` must not have a column whose values are all the same.', arg = 'init')
   }
 
   if (as.double(n) * k > .Machine$integer.max)
-    stop('`n_axes` is too large: ', n, ' samples times `n_axes` dimensions must be ',
-         'at most ', .Machine$integer.max, '.', call. = FALSE)
+    stop_input('`n_axes` is too large: ', n, ' samples times `n_axes` dimensions must be ',
+         'at most ', .Machine$integer.max, '.', arg = 'n_axes')
 
   counts <- if (n >= 2) pacmap_counts(n, n_neighbors, mn_ratio, fp_ratio) else c(0L, 0L, 0L)
 
   result <- function (x, init) {
     x <- unname(x)
     if (!all(is.finite(x)))
-      stop(
+      stop_input(
         'PaCMAP diverged: coordinates became infinite or NaN. ',
-        'Try a smaller `learning_rate`.', call. = FALSE )
+        'Try a smaller `learning_rate`.' )
     if (n > 0) x <- ord_flip(scale(x, center = TRUE, scale = FALSE))
     ord_result(
       matrix(x, n, k), 'pacmap', labels, prefix = 'PaCMAP', from = dv$title,
@@ -289,7 +289,7 @@ pacmap <- function (
 
   # Pair indices are ints in C.
   if (as.double(n) * sum(counts) > .Machine$integer.max)  # nocov start: needs millions of samples
-    stop('Too many pairs: ', n, ' samples times ', sum(counts), ' pairs per sample.', call. = FALSE)  # nocov end
+    stop_input('Too many pairs: ', n, ' samples times ', sum(counts), ' pairs per sample.')  # nocov end
 
 
   #--------------------------------------------------
@@ -332,12 +332,12 @@ pacmap_phases <- function (n_iters) {
 
   msg <- '`n_iters` must be a whole number of at least 0, or three of them.'
   if (!is.numeric(n_iters) || !length(n_iters) %in% c(1L, 3L))
-    stop(msg, call. = FALSE)
+    stop_input(msg)
   n_iters <- vapply(n_iters, ord_arg, integer(1), msg = msg, whole = TRUE)
 
   if (length(n_iters) == 3) {
     total <- sum(as.double(n_iters))
-    if (total > .Machine$integer.max) stop(msg, call. = FALSE)
+    if (total > .Machine$integer.max) stop_input(msg)
     return (c(n_iters, as.integer(total)))
   }
 
@@ -372,10 +372,10 @@ pacmap_counts <- function (n, n_neighbors, mn_ratio, fp_ratio) {
   n_fp <- min(n_fp, n - 1 - n_nb)
 
   if (n_nb < 1 || n_fp < 1)
-    stop(
+    stop_input(
       'Too few samples (', n, ') for PaCMAP: with these `n_neighbors`, ',
       '`mn_ratio` and `fp_ratio`, each sample would get no ',
-      if (n_nb < 1) 'neighbour' else 'further', ' pairs.', call. = FALSE )
+      if (n_nb < 1) 'neighbour' else 'further', ' pairs.' )
 
   n_mn <- max(min(n_mn, n - 6), 0)
 

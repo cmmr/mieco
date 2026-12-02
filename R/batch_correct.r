@@ -133,9 +133,9 @@ BATCH_CORRECTIONS <- local({
 batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = NULL, ...) {
 
   if (missing(method))
-    stop(
+    stop_input(
       '`method` is required: the batch correction method, one of ',
-      paste(collapse = ', ', sort(BATCH_CORRECTIONS$id)), '.', call. = FALSE )
+      paste(collapse = ', ', sort(BATCH_CORRECTIONS$id)), '.', arg = 'method' )
 
   method <- match_batch_correction(method)
 
@@ -236,9 +236,9 @@ list_batch_corrections <- function (
 #'
 match_batch_correction <- function (method) {
 
-  if (!is.character(method)) stop('`method` must be a character vector')
-  if (length(method) != 1)   stop('`method` must be length 1')
-  if (is.na(method))         stop('`method` must not be NA')
+  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
+  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
+  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
 
   df <- BATCH_CORRECTIONS
 
@@ -248,17 +248,17 @@ match_batch_correction <- function (method) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop('`method` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
 
   match <- match_name(needle, 'BATCH_CORRECTIONS', df$id)
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'method' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'method' )
 
   batch_correction_info(df[df$id == match,])
 }
@@ -304,11 +304,11 @@ batch_input <- function (env = parent.frame(), nonneg = TRUE) {
 
   vals <- stored_values(counts)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (nonneg && any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
 
   margin <- env$margin
   pkg    <- get_matrix_package(counts)
@@ -351,12 +351,12 @@ batch_design <- function (batch, formula, data, info, min_size = 2L) {
   labels <- info$labels
 
   if (is.null(batch))
-    stop('`batch` is required: the batch of each sample, or the name of a column of `data`.', call. = FALSE)
+    stop_input('`batch` is required: the batch of each sample, or the name of a column of `data`.', arg = 'batch')
 
   idx <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame of sample metadata.', call. = FALSE)
+      stop_input('`data` must be a data.frame of sample metadata.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, rn, nrow(data), ref = '`counts`')
@@ -385,15 +385,15 @@ batch_design <- function (batch, formula, data, info, min_size = 2L) {
   lev <- levels(fac)
   B   <- length(lev)
   if (B < 2)
-    stop('`batch` must have at least two batches; it has one: ', name_list(lev), '.', call. = FALSE)
+    stop_input('`batch` must have at least two batches; it has one: ', name_list(lev), '.', arg = 'batch')
 
   sizes <- tabulate(fac, B)
   small <- lev[sizes < min_size]
   if (length(small))
-    stop(
+    stop_input(
       'Each batch needs at least ', min_size, ' samples; ',
       if (length(small) == 1) 'this one has' else 'these have', ' fewer: ',
-      name_list(small), '.', call. = FALSE )
+      name_list(small), '.' )
 
   codes <- as.integer(fac) - 1L
   bmod  <- matrix(0, n, B, dimnames = list(NULL, lev))
@@ -406,16 +406,15 @@ batch_design <- function (batch, formula, data, info, min_size = 2L) {
   mod <- batch_covariates(formula, data, idx, n)
 
   if (ncol(mod) && qr(mod)$rank < ncol(mod))
-    stop(
+    stop_input(
       'The covariates in `formula` are confounded: some of their columns are ',
-      'combinations of the others. Remove one or more of them.', call. = FALSE )
+      'combinations of the others. Remove one or more of them.' )
 
   if (ncol(mod) && qr(cbind(bmod, mod))$rank < B + ncol(mod))
-    stop(
+    stop_input(
       'Covariates and batch are confounded: a covariate in `formula` is a ',
       'combination of the batch indicators (for example, constant within each ',
-      'batch), so its effect can\'t be told apart from the batches\'. Remove it.',
-      call. = FALSE )
+      'batch), so its effect can\'t be told apart from the batches\'. Remove it.' )
 
   list(
     batch  = fac,
@@ -438,12 +437,12 @@ batch_covariates <- function (formula, data, idx, n) {
     txt <- if (grepl('~', formula, fixed = TRUE)) formula else paste('~', formula)
     f   <- tryCatch(str2lang(txt), error = function (e) NULL)
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop('`formula` must be a one-sided formula, such as `~ disease + age`.', call. = FALSE)
+      stop_input('`formula` must be a one-sided formula, such as `~ disease + age`.', arg = 'formula')
     formula <- eval(f)
     environment(formula) <- globalenv()
   }
   if (!inherits(formula, 'formula'))
-    stop('`formula` must be a one-sided formula, such as `~ disease + age`.', call. = FALSE)
+    stop_input('`formula` must be a one-sided formula, such as `~ disease + age`.', arg = 'formula')
   if (length(formula) == 3L) {
     env     <- environment(formula)
     formula <- formula[-2L]
@@ -451,19 +450,19 @@ batch_covariates <- function (formula, data, idx, n) {
   }
 
   if (is.null(data))
-    stop(
+    stop_input(
       '`formula` needs `data`: a data.frame of sample metadata with the ',
-      'variables it names.', call. = FALSE )
+      'variables it names.', arg = 'formula' )
   data <- data[idx, , drop = FALSE]
 
   tt <- tryCatch(
     stats::terms(formula, data = data),
-    error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
   vars    <- all.vars(tt)
   missing <- vars[!vars %in% names(data)]
   if (length(missing))
-    stop('Not found in `data`: ', name_list(missing), call. = FALSE)
+    stop_input('Not found in `data`: ', name_list(missing))
 
   # An exception to ?mieco_missing: a correction returns every sample.
   na <- vars[vapply(data[vars], anyNA, logical(1))]
@@ -481,8 +480,8 @@ batch_covariates <- function (formula, data, idx, n) {
 
   inf <- vars[vapply(data[vars], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))
-    stop('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf), call. = FALSE)
+    stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
+         name_list(inf))
 
   if (length(attr(tt, 'term.labels')) == 0L) return (matrix(0, n, 0))
   attr(tt, 'intercept') <- 1L
@@ -498,13 +497,13 @@ batch_covariates <- function (formula, data, idx, n) {
   is_fac <- vapply(mf, is.factor, logical(1))
   one    <- names(mf)[is_fac][vapply(mf[is_fac], nlevels, integer(1)) < 2L]
   if (length(one))
-    stop(
+    stop_input(
       'A categorical variable in `formula` has a single value, so its effect ',
-      'can\'t be told apart from the batches\': ', name_list(one), call. = FALSE )
+      'can\'t be told apart from the batches\': ', name_list(one) )
 
   X <- tryCatch(
     stats::model.matrix(tt, mf),
-    error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
   X <- X[, colnames(X) != '(Intercept)', drop = FALSE]
   attr(X, 'assign') <- attr(X, 'contrasts') <- NULL
   rownames(X) <- NULL
@@ -574,10 +573,10 @@ batch_result <- function (res, info, design, method, adjusted, attrs = list()) {
 # `tol` and `max_iters`, checked.
 batch_iter_args <- function (tol, max_iters) {
   if (!is.numeric(tol) || length(tol) != 1 || is.na(tol) || !(tol > 0) || !is.finite(tol))
-    stop('`tol` must be a single positive number.', call. = FALSE)
+    stop_input('`tol` must be a single positive number.', arg = 'tol')
   if (!is.numeric(max_iters) || length(max_iters) != 1 || is.na(max_iters) ||
       max_iters < 1 || max_iters %% 1 != 0 || max_iters > .Machine$integer.max)
-    stop('`max_iters` must be a single positive integer.', call. = FALSE)
+    stop_input('`max_iters` must be a single positive integer.', arg = 'max_iters')
   list(tol = as.double(tol), max_iters = as.integer(max_iters))
 }
 
@@ -585,7 +584,7 @@ batch_iter_args <- function (tol, max_iters) {
 # TRUE or FALSE, for `arg`.
 batch_flag <- function (v, arg) {
   if (!is.logical(v) || length(v) != 1 || is.na(v))
-    stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   v
 }
 
@@ -695,9 +694,9 @@ plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
   m1  <- attr(x, 'batch_means_adjusted', exact = TRUE)
   ov  <- attr(x, 'overall_means', exact = TRUE)
   if (is.null(m0) || is.null(m1) || is.null(ov))
-    stop(
+    stop_input(
       '`x` has lost the attributes of its correction (parts taken with `[` ',
-      'drop them): plot the whole result.', call. = FALSE )
+      'drop them): plot the whole result.', arg = 'x' )
 
   # ConQuR estimates no batch effects: its default is the means.
   if (missing(type) && is.null(eff)) type <- 'means'
@@ -705,9 +704,9 @@ plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
   pos  <- plot_legend_pos(legend)
   args <- list(...)
   if (type == 'shrinkage' && is.null(eff))
-    stop(
+    stop_input(
       'This correction estimates no batch effects (ConQuR matches quantiles), ',
-      'so there is nothing to shrink: use type = "means".', call. = FALSE )
+      'so there is nothing to shrink: use type = "means".' )
 
   method <- attr(x, 'method', exact = TRUE)
   main   <- batch_method_name(method)

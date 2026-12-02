@@ -115,7 +115,7 @@ list_norms <- function (
   if (!is.null(kind)) {
     kinds <- unique(df$kind)
     if (!is.character(kind) || length(kind) != 1 || is.na(kind) || !kind %in% kinds)
-      stop('`kind` must be NULL or one of ', paste0('"', kinds, '"', collapse = ', '), '.', call. = FALSE)
+      stop_input('`kind` must be NULL or one of ', paste0('"', kinds, '"', collapse = ', '), '.', arg = 'kind')
     df <- df[df$kind == kind, , drop = FALSE]
   }
 
@@ -138,9 +138,9 @@ list_norms <- function (
 #' @export
 match_norm <- function (norm) {
 
-  if (!is.character(norm)) stop('`norm` must be a character vector')
-  if (length(norm) != 1)   stop('`norm` must be length 1')
-  if (is.na(norm))         stop('`norm` must not be NA')
+  if (!is.character(norm)) stop_input('`norm` must be a character vector', arg = 'norm')
+  if (length(norm) != 1)   stop_input('`norm` must be length 1', arg = 'norm')
+  if (is.na(norm))         stop_input('`norm` must not be NA', arg = 'norm')
 
   df <- NORMS
   as_info <- function (id) {
@@ -152,7 +152,7 @@ match_norm <- function (norm) {
   if (norm %in% df$id) return (as_info(norm))
 
   needle <- gsub('[^a-z]', '', tolower(norm))
-  if (nchar(needle) == 0) stop('`norm` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`norm` must contain alphabetic characters', arg = 'norm')
 
   # Exact id, name or other name first; then prefixes.
   keys <- lapply(seq_len(nrow(df)), function (i) {
@@ -166,9 +166,9 @@ match_norm <- function (norm) {
   if (length(hits) == 1) return (as_info(hits))
 
   if (length(hits) > 1)
-    stop('`norm = "', norm, '"` matches multiple options: ', paste(collapse = ', ', hits), call. = FALSE)
+    stop_input('`norm = "', norm, '"` matches multiple options: ', paste(collapse = ', ', hits), arg = 'norm')
 
-  stop(
+  stop_input(
     '`norm = "', norm, '"` does not match any option: ',
-    paste(collapse = ', ', df$id), call. = FALSE )
+    paste(collapse = ', ', df$id), arg = 'norm' )
 }

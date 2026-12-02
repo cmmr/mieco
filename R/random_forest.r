@@ -365,19 +365,18 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
     validate_seed()
   })
   if (identical(env$norm, NORM_CHISQ))
-    stop("`norm = 'chisq'` scales by the whole table's feature totals, so new ",
-         "samples could not be scaled as the training ones; choose another `norm`.",
-         call. = FALSE)
+    stop_input("`norm = 'chisq'` scales by the whole table's feature totals, so new ",
+         "samples could not be scaled as the training ones; choose another `norm`.", arg = 'norm')
   if (env$norm >= NORM_CSS)
-    stop("`norm = '", NORM_NAMES[[env$norm + 1L]], "'` computes each sample's size ",
+    stop_input("`norm = '", NORM_NAMES[[env$norm + 1L]], "'` computes each sample's size ",
          "factor from the whole table, so new samples could not be scaled as the ",
-         "training ones; choose another `norm`.", call. = FALSE)
+         "training ones; choose another `norm`.", arg = 'norm')
   counts <- env$counts; margin <- env$margin; norm <- env$norm
   pseudocount <- env$pseudocount; cpus <- env$cpus; seed <- env$seed
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   remove('vals')
 
   pkg <- get_matrix_package(counts)
@@ -390,8 +389,8 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
   n <- as.integer(dims[[1]])
   p <- as.integer(dims[[2]])
-  if (n < 2) stop('`counts` must have at least two samples.', call. = FALSE)
-  if (p < 1) stop('`counts` must have at least one feature.', call. = FALSE) # nocov (validate_counts() requires a column)
+  if (n < 2) stop_input('`counts` must have at least two samples.', arg = 'counts')
+  if (p < 1) stop_input('`counts` must have at least one feature.', arg = 'counts') # nocov (validate_counts() requires a column)
   feats <- if (is.null(dn[[2]])) sprintf('F%d', seq_len(p)) else dn[[2]]
   sams  <- dn[[1]]
 
@@ -401,13 +400,13 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(sams, n, rn, nrow(data), ref = '`counts`')
   }
   if (is.null(env$y))
-    stop('`y` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`y` is required: one value per sample, or a column name of `data`.', arg = 'y')
   yv <- per_sample(env$y, 'y', data, idx, sams, n, ref = '`counts`')
   fv <- per_sample(env$folds, 'folds', data, idx, sams, n, ref = '`counts`')
 
@@ -419,7 +418,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
       warning(sprintf(
         'Left out %d sample%s whose `y` is NA.', sum(!keep), if (sum(!keep) == 1) '' else 's'),
         call. = FALSE )
-      if (sum(keep) < 2) stop('Fewer than two samples have a `y`.', call. = FALSE)
+      if (sum(keep) < 2) stop_input('Fewer than two samples have a `y`.')
     }
     keep <- which(keep)
   }
@@ -446,18 +445,18 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
     else yv <- factor(yv, levels = sort(unique(yv), method = 'radix'))
     classes <- levels(yv)
     k <- length(classes)
-    if (k < 2) stop('`y` must have at least two classes.', call. = FALSE)
+    if (k < 2) stop_input('`y` must have at least two classes.', arg = 'y')
     ycode <- as.double(as.integer(yv) - 1L)
   }
   else if (is.numeric(yv)) {
     type <- 'regression'
-    if (!all(is.finite(yv))) stop('`y` must be finite.', call. = FALSE)
+    if (!all(is.finite(yv))) stop_input('`y` must be finite.', arg = 'y')
     classes <- NULL
     k <- 0L
     ycode <- as.double(yv)
   }
   else {
-    stop('`y` must be a factor, character, logical or numeric vector.', call. = FALSE)
+    stop_input('`y` must be a factor, character, logical or numeric vector.', arg = 'y')
   }
   cls <- type == 'classification'
 
@@ -467,37 +466,36 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   imp_type <- match.arg(env$importance, c('impurity', 'permutation', 'both'))
   keep_forest <- env$keep_forest
   if (!is.logical(keep_forest) || length(keep_forest) != 1 || is.na(keep_forest))
-    stop('`keep_forest` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`keep_forest` must be TRUE or FALSE.', arg = 'keep_forest')
 
 
   # The folds.
   if (!is.null(fv)) {
-    if (anyNA(fv)) stop('`folds` must not contain NAs.', call. = FALSE)
+    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
     ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
-      stop('Every fold in `folds` must have samples.', call. = FALSE)
+      stop_input('Every fold in `folds` must have samples.')
     fold <- as.integer(ff)
     n_folds <- nlevels(ff)
-    if (n_folds < 2) stop('`folds` must have at least two folds.', call. = FALSE)
+    if (n_folds < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
   }
   else {
     n_folds <- env$n_folds
     if (!is.numeric(n_folds) || length(n_folds) != 1 || is.na(n_folds) ||
         n_folds < 0 || n_folds != floor(n_folds))
-      stop('`n_folds` must be a whole number, at least 0.', call. = FALSE)
+      stop_input('`n_folds` must be a whole number, at least 0.', arg = 'n_folds')
     n_folds <- as.integer(n_folds)
     if (n_folds == 1L) n_folds <- 0L
     if (n_folds > nk)
-      stop(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, nk),
-           call. = FALSE)
+      stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, nk), arg = 'n_folds')
     fold <- if (n_folds >= 2) rf_folds(yv, cls, n_folds, seed) else NULL
   }
   if (!is.null(fold)) for (f in seq_len(n_folds)) {
     tr <- fold != f
     if (cls && length(unique(yv[tr])) < 2)
-      stop(sprintf('The training samples of fold %d have only one class.', f), call. = FALSE)
+      stop_input(sprintf('The training samples of fold %d have only one class.', f))
     if (sum(tr) < 2)
-      stop(sprintf('Fold %d leaves fewer than two training samples.', f), call. = FALSE) # nocov
+      stop_input(sprintf('Fold %d leaves fewer than two training samples.', f)) # nocov
   }
 
 
@@ -523,10 +521,10 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   sel <- NULL
   rfe_res <- NULL
   if (!is.null(rfe)) {
-    if (cls) stop('Recursive feature elimination is for regression only.', call. = FALSE) # nocov
+    if (cls) stop_input('Recursive feature elimination is for regression only.') # nocov
     if (nrow(set$grid) > 1)
-      stop('With recursive feature elimination, `max_features` and `min_samples_leaf` ',
-           'must be single values.', call. = FALSE)
+      stop_input('With recursive feature elimination, `max_features` and `min_samples_leaf` ',
+           'must be single values.')
     rfe_res <- rf_rfe(x, rows, ycode, env, seed, np_seeds, cpus, rfe$step, rfe$n_folds)
     sel <- rfe_res$support
     if (length(sel) < p) set <- rf_settings(env, length(sel), cls, classes)
@@ -665,7 +663,7 @@ rf_settings <- function (env, p, cls, classes) {
 
   whole <- function (v, arg, lo) {
     if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < lo || v != floor(v) || !is.finite(v))
-      stop('`', arg, '` must be a whole number, at least ', lo, '.', call. = FALSE)
+      stop_input('`', arg, '` must be a whole number, at least ', lo, '.', arg = arg)
     as.integer(v)
   }
 
@@ -677,7 +675,7 @@ rf_settings <- function (env, p, cls, classes) {
   mf <- env$max_features
   if (is.null(mf)) mf <- if (cls) 'sqrt' else 'all'
   if (!(is.character(mf) || is.numeric(mf)) || length(mf) == 0 || anyNA(mf))
-    stop("`max_features` must be counts, fractions, 'sqrt', 'log2' or 'all'.", call. = FALSE)
+    stop_input("`max_features` must be counts, fractions, 'sqrt', 'log2' or 'all'.", arg = 'max_features')
   mf_count <- vapply(as.list(mf), function (v) {
     if (is.character(v)) {
       if (v %in% c('sqrt', 'log2', 'all'))
@@ -687,23 +685,22 @@ rf_settings <- function (env, p, cls, classes) {
           all  = p ))
       v <- suppressWarnings(as.numeric(v))
       if (is.na(v))
-        stop("`max_features` must be counts, fractions, 'sqrt', 'log2' or 'all'.", call. = FALSE)
+        stop_input("`max_features` must be counts, fractions, 'sqrt', 'log2' or 'all'.", arg = 'max_features')
     }
     if (!is.finite(v) || v <= 0)
-      stop('`max_features` must be positive.', call. = FALSE)
+      stop_input('`max_features` must be positive.', arg = 'max_features')
     if (v < 1) return (max(1L, as.integer(floor(v * p))))
     if (v != floor(v))
-      stop('`max_features` must be a whole number (a count), or a fraction below 1.', call. = FALSE)
+      stop_input('`max_features` must be a whole number (a count), or a fraction below 1.', arg = 'max_features')
     if (v > p)
-      stop(sprintf('`max_features` (%d) must be at most the number of features (%d).', as.integer(v), p),
-           call. = FALSE)
+      stop_input(sprintf('`max_features` (%d) must be at most the number of features (%d).', as.integer(v), p), arg = 'max_features')
     as.integer(v)
   }, 1L)
 
   msl <- env$min_samples_leaf
   if (!is.numeric(msl) || length(msl) == 0 || anyNA(msl) || any(msl < 1) ||
       any(msl != floor(msl)) || any(!is.finite(msl)))
-    stop('`min_samples_leaf` must be whole numbers, at least 1.', call. = FALSE)
+    stop_input('`min_samples_leaf` must be whole numbers, at least 1.', arg = 'min_samples_leaf')
   msl <- as.integer(msl)
 
   grid <- expand.grid(
@@ -714,15 +711,15 @@ rf_settings <- function (env, p, cls, classes) {
   crit <- env$criterion
   if (is.null(crit)) crit <- if (cls) 'gini' else 'squared_error'
   if (!is.character(crit) || length(crit) != 1 || is.na(crit))
-    stop('`criterion` must be one string.', call. = FALSE)
+    stop_input('`criterion` must be one string.', arg = 'criterion')
   if (cls) {
     if (!crit %in% c('gini', 'entropy'))
-      stop("`criterion` must be 'gini' or 'entropy' for classification.", call. = FALSE)
+      stop_input("`criterion` must be 'gini' or 'entropy' for classification.", arg = 'criterion')
   }
   else {
     if (crit == 'mse') crit <- 'squared_error'
     if (crit != 'squared_error')
-      stop("`criterion` must be 'squared_error' for regression.", call. = FALSE)
+      stop_input("`criterion` must be 'squared_error' for regression.", arg = 'criterion')
   }
   crit_code <- switch(crit, gini = 0L, entropy = 1L, squared_error = 2L)
 
@@ -731,7 +728,7 @@ rf_settings <- function (env, p, cls, classes) {
   cw_label <- NULL
   balanced_sub <- FALSE
   if (!is.null(cw)) {
-    if (!cls) stop('`class_weight` is for classification only.', call. = FALSE)
+    if (!cls) stop_input('`class_weight` is for classification only.', arg = 'class_weight')
     if (is.character(cw) && length(cw) == 1 && cw %in% c('balanced', 'balanced_subsample')) {
       cw_label <- cw
       balanced_sub <- cw == 'balanced_subsample'
@@ -740,11 +737,11 @@ rf_settings <- function (env, p, cls, classes) {
              all(is.finite(cw)) && all(cw > 0)) {
       bad <- setdiff(names(cw), classes)
       if (length(bad))
-        stop('`class_weight` names classes that `y` lacks: ', name_list(bad), '.', call. = FALSE)
+        stop_input('`class_weight` names classes that `y` lacks: ', name_list(bad), '.', arg = 'class_weight')
       cw_label <- cw
     }
-    else stop("`class_weight` must be 'balanced', 'balanced_subsample', ",
-              'or a named vector of positive weights.', call. = FALSE)
+    else stop_input("`class_weight` must be 'balanced', 'balanced_subsample', ",
+              'or a named vector of positive weights.', arg = 'class_weight')
   }
 
   # max_samples
@@ -752,7 +749,7 @@ rf_settings <- function (env, p, cls, classes) {
   if (!is.null(ms)) {
     if (!is.numeric(ms) || length(ms) != 1 || is.na(ms) || !is.finite(ms) || ms <= 0 ||
         (ms >= 1 && ms != floor(ms)))
-      stop('`max_samples` must be a count, or a fraction below 1.', call. = FALSE)
+      stop_input('`max_samples` must be a count, or a fraction below 1.', arg = 'max_samples')
     ms <- if (ms >= 1) c(1, ms) else c(2, ms)
   }
 
@@ -776,7 +773,7 @@ rf_table <- function (counts, margin, norm, pseudocount, sparse, n, p, cpus) {
     storage.mode(x) <- 'double'
     dimnames(x) <- NULL
     if (!all(is.finite(x)))
-      stop('The normalized `counts` contain NA, NaN, or infinite values.', call. = FALSE) # nocov
+      stop_mieco('The normalized `counts` contain NA, NaN, or infinite values.') # nocov
     return (x)
   }
 
@@ -787,7 +784,7 @@ rf_table <- function (counts, margin, norm, pseudocount, sparse, n, p, cpus) {
   }
   else { ri <- tr$i; rj <- tr$j; rx <- tr$x }
   if (!all(is.finite(rx)))
-    stop('The normalized `counts` contain NA, NaN, or infinite values.', call. = FALSE) # nocov
+    stop_mieco('The normalized `counts` contain NA, NaN, or infinite values.') # nocov
   list(i = as.integer(ri), p = c(0L, cumsum(tabulate(rj + 1L, nbins = p))),
        x = as.double(rx), n = as.integer(n))
 }
@@ -813,7 +810,7 @@ rf_folds <- function (yv, cls, n_folds, seed) {
   kc  <- max(enc)
   cnt <- tabulate(enc, kc)
   if (all(n_folds > cnt))
-    stop(sprintf('`n_folds` (%d) is larger than every class.', n_folds), call. = FALSE)
+    stop_input(sprintf('`n_folds` (%d) is larger than every class.', n_folds), arg = 'n_folds')
   if (n_folds > min(cnt))
     warning(sprintf(
       'The smallest class in `y` has only %d sample%s, fewer than `n_folds` (%d).',
@@ -946,9 +943,9 @@ rf_rfe <- function (x, rows, y, env, seed, np_seeds, cpus, step, n_folds) {
   size[seq_len(n %% n_folds)] <- size[seq_len(n %% n_folds)] + 1L
   fold  <- rep(seq_len(n_folds), size)
   if (any(size < 2))
-    stop(sprintf(paste0(
+    stop_input(sprintf(paste0(
       'Recursive feature elimination needs at least two samples in each of its %d folds, ',
-      'but the training set has %d samples.'), n_folds, n), call. = FALSE)
+      'but the training set has %d samples.'), n_folds, n))
 
   np_sum <- function (v) .Call(C_rf_rng_test, 4L, 0, as.double(v), 0L)
   r2 <- function (obs, pred) {     # sklearn's r2_score()
@@ -1258,8 +1255,8 @@ predict.mieco_random_forest <- function (
     object, counts, type = c('class', 'prob'), margin = 1L, cpus = n_cpus(), ... ) {
 
   if (is.null(object$forest))
-    stop('The forest was not kept: grow it with `keep_forest = TRUE`.', call. = FALSE)
-  if (missing(counts)) stop('`counts` is required.', call. = FALSE)
+    stop_input('The forest was not kept: grow it with `keep_forest = TRUE`.')
+  if (missing(counts)) stop_input('`counts` is required.', arg = 'counts')
   type <- match.arg(type)
 
   validate_counts()
@@ -1270,7 +1267,7 @@ predict.mieco_random_forest <- function (
   pkg <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   remove('vals')
 
   switch(
@@ -1286,14 +1283,14 @@ predict.mieco_random_forest <- function (
 
   if (is.null(dn[[2]])) {
     if (dims[[2]] != p)
-      stop(sprintf('`counts` has no feature names, and %d features where the forest has %d.',
-                   dims[[2]], p), call. = FALSE)
+      stop_input(sprintf('`counts` has no feature names, and %d features where the forest has %d.',
+                   dims[[2]], p), arg = 'counts')
     col <- seq_len(p)
   }
   else col <- match(dn[[2]], feats)
   n_missing <- p - length(unique(col[!is.na(col)]))
   if (n_missing == p)
-    stop('`counts` has none of the forest\'s features.', call. = FALSE)
+    stop_input('`counts` has none of the forest\'s features.', arg = 'counts')
   if (n_missing > 0)
     warning(sprintf('%d of the forest\'s %d features %s not in `counts`; taken as 0.',
                     n_missing, p, if (n_missing == 1) 'is' else 'are'), call. = FALSE)
@@ -1442,11 +1439,11 @@ plot.mieco_random_forest <- function (
   how  <- if (cv) 'cross-validated' else 'out of bag'
 
   if (type %in% c('roc', 'confusion') && !cls)
-    stop("`type = '", type, "'` is for classification forests.", call. = FALSE)
+    stop_input("`type = '", type, "'` is for classification forests.", arg = 'type')
   if (type == 'predictions' && cls)
-    stop("`type = 'predictions'` is for regression forests; use 'confusion' or 'roc'.", call. = FALSE)
+    stop_input("`type = 'predictions'` is for regression forests; use 'confusion' or 'roc'.", arg = 'type')
   if (type == 'tuning' && is.null(x$tuning))
-    stop("`type = 'tuning'` needs a grid of `max_features` or `min_samples_leaf` values.", call. = FALSE)
+    stop_input("`type = 'tuning'` needs a grid of `max_features` or `min_samples_leaf` values.", arg = 'type')
 
   switch(type,
     importance  = rf_plot_importance(x, n_features, importance, args),
@@ -1462,15 +1459,14 @@ plot.mieco_random_forest <- function (
 rf_plot_importance <- function (x, n_features, importance, args) {
 
   n   <- plot_count(n_features, 'n_features')
-  if (n < 1) stop('`n_features` must be at least 1.', call. = FALSE)
+  if (n < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   imp <- x$importance
   has_perm <- 'permutation' %in% names(imp)
   if (is.null(importance))
     importance <- if (has_perm && !is.unsorted(-imp$permutation)) 'permutation' else 'impurity'
   importance <- match.arg(importance, c('impurity', 'permutation'))
   if (importance == 'permutation' && !has_perm)
-    stop("The forest has no permutation importances: grow it with `importance = 'permutation'`.",
-         call. = FALSE)
+    stop_input("The forest has no permutation importances: grow it with `importance = 'permutation'`.")
 
   if (importance == 'impurity') {
     val <- imp$impurity

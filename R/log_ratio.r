@@ -282,10 +282,10 @@ balance <- function (
 # Both sides of a ratio are required.
 ratio_args_given <- function (no_num, no_den) {
   if (no_num || no_den)
-    stop(
+    stop_input(
       '`', if (no_num) 'numerator' else 'denominator', '` is required: ',
       'the features on the ', if (no_num) 'top' else 'bottom', ' of the ratio, ',
-      'as names, indices, or a logical vector.', call. = FALSE )
+      'as names, indices, or a logical vector.' )
 }
 
 
@@ -299,11 +299,10 @@ ratio_parts <- function (numerator, denominator, info) {
 
   shared <- intersect(num, den)
   if (length(shared))
-    stop(sprintf(
+    stop_input(sprintf(
       '`numerator` and `denominator` must not share features, but they share %s: %s.',
       if (length(shared) == 1L) '1 feature' else paste(length(shared), 'features'),
-      name_list(if (is.null(info$features)) shared else info$features[shared]) ),
-      call. = FALSE )
+      name_list(if (is.null(info$features)) shared else info$features[shared]) ), arg = 'numerator' )
 
   list(num = num, den = den)
 }
@@ -322,53 +321,52 @@ feature_set <- function (x, features, D, arg, src = '`counts`') {
 
   if (is.factor(x)) x <- as.character(x)
   if (is.null(x) || !is.atomic(x) || !(is.character(x) || is.logical(x) || is.numeric(x)))
-    stop(msg, call. = FALSE)
+    stop_input(msg)
   if (length(x) == 0L)
-    stop(sprintf('`%s` selects no features.', arg), call. = FALSE)
+    stop_input(sprintf('`%s` selects no features.', arg), arg = arg)
   if (anyNA(x))
-    stop(sprintf('`%s` must not contain NA.', arg), call. = FALSE)
+    stop_input(sprintf('`%s` must not contain NA.', arg), arg = arg)
 
   if (is.logical(x)) {
     if (length(x) != D)
-      stop(sprintf(
+      stop_input(sprintf(
         'A logical `%s` needs one value per feature: %s has %d features, not %d.',
-        arg, src, D, length(x) ), call. = FALSE)
+        arg, src, D, length(x) ))
     if (!any(x))
-      stop(sprintf('`%s` selects no features: it is all FALSE.', arg), call. = FALSE)
+      stop_input(sprintf('`%s` selects no features: it is all FALSE.', arg), arg = arg)
     return (which(x))
   }
 
   if (is.character(x)) {
     if (is.null(features))
-      stop(sprintf('%s has no feature names; give `%s` as indices.', plot_cap(src), arg), call. = FALSE)
+      stop_input(sprintf('%s has no feature names; give `%s` as indices.', plot_cap(src), arg))
     i <- match(x, features)
     if (anyNA(i)) {
       bad <- unique(x[is.na(i)])
-      stop(sprintf(
+      stop_input(sprintf(
         '`%s` names %s not in %s: %s.', arg,
         if (length(bad) == 1L) 'a feature' else paste(length(bad), 'features'),
-        src, name_list(bad) ), call. = FALSE )
+        src, name_list(bad) ), arg = arg )
     }
   }
   else {
     if (any(!is.finite(x)) || any(x %% 1 != 0))
-      stop(msg, call. = FALSE)
+      stop_input(msg)
     bad <- unique(x[x < 1 | x > D])
     if (length(bad))
-      stop(sprintf(
+      stop_input(sprintf(
         '`%s` has %s outside 1 to %d (%s has %d features): %s.', arg,
         if (length(bad) == 1L) 'an index' else 'indices', D, src, D,
-        paste(utils::head(bad, 5), collapse = ', ') ), call. = FALSE )
+        paste(utils::head(bad, 5), collapse = ', ') ), arg = arg )
     i <- as.integer(x)
   }
 
   if (anyDuplicated(i)) {
     dup <- unique(x[duplicated(i)])
-    stop(sprintf(
+    stop_input(sprintf(
       '`%s` selects %s more than once: %s.', arg,
       if (length(dup) == 1L) 'a feature' else 'features',
-      if (is.character(dup)) name_list(dup) else paste(utils::head(dup, 5), collapse = ', ') ),
-      call. = FALSE )
+      if (is.character(dup)) name_list(dup) else paste(utils::head(dup, 5), collapse = ', ') ), arg = arg )
   }
 
   sort(i)
@@ -525,11 +523,11 @@ log_ratio_features <- function (x, n = 5L, covariate = NULL, axes = 1L) {
 
   m <- sum(ok)
   if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n != floor(n) || n < 1)
-    stop('`n` must be a whole number of at least 1.', call. = FALSE)
+    stop_input('`n` must be a whole number of at least 1.', arg = 'n')
   if (2 * n > m)
-    stop(sprintf(
+    stop_input(sprintf(
       '`n` must be at most %d: %d %s ranked, and `2 * n` must not exceed that.',
-      m %/% 2L, m, if (m == 1L) 'feature is' else 'features are' ), call. = FALSE)
+      m %/% 2L, m, if (m == 1L) 'feature is' else 'features are' ), arg = 'n')
   n <- as.integer(n)
 
   i <- which(ok)

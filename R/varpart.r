@@ -212,7 +212,7 @@ varpart <- function (
   validate_cpus()
 
   if (!isTRUE(chisquare) && !isFALSE(chisquare))
-    stop('`chisquare` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`chisquare` must be TRUE or FALSE.', arg = 'chisquare')
 
 
   #--------------------------------------------------------
@@ -222,7 +222,7 @@ varpart <- function (
   n <- y$n
 
   if (n < 3)
-    stop('`x` must have at least 3 samples.', call. = FALSE)
+    stop_input('`x` must have at least 3 samples.', arg = 'x')
 
 
   #--------------------------------------------------------
@@ -233,13 +233,13 @@ varpart <- function (
   k     <- length(sets)
 
   if (k < 2 || k > 4)
-    stop('Give two to four sets of explanatory variables in `...`; got ', k, '.', call. = FALSE)
+    stop_input('Give two to four sets of explanatory variables in `...`; got ', k, '.')
 
   nms <- names(sets)
   if (is.null(nms)) nms <- rep('', k)
   nms[is.na(nms) | nms == ''] <- paste0('X', seq_len(k))[is.na(nms) | nms == '']
   if (anyDuplicated(nms))
-    stop('The sets must have different names: ', name_list(nms[duplicated(nms)]), call. = FALSE)
+    stop_input('The sets must have different names: ', name_list(nms[duplicated(nms)]))
 
   set_labels <- vapply(exprs, function (e) paste(deparse(e, width.cutoff = 500L), collapse = ' '), '')
   names(set_labels) <- nms
@@ -271,7 +271,7 @@ varpart <- function (
   # Each set's model columns, aligned with the samples.
   #--------------------------------------------------------
   if (!is.null(data) && !is.data.frame(data) && !is.matrix(data))
-    stop('`data` must be a data.frame.', call. = FALSE)
+    stop_input('`data` must be a data.frame.', arg = 'data')
 
   cols <- vector('list', k)
   for (i in seq_len(k))
@@ -296,7 +296,7 @@ varpart <- function (
   else {
     model <- response_cross(y, X, cpus)
     if (!(model$total > 0))
-      stop('`x` has no variation to partition.', call. = FALSE)
+      stop_input('`x` has no variation to partition.', arg = 'x')
     fits <- lapply(masks, function (mask) {
       fit <- subset_inertia(model, mask_cols(mask))
       r2  <- fit$inertia / model$total
@@ -310,7 +310,7 @@ varpart <- function (
 
   single <- 2^(seq_len(k) - 1)
   if (any(empty <- rank[single] == 0))
-    stop('Set ', name_list(nms[empty]), ' has no variation among the samples.', call. = FALSE)
+    stop_input('Set ', name_list(nms[empty]), ' has no variation among the samples.')
 
   if (sum(rank[single]) > rank[[2^k - 1]])
     warning(
@@ -343,15 +343,15 @@ varpart <- function (
 varpart_response <- function (x, norm, pseudocount, margin, chisquare) {
 
   if (inherits(x, 'formula'))
-    stop('`x` must be a dist object or a count table, not a formula. ',
-         'Give the sets of explanatory variables after it.', call. = FALSE)
+    stop_input('`x` must be a dist object or a count table, not a formula. ',
+         'Give the sets of explanatory variables after it.', arg = 'x')
 
   if (inherits(x, 'dist')) {
 
     if (chisquare)
-      stop('`chisquare = TRUE` needs a count table, not distances.', call. = FALSE)
+      stop_input('`chisquare = TRUE` needs a count table, not distances.', arg = 'chisquare')
     if (!identical(norm, 'none'))
-      stop('`norm` applies to a count table, not distances.', call. = FALSE)
+      stop_input('`norm` applies to a count table, not distances.', arg = 'norm')
 
     dv <- dist_vector(x)
     return (list(kind = 'dbrda', n = dv$n, labels = dv$labels, dm = dv$dm))
@@ -364,8 +364,8 @@ varpart_response <- function (x, norm, pseudocount, margin, chisquare) {
   validate_margin()
 
   if (chisquare && norm != NORM_NONE)
-    stop('With `chisquare = TRUE`, `norm` must be \'none\': CCA analyzes ',
-         'the counts themselves.', call. = FALSE)
+    stop_input('With `chisquare = TRUE`, `norm` must be \'none\': CCA analyzes ',
+         'the counts themselves.')
 
   dims <- cca_dims(counts, margin)
 
@@ -394,20 +394,20 @@ varpart_set <- function (s, name, data, n, labels, env) {
   if (inherits(s, 'formula')) {
 
     if (length(s) == 3)
-      stop(what, ' must be a one-sided formula, such as `~ ph + temp`.', call. = FALSE)
+      stop_input(what, ' must be a one-sided formula, such as `~ ph + temp`.')
     if (is.null(data))
-      stop(what, ' is a formula, so `data` is required.', call. = FALSE)
+      stop_input(what, ' is a formula, so `data` is required.')
 
     d <- model_design(data, s, labels = labels, n = n, env = env)
     if (!is.null(d$z))
-      stop(what, ' has Condition() terms. varpart() conditions each set on ',
-           'the others itself; give the variables as a set of their own.', call. = FALSE)
+      stop_input(what, ' has Condition() terms. varpart() conditions each set on ',
+           'the others itself; give the variables as a set of their own.')
     return (d$x)
   }
 
   if (is.atomic(s) && is.null(dim(s))) {
     if (!is.numeric(s) && !is.factor(s) && !is.character(s) && !is.logical(s))
-      stop(what, ' must be a formula, data frame, matrix, or vector.', call. = FALSE)
+      stop_input(what, ' must be a formula, data frame, matrix, or vector.')
     nms <- names(s)
     if (!is.null(nms) && (anyNA(nms) || anyDuplicated(nms))) nms <- NULL
     s <- data.frame(s, stringsAsFactors = FALSE)
@@ -418,7 +418,7 @@ varpart_set <- function (s, name, data, n, labels, env) {
   if (is.matrix(s)) {
 
     if (!is.numeric(s) && !is.logical(s))
-      stop(what, ' is a matrix, so it must be numeric.', call. = FALSE)
+      stop_input(what, ' is a matrix, so it must be numeric.')
 
     idx <- match_rows(labels, n, rownames(s), nrow(s), ref = '`x`', what = what)
     m   <- s[idx, , drop = FALSE]
@@ -427,16 +427,16 @@ varpart_set <- function (s, name, data, n, labels, env) {
     rownames(m) <- NULL
 
     if (anyNA(m))
-      stop(what, ' has missing values (NA).', call. = FALSE)
+      stop_input(what, ' has missing values (NA).')
     if (!all(is.finite(m)))
-      stop(what, ' has infinite values.', call. = FALSE)
+      stop_input(what, ' has infinite values.')
     return (m)
   }
 
   if (is.data.frame(s)) {
 
     if (ncol(s) == 0)
-      stop(what, ' has no columns.', call. = FALSE)
+      stop_input(what, ' has no columns.')
 
     rn  <- if (.row_names_info(s) > 0) rownames(s) else NULL
     idx <- match_rows(labels, n, rn, nrow(s), ref = '`x`', what = what)
@@ -445,10 +445,10 @@ varpart_set <- function (s, name, data, n, labels, env) {
 
     na <- names(s)[vapply(s, anyNA, logical(1))]
     if (length(na))
-      stop(what, ' has missing values (NA) in ', name_list(na), '.', call. = FALSE)
+      stop_input(what, ' has missing values (NA) in ', name_list(na), '.')
     inf <- names(s)[vapply(s, function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
     if (length(inf))
-      stop(what, ' has infinite values in ', name_list(inf), '.', call. = FALSE)
+      stop_input(what, ' has infinite values in ', name_list(inf), '.')
 
     for (j in seq_along(s)) if (is.character(s[[j]])) s[[j]] <- factor(s[[j]])
 
@@ -456,7 +456,7 @@ varpart_set <- function (s, name, data, n, labels, env) {
     return (centred_model_matrix(tt, s)$x)
   }
 
-  stop(what, ' must be a formula, data frame, matrix, or vector.', call. = FALSE)
+  stop_input(what, ' must be a formula, data frame, matrix, or vector.')
 }
 
 
@@ -533,8 +533,8 @@ varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus) {
   n  <- y$n
   pm <- perm_matrix(permutations, n)
   if (pm$n_perm < 1)
-    stop('With `chisquare = TRUE`, `permutations` must be at least 1: ',
-         'the adjusted R-squared is estimated by permutation.', call. = FALSE)
+    stop_input('With `chisquare = TRUE`, `permutations` must be at least 1: ',
+         'the adjusted R-squared is estimated by permutation.')
 
   lapply(masks, function (mask) {
 
@@ -544,7 +544,7 @@ varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus) {
       pm$perms, pm$n_perm, seed, TRUE, cpus )
 
     if (!is.null(res$empty))
-      stop(cca_empty_msg(res$empty, y$labels), call. = FALSE)
+      stop_input(cca_empty_msg(res$empty, y$labels))
 
     r2 <- cca_r_squared(res, pm$n_perm, d, n)
     list(

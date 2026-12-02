@@ -54,7 +54,7 @@ model_design <- function (
     allow_empty = FALSE, env = parent.frame(2) ) {
 
   if (missing(data) || is.null(data))
-    stop('`data` is required: a data.frame of sample metadata.', call. = FALSE)
+    stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
 
 
   # A vector or factor is one variable, `group`.
@@ -66,7 +66,7 @@ model_design <- function (
 
   if (!is.data.frame(data)) {
     if (!is.matrix(data))
-      stop('`data` must be a data.frame, matrix, vector, or factor.', call. = FALSE)
+      stop_input('`data` must be a data.frame, matrix, vector, or factor.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
   }
 
@@ -79,9 +79,9 @@ model_design <- function (
       strata     <- data[[strata]]
     }
     else if (length(strata) != nrow(data) || !is.null(dim(strata))) {
-      stop(
+      stop_input(
         '`strata` must be the name of a column of `data`, or have one value ',
-        'per row of `data` (', nrow(data), ').', call. = FALSE )
+        'per row of `data` (', nrow(data), ').', arg = 'strata' )
     }
   }
 
@@ -101,7 +101,7 @@ model_design <- function (
 
   if (!is.null(strata)) {
     strata <- strata[idx]
-    if (anyNA(strata)) stop('`strata` must not contain NAs.', call. = FALSE)
+    if (anyNA(strata)) stop_input('`strata` must not contain NAs.', arg = 'strata', class = 'mieco_na_error')
     strata <- as.integer(factor(strata, exclude = NULL)) - 1L
   }
 
@@ -119,12 +119,12 @@ model_design <- function (
     # Parse without evaluating: R 3.6's as.formula('trt') evaluates `trt`.
     f <- tryCatch(str2lang(formula), error = function (e) NULL)
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop('`formula` must be a formula, such as `~ treatment + ph`.', call. = FALSE)
+      stop_input('`formula` must be a formula, such as `~ treatment + ph`.', arg = 'formula')
     formula <- eval(f)
     environment(formula) <- env
   }
   if (!inherits(formula, 'formula'))
-    stop('`formula` must be a formula, such as `~ treatment + ph`.', call. = FALSE)
+    stop_input('`formula` must be a formula, such as `~ treatment + ph`.', arg = 'formula')
 
   env <- environment(formula)
   if (length(formula) == 3) formula <- formula[-2]
@@ -132,7 +132,7 @@ model_design <- function (
 
   tt <- tryCatch(
     stats::terms(formula, data = data, specials = 'Condition'),
-    error = function (e) stop('Invalid `formula`: ', conditionMessage(e), call. = FALSE) )
+    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
   if (attr(tt, 'response') > 0)
     tt <- stats::delete.response(tt)  # nocov: the response was dropped above
@@ -145,18 +145,18 @@ model_design <- function (
     obj <- get0(v, envir = environment(formula), inherits = TRUE)
     !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
   if (length(missing))
-    stop('Not found in `data`: ', name_list(missing), call. = FALSE)
+    stop_input('Not found in `data`: ', name_list(missing))
 
   used <- intersect(vars, names(data))
   na   <- used[vapply(data[used], anyNA, logical(1))]
   if (length(na))
-    stop('Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
-         name_list(na), call. = FALSE)
+    stop_input('Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
+         name_list(na), arg = 'data', columns = na, class = 'mieco_na_error')
 
   inf <- used[vapply(data[used], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))
-    stop('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf), call. = FALSE)
+    stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
+         name_list(inf))
 
   term_labels <- attr(tt, 'term.labels')
   cond_vars   <- attr(tt, 'specials')$Condition  # rows of attr(tt, 'factors')
@@ -169,7 +169,7 @@ model_design <- function (
     cond_terms <- which(colSums(fac[cond_vars, , drop = FALSE] != 0) > 0)
 
     if (any(colSums(fac[, cond_terms, drop = FALSE] != 0) > 1))
-      stop('Condition() terms cannot be part of an interaction.', call. = FALSE)
+      stop_input('Condition() terms cannot be part of an interaction.')
 
     # Condition(a + b, c) -> ~ a + b + c
     vlist <- as.list(attr(tt, 'variables'))[-1]
@@ -184,7 +184,7 @@ model_design <- function (
   if (length(cond_terms) == length(term_labels)) {
 
     if (!allow_empty)
-      stop('`formula` has no terms to test.', call. = FALSE)
+      stop_input('`formula` has no terms to test.', arg = 'formula')
 
     # Only conditions: nothing to constrain.
     return (list(
@@ -233,36 +233,44 @@ match_rows <- function (
   if (named && all(grepl("^[0-9]+$", names)))
     named <- all(labels %in% names)
 
+  # The argument at fault, for the error's `arg` field: `what` without its
+  # backticks, when it is one name.
+  arg <- if (grepl('^`[A-Za-z_.][A-Za-z0-9_.]*`$', what)) gsub('`', '', what, fixed = TRUE)
+
   if (named) {
 
     if (anyDuplicated(labels))
-      stop(ref, ' has duplicate sample names, so ', what, ' cannot be matched to them.', call. = FALSE)
+      stop_input(
+        ref, ' has duplicate sample names, so ', what, ' cannot be matched to them.',
+        arg = arg, samples = unique(labels[duplicated(labels)]), class = 'mieco_match_error' )
     if (anyDuplicated(names))
-      stop(what, ' has duplicate ', unit, ' names.', call. = FALSE)
+      stop_input(
+        what, ' has duplicate ', unit, ' names: ', name_list(unique(names[duplicated(names)])), '.',
+        arg = arg, class = 'mieco_match_error' )
 
     idx <- match(labels, names)
 
     if (anyNA(idx)) {
       miss <- labels[is.na(idx)]
-      stop(
+      stop_input(
         sprintf('%d sample%s in %s %s no %s in %s: %s',
           length(miss), if (length(miss) == 1) '' else 's', ref,
           if (length(miss) == 1) 'has' else 'have', unit, what, name_list(miss) ),
-        call. = FALSE )
+        arg = arg, samples = miss, class = 'mieco_match_error' )
     }
 
     return (idx)
   }
 
   if (n_rows != n)
-    stop(
+    stop_input(
       sprintf('%s has %d %s%s, but %s has %d sample%s.', what, n_rows, unit,
               if (n_rows == 1) '' else 's', ref, n, if (n == 1) '' else 's'),
       if (!is.null(labels) && unit == 'value')
         sprintf('\nName the values of %s to match them to the samples by name.', what)
       else if (!is.null(labels))
         sprintf('\nGive %s %s names to match its %ss to the samples by name.', what, unit, unit),
-      call. = FALSE )
+      arg = arg, class = 'mieco_match_error' )
 
   seq_len(n)
 }
@@ -292,9 +300,9 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
   if (is.null(v)) return (NULL)
 
   if (!is.atomic(v) || !is.null(dim(v)))
-    stop(
+    stop_input(
       '`', arg, '` must be a vector with one value per sample',
-      if (!is.null(data)) ', or the name of a column of `data`', '.', call. = FALSE )
+      if (!is.null(data)) ', or the name of a column of `data`', '.', arg = arg )
 
   one_name <- is.character(v) && length(v) == 1
 
@@ -304,20 +312,21 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
       return (data[[v]][idx])
 
     if (one_name && nrow(data) != 1)
-      stop(
+      stop_input(
         '`', arg, '` must be the name of a column of `data`, but ',
-        name_list(v), ' is not one.', call. = FALSE )
+        name_list(v), ' is not one.', arg = arg )
 
     if (length(v) != nrow(data))
-      stop(
+      stop_input(
         'With `data`, `', arg, '` must be the name of a column of `data`, ',
-        'or have one value per row of `data` (', nrow(data), ').', call. = FALSE )
+        'or have one value per row of `data` (', nrow(data), ').',
+        arg = arg, class = 'mieco_match_error' )
 
     return (v[idx])
   }
 
   if (one_name && n != 1)
-    stop('`', arg, '` names a column, but `data` is not given.', call. = FALSE)
+    stop_input('`', arg, '` names a column, but `data` is not given.', arg = arg)
 
   nms <- names(v)
   if (!is.null(nms) && (anyNA(nms) || anyDuplicated(nms))) nms <- NULL
@@ -882,26 +891,26 @@ perm_matrix <- function (permutations, n) {
     p <- permutations
     if (!is.numeric(p) || anyNA(p) || ncol(p) != n || any(p != round(p)) ||
         any(p < 1 | p > n))
-      stop('A `permutations` matrix must have ', n, ' columns (one per sample) ',
-           'of whole numbers, with one permutation of 1 to ', n, ' per row.', call. = FALSE)
+      stop_input('A `permutations` matrix must have ', n, ' columns (one per sample) ',
+           'of whole numbers, with one permutation of 1 to ', n, ' per row.')
 
     storage.mode(p) <- 'integer'
     ok <- apply(p, 1L, function (r) all(sort.int(r, method = 'radix') == seq_len(n)))
     if (!all(ok))
-      stop('Row ', which(!ok)[[1]], ' of `permutations` is not a permutation of 1 to ', n, '.', call. = FALSE)
+      stop_input('Row ', which(!ok)[[1]], ' of `permutations` is not a permutation of 1 to ', n, '.')
 
     return(list(n_perm = nrow(p), perms = t(p) - 1L))
   }
 
   if (!is.numeric(permutations) || length(permutations) != 1 || !is.finite(permutations) ||
       permutations < 0 || permutations %% 1 != 0)
-    stop('`permutations` must be a whole number of at least 0, or a matrix ',
-         'with one permutation per row.', call. = FALSE)
+    stop_input('`permutations` must be a whole number of at least 0, or a matrix ',
+         'with one permutation per row.', arg = 'permutations')
 
   # Each permutation's statistics are kept, and memory for them is taken
   # before the first check for an interrupt.
   if (permutations > 1e8)
-    stop('`permutations` must be at most 1e8 (100 million).', call. = FALSE)
+    stop_input('`permutations` must be at most 1e8 (100 million).', arg = 'permutations')
 
   list(n_perm = as.integer(permutations), perms = NULL)
 }

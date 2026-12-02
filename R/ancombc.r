@@ -399,7 +399,7 @@ ancombc_fit <- function (env, v2) {
   if (v2) {
     pc <- env$pseudocount
     if (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0)
-      stop('`pseudocount` must be a single non-negative number.', call. = FALSE)
+      stop_input('`pseudocount` must be a single non-negative number.', arg = 'pseudocount')
   }
 
   na_rule(env, 'counts', c('groups', 'formula'))
@@ -412,17 +412,17 @@ ancombc_fit <- function (env, v2) {
   max_iters <- env$max_iters
   if (!is.numeric(max_iters) || length(max_iters) != 1L || !is.finite(max_iters) ||
       max_iters < 1 || max_iters %% 1 != 0 || max_iters > .Machine$integer.max)
-    stop('`max_iters` must be a single positive integer.', call. = FALSE)
+    stop_input('`max_iters` must be a single positive integer.', arg = 'max_iters')
   max_iters <- as.integer(max_iters)
 
   tol <- env$tol
   if (!is.numeric(tol) || length(tol) != 1L || !is.finite(tol) || tol <= 0)
-    stop('`tol` must be a single positive number.', call. = FALSE)
+    stop_input('`tol` must be a single positive number.', arg = 'tol')
   tol <- as.double(tol)
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
-    stop('`alpha` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
   alpha <- as.double(alpha)
 
   var_quantile <- NULL
@@ -430,7 +430,7 @@ ancombc_fit <- function (env, v2) {
     var_quantile <- env$var_quantile
     if (!is.numeric(var_quantile) || length(var_quantile) != 1L ||
         is.na(var_quantile) || var_quantile < 0 || var_quantile > 1)
-      stop('`var_quantile` must be a single number between 0 and 1.', call. = FALSE)
+      stop_input('`var_quantile` must be a single number between 0 and 1.', arg = 'var_quantile')
     var_quantile <- as.double(var_quantile)
   }
 
@@ -477,9 +477,9 @@ ancombc_fit <- function (env, v2) {
 
   bad <- which(res$n_used == 0L)
   if (length(bad))
-    stop(
+    stop_input(
       'No estimable features remain for covariate ', name_list(covariates[bad]),
-      '. Consider a simpler model or a positive `pseudocount`.', call. = FALSE )
+      '. Consider a simpler model or a positive `pseudocount`.' )
 
 
   #--------------------------------------------------------
@@ -614,9 +614,9 @@ ancombc_sensitivity_arg <- function (x) {
   if (isFALSE(x) || is.null(x)) return (numeric(0))
   if (isTRUE(x)) return (c(0.1, 0.5, 1))
   if (!is.numeric(x) || length(x) < 1L || any(!is.finite(x)) || any(x <= 0))
-    stop(
+    stop_input(
       '`sensitivity` must be TRUE, FALSE, or a vector of positive ',
-      'pseudocounts.', call. = FALSE )
+      'pseudocounts.', arg = 'sensitivity' )
   as.double(x)
 }
 

@@ -109,8 +109,8 @@ plot_legend_pos <- function (legend) {
   pos <- c('bottomright', 'bottom', 'bottomleft', 'left', 'topleft', 'top',
            'topright', 'right', 'center')
   if (!is.character(legend) || length(legend) != 1 || !legend %in% pos)
-    stop('`legend` must be one of ', paste0('"', pos, '"', collapse = ', '),
-         ', or NULL for none.', call. = FALSE)
+    stop_input('`legend` must be one of ', paste0('"', pos, '"', collapse = ', '),
+         ', or NULL for none.', arg = 'legend')
   legend
 }
 
@@ -121,7 +121,7 @@ plot_count <- function (v, arg) {
   if (isTRUE(v))  return (Inf)
   if (isFALSE(v)) return (0)
   if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < 0)
-    stop('`', arg, '` must be a number of at least 0, Inf, TRUE or FALSE.', call. = FALSE)
+    stop_input('`', arg, '` must be a number of at least 0, Inf, TRUE or FALSE.', arg = arg)
   floor(v)
 }
 
@@ -132,7 +132,7 @@ plot_axes <- function (axes, n) {
   ok <- is.numeric(axes) && length(axes) == 2 && all(is.finite(axes)) &&
     all(axes == floor(axes)) && all(axes >= 1) && all(axes <= n) && axes[[1]] != axes[[2]]
   if (!ok)
-    stop(sprintf('`axes` must be two different axis numbers from 1 to %d.', n), call. = FALSE)
+    stop_input(sprintf('`axes` must be two different axis numbers from 1 to %d.', n), arg = 'axes')
   as.integer(axes)
 }
 

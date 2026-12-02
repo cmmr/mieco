@@ -62,7 +62,7 @@ NULL
 print_n_rows <- function (total, n) {
   if (is.null(n)) return (if (total <= 20) total else min(total, 10))
   if (!is.numeric(n) || length(n) != 1 || is.na(n) || n < 0)
-    stop('`n` must be a non-negative number, or Inf.', call. = FALSE)
+    stop_input('`n` must be a non-negative number, or Inf.', arg = 'n')
   as.integer(min(total, n))
 }
 
@@ -71,7 +71,7 @@ print_n_rows <- function (total, n) {
 print_width <- function (width) {
   if (is.null(width)) width <- getOption('width', 80L)
   if (!is.numeric(width) || length(width) != 1 || is.na(width) || width < 10)
-    stop('`width` must be a number of at least 10.', call. = FALSE)
+    stop_input('`width` must be a number of at least 10.', arg = 'width')
   as.integer(width)
 }
 

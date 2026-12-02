@@ -322,50 +322,50 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
   if (length(dots)) {
     nm <- names(dots)
     if (is.null(nm) || any(!nzchar(nm)))
-      stop('Arguments in `...` must be named: they are settings of the forest.', call. = FALSE)
+      stop_input('Arguments in `...` must be named: they are settings of the forest.')
     bad <- setdiff(nm, FV_FOREST_ARGS)
     if (length(bad))
-      stop('Unknown argument', if (length(bad) > 1) 's', ' ', name_list(bad),
+      stop_input('Unknown argument', if (length(bad) > 1) 's', ' ', name_list(bad),
            '. `...` takes these settings of random_forest(): ',
-           paste0('`', FV_FOREST_ARGS, '`', collapse = ', '), '.', call. = FALSE)
+           paste0('`', FV_FOREST_ARGS, '`', collapse = ', '), '.')
     if (anyDuplicated(nm))
-      stop('Arguments in `...` must not be repeated.', call. = FALSE)
+      stop_input('Arguments in `...` must not be repeated.')
   }
 
   n_features <- env$n_features
   if (!is.numeric(n_features) || length(n_features) != 1 || is.na(n_features) ||
       n_features < 1 || (is.finite(n_features) && n_features != floor(n_features)))
-    stop('`n_features` must be a whole number, at least 1, or `Inf`.', call. = FALSE)
+    stop_input('`n_features` must be a whole number, at least 1, or `Inf`.', arg = 'n_features')
 
   test_size <- env$test_size
   if (!is.numeric(test_size) || length(test_size) != 1 || is.na(test_size) ||
       test_size < 0 || test_size >= 1)
-    stop('`test_size` must be a number from 0 up to (not including) 1.', call. = FALSE)
+    stop_input('`test_size` must be a number from 0 up to (not including) 1.', arg = 'test_size')
 
   rfe <- env$rfe
   if (!is.logical(rfe) || length(rfe) != 1 || is.na(rfe))
-    stop('`rfe` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`rfe` must be TRUE or FALSE.', arg = 'rfe')
   rfe_step <- env$rfe_step
   if (!is.numeric(rfe_step) || length(rfe_step) != 1 || !is.finite(rfe_step) || rfe_step <= 0 ||
       (rfe_step >= 1 && rfe_step != floor(rfe_step)))
-    stop('`rfe_step` must be a fraction below 1 or a whole number of features.', call. = FALSE)
+    stop_input('`rfe_step` must be a fraction below 1 or a whole number of features.', arg = 'rfe_step')
   rfe_folds <- env$rfe_folds
   if (!is.numeric(rfe_folds) || length(rfe_folds) != 1 || !is.finite(rfe_folds) ||
       rfe_folds < 2 || rfe_folds != floor(rfe_folds) || rfe_folds > 63)
-    stop('`rfe_folds` must be a whole number from 2 to 63.', call. = FALSE)
+    stop_input('`rfe_folds` must be a whole number from 2 to 63.', arg = 'rfe_folds')
 
   imp_type <- env$importance
   if (!is.character(imp_type) || length(imp_type) != 1 || !imp_type %in% c('impurity', 'permutation'))
-    stop("`importance` must be 'impurity' or 'permutation'.", call. = FALSE)
+    stop_input("`importance` must be 'impurity' or 'permutation'.", arg = 'importance')
 
   conf_level <- env$conf_level
   if (!is.numeric(conf_level) || length(conf_level) != 1 || is.na(conf_level) ||
       conf_level <= 0 || conf_level >= 1)
-    stop('`conf_level` must be a number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a number strictly between 0 and 1.', arg = 'conf_level')
   n_bootstraps <- env$n_bootstraps
   if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || !is.finite(n_bootstraps) ||
       n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e7)
-    stop('`n_bootstraps` must be a whole number from 1 to 1e7.', call. = FALSE)
+    stop_input('`n_bootstraps` must be a whole number from 1 to 1e7.', arg = 'n_bootstraps')
   n_bootstraps <- as.integer(n_bootstraps)
 
 
@@ -374,7 +374,7 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
   #--------------------------------------------------------
   smp <- count_samples(counts, margin)
   n   <- smp$n
-  if (n < 2) stop('`counts` must have at least two samples.', call. = FALSE)
+  if (n < 2) stop_input('`counts` must have at least two samples.', arg = 'counts')
   inp <- c(list(labels = smp$labels, n = n, ref = '`counts`'),
            long_data(env$data, smp$labels, n, '`counts`'))
   md  <- long_meta(inp, env$subjects, env$states, FALSE, is.null(env$states), subjects_ok = TRUE)
@@ -391,8 +391,8 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
   n_test  <- as.integer(ceiling(test_size * n))
   n_train <- n - n_test
   if (n_train < 2)
-    stop(sprintf('`test_size` (%s) leaves fewer than two of the %d samples to train on.',
-                 format(test_size), n), call. = FALSE)
+    stop_input(sprintf('`test_size` (%s) leaves fewer than two of the %d samples to train on.',
+                 format(test_size), n), arg = 'test_size')
   if (n_test == 0) {
     train <- seq_len(n)
     test  <- integer(0)
@@ -616,7 +616,7 @@ plot.mieco_feature_volatility <- function (
     legend = 'topright', col = NULL, ... ) {
 
   ft <- x$features
-  if (nrow(ft) == 0) stop('`x` has no features to draw.', call. = FALSE) # nocov
+  if (nrow(ft) == 0) stop_input('`x` has no features to draw.', arg = 'x') # nocov
   if (is.character(feature) && length(feature) == 1 && feature %in% ft$feature) {
     f <- match(feature, ft$feature)
   }
@@ -625,11 +625,11 @@ plot.mieco_feature_volatility <- function (
     f <- as.integer(feature)
   }
   else {
-    stop('`feature` must be the name of one of the features of `x` or its ',
-         'rank, from 1 to ', nrow(ft), '.', call. = FALSE)
+    stop_input('`feature` must be the name of one of the features of `x` or its ',
+         'rank, from 1 to ', nrow(ft), '.', arg = 'feature')
   }
   nb  <- plot_count(n_bars, 'n_bars')
-  if (nb < 1) stop('`n_bars` must be at least 1.', call. = FALSE)
+  if (nb < 1) stop_input('`n_bars` must be at least 1.', arg = 'n_bars')
   pos <- plot_legend_pos(legend)
   fname <- ft$feature[[f]]
 

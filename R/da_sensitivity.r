@@ -220,7 +220,7 @@ da_sensitivity <- function (
   args   <- da_sens_args(list(...), method)
 
   if (!(isTRUE(crossed) || isFALSE(crossed)))
-    stop('`crossed` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`crossed` must be TRUE or FALSE.', arg = 'crossed')
 
   grids <- da_sens_grids(method, args, pseudocounts, zeros, scale_sds)
   runs  <- da_sens_runs(grids, crossed)
@@ -286,9 +286,8 @@ da_sensitivity <- function (
     fits[[i]] <- withCallingHandlers(
       tryCatch(
         da_sens_call(cnt, id, a),
-        error = function (e) stop(
-          'The run with ', r$setting, ' failed: ', conditionMessage(e),
-          call. = FALSE )),
+        error = function (e) restate_error(
+          e, paste0('The run with ', r$setting, ' failed: ', conditionMessage(e)) )),
       warning = function (w) {
         msgs <<- c(msgs, conditionMessage(w))
         invokeRestart('muffleWarning')
@@ -378,9 +377,9 @@ da_sens_grids <- function (method, args, pseudocounts, zeros, scale_sds) {
   none <- function (x) is.null(x) || isFALSE(x)
 
   if (none(pseudocounts) && none(zeros) && none(scale_sds))
-    stop(
+    stop_input(
       'Give at least one of `pseudocounts`, `zeros` or `scale_sds`: the ',
-      'settings to vary.', call. = FALSE )
+      'settings to vary.' )
 
   having <- function (arg) {
     ok <- vapply(list_da_tests('func'), function (f) arg %in% names(formals(f)), logical(1))
@@ -392,11 +391,11 @@ da_sens_grids <- function (method, args, pseudocounts, zeros, scale_sds) {
     if (isTRUE(x)) return (default)
     if (!is.numeric(x) || length(x) < 1L || any(!is.finite(x)) || any(x < 0) ||
         (!min_ok && any(x == 0)))
-      stop(
+      stop_input(
         '`', arg, '` must be TRUE or a vector of ',
-        if (min_ok) 'non-negative' else 'positive', ' numbers.', call. = FALSE )
+        if (min_ok) 'non-negative' else 'positive', ' numbers.', arg = arg )
     if (anyDuplicated(x))
-      stop('`', arg, '` must not repeat a value.', call. = FALSE)
+      stop_input('`', arg, '` must not repeat a value.', arg = arg)
     as.double(x)
   }
 
@@ -405,9 +404,9 @@ da_sens_grids <- function (method, args, pseudocounts, zeros, scale_sds) {
 
   if (length(pcs)) {
     if (!'pseudocount' %in% method$params)
-      stop(
+      stop_input(
         '`pseudocounts`: `', id, '` has no `pseudocount` argument. Methods ',
-        'with one: ', having('pseudocount'), '.', call. = FALSE )
+        'with one: ', having('pseudocount'), '.', arg = 'pseudocounts' )
 
     # A norm without logs adds no pseudocount: every run would be the same.
     if ('norm' %in% method$params) {
@@ -416,10 +415,10 @@ da_sens_grids <- function (method, args, pseudocounts, zeros, scale_sds) {
         match.arg(tolower(norm), NORM_NAMES),
         error = function (e) NULL )
       if (!is.null(norm) && !norm %in% c('clr', 'log'))
-        stop(
+        stop_input(
           '`pseudocounts`: with `norm = "', norm, '"`, `', id, '` adds no ',
           'pseudocount, so every run would be the same. Use `norm = "clr"` ',
-          'or `"log"`.', call. = FALSE )
+          'or `"log"`.', arg = 'pseudocounts' )
     }
 
     # linda() with imputed zeros adds no pseudocount either.
@@ -427,39 +426,39 @@ da_sens_grids <- function (method, args, pseudocounts, zeros, scale_sds) {
       zh <- args$zero_handling
       if (is.character(zh) && length(zh) == 1L && !is.na(zh) &&
           startsWith('imputation', tolower(zh)) && nzchar(zh))
-        stop(
+        stop_input(
           '`pseudocounts`: with `zero_handling = "imputation"`, `', id, '` adds ',
           'no pseudocount, so every run would be the same. Use ',
-          '`zero_handling = "pseudocount"`.', call. = FALSE )
+          '`zero_handling = "pseudocount"`.', arg = 'pseudocounts' )
     }
   }
 
   if (length(sds) && !'scale_sd' %in% method$params)
-    stop(
+    stop_input(
       '`scale_sds`: `', id, '` has no `scale_sd` argument. Methods with one: ',
-      having('scale_sd'), '.', call. = FALSE )
+      having('scale_sd'), '.', arg = 'scale_sds' )
 
   zs <- character(0)
   if (!none(zeros)) {
     if (!isTRUE(method$zero_free_ok)) {
       ok <- list_da_tests()
-      stop(
+      stop_input(
         '`zeros`: `', id, '` needs the table\'s zeros (it models counts, ',
         'or presence), so it can\'t take a table with its zeros replaced. ',
         'Methods that can: ',
-        paste(ok$id[ok$zero_free_ok], collapse = ', '), '.', call. = FALSE )
+        paste(ok$id[ok$zero_free_ok], collapse = ', '), '.', arg = 'zeros' )
     }
     if (isTRUE(zeros)) {
       zs <- list_zero_replacements('id')
     }
     else {
       if (!is.character(zeros) || length(zeros) < 1L || anyNA(zeros))
-        stop(
+        stop_input(
           '`zeros` must be TRUE or the names of zero replacement methods ',
-          '(list_zero_replacements()).', call. = FALSE )
+          '(list_zero_replacements()).', arg = 'zeros' )
       zs <- vapply(zeros, function (z) match_zero_replacement(z)$id, '', USE.NAMES = FALSE)
       if (anyDuplicated(zs))
-        stop('`zeros` must not name a method twice.', call. = FALSE)
+        stop_input('`zeros` must not name a method twice.', arg = 'zeros')
     }
   }
 
@@ -652,12 +651,12 @@ plot.mieco_da_sensitivity <- function (
   type <- match.arg(type)
   n    <- plot_count(n_features, 'n_features')
   if (n < 1)
-    stop('`n_features` must be at least 1.', call. = FALSE)
+    stop_input('`n_features` must be at least 1.', arg = 'n_features')
 
   runs <- attr(x, 'runs', exact = TRUE)
   summ <- attr(x, 'summary', exact = TRUE)
   if (is.null(runs) || is.null(summ))
-    stop('`x` has lost its `runs` or `summary` attribute.', call. = FALSE)
+    stop_input('`x` has lost its `runs` or `summary` attribute.', arg = 'x')
 
   # The covariate (model methods).
   covs <- unique(x$covariate)
@@ -668,7 +667,7 @@ plot.mieco_da_sensitivity <- function (
     if (is.null(covariate)) covariate <- attr(x, 'covariate', exact = TRUE)
     if (is.null(covariate)) covariate <- covs[[1L]]
     if (!is.character(covariate) || length(covariate) != 1 || !covariate %in% covs)
-      stop('`covariate` must be one of ', name_list(covs), '.', call. = FALSE)
+      stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
   }
   in_cov <- function (v) if (is.na(covariate)) is.na(v) else v %in% covariate
   d    <- data.frame(unclass(x)[c('feature', 'run', 'effect', 'reject')], stringsAsFactors = FALSE)
@@ -710,7 +709,7 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
   params <- setdiff(unique(runs$parameter), 'base')
   if (!is.null(parameter)) {
     if (!is.character(parameter) || length(parameter) != 1 || !parameter %in% params)
-      stop('`parameter` must be one of ', name_list(params), '.', call. = FALSE)
+      stop_input('`parameter` must be one of ', name_list(params), '.', arg = 'parameter')
     runs <- runs[runs$parameter %in% c('base', parameter), , drop = FALSE]
   }
 
@@ -811,10 +810,9 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
 
   eff_name <- info$effect_name
   if (is.null(eff_name) || is.na(eff_name))
-    stop(
+    stop_input(
       'The "traces" plot draws effect sizes, and `',
-      info$method, '` gives none: use type = "tiles".',
-      call. = FALSE )
+      info$method, '` gives none: use type = "tiles".' )
 
   cols   <- c('pseudocount', 'zeros', 'scale_sd')
   varied <- cols[vapply(cols, function (p) any(!is.na(runs[[p]])), logical(1))]
@@ -823,7 +821,7 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
     parameter <- if (length(num)) num[[1L]] else varied[[1L]]
   }
   if (!is.character(parameter) || length(parameter) != 1 || !parameter %in% varied)
-    stop('`parameter` must be one of ', name_list(varied), '.', call. = FALSE)
+    stop_input('`parameter` must be one of ', name_list(varied), '.', arg = 'parameter')
 
   # The runs of this setting; with crossed runs, the other setting held at
   # its first value.

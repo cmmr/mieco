@@ -106,22 +106,22 @@ assoc_pairs <- function (x, threshold = NULL, alpha = NULL, p_adjust = 'BH') {
   #--------------------------------------------------------
   if (!is.null(threshold) &&
       (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold < 0))
-    stop('`threshold` must be NULL or a single non-negative number.', call. = FALSE)
+    stop_input('`threshold` must be NULL or a single non-negative number.', arg = 'threshold')
 
   if (!is.null(alpha) && (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1))
-    stop('`alpha` must be NULL or a single number above 0 and at most 1.', call. = FALSE)
+    stop_input('`alpha` must be NULL or a single number above 0 and at most 1.', arg = 'alpha')
 
   if (!is.character(p_adjust) || length(p_adjust) != 1L || !p_adjust %in% stats::p.adjust.methods)
-    stop(
+    stop_input(
       '`p_adjust` must be one of ',
-      paste0('"', stats::p.adjust.methods, '"', collapse = ', '), '.', call. = FALSE )
+      paste0('"', stats::p.adjust.methods, '"', collapse = ', '), '.', arg = 'p_adjust' )
 
   a <- assoc_pairs_input(x)
 
   if (!is.null(alpha) && is.null(a$p_value))
-    stop(
+    stop_input(
       '`alpha` needs p-values, and `x` has none. ',
-      'Run sparcc() with `permutations` to get them.', call. = FALSE )
+      'Run sparcc() with `permutations` to get them.', arg = 'alpha' )
 
 
   cut       <- assoc_threshold(x, a$method, threshold)
@@ -207,11 +207,11 @@ assoc_pairs_input <- function (x) {
 
     m    <- dist_metric_of(x)
     info <- feature_assoc_info(m)
-    if (is.null(info)) stop(msg, call. = FALSE)
+    if (is.null(info)) stop_input(msg)
     if (!identical(info$kind, 'similarity'))
-      stop(
+      stop_input(
         '`x` is from ', m, '(), a dissimilarity, not a correlation. ',
-        'Use rho_p() for proportionality on a correlation scale.', call. = FALSE )
+        'Use rho_p() for proportionality on a correlation scale.', arg = 'x' )
 
     n   <- as.integer(attr(x, 'Size', exact = TRUE))
     lab <- attr(x, 'Labels', exact = TRUE)
@@ -237,7 +237,7 @@ assoc_pairs_input <- function (x) {
 
     d <- diag(x)
     if (!isTRUE(all.equal(unname(x), unname(t(x)))) || anyNA(d) || any(abs(d - 1) > 1e-8))
-      stop(msg, call. = FALSE)
+      stop_input(msg)
 
     n   <- nrow(x)
     lab <- colnames(x)
@@ -253,7 +253,7 @@ assoc_pairs_input <- function (x) {
       p_value  = NULL ))
   }
 
-  stop(msg, call. = FALSE)
+  stop_input(msg)
 }
 
 

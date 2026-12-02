@@ -174,7 +174,7 @@
 root_midpoint <- function (tree, edge_labels = FALSE) {
 
   if (!(identical(edge_labels, TRUE) || identical(edge_labels, FALSE)))
-    stop('`edge_labels` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`edge_labels` must be TRUE or FALSE.', arg = 'edge_labels')
 
   tree <- tree_check(tree)
   ntip <- length(tree$tip.label)
@@ -206,7 +206,7 @@ root_midpoint <- function (tree, edge_labels = FALSE) {
 # returned with edge.length NULL.
 tree_check <- function (tree, lengths = TRUE) {
 
-  bad <- function (...) stop('`tree` ', ..., call. = FALSE)
+  bad <- function (...) stop_input('`tree` ', ..., arg = 'tree')
 
   if (!inherits(tree, 'phylo'))
     bad('must be a phylo object, e.g. from read_tree().')

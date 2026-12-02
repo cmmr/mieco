@@ -163,16 +163,16 @@ assoc_cohesion <- function (
 
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > 1e6)
-    stop('`n_draws` must be a whole number from 1 to 1e6.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number from 1 to 1e6.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   if (!is.numeric(persistence) || length(persistence) != 1L || is.na(persistence) ||
       persistence < 0 || persistence > 1)
-    stop('`persistence` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`persistence` must be a single number from 0 to 1.', arg = 'persistence')
 
   if (!is.numeric(min_abundance) || length(min_abundance) != 1L || is.na(min_abundance) ||
       min_abundance < 0 || min_abundance > 1)
-    stop('`min_abundance` must be a single number from 0 to 1.', call. = FALSE)
+    stop_input('`min_abundance` must be a single number from 0 to 1.', arg = 'min_abundance')
 
   validate_seed()
   validate_cpus()
@@ -184,7 +184,7 @@ assoc_cohesion <- function (
   smps  <- if (is.null(st$samples))  as.character(seq_len(ns)) else st$samples
   used  <- st$totals > 0
   n     <- sum(used)
-  if (n < 3L) stop('`counts` must have at least 3 samples with counts.', call. = FALSE)
+  if (n < 3L) stop_input('`counts` must have at least 3 samples with counts.', arg = 'counts')
 
 
   #--------------------------------------------------------
@@ -205,7 +205,7 @@ assoc_cohesion <- function (
     }
   }
   if (sum(keep) < 2L)
-    stop('Fewer than two features pass the filters.', call. = FALSE)
+    stop_input('Fewer than two features pass the filters.')
 
 
   #--------------------------------------------------------
@@ -261,18 +261,18 @@ cohesion_input <- function (x) {
   if (inherits(x, 'dist')) {
     info <- feature_assoc_info(dist_metric_of(x))
     if (!is.null(info) && identical(info$kind, 'dissimilarity'))
-      stop(
+      stop_input(
         '`x` is from ', info$id, '(), a dissimilarity, not an association ',
-        'on a correlation scale.', call. = FALSE )
+        'on a correlation scale.', arg = 'x' )
     m <- as.matrix(x)
   }
   else m <- x
 
   if (!is.matrix(m) || !is.numeric(m) || nrow(m) != ncol(m) ||
       is.null(rownames(m)) || !identical(rownames(m), colnames(m)))
-    stop(
+    stop_input(
       '`x` must be an association result or a square numeric matrix with ',
-      'the features\' names as row and column names.', call. = FALSE )
+      'the features\' names as row and column names.', arg = 'x' )
   m
 }
 
@@ -334,7 +334,7 @@ plot.mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'top
   lev <- NULL
   if (!is.null(groups)) {
     if (length(groups) != nrow(df))
-      stop('`groups` must have one value per sample.', call. = FALSE)
+      stop_input('`groups` must have one value per sample.', arg = 'groups')
     g   <- as.factor(groups)
     lev <- levels(g)
     col <- plot_palette(length(lev))[as.integer(g)]

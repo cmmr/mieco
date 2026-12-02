@@ -279,9 +279,9 @@ sparcc_fit <- function (env, details = FALSE, log_fractions = NULL, block_pairs 
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < min ||
         v %% 1 != 0 || v > .Machine$integer.max)
-      stop(
+      stop_input(
         '`', arg, '` must be a single ',
-        if (min > 0) 'positive' else 'non-negative', ' integer.', call. = FALSE )
+        if (min > 0) 'positive' else 'non-negative', ' integer.', arg = arg )
     as.integer(v)
   }
   n_draws        <- count_arg('n_draws', 1)
@@ -290,7 +290,7 @@ sparcc_fit <- function (env, details = FALSE, log_fractions = NULL, block_pairs 
 
   thr <- env$exclusion_threshold
   if (!is.numeric(thr) || length(thr) != 1L || is.na(thr) || thr < 0)
-    stop('`exclusion_threshold` must be a single non-negative number.', call. = FALSE)
+    stop_input('`exclusion_threshold` must be a single non-negative number.', arg = 'exclusion_threshold')
   thr <- as.double(thr)
 
   given <- NULL
@@ -388,11 +388,11 @@ sparcc_input <- function (env) {
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (any(vals %% 1 != 0))
     warning(
       '`counts` are not all whole numbers. SparCC expects raw counts: the ',
@@ -410,9 +410,9 @@ sparcc_input <- function (env) {
   D <- as.integer(dims[[3L - margin]])
   n <- as.integer(dims[[margin]])
   if (D < 4L)
-    stop('`counts` must have at least 4 features for SparCC.', call. = FALSE)
+    stop_input('`counts` must have at least 4 features for SparCC.', arg = 'counts')
   if (n < 3L)
-    stop('`counts` must have at least 3 samples for SparCC.', call. = FALSE)
+    stop_input('`counts` must have at least 3 samples for SparCC.', arg = 'counts')
 
   list(
     D        = D,

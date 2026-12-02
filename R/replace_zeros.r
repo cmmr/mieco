@@ -164,11 +164,10 @@ ZERO_REPLACEMENTS <- local({
 replace_zeros <- function (counts, method, ...) {
 
   if (missing(method))
-    stop(
+    stop_input(
       '`method` is required: the zero replacement method, one of ',
       paste(collapse = ', ', sort(ZERO_REPLACEMENTS$id)), '. There is no ',
-      'default, because the choice affects every downstream log ratio.',
-      call. = FALSE )
+      'default, because the choice affects every downstream log ratio.', arg = 'method' )
 
   method <- match_zero_replacement(method)
 
@@ -277,9 +276,9 @@ list_zero_replacements <- function (
 #'
 match_zero_replacement <- function (method) {
 
-  if (!is.character(method)) stop('`method` must be a character vector')
-  if (length(method) != 1)   stop('`method` must be length 1')
-  if (is.na(method))         stop('`method` must not be NA')
+  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
+  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
+  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
 
   df <- ZERO_REPLACEMENTS
 
@@ -289,17 +288,17 @@ match_zero_replacement <- function (method) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop('`method` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
 
   match <- match_name(needle, 'ZERO_REPLACEMENTS', df$id)
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'method' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'method' )
 
   zero_replacement_info(df[df$id == match,])
 }
@@ -405,9 +404,9 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
   else {
     if (!is.numeric(delta) || !is.null(dim(delta)) || length(delta) == 0 ||
         anyNA(delta) || !all(is.finite(delta)) || !all(delta > 0 & delta < 1))
-      stop(
+      stop_input(
         '`delta` must be a proportion between 0 and 1 (exclusive): one value, ',
-        'or one per sample.', call. = FALSE )
+        'or one per sample.', arg = 'delta' )
     storage.mode(delta) <- 'double'  # keeping its names
     if (length(delta) > 1L) {
       delta <- per_sample(
@@ -422,15 +421,14 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
   # A sample's non-zero proportions are scaled by 1 - (its zeros) * delta.
   bad <- which(1 - info$sample_zeros * delta <= 0)
   if (length(bad))
-    stop(
+    stop_input(
       sprintf(
         paste0(
           'Multiplicative replacement created negative proportions (or zeros) ',
           'in %d sample%s (%s): `delta` times a sample\'s number of zeros must ',
           'be below 1. Consider using a smaller `delta`.' ),
         length(bad), if (length(bad) == 1) '' else 's',
-        name_list(if (is.null(info$samples)) bad else info$samples[bad]) ),
-      call. = FALSE )
+        name_list(if (is.null(info$samples)) bad else info$samples[bad]) ) )
 
   res <- .Call(C_replace_zeros_mult, counts, margin, delta)
 
@@ -611,12 +609,12 @@ cmult_replace <- function (
     method, frac, threshold = 0.5, adjust = TRUE, env = parent.frame() ) {
 
   if (!is.numeric(frac) || length(frac) != 1 || is.na(frac) || !(frac > 0 && frac < 1))
-    stop('`frac` must be a single number between 0 and 1 (exclusive).', call. = FALSE)
+    stop_input('`frac` must be a single number between 0 and 1 (exclusive).', arg = 'frac')
   if (!is.numeric(threshold) || length(threshold) != 1 || is.na(threshold) ||
       !(threshold > 0 && threshold <= 1))
-    stop('`threshold` must be a single number above 0 and at most 1.', call. = FALSE)
+    stop_input('`threshold` must be a single number above 0 and at most 1.', arg = 'threshold')
   if (!is.logical(adjust) || length(adjust) != 1 || is.na(adjust))
-    stop('`adjust` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`adjust` must be TRUE or FALSE.', arg = 'adjust')
 
   bayes <- method != 'czm'
   info  <- zero_replacement_input(
@@ -626,7 +624,7 @@ cmult_replace <- function (
   if (method == 'gbm') {
     single <- which(info$feature_nonzeros == 1L)
     if (length(single))
-      stop(
+      stop_input(
         sprintf(
           paste0(
             '`counts` has %d feature%s that %s non-zero in only one sample ',
@@ -637,8 +635,7 @@ cmult_replace <- function (
           length(single), if (length(single) == 1) '' else 's',
           if (length(single) == 1) 'is' else 'are',
           name_list(if (is.null(info$features)) single else info$features[single]),
-          if (length(single) == 1) 'it' else 'them' ),
-        call. = FALSE )
+          if (length(single) == 1) 'it' else 'them' ), arg = 'counts' )
   }
 
   code <- match(method, c('czm', 'bl', 'sq', 'gbm')) - 1L
@@ -650,7 +647,7 @@ cmult_replace <- function (
   # below the sample's share n / (n + s) of its zero parts' priors.
   bad <- which(!(res$kept > 0))
   if (length(bad))
-    stop(
+    stop_input(
       sprintf(
         paste0(
           'Count zero multiplicative replacement created negative proportions ',
@@ -658,8 +655,7 @@ cmult_replace <- function (
           'add up to 1 or more. Use a smaller `frac` or `threshold`.' ),
         length(bad), if (length(bad) == 1) '' else 's',
         name_list(if (is.null(info$samples)) bad else info$samples[bad]),
-        if (length(bad) == 1) 'its' else 'their' ),
-      call. = FALSE )
+        if (length(bad) == 1) 'its' else 'their' ) )
 
   zero_replacement_result(
     res$result, info, env$margin, method, list(n_adjusted = res$n_adjusted) )
@@ -705,11 +701,11 @@ zero_replacement_input <- function (
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (whole && any(vals != round(vals)))
     warning(
       '`counts` has values that are not whole numbers. This method uses each ',
@@ -729,10 +725,10 @@ zero_replacement_input <- function (
   samples  <- if (length(dn[[margin]]))      as.character(dn[[margin]])
 
   if (n < min_samples)
-    stop(
+    stop_input(
       'This method needs at least ', min_samples, ' samples: the prior of ',
       'each sample is estimated from the others. Use `czm` for a single ',
-      'sample.', call. = FALSE )
+      'sample.' )
 
   zc <- .Call(C_zero_counts, counts, margin)
 
@@ -740,25 +736,23 @@ zero_replacement_input <- function (
 
   empty <- which(zc$sample_zeros == D)
   if (length(empty))
-    stop(
+    stop_input(
       sprintf(
         '`counts` has %d sample%s with no non-zero values (%s): there is nothing to scale. Remove %s first.',
         length(empty), if (length(empty) == 1) '' else 's',
-        which_names(empty, samples), if (length(empty) == 1) 'it' else 'them' ),
-      call. = FALSE )
+        which_names(empty, samples), if (length(empty) == 1) 'it' else 'them' ), arg = 'counts' )
 
   if (!empty_features_ok) {
     empty <- which(zc$feature_nonzeros == 0L)
     if (length(empty))
-      stop(
+      stop_input(
         sprintf(
           '`counts` has %d feature%s that %s zero in every sample (%s): nothing can be estimated for %s. Remove %s first.',
           length(empty), if (length(empty) == 1) '' else 's',
           if (length(empty) == 1) 'is' else 'are',
           which_names(empty, features),
           if (length(empty) == 1) 'it' else 'them',
-          if (length(empty) == 1) 'it' else 'them' ),
-        call. = FALSE )
+          if (length(empty) == 1) 'it' else 'them' ), arg = 'counts' )
   }
 
   if (mostly_zero) {

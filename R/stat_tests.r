@@ -187,9 +187,9 @@ dist_test <- function (dm, test, groups = NULL, data = NULL, given = NULL, ..., 
   # `given` is distances, or a column, in any form it takes.
   if (test$id %in% c('mantel', 'mantel_partial')) {
     if (!is.null(formula))
-      stop('`', test$id, '` takes one variable, as `groups`, not a `formula`.', call. = FALSE)
+      stop_input('`', test$id, '` takes one variable, as `groups`, not a `formula`.')
     if (test$id == 'mantel' && !is.null(given))
-      stop('`mantel` takes no `given`: `mantel_partial` does.', call. = FALSE)
+      stop_input('`mantel` takes no `given`: `mantel_partial` does.', arg = 'mantel')
     if (!is.null(groups)) test_group_type(groups, data, test)
     model <- list(y = groups, given = given, data = data)
     model <- model[!vapply(model, is.null, logical(1))]
@@ -240,9 +240,9 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
   if (identical(test$id, 'mirkat') && type == 'categorical') {
     k <- length(unique(if (is.factor(vals)) as.character(droplevels(vals)) else vals))
     if (k != 2)
-      stop(
+      stop_input(
         '`test = "mirkat"` tests numeric values or a binary outcome (two ',
-        'categories), but ', what, ' has ', k, ' categories.', call. = FALSE )
+        'categories), but ', what, ' has ', k, ' categories.', arg = 'test' )
   }
 
   if (type %in% ok) return (invisible())
@@ -257,11 +257,10 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
   if (type == 'categorical' && length(unique(if (is.factor(vals)) as.character(droplevels(vals)) else vals)) != 2)
     others <- setdiff(others, 'mirkat')
 
-  stop(
+  stop_input(
     '`test = "', test$id, '"` tests ', paste(kinds[ok], collapse = ' or '),
     ', but ', what, ' is ', if (type %in% names(kinds)) type else paste0('of class ', type), '.',
-    if (length(others)) paste0(' For ', type, ' values, use: ', paste(others, collapse = ', '), '.'),
-    call. = FALSE )
+    if (length(others)) paste0(' For ', type, ' values, use: ', paste(others, collapse = ', '), '.'), arg = 'test' )
 }
 
 
@@ -351,7 +350,7 @@ list_dist_tests <- function (
 
     kinds <- c('categorical', 'numeric')
     if (length(bad <- setdiff(groups, kinds)) > 0)
-      stop(
+      stop_input(
         "Invalid value for `groups`: ", paste(collapse = ", ", bad), "\n",
         "Options are: NULL, ", paste(collapse = ", ", kinds), "." )
 
@@ -389,9 +388,9 @@ list_dist_tests <- function (
 #'
 match_dist_test <- function (test, groups = NULL) {
 
-  if (!is.character(test)) stop('`test` must be a character vector')
-  if (length(test) != 1)   stop('`test` must be length 1')
-  if (is.na(test))         stop('`test` must not be NA')
+  if (!is.character(test)) stop_input('`test` must be a character vector', arg = 'test')
+  if (length(test) != 1)   stop_input('`test` must be length 1', arg = 'test')
+  if (is.na(test))         stop_input('`test` must not be NA', arg = 'test')
 
   df <- list_dist_tests(groups = groups)
 
@@ -401,35 +400,35 @@ match_dist_test <- function (test, groups = NULL) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(test))
-  if (nchar(needle) == 0) stop('`test` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`test` must contain alphabetic characters', arg = 'test')
 
   # Methods of the other wrappers.
   if (!needle %in% names(exact_names('DIST_TESTS'))) {
     da    <- needle %in% names(exact_names('DA_TESTS'))
     alpha <- needle %in% names(exact_names('ALPHA_TESTS'))
     if (da && alpha)
-      stop(
+      stop_input(
         '`test = "', test, '"` is a test of a count table (use da_test()) ',
-        'or of alpha diversity values (use alpha_test()).', call. = FALSE )
+        'or of alpha diversity values (use alpha_test()).', arg = 'test' )
     if (da)
-      stop(
+      stop_input(
         '`test = "', test, '"` is a differential abundance test of a count ',
-        'table: use da_test().', call. = FALSE )
+        'table: use da_test().', arg = 'test' )
     if (alpha)
-      stop(
+      stop_input(
         '`test = "', test, '"` is a test of alpha diversity values: use ',
-        'alpha_test().', call. = FALSE )
+        'alpha_test().', arg = 'test' )
   }
 
   match <- match_name(needle, 'DIST_TESTS', df$id)
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`test = "', test, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'test' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`test = "', test, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'test' )
 
   dist_test_info(df[df$id == match,])
 }

@@ -154,7 +154,7 @@ plot.mieco_procrustes_test <- function (x, type = c('fit', 'null'), ...) {
 test_plot_type <- function (type, choices) {
   if (identical(type, choices)) return (choices[[1]])
   if (!is.character(type) || length(type) != 1 || !type %in% choices)
-    stop('`type` must be ', paste0('"', choices, '"', collapse = ' or '), '.', call. = FALSE)
+    stop_input('`type` must be ', paste0('"', choices, '"', collapse = ' or '), '.', arg = 'type')
   type
 }
 
@@ -188,9 +188,9 @@ test_plot_null <- function (x, ...) {
   perm <- perm[is.finite(perm)]
 
   if (length(perm) == 0)
-    stop(
+    stop_input(
       'There are no permutations to plot: run the test with `permutations` ',
-      'above 0.', call. = FALSE )
+      'above 0.' )
 
   obs  <- stat[[1]]
   args <- list(...)

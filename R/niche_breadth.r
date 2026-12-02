@@ -404,26 +404,26 @@ niche_test_core <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
   conf_level <- as.double(conf_level)
 
   if (!is.null(null_tables)) n_draws <- length(null_tables)
   if (!is.numeric(n_draws) || length(n_draws) != 1L || is.na(n_draws) ||
       n_draws < 1 || n_draws > .Machine$integer.max || n_draws %% 1 != 0)
-    stop('`n_draws` must be a whole number of at least 1.', call. = FALSE)
+    stop_input('`n_draws` must be a whole number of at least 1.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
   validate_seed()
 
   info <- niche_input(whole = TRUE)
   if (as.double(info$n_used) * length(info$features) > .Machine$integer.max)  # nocov start
-    stop('`counts` has too many cells (samples x features) for the null tables.', call. = FALSE)  # nocov end
+    stop_input('`counts` has too many cells (samples x features) for the null tables.', arg = 'counts')  # nocov end
 
   if (!is.null(null_tables)) {
     dims <- c(info$n_all, length(info$features))
     null_tables <- lapply(null_tables, function (m) {
       m <- as.matrix(m)
       if (!identical(as.integer(dim(m)), as.integer(dims)) || !is.numeric(m))
-        stop('Each null table must be a numeric ', dims[[1]], ' x ', dims[[2]], ' matrix.', call. = FALSE)
+        stop_input('Each null table must be a numeric ', dims[[1]], ' x ', dims[[2]], ' matrix.')
       storage.mode(m) <- 'double'
       m
     })
@@ -496,7 +496,7 @@ niche_breadth_community <- function (
 
   index <- niche_match(index, names(NICHE_INDICES), '`index`')
   if (!is.logical(weighted) || length(weighted) != 1L || is.na(weighted))
-    stop('`weighted` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
 
   validate_counts()
   validate_margin()
@@ -510,26 +510,26 @@ niche_breadth_community <- function (
 
   if (inherits(breadth, 'mieco_niche_breadth')) {
     if (!index %in% names(breadth))
-      stop(
+      stop_input(
         '`breadth` has no column ', name_list(index), ': compute it with ',
         "niche_breadth(index = '", index, "'), or set `index` to one of its ",
-        'columns.', call. = FALSE )
+        'columns.', arg = 'breadth' )
     b <- stats::setNames(as.double(breadth[[index]]), breadth$feature)
   }
   else if (is.numeric(breadth) && is.null(dim(breadth))) {
     b <- breadth
   }
   else {
-    stop('`breadth` must be a niche_breadth() result or a numeric vector.', call. = FALSE)
+    stop_input('`breadth` must be a niche_breadth() result or a numeric vector.', arg = 'breadth')
   }
 
   if (!is.null(names(b)) && !is.null(fts$labels)) {
     b <- unname(b[match(fts$labels, names(b))])
   }
   else if (length(b) != fts$n) {
-    stop(
+    stop_input(
       '`breadth` must have one value per feature of `counts` (', fts$n,
-      ') or be named by feature.', call. = FALSE )
+      ') or be named by feature.', arg = 'breadth' )
   }
   b <- as.double(b)
   b[!is.finite(b)] <- NA_real_
@@ -548,18 +548,18 @@ niche_breadth_community <- function (
 niche_match <- function (x, choices, arg, several = FALSE, aliases = NULL) {
 
   if (!is.character(x) || length(x) == 0 || anyNA(x) || (!several && length(x) != 1L))
-    stop(
+    stop_input(
       arg, ' must be ', if (several) 'one or more of ' else 'one of ',
-      paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE )
+      paste0('"', choices, '"', collapse = ', '), '.' )
 
   key  <- function (s) gsub('[._ ]', '', tolower(s))
   keys <- c(stats::setNames(choices, key(choices)), aliases)
   out  <- unname(keys[key(x)])
   if (anyNA(out))
-    stop(
+    stop_input(
       arg, ' must be ', if (several) 'one or more of ' else 'one of ',
       paste0('"', choices, '"', collapse = ', '), ', not ',
-      name_list(x[is.na(out)]), '.', call. = FALSE )
+      name_list(x[is.na(out)]), '.' )
   unique(out)
 }
 
@@ -570,15 +570,15 @@ niche_values <- function (counts, what, whole) {
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop(what, ' must be numeric.', call. = FALSE)
+    stop_input(what, ' must be numeric.')
   if (!all(is.finite(vals)))
-    stop(what, ' must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input(what, ' must not contain NA, NaN, or infinite values.')
   if (any(vals < 0))
-    stop(what, ' must not contain negative values.', call. = FALSE)
+    stop_input(what, ' must not contain negative values.')
   if (whole && any(vals != round(vals)))
-    stop(
+    stop_input(
       what, ' must be counts (whole numbers), not proportions: the null ',
-      'tables move individual reads.', call. = FALSE )
+      'tables move individual reads.' )
   counts
 }
 
@@ -602,9 +602,9 @@ niche_input <- function (whole, env = parent.frame()) {
   norm <- env$norm
   if (!is.character(norm) || length(norm) != 1L || is.na(norm) ||
       !tolower(norm) %in% names(NICHE_NORMS))
-    stop(
+    stop_input(
       '`norm` must be one of ', paste0('"', names(NICHE_NORMS), '"', collapse = ', '),
-      '.', call. = FALSE )
+      '.', arg = 'norm' )
   norm <- tolower(norm)
 
   smp <- count_samples(counts, margin)
@@ -616,7 +616,7 @@ niche_input <- function (whole, env = parent.frame()) {
   idx  <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(smp$labels, n, rn, nrow(data), ref = '`counts`')
@@ -626,7 +626,7 @@ niche_input <- function (whole, env = parent.frame()) {
   depth <- sample_totals(counts, margin)
   keep  <- depth > 0
   if (!any(keep))
-    stop('Every sample in `counts` is empty (no counts).', call. = FALSE)
+    stop_input('Every sample in `counts` is empty (no counts).')
   if (!all(keep))
     warning(
       'Left out ', sum(!keep), ' sample', if (sum(!keep) == 1) '' else 's',
@@ -645,7 +645,7 @@ niche_input <- function (whole, env = parent.frame()) {
     f[!keep] <- NA
     f <- droplevels(f)
     if (nlevels(f) == 0)
-      stop('No sample with counts has a group: every value of `groups` is NA.', call. = FALSE)
+      stop_input('No sample with counts has a group: every value of `groups` is NA.', arg = 'groups', class = 'mieco_na_error')
     state  <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
     states <- levels(f)
   }
@@ -671,20 +671,20 @@ niche_resources <- function (resources, states) {
     resources <- stats::setNames(as.vector(resources), names(resources))
   if (!is.numeric(resources) || !is.null(dim(resources)) || anyNA(resources) ||
       !all(is.finite(resources)) || any(resources <= 0))
-    stop('`resources` must be positive numbers, one per state.', call. = FALSE)
+    stop_input('`resources` must be positive numbers, one per state.', arg = 'resources')
 
   if (!is.null(names(resources))) {
     i <- match(states, names(resources))
     if (anyNA(i))
-      stop(
+      stop_input(
         '`resources` has no value for state', if (sum(is.na(i)) > 1) 's', ' ',
-        name_list(states[is.na(i)]), '.', call. = FALSE )
+        name_list(states[is.na(i)]), '.', arg = 'resources' )
     resources <- resources[i]
   }
   else if (length(resources) != K) {
-    stop(
+    stop_input(
       '`resources` must have one value per state (', K, '), or be named by ',
-      'state.', call. = FALSE )
+      'state.', arg = 'resources' )
   }
   as.double(resources) / sum(resources)
 }
@@ -784,19 +784,19 @@ plot.mieco_niche_breadth <- function (x, index = NULL, ...) {
   K    <- attr(x, 'n_states', exact = TRUE)
   ixs  <- intersect(names(x), names(NICHE_INDICES))
   if (is.null(K) || length(ixs) == 0)
-    stop(
+    stop_input(
       '`x` has lost its attributes (rows taken with `[` drop them): plot ',
-      'the whole niche_breadth() result.', call. = FALSE )
+      'the whole niche_breadth() result.', arg = 'x' )
   if (is.null(index)) {
     index <- setdiff(ixs, 'occurrence')[1]
     if (is.na(index)) index <- 'occurrence'
   }
   else if (!is.character(index) || length(index) != 1L || !index %in% ixs) {
-    stop('`index` must be one of the columns ', name_list(ixs), '.', call. = FALSE)
+    stop_input('`index` must be one of the columns ', name_list(ixs), '.', arg = 'index')
   }
 
   ok <- !is.na(x[[index]]) & x$total > 0
-  if (!any(ok)) stop('`x` has no features to plot.', call. = FALSE)
+  if (!any(ok)) stop_input('`x` has no features to plot.', arg = 'x')
   plot_do(
     graphics::plot, c(list(x$total[ok] / K, x[[index]][ok]), args),
     list(
@@ -818,12 +818,12 @@ plot.mieco_niche_breadth_test <- function (
   K    <- attr(x, 'n_states', exact = TRUE)
   ix   <- attr(x, 'index', exact = TRUE)
   if (is.null(K) || is.null(ix))
-    stop(
+    stop_input(
       '`x` has lost its attributes (rows taken with `[` drop them): plot ',
-      'the whole niche_breadth_test() result.', call. = FALSE )
+      'the whole niche_breadth_test() result.', arg = 'x' )
 
   ok <- !is.na(x$obs) & x$total > 0
-  if (!any(ok)) stop('`x` has no features to plot.', call. = FALSE)
+  if (!any(ok)) stop_input('`x` has no features to plot.', arg = 'x')
   res <- x
   x  <- x[ok, , drop = FALSE]
   y  <- if (type == 'occurrence') x$occurrence / K else x$obs

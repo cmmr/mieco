@@ -219,10 +219,9 @@ simper <- function (
   if (missing(groups)) groups <- NULL
 
   if (is.character(norm) && length(norm) == 1 && tolower(norm) %in% c('clr', 'rclr', 'log'))
-    stop(
+    stop_input(
       "`norm = '", norm, "'` gives negative values, which Bray-Curtis ",
-      "can't use. Use 'none', 'percent', 'chord', 'hellinger', or 'binary'.",
-      call. = FALSE )
+      "can't use. Use 'none', 'percent', 'chord', 'hellinger', or 'binary'.", arg = 'norm' )
 
   validate_counts()
   validate_norm()
@@ -260,10 +259,10 @@ simper <- function (
   gi  <- as.integer(grp)
 
   if (length(lev) < 2)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
 
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
 
   #--------------------------------------------------------
@@ -289,10 +288,10 @@ simper <- function (
 
   if (any(res$totals == 0)) {
     empty <- if (is.null(dn[[1]])) which(res$totals == 0) else dn[[1]][res$totals == 0]
-    stop(
+    stop_input(
       'Samples with no counts: ', paste(utils::head(empty, 10), collapse = ', '),
       if (length(empty) > 10) sprintf(', and %d more', length(empty) - 10), '. Bray-Curtis is undefined between ',
-      'two empty samples; remove them first.', call. = FALSE )
+      'two empty samples; remove them first.' )
   }
 
 

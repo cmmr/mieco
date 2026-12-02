@@ -214,11 +214,11 @@ valencia <- function (
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!is.numeric(vals))
-    stop('`counts` must be numeric.', call. = FALSE)
+    stop_input('`counts` must be numeric.', arg = 'counts')
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   remove('vals')
 
   smp     <- count_samples(counts, margin)
@@ -227,14 +227,14 @@ valencia <- function (
 
   features <- count_samples(counts, 3L - margin)$labels
   if (is.null(features) || anyNA(features) || any(!nzchar(features)))
-    stop(
+    stop_input(
       "`counts` must name its features, as VALENCIA names its taxa ",
-      "(see ?valencia).", call. = FALSE )
+      "(see ?valencia).", arg = 'counts' )
   if (anyDuplicated(features))
-    stop(
+    stop_input(
       '`counts` has duplicated feature names: ',
       name_list(unique(features[duplicated(features)])),
-      '. Sum the features that share a name first.', call. = FALSE )
+      '. Sum the features that share a name first.', arg = 'counts' )
 
   cents <- valencia_centroid_matrix(centroids)
   sub   <- rownames(cents)
@@ -447,22 +447,22 @@ valencia_centroid_matrix <- function (centroids) {
 
   if (!is.matrix(centroids) || !(is.numeric(centroids) || is.logical(centroids)) ||
       nrow(centroids) == 0 || ncol(centroids) == 0)
-    stop('`centroids` must be a numeric matrix: one row per sub-CST, one column per taxon.', call. = FALSE)
+    stop_input('`centroids` must be a numeric matrix: one row per sub-CST, one column per taxon.', arg = 'centroids')
 
   rn <- rownames(centroids)
   cn <- colnames(centroids)
   if (is.null(rn) || anyNA(rn) || any(!nzchar(rn)) || anyDuplicated(rn))
-    stop('`centroids` must have unique row names: the sub-CSTs.', call. = FALSE)
+    stop_input('`centroids` must have unique row names: the sub-CSTs.', arg = 'centroids')
   if (is.null(cn) || anyNA(cn) || any(!nzchar(cn)) || anyDuplicated(cn))
-    stop('`centroids` must have unique column names: the taxa.', call. = FALSE)
+    stop_input('`centroids` must have unique column names: the taxa.', arg = 'centroids')
 
   storage.mode(centroids) <- 'double'
   if (!all(is.finite(centroids)) || any(centroids < 0))
-    stop('`centroids` must hold finite, non-negative values.', call. = FALSE)
+    stop_input('`centroids` must hold finite, non-negative values.', arg = 'centroids')
   if (any(rowSums(centroids) <= 0))
-    stop(
+    stop_input(
       '`centroids` has centroids of zeros: ',
-      name_list(rn[rowSums(centroids) <= 0]), '.', call. = FALSE )
+      name_list(rn[rowSums(centroids) <= 0]), '.', arg = 'centroids' )
 
   centroids
 }
@@ -473,9 +473,9 @@ valencia_centroid_matrix <- function (centroids) {
 valencia_totals <- function (totals, tot, labels, n) {
 
   if (!is.numeric(totals) || !is.null(dim(totals)) || anyNA(totals) || any(!is.finite(totals)))
-    stop('`totals` must be a numeric vector of finite values, one per sample.', call. = FALSE)
+    stop_input('`totals` must be a numeric vector of finite values, one per sample.', arg = 'totals')
   if (length(totals) != n)
-    stop('`totals` must have one value per sample (', n, ').', call. = FALSE)
+    stop_input('`totals` must have one value per sample (', n, ').', arg = 'totals')
 
   if (!is.null(names(totals)) && !is.null(labels)) {
     i <- match_rows(labels, n, names(totals), length(totals), ref = '`counts`', what = '`totals`', unit = 'value')
@@ -487,7 +487,7 @@ valencia_totals <- function (totals, tot, labels, n) {
 
   zero <- totals <= 0 & tot > 0
   if (any(totals < 0) || any(zero))
-    stop('`totals` must be positive for samples with counts: ', nm(totals < 0 | zero), '.', call. = FALSE)
+    stop_input('`totals` must be positive for samples with counts: ', nm(totals < 0 | zero), '.', arg = 'totals')
 
   # Below the sum, the proportions add up to more than 1; allowed (as in
   # VALENCIA), with tolerance for rounded relative abundances.

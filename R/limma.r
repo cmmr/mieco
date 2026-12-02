@@ -290,7 +290,7 @@ limma_fit <- function (env, voom, details = FALSE) {
 
   flag <- function (arg) {
     v <- env[[arg]]
-    if (!isTRUE(v) && !isFALSE(v)) stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+    if (!isTRUE(v) && !isFALSE(v)) stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
     v
   }
 
@@ -298,16 +298,16 @@ limma_fit <- function (env, voom, details = FALSE) {
     opts <- c('tmm', 'none', 'rle', 'rle_poscounts', 'css', 'gmpr')
     norm <- env$norm
     if (!is.character(norm) || length(norm) != 1L || is.na(norm) || !tolower(norm) %in% opts)
-      stop(
+      stop_input(
         "`norm` must be one of 'tmm', 'none', 'rle', 'rle_poscounts', 'css', ",
-        "or 'gmpr'.", call. = FALSE )
+        "or 'gmpr'.", arg = 'norm' )
     env$norm        <- tolower(norm)
     env$pseudocount <- NULL
     filter <- flag('filter')
     span   <- env$span
     if (!is.null(span) && (!is.numeric(span) || length(span) != 1L || is.na(span) ||
                            !(span > 0 && span <= 1)))
-      stop('`span` must be NULL or a single number in (0, 1].', call. = FALSE)
+      stop_input('`span` must be NULL or a single number in (0, 1].', arg = 'span')
   }
   else {
     trend <- flag('trend')
@@ -322,7 +322,7 @@ limma_fit <- function (env, voom, details = FALSE) {
     pkg  <- get_matrix_package(counts)
     vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
     if (any(vals < 0))
-      stop('`counts` must not contain negative values.', call. = FALSE)
+      stop_input('`counts` must not contain negative values.', arg = 'counts')
     remove('vals', 'counts')
   }
 
@@ -392,7 +392,7 @@ limma_fit <- function (env, voom, details = FALSE) {
   else {
     tst <- setdiff(seq_len(P), int)
     if (!length(tst))
-      stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+      stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
     coefM <- coef[, tst, drop = FALSE]
     sduM  <- sdu[, tst, drop = FALSE]
     covs  <- colnames(X)[tst]
@@ -660,7 +660,7 @@ limma_plot_voom <- function (x, args) {
   xy <- attr(x, 'voom_xy', exact = TRUE)
   ln <- attr(x, 'voom_line', exact = TRUE)
   if (is.null(xy) || is.null(ln))  # nocov start
-    stop('This result has no voom trend: fit it again with this version of mieco.', call. = FALSE)  # nocov end
+    stop_input('This result has no voom trend: fit it again with this version of mieco.')  # nocov end
   plot_do(
     graphics::plot.default, c(list(xy$x, xy$y), args),
     list(

@@ -252,7 +252,7 @@ permdisp <- function (
   type <- match.arg(type, c('centroid', 'median'))
 
   if (!isTRUE(bias_adjust) && !isFALSE(bias_adjust))
-    stop('`bias_adjust` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`bias_adjust` must be TRUE or FALSE.', arg = 'bias_adjust')
   p_adjust <- pairwise_method(pairwise, p_adjust, !missing(p_adjust))
 
   na_rule(environment(), 'dm', c('groups', 'strata'))
@@ -260,7 +260,7 @@ permdisp <- function (
   n  <- dv$n
 
   if (n < 2)
-    stop('`dm` must have at least 2 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 2 samples.', arg = 'dm')
 
 
   #--------------------------------------------------------
@@ -279,7 +279,7 @@ permdisp <- function (
   pm <- perm_matrix(permutations, n)
 
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
 
   #--------------------------------------------------------

@@ -220,7 +220,7 @@ mmuphin <- function (
 
   pos <- vals[vals > 0]
   if (length(pos) == 0)
-    stop('`counts` contains only zeros.', call. = FALSE)
+    stop_input('`counts` contains only zeros.', arg = 'counts')
 
   # check_feature_abd(): proportions, counts, or (mieco only) other
   # non-negative values.
@@ -233,13 +233,13 @@ mmuphin <- function (
   else {
     if (!is.numeric(pseudocount) || length(pseudocount) != 1 || is.na(pseudocount) ||
         !is.finite(pseudocount) || pseudocount < 0)
-      stop('`pseudocount` must be a single non-negative number.', call. = FALSE)
+      stop_input('`pseudocount` must be a single non-negative number.', arg = 'pseudocount')
     pseudocount <- as.double(pseudocount)
     has_zeros <- info$sparse || any(vals == 0)
     if (pseudocount == 0 && !zero_inflation && has_zeros)
-      stop(
+      stop_input(
         '`pseudocount = 0` needs `zero_inflation = TRUE`: otherwise the zeros ',
-        'are fitted, and their log is undefined.', call. = FALSE )
+        'are fitted, and their log is undefined.', arg = 'pseudocount' )
   }
 
   design <- batch_design(batch, formula, data, info, min_size = 2L)
@@ -252,25 +252,24 @@ mmuphin <- function (
   lev <- design$levels
   switch(
     as.character(res$status),
-    '1' = stop(
+    '1' = stop_input(
       'No feature can be adjusted. With `zero_inflation = TRUE`, a feature ',
       'needs non-zero values in at least two batches, and more of those ',
       'samples than batches and covariate columns, with a full-rank design ',
-      '(MMUPHin: "All features are single-batch-specific").', call. = FALSE ),
-    '2' = stop(
+      '(MMUPHin: "All features are single-batch-specific").' ),
+    '2' = stop_input(
       'These batches can\'t be adjusted: they have fewer than two features ',
       'that are present in them and adjustable (non-zero in at least one ',
       'other batch, with a full-rank design). Remove them before the ',
-      'correction: ', name_list(lev[res$bad]), '.', call. = FALSE ),
-    '3' = stop(
+      'correction: ', name_list(lev[res$bad]), '.' ),
+    '3' = stop_mieco(
       'The shrinkage of batch ', name_list(lev[res$which[[1]]]), '\'s effects ',
-      'did not converge in ', it$max_iters, ' iterations (`max_iters`).',
-      call. = FALSE ),
-    '4' = stop(
+      'did not converge in ', it$max_iters, ' iterations (`max_iters`).' ),
+    '4' = stop_mieco(
       'The shrinkage of batch ', name_list(lev[res$which[[1]]]), '\'s effects ',
       'failed for feature ', name_list(if (is.null(info$features)) res$which[[2]] else info$features[res$which[[2]]]),
       ': its standardised values in the batch all equal its shrunken location, ',
-      'so its scale is undefined. MMUPHin stops here too.', call. = FALSE ) )
+      'so its scale is undefined. MMUPHin stops here too.' ) )
 
   adjusted <- rowSums(res$ind) > 0
   n_iters  <- res$n_iters

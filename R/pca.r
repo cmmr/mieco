@@ -168,7 +168,7 @@ pca <- function (
   norm_name <- NORM_NAMES[[norm + 1L]]
 
   if (!isTRUE(scale) && !isFALSE(scale))
-    stop('`scale` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`scale` must be TRUE or FALSE.', arg = 'scale')
 
 
   # Dimensions and names, with samples first.

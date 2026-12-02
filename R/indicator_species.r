@@ -345,15 +345,15 @@ indsp_run <- function (env, keep_str = FALSE) {
 
   negative <- env$negative
   if (!isTRUE(negative) && !isFALSE(negative))
-    stop('`negative` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`negative` must be TRUE or FALSE.', arg = 'negative')
   if (negative && !index %in% c('r', 'r_g'))
-    stop(
+    stop_input(
       "`negative = TRUE` is only for `index = 'r'` or `'r_g'`: the ",
-      'indicator values are never negative.', call. = FALSE )
+      'indicator values are never negative.', arg = 'negative' )
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha >= 1)
-    stop('`alpha` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
 
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
@@ -370,7 +370,7 @@ indsp_run <- function (env, keep_str = FALSE) {
 
   n <- as.integer(dims[[1]])
   D <- as.integer(dims[[2]])
-  if (D < 1L) stop('`counts` must have at least one feature.', call. = FALSE) # nocov: validate_counts() refuses empty tables
+  if (D < 1L) stop_input('`counts` must have at least one feature.', arg = 'counts') # nocov: validate_counts() refuses empty tables
   features <- if (length(dn[[2]])) as.character(dn[[2]]) else as.character(seq_len(D))
 
   pm <- perm_matrix(env$permutations, n)
@@ -387,12 +387,12 @@ indsp_run <- function (env, keep_str = FALSE) {
   K   <- length(lev)
 
   if (K < 2L)
-    stop('`groups` must have at least two different values.', call. = FALSE)
+    stop_input('`groups` must have at least two different values.', arg = 'groups')
   if (K > 30L)
-    stop('`groups` has ', K, ' groups; at most 30 are allowed.', call. = FALSE)
+    stop_input('`groups` has ', K, ' groups; at most 30 are allowed.', arg = 'groups')
 
   if (!is.null(pm$perms) && !is.null(des$strata))
-    stop('Give `strata` or a `permutations` matrix, not both.', call. = FALSE)
+    stop_input('Give `strata` or a `permutations` matrix, not both.')
 
   cmb <- indsp_combos(K, lev, index, env$min_order, env$max_order, env$combinations)
 
@@ -463,10 +463,10 @@ indsp_index <- function (index) {
 
   msg <- "`index` must be one of 'indval_g', 'indval', 'r', or 'r_g'."
   if (!is.character(index) || length(index) != 1L || is.na(index))
-    stop(msg, call. = FALSE)
+    stop_input(msg)
 
   i <- match(gsub('[^a-z]', '', tolower(index)), c('indval', 'indvalg', 'r', 'rg'))
-  if (is.na(i)) stop(msg, call. = FALSE)
+  if (is.na(i)) stop_input(msg)
   INDSP_INDICES[[i]]
 }
 
@@ -482,34 +482,34 @@ indsp_combos <- function (K, lev, index, min_order, max_order, combinations) {
 
   whole <- function (v, arg) {
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || v %% 1 != 0 || v < 1)
-      stop('`', arg, '` must be a whole number of at least 1.', call. = FALSE)
+      stop_input('`', arg, '` must be a whole number of at least 1.', arg = arg)
     as.integer(v)
   }
   min_order <- whole(min_order, 'min_order')
   max_order <- if (is.null(max_order)) K else whole(max_order, 'max_order')
 
   if (max_order > K)
-    stop('`max_order` must be at most the number of groups (', K, ').', call. = FALSE)
+    stop_input('`max_order` must be at most the number of groups (', K, ').', arg = 'max_order')
   if (min_order > max_order)
-    stop('`min_order` must not be larger than `max_order` (', max_order, ').', call. = FALSE)
+    stop_input('`min_order` must not be larger than `max_order` (', max_order, ').', arg = 'min_order')
 
   # The correlations are undefined for the combination of all the groups.
   corr <- index %in% c('r', 'r_g')
   if (corr) max_order <- min(max_order, K - 1L)
   if (min_order > max_order)
-    stop(
+    stop_input(
       "With `index = '", index, "'`, the combination of all the groups ",
       "can't be tested (there are no other samples): `min_order` must be ",
-      'less than the number of groups (', K, ').', call. = FALSE )
+      'less than the number of groups (', K, ').' )
 
   if (is.null(combinations)) {
 
     n_comb <- sum(choose(K, min_order:max_order))
     if (n_comb > 2^20)
-      stop(
+      stop_input(
         K, ' groups have ', format(n_comb, big.mark = ',', scientific = FALSE),
         ' combinations of ', min_order, ' to ', max_order, ' groups, more ',
-        'than 2^20: set `max_order` or `combinations`.', call. = FALSE )
+        'than 2^20: set `max_order` or `combinations`.' )
 
     parts <- lapply(min_order:max_order, function (size) {
       m <- utils::combn(K, size)
@@ -532,40 +532,40 @@ indsp_combos <- function (K, lev, index, min_order, max_order, combinations) {
   if (is.numeric(combinations)) {
     ok <- !is.na(combinations) & combinations %% 1 == 0 & combinations >= 1 & combinations <= n_all
     if (!length(combinations) || !all(ok))
-      stop(
+      stop_input(
         '`combinations` must be names of groups or combinations, or ',
-        'whole numbers from 1 to ', n_all, ' (the combination ids).', call. = FALSE )
+        'whole numbers from 1 to ', n_all, ' (the combination ids).', arg = 'combinations' )
     sets <- lapply(combinations, indsp_unrank, K = K)
   }
   else if (is.character(combinations) || is.factor(combinations)) {
     combinations <- as.character(combinations)
     if (!length(combinations) || anyNA(combinations))
-      stop('`combinations` must not be empty or contain NAs.', call. = FALSE)
+      stop_input('`combinations` must not be empty or contain NAs.', arg = 'combinations')
     sets <- lapply(combinations, function (s) {
       set <- indsp_parse(s, lev, seq_len(K))
       if (is.null(set))
-        stop(
+        stop_input(
           '`combinations`: "', s, '" is not a group or a combination of ',
           'groups joined with "+". The groups are ',
           paste0('"', utils::head(lev, 10), '"', collapse = ', '),
-          if (K > 10) sprintf(', and %d more', K - 10), '.', call. = FALSE )
+          if (K > 10) sprintf(', and %d more', K - 10), '.', arg = 'combinations' )
       sort(set)
     })
   }
   else {
-    stop(
+    stop_input(
       '`combinations` must be NULL, names of groups or combinations ',
-      '(such as "a+b"), or combination ids.', call. = FALSE )
+      '(such as "a+b"), or combination ids.', arg = 'combinations' )
   }
 
   size <- lengths(sets)
   keep <- size >= min_order & size <= max_order
   sets <- sets[keep]
   if (!length(sets))
-    stop(
+    stop_input(
       'None of `combinations` has ', min_order, ' to ', max_order, ' groups',
       if (corr) " (the combination of all the groups can't be tested with correlations)",
-      '.', call. = FALSE )
+      '.' )
 
   id   <- vapply(sets, indsp_rank, double(1), K = K)
   o    <- order(id)

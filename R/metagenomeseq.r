@@ -532,7 +532,7 @@ metagenomeseq_zig <- function (
 #------------------------------------------------------------------------------
 mgs_flag <- function (env, arg) {
   v <- env[[arg]]
-  if (!isTRUE(v) && !isFALSE(v)) stop('`', arg, '` must be TRUE or FALSE.', call. = FALSE)
+  if (!isTRUE(v) && !isFALSE(v)) stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   v
 }
 
@@ -543,7 +543,7 @@ mgs_input <- function (env) {
   counts <- env$counts
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   info
 }
 
@@ -572,9 +572,9 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
   norms <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent')
   norm  <- env$norm
   if (!is.character(norm) || length(norm) != 1L || is.na(norm) || !tolower(norm) %in% norms)
-    stop(
+    stop_input(
       "`norm` must be one of 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', ",
-      "or 'percent'.", call. = FALSE )
+      "or 'percent'.", arg = 'norm' )
   norm <- tolower(norm)
   spos <- mgs_flag(env, 'shrink_positive')
   szer <- mgs_flag(env, 'shrink_zero')
@@ -591,34 +591,34 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
   ct <- env$contrast
   if (is.null(ct)) {
     if (length(lab) != 2L)
-      stop(
+      stop_input(
         'metagenomeseq() compares two groups, and `groups` has ', length(lab),
-        ': choose two with `contrast = c(treatment, reference)`.', call. = FALSE )
+        ': choose two with `contrast = c(treatment, reference)`.' )
     trt <- 2L
     ref <- 1L
   }
   else {
     if (is.factor(ct)) ct <- as.character(ct)
     if (!is.atomic(ct) || length(ct) != 2L || anyNA(ct))
-      stop('`contrast` must be two groups, c(treatment, reference).', call. = FALSE)
+      stop_input('`contrast` must be two groups, c(treatment, reference).', arg = 'contrast')
     find <- function (v) {
       i <- match(as.character(v), lab)
       if (is.na(i))
-        stop(
+        stop_input(
           '`contrast` group "', v, '" is not one of the groups in `groups`: ',
-          paste0('"', lab, '"', collapse = ', '), '.', call. = FALSE )
+          paste0('"', lab, '"', collapse = ', '), '.', arg = 'contrast' )
       i
     }
     trt <- find(ct[[1]])
     ref <- find(ct[[2]])
     if (trt == ref)
-      stop('The two groups in `contrast` must be different.', call. = FALSE)
+      stop_input('The two groups in `contrast` must be different.')
   }
 
   use <- gi == trt | gi == ref
   x   <- as.double(gi[use] == trt)
   if (sum(use) < 4L)
-    stop('metagenomeseq() needs at least 4 samples in the two groups.', call. = FALSE)
+    stop_input('metagenomeseq() needs at least 4 samples in the two groups.')
 
   if (!is.null(v_post)) v_post <- as.double(v_post)
   fit <- .Call(
@@ -692,13 +692,13 @@ mgs_zig_fit <- function (env, details = FALSE) {
   css <- mgs_flag(env, 'css_offset')
   dfm <- env$df_method
   if (!is.character(dfm) || length(dfm) != 1L || is.na(dfm) || !dfm %in% c('modified', 'default'))
-    stop("`df_method` must be 'modified' or 'default'.", call. = FALSE)
+    stop_input("`df_method` must be 'modified' or 'default'.", arg = 'df_method')
   mi <- env$max_iters
   if (!is.numeric(mi) || length(mi) != 1L || is.na(mi) || mi < 1 || mi != round(mi))
-    stop('`max_iters` must be a whole number, 1 or more.', call. = FALSE)
+    stop_input('`max_iters` must be a whole number, 1 or more.', arg = 'max_iters')
   tol <- env$tol
   if (!is.numeric(tol) || length(tol) != 1L || is.na(tol) || tol < 0)
-    stop('`tol` must be a single number, 0 or more.', call. = FALSE)
+    stop_input('`tol` must be a single number, 0 or more.', arg = 'tol')
 
   info <- mgs_input(env)
   n    <- info$n
@@ -717,9 +717,9 @@ mgs_zig_fit <- function (env, details = FALSE) {
   }
   P <- ncol(dX)
   if (n <= P)
-    stop(
+    stop_input(
       'metagenomeseq_zig() needs more samples than design columns (', P,
-      if (css) ', with the scaling factor' , ').', call. = FALSE )
+      if (css) ', with the scaling factor' , ').' )
 
   fit <- .Call(
     C_metagenomeseq_zig, env$counts, env$margin, dX, dfm == 'modified',
@@ -729,7 +729,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
   int <- des$intercept + 1L
   tst <- setdiff(seq_len(P), c(int, if (css) P))
   if (!length(tst))
-    stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+    stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
 
   coefM <- fit$coef[, tst, drop = FALSE]
   sduM  <- fit$stdev_unscaled[, tst, drop = FALSE]
@@ -909,6 +909,6 @@ plot.mieco_metagenomeseq_zig <- function (
 mgs_plot_q <- function (conf_level, df) {
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
   stats::qt((1 + conf_level) / 2, df)
 }

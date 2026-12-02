@@ -181,27 +181,24 @@
 size_factors <- function (counts, norm, margin = 1L, cpus = n_cpus()) {
 
   if (missing(norm))
-    stop("`norm` is required: 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.",
-         call. = FALSE)
+    stop_input("`norm` is required: 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.", arg = 'norm')
   if (!is.character(norm) || length(norm) != 1 || is.na(norm))
-    stop("`norm` must be one of 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.",
-         call. = FALSE)
+    stop_input("`norm` must be one of 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.", arg = 'norm')
 
   validate_counts()
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   remove('vals')
 
   validate_norm()
   if (!norm %in% c(NORM_NONE, NORM_PERCENT, NORM_CSS:NORM_GMPR))
-    stop("`norm = '", NORM_NAMES[[norm + 1L]], "'` is not a size-factor normalization: ",
-         "use 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.",
-         call. = FALSE)
+    stop_input("`norm = '", NORM_NAMES[[norm + 1L]], "'` is not a size-factor normalization: ",
+         "use 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.", arg = 'norm')
   if (norm >= NORM_CSS && isTRUE(any(stored_values(counts) < 0)))
-    stop('`counts` contains negative values; cannot perform ',
-         SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.', call. = FALSE)
+    stop_input('`counts` contains negative values; cannot perform ',
+         SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.', arg = 'counts')
   validate_margin()
   validate_cpus()
 
@@ -230,9 +227,9 @@ css_size_factors_stat <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_counts()
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` contains negative values; cannot perform CSS normalization.', call. = FALSE)
+    stop_input('`counts` contains negative values; cannot perform CSS normalization.', arg = 'counts')
   remove('vals')
   validate_margin()
   validate_cpus()

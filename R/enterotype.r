@@ -205,12 +205,12 @@ enterotype <- function (
     if (!is.null(counts)) {
       p <- types_proportions(counts, margin)
       if (nrow(p) != n)
-        stop('`counts` must have the same ', n, ' samples as the distances.', call. = FALSE)
+        stop_input('`counts` must have the same ', n, ' samples as the distances.', arg = 'counts')
       if (!is.null(labels) && !is.null(rownames(p))) {
         i <- match(labels, rownames(p))
         if (anyNA(i))
-          stop('`counts` lacks samples in the distances: ',
-               paste(utils::head(labels[is.na(i)], 5), collapse = ', '), call. = FALSE)
+          stop_input('`counts` lacks samples in the distances: ',
+               paste(utils::head(labels[is.na(i)], 5), collapse = ', '), arg = 'counts')
         p <- p[i, , drop = FALSE]
       }
     }
@@ -218,7 +218,7 @@ enterotype <- function (
   else {
 
     if (!is.null(counts))
-      stop('Give `counts` only with distances as `x`.', call. = FALSE)
+      stop_input('Give `counts` only with distances as `x`.')
 
     p  <- types_proportions(x, margin)
     d  <- jensen(p, margin = 1L, cpus = cpus)
@@ -230,7 +230,7 @@ enterotype <- function (
   }
 
   if (n < 3)
-    stop('enterotype() needs at least 3 samples.', call. = FALSE)
+    stop_input('enterotype() needs at least 3 samples.')
 
   n_types <- validate_n_types(n_types, n, default_k)
   samples <- if (is.null(labels)) as.character(seq_len(n)) else as.character(labels)
@@ -312,15 +312,14 @@ types_proportions <- function (x, margin) {
   counts <- as.matrix(counts)
   if (margin == 2L) counts <- t(counts)
   if (!is.numeric(counts) || anyNA(counts) || any(!is.finite(counts)))
-    stop('The count table must hold finite numbers, with no NA.', call. = FALSE)
+    stop_input('The count table must hold finite numbers, with no NA.')
   if (any(counts < 0))
-    stop('The count table must not contain negative values.', call. = FALSE)
+    stop_input('The count table must not contain negative values.')
   tot <- rowSums(counts)
   if (any(tot <= 0))
-    stop(
+    stop_input(
       'Every sample needs a positive total; these have none: ',
-      paste(utils::head(if (is.null(rownames(counts))) which(tot <= 0) else rownames(counts)[tot <= 0], 5), collapse = ', '),
-      call. = FALSE )
+      paste(utils::head(if (is.null(rownames(counts))) which(tot <= 0) else rownames(counts)[tot <= 0], 5), collapse = ', ') )
   counts / tot
 }
 
@@ -330,9 +329,9 @@ validate_n_types <- function (n_types, n, default = FALSE) {
   if (default) return (seq.int(2L, min(10L, n - 1L)))
   if (!is.numeric(n_types) || length(n_types) == 0 || anyNA(n_types) ||
       any(n_types %% 1 != 0))
-    stop('`n_types` must be whole numbers.', call. = FALSE)
+    stop_input('`n_types` must be whole numbers.', arg = 'n_types')
   n_types <- sort(unique(as.integer(n_types)))
   if (any(n_types < 2) || any(n_types > n - 1))
-    stop('`n_types` must be between 2 and ', n - 1, ' (the number of samples minus 1).', call. = FALSE)
+    stop_input('`n_types` must be between 2 and ', n - 1, ' (the number of samples minus 1).', arg = 'n_types')
   n_types
 }

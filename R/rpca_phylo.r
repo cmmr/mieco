@@ -266,9 +266,9 @@ rpca_phylo <- function (
   min_depth             <- ord_arg(min_depth, '`min_depth` must be a whole number of at least 0.', whole = TRUE)
 
   if (!isTRUE(distances) && !isFALSE(distances))
-    stop('`distances` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`distances` must be TRUE or FALSE.', arg = 'distances')
   if (!isTRUE(node_counts) && !isFALSE(node_counts))
-    stop('`node_counts` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`node_counts` must be TRUE or FALSE.', arg = 'node_counts')
 
 
   # Sample names (validate_tree() has put the features in the order of

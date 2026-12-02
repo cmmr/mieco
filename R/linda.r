@@ -275,31 +275,31 @@ linda_fit <- function (env) {
   counts <- env$counts
   vals   <- stored_values(counts)
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (info$D < 2L)
-    stop('`counts` must have at least two features.', call. = FALSE)
+    stop_input('`counts` must have at least two features.', arg = 'counts')
   is_count <- all(vals == round(vals))
   remove('vals')
 
   zh <- env$zero_handling
   if (!is.character(zh) || length(zh) != 1L || is.na(zh))
-    stop("`zero_handling` must be 'adaptive', 'pseudocount', or 'imputation'.", call. = FALSE)
+    stop_input("`zero_handling` must be 'adaptive', 'pseudocount', or 'imputation'.", arg = 'zero_handling')
   zh <- match.arg(tolower(zh), c('adaptive', 'pseudocount', 'imputation'))
 
   for (arg in c('corr_cut', 'outlier_pct')) {
     v <- env[[arg]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || v < 0 || v >= 1)
-      stop('`', arg, '` must be a single number in [0, 1).', call. = FALSE)
+      stop_input('`', arg, '` must be a single number in [0, 1).', arg = arg)
   }
   corr_cut    <- as.double(env$corr_cut)
   outlier_pct <- as.double(env$outlier_pct)
 
   standardize <- env$standardize
   if (!isTRUE(standardize) && !isFALSE(standardize))
-    stop('`standardize` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`standardize` must be TRUE or FALSE.', arg = 'standardize')
 
   if (!is.null(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
-    stop('`pseudocount` must be NULL or a single non-negative number.', call. = FALSE)
+    stop_input('`pseudocount` must be NULL or a single non-negative number.', arg = 'pseudocount')
 
 
   #--------------------------------------------------------
@@ -313,7 +313,7 @@ linda_fit <- function (env) {
   P <- ncol(X)
   keep <- setdiff(seq_len(P), des$intercept + 1L)
   if (!length(keep))
-    stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+    stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
 
   dX <- X
   attributes(dX) <- list(dim = dim(X))
@@ -325,20 +325,20 @@ linda_fit <- function (env) {
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop('Not found in `data`: ', name_list(v), call. = FALSE)
+      stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
     if (anyNA(idv))
-      stop('Missing values (NA) in `data` column ', name_list(v), call. = FALSE)
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
-      stop('The random intercept\'s `', v, '` must have at least two values.', call. = FALSE)
+      stop_input('The random intercept\'s `', v, '` must have at least two values.')
     if (J >= info$n)
-      stop(
+      stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', info$n, ' samples).', call. = FALSE )
+        'are samples (', J, ' values, ', info$n, ' samples).' )
     if (qr(dX)$rank < P)
-      stop('A mixed model needs a design of full rank.', call. = FALSE)
+      stop_input('A mixed model needs a design of full rank.')
   }
 
 
@@ -352,14 +352,14 @@ linda_fit <- function (env) {
   if (is_count) {
 
     if (any(prep$depth <= 0))
-      stop('Every sample must have a positive total count.', call. = FALSE)
+      stop_input('Every sample must have a positive total count.')
 
     if (zh == 'adaptive') {
       if (any(prep$depth_w <= 0))
-        stop(
+        stop_input(
           'A sample has no counts left after winsorization, so the ',
           'adaptive zero handling can\'t test its total: give ',
-          '`zero_handling`.', call. = FALSE )
+          '`zero_handling`.' )
       Xk <- cbind(1, dX[, keep, drop = FALSE])
       if (mixed) {
         fit <- .Call(C_feature_lmm, Xk, matrix(log(prep$depth_w)), codes, NULL)
@@ -374,9 +374,9 @@ linda_fit <- function (env) {
     if (zh == 'imputation') {
       zero_mode <- 2L
       if (any(prep$depth_w <= 0))
-        stop(
+        stop_input(
           'A sample has no counts left after winsorization, so its zeros ',
-          'can\'t be imputed.', call. = FALSE )
+          'can\'t be imputed.' )
     }
     else {
       zero_mode <- 1L
@@ -388,7 +388,7 @@ linda_fit <- function (env) {
       }
       else {
         if (pc == 0 && has_zero)
-          stop('`counts` has zeros, and `pseudocount = 0` leaves their logs undefined.', call. = FALSE)
+          stop_input('`counts` has zeros, and `pseudocount = 0` leaves their logs undefined.', arg = 'counts')
         pc_used <- as.double(pc)
       }
     }
@@ -399,10 +399,10 @@ linda_fit <- function (env) {
     zero_mode <- 3L
     none <- which(!is.finite(prep$min_nz))
     if (length(none))
-      stop(
+      stop_input(
         'Feature', if (length(none) > 1) 's', ' with no non-zero value ',
         '(after winsorization): ', name_list(info$features[none]),
-        '. Their zeros can\'t be replaced; leave them out.', call. = FALSE )
+        '. Their zeros can\'t be replaced; leave them out.' )
   }
 
 
@@ -638,7 +638,7 @@ plot.mieco_linda <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r <- x[x$covariate == covariate, , drop = FALSE]
   q <- suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof))

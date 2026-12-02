@@ -249,7 +249,7 @@ cross_assoc <- function (
 
   if (!is.character(method) || length(method) != 1 || is.na(method) ||
       !tolower(method) %in% names(CA_METHOD_CODES))
-    stop("`method` must be 'spearman', 'pearson', or 'kendall'.", call. = FALSE)
+    stop_input("`method` must be 'spearman', 'pearson', or 'kendall'.", arg = 'method')
   method <- tolower(method)
 
   validate_alpha()
@@ -259,14 +259,14 @@ cross_assoc <- function (
 
   if (!is.numeric(min_samples) || length(min_samples) != 1 || is.na(min_samples) ||
       min_samples < 3 || min_samples %% 1 != 0)
-    stop('`min_samples` must be a whole number of at least 3.', call. = FALSE)
+    stop_input('`min_samples` must be a whole number of at least 3.', arg = 'min_samples')
 
   if (!is.null(data) && !is.data.frame(data))
-    stop('`data` must be a data frame.', call. = FALSE)
+    stop_input('`data` must be a data frame.', arg = 'data')
 
   if (!is.null(given) && method == 'kendall')
-    stop('`given` (partial correlation) is not available for Kendall; use ',
-         "method = 'spearman' or 'pearson'.", call. = FALSE)
+    stop_input('`given` (partial correlation) is not available for Kendall; use ',
+         "method = 'spearman' or 'pearson'.", arg = 'given')
 
 
   #--------------------------------------------------
@@ -282,7 +282,7 @@ cross_assoc <- function (
   ym <- cross_y(y, data, idx, labels, n)
   if (!identical(tolower(y_norm), 'none')) {
     if (anyNA(ym))
-      stop('`y` must not contain NAs when `y_norm` is not "none".', call. = FALSE)
+      stop_input('`y` must not contain NAs when `y_norm` is not "none".', arg = 'y')
     ym <- normalize(ym, y_norm, margin = 1L, pseudocount = pseudocount, cpus = cpus)
   }
   q <- ncol(ym)
@@ -417,25 +417,25 @@ cross_x <- function (x, margin, norm, pseudocount, cpus) {
   if (is.data.frame(counts)) {
     ok <- vapply(counts, function (v) is.numeric(v) || is.logical(v), logical(1))
     if (!all(ok))
-      stop('`x` column ', name_list(names(counts)[!ok]), ' is not numeric.', call. = FALSE)
+      stop_input('`x` column ', name_list(names(counts)[!ok]), ' is not numeric.', arg = 'x')
   }
 
   tryCatch(validate_counts(), error = function (e)
-    stop(sub('`counts`', '`x`', conditionMessage(e), fixed = TRUE), call. = FALSE) )
+    restate_error(e, sub('`counts`', '`x`', conditionMessage(e), fixed = TRUE), arg = if (identical(e$arg, 'counts')) 'x' else e$arg) )
 
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   if (is.matrix(counts) && !is.numeric(counts))
-    stop('`x` must be numeric.', call. = FALSE)
+    stop_input('`x` must be numeric.', arg = 'x')
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop('`x` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`x` must not contain NA, NaN, or infinite values.', arg = 'x')
   remove('vals')
 
   validate_margin()
   validate_norm()
   tryCatch(validate_pseudocount(), error = function (e)
-    stop(sub('`counts`', '`x`', conditionMessage(e), fixed = TRUE), call. = FALSE) )
+    restate_error(e, sub('`counts`', '`x`', conditionMessage(e), fixed = TRUE), arg = if (identical(e$arg, 'counts')) 'x' else e$arg) )
 
   pkg <- get_matrix_package(counts)
   switch(
@@ -488,16 +488,16 @@ cross_y <- function (y, data, idx, labels, n) {
 
   if (is.character(y) && is.null(dim(y))) {
     if (is.null(data))
-      stop('`y` names columns, but `data` is not given.', call. = FALSE)
+      stop_input('`y` names columns, but `data` is not given.', arg = 'y')
     miss <- setdiff(y, names(data))
     if (length(miss))
-      stop('`y` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
-           ' of `data`.', call. = FALSE)
+      stop_input('`y` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
+           ' of `data`.', arg = 'y')
     ym <- cross_numeric(data[idx, y, drop = FALSE], '`y`')
     return (ym)
   }
 
-  if (is.null(y)) stop('`y` is required.', call. = FALSE)
+  if (is.null(y)) stop_input('`y` is required.', arg = 'y')
 
   if (inherits(y, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix')))
     y <- as.matrix(y)
@@ -507,13 +507,13 @@ cross_y <- function (y, data, idx, labels, n) {
   if (is.atomic(y) && is.null(dim(y))) {
     nm <- names(y)
     if (!is.numeric(y) && !is.logical(y))
-      stop('`y` is not numeric; use da_test() for groups.', call. = FALSE)
+      stop_input('`y` is not numeric; use da_test() for groups.', arg = 'y')
     y <- matrix(as.double(y), ncol = 1, dimnames = list(nm, 'y'))
   }
 
   if (!is.data.frame(y) && !is.matrix(y))
-    stop('`y` must be a numeric matrix or data frame, a numeric vector, ',
-         'or the names of columns of `data`.', call. = FALSE)
+    stop_input('`y` must be a numeric matrix or data frame, a numeric vector, ',
+         'or the names of columns of `data`.', arg = 'y')
 
   rn <- cross_row_names(y)
   if (!is.null(rn) && (anyNA(rn) || anyDuplicated(rn))) rn <- NULL
@@ -527,7 +527,7 @@ cross_y <- function (y, data, idx, labels, n) {
 # character columns are an error.
 cross_numeric <- function (d, what) {
 
-  if (ncol(d) == 0) stop(what, ' has no columns.', call. = FALSE)
+  if (ncol(d) == 0) stop_input(what, ' has no columns.')
   nms <- colnames(d)
   if (is.null(nms)) nms <- as.character(seq_len(ncol(d)))
 
@@ -535,20 +535,19 @@ cross_numeric <- function (d, what) {
     for (k in seq_along(d)) {
       v <- d[[k]]
       if (!(is.numeric(v) || is.logical(v)) || !is.null(dim(v)))
-        stop(what, " column '", nms[[k]], "' is not numeric; use da_test() for groups.",
-             call. = FALSE)
+        stop_input(what, " column '", nms[[k]], "' is not numeric; use da_test() for groups.")
     }
     m <- matrix(as.double(unlist(lapply(d, as.double), use.names = FALSE)), nrow(d), ncol(d))
   }
   else {
     if (!(is.numeric(d) || is.logical(d)))
-      stop(what, ' is not numeric; use da_test() for groups.', call. = FALSE)
+      stop_input(what, ' is not numeric; use da_test() for groups.')
     m <- matrix(as.double(d), nrow(d), ncol(d))
   }
 
   m[is.nan(m)] <- NA_real_
   if (any(is.infinite(m)))
-    stop(what, ' must not contain infinite values.', call. = FALSE)
+    stop_input(what, ' must not contain infinite values.')
   dimnames(m) <- list(NULL, as.character(nms))
   m
 }
@@ -565,18 +564,18 @@ cross_given <- function (given, data, idx, labels, n) {
 
   if (inherits(given, 'formula')) {
     if (is.null(data))
-      stop('`given` is a formula, but `data` is not given.', call. = FALSE)
+      stop_input('`given` is a formula, but `data` is not given.', arg = 'given')
     if (length(given) != 2)
-      stop('`given` must be a one-sided formula, such as ~ age + sex.', call. = FALSE)
+      stop_input('`given` must be a one-sided formula, such as ~ age + sex.', arg = 'given')
     df <- data[idx, , drop = FALSE]
   }
   else if (is.character(given) && is.null(dim(given))) {
     if (is.null(data))
-      stop('`given` names columns, but `data` is not given.', call. = FALSE)
+      stop_input('`given` names columns, but `data` is not given.', arg = 'given')
     miss <- setdiff(given, names(data))
     if (length(miss))
-      stop('`given` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
-           ' of `data`.', call. = FALSE)
+      stop_input('`given` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
+           ' of `data`.', arg = 'given')
     df    <- data[idx, given, drop = FALSE]
     given <- NULL
   }
@@ -588,8 +587,8 @@ cross_given <- function (given, data, idx, labels, n) {
     }
     if (is.matrix(given)) given <- as.data.frame(given)
     if (!is.data.frame(given))
-      stop('`given` must be a formula, column names of `data`, or a data frame or ',
-           'matrix with one row per sample.', call. = FALSE)
+      stop_input('`given` must be a formula, column names of `data`, or a data frame or ',
+           'matrix with one row per sample.', arg = 'given')
     rn <- cross_row_names(given)
     if (!is.null(rn) && (anyNA(rn) || anyDuplicated(rn))) rn <- NULL
     df    <- given[match_rows(labels, n, rn, nrow(given), ref = '`x`', what = '`given`'), , drop = FALSE]
@@ -608,7 +607,7 @@ cross_given <- function (given, data, idx, labels, n) {
     mm[ok, ] <- mok
   }
   if (ncol(mm) == 0)
-    stop('`given` has no covariates.', call. = FALSE)
+    stop_input('`given` has no covariates.', arg = 'given')
   mm
 }
 
@@ -638,8 +637,8 @@ cross_assoc_patterns <- function (ym, used, G, method, min_samples, pm, strata, 
   pats <- list()
 
   if (!is.null(pm$perms) && any(miss))
-    stop('A `permutations` matrix needs `y` without NAs: with NAs, each set of ',
-         'samples gets its own permutations.', call. = FALSE)
+    stop_input('A `permutations` matrix needs `y` without NAs: with NAs, each set of ',
+         'samples gets its own permutations.', arg = 'permutations', class = 'mieco_na_error')
 
   for (g in seq_len(max(pat))) {
 
@@ -749,8 +748,8 @@ ca_or <- function (a, b) if (is.null(a)) b else a
 as.matrix.mieco_cross_assoc <- function (x, what = 'association', ...) {
 
   if (!is.character(what) || length(what) != 1 || !what %in% names(x))
-    stop('`what` must be the name of a column of `x`, such as "association" ',
-         'or "p_adjusted".', call. = FALSE)
+    stop_input('`what` must be the name of a column of `x`, such as "association" ',
+         'or "p_adjusted".', arg = 'what')
 
   xf <- attr(x, 'x_features', exact = TRUE)
   yf <- attr(x, 'y_features', exact = TRUE)
@@ -812,22 +811,22 @@ plot.mieco_cross_assoc <- function (
 
   args <- list(...)
   if (!isTRUE(key) && !isFALSE(key))
-    stop('`key` must be TRUE or FALSE.', call. = FALSE)
+    stop_input('`key` must be TRUE or FALSE.', arg = 'key')
   for (a in c('n_x', 'n_y')) {
     v <- get(a)
     if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < 1)
-      stop('`', a, '` must be a number of at least 1.', call. = FALSE)
+      stop_input('`', a, '` must be a number of at least 1.', arg = a)
   }
   if (!is.character(clust) || length(clust) != 1 || is.na(clust))
-    stop("`clust` must be 'average', another method of hclust(), or 'none'.", call. = FALSE)
+    stop_input("`clust` must be 'average', another method of hclust(), or 'none'.", arg = 'clust')
   if (!is.null(stars) && (!is.numeric(stars) || anyNA(stars) || any(stars <= 0 | stars > 1)))
-    stop('`stars` must be NULL or p-value thresholds between 0 and 1.', call. = FALSE)
+    stop_input('`stars` must be NULL or p-value thresholds between 0 and 1.', arg = 'stars')
 
   r  <- as.matrix(x, 'association')
   pa <- as.matrix(x, 'p_adjusted')
   rj <- as.matrix(x, 'reject')
   P  <- nrow(r); Q <- ncol(r)
-  if (P == 0 || Q == 0) stop('`x` has no pairs to plot.', call. = FALSE)
+  if (P == 0 || Q == 0) stop_input('`x` has no pairs to plot.', arg = 'x')
 
 
   #--------------------------------------------------

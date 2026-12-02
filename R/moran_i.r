@@ -249,15 +249,15 @@ moran_i <- function (
   alternative <- match.arg(alternative, c('greater', 'less', 'two.sided'))
 
   if (missing(space) || is.null(space))
-    stop('`space` is required: spatial weights, distances, or coordinates.', call. = FALSE)
+    stop_input('`space` is required: spatial weights, distances, or coordinates.', arg = 'space')
   if (missing(x) || is.null(x))
-    stop('`x` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`x` is required: one value per sample, or a column name of `data`.', arg = 'x')
 
   sp <- moran_space(space, data)
   n  <- sp$n
 
   if (n < 3)
-    stop('`space` must have at least 3 samples.', call. = FALSE)
+    stop_input('`space` must have at least 3 samples.', arg = 'space')
 
   x  <- moran_values(x, data, sp$labels, n)
   pm <- perm_matrix(permutations, n)
@@ -346,13 +346,13 @@ moran_space <- function (space, data, distances = FALSE) {
   if (is.character(space) && is.null(dim(space))) {
 
     if (is.null(data))
-      stop('`space` names columns, but `data` is not given.', call. = FALSE)
+      stop_input('`space` names columns, but `data` is not given.', arg = 'space')
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     miss <- setdiff(space, names(data))
     if (length(miss) || anyNA(space))
-      stop('`space` names columns that are not in `data`: ', name_list(miss), call. = FALSE)
+      stop_input('`space` names columns that are not in `data`: ', name_list(miss), arg = 'space')
     coords <- data[space]
   }
 
@@ -361,7 +361,7 @@ moran_space <- function (space, data, distances = FALSE) {
     v <- tryCatch(
       dist_vector(space),
       error = function (e)
-        stop(gsub('`dm`', '`space`', conditionMessage(e), fixed = TRUE), call. = FALSE) )
+        restate_error(e, gsub('`dm`', '`space`', conditionMessage(e), fixed = TRUE), arg = 'space') )
 
     return (moran_inverse(v$dm, v$n, v$labels, 'distances', distances))
   }
@@ -373,26 +373,26 @@ moran_space <- function (space, data, distances = FALSE) {
   else if (is.matrix(space)) {
 
     if (distances)
-      stop(
+      stop_input(
         '`space` must be the samples\' coordinates (a data frame, a matrix ',
         'that isn\'t square, or the names of columns of `data`) or a dist ',
         'object of distances between them, not a square matrix of spatial ',
-        'weights. Give a square coordinate matrix as a data frame.', call. = FALSE )
+        'weights. Give a square coordinate matrix as a data frame.', arg = 'space' )
 
     if (!is.numeric(space) && !is.logical(space))
-      stop('A spatial weights matrix (`space`) must be numeric.', call. = FALSE)
+      stop_input('A spatial weights matrix (`space`) must be numeric.')
 
     rn <- rownames(space)
     cn <- colnames(space)
     if (!is.null(rn) && !is.null(cn) && !identical(rn, cn))
-      stop('`space` has different row and column names.', call. = FALSE)
+      stop_input('`space` has different row and column names.', arg = 'space')
 
     w <- space
     storage.mode(w) <- 'double'
     attributes(w) <- list(dim = dim(w))
     off <- w[row(w) != col(w)]
     if (!all(is.finite(off)) || any(off < 0))
-      stop('Spatial weights (`space`) must be finite and not negative.', call. = FALSE)
+      stop_input('Spatial weights (`space`) must be finite and not negative.')
 
     return (list(
       type = 'weights', n = nrow(w), labels = if (is.null(rn)) cn else rn,
@@ -400,16 +400,16 @@ moran_space <- function (space, data, distances = FALSE) {
   }
 
   else if (distances) {
-    stop(
+    stop_input(
       '`space` must be coordinates (a data frame, or the names of columns of ',
-      '`data`) or a dist object of distances.', call. = FALSE )
+      '`data`) or a dist object of distances.', arg = 'space' )
   }
 
   else {
-    stop(
+    stop_input(
       '`space` must be a matrix of spatial weights, a dist object of ',
       'distances, or coordinates (a data frame, or the names of columns of ',
-      '`data`).', call. = FALSE )
+      '`data`).', arg = 'space' )
   }
 
 
@@ -422,7 +422,7 @@ moran_space <- function (space, data, distances = FALSE) {
 
   coords <- as.data.frame(coords, stringsAsFactors = FALSE)
   if (ncol(coords) == 0 || !all(vapply(coords, is.numeric, logical(1))))
-    stop('Coordinates (`space`) must be numeric columns.', call. = FALSE)
+    stop_input('Coordinates (`space`) must be numeric columns.')
   coords <- as.matrix(coords)
   storage.mode(coords) <- 'double'
   # An exception to ?mieco_missing: a site left out changes its neighbours.
@@ -432,11 +432,11 @@ moran_space <- function (space, data, distances = FALSE) {
       'would change the weights of its neighbours, so it is not done: remove ',
       'those samples first.', arg = 'space', class = 'mieco_na_error' )
   if (!all(is.finite(coords)))
-    stop('Coordinates (`space`) must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('Coordinates (`space`) must not contain NA, NaN, or infinite values.')
 
   d <- as.vector(stats::dist(coords))
   if (!all(is.finite(d)))
-    stop('The distances between coordinates (`space`) are too large.', call. = FALSE)
+    stop_input('The distances between coordinates (`space`) are too large.')
 
   moran_inverse(d, nrow(coords), labels, 'coordinates', distances)
 }
@@ -452,11 +452,11 @@ moran_inverse <- function (d, n, labels, type, zero_ok = FALSE) {
     i  <- j + sequence((n - 1L):1)
     ab <- c(j[zero[[1]]], i[zero[[1]]])
     nm <- if (is.null(labels)) ab else labels[ab]
-    stop(
+    stop_input(
       sprintf(
         '`space` puts samples %s and %s at the same place, where the inverse-distance weight is infinite. ',
         name_list(nm[[1]]), name_list(nm[[2]]) ),
-      'Merge them, or give spatial weights as a matrix.', call. = FALSE )
+      'Merge them, or give spatial weights as a matrix.', arg = 'space' )
   }
 
   list(type = type, n = as.integer(n), labels = labels, w = as.double(d), inverse = TRUE)
@@ -470,14 +470,14 @@ moran_inverse <- function (d, n, labels, type, zero_ok = FALSE) {
 moran_values <- function (x, data, labels, n) {
 
   if (!is.atomic(x) || !is.null(dim(x)))
-    stop(
+    stop_input(
       '`x` must be a numeric vector with one value per sample',
-      if (!is.null(data)) ', or the name of a column of `data`', '.', call. = FALSE )
+      if (!is.null(data)) ', or the name of a column of `data`', '.', arg = 'x' )
 
   idx <- NULL
   if (!is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
     idx  <- match_rows(labels, n, dn, nrow(data), ref = '`space`')
@@ -487,9 +487,9 @@ moran_values <- function (x, data, labels, n) {
   v   <- per_sample(x, 'x', data, idx, labels, n, ref = '`space`')
 
   if (!is.numeric(v) || is.factor(v))
-    stop(
+    stop_input(
       if (src) paste0('`data` column ', name_list(x), ' is not numeric.')
-      else '`x` must be numeric.', call. = FALSE )
+      else '`x` must be numeric.' )
 
   # An exception to ?mieco_missing: a site left out changes its neighbours.
   if (anyNA(v)) {
@@ -505,9 +505,9 @@ moran_values <- function (x, data, labels, n) {
   }
 
   if (!all(is.finite(v)))
-    stop(
+    stop_input(
       if (src) paste0('`data` column ', name_list(x), ' must not contain NA, NaN, or infinite values.')
-      else '`x` must not contain NA, NaN, or infinite values.', call. = FALSE )
+      else '`x` must not contain NA, NaN, or infinite values.' )
 
   unname(as.double(v))
 }
@@ -524,7 +524,7 @@ moran_weights <- function (sp, style) {
   res  <- .Call(C_moran_weights, sp$w, sp$n, sp$inverse, code)
 
   if (!(res$s[[1]] > 0))
-    stop('Every spatial weight (`space`) is 0.', call. = FALSE)
+    stop_input('Every spatial weight (`space`) is 0.')
 
   if (res$islands > 0)
     warning(

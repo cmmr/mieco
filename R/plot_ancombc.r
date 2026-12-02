@@ -172,7 +172,7 @@ plot.mieco_ancombc <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   # Wald intervals, with the p-values' distribution.
   r   <- x[x$covariate == covariate, , drop = FALSE]
@@ -266,9 +266,9 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
 
   n <- plot_count(n, 'n_features')
   if (n < 1)
-    stop('`n_features` must be at least 1.', call. = FALSE)
+    stop_input('`n_features` must be at least 1.', arg = 'n_features')
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
-    stop('`digits` must be a number of at least 0.', call. = FALSE)
+    stop_input('`digits` must be a number of at least 0.', arg = 'digits')
 
   feats <- unique(x$feature)
   comps <- unique(x$comparison)

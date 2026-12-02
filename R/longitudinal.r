@@ -288,7 +288,7 @@ first_distances <- function (
   dv <- dist_vector(dm)
   n  <- dv$n
   if (n < 2)
-    stop('`dm` must have at least 2 samples.', call. = FALSE)
+    stop_input('`dm` must have at least 2 samples.', arg = 'dm')
 
   inp <- c(long_data(data, dv$labels, n, '`dm`'), list(labels = dv$labels, n = n, ref = '`dm`'))
   md  <- long_meta(inp, subjects, states, missing(subjects), missing(states))
@@ -420,10 +420,10 @@ volatility <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1 || is.na(conf_level) ||
       conf_level <= 0 || conf_level >= 1)
-    stop('`conf_level` must be a number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a number strictly between 0 and 1.', arg = 'conf_level')
   if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || !is.finite(n_bootstraps) ||
       n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e7)
-    stop('`n_bootstraps` must be a whole number from 1 to 1e7.', call. = FALSE)
+    stop_input('`n_bootstraps` must be a whole number from 1 to 1e7.', arg = 'n_bootstraps')
   n_bootstraps <- as.integer(n_bootstraps)
 
   inp <- long_x(x, data, table = FALSE)
@@ -618,7 +618,7 @@ nmit <- function (
   validate_cpus()
 
   if (!all(is.finite(stored_values(counts))))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
 
   smp <- count_samples(counts, margin)
   inp <- c(long_data(data, smp$labels, smp$n, '`counts`'),
@@ -630,14 +630,14 @@ nmit <- function (
   sc  <- match(as.character(sv$val), lev)
   S   <- length(lev)
   if (S < 2)
-    stop('`subjects` must have at least 2 subjects.', call. = FALSE)
+    stop_input('`subjects` must have at least 2 subjects.', arg = 'subjects')
 
   dims <- switch(
     get_matrix_package(counts),
     base = dim(counts), slam = c(counts$nrow, counts$ncol), Matrix = counts@Dim )
   D <- as.double(dims[[3L - margin]])
   if (D < 1)
-    stop('`counts` has no features.', call. = FALSE) # nocov: validate_counts() refuses empty tables
+    stop_input('`counts` has no features.', arg = 'counts') # nocov: validate_counts() refuses empty tables
 
   ns  <- tabulate(sc, S)
   few <- which(ns < 3)
@@ -733,14 +733,14 @@ plot.mieco_first_differences <- function (x, feature = NULL, ...) {
   keys <- c('sample', 'subject', 'state_from', 'state')
   vcol <- setdiff(names(x), keys)
   if (length(vcol) == 0)
-    stop('`x` has no values to draw.', call. = FALSE)
+    stop_input('`x` has no values to draw.', arg = 'x')
   if (is.null(feature)) {
     col <- vcol[[1]]
   }
   else {
     if (!is.character(feature) || length(feature) != 1 || !feature %in% vcol)
-      stop('`feature` must be the name of one of the value columns of `x`: ',
-           name_list(vcol), '.', call. = FALSE)
+      stop_input('`feature` must be the name of one of the value columns of `x`: ',
+           name_list(vcol), '.', arg = 'feature')
     col <- feature
   }
 
@@ -771,7 +771,7 @@ plot.mieco_first_distances <- function (x, ...) {
 long_plot_pairs <- function (x, v, zero, main, sub, ylab, ...) {
 
   if (nrow(x) == 0)
-    stop('`x` has no rows: there is nothing to draw.', call. = FALSE)
+    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
 
   st   <- x$state
   st_u <- sort(unique(st))
@@ -910,7 +910,7 @@ long_choice <- function (v, arg, choices) {
     hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
     if (length(hit) == 1) return (hit)
   }
-  stop('`', arg, '` must be one of ', paste0("'", choices, "'", collapse = ', '), '.', call. = FALSE)
+  stop_input('`', arg, '` must be one of ', paste0("'", choices, "'", collapse = ', '), '.', arg = arg)
 }
 
 
@@ -919,7 +919,7 @@ long_choice <- function (v, arg, choices) {
 long_data <- function (data, labels, n, ref) {
   if (is.null(data)) return (list(data = NULL, idx = NULL))
   if (!is.data.frame(data) && !is.matrix(data))
-    stop('`data` must be a data.frame.', call. = FALSE)
+    stop_input('`data` must be a data.frame.', arg = 'data')
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
   list(data = data, idx = match_rows(labels, n, rn, nrow(data), ref = ref))
@@ -935,13 +935,13 @@ long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = NULL, tab
   # A column of `data`: its rows are the samples.
   if (is.character(x) && length(x) == 1 && !is.null(data)) {
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     if (!x %in% names(data))
-      stop('`x` must be the name of a column of `data`, but ', name_list(x), ' is not one.', call. = FALSE)
+      stop_input('`x` must be the name of a column of `data`, but ', name_list(x), ' is not one.', arg = 'x')
     v <- data[[x]]
     if (!is.numeric(v) || is.factor(v))
-      stop('`data` column ', name_list(x), ' must be numeric.', call. = FALSE)
+      stop_input('`data` column ', name_list(x), ' must be numeric.', arg = 'data')
     n      <- nrow(data)
     labels <- if (.row_names_info(data) > 0) rownames(data) else NULL
     return (list(
@@ -952,16 +952,16 @@ long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = NULL, tab
   # A vector, one value per sample.
   if (is.atomic(x) && is.null(dim(x))) {
     if (!is.numeric(x) || is.factor(x))
-      stop(
+      stop_input(
         '`x` must be a numeric vector with one value per sample',
         if (!is.null(data)) ', or the name of a numeric column of `data`',
-        if (table) ', or a count table', '.', call. = FALSE )
+        if (table) ', or a count table', '.', arg = 'x' )
     n      <- length(x)
     labels <- names(x)
     if (!is.null(labels) && (anyNA(labels) || anyDuplicated(labels) || !all(nzchar(labels))))
       labels <- NULL
     if (n == 0)
-      stop('`x` has no values.', call. = FALSE)
+      stop_input('`x` has no values.', arg = 'x')
     return (c(
       list(values = matrix(as.double(x), ncol = 1), table = FALSE, name = NULL,
            labels = labels, n = n, ref = '`x`'),
@@ -969,9 +969,9 @@ long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = NULL, tab
   }
 
   if (!table)
-    stop(
+    stop_input(
       '`x` must be a numeric vector with one value per sample, or the name of ',
-      'a numeric column of `data`.', call. = FALSE )
+      'a numeric column of `data`.', arg = 'x' )
 
   # A count table.
   counts <- x
@@ -997,7 +997,7 @@ long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = NULL, tab
 long_var <- function (v, arg, inp) {
 
   if (is.null(v))
-    stop('`', arg, '` is required: one value per sample, or a column name of `data`.', call. = FALSE)
+    stop_input('`', arg, '` is required: one value per sample, or a column name of `data`.', arg = arg)
 
   val <- per_sample(v, arg, inp$data, inp$idx, inp$labels, inp$n, ref = inp$ref)
   col <- if (!is.null(inp$data) && is.character(v) && length(v) == 1 && v %in% names(inp$data)) v
@@ -1030,21 +1030,21 @@ long_meta <- function (inp, subjects, states, no_subjects, no_states, subjects_o
 
   if (is.character(subjects) && is.character(states) && length(subjects) == 1 &&
       length(states) == 1 && identical(subjects, states))
-    stop('`subjects` and `states` must be different columns.', call. = FALSE)
+    stop_input('`subjects` and `states` must be different columns.', arg = 'subjects')
 
   sv <- if (!is.null(subjects) || !subjects_ok) long_var(subjects, 'subjects', inp)
   tv <- long_var(states, 'states', inp)
 
   st <- tv$val
   if (!is.numeric(st) || is.factor(st))
-    stop('`states` must be numeric, such as days or visit numbers.', call. = FALSE)
+    stop_input('`states` must be numeric, such as days or visit numbers.', arg = 'states')
   if (!all(is.finite(st)))
-    stop('`states` must be finite numbers.', call. = FALSE)
+    stop_input('`states` must be finite numbers.', arg = 'states')
   st <- as.double(st)
 
   if (length(unique(st)) < 2)
-    stop('`states` must have at least two distinct values (it has only ',
-         format(st[[1]]), ').', call. = FALSE)
+    stop_input('`states` must have at least two distinct values (it has only ',
+         format(st[[1]]), ').', arg = 'states')
 
   list(subjects = sv$val, states = st, states_col = tv$col)
 }
@@ -1148,10 +1148,10 @@ long_pairs <- function (subj, st, baseline, replicates, seed) {
 
   if (!is.null(baseline)) {
     if (!is.numeric(baseline) || length(baseline) != 1 || !is.finite(baseline))
-      stop('`baseline` must be NULL or one of the states (a number).', call. = FALSE)
+      stop_input('`baseline` must be NULL or one of the states (a number).', arg = 'baseline')
     if (!baseline %in% st_u)
-      stop(sprintf('`baseline` must be one of the states: %s is not in %s.',
-                   format(baseline), paste(vapply(st_u, format, ''), collapse = ', ')), call. = FALSE)
+      stop_input(sprintf('`baseline` must be one of the states: %s is not in %s.',
+                   format(baseline), paste(vapply(st_u, format, ''), collapse = ', ')), arg = 'baseline')
     baseline <- st_u[match(baseline, st_u)]
     from_st  <- rep(baseline, length(st_u) - 1L)
     to_st    <- st_u[st_u != baseline]
@@ -1177,11 +1177,11 @@ long_pairs <- function (subj, st, baseline, replicates, seed) {
     c1 <- rep_cells[[1]]
     s1 <- (c1 - 1L) %% S + 1L
     t1 <- (c1 - 1L) %/% S + 1L
-    stop(sprintf(
+    stop_input(sprintf(
       paste0('Detected replicate samples for subject %s at state %s (%d samples). ',
              'Remove the replicate samples, or set `replicates` to "drop" or "random" ',
              'to select how replicates are handled.'),
-      lev[[s1]], format(st_u[[t1]]), cnt[[c1]]), call. = FALSE)
+      lev[[s1]], format(st_u[[t1]]), cnt[[c1]]))
   }
 
   members <- if (length(rep_cells)) split(seq_along(cell), factor(cell, levels = rep_cells))
@@ -1216,10 +1216,10 @@ long_pairs <- function (subj, st, baseline, replicates, seed) {
 
 
 long_empty <- function () {
-  stop(
+  stop_input(
     'No pairs of samples: no subject has samples at two states that are ',
     'compared (or they were dropped as replicates, or their values are NA). ',
-    'Check `subjects`, `states`, `baseline` and `replicates`.', call. = FALSE )
+    'Check `subjects`, `states`, `baseline` and `replicates`.' )
 }
 
 

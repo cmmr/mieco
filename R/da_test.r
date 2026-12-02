@@ -276,9 +276,9 @@ da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ...
   if (method$design == 'groups') {
     if (!is.null(formula)) {
       if (!is.null(groups))
-        stop(
+        stop_input(
           '`', method$id, '` compares one grouping: give `groups` or a ',
-          'formula of one variable, not both.', call. = FALSE )
+          'formula of one variable, not both.' )
       groups <- da_formula_groups(formula, method$id)
     }
     wrapper_design(method$id, 'groups', groups, given, data)
@@ -311,20 +311,20 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
     formula <- tryCatch(stats::as.formula(txt), error = function (e) NULL)
   }
   if (!inherits(formula, 'formula'))
-    stop('`formula` must be a formula, such as `~ status`.', call. = FALSE)
+    stop_input('`formula` must be a formula, such as `~ status`.', arg = 'formula')
 
   tt  <- stats::terms(formula)
   lab <- attr(tt, 'term.labels')
   if (length(formula) == 3L) lab <- c(all.vars(formula[[2L]]), lab)
 
   if (length(lab) != 1L)
-    stop(
+    stop_input(
       '`', id, '` compares one grouping; use a model method such as ',
-      models, ' for `formula` (', length(lab), ' terms).', call. = FALSE )
+      models, ' for `formula` (', length(lab), ' terms).', arg = id )
   if (!identical(all.vars(tt), lab))
-    stop(
+    stop_input(
       '`formula` for `', id, '` must be a single variable of `data`, such ',
-      'as `~ status`.', call. = FALSE )
+      'as `~ status`.', arg = 'formula' )
 
   lab
 }
@@ -444,9 +444,9 @@ match_da_test <- function (test) {
 
   method <- test
 
-  if (!is.character(method)) stop('`test` must be a character vector')
-  if (length(method) != 1)   stop('`test` must be length 1')
-  if (is.na(method))         stop('`test` must not be NA')
+  if (!is.character(method)) stop_input('`test` must be a character vector', arg = 'test')
+  if (length(method) != 1)   stop_input('`test` must be length 1', arg = 'test')
+  if (is.na(method))         stop_input('`test` must not be NA', arg = 'test')
 
   df <- DA_TESTS
 
@@ -459,9 +459,9 @@ match_da_test <- function (test) {
   # dirmult_lm (and 'ALDEx2' dirmult_ttest, by its letters).
   digits <- gsub('[^a-z0-9]', '', tolower(method))
   if (grepl('^maaslin[014-9]', digits))
-    stop(
+    stop_input(
       '`test = "', method, '"`: of the MaAsLin methods, mieco has ',
-      'MaAsLin 2 (`maaslin2`) and MaAsLin 3 (`maaslin3`).', call. = FALSE )
+      'MaAsLin 2 (`maaslin2`) and MaAsLin 3 (`maaslin3`).', arg = 'test' )
   keys   <- gsub('[^a-z0-9]', '', tolower(c(df$id, df$name, names(DA_DIGIT_ALIASES))))
   hit    <- unique(c(df$id, df$id, unname(DA_DIGIT_ALIASES))[keys == digits])
   if (length(hit) == 1L)
@@ -469,26 +469,26 @@ match_da_test <- function (test) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop('`test` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop_input('`test` must contain alphabetic characters', arg = 'test')
 
   # Methods of the other wrappers.
   if (needle %in% names(exact_names('DIST_TESTS'))) {
     id <- exact_names('DIST_TESTS')[[needle]]
-    stop(
+    stop_input(
       '`test = "', method, '"`: ', id, '() is a distance test, not a ',
-      'differential abundance test: use dist_test().', call. = FALSE )
+      'differential abundance test: use dist_test().', arg = 'test' )
   }
   if (needle %in% names(exact_names('ALPHA_TESTS')) &&
       !needle %in% names(exact_names('DA_TESTS')))
-    stop(
+    stop_input(
       '`test = "', method, '"` is a test of alpha diversity values, not ',
-      'of a count table: use alpha_test().', call. = FALSE )
+      'of a count table: use alpha_test().', arg = 'test' )
   for (reg in c('COUNT_ORDS', 'ORDINATIONS'))
     if (needle %in% names(exact_names(reg)))
-      stop(
+      stop_input(
         '`test = "', method, '"` is an ordination, not a differential ',
         'abundance test: use ', if (reg == 'COUNT_ORDS') 'count_ord()' else 'dist_ord()',
-        '.', call. = FALSE )
+        '.', arg = 'test' )
 
   match <- match_name(needle, 'DA_TESTS', df$id)
 
@@ -496,13 +496,13 @@ match_da_test <- function (test) {
   if (startsWith('maaslin', needle) && any(c('maaslin2', 'maaslin3') %in% match))
     match <- union(match, c('maaslin2', 'maaslin3'))
 
-  if (length(match) > 1) stop(
+  if (length(match) > 1) stop_input(
     '`test = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)) )
+    paste(collapse = ', ', sort(match)), arg = 'test' )
 
-  if (length(match) == 0) stop(
+  if (length(match) == 0) stop_input(
     '`test = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)) )
+    paste(collapse = ', ', sort(df$id)), arg = 'test' )
 
   da_test_info(df[df$id == match,])
 }
@@ -571,7 +571,7 @@ da_method_name <- function (id) {
 da_table <- function (x) {
 
   if (!inherits(x, 'mieco_da'))
-    stop('`x` must be a result of da_test() or of one of its methods.', call. = FALSE)
+    stop_input('`x` must be a result of da_test() or of one of its methods.', arg = 'x')
 
   id     <- attr(x, 'method', exact = TRUE)
   method <- match_da_test(id)

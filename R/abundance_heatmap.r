@@ -271,41 +271,41 @@ abundance_plot <- function (
 
   for (a in c('dendrogram', 'group_means', 'cell_values', 'other', 'key'))
     if (!isTRUE(get(a)) && !isFALSE(get(a)))
-      stop('`', a, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', a, '` must be TRUE or FALSE.', arg = a)
 
   rank      <- ah_choice(rank, 'rank', c('mean', 'median', 'max', 'prevalence'))
   norm      <- ah_choice(norm, 'norm', c('percent', 'clr'))
   col_scale <- ah_choice(col_scale, 'col_scale', c('log', 'sqrt', 'linear'))
   if (norm == 'clr' && scale_given)
-    stop('`col_scale` is for norm = "percent"; norm = "clr" is drawn on a scale symmetric about 0.', call. = FALSE)
+    stop_input('`col_scale` is for norm = "percent"; norm = "clr" is drawn on a scale symmetric about 0.', arg = 'col_scale')
   if (norm == 'clr' && other)
-    stop('`other` is for norm = "percent": the remaining features have no single clr.', call. = FALSE)
+    stop_input('`other` is for norm = "percent": the remaining features have no single clr.', arg = 'other')
   if (norm == 'clr') col_scale <- 'clr'
 
   legend <- cb_legend(legend)
   if (group_means && is.null(groups))
-    stop('`group_means = TRUE` needs `groups`.', call. = FALSE)
+    stop_input('`group_means = TRUE` needs `groups`.', arg = 'group_means')
   if (group_means && !is.null(dm))
-    stop('`dm` orders samples, but with `group_means = TRUE` the columns are groups, in their order.', call. = FALSE)
+    stop_input('`dm` orders samples, but with `group_means = TRUE` the columns are groups, in their order.', arg = 'dm')
 
   zlim <- ah_zlim(args[['zlim']], col_scale)
   if (!is.null(col) && (!(is.character(col) || is.numeric(col)) || length(col) < 2))
-    stop('`col` must be a vector of at least 2 colours.', call. = FALSE)
+    stop_input('`col` must be a vector of at least 2 colours.', arg = 'col')
 
   if (is.character(n_features)) {
     if (length(n_features) == 0 || anyNA(n_features) || anyDuplicated(n_features))
-      stop('`n_features` must be a number, or distinct feature names.', call. = FALSE)
+      stop_input('`n_features` must be a number, or distinct feature names.', arg = 'n_features')
   }
   else {
     n_features <- plot_count(n_features, 'n_features')
-    if (n_features < 1) stop('`n_features` must be at least 1.', call. = FALSE)
+    if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   }
 
   vals <- stored_values(counts)
   if (!all(is.finite(vals)))
-    stop('`counts` must not contain NA, NaN, or infinite values.', call. = FALSE)
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
 
 
@@ -331,7 +331,7 @@ abundance_plot <- function (
   mt   <- .Call(C_comp_bar_means, counts, margin, cpus)
   keep <- which(mt$totals > 0)
   if (length(keep) == 0)
-    stop('`counts` has no sample with counts above 0, so there is nothing to draw.', call. = FALSE)
+    stop_input('`counts` has no sample with counts above 0, so there is nothing to draw.', arg = 'counts')
   if (length(keep) < n) {
     drop <- setdiff(seq_len(n), keep)
     warning(
@@ -345,8 +345,8 @@ abundance_plot <- function (
   if (is.character(n_features)) {
     feat <- match(n_features, fnames)
     if (anyNA(feat))
-      stop('`n_features` names features that are not in `counts`: ',
-           name_list(n_features[is.na(feat)]), '.', call. = FALSE)
+      stop_input('`n_features` names features that are not in `counts`: ',
+           name_list(n_features[is.na(feat)]), '.', arg = 'n_features')
     chosen <- sprintf('%d named feature%s of %d', length(feat), if (length(feat) == 1) '' else 's', p)
   }
   else {
@@ -503,7 +503,7 @@ abundance_plot <- function (
 # `v` checked as one of `choices`, for argument `arg`.
 ah_choice <- function (v, arg, choices) {
   if (!is.character(v) || length(v) != 1 || is.na(v) || !v %in% choices)
-    stop('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', call. = FALSE)
+    stop_input('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = arg)
   v
 }
 
@@ -516,10 +516,10 @@ ah_zlim <- function (zlim, col_scale) {
   if (ok && col_scale %in% c('log', 'sqrt')) ok <- zlim[[1]] >= 0
   if (ok && col_scale == 'log') ok <- zlim[[1]] > 0
   if (!ok)
-    stop(
+    stop_input(
       '`zlim` must be two increasing numbers',
       if (col_scale == 'log') ', the first above 0' else if (col_scale == 'sqrt') ', at least 0',
-      '.', call. = FALSE )
+      '.', arg = 'zlim' )
   as.double(zlim)
 }
 
@@ -558,9 +558,9 @@ ah_rank_stat <- function (counts, margin, rank, keep, n, means, cpus) {
 ah_metric <- function (metric) {
   mm <- match_metric(metric, div = 'beta')
   if (isTRUE(mm$phylo) || any(c('tree', 'taxa_dm') %in% mm$params))
-    stop(
+    stop_input(
       sprintf('`metric = "%s"` needs a tree: give its distances as `dm` instead, ', mm$id),
-      sprintf('such as dm = %s(counts, tree).', mm$id), call. = FALSE )
+      sprintf('such as dm = %s(counts, tree).', mm$id), arg = 'metric' )
   mm
 }
 
@@ -578,24 +578,23 @@ ah_beta <- function (counts, metric, margin, pseudocount, cpus) {
 ah_dm <- function (dm, n, snames, keep) {
 
   if (!inherits(dm, 'dist'))
-    stop('`dm` must be a distance matrix (a `dist`).', call. = FALSE)
+    stop_input('`dm` must be a distance matrix (a `dist`).', arg = 'dm')
   size <- attr(dm, 'Size', exact = TRUE)
   lab  <- attr(dm, 'Labels', exact = TRUE)
   if (anyNA(dm))
-    stop('`dm` must not contain NA distances.', call. = FALSE)
+    stop_input('`dm` must not contain NA distances.', arg = 'dm')
 
   if (!is.null(snames) && !is.null(lab)) {
     idx <- match(snames[keep], lab)
     if (anyNA(idx))
-      stop(
+      stop_input(
         sprintf('%d sample%s of `counts` %s no distances in `dm`: %s',
           sum(is.na(idx)), if (sum(is.na(idx)) == 1) '' else 's',
-          if (sum(is.na(idx)) == 1) 'has' else 'have', name_list(snames[keep][is.na(idx)])),
-        call. = FALSE )
+          if (sum(is.na(idx)) == 1) 'has' else 'have', name_list(snames[keep][is.na(idx)])) )
   }
   else {
     if (size != n)
-      stop(sprintf('`dm` has %d samples, but `counts` has %d.', size, n), call. = FALSE)
+      stop_input(sprintf('`dm` has %d samples, but `counts` has %d.', size, n), arg = 'dm')
     idx <- keep
   }
 
@@ -778,20 +777,20 @@ ah_annotations <- function (annotations, data, n, snames, samples, panels) {
 
   if (is.character(annotations) && is.null(dim(annotations))) {
     if (is.null(data))
-      stop('`annotations` names columns, but `data` is not given.', call. = FALSE)
+      stop_input('`annotations` names columns, but `data` is not given.', arg = 'annotations')
     if (!is.data.frame(data) && !is.matrix(data))
-      stop('`data` must be a data.frame.', call. = FALSE)
+      stop_input('`data` must be a data.frame.', arg = 'data')
     data <- as.data.frame(data, stringsAsFactors = FALSE)
     bad  <- setdiff(annotations, names(data))
     if (length(bad))
-      stop('`annotations` names columns that are not in `data`: ', name_list(bad), '.', call. = FALSE)
+      stop_input('`annotations` names columns that are not in `data`: ', name_list(bad), '.', arg = 'annotations')
     df <- data[, annotations, drop = FALSE]
   }
   else if (is.data.frame(annotations)) {
     df <- annotations
   }
   else {
-    stop('`annotations` must be column names of `data`, or a data frame.', call. = FALSE)
+    stop_input('`annotations` must be column names of `data`, or a data frame.', arg = 'annotations')
   }
 
   if (ncol(df) == 0) return (list())
@@ -802,7 +801,7 @@ ah_annotations <- function (annotations, data, n, snames, samples, panels) {
   lapply(names(df), function (nm) {
     v <- df[[nm]]
     if (!is.atomic(v) || !is.null(dim(v)))
-      stop('Column ', name_list(nm), ' of `annotations` must be a vector.', call. = FALSE)
+      stop_input('Column ', name_list(nm), ' of `annotations` must be a vector.')
     if (!is.null(panels)) {
       gi <- rep(seq_along(panels$lengths), panels$lengths)
       one <- vapply(seq_along(panels$lengths), function (k) {
@@ -810,9 +809,9 @@ ah_annotations <- function (annotations, data, n, snames, samples, panels) {
         length(u) == 1
       }, logical(1))
       if (!all(one))
-        stop(
+        stop_input(
           'With `group_means = TRUE`, each annotation needs one value per group, but ',
-          name_list(nm), ' varies within ', name_list(panels$labels[!one]), '.', call. = FALSE )
+          name_list(nm), ' varies within ', name_list(panels$labels[!one]), '.' )
       v <- v[!duplicated(gi)]
     }
     ah_strip(v, nm)

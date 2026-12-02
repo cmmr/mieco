@@ -404,20 +404,20 @@ maaslin3_fit <- function (env, sims = NULL) {
   D <- info$D
 
   if (any(stored_values(counts) < 0))
-    stop('`counts` must not contain negative values.', call. = FALSE)
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
 
   norm <- m3_choice(norm, 'norm', c('percent', 'rclr', 'none'))
   transform <- m3_choice(env$transform, 'transform', c('log', 'none'))
   if (norm == 'rclr' && transform == 'log')
-    stop(
+    stop_input(
       "`transform = 'log'` needs positive values, and rclr values are logs ",
-      "already (with negative values): use `transform = 'none'`.", call. = FALSE )
+      "already (with negative values): use `transform = 'none'`.", arg = 'transform' )
 
   if (isTRUE(env$warn_prevalence) && (norm == 'rclr' || transform != 'log'))
-    stop(
+    stop_input(
       '`warn_prevalence = TRUE` compares with the abundance model of log2 ',
       "proportions, so it needs `transform = 'log'` (and not `norm = 'rclr'`), ",
-      'as in maaslin3: set `warn_prevalence = FALSE`.', call. = FALSE )
+      'as in maaslin3: set `warn_prevalence = FALSE`.', arg = 'warn_prevalence' )
 
   flags <- c(
     'standardize', 'augment', 'median_comparison_abundance',
@@ -425,17 +425,17 @@ maaslin3_fit <- function (env, sims = NULL) {
     'small_random_effects' )
   for (a in flags)
     if (!isTRUE(env[[a]]) && !isFALSE(env[[a]]))
-      stop('`', a, '` must be TRUE or FALSE.', call. = FALSE)
+      stop_input('`', a, '` must be TRUE or FALSE.', arg = a)
   for (a in c('median_comparison_abundance_threshold', 'median_comparison_prevalence_threshold')) {
     v <- env[[a]]
     if (!is.numeric(v) || length(v) != 1L || is.na(v) || v < 0)
-      stop('`', a, '` must be a single non-negative number.', call. = FALSE)
+      stop_input('`', a, '` must be a single non-negative number.', arg = a)
   }
 
   n_draws <- env$n_draws
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 2 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
-    stop('`n_draws` must be a single integer, at least 2.', call. = FALSE)
+    stop_input('`n_draws` must be a single integer, at least 2.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   validate_seed(env)
@@ -459,7 +459,7 @@ maaslin3_fit <- function (env, sims = NULL) {
 
   keep <- setdiff(seq_len(P), des$intercept + 1L)
   if (!length(keep))
-    stop('`formula` must have at least one term besides the intercept.', call. = FALSE)
+    stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
   covariates <- colnames(X)[keep]
   K <- length(keep)
 
@@ -469,23 +469,23 @@ maaslin3_fit <- function (env, sims = NULL) {
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop('Not found in `data`: ', name_list(v), call. = FALSE)
+      stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
     if (anyNA(idv))
-      stop('Missing values (NA) in `data` column ', name_list(v), call. = FALSE)
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
     idf   <- factor(as.character(idv), levels = sort(unique(as.character(idv)), method = 'radix'))
     codes <- as.integer(idf)
     J <- max(codes)
     if (J < 2L)
-      stop('The random intercept\'s `', v, '` must have at least two values.', call. = FALSE)
+      stop_input('The random intercept\'s `', v, '` must have at least two values.')
     if (J >= n)
-      stop(
+      stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', n, ' samples).', call. = FALSE )
+        'are samples (', J, ' values, ', n, ' samples).' )
     small <- env$small_random_effects
   }
   else if (env$small_random_effects) {
-    stop('`small_random_effects = TRUE` needs a random intercept, `(1 | id)`, in `formula`.', call. = FALSE)
+    stop_input('`small_random_effects = TRUE` needs a random intercept, `(1 | id)`, in `formula`.', arg = 'small_random_effects')
   }
 
   # The prevalence model's design: with small_random_effects, the grouping
@@ -654,8 +654,8 @@ maaslin3_fit <- function (env, sims = NULL) {
 # A single choice among `opts`, by name.
 m3_choice <- function (x, what, opts) {
   if (!is.character(x) || length(x) != 1L || is.na(x) || !tolower(x) %in% opts)
-    stop('`', what, '` must be ', paste0("'", opts[-length(opts)], "'", collapse = ', '),
-         ", or '", opts[[length(opts)]], "'.", call. = FALSE)
+    stop_input('`', what, '` must be ', paste0("'", opts[-length(opts)], "'", collapse = ', '),
+         ", or '", opts[[length(opts)]], "'.", arg = what)
   tolower(x)
 }
 
@@ -741,7 +741,7 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
         z <- as.matrix(z)
         storage.mode(z) <- 'double'
         if (nrow(z) != length(ok) || ncol(z) != n_draws)
-          stop('`sims` for ', covariates[[k]], ' must be ', length(ok), ' x ', n_draws, '.', call. = FALSE)
+          stop_input('`sims` for ', covariates[[k]], ' must be ', length(ok), ' x ', n_draws, '.', arg = 'sims')
       }
       mc <- .Call(
         C_maaslin3_median, as.double(b), as.double(s), use, n_draws, seed,
@@ -843,7 +843,7 @@ plot.mieco_maaslin3 <- function (
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
-    stop('`conf_level` must be a single number strictly between 0 and 1.', call. = FALSE)
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r   <- x[x$covariate == covariate, , drop = FALSE]
   ab  <- model == 'abundance'

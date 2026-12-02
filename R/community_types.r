@@ -266,7 +266,7 @@ plot.mieco_types <- function (x, type = c('profiles', 'selection', 'scores'), n_
 
     sel <- attr(x, 'selection', exact = TRUE)
     if (is.null(reg) || !is.data.frame(sel) || !reg$criterion %in% names(sel))
-      stop('This result has no criterion to plot.', call. = FALSE)
+      stop_input('This result has no criterion to plot.')
 
     v <- sel[[reg$criterion]]
     i <- which(sel$selected)
@@ -290,9 +290,9 @@ plot.mieco_types <- function (x, type = c('profiles', 'selection', 'scores'), n_
   # Profiles: stacked bars.
   prof <- attr(x, 'profiles', exact = TRUE)
   if (is.null(prof))
-    stop(
+    stop_input(
       'This result has no profiles: give enterotype() a count table, ',
-      'or `counts` along with distances.', call. = FALSE )
+      'or `counts` along with distances.' )
 
   n_features <- plot_count(n_features, 'n_features')
   if (is.null(colnames(prof))) colnames(prof) <- as.character(seq_len(ncol(prof)))
@@ -344,11 +344,11 @@ plot_types_scores <- function (x, args, main) {
   types <- attr(x, 'types', exact = TRUE)
   if (is.null(attr(x, 'scores', exact = TRUE)) || !is.data.frame(types) ||
       !'score' %in% names(x))
-    stop('Only valencia() results have scores to plot.', call. = FALSE)
+    stop_input('Only valencia() results have scores to plot.')
 
   lev <- as.character(types$type[types$n_samples > 0])
   if (!length(lev))
-    stop('No sample was assigned a type, so there are no scores to plot.', call. = FALSE)
+    stop_input('No sample was assigned a type, so there are no scores to plot.')
 
   vals <- lapply(lev, function (l) x$score[which(x$type == l)])
   at   <- seq_along(lev)
