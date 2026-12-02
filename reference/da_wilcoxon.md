@@ -8,7 +8,14 @@ gives, feature by feature, the results of base R's
 [`stats::wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html),
 [`stats::t.test()`](https://rdrr.io/r/stats/t.test.html) or
 [`stats::lm()`](https://rdrr.io/r/stats/lm.html), computed in parallel C
-from a sparse table without a dense copy.
+from a sparse table without a dense copy. They are
+[`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+[`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+and
+[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+run on every feature's transformed values: the same code, so `da_lm()`
+also takes a random intercept, `(1 | subject)`, and F-tests of whole
+terms (`by`).
 
 ## Usage
 
@@ -47,6 +54,7 @@ da_lm(
   data = NULL,
   groups = NULL,
   term = NULL,
+  by = "onedf",
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
@@ -125,7 +133,7 @@ da_lm(
 - p_adjust:
 
   How to adjust the p-values for testing every feature (separately for
-  each covariate, in `da_lm()`): any method of
+  each covariate or term, in `da_lm()`): any method of
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (`'BH'`,
   the default, as mieco's other DA methods and the benchmarks below;
   `'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
@@ -165,10 +173,29 @@ da_lm(
   default), a variable of `data` that is a term of `formula`. `NULL`
   (the default) for the first term.
 
+- by:
+
+  `da_lm()`: what to test, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  `by`. `'onedf'` (the default) for a t-test of each coefficient: an
+  effect with a direction and an interval, one row per feature and
+  coefficient. The others give F-tests, one row per feature and term,
+  which answer "does this term matter?" with one p-value however many
+  coefficients it has (a factor with three levels, or a spline):
+  `'margin'` for an F-test of each term that can be dropped from the
+  model ([`stats::drop1()`](https://rdrr.io/r/stats/add1.html));
+  `'terms'` for sequential F-tests, in the order of `formula`
+  ([`stats::anova()`](https://rdrr.io/r/stats/anova.html)); `'joint'`
+  for one F-test of the term of interest (`term`, else the first term)
+  together with every term that contains it, such as `group` with
+  `group:splines::ns(day, 3)`: do the groups' curves differ at all?;
+  `'overall'` for one F-test of the whole model. Mixed models take
+  `'onedf'`, `'margin'` or `'joint'`.
+
 ## Value
 
 A data frame with a row per feature (`da_lm()`: per feature and
-covariate), in the order of `counts`, of class
+covariate, or term), in the order of `counts`, of class
 `c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')`,
 `c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')`, or
 `c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')`. Every
@@ -190,12 +217,21 @@ and ends with `p_value`, `p_adjusted` (adjusted with `p_adjust`), and
   `pooled_sd`, the pooled within-group standard deviation; and `mean`,
   the mean of both groups' values.
 
-- `da_lm()`: `covariate`, the design column (`'(Intercept)'` first, then
-  as
+- `da_lm()`: by `'onedf'`, `covariate`, the design column
+  (`'(Intercept)'` first, then as
   [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  names them); `estimate`, its coefficient; `se`; `t`; and `ci_lower`,
-  `ci_upper`. Coefficients that can't be estimated (an aliased column,
-  as [`lm()`](https://rdrr.io/r/stats/lm.html)'s `NA`) are `NaN`.
+  names them); `estimate`, its coefficient; `se`; `t`; for mixed models
+  `dof` (Satterthwaite's degrees of freedom, which differ by
+  coefficient); and `ci_lower`, `ci_upper`. Coefficients that can't be
+  estimated (an aliased column, as
+  [`lm()`](https://rdrr.io/r/stats/lm.html)'s `NA`) are `NaN`. By
+  `'margin'`, `'terms'` or `'joint'`, `term` (for `'joint'`, the terms
+  tested, such as `"group + group:splines::ns(day, 3)"`), `df`,
+  `sum_sq`, `mean_sq`, `f` (the F statistic), `den_df` (its denominator
+  degrees of freedom); by `'overall'`, `df`, `den_df` and `f`. Unlike
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  `'terms'` has no `"Residuals"` rows: their degrees of freedom and
+  standard deviation are the `dof` and `resid_sd` attributes.
 
 Effects are differences in the units of `norm`: of natural logs for
 `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
@@ -208,12 +244,14 @@ otherwise), and for `da_wilcoxon()` and `da_ttest()`: `contrast` (the
 treatment and reference groups; the reference is `NA` when all other
 samples were pooled) and `n` (the number of samples on each side);
 `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
-`da_lm()`: `formula`, `groups` (the term of interest, or `NULL`),
+`da_lm()`: `formula`, `groups` (the term of interest, or `NULL`), `by`,
 `design` (the model matrix), and per feature (named by feature): `dof`
-(the residual degrees of freedom), `mean` (the mean of its transformed
-values) and `resid_sd` (the residual standard deviation,
+(the residual degrees of freedom; linear models), `mean` (the mean of
+its transformed values) and `resid_sd` (the residual standard deviation,
 [`sigma()`](https://rdrr.io/r/stats/sigma.html) of its
-[`lm()`](https://rdrr.io/r/stats/lm.html)).
+[`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`); for mixed models
+also `random` (the random intercept's variable) and per feature
+`random_sd` (the random intercept's standard deviation).
 
 ## Details
 
@@ -243,10 +281,23 @@ and reference samples are compared:
   intervals as
   [`stats::confint()`](https://rdrr.io/r/stats/confint.html). A factor
   with several levels gets a test per level against the reference (as
-  ANCOM-BC), not an F-test of the factor as a whole. With
-  `norm = 'rclr'`, each feature is fitted to the samples it was observed
-  in, so its degrees of freedom (and, if a level has none of them, its
-  aliased coefficients) are its own.
+  ANCOM-BC); `by = 'margin'` tests the factor as a whole (as
+  `drop1(fit, test = 'F')`). With `norm = 'rclr'`, each feature is
+  fitted to the samples it was observed in, so its degrees of freedom
+  (and, if a level has none of them, its aliased coefficients) are its
+  own.
+
+- `da_lm()` with one random intercept in `formula`, such as
+  `~ group + day + (1 | subject)`, for repeated samples of the same
+  subjects: `lmerTest::lmer(y ~ ...)` per feature, fitted by REML, with
+  Satterthwaite's degrees of freedom, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  (see there for the F-tests and singular fits). A feature whose model
+  can't be fitted (too few values or subjects left, with `'rclr'`) gets
+  `NaN` results, with a warning. A natural spline term, such as
+  `splines::ns(day, 3)`, fits a curve over time instead of a straight
+  line (see "Curves over time" in
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
 
 Where base R stops with an error, these give `NaN` statistics and
 p-values (never rejected) for that feature: a side with no values (with
@@ -281,7 +332,8 @@ number of `cpus`. The p-values, from the statistics, are those of base R
 to rounding (about \\10^{-12}\\); `da_lm()` decomposes the design once
 (a pivoted Householder QR, as
 [`lm()`](https://rdrr.io/r/stats/lm.html)), and again per feature only
-for features with missing values.
+for features with missing values. The tests are those of the `alpha_`
+functions, reading the transformed table feature by feature.
 
 ## Pseudocount
 
@@ -419,8 +471,45 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 11 more rows
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, norm, pseudocount, conf_level, alpha,
-#> #   p_adjust, log_base, design, dof, mean, resid_sd, n_samples
+#> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,
+#> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, n_samples
     plot(res)
 
+
+    # Three samples from each of 8 mice: a random intercept per mouse,
+    # and one F-test of diet's two coefficients per feature.
+    set.seed(1)
+    mice <- data.frame(
+      mouse = rep(paste0('m', 1:8), each = 3),
+      diet  = rep(c('chow', 'fat', 'fiber', 'chow'), each = 6),
+      day   = rep(c(0, 7, 14), 8) )
+    y <- matrix(rpois(24 * 10, 50), 24, dimnames = list(NULL, paste0('f', 1:10)))
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin')
+#> # A data.frame: 20 × 10
+#> # Linear Model
+#>    feature term     df   sum_sq  mean_sq       f den_df p_value p_adjusted
+#>    <chr>   <chr> <int>    <dbl>    <dbl>   <dbl>  <dbl>   <dbl>      <dbl>
+#>  1 f1      diet      2   0.0261   0.0131 0.701       20   0.508      0.994
+#>  2 f1      day       1   0.0115   0.0115 0.616       20   0.442      0.924
+#>  3 f2      diet      2   0.0142  0.00712 0.382       20   0.687      0.994
+#>  4 f2      day       1  0.00628  0.00628 0.337       20   0.568      0.924
+#>  5 f3      diet      2  0.00425  0.00212 0.134       20   0.876      0.994
+#>  6 f3      day       1  0.00181  0.00181 0.114       20   0.739      0.924
+#>  7 f4      diet      2   0.0136  0.00679 0.364       20   0.699      0.994
+#>  8 f4      day       1   0.0069   0.0069 0.37        20   0.55       0.924
+#>  9 f5      diet      2   0.0201     0.01 0.699        5   0.54       0.994
+#> 10 f5      day       1 3.56e-05 3.56e-05 0.00248     15   0.961      0.961
+#> 11 f6      diet      2 5.19e-05  2.6e-05 0.00143     20   0.999      0.999
+#> 12 f6      day       1  0.00624  0.00624 0.344       20   0.564      0.924
+#> 13 f7      diet      2   0.0235   0.0118 0.658        5   0.557      0.994
+#> 14 f7      day       1 7.36e-05 7.36e-05 0.00412     15   0.95       0.961
+#> 15 f8      diet      2   0.0822   0.0411 1.93        20   0.171      0.994
+#> 16 f8      day       1  0.00266  0.00266 0.125       20   0.727      0.924
+#> 17 f9      diet      2  0.00408  0.00204 0.114        5   0.895      0.994
+#> 18 f9      day       1    0.011    0.011 0.617       15   0.444      0.924
+#> 19 f10     diet      2   0.0486   0.0243 0.746       20   0.487      0.994
+#> 20 f10     day       1  0.00758  0.00758 0.233       20   0.635      0.924
+#> # … 1 more column: reject <lgl>
+#> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,
+#> #   p_adjust, log_base, design, mean, resid_sd, random, random_sd, n_samples
 ```

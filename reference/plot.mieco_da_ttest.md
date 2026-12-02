@@ -97,7 +97,9 @@ plot(
   which covariate's coefficients to plot, as named in the result's
   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
   to the first column of the term of interest (`groups`), or else to the
-  first covariate that isn't the intercept.
+  first covariate that isn't the intercept. For its F-tests (`by` other
+  than `"onedf"`), the term, as named in the `term` column; defaults to
+  the term of interest, or else to the first term.
 
 ## Value
 
@@ -159,6 +161,12 @@ difference in proportions for `'percent'`.
 - **Forest plot.** Points at the effects, bars over their confidence
   intervals (`ci_lower`, `ci_upper`, at the result's `conf_level`, not
   adjusted for testing many features).
+
+The F-tests of
+[`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md) (`by`
+other than `"onedf"`) have no coefficient, direction or interval: they
+have the volcano and MA plots only, with the F statistic as the effect
+(it is never negative).
 
 Features whose values are `NaN` are left out. The subtitle names the
 comparison and counts the features rejected.

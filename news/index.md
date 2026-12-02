@@ -1872,7 +1872,24 @@
   `'log'`, `'percent'`, `'rclr'`, whose zeros are left out, …). Their
   results print as tables and
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) as volcano
-  plots.
+  plots. They are
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  and
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  run on every feature’s transformed values, by the same code, which
+  reads the table feature by feature. So
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  also takes a random intercept, `~ group + day + (1 | subject)` (as
+  lmerTest, with a `dof` column of Satterthwaite’s degrees of freedom),
+  natural splines, and `by`: the default `'onedf'` gives a row per
+  coefficient, while `'margin'`, `'terms'`, `'joint'` and `'overall'`
+  give one F-test per feature and term (“does diet matter for this
+  feature?”), adjusted over the features for each term.
+  [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
+  shows those F statistics as the effect, and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws their
+  volcano and MA plots.
 
 - New
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)

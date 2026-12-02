@@ -79,10 +79,13 @@ one method works for every method, including ones added later.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with a row per feature (and per covariate, for the
 model methods, the intercept left out), in the order of <code>x</code>:</p><ul><li><p><code>feature</code>: the feature's name.</p></li>
-<li><p><code>covariate</code>: the design column, for the model methods; else <code>NA</code>.</p></li>
+<li><p><code>covariate</code>: the design column, for the model methods; else <code>NA</code>.
+For the F-tests of <code><a href="da_wilcoxon.html">da_lm()</a></code> (<code>by</code> other than <code>"onedf"</code>), the term
+tested (<code>NA</code> for <code>by = "overall"</code>).</p></li>
 <li><p><code>effect</code>: the method's effect size, the column of <code>x</code> that
 <code><a href="da_tests.html">list_da_tests()</a></code> names in <code>effect</code> (<code>NA</code> for a method with none,
-<code><a href="ancom.html">ancom()</a></code>).</p></li>
+<code><a href="ancom.html">ancom()</a></code>). For the F-tests of <code><a href="da_wilcoxon.html">da_lm()</a></code>, the F statistic (<code>f</code>),
+which has no direction.</p></li>
 <li><p><code>p_value</code>, <code>p_adjusted</code>: the p-value and its adjustment (<code>NA</code> for
 <code><a href="ancom.html">ancom()</a></code>, which has neither).</p></li>
 <li><p><code>reject</code>: the method's own decision.</p></li>

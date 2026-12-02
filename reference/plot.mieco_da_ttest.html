@@ -139,7 +139,9 @@ value per feature, as for <code><a href="log_ratio.html">log_ratio()</a></code>.
 as named in the result's <code>covariate</code> column (such as
 <code>"statusmoderate"</code> or <code>"age"</code>). Defaults to the first column of the
 term of interest (<code>groups</code>), or else to the first covariate that
-isn't the intercept.</p></dd>
+isn't the intercept. For its F-tests (<code>by</code> other than <code>"onedf"</code>),
+the term, as named in the <code>term</code> column; defaults to the term of
+interest, or else to the first term.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -179,7 +181,10 @@ the <code>mean</code> column (<code><a href="da_wilcoxon.html">da_wilcoxon()</a>
 <li><p><strong>Forest plot.</strong> Points at the effects, bars over their confidence
 intervals (<code>ci_lower</code>, <code>ci_upper</code>, at the result's <code>conf_level</code>, not
 adjusted for testing many features).</p></li>
-</ul><p>Features whose values are <code>NaN</code> are left out. The subtitle names the
+</ul><p>The F-tests of <code><a href="da_wilcoxon.html">da_lm()</a></code> (<code>by</code> other than <code>"onedf"</code>) have no coefficient,
+direction or interval: they have the volcano and MA plots only, with the
+F statistic as the effect (it is never negative).</p>
+<p>Features whose values are <code>NaN</code> are left out. The subtitle names the
 comparison and counts the features rejected.</p>
     </div>
     <div class="section level2">

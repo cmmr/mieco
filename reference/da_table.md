@@ -29,12 +29,19 @@ methods, the intercept left out), in the order of `x`:
 
 - `feature`: the feature's name.
 
-- `covariate`: the design column, for the model methods; else `NA`.
+- `covariate`: the design column, for the model methods; else `NA`. For
+  the F-tests of
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  (`by` other than `"onedf"`), the term tested (`NA` for
+  `by = "overall"`).
 
 - `effect`: the method's effect size, the column of `x` that
   [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md)
   names in `effect` (`NA` for a method with none,
-  [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md)).
+  [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md)). For the
+  F-tests of
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  the F statistic (`f`), which has no direction.
 
 - `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
   [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), which
