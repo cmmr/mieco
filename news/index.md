@@ -2912,7 +2912,11 @@
     fit smooth curves over time,
     `~ group * splines::ns(day, 3) + (1 | subject)`, with the results of
     [`lm()`](https://rdrr.io/r/stats/lm.html) and lmerTest for the same
-    formula;
+    formula, and `by = 'joint'` asks whether the groups’ curves differ
+    at all: one F-test of a term with every term that contains it
+    ([`anova()`](https://rdrr.io/r/stats/anova.html) of the nested
+    linear models; lmerTest’s `contest(joint = TRUE)` for mixed models),
+    which keeps false positives near 5% with 6 subjects;
   - [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md):
     Spearman’s or Pearson’s correlation test, as QIIME 2’s
     `alpha-correlation`. The two-group tests take `contrast` or

@@ -91,7 +91,8 @@ given. One metric is plotted at a time.
   [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   (\\H\\ and its p-value) and
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-  (the term of interest's F-test, by `'terms'` or `'margin'`).
+  (the term of interest's F-test, by `'terms'` or `'margin'`; the joint
+  F-test, by `'joint'`).
 
 - `"forest"`: a row per pair, `"a - b"`: the Hodges-Lehmann estimate
   ([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),

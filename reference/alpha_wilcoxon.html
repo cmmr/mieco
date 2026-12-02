@@ -247,9 +247,13 @@ default) for the first term.</p></dd>
 order of <code>formula</code> (type I, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">stats::anova()</a></code>); <code>'margin'</code> for an
 F-test of each term that can be dropped from the model
 (<code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">stats::drop1()</a></code>, type III for terms not in an interaction);
+<code>'joint'</code> for one F-test of the term of interest (<code>term</code>, else the
+first term) together with every term that contains it, such as
+<code>group</code> with <code>group:splines::ns(day, 3)</code>: does <code>term</code> make any
+difference at all? (see "Curves over time" below);
 <code>'overall'</code> for one F-test of the whole model; <code>'onedf'</code> for a
 t-test of each coefficient (<code><a href="https://rdrr.io/r/stats/summary.lm.html" class="external-link">stats::summary.lm()</a></code>). Mixed models take
-<code>'margin'</code> (their default) or <code>'onedf'</code>.</p></dd>
+<code>'margin'</code> (their default), <code>'joint'</code> or <code>'onedf'</code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -286,9 +290,10 @@ counting half), <code>median_diff</code> (<code>group1</code>'s median minus <co
 <code>pairwise</code> attribute has <code>metric</code>, <code>group1</code>, <code>group2</code>, <code>n1</code>, <code>n2</code>,
 then for Dunn's tests <code>mean_rank1</code>, <code>mean_rank2</code>, <code>z</code>, and for
 <code>posthoc = 'kruskal'</code> <code>h</code>; then <code>p_value</code> and <code>p_adjusted</code>.</p></li>
-<li><p><code>alpha_lm()</code>: by <code>'terms'</code> or <code>'margin'</code>, <code>term</code>, <code>df</code>, <code>sum_sq</code>,
-<code>mean_sq</code>, <code>f</code>, <code>den_df</code> and <code>p_value</code> (<code>'terms'</code> adds a
-<code>"Residuals"</code> row per metric, as <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>); by <code>'overall'</code>, <code>df</code>,
+<li><p><code>alpha_lm()</code>: by <code>'terms'</code>, <code>'margin'</code> or <code>'joint'</code>, <code>term</code>, <code>df</code>,
+<code>sum_sq</code>, <code>mean_sq</code>, <code>f</code>, <code>den_df</code> and <code>p_value</code> (<code>'terms'</code> adds a
+<code>"Residuals"</code> row per metric, as <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>; <code>'joint'</code> has one row per
+metric, whose <code>term</code> lists the terms tested, such as <code>"group + group:splines::ns(day, 3)"</code>); by <code>'overall'</code>, <code>df</code>,
 <code>den_df</code>, <code>f</code>, <code>p_value</code>; by <code>'onedf'</code>, <code>covariate</code> (the design
 column, <code>'(Intercept)'</code> first), <code>estimate</code>, <code>se</code>, <code>t</code>, <code>dof</code>,
 <code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>. With <code>pairwise = TRUE</code>, the
@@ -344,7 +349,9 @@ normal p-value, as scikit-posthocs' <code>posthoc_dunn()</code> and FSA's
 <code>dunnTest()</code>.</p></li>
 <li><p><code>alpha_lm()</code>: <code>lm(values ~ ...)</code> with <code>formula</code>'s design; by
 <code>'terms'</code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>; by <code>'margin'</code>, <code>drop1(test = 'F')</code>; by
-<code>'overall'</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>'s F-statistic; by <code>'onedf'</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>'s
+<code>'overall'</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>'s F-statistic; by <code>'joint'</code>, <code>anova(m0, m1)</code> of
+the model <code>m1</code> and the model <code>m0</code> without the terms tested; by
+<code>'onedf'</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>'s
 coefficients with <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>'s intervals. With <code>pairwise = TRUE</code>, the
 differences between each pair of <code>groups</code>' levels in the one fitted
 model, with its residual degrees of freedom, as
@@ -355,7 +362,8 @@ interaction.</p></li>
 <li><p><code>alpha_lm()</code> with <code>(1 | subject)</code>: a linear mixed model fitted by REML
 (as <code>lme4::lmer()</code>), with Satterthwaite's degrees of freedom for each
 coefficient and contrast (as lmerTest and <code>emmeans(..., lmer.df = 'satterthwaite')</code>); by <code>'margin'</code>, lmerTest's <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>: an F-test of
-each term's coefficients, with the denominator degrees of freedom of
+each term's coefficients (by <code>'joint'</code>, of the coefficients of every
+term tested, as lmerTest's <code>contest(fit, L, joint = TRUE)</code>), with the denominator degrees of freedom of
 Fai &amp; Cornelius (1996) for several (as lmerTest: 2 when a contrast's
 own degrees of freedom are 2 or fewer, and their common value when
 they are all equal). The subjects must not be determined by the fixed
@@ -391,10 +399,23 @@ trace the curve.</p><ul><li><p><code>~ group + splines::ns(day, 3)</code> gives 
 shape, one shifted from the other; <code>~ group * splines::ns(day, 3)</code>
 gives each group a curve of its own. Add <code>(1 | subject)</code> when each
 subject was sampled several times.</p></li>
-<li><p>The spline's coefficients mean little one at a time: test its term as
-a whole, with <code>by = 'terms'</code> or <code>by = 'margin'</code>. The row
-<code>group:splines::ns(day, 3)</code> then tests whether the groups' curves
-differ in shape.</p></li>
+<li><p>The spline's coefficients mean little one at a time: test terms as a
+whole. Two questions are common:</p><ul><li><p><em>Do the groups' curves differ at all?</em> <code>by = 'joint', term = 'group'</code> tests the group effect and every group-by-spline
+coefficient together, in one F-test with one p-value. It is the
+question to ask first.</p></li>
+<li><p><em>Do they differ in shape?</em> <code>by = 'margin'</code> tests the interaction
+<code>group:splines::ns(day, 3)</code> alone: whether the curves differ beyond
+one being shifted from the other.</p></li>
+</ul><p>In simulated studies where both groups shared one curve (each subject
+sampled on 6 days, a random intercept per subject),
+<code>by = 'joint'</code> with <code>(1 | subject)</code> reported a difference 5.3% of the
+time with 6 subjects and 5.6% with 12 (a correct test: 5%). A
+likelihood-ratio test of the same question, which <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two
+<code>lme4::lmer()</code> fits gives, reported one 12.6% and 8.5% of the time,
+and the same F-test without <code>(1 | subject)</code>, treating every sample as
+a different subject, 21% and 18%. When each subject's curve also
+tilted its own way, which a random intercept doesn't describe,
+<code>by = 'joint'</code> reported a difference about 9% of the time.</p></li>
 <li><p>Each degree of freedom is one more coefficient for every group, so
 with few subjects keep it small: 2 to 4.</p></li>
 <li><p><code>splines</code> comes with R. Write <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code>, or call
@@ -547,15 +568,26 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Curves over time: 10 subjects in two groups, each sampled on six</span></span></span>
 <span class="r-in"><span>    <span class="co"># days. Each group gets a curve of its own (a natural spline with 3</span></span></span>
-<span class="r-in"><span>    <span class="co"># degrees of freedom), and each subject a random intercept. The</span></span></span>
-<span class="r-in"><span>    <span class="co"># interaction's row tests whether the curves differ in shape.</span></span></span>
+<span class="r-in"><span>    <span class="co"># degrees of freedom), and each subject a random intercept. First:</span></span></span>
+<span class="r-in"><span>    <span class="co"># do the groups' curves differ at all? Then: do they differ in shape</span></span></span>
+<span class="r-in"><span>    <span class="co"># (the interaction's row)?</span></span></span>
 <span class="r-in"><span>    <span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      subject <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">'P'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>      group   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ctrl'</span>, <span class="st">'abx'</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ctrl'</span>, <span class="st">'abx'</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>      day     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3</span>, <span class="fl">7</span>, <span class="fl">14</span>, <span class="fl">21</span>, <span class="fl">28</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span> <span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">dip</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="st">'abx'</span>, <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">pi</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">day</span>, <span class="fl">21</span><span class="op">)</span> <span class="op">/</span> <span class="fl">21</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">shannon</span> <span class="op">&lt;-</span> <span class="fl">3</span> <span class="op">+</span> <span class="va">dip</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span><span class="op">]</span> <span class="op">/</span> <span class="fl">3</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">60</span><span class="op">)</span> <span class="op">/</span> <span class="fl">4</span></span></span>
-<span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="op">~</span> <span class="va">group</span> <span class="op">*</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, <span class="fl">3</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">long</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">curves</span> <span class="op">&lt;-</span> <span class="op">~</span> <span class="va">group</span> <span class="op">*</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, <span class="fl">3</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="va">curves</span>, <span class="va">long</span>, term <span class="op">=</span> <span class="st">'group'</span>, by <span class="op">=</span> <span class="st">'joint'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 1 × 8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model: joint F-test of a term and its interactions</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric  term                                 df sum_sq mean_sq     f den_df</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;                             &lt;int&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon group + group:splines::ns(day, 3)     4   3.48   0.869  11.9   19.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: p_value &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, random,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, resid_sd, values</span>
+<span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="va">curves</span>, <span class="va">long</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 1 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model: F-tests of each term (marginal)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric  term                         df sum_sq mean_sq     f den_df p_value</span>

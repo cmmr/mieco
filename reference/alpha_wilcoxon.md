@@ -192,10 +192,14 @@ alpha_cor(
   [`stats::anova()`](https://rdrr.io/r/stats/anova.html)); `'margin'`
   for an F-test of each term that can be dropped from the model
   ([`stats::drop1()`](https://rdrr.io/r/stats/add1.html), type III for
-  terms not in an interaction); `'overall'` for one F-test of the whole
-  model; `'onedf'` for a t-test of each coefficient
+  terms not in an interaction); `'joint'` for one F-test of the term of
+  interest (`term`, else the first term) together with every term that
+  contains it, such as `group` with `group:splines::ns(day, 3)`: does
+  `term` make any difference at all? (see "Curves over time" below);
+  `'overall'` for one F-test of the whole model; `'onedf'` for a t-test
+  of each coefficient
   ([`stats::summary.lm()`](https://rdrr.io/r/stats/summary.lm.html)).
-  Mixed models take `'margin'` (their default) or `'onedf'`.
+  Mixed models take `'margin'` (their default), `'joint'` or `'onedf'`.
 
 - method:
 
@@ -236,16 +240,18 @@ results (a group without values, a constant metric) are `NaN`.
   `mean_rank1`, `mean_rank2`, `z`, and for `posthoc = 'kruskal'` `h`;
   then `p_value` and `p_adjusted`.
 
-- `alpha_lm()`: by `'terms'` or `'margin'`, `term`, `df`, `sum_sq`,
-  `mean_sq`, `f`, `den_df` and `p_value` (`'terms'` adds a `"Residuals"`
-  row per metric, as [`anova()`](https://rdrr.io/r/stats/anova.html));
-  by `'overall'`, `df`, `den_df`, `f`, `p_value`; by `'onedf'`,
-  `covariate` (the design column, `'(Intercept)'` first), `estimate`,
-  `se`, `t`, `dof`, `ci_lower`, `ci_upper`, `p_value`. With
-  `pairwise = TRUE`, the `pairwise` attribute has `metric`, `group1`,
-  `group2`, `estimate` (the difference between the two groups' model
-  means), `se`, `dof`, `t`, `ci_lower`, `ci_upper`, `p_value`,
-  `p_adjusted`.
+- `alpha_lm()`: by `'terms'`, `'margin'` or `'joint'`, `term`, `df`,
+  `sum_sq`, `mean_sq`, `f`, `den_df` and `p_value` (`'terms'` adds a
+  `"Residuals"` row per metric, as
+  [`anova()`](https://rdrr.io/r/stats/anova.html); `'joint'` has one row
+  per metric, whose `term` lists the terms tested, such as
+  `"group + group:splines::ns(day, 3)"`); by `'overall'`, `df`,
+  `den_df`, `f`, `p_value`; by `'onedf'`, `covariate` (the design
+  column, `'(Intercept)'` first), `estimate`, `se`, `t`, `dof`,
+  `ci_lower`, `ci_upper`, `p_value`. With `pairwise = TRUE`, the
+  `pairwise` attribute has `metric`, `group1`, `group2`, `estimate` (the
+  difference between the two groups' model means), `se`, `dof`, `t`,
+  `ci_lower`, `ci_upper`, `p_value`, `p_adjusted`.
 
 - `alpha_cor()`: `n`, `estimate` (Spearman's \\\rho\\ or Pearson's
   \\r\\), `statistic` (Spearman's \\S\\, or Pearson's \\t\\), `dof`
@@ -312,8 +318,9 @@ residuals' standard deviations; mixed models).
   `'terms'`, [`anova()`](https://rdrr.io/r/stats/anova.html); by
   `'margin'`, `drop1(test = 'F')`; by `'overall'`,
   [`summary()`](https://rdrr.io/r/base/summary.html)'s F-statistic; by
-  `'onedf'`, [`summary()`](https://rdrr.io/r/base/summary.html)'s
-  coefficients with
+  `'joint'`, `anova(m0, m1)` of the model `m1` and the model `m0`
+  without the terms tested; by `'onedf'`,
+  [`summary()`](https://rdrr.io/r/base/summary.html)'s coefficients with
   [`confint()`](https://rdrr.io/r/stats/confint.html)'s intervals. With
   `pairwise = TRUE`, the differences between each pair of `groups`'
   levels in the one fitted model, with its residual degrees of freedom,
@@ -327,14 +334,15 @@ residuals' standard deviations; mixed models).
   coefficient and contrast (as lmerTest and
   `emmeans(..., lmer.df = 'satterthwaite')`); by `'margin'`, lmerTest's
   [`drop1()`](https://rdrr.io/r/stats/add1.html): an F-test of each
-  term's coefficients, with the denominator degrees of freedom of Fai &
-  Cornelius (1996) for several (as lmerTest: 2 when a contrast's own
-  degrees of freedom are 2 or fewer, and their common value when they
-  are all equal). The subjects must not be determined by the fixed
-  effects (as when each has a group of its own), or the random
-  intercept's variance can't be estimated: that is an error. A fit whose
-  random intercept has no variance (a singular fit) is the linear
-  model's, with its standard errors.
+  term's coefficients (by `'joint'`, of the coefficients of every term
+  tested, as lmerTest's `contest(fit, L, joint = TRUE)`), with the
+  denominator degrees of freedom of Fai & Cornelius (1996) for several
+  (as lmerTest: 2 when a contrast's own degrees of freedom are 2 or
+  fewer, and their common value when they are all equal). The subjects
+  must not be determined by the fixed effects (as when each has a group
+  of its own), or the random intercept's variance can't be estimated:
+  that is an error. A fit whose random intercept has no variance (a
+  singular fit) is the linear model's, with its standard errors.
 
 - `alpha_cor()`: `cor.test(values, groups, method, exact = FALSE)`:
   Pearson's t-test, with Fisher's z interval (for at least 4 samples);
@@ -371,10 +379,29 @@ trace the curve.
   gives each group a curve of its own. Add `(1 | subject)` when each
   subject was sampled several times.
 
-- The spline's coefficients mean little one at a time: test its term as
-  a whole, with `by = 'terms'` or `by = 'margin'`. The row
-  `group:splines::ns(day, 3)` then tests whether the groups' curves
-  differ in shape.
+- The spline's coefficients mean little one at a time: test terms as a
+  whole. Two questions are common:
+
+  - *Do the groups' curves differ at all?*
+    `by = 'joint', term = 'group'` tests the group effect and every
+    group-by-spline coefficient together, in one F-test with one
+    p-value. It is the question to ask first.
+
+  - *Do they differ in shape?* `by = 'margin'` tests the interaction
+    `group:splines::ns(day, 3)` alone: whether the curves differ beyond
+    one being shifted from the other.
+
+  In simulated studies where both groups shared one curve (each subject
+  sampled on 6 days, a random intercept per subject), `by = 'joint'`
+  with `(1 | subject)` reported a difference 5.3% of the time with 6
+  subjects and 5.6% with 12 (a correct test: 5%). A likelihood-ratio
+  test of the same question, which
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of two `lme4::lmer()`
+  fits gives, reported one 12.6% and 8.5% of the time, and the same
+  F-test without `(1 | subject)`, treating every sample as a different
+  subject, 21% and 18%. When each subject's curve also tilted its own
+  way, which a random intercept doesn't describe, `by = 'joint'`
+  reported a difference about 9% of the time.
 
 - Each degree of freedom is one more coefficient for every group, so
   with few subjects keep it small: 2 to 4.
@@ -552,15 +579,26 @@ for the same tests of each feature of a count table.
 
     # Curves over time: 10 subjects in two groups, each sampled on six
     # days. Each group gets a curve of its own (a natural spline with 3
-    # degrees of freedom), and each subject a random intercept. The
-    # interaction's row tests whether the curves differ in shape.
+    # degrees of freedom), and each subject a random intercept. First:
+    # do the groups' curves differ at all? Then: do they differ in shape
+    # (the interaction's row)?
     long <- data.frame(
       subject = rep(paste0('P', 1:10), each = 6),
       group   = factor(rep(c('ctrl', 'abx'), each = 30), c('ctrl', 'abx')),
       day     = rep(c(0, 3, 7, 14, 21, 28), 10) )
     dip     <- ifelse(long$group == 'abx', -sin(pi * pmin(long$day, 21) / 21), 0)
     shannon <- 3 + dip + rnorm(10)[rep(1:10, each = 6)] / 3 + rnorm(60) / 4
-    alpha_lm(shannon, ~ group * splines::ns(day, 3) + (1 | subject), long)
+    curves <- ~ group * splines::ns(day, 3) + (1 | subject)
+    alpha_lm(shannon, curves, long, term = 'group', by = 'joint')
+#> # A data.frame: 1 × 8
+#> # Linear Mixed Model: joint F-test of a term and its interactions
+#>   metric  term                                 df sum_sq mean_sq     f den_df
+#>   <chr>   <chr>                             <int>  <dbl>   <dbl> <dbl>  <dbl>
+#> 1 shannon group + group:splines::ns(day, 3)     4   3.48   0.869  11.9   19.3
+#> # … 1 more column: p_value <dbl>
+#> # Attributes: method, n_samples, formula, groups, by, conf_level, random,
+#> #   random_sd, resid_sd, values
+    alpha_lm(shannon, curves, long)
 #> # A data.frame: 1 × 8
 #> # Linear Mixed Model: F-tests of each term (marginal)
 #>   metric  term                         df sum_sq mean_sq     f den_df p_value
