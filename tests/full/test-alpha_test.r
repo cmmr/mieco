@@ -42,7 +42,7 @@
   #--------------------------------------------------------
 
   df <- list_alpha_tests()
-  expect_identical(names(df), c('name', 'id', 'design', 'groups'))
+  expect_identical(names(df), c('id', 'name', 'design', 'groups', 'seed', 'tree', 'added'))
   expect_identical(df$id, c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_cor'))
   expect_identical(list_alpha_tests('id', groups = 'numeric'), c('alpha_lm', 'alpha_cor'))
   expect_identical(names(list_alpha_tests('func')), df$id)
@@ -97,7 +97,7 @@
     alpha_wilcoxon = quote(alpha_test(x, 'alpha_wilcoxon', 'g', meta, pairwise = TRUE, cpus = 1)),
     alpha_kruskal  = quote(alpha_test(x, 'alpha_kruskal', 'g', meta, pairwise = TRUE, cpus = 1)),
     alpha_ttest    = quote(alpha_test(x, 'alpha_ttest', data = meta, formula = ~ g, contrast = c('b', 'a'), cpus = 1)),
-    alpha_lm       = quote(alpha_test(x, 'alpha_lm', 'g', meta, ~ g + age, pairwise = TRUE, cpus = 1)),
+    alpha_lm       = quote(alpha_test(x, 'alpha_lm', 'g', meta, formula = ~ g + age, pairwise = TRUE, cpus = 1)),
     alpha_cor      = quote(alpha_test(x, 'pearson', 'age', meta, method = 'pearson', cpus = 1)) )
   for (id in names(calls))
     expect_identical(eval(wrapped[[id]]), eval(calls[[id]]), info = id)
@@ -108,7 +108,7 @@
   expect_identical(alpha_test(sh, 'lm', data = meta, formula = '~ g', cpus = 1), alpha_lm(sh, '~ g', meta, cpus = 1))
   expect_identical(alpha_lm(x, 'g + age', meta, cpus = 1)$p_value, alpha_lm(x, ~ g + age, meta, cpus = 1)$p_value)
   expect_identical(alpha_test(x, 'kruskal', 'g', as.matrix(meta), cpus = 1), alpha_kruskal(x, 'g', meta, cpus = 1))
-  expect_error(alpha_test(x, 'kruskal', 'g', meta, ~ g), 'not both')
+  expect_error(alpha_test(x, 'kruskal', 'g', meta, formula = ~ g), 'not both')
   expect_error(alpha_test(x, 'kruskal', data = meta, formula = ~ g + age), 'alpha_lm')
   expect_error(alpha_test(x, 'kruskal', 'age', meta), 'numeric values.*alpha_lm, alpha_cor')
   expect_error(alpha_test(x, 'spearman', 'g', meta), 'categorical.*alpha_wilcoxon')

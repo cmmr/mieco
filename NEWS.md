@@ -25,6 +25,27 @@
     draws are `n_draws`.
 
 * For packages that build on mieco:
+  * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
+    `da_test()` share one signature, `wrapper(input, method, groups, data,
+    given, ...)`, which describes any model with column names and no
+    formula. `groups` names what to test or constrain by (several
+    columns, for a model method) and the new `given` what to adjust for:
+    `da_test(counts, 'linda', 'status', meta, given = c('age', 'sex'))`,
+    `dist_ord(dm, 'dbrda', 'treatment', meta, given = 'site')`,
+    `dist_test(dm, 'permanova', 'treatment', meta, given = 'site')`. A
+    formula, for interactions or random effects, is now given by name
+    (`formula = ~ a * b`), not as the fifth argument.
+  * Every list of methods (`list_dist_ords()`, `list_da_tests()`, ...)
+    has the same standard columns: `id`, `name`, `design` (`"none"`,
+    `"groups"` or `"model"`: what the method takes of `groups` and
+    `given`), `seed`, `tree` and `added` (the version that added the
+    method). `id` now comes before `name`, and the design that was
+    `"formula"` is `"model"`.
+  * New `list_wrappers()` lists the wrapper functions, with each one's
+    input, the class of its results and its lister, and
+    `list_methods(wrapper)` lists the methods of any of them. Method
+    ids, the standard columns and the wrappers' arguments are stable:
+    see `?list_wrappers`.
   * Every differential-abundance result has the class `mieco_da` after its
     own, and the new `da_table()` returns the same six columns (`feature`,
     `covariate`, `effect`, `p_value`, `p_adjusted`, `reject`) from any of

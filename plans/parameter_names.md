@@ -343,6 +343,11 @@ disagrees.
   - With `formula`, the term of interest is `term`, never `groups`
     (`da_term()` in `R/da_design.r` enforces it). `groups` has one meaning
     everywhere: the one variable that is the whole model.
+  - The wrappers add a third shape, for callers that should not build a
+    formula: `groups`, `data`, `given`, all column names (see "One design
+    for the wrappers" in [README.md](README.md)). There `groups` may name
+    several columns and `given` is what is adjusted for; with a named
+    `formula`, the wrapper's `groups` is still passed on as `term`.
   - Outcomes to predict or correlate with are `y, data` (`mantel()`,
     `random_forest()`, `coda_lasso()`). `mirkat()` keeps `groups` for its
     outcome, as a `dist_test()` member, with `formula` for covariates.

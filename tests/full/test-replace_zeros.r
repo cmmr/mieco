@@ -214,7 +214,7 @@
 
   df <- list_zero_replacements()
   expect_true(is.data.frame(df))
-  expect_identical(names(df), c('name', 'id'))
+  expect_identical(names(df), c('id', 'name', 'design', 'seed', 'tree', 'added'))
   ids <- c('mult', 'czm', 'gbm', 'sq', 'bl')
   expect_identical(df$id, ids)
   expect_identical(rownames(list_zero_replacements(nm = 'id')), ids)

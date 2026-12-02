@@ -2,7 +2,7 @@
 # list_norms() and match_norm(): the registry of `norm` choices.
 
 df <- list_norms()
-expect_identical(names(df), c('name', 'id', 'kind', 'pseudocount', 'dense'))
+expect_identical(names(df), c('id', 'name', 'kind', 'pseudocount', 'dense'))
 expect_identical(sort(df$id), sort(mieco:::NORM_NAMES))
 expect_false(anyDuplicated(df$id) > 0)
 expect_identical(list_norms('id', kind = 'size_factor'), names(mieco:::SF_NORM_LABELS))
@@ -18,7 +18,7 @@ x <- matrix(rpois(6 * 12, 20) + 2, 6, 12, dimnames = list(paste0('s', 1:6), past
 for (id in setdiff(df$id, 'none'))
   expect_true(is.numeric(as.matrix(suppressWarnings(normalize(x, id, cpus = 1)))), info = id)
 
-expect_identical(match_norm('clr'), list(name = 'Centered Log Ratio', id = 'clr', kind = 'log_ratio', pseudocount = TRUE, dense = TRUE))
+expect_identical(match_norm('clr'), list(id = 'clr', name = 'Centered Log Ratio', kind = 'log_ratio', pseudocount = TRUE, dense = TRUE))
 expect_identical(match_norm('TSS')$id, 'percent')
 expect_identical(match_norm('Relative Abundance')$id, 'percent')
 expect_identical(match_norm('hell')$id, 'hellinger')

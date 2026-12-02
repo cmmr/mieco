@@ -177,7 +177,7 @@
   expect_equal(maaslin3(tb$x / rowSums(tb$x), fm, tb$meta, n_draws = 500L, cpus = 1L)$coef_abundance,
                r1$coef_abundance, tolerance = 1e-12)
 
-  expect_identical(da_test(tb$x, 'maaslin3', 'grp', tb$meta, fm, n_draws = 500L, cpus = 1L),
+  expect_identical(da_test(tb$x, 'maaslin3', 'grp', tb$meta, formula = fm, n_draws = 500L, cpus = 1L),
                    maaslin3(tb$x, fm, tb$meta, term = 'grp', n_draws = 500L, cpus = 1L))
   expect_identical(da_test(tb$x, 'MaAsLin 3', 'grp', tb$meta, n_draws = 500L, cpus = 1L),
                    maaslin3(tb$x, groups = 'grp', data = tb$meta, n_draws = 500L, cpus = 1L))

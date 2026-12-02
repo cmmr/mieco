@@ -4,7 +4,15 @@
 \alias{count_ord}
 \title{Count Table Ordination}
 \usage{
-count_ord(counts, method, ...)
+count_ord(
+  counts,
+  method,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 }
 \arguments{
 \item{counts}{A numeric matrix of count data (samples \eqn{\times} features).
@@ -17,18 +25,36 @@ proportions are also accepted.}
 Flexible matching is supported (see below). Programmatic access via
 \code{list_count_ords()}.}
 
+\item{groups}{For a method with a model of the samples, the variables
+that constrain the ordination: one or more column names of
+\code{data}, as in \code{count_ord(counts, 'rda', c('ph', 'site'), meta)}, or one
+vector with a value per sample. Several names are an additive
+model. A supervised method takes one grouping. Not used by the
+others: see \strong{The design} below. Default: \code{NULL}.}
+
+\item{data}{The sample metadata that \code{groups} and \code{given} name
+columns of: a data frame with a row per sample, matched to the
+samples of \code{counts} by row name. Default: \code{NULL}.}
+
+\item{given}{Column names of \code{data} whose effect is removed before the
+ordination is constrained by \code{groups} (a partial analysis; in a
+formula, \code{Condition()}). For the methods whose design is
+\code{"model"}. Default: \code{NULL}.}
+
 \item{...}{Further arguments for the method's function, such as \code{n_axes},
-\code{margin}, \code{cpus}, \code{\link[=pca]{pca()}}'s \code{norm}, \code{pseudocount}, and \code{scale}, or
-\code{\link[=rda]{rda()}}'s and \code{\link[=cca]{cca()}}'s \code{groups}, \code{data}, and \code{formula}, or
-\code{\link[=lda]{lda()}}'s, \code{\link[=plsda]{plsda()}}'s, \code{\link[=oplsda]{oplsda()}}'s and \code{\link[=splsda]{splsda()}}'s \code{groups} and
-\code{data} (and \code{\link[=splsda]{splsda()}}'s \code{n_features}), or
-\code{\link[=rpca_phylo]{rpca_phylo()}}'s \code{tree}, or \code{\link[=dpcoa]{dpcoa()}}'s \code{tree} or \code{taxa_dm}. Each
-method keeps its own defaults; see \code{\link[=ca]{ca()}}, \code{\link[=cca]{cca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
-\code{\link[=oplsda]{oplsda()}}, \code{\link[=pca]{pca()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=rda]{rda()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}},
-and \code{\link[=splsda]{splsda()}}.
-\code{seed} is ignored by the methods that have no random parts (all
-but \code{\link[=cca]{cca()}}, whose adjusted \eqn{R^2} is found by permutation), so
-the same arguments can be given to every method.}
+\code{margin}, \code{cpus}, \code{\link[=pca]{pca()}}'s \code{norm}, \code{pseudocount}, and \code{scale},
+\code{\link[=splsda]{splsda()}}'s \code{n_features}, \code{\link[=rpca_phylo]{rpca_phylo()}}'s \code{tree}, or \code{\link[=dpcoa]{dpcoa()}}'s
+\code{tree} or \code{taxa_dm}. Each method keeps its own defaults; see \code{\link[=ca]{ca()}},
+\code{\link[=cca]{cca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}}, \code{\link[=oplsda]{oplsda()}}, \code{\link[=pca]{pca()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=rda]{rda()}},
+\code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, and \code{\link[=splsda]{splsda()}}. \code{seed} is ignored by the
+methods that have no random parts (all but \code{\link[=cca]{cca()}}, whose adjusted
+\eqn{R^2} is found by permutation), so the same further arguments
+can be given to every method.}
+
+\item{formula}{Instead of \code{groups} and \code{given}, for a model with
+interactions or transformed variables: a one-sided formula over
+the columns of \code{data}, such as \code{~ ph * site + Condition(batch)}.
+Give it by name. Default: \code{NULL}.}
 }
 \value{
 The method's result, as described in "Ordination result" below.
@@ -69,6 +95,24 @@ than \code{n_axes}. \code{rpca_phylo} needs a phylogenetic tree:
 
 Methods that ordinate distances, such as \code{\link[=pcoa]{pcoa()}} and \code{\link[=nmds]{nmds()}}, are run
 by \code{\link[=dist_ord]{dist_ord()}}.
+
+\strong{The design}
+
+Each method's \code{design}, in \code{list_count_ords()}, says what it needs to know
+about the samples, so that code can run any method without knowing it.
+\itemize{
+\item \code{"none"} : No \code{groups} or \code{given} (\code{pca}, \code{ca}, \code{rpca}, \code{rpca_phylo}, \code{dpcoa}).
+\item \code{"groups"} : One grouping, as \code{groups} (\code{lda}, \code{plsda}, \code{oplsda}, \code{splsda}).
+\item \code{"model"} : One or more variables as \code{groups}, and optionally
+\code{given} (\code{rda}, \code{cca}).
+\code{count_ord(counts, 'rda', c('ph', 'site'), meta, given = 'batch')} is the
+model \code{~ ph + site + Condition(batch)}.
+}
+
+Giving a method an argument its design doesn't take is an error.
+The \code{tree} column of \code{list_count_ords()} says which methods take a
+phylogenetic tree: \code{rpca_phylo}, which needs it, and \code{dpcoa}, which needs
+it or \code{taxa_dm}.
 
 \strong{Flexible name matching}
 

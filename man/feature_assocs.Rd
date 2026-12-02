@@ -40,6 +40,7 @@ A \code{list} with the following elements.
 rather than \eqn{\ge}.
 \item \code{func} : The function for this measure, e.g. \code{mieco::sparcc}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("counts", "margin", ...)}
+\item \code{design}, \code{seed}, \code{tree}, \code{added} : As in \code{\link[=list_methods]{list_methods()}}
 }
 
 \strong{\code{list_feature_assocs()}}

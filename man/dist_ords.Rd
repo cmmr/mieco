@@ -6,7 +6,7 @@
 \title{Find and Browse Distance-based Ordination Methods}
 \usage{
 list_dist_ords(
-  val = c("data.frame", "list", "func", "id", "name"),
+  val = c("data.frame", "list", "func", "id", "name", "design"),
   nm = c(NA, "id", "name")
 )
 
@@ -30,8 +30,12 @@ A \code{list} with the following elements.
 \itemize{
 \item \code{name} : Method name, e.g. \code{"Principal Coordinates Analysis"}
 \item \code{id} : Method ID - also the name of the function, e.g. \code{"pcoa"}
+\item \code{design} : What it takes of \code{groups} and \code{given}: \code{"none"}, \code{"groups"}
+or \code{"model"}; see \code{\link[=dist_ord]{dist_ord()}}
 \item \code{func} : The function for this method, e.g. \code{mieco::pcoa}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("dm", "n_axes", "cpus")}
+\item \code{seed}, \code{tree} : Whether it takes \code{seed}, and a phylogenetic \code{tree}
+\item \code{added} : The version of mieco that added it
 }
 
 \strong{\code{list_dist_ords()}}
@@ -44,6 +48,7 @@ The returned object's type and values are controlled with the \code{val} and
 \item \code{val = "func"} : A list of functions.
 \item \code{val = "id"} : A character vector of method IDs.
 \item \code{val = "name"} : A character vector of method names.
+\item \code{val = "design"} : A character vector of each method's design.
 }
 
 If \code{nm} is set, then the names of the vector or list will be the method ID

@@ -444,7 +444,7 @@
   # The batch_correct() wrapper's registry.
   #--------------------------------------------------
   expect_identical(list_batch_corrections('id'), c('mmuphin', 'combat', 'combat_seq', 'conqur'))
-  expect_identical(names(list_batch_corrections()), c('name', 'id', 'means'))
+  expect_identical(names(list_batch_corrections()), c('id', 'name', 'design', 'means', 'seed', 'tree', 'added'))
   expect_identical(rownames(list_batch_corrections(nm = 'id')), list_batch_corrections('id'))
   expect_identical(names(list_batch_corrections('list')), list_batch_corrections('id'))
   expect_identical(list_batch_corrections('func', 'name')[['ComBat']], batch_combat)

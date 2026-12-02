@@ -6,7 +6,7 @@
 \title{Find and Browse Distance Tests}
 \usage{
 list_dist_tests(
-  val = c("data.frame", "list", "func", "id", "name", "groups"),
+  val = c("data.frame", "list", "func", "id", "name", "design", "groups"),
   nm = c(NA, "id", "name"),
   groups = NULL
 )
@@ -34,10 +34,14 @@ A \code{list} with the following elements.
 \itemize{
 \item \code{name} : Test name, e.g. \code{"Multi-Response Permutation Procedure"}
 \item \code{id} : Test ID - also the name of the function, e.g. \code{"mrpp"}
+\item \code{design} : \code{"groups"} (one variable, as \code{groups}) or \code{"model"} (also
+takes \code{given}); see \code{\link[=dist_test]{dist_test()}}
 \item \code{groups} : The kinds of variable the test takes, e.g.
 \code{"categorical"}, or \code{"categorical numeric"}.
 \item \code{func} : The function for this test, e.g. \code{mieco::mrpp}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("dm", "groups", "data", ...)}
+\item \code{seed}, \code{tree} : Whether it takes \code{seed}, and a phylogenetic \code{tree}
+\item \code{added} : The version of mieco that added it
 }
 
 \strong{\code{list_dist_tests()}}

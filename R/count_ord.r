@@ -15,18 +15,18 @@ COUNT_ORDS <- local({
     stringsAsFactors = FALSE,
     na.strings       = "",
     text             = "
-      name,                                id,   alt_ids
-      Correspondence Analysis,             ca,   correspondenceanalysis
-      Canonical Correspondence Analysis,   cca,  canonicalcorrespondenceanalysis constrainedcorrespondenceanalysis
-      Double Principal Coordinate Analysis, dpcoa, doubleprincipalcoordinateanalysis doubleprincipalcoordinatesanalysis
-      Linear Discriminant Analysis,        lda,  lineardiscriminantanalysis
-      Orthogonal Partial Least Squares Discriminant Analysis, oplsda, opls orthogonalplsda orthogonalpartialleastsquaresda orthogonalpartialleastsquaresdiscriminantanalysis
-      Principal Component Analysis,        pca,  principalcomponents prcomp
-      Partial Least Squares Discriminant Analysis, plsda, partialleastsquaresda partialleastsquaresdiscriminantanalysis plsdiscriminantanalysis
-      Redundancy Analysis,                 rda,  redundancyanalysis tbrda transformationbasedrda
-      Robust Aitchison PCA,                rpca, robustpca deicode gemelli
-      Phylogenetic Robust Aitchison PCA,   rpca_phylo, phylogeneticrpca phylorpca phylogeneticdeicode
-      Sparse Partial Least Squares Discriminant Analysis, splsda, sparseplsda sparsepartialleastsquaresda sparsepartialleastsquaresdiscriminantanalysis
+      name,                                id, design,   alt_ids
+      Correspondence Analysis,             ca, none,   correspondenceanalysis
+      Canonical Correspondence Analysis,   cca, model,  canonicalcorrespondenceanalysis constrainedcorrespondenceanalysis
+      Double Principal Coordinate Analysis, dpcoa, none, doubleprincipalcoordinateanalysis doubleprincipalcoordinatesanalysis
+      Linear Discriminant Analysis,        lda, groups,  lineardiscriminantanalysis
+      Orthogonal Partial Least Squares Discriminant Analysis, oplsda, groups, opls orthogonalplsda orthogonalpartialleastsquaresda orthogonalpartialleastsquaresdiscriminantanalysis
+      Principal Component Analysis,        pca, none,  principalcomponents prcomp
+      Partial Least Squares Discriminant Analysis, plsda, groups, partialleastsquaresda partialleastsquaresdiscriminantanalysis plsdiscriminantanalysis
+      Redundancy Analysis,                 rda, model,  redundancyanalysis tbrda transformationbasedrda
+      Robust Aitchison PCA,                rpca, none, robustpca deicode gemelli
+      Phylogenetic Robust Aitchison PCA,   rpca_phylo, none, phylogeneticrpca phylorpca phylogeneticdeicode
+      Sparse Partial Least Squares Discriminant Analysis, splsda, groups, sparseplsda sparsepartialleastsquaresda sparsepartialleastsquaresdiscriminantanalysis
   " )
 
   return (df)
@@ -47,18 +47,36 @@ COUNT_ORDS <- local({
 #'        Flexible matching is supported (see below). Programmatic access via
 #'        `list_count_ords()`.
 #'
+#' @param groups   For a method with a model of the samples, the variables
+#'        that constrain the ordination: one or more column names of
+#'        `data`, as in `count_ord(counts, 'rda', c('ph', 'site'), meta)`, or one
+#'        vector with a value per sample. Several names are an additive
+#'        model. A supervised method takes one grouping. Not used by the
+#'        others: see **The design** below. Default: `NULL`.
+#'
+#' @param data   The sample metadata that `groups` and `given` name
+#'        columns of: a data frame with a row per sample, matched to the
+#'        samples of `counts` by row name. Default: `NULL`.
+#'
+#' @param given   Column names of `data` whose effect is removed before the
+#'        ordination is constrained by `groups` (a partial analysis; in a
+#'        formula, `Condition()`). For the methods whose design is
+#'        `"model"`. Default: `NULL`.
+#'
+#' @param formula   Instead of `groups` and `given`, for a model with
+#'        interactions or transformed variables: a one-sided formula over
+#'        the columns of `data`, such as `~ ph * site + Condition(batch)`.
+#'        Give it by name. Default: `NULL`.
+#'
 #' @param ...   Further arguments for the method's function, such as `n_axes`,
-#'        `margin`, `cpus`, [pca()]'s `norm`, `pseudocount`, and `scale`, or
-#'        [rda()]'s and [cca()]'s `groups`, `data`, and `formula`, or
-#'        [lda()]'s, [plsda()]'s, [oplsda()]'s and [splsda()]'s `groups` and
-#'        `data` (and [splsda()]'s `n_features`), or
-#'        [rpca_phylo()]'s `tree`, or [dpcoa()]'s `tree` or `taxa_dm`. Each
-#'        method keeps its own defaults; see [ca()], [cca()], [dpcoa()], [lda()],
-#'        [oplsda()], [pca()], [plsda()], [rda()], [rpca()], [rpca_phylo()],
-#'        and [splsda()].
-#'        `seed` is ignored by the methods that have no random parts (all
-#'        but [cca()], whose adjusted \eqn{R^2} is found by permutation), so
-#'        the same arguments can be given to every method.
+#'        `margin`, `cpus`, [pca()]'s `norm`, `pseudocount`, and `scale`,
+#'        [splsda()]'s `n_features`, [rpca_phylo()]'s `tree`, or [dpcoa()]'s
+#'        `tree` or `taxa_dm`. Each method keeps its own defaults; see [ca()],
+#'        [cca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()],
+#'        [rpca()], [rpca_phylo()], and [splsda()]. `seed` is ignored by the
+#'        methods that have no random parts (all but [cca()], whose adjusted
+#'        \eqn{R^2} is found by permutation), so the same further arguments
+#'        can be given to every method.
 #'
 #' @return The method's result, as described in "Ordination result" below.
 #'   `count_ord(counts, 'pca', ...)` is the same as `pca(counts, ...)`.
@@ -95,6 +113,24 @@ COUNT_ORDS <- local({
 #'
 #' Methods that ordinate distances, such as [pcoa()] and [nmds()], are run
 #' by [dist_ord()].
+#'
+#'
+#' **The design**
+#'
+#' Each method's `design`, in `list_count_ords()`, says what it needs to know
+#' about the samples, so that code can run any method without knowing it.
+#'
+#' * `"none"` : No `groups` or `given` (`pca`, `ca`, `rpca`, `rpca_phylo`, `dpcoa`).
+#' * `"groups"` : One grouping, as `groups` (`lda`, `plsda`, `oplsda`, `splsda`).
+#' * `"model"` : One or more variables as `groups`, and optionally
+#'   `given` (`rda`, `cca`).
+#'   `count_ord(counts, 'rda', c('ph', 'site'), meta, given = 'batch')` is the
+#'   model `~ ph + site + Condition(batch)`.
+#'
+#' Giving a method an argument its design doesn't take is an error.
+#' The `tree` column of `list_count_ords()` says which methods take a
+#' phylogenetic tree: `rpca_phylo`, which needs it, and `dpcoa`, which needs
+#' it or `taxa_dm`.
 #'
 #'
 #' **Flexible name matching**
@@ -150,15 +186,17 @@ COUNT_ORDS <- local({
 #'
 #'     count_ord(ex_counts, 'plsda', c('a', 'a', 'b', 'b'), n_axes = 1)
 #'
-count_ord <- function (counts, method, ...) {
+count_ord <- function (counts, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
 
   method <- match_count_ord(method)
 
   args <- list(...)
   if (!'seed' %in% method$params) args$seed <- NULL
 
-  # quote(counts), so that a large table isn't copied into the call.
-  do.call(method$func, c(list(quote(counts)), args))
+  model <- wrapper_design(method$id, method$design, groups, given, data, formula)
+
+  # quote(counts), so that a large `counts` isn't copied into the call.
+  do.call(method$func, c(list(quote(counts)), model, args))
 }
 
 
@@ -186,8 +224,12 @@ count_ord <- function (counts, method, ...) {
 #'
 #' * `name` : Method name, e.g. `"Principal Component Analysis"`
 #' * `id` : Method ID - also the name of the function, e.g. `"pca"`
+#' * `design` : What it takes of `groups` and `given`: `"none"`, `"groups"`
+#'   or `"model"`; see [count_ord()]
 #' * `func` : The function for this method, e.g. `mieco::pca`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "margin", ...)`
+#' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+#' * `added` : The version of mieco that added it
 #'
 #'
 #' **`list_count_ords()`**
@@ -200,6 +242,7 @@ count_ord <- function (counts, method, ...) {
 #' * `val = "func"` : A list of functions.
 #' * `val = "id"` : A character vector of method IDs.
 #' * `val = "name"` : A character vector of method names.
+#' * `val = "design"` : A character vector of each method's design.
 #'
 #' If `nm` is set, then the names of the vector or list will be the method ID
 #' (`nm="id"`) or name (`nm="name"`). When `val="data.frame"`, the names will
@@ -219,7 +262,7 @@ count_ord <- function (counts, method, ...) {
 #'     m$id
 #'
 list_count_ords <- function (
-    val = c('data.frame', 'list', 'func', 'id', 'name'),
+    val = c('data.frame', 'list', 'func', 'id', 'name', 'design'),
     nm  = c(NA, 'id', 'name') ) {
 
   val <- match.arg(val)
@@ -230,8 +273,8 @@ list_count_ords <- function (
   df <- COUNT_ORDS
 
   if (val == 'data.frame') {
+    df <- registry_table(df)
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -304,5 +347,5 @@ count_ord_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }

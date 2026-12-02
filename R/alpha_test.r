@@ -31,7 +31,7 @@ ALPHA_TESTS <- local({
       Wilcoxon Rank-Sum Test,  alpha_wilcoxon, groups,  categorical,         wilcoxon wilcox wilcoxontest mannwhitney mannwhitneyu ranksum
       Kruskal-Wallis Test,     alpha_kruskal,  groups,  categorical,         kruskal kruskalwallis kw dunn dunntest
       Welch t-test,            alpha_ttest,    groups,  categorical,         ttest welch studentttest
-      Linear Model,            alpha_lm,       formula, categorical numeric, lm anova linearregression ols lmm lmer mixedmodel linearmixedmodel emmeans
+      Linear Model,            alpha_lm,       model,   categorical numeric, lm anova linearregression ols lmm lmer mixedmodel linearmixedmodel emmeans
       Correlation Test,        alpha_cor,      groups,  numeric,             cor correlation spearman pearson
   " )
 
@@ -62,19 +62,27 @@ ALPHA_TESTS <- local({
 #' @param groups  The variable to test: the name of a column of `data`, or
 #'        a vector with one value per sample, matched to the samples of `x`
 #'        by name when both are named, else in the same order. For
-#'        [alpha_lm()] with `formula`, the name of its term of interest; see
-#'        below. Each test takes categorical groups, numeric
+#'        [alpha_lm()], with `given` it may name several columns, the first
+#'        of them the term of interest; with `formula`, it names the term of
+#'        interest; see below. Each test takes categorical groups, numeric
 #'        values, or both: see `list_alpha_tests()`.
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        matched to the samples of `x` by row name when both have names,
 #'        else by position. Default: `NULL`.
 #'
-#' @param formula  For [alpha_lm()], the model: a one-sided formula over the
-#'        columns of `data`, such as `~ treatment + age`, with at most one
-#'        random intercept, `(1 | subject)`, for repeated measures. The other
+#' @param given  For [alpha_lm()] (`design = "model"` in
+#'        `list_alpha_tests()`), the covariates to adjust for: column names
+#'        of `data`. `alpha_test(x, 'alpha_lm', 'treatment', meta, given =
+#'        'age')` is the model `~ treatment + age`, with `treatment` the
+#'        term of interest. Default: `NULL`.
+#'
+#' @param formula  Instead of `given`, for [alpha_lm()], a model with
+#'        interactions or repeated measures: a one-sided formula over the
+#'        columns of `data`, such as `~ treatment * age`, with at most one
+#'        random intercept, `(1 | subject)`. Give it by name. The other
 #'        tests take a formula of one variable, `~ treatment`, as
-#'        `groups = "treatment"`.
+#'        `groups = "treatment"`. Default: `NULL`.
 #'
 #' @param ...  Further arguments for the test's function, such as
 #'        `pairwise`, `p_adjust`, `conf_level`, `cpus`, `contrast`
@@ -117,10 +125,11 @@ ALPHA_TESTS <- local({
 #'
 #' **Groups and models.** The group tests compare the samples by one
 #' variable, `groups`: a column name of `data`, or one value per sample.
-#' [alpha_lm()] fits a model, `formula`, of any number of variables;
-#' `groups` alone is `formula = ~ groups`, and with `formula` it is passed
-#' on as [alpha_lm()]'s `term`, the term of interest (the one
-#' `pairwise = TRUE` compares and plots show). A
+#' [alpha_lm()] fits a model of any number of variables: `groups` alone
+#' is the model `~ groups`, and the covariates to adjust for are named in
+#' `given`. With `formula`, `groups` is passed on as [alpha_lm()]'s
+#' `term`, the term of interest (the one `pairwise = TRUE` compares and
+#' plots show). A
 #' one-variable `formula` works for the group tests too. Samples with a
 #' missing value (`NA`) in `groups` or a variable of `formula` are left
 #' out, with a warning.
@@ -175,12 +184,12 @@ ALPHA_TESTS <- local({
 #'     attr(res, 'pairwise')
 #'
 #'     # With a covariate.
-#'     alpha_test(adiv, 'lm', 'treatment', meta, ~ treatment + age)
+#'     alpha_test(adiv, 'lm', 'treatment', meta, given = 'age')
 #'
 #'     # A numeric variable.
 #'     alpha_test(adiv, 'spearman', 'age', meta)
 #'
-alpha_test <- function (x, test, groups = NULL, data = NULL, formula = NULL, ...) {
+alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
 
   test <- match_alpha_test(test)
   args <- list(...)
@@ -193,13 +202,20 @@ alpha_test <- function (x, test, groups = NULL, data = NULL, formula = NULL, ...
           'of one variable, not both.', call. = FALSE )
       groups <- da_formula_groups(formula, test$id, models = '`alpha_lm`')
     }
+    wrapper_design(test$id, 'groups', groups, given, data)
     if (!is.null(groups)) test_group_type(groups, data, test, list_alpha_tests)
     args <- c(list(groups = groups, data = data), args)
   }
   else {
-    # With a formula, the wrapper's `groups` is the model's term of interest.
-    model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
-    args  <- c(list(formula = formula, data = data), model, args)
+    model <- wrapper_design(test$id, 'model', groups, given, data, formula, style = 'additive')
+
+    # Column names became a formula and its term of interest. Otherwise,
+    # with a formula, the wrapper's `groups` is that term.
+    if (is.null(model$term)) {
+      model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
+      model <- c(list(formula = formula, data = data), model)
+    }
+    args <- c(model, args)
   }
 
   # x's own expression, so that the test labels a vector by its name as a
@@ -235,12 +251,14 @@ alpha_test <- function (x, test, groups = NULL, data = NULL, formula = NULL, ...
 #'
 #' * `name` : Test name, e.g. `"Kruskal-Wallis Test"`
 #' * `id` : Test ID - also the name of the function, e.g. `"alpha_kruskal"`
-#' * `design` : `"groups"` (one variable, given as `groups`) or `"formula"`
-#'   (a model, given as `formula` and/or `groups`)
+#' * `design` : `"groups"` (one variable, given as `groups`) or `"model"`
+#'   (a model: `groups` and `given`, or `formula`)
 #' * `groups` : The kinds of variable the test takes, e.g.
 #'   `"categorical"`, or `"categorical numeric"`.
 #' * `func` : The function for this test, e.g. `mieco::alpha_kruskal`
 #' * `params` : Formal args for `func`, e.g. `c("x", "groups", "data", ...)`
+#' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+#' * `added` : The version of mieco that added it
 #'
 #'
 #' **`list_alpha_tests()`**
@@ -301,8 +319,8 @@ list_alpha_tests <- function (
   }
 
   if (val == 'data.frame') {
+    df <- registry_table(df)
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -384,7 +402,7 @@ alpha_test_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }
 
 

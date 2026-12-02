@@ -196,7 +196,7 @@
   # Proportions: the same as the counts (percent normalization).
   expect_equal(maaslin2(tb$x / rowSums(tb$x), fm, tb$meta, cpus = 1L)$coef, r1$coef, tolerance = 1e-12)
 
-  expect_identical(da_test(tb$x, 'maaslin2', 'grp', tb$meta, fm, cpus = 1L),
+  expect_identical(da_test(tb$x, 'maaslin2', 'grp', tb$meta, formula = fm, cpus = 1L),
                    maaslin2(tb$x, fm, tb$meta, term = 'grp', cpus = 1L))
   expect_identical(da_test(tb$x, 'MaAsLin 2', 'grp', tb$meta, cpus = 1L),
                    maaslin2(tb$x, groups = 'grp', data = tb$meta, cpus = 1L))

@@ -4,7 +4,15 @@
 \alias{alpha_test}
 \title{Alpha Diversity Testing}
 \usage{
-alpha_test(x, test, groups = NULL, data = NULL, formula = NULL, ...)
+alpha_test(
+  x,
+  test,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 }
 \arguments{
 \item{x}{The alpha diversity values: a numeric vector with one value
@@ -23,25 +31,32 @@ matching is supported (see below). Programmatic access via
 \item{groups}{The variable to test: the name of a column of \code{data}, or
 a vector with one value per sample, matched to the samples of \code{x}
 by name when both are named, else in the same order. For
-\code{\link[=alpha_lm]{alpha_lm()}} with \code{formula}, the name of its term of interest; see
-below. Each test takes categorical groups, numeric
+\code{\link[=alpha_lm]{alpha_lm()}}, with \code{given} it may name several columns, the first
+of them the term of interest; with \code{formula}, it names the term of
+interest; see below. Each test takes categorical groups, numeric
 values, or both: see \code{list_alpha_tests()}.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 matched to the samples of \code{x} by row name when both have names,
 else by position. Default: \code{NULL}.}
 
-\item{formula}{For \code{\link[=alpha_lm]{alpha_lm()}}, the model: a one-sided formula over the
-columns of \code{data}, such as \code{~ treatment + age}, with at most one
-random intercept, \code{(1 | subject)}, for repeated measures. The other
-tests take a formula of one variable, \code{~ treatment}, as
-\code{groups = "treatment"}.}
+\item{given}{For \code{\link[=alpha_lm]{alpha_lm()}} (\code{design = "model"} in
+\code{list_alpha_tests()}), the covariates to adjust for: column names
+of \code{data}. \code{alpha_test(x, 'alpha_lm', 'treatment', meta, given = 'age')} is the model \code{~ treatment + age}, with \code{treatment} the
+term of interest. Default: \code{NULL}.}
 
 \item{...}{Further arguments for the test's function, such as
 \code{pairwise}, \code{p_adjust}, \code{conf_level}, \code{cpus}, \code{contrast}
 (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}), \code{posthoc}
 (\code{\link[=alpha_kruskal]{alpha_kruskal()}}), \code{by} (\code{\link[=alpha_lm]{alpha_lm()}}), or \code{method}
 (\code{\link[=alpha_cor]{alpha_cor()}}). Each test keeps its own defaults.}
+
+\item{formula}{Instead of \code{given}, for \code{\link[=alpha_lm]{alpha_lm()}}, a model with
+interactions or repeated measures: a one-sided formula over the
+columns of \code{data}, such as \code{~ treatment * age}, with at most one
+random intercept, \code{(1 | subject)}. Give it by name. The other
+tests take a formula of one variable, \code{~ treatment}, as
+\code{groups = "treatment"}. Default: \code{NULL}.}
 }
 \value{
 The test's result, unchanged: \code{alpha_test(x, 'alpha_kruskal', ...)} is identical to \code{alpha_kruskal(x, ...)}, attributes included. Every
@@ -80,10 +95,11 @@ was sequenced. Test values that are comparable: rarefied
 
 \strong{Groups and models.} The group tests compare the samples by one
 variable, \code{groups}: a column name of \code{data}, or one value per sample.
-\code{\link[=alpha_lm]{alpha_lm()}} fits a model, \code{formula}, of any number of variables;
-\code{groups} alone is \code{formula = ~ groups}, and with \code{formula} it is passed
-on as \code{\link[=alpha_lm]{alpha_lm()}}'s \code{term}, the term of interest (the one
-\code{pairwise = TRUE} compares and plots show). A
+\code{\link[=alpha_lm]{alpha_lm()}} fits a model of any number of variables: \code{groups} alone
+is the model \code{~ groups}, and the covariates to adjust for are named in
+\code{given}. With \code{formula}, \code{groups} is passed on as \code{\link[=alpha_lm]{alpha_lm()}}'s
+\code{term}, the term of interest (the one \code{pairwise = TRUE} compares and
+plots show). A
 one-variable \code{formula} works for the group tests too. Samples with a
 missing value (\code{NA}) in \code{groups} or a variable of \code{formula} are left
 out, with a warning.
@@ -130,7 +146,7 @@ None known.
     attr(res, 'pairwise')
 
     # With a covariate.
-    alpha_test(adiv, 'lm', 'treatment', meta, ~ treatment + age)
+    alpha_test(adiv, 'lm', 'treatment', meta, given = 'age')
 
     # A numeric variable.
     alpha_test(adiv, 'spearman', 'age', meta)

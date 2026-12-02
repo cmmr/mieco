@@ -20,7 +20,7 @@
 #'        `"linda"`. Flexible matching is supported.
 #'
 #' @param ...   The base run: everything [da_test()] takes after `test`
-#'        (`groups`, `data`, `formula`) and the method's own arguments
+#'        (`groups`, `data`, `given`, `formula`) and the method's own arguments
 #'        (`alpha`, `p_adjust`, `norm`, `pseudocount`, `scale_sd`, `seed`,
 #'        `cpus`, ...). Every run is this call with one setting changed.
 #'
@@ -327,7 +327,7 @@ da_sensitivity <- function (
   attr(out, 'effect_name') <- eff
   attr(out, 'alpha')       <- attr(base, 'alpha', exact = TRUE)
   attr(out, 'log_base')    <- log_base
-  attr(out, 'covariate')   <- if (method$design == 'formula') da_term_covariate(base) else NULL
+  attr(out, 'covariate')   <- if (method$design == 'model') da_term_covariate(base) else NULL
   attr(out, 'runs')        <- runs
   attr(out, 'fits')        <- fits
   attr(out, 'summary')     <- da_sens_summary(out)
@@ -344,7 +344,7 @@ da_sensitivity <- function (
 da_sens_args <- function (args, method) {
   nms <- names(args)
   if (is.null(nms)) return (args)
-  full <- unique(c('groups', 'data', 'formula', setdiff(method$params, '...')))
+  full <- unique(c('groups', 'data', 'given', 'formula', setdiff(method$params, '...')))
   for (i in which(nzchar(nms) & !nms %in% full)) {
     hit <- pmatch(nms[[i]], full)
     if (!is.na(hit)) nms[[i]] <- full[[hit]]

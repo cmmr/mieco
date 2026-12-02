@@ -54,7 +54,7 @@
 
   # ANCOM-BC2: a model method, with a covariate.
   res <- suppressWarnings(da_sensitivity(
-    x, 'ancombc2', 'grp', meta, ~ grp + age, pseudocounts = TRUE, zeros = TRUE, cpus = 1 ))
+    x, 'ancombc2', 'grp', meta, formula = ~ grp + age, pseudocounts = TRUE, zeros = TRUE, cpus = 1 ))
   fits <- attr(res, 'fits')
   base <- suppressWarnings(ancombc2(x, ~ grp + age, meta, term = 'grp', cpus = 1))
   expect_identical(fits[[1]], base)
@@ -93,7 +93,7 @@
   # non-intercept covariate.
   fm  <- ~ grp + age
   res <- da_sensitivity(
-    x, 'dirmult_lm', 'grp', meta, fm, n_draws = 16L, seed = 7L,
+    x, 'dirmult_lm', 'grp', meta, formula = fm, n_draws = 16L, seed = 7L,
     pseudocounts = c(0.1, 1), scale_sds = c(0, 1), cpus = 1 )
   fits <- attr(res, 'fits')
   dl <- function (...) dirmult_lm(x, fm, meta, term = 'grp', n_draws = 16L, seed = 7L, cpus = 1, ...)
@@ -116,7 +116,7 @@
 
   # da_lm, da_ttest, da_wilcoxon (base pseudocount given; the zeros runs
   # drop it).
-  res <- da_sensitivity(x, 'da_lm', 'grp', meta, ~ grp + age, pseudocount = 0.5, pseudocounts = 1, zeros = 'mult', cpus = 1)
+  res <- da_sensitivity(x, 'da_lm', 'grp', meta, formula = ~ grp + age, pseudocount = 0.5, pseudocounts = 1, zeros = 'mult', cpus = 1)
   fits <- attr(res, 'fits')
   expect_identical(fits[[1]], da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 0.5, cpus = 1))
   expect_identical(fits[[2]], da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1))
@@ -137,7 +137,7 @@
 
   # linda (pseudocounts with zero_handling = 'pseudocount'; the zeros run
   # gives it proportions without zeros).
-  res <- da_sensitivity(x, 'linda', 'grp', meta, ~ grp + age, zero_handling = 'pseudocount', pseudocount = 0.5,
+  res <- da_sensitivity(x, 'linda', 'grp', meta, formula = ~ grp + age, zero_handling = 'pseudocount', pseudocount = 0.5,
                         pseudocounts = c(1, 2), zeros = 'mult', cpus = 1)
   fits <- attr(res, 'fits')
   expect_identical(fits[[1]], linda(x, ~ grp + age, meta, term = 'grp', zero_handling = 'pseudocount', pseudocount = 0.5, cpus = 1))
@@ -335,7 +335,7 @@
   expect_error(plot(res, parameter = 'nonesuch'), '`parameter` must be one of')
   expect_error(plot(res, n_features = 0), 'at least 1')
 
-  r2 <- suppressWarnings(da_sensitivity(x, 'ancombc2', 'grp', meta, ~ grp + age, pseudocounts = TRUE, cpus = 1))
+  r2 <- suppressWarnings(da_sensitivity(x, 'ancombc2', 'grp', meta, formula = ~ grp + age, pseudocounts = TRUE, cpus = 1))
   expect_silent(plot(r2))
   expect_silent(plot(r2, 'traces', covariate = 'age'))
   expect_error(plot(r2, covariate = '(Intercept)'), '`covariate` must be one of')

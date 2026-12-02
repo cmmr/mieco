@@ -257,6 +257,8 @@ export(weighted_unifrac)
 
 export(list_metrics)
 export(list_norms)
+export(list_wrappers)
+export(list_methods)
 export(match_metric)
 export(match_norm)
 export(list_dist_ords)

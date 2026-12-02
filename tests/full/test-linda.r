@@ -143,7 +143,7 @@
   expect_identical(fn(x), base)
 
   expect_identical(
-    da_test(x, 'linda', 'g', meta, fo, pseudocount = 0.5, cpus = 1L), base )
+    da_test(x, 'linda', 'g', meta, formula = fo, pseudocount = 0.5, cpus = 1L), base )
   expect_identical(da_test(x, 'LinDA', 'g', meta, pseudocount = 0.5, cpus = 1L),
                    linda(x, groups = 'g', data = meta, pseudocount = 0.5, cpus = 1L))
   expect_identical(linda(x, groups = meta$g, pseudocount = 0.5, cpus = 1L)$log2_fc,
@@ -167,7 +167,7 @@
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(linda(Matrix::Matrix(t(xs), sparse = TRUE), fm, tb$meta, term = 'g',
                            pseudocount = 0.5, margin = 2L, cpus = 2L), rm1)
-  expect_identical(da_test(xs, 'linda', 'g', tb$meta, fm, pseudocount = 0.5, cpus = 1L), rm1)
+  expect_identical(da_test(xs, 'linda', 'g', tb$meta, formula = fm, pseudocount = 0.5, cpus = 1L), rm1)
   rs <- linda(xs, 'g + x + (1|subj)', tb$meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   expect_identical(format(attr(rs, 'formula')), '~g + x + (1 | subj)')
   expect_identical(rs$log2_fc, rm1$log2_fc)

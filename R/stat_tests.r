@@ -16,14 +16,14 @@ DIST_TESTS <- local({
     stringsAsFactors = FALSE,
     na.strings       = "",
     text             = "
-      name,                                            id,             groups,              alt_ids
-      Analysis of Similarities,                        anosim,         categorical,         analysisofsimilarity
-      Mantel Test,                                     mantel,         numeric,             manteltest
-      Partial Mantel Test,                             mantel_partial, numeric,             partialmantel mantelpartial
-      Microbiome Regression-based Kernel Association Test, mirkat,   categorical numeric, kernelassociation
-      Multi-Response Permutation Procedure,            mrpp,           categorical,         multiresponsepermutation
-      Permutational Multivariate Analysis of Variance, permanova,      categorical numeric, adonis adonis2 npmanova permutationalmanova
-      Homogeneity of Multivariate Dispersions,         permdisp,       categorical,         betadisper permdisp2 dispersion multivariatedispersion
+      name,                                            id, design,             groups,              alt_ids
+      Analysis of Similarities,                        anosim, groups,         categorical,         analysisofsimilarity
+      Mantel Test,                                     mantel, groups,         numeric,             manteltest
+      Partial Mantel Test,                             mantel_partial, model, numeric,             partialmantel mantelpartial
+      Microbiome Regression-based Kernel Association Test, mirkat, model,   categorical numeric, kernelassociation
+      Multi-Response Permutation Procedure,            mrpp, groups,           categorical,         multiresponsepermutation
+      Permutational Multivariate Analysis of Variance, permanova, model,      categorical numeric, adonis adonis2 npmanova permutationalmanova
+      Homogeneity of Multivariate Dispersions,         permdisp, groups,       categorical,         betadisper permdisp2 dispersion multivariatedispersion
   " )
 
   return (df)
@@ -51,19 +51,31 @@ DIST_TESTS <- local({
 #'        the same order as `dm`. Or, when `data` is given, the name of one of
 #'        its columns (or a vector with one value per row of `data`). Each
 #'        method takes categorical groups, numeric values, or both: see
-#'        `list_dist_tests()`.
+#'        `list_dist_tests()`. For `permanova`, also several column names,
+#'        tested together as an additive model.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
-#'        sample, holding `groups` (and `strata`) as columns. Rows are matched
-#'        to the samples in `dm` by row name. Default: `NULL`.
+#'        sample, holding `groups`, `given` (and `strata`) as columns. Rows
+#'        are matched to the samples in `dm` by row name. Default: `NULL`.
+#'
+#' @param given  What to adjust for, for the methods whose design is
+#'        `"model"`: column names of `data`. For `permanova`, their effect
+#'        is removed before `groups` is tested (in a formula,
+#'        `Condition()`); for `mirkat`, they are its covariates; for
+#'        `mantel_partial`, which requires it, one column, or the distances
+#'        to control for (see [mantel_partial()]). Default: `NULL`.
+#'
+#' @param formula  Instead of `groups` and `given`, a model for
+#'        [permanova()] with interactions or transformed variables, such
+#'        as `~ treatment * site`; or instead of `given`, [mirkat()]'s
+#'        covariates. Give it by name. Default: `NULL`.
 #'
 #' @param ...  Further arguments for the method's function, such as
 #'        `permutations`, `strata`, `seed`, or `cpus`, which every method
 #'        takes, or a method's own, such as `weights` for [mrpp()] or
-#'        `method` (the correlation) for [mantel()], or `given` for
-#'        [mantel_partial()]. Each method keeps its own defaults. For
-#'        `mantel` and `mantel_partial`, `groups` is passed as the function's
-#'        `y`.
+#'        `method` (the correlation) for [mantel()]. Each method keeps its
+#'        own defaults. For `mantel` and `mantel_partial`, `groups` is
+#'        passed as the function's `y`.
 #'
 #' @return The method's result: a list of class `"mieco_test"` whose first
 #'   fields are `statistic`, `p_value`, `z`, and `n_perm`.
@@ -89,13 +101,24 @@ DIST_TESTS <- local({
 #' that takes only categorical groups gives an error for numbers, and the
 #' reverse. `mirkat` takes a continuous outcome (numbers) or a binary one
 #' (two categories), and [mirkat()] can also adjust for covariates
-#' (`formula`) and test several distance matrices at once. `mantel` correlates `dm` with the differences between samples'
-#' values, and `mantel_partial` does so after removing the effect of
-#' `given` (such as geographic distances); to compare two distance
-#' matrices, call [mantel()] or [mantel_partial()] directly. To
-#' test several variables at once, call [permanova()] with a `formula`,
-#' either directly or as `dist_test(dm, 'permanova', data = meta,
-#' formula = ~ a + b)`.
+#' (`given`) and test several distance matrices at once. `mantel` correlates
+#' `dm` with the differences between samples' values, and `mantel_partial`
+#' does so after removing the effect of `given` (such as geographic
+#' distances); to compare two distance matrices, call [mantel()] or
+#' [mantel_partial()] directly.
+#'
+#'
+#' **The design**
+#'
+#' Each test's `design`, in `list_dist_tests()`, says what it takes, so that
+#' code can run any test without knowing it.
+#'
+#' * `"groups"` : One variable, as `groups` (`anosim`, `mantel`, `mrpp`,
+#'   `permdisp`). `given` is an error.
+#' * `"model"` : `groups`, and what to adjust for as `given`
+#'   (`permanova`, `mirkat`, `mantel_partial`).
+#'   `dist_test(dm, 'permanova', c('treatment', 'ph'), meta, given = 'site')`
+#'   is the model `~ treatment + ph + Condition(site)`.
 #'
 #'
 #' **Flexible name matching**
@@ -150,20 +173,34 @@ DIST_TESTS <- local({
 #'     dist_test(dm, 'adonis2', 'ph', meta)
 #'     dist_test(dm, 'mantel', 'ph', meta, method = 'spearman')
 #'
-dist_test <- function (dm, test, groups, data = NULL, ...) {
+#'     # Treatment, after removing the effect of pH.
+#'     dist_test(dm, 'permanova', 'treatment', meta, given = 'ph')
+#'
+dist_test <- function (dm, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
 
   test <- match_dist_test(test)
   args <- list(...)
 
-  # No `groups`: e.g. permanova()'s `formula`, given in `...`.
-  if (missing(groups))
-    return (do.call(test$func, c(list(quote(dm)), list(data = data), args)))
+  # mantel() and mantel_partial() call the variable `y`; the latter's
+  # `given` is distances, or a column, in any form it takes.
+  if (test$id %in% c('mantel', 'mantel_partial')) {
+    if (!is.null(formula))
+      stop('`', test$id, '` takes one variable, as `groups`, not a `formula`.', call. = FALSE)
+    if (test$id == 'mantel' && !is.null(given))
+      stop('`mantel` takes no `given`: `mantel_partial` does.', call. = FALSE)
+    if (!is.null(groups)) test_group_type(groups, data, test)
+    model <- list(y = groups, given = given, data = data)
+    model <- model[!vapply(model, is.null, logical(1))]
+  }
+  else {
+    model <- wrapper_design(
+      test$id, test$design, groups, given, data, formula,
+      style = if (test$id == 'mirkat') 'covariates' else 'condition' )
+    if (!is.null(model$groups)) test_group_type(model$groups, data, test)
+  }
 
-  test_group_type(groups, data, test)
-
-  # quote(), so that a large `dm` isn't copied into the call.
-  y <- if (test$id %in% c('mantel', 'mantel_partial')) 'y' else 'groups'
-  do.call(test$func, c(list(quote(dm)), stats::setNames(list(quote(groups)), y), list(data = data), args))
+  # quote(dm), so that a large `dm` isn't copied into the call.
+  do.call(test$func, c(list(quote(dm)), model, args))
 }
 
 
@@ -253,10 +290,14 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
 #'
 #' * `name` : Test name, e.g. `"Multi-Response Permutation Procedure"`
 #' * `id` : Test ID - also the name of the function, e.g. `"mrpp"`
+#' * `design` : `"groups"` (one variable, as `groups`) or `"model"` (also
+#'   takes `given`); see [dist_test()]
 #' * `groups` : The kinds of variable the test takes, e.g.
 #'   `"categorical"`, or `"categorical numeric"`.
 #' * `func` : The function for this test, e.g. `mieco::mrpp`
 #' * `params` : Formal args for `func`, e.g. `c("dm", "groups", "data", ...)`
+#' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+#' * `added` : The version of mieco that added it
 #'
 #'
 #' **`list_dist_tests()`**
@@ -292,7 +333,7 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
 #'     m$id
 #'
 list_dist_tests <- function (
-    val    = c('data.frame', 'list', 'func', 'id', 'name', 'groups'),
+    val    = c('data.frame', 'list', 'func', 'id', 'name', 'design', 'groups'),
     nm     = c(NA, 'id', 'name'),
     groups = NULL ) {
 
@@ -318,8 +359,8 @@ list_dist_tests <- function (
 
 
   if (val == 'data.frame') {
+    df <- registry_table(df)
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -398,5 +439,5 @@ dist_test_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }

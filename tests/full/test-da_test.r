@@ -481,7 +481,7 @@
   expect_identical(da_test(xi, 'ancom', data = meta, formula = '~ grp', cpus = 1L),
                    ancom(xi, 'grp', meta, cpus = 1L))
   expect_error(da_test(xi, 'ancom', data = meta, formula = ~ grp + age), 'compares one grouping')
-  expect_error(da_test(xi, 'ancom', 'grp', meta, ~ grp), 'not both')
+  expect_error(da_test(xi, 'ancom', 'grp', meta, formula = ~ grp), 'not both')
   expect_error(da_test(xi, 'ancom', data = meta, formula = ~ log(age)), 'single variable')
   expect_error(da_test(xi, 'da_ttest', meta$grp, n_draws = 3), 'unused argument')
 
@@ -502,12 +502,12 @@
   # -----------------------------------------------------------------------
 
   df <- list_da_tests()
-  expect_identical(names(df), c('name', 'id', 'design', 'effect', 'base', 'zero_free_ok', 'signed'))
+  expect_identical(names(df), c('id', 'name', 'design', 'effect', 'base', 'zero_free_ok', 'signed', 'seed', 'tree', 'added'))
   expect_identical(df$id[!df$signed], c('ancom', 'lefse', 'indicator_species'))
   expect_identical(sort(df$id), sort(c('ancom', 'ancombc', 'ancombc2', 'dirmult_ttest', 'dirmult_lm',
                                        'da_wilcoxon', 'da_ttest', 'da_lm', 'deseq2', 'deseq2_lrt', 'fastancom', 'linda', 'maaslin2', 'maaslin3', 'limma_voom', 'limma', 'edger', 'edger_lrt', 'edger_exact', 'metagenomeseq', 'metagenomeseq_zig',
                                        'lefse', 'indicator_species')))
-  expect_true(all(df$design %in% c('groups', 'formula')) && is.logical(df$zero_free_ok))
+  expect_true(all(df$design %in% c('groups', 'model')) && is.logical(df$zero_free_ok))
   expect_identical(rownames(list_da_tests(nm = 'id')), df$id)
   expect_identical(names(list_da_tests('func')), df$id)
   expect_identical(list_da_tests('func')$da_lm, da_lm)

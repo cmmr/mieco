@@ -285,23 +285,51 @@ plots read.
 
   | Wrapper | Its arguments | A method it runs must not take |
   |:--------|:--------------|:-------------------------------|
-  | `dist_ord()` | `dm`, `method` | an argument named `method`, or any prefix of `method` or `dm` (`m`, `me`, `d`, ...) |
-  | `count_ord()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
-  | `dist_test()` | `dm`, `test`, `groups`, `data` | an argument named `test`, or any prefix of `test`, `groups` or `data` (`t`, `g`, `gr`, `d`, `da`, ...) |
+  | `dist_ord()` | `dm`, `method`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `method`, or any prefix of `method`, `dm`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`m`, `me`, `d`, `g`, `f`, ...) |
+  | `count_ord()` | `counts`, `method`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `method`, or any prefix of `method`, `counts`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`m`, `c`, `co`, `d`, `g`, `f`, ...) |
+  | `dist_test()` | `dm`, `test`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`t`, `g`, `gr`, `d`, `da`, `f`, ...) |
   | `replace_zeros()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
-  | `da_test()` | `counts`, `test`, `groups`, `data`, `formula` | an argument named `test`, or any prefix of `test`, `counts`, `groups`, `data` or `formula` other than the pass-through `groups`, `data`, `formula` themselves (`t`, `te`, `c`, `co`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
+  | `da_test()` | `counts`, `test`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `test`, or any prefix of `test`, `counts`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`t`, `te`, `c`, `co`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
   | `da_sensitivity()` | `counts`, `test`, then (after `...`, so matched only exactly) `pseudocounts`, `zeros`, `scale_sds`, `crossed` | what `da_test()` forbids, and an argument named exactly `pseudocounts`, `zeros`, `scale_sds` or `crossed` |
   | `feature_assoc()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
-  | `alpha_test()` | `x`, `test`, `groups`, `data`, `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data` or `formula` other than the pass-through `groups`, `data`, `formula` themselves (`t`, `te`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
+  | `alpha_test()` | `x`, `test`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`t`, `te`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
 
-  `groups` and `data` themselves are fine in `dist_test()`: it passes
-  them through on purpose, as `da_test()` passes `groups`, `data` and
-  `formula`. Tests may take a `method` argument (as
+  `groups`, `data`, `given` and `formula` themselves are fine in the five
+  wrappers that have a design: they pass them through on purpose (see
+  the next item). Tests may take a `method` argument (as
   `mantel()` does, for the correlation), because `dist_test()` names its
   selector `test`. Plain functions with no wrapper are free of this
   constraint. `tests/full/test-wrapper_args.r` enforces the rule for
   every registered method, so adding a registry row whose function breaks
   it fails the tests.
+- **One design for the wrappers** (2026-12-01): `dist_ord()`,
+  `count_ord()`, `dist_test()`, `alpha_test()` and `da_test()` are all
+  `wrapper(input, method, groups = NULL, data = NULL, given = NULL, ...,
+  formula = NULL)`, so that a caller names columns and never builds a
+  formula. Each registry's `design` column says what a method takes:
+  - `none`: no `groups`, `given` or `formula` (an error if given);
+  - `groups`: one variable, a column name or values; no `given`;
+  - `model`: one or more column names as `groups`, and `given`.
+    `wrapper_design()` in `R/wrappers.r` turns them into the method's
+    arguments: `~ groups + Condition(given)` for the ordinations and
+    `permanova()`; `~ groups + given` with `term` the first of `groups`
+    for the differential abundance and alpha diversity models; a formula
+    of `given` alone for `mirkat()`'s covariates. `mantel_partial()` gets
+    `given` as it is. `formula`, named, replaces `given` for interactions
+    and random effects.
+
+  A new method needs its `design` in its registry row, and nothing else.
+  `batch_correct()` is not part of this: its methods take `batch` and a
+  `formula` of covariates to keep (`design` is `batch`).
+- **Standard registry columns.** Every lister returns `id`, `name`,
+  `design` first and `seed`, `tree`, `added` last (`registry_table()`),
+  with the registry's own columns between. `seed` and `tree` are read
+  from the method's formals; `added` is `'0.1.0'` unless the id is in
+  `METHOD_ADDED` (`R/wrappers.r`): add an entry there for every method
+  added after the first release. `list_wrappers()` and
+  `list_methods(wrapper)` are the entry points for other packages. An
+  `id`, a standard column and a wrapper argument are not renamed or
+  removed without a deprecation cycle (documented in `?list_wrappers`).
 - **Pairwise tests** take `pairwise = FALSE` and `p_adjust = 'holm'`; per-feature tests take `p_adjust = 'BH'`
   (see [pairwise_tests.md](pairwise_tests.md)).
 - **Masking:** many names will mask vegan, ade4 or MASS functions when both

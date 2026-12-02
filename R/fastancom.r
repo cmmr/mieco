@@ -314,7 +314,7 @@ fastancom_fit <- function (env) {
         'the term of interest, one of ', name_list(labels), '.', call. = FALSE )
     term <- labels
   }
-  tcols <- which(attr(X, 'assign') == match(term, labels))
+  tcols <- which(attr(X, 'assign') == match(term, gsub('`', '', labels, fixed = TRUE)))
 
   cmp <- fastancom_comparisons(X, term, tcols)
 

@@ -224,7 +224,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   # is categorical, with at least three levels.
   #--------------------------------------------------------
   if (!is.null(groups)) {
-    term <- match(groups, attr(tt, 'term.labels'))
+    term <- match(groups, gsub('`', '', attr(tt, 'term.labels'), fixed = TRUE))
     if (is.na(term))
       stop('`groups` must be a term in `formula`: ', name_list(groups), ' is not.', call. = FALSE)
   }

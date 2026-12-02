@@ -4,7 +4,15 @@
 \alias{da_test}
 \title{Differential Abundance Testing}
 \usage{
-da_test(counts, test, groups = NULL, data = NULL, formula = NULL, ...)
+da_test(
+  counts,
+  test,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
@@ -23,17 +31,19 @@ Types}.}
 
 \item{groups}{The grouping to compare: the name of a column of \code{data},
 or a vector with one value per sample. For a model method, alone
-it is the whole model (\code{formula = ~ groups}); with \code{formula}, it
-names the term of interest (the method's \code{term}; see below).}
+it is the whole model (\code{~ groups}); with \code{given}, the model is
+\code{groups} and \code{given} together, and \code{groups} may name several
+columns, the first of them the term of interest; with \code{formula},
+it names the term of interest (the method's \code{term}; see below).}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 matched to the samples of \code{counts} by name when both have names,
 else by position.}
 
-\item{formula}{For a model method (\code{design = "formula"} in
-\code{list_da_tests()}), the model: a one-sided formula over the columns
-of \code{data}, such as \code{~ status + age}. A group method takes a
-formula of one variable, \code{~ status}, as \code{groups = "status"}.}
+\item{given}{For a model method (\code{design = "model"} in
+\code{list_da_tests()}), the covariates to adjust for: column names of
+\code{data}. \code{da_test(counts, 'linda', 'status', meta, given = c('age', 'sex'))} is the model \code{~ status + age + sex}, with \code{status} the
+term of interest. Default: \code{NULL}.}
 
 \item{...}{Further arguments for the method's function, such as
 \code{margin}, \code{alpha}, \code{p_adjust}, \code{cpus}, \code{contrast} (\code{\link[=da_ttest]{da_ttest()}},
@@ -47,6 +57,12 @@ method keeps its own defaults; see \code{\link[=ancom]{ancom()}}, \code{\link[=a
 \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}. \code{seed} is ignored by the methods that
 have no random parts (all but \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}},
 \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}} and \code{\link[=maaslin3]{maaslin3()}}).}
+
+\item{formula}{Instead of \code{given}, for a model with interactions,
+transformed variables or random effects: a one-sided formula over
+the columns of \code{data}, such as \code{~ status * age}. Give it by name.
+A group method takes a formula of one variable, \code{~ status}, as
+\code{groups = "status"}. Default: \code{NULL}.}
 }
 \value{
 The method's result, unchanged: \code{da_test(counts, 'ancombc2', ...)} is identical to \code{ancombc2(counts, ...)}, attributes included.
@@ -65,42 +81,45 @@ or model to compare.
 \strong{List of DA Methods}\tabular{lll}{
    Option / Function Name \tab Method Name \tab Design \cr
    \code{ancom} \tab Analysis of Composition of Microbiomes (ANCOM) \tab groups \cr
-   \code{ancombc} \tab ANCOM with bias correction (ANCOM-BC) \tab formula \cr
-   \code{ancombc2} \tab ANCOM-BC2 \tab formula \cr
-   \code{da_lm} \tab Linear model per feature \tab formula \cr
+   \code{ancombc} \tab ANCOM with bias correction (ANCOM-BC) \tab model \cr
+   \code{ancombc2} \tab ANCOM-BC2 \tab model \cr
+   \code{da_lm} \tab Linear model per feature \tab model \cr
    \code{da_ttest} \tab Welch t-test per feature \tab groups \cr
    \code{da_wilcoxon} \tab Wilcoxon rank-sum test per feature \tab groups \cr
-   \code{deseq2} \tab Negative binomial GLMs with shrunk dispersions (DESeq2) \tab formula \cr
-   \code{deseq2_lrt} \tab The same, with a likelihood ratio test against a reduced model \tab formula \cr
-   \code{dirmult_lm} \tab Dirichlet-multinomial linear model with a scale model (ALDEx3) \tab formula \cr
+   \code{deseq2} \tab Negative binomial GLMs with shrunk dispersions (DESeq2) \tab model \cr
+   \code{deseq2_lrt} \tab The same, with a likelihood ratio test against a reduced model \tab model \cr
+   \code{dirmult_lm} \tab Dirichlet-multinomial linear model with a scale model (ALDEx3) \tab model \cr
    \code{dirmult_ttest} \tab Dirichlet-multinomial t-test (ALDEx2-style) \tab groups \cr
-   \code{edger} \tab Negative binomial GLMs with quasi-likelihood F-tests (edgeR) \tab formula \cr
+   \code{edger} \tab Negative binomial GLMs with quasi-likelihood F-tests (edgeR) \tab model \cr
    \code{edger_exact} \tab Exact test of two groups with per-feature dispersions (edgeR's \code{exactTest()}) \tab groups \cr
-   \code{edger_lrt} \tab Negative binomial GLMs with likelihood-ratio tests (edgeR's \code{glmLRT()}) \tab formula \cr
-   \code{fastancom} \tab ANCOM from marginal models, with log fold changes (fastANCOM) \tab formula \cr
+   \code{edger_lrt} \tab Negative binomial GLMs with likelihood-ratio tests (edgeR's \code{glmLRT()}) \tab model \cr
+   \code{fastancom} \tab ANCOM from marginal models, with log fold changes (fastANCOM) \tab model \cr
    \code{indicator_species} \tab Indicator species analysis (IndVal, multilevel pattern analysis) \tab groups \cr
    \code{lefse} \tab LDA effect size (LEfSe) \tab groups \cr
-   \code{limma} \tab Linear models with moderated t-tests (limma) \tab formula \cr
-   \code{limma_voom} \tab limma with voom's precision weights (limma-voom) \tab formula \cr
-   \code{linda} \tab Linear models for differential abundance (LinDA) \tab formula \cr
-   \code{maaslin2} \tab Linear models of log relative abundance (MaAsLin 2) \tab formula \cr
-   \code{maaslin3} \tab Abundance and prevalence models with a median comparison (MaAsLin 3) \tab formula \cr
+   \code{limma} \tab Linear models with moderated t-tests (limma) \tab model \cr
+   \code{limma_voom} \tab limma with voom's precision weights (limma-voom) \tab model \cr
+   \code{linda} \tab Linear models for differential abundance (LinDA) \tab model \cr
+   \code{maaslin2} \tab Linear models of log relative abundance (MaAsLin 2) \tab model \cr
+   \code{maaslin3} \tab Abundance and prevalence models with a median comparison (MaAsLin 3) \tab model \cr
    \code{metagenomeseq} \tab Zero-inflated log-normal model (metagenomeSeq's \code{fitFeatureModel()}) \tab groups \cr
-   \code{metagenomeseq_zig} \tab Zero-inflated Gaussian mixture model (metagenomeSeq's \code{fitZig()}) \tab formula \cr
+   \code{metagenomeseq_zig} \tab Zero-inflated Gaussian mixture model (metagenomeSeq's \code{fitZig()}) \tab model \cr
 }
 
 
-\strong{Groups and models.} \emph{Group methods} compare the samples of one
-categorical variable: \code{groups}, a column name of \code{data} or one value per
-sample. \emph{Model methods} fit a linear model, \code{formula}, of any number of
-variables. Here \code{groups} is always the variable to compare: alone it is
-the model \code{~ groups}, and with a \code{formula} of covariates it is passed on
-as the method's \code{term}, its term of interest (the one plots and post-hoc
-tests use by default). So \code{da_test(counts, m, 'status', meta)} compares
-the samples by \code{status} for every method \code{m}, and covariates go in
-\code{formula}: \code{da_test(counts, 'da_lm', 'status', meta, ~ status + age)}.
+\strong{Groups and models.} \emph{Group methods} (\code{design = "groups"} in
+\code{list_da_tests()}) compare the samples of one categorical variable:
+\code{groups}, a column name of \code{data} or one value per sample. \emph{Model
+methods} (\code{"model"}) fit a linear model of any number of variables.
+Here \code{groups} is always the variable to compare: alone it is the model
+\code{~ groups}, and the covariates to adjust for are named in \code{given}. So
+\code{da_test(counts, m, 'status', meta)} compares the samples by \code{status}
+for every method \code{m}, and \code{da_test(counts, m, 'status', meta, given = 'age')} does so adjusted for age for every model method, with no
+formula to build. For interactions and random effects, give the model
+as \code{formula}; \code{groups} is then passed on as the method's \code{term}, its
+term of interest (the one plots and post-hoc tests use by default):
+\code{da_test(counts, 'da_lm', 'status', meta, formula = ~ status * age)}.
 A one-variable \code{formula} works for the group methods too; more than one
-variable is an error for them.
+variable, or \code{given}, is an error for them.
 
 The methods' assumptions differ, and so do their results: see each
 method's page. In benchmarks on real data (Nearing et al. 2022; Wirbel
@@ -158,7 +177,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # The same comparison by every method, with a model method's covariate.
     meta <- data.frame(site = grp, depth = rowSums(ex_counts))
-    da_test(ex_counts + 1, 'da_lm', 'site', meta, ~ site + depth)
+    da_test(ex_counts + 1, 'da_lm', 'site', meta, given = 'depth')
 
     # Which features each method finds.
     x <- rbind(

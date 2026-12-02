@@ -23,13 +23,13 @@
     bad
   }
 
-  expect_identical(shadowed(dist_ord,  list_dist_ords('func')),  character(0))
-  expect_identical(shadowed(count_ord, list_count_ords('func')), character(0))
-  expect_identical(shadowed(dist_test, list_dist_tests('func'), passed = c('groups', 'data')), character(0))
+  expect_identical(shadowed(dist_ord,  list_dist_ords('func'),  passed = c('groups', 'data', 'given', 'formula')), character(0))
+  expect_identical(shadowed(count_ord, list_count_ords('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
+  expect_identical(shadowed(dist_test, list_dist_tests('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
   expect_identical(shadowed(replace_zeros, list_zero_replacements('func')), character(0))
-  expect_identical(shadowed(da_test, list_da_tests('func'), passed = c('groups', 'data', 'formula')), character(0))
+  expect_identical(shadowed(da_test, list_da_tests('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
   expect_identical(shadowed(feature_assoc, list_feature_assocs('func')), character(0))
-  expect_identical(shadowed(alpha_test, list_alpha_tests('func'), passed = c('groups', 'data', 'formula')), character(0))
+  expect_identical(shadowed(alpha_test, list_alpha_tests('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
   expect_identical(shadowed(batch_correct, list_batch_corrections('func'), passed = c('batch', 'formula', 'data')), character(0))
 
   # da_sensitivity() passes `...` to da_test() and takes its grids after
@@ -44,13 +44,13 @@
 
   # The wrappers' own arguments, which the rule protects. Changing them
   # changes what methods may take.
-  expect_identical(names(formals(dist_ord)),  c('dm', 'method', '...'))
-  expect_identical(names(formals(count_ord)), c('counts', 'method', '...'))
-  expect_identical(names(formals(dist_test)), c('dm', 'test', 'groups', 'data', '...'))
+  expect_identical(names(formals(dist_ord)),  c('dm', 'method', 'groups', 'data', 'given', '...', 'formula'))
+  expect_identical(names(formals(count_ord)), c('counts', 'method', 'groups', 'data', 'given', '...', 'formula'))
+  expect_identical(names(formals(dist_test)), c('dm', 'test', 'groups', 'data', 'given', '...', 'formula'))
   expect_identical(names(formals(replace_zeros)), c('counts', 'method', '...'))
-  expect_identical(names(formals(da_test)), c('counts', 'test', 'groups', 'data', 'formula', '...'))
+  expect_identical(names(formals(da_test)), c('counts', 'test', 'groups', 'data', 'given', '...', 'formula'))
   expect_identical(names(formals(feature_assoc)), c('counts', 'method', '...'))
-  expect_identical(names(formals(alpha_test)), c('x', 'test', 'groups', 'data', 'formula', '...'))
+  expect_identical(names(formals(alpha_test)), c('x', 'test', 'groups', 'data', 'given', '...', 'formula'))
   expect_identical(names(formals(batch_correct)), c('counts', 'method', 'batch', 'formula', 'data', '...'))
 
   # The check itself catches exact names and prefixes, and allows the
@@ -60,16 +60,16 @@
     prefix = function (dm, m, k) NULL,
     exact  = function (dm, method) NULL,
     data   = function (dm, groups, data, te) NULL )
-  expect_identical(shadowed(dist_ord, f), c('prefix: m', 'exact: method'))
+  expect_identical(shadowed(dist_ord, f[1:3]), c('prefix: m', 'exact: method'))
   expect_identical(shadowed(replace_zeros, list(z = function (counts, margin, co, delta) NULL)), 'z: co')
   expect_identical(shadowed(dist_test, f['data'], passed = c('groups', 'data')), 'data: te')
   expect_identical(
     shadowed(da_test, list(z = function (counts, groups, data, formula, form, te, g) NULL),
-             passed = c('groups', 'data', 'formula')),
+             passed = c('groups', 'data', 'given', 'formula')),
     c('z: form', 'z: te', 'z: g') )
   expect_identical(
     shadowed(alpha_test, list(z = function (x, groups, data, formula, method, te, d, by) NULL),
-             passed = c('groups', 'data', 'formula')),
+             passed = c('groups', 'data', 'given', 'formula')),
     c('z: te', 'z: d') )
 
   # Arguments that do pass through, by name, reach the method.

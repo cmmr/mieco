@@ -170,6 +170,7 @@ batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = 
 #' * `means` : What the "means" plot of [plot.mieco_batch()] shows.
 #' * `func` : The function for this method, e.g. `mieco::batch_combat_seq`
 #' * `params` : Formal args for `func`.
+#' * `design`, `seed`, `tree`, `added` : As in [list_methods()]
 #'
 #' **`list_batch_corrections()`**
 #'
@@ -205,8 +206,8 @@ list_batch_corrections <- function (
   df <- BATCH_CORRECTIONS
 
   if (val == 'data.frame') {
+    df <- registry_table(df, 'batch_', 'batch')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -268,7 +269,7 @@ batch_correction_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(paste0('batch_', info$id), ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info, 'batch')
 }
 
 

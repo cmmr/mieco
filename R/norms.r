@@ -64,8 +64,8 @@ NORMS <- utils::read.csv(
 #'
 #' A `list` with the following elements.
 #'
-#' * `name` : The normalization's name, e.g. `"Centered Log Ratio"`
 #' * `id` : Its ID, the value `norm` takes, e.g. `"clr"`
+#' * `name` : The normalization's name, e.g. `"Centered Log Ratio"`
 #' * `kind` : `"scaling"` (each sample's values divided by one number),
 #'   `"presence"`, `"log_ratio"`, `"size_factor"` (each sample's counts
 #'   divided by a library-size factor; see [size_factors()]), or `"none"`
@@ -119,7 +119,7 @@ list_norms <- function (
     df <- df[df$kind == kind, , drop = FALSE]
   }
 
-  df$alt_ids   <- NULL
+  df <- df[, c('id', 'name', 'kind', 'pseudocount', 'dense'), drop = FALSE]
   rownames(df) <- NULL
 
   if (val == 'data.frame') {
@@ -144,7 +144,7 @@ match_norm <- function (norm) {
 
   df <- NORMS
   as_info <- function (id) {
-    row <- df[df$id == id, setdiff(names(df), 'alt_ids')]
+    row <- df[df$id == id, c('id', 'name', 'kind', 'pseudocount', 'dense')]
     rownames(row) <- NULL
     as.list(row)
   }

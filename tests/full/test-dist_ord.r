@@ -78,7 +78,7 @@
   expect_identical(m('Isomap'),              'isomap')
   expect_identical(m('isometric mapping'),   'isomap')
   info <- match_dist_ord('pcoa')
-  expect_identical(names(info), c('name', 'id', 'func', 'params'))
+  expect_identical(names(info), c('id', 'name', 'design', 'func', 'params', 'seed', 'tree', 'added'))
   expect_identical(info$func, pcoa)
   expect_identical(info$params, names(formals(pcoa)))
   expect_null(info$alt_ids)
@@ -88,7 +88,7 @@
 
   df <- list_dist_ords()
   expect_true(is.data.frame(df))
-  expect_identical(names(df), c('name', 'id'))
+  expect_identical(names(df), c('id', 'name', 'design', 'seed', 'tree', 'added'))
   expect_identical(df$id, c('capda', 'capscale', 'dbrda', 'diffusion_map', 'isomap', 'mds', 'nmds', 'pacmap', 'pcoa', 'tsne', 'umap'))
   expect_identical(rownames(list_dist_ords(nm = 'id')), c('capda', 'capscale', 'dbrda', 'diffusion_map', 'isomap', 'mds', 'nmds', 'pacmap', 'pcoa', 'tsne', 'umap'))
 

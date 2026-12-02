@@ -6,7 +6,7 @@
 \title{Find and Browse Differential Abundance Methods}
 \usage{
 list_da_tests(
-  val = c("data.frame", "list", "func", "id", "name"),
+  val = c("data.frame", "list", "func", "id", "name", "design"),
   nm = c(NA, "id", "name")
 )
 
@@ -30,8 +30,8 @@ A \code{list} with the following elements.
 \itemize{
 \item \code{name} : Method name, e.g. \code{"Welch t-test"}
 \item \code{id} : Method ID - also the name of the function, e.g. \code{"da_ttest"}
-\item \code{design} : \code{"groups"} (one grouping, given as \code{groups}) or \code{"formula"}
-(a model, given as \code{formula} and/or \code{groups})
+\item \code{design} : \code{"groups"} (one grouping, given as \code{groups}) or \code{"model"}
+(a model: \code{groups} and \code{given}, or \code{formula})
 \item \code{effect} : The result's column of effect sizes, e.g. \code{"log2_fc"}, or
 \code{NA} (ANCOM gives none)
 \item \code{base} : The base of the effect sizes' logs: \code{"e"}, \code{"2"}, or \code{"norm"}
@@ -45,6 +45,8 @@ LEfSe's LDA scores (a magnitude, with the class in \code{enriched}) and for
 ANCOM
 \item \code{func} : The function for this method, e.g. \code{mieco::da_ttest}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("counts", "groups", ...)}
+\item \code{seed}, \code{tree} : Whether it takes \code{seed}, and a phylogenetic \code{tree}
+\item \code{added} : The version of mieco that added it
 }
 
 \strong{\code{list_da_tests()}}
@@ -57,6 +59,7 @@ The returned object's type and values are controlled with the \code{val} and
 \item \code{val = "func"} : A list of functions.
 \item \code{val = "id"} : A character vector of method IDs.
 \item \code{val = "name"} : A character vector of method names.
+\item \code{val = "design"} : A character vector of each method's design.
 }
 
 If \code{nm} is set, then the names of the vector or list will be the method ID

@@ -203,6 +203,7 @@ replace_zeros <- function (counts, method, ...) {
 #' * `id` : Method ID, e.g. `"mult"`
 #' * `func` : The function for this method, e.g. `mieco::replace_zeros_mult`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "margin", "delta")`
+#' * `design`, `seed`, `tree`, `added` : As in [list_methods()]
 #'
 #'
 #' **`list_zero_replacements()`**
@@ -248,8 +249,8 @@ list_zero_replacements <- function (
   df <- ZERO_REPLACEMENTS
 
   if (val == 'data.frame') {
+    df <- registry_table(df, 'replace_zeros_')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -311,7 +312,7 @@ zero_replacement_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(paste0('replace_zeros_', info$id), ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }
 
 

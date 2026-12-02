@@ -33,8 +33,8 @@ matching and is not case sensitive.}
 
 A \code{list} with the following elements.
 \itemize{
-\item \code{name} : The normalization's name, e.g. \code{"Centered Log Ratio"}
 \item \code{id} : Its ID, the value \code{norm} takes, e.g. \code{"clr"}
+\item \code{name} : The normalization's name, e.g. \code{"Centered Log Ratio"}
 \item \code{kind} : \code{"scaling"} (each sample's values divided by one number),
 \code{"presence"}, \code{"log_ratio"}, \code{"size_factor"} (each sample's counts
 divided by a library-size factor; see \code{\link[=size_factors]{size_factors()}}), or \code{"none"}

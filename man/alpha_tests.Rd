@@ -34,12 +34,14 @@ A \code{list} with the following elements.
 \itemize{
 \item \code{name} : Test name, e.g. \code{"Kruskal-Wallis Test"}
 \item \code{id} : Test ID - also the name of the function, e.g. \code{"alpha_kruskal"}
-\item \code{design} : \code{"groups"} (one variable, given as \code{groups}) or \code{"formula"}
-(a model, given as \code{formula} and/or \code{groups})
+\item \code{design} : \code{"groups"} (one variable, given as \code{groups}) or \code{"model"}
+(a model: \code{groups} and \code{given}, or \code{formula})
 \item \code{groups} : The kinds of variable the test takes, e.g.
 \code{"categorical"}, or \code{"categorical numeric"}.
 \item \code{func} : The function for this test, e.g. \code{mieco::alpha_kruskal}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("x", "groups", "data", ...)}
+\item \code{seed}, \code{tree} : Whether it takes \code{seed}, and a phylogenetic \code{tree}
+\item \code{added} : The version of mieco that added it
 }
 
 \strong{\code{list_alpha_tests()}}

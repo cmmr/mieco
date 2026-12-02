@@ -25,7 +25,7 @@ Types}.}
 \code{"linda"}. Flexible matching is supported.}
 
 \item{...}{The base run: everything \code{\link[=da_test]{da_test()}} takes after \code{test}
-(\code{groups}, \code{data}, \code{formula}) and the method's own arguments
+(\code{groups}, \code{data}, \code{given}, \code{formula}) and the method's own arguments
 (\code{alpha}, \code{p_adjust}, \code{norm}, \code{pseudocount}, \code{scale_sd}, \code{seed},
 \code{cpus}, ...). Every run is this call with one setting changed.}
 

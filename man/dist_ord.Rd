@@ -4,7 +4,15 @@
 \alias{dist_ord}
 \title{Distance-based Ordination}
 \usage{
-dist_ord(dm, method, ...)
+dist_ord(
+  dm,
+  method,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 }
 \arguments{
 \item{dm}{The distances to ordinate: a \code{dist} object such as from
@@ -16,14 +24,34 @@ listed by \code{list_dist_ords()} takes distances.}
 \code{"pacmap"}, \code{"pcoa"}, \code{"tsne"}, or \code{"umap"}. Flexible matching is supported (see below).
 Programmatic access via \code{list_dist_ords()}.}
 
+\item{groups}{For a method with a model of the samples, the variables
+that constrain the ordination: one or more column names of
+\code{data}, as in \code{dist_ord(dm, 'dbrda', c('ph', 'site'), meta)}, or one
+vector with a value per sample. Several names are an additive
+model. A supervised method takes one grouping. Not used by the
+others: see \strong{The design} below. Default: \code{NULL}.}
+
+\item{data}{The sample metadata that \code{groups} and \code{given} name
+columns of: a data frame with a row per sample, matched to the
+samples of \code{dm} by row name. Default: \code{NULL}.}
+
+\item{given}{Column names of \code{data} whose effect is removed before the
+ordination is constrained by \code{groups} (a partial analysis; in a
+formula, \code{Condition()}). For the methods whose design is
+\code{"model"}. Default: \code{NULL}.}
+
 \item{...}{Further arguments for the method's function, such as \code{n_axes},
 \code{seed}, \code{cpus}, or \code{pcoa}'s \code{correction}. Each method keeps its own
-defaults; see \code{\link[=capscale]{capscale()}} and \code{\link[=dbrda]{dbrda()}} (which also need \code{groups},
-or \code{data} and \code{formula}, as in \code{dist_ord(dm, 'dbrda', 'treatment', meta)}), \code{\link[=capda]{capda()}} (which needs \code{groups}, and \code{data} if \code{groups}
-names a column of it), \code{\link[=diffusion_map]{diffusion_map()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}},
-\code{\link[=pacmap]{pacmap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=tsne]{tsne()}}, and \code{\link[=umap]{umap()}}. \code{seed} is ignored by the methods that have no
-random parts (\code{capscale}, \code{dbrda}, \code{diffusion_map}, \code{isomap} and \code{pcoa}), so the same
-arguments can be given to every method.}
+defaults; see \code{\link[=capda]{capda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=diffusion_map]{diffusion_map()}},
+\code{\link[=isomap]{isomap()}}, \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=tsne]{tsne()}}, and
+\code{\link[=umap]{umap()}}. \code{seed} is ignored by the methods that have no random parts
+(\code{capscale}, \code{dbrda}, \code{diffusion_map}, \code{isomap} and \code{pcoa}), so the
+same further arguments can be given to every method.}
+
+\item{formula}{Instead of \code{groups} and \code{given}, for a model with
+interactions or transformed variables: a one-sided formula over
+the columns of \code{data}, such as \code{~ ph * site + Condition(batch)}.
+Give it by name. Default: \code{NULL}.}
 }
 \value{
 The method's result, as described in "Ordination result" below.
@@ -65,6 +93,21 @@ have eigenvalues (\code{capscale}, \code{dbrda}, \code{diffusion_map}, \code{iso
 \code{\link[=rpca]{rpca()}}; \code{capda} returns up to 3, and at most one fewer than the number
 of groups), and \code{n_axes = 2} for those that fit a layout in a fixed number
 of dimensions (\code{mds}, \code{nmds}, \code{pacmap}, \code{tsne}, and \code{umap}).
+
+\strong{The design}
+
+Each method's \code{design}, in \code{list_dist_ords()}, says what it needs to know
+about the samples, so that code can run any method without knowing it.
+\itemize{
+\item \code{"none"} : No \code{groups} or \code{given} (\code{pcoa}, \code{nmds}, \code{umap}, and the other unconstrained methods).
+\item \code{"groups"} : One grouping, as \code{groups} (\code{capda}).
+\item \code{"model"} : One or more variables as \code{groups}, and optionally
+\code{given} (\code{dbrda}, \code{capscale}).
+\code{dist_ord(dm, 'dbrda', c('ph', 'site'), meta, given = 'batch')} is the
+model \code{~ ph + site + Condition(batch)}.
+}
+
+Giving a method an argument its design doesn't take is an error.
 
 \strong{Flexible name matching}
 
@@ -141,6 +184,11 @@ matrix or data frame without the attributes.
     plot(ord, 'Species', iris)
     ord
     str(ord)
+
+    # Constrained by one variable, with another's effect removed first.
+    meta <- transform(iris, size = Sepal.Length > 5.8)
+    ord  <- dist_ord(dm, 'dbrda', 'Species', meta, given = 'size')
+    attr(ord, 'prop')
 
 }
 \seealso{

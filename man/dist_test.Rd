@@ -4,7 +4,15 @@
 \alias{dist_test}
 \title{Distance Test Wrapper Function}
 \usage{
-dist_test(dm, test, groups, data = NULL, ...)
+dist_test(
+  dm,
+  test,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 }
 \arguments{
 \item{dm}{The distances to test: a \code{dist} object such as from
@@ -21,19 +29,31 @@ matched to the samples in \code{dm} by name when both are named, else in
 the same order as \code{dm}. Or, when \code{data} is given, the name of one of
 its columns (or a vector with one value per row of \code{data}). Each
 method takes categorical groups, numeric values, or both: see
-\code{list_dist_tests()}.}
+\code{list_dist_tests()}. For \code{permanova}, also several column names,
+tested together as an additive model.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
-sample, holding \code{groups} (and \code{strata}) as columns. Rows are matched
-to the samples in \code{dm} by row name. Default: \code{NULL}.}
+sample, holding \code{groups}, \code{given} (and \code{strata}) as columns. Rows
+are matched to the samples in \code{dm} by row name. Default: \code{NULL}.}
+
+\item{given}{What to adjust for, for the methods whose design is
+\code{"model"}: column names of \code{data}. For \code{permanova}, their effect
+is removed before \code{groups} is tested (in a formula,
+\code{Condition()}); for \code{mirkat}, they are its covariates; for
+\code{mantel_partial}, which requires it, one column, or the distances
+to control for (see \code{\link[=mantel_partial]{mantel_partial()}}). Default: \code{NULL}.}
 
 \item{...}{Further arguments for the method's function, such as
 \code{permutations}, \code{strata}, \code{seed}, or \code{cpus}, which every method
 takes, or a method's own, such as \code{weights} for \code{\link[=mrpp]{mrpp()}} or
-\code{method} (the correlation) for \code{\link[=mantel]{mantel()}}, or \code{given} for
-\code{\link[=mantel_partial]{mantel_partial()}}. Each method keeps its own defaults. For
-\code{mantel} and \code{mantel_partial}, \code{groups} is passed as the function's
-\code{y}.}
+\code{method} (the correlation) for \code{\link[=mantel]{mantel()}}. Each method keeps its
+own defaults. For \code{mantel} and \code{mantel_partial}, \code{groups} is
+passed as the function's \code{y}.}
+
+\item{formula}{Instead of \code{groups} and \code{given}, a model for
+\code{\link[=permanova]{permanova()}} with interactions or transformed variables, such
+as \code{~ treatment * site}; or instead of \code{given}, \code{\link[=mirkat]{mirkat()}}'s
+covariates. Give it by name. Default: \code{NULL}.}
 }
 \value{
 The method's result: a list of class \code{"mieco_test"} whose first
@@ -63,12 +83,24 @@ Categorical groups are factors, character, or logical vectors; a method
 that takes only categorical groups gives an error for numbers, and the
 reverse. \code{mirkat} takes a continuous outcome (numbers) or a binary one
 (two categories), and \code{\link[=mirkat]{mirkat()}} can also adjust for covariates
-(\code{formula}) and test several distance matrices at once. \code{mantel} correlates \code{dm} with the differences between samples'
-values, and \code{mantel_partial} does so after removing the effect of
-\code{given} (such as geographic distances); to compare two distance
-matrices, call \code{\link[=mantel]{mantel()}} or \code{\link[=mantel_partial]{mantel_partial()}} directly. To
-test several variables at once, call \code{\link[=permanova]{permanova()}} with a \code{formula},
-either directly or as \code{dist_test(dm, 'permanova', data = meta, formula = ~ a + b)}.
+(\code{given}) and test several distance matrices at once. \code{mantel} correlates
+\code{dm} with the differences between samples' values, and \code{mantel_partial}
+does so after removing the effect of \code{given} (such as geographic
+distances); to compare two distance matrices, call \code{\link[=mantel]{mantel()}} or
+\code{\link[=mantel_partial]{mantel_partial()}} directly.
+
+\strong{The design}
+
+Each test's \code{design}, in \code{list_dist_tests()}, says what it takes, so that
+code can run any test without knowing it.
+\itemize{
+\item \code{"groups"} : One variable, as \code{groups} (\code{anosim}, \code{mantel}, \code{mrpp},
+\code{permdisp}). \code{given} is an error.
+\item \code{"model"} : \code{groups}, and what to adjust for as \code{given}
+(\code{permanova}, \code{mirkat}, \code{mantel_partial}).
+\code{dist_test(dm, 'permanova', c('treatment', 'ph'), meta, given = 'site')}
+is the model \code{~ treatment + ph + Condition(site)}.
+}
 
 \strong{Flexible name matching}
 
@@ -116,6 +148,9 @@ runs mieco's, to be sure.
     # A numeric variable.
     dist_test(dm, 'adonis2', 'ph', meta)
     dist_test(dm, 'mantel', 'ph', meta, method = 'spearman')
+
+    # Treatment, after removing the effect of pH.
+    dist_test(dm, 'permanova', 'treatment', meta, given = 'ph')
 
 }
 \seealso{

@@ -16,18 +16,18 @@ ORDINATIONS <- local({
     stringsAsFactors = FALSE,
     na.strings       = "",
     text             = "
-      name,                                id,   alt_ids
-      Discriminant Canonical Analysis of Principal Coordinates, capda, capdiscriminant discriminantcap
-      Constrained Analysis of Principal Coordinates, capscale, cap constrainedanalysisofprincipalcoordinates
-      Distance-based Redundancy Analysis,  dbrda, distancebasedrda
-      Diffusion Map,                       diffusion_map, diffusionmap diffmap dmap
-      Isometric Feature Mapping,           isomap, isometricmapping
-      Metric Multidimensional Scaling,     mds,  metricmds
-      Non-metric Multidimensional Scaling, nmds, nonmetricmds metamds monomds isomds
-      Pairwise Controlled Manifold Approximation, pacmap, pairwisecontrolledmanifoldapproximation
-      Principal Coordinates Analysis,      pcoa, pco cmdscale classicalmds
-      t-distributed Stochastic Neighbor Embedding, tsne, rtsne bhtsne barneshuttsne
-      Uniform Manifold Approximation and Projection, umap, uwot
+      name,                                id, design,   alt_ids
+      Discriminant Canonical Analysis of Principal Coordinates, capda, groups, capdiscriminant discriminantcap
+      Constrained Analysis of Principal Coordinates, capscale, model, cap constrainedanalysisofprincipalcoordinates
+      Distance-based Redundancy Analysis,  dbrda, model, distancebasedrda
+      Diffusion Map,                       diffusion_map, none, diffusionmap diffmap dmap
+      Isometric Feature Mapping,           isomap, none, isometricmapping
+      Metric Multidimensional Scaling,     mds, none,  metricmds
+      Non-metric Multidimensional Scaling, nmds, none, nonmetricmds metamds monomds isomds
+      Pairwise Controlled Manifold Approximation, pacmap, none, pairwisecontrolledmanifoldapproximation
+      Principal Coordinates Analysis,      pcoa, none, pco cmdscale classicalmds
+      t-distributed Stochastic Neighbor Embedding, tsne, none, rtsne bhtsne barneshuttsne
+      Uniform Manifold Approximation and Projection, umap, none, uwot
   " )
 
   return (df)
@@ -52,15 +52,34 @@ ORDINATIONS <- local({
 #'        `"pacmap"`, `"pcoa"`, `"tsne"`, or `"umap"`. Flexible matching is supported (see below).
 #'        Programmatic access via `list_dist_ords()`.
 #'
+#' @param groups   For a method with a model of the samples, the variables
+#'        that constrain the ordination: one or more column names of
+#'        `data`, as in `dist_ord(dm, 'dbrda', c('ph', 'site'), meta)`, or one
+#'        vector with a value per sample. Several names are an additive
+#'        model. A supervised method takes one grouping. Not used by the
+#'        others: see **The design** below. Default: `NULL`.
+#'
+#' @param data   The sample metadata that `groups` and `given` name
+#'        columns of: a data frame with a row per sample, matched to the
+#'        samples of `dm` by row name. Default: `NULL`.
+#'
+#' @param given   Column names of `data` whose effect is removed before the
+#'        ordination is constrained by `groups` (a partial analysis; in a
+#'        formula, `Condition()`). For the methods whose design is
+#'        `"model"`. Default: `NULL`.
+#'
+#' @param formula   Instead of `groups` and `given`, for a model with
+#'        interactions or transformed variables: a one-sided formula over
+#'        the columns of `data`, such as `~ ph * site + Condition(batch)`.
+#'        Give it by name. Default: `NULL`.
+#'
 #' @param ...   Further arguments for the method's function, such as `n_axes`,
 #'        `seed`, `cpus`, or `pcoa`'s `correction`. Each method keeps its own
-#'        defaults; see [capscale()] and [dbrda()] (which also need `groups`,
-#'        or `data` and `formula`, as in `dist_ord(dm, 'dbrda', 'treatment',
-#'        meta)`), [capda()] (which needs `groups`, and `data` if `groups`
-#'        names a column of it), [diffusion_map()], [isomap()], [mds()], [nmds()],
-#'        [pacmap()], [pcoa()], [tsne()], and [umap()]. `seed` is ignored by the methods that have no
-#'        random parts (`capscale`, `dbrda`, `diffusion_map`, `isomap` and `pcoa`), so the same
-#'        arguments can be given to every method.
+#'        defaults; see [capda()], [capscale()], [dbrda()], [diffusion_map()],
+#'        [isomap()], [mds()], [nmds()], [pacmap()], [pcoa()], [tsne()], and
+#'        [umap()]. `seed` is ignored by the methods that have no random parts
+#'        (`capscale`, `dbrda`, `diffusion_map`, `isomap` and `pcoa`), so the
+#'        same further arguments can be given to every method.
 #'
 #' @return The method's result, as described in "Ordination result" below.
 #'   `dist_ord(dm, 'pcoa', ...)` is the same as `pcoa(dm, ...)`.
@@ -95,6 +114,21 @@ ORDINATIONS <- local({
 #' [rpca()]; `capda` returns up to 3, and at most one fewer than the number
 #' of groups), and `n_axes = 2` for those that fit a layout in a fixed number
 #' of dimensions (`mds`, `nmds`, `pacmap`, `tsne`, and `umap`).
+#'
+#'
+#' **The design**
+#'
+#' Each method's `design`, in `list_dist_ords()`, says what it needs to know
+#' about the samples, so that code can run any method without knowing it.
+#'
+#' * `"none"` : No `groups` or `given` (`pcoa`, `nmds`, `umap`, and the other unconstrained methods).
+#' * `"groups"` : One grouping, as `groups` (`capda`).
+#' * `"model"` : One or more variables as `groups`, and optionally
+#'   `given` (`dbrda`, `capscale`).
+#'   `dist_ord(dm, 'dbrda', c('ph', 'site'), meta, given = 'batch')` is the
+#'   model `~ ph + site + Condition(batch)`.
+#'
+#' Giving a method an argument its design doesn't take is an error.
 #'
 #'
 #' **Flexible name matching**
@@ -138,15 +172,22 @@ ORDINATIONS <- local({
 #'     ord
 #'     str(ord)
 #'
-dist_ord <- function (dm, method, ...) {
+#'     # Constrained by one variable, with another's effect removed first.
+#'     meta <- transform(iris, size = Sepal.Length > 5.8)
+#'     ord  <- dist_ord(dm, 'dbrda', 'Species', meta, given = 'size')
+#'     attr(ord, 'prop')
+#'
+dist_ord <- function (dm, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
 
   method <- match_dist_ord(method)
 
   args <- list(...)
   if (!'seed' %in% method$params) args$seed <- NULL
 
+  model <- wrapper_design(method$id, method$design, groups, given, data, formula)
+
   # quote(dm), so that a large `dm` isn't copied into the call.
-  do.call(method$func, c(list(quote(dm)), args))
+  do.call(method$func, c(list(quote(dm)), model, args))
 }
 
 
@@ -174,8 +215,12 @@ dist_ord <- function (dm, method, ...) {
 #'
 #' * `name` : Method name, e.g. `"Principal Coordinates Analysis"`
 #' * `id` : Method ID - also the name of the function, e.g. `"pcoa"`
+#' * `design` : What it takes of `groups` and `given`: `"none"`, `"groups"`
+#'   or `"model"`; see [dist_ord()]
 #' * `func` : The function for this method, e.g. `mieco::pcoa`
 #' * `params` : Formal args for `func`, e.g. `c("dm", "n_axes", "cpus")`
+#' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+#' * `added` : The version of mieco that added it
 #'
 #'
 #' **`list_dist_ords()`**
@@ -188,6 +233,7 @@ dist_ord <- function (dm, method, ...) {
 #' * `val = "func"` : A list of functions.
 #' * `val = "id"` : A character vector of method IDs.
 #' * `val = "name"` : A character vector of method names.
+#' * `val = "design"` : A character vector of each method's design.
 #'
 #' If `nm` is set, then the names of the vector or list will be the method ID
 #' (`nm="id"`) or name (`nm="name"`). When `val="data.frame"`, the names will
@@ -207,7 +253,7 @@ dist_ord <- function (dm, method, ...) {
 #'     m$id
 #'
 list_dist_ords <- function (
-    val = c('data.frame', 'list', 'func', 'id', 'name'),
+    val = c('data.frame', 'list', 'func', 'id', 'name', 'design'),
     nm  = c(NA, 'id', 'name') ) {
 
   val <- match.arg(val)
@@ -218,8 +264,8 @@ list_dist_ords <- function (
   df <- ORDINATIONS
 
   if (val == 'data.frame') {
+    df <- registry_table(df)
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -292,5 +338,5 @@ ord_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }

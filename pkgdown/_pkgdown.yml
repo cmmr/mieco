@@ -415,6 +415,7 @@ reference:
   - match_metric
   - list_metrics
   - list_norms
+  - list_wrappers
   - n_cpus
   - blas_threads
 

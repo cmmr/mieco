@@ -40,28 +40,28 @@ DA_TESTS <- local({
     text             = "
       name,                                    id,            design,  effect,      base, zero_free_ok, signed, alt_ids
       Analysis of Composition of Microbiomes,  ancom,         groups,  ,            ,     TRUE,         FALSE,  analysisofcompositionsofmicrobiomes
-      ANCOM-BC,                                ancombc,       formula, log_fc,      e,    TRUE,         TRUE,   ancombiascorrected analysisofcompositionsofmicrobiomeswithbiascorrection
-      ANCOM-BC2,                               ancombc2,      formula, log_fc,      e,    TRUE,         TRUE,
+      ANCOM-BC,                                ancombc,       model,   log_fc,      e,    TRUE,         TRUE,   ancombiascorrected analysisofcompositionsofmicrobiomeswithbiascorrection
+      ANCOM-BC2,                               ancombc2,      model,   log_fc,      e,    TRUE,         TRUE,
       Dirichlet-Multinomial t-test,            dirmult_ttest, groups,  log2_fc,     2,    FALSE,        TRUE,   dirichletmultinomialwelchttest aldex aldex2
-      Dirichlet-Multinomial Linear Model,      dirmult_lm,    formula, estimate,    2,    FALSE,        TRUE,
+      Dirichlet-Multinomial Linear Model,      dirmult_lm,    model,   estimate,    2,    FALSE,        TRUE,
       Wilcoxon Rank-Sum Test,                  da_wilcoxon,   groups,  median_diff, norm, TRUE,         TRUE,   wilcoxon wilcox wilcoxontest mannwhitney mannwhitneyu ranksum
       Welch t-test,                            da_ttest,      groups,  diff,        norm, TRUE,         TRUE,   ttest welch studentttest
-      Linear Model,                            da_lm,         formula, estimate,    norm, TRUE,         TRUE,   lm linearregression ols
-      fastANCOM,                               fastancom,     formula, log2_fc,     2,    TRUE,         TRUE,
-      LinDA,                                   linda,         formula, log2_fc,     2,    TRUE,         TRUE,
-      MaAsLin 2,                               maaslin2,      formula, coef,        2,    TRUE,         TRUE,
-      MaAsLin 3,                               maaslin3,      formula, coef_abundance, 2, FALSE,        TRUE,
-      DESeq2,                                  deseq2,        formula, log2_fc,     2,    FALSE,        TRUE,   deseq pydeseq
-      DESeq2 likelihood-ratio test,            deseq2_lrt,    formula, log2_fc,     2,    FALSE,        TRUE,   deseqlrt nbinomlrt deseq2likelihoodratio
-      limma-voom,                              limma_voom,    formula, log2_fc,     2,    FALSE,        TRUE,   voom limmavoom
-      limma,                                   limma,         formula, estimate,    norm, TRUE,         TRUE,   moderatedttest limmatrend
-      edgeR,                                   edger,         formula, log2_fc,     2,    FALSE,        TRUE,   edgerql edgerquasilikelihood
-      edgeR likelihood-ratio test,             edger_lrt,     formula, log2_fc,     2,    FALSE,        TRUE,   glmlrt edgerlikelihoodratio
+      Linear Model,                            da_lm,         model,   estimate,    norm, TRUE,         TRUE,   lm linearregression ols
+      fastANCOM,                               fastancom,     model,   log2_fc,     2,    TRUE,         TRUE,
+      LinDA,                                   linda,         model,   log2_fc,     2,    TRUE,         TRUE,
+      MaAsLin 2,                               maaslin2,      model,   coef,        2,    TRUE,         TRUE,
+      MaAsLin 3,                               maaslin3,      model,   coef_abundance, 2, FALSE,        TRUE,
+      DESeq2,                                  deseq2,        model,   log2_fc,     2,    FALSE,        TRUE,   deseq pydeseq
+      DESeq2 likelihood-ratio test,            deseq2_lrt,    model,   log2_fc,     2,    FALSE,        TRUE,   deseqlrt nbinomlrt deseq2likelihoodratio
+      limma-voom,                              limma_voom,    model,   log2_fc,     2,    FALSE,        TRUE,   voom limmavoom
+      limma,                                   limma,         model,   estimate,    norm, TRUE,         TRUE,   moderatedttest limmatrend
+      edgeR,                                   edger,         model,   log2_fc,     2,    FALSE,        TRUE,   edgerql edgerquasilikelihood
+      edgeR likelihood-ratio test,             edger_lrt,     model,   log2_fc,     2,    FALSE,        TRUE,   glmlrt edgerlikelihoodratio
       edgeR exact test,                        edger_exact,   groups,  log2_fc,     2,    FALSE,        TRUE,   exacttest edgerexacttest
       LEfSe,                                   lefse,         groups,  lda_score,   ,     TRUE,         FALSE,  lefser
       Indicator Species Analysis,              indicator_species, groups, stat,     ,     FALSE,        FALSE,  indval multipatt indicatorvalue multilevelpatternanalysis
       metagenomeSeq (zero-inflated log-normal), metagenomeseq, groups, log_fc,    e,    FALSE,        TRUE,   fitfeaturemodel zeroinflatedlognormal
-      metagenomeSeq (zero-inflated Gaussian),  metagenomeseq_zig, formula, log2_fc, 2,  FALSE,        TRUE,   fitzig zig zeroinflatedgaussian
+      metagenomeSeq (zero-inflated Gaussian),  metagenomeseq_zig, model,   log2_fc, 2,  FALSE,        TRUE,   fitzig zig zeroinflatedgaussian
   " )
 
   df$zero_free_ok <- as.logical(df$zero_free_ok)
@@ -96,17 +96,26 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'
 #' @param groups  The grouping to compare: the name of a column of `data`,
 #'        or a vector with one value per sample. For a model method, alone
-#'        it is the whole model (`formula = ~ groups`); with `formula`, it
-#'        names the term of interest (the method's `term`; see below).
+#'        it is the whole model (`~ groups`); with `given`, the model is
+#'        `groups` and `given` together, and `groups` may name several
+#'        columns, the first of them the term of interest; with `formula`,
+#'        it names the term of interest (the method's `term`; see below).
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        matched to the samples of `counts` by name when both have names,
 #'        else by position.
 #'
-#' @param formula  For a model method (`design = "formula"` in
-#'        `list_da_tests()`), the model: a one-sided formula over the columns
-#'        of `data`, such as `~ status + age`. A group method takes a
-#'        formula of one variable, `~ status`, as `groups = "status"`.
+#' @param given  For a model method (`design = "model"` in
+#'        `list_da_tests()`), the covariates to adjust for: column names of
+#'        `data`. `da_test(counts, 'linda', 'status', meta, given = c('age',
+#'        'sex'))` is the model `~ status + age + sex`, with `status` the
+#'        term of interest. Default: `NULL`.
+#'
+#' @param formula  Instead of `given`, for a model with interactions,
+#'        transformed variables or random effects: a one-sided formula over
+#'        the columns of `data`, such as `~ status * age`. Give it by name.
+#'        A group method takes a formula of one variable, `~ status`, as
+#'        `groups = "status"`. Default: `NULL`.
 #'
 #' @param ...   Further arguments for the method's function, such as
 #'        `margin`, `alpha`, `p_adjust`, `cpus`, `contrast` ([da_ttest()],
@@ -136,40 +145,44 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' | Option / Function Name | Method Name                            | Design  |
 #' | :--------------------- | :------------------------------------- | :------ |
 #' | `ancom`                | Analysis of Composition of Microbiomes (ANCOM) | groups |
-#' | `ancombc`              | ANCOM with bias correction (ANCOM-BC)  | formula |
-#' | `ancombc2`             | ANCOM-BC2                              | formula |
-#' | `da_lm`                | Linear model per feature               | formula |
+#' | `ancombc`              | ANCOM with bias correction (ANCOM-BC)  | model   |
+#' | `ancombc2`             | ANCOM-BC2                              | model   |
+#' | `da_lm`                | Linear model per feature               | model   |
 #' | `da_ttest`             | Welch t-test per feature               | groups  |
 #' | `da_wilcoxon`          | Wilcoxon rank-sum test per feature     | groups  |
-#' | `deseq2`               | Negative binomial GLMs with shrunk dispersions (DESeq2) | formula |
-#' | `deseq2_lrt`           | The same, with a likelihood ratio test against a reduced model | formula |
-#' | `dirmult_lm`           | Dirichlet-multinomial linear model with a scale model (ALDEx3) | formula |
+#' | `deseq2`               | Negative binomial GLMs with shrunk dispersions (DESeq2) | model   |
+#' | `deseq2_lrt`           | The same, with a likelihood ratio test against a reduced model | model   |
+#' | `dirmult_lm`           | Dirichlet-multinomial linear model with a scale model (ALDEx3) | model   |
 #' | `dirmult_ttest`        | Dirichlet-multinomial t-test (ALDEx2-style) | groups |
-#' | `edger`                | Negative binomial GLMs with quasi-likelihood F-tests (edgeR) | formula |
+#' | `edger`                | Negative binomial GLMs with quasi-likelihood F-tests (edgeR) | model   |
 #' | `edger_exact`          | Exact test of two groups with per-feature dispersions (edgeR's `exactTest()`) | groups |
-#' | `edger_lrt`            | Negative binomial GLMs with likelihood-ratio tests (edgeR's `glmLRT()`) | formula |
-#' | `fastancom`            | ANCOM from marginal models, with log fold changes (fastANCOM) | formula |
+#' | `edger_lrt`            | Negative binomial GLMs with likelihood-ratio tests (edgeR's `glmLRT()`) | model   |
+#' | `fastancom`            | ANCOM from marginal models, with log fold changes (fastANCOM) | model   |
 #' | `indicator_species`    | Indicator species analysis (IndVal, multilevel pattern analysis) | groups |
 #' | `lefse`                | LDA effect size (LEfSe)                | groups  |
-#' | `limma`                | Linear models with moderated t-tests (limma) | formula |
-#' | `limma_voom`           | limma with voom's precision weights (limma-voom) | formula |
-#' | `linda`                | Linear models for differential abundance (LinDA) | formula |
-#' | `maaslin2`             | Linear models of log relative abundance (MaAsLin 2) | formula |
-#' | `maaslin3`             | Abundance and prevalence models with a median comparison (MaAsLin 3) | formula |
+#' | `limma`                | Linear models with moderated t-tests (limma) | model   |
+#' | `limma_voom`           | limma with voom's precision weights (limma-voom) | model   |
+#' | `linda`                | Linear models for differential abundance (LinDA) | model   |
+#' | `maaslin2`             | Linear models of log relative abundance (MaAsLin 2) | model   |
+#' | `maaslin3`             | Abundance and prevalence models with a median comparison (MaAsLin 3) | model   |
 #' | `metagenomeseq`        | Zero-inflated log-normal model (metagenomeSeq's `fitFeatureModel()`) | groups |
-#' | `metagenomeseq_zig`    | Zero-inflated Gaussian mixture model (metagenomeSeq's `fitZig()`) | formula |
+#' | `metagenomeseq_zig`    | Zero-inflated Gaussian mixture model (metagenomeSeq's `fitZig()`) | model   |
 #'
-#' **Groups and models.** *Group methods* compare the samples of one
-#' categorical variable: `groups`, a column name of `data` or one value per
-#' sample. *Model methods* fit a linear model, `formula`, of any number of
-#' variables. Here `groups` is always the variable to compare: alone it is
-#' the model `~ groups`, and with a `formula` of covariates it is passed on
-#' as the method's `term`, its term of interest (the one plots and post-hoc
-#' tests use by default). So `da_test(counts, m, 'status', meta)` compares
-#' the samples by `status` for every method `m`, and covariates go in
-#' `formula`: `da_test(counts, 'da_lm', 'status', meta, ~ status + age)`.
+#' **Groups and models.** *Group methods* (`design = "groups"` in
+#' `list_da_tests()`) compare the samples of one categorical variable:
+#' `groups`, a column name of `data` or one value per sample. *Model
+#' methods* (`"model"`) fit a linear model of any number of variables.
+#' Here `groups` is always the variable to compare: alone it is the model
+#' `~ groups`, and the covariates to adjust for are named in `given`. So
+#' `da_test(counts, m, 'status', meta)` compares the samples by `status`
+#' for every method `m`, and `da_test(counts, m, 'status', meta, given =
+#' 'age')` does so adjusted for age for every model method, with no
+#' formula to build. For interactions and random effects, give the model
+#' as `formula`; `groups` is then passed on as the method's `term`, its
+#' term of interest (the one plots and post-hoc tests use by default):
+#' `da_test(counts, 'da_lm', 'status', meta, formula = ~ status * age)`.
 #' A one-variable `formula` works for the group methods too; more than one
-#' variable is an error for them.
+#' variable, or `given`, is an error for them.
 #'
 #' The methods' assumptions differ, and so do their results: see each
 #' method's page. In benchmarks on real data (Nearing et al. 2022; Wirbel
@@ -236,7 +249,7 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'
 #'     # The same comparison by every method, with a model method's covariate.
 #'     meta <- data.frame(site = grp, depth = rowSums(ex_counts))
-#'     da_test(ex_counts + 1, 'da_lm', 'site', meta, ~ site + depth)
+#'     da_test(ex_counts + 1, 'da_lm', 'site', meta, given = 'depth')
 #'
 #'     # Which features each method finds.
 #'     x <- rbind(
@@ -251,7 +264,7 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'       if ('covariate' %in% names(res)) res <- res[res$covariate != '(Intercept)', ]
 #'       res$reject })
 #'
-da_test <- function (counts, test, groups = NULL, data = NULL, formula = NULL, ...) {
+da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
 
   method <- match_da_test(test)
 
@@ -266,12 +279,19 @@ da_test <- function (counts, test, groups = NULL, data = NULL, formula = NULL, .
           'formula of one variable, not both.', call. = FALSE )
       groups <- da_formula_groups(formula, method$id)
     }
+    wrapper_design(method$id, 'groups', groups, given, data)
     args <- c(list(quote(counts), groups = groups, data = data), args)
   }
   else {
-    # With a formula, the wrapper's `groups` is the model's term of interest.
-    model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
-    args  <- c(list(quote(counts), formula = formula, data = data), model, args)
+    model <- wrapper_design(method$id, 'model', groups, given, data, formula, style = 'additive')
+
+    # Column names became a formula and its term of interest. Otherwise,
+    # with a formula, the wrapper's `groups` is that term.
+    if (is.null(model$term)) {
+      model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
+      model <- c(list(formula = formula, data = data), model)
+    }
+    args <- c(list(quote(counts)), model, args)
   }
 
   # quote(counts), so that a large table isn't copied into the call.
@@ -332,8 +352,8 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #'
 #' * `name` : Method name, e.g. `"Welch t-test"`
 #' * `id` : Method ID - also the name of the function, e.g. `"da_ttest"`
-#' * `design` : `"groups"` (one grouping, given as `groups`) or `"formula"`
-#'   (a model, given as `formula` and/or `groups`)
+#' * `design` : `"groups"` (one grouping, given as `groups`) or `"model"`
+#'   (a model: `groups` and `given`, or `formula`)
 #' * `effect` : The result's column of effect sizes, e.g. `"log2_fc"`, or
 #'   `NA` (ANCOM gives none)
 #' * `base` : The base of the effect sizes' logs: `"e"`, `"2"`, or `"norm"`
@@ -347,6 +367,8 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #'   ANCOM
 #' * `func` : The function for this method, e.g. `mieco::da_ttest`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "groups", ...)`
+#' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+#' * `added` : The version of mieco that added it
 #'
 #'
 #' **`list_da_tests()`**
@@ -359,6 +381,7 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #' * `val = "func"` : A list of functions.
 #' * `val = "id"` : A character vector of method IDs.
 #' * `val = "name"` : A character vector of method names.
+#' * `val = "design"` : A character vector of each method's design.
 #'
 #' If `nm` is set, then the names of the vector or list will be the method ID
 #' (`nm="id"`) or name (`nm="name"`). When `val="data.frame"`, the names will
@@ -378,7 +401,7 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #'     m$id
 #'
 list_da_tests <- function (
-    val = c('data.frame', 'list', 'func', 'id', 'name'),
+    val = c('data.frame', 'list', 'func', 'id', 'name', 'design'),
     nm  = c(NA, 'id', 'name') ) {
 
   val <- match.arg(val)
@@ -389,8 +412,8 @@ list_da_tests <- function (
   df <- DA_TESTS
 
   if (val == 'data.frame') {
+    df <- registry_table(df)
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -489,7 +512,7 @@ da_test_info <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }
 
 

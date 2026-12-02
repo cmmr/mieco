@@ -32,6 +32,7 @@ A \code{list} with the following elements.
 \item \code{id} : Method ID, e.g. \code{"mult"}
 \item \code{func} : The function for this method, e.g. \code{mieco::replace_zeros_mult}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("counts", "margin", "delta")}
+\item \code{design}, \code{seed}, \code{tree}, \code{added} : As in \code{\link[=list_methods]{list_methods()}}
 }
 
 \strong{\code{list_zero_replacements()}}

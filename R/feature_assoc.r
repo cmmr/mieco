@@ -199,6 +199,7 @@ feature_assoc <- function (counts, method, ...) {
 #'   rather than \eqn{\ge}.
 #' * `func` : The function for this measure, e.g. `mieco::sparcc`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "margin", ...)`
+#' * `design`, `seed`, `tree`, `added` : As in [list_methods()]
 #'
 #'
 #' **`list_feature_assocs()`**
@@ -241,8 +242,8 @@ list_feature_assocs <- function (
   df <- FEATURE_ASSOCS
 
   if (val == 'data.frame') {
+    df <- registry_table(df)
     if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
     return (df)
   }
 
@@ -303,5 +304,5 @@ feature_assoc_entry <- function (row) {
   info$alt_ids <- NULL
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
-  info
+  registry_info(info)
 }
