@@ -40,6 +40,7 @@ da_lm(
   data = NULL,
   groups = NULL,
   term = NULL,
+  by = "onedf",
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
@@ -97,7 +98,7 @@ is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
 \code{0.05}.}
 
 \item{p_adjust}{How to adjust the p-values for testing every feature
-(separately for each covariate, in \code{da_lm()}): any method of
+(separately for each covariate or term, in \code{da_lm()}): any method of
 \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, as mieco's other DA
 methods and the benchmarks below; \code{'holm'}, \code{'hochberg'},
 \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, \code{'none'}). \code{NaN}
@@ -125,10 +126,25 @@ factor's own order) the reference. \code{NULL} (the default) is
 \item{term}{\code{da_lm()}, with \code{formula}: the name of its term of interest
 (the one \code{\link[=plot]{plot()}} shows by default), a variable of \code{data} that is
 a term of \code{formula}. \code{NULL} (the default) for the first term.}
+
+\item{by}{\code{da_lm()}: what to test, as \code{\link[=alpha_lm]{alpha_lm()}}'s \code{by}. \code{'onedf'}
+(the default) for a t-test of each coefficient: an effect with a
+direction and an interval, one row per feature and coefficient.
+The others give F-tests, one row per feature and term, which
+answer "does this term matter?" with one p-value however many
+coefficients it has (a factor with three levels, or a spline):
+\code{'margin'} for an F-test of each term that can be dropped from the
+model (\code{\link[stats:drop1]{stats::drop1()}}); \code{'terms'} for sequential F-tests, in the
+order of \code{formula} (\code{\link[stats:anova]{stats::anova()}}); \code{'joint'} for one F-test of
+the term of interest (\code{term}, else the first term) together with
+every term that contains it, such as \code{group} with
+\code{group:splines::ns(day, 3)}: do the groups' curves differ at all?;
+\code{'overall'} for one F-test of the whole model. Mixed models take
+\code{'onedf'}, \code{'margin'} or \code{'joint'}.}
 }
 \value{
 A data frame with a row per feature (\code{da_lm()}: per feature and
-covariate), in the order of \code{counts}, of class
+covariate, or term), in the order of \code{counts}, of class
 \code{c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')},
 \code{c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')}, or
 \code{c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')}. Every result starts with \code{feature}
@@ -146,11 +162,19 @@ reference's; and \code{mean}, the mean of both groups' values.
 degrees of freedom (Welch-Satterthwaite's, or \eqn{n_1 + n_2 - 2});
 \code{pooled_sd}, the pooled within-group standard deviation; and \code{mean},
 the mean of both groups' values.
-\item \code{da_lm()}: \code{covariate}, the design column (\code{'(Intercept)'} first,
-then as \code{\link[stats:model.matrix]{stats::model.matrix()}} names them); \code{estimate}, its
-coefficient; \code{se}; \code{t}; and \code{ci_lower}, \code{ci_upper}. Coefficients
-that can't be estimated (an aliased column, as \code{lm()}'s \code{NA}) are
-\code{NaN}.
+\item \code{da_lm()}: by \code{'onedf'}, \code{covariate}, the design column
+(\code{'(Intercept)'} first, then as \code{\link[stats:model.matrix]{stats::model.matrix()}} names them);
+\code{estimate}, its coefficient; \code{se}; \code{t}; for mixed models \code{dof}
+(Satterthwaite's degrees of freedom, which differ by coefficient);
+and \code{ci_lower}, \code{ci_upper}. Coefficients that can't be estimated (an
+aliased column, as \code{lm()}'s \code{NA}) are \code{NaN}. By \code{'margin'},
+\code{'terms'} or \code{'joint'}, \code{term} (for \code{'joint'}, the terms tested,
+such as \code{"group + group:splines::ns(day, 3)"}), \code{df}, \code{sum_sq},
+\code{mean_sq}, \code{f} (the F statistic), \code{den_df} (its denominator degrees
+of freedom); by \code{'overall'}, \code{df}, \code{den_df} and \code{f}. Unlike
+\code{\link[=alpha_lm]{alpha_lm()}}, \code{'terms'} has no \code{"Residuals"} rows: their degrees of
+freedom and standard deviation are the \code{dof} and \code{resid_sd}
+attributes.
 }
 
 Effects are differences in the units of \code{norm}: of natural logs for
@@ -165,10 +189,12 @@ treatment and reference groups; the reference is \code{NA} when all other
 samples were pooled) and \code{n} (the number of samples on each side);
 \code{da_ttest()} and \code{da_lm()}: \code{conf_level}; \code{da_ttest()}: \code{var_equal};
 \code{da_lm()}: \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
-\code{design} (the model matrix), and per feature (named by feature):
-\code{dof} (the residual degrees of freedom), \code{mean} (the mean of its
-transformed values) and \code{resid_sd} (the residual standard deviation,
-\code{sigma()} of its \code{lm()}).
+\code{by}, \code{design} (the model matrix), and per feature (named by feature):
+\code{dof} (the residual degrees of freedom; linear models), \code{mean} (the
+mean of its transformed values) and \code{resid_sd} (the residual standard
+deviation, \code{sigma()} of its \code{lm()} or \code{lmer()}); for mixed models also
+\code{random} (the random intercept's variable) and per feature
+\code{random_sd} (the random intercept's standard deviation).
 }
 \description{
 Tests each feature of a normalized count table for differential
@@ -177,7 +203,10 @@ abundance with a classical test: Wilcoxon's rank-sum test
 (\code{da_lm()}), with the p-values adjusted for testing every feature. Each
 gives, feature by feature, the results of base R's \code{\link[stats:wilcox.test]{stats::wilcox.test()}},
 \code{\link[stats:t.test]{stats::t.test()}} or \code{\link[stats:lm]{stats::lm()}}, computed in parallel C from a sparse
-table without a dense copy.
+table without a dense copy. They are \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}
+and \code{\link[=alpha_lm]{alpha_lm()}} run on every feature's transformed values: the same
+code, so \code{da_lm()} also takes a random intercept, \code{(1 | subject)}, and
+F-tests of whole terms (\code{by}).
 }
 \details{
 \strong{The tests.} For each feature, the transformed values of the treatment
@@ -199,9 +228,17 @@ are one value, and zeros tie across samples only with \code{'percent'} or
 \code{formula}, every coefficient tested against 0 with its t statistic
 (\code{summary.lm()}), with intervals as \code{\link[stats:confint]{stats::confint()}}. A factor with
 several levels gets a test per level against the reference (as
-ANCOM-BC), not an F-test of the factor as a whole. With \code{norm = 'rclr'}, each feature is fitted to the samples it was observed in, so
-its degrees of freedom (and, if a level has none of them, its aliased
-coefficients) are its own.
+ANCOM-BC); \code{by = 'margin'} tests the factor as a whole (as \code{drop1(fit, test = 'F')}). With \code{norm = 'rclr'}, each feature is fitted to the
+samples it was observed in, so its degrees of freedom (and, if a level
+has none of them, its aliased coefficients) are its own.
+\item \code{da_lm()} with one random intercept in \code{formula}, such as \code{~ group + day + (1 | subject)}, for repeated samples of the same subjects:
+\code{lmerTest::lmer(y ~ ...)} per feature, fitted by REML, with
+Satterthwaite's degrees of freedom, as \code{\link[=alpha_lm]{alpha_lm()}} (see there for
+the F-tests and singular fits). A feature whose model can't be fitted
+(too few values or subjects left, with \code{'rclr'}) gets \code{NaN} results,
+with a warning. A natural spline term, such as \code{splines::ns(day, 3)},
+fits a curve over time instead of a straight line (see "Curves over
+time" in \code{\link[=alpha_lm]{alpha_lm()}}).
 }
 
 Where base R stops with an error, these give \code{NaN} statistics and
@@ -233,7 +270,8 @@ result depends only on its own values, so results are identical for any
 number of \code{cpus}. The p-values, from the statistics, are those of base R
 to rounding (about \eqn{10^{-12}}); \code{da_lm()} decomposes the design once
 (a pivoted Householder QR, as \code{lm()}), and again per feature only for
-features with missing values.
+features with missing values. The tests are those of the \code{alpha_}
+functions, reading the transformed table feature by feature.
 }
 \section{Pseudocount}{
 
@@ -298,6 +336,16 @@ For large datasets, standard matrix operations may be slow. See
     res <- da_lm(x, ~ trt + age, meta, term = 'trt')
     res
     plot(res)
+
+    # Three samples from each of 8 mice: a random intercept per mouse,
+    # and one F-test of diet's two coefficients per feature.
+    set.seed(1)
+    mice <- data.frame(
+      mouse = rep(paste0('m', 1:8), each = 3),
+      diet  = rep(c('chow', 'fat', 'fiber', 'chow'), each = 6),
+      day   = rep(c(0, 7, 14), 8) )
+    y <- matrix(rpois(24 * 10, 50), 24, dimnames = list(NULL, paste0('f', 1:10)))
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin')
 
 }
 \references{

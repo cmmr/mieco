@@ -544,9 +544,12 @@ da_method_name <- function (id) {
 #'
 #'   * `feature`: the feature's name.
 #'   * `covariate`: the design column, for the model methods; else `NA`.
+#'     For the F-tests of [da_lm()] (`by` other than `"onedf"`), the term
+#'     tested (`NA` for `by = "overall"`).
 #'   * `effect`: the method's effect size, the column of `x` that
 #'     `list_da_tests()` names in `effect` (`NA` for a method with none,
-#'     [ancom()]).
+#'     [ancom()]). For the F-tests of [da_lm()], the F statistic (`f`),
+#'     which has no direction.
 #'   * `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
 #'     [ancom()], which has neither).
 #'   * `reject`: the method's own decision.
@@ -575,10 +578,12 @@ da_table <- function (x) {
 
   id     <- attr(x, 'method', exact = TRUE)
   method <- match_da_test(id)
-  eff    <- method$effect
+  ftest  <- da_ftests(x)
+  eff    <- if (ftest) 'f' else method$effect
+  rows   <- if (ftest) 'term' else 'covariate'
 
   n    <- nrow(x)
-  cov  <- if (is.null(x[['covariate']])) rep(NA_character_, n) else as.character(x[['covariate']])
+  cov  <- if (is.null(x[[rows]])) rep(NA_character_, n) else as.character(x[[rows]])
   keep <- is.na(cov) | cov != '(Intercept)'
   num  <- function (col) {
     if (is.na(col) || is.null(x[[col]])) rep(NA_real_, sum(keep)) else as.double(x[[col]][keep])
@@ -593,7 +598,7 @@ da_table <- function (x) {
     reject     = as.logical(x[['reject']][keep]),
     stringsAsFactors = FALSE )
 
-  log_base <- attr(x, 'log_base', exact = TRUE)
+  log_base <- if (ftest) NA_real_ else attr(x, 'log_base', exact = TRUE)
   if (is.null(log_base))
     log_base <- switch(paste0('', method$base), e = exp(1), '2' = 2, NA_real_)
 
@@ -603,4 +608,23 @@ da_table <- function (x) {
   attr(out, 'alpha')       <- attr(x, 'alpha', exact = TRUE)
   attr(out, 'p_adjust')    <- attr(x, 'p_adjust', exact = TRUE)
   out
+}
+
+
+# TRUE for a result of F-tests, a row per feature and term (da_lm() with
+# `by` other than 'onedf'): no coefficient, direction or interval.
+da_ftests <- function (x) {
+  by <- attr(x, 'by', exact = TRUE)
+  identical(attr(x, 'method', exact = TRUE), 'da_lm') && is.character(by) && !identical(by, 'onedf')
+}
+
+
+# Stops for F-test results (da_ftests()) where `what` needs coefficients.
+da_need_coef <- function (x, what) {
+  if (da_ftests(x))
+    stop_input(
+      what, ' needs coefficients, with a direction: this da_lm() result has ',
+      "F-tests (`by = '", attr(x, 'by', exact = TRUE), "'`). Fit it again with ",
+      "`by = 'onedf'`." )
+  invisible()
 }

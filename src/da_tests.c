@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // The per-feature statistics of da_wilcoxon() and da_ttest(), and the
-// normalized table by feature that they and da_lm() (feature_lm.c) share.
+// normalized table by feature that they and da_lm() (alpha_tests.c) read.
 //
 // da_table_init() normalizes the table per sample (normalize.c, without a
 // dense copy), then transposes the non-zero values to feature order: each
@@ -83,6 +83,40 @@ void da_table_init(
 void da_table_column(const da_table_t *t, int f, double *y) {
   memcpy(y, t->z0, (size_t) t->n * sizeof(double));
   for (int e = t->fpos[f]; e < t->fpos[f + 1]; e++) y[t->fsam[e]] = t->fval[e];
+}
+
+
+
+//======================================================
+// The columns of the per-column models (alpha_tests.c):
+// an n x m matrix, or a counts table normalized by
+// da_table_init(), given from R as list(counts, margin,
+// norm, pseudocount). The da_ tests run the alpha_
+// tests' models on the second, without a dense copy.
+//======================================================
+void ysrc_init(SEXP sexp_Y, int n_threads, ysrc_t *s) {
+  if (TYPEOF(sexp_Y) == VECSXP) {
+    da_table_init(
+      VECTOR_ELT(sexp_Y, 0), VECTOR_ELT(sexp_Y, 1), asInteger(VECTOR_ELT(sexp_Y, 2)),
+      asReal(VECTOR_ELT(sexp_Y, 3)), n_threads, &s->tab );
+    s->Y = NULL;
+    s->n = s->tab.n;
+    s->m = s->tab.D;
+  }
+  else {
+    s->Y = REAL(sexp_Y);
+    s->n = nrows(sexp_Y);
+    s->m = ncols(sexp_Y);
+  }
+}
+
+
+// Column c: a pointer into the matrix, or the table's
+// column written to buf (n doubles).
+const double *ysrc_column(const ysrc_t *s, int c, double *buf) {
+  if (s->Y) return s->Y + (size_t) s->n * c;
+  da_table_column(&s->tab, c, buf);
+  return buf;
 }
 
 

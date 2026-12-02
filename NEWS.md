@@ -1281,7 +1281,16 @@
   the normal approximation there). `norm` chooses the values
   compared (`'clr'` by default; `'log'`, `'percent'`, `'rclr'`, whose zeros
   are left out, ...). Their results print as tables and `plot()` as volcano
-  plots.
+  plots. They are `alpha_wilcoxon()`, `alpha_ttest()` and `alpha_lm()` run
+  on every feature's transformed values, by the same code, which reads the
+  table feature by feature. So `da_lm()` also takes a random intercept,
+  `~ group + day + (1 | subject)` (as lmerTest, with a `dof` column of
+  Satterthwaite's degrees of freedom), natural splines, and `by`: the
+  default `'onedf'` gives a row per coefficient, while `'margin'`,
+  `'terms'`, `'joint'` and `'overall'` give one F-test per feature and term
+  ("does diet matter for this feature?"), adjusted over the features for
+  each term. `da_table()` shows those F statistics as the effect, and
+  `plot()` draws their volcano and MA plots.
 
 * New `da_sensitivity()` reruns any `da_test()` method over the settings
   that have no right value, `pseudocounts`, zero replacements (`zeros`,

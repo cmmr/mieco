@@ -11,7 +11,10 @@
 #' (`da_lm()`), with the p-values adjusted for testing every feature. Each
 #' gives, feature by feature, the results of base R's [stats::wilcox.test()],
 #' [stats::t.test()] or [stats::lm()], computed in parallel C from a sparse
-#' table without a dense copy.
+#' table without a dense copy. They are [alpha_wilcoxon()], [alpha_ttest()]
+#' and [alpha_lm()] run on every feature's transformed values: the same
+#' code, so `da_lm()` also takes a random intercept, `(1 | subject)`, and
+#' F-tests of whole terms (`by`).
 #'
 #' @inheritParams ancom
 #'
@@ -51,6 +54,21 @@
 #'        (the one [plot()] shows by default), a variable of `data` that is
 #'        a term of `formula`. `NULL` (the default) for the first term.
 #'
+#' @param by  `da_lm()`: what to test, as [alpha_lm()]'s `by`. `'onedf'`
+#'        (the default) for a t-test of each coefficient: an effect with a
+#'        direction and an interval, one row per feature and coefficient.
+#'        The others give F-tests, one row per feature and term, which
+#'        answer "does this term matter?" with one p-value however many
+#'        coefficients it has (a factor with three levels, or a spline):
+#'        `'margin'` for an F-test of each term that can be dropped from the
+#'        model ([stats::drop1()]); `'terms'` for sequential F-tests, in the
+#'        order of `formula` ([stats::anova()]); `'joint'` for one F-test of
+#'        the term of interest (`term`, else the first term) together with
+#'        every term that contains it, such as `group` with
+#'        `group:splines::ns(day, 3)`: do the groups' curves differ at all?;
+#'        `'overall'` for one F-test of the whole model. Mixed models take
+#'        `'onedf'`, `'margin'` or `'joint'`.
+#'
 #' @param norm  How to transform each sample before testing: `'clr'` (the
 #'        default), `'log'` (log relative abundance, "log-TSS"), `'rclr'`,
 #'        `'percent'` (relative abundance, "TSS"), a library-size
@@ -77,14 +95,14 @@
 #'        `0.05`.
 #'
 #' @param p_adjust  How to adjust the p-values for testing every feature
-#'        (separately for each covariate, in `da_lm()`): any method of
+#'        (separately for each covariate or term, in `da_lm()`): any method of
 #'        [stats::p.adjust()] (`'BH'`, the default, as mieco's other DA
 #'        methods and the benchmarks below; `'holm'`, `'hochberg'`,
 #'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`). `NaN`
 #'        p-values are left out of the family.
 #'
 #' @return A data frame with a row per feature (`da_lm()`: per feature and
-#'   covariate), in the order of `counts`, of class
+#'   covariate, or term), in the order of `counts`, of class
 #'   `c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')`,
 #'   `c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')`, or
 #'   `c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')`. Every result starts with `feature`
@@ -103,11 +121,19 @@
 #'     degrees of freedom (Welch-Satterthwaite's, or \eqn{n_1 + n_2 - 2});
 #'     `pooled_sd`, the pooled within-group standard deviation; and `mean`,
 #'     the mean of both groups' values.
-#'   * `da_lm()`: `covariate`, the design column (`'(Intercept)'` first,
-#'     then as [stats::model.matrix()] names them); `estimate`, its
-#'     coefficient; `se`; `t`; and `ci_lower`, `ci_upper`. Coefficients
-#'     that can't be estimated (an aliased column, as `lm()`'s `NA`) are
-#'     `NaN`.
+#'   * `da_lm()`: by `'onedf'`, `covariate`, the design column
+#'     (`'(Intercept)'` first, then as [stats::model.matrix()] names them);
+#'     `estimate`, its coefficient; `se`; `t`; for mixed models `dof`
+#'     (Satterthwaite's degrees of freedom, which differ by coefficient);
+#'     and `ci_lower`, `ci_upper`. Coefficients that can't be estimated (an
+#'     aliased column, as `lm()`'s `NA`) are `NaN`. By `'margin'`,
+#'     `'terms'` or `'joint'`, `term` (for `'joint'`, the terms tested,
+#'     such as `"group + group:splines::ns(day, 3)"`), `df`, `sum_sq`,
+#'     `mean_sq`, `f` (the F statistic), `den_df` (its denominator degrees
+#'     of freedom); by `'overall'`, `df`, `den_df` and `f`. Unlike
+#'     [alpha_lm()], `'terms'` has no `"Residuals"` rows: their degrees of
+#'     freedom and standard deviation are the `dof` and `resid_sd`
+#'     attributes.
 #'
 #'   Effects are differences in the units of `norm`: of natural logs for
 #'   `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
@@ -121,10 +147,12 @@
 #'   samples were pooled) and `n` (the number of samples on each side);
 #'   `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
 #'   `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`),
-#'   `design` (the model matrix), and per feature (named by feature):
-#'   `dof` (the residual degrees of freedom), `mean` (the mean of its
-#'   transformed values) and `resid_sd` (the residual standard deviation,
-#'   `sigma()` of its `lm()`).
+#'   `by`, `design` (the model matrix), and per feature (named by feature):
+#'   `dof` (the residual degrees of freedom; linear models), `mean` (the
+#'   mean of its transformed values) and `resid_sd` (the residual standard
+#'   deviation, `sigma()` of its `lm()` or `lmer()`); for mixed models also
+#'   `random` (the random intercept's variable) and per feature
+#'   `random_sd` (the random intercept's standard deviation).
 #'
 #' @details
 #' **The tests.** For each feature, the transformed values of the treatment
@@ -147,10 +175,19 @@
 #'   `formula`, every coefficient tested against 0 with its t statistic
 #'   (`summary.lm()`), with intervals as [stats::confint()]. A factor with
 #'   several levels gets a test per level against the reference (as
-#'   ANCOM-BC), not an F-test of the factor as a whole. With `norm =
-#'   'rclr'`, each feature is fitted to the samples it was observed in, so
-#'   its degrees of freedom (and, if a level has none of them, its aliased
-#'   coefficients) are its own.
+#'   ANCOM-BC); `by = 'margin'` tests the factor as a whole (as `drop1(fit,
+#'   test = 'F')`). With `norm = 'rclr'`, each feature is fitted to the
+#'   samples it was observed in, so its degrees of freedom (and, if a level
+#'   has none of them, its aliased coefficients) are its own.
+#' * `da_lm()` with one random intercept in `formula`, such as `~ group +
+#'   day + (1 | subject)`, for repeated samples of the same subjects:
+#'   `lmerTest::lmer(y ~ ...)` per feature, fitted by REML, with
+#'   Satterthwaite's degrees of freedom, as [alpha_lm()] (see there for
+#'   the F-tests and singular fits). A feature whose model can't be fitted
+#'   (too few values or subjects left, with `'rclr'`) gets `NaN` results,
+#'   with a warning. A natural spline term, such as `splines::ns(day, 3)`,
+#'   fits a curve over time instead of a straight line (see "Curves over
+#'   time" in [alpha_lm()]).
 #'
 #' Where base R stops with an error, these give `NaN` statistics and
 #' p-values (never rejected) for that feature: a side with no values (with
@@ -181,7 +218,8 @@
 #' number of `cpus`. The p-values, from the statistics, are those of base R
 #' to rounding (about \eqn{10^{-12}}); `da_lm()` decomposes the design once
 #' (a pivoted Householder QR, as `lm()`), and again per feature only for
-#' features with missing values.
+#' features with missing values. The tests are those of the `alpha_`
+#' functions, reading the transformed table feature by feature.
 #'
 #' @inheritSection pseudocount_section Pseudocount
 #'
@@ -229,6 +267,16 @@
 #'     res
 #'     plot(res)
 #'
+#'     # Three samples from each of 8 mice: a random intercept per mouse,
+#'     # and one F-test of diet's two coefficients per feature.
+#'     set.seed(1)
+#'     mice <- data.frame(
+#'       mouse = rep(paste0('m', 1:8), each = 3),
+#'       diet  = rep(c('chow', 'fat', 'fiber', 'chow'), each = 6),
+#'       day   = rep(c(0, 7, 14), 8) )
+#'     y <- matrix(rpois(24 * 10, 50), 24, dimnames = list(NULL, paste0('f', 1:10)))
+#'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin')
+#'
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
     pseudocount = NULL, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
@@ -253,9 +301,9 @@ da_ttest <- function (
 #' @rdname da_wilcoxon
 #' @export
 da_lm <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
-    norm = 'clr', pseudocount = NULL, conf_level = 0.95, alpha = 0.05,
-    p_adjust = 'BH', cpus = n_cpus() ) {
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
+    by = 'onedf', margin = 1L, norm = 'clr', pseudocount = NULL,
+    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   groups <- da_term(formula, groups, term)
 
   da_lm_fit(environment())
@@ -466,6 +514,13 @@ da_ttest_values <- function (res, var_equal, conf_level) {
 }
 
 
+# The counts table as the alpha_ tests' kernels take it (two_sample_stats(),
+# lm_models()): normalized by feature in C, without a dense copy.
+da_source <- function (env) {
+  list(env$counts, env$margin, env$norm, as.double(env$pseudocount))
+}
+
+
 # p.adjust() over the non-NaN p-values; reject where p_adjusted <= alpha.
 da_adjust <- function (p, p_adjust, alpha) {
   padj <- p
@@ -501,63 +556,16 @@ da_two_sample <- function (env, id) {
       'has a single sample, so no variance: `t`, the p-values and the ',
       'intervals are NaN.', call. = FALSE )
 
-  res <- .Call(
-    C_da_tests, env$counts, env$margin, env$norm, as.double(env$pseudocount),
-    ct$side, if (ttest) 2L else 1L, env$cpus )
+  # The alpha_ tests' statistics, of every feature's normalized values.
+  st  <- two_sample_stats(
+    da_source(env), ct$side, ttest, env$var_equal, env$conf_level, env$cpus )
+  adj <- da_adjust(st$p_value, env$p_adjust, env$alpha)
 
-  m1 <- res[, 1]
-  m2 <- res[, 2]
-
-
-  if (!ttest) {
-
-    #--------------------------------------------------------
-    # wilcox.test(x, y): exact without ties when both sides
-    # are under 50, else normal with continuity correction.
-    #--------------------------------------------------------
-    wp <- da_wilcox_p(res)
-    W  <- wp$w
-    p  <- wp$p
-
-    adj <- da_adjust(p, env$p_adjust, env$alpha)
-
-    out <- data.frame(
-      feature     = info$features,
-      w           = W,
-      auc         = W / (m1 * m2),
-      median_diff = res[, 5] - res[, 6],
-      mean        = res[, 9],
-      p_value     = p,
-      p_adjusted  = adj$p_adjusted,
-      reject      = adj$reject,
-      stringsAsFactors = FALSE )
-  }
-
-  else {
-
-    #--------------------------------------------------------
-    # t.test(x, y, var.equal, conf.level).
-    #--------------------------------------------------------
-    mx <- res[, 3]; my <- res[, 4]
-    tt <- da_ttest_values(res, env$var_equal, env$conf_level)
-    p  <- tt$p
-
-    adj <- da_adjust(p, env$p_adjust, env$alpha)
-
-    out <- data.frame(
-      feature    = info$features,
-      diff       = mx - my,
-      ci_lower   = tt$ci_lower,
-      ci_upper   = tt$ci_upper,
-      t          = tt$t,
-      dof        = tt$dof,
-      pooled_sd  = tt$pooled_sd,
-      mean       = res[, 7],
-      p_value    = p,
-      p_adjusted = adj$p_adjusted,
-      reject     = adj$reject,
-      stringsAsFactors = FALSE )
-  }
+  cols <- if (ttest) c('diff', 'ci_lower', 'ci_upper', 't', 'dof', 'pooled_sd', 'mean')
+          else       c('w', 'auc', 'median_diff', 'mean')
+  out  <- data.frame(
+    feature = info$features, st[cols], p_value = st$p_value,
+    p_adjusted = adj$p_adjusted, reject = adj$reject, stringsAsFactors = FALSE )
 
   for (j in seq_along(out)) if (is.double(out[[j]])) out[[j]][is.na(out[[j]])] <- NaN
 
@@ -586,64 +594,59 @@ da_two_sample <- function (env, id) {
 #------------------------------------------------------------------------------
 da_lm_fit <- function (env) {
 
+  by   <- lm_by(env$by)
   info <- da_input(env)
 
-  des <- da_design(env$formula, env$data, env$groups, info$samples, info$n, 'A linear model')
-  X   <- des$X
-  P   <- ncol(X)
-  D   <- info$D
-  covariates <- colnames(X)
-
-  dX <- X
-  attributes(dX) <- list(dim = dim(X))
-  storage.mode(dX) <- 'double'
-
-  # lm()'s tolerance for aliased columns; classical standard errors.
-  res <- .Call(
-    C_da_lm, env$counts, env$margin, env$norm, as.double(env$pseudocount),
-    dX, 1e-7, 0L, env$cpus )
-
-  est <- res$coef
-  se  <- res$se
-  dof <- res$dof
-  dof[!(dof > 0)] <- NaN
-
-  tstat <- est / se
-  pval  <- 2 * stats::pt(abs(tstat), dof, lower.tail = FALSE)
-  a     <- (1 - env$conf_level) / 2
-  lo    <- est + se * stats::qt(a, dof)
-  hi    <- est + se * stats::qt(1 - a, dof)
-
-  padj   <- pval
-  reject <- matrix(FALSE, D, P)
-  for (p in seq_len(P)) {
-    adj <- da_adjust(pval[, p], env$p_adjust, env$alpha)
-    padj[, p]   <- adj$p_adjusted
-    reject[, p] <- adj$reject
-  }
-
-  byrow <- function (m) { v <- as.vector(t(m)); v[is.na(v)] <- NaN; v }
+  rnd   <- formula_random(env$formula)
+  mixed <- !is.null(rnd$random)
+  by    <- lm_by_mixed(by, TRUE, mixed, by)
+  des   <- da_design(rnd$fixed, env$data, env$groups, info$samples, info$n, 'A linear model')
+  X     <- des$X
   features <- info$features
 
-  out <- data.frame(
-    feature    = rep(features, each = P),
-    covariate  = rep(covariates, times = D),
-    estimate   = byrow(est),
-    se         = byrow(se),
-    t          = byrow(tstat),
-    ci_lower   = byrow(lo),
-    ci_upper   = byrow(hi),
-    p_value    = byrow(pval),
-    p_adjusted = byrow(padj),
-    reject     = as.vector(t(reject)),
-    stringsAsFactors = FALSE )
+  # alpha_lm()'s models, of every feature's normalized values (rclr's zeros
+  # missing).
+  res <- lm_models(
+    da_source(env), features, des, rnd$random, by, env$conf_level, FALSE,
+    NULL, env$cpus, 'feature' )
+  fit <- res$fit
+  out <- res$out
+  names(out)[[1]] <- 'feature'
 
-  resid_sd <- sqrt(res$rss / dof)
+  # One coefficient per row: the model's degrees of freedom are an
+  # attribute, unless they differ by coefficient (mixed models). Of the
+  # F-tests, the residuals' rows of by = 'terms' are left out.
+  if (by == 'onedf' && !mixed) out$dof <- NULL
+  if (by == 'terms') out <- out[out$term != 'Residuals', , drop = FALSE]
+
+  # p-values adjusted over the features, for each coefficient or term.
+  key  <- if (!is.null(out$covariate)) out$covariate else if (!is.null(out$term)) out$term else character(nrow(out))
+  p    <- out$p_value
+  padj <- p
+  rej  <- logical(length(p))
+  for (i in split(seq_along(p), factor(key, unique(key)))) {
+    adj     <- da_adjust(p[i], env$p_adjust, env$alpha)
+    padj[i] <- adj$p_adjusted
+    rej[i]  <- adj$reject
+  }
+  out <- as.list(out)
+  out$p_adjusted <- padj
+  out$reject     <- rej
+  for (j in seq_along(out)) if (is.double(out[[j]])) out[[j]][is.na(out[[j]])] <- NaN
+  out <- as.data.frame(out, stringsAsFactors = FALSE)
+
+  if (mixed) {
+    resid_sd  <- fit$sigma
+    random_sd <- fit$theta * fit$sigma
+    random_sd[is.na(random_sd)] <- NaN
+  }
+  else resid_sd <- sqrt(fit$rss / res$dfres)
   resid_sd[is.na(resid_sd)] <- NaN
 
   attr(out, 'method')      <- 'da_lm'
-  attr(out, 'formula')     <- des$formula
+  attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random) else des$formula
   attr(out, 'groups')      <- des$groups
+  attr(out, 'by')          <- by
   attr(out, 'norm')        <- info$norm
   attr(out, 'pseudocount') <- env$pseudocount
   attr(out, 'conf_level')  <- env$conf_level
@@ -651,9 +654,13 @@ da_lm_fit <- function (env) {
   attr(out, 'p_adjust')    <- env$p_adjust
   attr(out, 'log_base')    <- info$log_base
   attr(out, 'design')      <- X
-  attr(out, 'dof')         <- stats::setNames(dof, features)
-  attr(out, 'mean')        <- stats::setNames(res$mean, features)
+  if (!mixed) attr(out, 'dof') <- stats::setNames(res$dfres, features)
+  attr(out, 'mean')        <- stats::setNames(fit$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
+  if (mixed) {
+    attr(out, 'random')    <- rnd$random
+    attr(out, 'random_sd') <- stats::setNames(random_sd, features)
+  }
   attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')
 

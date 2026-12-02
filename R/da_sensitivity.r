@@ -247,6 +247,7 @@ da_sensitivity <- function (
   base <- withCallingHandlers(
     da_sens_call(counts, id, args),
     warning = function (w) seen <<- c(seen, conditionMessage(w)) )
+  da_need_coef(base, 'da_sensitivity()')
 
   # ANCOM-BC's own sensitivity analysis: fits already made by the base run.
   own <- if (v2) attr(base, 'sensitivity', exact = TRUE) else NULL

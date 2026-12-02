@@ -65,7 +65,9 @@ value per feature, as for \code{\link[=log_ratio]{log_ratio()}}. They must not o
 as named in the result's \code{covariate} column (such as
 \code{"statusmoderate"} or \code{"age"}). Defaults to the first column of the
 term of interest (\code{groups}), or else to the first covariate that
-isn't the intercept.}
+isn't the intercept. For its F-tests (\code{by} other than \code{"onedf"}),
+the term, as named in the \code{term} column; defaults to the term of
+interest, or else to the first term.}
 }
 \value{
 \code{x}, invisibly.
@@ -113,6 +115,10 @@ the \code{mean} column (\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=
 intervals (\code{ci_lower}, \code{ci_upper}, at the result's \code{conf_level}, not
 adjusted for testing many features).
 }
+
+The F-tests of \code{\link[=da_lm]{da_lm()}} (\code{by} other than \code{"onedf"}) have no coefficient,
+direction or interval: they have the volcano and MA plots only, with the
+F statistic as the effect (it is never negative).
 
 Features whose values are \code{NaN} are left out. The subtitle names the
 comparison and counts the features rejected.

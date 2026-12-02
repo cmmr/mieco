@@ -30,7 +30,9 @@
 #'        as named in the result's `covariate` column (such as
 #'        `"statusmoderate"` or `"age"`). Defaults to the first column of the
 #'        term of interest (`groups`), or else to the first covariate that
-#'        isn't the intercept.
+#'        isn't the intercept. For its F-tests (`by` other than `"onedf"`),
+#'        the term, as named in the `term` column; defaults to the term of
+#'        interest, or else to the first term.
 #'
 #' @param labels  How many of the differentially abundant features to name
 #'        (in the volcano, effect and MA plots), those with the smallest
@@ -72,6 +74,10 @@
 #' * **Forest plot.** Points at the effects, bars over their confidence
 #'   intervals (`ci_lower`, `ci_upper`, at the result's `conf_level`, not
 #'   adjusted for testing many features).
+#'
+#' The F-tests of [da_lm()] (`by` other than `"onedf"`) have no coefficient,
+#' direction or interval: they have the volcano and MA plots only, with the
+#' F statistic as the effect (it is never negative).
 #'
 #' Features whose values are `NaN` are left out. The subtitle names the
 #' comparison and counts the features rejected.
@@ -147,6 +153,7 @@ plot.mieco_da_lm <- function (
 
   type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
   da_plot_need(x, type, c(effect = 'resid_sd', ma = 'mean'), column = FALSE)
+  if (da_ftests(x)) return (da_plot_ftests(x, covariate, type, labels, list(...)))
 
   covariate <- da_rank_covariate(x, covariate)
   if (type == 'effect') da_plot_binary(x, covariate)
@@ -164,6 +171,47 @@ plot.mieco_da_lm <- function (
     mean_lab = sprintf('Mean abundance (%s)', units),
     interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
     num = numerator, den = denominator )
+
+  invisible(x)
+}
+
+
+
+# The volcano and MA plots of da_lm()'s F-tests (by other than 'onedf'):
+# the F statistic of one term (`covariate`, else the term of interest, else
+# the first term; every row for by = 'overall'), which has no direction.
+da_plot_ftests <- function (x, covariate, type, labels, args) {
+
+  if (!type %in% c('volcano', 'ma'))
+    da_need_coef(x, sprintf('`type = "%s"`', type))
+
+  terms <- if (!is.null(x$term)) unique(as.character(x$term))
+  if (is.null(terms)) {
+    if (!is.null(covariate))
+      stop_input("`covariate` names a term, and `by = 'overall'` tests none.", arg = 'covariate')
+    r    <- x
+    what <- 'the whole model'
+  }
+  else {
+    if (is.null(covariate)) {
+      g <- attr(x, 'groups', exact = TRUE)
+      covariate <- if (is.character(g) && length(g) == 1L && g %in% terms) g else terms[[1]]
+    }
+    if (!is.character(covariate) || length(covariate) != 1L || !covariate %in% terms)
+      stop_input(
+        'For F-tests, `covariate` must name a term: one of ', name_list(terms), '.',
+        arg = 'covariate' )
+    r    <- x[x$term == covariate, , drop = FALSE]
+    what <- covariate
+  }
+
+  da_plot(
+    x, type, labels, 30, args,
+    est = r$f, p = r$p_adjusted, reject = r$reject, feature = r$feature,
+    mean = attr(x, 'mean', exact = TRUE),
+    what     = what,
+    est_lab  = 'F statistic',
+    mean_lab = sprintf('Mean abundance (%s)', da_norm_units(x)) )
 
   invisible(x)
 }

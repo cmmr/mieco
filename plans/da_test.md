@@ -420,3 +420,65 @@ What later items can rely on:
 - Speed: 500 × 5,000 in 0.1–0.4 s per test (5–7 s for a base-R loop).
 - Also: `norm = 'log'`; `aldex` / `aldex2` aliases; cross-wrapper
   redirects; `ancombc()` `formula` / `data` default to `NULL`.
+
+
+## One engine with the alpha_ tests (D1, 2026-12-02)
+
+`da_wilcoxon()`, `da_ttest()` and `da_lm()` are now "transform, then run
+the `alpha_` tests on every feature":
+
+- **C.** `C_alpha_lm` and `C_alpha_lmm` read their columns through
+  `ysrc_t` (`src/da_tests.c`): a dense n x m matrix (the `alpha_` tests) or
+  a counts table given as `list(counts, margin, norm, pseudocount)`,
+  normalized by `da_table_init()` and read one feature at a time, so no
+  dense copy is made. `C_da_lm` and its worker are gone. `C_alpha_lm`
+  decomposes the design once and reuses that QR for every column observed
+  in all samples (as `C_da_lm` did); it also returns each column's mean
+  and accepts a design of no columns (the reduced model of a drop test of
+  every term). `C_da_tests` (Wilcoxon, t) was already shared.
+- **R.** `lm_models()` (R/alpha_tests.r) holds the fits and the tables of
+  every `by` and of `pairwise`; `alpha_lm()` and `da_lm()` are its two
+  front ends. `two_sample_stats()` gives the columns of the four
+  two-sample tests from `C_da_tests`. `da_source(env)` is the table spec.
+- **Results unchanged.** On 5,000 features x 400 samples, every column and
+  attribute of `da_wilcoxon()`, `da_ttest()` and `da_lm()` (clr, rclr, a
+  3-level factor with an interaction) is identical to the previous build;
+  `da_lm()` gains only the `by` attribute.
+- **Speed unchanged** (median of 15 calls, ms, one thread / six, on the
+  same machine; Windows' timer steps by 10 ms): Wilcoxon 310 / 130,
+  t-test 170 / 110, `~ group + age` 190 / 110, `~ group * diet + age`
+  200 / 140, rclr 190 / 90, before and after alike. The first version
+  built the coefficient table one coefficient at a time and recomputed
+  each feature's t quantile per coefficient (35% slower with 7
+  coefficients); `lm_models()` now builds it as matrices.
+
+Decisions (user, 2026-12-02):
+
+- `da_lm()` takes `by` as `alpha_lm()` (option C of three: rows per
+  coefficient, per term, or both). Default `'onedf'`, today's rows. `by`
+  comes right after `term`, as in `alpha_lm()` (no call in the package
+  passed `margin` or later arguments by position).
+- Mixed models: a `dof` column (Satterthwaite's, per coefficient) between
+  `t` and `ci_lower`, as `alpha_lm()` and `linda()`; no `dof` attribute;
+  `random` and `random_sd` attributes, as `linda()`. Mixed models default
+  to `'onedf'` too (`alpha_lm()`'s default for them is `'margin'`, since
+  it has no rows per coefficient by default).
+- `by = 'terms'` has no `"Residuals"` rows (they are in `dof` and
+  `resid_sd`).
+- p-values are adjusted over the features within each covariate (onedf)
+  or term (F-tests).
+- F-test results: `da_table()` gives `effect` = `f` and `covariate` = the
+  term (`NA` for `'overall'`), `log_base` `NA`; `plot()` draws `'volcano'`
+  and `'ma'` with F as the effect (`covariate` names the term; default the
+  term of interest, else the first); `'forest'`, `'effect'`, `'rank'`,
+  `log_ratio_features()` and `da_sensitivity()` stop, asking for
+  `by = 'onedf'` (`da_need_coef()`).
+
+Checks: tests/full/test-da_lm.r (959 tests): `da_lm()` against
+`alpha_lm()` of the same clr / rclr table for every `by` and with
+`(1 | subject)` (1e-11); F-tests against `anova()`, `drop1()`,
+`anova(lm0, lm1)` and `summary()$fstatistic` of `lm()` per feature
+(1e-10); mixed models against lmerTest 3.2.1 (lme4 2.1.0) `summary()`,
+`drop1()` and `contest(joint = TRUE)` per feature, clr and rclr
+(data-raw/expected/da_lm.r; 1e-6, degrees of freedom 1e-5 since
+lmerTest's come from a numerical Hessian).

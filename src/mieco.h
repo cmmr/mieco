@@ -447,6 +447,17 @@ void da_table_init(SEXP sexp_counts, SEXP sexp_margin, int norm, double pc,
                    int n_threads, da_table_t *t);
 void da_table_column(const da_table_t *t, int f, double *y);
 
+// The columns the per-column models of alpha_tests.c read: an n x m matrix
+// (Y), or a normalized counts table by feature (tab, with Y NULL).
+typedef struct {
+  int           n, m;
+  const double *Y;
+  da_table_t    tab;
+} ysrc_t;
+
+void          ysrc_init(SEXP sexp_Y, int n_threads, ysrc_t *s);
+const double *ysrc_column(const ysrc_t *s, int c, double *buf);
+
 /* --- lowess.c: R's lowess() (Cleveland 1979), for deseq2() and the limma
    and edgeR ports. x sorted; rw, res (n) and work (2 n) scratch. --- */
 void lowess(const double *x, const double *y, int n, double f, int iter,

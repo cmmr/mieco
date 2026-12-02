@@ -715,16 +715,14 @@ alpha_two_sample <- function (env, id, xname) {
   parts <- lapply(seq_along(sides), function (k) {
 
     side <- sides[[k]]
-    res  <- .Call(C_da_tests, X, 1L, 0L, 0, side, if (ttest) 2L else 1L, env$cpus)
-    m1   <- res[, 1]
-    m2   <- res[, 2]
+    st   <- two_sample_stats(X, side, ttest, if (ttest) var_equal, conf_level, env$cpus)
 
     base <- data.frame(
       metric = inp$metrics,
       group1 = rep(g1[[k]], m),
       group2 = rep(g2[[k]], m),
-      n1     = as.integer(m1),
-      n2     = as.integer(m2),
+      n1     = as.integer(st$n1),
+      n2     = as.integer(st$n2),
       stringsAsFactors = FALSE )
 
     if (ttest) {
@@ -737,29 +735,19 @@ alpha_two_sample <- function (env, id, xname) {
             '`t`, p-values and intervals with it are NaN.', call. = FALSE )
         }
       }
-      tt <- da_ttest_values(res, var_equal, conf_level)
       return (cbind(base, data.frame(
-        mean1    = res[, 3],
-        mean2    = res[, 4],
-        diff     = res[, 3] - res[, 4],
-        ci_lower = tt$ci_lower,
-        ci_upper = tt$ci_upper,
-        t        = tt$t,
-        dof      = tt$dof,
-        cohen_d  = (res[, 3] - res[, 4]) / tt$pooled_sd,
-        p_value  = tt$p )))
+        st[c('mean1', 'mean2', 'diff', 'ci_lower', 'ci_upper', 't', 'dof', 'cohen_d', 'p_value')] )))
     }
 
-    wp <- da_wilcox_p(res)
-    hl <- alpha_hodges_lehmann(X, side, m1, m2, wp$exact, conf_level, env$cpus)
+    hl <- alpha_hodges_lehmann(X, side, st$n1, st$n2, st$exact, conf_level, env$cpus)
     cbind(base, data.frame(
-      w              = wp$w,
-      auc            = wp$w / (m1 * m2),
-      median_diff    = res[, 5] - res[, 6],
+      w              = st$w,
+      auc            = st$auc,
+      median_diff    = st$median_diff,
       location_shift = hl[, 1],
       ci_lower       = hl[, 2],
       ci_upper       = hl[, 3],
-      p_value        = wp$p ))
+      p_value        = st$p_value ))
   })
 
   out <- alpha_rows(parts)
@@ -774,6 +762,40 @@ alpha_two_sample <- function (env, id, xname) {
     conf_level = conf_level,
     p_adjust   = p_method,
     values     = list(x = alpha_x(X, inp$metrics), groups = g, name = inp$name) )
+}
+
+
+# The two-sample statistics of alpha_wilcoxon(), alpha_ttest(),
+# da_wilcoxon() and da_ttest(), per column of `Y`: the values (n x m, NaN
+# missing), or for the da_ tests the counts table, list(counts, margin,
+# norm, pseudocount), normalized by feature in C. `side` gives each sample's
+# side (1, 2, or 0: left out). Returns a list of m-vectors: n1, n2 and
+# `mean` (of the values of both sides); for Wilcoxon's test w, auc,
+# median_diff, p_value and `exact` (the exact no-ties branch); for the
+# t-test mean1, mean2, diff, ci_lower, ci_upper, t, dof, pooled_sd, cohen_d
+# and p_value.
+two_sample_stats <- function (Y, side, ttest, var_equal, conf_level, cpus) {
+
+  if (!is.list(Y)) Y <- list(Y, 1L, 0L, 0)
+  res <- .Call(C_da_tests, Y[[1]], Y[[2]], Y[[3]], Y[[4]], side, if (ttest) 2L else 1L, cpus)
+  m1  <- res[, 1]
+  m2  <- res[, 2]
+
+  if (ttest) {
+    tt   <- da_ttest_values(res, var_equal, conf_level)
+    diff <- res[, 3] - res[, 4]
+    return (list(
+      n1 = m1, n2 = m2, mean1 = res[, 3], mean2 = res[, 4], diff = diff,
+      ci_lower = tt$ci_lower, ci_upper = tt$ci_upper, t = tt$t, dof = tt$dof,
+      pooled_sd = tt$pooled_sd, cohen_d = diff / tt$pooled_sd, p_value = tt$p,
+      mean = res[, 7] ))
+  }
+
+  wp <- da_wilcox_p(res)
+  list(
+    n1 = m1, n2 = m2, w = wp$w, auc = wp$w / (m1 * m2),
+    median_diff = res[, 5] - res[, 6], p_value = wp$p, exact = wp$exact,
+    mean = res[, 9] )
 }
 
 
@@ -943,11 +965,7 @@ alpha_lm_fit <- function (env, xname) {
   conf_level <- alpha_conf_level(env$conf_level)
   pairwise   <- alpha_flag(env$pairwise, 'pairwise')
   p_method   <- pairwise_method(pairwise, env$p_adjust, env$p_given)
-
-  by <- env$by
-  if (!is.character(by) || length(by) != 1L || is.na(by) ||
-      !by %in% c('terms', 'margin', 'joint', 'overall', 'onedf'))
-    stop_input("`by` must be 'terms', 'margin', 'joint', 'overall', or 'onedf'.", arg = 'by')
+  by         <- lm_by(env$by)
 
   na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
@@ -955,15 +973,9 @@ alpha_lm_fit <- function (env, xname) {
   samples <- vals$samples
   metrics <- vals$metrics
 
-  rnd     <- formula_random(env$formula)
-  mixed   <- !is.null(rnd$random)
-  if (mixed) {
-    if (!env$by_given) by <- 'margin'
-    else if (by %in% c('terms', 'overall'))
-      stop_input(
-        "`by = '", by, "'` isn't available for mixed models (with a random ",
-        "intercept): use 'margin', 'joint', or 'onedf'.", arg = 'by' )
-  }
+  rnd   <- formula_random(env$formula)
+  mixed <- !is.null(rnd$random)
+  by    <- lm_by_mixed(by, env$by_given, mixed, 'margin')
 
 
   #--------------------------------------------------------
@@ -1024,11 +1036,86 @@ alpha_lm_fit <- function (env, xname) {
   al <- al[keep, , drop = FALSE]
   ss <- if (!is.null(samples)) samples[keep]
   rownames(al) <- ss
-  nk <- nrow(Y)
 
-  des <- da_design(formula, al, groups, ss, nk, 'A linear model')
+  des <- da_design(formula, al, groups, ss, nrow(Y), 'A linear model')
+  alpha_missing_warning(Y, metrics)
+
+  res <- lm_models(Y, metrics, des, rnd$random, by, conf_level, pairwise, p_method, env$cpus, 'metric')
+  fit <- res$fit
+
+  # What plots show: the term of interest, or else the first term if it is
+  # a variable.
+  tl <- attr(des$X, 'term.labels')
+  pv <- if (!is.null(des$groups)) des$groups else if (length(tl) && tl[[1]] %in% names(des$data)) tl[[1]]
+
+  nm <- function (v) stats::setNames(v, metrics)
+  alpha_result(
+    res$out, 'alpha_lm',
+    n_samples     = nrow(Y),
+    formula       = if (mixed) formula_with_random(des$formula, rnd$random) else des$formula,
+    groups        = des$groups,
+    by            = by,
+    conf_level    = conf_level,
+    p_adjust      = p_method,
+    pairwise      = res$pairwise,
+    r_squared     = if (!mixed) nm(res$r2),
+    adj_r_squared = if (!mixed) nm(res$adj_r2),
+    random        = if (mixed) rnd$random,
+    random_sd     = if (mixed) nm(fit$theta * fit$sigma),
+    resid_sd      = if (mixed) nm(fit$sigma),
+    values        = list(
+      x      = alpha_x(Y, metrics),
+      groups = if (!is.null(pv)) des$data[[pv]],
+      name   = pv ))
+}
+
+
+# `by` of alpha_lm() and da_lm(), checked.
+lm_by <- function (by) {
+  if (!is.character(by) || length(by) != 1L || is.na(by) ||
+      !by %in% c('terms', 'margin', 'joint', 'overall', 'onedf'))
+    stop_input("`by` must be 'terms', 'margin', 'joint', 'overall', or 'onedf'.", arg = 'by')
+  by
+}
+
+
+# `by` for a mixed model, which has no sequential ('terms') or 'overall'
+# tests: `default` when not given.
+lm_by_mixed <- function (by, by_given, mixed, default) {
+  if (!mixed) return (by)
+  if (!by_given) return (default)
+  if (by %in% c('terms', 'overall'))
+    stop_input(
+      "`by = '", by, "'` isn't available for mixed models (with a random ",
+      "intercept): use 'margin', 'joint', or 'onedf'.", arg = 'by' )
+  by
+}
+
+
+#------------------------------------------------------------------------------
+# The models of alpha_lm() and da_lm(): one design, fitted to every column.
+#
+#   Y           The values, n x m (NaN missing), or for da_lm() the counts
+#               table, list(counts, margin, norm, pseudocount), which the
+#               kernels normalize by feature without a dense copy.
+#   labels      The m columns' names.
+#   des         da_design()'s, for the n samples.
+#   random      The random intercept's variable (a column of des$data), or
+#               NULL.
+#   by, conf_level, pairwise, p_method, cpus  As alpha_lm()'s.
+#   unit        'metric' or 'feature', for messages.
+#
+# Returns list(out (a row per column and term, its first column `metric`),
+# pairwise (or NULL), fit (the kernel's), r2, adj_r2, dfres (linear models'
+# residual degrees of freedom, per column)).
+#------------------------------------------------------------------------------
+lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit) {
+
+  metrics <- labels
+  m   <- length(labels)
   X   <- des$X
   P   <- ncol(X)
+  nk  <- nrow(X)
   asg <- attr(X, 'assign')
   tl  <- attr(X, 'term.labels')
   int <- as.integer(des$intercept >= 0L)
@@ -1036,19 +1123,21 @@ alpha_lm_fit <- function (env, xname) {
   attributes(dX) <- list(dim = dim(X))
   storage.mode(dX) <- 'double'
   covariates <- colnames(X)
-  m <- ncol(Y)
-
-  alpha_missing_warning(Y, metrics)
+  mixed <- !is.null(random)
+  r2 <- adj_r2 <- dfres <- NULL
 
 
   #--------------------------------------------------------
   # The fits.
   #--------------------------------------------------------
   if (mixed) {
-    v <- rnd$random
+    v <- random
     if (!v %in% names(des$data))
       stop_input('Not found in `data`: ', name_list(v))
-    codes <- as.integer(factor(as.character(des$data[[v]])))
+    idv <- des$data[[v]]
+    if (anyNA(idv))
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
+    codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
       stop_input('The random intercept\'s `', v, '` must have at least two values.')
@@ -1065,11 +1154,11 @@ alpha_lm_fit <- function (env, xname) {
         'effects (they fix each of its values\' mean), so its variance ',
         'can\'t be estimated.' )
 
-    fit <- .Call(C_alpha_lmm, dX, Y, codes, env$cpus)
+    fit <- .Call(C_alpha_lmm, dX, Y, codes, cpus)
     failed <- which(!is.finite(fit$sigma))
     if (length(failed))
       warning(
-        'The mixed model could not be fitted to metric', if (length(failed) > 1) 's', ' ',
+        'The mixed model could not be fitted to ', unit, if (length(failed) > 1) 's', ' ',
         name_list(metrics[failed]), ' (too few values, or too few subjects, ',
         'left): its results are NaN.', call. = FALSE )
     V    <- fit$vcov
@@ -1077,7 +1166,7 @@ alpha_lm_fit <- function (env, xname) {
     dof  <- fit$df
   }
   else {
-    fit   <- .Call(C_alpha_lm, dX, Y, 1e-7, env$cpus)
+    fit   <- .Call(C_alpha_lm, dX, Y, 1e-7, cpus)
     dfres <- as.double(fit$n - fit$rank)
     dfres[!(dfres > 0)] <- NaN
     s2    <- fit$rss / dfres
@@ -1121,18 +1210,9 @@ alpha_lm_fit <- function (env, xname) {
       ms <- res[1, ] * fit$sigma^2
       return (term_row(label, rep(q, m), ms * q, res[1, ], res[2, ]))
     }
-    Xr <- dX[, -cols, drop = FALSE]
-    if (ncol(Xr)) {
-      fr <- .Call(C_alpha_lm, Xr, Y, 1e-7, env$cpus)
-      rr <- fr$rss
-      kr <- fr$rank
-    }
-    else {
-      rr <- colSums(Y^2, na.rm = TRUE)
-      kr <- integer(m)
-    }
-    df <- fit$rank - kr
-    ss <- rr - fit$rss
+    fr <- .Call(C_alpha_lm, dX[, -cols, drop = FALSE], Y, 1e-7, cpus)
+    df <- fit$rank - fr$rank
+    ss <- fr$rss - fit$rss
     ss[df == 0] <- NaN
     term_row(label, df, ss, (ss / df) / s2, dfres)
   }
@@ -1192,25 +1272,27 @@ alpha_lm_fit <- function (env, xname) {
   }
 
   else {
-    a <- (1 - conf_level) / 2
-    parts <- lapply(seq_len(P), function (j) {
-      est <- coef[, j]
-      se  <- sqrt(V[, j, j])
-      d   <- dof[, j]
-      tt  <- est / se
-      data.frame(
-        metric    = metrics,
-        covariate = rep(covariates[[j]], m),
-        estimate  = est,
-        se        = se,
-        t         = tt,
-        dof       = d,
-        ci_lower  = est + se * stats::qt(a, d),
-        ci_upper  = est + se * stats::qt(1 - a, d),
-        p_value   = 2 * stats::pt(-abs(tt), d),
-        stringsAsFactors = FALSE )
-    })
-    out <- alpha_rows(parts)
+    # Every coefficient at once (m x P), as rows by metric, then
+    # coefficient. A linear model's quantiles are one per metric.
+    a   <- (1 - conf_level) / 2
+    se  <- sqrt(vapply(seq_len(P), function (j) V[, j, j], numeric(m)))
+    dim(se) <- c(m, P)
+    tt  <- coef / se
+    qd  <- if (mixed) dof else dfres
+    lo  <- coef + se * stats::qt(a, qd)
+    hi  <- coef + se * stats::qt(1 - a, qd)
+    byrow <- function (x) as.vector(t(x))
+    out <- data.frame(
+      metric    = rep(metrics, each = P),
+      covariate = rep(covariates, times = m),
+      estimate  = byrow(coef),
+      se        = byrow(se),
+      t         = byrow(tt),
+      dof       = byrow(dof),
+      ci_lower  = byrow(lo),
+      ci_upper  = byrow(hi),
+      p_value   = byrow(2 * stats::pt(-abs(tt), dof)),
+      stringsAsFactors = FALSE )
   }
 
 
@@ -1287,32 +1369,7 @@ alpha_lm_fit <- function (env, xname) {
     pw$p_adjusted <- alpha_adjust(pw$p_value, rep(seq_len(m), each = ncol(combos)), p_method)
   }
 
-
-  #--------------------------------------------------------
-  # What plots show: the term of interest, or else the
-  # first term if it is a variable.
-  #--------------------------------------------------------
-  pv <- if (!is.null(des$groups)) des$groups else if (length(tl) && tl[[1]] %in% names(des$data)) tl[[1]]
-
-  nm <- function (v) stats::setNames(v, metrics)
-  alpha_result(
-    out, 'alpha_lm',
-    n_samples     = nrow(Y),
-    formula       = if (mixed) formula_with_random(des$formula, rnd$random) else des$formula,
-    groups        = des$groups,
-    by            = by,
-    conf_level    = conf_level,
-    p_adjust      = p_method,
-    pairwise      = pw,
-    r_squared     = if (!mixed) nm(r2),
-    adj_r_squared = if (!mixed) nm(adj_r2),
-    random        = if (mixed) rnd$random,
-    random_sd     = if (mixed) nm(fit$theta * fit$sigma),
-    resid_sd      = if (mixed) nm(fit$sigma),
-    values        = list(
-      x      = alpha_x(Y, metrics),
-      groups = if (!is.null(pv)) des$data[[pv]],
-      name   = pv ))
+  list(out = out, pairwise = pw, fit = fit, r2 = r2, adj_r2 = adj_r2, dfres = dfres)
 }
 
 

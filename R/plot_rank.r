@@ -65,6 +65,7 @@ rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(cova
         '`x` must be the result of a differential abundance method (see ',
         'list_da_tests()), an ordination with loadings, or a named numeric ',
         'vector.', arg = 'x' )
+    da_need_coef(x, 'A ranking of features')
     col <- DA_TESTS$effect[[i]]
     if (is.na(col) || !isTRUE(DA_TESTS$signed[[i]]) || !col %in% names(x))
       stop_input(

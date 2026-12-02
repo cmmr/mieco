@@ -417,6 +417,8 @@
   z <- da_lm(cz, ~ grp + x, meta, norm = 'rclr', cpus = cpus)
   expect_true(inherits(z, 'mieco_da_lm') && nrow(z) == 36L && !anyNA(z$reject))
   expect_identical(unique(z$covariate), c('(Intercept)', 'grpb', 'x'))
+  z <- da_lm(cz, ~ grp + x, meta, by = 'margin', norm = 'rclr', cpus = cpus)
+  expect_true(identical(unique(z$term), c('grp', 'x')) && all(is.finite(z$f)))
   z <- lefse(cz, 'grp', meta, n_bootstraps = 5L, cpus = cpus)
   expect_true(inherits(z, 'mieco_lefse') && nrow(z) == 12L && identical(attr(z, 'method'), 'lefse'))
   expect_true(all(z$p_value >= 0 & z$p_value <= 1) && is.logical(z$reject) && !anyNA(z$reject))

@@ -5,6 +5,9 @@
 // alpha_wilcoxon()'s Hodges-Lehmann estimates, alpha_lm() and alpha_cor().
 // Each takes an n x m matrix of values, samples in rows and one column per
 // metric, in which NaN is missing: each metric uses its own finite values.
+// C_alpha_lm and C_alpha_lmm also take a counts table, normalized by
+// feature (da_tests.c's ysrc_init()): da_lm() is alpha_lm() run on every
+// feature.
 // One task per metric, whose results depend only on its own column, so
 // results are identical for any number of threads. The p-values are
 // computed in R, on the main thread.
@@ -366,17 +369,50 @@ SEXP C_alpha_hl(SEXP sexp_x, SEXP sexp_side, SEXP sexp_k, SEXP sexp_n_threads) {
 //======================================================
 // Least squares per metric.
 //======================================================
-static const double *alm_X, *alm_Y;
+static ysrc_t        alm_src;
+static const double *alm_X;
 static int           alm_n, alm_p, alm_m;
 static double        alm_tol;
+static const flm_t  *alm_full;   // the QR of every row (NULL: none)
+static const double *alm_fvc;    // its (X'X)^-1, p x p by design column
 static double       *alm_mem;
 static int          *alm_imem;
-static double       *alm_coef, *alm_eff, *alm_vc, *alm_rss;
+static double       *alm_coef, *alm_eff, *alm_vc, *alm_rss, *alm_mean;
 static int          *alm_rank, *alm_nobs;
 
 static size_t alm_doubles (int n, int p) {
-  return flm_doubles(n, p, 0) + 3 * (size_t) n + (size_t) p + 4;
+  return flm_doubles(n, p, 0) + 4 * (size_t) n + (size_t) p + 4;
 }
+
+
+// (X'X)^-1 = R^-1 R^-T of a QR's estimable columns, by design column, into
+// vc (m x p x p, metric c; or p x p with m = 1, c = 0).
+static void alm_xtxi (const flm_t *q, int p, int m, int c, double *vc) {
+  int rank = q->rank;
+  const double *ri = q->rinv;
+  for (int a = 0; a < rank; a++) for (int b = 0; b < rank; b++) {
+    long double s = 0;
+    for (int k = (a > b ? a : b); k < rank; k++)
+      s += (long double) ri[a + (size_t) p * k] * ri[b + (size_t) p * k];
+    vc[c + (size_t) m * (q->pivot[a] + (size_t) p * q->pivot[b])] = (double) s;
+  }
+}
+
+
+// R's mean(): the long double mean, refined by the mean of the residuals.
+static double alm_rmean (const double *x, int n) {
+  if (n == 0) return R_NaN;
+  long double s = 0;
+  for (int i = 0; i < n; i++) s += x[i];
+  s /= n;
+  if (R_FINITE((double) s)) {
+    long double t = 0;
+    for (int i = 0; i < n; i++) t += (x[i] - s);
+    s += t / n;
+  }
+  return (double) s;
+}
+
 
 static void *alm_worker (void *arg) {
 
@@ -389,17 +425,19 @@ static void *alm_worker (void *arg) {
   int    *rows = imem + p + 1;
   double *yo   = mem + flm_doubles(n, p, 0);
   double *qty  = yo + n;
-  double *coef = qty + n;
+  double *ybuf = qty + n;
+  double *coef = ybuf + n;
 
   flm_t q;
   flm_init(&q, mem, imem, n, p, 0);
 
   for (int c = thread_i; c < m; c += n_threads) {
 
-    const double *y = alm_Y + (size_t) n * c;
+    const double *y = ysrc_column(&alm_src, c, ybuf);
     int n_obs = 0;
     for (int i = 0; i < n; i++) if (!ISNAN(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
     alm_nobs[c] = n_obs;
+    alm_mean[c] = alm_rmean(yo, n_obs);
 
     for (int j = 0; j < p; j++) {
       alm_coef[c + (size_t) m * j] = R_NaN;
@@ -410,24 +448,41 @@ static void *alm_worker (void *arg) {
     alm_rank[c] = 0;
     if (n_obs == 0) continue;
 
-    flm_decompose(&q, alm_X, n, rows, n_obs, p, alm_tol);
-    double rss;
-    flm_fit(&q, yo, qty, coef, &rss);
+    // No columns: every value is a residual.
+    if (p == 0) {
+      long double s = 0;
+      for (int i = 0; i < n_obs; i++) s += (long double) yo[i] * yo[i];
+      alm_rss[c] = (double) s;
+      continue;
+    }
 
-    int rank = q.rank;
+    // Observed in every row: the shared QR, fitted with this thread's
+    // scratch (flm_fit() writes only to `work`).
+    const flm_t *qd = &q;
+    flm_t qq;
+    if (n_obs == n && alm_full) {
+      qq      = *alm_full;
+      qq.work = q.work;
+      qd      = &qq;
+    }
+    else {
+      flm_decompose(&q, alm_X, n, rows, n_obs, p, alm_tol);
+    }
+
+    double rss;
+    flm_fit(qd, yo, qty, coef, &rss);
+
+    int rank = qd->rank;
     alm_rank[c] = rank;
     alm_rss[c]  = rss;
     for (int j = 0; j < p; j++) alm_coef[c + (size_t) m * j] = coef[j];
-    for (int k = 0; k < rank; k++) alm_eff[c + (size_t) m * q.pivot[k]] = qty[k];
+    for (int k = 0; k < rank; k++) alm_eff[c + (size_t) m * qd->pivot[k]] = qty[k];
 
-    // (X'X)^-1 = R^-1 R^-T, of the estimable columns.
-    const double *ri = q.rinv;
-    for (int a = 0; a < rank; a++) for (int b = 0; b < rank; b++) {
-      long double s = 0;
-      for (int k = (a > b ? a : b); k < rank; k++)
-        s += (long double) ri[a + (size_t) p * k] * ri[b + (size_t) p * k];
-      alm_vc[c + (size_t) m * (q.pivot[a] + (size_t) p * q.pivot[b])] = (double) s;
+    if (qd == &qq) {
+      for (int j = 0; j < p; j++) for (int l = 0; l < p; l++)
+        alm_vc[c + (size_t) m * (j + (size_t) p * l)] = alm_fvc[j + (size_t) p * l];
     }
+    else alm_xtxi(qd, p, m, c, alm_vc);
   }
 
   return NULL;
@@ -435,19 +490,24 @@ static void *alm_worker (void *arg) {
 
 
 //======================================================
-// R interface. X: n x p design; Y: n x m (NaN missing).
-// Returns list(coef (m x p), effects (m x p: Q'y of each
-// estimable column, by design column), xtxi (m x p x p),
-// rss, rank, n (m each)); NaN where aliased.
+// R interface. X: n x p design; Y: n x m (NaN missing),
+// or a counts table as list(counts, margin, norm,
+// pseudocount) (ysrc_init()). Returns list(coef (m x p),
+// effects (m x p: Q'y of each estimable column, by
+// design column), xtxi (m x p x p), rss, rank, n, mean
+// (of the observed values; m each)); NaN where aliased.
 //======================================================
 SEXP C_alpha_lm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_tol, SEXP sexp_n_threads) {
 
-  int n = nrows(sexp_X), p = ncols(sexp_X), m = ncols(sexp_Y);
+  int n = nrows(sexp_X), p = ncols(sexp_X);
   int n_thr = asInteger(sexp_n_threads);
   if (n_thr < 1) n_thr = 1;
-  if (nrows(sexp_Y) != n) error("`Y` must have a row per sample.");  // # nocov
+  ysrc_init(sexp_Y, n_thr, &alm_src);
+  int m = alm_src.m;
+  if (alm_src.n != n) error("`Y` must have a row per sample.");  // # nocov
+  double tol = asReal(sexp_tol);
 
-  const char *nms[] = { "coef", "effects", "xtxi", "rss", "rank", "n", "" };
+  const char *nms[] = { "coef", "effects", "xtxi", "rss", "rank", "n", "mean", "" };
   SEXP result = PROTECT(mkNamed(VECSXP, nms));
   SET_VECTOR_ELT(result, 0, allocMatrix(REALSXP, m, p));
   SET_VECTOR_ELT(result, 1, allocMatrix(REALSXP, m, p));
@@ -459,21 +519,38 @@ SEXP C_alpha_lm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_tol, SEXP sexp_n_threads) {
   SET_VECTOR_ELT(result, 3, allocVector(REALSXP, m));
   SET_VECTOR_ELT(result, 4, allocVector(INTSXP, m));
   SET_VECTOR_ELT(result, 5, allocVector(INTSXP, m));
+  SET_VECTOR_ELT(result, 6, allocVector(REALSXP, m));
 
-  int nt = threads_for(n_thr, (double) m * n * p * p * 4, 1e6);
+  // The QR of every row, once, for the metrics observed in all of them.
+  flm_t full;
+  alm_full = NULL;
+  alm_fvc  = NULL;
+  if (n > 0 && p > 0) {
+    double *fmem  = (double *) R_alloc(flm_doubles(n, p, 0), sizeof(double));
+    int    *fimem = (int *)    R_alloc((size_t) p + 1, sizeof(int));
+    double *fvc   = (double *) R_alloc((size_t) p * p, sizeof(double));
+    flm_init(&full, fmem, fimem, n, p, 0);
+    flm_decompose(&full, REAL(sexp_X), n, NULL, n, p, tol);
+    for (size_t k = 0; k < (size_t) p * p; k++) fvc[k] = R_NaN;
+    alm_xtxi(&full, p, 1, 0, fvc);
+    alm_full = &full;
+    alm_fvc  = fvc;
+  }
+
+  int nt = threads_for(n_thr, (double) m * n * (p + 1) * (p + 1) * 4, 1e6);
 
   alm_X    = REAL(sexp_X);
-  alm_Y    = REAL(sexp_Y);
   alm_n    = n;
   alm_p    = p;
   alm_m    = m;
-  alm_tol  = asReal(sexp_tol);
+  alm_tol  = tol;
   alm_coef = REAL(VECTOR_ELT(result, 0));
   alm_eff  = REAL(VECTOR_ELT(result, 1));
   alm_vc   = REAL(s_vc);
   alm_rss  = REAL(VECTOR_ELT(result, 3));
   alm_rank = INTEGER(VECTOR_ELT(result, 4));
   alm_nobs = INTEGER(VECTOR_ELT(result, 5));
+  alm_mean = REAL(VECTOR_ELT(result, 6));
   alm_mem  = (double *) R_alloc((size_t) nt * alm_doubles(n, p), sizeof(double));
   alm_imem = (int *)    R_alloc((size_t) nt * ((size_t) n + p + 2), sizeof(int));
 
@@ -488,16 +565,17 @@ SEXP C_alpha_lm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_tol, SEXP sexp_n_threads) {
 //======================================================
 // Random-intercept models per metric.
 //======================================================
-static const double *amm_X, *amm_Y;
+static ysrc_t        amm_src;
+static const double *amm_X;
 static const int    *amm_grp;    // n: 0-based groups
 static int           amm_n, amm_p, amm_m, amm_J;
 static double       *amm_mem;
 static double       *amm_coef, *amm_df, *amm_vc, *amm_dv, *amm_A;
-static double       *amm_theta, *amm_sigma;
+static double       *amm_theta, *amm_sigma, *amm_mean;
 static int          *amm_nobs, *amm_ngrp;
 
 static size_t amm_doubles (int n, int p, int J) {
-  return (size_t) n * p + (size_t) n + lmm_design_doubles(n, p, J) + lmm_doubles(n, p, J)
+  return (size_t) n * p + 2 * (size_t) n + lmm_design_doubles(n, p, J) + lmm_doubles(n, p, J)
     + 2 * (size_t) p * p + 2 * (size_t) p + 8;
 }
 
@@ -514,6 +592,7 @@ static void *amm_worker (void *arg) {
   double *mem  = amm_mem + (size_t) thread_i * amm_doubles(n, p, J);
   double *Xo   = mem;  mem += (size_t) n * p;
   double *yo   = mem;  mem += n;
+  double *ybuf = mem;  mem += n;
   double *dmem = mem;  mem += lmm_design_doubles(n, p, J);
   double *fmem = mem;  mem += lmm_doubles(n, p, J);
   double *vc   = mem;  mem += pp;
@@ -528,7 +607,7 @@ static void *amm_worker (void *arg) {
 
   for (int c = thread_i; c < m; c += n_threads) {
 
-    const double *y = amm_Y + (size_t) n * c;
+    const double *y = ysrc_column(&amm_src, c, ybuf);
 
     // The observed rows, and their groups renumbered in order.
     for (int j = 0; j < J; j++) map[j] = -1;
@@ -549,6 +628,7 @@ static void *amm_worker (void *arg) {
 
     amm_nobs[c]  = n_obs;
     amm_ngrp[c]  = Jo;
+    amm_mean[c]  = alm_rmean(yo, n_obs);
     amm_theta[c] = amm_sigma[c] = R_NaN;
     for (int k = 0; k < p; k++) {
       amm_coef[c + (size_t) m * k] = amm_df[c + (size_t) m * k] = R_NaN;
@@ -597,19 +677,22 @@ static double *amm_array (SEXP result, int i, int m, int p) {
 //======================================================
 // R interface. X: n x p design (full rank); Y: n x m
 // (NaN missing); groups: each sample's random-intercept
-// group, 1..J. Each metric is fitted to its observed
+// group, 1..J. Y may be a counts table, as for
+// C_alpha_lm(). Each metric is fitted to its observed
 // rows (and their groups). Returns list(coef, df (m x p:
 // Satterthwaite's, per coefficient), vcov, dvdt (m x p x
 // p: Var(b) and its derivative in theta), amat (m x 3:
 // 2 Hess^-1 in (theta, sigma), as tt, ts, ss), theta,
-// sigma, n, n_groups (m each)).
+// sigma, n, n_groups, mean (m each)).
 //======================================================
 SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads) {
 
-  int n = nrows(sexp_X), p = ncols(sexp_X), m = ncols(sexp_Y);
+  int n = nrows(sexp_X), p = ncols(sexp_X);
   int n_thr = asInteger(sexp_n_threads);
   if (n_thr < 1) n_thr = 1;
-  if (nrows(sexp_Y) != n || LENGTH(sexp_groups) != n) error("Dimensions don't match.");  // # nocov
+  ysrc_init(sexp_Y, n_thr, &amm_src);
+  int m = amm_src.m;
+  if (amm_src.n != n || LENGTH(sexp_groups) != n) error("Dimensions don't match.");  // # nocov
 
   int *grp = (int *) R_alloc((size_t) n + 1, sizeof(int));
   int J = 0;
@@ -619,7 +702,7 @@ SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads
     if (grp[i] + 1 > J) J = grp[i] + 1;
   }
 
-  const char *nms[] = { "coef", "df", "vcov", "dvdt", "amat", "theta", "sigma", "n", "n_groups", "" };
+  const char *nms[] = { "coef", "df", "vcov", "dvdt", "amat", "theta", "sigma", "n", "n_groups", "mean", "" };
   SEXP result = PROTECT(mkNamed(VECSXP, nms));
   SET_VECTOR_ELT(result, 0, allocMatrix(REALSXP, m, p));
   SET_VECTOR_ELT(result, 1, allocMatrix(REALSXP, m, p));
@@ -630,11 +713,11 @@ SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads
   SET_VECTOR_ELT(result, 6, allocVector(REALSXP, m));
   SET_VECTOR_ELT(result, 7, allocVector(INTSXP, m));
   SET_VECTOR_ELT(result, 8, allocVector(INTSXP, m));
+  SET_VECTOR_ELT(result, 9, allocVector(REALSXP, m));
 
   int nt = threads_for(n_thr, (double) m * n * p * p * 200, 1e6);
 
   amm_X     = REAL(sexp_X);
-  amm_Y     = REAL(sexp_Y);
   amm_grp   = grp;
   amm_n     = n;
   amm_p     = p;
@@ -647,6 +730,7 @@ SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads
   amm_sigma = REAL(VECTOR_ELT(result, 6));
   amm_nobs  = INTEGER(VECTOR_ELT(result, 7));
   amm_ngrp  = INTEGER(VECTOR_ELT(result, 8));
+  amm_mean  = REAL(VECTOR_ELT(result, 9));
   amm_mem   = (double *)      R_alloc((size_t) nt * amm_doubles(n, p, J), sizeof(double));
   amm_ld    = alloc_ldouble((size_t) nt * ((size_t) J + 1));
   amm_imem  = (int *)         R_alloc((size_t) nt * ((size_t) n + J + 2), sizeof(int));
