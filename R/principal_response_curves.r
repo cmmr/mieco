@@ -60,12 +60,9 @@
 #'        Default: `'symmetric'`, `vegan`'s default for `plot()` (its
 #'        `summary()` defaults to `'sites'`).
 #'
-#' @param permutations  The number of permutations for the tests (the observed
-#'        arrangement is one of them), or a
+#' @param permutations  The number of random permutations for the tests, or a
 #'        matrix with one permutation of the samples per row (such as
-#'        `permute::shuffleSet()` returns). `0` runs no tests. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#'        `permute::shuffleSet()` returns). `0` runs no tests. Default: `999`.
 #'
 #' @param strata  Permute samples only within these groups (blocks): the
 #'        name of a column of `data`, or a vector with one value per sample.
@@ -107,7 +104,7 @@
 #'     variance, the denominator of both tests.
 #'   * `F_perm`: The permuted F statistics: one row per permutation and one
 #'     column per test.
-#'   * `n_perm`: The number of permutations, the observed one included.
+#'   * `n_perm`: The number of permutations.
 #'   * `permutation`: How samples were permuted: `'free'`, `'within
 #'     strata'`, `'whole plots'` or `'supplied matrix'`.
 #'   * `scaling`: The scaling of `coefficients` and `weights`: `'sites'`,
@@ -215,7 +212,7 @@
 #'     rownames(counts) <- rownames(meta) <- paste0('S', 1:50)
 #'
 #'     prc <- principal_response_curves(
-#'       log1p(counts), 'dose', 'time', meta, plots = 'plot', permutations = 100 )
+#'       log1p(counts), 'dose', 'time', meta, plots = 'plot', permutations = 99 )
 #'     prc
 #'     plot(prc)
 #'
@@ -225,7 +222,7 @@
 principal_response_curves <- function (
     counts, treatment, time, data = NULL, control = NULL, margin = 1L,
     norm = 'none', pseudocount = NULL, n_axes = 1L, scaling = 'symmetric',
-    permutations = 1000L, strata = NULL, plots = NULL, seed = 0L, cpus = n_cpus() ) {
+    permutations = 999L, strata = NULL, plots = NULL, seed = 0L, cpus = n_cpus() ) {
 
   if (missing(treatment)) stop_input('`treatment` is required: one value per sample, or a column name of `data`.', arg = 'treatment')
   if (missing(time))      stop_input('`time` is required: one value per sample, or a column name of `data`.', arg = 'time')
@@ -522,7 +519,7 @@ prc_test <- function (
     df_residual = as.integer(df_res),
     residual    = rss[[1]] / (n - 1),
     F_perm      = F_perm,
-    n_perm      = pm$n_total,
+    n_perm      = pm$n_perm,
     permutation = permutation )
 }
 
@@ -547,14 +544,14 @@ prc_plot_perms <- function (plots, tim, n_perm, seed) {
   if (np < 2)  # nocov start: one plot's treatments vary only with time, so the fit fails first
     stop_input('`plots` must have at least two plots to permute.', arg = 'plots')  # nocov end
 
-  if (n_perm == 0) return (list(n_perm = 0L, n_total = 0L, perms = NULL))
+  if (n_perm == 0) return (list(n_perm = 0L, perms = NULL))
 
   pp    <- .Call(C_perm_indices, np, n_perm, NULL, seed) # np x n_perm, 1-based
   perms <- matrix(0L, n, n_perm)
   for (k in seq_len(n_perm))
     perms[pos, k] <- pos[pp[, k], ] - 1L
 
-  list(n_perm = as.integer(n_perm), n_total = as.integer(n_perm) + 1L, perms = perms)
+  list(n_perm = as.integer(n_perm), perms = perms)
 }
 
 

@@ -59,10 +59,7 @@ test, which needs no permutations). Default: \code{'permutation'}.}
 
 \item{permutations}{The number of permutations, for
 \code{p_method = 'permutation'} and for the permutation omnibus test.
-Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
-Alternatively, a matrix with one permutation of
+Default: \code{999}. Alternatively, a matrix with one permutation of
 \code{1:n} per row, to use instead of random ones.}
 
 \item{strata}{Permute samples only within these groups (blocks), for

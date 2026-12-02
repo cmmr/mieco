@@ -99,10 +99,7 @@
 #'        PERMANOVA p-value is below `alpha`. Default: `0.05`.
 #'
 #' @param permutations  The number of permutations of each study's
-#'        PERMANOVA. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
-#'        200 are usually enough for `alpha =
+#'        PERMANOVA. Default: `999`. 199 are usually enough for `alpha =
 #'        0.05`, and five times faster.
 #'
 #' @param replace  How subjects are drawn from each pilot group:
@@ -143,7 +140,8 @@
 #' subjects from each group, without replacement (or with it, for
 #' `replace = TRUE`). Each study's distances are those of its subjects in
 #' `dm`. A one-way PERMANOVA of each study gives a p-value from
-#' `permutations` permutations, \eqn{(1 + \#\{F_{perm} \ge F\}) / permutations}, exactly as [permanova()] computes it. The power is the
+#' `permutations` permutations, \eqn{(1 + \#\{F_{perm} \ge F\}) / (1 +
+#' permutations)}, exactly as [permanova()] computes it. The power is the
 #' share of the studies with \eqn{p < \alpha} (scikit-bio's strict
 #' inequality), with Wilson's score interval at `conf_level`.
 #'
@@ -176,8 +174,9 @@
 #'
 #' **Speed**
 #'
-#' The work is about `n_draws * permutations * n_total^2 / 2` for
-#' each size: 10 sizes of up to 60 subjects, with 500 draws and 1000 permutations, is about \eqn{10^{10}} steps. Each study's PERMANOVA runs
+#' The work is about `n_draws * (permutations + 1) * n_total^2 / 2` for
+#' each size: 10 sizes of up to 60 subjects, with 500 draws and 999
+#' permutations, is about \eqn{10^{10}} steps. Each study's PERMANOVA runs
 #' on one thread; studies run in parallel.
 #'
 #'
@@ -230,17 +229,17 @@
 #'     grp <- rep(c('control', 'treated'), each = 12)
 #'
 #'     # Power at 3 to 12 subjects per group (few draws, for speed).
-#'     pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 200)
+#'     pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 199)
 #'     pwr
 #'     plot(pwr)
 #'
 #'     # Unequal groups: twice as many treated as control subjects.
 #'     sizes <- cbind(control = 3:6, treated = 2 * (3:6))
-#'     permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 200)
+#'     permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 199)
 #'
 permanova_power <- function (
     dm, groups, data = NULL, sizes = NULL, n_draws = 500L, alpha = 0.05,
-    permutations = 1000L, replace = FALSE, conf_level = 0.95, seed = 0L,
+    permutations = 999L, replace = FALSE, conf_level = 0.95, seed = 0L,
     cpus = n_cpus() ) {
 
   validate_seed()
@@ -251,14 +250,14 @@ permanova_power <- function (
   replace    <- power_flag(replace, 'replace')
 
   if (is.matrix(permutations) || !is.numeric(permutations) || length(permutations) != 1 ||
-      !is.finite(permutations) || permutations < 2 || permutations %% 1 != 0 ||
+      !is.finite(permutations) || permutations < 1 || permutations %% 1 != 0 ||
       permutations > 1e8)
-    stop_input('`permutations` must be a whole number from 2 to 1e8.', arg = 'permutations')
+    stop_input('`permutations` must be a whole number from 1 to 1e8.', arg = 'permutations')
   permutations <- as.integer(permutations)
-  if (1 / permutations >= alpha)
+  if (1 / (permutations + 1) >= alpha)
     stop_input(
       'With ', permutations, ' permutations, no p-value can be below `alpha` = ',
-      alpha, ': use at least ', floor(1 / alpha) + 1, ' permutations.' )
+      alpha, ': use at least ', ceiling(1 / alpha), ' permutations.' )
 
   if (missing(groups)) groups <- NULL
   na_rule(environment(), 'dm', 'groups')
@@ -298,7 +297,7 @@ permanova_power <- function (
   #--------------------------------------------------------
   res <- .Call(
     C_permanova_power, dv$dm, codes, sz$sizes,
-    as.integer(c(n_draws, perm_draws(permutations), seed, replace, cpus)) )
+    as.integer(c(n_draws, permutations, seed, replace, cpus)) )
 
   out <- power_table(sz, colSums(res$p < alpha, na.rm = TRUE), n_draws, conf_level)
   out$statistic     <- colMeans(res$f,      na.rm = TRUE)

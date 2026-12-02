@@ -57,10 +57,7 @@
 #'        Default: `'BH'`.
 #'
 #' @param permutations  The number of permutations. `0` skips the tests,
-#'        and gives `NA` p-values. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
-#'        Alternatively, a matrix
+#'        and gives `NA` p-values. Default: `999`. Alternatively, a matrix
 #'        with one permutation of `1:n` per row, as from
 #'        `permute::shuffleSet()`, to use instead of random ones: it is cut
 #'        down to each pair's samples (see **Permutations**).
@@ -119,7 +116,7 @@
 #' A taxon's p-value (Clarke 1993) comes from shuffling the group labels of
 #' the pair's samples (only within `strata`, when given), and recomputing
 #' its `average`. The p-value is \eqn{(1 + \#\{average_{perm} \ge
-#' average\}) / permutations}, Clarke's (1993) "at least as large"
+#' average\}) / (1 + permutations)}, Clarke's (1993) "at least as large"
 #' rule, with permuted averages within a relative \eqn{10^{-7}} of the
 #' observed one counted as ties (for rounding). Permutations that only swap
 #' samples within groups reproduce the observed `average` exactly, so they
@@ -127,7 +124,7 @@
 #' larger, which makes its p-values too small when groups are small: with
 #' two samples per group, a third of all permutations reproduce the
 #' observed `average`, and a taxon whose observed `average` is the largest
-#' possible gets \eqn{p \approx 1 / permutations} from vegan, where
+#' possible gets \eqn{p \approx 1 / (1 + permutations)} from vegan, where
 #' its p-value is about 1/3. So mieco's p-values are never smaller than
 #' vegan's on the same permutations, and are equal for taxa that no
 #' permutation ties. Each pair has random
@@ -216,7 +213,7 @@
 #'     mean(as.matrix(bray(ex_counts))[1:2, 3:4])
 simper <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    p_adjust = 'BH', permutations = 1000L, strata = NULL, seed = 0L,
+    p_adjust = 'BH', permutations = 999L, strata = NULL, seed = 0L,
     cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
@@ -335,7 +332,7 @@ simper <- function (
 
   names(overall) <- labs
   attr(out, 'overall')     <- overall
-  attr(out, 'n_perm')      <- pm$n_total
+  attr(out, 'n_perm')      <- pm$n_perm
   attr(out, 'p_adjust')    <- p_adjust
   attr(out, 'permutation') <- if (!is.null(pm$perms)) 'supplied matrix'
                               else if (!is.null(des$strata)) 'within strata'

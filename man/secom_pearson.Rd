@@ -106,10 +106,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 
 \item{permutations}{\code{secom_dcor()}: how many permutations to test
 each pair's distance correlation with; \code{0L} for no p-values.
-Default \code{1000L}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
-See \strong{Cost}.}
+Default \code{999L}. See \strong{Cost}.}
 }
 \value{
 A \code{dist} object \strong{over the features} (the packed lower
@@ -316,7 +313,7 @@ None.
     assoc_pairs(r, threshold = 0, alpha = 0.005, p_adjust = 'none')
 
     # SECOM (Distance), with fewer permutations than the default.
-    d <- secom_dcor(counts, permutations = 200)
+    d <- secom_dcor(counts, permutations = 199)
     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
 
 }

@@ -89,7 +89,7 @@ warnings are plain.
 
     # The samples left out for a missing value, and a quiet run.
     withCallingHandlers(
-      mantel(dm, 'ph', meta, permutations = 100, seed = 1),
+      mantel(dm, 'ph', meta, permutations = 99, seed = 1),
       mieco_na_dropped = function (w) {
         message('Left out: ', paste(w$samples, collapse = ', '))
         invokeRestart('muffleWarning') })

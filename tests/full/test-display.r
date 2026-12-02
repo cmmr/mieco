@@ -81,29 +81,29 @@
 
   # Tests: the test's name, then the distances' title, also print()'s
   # heading; mantel() names both matrices.
-  p <- permanova(d, 'Species', meta, permutations = 10, cpus = cpus)
+  p <- permanova(d, 'Species', meta, permutations = 9, cpus = cpus)
   expect_identical(attr(p, 'display')$title,
     'Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity')
   expect_identical(capture.output(print(p))[[1]], attr(p, 'display')$title)
   expect_identical(test_title(p), attr(p, 'display')$title)
   for (t in list(
-      anosim(d, 'Species', meta, permutations = 10, cpus = cpus),
-      mrpp(d, 'Species', meta, permutations = 10, cpus = cpus),
-      suppressWarnings(permdisp(d, 'Species', meta, permutations = 10, cpus = cpus)) ))
+      anosim(d, 'Species', meta, permutations = 9, cpus = cpus),
+      mrpp(d, 'Species', meta, permutations = 9, cpus = cpus),
+      suppressWarnings(permdisp(d, 'Species', meta, permutations = 9, cpus = cpus)) ))
     expect_true(endsWith(attr(t, 'display')$title, ' of Bray-Curtis Dissimilarity'), info = class(t)[[1]])
   e <- euclidean(x[, 1:2], cpus = cpus)
-  expect_identical(attr(mantel(d, e, permutations = 10, cpus = cpus), 'display')$title,
+  expect_identical(attr(mantel(d, e, permutations = 9, cpus = cpus), 'display')$title,
     'Mantel test (Pearson) of Bray-Curtis Dissimilarity and Euclidean Distance')
-  expect_identical(attr(mantel(d, x[, 1], permutations = 10, cpus = cpus), 'display')$title,
+  expect_identical(attr(mantel(d, x[, 1], permutations = 9, cpus = cpus), 'display')$title,
     'Mantel test (Pearson) of Bray-Curtis Dissimilarity')
-  expect_identical(attr(mantel(as.matrix(d), e, permutations = 10, cpus = cpus), 'display')$title, 'Mantel test (Pearson)')
+  expect_identical(attr(mantel(as.matrix(d), e, permutations = 9, cpus = cpus), 'display')$title, 'Mantel test (Pearson)')
   expect_identical(attr(permanova(as.matrix(d), 'Species', meta, permutations = 0, cpus = cpus), 'display')$title,
     'Permutational multivariate analysis of variance (PERMANOVA)')
 
   # envfit(): the ordination's title.
-  expect_identical(attr(envfit(o, meta, permutations = 10, cpus = cpus), 'display')$title,
+  expect_identical(attr(envfit(o, meta, permutations = 9, cpus = cpus), 'display')$title,
     'Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
-  expect_identical(attr(envfit(unclass(o)[, 1:2], meta, permutations = 10, cpus = cpus), 'display')$title, 'Fitted variables')
+  expect_identical(attr(envfit(unclass(o)[, 1:2], meta, permutations = 9, cpus = cpus), 'display')$title, 'Fitted variables')
 
   # A title set by the user is used.
   attr(o, 'display')$title <- 'Iris flowers'

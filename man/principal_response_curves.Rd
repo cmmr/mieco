@@ -95,11 +95,9 @@ of a coefficient and a weight is the same in every scaling.
 Default: \code{'symmetric'}, \code{vegan}'s default for \code{plot()} (its
 \code{summary()} defaults to \code{'sites'}).}
 
-\item{permutations}{The number of permutations for the tests (the observed
-arrangement is one of them), or a
+\item{permutations}{The number of random permutations for the tests, or a
 matrix with one permutation of the samples per row (such as
-\code{permute::shuffleSet()} returns). \code{0} runs no tests. Default: \code{1000}:
-the observed arrangement and 999 random ones (see \link{mieco_permutations}).}
+\code{permute::shuffleSet()} returns). \code{0} runs no tests. Default: \code{999}.}
 
 \item{strata}{Permute samples only within these groups (blocks): the
 name of a column of \code{data}, or a vector with one value per sample.
@@ -144,7 +142,7 @@ first axis) and \code{all} (all constrained axes), and columns \code{df},
 variance, the denominator of both tests.
 \item \code{F_perm}: The permuted F statistics: one row per permutation and one
 column per test.
-\item \code{n_perm}: The number of permutations, the observed one included.
+\item \code{n_perm}: The number of permutations.
 \item \code{permutation}: How samples were permuted: \code{'free'}, \code{'within strata'}, \code{'whole plots'} or \code{'supplied matrix'}.
 \item \code{scaling}: The scaling of \code{coefficients} and \code{weights}: \code{'sites'},
 \code{'species'} or \code{'symmetric'}.
@@ -284,7 +282,7 @@ See \code{\link{aitchison}} for references.
     rownames(counts) <- rownames(meta) <- paste0('S', 1:50)
 
     prc <- principal_response_curves(
-      log1p(counts), 'dose', 'time', meta, plots = 'plot', permutations = 100 )
+      log1p(counts), 'dose', 'time', meta, plots = 'plot', permutations = 99 )
     prc
     plot(prc)
 

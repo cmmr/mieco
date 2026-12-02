@@ -215,7 +215,7 @@
     'Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 3\u00d7)' )
   grp <- rep(c('a', 'b'), length.out = sum(ok))
   expect_identical(
-    attr(permanova(z, grp, permutations = 10), 'display')$title,
+    attr(permanova(z, grp, permutations = 9), 'display')$title,
     'Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity (rarefied 3\u00d7)' )
   pdf(NULL)
   expect_silent(plot(z))

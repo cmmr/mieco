@@ -69,9 +69,7 @@ observed one, for both the permutation and the analytic p-values:
 chance), \code{'less'} (more negative: neighbours are less alike), or
 \code{'two.sided'}. Default: \code{'greater'}.}
 
-\item{permutations}{The number of permutations. Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
+\item{permutations}{The number of permutations. Default: \code{999}.
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones: each
 permutation \code{p} gives sample \code{i} the value of sample \code{p[i]}.}
@@ -89,7 +87,7 @@ A list of class \code{c('mieco_moran_i', 'mieco_test')}, with:
 \item \code{statistic}: Moran's I, \code{c(I = ...)}.
 \item \code{p_value}: The permutation p-value.
 \item \code{z}: The standardized effect size, \code{(I - mean(i_perm)) / sd(i_perm)}.
-\item \code{n_perm}: The number of permutations, the observed one included.
+\item \code{n_perm}: The number of permutations.
 \item \code{expected}: The expected value of I under no spatial
 autocorrelation, \eqn{-1 / (n - 1)}.
 \item \code{sd_norm}, \code{p_value_norm}: The standard deviation of I, and the
@@ -141,7 +139,7 @@ pair of samples), both standard deviations are 0, and their p-values are
 The permutation test shuffles the values among the samples, holding the
 weights fixed, and recomputes I. The p-value is the proportion of
 permutations, counting the observed one, with an I at least as extreme:
-\eqn{(1 + \#\{I_{perm} \ge I\}) / permutations} for
+\eqn{(1 + \#\{I_{perm} \ge I\}) / (1 + permutations)} for
 \code{alternative = 'greater'}. Permuted statistics within
 \code{sqrt(.Machine$double.eps)} of the observed one count as ties.
 

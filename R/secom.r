@@ -77,10 +77,7 @@
 #'
 #' @param permutations  `secom_dcor()`: how many permutations to test
 #'        each pair's distance correlation with; `0L` for no p-values.
-#'        Default `1000L`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
-#'        See **Cost**.
+#'        Default `999L`. See **Cost**.
 #'
 #' @param seed  An integer seed for the cross-validation splits and the
 #'        permutations. The same `seed` gives the same results, for any
@@ -298,7 +295,7 @@
 #'     assoc_pairs(r, threshold = 0, alpha = 0.005, p_adjust = 'none')
 #'
 #'     # SECOM (Distance), with fewer permutations than the default.
-#'     d <- secom_dcor(counts, permutations = 200)
+#'     d <- secom_dcor(counts, permutations = 199)
 #'     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
 #'
 secom_pearson <- function (
@@ -325,7 +322,7 @@ secom_spearman <- function (
 #' @export
 secom_dcor <- function (
     counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
-    winsorize = c(0.05, 0.95), max_bias_corr = 0.5, permutations = 1000L,
+    winsorize = c(0.05, 0.95), max_bias_corr = 0.5, permutations = 999L,
     clust = NULL, seed = 0L, cpus = n_cpus() ) {
 
   secom_fit(environment(), 'secom_dcor')
@@ -342,7 +339,7 @@ secom_dcor <- function (
 secom_details <- function (
     counts, id = 'secom_pearson', margin = 1L, pseudocount = 0,
     bias_counts = NULL, winsorize = c(0.05, 0.95), max_bias_corr = 0.5,
-    n_thresholds = 100L, n_splits = 10L, permutations = 1000L, seed = 0L,
+    n_thresholds = 100L, n_splits = 10L, permutations = 999L, seed = 0L,
     cpus = n_cpus(), splits = NULL ) {
 
   clust <- NULL
@@ -405,7 +402,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
     }
   }
   else {
-    permutations <- perm_draws(count_arg('permutations', 0))  # The random ones.
+    permutations <- count_arg('permutations', 0)
   }
 
 

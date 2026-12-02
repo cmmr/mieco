@@ -92,11 +92,11 @@
   expect_equal(attr(ord, 'trace_perm'), p$trace_perm, tolerance = 1e-10)
   expect_identical(attr(ord, 'p_value'), p$p_value)
   expect_identical(attr(ord, 'p_value'), p$adonis_p)
-  expect_identical(attr(ord, 'n_perm'), 200L)
+  expect_identical(attr(ord, 'n_perm'), 199L)
 
   # Within strata: 9999 random permutations each, so the p-values agree
   # statistically.
-  ord <- capda(p$dm, p$groups, n_pcoa_axes = p$m, strata = p$strata, permutations = 10000, seed = 3)
+  ord <- capda(p$dm, p$groups, n_pcoa_axes = p$m, strata = p$strata, permutations = 9999, seed = 3)
   se  <- sqrt(2 * p$strata_p * (1 - p$strata_p) / 9999)
   expect_true(abs(attr(ord, 'p_value') - p$strata_p) < 4 * se)
 
@@ -130,7 +130,7 @@
 
   # The result. ====
 
-  ord <- capda(dm, 'trt', meta, permutations = 100)
+  ord <- capda(dm, 'trt', meta, permutations = 99)
   m   <- attr(ord, 'n_pcoa_axes')
   suc <- attr(ord, 'success')
   expect_identical(names(attributes(no_display(ord))), attrs)
@@ -149,15 +149,15 @@
   expect_true(all(attr(ord, 'eig') > 0 & attr(ord, 'eig') < 1))
   expect_equal(sum(attr(ord, 'prop')), 1)
   expect_equal(attr(ord, 'trace_stat'), sum(attr(ord, 'eig')), tolerance = 1e-10)
-  expect_identical(attr(ord, 'n_perm'), 100L)
+  expect_identical(attr(ord, 'n_perm'), 99L)
   expect_identical(length(attr(ord, 'trace_perm')), 99L)
   expect_identical(attr(ord, 'p_value'), 0.01)
   expect_identical(dim(attr(ord, 'scaling')), c(m, 2L))
   expect_identical(unname(apply(unclass(ord)[, ], 2, function (v) sign(v[which.max(abs(v))]))), c(1, 1))
 
   # The same from a symmetric matrix, and through dist_ord().
-  expect_identical(no_display(capda(as.matrix(dm), 'trt', meta, permutations = 100)), no_display(ord))
-  expect_identical(dist_ord(dm, 'capda', 'trt', meta, permutations = 100), ord)
+  expect_identical(no_display(capda(as.matrix(dm), 'trt', meta, permutations = 99)), no_display(ord))
+  expect_identical(dist_ord(dm, 'capda', 'trt', meta, permutations = 99), ord)
   expect_identical(dist_ord(dm, 'capda', grp, n_pcoa_axes = 3, permutations = 0),
                    capda(dm, grp, n_pcoa_axes = 3, permutations = 0))
 
@@ -178,14 +178,14 @@
 
   # Two groups: one axis.
   g2 <- rep(c('a', 'b'), each = n / 2)
-  o  <- capda(dm, g2, permutations = 10)
+  o  <- capda(dm, g2, permutations = 9)
   expect_identical(colnames(o), 'CAP1')
   expect_identical(length(attr(o, 'eig')), 1L)
   expect_identical(attr(o, 'prop'), 1)
 
   # Groups with the same means: no axes, with a warning.
   x <- rbind(c(1, 0), c(-1, 0), c(0, 1), c(0, -1), c(2, 0), c(-2, 0), c(0, 2), c(0, -2))
-  expect_warning(o <- capda(dist(x), rep(c('a', 'b'), each = 4), permutations = 10), 'same means')
+  expect_warning(o <- capda(dist(x), rep(c('a', 'b'), each = 4), permutations = 9), 'same means')
   expect_identical(dim(o), c(8L, 0L))
   expect_true(attr(o, 'trace_stat') < 1e-12)
 
@@ -194,15 +194,15 @@
   # Permutations: strata, seeds, and any number of threads. ====
 
   # Strata that are the groups: every permutation keeps the groups.
-  o <- capda(dm, grp, n_pcoa_axes = 3, strata = grp, permutations = 20)
+  o <- capda(dm, grp, n_pcoa_axes = 3, strata = grp, permutations = 19)
   expect_identical(attr(o, 'p_value'), 1)
   expect_equal(attr(o, 'trace_perm'), rep(attr(o, 'trace_stat'), 19), tolerance = 1e-12)
-  expect_identical(no_display(capda(dm, 'trt', meta, n_pcoa_axes = 3, strata = 'blk', permutations = 20)),
-                   no_display(capda(dm, grp, n_pcoa_axes = 3, strata = rev(meta$blk), permutations = 20)))
+  expect_identical(no_display(capda(dm, 'trt', meta, n_pcoa_axes = 3, strata = 'blk', permutations = 19)),
+                   no_display(capda(dm, grp, n_pcoa_axes = 3, strata = rev(meta$blk), permutations = 19)))
 
-  a <- capda(dm, grp, n_pcoa_axes = 3, permutations = 100, seed = 1)
-  b <- capda(dm, grp, n_pcoa_axes = 3, permutations = 100, seed = 2)
-  expect_identical(capda(dm, grp, n_pcoa_axes = 3, permutations = 100, seed = 1), a)
+  a <- capda(dm, grp, n_pcoa_axes = 3, permutations = 99, seed = 1)
+  b <- capda(dm, grp, n_pcoa_axes = 3, permutations = 99, seed = 2)
+  expect_identical(capda(dm, grp, n_pcoa_axes = 3, permutations = 99, seed = 1), a)
   expect_false(identical(attr(a, 'trace_perm'), attr(b, 'trace_perm')))
   expect_identical(unclass(a)[, ], unclass(b)[, ])
 
@@ -210,7 +210,7 @@
   pm <- rbind(seq_len(n), t(replicate(9, sample(n))))
   o  <- capda(dm, grp, n_pcoa_axes = 3, permutations = pm)
   expect_equal(attr(o, 'trace_perm')[[1]], attr(o, 'trace_stat'), tolerance = 1e-14)
-  expect_identical(attr(o, 'n_perm'), 11L)
+  expect_identical(attr(o, 'n_perm'), 10L)
 
   big_n <- 300
   set.seed(2)
@@ -218,9 +218,9 @@
   bg  <- sample(letters[1:5], big_n, TRUE)
   bc[bg == 'a', 1:4] <- bc[bg == 'a', 1:4] + 1L
   bdm <- bray(bc)
-  r1  <- capda(bdm, bg, permutations = 1000, cpus = 1)
+  r1  <- capda(bdm, bg, permutations = 999, cpus = 1)
   for (cpus in 2:max_cpus)
-    expect_identical(capda(bdm, bg, permutations = 1000, cpus = cpus), r1, info = cpus)
+    expect_identical(capda(bdm, bg, permutations = 999, cpus = cpus), r1, info = cpus)
   expect_identical(nrow(attr(r1, 'success')), 50L)
 
 

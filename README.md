@@ -221,7 +221,7 @@ permanova(dm, 'Species', iris)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 532.7, p = 0.001, z = 577.6
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
 #> 
@@ -237,7 +237,7 @@ dist_test(dm, 'anosim', 'Species', iris)
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
 #> R = 0.8576, p = 0.001, z =  79.4
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
 #>            pairs mean_rank

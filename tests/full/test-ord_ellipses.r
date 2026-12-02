@@ -484,7 +484,7 @@
   draws(plsda(iris[, 1:4], 'Species', iris))
   pr <- procrustes(pcoa(bray(iris[, 1:4])), pca(iris[, 1:4]))
   draws(pr, iris$Species)
-  pt <- procrustes_test(pcoa(bray(iris[, 1:4])), pca(iris[, 1:4]), permutations = 10)
+  pt <- procrustes_test(pcoa(bray(iris[, 1:4])), pca(iris[, 1:4]), permutations = 9)
   expect_silent({
     grDevices::pdf(NULL)
     plot(pt, type = 'fit', groups = iris$Species, ellipses = 'sd', hulls = TRUE)

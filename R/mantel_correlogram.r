@@ -67,9 +67,7 @@
 #'        before it, at shorter distances. `FALSE` adjusts all the tested
 #'        classes' p-values together. Default: `TRUE`.
 #'
-#' @param permutations  The number of permutations. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones. Each
 #'        permutation shuffles the samples of `y` (the distance classes),
@@ -125,8 +123,8 @@
 #' structure.
 #'
 #' By default, the p-values are one-tailed in the direction of each
-#' statistic's sign, \eqn{(1 + \#\{r_{perm} \ge r\}) / permutations}
-#' when \eqn{r > 0}, and \eqn{(1 + \#\{r_{perm} \le r\}) / permutations}
+#' statistic's sign, \eqn{(1 + \#\{r_{perm} \ge r\}) / (1 + permutations)}
+#' when \eqn{r > 0}, and \eqn{(1 + \#\{r_{perm} \le r\}) / (1 + permutations)}
 #' otherwise (a statistic within `1e-12` of 0 counts as 0), as in
 #' `vegan::mantel.correlog()`. As in `vegan::mantel()`,
 #' permuted statistics within `sqrt(.Machine$double.eps)` of the observed one
@@ -219,7 +217,7 @@
 #'
 mantel_correlogram <- function (
     dm, y, data = NULL, breaks = NULL, n_classes = NULL, cutoff = TRUE,
-    method = 'pearson', permutations = 1000L, p_adjust = 'holm',
+    method = 'pearson', permutations = 999L, p_adjust = 'holm',
     progressive = TRUE, strata = NULL, alternative = 'sign', seed = 0L,
     cpus = n_cpus() ) {
 
@@ -371,7 +369,7 @@ mantel_correlogram <- function (
   attr(out, 'alternative') <- alternative
   attr(out, 'p_adjust')    <- p_adjust
   attr(out, 'progressive') <- progressive
-  attr(out, 'n_perm')      <- pm$n_total
+  attr(out, 'n_perm')      <- pm$n_perm
   attr(out, 'permutation') <- if (!is.null(pm$perms)) 'supplied matrix'
                               else if (!is.null(strata)) 'within strata'
                               else 'free'

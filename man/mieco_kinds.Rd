@@ -87,7 +87,7 @@ mislead: \code{\link[=philr_distance]{philr_distance()}} (\code{\link[=philr]{ph
 \code{\link[=squared_chisq]{squared_chisq()}}).
 \item Functions that only draw end in \verb{_plot}: \code{\link[=tree_plot]{tree_plot()}},
 \code{\link[=ternary_plot]{ternary_plot()}}, \code{\link[=composition_plot]{composition_plot()}}, \code{\link[=abundance_plot]{abundance_plot()}},
-\code{\link[=decontam_plot]{decontam_plot()}}.
+\code{\link[=frequency_plot]{frequency_plot()}}.
 \item No name is one that R itself exports (base, stats, graphics, utils
 and the other packages that come with R). Names shared with other
 packages, such as vegan's \code{rda()} and \code{mantel()}, are kept: they are

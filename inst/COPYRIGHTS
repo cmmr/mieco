@@ -1360,7 +1360,7 @@ License:
 
 Files: src/decontam.c R/decontam.r
 Copyright: Benjamin Callahan and Nicole Marie Davis
-Comment: decontam(), decontam_not() and decontam_plot() are a C and
+Comment: decontam(), decontam_not() and frequency_plot() are a C and
  R port of isContaminant(), isNotContaminant(), isContaminantFrequency(),
  isContaminantPrevalence() and fish.combine() (R/decontam.R) and of
  plot_frequency()'s fitted lines (R/plotting.R) from decontam 1.32.0

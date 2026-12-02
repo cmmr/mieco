@@ -46,9 +46,7 @@
 #'
 #'   `1`, `2`, or `3` are also accepted, as in `vegan::mrpp()`.
 #'
-#' @param permutations  The number of permutations. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones.
 #'
@@ -67,7 +65,7 @@
 #'   * `z`: The standardized effect size,
 #'     `(delta - mean(delta_perm)) / sd(delta_perm)`. Negative when samples
 #'     are closer within groups than expected by chance.
-#'   * `n_perm`: The number of permutations, the observed one included.
+#'   * `n_perm`: The number of permutations.
 #'   * `expected_delta`: The expected \eqn{\delta} under the null hypothesis:
 #'     the mean of all the distances.
 #'   * `A`: Chance-corrected within-group agreement,
@@ -110,7 +108,7 @@
 #'
 #' For each permutation, the group labels are shuffled among the samples and
 #' \eqn{\delta} is recomputed. The p-value is
-#' \eqn{(1 + \#\{\delta_{perm} \le \delta\}) / permutations}. As in
+#' \eqn{(1 + \#\{\delta_{perm} \le \delta\}) / (1 + permutations)}. As in
 #' `vegan::mrpp()`, permuted values within `sqrt(.Machine$double.eps)` of the
 #' observed one count as ties. The standardized effect size \eqn{z} compares
 #' the observed \eqn{\delta} with the permuted ones, using their mean and
@@ -201,7 +199,7 @@
 #'
 mrpp <- function (
     dm, groups, data = NULL, weights = 'n', pairwise = FALSE,
-    p_adjust = 'holm', permutations = 1000L, strata = NULL, seed = 0L,
+    p_adjust = 'holm', permutations = 999L, strata = NULL, seed = 0L,
     cpus = n_cpus() ) {
 
   validate_seed()
@@ -297,7 +295,7 @@ mrpp <- function (
     statistic      = c(delta = delta),
     p_value        = p,
     z              = perm_z(delta, delta_perm),
-    n_perm         = pm$n_total,
+    n_perm         = pm$n_perm,
     n_samples      = n,
     expected_delta = e_delta,
     A              = A,

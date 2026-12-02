@@ -29,7 +29,7 @@
 
   # Result format. ====
 
-  res <- mantel_partial(x, ex$y, ex$z, permutations = 100, cpus = 1)
+  res <- mantel_partial(x, ex$y, ex$z, permutations = 99, cpus = 1)
 
   expect_identical(class(res), c('mieco_mantel', 'mieco_test'))
   expect_identical(names(res), c(
@@ -40,7 +40,7 @@
   expect_identical(res$alternative, 'greater')
   expect_true(res$partial)
   expect_identical(res$n, n)
-  expect_identical(res$n_perm, 100L)
+  expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
   expect_identical(attr(res, 'display')$title, 'Partial Mantel test (Pearson)')
   expect_identical(length(attr(res, 'r_perm')), 99L)
@@ -55,7 +55,7 @@
   expect_identical(res0$n_perm, 0L)
   expect_identical(attr(res0, 'r_perm'), numeric(0))
 
-  res <- mantel_partial(x, ex$y, given = ex$z, method = 'kendall', permutations = 10,
+  res <- mantel_partial(x, ex$y, given = ex$z, method = 'kendall', permutations = 9,
                         strata = rep(1:2, n / 2), alternative = 'less')
   expect_true(res$partial)
   expect_identical(res$permutation, 'within strata')
@@ -79,7 +79,7 @@
   expect_identical(row$statistic, res$statistic[['r']])
   expect_identical(row$p_value, res$p_value)
   expect_identical(names(row), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm', 'n_samples'))
-  expect_identical(as.data.frame(mantel(x, ex$y, permutations = 10))$test, 'mantel')
+  expect_identical(as.data.frame(mantel(x, ex$y, permutations = 9))$test, 'mantel')
 
 
 
@@ -123,7 +123,7 @@
 
   eps <- sqrt(.Machine$double.eps)
   for (alt in c('greater', 'less', 'two.sided')) {
-    res <- mantel_partial(x, ex$y, given = ex$z, permutations = 50, alternative = alt, cpus = 1)
+    res <- mantel_partial(x, ex$y, given = ex$z, permutations = 49, alternative = alt, cpus = 1)
     rp  <- attr(res, 'r_perm')
     hit <- switch(alt,
       greater   = rp >= res$statistic[["r"]] - eps,
@@ -142,14 +142,14 @@
 
   for (method in c('pearson', 'spearman', 'kendall')) {
     res <- lapply(cpus, function (cp)
-      mantel_partial(x, ex$a, ex$z, method = method, permutations = 200,
+      mantel_partial(x, ex$a, ex$z, method = method, permutations = 199,
                      strata = strata, cpus = cp))
     for (r in res[-1]) expect_identical(r, res[[1]], info = method)
   }
 
-  a <- mantel_partial(x, ex$y, ex$z, permutations = 30, seed = 1)
-  b <- mantel_partial(x, ex$y, ex$z, permutations = 30, seed = 1)
-  d <- mantel_partial(x, ex$y, ex$z, permutations = 30, seed = 2)
+  a <- mantel_partial(x, ex$y, ex$z, permutations = 29, seed = 1)
+  b <- mantel_partial(x, ex$y, ex$z, permutations = 29, seed = 1)
+  d <- mantel_partial(x, ex$y, ex$z, permutations = 29, seed = 2)
   expect_identical(a, b)
   expect_false(identical(attr(a, 'r_perm'), attr(d, 'r_perm')))
 
@@ -162,33 +162,33 @@
   zm   <- as.matrix(ex$z)
   shf  <- sample(n)
 
-  ref <- mantel_partial(x, y, ex$z, permutations = 20)
-  expect_identical(mantel_partial(x, as.matrix(y), zm, permutations = 20), ref)
-  expect_identical(mantel_partial(x, y, stats::as.dist(zm[shf, shf]), permutations = 20), ref)
+  ref <- mantel_partial(x, y, ex$z, permutations = 19)
+  expect_identical(mantel_partial(x, as.matrix(y), zm, permutations = 19), ref)
+  expect_identical(mantel_partial(x, y, stats::as.dist(zm[shf, shf]), permutations = 19), ref)
 
   # A numeric vector: its absolute differences, as dist() computes them.
   age <- stats::setNames(seq_len(n) %% 7 + 0.5, labs)
-  ref <- mantel_partial(x, y, stats::dist(age), permutations = 20)
-  expect_identical(mantel_partial(x, y, age, permutations = 20), ref)
-  expect_identical(mantel_partial(x, y, rev(age), permutations = 20), ref)
-  expect_identical(mantel_partial(x, y, unname(age), permutations = 20), ref)
+  ref <- mantel_partial(x, y, stats::dist(age), permutations = 19)
+  expect_identical(mantel_partial(x, y, age, permutations = 19), ref)
+  expect_identical(mantel_partial(x, y, rev(age), permutations = 19), ref)
+  expect_identical(mantel_partial(x, y, unname(age), permutations = 19), ref)
 
   # y and given perfectly correlated: no partial correlation.
   expect_warning(
-    res <- mantel_partial(x, age, given = rev(age), permutations = 10),
+    res <- mantel_partial(x, age, given = rev(age), permutations = 9),
     "perfectly correlated" )
   expect_identical(res$statistic[["r"]], NA_real_)
   expect_identical(res$p_value, NA_real_)
 
   # dm and given perfectly correlated: the same (it gave r = 6.6e-10).
   expect_warning(
-    res <- mantel_partial(x, age, given = x, permutations = 10),
+    res <- mantel_partial(x, age, given = x, permutations = 9),
     "perfectly correlated" )
   expect_identical(res$statistic[["r"]], NA_real_)
 
   # given constant: no correlation with anything.
   expect_warning(
-    res <- mantel_partial(x, y, given = stats::dist(rep(1, n)), permutations = 10),
+    res <- mantel_partial(x, y, given = stats::dist(rep(1, n)), permutations = 9),
     'same distance between every pair' )
   expect_identical(res$statistic[["r"]], NA_real_)
   expect_identical(attr(res, 'r_perm'), rep(NA_real_, 9))
@@ -207,21 +207,21 @@
     stringsAsFactors = FALSE )
   v <- function (col) stats::setNames(meta[[col]], labs)
 
-  ref <- mantel_partial(x, v('age'), v('ph'), permutations = 20)
-  expect_identical(mantel_partial(x, 'age', 'ph', meta, permutations = 20), ref)
-  expect_identical(mantel_partial(x, 'age', given = 'ph', data = meta, permutations = 20), ref)
-  expect_identical(mantel_partial(x, 'age', meta$ph, meta, permutations = 20), ref)
+  ref <- mantel_partial(x, v('age'), v('ph'), permutations = 19)
+  expect_identical(mantel_partial(x, 'age', 'ph', meta, permutations = 19), ref)
+  expect_identical(mantel_partial(x, 'age', given = 'ph', data = meta, permutations = 19), ref)
+  expect_identical(mantel_partial(x, 'age', meta$ph, meta, permutations = 19), ref)
 
   extra <- data.frame(row.names = 'X', age = 99, ph = 0, blk = 1, grp = 'a')
   shuffled <- rbind(meta[rev(seq_len(n)), ], extra)
-  expect_identical(mantel_partial(x, 'age', 'ph', data = shuffled, permutations = 20), ref)
+  expect_identical(mantel_partial(x, 'age', 'ph', data = shuffled, permutations = 19), ref)
 
   expect_identical(
-    mantel_partial(x, ex$y, 'ph', meta, strata = 'blk', permutations = 20),
-    mantel_partial(x, ex$y, v('ph'), strata = v('blk'), permutations = 20) )
+    mantel_partial(x, ex$y, 'ph', meta, strata = 'blk', permutations = 19),
+    mantel_partial(x, ex$y, v('ph'), strata = v('blk'), permutations = 19) )
   expect_identical(
-    mantel_partial(x, 'age', ex$z, meta, strata = meta$blk, permutations = 20),
-    mantel_partial(x, v('age'), ex$z, strata = v('blk'), permutations = 20) )
+    mantel_partial(x, 'age', ex$z, meta, strata = meta$blk, permutations = 19),
+    mantel_partial(x, v('age'), ex$z, strata = v('blk'), permutations = 19) )
 
   na_meta <- meta
   na_meta$ph[[3]] <- NA
@@ -235,12 +235,12 @@
   # dist_test(): `groups` is passed as `y`, and `given` through `...`. ====
 
   expect_identical(
-    dist_test(x, 'mantel_partial', 'age', meta, given = 'ph', permutations = 20, cpus = 1),
-    mantel_partial(x, 'age', given = 'ph', data = meta, permutations = 20, cpus = 1) )
+    dist_test(x, 'mantel_partial', 'age', meta, given = 'ph', permutations = 19, cpus = 1),
+    mantel_partial(x, 'age', given = 'ph', data = meta, permutations = 19, cpus = 1) )
   expect_identical(
     dist_test(x, 'mantel_partial', v('age'), given = ex$z, method = 'spearman',
-              permutations = 20, cpus = 1),
-    mantel_partial(x, v('age'), ex$z, method = 'spearman', permutations = 20, cpus = 1) )
+              permutations = 19, cpus = 1),
+    mantel_partial(x, v('age'), ex$z, method = 'spearman', permutations = 19, cpus = 1) )
   expect_error(dist_test(x, 'mantel_partial', 'grp', meta, given = 'ph'), "column 'grp' is categorical")
   expect_error(dist_test(x, 'mantel_partial', 'age', meta), '`given` is required')
   expect_identical(match_dist_test('mantel.partial')$id,  'mantel_partial')

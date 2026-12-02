@@ -81,9 +81,7 @@ p-values for multiple testing: one of \code{stats::p.adjust.methods}
 matches them. Giving it without \code{pairwise = TRUE} is an error.
 Default: \code{'holm'}.}
 
-\item{permutations}{The number of permutations. Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
+\item{permutations}{The number of permutations. Default: \code{999}.
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -112,7 +110,7 @@ whatever \code{by} is (the \code{"Model"} row of \code{by = 'overall'}):
 \item \code{p_value}: Its permutation p-value.
 \item \code{z}: Its standardized effect size,
 \code{(F - mean(f_perm)) / sd(f_perm)}, as \code{summary(vegan::permustats())}.
-\item \code{n_perm}: The number of permutations, the observed one included.
+\item \code{n_perm}: The number of permutations.
 \item \code{r2}: The model's \eqn{R^2}: the proportion of the total sum of squares
 it explains.
 \item \code{table}: The table of \code{vegan::adonis2()}: a data frame (of class
@@ -163,7 +161,7 @@ where \eqn{p} counts the degrees of freedom of the whole model. For each
 permutation, the samples' distances are shuffled relative to the metadata
 and \eqn{F} is recomputed. The p-value is the proportion of permutations,
 counting the observed one, with an \eqn{F} at least as large:
-\eqn{(1 + \#\{F_{perm} \ge F\}) / permutations}. As in \code{adonis2()},
+\eqn{(1 + \#\{F_{perm} \ge F\}) / (1 + permutations)}. As in \code{adonis2()},
 permuted statistics within \code{sqrt(.Machine$double.eps)} of the observed one
 count as ties.
 

@@ -293,7 +293,7 @@ cca <- function (
 
   model <- ord_model(groups, no_groups, data, formula, n, dn[[1]], env, optional = TRUE)
   d     <- cord_design(model$x, model$z, n)
-  pm    <- perm_matrix(permutations, n, observed = FALSE)
+  pm    <- perm_matrix(permutations, n)
 
   n_perm <- if (ncol(d$x) == 0) 0L else pm$n_perm
 

@@ -49,9 +49,7 @@ left out, with a warning: see \link{mieco_missing}.}
 or \code{'kendall'} (tau-b), as in \code{\link[stats:cor]{stats::cor()}}. Default:
 \code{'pearson'}.}
 
-\item{permutations}{The number of permutations. Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
+\item{permutations}{The number of permutations. Default: \code{999}.
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -83,7 +81,7 @@ correlation of \code{dm} and \code{y} given \code{given}.
 \code{vegan::mantel.partial()}'s \code{statistic}.
 \item \code{p_value}: The permutation p-value.
 \item \code{z}: The standardized effect size, \code{(r - mean(r_perm)) / sd(r_perm)}.
-\item \code{n_perm}: The number of permutations, the observed one included.
+\item \code{n_perm}: The number of permutations.
 \item \code{method}: The correlation coefficient: \code{'pearson'}, \code{'spearman'}, or
 \code{'kendall'}.
 \item \code{alternative}: \code{'greater'}, \code{'less'}, or \code{'two.sided'}.

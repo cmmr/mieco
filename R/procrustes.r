@@ -213,7 +213,7 @@ procrustes <- function (
 #'   * `p_value`: The permutation p-value: the proportion of permutations,
 #'     counting the observed one, with \eqn{r} at least as large.
 #'   * `z`: The standardized effect size, `(r - mean(r_perm)) / sd(r_perm)`.
-#'   * `n_perm`: The number of permutations, the observed one included.
+#'   * `n_perm`: The number of permutations.
 #'   * `ss`: The symmetric Procrustes sum of squares, \eqn{m^2}.
 #'     `vegan::protest()`'s `ss`.
 #'   * `n`: The number of samples.
@@ -235,7 +235,7 @@ procrustes <- function (
 #' rows of `ord` are then permuted, and the symmetric Procrustes correlation
 #' recomputed: the sum of the singular values of the \eqn{k \times k}
 #' cross-product of the two. The p-value is
-#' \eqn{(1 + \#\{r_{perm} \ge r\}) / permutations}, where, as in
+#' \eqn{(1 + \#\{r_{perm} \ge r\}) / (1 + permutations)}, where, as in
 #' vegan, permuted statistics within `sqrt(.Machine$double.eps)` of the
 #' observed one count as ties.
 #'
@@ -293,7 +293,7 @@ procrustes <- function (
 #'     plot(res, type = 'null')
 #'
 procrustes_test <- function (
-    ord, target, axes = NULL, n_axes = 3L, permutations = 1000L,
+    ord, target, axes = NULL, n_axes = 3L, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
@@ -329,7 +329,7 @@ procrustes_test <- function (
     statistic   = c(r = r),
     p_value     = perm_p(r, r_perm, 'greater'),
     z           = perm_z(r, r_perm),
-    n_perm      = pm$n_total,
+    n_perm      = pm$n_perm,
     n_samples   = n,
     ss          = ss,
     n           = as.integer(n),

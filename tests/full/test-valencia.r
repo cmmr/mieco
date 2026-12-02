@@ -154,7 +154,7 @@
   expect_identical(plot_title(v, community_types_row(v)$name), 'VALENCIA Community State Types')
 
   # The types as groups in a test (unused levels are dropped).
-  pm <- permanova(bray(counts[1:36, ]), v$type[1:36], permutations = 10)
+  pm <- permanova(bray(counts[1:36, ]), v$type[1:36], permutations = 9)
   expect_true(is.finite(pm$statistic))
 
   # Threads.

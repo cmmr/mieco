@@ -150,8 +150,8 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #'
 #'   With `permutations`, the rows of `y` are permuted, the same permutation
 #'   for every pair (which keeps the correlations within each table), and
-#'   \eqn{p = (1 + \#\{|r_b| \ge |r|\}) / (B + 1)} for \eqn{B} = `permutations - 1`
-#'   random permutations. With `given`, the residuals of `y` are permuted (ter
+#'   \eqn{p = (1 + \#\{|r_b| \ge |r|\}) / (B + 1)} for \eqn{B}
+#'   permutations. With `given`, the residuals of `y` are permuted (ter
 #'   Braak 1992). With `NA`s in `y`, the variables with the same samples
 #'   missing share their permutations, of their own samples; a
 #'   `permutations` matrix then can't be used.
@@ -387,7 +387,7 @@ cross_assoc <- function (
   attr(out, 'p_adjust')   <- p_adjust
   attr(out, 'n_samples')  <- n_used
   if (!is.null(G))      attr(out, 'given')  <- colnames(G)
-  if (pm$n_perm > 0)    attr(out, 'n_perm') <- pm$n_total
+  if (pm$n_perm > 0)    attr(out, 'n_perm') <- pm$n_perm
   attr(out, 'x_features') <- xt$features
   attr(out, 'y_features') <- colnames(ym)
   class(out) <- c('mieco_cross_assoc', 'data.frame')

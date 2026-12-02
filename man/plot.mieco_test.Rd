@@ -84,16 +84,16 @@ permutation omnibus test, \code{min_p_perm}).
     dm <- bray(iris[, 1:4])
 
     # The pseudo-F of each permutation, and the observed F.
-    res <- permanova(dm, 'Species', iris, permutations = 200)
+    res <- permanova(dm, 'Species', iris, permutations = 199)
     plot(res)
 
     # MRPP: each species' mean within-group distance.
-    res <- mrpp(dm, 'Species', iris, permutations = 200)
+    res <- mrpp(dm, 'Species', iris, permutations = 199)
     plot(res)
     plot(res, type = 'null')
 
     # PERMDISP: the dispersion of each species.
-    plot(permdisp(dm, 'Species', iris, permutations = 200))
+    plot(permdisp(dm, 'Species', iris, permutations = 199))
 
     # PROTEST: the Procrustes fit of two ordinations.
     res <- procrustes_test(pcoa(dm, n_axes = 2), pca(iris[, 1:4], n_axes = 2))

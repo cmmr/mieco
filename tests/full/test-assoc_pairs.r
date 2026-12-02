@@ -65,7 +65,7 @@
   # p-values: adjusted over all pairs, then filtered by alpha.
   # -----------------------------------------------------------------------
 
-  rp <- sparcc(counts, n_draws = 5L, permutations = 100L, cpus = 2L)
+  rp <- sparcc(counts, n_draws = 5L, permutations = 99L, cpus = 2L)
   p  <- attr(rp, 'p_value')
   a  <- assoc_pairs(rp, threshold = 0)
   expect_identical(names(a), c('from', 'to', 'association', 'p_value', 'p_adjusted'))
@@ -92,7 +92,7 @@
   expect_identical(nrow(assoc_pairs(rp, threshold = 0, alpha = 1)), 435L)
 
   # Clustering keeps the p-values with their pairs.
-  rpc <- sparcc(counts, n_draws = 5L, permutations = 100L, clust = 'average', cpus = 2L)
+  rpc <- sparcc(counts, n_draws = 5L, permutations = 99L, clust = 'average', cpus = 2L)
   expect_identical(assoc_pairs(rpc, threshold = 0), assoc_pairs(rp, threshold = 0))
 
 

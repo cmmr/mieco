@@ -87,7 +87,7 @@
 #'   [squared_chisq()]).
 #' * Functions that only draw end in `_plot`: [tree_plot()],
 #'   [ternary_plot()], [composition_plot()], [abundance_plot()],
-#'   [decontam_plot()].
+#'   [frequency_plot()].
 #' * No name is one that R itself exports (base, stats, graphics, utils
 #'   and the other packages that come with R). Names shared with other
 #'   packages, such as vegan's `rda()` and `mantel()`, are kept: they are

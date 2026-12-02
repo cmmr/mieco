@@ -41,7 +41,7 @@
     }
 
     # The same p-value as the reference with strata, up to sampling error.
-    res <- anosim(d, meta$site, permutations = 10000, strata = meta$block, cpus = 1)
+    res <- anosim(d, meta$site, permutations = 9999, strata = meta$block, cpus = 1)
     expect_true(abs(res$p_value - ex$strata_p) < 0.02)
   }
 
@@ -102,13 +102,13 @@
 
   # Result format. ====
 
-  res <- anosim(d, 'trt', meta, permutations = 100, cpus = 1)
+  res <- anosim(d, 'trt', meta, permutations = 99, cpus = 1)
 
   expect_inherits(res, 'mieco_anosim')
   expect_inherits(res, 'mieco_test')
   expect_identical(names(res), c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'ranks', 'pairwise', 'p_adjust', 'permutation'))
   expect_identical(names(res$statistic), 'R')
-  expect_identical(res$n_perm, 100L)
+  expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
   expect_identical(length(attr(res, 'r_perm')), 99L)
   expect_identical(attr(res, 'display')$title, 'Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity')
@@ -116,7 +116,7 @@
   expect_true(res$p_value >= 1 / 100)
   expect_equal(res$z, (res$statistic[['R']] - mean(attr(res, 'r_perm'))) / stats::sd(attr(res, 'r_perm')))
   expect_identical(anosim(d, meta$trt, permutations = ex$perms)$permutation, 'supplied matrix')
-  expect_identical(anosim(d, meta$trt, permutations = 10, strata = meta$block)$permutation, 'within strata')
+  expect_identical(anosim(d, meta$trt, permutations = 9, strata = meta$block)$permutation, 'within strata')
 
   # The printout, with the mean ranks; one row of the shared columns.
   out <- capture.output(print(res))
@@ -135,10 +135,10 @@
   expect_true(is.na(res$p_value) && is.na(res$z))
   expect_identical(res$n_perm, 0L)
   expect_identical(attr(res, 'r_perm'), numeric(0))
-  expect_true(is.na(anosim(d, meta$trt, permutations = 2)$z))
+  expect_true(is.na(anosim(d, meta$trt, permutations = 1)$z))
 
   # Every distance the same: R is 0, every permutation ties.
-  res <- anosim(d * 0 + 1, meta$trt, permutations = 20)
+  res <- anosim(d * 0 + 1, meta$trt, permutations = 19)
   expect_identical(res$statistic, c(R = 0))
   expect_identical(res$p_value, 1)
   expect_true(is.na(res$z))
@@ -147,25 +147,25 @@
 
   # Deterministic: the same for any number of cpus, and from run to run. ====
 
-  r1 <- anosim(d, meta$trt, permutations = 200, seed = 7, cpus = 1)
-  r2 <- anosim(d, meta$trt, permutations = 200, seed = 7, cpus = 2)
+  r1 <- anosim(d, meta$trt, permutations = 199, seed = 7, cpus = 1)
+  r2 <- anosim(d, meta$trt, permutations = 199, seed = 7, cpus = 2)
   expect_identical(r1, r2)
-  expect_identical(r1, anosim(d, meta$trt, permutations = 200, seed = 7, cpus = 1))
+  expect_identical(r1, anosim(d, meta$trt, permutations = 199, seed = 7, cpus = 1))
 
   # Large enough for run_parallel() to start threads.
   big <- bray(big_mtx)
   bg  <- rep(c('a', 'b', 'c', 'd'), 26)
-  r1  <- anosim(big, bg, permutations = 1000, cpus = 1)
-  r2  <- anosim(big, bg, permutations = 1000, cpus = 2)
+  r1  <- anosim(big, bg, permutations = 999, cpus = 1)
+  r2  <- anosim(big, bg, permutations = 999, cpus = 2)
   expect_identical(r1, r2)
   if (at_home()) {
-    expect_identical(r1, anosim(big, bg, permutations = 1000, cpus = 4))
-    expect_identical(r1, anosim(big, bg, permutations = 1000, cpus = 7))
+    expect_identical(r1, anosim(big, bg, permutations = 999, cpus = 4))
+    expect_identical(r1, anosim(big, bg, permutations = 999, cpus = 7))
   }
 
   # The seed changes the permutations, not the statistic.
-  r2 <- anosim(d, meta$trt, permutations = 100, seed = 2, cpus = 1)
-  r3 <- anosim(d, meta$trt, permutations = 100, seed = 3, cpus = 1)
+  r2 <- anosim(d, meta$trt, permutations = 99, seed = 2, cpus = 1)
+  r3 <- anosim(d, meta$trt, permutations = 99, seed = 3, cpus = 1)
   expect_identical(r2$statistic[['R']], r3$statistic[['R']])
   expect_false(identical(attr(r2, 'r_perm'), attr(r3, 'r_perm')))
 
@@ -175,12 +175,12 @@
 
   # Groups that are constant within strata can't change: every permuted R
   # equals the observed one.
-  res <- anosim(d, 'site', meta, permutations = 100, strata = 'site', cpus = 1)
+  res <- anosim(d, 'site', meta, permutations = 99, strata = 'site', cpus = 1)
   expect_identical(res$p_value, 1)
   expect_identical(attr(res, 'r_perm'), rep(res$statistic[['R']], 99))
   expect_identical(
-    anosim(d, 'trt', meta, permutations = 20, strata = 'block', cpus = 1),
-    anosim(d, meta$trt, permutations = 20, strata = meta$block, cpus = 1) )
+    anosim(d, 'trt', meta, permutations = 19, strata = 'block', cpus = 1),
+    anosim(d, meta$trt, permutations = 19, strata = meta$block, cpus = 1) )
 
   expect_error(anosim(d, meta$trt, permutations = ex$perms, strata = meta$block), 'not both')
   expect_error(anosim(d, meta$trt, strata = 1:3), 'strata')
@@ -191,32 +191,32 @@
 
   # Groups and metadata. ====
 
-  ref <- anosim(d, meta$trt, permutations = 20, cpus = 1)
+  ref <- anosim(d, meta$trt, permutations = 19, cpus = 1)
 
   # A column of `data`, matched by name ...
   shuffled <- meta[rev(seq_len(n)), ]
-  expect_identical(anosim(d, 'trt', shuffled, permutations = 20, cpus = 1), ref)
+  expect_identical(anosim(d, 'trt', shuffled, permutations = 19, cpus = 1), ref)
 
   # ... or by position, without row names.
   unnamed <- meta
   rownames(unnamed) <- NULL
-  expect_identical(anosim(d, 'trt', unnamed, permutations = 20, cpus = 1), ref)
+  expect_identical(anosim(d, 'trt', unnamed, permutations = 19, cpus = 1), ref)
 
   # A vector parallel to the rows of `data`.
-  expect_identical(anosim(d, shuffled$trt, shuffled, permutations = 20, cpus = 1), ref)
+  expect_identical(anosim(d, shuffled$trt, shuffled, permutations = 19, cpus = 1), ref)
 
   # A named vector, matched by name; character, logical and numeric groups.
-  expect_identical(anosim(d, setNames(meta$trt, rownames(meta))[n:1], permutations = 20, cpus = 1), ref)
-  expect_identical(anosim(d, as.character(meta$trt), permutations = 20, cpus = 1)$statistic[['R']], ref$statistic[['R']])
-  expect_identical(anosim(d, as.integer(meta$trt) * 10, permutations = 20, cpus = 1)$statistic[['R']], ref$statistic[['R']])
+  expect_identical(anosim(d, setNames(meta$trt, rownames(meta))[n:1], permutations = 19, cpus = 1), ref)
+  expect_identical(anosim(d, as.character(meta$trt), permutations = 19, cpus = 1)$statistic[['R']], ref$statistic[['R']])
+  expect_identical(anosim(d, as.integer(meta$trt) * 10, permutations = 19, cpus = 1)$statistic[['R']], ref$statistic[['R']])
   expect_identical(
-    anosim(d, meta$site == 'A', permutations = 20, cpus = 1)$statistic[['R']],
-    anosim(d, meta$site, permutations = 20, cpus = 1)$statistic[['R']] )
+    anosim(d, meta$site == 'A', permutations = 19, cpus = 1)$statistic[['R']],
+    anosim(d, meta$site, permutations = 19, cpus = 1)$statistic[['R']] )
 
   # A symmetric matrix works like a dist; a data matrix like a data frame.
-  expect_identical(no_display(anosim(as.matrix(d), meta$trt, permutations = 20, cpus = 1)), no_display(ref))
+  expect_identical(no_display(anosim(as.matrix(d), meta$trt, permutations = 19, cpus = 1)), no_display(ref))
   mm <- as.matrix(meta[c('trt', 'site')])
-  expect_identical(anosim(d, 'site', mm, permutations = 20, cpus = 1)$statistic[['R']], anosim(d, meta$site, permutations = 0)$statistic[['R']])
+  expect_identical(anosim(d, 'site', mm, permutations = 19, cpus = 1)$statistic[['R']], anosim(d, meta$site, permutations = 0)$statistic[['R']])
 
   # Rows for other samples are ignored, even with NAs, and so are groups
   # found only in them.
@@ -224,14 +224,14 @@
   rownames(extra)[nrow(extra)] <- 'X'
   extra$trt <- factor(extra$trt, c(levels(meta$trt), 'only_x'))
   extra$trt[nrow(extra)] <- NA
-  res <- anosim(d, 'trt', extra, permutations = 20, cpus = 1)
+  res <- anosim(d, 'trt', extra, permutations = 19, cpus = 1)
   expect_identical(rownames(res$ranks), c('Between', levels(meta$trt)))
   extra$trt[nrow(extra)] <- 'only_x'
-  expect_identical(anosim(d, 'trt', extra, permutations = 20, cpus = 1), ref)
+  expect_identical(anosim(d, 'trt', extra, permutations = 19, cpus = 1), ref)
 
   # Many groups don't make a big model matrix.
   pairs2 <- rep(seq_len(n / 2), each = 2)
-  res <- anosim(d, pairs2, permutations = 10, cpus = 1)
+  res <- anosim(d, pairs2, permutations = 9, cpus = 1)
   expect_equal(res$statistic[['R']], anosim_r(d, pairs2)[[1]], tolerance = 1e-14)
 
   expect_error(anosim(d), '`groups` is required')
@@ -252,7 +252,7 @@
   # Other arguments. ====
 
   expect_error(anosim(d, meta$trt, permutations = -1), 'permutations')
-  expect_error(anosim(d, meta$trt, permutations = 2.5), 'permutations')
+  expect_error(anosim(d, meta$trt, permutations = 1.5), 'permutations')
   expect_error(anosim(d, meta$trt, permutations = ex$perms[, -1]), '30 columns')
   bad <- ex$perms
   bad[2, 1:2] <- 1L

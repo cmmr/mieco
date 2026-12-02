@@ -18,7 +18,7 @@
   expect_inherits(batch_correct(x, 'combat', 'trt', data = meta), res('batch_correct'))
   expect_inherits(dist_ord(bray(x), 'pcoa'), res('dist_ord'))
   expect_inherits(count_ord(x, 'pca'), res('count_ord'))
-  expect_inherits(dist_test(bray(x), 'anosim', 'trt', meta, permutations = 20, cpus = 1), res('dist_test'))
+  expect_inherits(dist_test(bray(x), 'anosim', 'trt', meta, permutations = 19, cpus = 1), res('dist_test'))
   expect_inherits(da_test(x, 'da_ttest', 'trt', meta, pseudocount = 1, cpus = 1), res('da_test'))
   expect_identical(res('alpha_test'), 'mieco_alpha_test')
   expect_true(is.matrix(normalize(x, 'clr', pseudocount = 1)) && is.matrix(replace_zeros(x, 'mult')))

@@ -321,7 +321,7 @@ See \code{\link{aitchison}} for references.
     attr(ord, 'centroids')
 
     # Supervised: always validate the separation, e.g. with PERMANOVA.
-    permanova(aitchison(ex_counts, pseudocount = 1), grp, permutations = 100)
+    permanova(aitchison(ex_counts, pseudocount = 1), grp, permutations = 99)
 
 }
 \references{

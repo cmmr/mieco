@@ -95,7 +95,7 @@ which Kurtz et al. (2015) use to rank the edges.
     assoc_pairs(r, threshold = 0.5)
 
     # Significant pairs, from 999 null datasets
-    r <- sparcc(counts, n_draws = 10, permutations = 1000)
+    r <- sparcc(counts, n_draws = 10, permutations = 999)
     assoc_pairs(r, alpha = 0.05)
 
     # Correlations from elsewhere

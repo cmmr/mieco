@@ -39,13 +39,11 @@
 #'        excluded, when the absolute value of its correlation is above
 #'        this. Default `0.1`, as in the paper.
 #'
-#' @param permutations  How many datasets to compare for p-values: the
-#'        observed one and `permutations - 1` null datasets
-#'        (see [mieco_permutations]).
-#'        `0L` (the default) for none. Each null dataset resamples every
+#' @param permutations  How many null datasets to make for p-values: `0L`
+#'        (the default) for none. Each null dataset resamples every
 #'        feature's counts across the samples on its own, and is run
 #'        through all of SparCC with the same settings, so this multiplies
-#'        the run time by `permutations`. See **P-values**.
+#'        the run time by `permutations + 1`. See **P-values**.
 #'
 #' @param seed  An integer seed for the random draws and resampling. The same
 #'        `seed` gives the same results, for any number of `cpus`.
@@ -128,8 +126,7 @@
 #' variances, have a high SparCC correlation but a low \eqn{\rho_p}.
 #'
 #' @section P-values:
-#'   With `permutations =` \eqn{B + 1}, each of the \eqn{B} null datasets
-#'   resamples the counts of
+#'   With `permutations = B`, each null dataset resamples the counts of
 #'   every feature across the samples with replacement, independently of
 #'   the other features, as FastSpar's `fastspar_bootstrap` does: all
 #'   features are then uncorrelated, and each keeps the distribution of its
@@ -235,7 +232,7 @@
 #'
 #'     # With p-values from 99 null datasets (see assoc_pairs() for how
 #'     # many are needed for significance after adjustment)
-#'     r <- sparcc(counts, n_draws = 10, permutations = 100)
+#'     r <- sparcc(counts, n_draws = 10, permutations = 99)
 #'     assoc_pairs(r)
 #'
 #'     plot(r)
@@ -289,7 +286,7 @@ sparcc_fit <- function (env, details = FALSE, log_fractions = NULL, block_pairs 
   }
   n_draws        <- count_arg('n_draws', 1)
   max_exclusions <- count_arg('max_exclusions', 0)
-  permutations   <- perm_draws(count_arg('permutations', 0))  # The random ones.
+  permutations   <- count_arg('permutations', 0)
 
   thr <- env$exclusion_threshold
   if (!is.numeric(thr) || length(thr) != 1L || is.na(thr) || thr < 0)

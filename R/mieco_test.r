@@ -12,8 +12,7 @@
 #   z          Standardized effect size of the statistic against its
 #              permuted values, as summary(vegan::permustats()):
 #              (statistic - mean(perm)) / sd(perm). NA when undefined.
-#   n_perm     Number of permutations, the observed arrangement included
-#              (?mieco_permutations); 0 with no test.
+#   n_perm     Number of permutations.
 #   n_samples  Number of samples tested: those left after any with missing
 #              metadata were left out (?mieco_missing).
 # Then each method's own fields, and last:
@@ -29,79 +28,6 @@
 # The class names start with "mieco_": vegan registers S3 methods for
 # classes "mrpp", "anosim", and "mantel".
 #
-
-#' How Permutations Are Counted
-#'
-#' Every permutation test in mieco counts the observed arrangement of the
-#' samples as one of its `permutations`. The default, `permutations =
-#' 1000`, compares the observed statistic with 999 random permutations, so
-#' a p-value is a whole number of thousandths, from 0.001 to 1.
-#'
-#' @details
-#'
-#' **The rule**
-#'
-#' * `permutations = N` runs `N - 1` random permutations. The p-value is
-#'   \eqn{(1 + k) / N}, where \eqn{k} is the number of random permutations
-#'   whose statistic is at least as extreme as the observed one. The
-#'   observed arrangement is the 1 in the numerator: it is one of the
-#'   arrangements that could have occurred, which is also why a
-#'   permutation p-value is never 0 (Phipson & Smyth 2010).
-#' * `permutations = 0` runs no test, where a function allows it:
-#'   p-values are `NA`.
-#' * `permutations = 1` is an error: it leaves no random permutations.
-#' * A result's `n_perm` is \eqn{N}, the number its p-values divide by.
-#' * A `permutations` matrix (one permutation of `1:n` per row, as from
-#'   `permute::shuffleSet()`) lists the random permutations only. The
-#'   observed arrangement is counted on top, so `n_perm` is one more than
-#'   the matrix's rows.
-#'
-#' **Other packages count differently.** vegan, scikit-bio and most others
-#' count only the random permutations, so their `permutations = 999` is
-#' mieco's `permutations = 1000`. `ecodist::MRM()`'s `nperm` counts as
-#' mieco does.
-#'
-#' **Which functions.** [permanova()], [permdisp()], [anosim()], [mrpp()],
-#' [mantel()], [mantel_partial()], [mantel_correlogram()],
-#' [mantel_regression()], [mirkat()], [moran_i()], [procrustes_test()],
-#' [capda()], [envfit()], [forward_select()],
-#' [principal_response_curves()], [simper()], [indicator_species()],
-#' [permanova_power()], [cross_assoc()], [sparcc()], [secom_dcor()] and
-#' [assoc_network_compare()], and so [dist_test()] and the other wrappers
-#' that run them.
-#'
-#' **Where `permutations` means something else.** [cca()] and [varpart()]
-#' average \eqn{R^2} over random permutations for the adjusted
-#' \eqn{R^2}, and [species_accumulation()] and
-#' [species_pool_accumulation()] average over random orders of the samples.
-#' None of these is a test with an observed arrangement, so their
-#' `permutations` is the number of random ones. Tests against null models
-#' ([nodf_test()], [mpd_ses()], [beta_nti()] and the like) take the number
-#' of null tables as `n_draws`.
-#'
-#' @references
-#' Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
-#' be zero: calculating exact p-values when permutations are randomly
-#' drawn. *Statistical Applications in Genetics and Molecular Biology*,
-#' 9(1), Article 39. \doi{10.2202/1544-6115.1585}
-#'
-#' @seealso [dist_test()], [mieco_kinds]
-#'
-#' @name mieco_permutations
-#' @aliases permutations
-#'
-#' @examples
-#'
-#'     dm  <- bray(iris[, 1:4])
-#'     res <- permanova(dm, 'Species', iris)
-#'     res$n_perm            # 1000: the observed arrangement and 999 random
-#'     res$p_value * 1000    # a whole number
-#'
-#'     # 100 permutations: p-values in hundredths.
-#'     anosim(dm, 'Species', iris, permutations = 100)$p_value
-#'
-NULL
-
 # Each method can add lines to the printout with a test_details() method,
 # which returns a character vector (one element per line).
 
@@ -247,8 +173,7 @@ strata_codes <- function (strata) {
 #------------------------------------------------------------------------------
 # Permutation p-values: the proportion of the permutations, counting the
 # observed one, with a statistic at least as extreme as the observed one,
-# (count + 1) / (n_perm + 1), n_perm being the random permutations here
-# (one fewer than the `permutations` argument: ?mieco_permutations). As vegan, values within `tol` of the observed
+# (count + 1) / (n_perm + 1). As vegan, values within `tol` of the observed
 # one count as ties; give `tol` on the statistic's scale when it has units.
 # Permuted values that are NA or NaN never count.
 #

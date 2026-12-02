@@ -44,7 +44,7 @@
 #' @export
 #' @examples
 #'     ord <- pcoa(bray(iris[, 1:4]))
-#'     fit <- envfit(ord, iris, permutations = 100)
+#'     fit <- envfit(ord, iris, permutations = 99)
 #'
 #'     plot(ord, 'Species', iris)
 #'     plot(fit, add = TRUE)
@@ -145,7 +145,7 @@ plot.mieco_envfit <- function (
 #'
 #' @export
 #' @examples
-#'     res <- simper(round(iris[, 1:4] * 10), 'Species', iris, permutations = 100)
+#'     res <- simper(round(iris[, 1:4] * 10), 'Species', iris, permutations = 99)
 #'     plot(res)
 #'     plot(res, pairs = 'setosa-virginica')
 plot.mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) {
@@ -630,7 +630,7 @@ plot.mieco_bioenv <- function (x, ...) {
 #' @examples
 #'     fs <- forward_select(
 #'       iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
-#'       norm = 'hellinger', permutations = 100 )
+#'       norm = 'hellinger', permutations = 99 )
 #'     plot(fs)
 plot.mieco_forward_select <- function (x, ...) {
 

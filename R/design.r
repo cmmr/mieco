@@ -417,7 +417,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'       ph        = c(6.1, NA, 7.2, 6.8) )
 #'
 #'     # Warns that the second sample was left out; the test uses 3.
-#'     res <- mantel(dm, 'ph', meta, permutations = 100, seed = 1)
+#'     res <- mantel(dm, 'ph', meta, permutations = 99, seed = 1)
 #'     res$n_samples
 #'
 NULL
@@ -881,25 +881,10 @@ design_basis <- function (x, qz = NULL, tol = 1e-7) {
 
 #------------------------------------------------------------------------------
 # Checks `permutations`: a count, or a matrix with one permutation of
-# 1 .. n per row. Returns list(n_perm, n_total, perms):
-#
-#   n_perm   The number of random permutations to run (the rows of a
-#            matrix).
-#   n_total  What a test reports as its `n_perm`, and divides by: the
-#            random permutations plus the observed arrangement, or 0 with
-#            no test.
-#   perms    NULL (random permutations) or an n x n_perm integer matrix of
-#            0-based indices.
-#
-# With `observed = TRUE` (the tests), a count includes the observed
-# arrangement: `permutations = 1000` runs 999 random permutations, so that
-# p-values are whole numbers of thousandths. A matrix lists the random
-# permutations only, and the observed arrangement is counted on top. With
-# `observed = FALSE` (averages over random orders, which have no observed
-# arrangement: cca()'s adjusted R-squared, species_accumulation()), a count
-# is the number of random permutations.
+# 1 .. n per row. Returns list(n_perm, perms), where perms is NULL (random
+# permutations) or an n x n_perm integer matrix of 0-based indices.
 #------------------------------------------------------------------------------
-perm_matrix <- function (permutations, n, observed = TRUE) {
+perm_matrix <- function (permutations, n) {
 
   if (is.matrix(permutations)) {
 
@@ -914,7 +899,7 @@ perm_matrix <- function (permutations, n, observed = TRUE) {
     if (!all(ok))
       stop_input('Row ', which(!ok)[[1]], ' of `permutations` is not a permutation of 1 to ', n, '.')
 
-    return(list(n_perm = nrow(p), n_total = nrow(p) + as.integer(observed), perms = t(p) - 1L))
+    return(list(n_perm = nrow(p), perms = t(p) - 1L))
   }
 
   if (!is.numeric(permutations) || length(permutations) != 1 || !is.finite(permutations) ||
@@ -927,28 +912,7 @@ perm_matrix <- function (permutations, n, observed = TRUE) {
   if (permutations > 1e8)
     stop_input('`permutations` must be at most 1e8 (100 million).', arg = 'permutations')
 
-  if (!observed)
-    return (list(n_perm = as.integer(permutations), n_total = as.integer(permutations), perms = NULL))
-
-  n_perm <- perm_draws(permutations)
-  list(n_perm = n_perm, n_total = if (n_perm > 0L) n_perm + 1L else 0L, perms = NULL)
-}
-
-
-#------------------------------------------------------------------------------
-# The random permutations a test runs for a `permutations` count (already
-# checked to be a whole number of at least 0): one fewer, as the observed
-# arrangement is one of them. 0 for no test.
-#------------------------------------------------------------------------------
-perm_draws <- function (permutations) {
-
-  if (permutations == 1)
-    stop_input(
-      '`permutations` counts the observed arrangement as one of them, so 1 ',
-      'leaves no random permutations. Give 0 for no test, or at least 2.',
-      arg = 'permutations' )
-
-  max(as.integer(permutations) - 1L, 0L)
+  list(n_perm = as.integer(permutations), perms = NULL)
 }
 
 

@@ -30,9 +30,7 @@ NetCoMi's \code{jaccQuant}.}
 
 \item{permutations}{How many permutations for the tests: of the
 features' cluster labels, for the adjusted Rand index; and, with
-\code{counts} and \code{groups}, of the samples' groups. Default \code{1000L}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
+\code{counts} and \code{groups}, of the samples' groups. Default \code{999L}.
 \code{0L} for no tests.}
 
 \item{counts}{The count table both networks were estimated from (all
@@ -126,7 +124,7 @@ union, not on how many features there are.)
 \code{cluster} columns as they are, so cluster 0 (features alone in their
 cluster) is one cluster, as in NetCoMi. Its p-value tests the null
 hypothesis ARI = 0: the cluster labels of \code{y} are permuted over the
-features \eqn{B} = \code{permutations - 1} times, and \eqn{p = (1 + \#\{|ARI_b| \ge
+features \code{permutations} times, and \eqn{p = (1 + \#\{|ARI_b| \ge
 |ARI|\}) / (B + 1)}. This is two-sided, as NetCoMi's p-values are
 (its documentation describes a one-sided test; its outputs, compared
 over 20,000 permutations, are two-sided); NetCoMi adds no 1 to the
@@ -192,7 +190,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # Group-permutation tests (slow: 2 x 19 SparCC runs)
     cmp <- assoc_network_compare(
-      nx, ny, permutations = 20, counts = counts, groups = groups,
+      nx, ny, permutations = 19, counts = counts, groups = groups,
       assoc_args = list(n_draws = 10) )
     cmp$global
 

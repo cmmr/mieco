@@ -63,9 +63,7 @@
 #'   * `'onedf'`: Each column of the model matrix in turn, such as each
 #'     contrast of a factor.
 #'
-#' @param permutations  The number of permutations. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones.
 #'
@@ -82,7 +80,7 @@
 #'   * `p_value`: Its permutation p-value.
 #'   * `z`: Its standardized effect size,
 #'     `(F - mean(f_perm)) / sd(f_perm)`, as `summary(vegan::permustats())`.
-#'   * `n_perm`: The number of permutations, the observed one included.
+#'   * `n_perm`: The number of permutations.
 #'   * `r2`: The model's \eqn{R^2}: the proportion of the total sum of squares
 #'     it explains.
 #'   * `table`: The table of `vegan::adonis2()`: a data frame (of class
@@ -127,7 +125,7 @@
 #' permutation, the samples' distances are shuffled relative to the metadata
 #' and \eqn{F} is recomputed. The p-value is the proportion of permutations,
 #' counting the observed one, with an \eqn{F} at least as large:
-#' \eqn{(1 + \#\{F_{perm} \ge F\}) / permutations}. As in `adonis2()`,
+#' \eqn{(1 + \#\{F_{perm} \ge F\}) / (1 + permutations)}. As in `adonis2()`,
 #' permuted statistics within `sqrt(.Machine$double.eps)` of the observed one
 #' count as ties.
 #'
@@ -248,7 +246,7 @@
 #'
 permanova <- function (
     dm, formula = NULL, data = NULL, groups = NULL, by = 'overall',
-    pairwise = FALSE, p_adjust = 'holm', permutations = 1000L,
+    pairwise = FALSE, p_adjust = 'holm', permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -521,7 +519,7 @@ permanova <- function (
 ' ),
     'Permutation: ', if (permutation == 'within strata') 'free, within strata' else permutation, '
 ',
-    'Number of permutations: ', pm$n_total, '
+    'Number of permutations: ', pm$n_perm, '
 ' )
 
   table <- structure(
@@ -564,7 +562,7 @@ permanova <- function (
     statistic   = c(F = f0),
     p_value     = p_model,
     z           = perm_z(f0, f_perm),
-    n_perm      = pm$n_total,
+    n_perm      = pm$n_perm,
     n_samples   = n,
     r2          = if (total > 0) ss_full[[1]] / total else NA_real_,
     table       = table,

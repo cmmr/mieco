@@ -171,8 +171,8 @@
   rb_o <- pcoa(bray(rb_m, margin = 2, cpus = 1), cpus = 1)
   expect_identical(pcoa_biplot(rb_o, rb, cpus = 1), pcoa_biplot(rb_o, rb_m, margin = 2, cpus = 1))
   expect_identical(
-    envfit(rb_o, counts = rb, permutations = 10, cpus = 1),
-    envfit(rb_o, counts = rb_m, margin = 2, permutations = 10, cpus = 1) )
+    envfit(rb_o, counts = rb, permutations = 9, cpus = 1),
+    envfit(rb_o, counts = rb_m, margin = 2, permutations = 9, cpus = 1) )
 
 
 

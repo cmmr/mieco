@@ -76,8 +76,8 @@
   dm <- bray(iris[1:30, 1:4])
   expect_identical(dist_ord(dm, 'pcoa', n_axes = 2, cpus = 1), pcoa(dm, n_axes = 2, cpus = 1))
   expect_identical(
-    dist_test(dm, 'mantel', iris$Petal.Width[1:30], method = 'spearman', permutations = 10, cpus = 1),
-    mantel(dm, iris$Petal.Width[1:30], method = 'spearman', permutations = 10, cpus = 1) )
+    dist_test(dm, 'mantel', iris$Petal.Width[1:30], method = 'spearman', permutations = 9, cpus = 1),
+    mantel(dm, iris$Petal.Width[1:30], method = 'spearman', permutations = 9, cpus = 1) )
   x <- matrix(c(0, 1, 2, 3, 0, 5), 2)
   expect_identical(replace_zeros(x, 'mult', delta = 0.01, margin = 2L),
                    replace_zeros_mult(x, delta = 0.01, margin = 2L))

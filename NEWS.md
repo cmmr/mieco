@@ -17,18 +17,6 @@
   * In the model methods of differential abundance and `alpha_lm()`,
     `groups` alone is the model `~ groups`; with `formula`, the new `term`
     argument names the term of interest.
-  * `permutations` counts the observed arrangement of the samples as one
-    of the permutations, and defaults to `1000`: 999 random permutations
-    and the observed one, so that p-values are whole numbers of
-    thousandths (`p = (1 + k) / permutations`). A result's `n_perm` is
-    that total. vegan and scikit-bio count only the random permutations,
-    so their `permutations = 999` is mieco's `permutations = 1000`.
-    `permutations = 1` is an error, and a `permutations` matrix still
-    lists the random permutations only. This applies to every permutation
-    test (see the new `?mieco_permutations`); `cca()`, `varpart()`,
-    `species_accumulation()` and `species_pool_accumulation()`, which
-    average over random permutations and test nothing, keep counting the
-    random ones.
   * `p_adjust` defaults to `'BH'` where p-values are adjusted across
     features (the differential abundance methods, `simper()`,
     `indicator_species()`, `lefse()`), and to `'holm'` where they are
@@ -1530,7 +1518,7 @@
   rounding. `conc`, `neg` and `batch` can be columns of `data`. Threaded C
   over a sparse table, the same for any `cpus`. `plot()` draws the score
   histogram (for choosing `threshold`) or each feature's prevalence in the
-  controls against the samples, and `decontam_plot()` a feature's
+  controls against the samples, and `frequency_plot()` a feature's
   frequency against `conc` with both fitted models.
 
 * New `neutral_model()` fits Sloan et al.'s (2006) neutral community model

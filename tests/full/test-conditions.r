@@ -105,10 +105,10 @@ expect_inherits(e, 'mieco_input_error')
 #--------------------------------------------------
 mna <- meta
 mna$g[4] <- NA
-expect_warning(permanova(dm, 'g', mna, permutations = 10, cpus = 1), class = 'mieco_na_dropped')
-expect_warning(permanova(dm, 'g', mna, permutations = 10, cpus = 1), class = 'mieco_warning')
+expect_warning(permanova(dm, 'g', mna, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
+expect_warning(permanova(dm, 'g', mna, permutations = 9, cpus = 1), class = 'mieco_warning')
 expect_silent(withCallingHandlers(
-  permanova(dm, 'g', mna, permutations = 10, cpus = 1),
+  permanova(dm, 'g', mna, permutations = 9, cpus = 1),
   mieco_na_dropped = function (w) invokeRestart('muffleWarning') ))
 
 e <- catch(first_differences(shannon(cnt), rep(1:6, 2), c(NA, rep(1:2, each = 6)[-1])))

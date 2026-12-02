@@ -151,16 +151,16 @@
   expect_identical(q(cross_assoc(as.data.frame(cnt), env)), base)
 
   for (m in c('spearman', 'pearson', 'kendall')) {
-    one <- q(cross_assoc(cnt, env, method = m, permutations = 50L, cpus = 1L))
+    one <- q(cross_assoc(cnt, env, method = m, permutations = 49L, cpus = 1L))
     for (cp in c(2L, 3L, 4L))
-      expect_identical(q(cross_assoc(cnt, env, method = m, permutations = 50L, cpus = cp)), one, info = m)
+      expect_identical(q(cross_assoc(cnt, env, method = m, permutations = 49L, cpus = cp)), one, info = m)
   }
-  one <- q(cross_assoc(cnt, env[vars], given = f$z, permutations = 100L, cpus = 1L))
-  expect_identical(q(cross_assoc(cnt, env[vars], given = f$z, permutations = 100L, cpus = 4L)), one)
-  expect_identical(q(cross_assoc(cnt, env[vars], given = f$z, permutations = 100L, cpus = 1L)), one)
+  one <- q(cross_assoc(cnt, env[vars], given = f$z, permutations = 99L, cpus = 1L))
+  expect_identical(q(cross_assoc(cnt, env[vars], given = f$z, permutations = 99L, cpus = 4L)), one)
+  expect_identical(q(cross_assoc(cnt, env[vars], given = f$z, permutations = 99L, cpus = 1L)), one)
   expect_false(identical(
-    q(cross_assoc(cnt, env[vars], permutations = 100L, seed = 1L))$p_value,
-    q(cross_assoc(cnt, env[vars], permutations = 100L, seed = 2L))$p_value ))
+    q(cross_assoc(cnt, env[vars], permutations = 99L, seed = 1L))$p_value,
+    q(cross_assoc(cnt, env[vars], permutations = 99L, seed = 2L))$p_value ))
 
   # Dense input with zeros equals cor(method = 'spearman') of the counts.
   expect_equal(
@@ -180,7 +180,7 @@
     hit <- Reduce(`+`, lapply(1:99, function (b)
       abs(cor(rel[, 1:8], y[P[b, ], ], method = m)) >= abs(obs) - sqrt(.Machine$double.eps) ))
     expect_identical(as.matrix(rp, 'p_value'), (hit + 1) / 100, info = m)
-    expect_identical(attr(rp, 'n_perm'), 100L)  # The 99 of `P` and the observed one.
+    expect_identical(attr(rp, 'n_perm'), 99L)
   }
   # With `given`: the residuals of y are permuted (ter Braak).
   rp  <- cross_assoc(rel[, 1:8], y, norm = 'none', given = f$z, permutations = P)
@@ -193,13 +193,13 @@
   expect_identical(as.matrix(rp, 'p_value'), (hit + 1) / 100)
 
   # Random permutations: p in [1/(B+1), 1]; strata keep their samples.
-  rp <- q(cross_assoc(cnt, env, permutations = 200L))
+  rp <- q(cross_assoc(cnt, env, permutations = 199L))
   ok <- !is.na(rp$association)
   expect_true(all(rp$p_value[ok] >= 1 / 200 & rp$p_value[ok] <= 1))
   expect_true(all(is.na(rp$p_value[!ok])))
   expect_identical(rp$p_value[rp$x == 'Taxon01' & rp$y == 'ph'], 1 / 200)
   st <- rep(1:2, each = 20)
-  rs <- q(cross_assoc(cnt, env, permutations = 20L, strata = st))
+  rs <- q(cross_assoc(cnt, env, permutations = 19L, strata = st))
   expect_true(all(rs$p_value >= 1 / 20, na.rm = TRUE))
   expect_error(cross_assoc(cnt, env, permutations = P), 'without NAs')
 
@@ -207,7 +207,7 @@
   # own permutations of those samples, from `seed` for the first set and
   # pair_seed(seed, k) for set k + 1.
   y  <- env[c('ph', 'salt', 'od', 'depth')]
-  rp <- cross_assoc(rel[, 1:6], y, norm = 'none', permutations = 50L, seed = 5L)
+  rp <- cross_assoc(rel[, 1:6], y, norm = 'none', permutations = 49L, seed = 5L)
   sets <- list(c('ph', 'od'), 'salt', 'depth')
   seeds <- c(5L, pair_seed(5L, 1L), pair_seed(5L, 2L))
   for (k in 1:3) {

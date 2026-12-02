@@ -28,9 +28,7 @@
 #'
 #' @param permutations  How many permutations for the tests: of the
 #'        features' cluster labels, for the adjusted Rand index; and, with
-#'        `counts` and `groups`, of the samples' groups. Default `1000L`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#'        `counts` and `groups`, of the samples' groups. Default `999L`.
 #'        `0L` for no tests.
 #'
 #' @param counts  The count table both networks were estimated from (all
@@ -114,7 +112,7 @@
 #' `cluster` columns as they are, so cluster 0 (features alone in their
 #' cluster) is one cluster, as in NetCoMi. Its p-value tests the null
 #' hypothesis ARI = 0: the cluster labels of `y` are permuted over the
-#' features \eqn{B} = `permutations - 1` times, and \eqn{p = (1 + \#\{|ARI_b| \ge
+#' features `permutations` times, and \eqn{p = (1 + \#\{|ARI_b| \ge
 #' |ARI|\}) / (B + 1)}. This is two-sided, as NetCoMi's p-values are
 #' (its documentation describes a one-sided test; its outputs, compared
 #' over 20,000 permutations, are two-sided); NetCoMi adds no 1 to the
@@ -179,12 +177,12 @@
 #'
 #'     # Group-permutation tests (slow: 2 x 19 SparCC runs)
 #'     cmp <- assoc_network_compare(
-#'       nx, ny, permutations = 20, counts = counts, groups = groups,
+#'       nx, ny, permutations = 19, counts = counts, groups = groups,
 #'       assoc_args = list(n_draws = 10) )
 #'     cmp$global
 #'
 assoc_network_compare <- function (
-    x, y, quantile = 0.75, permutations = 1000L,
+    x, y, quantile = 0.75, permutations = 999L,
     counts = NULL, groups = NULL, data = NULL,
     assoc_args = list(), network_args = list(),
     p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
@@ -201,7 +199,7 @@ assoc_network_compare <- function (
 # `group_perms`, one of the samples (n_samples x B) for the group test,
 # replacing the random ones (for exact comparisons with other software).
 network_compare_core <- function (
-    x, y, quantile = 0.75, permutations = 1000L,
+    x, y, quantile = 0.75, permutations = 999L,
     counts = NULL, groups = NULL, data = NULL,
     assoc_args = list(), network_args = list(),
     p_adjust = 'BH', seed = 0L, cpus = n_cpus(),
@@ -219,7 +217,7 @@ network_compare_core <- function (
   if (!is.numeric(permutations) || length(permutations) != 1L || !is.finite(permutations) ||
       permutations < 0 || permutations %% 1 != 0 || permutations > 1e8)
     stop_input('`permutations` must be a whole number from 0 to 1e8.', arg = 'permutations')
-  permutations <- perm_draws(permutations)  # The random ones, from here on.
+  permutations <- as.integer(permutations)
 
   if (!is.list(assoc_args) || !is.list(network_args))
     stop_input('`assoc_args` and `network_args` must be lists.', arg = 'assoc_args')
@@ -356,7 +354,7 @@ network_compare_core <- function (
     class = 'mieco_network_compare' )
   if (!is.null(mx)) attr(res, 'method') <- mx
   attr(res, 'quantile')     <- as.double(quantile)
-  attr(res, 'permutations') <- if (is.null(pm)) 0L else ncol(pm) + 1L  # With the observed one.
+  attr(res, 'permutations') <- if (is.null(pm)) 0L else ncol(pm)
   if (!is.null(grp_names)) attr(res, 'groups') <- grp_names
   set_display(res, title = title_of('Comparison', display_title(x)))
 }

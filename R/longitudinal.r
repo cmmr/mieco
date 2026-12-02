@@ -600,7 +600,7 @@ volatility <- function (
 #'     # NMIT's test: a PERMANOVA of the subjects.
 #'     subj <- unique(meta)
 #'     rownames(subj) <- subj$subject
-#'     permanova(d, 'diet', subj, permutations = 100)
+#'     permanova(d, 'diet', subj, permutations = 99)
 #'
 nmit <- function (
     counts, subjects, data = NULL, method = 'kendall',

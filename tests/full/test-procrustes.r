@@ -129,7 +129,7 @@
   expect_true(attr(procrustes(cf$R, X[, 1:2]), 'ss') < 1e-20)
   expect_true(attr(procrustes(cf$R, X[, 1:2], dilate = FALSE), 'ss') > 0.1)
   expect_equal(attr(procrustes(cf$R, X[, 1:2]), 'dilation'), 1 / 2.5)
-  expect_true(procrustes_test(X, X, permutations = 10)$statistic[['r']] > 1 - 1e-12)
+  expect_true(procrustes_test(X, X, permutations = 9)$statistic[['r']] > 1 - 1e-12)
 
 
 
@@ -158,14 +158,14 @@
   expect_equal(no_display(procrustes(d1, d2, n_axes = 2)), no_display(procrustes(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2))))
   expect_equal(no_display(procrustes(d1, X)), no_display(procrustes(pcoa(d1), X)))
   expect_equal(
-    no_display(procrustes_test(d1, d2, n_axes = 2, permutations = 20)),
-    no_display(procrustes_test(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2), permutations = 20)) )
+    no_display(procrustes_test(d1, d2, n_axes = 2, permutations = 19)),
+    no_display(procrustes_test(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2), permutations = 19)) )
 
 
 
   # Result format: procrustes_test(). ====
 
-  pt <- procrustes_test(Y, X, permutations = 100, cpus = 1)
+  pt <- procrustes_test(Y, X, permutations = 99, cpus = 1)
 
   expect_identical(class(pt), c('mieco_procrustes_test', 'mieco_test'))
   expect_identical(names(pt), c(
@@ -173,7 +173,7 @@
   expect_identical(names(pt$statistic), 'r')
   expect_identical(pt$n, n)
   expect_identical(pt$n_axes, 2L)
-  expect_identical(pt$n_perm, 100L)
+  expect_identical(pt$n_perm, 99L)
   expect_identical(pt$permutation, 'free')
   expect_identical(length(attr(pt, 'r_perm')), 99L)
   expect_equal(pt$statistic[['r']], sqrt(1 - pt$ss))
@@ -200,7 +200,7 @@
 
   # Strata.
   strata <- rep(1:2, n / 2)
-  ps <- procrustes_test(cf$N, X[, 1:2], permutations = 100, strata = strata)
+  ps <- procrustes_test(cf$N, X[, 1:2], permutations = 99, strata = strata)
   expect_identical(ps$permutation, 'within strata')
   expect_identical(procrustes_test(cf$N, X[, 1:2], permutations = ex$perms[1:5, ])$permutation, 'supplied matrix')
   expect_error(
@@ -211,16 +211,16 @@
 
   # Reproducible, and identical for any number of threads. ====
 
-  a <- procrustes_test(cf$N, X[, 1:2], permutations = 200, seed = 3, cpus = 1)
-  expect_identical(procrustes_test(cf$N, X[, 1:2], permutations = 200, seed = 3, cpus = 1), a)
+  a <- procrustes_test(cf$N, X[, 1:2], permutations = 199, seed = 3, cpus = 1)
+  expect_identical(procrustes_test(cf$N, X[, 1:2], permutations = 199, seed = 3, cpus = 1), a)
   for (cpus in c(2, 4, 8))
-    expect_identical(procrustes_test(cf$N, X[, 1:2], permutations = 200, seed = 3, cpus = cpus), a, info = cpus)
+    expect_identical(procrustes_test(cf$N, X[, 1:2], permutations = 199, seed = 3, cpus = cpus), a, info = cpus)
   expect_false(identical(
-    attr(procrustes_test(cf$N, X[, 1:2], permutations = 200, seed = 4), 'r_perm'),
+    attr(procrustes_test(cf$N, X[, 1:2], permutations = 199, seed = 4), 'r_perm'),
     attr(a, 'r_perm') ))
   expect_identical(
-    procrustes_test(cf$N, X[, 1:2], permutations = 100, strata = strata, cpus = 1),
-    procrustes_test(cf$N, X[, 1:2], permutations = 100, strata = strata, cpus = 4) )
+    procrustes_test(cf$N, X[, 1:2], permutations = 99, strata = strata, cpus = 1),
+    procrustes_test(cf$N, X[, 1:2], permutations = 99, strata = strata, cpus = 4) )
   expect_identical(procrustes(d1, d2, n_axes = 2, cpus = 1), procrustes(d1, d2, n_axes = 2, cpus = 4))
 
 
@@ -231,7 +231,7 @@
   two <- matrix(c(0, 1, 0, 0), 2)
   expect_true(attr(procrustes(two, two * 3), 'ss') < 1e-20)
   three <- matrix(c(0, 1, 0, 0, 0, 1), 3)
-  p3 <- procrustes_test(three, three[c(2, 1, 3), ], permutations = 10)
+  p3 <- procrustes_test(three, three[c(2, 1, 3), ], permutations = 9)
   expect_true(is.finite(p3$statistic) && p3$p_value > 0 && p3$p_value <= 1)
 
   # One axis: a reflection at most.
@@ -242,7 +242,7 @@
   # Duplicate points (ties) are fine.
   dup <- rbind(X[1:5, 1:2], X[1:5, 1:2])
   rownames(dup) <- NULL
-  expect_true(is.finite(procrustes_test(dup, dup[, 2:1], permutations = 10)$statistic))
+  expect_true(is.finite(procrustes_test(dup, dup[, 2:1], permutations = 9)$statistic))
 
   # No variation.
   flat <- matrix(1, 4, 2)

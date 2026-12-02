@@ -241,7 +241,7 @@ species_accumulation <- function (
   else if (method %in% c('random', 'collector')) {
 
     if (method == 'random') {
-      pm <- perm_matrix(permutations, inp$n, observed = FALSE)
+      pm <- perm_matrix(permutations, inp$n)
       if (pm$n_perm < 1)
         stop_input('`permutations` must be at least 1.', arg = 'permutations')
       if (!is.null(pm$perms) && inp$grouped)
@@ -586,7 +586,7 @@ species_pool_accumulation <- function (
   cutoff     <- rc_check_whole(cutoff, 'cutoff', 1, 'a whole number of at least 1')
   conf_level <- hx_check_conf(conf_level)
 
-  pm <- perm_matrix(permutations, inp$n, observed = FALSE)
+  pm <- perm_matrix(permutations, inp$n)
   if (pm$n_perm < 1)
     stop_input('`permutations` must be at least 1.', arg = 'permutations')
   if (!is.null(pm$perms) && inp$grouped)

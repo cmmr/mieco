@@ -48,7 +48,7 @@ variables share a level's name.
 }
 \examples{
     ord <- pcoa(bray(iris[, 1:4]))
-    fit <- envfit(ord, iris, permutations = 100)
+    fit <- envfit(ord, iris, permutations = 99)
 
     plot(ord, 'Species', iris)
     plot(fit, add = TRUE)

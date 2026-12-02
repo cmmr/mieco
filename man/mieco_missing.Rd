@@ -81,7 +81,7 @@ samples with a missing group as a group of their own, labelled \code{NA}.
       ph        = c(6.1, NA, 7.2, 6.8) )
 
     # Warns that the second sample was left out; the test uses 3.
-    res <- mantel(dm, 'ph', meta, permutations = 100, seed = 1)
+    res <- mantel(dm, 'ph', meta, permutations = 99, seed = 1)
     res$n_samples
 
 }

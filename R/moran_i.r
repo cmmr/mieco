@@ -98,9 +98,7 @@
 #'        chance), `'less'` (more negative: neighbours are less alike), or
 #'        `'two.sided'`. Default: `'greater'`.
 #'
-#' @param permutations  The number of permutations. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones: each
 #'        permutation `p` gives sample `i` the value of sample `p[i]`.
@@ -113,7 +111,7 @@
 #'   * `statistic`: Moran's I, `c(I = ...)`.
 #'   * `p_value`: The permutation p-value.
 #'   * `z`: The standardized effect size, `(I - mean(i_perm)) / sd(i_perm)`.
-#'   * `n_perm`: The number of permutations, the observed one included.
+#'   * `n_perm`: The number of permutations.
 #'   * `expected`: The expected value of I under no spatial
 #'     autocorrelation, \eqn{-1 / (n - 1)}.
 #'   * `sd_norm`, `p_value_norm`: The standard deviation of I, and the
@@ -159,7 +157,7 @@
 #' The permutation test shuffles the values among the samples, holding the
 #' weights fixed, and recomputes I. The p-value is the proportion of
 #' permutations, counting the observed one, with an I at least as extreme:
-#' \eqn{(1 + \#\{I_{perm} \ge I\}) / permutations} for
+#' \eqn{(1 + \#\{I_{perm} \ge I\}) / (1 + permutations)} for
 #' `alternative = 'greater'`. Permuted statistics within
 #' `sqrt(.Machine$double.eps)` of the observed one count as ties.
 #'
@@ -242,7 +240,7 @@
 #'
 moran_i <- function (
     x, space, data = NULL, style = 'row', alternative = 'greater',
-    permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
+    permutations = 999L, seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
   validate_cpus()
@@ -286,7 +284,7 @@ moran_i <- function (
     statistic    = c(I = i_obs),
     p_value      = perm_p(i_obs, i_perm, alternative),
     z            = perm_z(i_obs, i_perm),
-    n_perm       = pm$n_total,
+    n_perm       = pm$n_perm,
     n_samples    = n,
     expected     = mom$expected,
     sd_norm      = mom$sd_norm,

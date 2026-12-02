@@ -46,7 +46,7 @@ reference:
   contents:
   - decontam
   - plot.mieco_decontam
-  - decontam_plot
+  - frequency_plot
 - subtitle: Batch correction
   desc: Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR).
   contents:
@@ -419,7 +419,6 @@ reference:
   - list_wrappers
   - mieco_kinds
   - mieco_missing
-  - mieco_permutations
   - mieco_conditions
   - n_cpus
   - blas_threads

@@ -58,10 +58,7 @@ are at most \eqn{g - 1}, and no more than \eqn{m}; a larger
 \code{n_axes} is reduced to that.}
 
 \item{permutations}{The number of permutations for the test of the
-trace statistic. Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
-Alternatively, a matrix with one
+trace statistic. Default: \code{999}. Alternatively, a matrix with one
 permutation of \code{1:n} per row, as from \code{permute::shuffleSet()}, to
 use instead of random ones. \code{0} skips the test.}
 
@@ -112,7 +109,7 @@ all the canonical axes (Pillai's trace, for a MANOVA of the
 \item \code{p_value}: The permutation p-value of \code{trace_stat}: the proportion
 of permutations, counting the observed one, with a trace at least as
 large. \code{NA} without permutations.
-\item \code{n_perm}: The number of permutations, the observed one included.
+\item \code{n_perm}: The number of permutations.
 \item \code{trace_perm}: The trace of each permutation.
 \item \code{scaling}: The coefficients of the canonical axes on the PCoA axes:
 one row per PCoA axis and one column per canonical axis, as
@@ -253,7 +250,7 @@ matrix or data frame without the attributes.
 \examples{
     # CAP of iris, from Bray-Curtis distances.
     dm  <- bray(iris[, 1:4])
-    ord <- capda(dm, 'Species', iris, permutations = 100)
+    ord <- capda(dm, 'Species', iris, permutations = 99)
     ord
     plot(ord, 'Species', iris)
 

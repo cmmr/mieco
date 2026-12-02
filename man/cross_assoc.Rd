@@ -172,8 +172,8 @@ Kendall's is the normal approximation with the tie-corrected variance
 
 With \code{permutations}, the rows of \code{y} are permuted, the same permutation
 for every pair (which keeps the correlations within each table), and
-\eqn{p = (1 + \#\{|r_b| \ge |r|\}) / (B + 1)} for \eqn{B} = \code{permutations - 1}
-random permutations. With \code{given}, the residuals of \code{y} are permuted (ter
+\eqn{p = (1 + \#\{|r_b| \ge |r|\}) / (B + 1)} for \eqn{B}
+permutations. With \code{given}, the residuals of \code{y} are permuted (ter
 Braak 1992). With \code{NA}s in \code{y}, the variables with the same samples
 missing share their permutations, of their own samples; a
 \code{permutations} matrix then can't be used.

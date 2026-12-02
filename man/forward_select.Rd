@@ -87,10 +87,8 @@ first, and select nothing if it is not significant (p-value above
 \code{alpha}), as Blanchet et al. (2008) recommend. \code{FALSE} skips the
 test, as \code{ordiR2step()} does. Default: \code{TRUE}.}
 
-\item{permutations}{The number of permutations for each test. Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
-Alternatively, a matrix with one permutation of \code{1:n} per
+\item{permutations}{The number of permutations for each test. Default:
+\code{999}. Alternatively, a matrix with one permutation of \code{1:n} per
 row, as from \code{permute::shuffleSet()}, to use instead of random
 ones; the same permutations then serve every test, as when the
 same matrix is given to \code{ordiR2step()}. \code{0} runs no tests:

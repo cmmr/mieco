@@ -45,9 +45,7 @@
 #'        first two by default (its `choices = c(1, 2)`), so give `axes =
 #'        1:2` to compare with it.
 #'
-#' @param permutations  The number of permutations. Default: `1000`:
-#'        the observed arrangement and 999 random ones
-#'        (see [mieco_permutations]).
+#' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones.
 #'
@@ -116,7 +114,7 @@
 #'
 #' The p-value is the proportion of permutations of the samples, counting
 #' the observed data, with an \eqn{r^2} at least as large: \eqn{(1 +
-#' \#\{r^2_{perm} \ge r^2\}) / permutations}. As in `vegan::envfit()`,
+#' \#\{r^2_{perm} \ge r^2\}) / (1 + permutations)}. As in `vegan::envfit()`,
 #' permuted values within `sqrt(.Machine$double.eps)` of the observed one
 #' count as ties.
 #'
@@ -185,7 +183,7 @@
 #'
 envfit <- function (
     ord, data = NULL, counts = NULL, margin = 1L, norm = 'none',
-    pseudocount = NULL, axes = NULL, na.rm = FALSE, permutations = 1000L,
+    pseudocount = NULL, axes = NULL, na.rm = FALSE, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
@@ -290,7 +288,7 @@ envfit <- function (
 
   rownames(out) <- make.unique(as.character(rn))
   attr(out, 'r2_perm') <- r2_perm
-  attr(out, 'n_perm')  <- pm$n_total
+  attr(out, 'n_perm')  <- pm$n_perm
   class(out) <- c('mieco_envfit', 'data.frame')
 
   # The title names the ordination (?mieco_display).

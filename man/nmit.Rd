@@ -153,7 +153,7 @@ For large datasets, standard matrix operations may be slow. See
     # NMIT's test: a PERMANOVA of the subjects.
     subj <- unique(meta)
     rownames(subj) <- subj$subject
-    permanova(d, 'diet', subj, permutations = 100)
+    permanova(d, 'diet', subj, permutations = 99)
 
 }
 \references{

@@ -169,7 +169,7 @@
 #'     lda(pc, grp)
 #'
 #'     # Supervised: always validate the separation, e.g. with PERMANOVA.
-#'     permanova(bray(ex_counts), grp, permutations = 100)
+#'     permanova(bray(ex_counts), grp, permutations = 99)
 #'
 lda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',

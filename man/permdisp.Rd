@@ -65,9 +65,7 @@ p-values for multiple testing: one of \code{stats::p.adjust.methods}
 matches them. Giving it without \code{pairwise = TRUE} is an error.
 Default: \code{'holm'}.}
 
-\item{permutations}{The number of permutations. Default: \code{1000}:
-the observed arrangement and 999 random ones
-(see \link{mieco_permutations}).
+\item{permutations}{The number of permutations. Default: \code{999}.
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -94,7 +92,7 @@ these fields:
 \item \code{z}: How far \eqn{F} lies from its permuted values, in standard
 deviations: \eqn{(F - mean(F_{perm})) / sd(F_{perm})}, as
 \code{summary(vegan::permustats())}. \code{NA} with fewer than 2 permutations.
-\item \code{n_perm}: The number of permutations, the observed one included.
+\item \code{n_perm}: The number of permutations.
 \item \code{table}: The one-way ANOVA of the distances on the groups, as
 \code{permutest()$tab}: a data frame (of class \code{"anova"}) with rows
 \code{"Groups"} and \code{"Residuals"}, and columns \code{Df}, \verb{Sum Sq}, \verb{Mean Sq},
@@ -152,7 +150,7 @@ The test is the one-way ANOVA \eqn{F} of these distances. As in
 \code{permutest()}, the p-value comes from permuting the ANOVA's residuals (each
 distance minus its group's mean) among the samples: the proportion of
 permutations, counting the observed one, with an \eqn{F} at least as
-large, \eqn{(1 + \#\{F_{perm} \ge F\}) / permutations}. Permuted
+large, \eqn{(1 + \#\{F_{perm} \ge F\}) / (1 + permutations)}. Permuted
 statistics within \code{sqrt(.Machine$double.eps)} of the observed one count as
 ties. Pairwise \eqn{t} statistics permute the distances themselves, and
 count \eqn{|t_{perm}| \ge |t|}.

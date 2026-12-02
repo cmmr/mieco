@@ -62,10 +62,9 @@ res
 ```
 
 Species explain most of the variation between flowers (`R2`), and no
-permutation of the labels did as well (`p`). The observed labels count as one of
-the `permutations` (`?mieco_permutations`), so with the default of 1000 a
-p-value is a whole number of thousandths, and cannot be smaller than
-1 / `permutations`: use more permutations for a more precise one.
+permutation of the labels did as well (`p`). The p-value cannot be smaller
+than 1 / (`permutations` + 1), so use more permutations for a more precise
+one.
 
 `plot()` shows the pseudo-\(F\) of every permutation, and the observed one
 far beyond them:
@@ -239,7 +238,7 @@ two species, compared on their sepals alone.
 ```{r}
 pilot <- iris[c(51:62, 101:112), ]
 pwr   <- permanova_power(bray(pilot[, 1:2]), 'Species', pilot,
-                         n_draws = 100, permutations = 200)
+                         n_draws = 100, permutations = 199)
 pwr
 plot(pwr)
 ```

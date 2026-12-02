@@ -126,7 +126,7 @@
   expect_identical(lbl('mieco_decontam_not', test = 'prevalence'), 'decontam_not (prevalence)')
   expect_null(lbl('mieco_other'))
   meta <- data.frame(Species = iris$Species)
-  fit  <- envfit(pcoa(bray(iris[, 1:4], cpus = cpus), cpus = cpus), meta, permutations = 10, cpus = cpus)
+  fit  <- envfit(pcoa(bray(iris[, 1:4], cpus = cpus), cpus = cpus), meta, permutations = 9, cpus = cpus)
   out  <- capture.output(print(fit))
   expect_identical(out[[2]], '# Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
   expect_true(any(out == '# Attributes: r2_perm, n_perm'))

@@ -299,7 +299,7 @@
   expect_identical(match_batch_correction('ConQuR')$id, 'conqur')
 
   # Associations: SparCC.
-  z <- sparcc(counts[, 1:10], n_draws = 5L, permutations = 10L, cpus = cpus)
+  z <- sparcc(counts[, 1:10], n_draws = 5L, permutations = 9L, cpus = cpus)
   expect_true(inherits(z, 'mieco_dist') && attr(z, 'Size') == 10L && length(z) == 45L)
   expect_true(all(is.finite(z)) && identical(attr(z, 'method'), 'sparcc'))
   expect_identical(attr(z, 'Labels'), colnames(counts)[1:10])
@@ -324,7 +324,7 @@
   # Associations: SECOM (12 features give a warning: the biases need more).
   for (id in c('secom_pearson', 'secom_spearman', 'secom_dcor')) {
     sc <- suppressWarnings(
-      if (id == 'secom_dcor') secom_dcor(counts, permutations = 10L, cpus = cpus)
+      if (id == 'secom_dcor') secom_dcor(counts, permutations = 9L, cpus = cpus)
       else feature_assoc(counts, id, n_splits = 2L, cpus = cpus) )
     expect_true(inherits(sc, 'mieco_dist') && attr(sc, 'Size') == 12L && length(sc) == 66L, info = id)
     expect_true(all(is.finite(sc)) && all(abs(sc) <= 1) && identical(attr(sc, 'method'), id), info = id)
@@ -356,7 +356,7 @@
   expect_identical(names(ah), c('sample', 'positive', 'negative'))
   expect_true(all(ah$positive >= 0) && all(ah$negative <= 0))
   z2 <- sparcc(counts[, 1:10], n_draws = 5L, seed = 1L, cpus = cpus)
-  ac <- assoc_network_compare(an, assoc_network(z2, threshold = 0.2), permutations = 10L, cpus = cpus)
+  ac <- assoc_network_compare(an, assoc_network(z2, threshold = 0.2), permutations = 9L, cpus = cpus)
   expect_true(inherits(ac, 'mieco_network_compare') && nrow(ac$jaccard) == 5L)
   expect_true(nrow(ac$nodes) == 40L && all(ac$jaccard$p_less >= 0 & ac$jaccard$p_less <= 1))
   ad <- assoc_network_diff(z, z2)
@@ -427,7 +427,7 @@
   z <- suppressWarnings(linda(cz, ~ grp + x, meta, cpus = cpus))
   expect_true(inherits(z, 'mieco_linda') && nrow(z) == 24L && !anyNA(z$reject))
   expect_true(all(is.finite(z$log2_fc)) && all(z$p_value >= 0 & z$p_value <= 1))
-  z <- indicator_species(cz, 'grp', meta, permutations = 20, cpus = cpus)
+  z <- indicator_species(cz, 'grp', meta, permutations = 19, cpus = cpus)
   expect_true(inherits(z, 'mieco_indicator_species') && nrow(z) == 12L && identical(attr(z, 'method'), 'indicator_species'))
   expect_true(all(is.na(z$p_value) | (z$p_value > 0 & z$p_value <= 1)) && is.logical(z$reject) && !anyNA(z$reject))
   z <- linda(counts, ~ grp + x + (1 | subj), data.frame(meta, subj = rep(sprintf('s%d', 1:5), 4)), cpus = cpus)
@@ -557,7 +557,7 @@
   expect_true(is_ord(diffusion_map(dm, n_neighbors = 5, cpus = cpus), 'DC'))
   expect_true(is_ord(dbrda(dm, 'grp', meta, cpus = cpus), 'dbRDA'))
   expect_true(is_ord(capscale(dm, 'grp', meta, cpus = cpus), 'CAP'))
-  expect_true(is_ord(capda(dm, 'grp', meta, permutations = 10, cpus = cpus), 'CAP'))
+  expect_true(is_ord(capda(dm, 'grp', meta, permutations = 9, cpus = cpus), 'CAP'))
   expect_true(is_ord(pca(counts, cpus = cpus), 'PC'))
   expect_true(is_ord(rpca(counts, cpus = cpus), 'RPCA'))
   expect_true(is_ord(rpca_phylo(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'RPCA', n = 4L))
@@ -590,7 +590,7 @@
   expect_identical(dim(bp), c(ncol(counts), ncol(o)))
   expect_true(all(is.finite(bp)))
 
-  ef <- envfit(o, meta, permutations = 10, cpus = cpus)
+  ef <- envfit(o, meta, permutations = 9, cpus = cpus)
   expect_inherits(ef, 'data.frame')
   expect_true(all(ef$p_value >= 0 & ef$p_value <= 1))
 
@@ -600,7 +600,7 @@
 
   expect_true(any(grepl('PCoA1', capture.output(print(o)))))
 
-  sp <- simper(counts, 'grp', meta, permutations = 10, cpus = cpus)
+  sp <- simper(counts, 'grp', meta, permutations = 9, cpus = cpus)
   expect_inherits(sp, c('mieco_simper', 'data.frame'))
   expect_identical(dim(sp), c(12L, 10L))
   expect_true(all(is.finite(sp$average)) && all(sp$p_value > 0 & sp$p_value <= 1))
@@ -610,13 +610,13 @@
   expect_identical(dim(be), c(2L, 3L))
   expect_true(all(is.finite(be$correlation)) && all(abs(be$correlation) <= 1))
 
-  mc <- mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 10, cpus = cpus)
+  mc <- mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 9, cpus = cpus)
   expect_inherits(mc, c('mieco_mantel_correlogram', 'data.frame'))
   expect_identical(ncol(mc), 7L)
   expect_true(any(is.finite(mc$r)) && all(abs(mc$r) <= 1, na.rm = TRUE))
   expect_true(all(mc$p_adjusted >= 0 & mc$p_adjusted <= 1, na.rm = TRUE))
 
-  mr <- mantel_regression(dm ~ x + grp, data = meta, z = rep(1:4, 5), permutations = 10, cpus = cpus)
+  mr <- mantel_regression(dm ~ x + grp, data = meta, z = rep(1:4, 5), permutations = 9, cpus = cpus)
   expect_inherits(mr, 'mieco_mantel_regression')
   expect_identical(dim(mr$coefficients), c(4L, 5L))
   expect_true(all(is.finite(mr$coefficients$estimate)) && is.finite(mr$r_squared))
@@ -645,7 +645,7 @@
   expect_true(all(is.finite(vp$adj_r_squared)))
   expect_true(any(grepl('[a]', capture.output(print(vp)), fixed = TRUE)))
 
-  fs <- forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 10, alpha = 1, cpus = cpus)
+  fs <- forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)
   expect_inherits(fs, c('mieco_forward_select', 'data.frame'))
   expect_identical(ncol(fs), 8L)
   expect_true(is.finite(attr(fs, 'global')$adj_r_squared))
@@ -653,7 +653,7 @@
 
   prc <- principal_response_curves(
     counts, rep(c('c', 'd1', 'd2', 'c'), 5), rep(1:5, each = 4), norm = 'hellinger',
-    n_axes = 2, permutations = 10, cpus = cpus )
+    n_axes = 2, permutations = 9, cpus = cpus )
   expect_inherits(prc, 'mieco_prc')
   expect_identical(dim(prc$coefficients), c(15L, 4L))
   expect_true(all(is.finite(prc$coefficients$PRC1)) && all(is.finite(prc$weights)))
@@ -665,17 +665,17 @@
   # Distance-based tests. ====
 
   tests <- list(
-    permanova = permanova(dm, 'grp', meta, pairwise = TRUE, permutations = 10, cpus = cpus),
-    mrpp      = mrpp(dm, 'grp', meta, pairwise = TRUE, permutations = 10, cpus = cpus),
-    anosim    = anosim(dm, 'grp', meta, pairwise = TRUE, permutations = 10, cpus = cpus),
-    permdisp  = permdisp(dm, 'grp', meta, pairwise = TRUE, permutations = 10, cpus = cpus),
-    mantel    = mantel(dm, 'x', meta, permutations = 10, cpus = cpus),
-    mantel_partial = mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 10, cpus = cpus),
-    moran_i   = moran_i('x', dm, meta, permutations = 10, cpus = cpus),
-    procrustes_test = procrustes_test(o, pcoa(dm, n_axes = 2, cpus = cpus), permutations = 10, cpus = cpus),
-    dist_test = dist_test(dm, 'permanova', 'grp', meta, permutations = 10, cpus = cpus),
-    mirkat    = mirkat(dm, 'x', meta, p_method = 'permutation', permutations = 10, cpus = cpus),
-    mirkat_binary = mirkat(list(bc = dm, euc = dist(counts)), 'grp', meta, permutations = 10, cpus = cpus) )
+    permanova = permanova(dm, 'grp', meta, pairwise = TRUE, permutations = 9, cpus = cpus),
+    mrpp      = mrpp(dm, 'grp', meta, pairwise = TRUE, permutations = 9, cpus = cpus),
+    anosim    = anosim(dm, 'grp', meta, pairwise = TRUE, permutations = 9, cpus = cpus),
+    permdisp  = permdisp(dm, 'grp', meta, pairwise = TRUE, permutations = 9, cpus = cpus),
+    mantel    = mantel(dm, 'x', meta, permutations = 9, cpus = cpus),
+    mantel_partial = mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 9, cpus = cpus),
+    moran_i   = moran_i('x', dm, meta, permutations = 9, cpus = cpus),
+    procrustes_test = procrustes_test(o, pcoa(dm, n_axes = 2, cpus = cpus), permutations = 9, cpus = cpus),
+    dist_test = dist_test(dm, 'permanova', 'grp', meta, permutations = 9, cpus = cpus),
+    mirkat    = mirkat(dm, 'x', meta, p_method = 'permutation', permutations = 9, cpus = cpus),
+    mirkat_binary = mirkat(list(bc = dm, euc = dist(counts)), 'grp', meta, permutations = 9, cpus = cpus) )
 
   for (nm in names(tests)) {
     t <- tests[[nm]]
@@ -769,7 +769,7 @@
   expect_true(drawn(bc, type = 'means'))   # combat()
   expect_true(drawn(bs))   # combat_seq()
   expect_true(drawn(bq))   # conqur()
-  expect_true(is.data.frame(decontam_plot(counts, 'F1', dc_conc, dc_neg)))
+  expect_true(is.data.frame(frequency_plot(counts, 'F1', dc_conc, dc_neg)))
   expect_true(drawn(fit))   # ancombc2()
   expect_true(drawn(ancombc_global(fit, cpus = cpus)))
   expect_true(drawn(ancombc_pairwise(fit, cpus = cpus)))
@@ -858,7 +858,7 @@
 
   # Power analysis. ====
 
-  z <- permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 20, permutations = 50, cpus = cpus)
+  z <- permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 20, permutations = 49, cpus = cpus)
   expect_true(inherits(z, 'mieco_power') && nrow(z) == 2L && all(z$power >= 0 & z$power <= 1))
   z <- alpha_power(adiv, 'grp', meta, sizes = c(3, 5), cpus = cpus)
   expect_true(inherits(z, 'mieco_power') && nrow(z) == 4L && all(is.finite(z$power)))
@@ -886,7 +886,7 @@
   # Missing metadata: those samples are left out, with one classed warning.
   mna <- meta
   mna$grp[1] <- NA
-  expect_warning(z <- permanova(dm, 'grp', mna, permutations = 10, cpus = cpus), class = 'mieco_na_dropped')
+  expect_warning(z <- permanova(dm, 'grp', mna, permutations = 9, cpus = cpus), class = 'mieco_na_dropped')
   expect_identical(z$n_samples, nrow(meta) - 1L)
 
   expect_true(n_cpus() >= 1)

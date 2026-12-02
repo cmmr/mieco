@@ -57,7 +57,7 @@
       expect_identical(names(res), cols, info = lbl)
       expect_identical(unique(res$pair), unique(ex$pair), info = lbl)
       expect_identical(attr(res, 'permutation'), 'supplied matrix', info = lbl)
-      expect_identical(attr(res, 'n_perm'), nrow(cs$perms) + 1L, info = lbl)
+      expect_identical(attr(res, 'n_perm'), nrow(cs$perms), info = lbl)
 
       for (pr in unique(ex$pair)) {
         r <- res[res$pair == pr, ]
@@ -96,11 +96,11 @@
       # random ones within them too.
       if (!is.null(cs$blocks)) {
         st <- simper(cs$counts, cs$groups, strata = cs$blocks,
-                     permutations = 100, cpus = 1)
+                     permutations = 99, cpus = 1)
         expect_identical(attr(st, 'permutation'), 'within strata', info = lbl)
         expect_equal(st$average, res$average, info = lbl)
         expect_identical(simper(cs$counts, cs$groups, strata = cs$blocks,
-                                permutations = 100, cpus = max_cpus), st, info = lbl)
+                                permutations = 99, cpus = max_cpus), st, info = lbl)
       }
     }
   }
@@ -110,7 +110,7 @@
   # The averages sum to the mean between-group Bray-Curtis
   # dissimilarity. ====
 
-  res <- simper(cnt, grp, permutations = 100, cpus = 1)
+  res <- simper(cnt, grp, permutations = 99, cpus = 1)
   bm  <- as.matrix(bray(cnt, cpus = 1))
 
   for (pr in c('a-b', 'a-c', 'b-c')) {
@@ -136,7 +136,7 @@
     expect_equal(r$ratio, r$average / r$sd, info = pr)
   }
 
-  expect_identical(attr(res, 'n_perm'), 100L)
+  expect_identical(attr(res, 'n_perm'), 99L)
   expect_identical(attr(res, 'p_adjust'), 'BH')
   expect_identical(attr(res, 'permutation'), 'free')
   expect_identical(unique(res$pair), c('a-b', 'a-c', 'b-c'))
@@ -158,7 +158,7 @@
 
   # p_adjust: within each pair, leaving out NAs.
   for (m in c('none', 'BH', 'bonferroni')) {
-    r2 <- simper(cnt, grp, p_adjust = m, permutations = 100, cpus = 1)
+    r2 <- simper(cnt, grp, p_adjust = m, permutations = 99, cpus = 1)
     expect_identical(r2$p_value, res$p_value, info = m)
     expect_identical(attr(r2, 'p_adjust'), m, info = m)
     for (pr in unique(r2$pair))
@@ -170,37 +170,37 @@
 
   # Seeds and threads: reproducible, and the same for any `cpus`. ====
 
-  expect_identical(simper(cnt, grp, permutations = 200, seed = 3, cpus = 1),
-                   simper(cnt, grp, permutations = 200, seed = 3, cpus = max_cpus))
+  expect_identical(simper(cnt, grp, permutations = 199, seed = 3, cpus = 1),
+                   simper(cnt, grp, permutations = 199, seed = 3, cpus = max_cpus))
   expect_false(identical(
-    simper(cnt, grp, permutations = 200, seed = 3, cpus = 1)$p_value,
-    simper(cnt, grp, permutations = 200, seed = 4, cpus = 1)$p_value ))
+    simper(cnt, grp, permutations = 199, seed = 3, cpus = 1)$p_value,
+    simper(cnt, grp, permutations = 199, seed = 4, cpus = 1)$p_value ))
 
   st <- rep(1:3, 6)
-  expect_identical(simper(cnt, grp, strata = st, permutations = 200, cpus = 1),
-                   simper(cnt, grp, strata = st, permutations = 200, cpus = max_cpus))
+  expect_identical(simper(cnt, grp, strata = st, permutations = 199, cpus = 1),
+                   simper(cnt, grp, strata = st, permutations = 199, cpus = max_cpus))
 
   # A larger table, so that the observed sums split over several tasks.
   set.seed(5)
   big <- matrix(rpois(60 * 700, 1) * rbinom(60 * 700, 1, 0.2), 60, 700)
   big[, 1] <- big[, 1] + 1L
   bg  <- rep(c('u', 'v'), 30)
-  b1  <- simper(big, bg, permutations = 50, cpus = 1)
-  expect_identical(simper(big, bg, permutations = 50, cpus = max_cpus), b1)
+  b1  <- simper(big, bg, permutations = 49, cpus = 1)
+  expect_identical(simper(big, bg, permutations = 49, cpus = max_cpus), b1)
   expect_identical(b1$feature[1:3], as.character(order(-b1$average[order(as.integer(b1$feature))]))[1:3])
   expect_equal(sum(b1$average), mean(as.matrix(bray(big, cpus = 1))[bg == 'u', bg == 'v']), tolerance = 1e-12)
 
 
   # Strata that hold one group each: no permutation changes the groups, so
   # every permuted average ties the observed one, and every p-value is 1.
-  s2 <- simper(cnt[1:13, ], grp[1:13], strata = grp[1:13], permutations = 20, cpus = 1)
+  s2 <- simper(cnt[1:13, ], grp[1:13], strata = grp[1:13], permutations = 19, cpus = 1)
   expect_true(all(s2$p_value == 1 | is.na(s2$p_value)))
 
   # Two samples per group: a third of all permutations only swap samples
   # within the groups, and reproduce the observed averages, so no p-value
   # is below about 1/3 (vegan's rule would give the top taxon 1/(n+1)).
   s4 <- simper(cnt[c(1, 2, 8, 9), ],
-               grp[c(1, 2, 8, 9)], permutations = 1000, cpus = 1)
+               grp[c(1, 2, 8, 9)], permutations = 999, cpus = 1)
   expect_true(min(s4$p_value, na.rm = TRUE) > 0.25)
 
   # A supplied matrix is cut down to each pair, as in the pairwise tests.
@@ -220,20 +220,20 @@
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(cnt, sparse = TRUE)
-    expect_equal(simper(sp, grp, permutations = 100, cpus = 1), res, tolerance = 1e-12)
-    expect_equal(simper(Matrix::t(sp), grp, margin = 2, permutations = 100, cpus = 1), res, tolerance = 1e-12)
+    expect_equal(simper(sp, grp, permutations = 99, cpus = 1), res, tolerance = 1e-12)
+    expect_equal(simper(Matrix::t(sp), grp, margin = 2, permutations = 99, cpus = 1), res, tolerance = 1e-12)
   }
   if (requireNamespace('slam', quietly = TRUE))
-    expect_equal(simper(slam::as.simple_triplet_matrix(cnt), grp, permutations = 100, cpus = 1), res, tolerance = 1e-12)
+    expect_equal(simper(slam::as.simple_triplet_matrix(cnt), grp, permutations = 99, cpus = 1), res, tolerance = 1e-12)
 
-  expect_equal(simper(t(cnt), grp, margin = 2, permutations = 100, cpus = 1), res)
+  expect_equal(simper(t(cnt), grp, margin = 2, permutations = 99, cpus = 1), res)
   storage.mode(cnt) <- 'double'
-  expect_equal(simper(cnt, grp, permutations = 100, cpus = 1), res)
+  expect_equal(simper(cnt, grp, permutations = 99, cpus = 1), res)
 
   meta <- data.frame(row.names = rev(rownames(cnt)), g = rev(grp), s = rev(st))
-  expect_identical(simper(cnt, 'g', meta, permutations = 100, cpus = 1), res)
-  expect_identical(simper(cnt, 'g', meta, strata = 's', permutations = 100, cpus = 1),
-                   simper(cnt, grp, strata = st, permutations = 100, cpus = 1))
+  expect_identical(simper(cnt, 'g', meta, permutations = 99, cpus = 1), res)
+  expect_identical(simper(cnt, 'g', meta, strata = 's', permutations = 99, cpus = 1),
+                   simper(cnt, grp, strata = st, permutations = 99, cpus = 1))
   expect_identical(simper(cnt, factor(grp, levels = c('b', 'a', 'c', 'd')), permutations = 0, cpus = 1)$pair[[1]], 'b-a')
 
   un <- cnt
@@ -243,14 +243,14 @@
 
   # norm: the same as normalizing first.
   pc <- cnt / rowSums(cnt)
-  expect_equal(simper(cnt, grp, norm = 'percent', permutations = 100, cpus = 1),
-               simper(pc, grp, permutations = 100, cpus = 1), tolerance = 1e-12)
+  expect_equal(simper(cnt, grp, norm = 'percent', permutations = 99, cpus = 1),
+               simper(pc, grp, permutations = 99, cpus = 1), tolerance = 1e-12)
   hc <- sqrt(pc)
-  expect_equal(simper(cnt, grp, norm = 'hellinger', permutations = 100, cpus = 1),
-               simper(hc, grp, permutations = 100, cpus = 1), tolerance = 1e-12)
+  expect_equal(simper(cnt, grp, norm = 'hellinger', permutations = 99, cpus = 1),
+               simper(hc, grp, permutations = 99, cpus = 1), tolerance = 1e-12)
   bc <- (cnt > 0) + 0
-  expect_equal(simper(cnt, grp, norm = 'binary', permutations = 100, cpus = 1),
-               simper(bc, grp, permutations = 100, cpus = 1), tolerance = 1e-12)
+  expect_equal(simper(cnt, grp, norm = 'binary', permutations = 99, cpus = 1),
+               simper(bc, grp, permutations = 99, cpus = 1), tolerance = 1e-12)
 
 
 
@@ -264,19 +264,19 @@
   expect_identical(attr(r0, 'n_perm'), 0L)
 
   # Two groups: one pair.
-  r2 <- simper(cnt[1:13, ], grp[1:13], permutations = 10, cpus = 1)
+  r2 <- simper(cnt[1:13, ], grp[1:13], permutations = 9, cpus = 1)
   expect_identical(unique(r2$pair), 'a-b')
   expect_identical(nrow(r2), ncol(cnt))
 
   # A group of one sample.
   g1 <- c(rep('a', 17), 'z')
-  r1 <- simper(cnt, g1, permutations = 100, cpus = 1)
+  r1 <- simper(cnt, g1, permutations = 99, cpus = 1)
   expect_identical(unique(r1$pair), 'a-z')
   expect_true(all(is.finite(r1$sd)))
   expect_true(all(r1$p_value >= 1 / 100 | is.na(r1$p_value)))
 
   # Two groups of one sample: no sd; their Bray-Curtis broken down.
-  r11 <- simper(cnt[1:2, ], c('p', 'q'), permutations = 10, cpus = 1)
+  r11 <- simper(cnt[1:2, ], c('p', 'q'), permutations = 9, cpus = 1)
   expect_true(all(is.na(r11$sd)))
   expect_true(all(is.na(r11$ratio)))
   expect_equal(sum(r11$average), as.numeric(bray(cnt[1:2, ], cpus = 1)))
@@ -284,7 +284,7 @@
   # A taxon with the same abundance everywhere contributes nothing.
   cst <- cnt
   cst[, 'T3'] <- 4
-  rc <- simper(cst, grp, permutations = 20, cpus = 1)
+  rc <- simper(cst, grp, permutations = 19, cpus = 1)
   expect_identical(rc$average[rc$feature == 'T3'], rep(0, 3))
   expect_true(all(is.na(rc$p_value[rc$feature == 'T3'])))
 
