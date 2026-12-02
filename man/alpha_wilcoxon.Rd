@@ -142,9 +142,13 @@ default) for the first term.}
 order of \code{formula} (type I, \code{\link[stats:anova]{stats::anova()}}); \code{'margin'} for an
 F-test of each term that can be dropped from the model
 (\code{\link[stats:drop1]{stats::drop1()}}, type III for terms not in an interaction);
+\code{'joint'} for one F-test of the term of interest (\code{term}, else the
+first term) together with every term that contains it, such as
+\code{group} with \code{group:splines::ns(day, 3)}: does \code{term} make any
+difference at all? (see "Curves over time" below);
 \code{'overall'} for one F-test of the whole model; \code{'onedf'} for a
 t-test of each coefficient (\code{\link[stats:summary.lm]{stats::summary.lm()}}). Mixed models take
-\code{'margin'} (their default) or \code{'onedf'}.}
+\code{'margin'} (their default), \code{'joint'} or \code{'onedf'}.}
 
 \item{method}{\code{alpha_cor()}: \code{'spearman'} (the default; rank
 correlation) or \code{'pearson'}.}
@@ -179,9 +183,10 @@ counting half), \code{median_diff} (\code{group1}'s median minus \code{group2}'s
 \code{pairwise} attribute has \code{metric}, \code{group1}, \code{group2}, \code{n1}, \code{n2},
 then for Dunn's tests \code{mean_rank1}, \code{mean_rank2}, \code{z}, and for
 \code{posthoc = 'kruskal'} \code{h}; then \code{p_value} and \code{p_adjusted}.
-\item \code{alpha_lm()}: by \code{'terms'} or \code{'margin'}, \code{term}, \code{df}, \code{sum_sq},
-\code{mean_sq}, \code{f}, \code{den_df} and \code{p_value} (\code{'terms'} adds a
-\code{"Residuals"} row per metric, as \code{anova()}); by \code{'overall'}, \code{df},
+\item \code{alpha_lm()}: by \code{'terms'}, \code{'margin'} or \code{'joint'}, \code{term}, \code{df},
+\code{sum_sq}, \code{mean_sq}, \code{f}, \code{den_df} and \code{p_value} (\code{'terms'} adds a
+\code{"Residuals"} row per metric, as \code{anova()}; \code{'joint'} has one row per
+metric, whose \code{term} lists the terms tested, such as \code{"group + group:splines::ns(day, 3)"}); by \code{'overall'}, \code{df},
 \code{den_df}, \code{f}, \code{p_value}; by \code{'onedf'}, \code{covariate} (the design
 column, \code{'(Intercept)'} first), \code{estimate}, \code{se}, \code{t}, \code{dof},
 \code{ci_lower}, \code{ci_upper}, \code{p_value}. With \code{pairwise = TRUE}, the
@@ -254,7 +259,9 @@ normal p-value, as scikit-posthocs' \code{posthoc_dunn()} and FSA's
 \code{dunnTest()}.
 \item \code{alpha_lm()}: \code{lm(values ~ ...)} with \code{formula}'s design; by
 \code{'terms'}, \code{anova()}; by \code{'margin'}, \code{drop1(test = 'F')}; by
-\code{'overall'}, \code{summary()}'s F-statistic; by \code{'onedf'}, \code{summary()}'s
+\code{'overall'}, \code{summary()}'s F-statistic; by \code{'joint'}, \code{anova(m0, m1)} of
+the model \code{m1} and the model \code{m0} without the terms tested; by
+\code{'onedf'}, \code{summary()}'s
 coefficients with \code{confint()}'s intervals. With \code{pairwise = TRUE}, the
 differences between each pair of \code{groups}' levels in the one fitted
 model, with its residual degrees of freedom, as
@@ -265,7 +272,8 @@ interaction.
 \item \code{alpha_lm()} with \code{(1 | subject)}: a linear mixed model fitted by REML
 (as \code{lme4::lmer()}), with Satterthwaite's degrees of freedom for each
 coefficient and contrast (as lmerTest and \code{emmeans(..., lmer.df = 'satterthwaite')}); by \code{'margin'}, lmerTest's \code{drop1()}: an F-test of
-each term's coefficients, with the denominator degrees of freedom of
+each term's coefficients (by \code{'joint'}, of the coefficients of every
+term tested, as lmerTest's \code{contest(fit, L, joint = TRUE)}), with the denominator degrees of freedom of
 Fai & Cornelius (1996) for several (as lmerTest: 2 when a contrast's
 own degrees of freedom are 2 or fewer, and their common value when
 they are all equal). The subjects must not be determined by the fixed
@@ -306,10 +314,27 @@ trace the curve.
 shape, one shifted from the other; \code{~ group * splines::ns(day, 3)}
 gives each group a curve of its own. Add \code{(1 | subject)} when each
 subject was sampled several times.
-\item The spline's coefficients mean little one at a time: test its term as
-a whole, with \code{by = 'terms'} or \code{by = 'margin'}. The row
-\code{group:splines::ns(day, 3)} then tests whether the groups' curves
-differ in shape.
+\item The spline's coefficients mean little one at a time: test terms as a
+whole. Two questions are common:
+\itemize{
+\item \emph{Do the groups' curves differ at all?} \verb{by = 'joint', term = 'group'} tests the group effect and every group-by-spline
+coefficient together, in one F-test with one p-value. It is the
+question to ask first.
+\item \emph{Do they differ in shape?} \code{by = 'margin'} tests the interaction
+\code{group:splines::ns(day, 3)} alone: whether the curves differ beyond
+one being shifted from the other.
+}
+
+In simulated studies where both groups shared one curve (each subject
+sampled on 6 days, a random intercept per subject),
+\code{by = 'joint'} with \code{(1 | subject)} reported a difference 5.3\% of the
+time with 6 subjects and 5.6\% with 12 (a correct test: 5\%). A
+likelihood-ratio test of the same question, which \code{anova()} of two
+\code{lme4::lmer()} fits gives, reported one 12.6\% and 8.5\% of the time,
+and the same F-test without \code{(1 | subject)}, treating every sample as
+a different subject, 21\% and 18\%. When each subject's curve also
+tilted its own way, which a random intercept doesn't describe,
+\code{by = 'joint'} reported a difference about 9\% of the time.
 \item Each degree of freedom is one more coefficient for every group, so
 with few subjects keep it small: 2 to 4.
 \item \code{splines} comes with R. Write \code{splines::ns()}, or call
@@ -374,15 +399,18 @@ are those of base R to rounding (about \eqn{10^{-12}}).
 
     # Curves over time: 10 subjects in two groups, each sampled on six
     # days. Each group gets a curve of its own (a natural spline with 3
-    # degrees of freedom), and each subject a random intercept. The
-    # interaction's row tests whether the curves differ in shape.
+    # degrees of freedom), and each subject a random intercept. First:
+    # do the groups' curves differ at all? Then: do they differ in shape
+    # (the interaction's row)?
     long <- data.frame(
       subject = rep(paste0('P', 1:10), each = 6),
       group   = factor(rep(c('ctrl', 'abx'), each = 30), c('ctrl', 'abx')),
       day     = rep(c(0, 3, 7, 14, 21, 28), 10) )
     dip     <- ifelse(long$group == 'abx', -sin(pi * pmin(long$day, 21) / 21), 0)
     shannon <- 3 + dip + rnorm(10)[rep(1:10, each = 6)] / 3 + rnorm(60) / 4
-    alpha_lm(shannon, ~ group * splines::ns(day, 3) + (1 | subject), long)
+    curves <- ~ group * splines::ns(day, 3) + (1 | subject)
+    alpha_lm(shannon, curves, long, term = 'group', by = 'joint')
+    alpha_lm(shannon, curves, long)
 
 }
 \references{

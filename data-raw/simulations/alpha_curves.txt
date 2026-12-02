@@ -1,0 +1,8 @@
+# False positive rates at the 5% level: 10000 studies per row (lrt: 2000).
+# mieco 0.1.0, R 4.6.1, lme4 2.1.0.
+# Monte Carlo standard error near 5%: 0.0022 (joint), 0.0049 (lrt).
+   scenario subjects  joint joint_lm   lrt
+ intercepts        6 0.0530    0.210 0.126
+ intercepts       12 0.0557    0.183 0.085
+     slopes        6 0.0867    0.222 0.192
+     slopes       12 0.0897    0.192 0.123

@@ -623,3 +623,63 @@ and tested them.
   lmerTest and emmeans at 1e-6 (lme4's stopping); string formulas; `df =`
   and `knots =`; the `ns` not-found error; `pairwise` and `term`
   errors; `cpus` 1, 2, 4 identical.
+
+
+## Whole-curve test, `by = 'joint'` (D3, 2026-12-02)
+
+One p-value for "do the groups' curves differ at all": the term of
+interest and every term that contains it, tested together.
+
+The user's choices (asked with the evidence below):
+
+- **The test: an F-test**, not the likelihood-ratio test that `anova(m0,
+  m1)` of two `lmer()` fits runs. Linear models: the model refitted
+  without the tested columns, exactly `anova(lm0, lm1)`. Mixed models:
+  `lmm_ftest()` on those coefficients (Satterthwaite for one, Fai &
+  Cornelius for several), exactly lmerTest's `contest(fit, L, joint =
+  TRUE)`; the brief said "check against anova() of the nested lmerTest
+  models", which is the likelihood-ratio test, and the user chose the
+  F-test after seeing its false positives.
+- **The argument: `by = 'joint'`**, a fifth value of `by` (not `'term'`,
+  one letter from the default `'terms'`). Without `term`, the first term
+  of `formula` is tested. Mixed models take `'margin'` (default),
+  `'joint'`, `'onedf'`.
+- **The row label: the terms tested**, `"group + group:splines::ns(day,
+  3)"`. One row per metric, with the `'margin'` columns (`term`, `df`,
+  `sum_sq`, `mean_sq`, `f`, `den_df`, `p_value`).
+
+Made while implementing:
+
+- "Contains": term j contains the term of interest when every variable
+  of the latter (its column of `attr(terms, 'factors')`) is in term j. A
+  term in no interaction is its own `'margin'` test.
+- `'margin'` and `'joint'` share one helper, `drop_test()`, in
+  `alpha_lm_fit()`. The print header says "joint F-test of a term and
+  its interactions"; the box plot's subtitle gives the joint F and p.
+- **Fixtures:** `data-raw/expected/alpha_curves.r` adds, for `~ group *
+  ns(day, 3) + (1 | subject)`, `contest(joint = TRUE)` of the `group`
+  coefficients and of the `ns(day)` coefficients. Tests: anova() of
+  nested `lm()` models at 1e-10 (two groups; three groups with a
+  covariate; the first term by default), lmerTest at 1e-6, printing,
+  plots, errors, `cpus` 1, 2, 4 identical (72 new tests; 312 in the
+  file).
+
+**Simulation** (`data-raw/simulations/alpha_curves.r`, results in
+`alpha_curves.txt`): S subjects in two groups, days 0, 3, 7, 14, 21, 28,
+one shared curve (so every "difference" is a false positive), a random
+intercept per subject (SD 0.6), noise SD 0.4; in "slopes" each subject
+also has a random slope (SD 0.6 over 28 days) that the model leaves out.
+10,000 studies per row (likelihood ratio: 2,000); Monte Carlo SE near
+5%: 0.2% (0.5%).
+
+| Scenario | Subjects | `by = 'joint'`, mixed | same, no `(1 \| subject)` | LRT, `anova(m0, m1)` |
+|:--|--:|--:|--:|--:|
+| intercepts | 6 | 5.3% | 21.0% | 12.6% |
+| intercepts | 12 | 5.6% | 18.3% | 8.5% |
+| slopes | 6 | 8.7% | 22.2% | 19.2% |
+| slopes | 12 | 9.0% | 19.2% | 12.3% |
+
+An earlier run on lmerTest itself (2,000 studies) gave 4.8% / 5.5% for
+the Satterthwaite F-test and 5.4% / 5.5% with Kenward-Roger's degrees of
+freedom, so Satterthwaite's are kept. The "slopes" rows are D6's case:
+subjects with trajectories of their own need random slopes.

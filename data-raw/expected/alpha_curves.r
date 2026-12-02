@@ -26,6 +26,12 @@
 # and for `add`, pairs(emmeans(fit, ~ group, lmer.df = 'satterthwaite'),
 # adjust = 'none') with confint(level = 0.9).
 #
+# For `int`, the joint F-tests of alpha_lm(by = 'joint'), as lmerTest's
+# contest(fit, L, joint = TRUE) (Satterthwaite; Fai & Cornelius for several
+# coefficients): `joint_group`, every coefficient with `group` in it (do the
+# groups' curves differ at all?), and `joint_day`, every coefficient with
+# ns(day) in it (does the metric change over time in either group?).
+#
 # The spline's knots are those of every sample's day, for every metric:
 # mieco makes one design for all the metrics (see ?alpha_lm), so m3's fits
 # give ns() those knots explicitly instead of letting it place them on m3's
@@ -86,6 +92,17 @@ for (f in c('int', 'add')) for (k in colnames(x)) {
       sum_sq = d1[['Sum Sq']], mean_sq = d1[['Mean Sq']], df = d1$NumDF,
       den_df = d1$DenDF, f = d1[['F value']], p_value = d1[['Pr(>F)']],
       row.names = NULL ) )
+  if (f == 'int') {
+    cn    <- names(fixef(fit))
+    joint <- function (cols) {
+      ct <- contest(fit, diag(length(cn))[cols, , drop = FALSE], joint = TRUE)
+      data.frame(
+        df = ct$NumDF, den_df = ct$DenDF, f = ct[['F value']],
+        sum_sq = ct[['Sum Sq']], mean_sq = ct[['Mean Sq']], p_value = ct[['Pr(>F)']] )
+    }
+    res$joint_group <- joint(grepl('group', cn, fixed = TRUE))
+    res$joint_day   <- joint(grepl('ns(day', cn, fixed = TRUE))
+  }
   if (f == 'add') {
     em <- pairs(emmeans(
       fit, ~ group, lmer.df = 'satterthwaite', data = d,

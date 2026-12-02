@@ -64,7 +64,8 @@ compared, labelled with their p-values (adjusted, when the result has
 pairwise result. With more than 10 pairs, only those with a p-value of
 0.05 or less are drawn. The subtitle gives the overall test, for
 \code{\link[=alpha_kruskal]{alpha_kruskal()}} (\eqn{H} and its p-value) and \code{\link[=alpha_lm]{alpha_lm()}} (the
-term of interest's F-test, by \code{'terms'} or \code{'margin'}).
+term of interest's F-test, by \code{'terms'} or \code{'margin'}; the joint
+F-test, by \code{'joint'}).
 \item \code{"forest"}: a row per pair, \code{"a - b"}: the Hodges-Lehmann estimate
 (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}), the difference in means (\code{\link[=alpha_ttest]{alpha_ttest()}}), the
 difference in model means (\code{\link[=alpha_lm]{alpha_lm()}}), each with its interval; or

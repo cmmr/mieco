@@ -2031,7 +2031,11 @@
     TRUE` compares the levels of `groups` within the one model, as
     emmeans' `pairs()`. Natural splines fit smooth curves over time,
     `~ group * splines::ns(day, 3) + (1 | subject)`, with the results of
-    `lm()` and lmerTest for the same formula;
+    `lm()` and lmerTest for the same formula, and `by = 'joint'` asks
+    whether the groups' curves differ at all: one F-test of a term with
+    every term that contains it (`anova()` of the nested linear models;
+    lmerTest's `contest(joint = TRUE)` for mixed models), which keeps
+    false positives near 5% with 6 subjects;
   * `alpha_cor()`: Spearman's or Pearson's correlation test, as QIIME 2's
     `alpha-correlation`.
   The two-group tests take `contrast` or `pairwise = TRUE`; pairs' p-values

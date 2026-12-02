@@ -45,7 +45,8 @@
 #'   pairwise result. With more than 10 pairs, only those with a p-value of
 #'   0.05 or less are drawn. The subtitle gives the overall test, for
 #'   [alpha_kruskal()] (\eqn{H} and its p-value) and [alpha_lm()] (the
-#'   term of interest's F-test, by `'terms'` or `'margin'`).
+#'   term of interest's F-test, by `'terms'` or `'margin'`; the joint
+#'   F-test, by `'joint'`).
 #' * `"forest"`: a row per pair, `"a - b"`: the Hodges-Lehmann estimate
 #'   ([alpha_wilcoxon()]), the difference in means ([alpha_ttest()]), the
 #'   difference in model means ([alpha_lm()]), each with its interval; or
@@ -211,6 +212,8 @@ alpha_plot_sub <- function (x, id, mname) {
       r <- row[row$term == g, , drop = FALSE]
       return (sprintf('%s: F = %s, %s', g, alpha_fmt(r$f[[1]]), alpha_fmt_p(r$p_value[[1]])))
     }
+    if (identical(attr(x, 'by', exact = TRUE), 'joint'))
+      return (sprintf('%s: F = %s, %s', row$term[[1]], alpha_fmt(row$f[[1]]), alpha_fmt_p(row$p_value[[1]])))
     if (identical(attr(x, 'by', exact = TRUE), 'overall'))
       return (sprintf('F = %s, %s', alpha_fmt(row$f[[1]]), alpha_fmt_p(row$p_value[[1]])))
   }

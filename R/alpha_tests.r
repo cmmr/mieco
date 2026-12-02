@@ -94,9 +94,13 @@
 #'        order of `formula` (type I, [stats::anova()]); `'margin'` for an
 #'        F-test of each term that can be dropped from the model
 #'        ([stats::drop1()], type III for terms not in an interaction);
+#'        `'joint'` for one F-test of the term of interest (`term`, else the
+#'        first term) together with every term that contains it, such as
+#'        `group` with `group:splines::ns(day, 3)`: does `term` make any
+#'        difference at all? (see "Curves over time" below);
 #'        `'overall'` for one F-test of the whole model; `'onedf'` for a
 #'        t-test of each coefficient ([stats::summary.lm()]). Mixed models take
-#'        `'margin'` (their default) or `'onedf'`.
+#'        `'margin'` (their default), `'joint'` or `'onedf'`.
 #'
 #' @param method  `alpha_cor()`: `'spearman'` (the default; rank
 #'        correlation) or `'pearson'`.
@@ -133,9 +137,11 @@
 #'     `pairwise` attribute has `metric`, `group1`, `group2`, `n1`, `n2`,
 #'     then for Dunn's tests `mean_rank1`, `mean_rank2`, `z`, and for
 #'     `posthoc = 'kruskal'` `h`; then `p_value` and `p_adjusted`.
-#'   * `alpha_lm()`: by `'terms'` or `'margin'`, `term`, `df`, `sum_sq`,
-#'     `mean_sq`, `f`, `den_df` and `p_value` (`'terms'` adds a
-#'     `"Residuals"` row per metric, as `anova()`); by `'overall'`, `df`,
+#'   * `alpha_lm()`: by `'terms'`, `'margin'` or `'joint'`, `term`, `df`,
+#'     `sum_sq`, `mean_sq`, `f`, `den_df` and `p_value` (`'terms'` adds a
+#'     `"Residuals"` row per metric, as `anova()`; `'joint'` has one row per
+#'     metric, whose `term` lists the terms tested, such as `"group +
+#'     group:splines::ns(day, 3)"`); by `'overall'`, `df`,
 #'     `den_df`, `f`, `p_value`; by `'onedf'`, `covariate` (the design
 #'     column, `'(Intercept)'` first), `estimate`, `se`, `t`, `dof`,
 #'     `ci_lower`, `ci_upper`, `p_value`. With `pairwise = TRUE`, the
@@ -194,7 +200,9 @@
 #'   `dunnTest()`.
 #' * `alpha_lm()`: `lm(values ~ ...)` with `formula`'s design; by
 #'   `'terms'`, `anova()`; by `'margin'`, `drop1(test = 'F')`; by
-#'   `'overall'`, `summary()`'s F-statistic; by `'onedf'`, `summary()`'s
+#'   `'overall'`, `summary()`'s F-statistic; by `'joint'`, `anova(m0, m1)` of
+#'   the model `m1` and the model `m0` without the terms tested; by
+#'   `'onedf'`, `summary()`'s
 #'   coefficients with `confint()`'s intervals. With `pairwise = TRUE`, the
 #'   differences between each pair of `groups`' levels in the one fitted
 #'   model, with its residual degrees of freedom, as
@@ -206,7 +214,8 @@
 #'   (as `lme4::lmer()`), with Satterthwaite's degrees of freedom for each
 #'   coefficient and contrast (as lmerTest and `emmeans(..., lmer.df =
 #'   'satterthwaite')`); by `'margin'`, lmerTest's `drop1()`: an F-test of
-#'   each term's coefficients, with the denominator degrees of freedom of
+#'   each term's coefficients (by `'joint'`, of the coefficients of every
+#'   term tested, as lmerTest's `contest(fit, L, joint = TRUE)`), with the denominator degrees of freedom of
 #'   Fai & Cornelius (1996) for several (as lmerTest: 2 when a contrast's
 #'   own degrees of freedom are 2 or fewer, and their common value when
 #'   they are all equal). The subjects must not be determined by the fixed
@@ -246,10 +255,26 @@
 #'   shape, one shifted from the other; `~ group * splines::ns(day, 3)`
 #'   gives each group a curve of its own. Add `(1 | subject)` when each
 #'   subject was sampled several times.
-#' * The spline's coefficients mean little one at a time: test its term as
-#'   a whole, with `by = 'terms'` or `by = 'margin'`. The row
-#'   `group:splines::ns(day, 3)` then tests whether the groups' curves
-#'   differ in shape.
+#' * The spline's coefficients mean little one at a time: test terms as a
+#'   whole. Two questions are common:
+#'   - *Do the groups' curves differ at all?* `by = 'joint', term =
+#'     'group'` tests the group effect and every group-by-spline
+#'     coefficient together, in one F-test with one p-value. It is the
+#'     question to ask first.
+#'   - *Do they differ in shape?* `by = 'margin'` tests the interaction
+#'     `group:splines::ns(day, 3)` alone: whether the curves differ beyond
+#'     one being shifted from the other.
+#'
+#'   In simulated studies where both groups shared one curve (each subject
+#'   sampled on 6 days, a random intercept per subject),
+#'   `by = 'joint'` with `(1 | subject)` reported a difference 5.3% of the
+#'   time with 6 subjects and 5.6% with 12 (a correct test: 5%). A
+#'   likelihood-ratio test of the same question, which `anova()` of two
+#'   `lme4::lmer()` fits gives, reported one 12.6% and 8.5% of the time,
+#'   and the same F-test without `(1 | subject)`, treating every sample as
+#'   a different subject, 21% and 18%. When each subject's curve also
+#'   tilted its own way, which a random intercept doesn't describe,
+#'   `by = 'joint'` reported a difference about 9% of the time.
 #' * Each degree of freedom is one more coefficient for every group, so
 #'   with few subjects keep it small: 2 to 4.
 #' * `splines` comes with R. Write `splines::ns()`, or call
@@ -340,15 +365,18 @@
 #'
 #'     # Curves over time: 10 subjects in two groups, each sampled on six
 #'     # days. Each group gets a curve of its own (a natural spline with 3
-#'     # degrees of freedom), and each subject a random intercept. The
-#'     # interaction's row tests whether the curves differ in shape.
+#'     # degrees of freedom), and each subject a random intercept. First:
+#'     # do the groups' curves differ at all? Then: do they differ in shape
+#'     # (the interaction's row)?
 #'     long <- data.frame(
 #'       subject = rep(paste0('P', 1:10), each = 6),
 #'       group   = factor(rep(c('ctrl', 'abx'), each = 30), c('ctrl', 'abx')),
 #'       day     = rep(c(0, 3, 7, 14, 21, 28), 10) )
 #'     dip     <- ifelse(long$group == 'abx', -sin(pi * pmin(long$day, 21) / 21), 0)
 #'     shannon <- 3 + dip + rnorm(10)[rep(1:10, each = 6)] / 3 + rnorm(60) / 4
-#'     alpha_lm(shannon, ~ group * splines::ns(day, 3) + (1 | subject), long)
+#'     curves <- ~ group * splines::ns(day, 3) + (1 | subject)
+#'     alpha_lm(shannon, curves, long, term = 'group', by = 'joint')
+#'     alpha_lm(shannon, curves, long)
 #'
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,
@@ -918,8 +946,8 @@ alpha_lm_fit <- function (env, xname) {
 
   by <- env$by
   if (!is.character(by) || length(by) != 1L || is.na(by) ||
-      !by %in% c('terms', 'margin', 'overall', 'onedf'))
-    stop_input("`by` must be 'terms', 'margin', 'overall', or 'onedf'.", arg = 'by')
+      !by %in% c('terms', 'margin', 'joint', 'overall', 'onedf'))
+    stop_input("`by` must be 'terms', 'margin', 'joint', 'overall', or 'onedf'.", arg = 'by')
 
   na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
@@ -934,7 +962,7 @@ alpha_lm_fit <- function (env, xname) {
     else if (by %in% c('terms', 'overall'))
       stop_input(
         "`by = '", by, "'` isn't available for mixed models (with a random ",
-        "intercept): use 'margin' or 'onedf'.", arg = 'by' )
+        "intercept): use 'margin', 'joint', or 'onedf'.", arg = 'by' )
   }
 
 
@@ -1080,6 +1108,35 @@ alpha_lm_fit <- function (env, xname) {
       stringsAsFactors = FALSE )
   }
 
+  # An F-test that the coefficients of design columns `cols` are all zero:
+  # for linear models, the model refitted without them (anova() of the two
+  # models); for mixed models, lmerTest's F-test of those coefficients.
+  drop_test <- function (label, cols) {
+    if (mixed) {
+      L   <- diag(P)[cols, , drop = FALSE]
+      res <- vapply(seq_len(m), function (i)
+        lmm_ftest(L, coef[i, ], V[i, , ], fit$dvdt[i, , ], fit$amat[i, ], fit$sigma[[i]]),
+        numeric(2) )
+      q  <- length(cols)
+      ms <- res[1, ] * fit$sigma^2
+      return (term_row(label, rep(q, m), ms * q, res[1, ], res[2, ]))
+    }
+    Xr <- dX[, -cols, drop = FALSE]
+    if (ncol(Xr)) {
+      fr <- .Call(C_alpha_lm, Xr, Y, 1e-7, env$cpus)
+      rr <- fr$rss
+      kr <- fr$rank
+    }
+    else {
+      rr <- colSums(Y^2, na.rm = TRUE)
+      kr <- integer(m)
+    }
+    df <- fit$rank - kr
+    ss <- rr - fit$rss
+    ss[df == 0] <- NaN
+    term_row(label, df, ss, (ss / df) / s2, dfres)
+  }
+
   if (by == 'terms') {
     parts <- lapply(seq_along(tl), function (t) {
       eff <- fit$effects[, asg == t, drop = FALSE]
@@ -1105,33 +1162,20 @@ alpha_lm_fit <- function (env, xname) {
     scope <- stats::drop.scope(stats::terms(des$formula))
     if (!length(scope))
       stop_input('`formula` has no terms to test.', arg = 'formula')
-    parts <- lapply(match(scope, tl), function (t) {
-      cols <- which(asg == t)
-      if (mixed) {
-        L   <- diag(P)[cols, , drop = FALSE]
-        res <- vapply(seq_len(m), function (i)
-          lmm_ftest(L, coef[i, ], V[i, , ], fit$dvdt[i, , ], fit$amat[i, ], fit$sigma[[i]]),
-          numeric(2) )
-        q  <- length(cols)
-        ms <- res[1, ] * fit$sigma^2
-        return (term_row(tl[[t]], rep(q, m), ms * q, res[1, ], res[2, ]))
-      }
-      Xr <- dX[, asg != t, drop = FALSE]
-      if (ncol(Xr)) {
-        fr <- .Call(C_alpha_lm, Xr, Y, 1e-7, env$cpus)
-        rr <- fr$rss
-        kr <- fr$rank
-      }
-      else {
-        rr <- colSums(Y^2, na.rm = TRUE)
-        kr <- integer(m)
-      }
-      df <- fit$rank - kr
-      ss <- rr - fit$rss
-      ss[df == 0] <- NaN
-      term_row(tl[[t]], df, ss, (ss / df) / s2, dfres)
-    })
+    parts <- lapply(match(scope, tl), function (t) drop_test(tl[[t]], which(asg == t)))
     out <- alpha_rows(parts)
+  }
+
+  else if (by == 'joint') {
+    # The term of interest (else the first term) and every term that
+    # contains it: all of its variables are in that term.
+    if (!length(tl))
+      stop_input('`formula` has no terms to test.', arg = 'formula')
+    ti    <- if (is.null(des$groups)) 1L else match(des$groups, gsub('`', '', tl, fixed = TRUE))
+    fm    <- attr(stats::terms(des$formula), 'factors')
+    inner <- fm[, ti] > 0
+    tj    <- which(vapply(seq_along(tl), function (j) all(fm[inner, j] > 0), logical(1)))
+    out   <- drop_test(paste(tl[tj], collapse = ' + '), which(asg %in% tj))
   }
 
   else if (by == 'overall') {
@@ -1449,6 +1493,7 @@ alpha_print_label <- function (x) {
       nm <- paste0(nm, ': ', switch(by,
         terms   = 'sequential F-tests (type I)',
         margin  = 'F-tests of each term (marginal)',
+        joint   = 'joint F-test of a term and its interactions',
         overall = 'F-test of the model',
         onedf   = 'coefficients',
         by ))

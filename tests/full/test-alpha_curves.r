@@ -183,12 +183,97 @@
 
 
   #--------------------------------------------------------
+  # The whole-curve test, by = 'joint': the term of interest
+  # and every term containing it, in one F-test. Linear
+  # models: anova() of the models with and without them.
+  #--------------------------------------------------------
+  jlab <- 'group + group:splines::ns(day, 3)'
+  r <- quiet(alpha_lm(x, fint, meta, term = 'group', by = 'joint', cpus = 1))
+  expect_identical(r$metric, colnames(x))
+  expect_identical(r$term, rep(jlab, 3))
+  expect_identical(attr(r, 'by'), 'joint')
+  for (k in colnames(x)) {
+    d  <- cbind(meta, y = x[, k])
+    m0 <- lm(y ~ splines::ns(day, knots = kn, Boundary.knots = bk), d)
+    m1 <- lm(y ~ group * splines::ns(day, knots = kn, Boundary.knots = bk), d)
+    av <- anova(m0, m1)
+    a  <- r[r$metric == k, ]
+    expect_identical(a$df, as.integer(av$Df[[2]]), info = k)
+    expect_true(maxrel(c(a$sum_sq, a$f, a$den_df), c(av[['Sum of Sq']][[2]], av$F[[2]], av$Res.Df[[2]])) < 1e-10, info = k)
+    expect_true(maxrel(a$mean_sq, a$sum_sq / 4) < 1e-14, info = k)
+    expect_true(maxrel(a$p_value, av[['Pr(>F)']][[2]]) < 1e-9, info = k)
+  }
+  # Without `term`, the first term: here, does the metric change over time?
+  r  <- alpha_lm(y, ~ splines::ns(day, 3) * group, meta, by = 'joint', cpus = 1)
+  av <- anova(lm(y ~ group, meta), lm(y ~ splines::ns(day, 3) * group, meta))
+  expect_identical(r$term, 'splines::ns(day, 3) + splines::ns(day, 3):group')
+  expect_true(maxrel(c(r$f, r$p_value), c(av$F[[2]], av[['Pr(>F)']][[2]])) < 1e-9)
+  cols <- function (r) lapply(stats::setNames(names(r), names(r)), function (k) r[[k]])
+  expect_identical(
+    cols(alpha_lm(y, fint, meta, by = 'joint', cpus = 1)),
+    cols(alpha_lm(y, fint, meta, term = 'group', by = 'joint', cpus = 1)) )
+
+  # Three groups, a covariate, and the term of interest not first; a term
+  # in no interaction is its 'margin' test.
+  md <- meta
+  md$g3  <- rep(c('x', 'y', 'z'), length.out = nrow(md))
+  md$age <- seq_len(nrow(md)) %% 7 + 30
+  r  <- alpha_lm(y, ~ age + g3 * splines::ns(day, 3), md, term = 'g3', by = 'joint', cpus = 1)
+  av <- anova(lm(y ~ age + splines::ns(day, 3), md), lm(y ~ age + g3 * splines::ns(day, 3), md))
+  expect_identical(r$term, 'g3 + g3:splines::ns(day, 3)')
+  expect_identical(r$df, 8L)
+  expect_true(maxrel(c(r$f, r$den_df, r$p_value), c(av$F[[2]], av$Res.Df[[2]], av[['Pr(>F)']][[2]])) < 1e-9)
+  r  <- alpha_lm(y, ~ age + g3 * splines::ns(day, 3), md, term = 'age', by = 'joint', cpus = 1)
+  rm <- alpha_lm(y, ~ age + g3 * splines::ns(day, 3), md, by = 'margin', cpus = 1)
+  expect_identical(r$term, 'age')
+  expect_equal(r, rm[rm$term == 'age', ], check.attributes = FALSE)
+
+  # Mixed models: lmerTest's contest(joint = TRUE) (fixtures).
+  fmm <- ~ group * splines::ns(day, 3) + (1 | subject)
+  r1  <- quiet(alpha_lm(x, fmm, meta, term = 'group', by = 'joint', cpus = 1))
+  r2  <- quiet(alpha_lm(x, ~ splines::ns(day, 3) * group + (1 | subject), meta, by = 'joint', cpus = 1))
+  expect_identical(r1$term, rep(jlab, 3))
+  expect_identical(r2$term, rep('splines::ns(day, 3) + splines::ns(day, 3):group', 3))
+  for (k in colnames(x)) {
+    for (w in c('group', 'day')) {
+      e <- ref$lmm[[paste0('int_', k)]][[paste0('joint_', w)]]
+      a <- if (w == 'group') r1[r1$metric == k, ] else r2[r2$metric == k, ]
+      info <- paste(k, w)
+      expect_identical(a$df, as.integer(e$df), info = info)
+      for (col in c('den_df', 'f', 'sum_sq', 'mean_sq'))
+        expect_true(maxrel(a[[col]], e[[col]]) < 1e-6, info = paste(info, col))
+      expect_true(maxrel(a$p_value, e$p_value) < 1e-5, info = info)
+    }
+  }
+
+  # Printing and plots.
+  out <- utils::capture.output(print(r1))
+  expect_true(any(grepl('Linear Mixed Model: joint F-test of a term and its interactions', out, fixed = TRUE)))
+  out <- utils::capture.output(print(alpha_lm(y, fint, meta, by = 'joint', cpus = 1)))
+  expect_true(any(grepl('Linear Model: joint F-test of a term and its interactions', out, fixed = TRUE)))
+  expect_identical(
+    alpha_plot_sub(r1, 'alpha_lm', 'm1'),
+    sprintf('%s: F = %s, %s', jlab, alpha_fmt(r1$f[[1]]), alpha_fmt_p(r1$p_value[[1]])) )
+  pdf(NULL)
+  expect_silent(plot(r1, metric = 'm2'))
+  dev.off()
+
+  # Errors.
+  expect_error(alpha_lm(y, fint, meta, by = 'jointly'), "'terms', 'margin', 'joint', 'overall', or 'onedf'")
+  expect_error(alpha_lm(y, ~ 1, meta, by = 'joint'), 'no terms to test')
+  expect_error(alpha_lm(y, fmm, meta, by = 'terms'), "use 'margin', 'joint', or 'onedf'")
+
+
+
+  #--------------------------------------------------------
   # Results are the same for any number of threads.
   #--------------------------------------------------------
   for (fm in list(fint, ~ group * splines::ns(day, 3) + (1 | subject))) {
-    r <- lapply(c(1L, 2L, 4L), function (cpus) quiet(alpha_lm(x, fm, meta, by = 'onedf', cpus = cpus)))
-    expect_identical(r[[1]], r[[2]])
-    expect_identical(r[[1]], r[[3]])
+    for (by in c('onedf', 'joint')) {
+      r <- lapply(c(1L, 2L, 4L), function (cpus) quiet(alpha_lm(x, fm, meta, by = by, cpus = cpus)))
+      expect_identical(r[[1]], r[[2]])
+      expect_identical(r[[1]], r[[3]])
+    }
   }
 
 #})
