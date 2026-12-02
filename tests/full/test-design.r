@@ -91,8 +91,8 @@
   expect_error(formula_random(~ g + x | h), 'one random intercept')
 
   # match_da_test()'s argument.
-  expect_error(match_da_test(c('ancom', 'linda')), '`method` must be length 1')
-  expect_error(match_da_test(NA_character_), '`method` must not be NA')
+  expect_error(match_da_test(c('ancom', 'linda')), '`test` must be length 1')
+  expect_error(match_da_test(NA_character_), '`test` must not be NA')
 
 
 

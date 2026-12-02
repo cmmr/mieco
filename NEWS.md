@@ -24,6 +24,19 @@
   * Bootstrap counts are `n_bootstraps` everywhere, and counts of random
     draws are `n_draws`.
 
+* For packages that build on mieco:
+  * Every differential-abundance result has the class `mieco_da` after its
+    own, and the new `da_table()` returns the same six columns (`feature`,
+    `covariate`, `effect`, `p_value`, `p_adjusted`, `reject`) from any of
+    them, including methods added later.
+  * New `list_norms()` and `match_norm()` list and match the `norm`
+    choices, as `list_metrics()` does the metrics.
+  * `da_test()`, `da_sensitivity()` and `match_da_test()` select the
+    method with `test`, as `dist_test()` and `alpha_test()` do.
+  * DESeq2's likelihood ratio test is its own function, `deseq2_lrt()`
+    (as `edger_lrt()` is), and a `da_test()` method; `deseq2()` no longer
+    takes `test` or `reduced`.
+
 * mieco covers a whole microbial ecology analysis: besides alpha and beta
   diversity, it ordinates samples and tests what explains their distances
   (see below). `vignette("ordination")` and `vignette("stat_tests")`

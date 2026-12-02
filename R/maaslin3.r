@@ -108,7 +108,7 @@
 #' @param seed  An integer seed for the median comparison's Monte Carlo
 #'        draws. Default `0`.
 #'
-#' @return A data frame of class `c('mieco_maaslin3', 'data.frame')` with
+#' @return A data frame of class `c('mieco_maaslin3', 'mieco_da', 'data.frame')` with
 #'   a row per feature and covariate (every design column but the
 #'   intercept), in the order of `counts`:
 #'
@@ -639,7 +639,7 @@ maaslin3_fit <- function (env, sims = NULL) {
   attr(out, 'prevalence')  <- nan(ab$n_obs / n)
   attr(out, 'resid_sd')    <- nan(ab$resid_sd)
   if (mixed) attr(out, 'random_sd') <- nan(ab$theta * ab$resid_sd)
-  class(out) <- c('mieco_maaslin3', 'data.frame')
+  class(out) <- c('mieco_maaslin3', 'mieco_da', 'data.frame')
 
   list(
     result     = out,

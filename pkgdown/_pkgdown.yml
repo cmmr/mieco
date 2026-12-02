@@ -215,6 +215,7 @@ reference:
   - da_test
   - list_da_tests
   - da_sensitivity
+  - da_table
   - ancom
   - ancombc
   - ancombc_global
@@ -413,6 +414,7 @@ reference:
   contents:
   - match_metric
   - list_metrics
+  - list_norms
   - n_cpus
   - blas_threads
 

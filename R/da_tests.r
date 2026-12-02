@@ -83,9 +83,9 @@
 #'
 #' @return A data frame with a row per feature (`da_lm()`: per feature and
 #'   covariate), in the order of `counts`, of class
-#'   `c('mieco_da_wilcoxon', 'data.frame')`,
-#'   `c('mieco_da_ttest', 'data.frame')`, or
-#'   `c('mieco_da_lm', 'data.frame')`. Every result starts with `feature`
+#'   `c('mieco_da_wilcoxon', 'mieco_da', 'data.frame')`,
+#'   `c('mieco_da_ttest', 'mieco_da', 'data.frame')`, or
+#'   `c('mieco_da_lm', 'mieco_da', 'data.frame')`. Every result starts with `feature`
 #'   (the feature's name, or its index as text) and ends with `p_value`,
 #'   `p_adjusted` (adjusted with `p_adjust`), and `reject` (`p_adjusted <=
 #'   alpha`; `FALSE` where `NaN`). In between:
@@ -570,7 +570,7 @@ da_two_sample <- function (env, id) {
   attr(out, 'alpha')       <- env$alpha
   attr(out, 'p_adjust')    <- env$p_adjust
   attr(out, 'log_base')    <- info$log_base
-  class(out) <- c(paste0('mieco_', id), 'data.frame')
+  class(out) <- c(paste0('mieco_', id), 'mieco_da', 'data.frame')
 
   out
 }
@@ -650,7 +650,7 @@ da_lm_fit <- function (env) {
   attr(out, 'dof')         <- stats::setNames(dof, features)
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
-  class(out) <- c('mieco_da_lm', 'data.frame')
+  class(out) <- c('mieco_da_lm', 'mieco_da', 'data.frame')
 
   out
 }

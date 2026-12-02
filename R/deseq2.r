@@ -75,12 +75,9 @@
 #'        covariate: `'BH'` (the default, as DESeq2) or any other method of
 #'        [stats::p.adjust()]. `NA` p-values are left out of the family.
 #'
-#' @param test  `'wald'` (the default) for Wald tests of each coefficient
-#'        (or the contrast), or `'lrt'` for a likelihood ratio test of
-#'        `formula` against `reduced`.
-#'
-#' @param reduced  For `test = 'lrt'`: the reduced model, a formula nested
-#'        in `formula`, such as `~ 1` or `~ age`.
+#' @param reduced  `deseq2_lrt()`: the reduced model, a formula nested in
+#'        `formula`, such as `~ 1` or `~ age`. The likelihood ratio test
+#'        compares `formula` against it.
 #'
 #' @param lfc_threshold  A log2 fold change threshold for the Wald tests
 #'        (DESeq2's `lfcThreshold`): see `alternative`. Default `0`.
@@ -96,19 +93,19 @@
 #'        changes shrunk with apeglm's adaptive Cauchy prior (see
 #'        **Shrinkage**). The tests are unchanged.
 #'
-#' @return A data frame of class `c('mieco_deseq2', 'data.frame')` with a
+#' @return A data frame of class `c('mieco_deseq2', 'mieco_da', 'data.frame')` with a
 #'   row per feature and covariate (every design column but the intercept;
-#'   one per feature with `contrast` or `test = 'lrt'`), in the order of
+#'   one per feature with `contrast` or from `deseq2_lrt()`), in the order of
 #'   `counts`:
 #'
 #'   * `feature`: the feature's name, or its index as text.
 #'   * `covariate`: the design column, as [stats::model.matrix()] names it
 #'     (`'statussick'`, `'age'`); with `contrast`, such as `'status: sick
-#'     vs healthy'`; with `test = 'lrt'`, the terms of `formula` that
+#'     vs healthy'`; from `deseq2_lrt()`, the terms of `formula` that
 #'     `reduced` drops (such as `'status'`).
 #'   * `base_mean`: the mean of the feature's normalized counts.
 #'   * `log2_fc`: the log2 fold change (the maximum likelihood estimate of
-#'     the coefficient, or of the contrast). With `test = 'lrt'`, of the
+#'     the coefficient, or of the contrast). From `deseq2_lrt()`, of the
 #'     last design column that `reduced` drops (or of `contrast`).
 #'   * `lfc_se`: its standard error.
 #'   * `stat`: the Wald statistic, or the likelihood ratio statistic.
@@ -229,7 +226,7 @@
 #'   penalized likelihood by Newton steps, to full precision; DESeq2's
 #'   leverages for those features (and so their Cook's distances) are
 #'   not those of its final fit, mieco's are.
-#' * With `test = 'lrt'`, `log2_fc` is that of the last design column
+#' * From `deseq2_lrt()`, `log2_fc` is that of the last design column
 #'   that `reduced` drops; DESeq2 reports the design's last coefficient
 #'   (the same when the tested term comes last in `formula`).
 #' * Shrinkage: the prior scale is solved exactly (apeglm finds it to
@@ -330,16 +327,37 @@
 #'     # The same with shrunk log fold changes, and a likelihood ratio test.
 #'     res <- deseq2(x, groups = 'trt', data = meta, shrink = 'apeglm', cpus = 1)
 #'     head(res$log2_fc_shrunk)
-#'     deseq2(x, ~ trt, meta, test = 'lrt', reduced = ~ 1, cpus = 1)
+#'     deseq2_lrt(x, ~ trt, meta, reduced = ~ 1, cpus = 1)
 deseq2 <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'rle_poscounts', fit_type = 'parametric',
     cooks = TRUE, refit_outliers = TRUE, min_replicates = 7L,
-    independent_filter = TRUE, alpha = 0.05, p_adjust = 'BH', test = 'wald',
-    reduced = NULL, lfc_threshold = 0, alternative = 'two.sided',
+    independent_filter = TRUE, alpha = 0.05, p_adjust = 'BH',
+    lfc_threshold = 0, alternative = 'two.sided',
     shrink = 'none', cpus = n_cpus() ) {
   groups <- da_term(formula, groups, term)
 
+  test    <- 'wald'
+  reduced <- NULL
+  deseq2_fit(environment())$result
+}
+
+
+
+#' @rdname deseq2
+#' @export
+deseq2_lrt <- function (
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, reduced = ~ 1,
+    contrast = NULL, margin = 1L, norm = 'rle_poscounts',
+    fit_type = 'parametric', cooks = TRUE, refit_outliers = TRUE,
+    min_replicates = 7L, independent_filter = TRUE, alpha = 0.05,
+    p_adjust = 'BH', shrink = 'none', cpus = n_cpus() ) {
+
+  groups <- da_term(formula, groups, term)
+
+  test          <- 'lrt'
+  lfc_threshold <- 0
+  alternative   <- 'two.sided'
   deseq2_fit(environment())$result
 }
 
@@ -424,7 +442,7 @@ deseq2_fit <- function (env, inject = NULL) {
   if (test == 'lrt' && (lfc_t > 0 || alternative != 'two.sided'))
     stop(
       '`lfc_threshold` and `alternative` apply to the Wald test, not to ',
-      '`test = "lrt"`.', call. = FALSE )
+      '`deseq2_lrt()`.', call. = FALSE )  # nocov: deseq2_lrt() takes neither
   if (alternative == 'equivalence' && lfc_t == 0)
     stop('`alternative = "equivalence"` needs a positive `lfc_threshold`.', call. = FALSE)
 
@@ -456,11 +474,11 @@ deseq2_fit <- function (env, inject = NULL) {
   X0 <- NULL
   if (test == 'lrt') {
     if (is.null(env$reduced))
-      stop('`test = "lrt"` needs `reduced`, a formula nested in `formula`, such as `~ 1`.', call. = FALSE)
+      stop('`deseq2_lrt()` needs `reduced`, a formula nested in `formula`, such as `~ 1`.', call. = FALSE)
     X0 <- deseq2_reduced(env$reduced, des, samples, n)
   }
   else if (!is.null(env$reduced))
-    stop('`reduced` is for `test = "lrt"`.', call. = FALSE)
+    stop('`reduced` is for `deseq2_lrt()`.', call. = FALSE)  # nocov: deseq2() has no `reduced`
 
   ct <- deseq2_contrast(env$contrast, des)
 
@@ -651,7 +669,7 @@ deseq2_fit <- function (env, inject = NULL) {
   }
 
   by_feat <- function (x) stats::setNames(x, features)
-  attr(out, 'method')         <- 'deseq2'
+  attr(out, 'method')         <- if (test == 'lrt') 'deseq2_lrt' else 'deseq2'
   attr(out, 'formula')        <- des$formula
   attr(out, 'groups')         <- des$groups
   attr(out, 'contrast')       <- env$contrast
@@ -676,7 +694,7 @@ deseq2_fit <- function (env, inject = NULL) {
   attr(out, 'refitted')       <- by_feat(refitted)
   attr(out, 'converged')      <- by_feat(B$converged)
   attr(out, 'mean')           <- by_feat(log2(A$base_mean))
-  class(out) <- c('mieco_deseq2', 'data.frame')
+  class(out) <- c('mieco_deseq2', 'mieco_da', 'data.frame')
 
   list(
     result = out, sf = sf, A = A, B = B, trend = trend, prior = prior,
@@ -1230,7 +1248,7 @@ deseq2_plot_dispersion <- function (x, args) {
 # For the tests: deseq2() with `dispersions` (final) and/or `size_factors`
 # fixed, returning every intermediate (deseq2_fit()'s list).
 deseq2_details <- function (counts, ..., dispersions = NULL, size_factors = NULL) {
-  args <- lapply(as.list(formals(deseq2))[-1L], eval)
+  args <- c(lapply(as.list(formals(deseq2))[-1L], eval), list(test = 'wald', reduced = NULL))
   args <- utils::modifyList(args, list(...))
   env  <- list2env(c(list(counts = counts), args))
   deseq2_fit(env, inject = list(dispersions = dispersions, size_factors = size_factors))

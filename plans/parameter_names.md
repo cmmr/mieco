@@ -367,5 +367,5 @@ disagrees.
   `cutoff` (`ace()` and `mantel_correlogram()`), `standardize`, `index`,
   `type` and `threshold` each keep their reference's name and default in
   unrelated functions, for the reason `alpha` does in section 4.
-  `da_test(method)` stays `method`, because `deseq2()` takes DESeq2's own
-  `test`.
+  (`da_test()` now selects with `test`: DESeq2's likelihood ratio test
+  became `deseq2_lrt()`, so no DA method takes a `test` argument.)

@@ -127,9 +127,9 @@ a term of \code{formula}. \code{NULL} (the default) for the first term.}
 \value{
 A data frame with a row per feature (\code{da_lm()}: per feature and
 covariate), in the order of \code{counts}, of class
-\code{c('mieco_da_wilcoxon', 'data.frame')},
-\code{c('mieco_da_ttest', 'data.frame')}, or
-\code{c('mieco_da_lm', 'data.frame')}. Every result starts with \code{feature}
+\code{c('mieco_da_wilcoxon', 'mieco_da', 'data.frame')},
+\code{c('mieco_da_ttest', 'mieco_da', 'data.frame')}, or
+\code{c('mieco_da_lm', 'mieco_da', 'data.frame')}. Every result starts with \code{feature}
 (the feature's name, or its index as text) and ends with \code{p_value},
 \code{p_adjusted} (adjusted with \code{p_adjust}), and \code{reject} (\code{p_adjusted <= alpha}; \code{FALSE} where \code{NaN}). In between:
 \itemize{

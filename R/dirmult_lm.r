@@ -95,7 +95,7 @@
 #' @param seed  An integer seed for the random draws. The same `seed` gives
 #'        the same results, for any number of `cpus`.
 #'
-#' @return A data frame of class `c('mieco_dirmult_lm', 'data.frame')`
+#' @return A data frame of class `c('mieco_dirmult_lm', 'mieco_da', 'data.frame')`
 #'   with a row per feature and design column (the intercept included), in
 #'   the order of `counts`:
 #'
@@ -550,7 +550,7 @@ dirmult_lm_fit <- function (
   attr(out, 'log_base')    <- 2
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
-  class(out) <- c('mieco_dirmult_lm', 'data.frame')
+  class(out) <- c('mieco_dirmult_lm', 'mieco_da', 'data.frame')
 
   if (!details) return (out)
 

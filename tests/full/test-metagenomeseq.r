@@ -133,7 +133,7 @@
   expect_identical(names(attr(o, 'size_factors')), rownames(B$x))
   expect_identical(names(attr(o, 'tau')), c('positive', 'zero'))
   expect_true(is.nan(attr(o, 'tau')[['zero']]))
-  expect_identical(class(o), c('mieco_metagenomeseq', 'data.frame'))
+  expect_identical(class(o), c('mieco_metagenomeseq', 'mieco_da', 'data.frame'))
   expect_true(maxrel(attr(o, 'mean'), unname(apply(B$x, 2, function (v) {
     m <- v / (attr(o, 'norm_factors') / stats::median(attr(o, 'norm_factors')))
     if (any(m > 0)) mean(log(m[m > 0])) else NaN }))) < 1e-12)
@@ -204,7 +204,7 @@
   expect_identical(names(attr(oz, 'zero_coef')), c('(Intercept)', 'log(lib_size)'))
   expect_identical(unname(attr(oz, 'lib_size')), as.double(rowSums(B$x)))
   expect_identical(attr(oz, 'log_base'), 2)
-  expect_identical(class(oz), c('mieco_metagenomeseq_zig', 'data.frame'))
+  expect_identical(class(oz), c('mieco_metagenomeseq_zig', 'mieco_da', 'data.frame'))
   expect_null(attr(suppressWarnings(metagenomeseq_zig(B$x, groups = B$groups, css_offset = FALSE, cpus = 1L)), 'norm_factors'))
 
   # A feature with no zeros is an ordinary least squares fit (z = 0).

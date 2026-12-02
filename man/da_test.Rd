@@ -4,15 +4,16 @@
 \alias{da_test}
 \title{Differential Abundance Testing}
 \usage{
-da_test(counts, method, groups = NULL, data = NULL, formula = NULL, ...)
+da_test(counts, test, groups = NULL, data = NULL, formula = NULL, ...)
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
 \eqn{\times} features), or any of the objects listed under \strong{Input
 Types}.}
 
-\item{method}{The name of a DA method: \code{"ancom"}, \code{"ancombc"},
+\item{test}{The name of a DA method: \code{"ancom"}, \code{"ancombc"},
 \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"}, \code{"da_wilcoxon"}, \code{"deseq2"},
+\code{"deseq2_lrt"},
 \code{"dirmult_lm"}, \code{"dirmult_ttest"}, \code{"edger"}, \code{"edger_exact"},
 \code{"edger_lrt"}, \code{"fastancom"}, \code{"indicator_species"}, \code{"lefse"},
 \code{"limma"}, \code{"limma_voom"},
@@ -50,7 +51,10 @@ have no random parts (all but \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\li
 \value{
 The method's result, unchanged: \code{da_test(counts, 'ancombc2', ...)} is identical to \code{ancombc2(counts, ...)}, attributes included.
 Every result is a data frame with a row per feature (and covariate, for
-the model methods) and a \code{method} attribute, the method's id.
+the model methods), of class \code{mieco_da} after its own class, with a
+\code{method} attribute, the method's id. The columns \code{feature} and
+\code{reject} are always there, and \code{p_value} and \code{p_adjusted} for every
+method but \code{\link[=ancom]{ancom()}}; \code{\link[=da_table]{da_table()}} gives the same columns for all.
 }
 \description{
 Runs any of mieco's differential-abundance (DA) methods by name, as
@@ -67,6 +71,7 @@ or model to compare.
    \code{da_ttest} \tab Welch t-test per feature \tab groups \cr
    \code{da_wilcoxon} \tab Wilcoxon rank-sum test per feature \tab groups \cr
    \code{deseq2} \tab Negative binomial GLMs with shrunk dispersions (DESeq2) \tab formula \cr
+   \code{deseq2_lrt} \tab The same, with a likelihood ratio test against a reduced model \tab formula \cr
    \code{dirmult_lm} \tab Dirichlet-multinomial linear model with a scale model (ALDEx3) \tab formula \cr
    \code{dirmult_ttest} \tab Dirichlet-multinomial t-test (ALDEx2-style) \tab groups \cr
    \code{edger} \tab Negative binomial GLMs with quasi-likelihood F-tests (edgeR) \tab formula \cr
@@ -187,7 +192,7 @@ abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
 }
 \seealso{
 \code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}},
-\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=fastancom]{fastancom()}}, \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}}, \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=metagenomeseq]{metagenomeseq()}}, \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}, \code{\link[=list_da_tests]{list_da_tests()}};
+\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=deseq2_lrt]{deseq2_lrt()}}, \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=fastancom]{fastancom()}}, \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}}, \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=metagenomeseq]{metagenomeseq()}}, \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}, \code{\link[=list_da_tests]{list_da_tests()}};
 \code{\link[=replace_zeros]{replace_zeros()}} for the zeros; \code{\link[=da_sensitivity]{da_sensitivity()}} to rerun a method
 over pseudocounts, zero replacements and scale uncertainties.
 }

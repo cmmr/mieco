@@ -374,7 +374,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
   attr(out, 'alpha')        <- env$alpha
   attr(out, 'p_adjust')     <- env$p_adjust
   attr(out, 'log_base')     <- 2
-  class(out) <- c(paste0('mieco_edger_', test), 'data.frame')
+  class(out) <- c(paste0('mieco_edger_', test), 'mieco_da', 'data.frame')
 
   if (details) return (list(result = out, fit = res))
   out

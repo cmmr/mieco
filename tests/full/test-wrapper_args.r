@@ -38,7 +38,7 @@
   # `crossed`, or da_sensitivity() would capture it.
   grids <- setdiff(names(formals(da_sensitivity)), names(formals(da_test)))
   expect_identical(grids, c('pseudocounts', 'zeros', 'scale_sds', 'crossed'))
-  expect_identical(names(formals(da_sensitivity))[1:3], c('counts', 'method', '...'))
+  expect_identical(names(formals(da_sensitivity))[1:3], c('counts', 'test', '...'))
   taken <- unlist(lapply(list_da_tests('func'), function (f) intersect(names(formals(f)), grids)))
   expect_identical(length(taken), 0L)
 
@@ -48,7 +48,7 @@
   expect_identical(names(formals(count_ord)), c('counts', 'method', '...'))
   expect_identical(names(formals(dist_test)), c('dm', 'test', 'groups', 'data', '...'))
   expect_identical(names(formals(replace_zeros)), c('counts', 'method', '...'))
-  expect_identical(names(formals(da_test)), c('counts', 'method', 'groups', 'data', 'formula', '...'))
+  expect_identical(names(formals(da_test)), c('counts', 'test', 'groups', 'data', 'formula', '...'))
   expect_identical(names(formals(feature_assoc)), c('counts', 'method', '...'))
   expect_identical(names(formals(alpha_test)), c('x', 'test', 'groups', 'data', 'formula', '...'))
   expect_identical(names(formals(batch_correct)), c('counts', 'method', 'batch', 'formula', 'data', '...'))
@@ -64,9 +64,9 @@
   expect_identical(shadowed(replace_zeros, list(z = function (counts, margin, co, delta) NULL)), 'z: co')
   expect_identical(shadowed(dist_test, f['data'], passed = c('groups', 'data')), 'data: te')
   expect_identical(
-    shadowed(da_test, list(z = function (counts, groups, data, formula, form, me, g) NULL),
+    shadowed(da_test, list(z = function (counts, groups, data, formula, form, te, g) NULL),
              passed = c('groups', 'data', 'formula')),
-    c('z: form', 'z: me', 'z: g') )
+    c('z: form', 'z: te', 'z: g') )
   expect_identical(
     shadowed(alpha_test, list(z = function (x, groups, data, formula, method, te, d, by) NULL),
              passed = c('groups', 'data', 'formula')),

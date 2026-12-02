@@ -10,7 +10,7 @@ list_da_tests(
   nm = c(NA, "id", "name")
 )
 
-match_da_test(method)
+match_da_test(test)
 }
 \arguments{
 \item{val}{Sets the return value for this function call. See "Value"
@@ -20,7 +20,7 @@ section below. Default: \code{"data.frame"}}
 Default is \code{"id"} when \code{val} is \code{"list"} or \code{"func"}, otherwise the
 default is \code{NA} (no name).}
 
-\item{method}{The name of a DA method to search for. Supports partial
+\item{test}{The name of a DA method to search for. Supports partial
 matching. All non-alpha characters are ignored.}
 }
 \value{

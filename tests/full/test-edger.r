@@ -48,7 +48,7 @@
   # edgeR stops its one-group Newton steps at 1e-10.
   expect_true(maxrel(ea$fit$fitted, ref$a$fitted) < 1e-8)
   ra <- ea$result
-  expect_identical(class(ra), c('mieco_edger', 'data.frame'))
+  expect_identical(class(ra), c('mieco_edger', 'mieco_da', 'data.frame'))
   expect_identical(names(ra), c('feature', 'covariate', 'log2_fc', 'log_cpm', 'f', 'df_total', 'p_value', 'p_adjusted', 'reject'))
   t1 <- ref$a$coef$gb
   x1 <- rows(ra, 'groupb')

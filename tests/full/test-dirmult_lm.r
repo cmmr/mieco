@@ -236,7 +236,7 @@
   expect_identical(nrow(r1), D * 4L)
   expect_identical(unique(r1$covariate), c('(Intercept)', 'grpb', 'grpc', 'age'))
   expect_identical(r1$feature[1:5], rep(colnames(x)[1:2], c(4, 1)))
-  expect_identical(class(r1), c('mieco_dirmult_lm', 'data.frame'))
+  expect_identical(class(r1), c('mieco_dirmult_lm', 'mieco_da', 'data.frame'))
   expect_identical(attr(r1, 'method'), 'dirmult_lm')
   expect_identical(attr(r1, 'scale_model'), 'clr')
   expect_identical(attr(r1, 'scale_sd'), 0.5)

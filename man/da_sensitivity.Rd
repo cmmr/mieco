@@ -6,7 +6,7 @@
 \usage{
 da_sensitivity(
   counts,
-  method,
+  test,
   ...,
   pseudocounts = NULL,
   zeros = NULL,
@@ -19,12 +19,12 @@ da_sensitivity(
 \eqn{\times} features), or any of the objects listed under \strong{Input
 Types}.}
 
-\item{method}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}: \code{"ancom"},
+\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}: \code{"ancom"},
 \code{"ancombc"}, \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"},
 \code{"da_wilcoxon"}, \code{"dirmult_lm"}, \code{"dirmult_ttest"}, \code{"fastancom"}, or
 \code{"linda"}. Flexible matching is supported.}
 
-\item{...}{The base run: everything \code{\link[=da_test]{da_test()}} takes after \code{method}
+\item{...}{The base run: everything \code{\link[=da_test]{da_test()}} takes after \code{test}
 (\code{groups}, \code{data}, \code{formula}) and the method's own arguments
 (\code{alpha}, \code{p_adjust}, \code{norm}, \code{pseudocount}, \code{scale_sd}, \code{seed},
 \code{cpus}, ...). Every run is this call with one setting changed.}
@@ -121,7 +121,7 @@ Santos et al. 2026), and Nixon et al. (2025) recommend testing over a
 range of scale uncertainties. A finding that holds over these settings is
 firmer than one that holds at a single setting.
 
-\strong{The runs.} The base run is \code{da_test(counts, method, ...)}. Each other
+\strong{The runs.} The base run is \code{da_test(counts, test, ...)}. Each other
 run is the same call with one setting changed (or, with \code{crossed = TRUE},
 one combination of settings). Every run uses the base run's \code{seed}, so
 that the runs differ by their settings and not by random draws, and its

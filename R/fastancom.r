@@ -66,7 +66,7 @@
 #'        p-values are left out of the family. The decisions (`reject`)
 #'        don't use them.
 #'
-#' @return A data frame of class `c('mieco_fastancom', 'data.frame')` with
+#' @return A data frame of class `c('mieco_fastancom', 'mieco_da', 'data.frame')` with
 #'   a row per feature and comparison, in the order of `counts`:
 #'
 #'   * `feature`: the feature's name, or its index as text.
@@ -402,7 +402,7 @@ fastancom_fit <- function (env) {
   attr(out, 'reference')   <- ref
   attr(out, 'coef')        <- coef
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
-  class(out) <- c('mieco_fastancom', 'data.frame')
+  class(out) <- c('mieco_fastancom', 'mieco_da', 'data.frame')
 
   out
 }

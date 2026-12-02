@@ -113,7 +113,7 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_dirmult_lm', 'data.frame')}
+A data frame of class \code{c('mieco_dirmult_lm', 'mieco_da', 'data.frame')}
 with a row per feature and design column (the intercept included), in
 the order of \code{counts}:
 \itemize{

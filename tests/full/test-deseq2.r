@@ -305,8 +305,8 @@
   b8 <- deseq2(big, ~ g, bmeta, norm = 'iterate', min_replicates = 7, cpus = 1L)
   expect_identical(deseq2(big, ~ g, bmeta, norm = 'iterate', min_replicates = 7, cpus = 4L), b8)
   expect_true(any(attr(b8, 'refitted')))
-  bl <- deseq2(big, ~ g + z, bmeta, test = 'lrt', reduced = ~ z, cpus = 1L)
-  expect_identical(deseq2(big, ~ g + z, bmeta, test = 'lrt', reduced = ~ z, cpus = 4L), bl)
+  bl <- deseq2_lrt(big, ~ g + z, bmeta, reduced = ~ z, cpus = 1L)
+  expect_identical(deseq2_lrt(big, ~ g + z, bmeta, reduced = ~ z, cpus = 4L), bl)
 
   x  <- ref$f_counts
   m  <- ref$f_meta
@@ -409,19 +409,19 @@
   expect_error(deseq2(x, ~ g, m, min_replicates = 2.5), 'min_replicates')
   expect_error(deseq2(x, ~ g, m, lfc_threshold = -1), 'lfc_threshold')
   expect_error(deseq2(x, ~ g, m, alternative = 'equivalence'), 'positive `lfc_threshold`')
-  expect_error(deseq2(x, ~ g, m, test = 'lrt'), 'needs `reduced`')
-  expect_error(deseq2(x, ~ g, m, reduced = ~ 1), 'for `test = "lrt"`')
-  expect_error(deseq2(x, ~ g, m, test = 'lrt', reduced = ~ 1, lfc_threshold = 1), 'Wald test')
-  expect_error(deseq2(x, ~ g, m, test = 'lrt', reduced = ~ g), 'fewer design columns')
-  expect_error(deseq2(x, ~ g, m, test = 'lrt', reduced = 'nope ~ ~'), 'formula')
-  expect_error(deseq2(x, ~ g, m, test = 'lrt', reduced = 3), 'formula')
-  expect_error(deseq2(x, ~ g, m, test = 'lrt', reduced = ~ zz), 'Not found')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = NULL), 'needs `reduced`')
+  expect_error(deseq2(x, ~ g, m, reduced = ~ 1), 'unused argument')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = ~ 1, lfc_threshold = 1), 'unused argument')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = ~ g), 'fewer design columns')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = 'nope ~ ~'), 'formula')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = 3), 'formula')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = ~ zz), 'Not found')
   m3 <- data.frame(g = m$g, z = stats::rnorm(18), w = stats::rnorm(18))
-  expect_error(deseq2(x, ~ g + z, m3, test = 'lrt', reduced = ~ w), 'nested')
+  expect_error(deseq2_lrt(x, ~ g + z, m3, reduced = ~ w), 'nested')
   expect_identical(
-    deseq2(x, ~ g + z, m3, test = 'lrt', reduced = 'z', cpus = 1L),
-    deseq2(x, ~ g + z, m3, test = 'lrt', reduced = ~ z, cpus = 1L) )
-  expect_identical(unique(deseq2(x, ~ g + z, m3, test = 'lrt', reduced = ~ 1, cpus = 1L)$covariate), 'g + z')
+    deseq2_lrt(x, ~ g + z, m3, reduced = 'z', cpus = 1L),
+    deseq2_lrt(x, ~ g + z, m3, reduced = ~ z, cpus = 1L) )
+  expect_identical(unique(deseq2_lrt(x, ~ g + z, m3, reduced = ~ 1, cpus = 1L)$covariate), 'g + z')
   expect_error(deseq2(x, ~ g, m, contrast = 'b'), 'contrast')
   expect_error(deseq2(x, ~ g, m, contrast = c('b', 'b')), 'contrast')
   expect_error(deseq2(x, ~ g, m, contrast = c('b', 'zz')), 'two levels')
@@ -435,14 +435,14 @@
   # side or rank deficient; contrast levels of `groups`; counts that aren't
   # numeric, or logical; no variation beyond Poisson; the filter with no
   # p-values or mostly empty features; shrinkage of refitted features.
-  lc <- deseq2(x, ~ g, m, test = 'lrt', reduced = ~ 1, contrast = c('c', 'b'), cpus = 1L)
+  lc <- deseq2_lrt(x, ~ g, m, reduced = ~ 1, contrast = c('c', 'b'), cpus = 1L)
   wc <- deseq2(x, ~ g, m, contrast = c('c', 'b'), cpus = 1L)
   expect_identical(lc$log2_fc, wc$log2_fc)
   expect_identical(unique(lc$covariate), 'g')
-  expect_identical(deseq2(x, ~ g + z, m3, test = 'lrt', reduced = y ~ z, cpus = 1L)$stat,
-                   deseq2(x, ~ g + z, m3, test = 'lrt', reduced = ~ z, cpus = 1L)$stat)
+  expect_identical(deseq2_lrt(x, ~ g + z, m3, reduced = y ~ z, cpus = 1L)$stat,
+                   deseq2_lrt(x, ~ g + z, m3, reduced = ~ z, cpus = 1L)$stat)
   m4 <- data.frame(g = m$g, z = m3$z, zz = 2 * m3$z)
-  expect_error(deseq2(x, ~ g + z, m4, test = 'lrt', reduced = ~ z + zz), 'reduced design is rank deficient')
+  expect_error(deseq2_lrt(x, ~ g + z, m4, reduced = ~ z + zz), 'reduced design is rank deficient')
   expect_error(deseq2(x, groups = 'g', data = m, contrast = c('b', 'zz')), 'two levels of `g`')
   expect_error(deseq2(matrix(letters[1:20], 4, 5), groups = c('a', 'a', 'b', 'b')), 'numeric')
   xl <- x > 30
@@ -465,7 +465,7 @@
   # Attributes, print and plot.
   # -----------------------------------------------------------------------
 
-  expect_identical(class(r0), c('mieco_deseq2', 'data.frame'))
+  expect_identical(class(r0), c('mieco_deseq2', 'mieco_da', 'data.frame'))
   expect_identical(names(r0), c('feature', 'covariate', 'base_mean', 'log2_fc', 'lfc_se', 'stat',
                                 'p_value', 'p_adjusted', 'reject'))
   expect_identical(unique(r0$covariate), c('gb', 'gc'))

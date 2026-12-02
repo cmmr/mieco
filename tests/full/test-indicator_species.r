@@ -304,7 +304,7 @@
 
   # Attributes, printing, the plot. ====
 
-  expect_inherits(r1, c('mieco_indicator_species', 'data.frame'))
+  expect_inherits(r1, c('mieco_indicator_species', 'mieco_da', 'data.frame'))
   expect_identical(names(r1), c('feature', 'combination', 'combination_id', 'n_groups', 'stat',
                                 'a', 'b', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(

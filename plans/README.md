@@ -289,8 +289,8 @@ plots read.
   | `count_ord()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
   | `dist_test()` | `dm`, `test`, `groups`, `data` | an argument named `test`, or any prefix of `test`, `groups` or `data` (`t`, `g`, `gr`, `d`, `da`, ...) |
   | `replace_zeros()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
-  | `da_test()` | `counts`, `method`, `groups`, `data`, `formula` | an argument named `method`, or any prefix of `method`, `counts`, `groups`, `data` or `formula` other than the pass-through `groups`, `data`, `formula` themselves (`m`, `c`, `co`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
-  | `da_sensitivity()` | `counts`, `method`, then (after `...`, so matched only exactly) `pseudocounts`, `zeros`, `scale_sds`, `crossed` | what `da_test()` forbids, and an argument named exactly `pseudocounts`, `zeros`, `scale_sds` or `crossed` |
+  | `da_test()` | `counts`, `test`, `groups`, `data`, `formula` | an argument named `test`, or any prefix of `test`, `counts`, `groups`, `data` or `formula` other than the pass-through `groups`, `data`, `formula` themselves (`t`, `te`, `c`, `co`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
+  | `da_sensitivity()` | `counts`, `test`, then (after `...`, so matched only exactly) `pseudocounts`, `zeros`, `scale_sds`, `crossed` | what `da_test()` forbids, and an argument named exactly `pseudocounts`, `zeros`, `scale_sds` or `crossed` |
   | `feature_assoc()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
   | `alpha_test()` | `x`, `test`, `groups`, `data`, `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data` or `formula` other than the pass-through `groups`, `data`, `formula` themselves (`t`, `te`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
 

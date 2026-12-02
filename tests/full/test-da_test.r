@@ -410,7 +410,7 @@
   # -----------------------------------------------------------------------
 
   r <- da_ttest(x, 'grp', meta, pseudocount = pc, cpus = 1L)
-  expect_identical(class(r), c('mieco_da_ttest', 'data.frame'))
+  expect_identical(class(r), c('mieco_da_ttest', 'mieco_da', 'data.frame'))
   expect_identical(names(r), c('feature', 'diff', 'ci_lower', 'ci_upper', 't', 'dof',
                                'pooled_sd', 'mean', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(r, 'method'), 'da_ttest')
@@ -425,7 +425,7 @@
 
   r <- da_wilcoxon(x, 'grp', meta, pseudocount = pc, cpus = 1L)
   expect_identical(names(r), c('feature', 'w', 'auc', 'median_diff', 'mean', 'p_value', 'p_adjusted', 'reject'))
-  expect_identical(class(r), c('mieco_da_wilcoxon', 'data.frame'))
+  expect_identical(class(r), c('mieco_da_wilcoxon', 'mieco_da', 'data.frame'))
   expect_true(any(grepl('Wilcoxon Rank-Sum Test', utils::capture.output(print(r)))))
 
   rl <- da_lm(x, ~ grp + g3, meta, term = 'g3', pseudocount = pc, cpus = 1L)
@@ -470,7 +470,7 @@
                    da_ttest(x, meta$grp, norm = 'percent', cpus = 1L))
   expect_identical(da_test(x, 'lm', formula = ~ grp + age, data = meta, term = 'grp', pseudocount = 1, cpus = 1L),
                    da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1L))
-  expect_identical(da_test(counts = x, method = 'da_lm', groups = 'grp', data = meta, pseudocount = 1),
+  expect_identical(da_test(counts = x, test = 'da_lm', groups = 'grp', data = meta, pseudocount = 1),
                    da_lm(x, data = meta, groups = 'grp', pseudocount = 1))
 
   # A one-variable formula is `groups` for a group method; more is an error.
@@ -505,7 +505,7 @@
   expect_identical(names(df), c('name', 'id', 'design', 'effect', 'base', 'zero_free_ok', 'signed'))
   expect_identical(df$id[!df$signed], c('ancom', 'lefse', 'indicator_species'))
   expect_identical(sort(df$id), sort(c('ancom', 'ancombc', 'ancombc2', 'dirmult_ttest', 'dirmult_lm',
-                                       'da_wilcoxon', 'da_ttest', 'da_lm', 'deseq2', 'fastancom', 'linda', 'maaslin2', 'maaslin3', 'limma_voom', 'limma', 'edger', 'edger_lrt', 'edger_exact', 'metagenomeseq', 'metagenomeseq_zig',
+                                       'da_wilcoxon', 'da_ttest', 'da_lm', 'deseq2', 'deseq2_lrt', 'fastancom', 'linda', 'maaslin2', 'maaslin3', 'limma_voom', 'limma', 'edger', 'edger_lrt', 'edger_exact', 'metagenomeseq', 'metagenomeseq_zig',
                                        'lefse', 'indicator_species')))
   expect_true(all(df$design %in% c('groups', 'formula')) && is.logical(df$zero_free_ok))
   expect_identical(rownames(list_da_tests(nm = 'id')), df$id)
@@ -565,6 +565,34 @@
   # A group method's formula.
   expect_error(da_formula_groups(1, 'da_x'), '`formula` must be a formula')
   expect_error(da_formula_groups(y ~ g, 'da_x'), 'compares one grouping.*\\(2 terms\\)')
-  expect_error(match_da_test(1), '`method` must be a character vector')
+  expect_error(match_da_test(1), '`test` must be a character vector')
 
 #})
+
+
+# da_table(): one table from every method.
+local({
+  set.seed(11)
+  x <- matrix(rpois(12 * 30, 20) + 1, 12, 30, dimnames = list(paste0('s', 1:12), paste0('f', 1:30)))
+  g <- rep(c('a', 'b'), each = 6)
+  cols <- c('feature', 'covariate', 'effect', 'p_value', 'p_adjusted', 'reject')
+  for (id in list_da_tests('id')) {
+    r <- suppressWarnings(da_test(x, id, g, cpus = 1))
+    expect_inherits(r, 'mieco_da', info = id)
+    expect_identical(class(r)[length(class(r)) - 1:0], c('mieco_da', 'data.frame'), info = id)
+    t <- da_table(r)
+    m <- match_da_test(id)
+    expect_identical(class(t), 'data.frame', info = id)
+    expect_identical(names(t), cols, info = id)
+    expect_identical(attr(t, 'method'), id, info = id)
+    expect_identical(attr(t, 'effect_name'), m$effect, info = id)
+    expect_false('(Intercept)' %in% t$covariate, info = id)
+    expect_true(all(t$feature %in% colnames(x)), info = id)
+    expect_true(is.logical(t$reject) && is.double(t$effect) && is.double(t$p_value), info = id)
+    keep <- if (is.null(r$covariate)) rep(TRUE, nrow(r)) else r$covariate != '(Intercept)'
+    if (!is.na(m$effect)) expect_identical(t$effect, as.double(r[[m$effect]][keep]), info = id)
+    if (id != 'ancom')    expect_identical(t$p_adjusted, as.double(r$p_adjusted[keep]), info = id)
+  }
+  expect_true(all(is.na(da_table(ancom(x, g, cpus = 1))$p_value)))
+  expect_error(da_table(data.frame(a = 1)), 'result of da_test')
+})

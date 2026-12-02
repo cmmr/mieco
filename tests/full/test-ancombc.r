@@ -47,7 +47,7 @@
     res <- run(cs)
     cov <- colnames(s$log_fc)        # patsy's order, R's names
 
-    expect_inherits(res, c('mieco_ancombc', 'data.frame'), info = cs)
+    expect_inherits(res, c('mieco_ancombc', 'mieco_da', 'data.frame'), info = cs)
     expect_identical(sort(unique(res$covariate)), sort(cov), info = cs)
 
     for (col in c('log_fc', 'se', 'p_value', 'p_adjusted', 'reject')) {
@@ -316,7 +316,7 @@
   expect_null(attr(f0, 'sensitivity'))
   expect_identical(names(fs), c(names(f0), 'passed_ss', 'reject_robust'))
   expect_identical(plain(fs)[names(f0)], plain(f0))
-  expect_inherits(fs, c('mieco_ancombc', 'data.frame'))
+  expect_inherits(fs, c('mieco_ancombc', 'mieco_da', 'data.frame'))
 
   # scikit-bio's docstring: none of the three significant results is robust.
   expect_identical(sum(fs$reject), 3L)

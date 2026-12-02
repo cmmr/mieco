@@ -14,12 +14,12 @@
 #'        \eqn{\times} features), or any of the objects listed under **Input
 #'        Types**.
 #'
-#' @param method   The name of a DA method, as for [da_test()]: `"ancom"`,
+#' @param test   The name of a DA method, as for [da_test()]: `"ancom"`,
 #'        `"ancombc"`, `"ancombc2"`, `"da_lm"`, `"da_ttest"`,
 #'        `"da_wilcoxon"`, `"dirmult_lm"`, `"dirmult_ttest"`, `"fastancom"`, or
 #'        `"linda"`. Flexible matching is supported.
 #'
-#' @param ...   The base run: everything [da_test()] takes after `method`
+#' @param ...   The base run: everything [da_test()] takes after `test`
 #'        (`groups`, `data`, `formula`) and the method's own arguments
 #'        (`alpha`, `p_adjust`, `norm`, `pseudocount`, `scale_sd`, `seed`,
 #'        `cpus`, ...). Every run is this call with one setting changed.
@@ -109,7 +109,7 @@
 #' range of scale uncertainties. A finding that holds over these settings is
 #' firmer than one that holds at a single setting.
 #'
-#' **The runs.** The base run is `da_test(counts, method, ...)`. Each other
+#' **The runs.** The base run is `da_test(counts, test, ...)`. Each other
 #' run is the same call with one setting changed (or, with `crossed = TRUE`,
 #' one combination of settings). Every run uses the base run's `seed`, so
 #' that the runs differ by their settings and not by random draws, and its
@@ -212,10 +212,10 @@
 #'     plot(res, 'traces')
 #'
 da_sensitivity <- function (
-    counts, method, ..., pseudocounts = NULL, zeros = NULL,
+    counts, test, ..., pseudocounts = NULL, zeros = NULL,
     scale_sds = NULL, crossed = FALSE ) {
 
-  method <- match_da_test(method)
+  method <- match_da_test(test)
   id     <- method$id
   args   <- da_sens_args(list(...), method)
 

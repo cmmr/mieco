@@ -120,7 +120,7 @@ errors from looking significant (ANCOMBC's \code{s0_perc}). Between 0
 and 1; \code{0} turns it off. Default: \code{0.05}.}
 }
 \value{
-A data frame of class \code{c('mieco_ancombc', 'data.frame')}, one
+A data frame of class \code{c('mieco_ancombc', 'mieco_da', 'data.frame')}, one
 row per feature and covariate (the covariates of the first feature,
 then those of the second, and so on), with columns:
 \itemize{

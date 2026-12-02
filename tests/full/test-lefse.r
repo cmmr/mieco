@@ -278,7 +278,7 @@
   expect_identical(attr(r, 'log_base'), NA_real_)
   expect_identical(attr(r, 'p_adjust'), 'BH')
   expect_identical(dim(attr(r, 'means')), c(2L, ncol(x)))
-  expect_identical(class(r), c('mieco_lefse', 'data.frame'))
+  expect_identical(class(r), c('mieco_lefse', 'mieco_da', 'data.frame'))
 
   out <- utils::capture.output(print(r))
   expect_true(any(grepl('LEfSe: a vs b', out, fixed = TRUE)))

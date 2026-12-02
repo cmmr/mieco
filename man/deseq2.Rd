@@ -2,6 +2,7 @@
 % Please edit documentation in R/deseq2.r
 \name{deseq2}
 \alias{deseq2}
+\alias{deseq2_lrt}
 \title{Negative Binomial Models for Differential Abundance (DESeq2)}
 \usage{
 deseq2(
@@ -20,10 +21,29 @@ deseq2(
   independent_filter = TRUE,
   alpha = 0.05,
   p_adjust = "BH",
-  test = "wald",
-  reduced = NULL,
   lfc_threshold = 0,
   alternative = "two.sided",
+  shrink = "none",
+  cpus = n_cpus()
+)
+
+deseq2_lrt(
+  counts,
+  formula = NULL,
+  data = NULL,
+  groups = NULL,
+  term = NULL,
+  reduced = ~1,
+  contrast = NULL,
+  margin = 1L,
+  norm = "rle_poscounts",
+  fit_type = "parametric",
+  cooks = TRUE,
+  refit_outliers = TRUE,
+  min_replicates = 7L,
+  independent_filter = TRUE,
+  alpha = 0.05,
+  p_adjust = "BH",
   shrink = "none",
   cpus = n_cpus()
 )
@@ -98,13 +118,6 @@ too). Default \code{0.05}, as mieco's other methods (DESeq2's
 covariate: \code{'BH'} (the default, as DESeq2) or any other method of
 \code{\link[stats:p.adjust]{stats::p.adjust()}}. \code{NA} p-values are left out of the family.}
 
-\item{test}{\code{'wald'} (the default) for Wald tests of each coefficient
-(or the contrast), or \code{'lrt'} for a likelihood ratio test of
-\code{formula} against \code{reduced}.}
-
-\item{reduced}{For \code{test = 'lrt'}: the reduced model, a formula nested
-in \code{formula}, such as \code{~ 1} or \code{~ age}.}
-
 \item{lfc_threshold}{A log2 fold change threshold for the Wald tests
 (DESeq2's \code{lfcThreshold}): see \code{alternative}. Default \code{0}.}
 
@@ -122,20 +135,24 @@ changes shrunk with apeglm's adaptive Cauchy prior (see
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
+
+\item{reduced}{\code{deseq2_lrt()}: the reduced model, a formula nested in
+\code{formula}, such as \code{~ 1} or \code{~ age}. The likelihood ratio test
+compares \code{formula} against it.}
 }
 \value{
-A data frame of class \code{c('mieco_deseq2', 'data.frame')} with a
+A data frame of class \code{c('mieco_deseq2', 'mieco_da', 'data.frame')} with a
 row per feature and covariate (every design column but the intercept;
-one per feature with \code{contrast} or \code{test = 'lrt'}), in the order of
+one per feature with \code{contrast} or from \code{deseq2_lrt()}), in the order of
 \code{counts}:
 \itemize{
 \item \code{feature}: the feature's name, or its index as text.
 \item \code{covariate}: the design column, as \code{\link[stats:model.matrix]{stats::model.matrix()}} names it
-(\code{'statussick'}, \code{'age'}); with \code{contrast}, such as \code{'status: sick vs healthy'}; with \code{test = 'lrt'}, the terms of \code{formula} that
+(\code{'statussick'}, \code{'age'}); with \code{contrast}, such as \code{'status: sick vs healthy'}; from \code{deseq2_lrt()}, the terms of \code{formula} that
 \code{reduced} drops (such as \code{'status'}).
 \item \code{base_mean}: the mean of the feature's normalized counts.
 \item \code{log2_fc}: the log2 fold change (the maximum likelihood estimate of
-the coefficient, or of the contrast). With \code{test = 'lrt'}, of the
+the coefficient, or of the contrast). From \code{deseq2_lrt()}, of the
 last design column that \code{reduced} drops (or of \code{contrast}).
 \item \code{lfc_se}: its standard error.
 \item \code{stat}: the Wald statistic, or the likelihood ratio statistic.
@@ -265,7 +282,7 @@ same model (with a warning). The two differ slightly.
 penalized likelihood by Newton steps, to full precision; DESeq2's
 leverages for those features (and so their Cook's distances) are
 not those of its final fit, mieco's are.
-\item With \code{test = 'lrt'}, \code{log2_fc} is that of the last design column
+\item From \code{deseq2_lrt()}, \code{log2_fc} is that of the last design column
 that \code{reduced} drops; DESeq2 reports the design's last coefficient
 (the same when the tested term comes last in \code{formula}).
 \item Shrinkage: the prior scale is solved exactly (apeglm finds it to
@@ -323,7 +340,7 @@ For large datasets, standard matrix operations may be slow. See
     # The same with shrunk log fold changes, and a likelihood ratio test.
     res <- deseq2(x, groups = 'trt', data = meta, shrink = 'apeglm', cpus = 1)
     head(res$log2_fc_shrunk)
-    deseq2(x, ~ trt, meta, test = 'lrt', reduced = ~ 1, cpus = 1)
+    deseq2_lrt(x, ~ trt, meta, reduced = ~ 1, cpus = 1)
 }
 \references{
 Love, M. I., Huber, W., & Anders, S. (2014). Moderated estimation of

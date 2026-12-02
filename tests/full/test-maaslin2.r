@@ -231,7 +231,7 @@
   x  <- tb$x
   pm <- tb$meta
   r  <- maaslin2(x, ~ trt + age, pm, term = 'trt', cpus = 1L)
-  expect_identical(class(r), c('mieco_maaslin2', 'data.frame'))
+  expect_identical(class(r), c('mieco_maaslin2', 'mieco_da', 'data.frame'))
   expect_identical(names(r), c(
     'feature', 'covariate', 'coef', 'se', 'dof', 'n', 'n_nonzero', 'p_value',
     'p_adjusted', 'reject', 'flag' ))

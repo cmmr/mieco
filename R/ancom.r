@@ -51,7 +51,7 @@
 #'        the Kruskal-Wallis rank sum test, which the original ANCOM paper
 #'        used.
 #'
-#' @return A data frame of class `c('mieco_ancom', 'data.frame')`, one row
+#' @return A data frame of class `c('mieco_ancom', 'mieco_da', 'data.frame')`, one row
 #'   per feature, in the order of `counts`, with columns:
 #'
 #'   * `feature`: the feature's name (its index, as text, when `counts` has
@@ -275,7 +275,7 @@ ancom_fit <- function (env, details) {
   attr(out, 'theta')       <- theta
   attr(out, 'cutoff')      <- nu
   attr(out, 'pseudocount') <- pseudocount
-  class(out) <- c('mieco_ancom', 'data.frame')
+  class(out) <- c('mieco_ancom', 'mieco_da', 'data.frame')
 
   if (!details) return (out)
 

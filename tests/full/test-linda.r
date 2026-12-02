@@ -308,7 +308,7 @@
 
   tb <- ref$tables$conf
   r  <- linda(tb$counts, ~ g + c1 + c2, tb$meta, term = 'c2', pseudocount = 0.5, cpus = 1L)
-  expect_identical(class(r), c('mieco_linda', 'data.frame'))
+  expect_identical(class(r), c('mieco_linda', 'mieco_da', 'data.frame'))
   expect_identical(names(r), c('feature', 'covariate', 'log2_fc', 'se', 't', 'dof',
                                'p_value', 'p_adjusted', 'reject'))
   expect_identical(unique(r$covariate), c('gtrt', 'c1', 'c2north', 'c2south'))

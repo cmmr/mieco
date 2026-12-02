@@ -113,7 +113,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 \value{
 A data frame with a row per feature, in the order of \code{counts}
 (with \code{taxonomy}, a row per clade: see \strong{Clades}), of class
-\code{c('mieco_lefse', 'data.frame')}, with columns:
+\code{c('mieco_lefse', 'mieco_da', 'data.frame')}, with columns:
 \itemize{
 \item \code{feature}: the feature's name, or its index as text; with
 \code{taxonomy}, the clade's names joined by \code{"|"}.

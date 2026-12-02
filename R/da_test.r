@@ -52,6 +52,7 @@ DA_TESTS <- local({
       MaAsLin 2,                               maaslin2,      formula, coef,        2,    TRUE,         TRUE,
       MaAsLin 3,                               maaslin3,      formula, coef_abundance, 2, FALSE,        TRUE,
       DESeq2,                                  deseq2,        formula, log2_fc,     2,    FALSE,        TRUE,   deseq pydeseq
+      DESeq2 likelihood-ratio test,            deseq2_lrt,    formula, log2_fc,     2,    FALSE,        TRUE,   deseqlrt nbinomlrt deseq2likelihoodratio
       limma-voom,                              limma_voom,    formula, log2_fc,     2,    FALSE,        TRUE,   voom limmavoom
       limma,                                   limma,         formula, estimate,    norm, TRUE,         TRUE,   moderatedttest limmatrend
       edgeR,                                   edger,         formula, log2_fc,     2,    FALSE,        TRUE,   edgerql edgerquasilikelihood
@@ -83,8 +84,9 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'        \eqn{\times} features), or any of the objects listed under **Input
 #'        Types**.
 #'
-#' @param method   The name of a DA method: `"ancom"`, `"ancombc"`,
+#' @param test   The name of a DA method: `"ancom"`, `"ancombc"`,
 #'        `"ancombc2"`, `"da_lm"`, `"da_ttest"`, `"da_wilcoxon"`, `"deseq2"`,
+#'        `"deseq2_lrt"`,
 #'        `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`, `"edger_exact"`,
 #'        `"edger_lrt"`, `"fastancom"`, `"indicator_species"`, `"lefse"`,
 #'        `"limma"`, `"limma_voom"`,
@@ -122,7 +124,10 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' @return The method's result, unchanged: `da_test(counts, 'ancombc2',
 #'   ...)` is identical to `ancombc2(counts, ...)`, attributes included.
 #'   Every result is a data frame with a row per feature (and covariate, for
-#'   the model methods) and a `method` attribute, the method's id.
+#'   the model methods), of class `mieco_da` after its own class, with a
+#'   `method` attribute, the method's id. The columns `feature` and
+#'   `reject` are always there, and `p_value` and `p_adjusted` for every
+#'   method but [ancom()]; [da_table()] gives the same columns for all.
 #'
 #' @details
 #'
@@ -137,6 +142,7 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' | `da_ttest`             | Welch t-test per feature               | groups  |
 #' | `da_wilcoxon`          | Wilcoxon rank-sum test per feature     | groups  |
 #' | `deseq2`               | Negative binomial GLMs with shrunk dispersions (DESeq2) | formula |
+#' | `deseq2_lrt`           | The same, with a likelihood ratio test against a reduced model | formula |
 #' | `dirmult_lm`           | Dirichlet-multinomial linear model with a scale model (ALDEx3) | formula |
 #' | `dirmult_ttest`        | Dirichlet-multinomial t-test (ALDEx2-style) | groups |
 #' | `edger`                | Negative binomial GLMs with quasi-likelihood F-tests (edgeR) | formula |
@@ -219,7 +225,7 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' \doi{10.1093/bib/bbaf130}
 #'
 #' @seealso [ancom()], [ancombc()], [da_lm()], [da_ttest()],
-#'   [da_wilcoxon()], [deseq2()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [list_da_tests()];
+#'   [da_wilcoxon()], [deseq2()], [deseq2_lrt()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [list_da_tests()];
 #'   [replace_zeros()] for the zeros; [da_sensitivity()] to rerun a method
 #'   over pseudocounts, zero replacements and scale uncertainties.
 #'
@@ -245,9 +251,9 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'       if ('covariate' %in% names(res)) res <- res[res$covariate != '(Intercept)', ]
 #'       res$reject })
 #'
-da_test <- function (counts, method, groups = NULL, data = NULL, formula = NULL, ...) {
+da_test <- function (counts, test, groups = NULL, data = NULL, formula = NULL, ...) {
 
-  method <- match_da_test(method)
+  method <- match_da_test(test)
 
   args <- list(...)
   if (!'seed' %in% method$params) args$seed <- NULL
@@ -308,7 +314,7 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #' Programmatic access to the list of differential-abundance methods that
 #' [da_test()] runs, and their associated functions.
 #'
-#' @param method   The name of a DA method to search for. Supports partial
+#' @param test   The name of a DA method to search for. Supports partial
 #'        matching. All non-alpha characters are ignored.
 #'
 #' @param val   Sets the return value for this function call. See "Value"
@@ -409,11 +415,13 @@ list_da_tests <- function (
 #' @rdname da_tests
 #' @export
 #'
-match_da_test <- function (method) {
+match_da_test <- function (test) {
 
-  if (!is.character(method)) stop('`method` must be a character vector')
-  if (length(method) != 1)   stop('`method` must be length 1')
-  if (is.na(method))         stop('`method` must not be NA')
+  method <- test
+
+  if (!is.character(method)) stop('`test` must be a character vector')
+  if (length(method) != 1)   stop('`test` must be length 1')
+  if (is.na(method))         stop('`test` must not be NA')
 
   df <- DA_TESTS
 
@@ -427,7 +435,7 @@ match_da_test <- function (method) {
   digits <- gsub('[^a-z0-9]', '', tolower(method))
   if (grepl('^maaslin[014-9]', digits))
     stop(
-      '`method = "', method, '"`: of the MaAsLin methods, mieco has ',
+      '`test = "', method, '"`: of the MaAsLin methods, mieco has ',
       'MaAsLin 2 (`maaslin2`) and MaAsLin 3 (`maaslin3`).', call. = FALSE )
   keys   <- gsub('[^a-z0-9]', '', tolower(c(df$id, df$name, names(DA_DIGIT_ALIASES))))
   hit    <- unique(c(df$id, df$id, unname(DA_DIGIT_ALIASES))[keys == digits])
@@ -436,24 +444,24 @@ match_da_test <- function (method) {
 
   # Use partial matching
   needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop('`method` must contain alphabetic characters')
+  if (nchar(needle) == 0) stop('`test` must contain alphabetic characters')
 
   # Methods of the other wrappers.
   if (needle %in% names(exact_names('DIST_TESTS'))) {
     id <- exact_names('DIST_TESTS')[[needle]]
     stop(
-      '`method = "', method, '"`: ', id, '() is a distance test, not a ',
+      '`test = "', method, '"`: ', id, '() is a distance test, not a ',
       'differential abundance test: use dist_test().', call. = FALSE )
   }
   if (needle %in% names(exact_names('ALPHA_TESTS')) &&
       !needle %in% names(exact_names('DA_TESTS')))
     stop(
-      '`method = "', method, '"` is a test of alpha diversity values, not ',
+      '`test = "', method, '"` is a test of alpha diversity values, not ',
       'of a count table: use alpha_test().', call. = FALSE )
   for (reg in c('COUNT_ORDS', 'ORDINATIONS'))
     if (needle %in% names(exact_names(reg)))
       stop(
-        '`method = "', method, '"` is an ordination, not a differential ',
+        '`test = "', method, '"` is an ordination, not a differential ',
         'abundance test: use ', if (reg == 'COUNT_ORDS') 'count_ord()' else 'dist_ord()',
         '.', call. = FALSE )
 
@@ -464,11 +472,11 @@ match_da_test <- function (method) {
     match <- union(match, c('maaslin2', 'maaslin3'))
 
   if (length(match) > 1) stop(
-    '`method = "', method, '"` matches multiple options: ',
+    '`test = "', method, '"` matches multiple options: ',
     paste(collapse = ', ', sort(match)) )
 
   if (length(match) == 0) stop(
-    '`method = "', method, '"` does not match any option: ',
+    '`test = "', method, '"` does not match any option: ',
     paste(collapse = ', ', sort(df$id)) )
 
   da_test_info(df[df$id == match,])
@@ -491,4 +499,83 @@ da_method_name <- function (id) {
   id <- paste0('', id)
   i  <- match(id, DA_TESTS$id)
   if (is.na(i)) id else DA_TESTS$name[[i]]
+}
+
+
+
+#' One Table from Any Differential Abundance Result
+#'
+#' Every differential-abundance method of [da_test()] returns a data frame
+#' of class `mieco_da` with its own columns: the effect is `log2_fc` for
+#' one method, `median_diff` or `lda_score` for another. `da_table()`
+#' returns the same six columns for all of them, so that code written for
+#' one method works for every method, including ones added later.
+#'
+#' @param x  A result of [da_test()] or of any of its methods (class
+#'        `mieco_da`).
+#'
+#' @return A data frame with a row per feature (and per covariate, for the
+#'   model methods, the intercept left out), in the order of `x`:
+#'
+#'   * `feature`: the feature's name.
+#'   * `covariate`: the design column, for the model methods; else `NA`.
+#'   * `effect`: the method's effect size, the column of `x` that
+#'     `list_da_tests()` names in `effect` (`NA` for a method with none,
+#'     [ancom()]).
+#'   * `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
+#'     [ancom()], which has neither).
+#'   * `reject`: the method's own decision.
+#'
+#'   Attributes: `method` (the method's id), `effect_name` (the name of the
+#'   effect's column in `x`, or `NA`), `log_base` (the base of the effect's
+#'   logs, or `NA`), `alpha` and `p_adjust`.
+#'
+#' @seealso [da_test()], [list_da_tests()]
+#'
+#' @export
+#'
+#' @examples
+#'     set.seed(1)
+#'     x <- matrix(rpois(12 * 20, 20), 12, 20, dimnames = list(NULL, paste0('f', 1:20)))
+#'     g <- rep(c('a', 'b'), each = 6)
+#'
+#'     # The same columns from two different methods.
+#'     da_table(da_test(x, 'linda', g, pseudocount = 0.5, cpus = 1))
+#'     da_table(da_test(x, 'wilcoxon', g, pseudocount = 0.5, cpus = 1))
+#'
+da_table <- function (x) {
+
+  if (!inherits(x, 'mieco_da'))
+    stop('`x` must be a result of da_test() or of one of its methods.', call. = FALSE)
+
+  id     <- attr(x, 'method', exact = TRUE)
+  method <- match_da_test(id)
+  eff    <- method$effect
+
+  n    <- nrow(x)
+  cov  <- if (is.null(x[['covariate']])) rep(NA_character_, n) else as.character(x[['covariate']])
+  keep <- is.na(cov) | cov != '(Intercept)'
+  num  <- function (col) {
+    if (is.na(col) || is.null(x[[col]])) rep(NA_real_, sum(keep)) else as.double(x[[col]][keep])
+  }
+
+  out <- data.frame(
+    feature    = as.character(x[['feature']])[keep],
+    covariate  = cov[keep],
+    effect     = num(eff),
+    p_value    = num('p_value'),
+    p_adjusted = num('p_adjusted'),
+    reject     = as.logical(x[['reject']][keep]),
+    stringsAsFactors = FALSE )
+
+  log_base <- attr(x, 'log_base', exact = TRUE)
+  if (is.null(log_base))
+    log_base <- switch(paste0('', method$base), e = exp(1), '2' = 2, NA_real_)
+
+  attr(out, 'method')      <- id
+  attr(out, 'effect_name') <- eff
+  attr(out, 'log_base')    <- log_base
+  attr(out, 'alpha')       <- attr(x, 'alpha', exact = TRUE)
+  attr(out, 'p_adjust')    <- attr(x, 'p_adjust', exact = TRUE)
+  out
 }
