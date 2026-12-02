@@ -27,6 +27,8 @@
 #'        to the samples in `dm` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order as `dm`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
@@ -182,6 +184,7 @@ anosim <- function (
 
   p_adjust <- pairwise_method(pairwise, p_adjust, !missing(p_adjust))
 
+  na_rule(environment(), 'dm', c('groups', 'strata'))
   dv <- dist_vector(dm)
   n  <- dv$n
 
@@ -264,6 +267,7 @@ anosim <- function (
     p_value     = p,
     z           = z,
     n_perm      = pm$n_perm,
+    n_samples   = n,
     ranks       = ranks,
     pairwise    = pw,
     p_adjust    = p_adjust,

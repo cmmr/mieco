@@ -714,3 +714,18 @@ sum_triplets <- function (i, j, x, nrow) {
   if (!anyDuplicated(key)) return (x)
   as.vector(rowsum(as.double(x), key, reorder = FALSE))
 }
+
+
+
+# The number of samples of the count table `counts` in `env` (on
+# env$margin), after validate_counts(), validate_margin() and na_rule():
+# the `n_samples` a result reports (?mieco_missing).
+env_n_samples <- function (env) {
+  counts <- env$counts
+  dims   <- switch(
+    get_matrix_package(counts),
+    base   = dim(counts),
+    slam   = c(counts$nrow, counts$ncol),
+    Matrix = counts@Dim )
+  as.integer(dims[[env$margin]])
+}

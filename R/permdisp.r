@@ -34,6 +34,8 @@
 #'        to the samples in `dm` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order as `dm`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param type  The group centre to measure distances from:
 #'
@@ -253,6 +255,7 @@ permdisp <- function (
     stop('`bias_adjust` must be TRUE or FALSE.', call. = FALSE)
   p_adjust <- pairwise_method(pairwise, p_adjust, !missing(p_adjust))
 
+  na_rule(environment(), 'dm', c('groups', 'strata'))
   dv <- dist_vector(dm)
   n  <- dv$n
 
@@ -430,6 +433,7 @@ permdisp <- function (
     p_value     = p_obs,
     z           = perm_z(f_obs, f_perm),
     n_perm      = pm$n_perm,
+    n_samples   = n,
     table       = structure(tbl, class = c('anova', 'data.frame')),
     distances   = z,
     dispersions = disp,

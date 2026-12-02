@@ -260,6 +260,7 @@ permanova_power <- function (
       alpha, ': use at least ', ceiling(1 / alpha), ' permutations.', call. = FALSE )
 
   if (missing(groups)) groups <- NULL
+  na_rule(environment(), 'dm', 'groups')
   dv <- dist_vector(dm)
   n  <- dv$n
   if (n < 3)
@@ -342,6 +343,8 @@ permanova_power <- function (
 #'
 #' @param data  Sample metadata, holding the column named in `groups`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param test  The test to plan for: an id or alias of [alpha_test()]'s
 #'        tests (see [list_alpha_tests()]). Supported: `"alpha_ttest"`,

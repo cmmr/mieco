@@ -381,7 +381,7 @@
   expect_error(splsda_tune(X, g, folds = matrix(1, 5, 1)),         'one row per sample')
   expect_error(splsda_tune(X, g, folds = matrix(1, 30, 0)),        'at least one column')
   expect_error(splsda_tune(X, g, folds = rep(1, 30)),              'at least two folds')
-  expect_error(splsda_tune(X, g, folds = c(NA, rep(1:2, length.out = 29))), 'must not contain NAs')
+  expect_warning(splsda_tune(X, g, folds = c(NA, rep(1:2, length.out = 29))), class = 'mieco_na_dropped')
   expect_error(splsda_tune(X, g, folds = c(1, rep(2, 29))),        'leaves fewer than two training samples')
   expect_error(splsda_tune(X, 'g', data.frame(g = g, f = 1)[1:2, ]), 'rows')
   expect_error(splsda_tune(X, 'g', list(g = g), folds = 'g'),      '`data` must be a data.frame')

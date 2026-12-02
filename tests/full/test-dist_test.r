@@ -60,7 +60,7 @@
   tbl <- do.call(rbind, lapply(setdiff(list_dist_tests(val = 'id', groups = 'categorical'), 'mirkat'), function (m)
     as.data.frame(dist_test(d, m, 'trt', meta, permutations = 9, cpus = 1)) ))
   expect_identical(tbl$test, c('anosim', 'mrpp', 'permanova', 'permdisp'))
-  expect_identical(names(tbl), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm'))
+  expect_identical(names(tbl), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm', 'n_samples'))
 
 
 

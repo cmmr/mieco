@@ -550,6 +550,7 @@ dirmult_lm_fit <- function (
   attr(out, 'log_base')    <- 2
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_dirmult_lm', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (!details) return (out)

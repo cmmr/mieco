@@ -40,6 +40,8 @@
 #'        matched to the samples in `dm` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the same
 #'        order as `dm`. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param groups  The one variable that constrains the ordination: a vector
 #'        or factor with one value per sample, matched to the samples in `dm`
@@ -243,9 +245,12 @@ constrained_ord <- function (
   ord_formula_check(fn, 'dm', groups, data)
 
   fd <- formula_dm(dm, formula)
-  dv <- dist_vector(fd$dm)
+  dm      <- fd$dm
+  formula <- fd$formula
+  na_rule(environment(), 'dm', c('groups', 'formula'))
+  dv <- dist_vector(dm)
 
-  model <- ord_model(groups, no_groups, data, fd$formula, dv$n, dv$labels, env)
+  model <- ord_model(groups, no_groups, data, formula, dv$n, dv$labels, env)
 
   dbrda_core(dv, model$x, model$z, model$mf, k, cpus, positive = (fn == 'capscale'))
 }

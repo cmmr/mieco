@@ -43,6 +43,8 @@
 #' @param data   A data frame of sample metadata, with one row per sample
 #'   (matched to `counts` by row names when both have them), when `y`,
 #'   `given` or `folds` name its columns. Default: `NULL`
+#'   Samples with a missing value (`NA`) in a variable the call uses are left
+#'   out, with a warning: see [mieco_missing].
 #'
 #' @param given   Covariates to adjust for (age, sex, BMI): a one-sided
 #'   formula over the columns of `data` (such as `~ age + sex`), the names
@@ -305,6 +307,7 @@ coda_lasso_pairwise <- function (
 #------------------------------------------------------------------------------
 cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
+  na_rule(env, 'counts', c('y', 'folds', 'given'))
   with(env, {
     validate_counts()
     validate_margin()

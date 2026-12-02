@@ -518,6 +518,7 @@ limma_fit <- function (env, voom, details = FALSE) {
   attr(out, 'alpha')       <- env$alpha
   attr(out, 'p_adjust')    <- env$p_adjust
   attr(out, 'log_base')    <- if (voom) 2 else info$log_base
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c(paste0('mieco_', id), 'mieco_da', 'mieco_features', 'data.frame')
 
   if (details) return (list(result = out, fit = res, eb = eb))

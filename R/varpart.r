@@ -43,6 +43,8 @@
 #' @param data  Sample metadata for the sets given as formulas: a data frame
 #'        with one row per sample, matched to the samples of `x` by row
 #'        name (or, without row names, in the same order). Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param norm  Normalize the count table first, as in [rda()]: `'none'`,
 #'        `'percent'`, `'chord'`, `'hellinger'`, `'binary'`, `'clr'`,
@@ -241,6 +243,28 @@ varpart <- function (
 
   set_labels <- vapply(exprs, function (e) paste(deparse(e, width.cutoff = 500L), collapse = ' '), '')
   names(set_labels) <- nms
+
+
+  #--------------------------------------------------------
+  # Samples with a missing value in any set are left out of
+  # every set (?mieco_missing).
+  #--------------------------------------------------------
+  if (!any(nms %in% c('x', 'data', 'margin'))) {
+    e <- new.env(parent = emptyenv())
+    e$x      <- x
+    e$data   <- data
+    e$margin <- margin
+    for (i in seq_len(k)) e[[nms[[i]]]] <- sets[[i]]
+    kept <- na_rule(e, 'x', nms, margin = if (inherits(x, 'dist')) NULL else margin)
+    if (!is.null(kept)) {
+      x      <- e$x
+      data   <- e$data
+      margin <- e$margin
+      sets   <- lapply(nms, function (nm) e[[nm]])
+      y      <- varpart_response(x, norm, pseudocount, margin, chisquare)
+      n      <- y$n
+    }
+  }
 
 
   #--------------------------------------------------------

@@ -171,7 +171,7 @@
   expect_identical(pw$n_perm, rep(19L, 6))
   expect_identical(res$p_adjust, 'holm')
   expect_identical(names(res), c(
-    'statistic', 'p_value', 'z', 'n_perm', 'r2', 'table', 'by', 'pairwise',
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'r2', 'table', 'by', 'pairwise',
     'p_adjust', 'permutation' ))
   out <- utils::capture.output(print(res))
   expect_true(any(grepl("Pairwise comparisons (p-values adjusted by Holm's method):", out, fixed = TRUE)))
@@ -180,7 +180,7 @@
   res <- anosim(d, g, pairwise = TRUE, permutations = 19, cpus = 1)
   expect_identical(names(res$pairwise), c('R', 'z', 'n', 'n_perm', 'p_value', 'p_adjusted'))
   expect_identical(names(res), c(
-    'statistic', 'p_value', 'z', 'n_perm', 'ranks', 'pairwise', 'p_adjust', 'permutation' ))
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'ranks', 'pairwise', 'p_adjust', 'permutation' ))
 
   res <- mrpp(d, g, pairwise = TRUE, p_adjust = 'BH', permutations = 19, cpus = 1)
   expect_identical(names(res$pairwise), c('delta', 'A', 'z', 'n', 'n_perm', 'p_value', 'p_adjusted'))

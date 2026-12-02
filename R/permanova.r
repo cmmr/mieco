@@ -38,6 +38,8 @@
 #'        Rows are matched to the samples in `dm` by row name, and rows for
 #'        other samples are ignored; without row names, they must be in the
 #'        same order as `dm`. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param groups  The one variable to test: a vector or factor with one value per
 #'        sample, matched to the samples in `dm` by name when both are named,
@@ -283,7 +285,10 @@ permanova <- function (
       'or one variable: permanova(dm, groups = "a", data = meta).', call. = FALSE )
 
   fd <- formula_dm(dm, formula)
-  dv <- dist_vector(fd$dm)
+  dm <- fd$dm
+  formula <- fd$formula
+  na_rule(environment(), 'dm', c('groups', 'formula', 'strata'))
+  dv <- dist_vector(dm)
   n  <- dv$n
 
 
@@ -558,6 +563,7 @@ permanova <- function (
     p_value     = p_model,
     z           = perm_z(f0, f_perm),
     n_perm      = pm$n_perm,
+    n_samples   = n,
     r2          = if (total > 0) ss_full[[1]] / total else NA_real_,
     table       = table,
     by          = by,

@@ -49,6 +49,8 @@
 #'
 #' @param data  Sample metadata, holding the column named in `groups`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param pi  Instead of `counts`: each group's mean proportions, a matrix
 #'        with one row per group (row names are the groups' names) and one

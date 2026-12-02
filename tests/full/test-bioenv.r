@@ -264,14 +264,14 @@
   expect_error(bioenv(dm, env, 'a + b'), '`formula` must be a formula')
   expect_error(bioenv(dm, env, 42), '`formula` must be a formula')
   na <- env; na$b[3] <- NA
-  expect_error(bioenv(dm, na), "Missing values \\(NA\\) in 'b'")
+  expect_warning(bioenv(dm, na), class = 'mieco_na_dropped')
   inf <- env; inf$b[3] <- Inf
   expect_error(bioenv(dm, inf), "Infinite values in 'b'")
   cst <- env; cst$b <- 2
   expect_error(bioenv(dm, cst), "cannot be standardized: 'b'")
   expect_error(bioenv(dm, env, given = 'nope'), '`given` is not a column of `data`')
   expect_error(bioenv(dm, mixed, given = 'f'), "column 'f' is not numeric")
-  expect_error(bioenv(dm, na, ~ a, given = 'b'), 'Missing values')
+  expect_warning(bioenv(dm, na, ~ a, given = 'b'), class = 'mieco_na_dropped')
   expect_error(bioenv(dm, env, given = letters[1:n]), '`given` must be distances')
   expect_error(bioenv(dm, env, given = 1:5), 'one value per row of `data`')
   expect_error(bioenv(dm, env, given = dist(1:5)), '`given` has 5 samples')

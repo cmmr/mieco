@@ -442,6 +442,8 @@ raup_crick_null <- function (
 #' @param data   A data frame with one row per sample, holding `groups`.
 #'        Matched to the samples by row names when it has them. Default:
 #'        `NULL`
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param n_draws   The number of null draws for [beta_nti()] and
 #'        [raup_crick_bray()]. Default: `999`
@@ -606,6 +608,7 @@ bphylo_inputs <- function (env = parent.frame()) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', 'groups')
   validate_cpus(env)
   validate_pairs(env)
   if (exists('seed', envir = env, inherits = FALSE)) validate_seed(env)

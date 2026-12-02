@@ -458,6 +458,7 @@ maaslin2 <- function (
   attr(out, 'prevalence')      <- nan(fit$n_nonzero / n)
   attr(out, 'resid_sd')        <- nan(fit$resid_sd)
   if (mixed) attr(out, 'random_sd') <- nan(fit$theta * fit$resid_sd)
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame')
   out
 }

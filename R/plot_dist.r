@@ -25,6 +25,8 @@
 #'
 #' @param data  A data frame of sample metadata, with one row per sample, when
 #'        `groups` names one of its columns.
+#'        Samples with a missing group (`NA`) are drawn as a group of their
+#'        own: see [mieco_missing].
 #'
 #' @param col  The colour scale, from the smallest value to the largest.
 #'        Defaults to [grDevices::hcl.colors()]'s `"YlOrRd"` palette, light

@@ -286,7 +286,7 @@
   expect_error(fastancom(y, ~ g - 1, m2), 'intercept')
   expect_error(fastancom(y, ~ g + a + b, m2, term = 'g'), 'rank deficient')
   expect_error(fastancom(y[c(1, 2, 6), ], ~ g + a, m2[c(1, 2, 6), ], term = 'g'), 'more samples')
-  expect_error(fastancom(y, ~ g, data.frame(g = c(NA, g2[-1]))), 'Missing values')
+  expect_warning(fastancom(y, ~ g, data.frame(g = c(NA, g2[-1]))), class = 'mieco_na_dropped')
   expect_error(fastancom(y, ~ g + a, m2, term = 'b'), 'term in `formula`')
   y0 <- y; y0[1, 1] <- 0
   expect_error(fastancom(y0, groups = g2, pseudocount = 0), 'pseudocount = 0')

@@ -103,6 +103,8 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 #'        sample, holding `groups` as a column. Rows are matched to the
 #'        samples in `counts` by row name; without row names, they must be
 #'        in the same order as the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param resources  Optional: how much of the resource (or habitat) each
 #'        state offers, \eqn{q_j}, for `"hurlbert"` and `"feinsinger"`. One
@@ -591,6 +593,7 @@ niche_input <- function (whole, env = parent.frame()) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', 'groups')
   validate_cpus(env)
 
   counts <- niche_values(env$counts, '`counts`', whole)

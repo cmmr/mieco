@@ -310,7 +310,7 @@ z2[grp3 == 'B', ] <- 0L
 expect_error(
   suppressWarnings(shared_features(z2, grp3)),
   "needs at least 2 groups with samples; `groups` has 1 \\('C'\\)" )
-expect_error(shared_features(counts, rep(NA, 30)), 'has no groups')
+expect_error(shared_features(counts, rep(NA, 30)), 'Every sample has a missing value')
 expect_error(shared_features(counts, grp3, prevalence = 2), '`prevalence` must be')
 expect_error(shared_features(counts, grp3, detection = 1), '`detection` must be')
 expect_error(shared_features(counts, grp3, norm = 'clr'), '`norm` must be')

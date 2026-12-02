@@ -298,7 +298,7 @@
   expect_error(ancom(x, rep('a', 24)), 'at least two different')
   expect_error(ancom(x, as.character(1:24)), 'group of its own')
   g <- t$groups; g[3] <- NA
-  expect_error(ancom(x, g), 'NA')
+  expect_warning(ancom(x, g), class = 'mieco_na_dropped')
   expect_error(ancom(x, t$groups[-1]), 'groups')
   for (arg in c('alpha', 'tau', 'theta'))
     for (v in list(0, 1, -0.1, 2, NA, c(0.1, 0.2), 'a'))

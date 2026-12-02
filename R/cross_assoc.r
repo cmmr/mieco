@@ -42,6 +42,8 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #'        for `y`, `given` and `strata` given as column names (or `given` as
 #'        a formula). Rows are matched to `x`'s samples by name when it has
 #'        row names, otherwise taken in the same order. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param method  The correlation coefficient: `'spearman'` (the default),
 #'        `'pearson'`, or `'kendall'` (tau-b).
@@ -287,19 +289,24 @@ cross_assoc <- function (
 
   G <- cross_given(given, data, idx, labels, n)
 
-  keep <- rep(TRUE, n)
-  if (!is.null(G)) {
-    keep <- stats::complete.cases(G)
-    if (!all(keep))
-      warning(sum(!keep), ' sample', if (sum(!keep) == 1) ' has' else 's have',
-              ' NA in `given`, and ', if (sum(!keep) == 1) 'is' else 'are',
-              ' left out.', call. = FALSE)
-    G <- G[keep, , drop = FALSE]
+  # Samples with NA in `given` or `strata` are left out (?mieco_missing).
+  sv     <- per_sample(strata, 'strata', data, idx, labels, n, ref = '`x`')
+  na_g   <- if (is.null(G))  logical(n) else !stats::complete.cases(G)
+  na_s   <- if (is.null(sv)) logical(n) else is.na(sv)
+  keep   <- !(na_g | na_s)
+  if (!any(keep))
+    stop_input(
+      'Every sample has a missing value (NA) in `given` or `strata`, so none ',
+      'are left to analyse. Fill in the missing values.',
+      arg = if (any(na_g)) 'given' else 'strata', class = 'mieco_na_error' )
+  if (!all(keep)) {
+    cols <- c(if (any(na_g)) 'given', if (any(na_s)) 'strata')
+    na_drop_warning(!keep, labels, paste0('`', cols, '`', collapse = ' and '), cols)
   }
+  if (!is.null(G)) G <- G[keep, , drop = FALSE]
   n_used <- sum(keep)
 
-  strata <- strata_codes(per_sample(strata, 'strata', data, idx, labels, n, ref = '`x`'))
-  if (!is.null(strata)) strata <- strata[keep]
+  strata <- if (!is.null(sv)) strata_codes(sv[keep])
 
   pm <- perm_matrix(permutations, n_used)
 

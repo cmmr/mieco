@@ -256,7 +256,7 @@
   expect_error(qmp_scale(x, L[-1]), "1 sample in `counts` has no value in `load`: 'S01'")
   expect_error(qmp_scale(x, 5), '`load` has 1 value, but `counts` has 30 samples')
   bad <- L; bad[c(3, 7)] <- NA
-  expect_error(qmp_scale(x, bad), "not for 2 samples: 'S03', 'S07'")
+  expect_error(qmp_scale(x, bad), "for 2 samples: 'S03', 'S07'")
   bad <- L; bad[3] <- 0
   expect_error(qmp_scale(x, bad), "`load` must be finite and greater than 0, but is not for 1 sample: 'S03'")
   bad <- L; bad[4] <- -1
@@ -271,7 +271,7 @@
   expect_error(qmp_scale(x, 'nope', data = meta), "`load` must be the name of a column of `data`, but 'nope' is not one")
   expect_error(qmp_scale(x, 'grp', data = meta), "`data` column 'grp' must be numeric")
   meta_na <- meta; meta_na$cells[2] <- NA
-  expect_error(qmp_scale(x, 'cells', data = meta_na), "`data` column 'cells' must be finite and greater than 0")
+  expect_error(qmp_scale(x, 'cells', data = meta_na), "`data` column 'cells' has missing values (NA) for 1 sample", fixed = TRUE)
   expect_error(qmp_scale(x, 'cells', data = meta[-1, ]), "1 sample in `counts` has no row in `data`")
   expect_error(qmp_scale(x, 'cells', data = list(cells = L)), '`data` must be a data.frame')
 

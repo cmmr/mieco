@@ -161,7 +161,7 @@
 
   expect_identical(class(res), c('mieco_moran_i', 'mieco_test'))
   expect_identical(names(res), c(
-    'statistic', 'p_value', 'z', 'n_perm',
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples',
     'expected', 'sd_norm', 'p_value_norm', 'sd_rand', 'p_value_rand',
     'style', 'alternative', 'n', 'space_type', 'permutation' ))
   expect_identical(names(res$statistic), 'I')
@@ -310,7 +310,7 @@
   expect_error(moran_i(x[1:2], dist(1:2)), 'at least 3 samples')
   expect_error(moran_i(x, d, style = 'col'), "'arg' should be one of")
   expect_error(moran_i(x, d, alternative = 'up'), "'arg' should be one of")
-  expect_error(moran_i(c(x[-1], S1 = NA), d), 'must not contain NA')
+  expect_error(moran_i(c(x[-1], S1 = NA), d), class = 'mieco_na_error')
   expect_error(moran_i(letters[1:30], d), '`x` must be numeric')
   expect_error(moran_i('val', d), 'names a column, but `data` is not given')
   expect_error(moran_i('nope', d, meta), 'must be the name of a column of `data`')
@@ -358,7 +358,7 @@
   d5$v[[2]] <- NA
   expect_error(
     moran_i('v', c('a', 'b'), data = d5, permutations = 0),
-    "`data` column 'v' must not contain NA" )
+    "`data` column 'v' has missing values (NA)", fixed = TRUE, class = 'mieco_na_error' )
   # Two islands.
   w0 <- matrix(0, 5, 5)
   w0[cbind(c(1, 2, 2, 3), c(2, 1, 3, 2))] <- 1   # samples 4 and 5 have none

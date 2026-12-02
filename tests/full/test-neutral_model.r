@@ -360,7 +360,7 @@ expect_identical(unname(A(rn, 'n_samples')), c(24L, 24L))
 expect_identical(rn$feature[rn$group == 'b'], neutral_model(x[grp == 'b', ][-1, ])$feature)
 
 expect_error(neutral_model(x, groups = c('a', rep('b', 49))), "at least 2 samples in group 'a', but there is 1")
-expect_error(neutral_model(x, groups = rep(NA, 50)), 'no groups')
+expect_error(neutral_model(x, groups = rep(NA, 50)), 'Every sample has a missing value')
 expect_error(neutral_model(x, groups = 'hab'), 'names a column, but `data` is not given')
 expect_error(neutral_model(x, groups = 'nope', data = meta), 'not one')
 expect_error(neutral_model(x, groups = 1:3), '`groups`')
@@ -514,7 +514,7 @@ expect_identical(mieco:::neutral_model_label(r)[[1]], 'Neutral Community Model')
 
   expect_error(
     neutral_model(x, 'hab', data.frame(hab = rep(NA, 50), row.names = rownames(x))),
-    "`data` column 'hab' has no groups" )
+    "missing value (NA) in `data` column 'hab'", fixed = TRUE )
   # `data` without row names: matched by position.
   expect_identical(neutral_model(x, 'hab', data.frame(hab = grp)), neutral_model(x, groups = grp))
 

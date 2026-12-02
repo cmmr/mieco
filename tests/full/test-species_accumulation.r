@@ -448,7 +448,7 @@
   p2 <- species_pool(sim, groups = 'arm', data = data.frame(arm = grp), cpus = cpus)
   expect_identical(p2$chao2, p$chao2[3:1])
   expect_error(species_pool(sim, groups = 'arm', data = data.frame(arm = rep(NA, 60))),
-               "`data` column 'arm' has no groups")
+               "missing value (NA) in `data` column 'arm'", fixed = TRUE)
   si <- slam::as.simple_triplet_matrix(sim)
   si$v <- as.integer(si$v)
   expect_identical(species_accumulation(si, 'rarefaction', cpus = cpus),
@@ -503,8 +503,8 @@
   expect_error(species_accumulation(sim, conditioned = NA), '`conditioned` must be TRUE or FALSE')
   expect_error(species_accumulation(sim, 'random', permutations = 0), 'at least 1')
   expect_error(species_accumulation(sim, 'random', permutations = matrix(1:3, 1)), 'must have 60 columns')
-  expect_error(species_accumulation(sim, 'random', groups = grp, permutations = matrix(1:60, 1)), 'needs `groups = NULL`')
-  expect_error(species_pool_accumulation(sim, groups = grp, permutations = matrix(1:60, 1)), 'needs `groups = NULL`')
+  expect_error(species_accumulation(sim, 'random', groups = grp, permutations = matrix(1:60, 1)), '`permutations` is a matrix')
+  expect_error(species_pool_accumulation(sim, groups = grp, permutations = matrix(1:60, 1)), '`permutations` is a matrix')
   expect_error(species_pool_accumulation(sim, permutations = 0), 'at least 1')
   expect_error(species_accumulation(sim + 0.5, 'rarefaction'), 'whole numbers')
   expect_error(species_pool_accumulation(sim + 0.5, abundance = TRUE), 'whole numbers')
@@ -513,7 +513,7 @@
   sna <- sim; sna[1, 1] <- NA
   expect_error(species_pool(sna), 'missing values')
   expect_error(species_pool(matrix('a', 2, 2)), 'numeric')
-  expect_error(species_pool(sim, groups = rep(NA, 60)), 'has no groups')
+  expect_error(species_pool(sim, groups = rep(NA, 60)), 'Every sample has a missing value')
   expect_error(species_pool(simn, groups = 'arm', data = meta[, 1]), 'data.frame')
   expect_error(species_pool(simn, groups = 'nope', data = meta), 'column')
   expect_error(species_pool(sim, small_sample = 1), '`small_sample` must be TRUE or FALSE')

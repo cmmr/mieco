@@ -408,10 +408,10 @@ for (nm in c('chord', 'hellinger', 'binary', 'clr', 'rclr', 'log')) {
 # Edge cases and errors. ====
 
 y1 <- yb; y1[c(2, 5)] <- NA
-expect_warning(r1 <- random_forest(xb, y1, n_trees = 10, cpus = 1), 'Left out 2 samples')
+expect_warning(r1 <- random_forest(xb, y1, n_trees = 10, cpus = 1), class = 'mieco_na_dropped')
 expect_identical(nrow(r1$predictions), 58L)
 expect_identical(r1$predictions$sample, rownames(xb)[-c(2, 5)])
-expect_warning(random_forest(xb, replace(yb, 2, NA), n_trees = 20, cpus = 1), 'Left out 1 sample whose')
+expect_warning(random_forest(xb, replace(yb, 2, NA), n_trees = 20, cpus = 1), class = 'mieco_na_dropped')
 
 yf <- factor(as.character(yb), levels = c('A', 'B', 'Z'))
 expect_warning(r2 <- random_forest(xb, yf, n_trees = 10, cpus = 1), "unused `y` level: 'Z'")
@@ -537,14 +537,14 @@ expect_identical(
   random_forest(xb, 'y', data = data.frame(y = yb), n_trees = 5, cpus = 1)$predictions,
   random_forest(xb, yb, n_trees = 5, cpus = 1)$predictions )
 y1 <- rep(NA, 60); y1[[1]] <- 'A'
-expect_error(suppressWarnings(random_forest(xb, y1, cpus = 1)), 'Fewer than two samples')
+expect_error(suppressWarnings(random_forest(xb, y1, cpus = 1)), 'at least two samples')
 # An NA level that no sample has is dropped.
 expect_identical(
   random_forest(xb, addNA(factor(yb)), n_trees = 5, cpus = 1)$predictions,
   random_forest(xb, factor(yb), n_trees = 5, cpus = 1)$predictions )
 expect_error(random_forest(xr, replace(yr, 3, Inf), cpus = 1), '`y` must be finite')
 expect_error(random_forest(xb, as.complex(seq_len(60)), cpus = 1), '`y` must be a factor')
-expect_error(random_forest(xb, yb, folds = c(NA, rep(1:2, length.out = 59)), cpus = 1), 'must not contain NAs')
+expect_warning(random_forest(xb, yb, folds = c(NA, rep(1:2, length.out = 59)), cpus = 1), class = 'mieco_na_dropped')
 expect_error(random_forest(xb, yb, n_folds = 1.5, cpus = 1), '`n_folds` must be a whole number')
 expect_error(random_forest(xb, yb, n_folds = -1, cpus = 1), '`n_folds` must be a whole number')
 expect_error(random_forest(xb, yb, max_features = list(1), cpus = 1), "`max_features` must be counts")

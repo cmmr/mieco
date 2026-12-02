@@ -70,6 +70,8 @@ ALPHA_TESTS <- local({
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        matched to the samples of `x` by row name when both have names,
 #'        else by position. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param given  For [alpha_lm()] (`design = "model"` in
 #'        `list_alpha_tests()`), the covariates to adjust for: column names

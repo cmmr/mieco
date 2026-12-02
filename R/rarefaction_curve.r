@@ -494,6 +494,8 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 #' @param data  A data frame of sample metadata, with one row per sample
 #'        (matched by row name, else in order), when `groups` names one of
 #'        its columns.
+#'        Samples with a missing group (`NA`) are drawn as a group of their
+#'        own: see [mieco_missing].
 #'
 #' @param type  What to draw: `"depth"` (the default), the metric against
 #'        depth; `"coverage"`, the metric against expected coverage

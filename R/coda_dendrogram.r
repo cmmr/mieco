@@ -53,6 +53,8 @@
 #' @param data  A data frame of sample metadata, with one row per sample
 #'        (matched by row name, else in order), when `groups` names one of
 #'        its columns.
+#'        Samples with a missing group (`NA`) are drawn as a group of their
+#'        own: see [mieco_missing].
 #'
 #' @param pseudocount  Added to every value before taking logs. `NULL` (the
 #'        default) adds nothing when `counts` has no zeros, and otherwise

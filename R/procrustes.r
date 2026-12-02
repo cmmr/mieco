@@ -330,6 +330,7 @@ procrustes_test <- function (
     p_value     = perm_p(r, r_perm, 'greater'),
     z           = perm_z(r, r_perm),
     n_perm      = pm$n_perm,
+    n_samples   = n,
     ss          = ss,
     n           = as.integer(n),
     n_axes      = ncol(cf$y),

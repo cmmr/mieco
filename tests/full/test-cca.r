@@ -229,7 +229,7 @@
   expect_error(cca(counts, 'Management', meta, formula = ~ A1), 'not both')
   bad <- meta
   bad$A1[3] <- NA
-  expect_error(cca(counts, 'A1', bad), 'NA')
+  expect_warning(cca(counts, 'A1', bad), class = 'mieco_na_dropped')
 
   # Other arguments are validated, and so is the table.
   expect_error(cca(counts, 'A1', meta, n_axes = 0), '`n_axes`')

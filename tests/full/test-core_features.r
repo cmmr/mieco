@@ -300,7 +300,7 @@ if (requireNamespace('slam', quietly = TRUE)) {
 e <- stats::setNames(rep(NA_real_, 300), rownames(big))
 u <- unlist(unname(A(ref, 'core_abundance')))
 e[names(u)] <- u
-expect_identical(core_abundance(big, bg, detection = 0.01, cpus = 4L), e)
+expect_identical(core_abundance(big, bg, detection = 0.01, cpus = 4L), e[!is.na(bg)])
 expect_identical(sum(!is.na(e)), 225L)
 
 
@@ -327,11 +327,11 @@ expect_identical(names(A(r, 'core_sizes')), levels(r$group))
 v <- stats::setNames(meta$site, rownames(meta))
 expect_identical(core_features(x, rev(v)), r)
 ca <- core_abundance(x, 'site', meta)
-expect_identical(names(ca), rownames(x))
-expect_true(all(is.na(ca[is.na(meta$site)])))
+expect_identical(names(ca), rownames(x)[!is.na(meta$site)])
+expect_warning(core_abundance(x, 'site', meta), class = 'mieco_na_dropped')
 expect_identical(ca[!is.na(ca)], unlist(unname(cab))[names(ca)[!is.na(ca)]])
-expect_error(core_features(x, rep(NA, 25)), 'every value is NA')
-expect_error(core_features(x, 'site', data.frame(row.names = rownames(x), site = rep(NA, 25))), "`data` column 'site' has no groups")
+expect_error(core_features(x, rep(NA, 25)), 'Every sample has a missing value')
+expect_error(core_features(x, 'site', data.frame(row.names = rownames(x), site = rep(NA, 25))), "missing value (NA) in `data` column 'site'", fixed = TRUE)
 expect_error(core_features(x, 'site', 'meta'), 'data.frame')
 # `data` without row names: matched by position.
 expect_identical(core_features(x, 'site', data.frame(site = meta$site)), r)

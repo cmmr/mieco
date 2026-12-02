@@ -258,7 +258,7 @@ expect_error(predict(fit, x[, 1:3]), 'lacks')
 # `y` as a column of `data`, NA in y left out.
 md <- data.frame(row.names = rownames(x), out = y)
 md$out[3] <- NA
-expect_warning(f1 <- coda_lasso(x, 'out', md, n_folds = 5, cpus = 1), 'Left out 1 sample')
+expect_warning(f1 <- coda_lasso(x, 'out', md, n_folds = 5, cpus = 1), class = 'mieco_na_dropped')
 expect_identical(nrow(attr(f1, 'fitted')), 39L)
 expect_false(rownames(x)[3] %in% attr(f1, 'fitted')$sample)
 
@@ -311,8 +311,8 @@ expect_error(coda_lasso(x, y, lambda = -1, cpus = 1), '`lambda` must be non-nega
 expect_error(coda_lasso(x, y, max_iters = 0, cpus = 1), '`max_iters` must be a whole number of at least 1')
 expect_error(coda_lasso(x, y, n_folds = 2.5, cpus = 1), '`n_folds` must be a whole number[.]')
 expect_error(coda_lasso(x, 'out', data = list(out = y), cpus = 1), '`data` must be a data.frame')
-expect_error(suppressWarnings(coda_lasso(x, c(y[1:2], rep(NA, 38)), cpus = 1)), 'Fewer than three samples')
-expect_error(coda_lasso(x, y, folds = c(NA, rep(1:3, length.out = 39)), cpus = 1), '`folds` must not contain NAs')
+expect_error(suppressWarnings(coda_lasso(x, c(y[1:2], rep(NA, 38)), cpus = 1)), 'at least three samples')
+expect_warning(coda_lasso(x, y, folds = c(NA, rep(1:3, length.out = 39)), cpus = 1), class = 'mieco_na_dropped')
 expect_error(coda_lasso(x, y, folds = rep(1, 40), cpus = 1), 'at least two folds')
 expect_error(coda_lasso(x, factor(rep('a', 40)), cpus = 1), '`y` must have two classes')
 expect_error(coda_lasso(x, rep(0, 40), family = 'binomial', cpus = 1), '`y` must have two classes')
@@ -350,7 +350,7 @@ zd <- z['age']; attr(zd, 'row.names') <- rep('s', 40)
 expect_identical(nogm(coda_lasso(x, y, given = zd, lambda = 0.1, n_folds = 0, cpus = 1)), fgm)
 zn <- z; zn$age[c(2, 7)] <- NA
 expect_warning(fna <- coda_lasso(x, y, data = zn, given = 'age', lambda = 0.1, n_folds = 0, cpus = 1),
-               'Left out 2 samples with NA in `given`')
+               class = 'mieco_na_dropped')
 expect_identical(nrow(attr(fna, 'fitted')), 38L)
 
 # A constant y without cross-validation; standardize on and off.

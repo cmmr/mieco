@@ -381,7 +381,7 @@
 
   # Argument checks.
   gna <- meta$grp; gna[2] <- NA
-  expect_error(da_ttest(x, gna, pseudocount = 1), 'NA')
+  expect_warning(da_ttest(x, gna, pseudocount = 1), class = 'mieco_na_dropped')
   expect_error(da_ttest(x, pseudocount = 1), '`groups` is required')
   expect_error(da_ttest(x, 'grp', meta, norm = 'nope'), 'arg')
   expect_error(da_ttest(x, 'grp', meta, norm = 1), '`norm`')

@@ -310,7 +310,7 @@
   expect_error(dbmem(data.frame(x = rep(1, 4))), 'at the same place')
   expect_error(dbmem(c('east', 'up'), pts), 'not in `data`')
   expect_error(dbmem(c('east', 'north')), '`data` is not given')
-  expect_error(dbmem(data.frame(x = c(1, NA, 3))), 'must not contain NA')
+  expect_error(dbmem(data.frame(x = c(1, NA, 3))), class = 'mieco_na_error')
   expect_error(dbmem(list(1, 2)), '`space` must be')
   expect_error(dbmem(d, cpus = 0))
 

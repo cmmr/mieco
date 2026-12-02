@@ -371,7 +371,7 @@
   expect_error(ancombc(x, 3, meta), 'must be a formula')
   expect_error(ancombc(x, '~', meta), 'formula')
   m3 <- meta; m3$age[2] <- NA
-  expect_error(ancombc(x, ~ age, m3), 'NA')
+  expect_warning(ancombc(x, ~ age, m3), class = 'mieco_na_dropped')
   m3$age[2] <- Inf
   expect_error(ancombc(x, ~ age, m3), 'Infinite')
   m3$one <- 'a'

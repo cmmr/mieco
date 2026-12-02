@@ -290,7 +290,7 @@
   expect_error(dirmult_lm(x, ~ grp, meta, load = 'load', load_sd = 0.3, scale_model = 'tss'), 'only without `load`')
   expect_error(dirmult_lm(x, ~ grp, meta, load_sd = 0.3), 'only for `load`')
   expect_error(dirmult_lm(x, ~ grp, meta, load = c(-1, meta$load[-1]), load_sd = 0.3), 'load')
-  expect_error(dirmult_lm(x, ~ grp, meta, load = c(NA, meta$load[-1]), load_sd = 0.3), 'load')
+  expect_warning(dirmult_lm(x, ~ grp, meta, load = c(NA, meta$load[-1]), load_sd = 0.3), class = 'mieco_na_dropped')
   expect_error(dirmult_lm(x, ~ grp, meta, load = 'load', load_sd = -1), '`load_sd`')
   expect_error(dirmult_lm(x, ~ grp, meta, load = 'load', load_sd = c(1, 2)), '`load_sd`')
   expect_error(dirmult_lm(x, ~ grp + (1 | id), meta, se_type = 'hc3'), 'random intercept')
@@ -302,7 +302,7 @@
   expect_error(dirmult_lm(x, ~ grp, meta, scale_model = 1), '`scale_model`')
   expect_error(dirmult_lm(x, ~ grp + (1 | nope), meta), "Not found in `data`: 'nope'")
   m6 <- meta; m6$id[2] <- NA
-  expect_error(dirmult_lm(x, ~ grp + (1 | id), m6), 'Missing values \\(NA\\)')
+  expect_warning(dirmult_lm(x, ~ grp + (1 | id), m6), class = 'mieco_na_dropped')
   m6$id <- paste0('u', seq_len(n))
   expect_error(dirmult_lm(x, ~ grp + (1 | id), m6), 'fewer values than there are samples')
 

@@ -443,6 +443,7 @@ dirmult_ttest_fit <- function (env, details = FALSE, gamma_draws = NULL) {
   attr(out, 'p_adjust')    <- p_adjust
   attr(out, 'seed')        <- seed
   attr(out, 'log_base')    <- 2
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (!details) return (out)
@@ -460,6 +461,7 @@ dirmult_input <- function (env, what = 'a Dirichlet-multinomial t-test') {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', c('groups', 'formula', 'load'))
   validate_cpus(env)
 
   counts <- env$counts

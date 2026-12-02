@@ -78,6 +78,8 @@
 #'        sample, holding `groups` as a column. Rows are matched to the
 #'        samples in `counts` by row name; without row names, they must be in
 #'        the same order as the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param pool  Optional count table (samples \eqn{\times} features, the
 #'        same `margin` as `counts`) of the **source metacommunity**: each
@@ -420,6 +422,7 @@ neutral_input <- function (env = parent.frame()) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', 'groups')
   validate_cpus(env)
 
   counts <- neutral_check_counts(env$counts, '`counts`')

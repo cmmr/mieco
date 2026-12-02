@@ -88,7 +88,7 @@
   expect_inherits(res, 'mieco_test')
   expect_identical(
     names(res),
-    c('statistic', 'p_value', 'z', 'n_perm', 'expected_delta', 'A',
+    c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'expected_delta', 'A',
       'class_delta', 'class_n', 'weights', 'pairwise', 'p_adjust', 'permutation') )
   expect_identical(class(res), c('mieco_mrpp', 'mieco_test'))
   expect_identical(names(res$statistic), 'delta')
@@ -96,7 +96,7 @@
 
   # One row of the shared core fields.
   df <- as.data.frame(res)
-  expect_identical(names(df), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm'))
+  expect_identical(names(df), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm', 'n_samples'))
   expect_identical(df$test, 'mrpp')
   expect_identical(df$stat_name, 'delta')
   expect_identical(df$statistic, res$statistic[['delta']])
@@ -180,7 +180,7 @@
   expect_error(mrpp(d, 'trt', meta, permutations = ex$perms, strata = 'block'), 'not both')
   expect_error(mrpp(d, 'trt', meta, strata = 1:3), 'strata')
   expect_error(mrpp(d, meta$trt, strata = 1:3), 'strata')
-  expect_error(mrpp(d, 'trt', meta, strata = c(NA, meta$block[-1])), 'NA')
+  expect_warning(mrpp(d, 'trt', meta, strata = c(NA, meta$block[-1])), class = 'mieco_na_dropped')
 
 
 
@@ -227,8 +227,8 @@
   expect_error(mrpp(d), '`groups` is required')
   na <- meta
   na$trt[3] <- NA
-  expect_error(mrpp(d, 'trt', na), 'Missing values')
-  expect_error(mrpp(d, na$trt), 'NAs')
+  expect_warning(mrpp(d, 'trt', na), class = 'mieco_na_dropped')
+  expect_warning(mrpp(d, na$trt), class = 'mieco_na_dropped')
   expect_error(mrpp(d, list(1, 2)), 'vector')
 
 

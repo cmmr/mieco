@@ -57,6 +57,8 @@ DIST_TESTS <- local({
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding `groups`, `given` (and `strata`) as columns. Rows
 #'        are matched to the samples in `dm` by row name. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param given  What to adjust for, for the methods whose design is
 #'        `"model"`: column names of `data`. For `permanova`, their effect

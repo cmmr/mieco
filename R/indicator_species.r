@@ -42,6 +42,8 @@
 #'        to the samples in `counts` by row name, and rows for other samples
 #'        are ignored; without row names, they must be in the same order as
 #'        the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param index  The association index: `'indval_g'` (the default), the
 #'        group-equalized indicator value; `'indval'`, the indicator value
@@ -331,6 +333,7 @@ indsp_run <- function (env, keep_str = FALSE) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', c('groups', 'strata'))
   validate_seed(env)
   validate_cpus(env)
 
@@ -436,6 +439,7 @@ indsp_run <- function (env, keep_str = FALSE) {
                                else if (!is.null(des$strata)) 'within strata'
                                else 'free'
   attr(out, 'means')        <- means
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')
 
   strength <- NULL

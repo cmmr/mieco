@@ -130,7 +130,7 @@
   # NA in `given`: those samples are left out, with a warning.
   z2 <- f$z
   z2$age[1:2] <- NA
-  expect_warning(rp <- cross_assoc(cnt[, 1:5], env['ph'], given = z2), '2 samples have NA')
+  expect_warning(rp <- cross_assoc(cnt[, 1:5], env['ph'], given = z2), class = 'mieco_na_dropped')
   expect_identical(attr(rp, 'n_samples'), 38L)
   expect_equal(rp$association,
     q(cross_assoc(cnt[-(1:2), 1:5], env[-(1:2), 'ph', drop = FALSE], given = f$z[-(1:2), ]))$association)
@@ -399,7 +399,7 @@
   # several missing columns of `data`.
   z1 <- f$z
   z1$age[1] <- NA
-  expect_warning(cross_assoc(cnt[, 1:3], env['ph'], given = z1['age']), '1 sample has NA in `given`, and is left out')
+  expect_warning(cross_assoc(cnt[, 1:3], env['ph'], given = z1['age']), "1 sample with a missing value (NA) in `given` was left out: 'S01'", fixed = TRUE)
   cc <- cnt[, 1:4]; cc[, 3:4] <- 1
   yc <- data.frame(ph = env$ph, a = 1, b = 2, row.names = rownames(env))
   expect_warning(cross_assoc(cc, yc, norm = 'none'), '2 features of `x` and 2 columns of `y`')

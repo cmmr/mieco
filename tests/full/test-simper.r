@@ -311,7 +311,7 @@
                '`strata` has 8 values, but `counts` has 18 samples.', fixed = TRUE)
   expect_error(simper(cnt, setNames(grp, paste0('X', 1:18))),
                '18 samples in `counts` have no value in `groups`', fixed = TRUE)
-  expect_error(simper(cnt, c(grp[-1], NA)), 'NA')
+  expect_warning(simper(cnt, c(grp[-1], NA)), class = 'mieco_na_dropped')
   expect_error(simper(cnt, grp, norm = 'clr'), "Bray-Curtis can't use")
   expect_error(simper(cnt, grp, norm = 'rclr'), "Bray-Curtis can't use")
   expect_error(simper(cnt, grp, norm = 'nope'))

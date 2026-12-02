@@ -71,6 +71,8 @@
 #'
 #' @param data  A data frame of sample metadata (matched to the samples by
 #'        row name, else in order), when `groups` names one of its columns.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param permutations  For `method = "random"`: the number of random orders
 #'        (default `100`), or a matrix with one order of the samples per row
@@ -688,6 +690,7 @@ sa_input <- function (env, integer = FALSE) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', 'groups')
   validate_cpus(env)
   if (exists('seed', envir = env, inherits = FALSE)) validate_seed(env)
   if (integer) assert_integer_counts(env)

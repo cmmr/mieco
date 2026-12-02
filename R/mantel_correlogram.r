@@ -30,6 +30,8 @@
 #'        the samples in `dm` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order as `dm`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param breaks  The boundaries of the distance classes: an increasing
 #'        numeric vector, `n_classes + 1` values from the start of the first

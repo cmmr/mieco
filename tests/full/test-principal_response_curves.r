@@ -349,7 +349,7 @@
   expect_error(principal_response_curves(y, dat$dose), '`time` is required')
   expect_error(principal_response_curves(y, NULL, dat$week), '`treatment` is NULL')
   expect_error(principal_response_curves(y, dat$dose[-1], dat$week), '`treatment`')
-  expect_error(principal_response_curves(y, replace(dat$dose, 1, NA), dat$week), 'must not contain NAs')
+  expect_warning(principal_response_curves(y, replace(dat$dose, 1, NA), dat$week), class = 'mieco_na_dropped')
   expect_error(principal_response_curves(y, rep('a', 132), dat$week), 'at least two values')
   expect_error(principal_response_curves(y, dat$dose, dat$week, control = 'x'), '`control` must be one of')
   expect_error(principal_response_curves(y, dat$dose, dat$week, control = c('0', '6')), '`control` must be one of')
@@ -387,7 +387,7 @@
   expect_true('(and 1 more axes)' %in% utils::capture.output(print(r3)))
   pna <- p6
   pna[3] <- NA
-  expect_error(principal_response_curves(y6, d6, w6, plots = pna, permutations = 9), '`plots` must not contain NAs')
+  expect_error(suppressWarnings(principal_response_curves(y6, d6, w6, plots = pna, permutations = 9)), '`plots` must give each plot one sample at each time point')
   expect_true(is.data.frame(principal_response_curves(y6, d6, w6, plots = p6, permutations = 0)$coefficients))
 
   # One treated cell (treatment b at time 2 only): one constraint, whose

@@ -13,6 +13,8 @@
 #              permuted values, as summary(vegan::permustats()):
 #              (statistic - mean(perm)) / sd(perm). NA when undefined.
 #   n_perm     Number of permutations.
+#   n_samples  Number of samples tested: those left after any with missing
+#              metadata were left out (?mieco_missing).
 # Then each method's own fields, and last:
 #   permutation  How samples were permuted: 'free', 'within strata', or
 #                'supplied matrix'.
@@ -40,14 +42,14 @@
 #                title, "<title> of <from>" (?mieco_display), which
 #                print() shows as the heading.
 #   statistic    Named numeric scalar, e.g. c(delta = 0.412).
-#   p_value, z, n_perm   The core fields.
+#   p_value, z, n_perm, n_samples   The core fields.
 #   ...          The method's own fields, named, in order.
 #   perm         The permuted statistics (numeric vector, length n_perm).
 #                Stored as attribute <tolower(names(statistic))>_perm.
 #   permutation  'free', 'within strata', or 'supplied matrix'.
 #------------------------------------------------------------------------------
 new_mieco_test <- function (
-    class, title, statistic, p_value, z, n_perm, ..., perm,
+    class, title, statistic, p_value, z, n_perm, n_samples, ..., perm,
     permutation = 'free', from = NULL ) {
 
   stopifnot(
@@ -59,6 +61,7 @@ new_mieco_test <- function (
     p_value   = as.double(p_value),
     z         = as.double(z),
     n_perm    = as.integer(n_perm),
+    n_samples = as.integer(n_samples),
     ...,
     permutation = permutation )
 
@@ -158,7 +161,10 @@ test_group_values <- function (groups, data, n, labels, strata = NULL, ref = '`d
 # NULL. A factor's NA level is a stratum like any other.
 strata_codes <- function (strata) {
   if (is.null(strata)) return (NULL)
-  if (anyNA(strata)) stop('`strata` must not contain NAs.', call. = FALSE)
+  if (anyNA(strata))
+    stop_input(
+      '`strata` must not contain missing values (NA): give every sample a stratum.',
+      arg = 'strata', class = 'mieco_na_error' )
   as.integer(factor(strata, exclude = NULL)) - 1L
 }
 
@@ -272,6 +278,7 @@ as.data.frame.mieco_test <- function (x, row.names = NULL, optional = FALSE, ...
     p_value     = x$p_value,
     z           = x$z,
     n_perm      = x$n_perm,
+    n_samples   = if (is.null(x$n_samples)) NA_integer_ else x$n_samples,
     row.names   = row.names,
     stringsAsFactors = FALSE )
 }

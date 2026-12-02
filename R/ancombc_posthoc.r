@@ -678,6 +678,7 @@ structural_zeros <- function (counts, groups, data = NULL, margin = 1L, neg_lb =
   if (missing(groups)) groups <- NULL
   validate_counts()
   validate_margin()
+  na_rule(environment(), 'counts', 'groups')
 
   if (!isTRUE(neg_lb) && !isFALSE(neg_lb))
     stop('`neg_lb` must be TRUE or FALSE.', call. = FALSE)

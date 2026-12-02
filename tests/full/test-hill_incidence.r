@@ -400,7 +400,7 @@
   expect_error(hill_standardize(b$x, data = data.frame(a = 1)), 'only with `incidence = TRUE`')
   expect_error(hill_extrapolation(b$x, incidence = NA), '`incidence` must be TRUE or FALSE')
   expect_error(hill_extrapolation(b$x, incidence = 'yes'), '`incidence` must be TRUE or FALSE')
-  expect_error(hill_extrapolation(b$x, incidence = TRUE, groups = rep(NA, nrow(b$x))), 'no groups')
+  expect_error(hill_extrapolation(b$x, incidence = TRUE, groups = rep(NA, nrow(b$x))), 'Every sample has a missing value')
   expect_error(hill_extrapolation(-b$x, incidence = TRUE), 'negative')
 
 

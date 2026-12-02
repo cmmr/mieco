@@ -35,6 +35,8 @@
 #'        one row per sample. Rows are matched to the samples in `dm` by row
 #'        name, and rows for other samples are ignored; without row names,
 #'        they must be in the same order as `dm`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param method  The correlation coefficient: `'spearman'`, `'pearson'`,
 #'        or `'kendall'` (tau-b), as in [stats::cor()]. Default:
@@ -191,6 +193,10 @@ bioenv <- function (
 
   method <- match.arg(method, c('spearman', 'pearson', 'kendall'))
   metric <- match.arg(metric, c('euclidean', 'mahalanobis', 'manhattan', 'gower'))
+
+  # Without `formula`, every column of `data` is a candidate.
+  na_vars <- if (is.null(formula) && (is.data.frame(data) || is.matrix(data))) colnames(data) else formula
+  na_rule(environment(), 'dm', c('na_vars', 'given'))
 
   x <- mantel_dist(dm, 'dm')
   n <- x$n

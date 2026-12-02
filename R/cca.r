@@ -280,6 +280,7 @@ cca <- function (
 
   validate_counts()
   validate_margin()
+  na_rule(environment(), 'counts', c('groups', 'formula'))
   validate_seed()
   validate_cpus()
   k <- ord_k(n_axes)

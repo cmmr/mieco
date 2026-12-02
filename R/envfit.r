@@ -227,9 +227,14 @@ envfit <- function (
   if (!is.null(strata) && na.rm) keep <- keep & !is.na(strata)
 
   if (!all(keep)) {
+    # An exception to ?mieco_missing: envfit() has its own `na.rm`.
     if (!na.rm)
-      stop('Missing values (NA) in `ord`', if (!is.null(data)) ' or `data`',
-           '; use na.rm = TRUE to leave out those samples.', call. = FALSE)
+      stop_input(
+        'Missing values (NA) in `ord`', if (!is.null(data)) ' or `data`',
+        '; use na.rm = TRUE to leave out those samples.',
+        arg = if (!is.null(data)) 'data' else 'ord',
+        samples = if (is.null(lab0)) which(!keep) else lab0[!keep],
+        class = 'mieco_na_error' )
     x <- x[keep, , drop = FALSE]
   }
 

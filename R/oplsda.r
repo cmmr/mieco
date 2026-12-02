@@ -222,6 +222,7 @@ oplsda <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', 'groups')
   validate_cpus()
   k <- ord_arg(
     n_orthogonal, '`n_orthogonal` must be a whole number of at least 0.',

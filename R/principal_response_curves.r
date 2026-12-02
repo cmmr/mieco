@@ -39,6 +39,8 @@
 #'        `plots`. Rows are matched to the samples in `counts` by row name,
 #'        and rows for other samples are ignored; without row names, they
 #'        must be in the same order as the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param control  The control treatment: one of the values of `treatment`.
 #'        Default: `NULL`, the first level of `treatment` (its first value in
@@ -231,6 +233,7 @@ principal_response_curves <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', c('treatment', 'time', 'strata', 'plots'))
   validate_cpus()
   validate_seed()
   k <- ord_k(n_axes)

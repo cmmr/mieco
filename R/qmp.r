@@ -85,6 +85,8 @@
 #'        in `counts` by row name, and rows for other samples are ignored;
 #'        without row names, they must be in the same order as the samples.
 #'        Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param seed  An integer seed for the random rarefaction. The same seed
 #'        gives the same result, for any `cpus`. Default: `0`.
@@ -355,7 +357,20 @@ qmp_load <- function (load, data, labels, n) {
   if (!is.numeric(val) || is.factor(val))
     stop(what, ' must be numeric: each sample\'s total microbial load.', call. = FALSE)
 
-  bad <- which(is.na(val) | !is.finite(val) | val <= 0)
+  # An exception to ?mieco_missing: the result has every sample of `counts`.
+  if (anyNA(val)) {
+    bad <- which(is.na(val))
+    bad <- if (is.null(labels)) bad else labels[bad]
+    stop_input(
+      what, ' has missing values (NA) for ', length(bad), ' sample',
+      if (length(bad) > 1) 's', ': ', name_list(bad), '. Absolute abundances ',
+      'are returned for every sample of `counts`, so none is left out: give ',
+      'each sample its load, or remove those samples first.',
+      arg = if (is.null(src)) 'load' else 'data', samples = bad, columns = if (is.null(src)) 'load' else src,
+      class = 'mieco_na_error' )
+  }
+
+  bad <- which(!is.finite(val) | val <= 0)
   if (length(bad))
     stop(
       sprintf(

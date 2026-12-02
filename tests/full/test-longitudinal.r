@@ -185,7 +185,7 @@ expect_error(first_differences('shannon', state = 'state', data = meta), '`subje
 expect_error(first_differences('shannon', 'subject', data = meta), '`states` is required')
 bad <- meta; bad$subject[3] <- NA
 expect_error(first_differences('shannon', 'subject', 'state', bad), "Missing values (NA) in `data` column 'subject'", fixed = TRUE)
-expect_error(first_differences(v, meta$subject, c(NA, meta$state[-1])), '`states` must not contain NAs')
+expect_error(first_differences(v, meta$subject, c(NA, meta$state[-1])), 'Missing values (NA) in `states`', fixed = TRUE, class = 'mieco_na_error')
 expect_error(first_differences(v, meta$subject, meta$state[-1]), '`states` has 61 values')
 expect_error(first_differences(letters, 1, 1), 'numeric vector')
 expect_error(first_differences(c(1, 2), c('a', 'b'), c(1, 2)), 'No pairs of samples')

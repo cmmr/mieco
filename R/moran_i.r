@@ -77,6 +77,8 @@
 #'        the samples of `space` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order.
 #'        Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param style  How the weights are transformed before use, as esda's
 #'        `transformation` (and spdep's `style`):
@@ -283,6 +285,7 @@ moran_i <- function (
     p_value      = perm_p(i_obs, i_perm, alternative),
     z            = perm_z(i_obs, i_perm),
     n_perm       = pm$n_perm,
+    n_samples    = n,
     expected     = mom$expected,
     sd_norm      = mom$sd_norm,
     p_value_norm = p_norm(mom$sd_norm),
@@ -422,6 +425,12 @@ moran_space <- function (space, data, distances = FALSE) {
     stop('Coordinates (`space`) must be numeric columns.', call. = FALSE)
   coords <- as.matrix(coords)
   storage.mode(coords) <- 'double'
+  # An exception to ?mieco_missing: a site left out changes its neighbours.
+  if (anyNA(coords))
+    stop_input(
+      'Coordinates (`space`) have missing values (NA). Leaving a site out ',
+      'would change the weights of its neighbours, so it is not done: remove ',
+      'those samples first.', arg = 'space', class = 'mieco_na_error' )
   if (!all(is.finite(coords)))
     stop('Coordinates (`space`) must not contain NA, NaN, or infinite values.', call. = FALSE)
 
@@ -481,6 +490,19 @@ moran_values <- function (x, data, labels, n) {
     stop(
       if (src) paste0('`data` column ', name_list(x), ' is not numeric.')
       else '`x` must be numeric.', call. = FALSE )
+
+  # An exception to ?mieco_missing: a site left out changes its neighbours.
+  if (anyNA(v)) {
+    bad <- if (is.null(labels)) which(is.na(v)) else labels[is.na(v)]
+    stop_input(
+      if (src) paste0('`data` column ', name_list(x)) else '`x`',
+      ' has missing values (NA) for ', length(bad), ' sample', if (length(bad) > 1) 's',
+      ': ', name_list(bad), '. Leaving a site out would change the weights ',
+      'of its neighbours, so it is not done: remove those samples from ',
+      '`space` and `x` first.',
+      arg = if (src) 'data' else 'x', samples = bad, columns = if (src) x else 'x',
+      class = 'mieco_na_error' )
+  }
 
   if (!all(is.finite(v)))
     stop(

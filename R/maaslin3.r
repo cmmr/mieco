@@ -639,6 +639,7 @@ maaslin3_fit <- function (env, sims = NULL) {
   attr(out, 'prevalence')  <- nan(ab$n_obs / n)
   attr(out, 'resid_sd')    <- nan(ab$resid_sd)
   if (mixed) attr(out, 'random_sd') <- nan(ab$theta * ab$resid_sd)
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame')
 
   list(

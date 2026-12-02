@@ -275,7 +275,7 @@ shared_compute <- function (info) {
   attr(res, 'members')    <- stats::setNames(unname(mem[o]), nm)
   attr(res, 'presence')   <- presence
   attr(res, 'n_absent')   <- sum(!in_any)
-  attr(res, 'n_left_out') <- sum(info$code < 0L)
+  attr(res, 'n_left_out') <- sum(info$code < 0L) + info$n_na
   res <- set_display(res, title = 'Shared features')
   class(res) <- c('mieco_shared_features', 'data.frame')
   res

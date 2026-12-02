@@ -309,12 +309,12 @@
   i4 <- c(1, 13, 25, 2)
   expect_error(maaslin2(x[i4, ], ~ trt + age, pm[i4, ], min_prevalence = 0), 'more samples than design columns')
   pn <- pm; pn$age[3] <- NA
-  expect_error(maaslin2(x, ~ trt + age, pn), "Missing values \\(NA\\) in `data` column: 'age'")
+  expect_warning(maaslin2(x, ~ trt + age, pn), class = 'mieco_na_dropped')
   tb <- ref$tables$mixed
   px <- tb$meta
   expect_error(maaslin2(tb$x, ~ grp + (1 | zz), px), "Not found in `data`: 'zz'")
   pn <- px; pn$id[2] <- NA
-  expect_error(maaslin2(tb$x, ~ grp + (1 | id), pn), "Missing values \\(NA\\) in `data` column 'id'")
+  expect_warning(maaslin2(tb$x, ~ grp + (1 | id), pn), class = 'mieco_na_dropped')
   pn <- px; pn$id <- 'a'
   expect_error(maaslin2(tb$x, ~ grp + (1 | id), pn), 'at least two values')
   pn <- px; pn$id <- seq_len(nrow(px))

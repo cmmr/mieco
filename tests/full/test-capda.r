@@ -229,7 +229,7 @@
 
   expect_error(capda(dm),                         '`groups` is required')
   expect_error(capda(dm, rep('a', n)),            'at least two different values')
-  expect_error(capda(dm, c(NA, grp[-1])),         'must not contain NAs')
+  expect_warning(capda(dm, c(NA, grp[-1])), class = 'mieco_na_dropped')
   expect_error(capda(dm, grp[-1]),                'groups')
   expect_error(capda(dm, grp, n_pcoa_axes = 0),   '`n_pcoa_axes` must be a whole number')
   expect_error(capda(dm, grp, n_pcoa_axes = 1.5), '`n_pcoa_axes` must be a whole number')

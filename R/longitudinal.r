@@ -77,6 +77,8 @@
 #'        for other samples are ignored; without row names, they must be in
 #'        the samples' order. When `x` names one of its columns, its rows
 #'        are the samples. Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param baseline  `NULL` (the default) for first differences, between
 #'        consecutive states. Or one of the states: then each state is
@@ -233,6 +235,8 @@ first_differences <- function (
 #'        Rows are matched to the samples in `dm` by row name, and rows for
 #'        other samples are ignored; without row names, they must be in the
 #'        same order as `dm`. Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @return A data frame of class `c("mieco_first_distances",
 #'   "data.frame")`, one row per pair of samples, ordered by pair of states
@@ -333,6 +337,8 @@ first_distances <- function (
 #'        and `groups`. When `x` names one of its columns, its rows are the
 #'        samples; otherwise they are matched to the names of `x` by row
 #'        name, or else taken in order. Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param conf_level  The confidence level of the intervals: a number
 #'        strictly between 0 and 1. Default: `0.95`, as q2's chart.
@@ -497,6 +503,8 @@ volatility <- function (
 #'        samples in `counts` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the samples' order.
 #'        Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param method  The correlation over time: `'kendall'` (Kendall's
 #'        \eqn{\tau_b}, the default, as q2's), `'pearson'` or `'spearman'`.
@@ -994,11 +1002,20 @@ long_var <- function (v, arg, inp) {
   val <- per_sample(v, arg, inp$data, inp$idx, inp$labels, inp$n, ref = inp$ref)
   col <- if (!is.null(inp$data) && is.character(v) && length(v) == 1 && v %in% names(inp$data)) v
 
-  if (anyNA(val))
-    stop(
-      if (is.null(col)) paste0('`', arg, '` must not contain NAs.')
-      else paste0('Missing values (NA) in `data` column ', name_list(col), '.'),
-      call. = FALSE )
+  # An exception to ?mieco_missing: a sample is compared with its subject's
+  # other samples, so none is left out.
+  if (anyNA(val)) {
+    bad <- if (is.null(inp$labels)) which(is.na(val)) else inp$labels[is.na(val)]
+    stop_input(
+      if (is.null(col)) paste0('Missing values (NA) in `', arg, '`')
+      else paste0('Missing values (NA) in `data` column ', name_list(col)),
+      ' for ', length(bad), ' sample', if (length(bad) > 1) 's', ': ', name_list(bad),
+      '. A longitudinal method pairs each sample with its subject\'s other ',
+      'samples, so it doesn\'t leave samples out: remove them from the input ',
+      'first, or fill in the values.',
+      arg = if (is.null(col)) arg else 'data', samples = bad, columns = if (is.null(col)) arg else col,
+      class = 'mieco_na_error' )
+  }
 
   list(val = val, col = col)
 }

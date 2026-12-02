@@ -169,7 +169,7 @@
 
   expect_identical(class(pt), c('mieco_procrustes_test', 'mieco_test'))
   expect_identical(names(pt), c(
-    'statistic', 'p_value', 'z', 'n_perm', 'ss', 'n', 'n_axes', 'procrustes', 'permutation' ))
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'ss', 'n', 'n_axes', 'procrustes', 'permutation' ))
   expect_identical(names(pt$statistic), 'r')
   expect_identical(pt$n, n)
   expect_identical(pt$n_axes, 2L)

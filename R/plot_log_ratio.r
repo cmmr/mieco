@@ -91,6 +91,8 @@ log_ratio_what <- function (x) {
 #' @param data  A data frame of sample metadata, with one row per sample
 #'        (matched by row name, else in order), when `groups` names one of
 #'        its columns.
+#'        Samples with a missing group (`NA`) are drawn as a group of their
+#'        own: see [mieco_missing].
 #'
 #' @param legend  For groups: where to put the legend of the samples'
 #'        colours, a keyword for [graphics::legend()], such as `"topright"`

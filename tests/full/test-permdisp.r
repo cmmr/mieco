@@ -121,7 +121,7 @@
 
   expect_identical(class(res), c('mieco_permdisp', 'mieco_test'))
   expect_identical(names(res), c(
-    'statistic', 'p_value', 'z', 'n_perm', 'table', 'distances',
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'table', 'distances',
     'dispersions', 'type', 'bias_adjust', 'pairwise', 'p_adjust', 'permutation' ))
   expect_identical(names(res$statistic), 'F')
   expect_identical(res$statistic[['F']], res$table$F[[1]])
@@ -346,7 +346,7 @@
 
   expect_error(permdisp(d), '`groups` is required')
   expect_error(permdisp(d, g[-1]), 'has 35 values')
-  expect_error(permdisp(d, c(NA, as.character(g[-1]))), 'NA')
+  expect_warning(permdisp(d, c(NA, as.character(g[-1]))), class = 'mieco_na_dropped')
   expect_error(permdisp(d, 'nothere', meta), 'name of a column')
   expect_identical(permdisp(d, g, meta, permutations = 9, cpus = 1), permdisp(d, g, permutations = 9, cpus = 1))
   expect_error(permdisp(d, g[-1], meta), 'one value per row')

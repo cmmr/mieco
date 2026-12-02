@@ -418,6 +418,8 @@ reference:
   - list_norms
   - list_wrappers
   - mieco_kinds
+  - mieco_missing
+  - mieco_conditions
   - n_cpus
   - blas_threads
 

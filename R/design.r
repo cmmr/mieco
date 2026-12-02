@@ -326,6 +326,466 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 }
 
 
+#' Missing Values in Sample Metadata
+#'
+#' One rule for every function that takes sample metadata (`groups`,
+#' `data`, `given`, `formula`, `strata`, `y`, `folds`, `treatment`,
+#' `time`, `plots`, `subgroups`, `load`, ...): samples with a missing value
+#' (`NA`) in any variable the call uses are left out, with one warning.
+#'
+#' @details
+#'
+#' **The rule**
+#'
+#' * A variable is *used* when the call names it: a column of `data` given
+#'   as `groups`, `given`, `strata` and the like, every variable of
+#'   `formula` that is a column of `data` (random effects such as
+#'   `(1 | subject)` included), or values given directly, such as
+#'   `groups = meta$site`. Other columns of `data` don't matter, and
+#'   neither do rows of `data` for samples that aren't in the input.
+#'   Functions that search the columns of `data` without a `formula`
+#'   ([bioenv()], [forward_select()]) use every column.
+#' * Those samples are left out of everything: the count table or
+#'   distance matrix is subset to the samples kept, as are `data` and
+#'   every other per-sample argument (a distance matrix given as `y` or
+#'   `given` too).
+#' * One warning says how many samples were left out, which, and the
+#'   columns or arguments whose missing values left them out. It has class
+#'   `mieco_na_dropped` (see [mieco_conditions]), with the samples and
+#'   columns as fields, so code can catch it, or muffle it with
+#'   [withCallingHandlers()] and [invokeRestart()]`("muffleWarning")`.
+#' * The result reports how many samples it used: the `n_samples` field
+#'   of a test (and the `n_samples` column of its `as.data.frame()`); the
+#'   `n_samples` attribute of a differential abundance result and of an
+#'   alpha diversity test (whose per-metric `n` stays); the rows of an
+#'   ordination; and the samples counted as left out (`n_left_out`) by
+#'   [core_features()] and the other functions that record it.
+#' * A factor's `NA` level (from [addNA()]) is a value like any other, not
+#'   a missing one.
+#' * When every sample has a missing value, or `permutations` is a matrix
+#'   (whose permutations are of every sample), it is an error of class
+#'   `mieco_na_error`.
+#'
+#' Missing values in the *data* (a count table, distances, alpha diversity
+#' values) are another matter: each function's own documentation says what
+#' it does with them.
+#'
+#' **Exceptions**
+#'
+#' Where leaving a sample out would be wrong, a missing value is an error
+#' of class `mieco_na_error`, which names the samples. Remove them, or fill
+#' in the values, first.
+#'
+#' | Functions | Why |
+#' | :-------- | :-- |
+#' | [first_differences()], [first_distances()], [volatility()], [feature_volatility()], [nmit()] | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
+#' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()]) | A corrected table has every sample of the input. |
+#' | [qmp_scale()], [qmp_rarefy()] | Absolute abundances are returned for every sample of the input. |
+#' | [procrustes_test()] | It compares two ordinations of the same samples, which were computed with every sample. |
+#' | [moran_i()], [dbmem()] | Spatial: leaving out a site changes its neighbours' weights. |
+#' | [decontam()], [decontam_not()] | As the decontam package: `conc` and `batch` must be given for every sample. A sample whose `neg` is `NA` is left out of the tests, as documented there. |
+#'
+#' And three that are not errors:
+#'
+#' * [envfit()] has its own `na.rm`: with `na.rm = FALSE` (the default), a
+#'   missing value in `ord` or `data` is an error of class
+#'   `mieco_na_error`; with `na.rm = TRUE`, those samples are left out.
+#' * In [sourcetracker()], `NA` in `sources` isn't missing: it marks a sink.
+#' * Functions that only draw ([composition_plot()], [abundance_plot()],
+#'   [ternary_plot()], [coda_dendrogram()], and `plot()` of ordinations and
+#'   distances) draw the
+#'   samples with a missing group as a group of their own, labelled `NA`.
+#'
+#' @seealso [mieco_conditions] for the classes of the warning and errors.
+#'
+#' @name mieco_missing
+#'
+#' @examples
+#'
+#'     dm   <- bray(ex_counts)
+#'     meta <- data.frame(
+#'       row.names = rownames(ex_counts),
+#'       ph        = c(6.1, NA, 7.2, 6.8) )
+#'
+#'     # Warns that the second sample was left out; the test uses 3.
+#'     res <- mantel(dm, 'ph', meta, permutations = 99, seed = 1)
+#'     res$n_samples
+#'
+NULL
+
+
+
+#------------------------------------------------------------------------------
+# The rule for missing metadata (?mieco_missing): samples with a missing
+# value (NA) in any variable the call uses are left out, with one warning
+# (class mieco_na_dropped), and the input, `data` and every per-sample
+# argument are subset to the samples kept. Called from a function's own
+# environment, before it reads its samples:
+#
+#   na_rule(environment(), 'dm', c('groups', 'formula', 'strata'))
+#
+#   env      The calling function's environment. Its variables named by
+#            `input`, `vars` and `data` are replaced when samples are left
+#            out.
+#   input    The names of the inputs whose samples the metadata describes:
+#            'dm' (a dist or symmetric matrix), 'counts' (a count table,
+#            with env$margin), 'x' (sample values: a vector, or a matrix
+#            or data frame with a row per sample), 'ord' (a matrix with a
+#            row per sample). Several inputs must have the same samples.
+#   vars     The per-sample arguments. Each may be NULL; a column name of
+#            `data`; a formula (or formula string), whose variables that
+#            are columns of `data` are used; a vector of values (one per
+#            sample, or with `data` one per row of `data`); or distances
+#            between the samples (subset, not checked for NA).
+#   data     The name of the metadata argument.
+#   margin   For a count table: the margin of its samples, or NULL for
+#            env$margin (as validate_margin() sets it).
+#
+# Anything this can't read (a wrong type, unmatched names, a column that
+# isn't there) is left as it is, for the function's own checks to report.
+# Returns, invisibly, the logical vector of samples kept, or NULL when
+# nothing was left out.
+#------------------------------------------------------------------------------
+na_rule <- function (env, input, vars, data = 'data', margin = NULL) {
+
+  skip <- function (e) NULL
+
+  # The samples of the first input; the others must agree.
+  xs <- lapply(input, function (nm) tryCatch(
+    na_input_samples(env[[nm]], nm, env, margin), error = skip ))
+  if (any(vapply(xs, is.null, logical(1)))) return (invisible(NULL))
+  n      <- xs[[1]]$n
+  labels <- xs[[1]]$labels
+  if (!all(vapply(xs, function (s) identical(s$n, n), logical(1))) || n < 1L)
+    return (invisible(NULL))
+  ref <- paste0('`', input[[1]], '`')
+
+
+  #--------------------------------------------------------
+  # `data` and its rows, matched to the samples.
+  #--------------------------------------------------------
+  df  <- na_env_value(env, data)
+  dfa <- df
+  idx <- NULL
+  if (!is.null(df)) {
+    if (is.null(dim(df)) && is.atomic(df)) {
+      nms <- names(df)
+      df  <- data.frame(group = df, stringsAsFactors = FALSE)
+      if (!is.null(nms) && !anyDuplicated(nms) && !anyNA(nms)) rownames(df) <- nms
+    }
+    else if (is.matrix(df)) {
+      df <- as.data.frame(df, stringsAsFactors = FALSE)
+    }
+    if (!is.data.frame(df)) return (invisible(NULL))
+    dn  <- if (.row_names_info(df) > 0) rownames(df) else NULL
+    idx <- tryCatch(match_rows(labels, n, dn, nrow(df), ref = ref), error = skip)
+    if (is.null(idx)) return (invisible(NULL))
+  }
+
+
+  #--------------------------------------------------------
+  # Each variable: its columns of `data`, its values, its
+  # rows (a table), or distances between the samples.
+  #--------------------------------------------------------
+  miss     <- logical(n)
+  datacols <- character(0)  # columns of `data` used
+  argcols  <- character(0)  # arguments given as values, with NA
+  values   <- list()        # per-sample values, to subset
+  rows     <- list()        # tables: each sample's row
+  dists    <- character(0)
+
+  is_dist <- function (v)
+    inherits(v, 'dist') || (is.matrix(v) && is.numeric(v) && nrow(v) == n && ncol(v) == n && n > 1L)
+
+  for (var in vars) {
+
+    v <- na_env_value(env, var)
+    if (is.null(v)) next
+
+    if (is_formula_string(v))
+      v <- tryCatch(eval(str2lang(v)), error = skip)
+    if (inherits(v, 'formula')) {
+      if (!is.null(df)) datacols <- c(datacols, intersect(all.vars(v), names(df)))
+      next
+    }
+
+    if (is_dist(v)) {
+      if (inherits(v, 'dist') && !identical(as.integer(attr(v, 'Size', exact = TRUE)), as.integer(n)))
+        return (invisible(NULL))
+      dists <- c(dists, var)
+      next
+    }
+
+    # A table with a row per sample (coordinates).
+    if ((is.data.frame(v) || is.matrix(v)) && nrow(v) == n) {
+      rn <- rownames(v)
+      at <- if (is.null(rn) || is.null(labels) || identical(rn, labels)) seq_len(n)
+            else if (all(labels %in% rn) && !anyDuplicated(rn)) match(labels, rn)
+      if (is.null(at)) return (invisible(NULL))
+      rows[[var]] <- at
+      na_row <- !stats::complete.cases(v)[at]
+      if (any(na_row)) {
+        miss    <- miss | na_row
+        argcols <- c(argcols, var)
+      }
+      next
+    }
+
+    if (!is.atomic(v) || !is.null(dim(v))) next
+
+    # Column names of `data` (several: coordinates, or columns to adjust for).
+    if (is.character(v) && length(v) >= 1L && !anyNA(v) && !is.null(df) && all(v %in% names(df))) {
+      datacols <- c(datacols, v)
+      next
+    }
+
+    vals <- tryCatch(per_sample(v, var, if (!is.null(df)) df, idx, labels, n, ref = ref), error = skip)
+    if (is.null(vals)) return (invisible(NULL))
+    values[[var]] <- vals
+    if (anyNA(vals)) {
+      miss    <- miss | is.na(vals)
+      argcols <- c(argcols, var)
+    }
+  }
+
+  datacols <- unique(datacols)
+  na_cols  <- datacols[vapply(datacols, function (col) anyNA(df[[col]][idx]), logical(1))]
+  for (col in na_cols) miss <- miss | is.na(df[[col]][idx])
+
+  if (!any(miss)) return (invisible(NULL))
+
+
+  #--------------------------------------------------------
+  # The warning (or, with every sample missing, an error).
+  #--------------------------------------------------------
+  kept    <- !miss
+  columns <- c(na_cols, unique(argcols))
+  where   <- c(
+    if (length(na_cols))
+      paste0('`', data, '` column', if (length(na_cols) > 1L) 's', ' ', name_list(na_cols)),
+    if (length(argcols))
+      paste0('`', unique(argcols), '`') )
+  where   <- paste(where, collapse = ' and ')
+  dropped <- if (is.null(labels)) which(miss) else labels[miss]
+  m       <- sum(miss)
+  arg     <- if (length(na_cols)) data else argcols[[1]]
+
+  # A permutations matrix permutes every sample, so can't follow.
+  if (exists('permutations', envir = env, inherits = FALSE) &&
+      is.matrix(tryCatch(env$permutations, error = skip)))
+    stop_input(
+      '`permutations` is a matrix for all ', n, ' samples, but ', m, ' ',
+      if (m > 1L) 'have' else 'has', ' a missing value (NA) in ', where,
+      ' and must be left out. Remove ', if (m > 1L) 'those samples' else 'that sample',
+      ' first, or give `permutations` as a number.',
+      arg = 'permutations', samples = dropped, columns = columns, class = 'mieco_na_error' )
+
+  if (!any(kept))
+    stop_input(
+      'Every sample has a missing value (NA) in ', where, ', so none are left ',
+      'to analyse. Fill in the missing values, or choose another variable.',
+      arg = arg, samples = dropped, columns = columns, class = 'mieco_na_error' )
+
+  na_drop_warning(miss, labels, where, columns)
+
+
+  #--------------------------------------------------------
+  # Subset the inputs, `data` and the per-sample arguments.
+  #--------------------------------------------------------
+  for (k in seq_along(input)) {
+    env[[input[[k]]]] <- na_input_subset(xs[[k]], kept)
+    # A count table read from another type may have its samples on the
+    # other margin (a phyloseq object's taxa_are_rows).
+    if (!is.null(xs[[k]]$margin) && exists('margin', envir = env, inherits = FALSE))
+      env$margin <- xs[[k]]$margin
+  }
+
+  new_labels <- if (!is.null(labels) && !anyNA(labels) && !anyDuplicated(labels)) labels[kept]
+
+  if (!is.null(df)) {
+    if (is.null(dim(dfa)) && is.atomic(dfa)) {
+      out <- dfa[idx[kept]]
+      names(out) <- new_labels
+    }
+    else {
+      out <- df[idx[kept], , drop = FALSE]
+      rownames(out) <- new_labels
+    }
+    env[[data]] <- out
+  }
+
+  for (var in names(values)) {
+    v <- values[[var]][kept]
+    names(v) <- if (is.null(df)) new_labels
+    env[[var]] <- v
+  }
+
+  for (var in names(rows))
+    env[[var]] <- env[[var]][-rows[[var]][!kept], , drop = FALSE]
+
+  # Distances are matched to the samples by name, when both have names.
+  for (var in dists) {
+    s    <- na_input_samples(env[[var]], 'dm', env, NULL)
+    keep <- if (!is.null(labels) && !is.null(s$labels)) !s$labels %in% labels[!kept] else kept
+    env[[var]] <- na_input_subset(s, keep)
+  }
+
+  invisible(kept)
+}
+
+
+
+
+# The samples of an input of na_rule(): list(x, kind, n, labels, margin).
+na_input_samples <- function (x, nm, env, margin) {
+
+  # Several distance matrices (mirkat()), with the first one's samples.
+  # Or several count tables of the same samples (diablo()'s blocks).
+  blocks <- nm == 'counts' && is.list(x) && !is.data.frame(x) && !isS4(x) &&
+    !inherits(x, c('simple_triplet_matrix', 'rbiom')) && length(x)
+  if ((nm == 'dm' && is.list(x) && !is.data.frame(x) && !inherits(x, 'dist') && length(x)) || blocks) {
+    m   <- if (blocks) { if (is.null(margin)) env$margin else margin }
+    els <- lapply(x, na_input_samples, nm = if (blocks) 'x' else 'dm', env = env, margin = m)
+    if (any(vapply(els, is.null, logical(1)))) return (NULL)
+    return (list(x = x, kind = 'list', els = els, n = els[[1]]$n, labels = els[[1]]$labels))
+  }
+
+  if (inherits(x, 'dist') || (nm == 'dm' && is.matrix(x))) {
+
+    if (inherits(x, 'dist')) {
+      # A clustered matrix goes back to its input order (as dist_vector()).
+      o <- attr(x, 'order', exact = TRUE)
+      if (is.numeric(o) && length(o) == attr(x, 'Size', exact = TRUE) &&
+          !anyDuplicated(o) && all(o %in% seq_along(o))) {
+        lab <- attr(x, 'Labels', exact = TRUE)
+        x   <- dist_reorder(x, order(o))
+        if (identical(lab, as.character(o))) attr(x, 'Labels') <- NULL
+        attr(x, 'order') <- NULL
+      }
+      n <- as.integer(attr(x, 'Size', exact = TRUE))
+      if (length(n) != 1L || is.na(n) || length(x) != as.double(n) * (n - 1) / 2) return (NULL)
+      return (list(x = x, kind = 'dist', n = n, labels = attr(x, 'Labels', exact = TRUE)))
+    }
+
+    if (nrow(x) != ncol(x)) return (NULL)
+    lab <- if (is.null(rownames(x))) colnames(x) else rownames(x)
+    return (list(x = x, kind = 'square', n = nrow(x), labels = lab))
+  }
+
+  if (nm == 'counts' || (nm == 'x' && !is.null(margin))) {
+    # Other input types (phyloseq, ...) as validate_counts() reads them; it
+    # also takes a phyloseq object's tree, as the function would.
+    mclass <- c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'simple_triplet_matrix')
+    if (!inherits(x, mclass)) {
+      if (nm == 'counts') {
+        validate_counts(env)
+        x <- env$counts
+      }
+      else {
+        e <- new.env(parent = emptyenv())
+        e$counts <- x
+        e$margin <- margin
+        validate_counts(e)
+        x      <- e$counts
+        margin <- e$margin
+      }
+      if (!inherits(x, mclass)) return (NULL)
+    }
+    if (is.null(margin)) margin <- env$margin
+    if (!identical(margin, 1L) && !identical(margin, 2L) &&
+        !(is.numeric(margin) && length(margin) == 1L && margin %in% 1:2)) return (NULL)
+    margin <- as.integer(margin)
+    pkg    <- get_matrix_package(x)
+    dims   <- switch(pkg, base = dim(x), slam = c(x$nrow, x$ncol), Matrix = x@Dim)
+    dn     <- switch(pkg, base = dimnames(x), slam = x$dimnames, Matrix = x@Dimnames)
+    return (list(
+      x = x, kind = pkg, n = as.integer(dims[[margin]]),
+      labels = if (length(dn[[margin]])) as.character(dn[[margin]]), margin = margin ))
+  }
+
+  if (is.data.frame(x) || is.matrix(x))
+    return (list(
+      x = x, kind = 'rows', n = nrow(x),
+      labels = if (!is.data.frame(x) || .row_names_info(x) > 0) rownames(x) ))
+
+  if (is.atomic(x) && is.null(dim(x)))
+    return (list(x = x, kind = 'vector', n = length(x), labels = names(x)))
+
+  NULL
+}
+
+
+# An input of na_rule() (from na_input_samples()) with only the samples
+# `kept`, its attributes kept.
+na_input_subset <- function (s, kept) {
+
+  x <- s$x
+
+  switch(
+    EXPR = s$kind,
+
+    list = {
+      gone <- s$labels[!kept]
+      for (k in seq_along(x)) {
+        e    <- s$els[[k]]
+        keep <- if (!is.null(s$labels) && !is.null(e$labels) && k > 1L) !e$labels %in% gone
+                else kept
+        x[[k]] <- na_input_subset(e, keep)
+      }
+      x
+    },
+
+    dist = {
+      n   <- s$n
+      i   <- which(kept)
+      att <- attributes(x)
+      par <- intersect(DIST_PARALLEL, names(att))
+      par <- par[vapply(att[par], function (v) length(v) == length(x), logical(1))]
+      at  <- if (length(i) >= 2L) {
+        ij <- utils::combn(i, 2)
+        (ij[1, ] - 1) * (n - ij[1, ] / 2) + (ij[2, ] - ij[1, ])
+      } else integer(0)
+      out <- as.vector(unclass(x))[at]
+      att$Size   <- length(i)
+      if (!is.null(att$Labels)) att$Labels <- att$Labels[i]
+      for (p in par) att[[p]] <- att[[p]][at]
+      attributes(out) <- att
+      out
+    },
+
+    square = x[kept, kept, drop = FALSE],
+
+    rows = x[kept, , drop = FALSE],
+
+    vector = {
+      att <- attributes(x)
+      out <- x[kept]
+      for (a in setdiff(names(att), c('names', 'dim', 'dimnames', 'class', 'levels')))
+        attr(out, a) <- att[[a]]
+      out
+    },
+
+    base = if (s$margin == 1L) x[kept, , drop = FALSE] else x[, kept, drop = FALSE],
+
+    slam = {
+      keep_i <- which(kept)
+      remap  <- integer(s$n)
+      remap[keep_i] <- seq_along(keep_i)
+      ix <- if (s$margin == 1L) x$i else x$j
+      ok <- kept[ix]
+      x$i <- x$i[ok]
+      x$j <- x$j[ok]
+      x$v <- x$v[ok]
+      if (s$margin == 1L) { x$i <- remap[x$i]; x$nrow <- length(keep_i) }
+      else                { x$j <- remap[x$j]; x$ncol <- length(keep_i) }
+      if (!is.null(x$dimnames[[s$margin]])) x$dimnames[[s$margin]] <- x$dimnames[[s$margin]][keep_i]
+      x
+    },
+
+    Matrix = if (s$margin == 1L) x[kept, , drop = FALSE] else x[, kept, drop = FALSE] )
+}
+
+
 # Model matrix without its intercept, with each column centred.
 centred_model_matrix <- function (tt, data) {
 
@@ -493,4 +953,34 @@ perm_ss <- function (
 # TRUE for a formula written as a string, such as '~ a + b'.
 is_formula_string <- function (x) {
   is.character(x) && length(x) == 1L && !is.na(x) && grepl('~', x, fixed = TRUE)
+}
+
+
+
+# The warning of the rule for missing metadata (?mieco_missing), class
+# mieco_na_dropped: `miss` marks the samples left out, `labels` names them
+# (or NULL: their positions), `where` says where the missing values are
+# ("`data` column 'ph'"), and `columns` lists those columns or arguments.
+na_drop_warning <- function (miss, labels, where, columns) {
+  m       <- sum(miss)
+  k       <- sum(!miss)
+  dropped <- if (is.null(labels)) which(miss) else labels[miss]
+  warn_na_dropped(
+    paste0(
+      m, ' sample', if (m > 1L) 's', ' with a missing value (NA) in ', where,
+      if (m > 1L) ' were' else ' was', ' left out: ', name_list(dropped), '. ',
+      k, ' sample', if (k != 1L) 's', ' remain', if (k == 1L) 's', '.' ),
+    samples   = dropped,
+    columns   = columns,
+    n_dropped = m,
+    n_used    = k )
+}
+
+
+# The value of `nm` in `env`, or NULL when it isn't there or can't be
+# evaluated (an argument given no value and with no default: get() fails,
+# where env[[nm]] would return the empty symbol).
+na_env_value <- function (env, nm) {
+  if (!exists(nm, envir = env, inherits = FALSE)) return (NULL)
+  tryCatch(get(nm, envir = env, inherits = FALSE), error = function (e) NULL)
 }

@@ -38,6 +38,8 @@
 #'        the samples in `dm` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order as `dm`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param formula  A one-sided formula naming variables in `data`, each one
 #'        term of the model, such as `~ ph + temp + cbind(lat, lon)`. A
@@ -274,6 +276,27 @@ mantel_regression <- function (
   fd      <- formula_dm(dm, formula)
   dm      <- fd$dm
   formula <- fd$formula
+
+
+  #--------------------------------------------------------
+  # Samples with a missing value in a term or `strata` are
+  # left out (?mieco_missing).
+  #--------------------------------------------------------
+  tvars <- names(dots)
+  if (is.null(tvars)) tvars <- rep('', length(dots))
+  blank <- is.na(tvars) | tvars == ''
+  tvars[blank] <- vapply(exprs[blank], function (e) paste(deparse(e, width.cutoff = 500L), collapse = ' '), '')
+  if (!anyDuplicated(tvars) && !any(tvars %in% c('dm', 'data', 'formula', 'strata', 'permutations'))) {
+    e <- new.env(parent = emptyenv())
+    for (v in c('dm', 'data', 'formula', 'strata', 'permutations')) e[[v]] <- get(v)
+    for (i in seq_along(dots)) e[[tvars[[i]]]] <- dots[[i]]
+    if (!is.null(na_rule(e, 'dm', c('formula', 'strata', tvars)))) {
+      dm     <- e$dm
+      data   <- e$data
+      strata <- e$strata
+      dots   <- stats::setNames(lapply(tvars, function (v) e[[v]]), names(dots))
+    }
+  }
 
   x <- mantel_dist(dm, 'dm')
   n <- x$n

@@ -518,6 +518,7 @@ lefse_run <- function (env) {
     attr(out, 'tree')  <- tax$tree
     attr(out, 'ranks') <- attr(tax$tree, 'ranks', exact = TRUE)
   }
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')
 
   list(
@@ -572,6 +573,7 @@ lefse_input <- function (env) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', c('groups', 'subgroups'))
   validate_cpus(env)
   validate_seed(env)
 

@@ -29,7 +29,7 @@
 
   expect_identical(class(res), c('mieco_mantel', 'mieco_test'))
   expect_identical(names(res), c(
-    'statistic', 'p_value', 'z', 'n_perm',
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples',
     'method', 'alternative', 'partial', 'n', 'permutation' ))
   expect_identical(names(res$statistic), 'r')
   expect_identical(res$method, 'pearson')
@@ -237,7 +237,7 @@
   expect_error(mantel(x, 'age'), '`y` names a column, but `data` is not given')
   expect_error(mantel(x, 'nope', meta), '`y` is not a column of `data`')
   expect_error(mantel(x, 'grp', meta), 'not numeric.*permanova')
-  expect_error(mantel(x, 'age', na_meta), 'Missing values')
+  expect_warning(mantel(x, 'age', na_meta), class = 'mieco_na_dropped')
   expect_error(mantel(x, 'age', meta[-1, ]), 'no row in `data`')
   expect_error(mantel(x, 'age', list(age = 1)), '`data` must be a data.frame')
   expect_error(mantel(x), '`y` is required')
@@ -260,7 +260,7 @@
   expect_error(mantel(x, y, permutations = -1), '`permutations` must be')
   expect_error(mantel(x, y, permutations = perms, strata = grp), 'not both')
   expect_error(mantel(x, y, strata = grp[-1]), 'has 29 values')
-  expect_error(mantel(x, y, strata = c(NA, grp[-1])), 'must not contain NA')
+  expect_warning(mantel(x, y, strata = c(NA, grp[-1])), class = 'mieco_na_dropped')
   expect_error(mantel(x, y, seed = 1.5), '`seed`')
   expect_error(mantel(x, y, cpus = 0), '`cpus`')
 

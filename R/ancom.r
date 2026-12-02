@@ -208,6 +208,7 @@ ancom_details <- function (
 
 ancom_fit <- function (env, details) {
 
+  na_rule(env, 'counts', c('groups', 'formula'))
   info <- log_ratio_input('ANCOM', env = env, dense_out = FALSE)
   counts      <- env$counts
   margin      <- env$margin
@@ -275,6 +276,7 @@ ancom_fit <- function (env, details) {
   attr(out, 'theta')       <- theta
   attr(out, 'cutoff')      <- nu
   attr(out, 'pseudocount') <- pseudocount
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (!details) return (out)

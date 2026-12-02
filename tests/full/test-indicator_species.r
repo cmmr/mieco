@@ -310,7 +310,7 @@
   expect_identical(
     names(attributes(r1)),
     c('names', 'row.names', 'class', 'method', 'index', 'groups', 'combinations',
-      'alpha', 'p_adjust', 'n_perm', 'permutation', 'means') )
+      'alpha', 'p_adjust', 'n_perm', 'permutation', 'means', 'n_samples') )
   expect_identical(attr(r1, 'method'), 'indicator_species')
   expect_identical(attr(r1, 'p_adjust'), 'BH')
   expect_identical(attr(r1, 'permutation'), 'free')

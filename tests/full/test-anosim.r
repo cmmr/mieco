@@ -106,7 +106,7 @@
 
   expect_inherits(res, 'mieco_anosim')
   expect_inherits(res, 'mieco_test')
-  expect_identical(names(res), c('statistic', 'p_value', 'z', 'n_perm', 'ranks', 'pairwise', 'p_adjust', 'permutation'))
+  expect_identical(names(res), c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'ranks', 'pairwise', 'p_adjust', 'permutation'))
   expect_identical(names(res$statistic), 'R')
   expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
@@ -185,7 +185,7 @@
   expect_error(anosim(d, meta$trt, permutations = ex$perms, strata = meta$block), 'not both')
   expect_error(anosim(d, meta$trt, strata = 1:3), 'strata')
   expect_error(anosim(d, 'trt', meta, strata = 1:3), 'strata')
-  expect_error(anosim(d, meta$trt, strata = c(NA, meta$block[-1])), 'NA')
+  expect_warning(anosim(d, meta$trt, strata = c(NA, meta$block[-1])), class = 'mieco_na_dropped')
 
 
 
@@ -243,7 +243,7 @@
   expect_error(anosim(d, meta[-1, ], 'trt'), 'vector or factor')
   expect_error(anosim(d, 'trt', meta[-1, ]), "1 sample in `dm` has no row in `data`: 'S01'")
   expect_error(anosim(d, 'trt', list(trt = meta$trt)), 'data.frame')
-  expect_error(anosim(d, c(NA, meta$trt[-1])), 'NA')
+  expect_warning(anosim(d, c(NA, meta$trt[-1])), class = 'mieco_na_dropped')
   expect_error(anosim(d, rep('a', n)), 'at least 2 different')
   expect_error(anosim(d, seq_len(n)), 'replicates')
 

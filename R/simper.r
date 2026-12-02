@@ -38,6 +38,8 @@
 #'        to the samples in `counts` by row name, and rows for other samples
 #'        are ignored; without row names, they must be in the same order as
 #'        the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param norm  Normalize `counts` first: `'none'` (as `vegan::simper()`,
 #'        which uses the values as given), `'percent'`, `'chord'`,
@@ -225,6 +227,7 @@ simper <- function (
   validate_counts()
   validate_norm()
   validate_margin()
+  na_rule(environment(), 'counts', c('groups', 'strata'))
   validate_seed()
   validate_cpus()
 

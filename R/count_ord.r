@@ -57,6 +57,8 @@ COUNT_ORDS <- local({
 #' @param data   The sample metadata that `groups` and `given` name
 #'        columns of: a data frame with a row per sample, matched to the
 #'        samples of `counts` by row name. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param given   Column names of `data` whose effect is removed before the
 #'        ordination is constrained by `groups` (a partial analysis; in a

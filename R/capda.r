@@ -216,6 +216,7 @@ capda <- function (
   if (!is.null(max_pcoa_axes)) max_pcoa_axes <- ord_arg(max_pcoa_axes,
     '`max_pcoa_axes` must be a whole number of at least 1, or NULL.', whole = TRUE, lo = 1)
 
+  na_rule(environment(), 'dm', c('groups', 'strata'))
   dv     <- dist_vector(dm)
   n      <- dv$n
   labels <- dv$labels

@@ -185,7 +185,7 @@
   expect_error(linda(xs, ~ (1 | subj), tb$meta), 'fixed effect')
   expect_error(linda(xs, ~ g + (1 | nope), tb$meta), 'nope')
   mm <- tb$meta; mm$subj[2] <- NA
-  expect_error(linda(xs, fm, mm), 'NA')
+  expect_warning(linda(xs, fm, mm), class = 'mieco_na_dropped')
   mm <- tb$meta; mm$subj <- 'one'
   expect_error(linda(xs, fm, mm), 'at least two')
   mm <- tb$meta; mm$subj <- seq_len(nrow(mm))
@@ -277,7 +277,7 @@
   expect_error(linda(p, ~ g, data.frame(g = rep('a', 20))), 'single value')
   expect_error(linda(p, ~ z, data.frame(z = rep(1, 20))), 'standardized')
   mna <- pm; mna$z[3] <- NA
-  expect_error(linda(p, ~ z, mna), 'NA')
+  expect_warning(linda(p, ~ z, mna), class = 'mieco_na_dropped')
   expect_error(linda(p, ~ log(z), pm), 'standardize = FALSE')
   expect_error(linda(p, ~ 1, pm), 'besides the intercept')
   expect_error(linda(p[, 1, drop = FALSE], ~ g, pm), 'two features')

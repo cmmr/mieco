@@ -297,7 +297,7 @@
   expect_error(varpart(vare, ~ N, list(1), data = chem), 'must be a formula')
   expect_error(varpart(vare, ~ N, matrix('a', 24, 1), data = chem), 'must be numeric')
   expect_error(varpart(vare, ~ N, matrix(1, 23, 1), data = chem), '23 rows')
-  expect_error(varpart(vare, ~ N, matrix(c(NA, 1:23), 24, 1), data = chem), 'missing values')
+  expect_warning(varpart(vare, ~ N, matrix(c(NA, 1:23), 24, 1), data = chem), class = 'mieco_na_dropped')
   expect_error(varpart(vare, ~ N, matrix(c(Inf, 1:23), 24, 1), data = chem), 'infinite')
   expect_error(varpart(vare, ~ N, data.frame(a = c(NA, 1:23)), data = chem), 'missing values')
   expect_error(varpart(vare, ~ N, data.frame(a = c(Inf, 1:23)), data = chem), 'infinite')

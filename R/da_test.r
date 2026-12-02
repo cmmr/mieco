@@ -104,6 +104,8 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        matched to the samples of `counts` by name when both have names,
 #'        else by position.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param given  For a model method (`design = "model"` in
 #'        `list_da_tests()`), the covariates to adjust for: column names of

@@ -64,6 +64,8 @@ BATCH_CORRECTIONS <- local({
 #' @param data  A data.frame of sample metadata, with the columns that
 #'        `batch` and `formula` name. Rows are matched to the samples by
 #'        name, or else by position.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param ...  Further arguments for the method's function, such as
 #'        `margin`, `cpus`, [combat()]'s `norm`, or [conqur()]'s
@@ -366,8 +368,17 @@ batch_design <- function (batch, formula, data, info, min_size = 2L) {
   # sorted.
   #--------------------------------------------------------
   b <- per_sample(batch, 'batch', data, idx, labels, n, ref = '`counts`')
-  if (anyNA(b))
-    stop('`batch` must not contain missing values (NA).', call. = FALSE)
+  # An exception to ?mieco_missing: a correction returns every sample.
+  if (anyNA(b)) {
+    bad <- if (is.null(labels)) which(is.na(b)) else labels[is.na(b)]
+    stop_input(
+      '`batch` has missing values (NA) for ', length(bad), ' sample',
+      if (length(bad) > 1) 's', ': ', name_list(bad), '. A batch correction ',
+      'returns every sample of `counts`, so it doesn\'t leave samples out: ',
+      'give each sample a batch, or remove those samples first.',
+      arg = 'batch', samples = bad, columns = if (is.character(batch) && length(batch) == 1L) batch,
+      class = 'mieco_na_error' )
+  }
   fac <- if (is.factor(b)) droplevels(b)
          else factor(as.character(b), levels = as.character(sort(unique(b), method = 'radix')))
 
@@ -454,10 +465,19 @@ batch_covariates <- function (formula, data, idx, n) {
   if (length(missing))
     stop('Not found in `data`: ', name_list(missing), call. = FALSE)
 
+  # An exception to ?mieco_missing: a correction returns every sample.
   na <- vars[vapply(data[vars], anyNA, logical(1))]
-  if (length(na))
-    stop('Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
-         name_list(na), call. = FALSE)
+  if (length(na)) {
+    miss <- !stats::complete.cases(data[na])
+    bad  <- if (.row_names_info(data) > 0) rownames(data)[miss] else which(miss)
+    stop_input(
+      'Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
+      name_list(na), ', for ', length(bad), ' sample', if (length(bad) > 1) 's',
+      ': ', name_list(bad), '. A batch correction returns every sample of ',
+      '`counts`, so it doesn\'t leave samples out: fill in the covariates, ',
+      'leave them out of `formula`, or remove those samples first.',
+      arg = 'data', samples = bad, columns = na, class = 'mieco_na_error' )
+  }
 
   inf <- vars[vapply(data[vars], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))

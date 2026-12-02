@@ -333,8 +333,8 @@
   expect_error(mantel_regression(dm, a = 1:3), 'has 3 values')
   expect_error(mantel_regression(dm, a = list(1)), 'must be distances')
   expect_error(mantel_regression(dm, a = dist(1:4)), 'has 4 samples')
-  expect_error(mantel_regression(dm, a = c(NA, 1:24)), 'NA')
-  expect_error(mantel_regression(dm, a = c(NA, letters[1:24])), 'NAs')
+  expect_warning(mantel_regression(dm, a = c(NA, 1:24)), class = 'mieco_na_dropped')
+  expect_error(suppressWarnings(mantel_regression(dm, a = c(NA, letters[1:24]))), 'Collinear terms')
   expect_error(mantel_regression(dm, a = matrix('a', m, 2)), 'numeric to be coordinates')
   expect_error(mantel_regression(dm, a = dph, method = 'kendall'), "'arg' should be one of")
   expect_error(mantel_regression(dm, a = dph, permutations = -1), '`permutations` must be')
@@ -470,9 +470,9 @@
   expect_identical(
     mantel_regression(dm6, z = rows(1:6), permutations = 9),
     mantel_regression(dm6, z = 1:6, permutations = 9) )
-  expect_error(
+  expect_warning(
     mantel_regression(dm6, z = rows(c(1:5, NA, 1:6)), permutations = 9),
-    "Term 'z' must not contain NA, NaN, or infinite values" )
+    class = 'mieco_na_dropped' )
   expect_error(
     mantel_regression(dm6, z = rows(c(1e308, -1e308, 0, 0, 0, 0, 1:6)), permutations = 9),
     "The distances of term 'z' are too large" )

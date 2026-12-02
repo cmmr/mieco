@@ -36,6 +36,8 @@
 #' @param data  A data.frame of sample metadata, with the columns that
 #'        `batch` and `formula` name. Rows are matched to the samples by
 #'        name, or else by position.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param zero_inflation  Leave zeros out of every fit (`TRUE`, the
 #'        default), so that a feature is adjusted only in the batches where

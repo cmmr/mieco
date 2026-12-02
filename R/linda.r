@@ -505,6 +505,7 @@ linda_fit <- function (env) {
     attr(out, 'random')    <- rnd$random
     attr(out, 'random_sd') <- stats::setNames(random_sd, features)
   }
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')
 
   out

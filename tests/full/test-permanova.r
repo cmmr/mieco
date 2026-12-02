@@ -77,7 +77,7 @@
   expect_identical(class(obj), c('mieco_permanova', 'mieco_test'))
   expect_identical(
     names(obj),
-    c('statistic', 'p_value', 'z', 'n_perm', 'r2', 'table', 'by', 'pairwise', 'p_adjust', 'permutation') )
+    c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'r2', 'table', 'by', 'pairwise', 'p_adjust', 'permutation') )
   expect_identical(names(obj$statistic), 'F')
   expect_identical(obj$n_perm, 99L)
   expect_identical(obj$by, 'terms')
@@ -111,7 +111,7 @@
 
   # One row of the shared core fields.
   df <- as.data.frame(obj)
-  expect_identical(names(df), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm'))
+  expect_identical(names(df), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm', 'n_samples'))
   expect_identical(df$test, 'permanova')
   expect_identical(df$stat_name, 'F')
   expect_identical(df$statistic, obj$statistic[['F']])
@@ -233,7 +233,7 @@
 
   expect_error(permanova(d, data = meta, formula = ~ ph, permutations = ex$perms, strata = 'block'), 'not both')
   expect_error(permanova(d, data = meta, formula = ~ ph, strata = 1:3), 'strata')
-  expect_error(permanova(d, data = meta, formula = ~ ph, strata = c(NA, meta$block[-1])), 'NA')
+  expect_warning(permanova(d, data = meta, formula = ~ ph, strata = c(NA, meta$block[-1])), class = 'mieco_na_dropped')
 
 
 
@@ -298,7 +298,7 @@
     permanova(d, meta$trt, meta, strata = 'block', permutations = 19, cpus = 1),
     permanova(d, meta$trt, strata = meta$block, permutations = 19, cpus = 1) )
   expect_error(permanova(d, meta$trt[-1], meta), 'one value per row')
-  expect_error(permanova(d, c(NA, meta$ph[-1])), 'NAs')
+  expect_warning(permanova(d, c(NA, meta$ph[-1])), class = 'mieco_na_dropped')
   expect_error(permanova(d, meta$ph[-1]), 'has 35 values')
   expect_error(permanova(d, meta$ph, strata = 1:3), 'strata')
 
@@ -368,12 +368,12 @@
   sref <- permanova(d, data = meta, formula = ~ ph, permutations = 19, strata = 'block', cpus = 1)
   expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = 'block', cpus = 1), sref)
   expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = extra$block, cpus = 1), sref)
-  expect_error(permanova(d, data = extra[c(2:36, 1, 37), ], formula = ~ ph, strata = c(NA, extra$block[-1])), 'NA')
+  expect_warning(permanova(d, data = extra[c(2:36, 1, 37), ], formula = ~ ph, strata = c(NA, extra$block[-1])), class = 'mieco_na_dropped')
   expect_error(permanova(d, data = unnamed[-1, ], formula = ~ trt), 'has 35 rows')
   expect_error(permanova(d, data = meta, formula = ~ nothere), "Not found in `data`: 'nothere'")
   na <- meta
   na$ph[3] <- NA
-  expect_error(permanova(d, data = na, formula = ~ ph), 'Missing values')
+  expect_warning(permanova(d, data = na, formula = ~ ph), class = 'mieco_na_dropped')
   expect_error(permanova(d), '`groups` is required')
   expect_error(permanova(d, data = meta, formula = ~ Condition(site)), 'no terms')
   expect_identical(permanova(d, data = meta, formula = 'trt'), permanova(d, 'trt', meta))

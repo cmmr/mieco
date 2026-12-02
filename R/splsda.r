@@ -170,6 +170,7 @@ splsda <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', 'groups')
   validate_cpus()
 
   nf <- splsda_n_features(n_features)
@@ -586,6 +587,7 @@ splsda_tune <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', c('groups', 'folds'))
   validate_cpus()
 
   prediction <- splsda_match(prediction, 'prediction', c('max', 'centroids', 'mahalanobis'))

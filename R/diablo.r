@@ -31,6 +31,8 @@
 #'
 #' @param data  A data frame with a column named by `groups`, its rows
 #'        matched to the samples by name (or in order).
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param n_features  The number of features each block's components keep
 #'        (`mixOmics`' `keepX`): a list with one element per block (matched
@@ -237,6 +239,7 @@ diablo <- function (
   if (missing(groups)) groups <- NULL
   validate_cpus()
 
+  na_rule(environment(), 'counts', 'groups', margin = margin)
   bl  <- diablo_blocks(counts, margin, norm, pseudocount, scale, cpus)
   Q   <- length(bl$blocks)
   bn  <- names(bl$blocks)
@@ -1010,6 +1013,7 @@ diablo_tune <- function (
     stop('`seed` must be a whole number.', call. = FALSE)
   seed <- as.integer(seed)
 
+  na_rule(environment(), 'counts', c('groups', 'folds'), margin = margin)
   bl  <- diablo_blocks(counts, margin, norm, pseudocount, scale, cpus)
   for (q in seq_along(bl$blocks))
     tryCatch(splsda_local_norm(NORM_NAMES[[bl$norms[[q]] + 1L]]), error = function (e)

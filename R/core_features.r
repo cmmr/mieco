@@ -116,6 +116,8 @@
 #'        sample, holding `groups` as a column. Rows are matched to the
 #'        samples in `counts` by row name; without row names, they must be in
 #'        the same order as the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param detection  A sample has a feature when the feature's value is
 #'        **above** `detection` (strictly). With `norm = "percent"`, a
@@ -325,6 +327,8 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
 
   validate_counts(env)
   validate_margin(env)
+  kept <- na_rule(env, 'counts', 'groups')  # ?mieco_missing
+  n_na <- if (is.null(kept)) 0L else sum(!kept)
   validate_cpus(env)
 
   counts <- env$counts
@@ -452,7 +456,7 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     detection = detection, prevalence = prevalence,
     detections = detections, prevalences = prevalences,
     n = n, D = D, labels = smp$labels, features = features,
-    grouped = grouped, lev = lev, code = code, code0 = code0 )
+    grouped = grouped, lev = lev, code = code, code0 = code0, n_na = n_na )
 }
 
 
@@ -557,7 +561,7 @@ core_compute <- function (info, grids) {
   attr(res, 'norm')           <- info$norm
   attr(res, 'n_samples')      <- one(as.integer(n_g))
   attr(res, 'n_absent')       <- one(as.integer(rowSums(nz == 0)))
-  attr(res, 'n_left_out')     <- sum(info$code < 0L)
+  attr(res, 'n_left_out')     <- sum(info$code < 0L) + info$n_na
   attr(res, 'core_abundance') <- if (!info$grouped) cab else
     stats::setNames(lapply(seq_len(G) - 1L, function (k) cab[info$code0 == k]), info$lev)
   attr(res, 'quantiles')      <- quant

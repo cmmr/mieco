@@ -31,6 +31,8 @@
 #'        to the samples in `dm` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order as `dm`.
 #'        Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param weights  How to weight each group's mean within-group distance in
 #'        \eqn{\delta}, by its number of samples \eqn{n}:
@@ -206,6 +208,7 @@ mrpp <- function (
   p_adjust <- pairwise_method(pairwise, p_adjust, !missing(p_adjust))
 
   wt  <- mrpp_weights(weights)
+  na_rule(environment(), 'dm', c('groups', 'strata'))
   dv  <- dist_vector(dm)
   n   <- dv$n
 
@@ -293,6 +296,7 @@ mrpp <- function (
     p_value        = p,
     z              = perm_z(delta, delta_perm),
     n_perm         = pm$n_perm,
+    n_samples      = n,
     expected_delta = e_delta,
     A              = A,
     class_delta    = class_delta,

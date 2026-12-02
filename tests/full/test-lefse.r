@@ -229,8 +229,8 @@
 
   # Errors.
   expect_error(lefse(y, rep('a', 16)), 'at least two groups')
-  expect_error(lefse(y, c(NA, g[-1])), 'NAs')
-  expect_error(lefse(y, g, subgroups = c(NA, g[-1])), '`subgroups` must not contain NAs')
+  expect_warning(lefse(y, c(NA, g[-1])), class = 'mieco_na_dropped')
+  expect_warning(lefse(y, g, subgroups = c(NA, g[-1])), class = 'mieco_na_dropped')
   expect_error(lefse(y, g, subgroups = 1:3), '`subgroups`')
   expect_error(lefse(y, g, boot_fraction = 0), '`boot_fraction`')
   expect_error(lefse(y, g, boot_fraction = 1.5), '`boot_fraction`')

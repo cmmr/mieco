@@ -33,7 +33,7 @@
 
   expect_identical(class(res), c('mieco_mantel', 'mieco_test'))
   expect_identical(names(res), c(
-    'statistic', 'p_value', 'z', 'n_perm',
+    'statistic', 'p_value', 'z', 'n_perm', 'n_samples',
     'method', 'alternative', 'partial', 'n', 'permutation' ))
   expect_identical(names(res$statistic), 'r')
   expect_identical(res$method, 'pearson')
@@ -78,7 +78,7 @@
   expect_identical(row$stat_name, 'r')
   expect_identical(row$statistic, res$statistic[['r']])
   expect_identical(row$p_value, res$p_value)
-  expect_identical(names(row), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm'))
+  expect_identical(names(row), c('test', 'stat_name', 'statistic', 'p_value', 'z', 'n_perm', 'n_samples'))
   expect_identical(as.data.frame(mantel(x, ex$y, permutations = 9))$test, 'mantel')
 
 
@@ -228,7 +228,7 @@
   expect_error(mantel_partial(x, ex$y, 'ph'), '`given` names a column, but `data` is not given')
   expect_error(mantel_partial(x, ex$y, 'nope', meta), '`given` is not a column of `data`')
   expect_error(mantel_partial(x, ex$y, 'grp', meta), 'not numeric.*permanova')
-  expect_error(mantel_partial(x, ex$y, 'ph', na_meta), 'Missing values')
+  expect_warning(mantel_partial(x, ex$y, 'ph', na_meta), class = 'mieco_na_dropped')
 
 
 

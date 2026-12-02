@@ -43,6 +43,8 @@
 #'        matched to the samples in `counts` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the same
 #'        order as the samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param groups  The one variable that constrains the ordination: a vector
 #'        or factor with one value per sample, matched to the samples in
@@ -284,6 +286,7 @@ rda <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', c('groups', 'formula'))
   validate_cpus()
   k <- ord_k(n_axes)
 

@@ -279,6 +279,8 @@
 #'        matched to the samples in `counts` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the same
 #'        order as the samples. Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param method  Which test calls the contaminants:
 #'        * `'auto'` (the default): `'frequency'` when only `conc` is given,
@@ -755,9 +757,14 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
   batched <- !is.null(batch)
   if (batched) {
     v <- decontam_values(batch, 'batch', info)
-    if (anyNA(v$val[keep]))
-      stop(v$what, ' must not contain NA: ', decontam_samples(which(keep & is.na(v$val)), info$labels),
-           call. = FALSE)
+    # An exception to ?mieco_missing, as decontam.
+    if (anyNA(v$val[keep])) {
+      bad <- which(keep & is.na(v$val))
+      stop_input(
+        v$what, ' is missing (NA) for ', decontam_samples(bad, info$labels),
+        '. Give every sample a batch.', arg = 'batch', class = 'mieco_na_error',
+        samples = if (is.null(info$labels)) bad else info$labels[bad] )
+    }
     f    <- factor(v$val[keep])
     tab  <- table(f)
     if (any(tab < 2))

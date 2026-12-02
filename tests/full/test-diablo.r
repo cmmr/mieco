@@ -481,7 +481,7 @@
   expect_error(tune(n_folds = 100), '`n_folds` \\(100\\) must be at most the number of samples \\(48\\)')
   expect_error(tune(folds = matrix(1, 3, 1)), '`folds` must have one row per sample \\(48\\)')
   expect_error(tune(folds = matrix(0L, 48, 0)), 'at least one column')
-  expect_error(tune(folds = c(NA, rep(1:2, 47))[1:48]), 'must not contain NAs')
+  expect_warning(tune(folds = c(NA, rep(1:2, 47))[1:48]), class = 'mieco_na_dropped')
   expect_error(tune(folds = rep(1, 48)), 'at least two folds')
   expect_error(tune(folds = c(1, rep(2, 47))), 'Fold 2 leaves fewer than two training samples')
   expect_error(tune(measure = 'x'), '`measure` must be one of')
@@ -533,7 +533,7 @@
   expect_error(diablo(bl, grp, max_iters = 0), '`max_iters` must be a whole number of at least 1')
   expect_error(diablo(bl, grp[1:5]), '')
   expect_error(diablo(bl, rep('a', 48)), 'at least two different values')
-  expect_error(diablo(bl, replace(grp, 1, NA)), '')
+  expect_warning(diablo(bl, replace(grp, 1, NA)), class = 'mieco_na_dropped')
 
 
 

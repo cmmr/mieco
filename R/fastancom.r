@@ -255,6 +255,7 @@ fastancom_fit <- function (env) {
   if (!is.null(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
     stop('`pseudocount` must be NULL or a single non-negative number.', call. = FALSE)
 
+  na_rule(env, 'counts', c('groups', 'formula'))
   info <- log_ratio_input('fastANCOM', env = env, zero_ok = TRUE, dense_out = FALSE)
   counts <- env$counts
   pc     <- as.double(env$pseudocount)
@@ -402,6 +403,7 @@ fastancom_fit <- function (env) {
   attr(out, 'reference')   <- ref
   attr(out, 'coef')        <- coef
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame')
 
   out

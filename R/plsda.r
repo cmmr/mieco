@@ -32,6 +32,8 @@
 #'        samples in `counts` by row name, and rows for other samples are
 #'        ignored; without row names, they must be in the same order as the
 #'        samples. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param scale   Scale each feature to unit variance (after `norm`, before
 #'        the analysis), and each column of the dummy matrix too, as
@@ -218,6 +220,7 @@ plsda <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', 'groups')
   validate_cpus()
   k <- ord_k(n_axes)
 

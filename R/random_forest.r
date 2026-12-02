@@ -39,6 +39,8 @@
 #' @param data   A data frame of sample metadata, with one row per sample
 #'   (matched to `counts` by row names when both have them), when `y` names
 #'   one of its columns. Default: `NULL`
+#'   Samples with a missing value (`NA`) in a variable the call uses are left
+#'   out, with a warning: see [mieco_missing].
 #'
 #' @param norm   How to normalize each sample before growing the trees:
 #'   `'percent'` (relative abundances, the default), `'none'` (the values
@@ -353,6 +355,7 @@ random_forest_details <- function (
 rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FALSE,
                     train = NULL, rfe = NULL) {
 
+  na_rule(env, 'counts', c('y', 'folds'))
   with(env, {
     validate_counts()
     validate_norm()

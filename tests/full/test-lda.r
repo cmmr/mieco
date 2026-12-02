@@ -258,7 +258,7 @@
   m2 <- m[, 1:2]
   expect_error(lda(m2),                                    '`groups` is required')
   expect_error(lda(m2, rep('a', 6)),                       'at least two different values')
-  expect_error(lda(m2, c('a', 'b', NA, 'b', 'a', 'a')),    'must not contain NAs')
+  expect_warning(lda(m2, c('a', 'b', NA, 'b', 'a', 'a')), class = 'mieco_na_dropped')
   expect_error(lda(m2, c('a', 'b')),
                '`groups` has 2 values, but `counts` has 6 samples.', fixed = TRUE)
   expect_error(lda(m2, g6, n_axes = 0),                    '`n_axes` must be a whole number')

@@ -466,6 +466,7 @@ nodf_test_core <- function (
     p_value       = summ[[1]]$p_value,
     z             = summ[[1]]$z,
     n_perm        = n_draws,
+    n_samples     = n,
     null_mean     = summ[[1]]$null_mean,
     null_sd       = summ[[1]]$null_sd,
     nodf_samples  = part(summ[[2]]),

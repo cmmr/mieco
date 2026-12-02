@@ -51,6 +51,8 @@
 #'        else by position. A single vector or factor is taken as one
 #'        variable named `group`. Not needed when `groups` is given as one
 #'        value per sample.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param groups  One variable, as the whole model: `groups` alone is
 #'        `formula = ~ groups`, given as the name of a column of `data` or as
@@ -400,6 +402,7 @@ ancombc_fit <- function (env, v2) {
       stop('`pseudocount` must be a single non-negative number.', call. = FALSE)
   }
 
+  na_rule(env, 'counts', c('groups', 'formula'))
   info <- log_ratio_input(what, env = env, zero_ok = TRUE, dense_out = FALSE)
   counts      <- env$counts
   margin      <- env$margin
@@ -596,6 +599,7 @@ ancombc_fit <- function (env, v2) {
     if (!is.null(info$samples)) names(sf) <- info$samples
     attr(out, 'sample_fractions') <- sf
   }
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (length(sens_pc)) out <- ancombc_sensitivity(out, env, v2, sens_pc)

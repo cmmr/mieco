@@ -373,6 +373,7 @@ deseq2_fit <- function (env, inject = NULL) {
   #--------------------------------------------------------
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', c('groups', 'formula'))
   validate_cpus(env)
 
   counts <- env$counts
@@ -694,6 +695,7 @@ deseq2_fit <- function (env, inject = NULL) {
   attr(out, 'refitted')       <- by_feat(refitted)
   attr(out, 'converged')      <- by_feat(B$converged)
   attr(out, 'mean')           <- by_feat(log2(A$base_mean))
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')
 
   list(

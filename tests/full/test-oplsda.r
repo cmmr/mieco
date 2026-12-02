@@ -281,7 +281,7 @@
   expect_error(oplsda(m, rep('a', 4)),                      'must have two different values')
   expect_error(oplsda(m, c('a', 'b', 'c', 'a')),
                '`groups` has 3 different values, but oplsda() takes exactly two; use plsda() for more.', fixed = TRUE)
-  expect_error(oplsda(m, c('a', 'b', NA, 'b')),             'must not contain NAs')
+  expect_warning(oplsda(m, c('a', 'b', NA, 'b')), class = 'mieco_na_dropped')
   expect_error(oplsda(m, c('a', 'b')),
                '`groups` has 2 values, but `counts` has 4 samples.', fixed = TRUE)
   expect_error(oplsda(m, 'g', data.frame(g = c('a', 'b', 'a'))),

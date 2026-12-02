@@ -501,6 +501,20 @@
   `permanova()` needs `groups` or a `formula` (use `formula = ~ .` to test
   every column of `data`). `permutations` is limited to 1e8.
 
+* One rule for missing metadata, in every function that takes sample
+  metadata (`groups`, `data`, `given`, `formula`, `strata`, `y`, ...):
+  samples with a missing value (`NA`) in a variable the call uses are left
+  out of the counts or distances too, with one warning (class
+  `mieco_na_dropped`) that names them and the columns. Tests report the
+  number of samples used: the new `n_samples` of a `mieco_test` (and its
+  `as.data.frame()` column), and the `n_samples` attribute of alpha
+  diversity and differential abundance results. Previously some functions
+  stopped, some dropped samples silently, and `cross_assoc()` warned in its
+  own words. Longitudinal methods, batch corrections, `qmp_scale()`,
+  `qmp_rarefy()`, `procrustes_test()`, `moran_i()`, `dbmem()` and
+  `decontam()` keep an error instead (class `mieco_na_error`), as leaving
+  a sample out would change what the others mean; see `?mieco_missing`.
+
 * New `dbrda()` runs a distance-based redundancy analysis (db-RDA): the axes
   of a `dist` object that sample metadata explain, given as a formula such as
   `~ treatment + Condition(site)`. It gives the same eigenvalues, inertia,

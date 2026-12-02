@@ -43,6 +43,8 @@
 #'        holding `groups` and the variables of `formula`. Its rows are
 #'        matched to the samples of `x` by name when both have names, else
 #'        by position. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param formula  `alpha_lm()`: the model, a one-sided formula over the
 #'        columns of `data`, such as `~ treatment + age`, or the same as a
@@ -559,6 +561,7 @@ alpha_result <- function (out, id, ...) {
 alpha_group_input <- function (env, xname, categorical = TRUE) {
 
   validate_cpus(env)
+  na_rule(env, 'x', 'groups')
   vals <- alpha_values(env$x, xname)
   n    <- nrow(vals$X)
   var  <- alpha_variable(env$groups, env$data, n, vals$samples)
@@ -691,6 +694,7 @@ alpha_two_sample <- function (env, id, xname) {
 
   alpha_result(
     out, id,
+    n_samples  = nrow(X),
     contrast   = contrast,
     var_equal  = if (ttest) var_equal,
     conf_level = conf_level,
@@ -833,6 +837,7 @@ alpha_kruskal_fit <- function (env, xname) {
 
   alpha_result(
     out, 'alpha_kruskal',
+    n_samples = nrow(X),
     posthoc  = if (pairwise) posthoc,
     p_adjust = p_method,
     pairwise = pw,
@@ -870,6 +875,7 @@ alpha_lm_fit <- function (env, xname) {
       !by %in% c('terms', 'margin', 'overall', 'onedf'))
     stop("`by` must be 'terms', 'margin', 'overall', or 'onedf'.", call. = FALSE)
 
+  na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
   n       <- nrow(vals$X)
   samples <- vals$samples
@@ -1201,6 +1207,7 @@ alpha_lm_fit <- function (env, xname) {
   nm <- function (v) stats::setNames(v, metrics)
   alpha_result(
     out, 'alpha_lm',
+    n_samples     = nrow(Y),
     formula       = if (mixed) formula_with_random(des$formula, rnd$random) else des$formula,
     groups        = des$groups,
     by            = by,
@@ -1317,6 +1324,7 @@ alpha_cor_fit <- function (env, xname) {
 
   alpha_result(
     out, 'alpha_cor',
+    n_samples   = nrow(X),
     correlation = method,
     conf_level  = conf_level,
     values      = list(x = alpha_x(X, inp$metrics), groups = y, name = inp$name) )

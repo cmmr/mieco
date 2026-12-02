@@ -34,6 +34,8 @@
 #'        matched to the samples in `dm` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the same
 #'        order as `dm`. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param method  The correlation coefficient: `'pearson'`, `'spearman'`,
 #'        or `'kendall'` (tau-b), as in [stats::cor()]. Default:
@@ -193,6 +195,8 @@ mantel <- function (
 #'        matched to the samples in `dm` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the same
 #'        order as `dm`. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @return A list of class `c('mieco_mantel', 'mieco_test')`, as from
 #'   [mantel()], with:
@@ -412,6 +416,7 @@ mantel_core <- function (
 # numeric columns of `data`: coordinates, whose Euclidean distances are y.
 #------------------------------------------------------------------------------
 mantel_inputs <- function (dm, y, data, given, strata, coords = FALSE) {
+  na_rule(environment(), 'dm', c('y', 'given', 'strata'))
   x <- mantel_dist(dm, 'dm')
   n <- x$n
 
@@ -758,6 +763,7 @@ mantel_result <- function (r_all, method, alternative, partial, n, permutation, 
     p_value     = p,
     z           = perm_z(r, r_perm),
     n_perm      = n_perm,
+    n_samples   = n,
     method      = method,
     alternative = alternative,
     partial     = partial,

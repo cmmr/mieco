@@ -42,6 +42,8 @@
 #'        matched to the samples of `x` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the
 #'        samples' order.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param alpha  The significance level: a variable is added only if its
 #'        permutation p-value is at most `alpha` (vegan's `Pin`). Default:
@@ -222,6 +224,9 @@ forward_select <- function (
   #--------------------------------------------------------
   # The response and the candidates.
   #--------------------------------------------------------
+  # Without `formula`, every column of `data` is a candidate.
+  na_vars <- if (!missing(data) && is.null(formula) && (is.data.frame(data) || is.matrix(data))) colnames(data) else formula
+  na_rule(environment(), 'x', c('na_vars', 'strata'), margin = if (inherits(x, 'dist')) NULL else margin)
   y <- varpart_response(x, norm, pseudocount, margin, FALSE)
   n <- y$n
 

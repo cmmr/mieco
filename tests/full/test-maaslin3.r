@@ -243,7 +243,7 @@
   pm <- tb$meta
   expect_error(maaslin3(x[c(1, 2, 30), ], ~ grp + age, pm[c(1, 2, 30), ]), 'more samples than design columns')
   mna <- pm; mna$age[3] <- NA
-  expect_error(maaslin3(x, ~ age, mna), 'NA')
+  expect_warning(maaslin3(x, ~ age, mna), class = 'mieco_na_dropped')
   expect_error(maaslin3(x, ~ age, transform(pm, age = 1)), 'standardized')
   expect_error(maaslin3(x, ~ 1, pm), 'besides the intercept')
   expect_error(maaslin3(-x, ~ grp, pm), 'negative')
@@ -328,7 +328,7 @@
   pm <- tb$meta
   expect_error(maaslin3(x, ~ grp + (1 | zz), pm), "Not found in `data`: 'zz'")
   pn <- pm; pn$id[2] <- NA
-  expect_error(maaslin3(x, ~ grp + (1 | id), pn), "Missing values \\(NA\\) in `data` column 'id'")
+  expect_warning(maaslin3(x, ~ grp + (1 | id), pn), class = 'mieco_na_dropped')
   pc <- pm; pc$id <- 'p'
   expect_error(maaslin3(x, ~ grp + (1 | id), pc), 'must have at least two values')
 

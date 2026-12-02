@@ -314,7 +314,7 @@
   expect_error(mantel_correlogram(dm, c('lat', 'lon')), '`y`')
   expect_error(mantel_correlogram(dm, 'lat'), 'names a column, but `data` is not given')
   bad <- meta; bad$lat[[2]] <- NA
-  expect_error(mantel_correlogram(dm, c('lat', 'lon'), bad), 'must not contain NA')
+  expect_warning(mantel_correlogram(dm, c('lat', 'lon'), bad), class = 'mieco_na_dropped')
   bad <- meta; bad$lat <- letters[1:20]
   expect_error(mantel_correlogram(dm, c('lat', 'lon'), bad), 'must be numeric')
   expect_error(mantel_correlogram(dm, geo, strata = rep(1:2, 10), permutations = t(replicate(3, 1:20))), 'not both')

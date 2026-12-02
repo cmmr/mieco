@@ -40,6 +40,8 @@
 #' @param data  A data frame of sample metadata, with the variables of
 #'        `groups` or `formula`. Its rows are matched to the samples of
 #'        `counts` by name when both have names, else by position.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param groups  The grouping to compare: the name of a column of `data`,
 #'        or a vector with one value per sample. `da_lm()`: one variable,
@@ -271,6 +273,7 @@ da_input <- function (env) {
 
   validate_counts(env)
   validate_margin(env)
+  na_rule(env, 'counts', c('groups', 'formula', 'strata', 'subgroups', 'load'))
   validate_cpus(env)
 
   counts <- env$counts
@@ -570,6 +573,7 @@ da_two_sample <- function (env, id) {
   attr(out, 'alpha')       <- env$alpha
   attr(out, 'p_adjust')    <- env$p_adjust
   attr(out, 'log_base')    <- info$log_base
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c(paste0('mieco_', id), 'mieco_da', 'mieco_features', 'data.frame')
 
   out
@@ -650,6 +654,7 @@ da_lm_fit <- function (env) {
   attr(out, 'dof')         <- stats::setNames(dof, features)
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')
 
   out

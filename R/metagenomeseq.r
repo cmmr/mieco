@@ -674,6 +674,7 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
   attr(out, 'p_adjust')     <- env$p_adjust
   attr(out, 'log_base')     <- exp(1)
   attr(out, 'mean')         <- stats::setNames(ml, info$features)
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_metagenomeseq', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (details) return (list(result = out, fit = fit))
@@ -793,6 +794,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
   attr(out, 'alpha')        <- env$alpha
   attr(out, 'p_adjust')     <- env$p_adjust
   attr(out, 'log_base')     <- 2
+  attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_metagenomeseq_zig', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (details) return (list(result = out, fit = fit, eb = eb))

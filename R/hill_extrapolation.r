@@ -192,6 +192,8 @@
 #'
 #' @param data  A data frame of sample metadata (matched to the samples by
 #'        row name, else in order), when `groups` names one of its columns.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param q  The orders of the Hill numbers: any of `0` (richness), `1`
 #'        (Shannon diversity) and `2` (Simpson diversity). Default:

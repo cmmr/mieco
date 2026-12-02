@@ -28,6 +28,8 @@
 #'
 #' @param data  A data frame of sample metadata, with one row per sample,
 #'        when `groups` or `annotations` names its columns.
+#'        Samples with a missing group (`NA`) are drawn as a group of their
+#'        own: see [mieco_missing].
 #'
 #' @param annotations  Colour bars above the columns, one per variable: the
 #'        names of columns of `data`, or a data frame with one row per

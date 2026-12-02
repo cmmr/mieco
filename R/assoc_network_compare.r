@@ -44,6 +44,8 @@
 #'
 #' @param data  A data frame with the samples' metadata, when `groups` is a
 #'        column name.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param assoc_args  A list of the arguments that made the associations of
 #'        `x` and `y` (besides `counts`), for [feature_assoc()] with the
@@ -411,6 +413,7 @@ network_group_test <- function (
   if (is.null(margin)) margin <- 1L
   env <- environment()
   validate_counts(env)
+  na_rule(env, 'counts', 'groups')
   n   <- if (margin == 1L) nrow(counts) else ncol(counts)
   lab <- if (margin == 1L) rownames(counts) else colnames(counts)
 

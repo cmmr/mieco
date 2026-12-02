@@ -36,6 +36,8 @@
 #'        Rows are matched to the samples in `dm` by row name, and rows for
 #'        other samples are ignored; without row names, they must be in the
 #'        same order as `dm`. Default: `NULL`.
+#'        Samples with a missing value (`NA`) in a variable the call uses are
+#'        left out, with a warning: see [mieco_missing].
 #'
 #' @param formula  Covariates to adjust for: a one-sided formula of columns
 #'        of `data`, such as `~ age + sex`. Default: `NULL` (no covariates;
@@ -277,6 +279,7 @@ mirkat <- function (
   # The distance matrices, aligned with the first one's
   # samples.
   #--------------------------------------------------------
+  na_rule(environment(), 'dm', c('groups', 'formula', 'strata'))
   ks  <- mirkat_dists(dm)
   dvs <- ks$dvs
   n   <- dvs[[1]]$n
@@ -443,6 +446,7 @@ mirkat <- function (
     p_value      = p,
     z            = z,
     n_perm       = pm$n_perm,
+    n_samples    = n,
     outcome      = outcome,
     p_method     = p_method,
     omnibus      = if (m > 1) omnibus else NA_character_,

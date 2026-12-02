@@ -181,6 +181,7 @@ lda <- function (
   validate_norm()
   validate_pseudocount()
   validate_margin()
+  na_rule(environment(), 'counts', 'groups')
   validate_cpus()
   if (!is.null(n_axes)) n_axes <- ord_k(n_axes)
 

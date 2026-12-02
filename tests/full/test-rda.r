@@ -187,7 +187,7 @@
   expect_error(rda(counts, 'Mangement', meta),            'not one')
   bad <- meta
   bad$A1[3] <- NA
-  expect_error(rda(counts, 'A1', bad), 'NA')
+  expect_warning(rda(counts, 'A1', bad), class = 'mieco_na_dropped')
 
   # Other arguments are validated.
   expect_error(rda(counts, 'A1', meta, n_axes = 0),   '`n_axes`')

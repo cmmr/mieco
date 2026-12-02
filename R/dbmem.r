@@ -32,6 +32,8 @@
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, whose coordinate columns `space` names. Default: `NULL`.
+#'        A missing value (`NA`) in a variable the call uses is an error, not
+#'        left out: see [mieco_missing].
 #'
 #' @param threshold  The truncation distance \eqn{t}: samples at most
 #'        \eqn{t} apart are neighbours. `NULL` (the default) uses the

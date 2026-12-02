@@ -337,7 +337,7 @@
 
   expect_error(dirmult_ttest(big), '`groups` is required')
   expect_error(dirmult_ttest(big, rep('a', 40)), 'at least two different')
-  expect_error(dirmult_ttest(big, replace(bg, 3, NA)), 'NA')
+  expect_warning(dirmult_ttest(big, replace(bg, 3, NA)), class = 'mieco_na_dropped')
   expect_error(dirmult_ttest(big, bg[-1]), 'groups')
   expect_error(dirmult_ttest(big, bg, contrast = c('u', 'x')), '"x" is not one of the groups')
   expect_error(dirmult_ttest(big, fg, contrast = c('unused', NA)), '"unused" is not one of the groups')

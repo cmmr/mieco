@@ -258,7 +258,7 @@
   expect_error(plsda(m),                                   '`groups` is required')
   expect_error(plsda(m, NULL),                             '`groups` is required')
   expect_error(plsda(m, rep('a', 4)),                      'at least two different values')
-  expect_error(plsda(m, c('a', 'b', NA, 'b')),             'must not contain NAs')
+  expect_warning(plsda(m, c('a', 'b', NA, 'b')), class = 'mieco_na_dropped')
   expect_error(plsda(m, c('a', 'b')),                      'groups')
 
   # Wrong lengths name `counts`, the table the samples are in, not `dm`.
