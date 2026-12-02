@@ -8,7 +8,7 @@ and their associated functions.
 
 ``` r
 list_dist_ords(
-  val = c("data.frame", "list", "func", "id", "name"),
+  val = c("data.frame", "list", "func", "id", "name", "design"),
   nm = c(NA, "id", "name")
 )
 
@@ -43,10 +43,18 @@ A `list` with the following elements.
 
 - `id` : Method ID - also the name of the function, e.g. `"pcoa"`
 
+- `design` : What it takes of `groups` and `given`: `"none"`, `"groups"`
+  or `"model"`; see
+  [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md)
+
 - `func` : The function for this method, e.g.
   [`mieco::pcoa`](https://cmmr.github.io/mieco/reference/pcoa.md)
 
 - `params` : Formal args for `func`, e.g. `c("dm", "n_axes", "cpus")`
+
+- `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+
+- `added` : The version of mieco that added it
 
 **`list_dist_ords()`**
 
@@ -65,6 +73,8 @@ The returned object's type and values are controlled with the `val` and
 
 - `val = "name"` : A character vector of method names.
 
+- `val = "design"` : A character vector of each method's design.
+
 If `nm` is set, then the names of the vector or list will be the method
 ID (`nm="id"`) or name (`nm="name"`). When `val="data.frame"`, the names
 will be applied to the
@@ -77,18 +87,30 @@ will be applied to the
 
     # A data.frame of all available methods.
     list_dist_ords()
-#>                                                        name            id
-#> 1  Discriminant Canonical Analysis of Principal Coordinates         capda
-#> 2             Constrained Analysis of Principal Coordinates      capscale
-#> 3                        Distance-based Redundancy Analysis         dbrda
-#> 4                                             Diffusion Map diffusion_map
-#> 5                                 Isometric Feature Mapping        isomap
-#> 6                           Metric Multidimensional Scaling           mds
-#> 7                       Non-metric Multidimensional Scaling          nmds
-#> 8                Pairwise Controlled Manifold Approximation        pacmap
-#> 9                            Principal Coordinates Analysis          pcoa
-#> 10              t-distributed Stochastic Neighbor Embedding          tsne
-#> 11            Uniform Manifold Approximation and Projection          umap
+#>               id                                                     name
+#> 1          capda Discriminant Canonical Analysis of Principal Coordinates
+#> 2       capscale            Constrained Analysis of Principal Coordinates
+#> 3          dbrda                       Distance-based Redundancy Analysis
+#> 4  diffusion_map                                            Diffusion Map
+#> 5         isomap                                Isometric Feature Mapping
+#> 6            mds                          Metric Multidimensional Scaling
+#> 7           nmds                      Non-metric Multidimensional Scaling
+#> 8         pacmap               Pairwise Controlled Manifold Approximation
+#> 9           pcoa                           Principal Coordinates Analysis
+#> 10          tsne              t-distributed Stochastic Neighbor Embedding
+#> 11          umap            Uniform Manifold Approximation and Projection
+#>    design  seed  tree added
+#> 1  groups  TRUE FALSE 0.1.0
+#> 2   model FALSE FALSE 0.1.0
+#> 3   model FALSE FALSE 0.1.0
+#> 4    none FALSE FALSE 0.1.0
+#> 5    none FALSE FALSE 0.1.0
+#> 6    none  TRUE FALSE 0.1.0
+#> 7    none  TRUE FALSE 0.1.0
+#> 8    none  TRUE FALSE 0.1.0
+#> 9    none FALSE FALSE 0.1.0
+#> 10   none  TRUE FALSE 0.1.0
+#> 11   none  TRUE FALSE 0.1.0
 
     # Find the method for 'MDS'.
     m <- match_dist_ord('MDS')

@@ -49,8 +49,8 @@ A `list` with the following elements.
 
 - `id` : Test ID - also the name of the function, e.g. `"alpha_kruskal"`
 
-- `design` : `"groups"` (one variable, given as `groups`) or `"formula"`
-  (a model, given as `formula` and/or `groups`)
+- `design` : `"groups"` (one variable, given as `groups`) or `"model"`
+  (a model: `groups` and `given`, or `formula`)
 
 - `groups` : The kinds of variable the test takes, e.g. `"categorical"`,
   or `"categorical numeric"`.
@@ -60,6 +60,10 @@ A `list` with the following elements.
 
 - `params` : Formal args for `func`, e.g.
   `c("x", "groups", "data", ...)`
+
+- `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+
+- `added` : The version of mieco that added it
 
 **`list_alpha_tests()`**
 
@@ -95,12 +99,18 @@ will be applied to the
 
     # A data.frame of all available tests.
     list_alpha_tests()
-#>                     name             id  design              groups
-#> 1 Wilcoxon Rank-Sum Test alpha_wilcoxon  groups         categorical
-#> 2    Kruskal-Wallis Test  alpha_kruskal  groups         categorical
-#> 3           Welch t-test    alpha_ttest  groups         categorical
-#> 4           Linear Model       alpha_lm formula categorical numeric
-#> 5       Correlation Test      alpha_cor  groups             numeric
+#>               id                   name design              groups  seed  tree
+#> 1 alpha_wilcoxon Wilcoxon Rank-Sum Test groups         categorical FALSE FALSE
+#> 2  alpha_kruskal    Kruskal-Wallis Test groups         categorical FALSE FALSE
+#> 3    alpha_ttest           Welch t-test groups         categorical FALSE FALSE
+#> 4       alpha_lm           Linear Model  model categorical numeric FALSE FALSE
+#> 5      alpha_cor       Correlation Test groups             numeric FALSE FALSE
+#>   added
+#> 1 0.1.0
+#> 2 0.1.0
+#> 3 0.1.0
+#> 4 0.1.0
+#> 5 0.1.0
 
     # The tests of a numeric variable.
     list_alpha_tests(val = 'id', groups = 'numeric')

@@ -8,11 +8,11 @@ and their associated functions.
 
 ``` r
 list_da_tests(
-  val = c("data.frame", "list", "func", "id", "name"),
+  val = c("data.frame", "list", "func", "id", "name", "design"),
   nm = c(NA, "id", "name")
 )
 
-match_da_test(method)
+match_da_test(test)
 ```
 
 ## Arguments
@@ -28,7 +28,7 @@ match_da_test(method)
   `"id"` when `val` is `"list"` or `"func"`, otherwise the default is
   `NA` (no name).
 
-- method:
+- test:
 
   The name of a DA method to search for. Supports partial matching. All
   non-alpha characters are ignored.
@@ -43,8 +43,8 @@ A `list` with the following elements.
 
 - `id` : Method ID - also the name of the function, e.g. `"da_ttest"`
 
-- `design` : `"groups"` (one grouping, given as `groups`) or `"formula"`
-  (a model, given as `formula` and/or `groups`)
+- `design` : `"groups"` (one grouping, given as `groups`) or `"model"`
+  (a model: `groups` and `given`, or `formula`)
 
 - `effect` : The result's column of effect sizes, e.g. `"log2_fc"`, or
   `NA` (ANCOM gives none)
@@ -69,6 +69,10 @@ A `list` with the following elements.
 
 - `params` : Formal args for `func`, e.g. `c("counts", "groups", ...)`
 
+- `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+
+- `added` : The version of mieco that added it
+
 **`list_da_tests()`**
 
 The returned object's type and values are controlled with the `val` and
@@ -86,6 +90,8 @@ The returned object's type and values are controlled with the `val` and
 
 - `val = "name"` : A character vector of method names.
 
+- `val = "design"` : A character vector of each method's design.
+
 If `nm` is set, then the names of the vector or list will be the method
 ID (`nm="id"`) or name (`nm="name"`). When `val="data.frame"`, the names
 will be applied to the
@@ -98,52 +104,54 @@ will be applied to the
 
     # A data.frame of all available methods.
     list_da_tests()
-#>                                        name                id  design
-#> 1    Analysis of Composition of Microbiomes             ancom  groups
-#> 2                                  ANCOM-BC           ancombc formula
-#> 3                                 ANCOM-BC2          ancombc2 formula
-#> 4              Dirichlet-Multinomial t-test     dirmult_ttest  groups
-#> 5        Dirichlet-Multinomial Linear Model        dirmult_lm formula
-#> 6                    Wilcoxon Rank-Sum Test       da_wilcoxon  groups
-#> 7                              Welch t-test          da_ttest  groups
-#> 8                              Linear Model             da_lm formula
-#> 9                                 fastANCOM         fastancom formula
-#> 10                                    LinDA             linda formula
-#> 11                                MaAsLin 2          maaslin2 formula
-#> 12                                MaAsLin 3          maaslin3 formula
-#> 13                                   DESeq2            deseq2 formula
-#> 14                               limma-voom        limma_voom formula
-#> 15                                    limma             limma formula
-#> 16                                    edgeR             edger formula
-#> 17              edgeR likelihood-ratio test         edger_lrt formula
-#> 18                         edgeR exact test       edger_exact  groups
-#> 19                                    LEfSe             lefse  groups
-#> 20               Indicator Species Analysis indicator_species  groups
-#> 21 metagenomeSeq (zero-inflated log-normal)     metagenomeseq  groups
-#> 22   metagenomeSeq (zero-inflated Gaussian) metagenomeseq_zig formula
-#>            effect base zero_free_ok signed
-#> 1            <NA> <NA>         TRUE  FALSE
-#> 2          log_fc    e         TRUE   TRUE
-#> 3          log_fc    e         TRUE   TRUE
-#> 4         log2_fc    2        FALSE   TRUE
-#> 5        estimate    2        FALSE   TRUE
-#> 6     median_diff norm         TRUE   TRUE
-#> 7            diff norm         TRUE   TRUE
-#> 8        estimate norm         TRUE   TRUE
-#> 9         log2_fc    2         TRUE   TRUE
-#> 10        log2_fc    2         TRUE   TRUE
-#> 11           coef    2         TRUE   TRUE
-#> 12 coef_abundance    2        FALSE   TRUE
-#> 13        log2_fc    2        FALSE   TRUE
-#> 14        log2_fc    2        FALSE   TRUE
-#> 15       estimate norm         TRUE   TRUE
-#> 16        log2_fc    2        FALSE   TRUE
-#> 17        log2_fc    2        FALSE   TRUE
-#> 18        log2_fc    2        FALSE   TRUE
-#> 19      lda_score <NA>         TRUE  FALSE
-#> 20           stat <NA>        FALSE  FALSE
-#> 21         log_fc    e        FALSE   TRUE
-#> 22        log2_fc    2        FALSE   TRUE
+#>                   id                                     name design
+#> 1              ancom   Analysis of Composition of Microbiomes groups
+#> 2            ancombc                                 ANCOM-BC  model
+#> 3           ancombc2                                ANCOM-BC2  model
+#> 4      dirmult_ttest             Dirichlet-Multinomial t-test groups
+#> 5         dirmult_lm       Dirichlet-Multinomial Linear Model  model
+#> 6        da_wilcoxon                   Wilcoxon Rank-Sum Test groups
+#> 7           da_ttest                             Welch t-test groups
+#> 8              da_lm                             Linear Model  model
+#> 9          fastancom                                fastANCOM  model
+#> 10             linda                                    LinDA  model
+#> 11          maaslin2                                MaAsLin 2  model
+#> 12          maaslin3                                MaAsLin 3  model
+#> 13            deseq2                                   DESeq2  model
+#> 14        deseq2_lrt             DESeq2 likelihood-ratio test  model
+#> 15        limma_voom                               limma-voom  model
+#> 16             limma                                    limma  model
+#> 17             edger                                    edgeR  model
+#> 18         edger_lrt              edgeR likelihood-ratio test  model
+#> 19       edger_exact                         edgeR exact test groups
+#> 20             lefse                                    LEfSe groups
+#> 21 indicator_species               Indicator Species Analysis groups
+#> 22     metagenomeseq metagenomeSeq (zero-inflated log-normal) groups
+#> 23 metagenomeseq_zig   metagenomeSeq (zero-inflated Gaussian)  model
+#>            effect base zero_free_ok signed  seed  tree added
+#> 1            <NA> <NA>         TRUE  FALSE FALSE FALSE 0.1.0
+#> 2          log_fc    e         TRUE   TRUE FALSE FALSE 0.1.0
+#> 3          log_fc    e         TRUE   TRUE FALSE FALSE 0.1.0
+#> 4         log2_fc    2        FALSE   TRUE  TRUE FALSE 0.1.0
+#> 5        estimate    2        FALSE   TRUE  TRUE FALSE 0.1.0
+#> 6     median_diff norm         TRUE   TRUE FALSE FALSE 0.1.0
+#> 7            diff norm         TRUE   TRUE FALSE FALSE 0.1.0
+#> 8        estimate norm         TRUE   TRUE FALSE FALSE 0.1.0
+#> 9         log2_fc    2         TRUE   TRUE FALSE FALSE 0.1.0
+#> 10        log2_fc    2         TRUE   TRUE FALSE FALSE 0.1.0
+#> 11           coef    2         TRUE   TRUE FALSE FALSE 0.1.0
+#> 12 coef_abundance    2        FALSE   TRUE  TRUE FALSE 0.1.0
+#> 13        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#> 14        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#> 15        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#> 16       estimate norm         TRUE   TRUE FALSE FALSE 0.1.0
+#> 17        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#> 18        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#> 19        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#> 20      lda_score <NA>         TRUE  FALSE  TRUE FALSE 0.1.0
+#> 21           stat <NA>        FALSE  FALSE  TRUE FALSE 0.1.0
+#> 22         log_fc    e        FALSE   TRUE FALSE FALSE 0.1.0
+#> 23        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
 
     # Find the method for 'Mann-Whitney'.
     m <- match_da_test('Mann-Whitney')

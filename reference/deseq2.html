@@ -82,10 +82,29 @@ changes shrunk with a heavy-tailed prior (apeglm's, Zhu et al. 2019).</p>
 <span>  independent_filter <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
-<span>  test <span class="op">=</span> <span class="st">"wald"</span>,</span>
-<span>  reduced <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lfc_threshold <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="st">"two.sided"</span>,</span>
+<span>  shrink <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">deseq2_lrt</span><span class="op">(</span></span>
+<span>  <span class="va">counts</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  term <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  reduced <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>,</span>
+<span>  contrast <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  norm <span class="op">=</span> <span class="st">"rle_poscounts"</span>,</span>
+<span>  fit_type <span class="op">=</span> <span class="st">"parametric"</span>,</span>
+<span>  cooks <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  refit_outliers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  min_replicates <span class="op">=</span> <span class="fl">7L</span>,</span>
+<span>  independent_filter <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
 <span>  shrink <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -194,17 +213,6 @@ covariate: <code>'BH'</code> (the default, as DESeq2) or any other method of
 <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>. <code>NA</code> p-values are left out of the family.</p></dd>
 
 
-<dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
-<dd><p><code>'wald'</code> (the default) for Wald tests of each coefficient
-(or the contrast), or <code>'lrt'</code> for a likelihood ratio test of
-<code>formula</code> against <code>reduced</code>.</p></dd>
-
-
-<dt id="arg-reduced">reduced<a class="anchor" aria-label="anchor" href="#arg-reduced"></a></dt>
-<dd><p>For <code>test = 'lrt'</code>: the reduced model, a formula nested
-in <code>formula</code>, such as <code>~ 1</code> or <code>~ age</code>.</p></dd>
-
-
 <dt id="arg-lfc-threshold">lfc_threshold<a class="anchor" aria-label="anchor" href="#arg-lfc-threshold"></a></dt>
 <dd><p>A log2 fold change threshold for the Wald tests
 (DESeq2's <code>lfcThreshold</code>): see <code>alternative</code>. Default <code>0</code>.</p></dd>
@@ -230,19 +238,25 @@ changes shrunk with apeglm's adaptive Cauchy prior (see
 default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any <code>cpus</code>.</p></dd>
 
+
+<dt id="arg-reduced">reduced<a class="anchor" aria-label="anchor" href="#arg-reduced"></a></dt>
+<dd><p><code>deseq2_lrt()</code>: the reduced model, a formula nested in
+<code>formula</code>, such as <code>~ 1</code> or <code>~ age</code>. The likelihood ratio test
+compares <code>formula</code> against it.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_deseq2', 'data.frame')</code> with a
+    <p>A data frame of class <code>c('mieco_deseq2', 'mieco_da', 'data.frame')</code> with a
 row per feature and covariate (every design column but the intercept;
-one per feature with <code>contrast</code> or <code>test = 'lrt'</code>), in the order of
+one per feature with <code>contrast</code> or from <code>deseq2_lrt()</code>), in the order of
 <code>counts</code>:</p><ul><li><p><code>feature</code>: the feature's name, or its index as text.</p></li>
 <li><p><code>covariate</code>: the design column, as <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> names it
-(<code>'statussick'</code>, <code>'age'</code>); with <code>contrast</code>, such as <code>'status: sick vs healthy'</code>; with <code>test = 'lrt'</code>, the terms of <code>formula</code> that
+(<code>'statussick'</code>, <code>'age'</code>); with <code>contrast</code>, such as <code>'status: sick vs healthy'</code>; from <code>deseq2_lrt()</code>, the terms of <code>formula</code> that
 <code>reduced</code> drops (such as <code>'status'</code>).</p></li>
 <li><p><code>base_mean</code>: the mean of the feature's normalized counts.</p></li>
 <li><p><code>log2_fc</code>: the log2 fold change (the maximum likelihood estimate of
-the coefficient, or of the contrast). With <code>test = 'lrt'</code>, of the
+the coefficient, or of the contrast). From <code>deseq2_lrt()</code>, of the
 last design column that <code>reduced</code> drops (or of <code>contrast</code>).</p></li>
 <li><p><code>lfc_se</code>: its standard error.</p></li>
 <li><p><code>stat</code>: the Wald statistic, or the likelihood ratio statistic.</p></li>
@@ -354,7 +368,7 @@ same model (with a warning). The two differ slightly.</p></li>
 penalized likelihood by Newton steps, to full precision; DESeq2's
 leverages for those features (and so their Cook's distances) are
 not those of its final fit, mieco's are.</p></li>
-<li><p>With <code>test = 'lrt'</code>, <code>log2_fc</code> is that of the last design column
+<li><p>From <code>deseq2_lrt()</code>, <code>log2_fc</code> is that of the last design column
 that <code>reduced</code> drops; DESeq2 reports the design's last coefficient
 (the same when the tested term comes last in <code>formula</code>).</p></li>
 <li><p>Shrinkage: the prior scale is solved exactly (apeglm finds it to
@@ -482,9 +496,9 @@ abundance analysis. <em>Briefings in Bioinformatics</em>, 26, bbaf130.
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">deseq2</span><span class="op">(</span><span class="va">x</span>, groups <span class="op">=</span> <span class="st">'trt'</span>, data <span class="op">=</span> <span class="va">meta</span>, shrink <span class="op">=</span> <span class="st">'apeglm'</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">log2_fc_shrunk</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] -1.96945020 -2.23897127 -1.67133281 -1.77440971 -1.51971518  0.07606807</span>
-<span class="r-in"><span>    <span class="fu">deseq2</span><span class="op">(</span><span class="va">x</span>, <span class="op">~</span> <span class="va">trt</span>, <span class="va">meta</span>, test <span class="op">=</span> <span class="st">'lrt'</span>, reduced <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">deseq2_lrt</span><span class="op">(</span><span class="va">x</span>, <span class="op">~</span> <span class="va">trt</span>, <span class="va">meta</span>, reduced <span class="op">=</span> <span class="op">~</span> <span class="fl">1</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 60 × 9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # DESeq2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # DESeq2 likelihood-ratio test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    feature covariate base_mean log2_fc lfc_se     stat  p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;   &lt;chr&gt;         &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1 1       trt           72.2  -2.07    0.319  40.2    2.34e-10   3.51e-09</span>

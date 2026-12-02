@@ -113,8 +113,8 @@ fastancom(
 
 ## Value
 
-A data frame of class `c('mieco_fastancom', 'data.frame')` with a row
-per feature and comparison, in the order of `counts`:
+A data frame of class `c('mieco_fastancom', 'mieco_da', 'data.frame')`
+with a row per feature and comparison, in the order of `counts`:
 
 - `feature`: the feature's name, or its index as text.
 

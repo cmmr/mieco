@@ -55,7 +55,7 @@ distance matrix, and their associated functions.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">list_dist_tests</span><span class="op">(</span></span>
-<span>  val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data.frame"</span>, <span class="st">"list"</span>, <span class="st">"func"</span>, <span class="st">"id"</span>, <span class="st">"name"</span>, <span class="st">"groups"</span><span class="op">)</span>,</span>
+<span>  val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data.frame"</span>, <span class="st">"list"</span>, <span class="st">"func"</span>, <span class="st">"id"</span>, <span class="st">"name"</span>, <span class="st">"design"</span>, <span class="st">"groups"</span><span class="op">)</span>,</span>
 <span>  nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="st">"id"</span>, <span class="st">"name"</span><span class="op">)</span>,</span>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
@@ -93,10 +93,14 @@ matching. All non-alpha characters are ignored.</p></dd>
     <p><strong><code>match_dist_test()</code></strong></p>
 <p>A <code>list</code> with the following elements.</p><ul><li><p><code>name</code> : Test name, e.g. <code>"Multi-Response Permutation Procedure"</code></p></li>
 <li><p><code>id</code> : Test ID - also the name of the function, e.g. <code>"mrpp"</code></p></li>
+<li><p><code>design</code> : <code>"groups"</code> (one variable, as <code>groups</code>) or <code>"model"</code> (also
+takes <code>given</code>); see <code><a href="dist_test.html">dist_test()</a></code></p></li>
 <li><p><code>groups</code> : The kinds of variable the test takes, e.g.
 <code>"categorical"</code>, or <code>"categorical numeric"</code>.</p></li>
 <li><p><code>func</code> : The function for this test, e.g. <code><a href="mrpp.html">mieco::mrpp</a></code></p></li>
 <li><p><code>params</code> : Formal args for <code>func</code>, e.g. <code>c("dm", "groups", "data", ...)</code></p></li>
+<li><p><code>seed</code>, <code>tree</code> : Whether it takes <code>seed</code>, and a phylogenetic <code>tree</code></p></li>
+<li><p><code>added</code> : The version of mieco that added it</p></li>
 </ul><p><strong><code>list_dist_tests()</code></strong></p>
 <p>The returned object's type and values are controlled with the <code>val</code> and
 <code>nm</code> arguments.</p><ul><li><p><code>val = "data.frame"</code> : The data.frame from which the below options are sourced.</p></li>
@@ -115,22 +119,22 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available tests.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_dist_tests</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                  name             id</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                            Analysis of Similarities         anosim</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                         Mantel Test         mantel</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                 Partial Mantel Test mantel_partial</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Microbiome Regression-based Kernel Association Test         mirkat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5                Multi-Response Permutation Procedure           mrpp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     Permutational Multivariate Analysis of Variance      permanova</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7             Homogeneity of Multivariate Dispersions       permdisp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1         categorical</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2             numeric</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3             numeric</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 categorical numeric</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5         categorical</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 categorical numeric</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7         categorical</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               id                                                name design</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         anosim                            Analysis of Similarities groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         mantel                                         Mantel Test groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 mantel_partial                                 Partial Mantel Test  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         mirkat Microbiome Regression-based Kernel Association Test  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5           mrpp                Multi-Response Permutation Procedure groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      permanova     Permutational Multivariate Analysis of Variance  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       permdisp             Homogeneity of Multivariate Dispersions groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                groups seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         categorical TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2             numeric TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3             numeric TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 categorical numeric TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         categorical TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 categorical numeric TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7         categorical TRUE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The tests of a numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_dist_tests</span><span class="op">(</span>val <span class="op">=</span> <span class="st">'id'</span>, groups <span class="op">=</span> <span class="st">'numeric'</span><span class="op">)</span></span></span>

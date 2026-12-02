@@ -57,7 +57,15 @@ numeric variable, explain differences in alpha diversity?</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">alpha_test</span><span class="op">(</span><span class="va">x</span>, <span class="va">test</span>, groups <span class="op">=</span> <span class="cn">NULL</span>, data <span class="op">=</span> <span class="cn">NULL</span>, formula <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">alpha_test</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">test</span>,</span>
+<span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  given <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -85,8 +93,9 @@ matching is supported (see below). Programmatic access via
 <dd><p>The variable to test: the name of a column of <code>data</code>, or
 a vector with one value per sample, matched to the samples of <code>x</code>
 by name when both are named, else in the same order. For
-<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> with <code>formula</code>, the name of its term of interest; see
-below. Each test takes categorical groups, numeric
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, with <code>given</code> it may name several columns, the first
+of them the term of interest; with <code>formula</code>, it names the term of
+interest; see below. Each test takes categorical groups, numeric
 values, or both: see <code><a href="alpha_tests.html">list_alpha_tests()</a></code>.</p></dd>
 
 
@@ -96,12 +105,11 @@ matched to the samples of <code>x</code> by row name when both have names,
 else by position. Default: <code>NULL</code>.</p></dd>
 
 
-<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>For <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, the model: a one-sided formula over the
-columns of <code>data</code>, such as <code>~ treatment + age</code>, with at most one
-random intercept, <code>(1 | subject)</code>, for repeated measures. The other
-tests take a formula of one variable, <code>~ treatment</code>, as
-<code>groups = "treatment"</code>.</p></dd>
+<dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
+<dd><p>For <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (<code>design = "model"</code> in
+<code><a href="alpha_tests.html">list_alpha_tests()</a></code>), the covariates to adjust for: column names
+of <code>data</code>. <code>alpha_test(x, 'alpha_lm', 'treatment', meta, given = 'age')</code> is the model <code>~ treatment + age</code>, with <code>treatment</code> the
+term of interest. Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -110,6 +118,15 @@ tests take a formula of one variable, <code>~ treatment</code>, as
 (<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>), <code>posthoc</code>
 (<code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>), <code>by</code> (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>), or <code>method</code>
 (<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>). Each test keeps its own defaults.</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>Instead of <code>given</code>, for <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, a model with
+interactions or repeated measures: a one-sided formula over the
+columns of <code>data</code>, such as <code>~ treatment * age</code>, with at most one
+random intercept, <code>(1 | subject)</code>. Give it by name. The other
+tests take a formula of one variable, <code>~ treatment</code>, as
+<code>groups = "treatment"</code>. Default: <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -134,10 +151,11 @@ was sequenced. Test values that are comparable: rarefied
 (<code><a href="hill_extrapolation.html">hill_standardize()</a></code>), or add log depth to a model (<code>~ treatment + log(depth)</code>).</p>
 <p><strong>Groups and models.</strong> The group tests compare the samples by one
 variable, <code>groups</code>: a column name of <code>data</code>, or one value per sample.
-<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> fits a model, <code>formula</code>, of any number of variables;
-<code>groups</code> alone is <code>formula = ~ groups</code>, and with <code>formula</code> it is passed
-on as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s <code>term</code>, the term of interest (the one
-<code>pairwise = TRUE</code> compares and plots show). A
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> fits a model of any number of variables: <code>groups</code> alone
+is the model <code>~ groups</code>, and the covariates to adjust for are named in
+<code>given</code>. With <code>formula</code>, <code>groups</code> is passed on as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s
+<code>term</code>, the term of interest (the one <code>pairwise = TRUE</code> compares and
+plots show). A
 one-variable <code>formula</code> works for the group tests too. Samples with a
 missing value (<code>NA</code>) in <code>groups</code> or a variable of <code>formula</code> are left
 out, with a warning.</p>
@@ -208,7 +226,7 @@ of count tables.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.0002239870</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># With a covariate.</span></span></span>
-<span class="r-in"><span>    <span class="fu">alpha_test</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'lm'</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, <span class="op">~</span> <span class="va">treatment</span> <span class="op">+</span> <span class="va">age</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">alpha_test</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'lm'</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, given <span class="op">=</span> <span class="st">'age'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Model: sequential F-tests (type I)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric   term         df   sum_sq   mean_sq      f den_df  p_value</span>

@@ -7,7 +7,7 @@ distance matrix, and their associated functions.
 
 ``` r
 list_dist_tests(
-  val = c("data.frame", "list", "func", "id", "name", "groups"),
+  val = c("data.frame", "list", "func", "id", "name", "design", "groups"),
   nm = c(NA, "id", "name"),
   groups = NULL
 )
@@ -48,6 +48,10 @@ A `list` with the following elements.
 
 - `id` : Test ID - also the name of the function, e.g. `"mrpp"`
 
+- `design` : `"groups"` (one variable, as `groups`) or `"model"` (also
+  takes `given`); see
+  [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md)
+
 - `groups` : The kinds of variable the test takes, e.g. `"categorical"`,
   or `"categorical numeric"`.
 
@@ -56,6 +60,10 @@ A `list` with the following elements.
 
 - `params` : Formal args for `func`, e.g.
   `c("dm", "groups", "data", ...)`
+
+- `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+
+- `added` : The version of mieco that added it
 
 **`list_dist_tests()`**
 
@@ -89,22 +97,22 @@ will be applied to the
 
     # A data.frame of all available tests.
     list_dist_tests()
-#>                                                  name             id
-#> 1                            Analysis of Similarities         anosim
-#> 2                                         Mantel Test         mantel
-#> 3                                 Partial Mantel Test mantel_partial
-#> 4 Microbiome Regression-based Kernel Association Test         mirkat
-#> 5                Multi-Response Permutation Procedure           mrpp
-#> 6     Permutational Multivariate Analysis of Variance      permanova
-#> 7             Homogeneity of Multivariate Dispersions       permdisp
-#>                groups
-#> 1         categorical
-#> 2             numeric
-#> 3             numeric
-#> 4 categorical numeric
-#> 5         categorical
-#> 6 categorical numeric
-#> 7         categorical
+#>               id                                                name design
+#> 1         anosim                            Analysis of Similarities groups
+#> 2         mantel                                         Mantel Test groups
+#> 3 mantel_partial                                 Partial Mantel Test  model
+#> 4         mirkat Microbiome Regression-based Kernel Association Test  model
+#> 5           mrpp                Multi-Response Permutation Procedure groups
+#> 6      permanova     Permutational Multivariate Analysis of Variance  model
+#> 7       permdisp             Homogeneity of Multivariate Dispersions groups
+#>                groups seed  tree added
+#> 1         categorical TRUE FALSE 0.1.0
+#> 2             numeric TRUE FALSE 0.1.0
+#> 3             numeric TRUE FALSE 0.1.0
+#> 4 categorical numeric TRUE FALSE 0.1.0
+#> 5         categorical TRUE FALSE 0.1.0
+#> 6 categorical numeric TRUE FALSE 0.1.0
+#> 7         categorical TRUE FALSE 0.1.0
 
     # The tests of a numeric variable.
     list_dist_tests(val = 'id', groups = 'numeric')

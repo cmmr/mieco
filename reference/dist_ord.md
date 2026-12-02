@@ -14,7 +14,15 @@ them to `dist_ord()` and
 ## Usage
 
 ``` r
-dist_ord(dm, method, ...)
+dist_ord(
+  dm,
+  method,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 ```
 
 ## Arguments
@@ -35,16 +43,35 @@ dist_ord(dm, method, ...)
   below). Programmatic access via
   [`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md).
 
+- groups:
+
+  For a method with a model of the samples, the variables that constrain
+  the ordination: one or more column names of `data`, as in
+  `dist_ord(dm, 'dbrda', c('ph', 'site'), meta)`, or one vector with a
+  value per sample. Several names are an additive model. A supervised
+  method takes one grouping. Not used by the others: see **The design**
+  below. Default: `NULL`.
+
+- data:
+
+  The sample metadata that `groups` and `given` name columns of: a data
+  frame with a row per sample, matched to the samples of `dm` by row
+  name. Default: `NULL`.
+
+- given:
+
+  Column names of `data` whose effect is removed before the ordination
+  is constrained by `groups` (a partial analysis; in a formula,
+  `Condition()`). For the methods whose design is `"model"`. Default:
+  `NULL`.
+
 - ...:
 
   Further arguments for the method's function, such as `n_axes`, `seed`,
   `cpus`, or `pcoa`'s `correction`. Each method keeps its own defaults;
-  see [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md)
-  and [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md)
-  (which also need `groups`, or `data` and `formula`, as in
-  `dist_ord(dm, 'dbrda', 'treatment', meta)`),
-  [`capda()`](https://cmmr.github.io/mieco/reference/capda.md) (which
-  needs `groups`, and `data` if `groups` names a column of it),
+  see [`capda()`](https://cmmr.github.io/mieco/reference/capda.md),
+  [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md),
+  [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
   [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
   [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
   [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
@@ -54,8 +81,15 @@ dist_ord(dm, method, ...)
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md), and
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md). `seed` is
   ignored by the methods that have no random parts (`capscale`, `dbrda`,
-  `diffusion_map`, `isomap` and `pcoa`), so the same arguments can be
-  given to every method.
+  `diffusion_map`, `isomap` and `pcoa`), so the same further arguments
+  can be given to every method.
+
+- formula:
+
+  Instead of `groups` and `given`, for a model with interactions or
+  transformed variables: a one-sided formula over the columns of `data`,
+  such as `~ ph * site + Condition(batch)`. Give it by name. Default:
+  `NULL`.
 
 ## Value
 
@@ -104,6 +138,25 @@ have eigenvalues (`capscale`, `dbrda`, `diffusion_map`, `isomap`,
 returns up to 3, and at most one fewer than the number of groups), and
 `n_axes = 2` for those that fit a layout in a fixed number of dimensions
 (`mds`, `nmds`, `pacmap`, `tsne`, and `umap`).
+
+**The design**
+
+Each method's `design`, in
+[`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md),
+says what it needs to know about the samples, so that code can run any
+method without knowing it.
+
+- `"none"` : No `groups` or `given` (`pcoa`, `nmds`, `umap`, and the
+  other unconstrained methods).
+
+- `"groups"` : One grouping, as `groups` (`capda`).
+
+- `"model"` : One or more variables as `groups`, and optionally `given`
+  (`dbrda`, `capscale`).
+  `dist_ord(dm, 'dbrda', c('ph', 'site'), meta, given = 'batch')` is the
+  model `~ ph + site + Condition(batch)`.
+
+Giving a method an argument its design doesn't take is an error.
 
 **Flexible name matching**
 
@@ -268,4 +321,10 @@ mieco's tests.
 #>  - attr(*, "constant")= num 0
 #>  - attr(*, "display")=List of 1
 #>   ..$ title: chr "Principal Coordinates Analysis of Bray-Curtis Dissimilarity"
+
+    # Constrained by one variable, with another's effect removed first.
+    meta <- transform(iris, size = Sepal.Length > 5.8)
+    ord  <- dist_ord(dm, 'dbrda', 'Species', meta, given = 'size')
+    attr(ord, 'prop')
+#> [1] 0.74776733 0.05324625 0.14933856
 ```

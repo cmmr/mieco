@@ -89,6 +89,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/count_ords.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/cross_assoc.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/da_sensitivity.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/da_table.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/da_test.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/da_tests.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/da_wilcoxon.html</loc></url>
@@ -192,6 +193,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/nodf_test.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/normalize.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/normalized_unifrac.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/norms.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/observed.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ochiai.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/oplsda.html</loc></url>
@@ -333,6 +335,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/volatility.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/wave_hedges.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/weighted_unifrac.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/wrappers.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/zero_pattern.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/zero_replacements.html</loc></url>
 </urlset>

@@ -11,7 +11,7 @@ feature, whether its decision holds in every run.
 ``` r
 da_sensitivity(
   counts,
-  method,
+  test,
   ...,
   pseudocounts = NULL,
   zeros = NULL,
@@ -27,7 +27,7 @@ da_sensitivity(
   A numeric matrix of non-negative abundances (samples \\\times\\
   features), or any of the objects listed under **Input Types**.
 
-- method:
+- test:
 
   The name of a DA method, as for
   [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md):
@@ -39,8 +39,8 @@ da_sensitivity(
 
   The base run: everything
   [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) takes
-  after `method` (`groups`, `data`, `formula`) and the method's own
-  arguments (`alpha`, `p_adjust`, `norm`, `pseudocount`, `scale_sd`,
+  after `test` (`groups`, `data`, `given`, `formula`) and the method's
+  own arguments (`alpha`, `p_adjust`, `norm`, `pseudocount`, `scale_sd`,
   `seed`, `cpus`, ...). Every run is this call with one setting changed.
 
 - pseudocounts:
@@ -167,7 +167,7 @@ Santos et al. 2026), and Nixon et al. (2025) recommend testing over a
 range of scale uncertainties. A finding that holds over these settings
 is firmer than one that holds at a single setting.
 
-**The runs.** The base run is `da_test(counts, method, ...)`. Each other
+**The runs.** The base run is `da_test(counts, test, ...)`. Each other
 run is the same call with one setting changed (or, with
 `crossed = TRUE`, one combination of settings). Every run uses the base
 run's `seed`, so that the runs differ by their settings and not by

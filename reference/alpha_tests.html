@@ -93,12 +93,14 @@ matching. All non-alpha characters are ignored.</p></dd>
     <p><strong><code>match_alpha_test()</code></strong></p>
 <p>A <code>list</code> with the following elements.</p><ul><li><p><code>name</code> : Test name, e.g. <code>"Kruskal-Wallis Test"</code></p></li>
 <li><p><code>id</code> : Test ID - also the name of the function, e.g. <code>"alpha_kruskal"</code></p></li>
-<li><p><code>design</code> : <code>"groups"</code> (one variable, given as <code>groups</code>) or <code>"formula"</code>
-(a model, given as <code>formula</code> and/or <code>groups</code>)</p></li>
+<li><p><code>design</code> : <code>"groups"</code> (one variable, given as <code>groups</code>) or <code>"model"</code>
+(a model: <code>groups</code> and <code>given</code>, or <code>formula</code>)</p></li>
 <li><p><code>groups</code> : The kinds of variable the test takes, e.g.
 <code>"categorical"</code>, or <code>"categorical numeric"</code>.</p></li>
 <li><p><code>func</code> : The function for this test, e.g. <code><a href="alpha_wilcoxon.html">mieco::alpha_kruskal</a></code></p></li>
 <li><p><code>params</code> : Formal args for <code>func</code>, e.g. <code>c("x", "groups", "data", ...)</code></p></li>
+<li><p><code>seed</code>, <code>tree</code> : Whether it takes <code>seed</code>, and a phylogenetic <code>tree</code></p></li>
+<li><p><code>added</code> : The version of mieco that added it</p></li>
 </ul><p><strong><code>list_alpha_tests()</code></strong></p>
 <p>The returned object's type and values are controlled with the <code>val</code> and
 <code>nm</code> arguments.</p><ul><li><p><code>val = "data.frame"</code> : The data.frame from which the below options are sourced.</p></li>
@@ -118,12 +120,18 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available tests.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_alpha_tests</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                     name             id  design              groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Wilcoxon Rank-Sum Test alpha_wilcoxon  groups         categorical</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    Kruskal-Wallis Test  alpha_kruskal  groups         categorical</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3           Welch t-test    alpha_ttest  groups         categorical</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4           Linear Model       alpha_lm formula categorical numeric</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5       Correlation Test      alpha_cor  groups             numeric</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               id                   name design              groups  seed  tree</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 alpha_wilcoxon Wilcoxon Rank-Sum Test groups         categorical FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  alpha_kruskal    Kruskal-Wallis Test groups         categorical FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    alpha_ttest           Welch t-test groups         categorical FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       alpha_lm           Linear Model  model categorical numeric FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      alpha_cor       Correlation Test groups             numeric FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The tests of a numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_alpha_tests</span><span class="op">(</span>val <span class="op">=</span> <span class="st">'id'</span>, groups <span class="op">=</span> <span class="st">'numeric'</span><span class="op">)</span></span></span>

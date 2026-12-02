@@ -38,6 +38,70 @@
   - Bootstrap counts are `n_bootstraps` everywhere, and counts of random
     draws are `n_draws`.
 
+- For packages that build on mieco:
+
+  - [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
+    [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md),
+    [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
+    [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+    and [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)
+    share one signature,
+    `wrapper(input, method, groups, data, given, ...)`, which describes
+    any model with column names and no formula. `groups` names what to
+    test or constrain by (several columns, for a model method) and the
+    new `given` what to adjust for:
+    `da_test(counts, 'linda', 'status', meta, given = c('age', 'sex'))`,
+    `dist_ord(dm, 'dbrda', 'treatment', meta, given = 'site')`,
+    `dist_test(dm, 'permanova', 'treatment', meta, given = 'site')`. A
+    formula, for interactions or random effects, is now given by name
+    (`formula = ~ a * b`), not as the fifth argument.
+  - Every list of methods
+    ([`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md),
+    [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md),
+    …) has the same standard columns: `id`, `name`, `design` (`"none"`,
+    `"groups"` or `"model"`: what the method takes of `groups` and
+    `given`), `seed`, `tree` and `added` (the version that added the
+    method). `id` now comes before `name`, and the design that was
+    `"formula"` is `"model"`.
+  - New
+    [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+    lists the wrapper functions, with each one’s input, the class of its
+    results and its lister, and `list_methods(wrapper)` lists the
+    methods of any of them. Method ids, the standard columns and the
+    wrappers’ arguments are stable: see
+    [`?list_wrappers`](https://cmmr.github.io/mieco/reference/wrappers.md).
+  - Every differential-abundance result has the class `mieco_da` after
+    its own, and the new
+    [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
+    returns the same six columns (`feature`, `covariate`, `effect`,
+    `p_value`, `p_adjusted`, `reject`) from any of them, including
+    methods added later.
+  - New
+    [`list_norms()`](https://cmmr.github.io/mieco/reference/norms.md)
+    and
+    [`match_norm()`](https://cmmr.github.io/mieco/reference/norms.md)
+    list and match the `norm` choices, as
+    [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md)
+    does the metrics.
+  - [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
+    [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+    and
+    [`match_da_test()`](https://cmmr.github.io/mieco/reference/da_tests.md)
+    select the method with `test`, as
+    [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md)
+    and
+    [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+    do.
+  - DESeq2’s likelihood ratio test is its own function,
+    [`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md)
+    (as
+    [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
+    is), and a
+    [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)
+    method;
+    [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md) no
+    longer takes `test` or `reduced`.
+
 - mieco covers a whole microbial ecology analysis: besides alpha and
   beta diversity, it ordinates samples and tests what explains their
   distances (see below).

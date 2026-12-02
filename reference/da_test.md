@@ -8,7 +8,15 @@ compare.
 ## Usage
 
 ``` r
-da_test(counts, method, groups = NULL, data = NULL, formula = NULL, ...)
+da_test(
+  counts,
+  test,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 ```
 
 ## Arguments
@@ -18,13 +26,13 @@ da_test(counts, method, groups = NULL, data = NULL, formula = NULL, ...)
   A numeric matrix of non-negative abundances (samples \\\times\\
   features), or any of the objects listed under **Input Types**.
 
-- method:
+- test:
 
   The name of a DA method: `"ancom"`, `"ancombc"`, `"ancombc2"`,
-  `"da_lm"`, `"da_ttest"`, `"da_wilcoxon"`, `"deseq2"`, `"dirmult_lm"`,
-  `"dirmult_ttest"`, `"edger"`, `"edger_exact"`, `"edger_lrt"`,
-  `"fastancom"`, `"indicator_species"`, `"lefse"`, `"limma"`,
-  `"limma_voom"`, `"linda"`, `"maaslin2"`, `"maaslin3"`,
+  `"da_lm"`, `"da_ttest"`, `"da_wilcoxon"`, `"deseq2"`, `"deseq2_lrt"`,
+  `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`, `"edger_exact"`,
+  `"edger_lrt"`, `"fastancom"`, `"indicator_species"`, `"lefse"`,
+  `"limma"`, `"limma_voom"`, `"linda"`, `"maaslin2"`, `"maaslin3"`,
   `"metagenomeseq"`, or `"metagenomeseq_zig"`. Flexible matching is
   supported (see below). Programmatic access via
   [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md).
@@ -33,21 +41,24 @@ da_test(counts, method, groups = NULL, data = NULL, formula = NULL, ...)
 
   The grouping to compare: the name of a column of `data`, or a vector
   with one value per sample. For a model method, alone it is the whole
-  model (`formula = ~ groups`); with `formula`, it names the term of
-  interest (the method's `term`; see below).
+  model (`~ groups`); with `given`, the model is `groups` and `given`
+  together, and `groups` may name several columns, the first of them the
+  term of interest; with `formula`, it names the term of interest (the
+  method's `term`; see below).
 
 - data:
 
   A data frame of sample metadata, with a row per sample, matched to the
   samples of `counts` by name when both have names, else by position.
 
-- formula:
+- given:
 
-  For a model method (`design = "formula"` in
+  For a model method (`design = "model"` in
   [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md)),
-  the model: a one-sided formula over the columns of `data`, such as
-  `~ status + age`. A group method takes a formula of one variable,
-  `~ status`, as `groups = "status"`.
+  the covariates to adjust for: column names of `data`.
+  `da_test(counts, 'linda', 'status', meta, given = c('age', 'sex'))` is
+  the model `~ status + age + sex`, with `status` the term of interest.
+  Default: `NULL`.
 
 - ...:
 
@@ -87,12 +98,25 @@ da_test(counts, method, groups = NULL, data = NULL, formula = NULL, ...)
   [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) and
   [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md)).
 
+- formula:
+
+  Instead of `given`, for a model with interactions, transformed
+  variables or random effects: a one-sided formula over the columns of
+  `data`, such as `~ status * age`. Give it by name. A group method
+  takes a formula of one variable, `~ status`, as `groups = "status"`.
+  Default: `NULL`.
+
 ## Value
 
 The method's result, unchanged: `da_test(counts, 'ancombc2', ...)` is
 identical to `ancombc2(counts, ...)`, attributes included. Every result
 is a data frame with a row per feature (and covariate, for the model
-methods) and a `method` attribute, the method's id.
+methods), of class `mieco_da` after its own class, with a `method`
+attribute, the method's id. The columns `feature` and `reject` are
+always there, and `p_value` and `p_adjusted` for every method but
+[`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md);
+[`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md) gives
+the same columns for all.
 
 ## Details
 
@@ -102,39 +126,46 @@ methods) and a `method` attribute, the method's id.
 |----|----|----|
 | Option / Function Name | Method Name | Design |
 | `ancom` | Analysis of Composition of Microbiomes (ANCOM) | groups |
-| `ancombc` | ANCOM with bias correction (ANCOM-BC) | formula |
-| `ancombc2` | ANCOM-BC2 | formula |
-| `da_lm` | Linear model per feature | formula |
+| `ancombc` | ANCOM with bias correction (ANCOM-BC) | model |
+| `ancombc2` | ANCOM-BC2 | model |
+| `da_lm` | Linear model per feature | model |
 | `da_ttest` | Welch t-test per feature | groups |
 | `da_wilcoxon` | Wilcoxon rank-sum test per feature | groups |
-| `deseq2` | Negative binomial GLMs with shrunk dispersions (DESeq2) | formula |
-| `dirmult_lm` | Dirichlet-multinomial linear model with a scale model (ALDEx3) | formula |
+| `deseq2` | Negative binomial GLMs with shrunk dispersions (DESeq2) | model |
+| `deseq2_lrt` | The same, with a likelihood ratio test against a reduced model | model |
+| `dirmult_lm` | Dirichlet-multinomial linear model with a scale model (ALDEx3) | model |
 | `dirmult_ttest` | Dirichlet-multinomial t-test (ALDEx2-style) | groups |
-| `edger` | Negative binomial GLMs with quasi-likelihood F-tests (edgeR) | formula |
+| `edger` | Negative binomial GLMs with quasi-likelihood F-tests (edgeR) | model |
 | `edger_exact` | Exact test of two groups with per-feature dispersions (edgeR's `exactTest()`) | groups |
-| `edger_lrt` | Negative binomial GLMs with likelihood-ratio tests (edgeR's `glmLRT()`) | formula |
-| `fastancom` | ANCOM from marginal models, with log fold changes (fastANCOM) | formula |
+| `edger_lrt` | Negative binomial GLMs with likelihood-ratio tests (edgeR's `glmLRT()`) | model |
+| `fastancom` | ANCOM from marginal models, with log fold changes (fastANCOM) | model |
 | `indicator_species` | Indicator species analysis (IndVal, multilevel pattern analysis) | groups |
 | `lefse` | LDA effect size (LEfSe) | groups |
-| `limma` | Linear models with moderated t-tests (limma) | formula |
-| `limma_voom` | limma with voom's precision weights (limma-voom) | formula |
-| `linda` | Linear models for differential abundance (LinDA) | formula |
-| `maaslin2` | Linear models of log relative abundance (MaAsLin 2) | formula |
-| `maaslin3` | Abundance and prevalence models with a median comparison (MaAsLin 3) | formula |
+| `limma` | Linear models with moderated t-tests (limma) | model |
+| `limma_voom` | limma with voom's precision weights (limma-voom) | model |
+| `linda` | Linear models for differential abundance (LinDA) | model |
+| `maaslin2` | Linear models of log relative abundance (MaAsLin 2) | model |
+| `maaslin3` | Abundance and prevalence models with a median comparison (MaAsLin 3) | model |
 | `metagenomeseq` | Zero-inflated log-normal model (metagenomeSeq's `fitFeatureModel()`) | groups |
-| `metagenomeseq_zig` | Zero-inflated Gaussian mixture model (metagenomeSeq's `fitZig()`) | formula |
+| `metagenomeseq_zig` | Zero-inflated Gaussian mixture model (metagenomeSeq's `fitZig()`) | model |
 
-**Groups and models.** *Group methods* compare the samples of one
-categorical variable: `groups`, a column name of `data` or one value per
-sample. *Model methods* fit a linear model, `formula`, of any number of
-variables. Here `groups` is always the variable to compare: alone it is
-the model `~ groups`, and with a `formula` of covariates it is passed on
-as the method's `term`, its term of interest (the one plots and post-hoc
-tests use by default). So `da_test(counts, m, 'status', meta)` compares
-the samples by `status` for every method `m`, and covariates go in
-`formula`: `da_test(counts, 'da_lm', 'status', meta, ~ status + age)`. A
+**Groups and models.** *Group methods* (`design = "groups"` in
+[`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md))
+compare the samples of one categorical variable: `groups`, a column name
+of `data` or one value per sample. *Model methods* (`"model"`) fit a
+linear model of any number of variables. Here `groups` is always the
+variable to compare: alone it is the model `~ groups`, and the
+covariates to adjust for are named in `given`. So
+`da_test(counts, m, 'status', meta)` compares the samples by `status`
+for every method `m`, and
+`da_test(counts, m, 'status', meta, given = 'age')` does so adjusted for
+age for every model method, with no formula to build. For interactions
+and random effects, give the model as `formula`; `groups` is then passed
+on as the method's `term`, its term of interest (the one plots and
+post-hoc tests use by default):
+`da_test(counts, 'da_lm', 'status', meta, formula = ~ status * age)`. A
 one-variable `formula` works for the group methods too; more than one
-variable is an error for them.
+variable, or `given`, is an error for them.
 
 The methods' assumptions differ, and so do their results: see each
 method's page. In benchmarks on real data (Nearing et al. 2022; Wirbel
@@ -216,6 +247,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
 [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
 [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+[`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md),
 [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md),
 [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md),
 [`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
@@ -258,7 +290,7 @@ uncertainties.
 
     # The same comparison by every method, with a model method's covariate.
     meta <- data.frame(site = grp, depth = rowSums(ex_counts))
-    da_test(ex_counts + 1, 'da_lm', 'site', meta, ~ site + depth)
+    da_test(ex_counts + 1, 'da_lm', 'site', meta, given = 'depth')
 #> # A data.frame: 18 × 10
 #> # Linear Model
 #>    feature           covariate   estimate       se       t  ci_lower ci_upper

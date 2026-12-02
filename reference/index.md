@@ -548,6 +548,8 @@ don’t matter.
   : Find and Browse Differential Abundance Methods
 - [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
   : Sensitivity of a Differential Abundance Analysis
+- [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md) :
+  One Table from Any Differential Abundance Result
 - [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md) :
   Analysis of Composition of Microbiomes (ANCOM)
 - [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md)
@@ -573,7 +575,8 @@ don’t matter.
   Per-feature Wilcoxon, t and Linear Model Tests
 - [`linda()`](https://cmmr.github.io/mieco/reference/linda.md) : Linear
   Models for Differential Abundance (LinDA)
-- [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md) :
+- [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md)
+  [`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md) :
   Negative Binomial Models for Differential Abundance (DESeq2)
 - [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
   [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md) :
@@ -1020,6 +1023,12 @@ Tools for programmatic access and configuration.
 - [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md)
   [`match_metric()`](https://cmmr.github.io/mieco/reference/metrics.md)
   : Find and Browse Available Metrics
+- [`list_norms()`](https://cmmr.github.io/mieco/reference/norms.md)
+  [`match_norm()`](https://cmmr.github.io/mieco/reference/norms.md) :
+  Find and Browse the Normalizations
+- [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+  [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+  : Find and Browse the Wrappers and Their Methods
 - [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md) :
   Number of CPU Cores
 - [`blas_threads()`](https://cmmr.github.io/mieco/reference/blas_threads.md)

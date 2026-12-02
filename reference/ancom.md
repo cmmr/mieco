@@ -108,8 +108,8 @@ ancom(
 
 ## Value
 
-A data frame of class `c('mieco_ancom', 'data.frame')`, one row per
-feature, in the order of `counts`, with columns:
+A data frame of class `c('mieco_ancom', 'mieco_da', 'data.frame')`, one
+row per feature, in the order of `counts`, with columns:
 
 - `feature`: the feature's name (its index, as text, when `counts` has
   no feature names).

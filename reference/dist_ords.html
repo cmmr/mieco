@@ -55,7 +55,7 @@ runs, and their associated functions.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">list_dist_ords</span><span class="op">(</span></span>
-<span>  val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data.frame"</span>, <span class="st">"list"</span>, <span class="st">"func"</span>, <span class="st">"id"</span>, <span class="st">"name"</span><span class="op">)</span>,</span>
+<span>  val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data.frame"</span>, <span class="st">"list"</span>, <span class="st">"func"</span>, <span class="st">"id"</span>, <span class="st">"name"</span>, <span class="st">"design"</span><span class="op">)</span>,</span>
 <span>  nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="st">"id"</span>, <span class="st">"name"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -87,8 +87,12 @@ partial matching. All non-alpha characters are ignored.</p></dd>
     <p><strong><code>match_dist_ord()</code></strong></p>
 <p>A <code>list</code> with the following elements.</p><ul><li><p><code>name</code> : Method name, e.g. <code>"Principal Coordinates Analysis"</code></p></li>
 <li><p><code>id</code> : Method ID - also the name of the function, e.g. <code>"pcoa"</code></p></li>
+<li><p><code>design</code> : What it takes of <code>groups</code> and <code>given</code>: <code>"none"</code>, <code>"groups"</code>
+or <code>"model"</code>; see <code><a href="dist_ord.html">dist_ord()</a></code></p></li>
 <li><p><code>func</code> : The function for this method, e.g. <code><a href="pcoa.html">mieco::pcoa</a></code></p></li>
 <li><p><code>params</code> : Formal args for <code>func</code>, e.g. <code>c("dm", "n_axes", "cpus")</code></p></li>
+<li><p><code>seed</code>, <code>tree</code> : Whether it takes <code>seed</code>, and a phylogenetic <code>tree</code></p></li>
+<li><p><code>added</code> : The version of mieco that added it</p></li>
 </ul><p><strong><code>list_dist_ords()</code></strong></p>
 <p>The returned object's type and values are controlled with the <code>val</code> and
 <code>nm</code> arguments.</p><ul><li><p><code>val = "data.frame"</code> : The data.frame from which the below options are sourced.</p></li>
@@ -96,6 +100,7 @@ partial matching. All non-alpha characters are ignored.</p></dd>
 <li><p><code>val = "func"</code> : A list of functions.</p></li>
 <li><p><code>val = "id"</code> : A character vector of method IDs.</p></li>
 <li><p><code>val = "name"</code> : A character vector of method names.</p></li>
+<li><p><code>val = "design"</code> : A character vector of each method's design.</p></li>
 </ul><p>If <code>nm</code> is set, then the names of the vector or list will be the method ID
 (<code>nm="id"</code>) or name (<code>nm="name"</code>). When <code>val="data.frame"</code>, the names will
 be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames()</a></code> property of the <code>data.frame</code>.</p>
@@ -106,18 +111,30 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available methods.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_dist_ords</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                        name            id</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Discriminant Canonical Analysis of Principal Coordinates         capda</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2             Constrained Analysis of Principal Coordinates      capscale</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                        Distance-based Redundancy Analysis         dbrda</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4                                             Diffusion Map diffusion_map</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5                                 Isometric Feature Mapping        isomap</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6                           Metric Multidimensional Scaling           mds</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7                       Non-metric Multidimensional Scaling          nmds</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8                Pairwise Controlled Manifold Approximation        pacmap</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9                            Principal Coordinates Analysis          pcoa</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10              t-distributed Stochastic Neighbor Embedding          tsne</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11            Uniform Manifold Approximation and Projection          umap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               id                                                     name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          capda Discriminant Canonical Analysis of Principal Coordinates</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       capscale            Constrained Analysis of Principal Coordinates</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          dbrda                       Distance-based Redundancy Analysis</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  diffusion_map                                            Diffusion Map</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         isomap                                Isometric Feature Mapping</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6            mds                          Metric Multidimensional Scaling</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7           nmds                      Non-metric Multidimensional Scaling</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8         pacmap               Pairwise Controlled Manifold Approximation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9           pcoa                           Principal Coordinates Analysis</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10          tsne              t-distributed Stochastic Neighbor Embedding</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11          umap            Uniform Manifold Approximation and Projection</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    design  seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  groups  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   model FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   model FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    none FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    none FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    none  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7    none  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8    none  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9    none FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   none  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   none  TRUE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for 'MDS'.</span></span></span>
 <span class="r-in"><span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">match_dist_ord</span><span class="op">(</span><span class="st">'MDS'</span><span class="op">)</span></span></span>

@@ -54,7 +54,15 @@ as <code><a href="dist_ord.html">dist_ord()</a></code> does for the methods that
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">count_ord</span><span class="op">(</span><span class="va">counts</span>, <span class="va">method</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">count_ord</span><span class="op">(</span></span>
+<span>  <span class="va">counts</span>,</span>
+<span>  <span class="va">method</span>,</span>
+<span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  given <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -75,19 +83,45 @@ Flexible matching is supported (see below). Programmatic access via
 <code><a href="count_ords.html">list_count_ords()</a></code>.</p></dd>
 
 
+<dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
+<dd><p>For a method with a model of the samples, the variables
+that constrain the ordination: one or more column names of
+<code>data</code>, as in <code>count_ord(counts, 'rda', c('ph', 'site'), meta)</code>, or one
+vector with a value per sample. Several names are an additive
+model. A supervised method takes one grouping. Not used by the
+others: see <strong>The design</strong> below. Default: <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>The sample metadata that <code>groups</code> and <code>given</code> name
+columns of: a data frame with a row per sample, matched to the
+samples of <code>counts</code> by row name. Default: <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
+<dd><p>Column names of <code>data</code> whose effect is removed before the
+ordination is constrained by <code>groups</code> (a partial analysis; in a
+formula, <code>Condition()</code>). For the methods whose design is
+<code>"model"</code>. Default: <code>NULL</code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments for the method's function, such as <code>n_axes</code>,
-<code>margin</code>, <code>cpus</code>, <code><a href="pca.html">pca()</a></code>'s <code>norm</code>, <code>pseudocount</code>, and <code>scale</code>, or
-<code><a href="rda.html">rda()</a></code>'s and <code><a href="cca.html">cca()</a></code>'s <code>groups</code>, <code>data</code>, and <code>formula</code>, or
-<code><a href="lda.html">lda()</a></code>'s, <code><a href="plsda.html">plsda()</a></code>'s, <code><a href="oplsda.html">oplsda()</a></code>'s and <code><a href="splsda.html">splsda()</a></code>'s <code>groups</code> and
-<code>data</code> (and <code><a href="splsda.html">splsda()</a></code>'s <code>n_features</code>), or
-<code><a href="rpca_phylo.html">rpca_phylo()</a></code>'s <code>tree</code>, or <code><a href="dpcoa.html">dpcoa()</a></code>'s <code>tree</code> or <code>taxa_dm</code>. Each
-method keeps its own defaults; see <code><a href="ca.html">ca()</a></code>, <code><a href="cca.html">cca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>,
-<code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>,
-and <code><a href="splsda.html">splsda()</a></code>.
-<code>seed</code> is ignored by the methods that have no random parts (all
-but <code><a href="cca.html">cca()</a></code>, whose adjusted \(R^2\) is found by permutation), so
-the same arguments can be given to every method.</p></dd>
+<code>margin</code>, <code>cpus</code>, <code><a href="pca.html">pca()</a></code>'s <code>norm</code>, <code>pseudocount</code>, and <code>scale</code>,
+<code><a href="splsda.html">splsda()</a></code>'s <code>n_features</code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>'s <code>tree</code>, or <code><a href="dpcoa.html">dpcoa()</a></code>'s
+<code>tree</code> or <code>taxa_dm</code>. Each method keeps its own defaults; see <code><a href="ca.html">ca()</a></code>,
+<code><a href="cca.html">cca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>,
+<code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, and <code><a href="splsda.html">splsda()</a></code>. <code>seed</code> is ignored by the
+methods that have no random parts (all but <code><a href="cca.html">cca()</a></code>, whose adjusted
+\(R^2\) is found by permutation), so the same further arguments
+can be given to every method.</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>Instead of <code>groups</code> and <code>given</code>, for a model with
+interactions or transformed variables: a one-sided formula over
+the columns of <code>data</code>, such as <code>~ ph * site + Condition(batch)</code>.
+Give it by name. Default: <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -110,6 +144,18 @@ than <code>n_axes</code>. <code>rpca_phylo</code> needs a phylogenetic tree:
 <code>count_ord(counts, 'dpcoa', tree = tree)</code>.</p>
 <p>Methods that ordinate distances, such as <code><a href="pcoa.html">pcoa()</a></code> and <code><a href="nmds.html">nmds()</a></code>, are run
 by <code><a href="dist_ord.html">dist_ord()</a></code>.</p>
+<p><strong>The design</strong></p>
+<p>Each method's <code>design</code>, in <code><a href="count_ords.html">list_count_ords()</a></code>, says what it needs to know
+about the samples, so that code can run any method without knowing it.</p><ul><li><p><code>"none"</code> : No <code>groups</code> or <code>given</code> (<code>pca</code>, <code>ca</code>, <code>rpca</code>, <code>rpca_phylo</code>, <code>dpcoa</code>).</p></li>
+<li><p><code>"groups"</code> : One grouping, as <code>groups</code> (<code>lda</code>, <code>plsda</code>, <code>oplsda</code>, <code>splsda</code>).</p></li>
+<li><p><code>"model"</code> : One or more variables as <code>groups</code>, and optionally
+<code>given</code> (<code>rda</code>, <code>cca</code>).
+<code>count_ord(counts, 'rda', c('ph', 'site'), meta, given = 'batch')</code> is the
+model <code>~ ph + site + Condition(batch)</code>.</p></li>
+</ul><p>Giving a method an argument its design doesn't take is an error.
+The <code>tree</code> column of <code><a href="count_ords.html">list_count_ords()</a></code> says which methods take a
+phylogenetic tree: <code>rpca_phylo</code>, which needs it, and <code>dpcoa</code>, which needs
+it or <code>taxa_dm</code>.</p>
 <p><strong>Flexible name matching</strong></p>
 <p>Case insensitive and partial matching, ignoring anything but letters. E.g.
 <code>method = 'PCA'</code> or <code>'principal comp'</code> selects <code>pca</code>. Common other names

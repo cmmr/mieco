@@ -178,9 +178,9 @@ maaslin3(
 
 ## Value
 
-A data frame of class `c('mieco_maaslin3', 'data.frame')` with a row per
-feature and covariate (every design column but the intercept), in the
-order of `counts`:
+A data frame of class `c('mieco_maaslin3', 'mieco_da', 'data.frame')`
+with a row per feature and covariate (every design column but the
+intercept), in the order of `counts`:
 
 - `feature`, `covariate`: the feature's name (or its index as text), and
   the design column, as

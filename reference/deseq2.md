@@ -26,10 +26,29 @@ deseq2(
   independent_filter = TRUE,
   alpha = 0.05,
   p_adjust = "BH",
-  test = "wald",
-  reduced = NULL,
   lfc_threshold = 0,
   alternative = "two.sided",
+  shrink = "none",
+  cpus = n_cpus()
+)
+
+deseq2_lrt(
+  counts,
+  formula = NULL,
+  data = NULL,
+  groups = NULL,
+  term = NULL,
+  reduced = ~1,
+  contrast = NULL,
+  margin = 1L,
+  norm = "rle_poscounts",
+  fit_type = "parametric",
+  cooks = TRUE,
+  refit_outliers = TRUE,
+  min_replicates = 7L,
+  independent_filter = TRUE,
+  alpha = 0.05,
+  p_adjust = "BH",
   shrink = "none",
   cpus = n_cpus()
 )
@@ -135,17 +154,6 @@ deseq2(
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html). `NA`
   p-values are left out of the family.
 
-- test:
-
-  `'wald'` (the default) for Wald tests of each coefficient (or the
-  contrast), or `'lrt'` for a likelihood ratio test of `formula` against
-  `reduced`.
-
-- reduced:
-
-  For `test = 'lrt'`: the reduced model, a formula nested in `formula`,
-  such as `~ 1` or `~ age`.
-
 - lfc_threshold:
 
   A log2 fold change threshold for the Wald tests (DESeq2's
@@ -172,24 +180,31 @@ deseq2(
   CPU cores this R process may use, within any limits set on it. Results
   are the same for any `cpus`.
 
+- reduced:
+
+  `deseq2_lrt()`: the reduced model, a formula nested in `formula`, such
+  as `~ 1` or `~ age`. The likelihood ratio test compares `formula`
+  against it.
+
 ## Value
 
-A data frame of class `c('mieco_deseq2', 'data.frame')` with a row per
-feature and covariate (every design column but the intercept; one per
-feature with `contrast` or `test = 'lrt'`), in the order of `counts`:
+A data frame of class `c('mieco_deseq2', 'mieco_da', 'data.frame')` with
+a row per feature and covariate (every design column but the intercept;
+one per feature with `contrast` or from `deseq2_lrt()`), in the order of
+`counts`:
 
 - `feature`: the feature's name, or its index as text.
 
 - `covariate`: the design column, as
   [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
   names it (`'statussick'`, `'age'`); with `contrast`, such as
-  `'status: sick vs healthy'`; with `test = 'lrt'`, the terms of
+  `'status: sick vs healthy'`; from `deseq2_lrt()`, the terms of
   `formula` that `reduced` drops (such as `'status'`).
 
 - `base_mean`: the mean of the feature's normalized counts.
 
 - `log2_fc`: the log2 fold change (the maximum likelihood estimate of
-  the coefficient, or of the contrast). With `test = 'lrt'`, of the last
+  the coefficient, or of the contrast). From `deseq2_lrt()`, of the last
   design column that `reduced` drops (or of `contrast`).
 
 - `lfc_se`: its standard error.
@@ -324,7 +339,7 @@ filter equal DESeq2's to rounding. Otherwise:
   leverages for those features (and so their Cook's distances) are not
   those of its final fit, mieco's are.
 
-- With `test = 'lrt'`, `log2_fc` is that of the last design column that
+- From `deseq2_lrt()`, `log2_fc` is that of the last design column that
   `reduced` drops; DESeq2 reports the design's last coefficient (the
   same when the tested term comes last in `formula`).
 
@@ -479,9 +494,9 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
     res <- deseq2(x, groups = 'trt', data = meta, shrink = 'apeglm', cpus = 1)
     head(res$log2_fc_shrunk)
 #> [1] -1.96945020 -2.23897127 -1.67133281 -1.77440971 -1.51971518  0.07606807
-    deseq2(x, ~ trt, meta, test = 'lrt', reduced = ~ 1, cpus = 1)
+    deseq2_lrt(x, ~ trt, meta, reduced = ~ 1, cpus = 1)
 #> # A data.frame: 60 × 9
-#> # DESeq2
+#> # DESeq2 likelihood-ratio test
 #>    feature covariate base_mean log2_fc lfc_se     stat  p_value p_adjusted
 #>    <chr>   <chr>         <dbl>   <dbl>  <dbl>    <dbl>    <dbl>      <dbl>
 #>  1 1       trt           72.2  -2.07    0.319  40.2    2.34e-10   3.51e-09

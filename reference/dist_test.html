@@ -57,7 +57,15 @@ treatment groups, explain the differences between samples?</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dist_test</span><span class="op">(</span><span class="va">dm</span>, <span class="va">test</span>, <span class="va">groups</span>, data <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dist_test</span><span class="op">(</span></span>
+<span>  <span class="va">dm</span>,</span>
+<span>  <span class="va">test</span>,</span>
+<span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  given <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,23 +91,39 @@ matched to the samples in <code>dm</code> by name when both are named, else in
 the same order as <code>dm</code>. Or, when <code>data</code> is given, the name of one of
 its columns (or a vector with one value per row of <code>data</code>). Each
 method takes categorical groups, numeric values, or both: see
-<code><a href="dist_tests.html">list_dist_tests()</a></code>.</p></dd>
+<code><a href="dist_tests.html">list_dist_tests()</a></code>. For <code>permanova</code>, also several column names,
+tested together as an additive model.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Optional sample metadata: a data frame with one row per
-sample, holding <code>groups</code> (and <code>strata</code>) as columns. Rows are matched
-to the samples in <code>dm</code> by row name. Default: <code>NULL</code>.</p></dd>
+sample, holding <code>groups</code>, <code>given</code> (and <code>strata</code>) as columns. Rows
+are matched to the samples in <code>dm</code> by row name. Default: <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
+<dd><p>What to adjust for, for the methods whose design is
+<code>"model"</code>: column names of <code>data</code>. For <code>permanova</code>, their effect
+is removed before <code>groups</code> is tested (in a formula,
+<code>Condition()</code>); for <code>mirkat</code>, they are its covariates; for
+<code>mantel_partial</code>, which requires it, one column, or the distances
+to control for (see <code><a href="mantel_partial.html">mantel_partial()</a></code>). Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments for the method's function, such as
 <code>permutations</code>, <code>strata</code>, <code>seed</code>, or <code>cpus</code>, which every method
 takes, or a method's own, such as <code>weights</code> for <code><a href="mrpp.html">mrpp()</a></code> or
-<code>method</code> (the correlation) for <code><a href="mantel.html">mantel()</a></code>, or <code>given</code> for
-<code><a href="mantel_partial.html">mantel_partial()</a></code>. Each method keeps its own defaults. For
-<code>mantel</code> and <code>mantel_partial</code>, <code>groups</code> is passed as the function's
-<code>y</code>.</p></dd>
+<code>method</code> (the correlation) for <code><a href="mantel.html">mantel()</a></code>. Each method keeps its
+own defaults. For <code>mantel</code> and <code>mantel_partial</code>, <code>groups</code> is
+passed as the function's <code>y</code>.</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>Instead of <code>groups</code> and <code>given</code>, a model for
+<code><a href="permanova.html">permanova()</a></code> with interactions or transformed variables, such
+as <code>~ treatment * site</code>; or instead of <code>given</code>, <code><a href="mirkat.html">mirkat()</a></code>'s
+covariates. Give it by name. Default: <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -115,13 +139,20 @@ method, so results can be <code><a href="https://rdrr.io/r/base/cbind.html" clas
 that takes only categorical groups gives an error for numbers, and the
 reverse. <code>mirkat</code> takes a continuous outcome (numbers) or a binary one
 (two categories), and <code><a href="mirkat.html">mirkat()</a></code> can also adjust for covariates
-(<code>formula</code>) and test several distance matrices at once. <code>mantel</code> correlates <code>dm</code> with the differences between samples'
-values, and <code>mantel_partial</code> does so after removing the effect of
-<code>given</code> (such as geographic distances); to compare two distance
-matrices, call <code><a href="mantel.html">mantel()</a></code> or <code><a href="mantel_partial.html">mantel_partial()</a></code> directly. To
-test several variables at once, call <code><a href="permanova.html">permanova()</a></code> with a <code>formula</code>,
-either directly or as <code>dist_test(dm, 'permanova', data = meta, formula = ~ a + b)</code>.</p>
-<p><strong>Flexible name matching</strong></p>
+(<code>given</code>) and test several distance matrices at once. <code>mantel</code> correlates
+<code>dm</code> with the differences between samples' values, and <code>mantel_partial</code>
+does so after removing the effect of <code>given</code> (such as geographic
+distances); to compare two distance matrices, call <code><a href="mantel.html">mantel()</a></code> or
+<code><a href="mantel_partial.html">mantel_partial()</a></code> directly.</p>
+<p><strong>The design</strong></p>
+<p>Each test's <code>design</code>, in <code><a href="dist_tests.html">list_dist_tests()</a></code>, says what it takes, so that
+code can run any test without knowing it.</p><ul><li><p><code>"groups"</code> : One variable, as <code>groups</code> (<code>anosim</code>, <code>mantel</code>, <code>mrpp</code>,
+<code>permdisp</code>). <code>given</code> is an error.</p></li>
+<li><p><code>"model"</code> : <code>groups</code>, and what to adjust for as <code>given</code>
+(<code>permanova</code>, <code>mirkat</code>, <code>mantel_partial</code>).
+<code>dist_test(dm, 'permanova', c('treatment', 'ph'), meta, given = 'site')</code>
+is the model <code>~ treatment + ph + Condition(site)</code>.</p></li>
+</ul><p><strong>Flexible name matching</strong></p>
 <p>Case insensitive and partial matching, ignoring anything but letters. E.g.
 <code>test = 'PERMANOVA'</code> or <code>'perma'</code> selects <code>permanova</code>. Common other names
 also work: <code>'adonis'</code> or <code>'adonis2'</code> for <code>permanova</code>; <code>'betadisper'</code> or
@@ -207,6 +238,23 @@ runs mieco's, to be sure.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Correlation: Spearman's rank correlation rho</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Alternative: greater (r is more positive than by chance)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Treatment, after removing the effect of pH.</span></span></span>
+<span class="r-in"><span>    <span class="fu">dist_test</span><span class="op">(</span><span class="va">dm</span>, <span class="st">'permanova'</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, given <span class="op">=</span> <span class="st">'ph'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 3.396, p = 0.001, z = 8.127</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.2043. Model tested as a whole:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             Df SumOfSqs     R2     F Pr(&gt;F)    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Conditional  1   0.0121 0.0136                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model        2   0.1824 0.2043 3.396  0.001 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residual    26   0.6980 0.7821                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total       29   0.8924 1.0000                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

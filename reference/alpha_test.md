@@ -8,7 +8,15 @@ explain differences in alpha diversity?
 ## Usage
 
 ``` r
-alpha_test(x, test, groups = NULL, data = NULL, formula = NULL, ...)
+alpha_test(
+  x,
+  test,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 ```
 
 ## Arguments
@@ -39,9 +47,10 @@ alpha_test(x, test, groups = NULL, data = NULL, formula = NULL, ...)
   The variable to test: the name of a column of `data`, or a vector with
   one value per sample, matched to the samples of `x` by name when both
   are named, else in the same order. For
-  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-  with `formula`, the name of its term of interest; see below. Each test
-  takes categorical groups, numeric values, or both: see
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  with `given` it may name several columns, the first of them the term
+  of interest; with `formula`, it names the term of interest; see below.
+  Each test takes categorical groups, numeric values, or both: see
   [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md).
 
 - data:
@@ -50,14 +59,16 @@ alpha_test(x, test, groups = NULL, data = NULL, formula = NULL, ...)
   samples of `x` by row name when both have names, else by position.
   Default: `NULL`.
 
-- formula:
+- given:
 
   For
-  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-  the model: a one-sided formula over the columns of `data`, such as
-  `~ treatment + age`, with at most one random intercept,
-  `(1 | subject)`, for repeated measures. The other tests take a formula
-  of one variable, `~ treatment`, as `groups = "treatment"`.
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  (`design = "model"` in
+  [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)),
+  the covariates to adjust for: column names of `data`.
+  `alpha_test(x, 'alpha_lm', 'treatment', meta, given = 'age')` is the
+  model `~ treatment + age`, with `treatment` the term of interest.
+  Default: `NULL`.
 
 - ...:
 
@@ -72,6 +83,16 @@ alpha_test(x, test, groups = NULL, data = NULL, formula = NULL, ...)
   or `method`
   ([`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
   Each test keeps its own defaults.
+
+- formula:
+
+  Instead of `given`, for
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  a model with interactions or repeated measures: a one-sided formula
+  over the columns of `data`, such as `~ treatment * age`, with at most
+  one random intercept, `(1 | subject)`. Give it by name. The other
+  tests take a formula of one variable, `~ treatment`, as
+  `groups = "treatment"`. Default: `NULL`.
 
 ## Value
 
@@ -120,8 +141,9 @@ or add log depth to a model (`~ treatment + log(depth)`).
 **Groups and models.** The group tests compare the samples by one
 variable, `groups`: a column name of `data`, or one value per sample.
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-fits a model, `formula`, of any number of variables; `groups` alone is
-`formula = ~ groups`, and with `formula` it is passed on as
+fits a model of any number of variables: `groups` alone is the model
+`~ groups`, and the covariates to adjust for are named in `given`. With
+`formula`, `groups` is passed on as
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
 `term`, the term of interest (the one `pairwise = TRUE` compares and
 plots show). A one-variable `formula` works for the group tests too.
@@ -210,7 +232,7 @@ tests of distances and of count tables.
 #> 6 0.0002239870
 
     # With a covariate.
-    alpha_test(adiv, 'lm', 'treatment', meta, ~ treatment + age)
+    alpha_test(adiv, 'lm', 'treatment', meta, given = 'age')
 #> # A data.frame: 6 × 8
 #> # Linear Model: sequential F-tests (type I)
 #>   metric   term         df   sum_sq   mean_sq      f den_df  p_value

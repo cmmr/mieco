@@ -90,6 +90,7 @@ Supports partial matching. All non-alpha characters are ignored.</p></dd>
 <li><p><code>means</code> : What the "means" plot of <code><a href="plot.mieco_batch.html">plot.mieco_batch()</a></code> shows.</p></li>
 <li><p><code>func</code> : The function for this method, e.g. <code><a href="batch_combat_seq.html">mieco::batch_combat_seq</a></code></p></li>
 <li><p><code>params</code> : Formal args for <code>func</code>.</p></li>
+<li><p><code>design</code>, <code>seed</code>, <code>tree</code>, <code>added</code> : As in <code><a href="wrappers.html">list_methods()</a></code></p></li>
 </ul><p><strong><code>list_batch_corrections()</code></strong></p>
 <p>The returned object's type and values are controlled with the <code>val</code> and
 <code>nm</code> arguments.</p><ul><li><p><code>val = "data.frame"</code> : The data.frame from which the below options are sourced.</p></li>
@@ -106,11 +107,16 @@ will be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" clas
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="co"># A data.frame of all available methods.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_batch_corrections</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                       name         id              means</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 MMUPHin Batch Correction    mmuphin relative abundance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                   ComBat     combat              value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3               ComBat-seq combat_seq              count</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4                   ConQuR     conqur              count</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           id                     name design              means  seed  tree</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    mmuphin MMUPHin Batch Correction  batch relative abundance FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     combat                   ComBat  batch              value FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 combat_seq               ComBat-seq  batch              count  TRUE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     conqur                   ConQuR  batch              count  TRUE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for MMUPHin's adjust_batch().</span></span></span>
 <span class="r-in"><span>    <span class="fu">match_batch_correction</span><span class="op">(</span><span class="st">'adjust_batch'</span><span class="op">)</span><span class="op">$</span><span class="va">id</span></span></span>

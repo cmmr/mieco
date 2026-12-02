@@ -8,7 +8,7 @@ runs, and their associated functions.
 
 ``` r
 list_count_ords(
-  val = c("data.frame", "list", "func", "id", "name"),
+  val = c("data.frame", "list", "func", "id", "name", "design"),
   nm = c(NA, "id", "name")
 )
 
@@ -43,10 +43,18 @@ A `list` with the following elements.
 
 - `id` : Method ID - also the name of the function, e.g. `"pca"`
 
+- `design` : What it takes of `groups` and `given`: `"none"`, `"groups"`
+  or `"model"`; see
+  [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)
+
 - `func` : The function for this method, e.g.
   [`mieco::pca`](https://cmmr.github.io/mieco/reference/pca.md)
 
 - `params` : Formal args for `func`, e.g. `c("counts", "margin", ...)`
+
+- `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+
+- `added` : The version of mieco that added it
 
 **`list_count_ords()`**
 
@@ -65,6 +73,8 @@ The returned object's type and values are controlled with the `val` and
 
 - `val = "name"` : A character vector of method names.
 
+- `val = "design"` : A character vector of each method's design.
+
 If `nm` is set, then the names of the vector or list will be the method
 ID (`nm="id"`) or name (`nm="name"`). When `val="data.frame"`, the names
 will be applied to the
@@ -77,18 +87,30 @@ will be applied to the
 
     # A data.frame of all available methods.
     list_count_ords()
-#>                                                      name         id
-#> 1                                 Correspondence Analysis         ca
-#> 2                       Canonical Correspondence Analysis        cca
-#> 3                    Double Principal Coordinate Analysis      dpcoa
-#> 4                            Linear Discriminant Analysis        lda
-#> 5  Orthogonal Partial Least Squares Discriminant Analysis     oplsda
-#> 6                            Principal Component Analysis        pca
-#> 7             Partial Least Squares Discriminant Analysis      plsda
-#> 8                                     Redundancy Analysis        rda
-#> 9                                    Robust Aitchison PCA       rpca
-#> 10                      Phylogenetic Robust Aitchison PCA rpca_phylo
-#> 11     Sparse Partial Least Squares Discriminant Analysis     splsda
+#>            id                                                   name design
+#> 1          ca                                Correspondence Analysis   none
+#> 2         cca                      Canonical Correspondence Analysis  model
+#> 3       dpcoa                   Double Principal Coordinate Analysis   none
+#> 4         lda                           Linear Discriminant Analysis groups
+#> 5      oplsda Orthogonal Partial Least Squares Discriminant Analysis groups
+#> 6         pca                           Principal Component Analysis   none
+#> 7       plsda            Partial Least Squares Discriminant Analysis groups
+#> 8         rda                                    Redundancy Analysis  model
+#> 9        rpca                                   Robust Aitchison PCA   none
+#> 10 rpca_phylo                      Phylogenetic Robust Aitchison PCA   none
+#> 11     splsda     Sparse Partial Least Squares Discriminant Analysis groups
+#>     seed  tree added
+#> 1  FALSE FALSE 0.1.0
+#> 2   TRUE FALSE 0.1.0
+#> 3  FALSE  TRUE 0.1.0
+#> 4  FALSE FALSE 0.1.0
+#> 5  FALSE FALSE 0.1.0
+#> 6  FALSE FALSE 0.1.0
+#> 7  FALSE FALSE 0.1.0
+#> 8  FALSE FALSE 0.1.0
+#> 9  FALSE FALSE 0.1.0
+#> 10 FALSE  TRUE 0.1.0
+#> 11 FALSE FALSE 0.1.0
 
     # Find the method for 'prcomp'.
     m <- match_count_ord('prcomp')

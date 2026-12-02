@@ -167,11 +167,11 @@ da_lm(
 
 A data frame with a row per feature (`da_lm()`: per feature and
 covariate), in the order of `counts`, of class
-`c('mieco_da_wilcoxon', 'data.frame')`,
-`c('mieco_da_ttest', 'data.frame')`, or
-`c('mieco_da_lm', 'data.frame')`. Every result starts with `feature`
-(the feature's name, or its index as text) and ends with `p_value`,
-`p_adjusted` (adjusted with `p_adjust`), and `reject`
+`c('mieco_da_wilcoxon', 'mieco_da', 'data.frame')`,
+`c('mieco_da_ttest', 'mieco_da', 'data.frame')`, or
+`c('mieco_da_lm', 'mieco_da', 'data.frame')`. Every result starts with
+`feature` (the feature's name, or its index as text) and ends with
+`p_value`, `p_adjusted` (adjusted with `p_adjust`), and `reject`
 (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
 
 - `da_wilcoxon()`: `w`, Wilcoxon's \\W\\

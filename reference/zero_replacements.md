@@ -49,6 +49,9 @@ A `list` with the following elements.
 - `params` : Formal args for `func`, e.g.
   `c("counts", "margin", "delta")`
 
+- `design`, `seed`, `tree`, `added` : As in
+  [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+
 **`list_zero_replacements()`**
 
 The returned object's type and values are controlled with the `val` and
@@ -78,12 +81,12 @@ will be applied to the
 
     # A data.frame of all available methods.
     list_zero_replacements()
-#>                                    name   id
-#> 1            Multiplicative Replacement mult
-#> 2             Count Zero Multiplicative  czm
-#> 3     Geometric Bayesian-Multiplicative  gbm
-#> 4   Square-Root Bayesian-Multiplicative   sq
-#> 5 Bayes-Laplace Bayesian-Multiplicative   bl
+#>     id                                  name design  seed  tree added
+#> 1 mult            Multiplicative Replacement   none FALSE FALSE 0.1.0
+#> 2  czm             Count Zero Multiplicative   none FALSE FALSE 0.1.0
+#> 3  gbm     Geometric Bayesian-Multiplicative   none FALSE FALSE 0.1.0
+#> 4   sq   Square-Root Bayesian-Multiplicative   none FALSE FALSE 0.1.0
+#> 5   bl Bayes-Laplace Bayesian-Multiplicative   none FALSE FALSE 0.1.0
 
     # Find the method for zCompositions' 'multRepl'.
     m <- match_zero_replacement('multRepl')

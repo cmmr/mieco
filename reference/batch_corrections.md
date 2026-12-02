@@ -52,6 +52,9 @@ A `list` with the following elements.
 
 - `params` : Formal args for `func`.
 
+- `design`, `seed`, `tree`, `added` : As in
+  [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+
 **`list_batch_corrections()`**
 
 The returned object's type and values are controlled with the `val` and
@@ -80,11 +83,16 @@ will be applied to the
 ``` r
     # A data.frame of all available methods.
     list_batch_corrections()
-#>                       name         id              means
-#> 1 MMUPHin Batch Correction    mmuphin relative abundance
-#> 2                   ComBat     combat              value
-#> 3               ComBat-seq combat_seq              count
-#> 4                   ConQuR     conqur              count
+#>           id                     name design              means  seed  tree
+#> 1    mmuphin MMUPHin Batch Correction  batch relative abundance FALSE FALSE
+#> 2     combat                   ComBat  batch              value FALSE FALSE
+#> 3 combat_seq               ComBat-seq  batch              count  TRUE FALSE
+#> 4     conqur                   ConQuR  batch              count  TRUE FALSE
+#>   added
+#> 1 0.1.0
+#> 2 0.1.0
+#> 3 0.1.0
+#> 4 0.1.0
 
     # Find the method for MMUPHin's adjust_batch().
     match_batch_correction('adjust_batch')$id

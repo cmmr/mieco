@@ -62,6 +62,9 @@ A `list` with the following elements.
 
 - `params` : Formal args for `func`, e.g. `c("counts", "margin", ...)`
 
+- `design`, `seed`, `tree`, `added` : As in
+  [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+
 **`list_feature_assocs()`**
 
 The returned object's type and values are controlled with the `val` and
@@ -91,26 +94,26 @@ will be applied to the
 
     # A data.frame of all available measures.
     list_feature_assocs()
-#>                                   name                id          kind lower
-#> 1               Variance of Log Ratios               vlr dissimilarity     0
-#> 2              Proportionality (rho_p)             rho_p    similarity    -1
-#> 3              Proportionality (phi_s)             phi_s dissimilarity     0
-#> 4                   SparCC Correlation            sparcc    similarity    -1
-#> 5 SPIEC-EASI (neighbourhood selection)     spiec_easi_mb    similarity    -1
-#> 6         SPIEC-EASI (graphical lasso) spiec_easi_glasso    similarity    -1
-#> 7                      SECOM (Pearson)     secom_pearson    similarity    -1
-#> 8                     SECOM (Spearman)    secom_spearman    similarity    -1
-#> 9         SECOM (distance correlation)    secom_distance    similarity     0
-#>   upper fisher_z sparse strict
-#> 1   Inf    FALSE  FALSE  FALSE
-#> 2     1    FALSE  FALSE  FALSE
-#> 3   Inf    FALSE  FALSE  FALSE
-#> 4     1     TRUE  FALSE  FALSE
-#> 5     1    FALSE   TRUE  FALSE
-#> 6     1    FALSE   TRUE  FALSE
-#> 7     1     TRUE  FALSE   TRUE
-#> 8     1    FALSE  FALSE   TRUE
-#> 9     1    FALSE  FALSE  FALSE
+#>                  id                                 name design          kind
+#> 1               vlr               Variance of Log Ratios   none dissimilarity
+#> 2             rho_p              Proportionality (rho_p)   none    similarity
+#> 3             phi_s              Proportionality (phi_s)   none dissimilarity
+#> 4            sparcc                   SparCC Correlation   none    similarity
+#> 5     spiec_easi_mb SPIEC-EASI (neighbourhood selection)   none    similarity
+#> 6 spiec_easi_glasso         SPIEC-EASI (graphical lasso)   none    similarity
+#> 7     secom_pearson                      SECOM (Pearson)   none    similarity
+#> 8    secom_spearman                     SECOM (Spearman)   none    similarity
+#> 9    secom_distance         SECOM (distance correlation)   none    similarity
+#>   lower upper fisher_z sparse strict  seed  tree added
+#> 1     0   Inf    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
+#> 2    -1     1    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
+#> 3     0   Inf    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
+#> 4    -1     1     TRUE  FALSE  FALSE  TRUE FALSE 0.1.0
+#> 5    -1     1    FALSE   TRUE  FALSE  TRUE FALSE 0.1.0
+#> 6    -1     1    FALSE   TRUE  FALSE  TRUE FALSE 0.1.0
+#> 7    -1     1     TRUE  FALSE   TRUE  TRUE FALSE 0.1.0
+#> 8    -1     1    FALSE  FALSE   TRUE  TRUE FALSE 0.1.0
+#> 9     0     1    FALSE  FALSE  FALSE  TRUE FALSE 0.1.0
 
     # Find the measure for 'propr'.
     m <- match_feature_assoc('propr')

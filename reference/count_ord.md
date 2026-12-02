@@ -7,7 +7,15 @@ does for the methods that take distances.
 ## Usage
 
 ``` r
-count_ord(counts, method, ...)
+count_ord(
+  counts,
+  method,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 ```
 
 ## Arguments
@@ -26,22 +34,36 @@ count_ord(counts, method, ...)
   access via
   [`list_count_ords()`](https://cmmr.github.io/mieco/reference/count_ords.md).
 
+- groups:
+
+  For a method with a model of the samples, the variables that constrain
+  the ordination: one or more column names of `data`, as in
+  `count_ord(counts, 'rda', c('ph', 'site'), meta)`, or one vector with
+  a value per sample. Several names are an additive model. A supervised
+  method takes one grouping. Not used by the others: see **The design**
+  below. Default: `NULL`.
+
+- data:
+
+  The sample metadata that `groups` and `given` name columns of: a data
+  frame with a row per sample, matched to the samples of `counts` by row
+  name. Default: `NULL`.
+
+- given:
+
+  Column names of `data` whose effect is removed before the ordination
+  is constrained by `groups` (a partial analysis; in a formula,
+  `Condition()`). For the methods whose design is `"model"`. Default:
+  `NULL`.
+
 - ...:
 
   Further arguments for the method's function, such as `n_axes`,
   `margin`, `cpus`,
   [`pca()`](https://cmmr.github.io/mieco/reference/pca.md)'s `norm`,
-  `pseudocount`, and `scale`, or
-  [`rda()`](https://cmmr.github.io/mieco/reference/rda.md)'s and
-  [`cca()`](https://cmmr.github.io/mieco/reference/cca.md)'s `groups`,
-  `data`, and `formula`, or
-  [`lda()`](https://cmmr.github.io/mieco/reference/lda.md)'s,
-  [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md)'s,
-  [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md)'s and
+  `pseudocount`, and `scale`,
   [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)'s
-  `groups` and `data` (and
-  [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)'s
-  `n_features`), or
+  `n_features`,
   [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md)'s
   `tree`, or
   [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md)'s `tree`
@@ -59,8 +81,15 @@ count_ord(counts, method, ...)
   and [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md).
   `seed` is ignored by the methods that have no random parts (all but
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md), whose
-  adjusted \\R^2\\ is found by permutation), so the same arguments can
-  be given to every method.
+  adjusted \\R^2\\ is found by permutation), so the same further
+  arguments can be given to every method.
+
+- formula:
+
+  Instead of `groups` and `given`, for a model with interactions or
+  transformed variables: a one-sided formula over the columns of `data`,
+  such as `~ ph * site + Condition(batch)`. Give it by name. Default:
+  `NULL`.
 
 ## Value
 
@@ -103,6 +132,30 @@ Methods that ordinate distances, such as
 [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) and
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md), are run by
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md).
+
+**The design**
+
+Each method's `design`, in
+[`list_count_ords()`](https://cmmr.github.io/mieco/reference/count_ords.md),
+says what it needs to know about the samples, so that code can run any
+method without knowing it.
+
+- `"none"` : No `groups` or `given` (`pca`, `ca`, `rpca`, `rpca_phylo`,
+  `dpcoa`).
+
+- `"groups"` : One grouping, as `groups` (`lda`, `plsda`, `oplsda`,
+  `splsda`).
+
+- `"model"` : One or more variables as `groups`, and optionally `given`
+  (`rda`, `cca`).
+  `count_ord(counts, 'rda', c('ph', 'site'), meta, given = 'batch')` is
+  the model `~ ph + site + Condition(batch)`.
+
+Giving a method an argument its design doesn't take is an error. The
+`tree` column of
+[`list_count_ords()`](https://cmmr.github.io/mieco/reference/count_ords.md)
+says which methods take a phylogenetic tree: `rpca_phylo`, which needs
+it, and `dpcoa`, which needs it or `taxa_dm`.
 
 **Flexible name matching**
 

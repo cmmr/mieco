@@ -55,11 +55,11 @@ da_test() runs, and their associated functions."><meta property="og:image" conte
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">list_da_tests</span><span class="op">(</span></span>
-<span>  val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data.frame"</span>, <span class="st">"list"</span>, <span class="st">"func"</span>, <span class="st">"id"</span>, <span class="st">"name"</span><span class="op">)</span>,</span>
+<span>  val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data.frame"</span>, <span class="st">"list"</span>, <span class="st">"func"</span>, <span class="st">"id"</span>, <span class="st">"name"</span>, <span class="st">"design"</span><span class="op">)</span>,</span>
 <span>  nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="st">"id"</span>, <span class="st">"name"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">match_da_test</span><span class="op">(</span><span class="va">method</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">match_da_test</span><span class="op">(</span><span class="va">test</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -77,7 +77,7 @@ Default is <code>"id"</code> when <code>val</code> is <code>"list"</code> or <co
 default is <code>NA</code> (no name).</p></dd>
 
 
-<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
 <dd><p>The name of a DA method to search for. Supports partial
 matching. All non-alpha characters are ignored.</p></dd>
 
@@ -87,8 +87,8 @@ matching. All non-alpha characters are ignored.</p></dd>
     <p><strong><code>match_da_test()</code></strong></p>
 <p>A <code>list</code> with the following elements.</p><ul><li><p><code>name</code> : Method name, e.g. <code>"Welch t-test"</code></p></li>
 <li><p><code>id</code> : Method ID - also the name of the function, e.g. <code>"da_ttest"</code></p></li>
-<li><p><code>design</code> : <code>"groups"</code> (one grouping, given as <code>groups</code>) or <code>"formula"</code>
-(a model, given as <code>formula</code> and/or <code>groups</code>)</p></li>
+<li><p><code>design</code> : <code>"groups"</code> (one grouping, given as <code>groups</code>) or <code>"model"</code>
+(a model: <code>groups</code> and <code>given</code>, or <code>formula</code>)</p></li>
 <li><p><code>effect</code> : The result's column of effect sizes, e.g. <code>"log2_fc"</code>, or
 <code>NA</code> (ANCOM gives none)</p></li>
 <li><p><code>base</code> : The base of the effect sizes' logs: <code>"e"</code>, <code>"2"</code>, or <code>"norm"</code>
@@ -102,6 +102,8 @@ LEfSe's LDA scores (a magnitude, with the class in <code>enriched</code>) and fo
 ANCOM</p></li>
 <li><p><code>func</code> : The function for this method, e.g. <code><a href="da_wilcoxon.html">mieco::da_ttest</a></code></p></li>
 <li><p><code>params</code> : Formal args for <code>func</code>, e.g. <code>c("counts", "groups", ...)</code></p></li>
+<li><p><code>seed</code>, <code>tree</code> : Whether it takes <code>seed</code>, and a phylogenetic <code>tree</code></p></li>
+<li><p><code>added</code> : The version of mieco that added it</p></li>
 </ul><p><strong><code>list_da_tests()</code></strong></p>
 <p>The returned object's type and values are controlled with the <code>val</code> and
 <code>nm</code> arguments.</p><ul><li><p><code>val = "data.frame"</code> : The data.frame from which the below options are sourced.</p></li>
@@ -109,6 +111,7 @@ ANCOM</p></li>
 <li><p><code>val = "func"</code> : A list of functions.</p></li>
 <li><p><code>val = "id"</code> : A character vector of method IDs.</p></li>
 <li><p><code>val = "name"</code> : A character vector of method names.</p></li>
+<li><p><code>val = "design"</code> : A character vector of each method's design.</p></li>
 </ul><p>If <code>nm</code> is set, then the names of the vector or list will be the method ID
 (<code>nm="id"</code>) or name (<code>nm="name"</code>). When <code>val="data.frame"</code>, the names will
 be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames()</a></code> property of the <code>data.frame</code>.</p>
@@ -119,52 +122,54 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available methods.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_da_tests</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                        name                id  design</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    Analysis of Composition of Microbiomes             ancom  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                  ANCOM-BC           ancombc formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                 ANCOM-BC2          ancombc2 formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4              Dirichlet-Multinomial t-test     dirmult_ttest  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        Dirichlet-Multinomial Linear Model        dirmult_lm formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6                    Wilcoxon Rank-Sum Test       da_wilcoxon  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7                              Welch t-test          da_ttest  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8                              Linear Model             da_lm formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9                                 fastANCOM         fastancom formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10                                    LinDA             linda formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                MaAsLin 2          maaslin2 formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12                                MaAsLin 3          maaslin3 formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13                                   DESeq2            deseq2 formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14                               limma-voom        limma_voom formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15                                    limma             limma formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16                                    edgeR             edger formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17              edgeR likelihood-ratio test         edger_lrt formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18                         edgeR exact test       edger_exact  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19                                    LEfSe             lefse  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20               Indicator Species Analysis indicator_species  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21 metagenomeSeq (zero-inflated log-normal)     metagenomeseq  groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22   metagenomeSeq (zero-inflated Gaussian) metagenomeseq_zig formula</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            effect base zero_free_ok signed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1            &lt;NA&gt; &lt;NA&gt;         TRUE  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          log_fc    e         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3          log_fc    e         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4         log2_fc    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        estimate    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     median_diff norm         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7            diff norm         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8        estimate norm         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9         log2_fc    2         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10        log2_fc    2         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11           coef    2         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 coef_abundance    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13        log2_fc    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14        log2_fc    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15       estimate norm         TRUE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16        log2_fc    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17        log2_fc    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18        log2_fc    2        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19      lda_score &lt;NA&gt;         TRUE  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20           stat &lt;NA&gt;        FALSE  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21         log_fc    e        FALSE   TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22        log2_fc    2        FALSE   TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   id                                     name design</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1              ancom   Analysis of Composition of Microbiomes groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2            ancombc                                 ANCOM-BC  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3           ancombc2                                ANCOM-BC2  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      dirmult_ttest             Dirichlet-Multinomial t-test groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         dirmult_lm       Dirichlet-Multinomial Linear Model  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6        da_wilcoxon                   Wilcoxon Rank-Sum Test groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7           da_ttest                             Welch t-test groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8              da_lm                             Linear Model  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9          fastancom                                fastANCOM  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10             linda                                    LinDA  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11          maaslin2                                MaAsLin 2  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12          maaslin3                                MaAsLin 3  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13            deseq2                                   DESeq2  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14        deseq2_lrt             DESeq2 likelihood-ratio test  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15        limma_voom                               limma-voom  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16             limma                                    limma  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17             edger                                    edgeR  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18         edger_lrt              edgeR likelihood-ratio test  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19       edger_exact                         edgeR exact test groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20             lefse                                    LEfSe groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21 indicator_species               Indicator Species Analysis groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22     metagenomeseq metagenomeSeq (zero-inflated log-normal) groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23 metagenomeseq_zig   metagenomeSeq (zero-inflated Gaussian)  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            effect base zero_free_ok signed  seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1            &lt;NA&gt; &lt;NA&gt;         TRUE  FALSE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          log_fc    e         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          log_fc    e         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         log2_fc    2        FALSE   TRUE  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        estimate    2        FALSE   TRUE  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     median_diff norm         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7            diff norm         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8        estimate norm         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9         log2_fc    2         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10        log2_fc    2         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11           coef    2         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 coef_abundance    2        FALSE   TRUE  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16       estimate norm         TRUE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20      lda_score &lt;NA&gt;         TRUE  FALSE  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21           stat &lt;NA&gt;        FALSE  FALSE  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22         log_fc    e        FALSE   TRUE FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for 'Mann-Whitney'.</span></span></span>
 <span class="r-in"><span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">match_da_test</span><span class="op">(</span><span class="st">'Mann-Whitney'</span><span class="op">)</span></span></span>

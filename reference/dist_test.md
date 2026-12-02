@@ -8,7 +8,15 @@ explain the differences between samples?
 ## Usage
 
 ``` r
-dist_test(dm, test, groups, data = NULL, ...)
+dist_test(
+  dm,
+  test,
+  groups = NULL,
+  data = NULL,
+  given = NULL,
+  ...,
+  formula = NULL
+)
 ```
 
 ## Arguments
@@ -34,12 +42,24 @@ dist_test(dm, test, groups, data = NULL, ...)
   columns (or a vector with one value per row of `data`). Each method
   takes categorical groups, numeric values, or both: see
   [`list_dist_tests()`](https://cmmr.github.io/mieco/reference/dist_tests.md).
+  For `permanova`, also several column names, tested together as an
+  additive model.
 
 - data:
 
   Optional sample metadata: a data frame with one row per sample,
-  holding `groups` (and `strata`) as columns. Rows are matched to the
-  samples in `dm` by row name. Default: `NULL`.
+  holding `groups`, `given` (and `strata`) as columns. Rows are matched
+  to the samples in `dm` by row name. Default: `NULL`.
+
+- given:
+
+  What to adjust for, for the methods whose design is `"model"`: column
+  names of `data`. For `permanova`, their effect is removed before
+  `groups` is tested (in a formula, `Condition()`); for `mirkat`, they
+  are its covariates; for `mantel_partial`, which requires it, one
+  column, or the distances to control for (see
+  [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md)).
+  Default: `NULL`.
 
 - ...:
 
@@ -48,11 +68,18 @@ dist_test(dm, test, groups, data = NULL, ...)
   own, such as `weights` for
   [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md) or `method`
   (the correlation) for
-  [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), or
-  `given` for
-  [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md).
-  Each method keeps its own defaults. For `mantel` and `mantel_partial`,
+  [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md). Each
+  method keeps its own defaults. For `mantel` and `mantel_partial`,
   `groups` is passed as the function's `y`.
+
+- formula:
+
+  Instead of `groups` and `given`, a model for
+  [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
+  with interactions or transformed variables, such as
+  `~ treatment * site`; or instead of `given`,
+  [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md)'s
+  covariates. Give it by name. Default: `NULL`.
 
 ## Value
 
@@ -84,17 +111,28 @@ that takes only categorical groups gives an error for numbers, and the
 reverse. `mirkat` takes a continuous outcome (numbers) or a binary one
 (two categories), and
 [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md) can also
-adjust for covariates (`formula`) and test several distance matrices at
+adjust for covariates (`given`) and test several distance matrices at
 once. `mantel` correlates `dm` with the differences between samples'
 values, and `mantel_partial` does so after removing the effect of
 `given` (such as geographic distances); to compare two distance
 matrices, call
 [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) or
 [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md)
-directly. To test several variables at once, call
-[`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
-with a `formula`, either directly or as
-`dist_test(dm, 'permanova', data = meta, formula = ~ a + b)`.
+directly.
+
+**The design**
+
+Each test's `design`, in
+[`list_dist_tests()`](https://cmmr.github.io/mieco/reference/dist_tests.md),
+says what it takes, so that code can run any test without knowing it.
+
+- `"groups"` : One variable, as `groups` (`anosim`, `mantel`, `mrpp`,
+  `permdisp`). `given` is an error.
+
+- `"model"` : `groups`, and what to adjust for as `given` (`permanova`,
+  `mirkat`, `mantel_partial`).
+  `dist_test(dm, 'permanova', c('treatment', 'ph'), meta, given = 'site')`
+  is the model `~ treatment + ph + Condition(site)`.
 
 **Flexible name matching**
 
@@ -192,4 +230,21 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
 #> Samples: 30
+
+    # Treatment, after removing the effect of pH.
+    dist_test(dm, 'permanova', 'treatment', meta, given = 'ph')
+#> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
+#> 
+#> F = 3.396, p = 0.001, z = 8.127
+#> Permutations: 999 (free)
+#> 
+#> Model R2 = 0.2043. Model tested as a whole:
+#> 
+#>             Df SumOfSqs     R2     F Pr(>F)    
+#> Conditional  1   0.0121 0.0136                 
+#> Model        2   0.1824 0.2043 3.396  0.001 ***
+#> Residual    26   0.6980 0.7821                 
+#> Total       29   0.8924 1.0000                 
+#> ---
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 ```

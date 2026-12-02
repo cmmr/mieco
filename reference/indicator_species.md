@@ -142,7 +142,8 @@ indicator_species(
 ## Value
 
 A data frame with one row per feature, in the order of `counts`, of
-class `c('mieco_indicator_species', 'data.frame')`, with columns:
+class `c('mieco_indicator_species', 'mieco_da', 'data.frame')`, with
+columns:
 
 - `feature`: The feature's name (its column number, as text, when
   `counts` has no feature names).
