@@ -338,7 +338,7 @@ reference:
   - sourcetracker
 
 - title: Longitudinal
-  desc: Repeated measures of the same subjects over time (q2-longitudinal). Each subject's change from one time point to the next or from a baseline, a control chart of a variable over time, distances between subjects in how their features vary together (NMIT, then tested with permanova()), and the features that change most predictably over time (feature volatility, with random_forest()).
+  desc: Repeated measures of the same subjects over time (q2-longitudinal). One number per subject (its mean, slope, area under the curve or change from baseline), for an ordinary test of the subjects. Each subject's change from one time point to the next or from a baseline, a control chart of a variable over time, distances between subjects in how their features vary together (NMIT, then tested with permanova()), and the features that change most predictably over time (feature volatility, with random_forest()).
   contents:
   - first_differences
   - first_distances
@@ -347,6 +347,7 @@ reference:
   - plot_longitudinal
   - feature_volatility
   - plot.mieco_feature_volatility
+  - subject_summary
 
 - title: Prediction
   desc: Predict each sample's class or a number from its features with a random forest (q2-sample-classifier's workflow on scikit-learn's trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum's and coda4microbiome's), which picks out the features whose log ratio predicts the outcome.

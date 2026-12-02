@@ -367,7 +367,7 @@ plots read.
   means the packages that come with R: base, compiler, datasets,
   grDevices, graphics, grid, methods, parallel, splines, stats, stats4,
   tcltk, tools and utils. Check a new name with
-  `exists('<name>', asNamespace('<pkg>'))` over those. This is why
+  `exists('<name>', asNamespace('<pkg>'), inherits = FALSE)` over those. This is why
   `mahalanobis_distance()` has its suffix (`stats::mahalanobis()`).
 - **Test families keep their names** (decided 2026-12-02): `alpha_test()`
   and its `alpha_*` tests, and `da_test()` and its `da_*` tests, are named
@@ -448,7 +448,7 @@ can't be mistaken for one another:
 | Source tracking | ✓ `sourcetracker`, `feast` |
 | Quality control | ✓ `decontam`, ✓ `decontam_not` |
 | Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune` |
-| Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility` |
+| Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility`, ✓ `subject_summary` |
 | Prediction | ✓ `random_forest` |
 | Summaries and figures | ✓ `core_features` (and `core_abundance`), ✓ `shared_features`, ✓ `abundance_plot` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |

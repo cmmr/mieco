@@ -125,6 +125,7 @@ Other longitudinal:
 \code{\link[=feature_volatility]{feature_volatility()}},
 \code{\link[=first_differences]{first_differences()}},
 \code{\link[=first_distances]{first_distances()}},
-\code{\link[=nmit]{nmit()}}
+\code{\link[=nmit]{nmit()}},
+\code{\link[=subject_summary]{subject_summary()}}
 }
 \concept{longitudinal}

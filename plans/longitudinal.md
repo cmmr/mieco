@@ -666,3 +666,67 @@ Implemented in `0d00ddb` on 2026-11-26.
   has 391 tests; on the tree merged with items 69 and 78, 33,933 tests at
   home and 477 in CRAN mode passed, and `R CMD check` gave the one NOTE
   (installed size).
+
+
+## `subject_summary()` (D4, 2026-12-02)
+
+One number per subject, so that an ordinary test of one value per subject
+can follow: the summary-measures analysis of serial measurements (Matthews
+et al. 1990, BMJ 300:230). Part of the rbiom statistics gaps (D1–D6);
+mieco's own code, no port.
+
+Agreed with the user before writing it:
+
+- **Name and signature:** `subject_summary(x, subjects, states = NULL,
+  data = NULL, measure = 'mean', baseline = NULL)`. The user asked whether
+  "subject" was the right word (it suggests a person); the alternatives
+  (`series`, `id`, `individuals`, `units`, `clusters`, `key`) were laid
+  out, and the user kept `subjects`, the family's glossary word. The docs
+  define a subject as "whatever was sampled repeatedly (a person, a mouse,
+  a plot of soil, a bioreactor)".
+- **Measures:** `'mean'`; `'slope'` (least squares, per unit of
+  `states`); `'auc'` (trapezoids, divided by the subject's follow-up time,
+  so subjects followed for different times are comparable); `'change'`
+  (last time point minus `baseline`, by default the subject's own first).
+- **Result:** a data frame, a row per subject (row names), with the
+  subject column, the columns of `data` constant within each subject,
+  `n_samples`, and a column per metric; so `alpha_wilcoxon(s[metrics],
+  'group', s)` follows.
+
+Made while implementing:
+
+- **`x`** is read as the `alpha_` tests read it (`alpha_values()`): a
+  vector, or a matrix or data frame with a column per metric. Non-finite
+  values are left out of their subject's summary, one warning per metric.
+  Not a column name of `data` and not a count table, unlike
+  `first_differences()`: the result feeds the `alpha_` tests.
+- **Missing metadata follows the general rule** (`na_rule()`: left out,
+  one warning), not the longitudinal family's exception (an error): a
+  sample left out only drops out of its own subject's summary, and no
+  pairs are unbalanced.
+- **`states` is optional for `'mean'`** (an error for the others).
+  `baseline` must be one of `states`' values and is only for `'change'`.
+- **Replicates** (several samples of a subject at one time point) are
+  averaged first for `'auc'` and `'change'`; `'mean'` and `'slope'` use
+  every sample.
+- **Too few values** (no values; one time point for `'slope'` / `'auc'`;
+  no value at the baseline or after it for `'change'`): `NA`, with one
+  warning per metric naming the subjects.
+- **Columns kept from `data`:** atomic columns with one value (`NA`
+  counting as a value) within every subject, except `states`'s; a column
+  with a metric's name is dropped in favour of the metric; a metric named
+  like the subject column or `n_samples` is an error. A factor `subjects`
+  stays a factor of the levels used.
+- **Kind:** a plain data frame (no class), with attributes `measure` and
+  `baseline`. It is input for other functions (values plus metadata per
+  subject), as alpha diversity values and count tables stay plain; none
+  of the kinds in README's table fits.
+- **Tests:** `tests/full/test-subject_summary.r` (88): every measure
+  against base R per subject (`mean()`, `lm()`, the trapezoidal rule,
+  differences) at 1e-12; a constant and a straight line; baselines;
+  input types and matching; factor order; replicates; missing values in
+  `x` and in metadata; the columns kept; a Wilcoxon test of the result;
+  errors. One smoke line.
+- Not in the brief, so not done: a simulation (D3, D5, D6 have one). The
+  test that follows is an ordinary test of independent values, correct by
+  construction once the subjects are independent.

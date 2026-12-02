@@ -268,6 +268,8 @@
   expect_true(inherits(fdi, 'mieco_first_differences') && nrow(fdi) == 15L && all(is.finite(fdi$difference)))
   fdt <- first_distances(dm, 'subj', 'day', lm_meta, baseline = 0)
   expect_true(inherits(fdt, 'mieco_first_distances') && nrow(fdt) == 15L && all(fdt$distance >= 0))
+  sus <- subject_summary(shan, 'subj', 'day', lm_meta, measure = 'auc')
+  expect_true(is.data.frame(sus) && nrow(sus) == 5L && all(is.finite(sus$shan)) && identical(names(sus), c('subj', 'n_samples', 'shan')))
   vol <- volatility(shan, 'subj', 'day', 'grp', lm_meta, n_bootstraps = 50L)
   expect_true(inherits(vol, 'mieco_volatility') && nrow(vol$means) == 8L && all(is.finite(vol$global)))
   fvo <- feature_volatility(counts, 'subj', 'day', 'grp', lm_meta, n_trees = 10L, n_bootstraps = 50L, cpus = cpus)

@@ -426,6 +426,9 @@ export(feature_volatility)
 S3method(plot, mieco_feature_volatility)
 S3method(print, mieco_feature_volatility)
 
+# One number per subject (subject_summary.r)
+export(subject_summary)
+
 # Batch correction (batch_correct.r, batch_mmuphin.r, batch_combat.r,
 # batch_combat_seq.r, batch_conqur.r)
 export(combat)
