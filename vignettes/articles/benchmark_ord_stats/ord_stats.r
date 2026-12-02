@@ -144,7 +144,7 @@ agree('PCoA (Cailliez)', 'vegan::wcmdscale', 'eigenvalues',     rel_diff(attr(x,
 
 results$permanova <- timed(
   'PERMANOVA', iterations = 5,
-  'mieco'          = mieco::permanova(dm, 'country', meta, permutations = 999, cpus = CPUS),
+  'mieco'          = mieco::permanova(dm, 'country', meta, permutations = 1000, cpus = CPUS),
   'vegan'            = vegan::adonis2(dm ~ country, data = meta, permutations = 999),
   'vegan (parallel)' = vegan::adonis2(dm ~ country, data = meta, permutations = 999, parallel = CPUS) )
 
@@ -158,7 +158,7 @@ agree('PERMANOVA', 'vegan::adonis2', 'p-value',           same_p(x$p_value, vg$`
 
 results$permdisp <- timed(
   'PERMDISP', iterations = 5,
-  'mieco'          = mieco::permdisp(dm, 'country', meta, type = 'centroid', permutations = 999, cpus = CPUS),
+  'mieco'          = mieco::permdisp(dm, 'country', meta, type = 'centroid', permutations = 1000, cpus = CPUS),
   'vegan'            = vegan::permutest(vegan::betadisper(dm, meta$country, type = 'centroid'), permutations = 999),
   'vegan (parallel)' = vegan::permutest(vegan::betadisper(dm, meta$country, type = 'centroid'), permutations = 999, parallel = CPUS) )
 
@@ -173,7 +173,7 @@ agree('PERMDISP', 'vegan::permutest',  'p-value',                same_p(x$p_valu
 
 results$anosim <- timed(
   'ANOSIM', iterations = 3,
-  'mieco'          = mieco::anosim(dm, 'country', meta, permutations = 999, cpus = CPUS),
+  'mieco'          = mieco::anosim(dm, 'country', meta, permutations = 1000, cpus = CPUS),
   'vegan'            = vegan::anosim(dm, meta$country, permutations = 999),
   'vegan (parallel)' = vegan::anosim(dm, meta$country, permutations = 999, parallel = CPUS) )
 
@@ -186,7 +186,7 @@ agree('ANOSIM', 'vegan::anosim', 'p-value',          same_p(x$p_value, vg$signif
 
 results$mrpp <- timed(
   'MRPP', iterations = 3,
-  'mieco'          = mieco::mrpp(dm, 'country', meta, permutations = 999, cpus = CPUS),
+  'mieco'          = mieco::mrpp(dm, 'country', meta, permutations = 1000, cpus = CPUS),
   'vegan'            = vegan::mrpp(dm, meta$country, permutations = 999),
   'vegan (parallel)' = vegan::mrpp(dm, meta$country, permutations = 999, parallel = CPUS) )
 
@@ -200,7 +200,7 @@ agree('MRPP', 'vegan::mrpp', 'p-value',              same_p(x$p_value, vg$Pvalue
 
 results$mantel <- timed(
   'Mantel', iterations = 5,
-  'mieco'          = mieco::mantel(dm, age_dm, permutations = 999, cpus = CPUS),
+  'mieco'          = mieco::mantel(dm, age_dm, permutations = 1000, cpus = CPUS),
   'vegan'            = vegan::mantel(dm, age_dm, permutations = 999),
   'vegan (parallel)' = vegan::mantel(dm, age_dm, permutations = 999, parallel = CPUS),
   'ade4'             = ade4::mantel.rtest(dm, age_dm, nrepet = 999),
@@ -267,7 +267,7 @@ agree('PCA', 'stats::prcomp', 'eigenvalues',       rel_diff(attr(x, 'eig'), pr$s
 
 results$envfit <- timed(
   'envfit', iterations = 5,
-  'mieco' = mieco::envfit(ord, meta, permutations = 999, cpus = CPUS),
+  'mieco' = mieco::envfit(ord, meta, permutations = 1000, cpus = CPUS),
   'vegan'   = vegan::envfit(ord, meta, permutations = 999) )
 
 x  <- mieco::envfit(ord, meta, permutations = perms, cpus = CPUS)

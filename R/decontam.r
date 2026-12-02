@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# decontam(), decontam_not() and decontam_frequency_plot(): an R and C port
+# decontam(), decontam_not() and decontam_plot(): an R and C port
 # (with src/decontam.c) of isContaminant(), isNotContaminant(),
 # isContaminantFrequency(), isContaminantPrevalence() and fish.combine()
 # (R/decontam.R) and of plot_frequency()'s fitted lines (R/plotting.R) from
@@ -426,7 +426,7 @@
 #'   `NA` frequency scores, where decontam stops.
 #' * One `threshold` for `'either'` or `'both'` is used for both tests
 #'   without a message.
-#' * decontam's `plot_frequency()` is [decontam_frequency_plot()], drawn
+#' * decontam's `plot_frequency()` is [decontam_plot()], drawn
 #'   with base graphics, and the score histogram and the prevalence plot
 #'   are `plot()` methods.
 #'
@@ -451,7 +451,7 @@
 #' Microbiology*, 27, 105–117. \doi{10.1016/j.tim.2018.11.003}
 #'
 #' @seealso [plot.mieco_decontam()] for the score histogram and the
-#'   prevalence plot, and [decontam_frequency_plot()] for a feature's
+#'   prevalence plot, and [decontam_plot()] for a feature's
 #'   frequency against `conc`.
 #'
 #' @export
@@ -488,7 +488,7 @@
 #'     # Plots
 #'     plot(res)
 #'     plot(res, 'prevalence')
-#'     decontam_frequency_plot(counts, c('F1', 'F5'), conc, neg)
+#'     decontam_plot(counts, c('F1', 'F5'), conc, neg)
 #'
 decontam <- function (
     counts, conc = NULL, neg = NULL, data = NULL, margin = 1L,
@@ -930,7 +930,7 @@ decontam_combine <- function (m, how) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [decontam_frequency_plot()]
+#' @seealso [decontam_plot()]
 #'
 #' @export
 #' @examples
@@ -1125,9 +1125,9 @@ decontam_plot_prevalence <- function (x, legend, ...) {
 #'     counts[, 1:2] <- round(counts[, 1:2] * 5 / conc)
 #'
 #'     # F1 is a contaminant, F5 is not.
-#'     decontam_frequency_plot(counts, c('F1', 'F5'), conc, neg)
+#'     decontam_plot(counts, c('F1', 'F5'), conc, neg)
 #'
-decontam_frequency_plot <- function (
+decontam_plot <- function (
     counts, features, conc, neg = NULL, data = NULL, margin = 1L,
     norm = 'percent', models = TRUE, log = TRUE, legend = 'topright', ... ) {
 

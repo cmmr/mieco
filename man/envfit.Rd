@@ -68,7 +68,9 @@ any column of \code{data}, as \code{vegan::envfit()} does. \code{counts} must no
 have any.
 Default: \code{FALSE}, which stops with an error if there are any.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -139,7 +141,7 @@ of \eqn{X}, as in a one-way MANOVA.
 
 The p-value is the proportion of permutations of the samples, counting
 the observed data, with an \eqn{r^2} at least as large: \eqn{(1 +
-\#\{r^2_{perm} \ge r^2\}) / (1 + permutations)}. As in \code{vegan::envfit()},
+\#\{r^2_{perm} \ge r^2\}) / permutations}. As in \code{vegan::envfit()},
 permuted values within \code{sqrt(.Machine$double.eps)} of the observed one
 count as ties.
 

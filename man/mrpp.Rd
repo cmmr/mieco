@@ -61,7 +61,9 @@ p-values for multiple testing: one of \code{stats::p.adjust.methods}
 matches them. Giving it without \code{pairwise = TRUE} is an error.
 Default: \code{'holm'}.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -92,7 +94,7 @@ than the observed one.
 \item \code{z}: The standardized effect size,
 \code{(delta - mean(delta_perm)) / sd(delta_perm)}. Negative when samples
 are closer within groups than expected by chance.
-\item \code{n_perm}: The number of permutations.
+\item \code{n_perm}: The number of permutations, the observed one included.
 \item \code{expected_delta}: The expected \eqn{\delta} under the null hypothesis:
 the mean of all the distances.
 \item \code{A}: Chance-corrected within-group agreement,
@@ -143,7 +145,7 @@ negative when they are less alike.
 
 For each permutation, the group labels are shuffled among the samples and
 \eqn{\delta} is recomputed. The p-value is
-\eqn{(1 + \#\{\delta_{perm} \le \delta\}) / (1 + permutations)}. As in
+\eqn{(1 + \#\{\delta_{perm} \le \delta\}) / permutations}. As in
 \code{vegan::mrpp()}, permuted values within \code{sqrt(.Machine$double.eps)} of the
 observed one count as ties. The standardized effect size \eqn{z} compares
 the observed \eqn{\delta} with the permuted ones, using their mean and

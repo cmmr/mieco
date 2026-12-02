@@ -50,12 +50,12 @@
   ord <- ex$pco
   env <- ex$env
 
-  res <- envfit(ord, env, permutations = 99, cpus = 1)
+  res <- envfit(ord, env, permutations = 100, cpus = 1)
 
   expect_inherits(res, 'mieco_envfit')
   expect_inherits(res, 'data.frame')
   expect_identical(names(res), c('variable', 'level', 'PCoA1', 'PCoA2', 'PCoA3', 'r2', 'p_value', 'z'))
-  expect_identical(attr(res, 'n_perm'), 99L)
+  expect_identical(attr(res, 'n_perm'), 100L)
   expect_identical(
     rownames(res),
     c('N', 'P', 'K', 'Ca', 'pH', 'Humdepth', 'grazedno', 'grazedyes',
@@ -97,24 +97,24 @@
   expect_identical(res0$r2, res$r2)
 
   # axes: indices or names; NULL = all.
-  a12 <- envfit(ord, env, axes = 1:2, permutations = 9, cpus = 1)
+  a12 <- envfit(ord, env, axes = 1:2, permutations = 10, cpus = 1)
   expect_identical(names(a12)[3:4], c('PCoA1', 'PCoA2'))
-  expect_identical(a12, envfit(ord, env, axes = c('PCoA1', 'PCoA2'), permutations = 9, cpus = 1))
-  a3 <- envfit(ord, env, axes = 3, permutations = 9, cpus = 1)
+  expect_identical(a12, envfit(ord, env, axes = c('PCoA1', 'PCoA2'), permutations = 10, cpus = 1))
+  a3 <- envfit(ord, env, axes = 3, permutations = 10, cpus = 1)
   expect_identical(names(a3)[3], 'PCoA3')
   expect_equal(abs(a3$PCoA3[1:6]), rep(1, 6))
 
   # A plain matrix without names; a data frame `ord`.
   m <- unname(ord)
-  r <- envfit(m, unname(as.matrix(env[1:3])), permutations = 9, cpus = 1)
+  r <- envfit(m, unname(as.matrix(env[1:3])), permutations = 10, cpus = 1)
   expect_identical(names(r), c('variable', 'level', 'Dim1', 'Dim2', 'Dim3', 'r2', 'p_value', 'z'))
   expect_identical(r$variable, c('V1', 'V2', 'V3'))
   expect_equal(
-    unname(as.matrix(envfit(as.data.frame(ord), env, permutations = 9, cpus = 1)[3:7])),
-    unname(as.matrix(envfit(ord, env, permutations = 9, cpus = 1)[3:7])) )
+    unname(as.matrix(envfit(as.data.frame(ord), env, permutations = 10, cpus = 1)[3:7])),
+    unname(as.matrix(envfit(ord, env, permutations = 10, cpus = 1)[3:7])) )
 
   # A single vector or factor.
-  g <- envfit(ord, setNames(env$grazed, rownames(env)), permutations = 9, cpus = 1)
+  g <- envfit(ord, setNames(env$grazed, rownames(env)), permutations = 10, cpus = 1)
   expect_identical(rownames(g), c('groupno', 'groupyes'))
   expect_equal(unique(g$r2), res$r2[7])
 
@@ -122,7 +122,7 @@
   env_rev <- env
   for (v in names(env)) if (!is.numeric(env[[v]]))
     env_rev[[v]] <- factor(env[[v]], rev(sort(unique(as.character(env[[v]])))))
-  rev_res <- envfit(ord, env_rev, permutations = 99, cpus = 1)
+  rev_res <- envfit(ord, env_rev, permutations = 100, cpus = 1)
   expect_identical(attr(rev_res, 'r2_perm'), attr(res, 'r2_perm'))
   by_name <- function (x) { x <- x[order(x$variable, x$level), ]; rownames(x) <- NULL; x }
   expect_identical(by_name(rev_res), by_name(res))
@@ -133,32 +133,32 @@
 
   shuf <- env[c(24:1), ]
   expect_identical(
-    envfit(ord, shuf, permutations = 49, cpus = 1)[, -1],
-    envfit(ord, env,  permutations = 49, cpus = 1)[, -1] )
+    envfit(ord, shuf, permutations = 50, cpus = 1)[, -1],
+    envfit(ord, env,  permutations = 50, cpus = 1)[, -1] )
 
   # Extra rows in `data` are ignored.
   extra <- rbind(env, env[1, ])
   rownames(extra)[25] <- 'other'
   expect_identical(
-    envfit(ord, extra, permutations = 49, cpus = 1),
-    envfit(ord, env,   permutations = 49, cpus = 1) )
+    envfit(ord, extra, permutations = 50, cpus = 1),
+    envfit(ord, env,   permutations = 50, cpus = 1) )
 
   # Row names that are only numbers (as here) count as names only when
   # they all match; otherwise rows are matched by position.
-  expect_error(envfit(ord, env[-1, ], permutations = 9), '`data` has 23 rows, but `ord` has 24 samples')
+  expect_error(envfit(ord, env[-1, ], permutations = 10), '`data` has 23 rows, but `ord` has 24 samples')
   named <- ord
   rownames(named) <- paste0('S', rownames(ord))
   envn <- env
   rownames(envn) <- rownames(named)
-  expect_error(envfit(named, envn[-1, ], permutations = 9), "1 sample in `ord` has no row in `data`: 'S18'")
-  expect_error(envfit(named, envn[-1:-2, ], permutations = 9), '2 samples in `ord` have no row in `data`')
+  expect_error(envfit(named, envn[-1, ], permutations = 10), "1 sample in `ord` has no row in `data`: 'S18'")
+  expect_error(envfit(named, envn[-1:-2, ], permutations = 10), '2 samples in `ord` have no row in `data`')
 
 
 
   # Count tables: dense, sparse (Matrix, slam), samples in columns. ====
 
   cnt <- ex$counts
-  r1  <- envfit(ord, counts = cnt, permutations = 99, cpus = 1)
+  r1  <- envfit(ord, counts = cnt, permutations = 100, cpus = 1)
 
   expect_identical(r1$variable, colnames(cnt))
   expect_identical(rownames(r1), colnames(cnt))
@@ -168,7 +168,7 @@
   cna <- cnt
   cna[2, 2] <- NA
   for (nm in c('none', 'binary', 'percent'))
-    expect_error(envfit(ord, counts = cna, norm = nm, permutations = 9, cpus = 1), '`counts` must not contain NA', info = nm)
+    expect_error(envfit(ord, counts = cna, norm = nm, permutations = 10, cpus = 1), '`counts` must not contain NA', info = nm)
 
   # A constant taxon: r2 = 0, no arrow, p = NA.
   const <- which(apply(cnt, 2, function (x) length(unique(x)) == 1))
@@ -179,35 +179,35 @@
   # Same as a data frame of the same columns.
   expect_equal(
     unname(as.matrix(r1[3:7])),
-    unname(as.matrix(envfit(ord, as.data.frame(cnt), permutations = 99, cpus = 1)[3:7])),
+    unname(as.matrix(envfit(ord, as.data.frame(cnt), permutations = 100, cpus = 1)[3:7])),
     tolerance = 1e-12 )
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(cnt, sparse = TRUE)
-    expect_equal(envfit(ord, counts = sp, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
-    expect_equal(envfit(ord, counts = Matrix::t(sp), margin = 2, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
+    expect_equal(envfit(ord, counts = sp, permutations = 100, cpus = 1), r1, tolerance = 1e-12)
+    expect_equal(envfit(ord, counts = Matrix::t(sp), margin = 2, permutations = 100, cpus = 1), r1, tolerance = 1e-12)
   }
   if (requireNamespace('slam', quietly = TRUE)) {
     st <- slam::as.simple_triplet_matrix(cnt)
-    expect_equal(envfit(ord, counts = st, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
+    expect_equal(envfit(ord, counts = st, permutations = 100, cpus = 1), r1, tolerance = 1e-12)
   }
 
   # Samples in other orders, and extra samples, are matched by name.
   cnt2 <- rbind(cnt[24:1, ], extra = seq_len(ncol(cnt)))
-  expect_equal(envfit(ord, counts = cnt2, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
-  expect_equal(envfit(ord, counts = t(cnt2), margin = 2, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
+  expect_equal(envfit(ord, counts = cnt2, permutations = 100, cpus = 1), r1, tolerance = 1e-12)
+  expect_equal(envfit(ord, counts = t(cnt2), margin = 2, permutations = 100, cpus = 1), r1, tolerance = 1e-12)
 
   # norm = 'percent' equals fitting the proportions.
   expect_equal(
-    envfit(ord, counts = cnt, norm = 'percent', permutations = 99, cpus = 1),
-    envfit(ord, counts = cnt / rowSums(cnt), permutations = 99, cpus = 1), tolerance = 1e-10 )
+    envfit(ord, counts = cnt, norm = 'percent', permutations = 100, cpus = 1),
+    envfit(ord, counts = cnt / rowSums(cnt), permutations = 100, cpus = 1), tolerance = 1e-10 )
 
   # norm = 'clr': zeros are log(pseudocount) - mean log.
   clr <- log(cnt + 1)
   clr <- clr - rowMeans(clr)
   expect_equal(
-    envfit(ord, counts = cnt, norm = 'clr', pseudocount = 1, permutations = 99, cpus = 1)[-2],
-    envfit(ord, counts = clr, permutations = 99, cpus = 1)[-2], tolerance = 1e-10 )
+    envfit(ord, counts = cnt, norm = 'clr', pseudocount = 1, permutations = 100, cpus = 1)[-2],
+    envfit(ord, counts = clr, permutations = 100, cpus = 1)[-2], tolerance = 1e-10 )
 
   expect_error(envfit(ord, env, norm = 'percent'), 'only apply to `counts`')
   expect_error(envfit(ord, env, margin = 2), 'only apply to `counts`')
@@ -220,44 +220,44 @@
 
   # data and counts together: metadata rows, then feature rows, with the
   # same permutations as each alone.
-  both <- envfit(ord, env, cnt, permutations = 99, cpus = 1)
-  md   <- envfit(ord, env, permutations = 99, cpus = 1)
+  both <- envfit(ord, env, cnt, permutations = 100, cpus = 1)
+  md   <- envfit(ord, env, permutations = 100, cpus = 1)
   expect_identical(nrow(both), nrow(md) + nrow(r1))
   expect_identical(rownames(both), c(rownames(md), rownames(r1)))
   expect_equal(unname(as.matrix(both[3:8])), unname(rbind(as.matrix(md[3:8]), as.matrix(r1[3:8]))))
   expect_identical(
     attr(both, 'r2_perm'), cbind(attr(md, 'r2_perm'), attr(r1, 'r2_perm')) )
-  expect_identical(attr(both, 'n_perm'), 99L)
+  expect_identical(attr(both, 'n_perm'), 100L)
 
   # na.rm with both: the samples left out of `data` are left out of
   # `counts` too.
-  bna <- envfit(ord, ex$env_na, cnt, na.rm = TRUE, permutations = 9, cpus = 1)
+  bna <- envfit(ord, ex$env_na, cnt, na.rm = TRUE, permutations = 10, cpus = 1)
   ok  <- stats::complete.cases(ex$env_na)
   expect_equal(
     unname(as.matrix(bna[bna$variable %in% colnames(cnt), 3:6])),
-    unname(as.matrix(envfit(ord[ok, ], counts = cnt[ok, ], permutations = 9, cpus = 1)[3:6])) )
+    unname(as.matrix(envfit(ord[ok, ], counts = cnt[ok, ], permutations = 10, cpus = 1)[3:6])) )
 
 
 
   # Deterministic: the same for any number of cpus, and from run to run. ====
 
-  r_a <- envfit(ord, env, permutations = 199, seed = 4, cpus = 1)
-  expect_identical(r_a, envfit(ord, env, permutations = 199, seed = 4, cpus = 1))
-  expect_identical(r_a, envfit(ord, env, permutations = 199, seed = 4, cpus = 2))
+  r_a <- envfit(ord, env, permutations = 200, seed = 4, cpus = 1)
+  expect_identical(r_a, envfit(ord, env, permutations = 200, seed = 4, cpus = 1))
+  expect_identical(r_a, envfit(ord, env, permutations = 200, seed = 4, cpus = 2))
   expect_false(identical(
     attr(r_a, 'r2_perm'),
-    attr(envfit(ord, env, permutations = 199, seed = 5, cpus = 1), 'r2_perm') ))
+    attr(envfit(ord, env, permutations = 200, seed = 5, cpus = 1), 'r2_perm') ))
 
   set.seed(2)
   big  <- matrix(rpois(300 * 400, 0.4), 300, 400)
   bord <- matrix(rnorm(600), 300)
-  b1 <- envfit(bord, counts = big, permutations = 999, cpus = 1)
+  b1 <- envfit(bord, counts = big, permutations = 1000, cpus = 1)
   for (cp in c(3, 4, 7))
-    expect_identical(b1, envfit(bord, counts = big, permutations = 999, cpus = cp), info = cp)
+    expect_identical(b1, envfit(bord, counts = big, permutations = 1000, cpus = cp), info = cp)
   bf <- data.frame(g = sample(letters[1:5], 300, TRUE), x = rnorm(300))
   expect_identical(
-    envfit(bord, bf, permutations = 999, cpus = 1),
-    envfit(bord, bf, permutations = 999, cpus = 4) )
+    envfit(bord, bf, permutations = 1000, cpus = 1),
+    envfit(bord, bf, permutations = 1000, cpus = 4) )
 
 
 
@@ -279,14 +279,14 @@
   # Strata: permutations stay within blocks. ====
 
   blk <- rep(1:4, each = 6)
-  s1  <- envfit(ord, env, strata = blk, permutations = 99, cpus = 1)
+  s1  <- envfit(ord, env, strata = blk, permutations = 100, cpus = 1)
   envb <- cbind(env, blk = blk)
-  expect_identical(s1, envfit(ord, envb, strata = 'blk', permutations = 99, cpus = 1))
+  expect_identical(s1, envfit(ord, envb, strata = 'blk', permutations = 100, cpus = 1))
 
   # A factor constant within strata is never moved, so its r2 never changes.
   envc <- env
   envc$blkf <- factor(blk)
-  sc <- envfit(ord, envc, strata = blk, permutations = 99, cpus = 1)
+  sc <- envfit(ord, envc, strata = blk, permutations = 100, cpus = 1)
   expect_true(all(abs(attr(sc, 'r2_perm')[, 'blkf'] - sc$r2[sc$variable == 'blkf'][1]) < 1e-12))
   expect_identical(sc$p_value[sc$variable == 'blkf'][1], 1)
 
@@ -299,14 +299,14 @@
   # Missing values. ====
 
   expect_error(envfit(ord, ex$env_na), 'na.rm')
-  rn <- envfit(ord, ex$env_na, na.rm = TRUE, permutations = 9, cpus = 1)
+  rn <- envfit(ord, ex$env_na, na.rm = TRUE, permutations = 10, cpus = 1)
   expect_identical(nrow(rn), nrow(res))
   ord_na <- ord
   ord_na[5, 1] <- NA
   expect_error(envfit(ord_na, counts = cnt), 'na.rm')
   expect_identical(
-    envfit(ord_na, counts = cnt, na.rm = TRUE, permutations = 9, cpus = 1),
-    envfit(ord[-5, ], counts = cnt, permutations = 9, cpus = 1) )
+    envfit(ord_na, counts = cnt, na.rm = TRUE, permutations = 10, cpus = 1),
+    envfit(ord[-5, ], counts = cnt, permutations = 10, cpus = 1) )
 
 
 
@@ -314,12 +314,12 @@
 
   # Rank-deficient coordinates: the aliased axis gets 0.
   rd <- cbind(ord[, 1:2], sum = ord[, 1] + ord[, 2])
-  r  <- envfit(rd, env[1:3], permutations = 9, cpus = 1)
+  r  <- envfit(rd, env[1:3], permutations = 10, cpus = 1)
   expect_true(all(r$sum == 0))
-  expect_equal(r$r2, envfit(ord[, 1:2], env[1:3], permutations = 9, cpus = 1)$r2, tolerance = 1e-10)
+  expect_equal(r$r2, envfit(ord[, 1:2], env[1:3], permutations = 10, cpus = 1)$r2, tolerance = 1e-10)
 
   # A one-level factor: r2 = 0, p = NA.
-  one <- envfit(ord, data.frame(f = rep('a', 24), row.names = rownames(ord)), permutations = 9, cpus = 1)
+  one <- envfit(ord, data.frame(f = rep('a', 24), row.names = rownames(ord)), permutations = 10, cpus = 1)
   expect_identical(one$r2, 0)
   expect_true(is.na(one$p_value))
 
@@ -345,30 +345,30 @@
 
   # Unnamed variables are numbered.
   eu <- env[1:2]; names(eu) <- c('', 'P')
-  expect_identical(envfit(ord, eu, permutations = 9, cpus = 1)$variable, c('V1', 'V2'))
+  expect_identical(envfit(ord, eu, permutations = 10, cpus = 1)$variable, c('V1', 'V2'))
 
   # `data` holding only the strata, beside `counts`.
   expect_identical(
-    envfit(ord, data.frame(blk = blk), counts = cnt, strata = 'blk', permutations = 9, cpus = 1),
-    envfit(ord, counts = cnt, strata = blk, permutations = 9, cpus = 1) )
+    envfit(ord, data.frame(blk = blk), counts = cnt, strata = 'blk', permutations = 10, cpus = 1),
+    envfit(ord, counts = cnt, strata = blk, permutations = 10, cpus = 1) )
 
   # A sample without a stratum is left out with na.rm.
   bn <- blk; bn[5] <- NA
   expect_identical(
-    envfit(ord, env[1:2], strata = bn, na.rm = TRUE, permutations = 9, cpus = 1)$r2,
-    envfit(ord[-5, ], env[-5, 1:2], strata = blk[-5], permutations = 9, cpus = 1)$r2 )
+    envfit(ord, env[1:2], strata = bn, na.rm = TRUE, permutations = 10, cpus = 1)$r2,
+    envfit(ord[-5, ], env[-5, 1:2], strata = blk[-5], permutations = 10, cpus = 1)$r2 )
 
   # A logical count table is read as 0 and 1.
   expect_identical(
-    envfit(ord, counts = cnt > 2, permutations = 9, cpus = 1),
-    envfit(ord, counts = (cnt > 2) * 1, permutations = 9, cpus = 1) )
+    envfit(ord, counts = cnt > 2, permutations = 10, cpus = 1),
+    envfit(ord, counts = (cnt > 2) * 1, permutations = 10, cpus = 1) )
 
   # More than 16 axes: the permutations' scatter sums of any width.
   set.seed(3)
   o18 <- matrix(stats::rnorm(40 * 18), 40)
   d18 <- data.frame(x = stats::rnorm(40), y = stats::rnorm(40))
-  e18 <- envfit(o18, d18, permutations = 19, cpus = 1)
-  expect_identical(e18, envfit(o18, d18, permutations = 19, cpus = 2))
+  e18 <- envfit(o18, d18, permutations = 20, cpus = 1)
+  expect_identical(e18, envfit(o18, d18, permutations = 20, cpus = 2))
   expect_equal(e18$r2, unname(vapply(d18, function (v) summary(stats::lm(v ~ o18))$r.squared, 0)), tolerance = 1e-10)
 
   # The arguments' order: what to fit, how to prepare it, then the test.

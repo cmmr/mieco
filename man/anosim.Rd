@@ -47,7 +47,9 @@ p-values for multiple testing: one of \code{stats::p.adjust.methods}
 matches them. Giving it without \code{pairwise = TRUE} is an error.
 Default: \code{'holm'}.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -77,7 +79,7 @@ permutations.
 permuted statistics: \eqn{(R - mean(R_{perm})) / sd(R_{perm})}, as
 \code{summary(vegan::permustats())}. \code{NA} with fewer than two permutations,
 or when they are all equal.
-\item \code{n_perm}: The number of permutations.
+\item \code{n_perm}: The number of permutations, the observed one included.
 \item \code{ranks}: A data frame with one row for the pairs of samples in
 different groups (\code{"Between"}) and one for each group, with the number
 of \code{pairs} and their \code{mean_rank}: the averages behind
@@ -120,7 +122,7 @@ them.
 For each permutation, the samples' group labels are shuffled and
 \eqn{R} is recomputed. The p-value is the proportion of permutations,
 counting the observed one, with an \eqn{R} at least as large:
-\eqn{(1 + \#\{R_{perm} \ge R\}) / (1 + permutations)}. As in \code{anosim()},
+\eqn{(1 + \#\{R_{perm} \ge R\}) / permutations}. As in \code{anosim()},
 permuted statistics within \code{sqrt(.Machine$double.eps)} of the observed one
 count as ties.
 

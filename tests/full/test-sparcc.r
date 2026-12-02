@@ -212,9 +212,9 @@
   for (bp in c(1, 7, 100, 299))
     expect_identical(
       sparcc_details(x, n_draws = 20L, block_pairs = bp, details = FALSE, cpus = 3L), r1, info = bp )
-  rp <- sparcc(x, n_draws = 6L, permutations = 9L, cpus = 2L)
+  rp <- sparcc(x, n_draws = 6L, permutations = 10L, cpus = 2L)
   expect_identical(
-    sparcc_details(x, n_draws = 6L, permutations = 9L, block_pairs = 13, details = FALSE, cpus = 4L), rp )
+    sparcc_details(x, n_draws = 6L, permutations = 10L, block_pairs = 13, details = FALSE, cpus = 4L), rp )
 
   # The correlated pairs are found; the others are near 0.
   m <- as.matrix(r1)
@@ -266,7 +266,7 @@
   expect_true(vnear(r, fs$moderate_i1000_x20$variances, 0.05))
 
   # p-values, from 99 null datasets each: the same pairs stand out.
-  r  <- sparcc(tb$moderate, n_draws = 20L, max_exclusions = 10L, permutations = 99L, cpus = 4L)
+  r  <- sparcc(tb$moderate, n_draws = 20L, max_exclusions = 10L, permutations = 100L, cpus = 4L)
   fp <- fs$moderate_i20_x10$p_value
   fp <- fp[lower.tri(fp)]
   p  <- attr(r, 'p_value')
@@ -312,7 +312,7 @@
   # -----------------------------------------------------------------------
 
   B  <- 19L
-  dp <- sparcc_details(y[, 1:10], n_draws = 8L, permutations = B, cpus = 2L)
+  dp <- sparcc_details(y[, 1:10], n_draws = 8L, permutations = B + 1L, cpus = 2L)
   p  <- attr(dp$rho, 'p_value')
   expect_identical(length(p), length(dp$rho))
   expect_true(all(p > 0 & p <= 1))
@@ -322,13 +322,13 @@
   expect_true(p[[1]] == 1 / (B + 1))   # f1 ~ f2
   for (cpus in c(1L, 4L))
     expect_identical(
-      sparcc(y[, 1:10], n_draws = 8L, permutations = B, cpus = cpus), dp$rho, info = cpus )
+      sparcc(y[, 1:10], n_draws = 8L, permutations = B + 1L, cpus = cpus), dp$rho, info = cpus )
   # Each null dataset resamples each feature's counts: its own tables and
   # draws.
   expect_false(isTRUE(all.equal(dp$null_rho[, 1], dp$null_rho[, 2])))
 
   # Aligned with the triangle after clustering.
-  rc <- sparcc(y[, 1:10], n_draws = 8L, permutations = B, clust = 'average', cpus = 2L)
+  rc <- sparcc(y[, 1:10], n_draws = 8L, permutations = B + 1L, clust = 'average', cpus = 2L)
   o  <- attr(rc, 'order')
   expect_true(!identical(o, 1:10))
   pm <- function (d, v) { m <- as.matrix(d); m[] <- NA; m[lower.tri(m)] <- v; m[upper.tri(m)] <- t(m)[upper.tri(m)]; m }

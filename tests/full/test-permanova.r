@@ -71,7 +71,7 @@
 
   # Result format. ====
 
-  obj <- permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 99, cpus = 1)
+  obj <- permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 100, cpus = 1)
   res <- obj$table
 
   expect_identical(class(obj), c('mieco_permanova', 'mieco_test'))
@@ -79,7 +79,7 @@
     names(obj),
     c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'r2', 'table', 'by', 'pairwise', 'p_adjust', 'permutation') )
   expect_identical(names(obj$statistic), 'F')
-  expect_identical(obj$n_perm, 99L)
+  expect_identical(obj$n_perm, 100L)
   expect_identical(obj$by, 'terms')
   expect_identical(obj$permutation, 'free')
   expect_identical(length(attr(obj, 'f_perm')), 99L)
@@ -87,9 +87,9 @@
   expect_equal(obj$z, (obj$statistic[['F']] - mean(attr(obj, 'f_perm'))) / sd(attr(obj, 'f_perm')))
 
   # The core is the model as a whole, whatever `by` is.
-  ov <- permanova(d, data = meta, formula = ~ trt + ph, permutations = 99, cpus = 1)
+  ov <- permanova(d, data = meta, formula = ~ trt + ph, permutations = 100, cpus = 1)
   for (by in c('terms', 'margin', 'onedf')) {
-    o <- permanova(d, data = meta, formula = ~ trt + ph, by = by, permutations = 99, cpus = 1)
+    o <- permanova(d, data = meta, formula = ~ trt + ph, by = by, permutations = 100, cpus = 1)
     expect_identical(o[c('statistic', 'p_value', 'z', 'n_perm', 'r2')],
                      ov[c('statistic', 'p_value', 'z', 'n_perm', 'r2')], info = by)
     expect_identical(attr(o, 'f_perm'), attr(ov, 'f_perm'), info = by)
@@ -102,7 +102,7 @@
   # with one row per term (the one-factor path and the general one).
   for (f in list(~ trt, ~ ph)) {
     for (by in c('overall', 'terms', 'margin')) {
-      o <- permanova(d, data = meta, formula = f, by = by, permutations = 99, cpus = 1)
+      o <- permanova(d, data = meta, formula = f, by = by, permutations = 100, cpus = 1)
       expect_identical(o$statistic[['F']], o$table$F[[1]], info = paste(deparse(f), by))
       expect_identical(o$p_value, o$table[['Pr(>F)']][[1]], info = paste(deparse(f), by))
       expect_identical(attr(o, 'f_perm'), unname(attr(o$table, 'f_perm')[, 1]))
@@ -121,9 +121,9 @@
   expect_true(any(grepl('^F = .*, p = .*, z = ', out)))
   expect_true(any(grepl('Terms added sequentially', out)))
   expect_true(any(grepl('^Residual', out)))
-  out <- capture.output(print(permanova(d, data = meta, formula = ~ trt + ph, by = 'margin', permutations = 9, cpus = 1)))
+  out <- capture.output(print(permanova(d, data = meta, formula = ~ trt + ph, by = 'margin', permutations = 10, cpus = 1)))
   expect_true(any(grepl('Marginal effects of terms:', out, fixed = TRUE)))
-  out <- capture.output(print(permanova(d, data = meta, formula = ~ trt, by = 'onedf', permutations = 9, cpus = 1)))
+  out <- capture.output(print(permanova(d, data = meta, formula = ~ trt, by = 'onedf', permutations = 10, cpus = 1)))
   expect_true(any(grepl('Sequential test for contrasts:', out, fixed = TRUE)))
 
   expect_inherits(res, 'anova')
@@ -135,10 +135,10 @@
   expect_equal(sum(res$SumOfSqs[1:3]), res$SumOfSqs[[4]], tolerance = 1e-12)
   expect_equal(res$R2[[4]], 1)
   expect_true(all(res[['Pr(>F)']][1:2] >= 1 / 100))
-  expect_true(any(grepl('Number of permutations: 99', attr(res, 'heading'))))
+  expect_true(any(grepl('Number of permutations: 100', attr(res, 'heading'))))
 
   # Conditional row.
-  obj <- permanova(d, data = meta, formula = ~ trt + Condition(site), permutations = 9, cpus = 1)
+  obj <- permanova(d, data = meta, formula = ~ trt + Condition(site), permutations = 10, cpus = 1)
   res <- obj$table
   expect_identical(obj$statistic[['F']], res$F[[2]])
   expect_identical(rownames(res), c('Conditional', 'Model', 'Residual', 'Total'))
@@ -149,11 +149,11 @@
   # permuted to z or 1 - z): it is aliased, and that permutation's F is 0.
   ali <- data.frame(z = rep(0:1, each = 4), x = rep(0:1, 4))
   dz  <- stats::dist(matrix(c(1, 3, 2, 5, 4, 7, 6, 9, 2, 1, 4, 3, 6, 5, 8, 7), 8))
-  obj <- permanova(dz, data = ali, formula = ~ x + Condition(z), permutations = 99, cpus = 1)
+  obj <- permanova(dz, data = ali, formula = ~ x + Condition(z), permutations = 100, cpus = 1)
   fp  <- attr(obj$table, 'f_perm')
   expect_identical(sum(fp == 0), 2L)
   expect_identical(
-    attr(permanova(dz, data = ali, formula = ~ x + Condition(z), permutations = 99, cpus = 2)$table, 'f_perm'),
+    attr(permanova(dz, data = ali, formula = ~ x + Condition(z), permutations = 100, cpus = 2)$table, 'f_perm'),
     fp )
 
   # No permutations: no p-values.
@@ -171,10 +171,10 @@
   # Deterministic: the same for any number of cpus, and from run to run. ====
 
   for (f in list(~ trt, ~ trt * site + ph, ~ ph + Condition(site))) {
-    r1 <- permanova(d, data = meta, formula = f, by = 'terms', permutations = 199, seed = 7, cpus = 1)
-    r3 <- permanova(d, data = meta, formula = f, by = 'terms', permutations = 199, seed = 7, cpus = 3)
+    r1 <- permanova(d, data = meta, formula = f, by = 'terms', permutations = 200, seed = 7, cpus = 1)
+    r3 <- permanova(d, data = meta, formula = f, by = 'terms', permutations = 200, seed = 7, cpus = 3)
     expect_identical(r1, r3, info = deparse(f))
-    expect_identical(r1, permanova(d, data = meta, formula = f, by = 'terms', permutations = 199, seed = 7, cpus = 1))
+    expect_identical(r1, permanova(d, data = meta, formula = f, by = 'terms', permutations = 200, seed = 7, cpus = 1))
   }
 
   # Large enough for run_parallel() to start threads.
@@ -183,16 +183,16 @@
     row.names = rownames(big_mtx),
     g = rep(c('a', 'b', 'c', 'd'), 26),
     x = sin(seq_len(104)) )
-  r1 <- permanova(big, data = bmeta, formula = ~ g + x, by = 'terms', permutations = 999, cpus = 1)
-  r4 <- permanova(big, data = bmeta, formula = ~ g + x, by = 'terms', permutations = 999, cpus = 4)
+  r1 <- permanova(big, data = bmeta, formula = ~ g + x, by = 'terms', permutations = 1000, cpus = 1)
+  r4 <- permanova(big, data = bmeta, formula = ~ g + x, by = 'terms', permutations = 1000, cpus = 4)
   expect_identical(r1, r4)
-  r1 <- permanova(big, data = bmeta, formula = ~ g, permutations = 999, cpus = 1)
-  r4 <- permanova(big, data = bmeta, formula = ~ g, permutations = 999, cpus = 4)
+  r1 <- permanova(big, data = bmeta, formula = ~ g, permutations = 1000, cpus = 1)
+  r4 <- permanova(big, data = bmeta, formula = ~ g, permutations = 1000, cpus = 4)
   expect_identical(r1, r4)
 
   # The seed changes the permutations, not the statistics.
-  r2 <- permanova(d, data = meta, formula = ~ trt, permutations = 99, seed = 2, cpus = 1)
-  r3 <- permanova(d, data = meta, formula = ~ trt, permutations = 99, seed = 3, cpus = 1)
+  r2 <- permanova(d, data = meta, formula = ~ trt, permutations = 100, seed = 2, cpus = 1)
+  r3 <- permanova(d, data = meta, formula = ~ trt, permutations = 100, seed = 3, cpus = 1)
   expect_identical(r2$table[, 1:4], r3$table[, 1:4])
   expect_false(identical(attr(r2, 'f_perm'), attr(r3, 'f_perm')))
 
@@ -216,7 +216,7 @@
 
   # A factor that is constant within strata can't change: every permuted F
   # equals the observed one.
-  obj <- permanova(d, data = meta, formula = ~ site, permutations = 99, strata = 'site', cpus = 1)
+  obj <- permanova(d, data = meta, formula = ~ site, permutations = 100, strata = 'site', cpus = 1)
   res <- obj$table
   expect_identical(obj$permutation, 'within strata')
   expect_true(is.na(obj$z))
@@ -224,7 +224,7 @@
   expect_equal(as.vector(attr(res, 'f_perm')), rep(res$F[[1]], 99), tolerance = 1e-10)
 
   # The same p-value as the reference, up to sampling error (stored).
-  res <- permanova(d, data = meta, formula = ~ ph, permutations = 9999, strata = meta$block, cpus = 1)$table
+  res <- permanova(d, data = meta, formula = ~ ph, permutations = 10000, strata = meta$block, cpus = 1)$table
   expect_true(abs(res[['Pr(>F)']][[1]] - ex$strata_p) < 0.02)
 
   # No default model (as adonis2): `groups` or a `formula` is required.
@@ -242,9 +242,9 @@
   for (by in c('overall', 'terms', 'margin', 'onedf')) {
     for (v in c('trt', 'ph')) {
       expect_identical(
-        permanova(d, v, meta, by = by, permutations = 19, cpus = 1),
+        permanova(d, v, meta, by = by, permutations = 20, cpus = 1),
         permanova(d, data = meta, formula = stats::as.formula(paste('~', v)),
-                  by = by, permutations = 19, cpus = 1),
+                  by = by, permutations = 20, cpus = 1),
         info = paste(v, by) )
     }
   }
@@ -253,26 +253,26 @@
   # position.
   gref <- permanova(
     d, data = data.frame(group = meta$trt, row.names = rownames(meta)),
-    formula = ~ group, by = 'terms', permutations = 19, cpus = 1 )
-  expect_identical(permanova(d, meta$trt, by = 'terms', permutations = 19, cpus = 1), gref)
+    formula = ~ group, by = 'terms', permutations = 20, cpus = 1 )
+  expect_identical(permanova(d, meta$trt, by = 'terms', permutations = 20, cpus = 1), gref)
   named <- setNames(meta$trt, rownames(meta))
-  expect_identical(permanova(d, rev(named), by = 'terms', permutations = 19, cpus = 1), gref)
+  expect_identical(permanova(d, rev(named), by = 'terms', permutations = 20, cpus = 1), gref)
   expect_identical(
-    permanova(d, as.character(meta$trt), permutations = 19, cpus = 1)$statistic,
+    permanova(d, as.character(meta$trt), permutations = 20, cpus = 1)$statistic,
     gref$statistic )
 
   # A numeric covariate.
   expect_identical(
-    permanova(d, meta$ph, permutations = 19, cpus = 1)$statistic,
-    permanova(d, data = meta, formula = ~ ph, permutations = 19, cpus = 1)$statistic )
+    permanova(d, meta$ph, permutations = 20, cpus = 1)$statistic,
+    permanova(d, data = meta, formula = ~ ph, permutations = 20, cpus = 1)$statistic )
 
   # With strata, as a column or a vector.
   expect_identical(
-    permanova(d, 'ph', meta, strata = 'block', permutations = 19, cpus = 1),
-    permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 19, cpus = 1) )
+    permanova(d, 'ph', meta, strata = 'block', permutations = 20, cpus = 1),
+    permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 20, cpus = 1) )
   expect_identical(
-    permanova(d, meta$ph, strata = meta$block, permutations = 19, cpus = 1)$p_value,
-    permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 19, cpus = 1)$p_value )
+    permanova(d, meta$ph, strata = meta$block, permutations = 20, cpus = 1)$p_value,
+    permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 20, cpus = 1)$p_value )
 
   # Give `groups` or `formula` (with `data`), not both.
   expect_error(permanova(d, 'trt', meta, formula = ~ ph), 'not both')
@@ -295,8 +295,8 @@
                paste0('`data` has ', nrow(meta) - 1, ' rows, but `dm` has ', nrow(meta), ' samples.'), fixed = TRUE)
   expect_error(permanova(d, 'nothere', meta), "'nothere' is not one")
   expect_identical(
-    permanova(d, meta$trt, meta, strata = 'block', permutations = 19, cpus = 1),
-    permanova(d, meta$trt, strata = meta$block, permutations = 19, cpus = 1) )
+    permanova(d, meta$trt, meta, strata = 'block', permutations = 20, cpus = 1),
+    permanova(d, meta$trt, strata = meta$block, permutations = 20, cpus = 1) )
   expect_error(permanova(d, meta$trt[-1], meta), 'one value per row')
   expect_warning(permanova(d, c(NA, meta$ph[-1])), class = 'mieco_na_dropped')
   expect_error(permanova(d, meta$ph[-1]), 'has 35 values')
@@ -304,45 +304,45 @@
 
   # adonis2()'s style, with the metadata second or named.
   expect_identical(
-    permanova(d ~ trt, meta, permutations = 19, cpus = 1),
-    permanova(d, 'trt', meta, permutations = 19, cpus = 1) )
+    permanova(d ~ trt, meta, permutations = 20, cpus = 1),
+    permanova(d, 'trt', meta, permutations = 20, cpus = 1) )
 
 
 
   # Metadata alignment. ====
 
-  ref <- permanova(d, data = meta, formula = ~ trt + ph, permutations = 19, cpus = 1)
+  ref <- permanova(d, data = meta, formula = ~ trt + ph, permutations = 20, cpus = 1)
 
   # Rows are matched by name.
   shuffled <- meta[rev(seq_len(nrow(meta))), ]
-  expect_identical(permanova(d, data = shuffled, formula = ~ trt + ph, permutations = 19, cpus = 1), ref)
+  expect_identical(permanova(d, data = shuffled, formula = ~ trt + ph, permutations = 20, cpus = 1), ref)
 
   # ... or by position, without row names.
   unnamed <- meta
   rownames(unnamed) <- NULL
-  expect_identical(permanova(d, data = unnamed, formula = ~ trt + ph, permutations = 19, cpus = 1), ref)
+  expect_identical(permanova(d, data = unnamed, formula = ~ trt + ph, permutations = 20, cpus = 1), ref)
 
   # A symmetric matrix works like a dist.
-  expect_identical(no_display(permanova(as.matrix(d), data = meta, formula = ~ trt + ph, permutations = 19, cpus = 1)), no_display(ref))
+  expect_identical(no_display(permanova(as.matrix(d), data = meta, formula = ~ trt + ph, permutations = 20, cpus = 1)), no_display(ref))
 
   # A left-hand side is ignored; character columns are factors.
-  expect_identical(permanova(d, data = meta, formula = dm ~ trt + ph, permutations = 19, cpus = 1), ref)
+  expect_identical(permanova(d, data = meta, formula = dm ~ trt + ph, permutations = 20, cpus = 1), ref)
   chr <- meta
   chr$trt <- as.character(chr$trt)
   expect_equal(
-    permanova(d, data = chr, formula = ~ trt + ph, permutations = 19, cpus = 1)$table$SumOfSqs,
+    permanova(d, data = chr, formula = ~ trt + ph, permutations = 20, cpus = 1)$table$SumOfSqs,
     ref$table$SumOfSqs, tolerance = 1e-12 )
 
   # A single vector or factor, named or not.
-  res <- permanova(d, meta$trt, permutations = 19, cpus = 1)
+  res <- permanova(d, meta$trt, permutations = 20, cpus = 1)
   expect_identical(rownames(res$table), c('Model', 'Residual', 'Total'))
   expect_equal(res$table$F[[1]], permanova(d, data = meta, formula = ~ trt, permutations = 0)$table$F[[1]], tolerance = 1e-12)
-  expect_identical(res, permanova(d, setNames(meta$trt, rownames(meta)), permutations = 19, cpus = 1))
+  expect_identical(res, permanova(d, setNames(meta$trt, rownames(meta)), permutations = 20, cpus = 1))
 
   # All columns with `formula = ~ .`, as in a model formula.
   expect_identical(
-    permanova(d, data = meta[c('trt', 'ph')], formula = ~ ., by = 'terms', permutations = 19, cpus = 1),
-    permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 19, cpus = 1) )
+    permanova(d, data = meta[c('trt', 'ph')], formula = ~ ., by = 'terms', permutations = 20, cpus = 1),
+    permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 20, cpus = 1) )
 
   expect_error(permanova(d, data = meta[-1, ], formula = ~ trt), "1 sample in `dm` has no row in `data`: 'S01'")
   expect_error(permanova(d, data = meta[-(1:2), ], formula = ~ trt), '2 samples')
@@ -350,7 +350,7 @@
   rownames(extra)[nrow(extra)] <- 'X'
   # Rows for other samples are ignored, even with NAs.
   extra$ph[nrow(extra)] <- NA
-  expect_identical(permanova(d, data = extra, formula = ~ trt + ph, permutations = 19, cpus = 1), ref)
+  expect_identical(permanova(d, data = extra, formula = ~ trt + ph, permutations = 20, cpus = 1), ref)
 
   # ... and factor levels found only in those rows are dropped.
   lv <- extra
@@ -360,14 +360,14 @@
   expect_identical(levels(des$data$trt), levels(meta$trt))
   expect_identical(colnames(des$x), c('trtlow', 'trthigh'))
   expect_identical(
-    permanova(d, data = lv, formula = ~ trt, by = 'onedf', permutations = 19, cpus = 1),
-    permanova(d, data = meta, formula = ~ trt, by = 'onedf', permutations = 19, cpus = 1) )
+    permanova(d, data = lv, formula = ~ trt, by = 'onedf', permutations = 20, cpus = 1),
+    permanova(d, data = meta, formula = ~ trt, by = 'onedf', permutations = 20, cpus = 1) )
 
   # ... including NAs in `strata`, as a column or as a vector.
   extra$block[nrow(extra)] <- NA
-  sref <- permanova(d, data = meta, formula = ~ ph, permutations = 19, strata = 'block', cpus = 1)
-  expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = 'block', cpus = 1), sref)
-  expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = extra$block, cpus = 1), sref)
+  sref <- permanova(d, data = meta, formula = ~ ph, permutations = 20, strata = 'block', cpus = 1)
+  expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 20, strata = 'block', cpus = 1), sref)
+  expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 20, strata = extra$block, cpus = 1), sref)
   expect_warning(permanova(d, data = extra[c(2:36, 1, 37), ], formula = ~ ph, strata = c(NA, extra$block[-1])), class = 'mieco_na_dropped')
   expect_error(permanova(d, data = unnamed[-1, ], formula = ~ trt), 'has 35 rows')
   expect_error(permanova(d, data = meta, formula = ~ nothere), "Not found in `data`: 'nothere'")
@@ -383,7 +383,7 @@
   # Other arguments. ====
 
   expect_error(permanova(d, data = meta, formula = ~ trt, permutations = -1), 'permutations')
-  expect_error(permanova(d, data = meta, formula = ~ trt, permutations = 1.5), 'permutations')
+  expect_error(permanova(d, data = meta, formula = ~ trt, permutations = 2.5), 'permutations')
   expect_error(permanova(d, data = meta, formula = ~ trt, permutations = Inf), 'permutations')
   expect_error(permanova(d, data = meta, formula = ~ trt, permutations = ex$perms[, -1]), '36 columns')
   bad <- ex$perms
@@ -401,7 +401,7 @@
 
   # Saturated model: no residual degrees of freedom.
   sat <- data.frame(row.names = rownames(meta), id = rownames(meta))
-  expect_warning(res <- permanova(d, data = sat, formula = ~ id, permutations = 9), 'no residual')
+  expect_warning(res <- permanova(d, data = sat, formula = ~ id, permutations = 10), 'no residual')
   expect_true(is.na(res$table$F[[1]]))
   expect_true(is.na(res$statistic[['F']]) && is.na(res$p_value) && is.na(res$z))
 
@@ -412,33 +412,33 @@
   expect_error(permanova(d, data = meta, formula = ~ trt, permutations = matrix(0:(nd - 1), 1, nd)), 'one permutation of 1 to')
 
   # adonis2()'s style: the distances on the formula's left-hand side.
-  expect_identical(permanova(d ~ trt + ph, meta, permutations = 19, cpus = 1), ref)
-  expect_identical(permanova(d ~ trt + ph, data = meta, permutations = 19, cpus = 1), ref)
+  expect_identical(permanova(d ~ trt + ph, meta, permutations = 20, cpus = 1), ref)
+  expect_identical(permanova(d ~ trt + ph, data = meta, permutations = 20, cpus = 1), ref)
   expect_error(permanova(d ~ trt, meta, formula = ~ ph), 'not both')
 
   # Degenerate tables.
-  expect_warning(z <- permanova(d * 0, data = meta, formula = ~ trt, permutations = 9, cpus = 1), 'All distances are 0')
+  expect_warning(z <- permanova(d * 0, data = meta, formula = ~ trt, permutations = 10, cpus = 1), 'All distances are 0')
   expect_true(is.na(z$statistic[['F']]) && is.na(z$r2) && all(is.na(attr(z, 'f_perm'))))
   z <- z$table
   expect_true(all(is.na(z$F)) && all(is.na(z$R2)) && all(is.na(attr(z, 'f_perm'))))
   const <- data.frame(row.names = rownames(meta), k = rep(1, nrow(meta)))
-  expect_warning(z <- permanova(d, data = const, formula = ~ k, permutations = 9, cpus = 1), 'No terms to test')
+  expect_warning(z <- permanova(d, data = const, formula = ~ k, permutations = 10, cpus = 1), 'No terms to test')
   expect_true(is.na(z$statistic[['F']]) && is.na(z$p_value))
   expect_identical(z$r2, 0)
   expect_identical(rownames(z$table), c('Residual', 'Total'))
   expect_true(any(grepl('Residual', capture.output(print(z)))))
-  expect_warning(res <- permanova(d, data = sat, formula = ~ id, permutations = 9), 'no residual')
+  expect_warning(res <- permanova(d, data = sat, formula = ~ id, permutations = 10), 'no residual')
   expect_true(all(is.na(attr(res, 'f_perm'))))
   al <- meta
   al$ph2 <- 2 * al$ph
-  z <- suppressMessages(permanova(d, data = al, formula = ~ trt + ph + ph2, by = 'margin', permutations = 9, cpus = 1))$table
+  z <- suppressMessages(permanova(d, data = al, formula = ~ trt + ph + ph2, by = 'margin', permutations = 10, cpus = 1))$table
   zero_df <- z$Df == 0 & !rownames(z) %in% c('Residual', 'Total')
   expect_true(all(is.na(z$F[zero_df])) && all(is.na(z[['Pr(>F)']][zero_df])))
 
   # No term left to drop (the only marginal term is aliased): a table, not
   # "subscript out of bounds".
   al$sq <- as.numeric(factor(al$trt))^2
-  z <- permanova(d, data = al, formula = ~ trt * sq, by = 'margin', permutations = 9, cpus = 1)
+  z <- permanova(d, data = al, formula = ~ trt * sq, by = 'margin', permutations = 10, cpus = 1)
   expect_identical(rownames(z$table), c('Residual', 'Total'))
 
   # Infinite values in a term.
@@ -450,21 +450,21 @@
   dd <- d
   attr(dd, 'Labels')[2] <- attr(dd, 'Labels')[1]
   expect_identical(
-    permanova(dd, data = unnamed, formula = ~ trt, permutations = 19, cpus = 1)$table[, 1:4],
-    permanova(d,  data = unnamed, formula = ~ trt, permutations = 19, cpus = 1)$table[, 1:4] )
+    permanova(dd, data = unnamed, formula = ~ trt, permutations = 20, cpus = 1)$table[, 1:4],
+    permanova(d,  data = unnamed, formula = ~ trt, permutations = 20, cpus = 1)$table[, 1:4] )
 
   # A character formula is parsed, not evaluated (R 3.6 evaluated it).
   expect_error(permanova(d, data = meta, formula = c('~ a', '~ b')), '`groups`')
   expect_identical(
-    permanova(d, data = meta, formula = '~ trt + ph', permutations = 19, cpus = 1),
-    permanova(d, data = meta,  formula = ~ trt + ph,  permutations = 19, cpus = 1) )
+    permanova(d, data = meta, formula = '~ trt + ph', permutations = 20, cpus = 1),
+    permanova(d, data = meta,  formula = ~ trt + ph,  permutations = 20, cpus = 1) )
 
 
 
   # Too few samples, and negative distances.
-  expect_error(permanova(stats::dist(1), 'a', permutations = 9), '`dm` must have at least 2 samples')
+  expect_error(permanova(stats::dist(1), 'a', permutations = 10), '`dm` must have at least 2 samples')
   mneg <- as.matrix(stats::dist(1:6))
   mneg[1, 2] <- mneg[2, 1] <- -1
-  expect_error(permanova(mneg, rep(c('a', 'b', 'c'), 2), permutations = 9), 'negative distances')
+  expect_error(permanova(mneg, rep(c('a', 'b', 'c'), 2), permutations = 10), 'negative distances')
 
 #})

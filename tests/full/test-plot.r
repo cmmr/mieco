@@ -498,13 +498,13 @@
   # Permutation tests. ====
 
   res <- list(
-    permanova = permanova(dm, 'Species', iris, permutations = 19, cpus = cpus),
-    anosim    = anosim(dm, 'Species', iris, permutations = 19, cpus = cpus),
-    mrpp      = mrpp(dm, 'Species', iris, permutations = 19, cpus = cpus),
-    mantel    = mantel(dm, euclidean(iris[, 1:2]), permutations = 19, cpus = cpus),
-    partial   = mantel_partial(dm, 'Sepal.Length', given = 'Petal.Width', data = iris, permutations = 19, cpus = cpus),
-    permdisp  = suppressWarnings(permdisp(dm, 'Species', iris, permutations = 19, cpus = cpus)),
-    protest   = procrustes_test(ords$procr, pca(iris[, 1:4], n_axes = 2, cpus = cpus), permutations = 19, cpus = cpus) )
+    permanova = permanova(dm, 'Species', iris, permutations = 20, cpus = cpus),
+    anosim    = anosim(dm, 'Species', iris, permutations = 20, cpus = cpus),
+    mrpp      = mrpp(dm, 'Species', iris, permutations = 20, cpus = cpus),
+    mantel    = mantel(dm, euclidean(iris[, 1:2]), permutations = 20, cpus = cpus),
+    partial   = mantel_partial(dm, 'Sepal.Length', given = 'Petal.Width', data = iris, permutations = 20, cpus = cpus),
+    permdisp  = suppressWarnings(permdisp(dm, 'Species', iris, permutations = 20, cpus = cpus)),
+    protest   = procrustes_test(ords$procr, pca(iris[, 1:4], n_axes = 2, cpus = cpus), permutations = 20, cpus = cpus) )
 
   for (nm in names(res)) {
     expect_true(invisibly(res[[nm]]), info = nm)
@@ -513,7 +513,7 @@
   }
   expect_true(invisibly(res$mrpp, 'groups', col = 'white'))
   expect_true(invisibly(res$permdisp, 'groups'))
-  expect_true(invisibly(suppressWarnings(permdisp(dm, 'Species', iris, type = 'median', permutations = 19, cpus = cpus))))
+  expect_true(invisibly(suppressWarnings(permdisp(dm, 'Species', iris, type = 'median', permutations = 20, cpus = cpus))))
   expect_true(invisibly(res$protest, 'fit', groups = 'Species', data = iris))
 
   expect_identical(test_subtitle(res$permanova), sprintf(
@@ -545,7 +545,7 @@
 
   # envfit(). ====
 
-  fit <- envfit(ord, iris, permutations = 19, cpus = cpus)
+  fit <- envfit(ord, iris, permutations = 20, cpus = cpus)
   expect_true(invisibly(fit))
   plot(ord, 'Species', iris)
   expect_true(invisibly(fit, add = TRUE))
@@ -563,7 +563,7 @@
 
   # simper(), dirmult_ttest(), ancom(). ====
 
-  sp <- simper(cnt, 'Species', iris, permutations = 19, cpus = cpus)
+  sp <- simper(cnt, 'Species', iris, permutations = 20, cpus = cpus)
   expect_true(invisibly(sp))
   expect_true(invisibly(sp, n_taxa = 2, pairs = 'setosa-virginica', sub = 'x'))
   expect_true(invisibly(simper(cnt, 'Species', iris, permutations = 0, cpus = cpus)))
@@ -734,13 +734,13 @@
 
   fs <- forward_select(
     iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
-    norm = 'hellinger', permutations = 19, cpus = cpus )
+    norm = 'hellinger', permutations = 20, cpus = cpus )
   expect_true(invisibly(fs))
   expect_identical(forward_select_how(fs), 'RDA (hellinger)')
   fs0 <- fs[0, ]
   attributes(fs0)[c('global', 'next_best', 'stop', 'method', 'norm')] <- attributes(fs)[c('global', 'next_best', 'stop', 'method', 'norm')]
   expect_true(invisibly(fs0))   # nothing selected
-  fs1 <- forward_select(iris[, 3:4], ~ Species, iris, permutations = 19, cpus = cpus)
+  fs1 <- forward_select(iris[, 3:4], ~ Species, iris, permutations = 20, cpus = cpus)
   expect_null(attr(fs1, 'next_best'))
   expect_true(invisibly(fs1))   # no candidate left over
   expect_identical(forward_select_how(fs1), 'RDA')

@@ -65,7 +65,9 @@ Default: \code{TRUE}.}
 or \code{'kendall'} (tau-b), as in \code{\link[stats:cor]{stats::cor()}}. Default:
 \code{'pearson'}.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones. Each
 permutation shuffles the samples of \code{y} (the distance classes),
@@ -162,8 +164,8 @@ type I error, unlike simple and partial Mantel tests of spatial
 structure.
 
 By default, the p-values are one-tailed in the direction of each
-statistic's sign, \eqn{(1 + \#\{r_{perm} \ge r\}) / (1 + permutations)}
-when \eqn{r > 0}, and \eqn{(1 + \#\{r_{perm} \le r\}) / (1 + permutations)}
+statistic's sign, \eqn{(1 + \#\{r_{perm} \ge r\}) / permutations}
+when \eqn{r > 0}, and \eqn{(1 + \#\{r_{perm} \le r\}) / permutations}
 otherwise (a statistic within \code{1e-12} of 0 counts as 0), as in
 \code{vegan::mantel.correlog()}. As in \code{vegan::mantel()},
 permuted statistics within \code{sqrt(.Machine$double.eps)} of the observed one

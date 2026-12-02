@@ -531,7 +531,7 @@ varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus) {
 
   validate_seed()
   n  <- y$n
-  pm <- perm_matrix(permutations, n)
+  pm <- perm_matrix(permutations, n, observed = FALSE)
   if (pm$n_perm < 1)
     stop_input('With `chisquare = TRUE`, `permutations` must be at least 1: ',
          'the adjusted R-squared is estimated by permutation.')

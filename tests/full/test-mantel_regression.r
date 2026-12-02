@@ -38,7 +38,7 @@
     expect_identical(cf$p_value, cs$p_value, info = info)
     expect_identical(res$p_value, cs$F_p, info = info)
     expect_identical(res$p_value, cs$r2_p, info = info)
-    expect_identical(res$n_perm, nrow(ex$perms), info = info)
+    expect_identical(res$n_perm, nrow(ex$perms) + 1L, info = info)
     expect_identical(res$permutation, 'supplied matrix', info = info)
   }
 
@@ -93,7 +93,7 @@
     fit <- summary(stats::lm(tr(vec(dm)) ~ tr(vec(dph)) + tr(vec(dtmp)) + tr(vec(dgeo)) + tr(vec(dsoil))))
     res <- mantel_regression(
       dm, ph = dph, temp = dtmp, geo = dgeo, soil = dsoil, method = meth,
-      permutations = 99, cpus = 1 )
+      permutations = 100, cpus = 1 )
     cf <- res$coefficients
 
     expect_inherits(res, 'mieco_mantel_regression', info = info)
@@ -127,8 +127,8 @@
 
     # One term: R^2 is mantel()'s r squared, and the test of F is its
     # two-sided test.
-    r1 <- mantel_regression(dm, dph, method = meth, permutations = 199, cpus = 1)
-    mt <- mantel(dm, dph, method = meth, alternative = 'two.sided', permutations = 199, cpus = 1)
+    r1 <- mantel_regression(dm, dph, method = meth, permutations = 200, cpus = 1)
+    mt <- mantel(dm, dph, method = meth, alternative = 'two.sided', permutations = 200, cpus = 1)
     expect_equal(r1$r_squared, unname(mt$statistic)^2, tolerance = 1e-12, info = info)
     expect_identical(r1$p_value, mt$p_value, info = info)
     expect_equal(r1$coefficients$std_estimate[[2]], unname(mt$statistic), tolerance = 1e-12, info = info)
@@ -139,7 +139,7 @@
 
   # The ways of giving terms agree. ====
 
-  ref <- mantel_regression(dm, ph = dph, temp = dtmp, soil = dsoil, geo = dgeo, permutations = 49)
+  ref <- mantel_regression(dm, ph = dph, temp = dtmp, soil = dsoil, geo = dgeo, permutations = 50)
   same <- function (res, info) {
     expect_identical(res$coefficients$term, ref$coefficients$term, info = info)
     expect_equal(res$coefficients[, -1], ref$coefficients[, -1], tolerance = 1e-13, info = info)
@@ -148,25 +148,25 @@
   }
 
   geo_name <- function (res) { res$coefficients$term[[5]] <- 'geo'; res }
-  same(geo_name(mantel_regression(dm ~ ph + temp + soil + cbind(lat, lon), data = meta, permutations = 49)), 'lhs formula')
-  res <- mantel_regression(dm, data = meta, formula = ~ ph + temp + soil + cbind(lat, lon), permutations = 49)
+  same(geo_name(mantel_regression(dm ~ ph + temp + soil + cbind(lat, lon), data = meta, permutations = 50)), 'lhs formula')
+  res <- mantel_regression(dm, data = meta, formula = ~ ph + temp + soil + cbind(lat, lon), permutations = 50)
   expect_identical(res$coefficients$term[[5]], 'cbind(lat, lon)')
   res$coefficients$term[[5]] <- 'geo'
   same(res, 'formula')
-  res <- mantel_regression(dm, data = meta, formula = '~ ph + temp + soil', geo = xy, permutations = 49)
+  res <- mantel_regression(dm, data = meta, formula = '~ ph + temp + soil', geo = xy, permutations = 50)
   same(res, 'character formula, coordinates in ...')
   same(mantel_regression(dm, ph = 'ph', temp = 'temp', soil = 'soil', geo = meta[, c('lat', 'lon')],
-                         data = meta, permutations = 49), 'column names')
+                         data = meta, permutations = 50), 'column names')
   same(mantel_regression(dm, ph = meta$ph, temp = meta$temp, soil = factor(meta$soil), geo = as.matrix(dgeo),
-                         permutations = 49), 'vectors')
-  same(mantel_regression(dm ~ ph + temp, soil = dsoil, geo = dgeo, data = meta, permutations = 49), 'formula and ...')
+                         permutations = 50), 'vectors')
+  same(mantel_regression(dm ~ ph + temp, soil = dsoil, geo = dgeo, data = meta, permutations = 50), 'formula and ...')
 
   # Named samples are matched: shuffled metadata, distances and vectors.
   sh <- sample(m)
-  same(geo_name(mantel_regression(dm ~ ph + temp + soil + cbind(lat, lon), data = meta[sh, ], permutations = 49)), 'shuffled data')
+  same(geo_name(mantel_regression(dm ~ ph + temp + soil + cbind(lat, lon), data = meta[sh, ], permutations = 50)), 'shuffled data')
   dsh <- stats::as.dist(as.matrix(dph)[sh, sh])
   same(mantel_regression(dm, ph = dsh, temp = stats::setNames(meta$temp, rownames(meta))[sh],
-                         soil = dsoil, geo = xy[sh, ], permutations = 49), 'shuffled inputs')
+                         soil = dsoil, geo = xy[sh, ], permutations = 50), 'shuffled inputs')
 
   # A logical's distances are 0/1, as a factor's; an expression of a column.
   res <- mantel_regression(dm ~ wet + log(temp), data = meta, permutations = 0)
@@ -182,26 +182,26 @@
   expect_identical(res$coefficients$term, c('(Intercept)', 'ph', 'temp'))
 
   # A matrix of distances.
-  same(mantel_regression(as.matrix(dm), ph = dph, temp = dtmp, soil = dsoil, geo = dgeo, permutations = 49), 'matrix dm')
+  same(mantel_regression(as.matrix(dm), ph = dph, temp = dtmp, soil = dsoil, geo = dgeo, permutations = 50), 'matrix dm')
 
 
 
   # Permutations: seeds, strata, any number of cpus. ====
 
-  a <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = 99, seed = 1)
-  b <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = 99, seed = 1)
-  d <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = 99, seed = 2)
+  a <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = 100, seed = 1)
+  b <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = 100, seed = 1)
+  d <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = 100, seed = 2)
   expect_identical(a, b)
   expect_false(identical(attr(a, 'f_perm'), attr(d, 'f_perm')))
   expect_identical(a$permutation, 'free')
-  expect_identical(a$n_perm, 99L)
+  expect_identical(a$n_perm, 100L)
   expect_identical(length(attr(a, 'f_perm')), 99L)
   expect_identical(dim(attr(a, 't_perm')), c(99L, 3L))
   expect_true(all(a$coefficients$p_value >= 1 / 100 & a$coefficients$p_value <= 1))
   expect_true(a$coefficients$p_value[[2]] <= 0.05)  # pH shifts the community
 
   # Within strata: the same as those permutations given as a matrix.
-  s  <- mantel_regression(dm, ph = dph, geo = dgeo, data = meta, strata = 'blk', permutations = 99, seed = 3)
+  s  <- mantel_regression(dm, ph = dph, geo = dgeo, data = meta, strata = 'blk', permutations = 100, seed = 3)
   ps <- t(.Call(mieco:::C_perm_indices, m, 99L, as.integer(meta$blk) - 1L, 3L))
   expect_true(all(apply(ps, 1, function (p) all(meta$blk[p] == meta$blk))))
   sp <- mantel_regression(dm, ph = dph, geo = dgeo, permutations = ps)
@@ -210,12 +210,12 @@
   expect_identical(attr(s, 't_perm'), attr(sp, 't_perm'))
   expect_identical(s$coefficients, sp$coefficients)
   s2 <- mantel_regression(dm, ph = dph, geo = dgeo, strata = stats::setNames(meta$blk, rownames(meta))[sh],
-                          permutations = 99, seed = 3)
+                          permutations = 100, seed = 3)
   expect_identical(s2$coefficients, s$coefficients)
 
-  big <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, method = 'spearman', permutations = 999, cpus = 1)
+  big <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, method = 'spearman', permutations = 1000, cpus = 1)
   for (cpus in c(2, 3, 4, 8)) {
-    res <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, method = 'spearman', permutations = 999, cpus = cpus)
+    res <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, method = 'spearman', permutations = 1000, cpus = cpus)
     expect_identical(res, big, info = paste('cpus', cpus))
   }
 
@@ -232,19 +232,19 @@
 
   # n = 3: 3 pairs, one term.
   d3  <- dist(c(a = 1, b = 2, c = 4))
-  res <- mantel_regression(d3, z = c(a = 0, b = 1, c = 1), permutations = 5)
+  res <- mantel_regression(d3, z = c(a = 0, b = 1, c = 1), permutations = 6)
   expect_equal(res$r_squared, stats::cor(vec(d3), c(1, 1, 0))^2, tolerance = 1e-12)
   expect_identical(res$df, c(1, 1))
   expect_true(all(res$coefficients$p_value > 0 & res$coefficients$p_value <= 1))
 
   # Duplicate samples and heavily tied distances.
   dt  <- dist(rep(1:3, 4))
-  res <- mantel_regression(dt, g = rep(c('a', 'b'), 6), h = rep(1:4, 3), method = 'spearman', permutations = 19)
+  res <- mantel_regression(dt, g = rep(c('a', 'b'), 6), h = rep(1:4, 3), method = 'spearman', permutations = 20)
   fit <- stats::lm(rank(vec(dt)) ~ rank(vec(dist(rep(c(1, 2), 6)))) + rank(vec(dist(rep(1:4, 3)))))
   expect_equal(res$coefficients$estimate, unname(stats::coef(fit)), tolerance = 1e-12)
 
   # A response explained exactly.
-  res <- mantel_regression(dph, ph = meta$ph, permutations = 9)
+  res <- mantel_regression(dph, ph = meta$ph, permutations = 10)
   expect_equal(res$coefficients$estimate, c(0, 1), tolerance = 1e-12)
   expect_equal(res$r_squared, 1, tolerance = 1e-14)
   expect_identical(res$p_value, 0.1)
@@ -253,16 +253,16 @@
 
   # Results: title, print, as.data.frame, plot. ====
 
-  res <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, permutations = 99)
+  res <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, permutations = 100)
   expect_identical(attr(res, 'display')$title, 'Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity')
   expect_identical(
-    attr(mantel_regression(dist(meta$temp), ph = dph, permutations = 9), 'display')$title,
+    attr(mantel_regression(dist(meta$temp), ph = dph, permutations = 10), 'display')$title,
     'Multiple Regression on Distance Matrices' )
 
   out <- capture.output(res)
   expect_identical(out[[1]], 'Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity')
   expect_true(any(grepl('^R2 = .*, F = .*, p = ', out)))
-  expect_true(any(grepl('Permutations: 99 (free)', out, fixed = TRUE)))
+  expect_true(any(grepl('Permutations: 100 (free)', out, fixed = TRUE)))
   expect_true(any(grepl('Samples: 25 (300 pairs)', out, fixed = TRUE)))
   expect_true(any(grepl('(Intercept)', out, fixed = TRUE)))
   expect_true(any(grepl('geo', out, fixed = TRUE)))
@@ -353,7 +353,7 @@
   names(noise) <- paste0('noise', 1:3)
   all_terms <- c(list(ph = dph, temp = dtmp, soil = dsoil, geo = dgeo), noise)
 
-  bw <- do.call(mantel_regression, c(list(dm), all_terms, list(permutations = 99, backward = TRUE, seed = 7)))
+  bw <- do.call(mantel_regression, c(list(dm), all_terms, list(permutations = 100, backward = TRUE, seed = 7)))
   el <- bw$elimination
 
   expect_identical(names(bw), c(
@@ -372,7 +372,7 @@
   # smallest |t|.
   left <- names(all_terms)
   for (k in seq_len(nrow(el))) {
-    fk <- do.call(mantel_regression, c(list(dm), all_terms[left], list(permutations = 99, seed = 7)))
+    fk <- do.call(mantel_regression, c(list(dm), all_terms[left], list(permutations = 100, seed = 7)))
     cf <- fk$coefficients[-1, ]
     info <- paste('step', k)
     expect_identical(el$term[[k]], cf$term[order(-cf$p_value, abs(cf$t))[[1]]], info = info)
@@ -385,7 +385,7 @@
   expect_identical(el$r_squared_after[-nrow(el)], el$r_squared_before[-1])
 
   # The final model is the plain fit of the terms left.
-  fin <- do.call(mantel_regression, c(list(dm), all_terms[left], list(permutations = 99, seed = 7)))
+  fin <- do.call(mantel_regression, c(list(dm), all_terms[left], list(permutations = 100, seed = 7)))
   expect_identical(bw$coefficients, fin$coefficients)
   expect_identical(bw$r_squared, fin$r_squared)
   expect_identical(utils::tail(el$r_squared_after, 1), fin$r_squared)
@@ -403,23 +403,23 @@
   expect_identical(b1$alpha, 0.2)
   expect_true(all(b1$coefficients$p_value[-1] <= 0.2))
   bs <- mantel_regression(dm, ph = dph, temp = dtmp, soil = dsoil, data = meta, strata = 'blk',
-                          permutations = 99, backward = TRUE, seed = 3)
+                          permutations = 100, backward = TRUE, seed = 3)
   expect_identical(bs$permutation, 'within strata')
 
   # Nothing to remove: the full model, and an empty table.
-  b0 <- mantel_regression(dm, ph = dph, permutations = 99, backward = TRUE)
-  expect_identical(b0[1:9], mantel_regression(dm, ph = dph, permutations = 99)[1:9])
+  b0 <- mantel_regression(dm, ph = dph, permutations = 100, backward = TRUE)
+  expect_identical(b0[1:9], mantel_regression(dm, ph = dph, permutations = 100)[1:9])
   expect_identical(nrow(b0$elimination), 0L)
   expect_identical(names(b0$elimination), names(el))
   expect_true(any(grepl('no term removed', capture.output(b0), fixed = TRUE)))
-  b1 <- mantel_regression(dm, ph = dph, n1 = noise$noise1, permutations = 99, backward = TRUE)
+  b1 <- mantel_regression(dm, ph = dph, n1 = noise$noise1, permutations = 100, backward = TRUE)
   expect_identical(b1$elimination$term, 'n1')
   expect_true(any(grepl('): 1 term removed', capture.output(b1), fixed = TRUE)))
 
   # Everything removed: the intercept alone, the mean distance.
-  ba <- mantel_regression(dm, n1 = noise$noise1, n2 = noise$noise2, permutations = 99,
+  ba <- mantel_regression(dm, n1 = noise$noise1, n2 = noise$noise2, permutations = 100,
                           backward = TRUE, alpha = 0)
-  cf2 <- mantel_regression(dm, n1 = noise$noise1, n2 = noise$noise2, permutations = 99)$coefficients[-1, ]
+  cf2 <- mantel_regression(dm, n1 = noise$noise1, n2 = noise$noise2, permutations = 100)$coefficients[-1, ]
   expect_identical(ba$elimination$term, cf2$term[order(-cf2$p_value, abs(cf2$t))])
   expect_identical(ba$coefficients$term, '(Intercept)')
   expect_equal(ba$coefficients$estimate, mean(vec(dm)), tolerance = 1e-14)
@@ -464,26 +464,26 @@
   rows <- function (v) matrix(v, 6, dimnames = list(letters[1:6], NULL))
   expect_error(mantel_regression(dm6, data = md6, formula = 5), '`formula` must be a formula')
   expect_error(
-    mantel_regression(dm6, z = data.frame(a = letters[1:6], row.names = letters[1:6]), permutations = 9),
+    mantel_regression(dm6, z = data.frame(a = letters[1:6], row.names = letters[1:6]), permutations = 10),
     "Term 'z' must be numeric to be coordinates" )
   # One column of coordinates: as one value per sample.
   expect_identical(
-    mantel_regression(dm6, z = rows(1:6), permutations = 9),
-    mantel_regression(dm6, z = 1:6, permutations = 9) )
+    mantel_regression(dm6, z = rows(1:6), permutations = 10),
+    mantel_regression(dm6, z = 1:6, permutations = 10) )
   expect_warning(
-    mantel_regression(dm6, z = rows(c(1:5, NA, 1:6)), permutations = 9),
+    mantel_regression(dm6, z = rows(c(1:5, NA, 1:6)), permutations = 10),
     class = 'mieco_na_dropped' )
   expect_error(
-    mantel_regression(dm6, z = rows(c(1e308, -1e308, 0, 0, 0, 0, 1:6)), permutations = 9),
+    mantel_regression(dm6, z = rows(c(1e308, -1e308, 0, 0, 0, 0, 1:6)), permutations = 10),
     "The distances of term 'z' are too large" )
   expect_error(
-    mantel_regression(dm6, z = complex(real = 1:6), permutations = 9),
+    mantel_regression(dm6, z = complex(real = 1:6), permutations = 10),
     "Term 'z' must be numeric, a factor, character, or logical" )
   expect_error(
-    mantel_regression(dm6, data = md6, formula = ~ I(c(1e308, -1e308, 0, 0, 0, 0)), permutations = 9),
+    mantel_regression(dm6, data = md6, formula = ~ I(c(1e308, -1e308, 0, 0, 0, 0)), permutations = 10),
     'The differences between values of term .* are too large' )
 
-  r6 <- mantel_regression(dm6, data = md6, formula = ~ ph, permutations = 9)
+  r6 <- mantel_regression(dm6, data = md6, formula = ~ ph, permutations = 10)
   attr(r6, 'display') <- NULL
   expect_identical(utils::capture.output(print(r6))[1], 'Multiple Regression on Distance Matrices')
   expect_identical(rownames(as.data.frame(r6, row.names = c('i', 'p'))), c('i', 'p'))

@@ -100,7 +100,7 @@ pairwise_table <- function (dv, grp, strata, perms, seed, method, stat_names, te
       res <- list(
         stats   = stats::setNames(rep(NA_real_, length(stat_names)), stat_names),
         z       = NA_real_,
-        n_perm  = if (is.matrix(perms)) nrow(perms) else as.integer(perms),
+        n_perm  = if (is.matrix(perms)) nrow(perms) + 1L else as.integer(perms),
         p_value = NA_real_ )
     }
 

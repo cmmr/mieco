@@ -43,11 +43,13 @@ paper.}
 excluded, when the absolute value of its correlation is above
 this. Default \code{0.1}, as in the paper.}
 
-\item{permutations}{How many null datasets to make for p-values: \code{0L}
-(the default) for none. Each null dataset resamples every
+\item{permutations}{How many datasets to compare for p-values: the
+observed one and \code{permutations - 1} null datasets
+(see \link{mieco_permutations}).
+\code{0L} (the default) for none. Each null dataset resamples every
 feature's counts across the samples on its own, and is run
 through all of SparCC with the same settings, so this multiplies
-the run time by \code{permutations + 1}. See \strong{P-values}.}
+the run time by \code{permutations}. See \strong{P-values}.}
 
 \item{clust}{Whether and how to cluster the features (rows and columns)
 of the result, as for \code{\link[=vlr]{vlr()}} (see \code{\link[=beta_div]{beta_div()}}'s \code{clust}). The
@@ -144,7 +146,8 @@ variances, have a high SparCC correlation but a low \eqn{\rho_p}.
 }
 \section{P-values}{
 
-With \code{permutations = B}, each null dataset resamples the counts of
+With \code{permutations =} \eqn{B + 1}, each of the \eqn{B} null datasets
+resamples the counts of
 every feature across the samples with replacement, independently of
 the other features, as FastSpar's \code{fastspar_bootstrap} does: all
 features are then uncorrelated, and each keeps the distribution of its
@@ -253,7 +256,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # With p-values from 99 null datasets (see assoc_pairs() for how
     # many are needed for significance after adjustment)
-    r <- sparcc(counts, n_draws = 10, permutations = 99)
+    r <- sparcc(counts, n_draws = 10, permutations = 100)
     assoc_pairs(r)
 
     plot(r)

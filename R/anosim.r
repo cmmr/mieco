@@ -30,7 +30,9 @@
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @param permutations  The number of permutations. Default: `999`.
+#' @param permutations  The number of permutations. Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones.
 #'
@@ -48,7 +50,7 @@
 #'     permuted statistics: \eqn{(R - mean(R_{perm})) / sd(R_{perm})}, as
 #'     `summary(vegan::permustats())`. `NA` with fewer than two permutations,
 #'     or when they are all equal.
-#'   * `n_perm`: The number of permutations.
+#'   * `n_perm`: The number of permutations, the observed one included.
 #'   * `ranks`: A data frame with one row for the pairs of samples in
 #'     different groups (`"Between"`) and one for each group, with the number
 #'     of `pairs` and their `mean_rank`: the averages behind
@@ -86,7 +88,7 @@
 #' For each permutation, the samples' group labels are shuffled and
 #' \eqn{R} is recomputed. The p-value is the proportion of permutations,
 #' counting the observed one, with an \eqn{R} at least as large:
-#' \eqn{(1 + \#\{R_{perm} \ge R\}) / (1 + permutations)}. As in `anosim()`,
+#' \eqn{(1 + \#\{R_{perm} \ge R\}) / permutations}. As in `anosim()`,
 #' permuted statistics within `sqrt(.Machine$double.eps)` of the observed one
 #' count as ties.
 #'
@@ -177,7 +179,7 @@
 #'
 anosim <- function (
     dm, groups, data = NULL, pairwise = FALSE, p_adjust = 'holm',
-    permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    permutations = 1000L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
   validate_cpus()
@@ -266,7 +268,7 @@ anosim <- function (
     statistic   = c(R = r_obs),
     p_value     = p,
     z           = z,
-    n_perm      = pm$n_perm,
+    n_perm      = pm$n_total,
     n_samples   = n,
     ranks       = ranks,
     pairwise    = pw,

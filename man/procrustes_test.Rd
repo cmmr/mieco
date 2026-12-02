@@ -37,7 +37,9 @@ than asked for, it is padded with columns of zeros, as in
 PCoA axes to compute from it, as in \code{\link[=pcoa]{pcoa()}}. Ignored otherwise.
 Default: \code{3}.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -62,7 +64,7 @@ with:
 \item \code{p_value}: The permutation p-value: the proportion of permutations,
 counting the observed one, with \eqn{r} at least as large.
 \item \code{z}: The standardized effect size, \code{(r - mean(r_perm)) / sd(r_perm)}.
-\item \code{n_perm}: The number of permutations.
+\item \code{n_perm}: The number of permutations, the observed one included.
 \item \code{ss}: The symmetric Procrustes sum of squares, \eqn{m^2}.
 \code{vegan::protest()}'s \code{ss}.
 \item \code{n}: The number of samples.
@@ -92,7 +94,7 @@ Both configurations are centred and scaled to unit sum of squares. The
 rows of \code{ord} are then permuted, and the symmetric Procrustes correlation
 recomputed: the sum of the singular values of the \eqn{k \times k}
 cross-product of the two. The p-value is
-\eqn{(1 + \#\{r_{perm} \ge r\}) / (1 + permutations)}, where, as in
+\eqn{(1 + \#\{r_{perm} \ge r\}) / permutations}, where, as in
 vegan, permuted statistics within \code{sqrt(.Machine$double.eps)} of the
 observed one count as ties.
 

@@ -54,7 +54,10 @@ from 3 to the size of the smallest group (twice that with
 PERMANOVA p-value is below \code{alpha}. Default: \code{0.05}.}
 
 \item{permutations}{The number of permutations of each study's
-PERMANOVA. Default: \code{999}. 199 are usually enough for \code{alpha = 0.05}, and five times faster.}
+PERMANOVA. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
+200 are usually enough for \code{alpha = 0.05}, and five times faster.}
 
 \item{replace}{How subjects are drawn from each pilot group:
 \itemize{
@@ -108,8 +111,7 @@ At each size, \code{n_draws} studies are drawn from the pilot: \code{sizes}
 subjects from each group, without replacement (or with it, for
 \code{replace = TRUE}). Each study's distances are those of its subjects in
 \code{dm}. A one-way PERMANOVA of each study gives a p-value from
-\code{permutations} permutations, \eqn{(1 + \#\{F_{perm} \ge F\}) / (1 +
-permutations)}, exactly as \code{\link[=permanova]{permanova()}} computes it. The power is the
+\code{permutations} permutations, \eqn{(1 + \#\{F_{perm} \ge F\}) / permutations}, exactly as \code{\link[=permanova]{permanova()}} computes it. The power is the
 share of the studies with \eqn{p < \alpha} (scikit-bio's strict
 inequality), with Wilson's score interval at \code{conf_level}.
 
@@ -139,9 +141,8 @@ subjects (IMPACTT investigators 2022).
 
 \strong{Speed}
 
-The work is about \code{n_draws * (permutations + 1) * n_total^2 / 2} for
-each size: 10 sizes of up to 60 subjects, with 500 draws and 999
-permutations, is about \eqn{10^{10}} steps. Each study's PERMANOVA runs
+The work is about \code{n_draws * permutations * n_total^2 / 2} for
+each size: 10 sizes of up to 60 subjects, with 500 draws and 1000 permutations, is about \eqn{10^{10}} steps. Each study's PERMANOVA runs
 on one thread; studies run in parallel.
 
 \strong{Reproducibility}
@@ -176,13 +177,13 @@ theirs only up to Monte Carlo error.
     grp <- rep(c('control', 'treated'), each = 12)
 
     # Power at 3 to 12 subjects per group (few draws, for speed).
-    pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 199)
+    pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 200)
     pwr
     plot(pwr)
 
     # Unequal groups: twice as many treated as control subjects.
     sizes <- cbind(control = 3:6, treated = 2 * (3:6))
-    permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 199)
+    permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 200)
 
 }
 \references{

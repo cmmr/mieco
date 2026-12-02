@@ -60,7 +60,9 @@ distances, or \code{'spearman'}, for the same regression of their ranks:
 \code{ecodist::MRM()}'s \code{mrank = FALSE} and \code{mrank = TRUE}. Default:
 \code{'pearson'}.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones. Give
 \code{0} for no p-values.}
@@ -112,7 +114,7 @@ equally of \eqn{R^2}).
 \item \code{df}: The degrees of freedom of \eqn{F}: the number of terms, and the
 number of pairs less the number of terms less 1. They are not those
 of the test, which is by permutation: the pairs aren't independent.
-\item \code{n_perm}: The number of permutations.
+\item \code{n_perm}: The number of permutations, the observed one included.
 \item \code{method}: \code{'pearson'} or \code{'spearman'}.
 \item \code{n}: The number of samples.
 \item \code{permutation}: How samples were permuted: \code{'free'}, \code{'within strata'},
@@ -218,9 +220,9 @@ permutations are given to both.
 metadata, as one value per sample, or as coordinates, as well as
 distance matrices, and samples are matched by name between them all.
 \item \code{strata} restricts the permutations.
-\item \code{permutations} counts the permutations besides the observed samples;
-\code{ecodist::MRM()}'s \code{nperm} counts the observed samples as one of them.
-So \code{permutations = 999} matches \code{nperm = 1000}.
+\item \code{permutations} counts the observed samples as one of the permutations,
+as \code{ecodist::MRM()}'s \code{nperm} does: \code{permutations = 1000} matches
+\code{nperm = 1000}.
 \item There's no \code{method = 'logistic'}, for logistic regression of a binary
 response.
 \item \code{backward} adds backward elimination of terms.

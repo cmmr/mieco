@@ -84,7 +84,7 @@
         expect_equal(pr$residual, e$residual, tolerance = 1e-10, info = lbl)
         expect_true(rel(pr$F_perm[, col], e$F_perm) < 1e-10, info = lbl)
       }
-      expect_identical(pr$n_perm, 99L, info = lbl)
+      expect_identical(pr$n_perm, 100L, info = lbl)
       expect_identical(pr$permutation, 'supplied matrix', info = lbl)
     }
   }
@@ -187,7 +187,7 @@
   # The same results for any cpus, and random permutations. ====
 
   sub <- seq_len(60)
-  run <- function (cpus, permutations = 49L, ...)
+  run <- function (cpus, permutations = 50L, ...)
     principal_response_curves(
       dat$pyrifos[sub, ], dat$dose[sub], dat$week[sub], n_axes = 2,
       permutations = permutations, cpus = cpus, ... )
@@ -195,7 +195,7 @@
   for (cp in c(2L, max_cpus))
     expect_identical(run(cp), r1, info = cp)
   expect_identical(r1$permutation, 'free')
-  expect_identical(r1$n_perm, 49L)
+  expect_identical(r1$n_perm, 50L)
   expect_identical(dim(r1$F_perm), c(49L, 2L))
   expect_true(all(r1$test$p_value > 0 & r1$test$p_value <= 1))
   expect_identical(run(1L, seed = 1L)$coefficients, r1$coefficients)
@@ -237,8 +237,8 @@
   shuf <- meta[rev(seq_len(nrow(meta))), ]
   a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 0)
   expect_identical(a, pr)
-  a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 19, plots = 'ditch')
-  b <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, n_axes = 2, permutations = 19, plots = dat$ditch)
+  a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 20, plots = 'ditch')
+  b <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, n_axes = 2, permutations = 20, plots = dat$ditch)
   expect_identical(a, b)
   a <- principal_response_curves(
     t(dat$pyrifos), stats::setNames(dat$dose, rownames(dat$pyrifos)), dat$week,
@@ -248,8 +248,8 @@
   expect_identical(a, pr)
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(dat$pyrifos, sparse = TRUE)
-    sa <- principal_response_curves(sp, dat$dose, dat$week, n_axes = 2, permutations = 19)
-    sb <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, n_axes = 2, permutations = 19)
+    sa <- principal_response_curves(sp, dat$dose, dat$week, n_axes = 2, permutations = 20)
+    sb <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, n_axes = 2, permutations = 20)
     expect_equal(sa$coefficients, sb$coefficients, tolerance = 1e-12)
     expect_equal(sa$weights, sb$weights, tolerance = 1e-12)
     expect_identical(sa$test$p_value, sb$test$p_value)
@@ -281,18 +281,18 @@
 
   # One time point: no conditions, an RDA on the treatments.
   wk <- dat$week == '4'
-  a  <- principal_response_curves(dat$pyrifos[wk, ], dat$dose[wk], dat$week[wk], permutations = 19)
+  a  <- principal_response_curves(dat$pyrifos[wk, ], dat$dose[wk], dat$week[wk], permutations = 20)
   o  <- rda(dat$pyrifos[wk, ], dat$dose[wk], n_axes = 1)
   expect_equal(unname(a$eig), attr(o, 'eig'), tolerance = 1e-12)
   expect_identical(attr(a$rda, 'inertia')[['conditional']], 0)
   expect_identical(a$test$df, c(1L, 4L))
-  pm <- permanova(euclidean(dat$pyrifos[wk, ]), dat$dose[wk], permutations = 19)
+  pm <- permanova(euclidean(dat$pyrifos[wk, ]), dat$dose[wk], permutations = 20)
   expect_equal(a$test['all', 'F'], unname(pm$statistic), tolerance = 1e-10)
   expect_identical(a$test['all', 'p_value'], pm$p_value)
 
   # Saturated: one sample per cell leaves no residual degrees of freedom.
   one <- !duplicated(data.frame(dat$dose, dat$week))
-  a   <- principal_response_curves(dat$pyrifos[one, ], dat$dose[one], dat$week[one], permutations = 9)
+  a   <- principal_response_curves(dat$pyrifos[one, ], dat$dose[one], dat$week[one], permutations = 10)
   expect_identical(a$df_residual, 0L)
   expect_true(all(is.na(a$test$F)) && all(is.na(a$test$p_value)))
   expect_true(all(is.finite(a$coefficients$PRC1)))
@@ -317,7 +317,7 @@
 
   out <- capture.output(print(b))
   expect_true(any(grepl('Principal Response Curves: 132 samples, 4 treatments', out, fixed = TRUE)))
-  expect_true(any(grepl('Permutation tests (19 permutations, whole plots)', out, fixed = TRUE)))
+  expect_true(any(grepl('Permutation tests (20 permutations, whole plots)', out, fixed = TRUE)))
   expect_true(any(grepl('Coefficients on PRC2', out, fixed = TRUE)))
   expect_true(any(grepl('No permutation tests', capture.output(print(pr)), fixed = TRUE)))
   out <- capture.output(v <- withVisible(print(pr)))
@@ -387,7 +387,7 @@
   expect_true('(and 1 more axes)' %in% utils::capture.output(print(r3)))
   pna <- p6
   pna[3] <- NA
-  expect_error(suppressWarnings(principal_response_curves(y6, d6, w6, plots = pna, permutations = 9)), '`plots` must give each plot one sample at each time point')
+  expect_error(suppressWarnings(principal_response_curves(y6, d6, w6, plots = pna, permutations = 10)), '`plots` must give each plot one sample at each time point')
   expect_true(is.data.frame(principal_response_curves(y6, d6, w6, plots = p6, permutations = 0)$coefficients))
 
   # One treated cell (treatment b at time 2 only): one constraint, whose
@@ -395,7 +395,7 @@
   set.seed(1)
   y1 <- matrix(stats::rpois(9 * 6, 5), 9)
   r1 <- principal_response_curves(
-    y1, c(rep('a', 6), rep('b', 3)), factor(c(1, 1, 1, 2, 2, 2, 2, 2, 2)), permutations = 19 )
+    y1, c(rep('a', 6), rep('b', 3)), factor(c(1, 1, 1, 2, 2, 2, 2, 2, 2)), permutations = 20 )
   expect_true(r1$test['PRC1', 'p_value'] > 0 && r1$test['PRC1', 'p_value'] <= 1)
 
   # Unnamed features (weights labelled by number, all listed); a plot of one

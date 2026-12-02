@@ -39,7 +39,7 @@ na_warning <- function (expr) {
 #--------------------------------------------------
 # The warning and its fields.
 #--------------------------------------------------
-x <- na_warning(permanova(dm, 'g', mna, permutations = 99, seed = 1, cpus = 1))
+x <- na_warning(permanova(dm, 'g', mna, permutations = 100, seed = 1, cpus = 1))
 w <- x$warning
 expect_inherits(w, c('mieco_na_dropped', 'mieco_warning', 'warning', 'condition'))
 expect_identical(w$samples, c('S3', 'S10'))
@@ -53,35 +53,35 @@ expect_identical(
 # Exactly one warning, even with several columns.
 ws <- character(0)
 withCallingHandlers(
-  permanova(dm, ~ g + ph, mna, permutations = 9, cpus = 1),
+  permanova(dm, ~ g + ph, mna, permutations = 10, cpus = 1),
   warning = function (cnd) { ws <<- c(ws, conditionMessage(cnd)); invokeRestart('muffleWarning') })
 expect_identical(length(ws), 1L)
 expect_true(grepl("`data` columns 'g', 'ph' were left out: 'S3', 'S5', 'S10'. 13 samples remain.", ws, fixed = TRUE))
 
 # Values given directly are named by argument; their sample names come from `dm`.
-x <- na_warning(permdisp(dm, mna$g, permutations = 9, cpus = 1))
+x <- na_warning(permdisp(dm, mna$g, permutations = 10, cpus = 1))
 expect_identical(x$warning$columns, 'groups')
 expect_true(grepl('in `groups` were left out', conditionMessage(x$warning), fixed = TRUE))
 expect_identical(x$result$n_samples, 14L)
 
 # A column of `data` and an argument given as values.
-x <- na_warning(permanova(dm, 'g', mna, strata = c(NA, meta$st[-1]), permutations = 9, cpus = 1))
+x <- na_warning(permanova(dm, 'g', mna, strata = c(NA, meta$st[-1]), permutations = 10, cpus = 1))
 expect_identical(x$warning$columns, c('g', 'strata'))
 expect_identical(x$warning$samples, c('S1', 'S3', 'S10'))
 expect_true(grepl("`data` column 'g' and `strata`", conditionMessage(x$warning), fixed = TRUE))
 
 # Unused columns of `data` don't matter.
-expect_silent(permanova(dm, 'g3', mna, permutations = 9, cpus = 1))
+expect_silent(permanova(dm, 'g3', mna, permutations = 10, cpus = 1))
 
 # A factor's NA level is a value, not a missing one.
 fna <- meta
 fna$g <- addNA(factor(mna$g))
-expect_silent(permanova(dm, 'g', fna, permutations = 9, cpus = 1))
+expect_silent(permanova(dm, 'g', fna, permutations = 10, cpus = 1))
 
 # Every sample missing, or a permutations matrix: an error.
 mall <- meta
 mall$g <- NA
-e <- tryCatch(permanova(dm, 'g', mall, permutations = 9, cpus = 1), error = function (e) e)
+e <- tryCatch(permanova(dm, 'g', mall, permutations = 10, cpus = 1), error = function (e) e)
 expect_inherits(e, c('mieco_na_error', 'mieco_input_error', 'mieco_error', 'error'))
 expect_identical(e$arg, 'data')
 expect_identical(e$columns, 'g')
@@ -101,38 +101,38 @@ dkp <- bray(cnt[keep_gp, ])
 core <- function (r) r[c('statistic', 'p_value', 'z', 'n_perm', 'n_samples')]
 
 for (test in c('permanova', 'anosim', 'mrpp', 'permdisp')) {
-  r1 <- suppressWarnings(dist_test(dm, test, 'g', mna, permutations = 99, seed = 1, cpus = 1))
-  r2 <- dist_test(dk, test, 'g', meta[keep_g, ], permutations = 99, seed = 1, cpus = 1)
+  r1 <- suppressWarnings(dist_test(dm, test, 'g', mna, permutations = 100, seed = 1, cpus = 1))
+  r2 <- dist_test(dk, test, 'g', meta[keep_g, ], permutations = 100, seed = 1, cpus = 1)
   expect_identical(core(r1), core(r2), info = test)
   expect_identical(r1$n_samples, 14L, info = test)
   expect_identical(as.data.frame(r1)$n_samples, 14L, info = test)
 }
 
 # With `given`: both columns count.
-r1 <- suppressWarnings(dist_test(dm, 'permanova', 'g', mna, given = 'ph', permutations = 99, seed = 1, cpus = 1))
-r2 <- dist_test(dkp, 'permanova', 'g', meta[keep_gp, ], given = 'ph', permutations = 99, seed = 1, cpus = 1)
+r1 <- suppressWarnings(dist_test(dm, 'permanova', 'g', mna, given = 'ph', permutations = 100, seed = 1, cpus = 1))
+r2 <- dist_test(dkp, 'permanova', 'g', meta[keep_gp, ], given = 'ph', permutations = 100, seed = 1, cpus = 1)
 expect_identical(core(r1), core(r2))
 expect_identical(r1$n_samples, 13L)
 
 # Mantel tests: `y` or `given` a column with NA.
 keep_p <- !is.na(mna$ph)
-r1 <- suppressWarnings(mantel(dm, 'ph', mna, permutations = 99, seed = 1, cpus = 1))
-r2 <- mantel(bray(cnt[keep_p, ]), 'ph', meta[keep_p, ], permutations = 99, seed = 1, cpus = 1)
+r1 <- suppressWarnings(mantel(dm, 'ph', mna, permutations = 100, seed = 1, cpus = 1))
+r2 <- mantel(bray(cnt[keep_p, ]), 'ph', meta[keep_p, ], permutations = 100, seed = 1, cpus = 1)
 expect_identical(core(r1), core(r2))
-r1 <- suppressWarnings(mantel_partial(dm, 'age', 'ph', mna, permutations = 99, seed = 1, cpus = 1))
-r2 <- mantel_partial(bray(cnt[keep_p, ]), 'age', 'ph', meta[keep_p, ], permutations = 99, seed = 1, cpus = 1)
+r1 <- suppressWarnings(mantel_partial(dm, 'age', 'ph', mna, permutations = 100, seed = 1, cpus = 1))
+r2 <- mantel_partial(bray(cnt[keep_p, ]), 'age', 'ph', meta[keep_p, ], permutations = 100, seed = 1, cpus = 1)
 expect_identical(core(r1), core(r2))
 expect_identical(r1$n_samples, 15L)
 
 # Distances as `y` are subset too, by name.
 yd <- euclidean(cnt)
-r1 <- suppressWarnings(mantel(dm, yd, strata = c(1, NA, rep(1:2, 7)), permutations = 99, seed = 1, cpus = 1))
-r2 <- mantel(bray(cnt[-2, ]), euclidean(cnt[-2, ]), strata = c(1, rep(1:2, 7)), permutations = 99, seed = 1, cpus = 1)
+r1 <- suppressWarnings(mantel(dm, yd, strata = c(1, NA, rep(1:2, 7)), permutations = 100, seed = 1, cpus = 1))
+r2 <- mantel(bray(cnt[-2, ]), euclidean(cnt[-2, ]), strata = c(1, rep(1:2, 7)), permutations = 100, seed = 1, cpus = 1)
 expect_identical(core(r1), core(r2))
 
 # Several distance matrices (mirkat()).
-r1 <- suppressWarnings(mirkat(list(dm, jaccard(cnt)), 'ph', mna, permutations = 99, seed = 1, cpus = 1))
-r2 <- mirkat(list(bray(cnt[keep_p, ]), jaccard(cnt[keep_p, ])), 'ph', meta[keep_p, ], permutations = 99, seed = 1, cpus = 1)
+r1 <- suppressWarnings(mirkat(list(dm, jaccard(cnt)), 'ph', mna, permutations = 100, seed = 1, cpus = 1))
+r2 <- mirkat(list(bray(cnt[keep_p, ]), jaccard(cnt[keep_p, ])), 'ph', meta[keep_p, ], permutations = 100, seed = 1, cpus = 1)
 expect_identical(core(r1), core(r2))
 
 
@@ -144,7 +144,7 @@ o1 <- suppressWarnings(dist_ord(dm, 'dbrda', 'g', mna))
 o2 <- dist_ord(dk, 'dbrda', 'g', meta[keep_g, ])
 expect_equal(o1, o2)
 expect_identical(rownames(o1), rownames(cnt)[keep_g])
-expect_warning(dist_ord(dm, 'capda', 'g', mna, permutations = 9), class = 'mieco_na_dropped')
+expect_warning(dist_ord(dm, 'capda', 'g', mna, permutations = 10), class = 'mieco_na_dropped')
 
 o1 <- suppressWarnings(count_ord(cnt, 'rda', 'g', mna, given = 'ph'))
 o2 <- count_ord(cnt[keep_gp, ], 'rda', 'g', meta[keep_gp, ], given = 'ph')
@@ -228,12 +228,12 @@ expect_identical(x$warning$samples, 'S7')
 #--------------------------------------------------
 # Other functions that follow the rule.
 #--------------------------------------------------
-expect_warning(simper(cnt, 'g', mna, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
+expect_warning(simper(cnt, 'g', mna, permutations = 10, cpus = 1), class = 'mieco_na_dropped')
 expect_warning(core_features(cnt, 'g', mna), class = 'mieco_na_dropped')
 expect_warning(bioenv(dm, ~ ph + age, mna), class = 'mieco_na_dropped')
 r <- suppressWarnings(varpart(dm, ~ ph, ~ age, data = mna, permutations = 0))
 expect_warning(varpart(dm, ~ ph, ~ age, data = mna, permutations = 0), class = 'mieco_na_dropped')
-expect_warning(forward_select(dm, ~ ph + age, mna, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
+expect_warning(forward_select(dm, ~ ph + age, mna, permutations = 10, cpus = 1), class = 'mieco_na_dropped')
 expect_warning(cross_assoc(cnt[, 1:3], meta['age'], given = mna['ph']), class = 'mieco_na_dropped')
 
 
@@ -266,15 +266,15 @@ expect_inherits(e, 'mieco_na_error')
 expect_identical(e$arg, 'load')
 
 ord <- pcoa(dm)
-e <- na_error(envfit(ord, mna['ph'], permutations = 9, cpus = 1))
+e <- na_error(envfit(ord, mna['ph'], permutations = 10, cpus = 1))
 expect_inherits(e, 'mieco_na_error')
-expect_silent(envfit(ord, mna['ph'], na.rm = TRUE, permutations = 9, cpus = 1))
+expect_silent(envfit(ord, mna['ph'], na.rm = TRUE, permutations = 10, cpus = 1))
 
-e <- na_error(procrustes_test(ord, pcoa(euclidean(cnt)), strata = c(NA, meta$st[-1]), permutations = 9))
+e <- na_error(procrustes_test(ord, pcoa(euclidean(cnt)), strata = c(NA, meta$st[-1]), permutations = 10))
 expect_inherits(e, 'mieco_na_error')
 expect_identical(e$arg, 'strata')
 
-e <- na_error(moran_i(mna$ph, euclidean(cbind(1:16, meta$age)), permutations = 9))
+e <- na_error(moran_i(mna$ph, euclidean(cbind(1:16, meta$age)), permutations = 10))
 expect_inherits(e, 'mieco_na_error')
 expect_identical(e$samples, 5L)
 

@@ -114,12 +114,12 @@
   d   <- dist(xy)
   w   <- 1 / as.matrix(d)    # Inf on the diagonal, which is ignored.
 
-  r_w <- moran_i(x, w, permutations = 99, cpus = 1)
-  r_d <- moran_i(x, d, permutations = 99, cpus = 1)
-  r_c <- moran_i(x, xy, permutations = 99, cpus = 1)
-  r_f <- moran_i(x, as.data.frame(xy), permutations = 99, cpus = 1)
+  r_w <- moran_i(x, w, permutations = 100, cpus = 1)
+  r_d <- moran_i(x, d, permutations = 100, cpus = 1)
+  r_c <- moran_i(x, xy, permutations = 100, cpus = 1)
+  r_f <- moran_i(x, as.data.frame(xy), permutations = 100, cpus = 1)
   meta <- data.frame(row.names = rownames(xy), east = xy[, 1], north = xy[, 2], val = k$x)
-  r_m <- moran_i('val', c('east', 'north'), meta, permutations = 99, cpus = 1)
+  r_m <- moran_i('val', c('east', 'north'), meta, permutations = 100, cpus = 1)
 
   for (r in list(r_d, r_c, r_f, r_m)) {
     expect_equal(r$statistic, r_w$statistic, tolerance = 1e-13)
@@ -157,7 +157,7 @@
 
   # Result format. ====
 
-  res <- moran_i(x, d, permutations = 99, cpus = 1)
+  res <- moran_i(x, d, permutations = 100, cpus = 1)
 
   expect_identical(class(res), c('mieco_moran_i', 'mieco_test'))
   expect_identical(names(res), c(
@@ -168,7 +168,7 @@
   expect_identical(res$style, 'row')
   expect_identical(res$alternative, 'greater')
   expect_identical(res$n, 30L)
-  expect_identical(res$n_perm, 99L)
+  expect_identical(res$n_perm, 100L)
   expect_identical(res$permutation, 'free')
   expect_identical(res$expected, -1 / 29)
   expect_identical(attr(res, 'display')$title, "Moran's I")
@@ -212,7 +212,7 @@
   # extreme, for each alternative. ====
 
   for (alt in c('greater', 'less', 'two.sided')) {
-    res  <- moran_i(x, d, alternative = alt, permutations = 199, seed = 3, cpus = 1)
+    res  <- moran_i(x, d, alternative = alt, permutations = 200, seed = 3, cpus = 1)
     i    <- res$statistic[[1]]
     ip   <- attr(res, 'i_perm')
     tol  <- sqrt(.Machine$double.eps)
@@ -221,9 +221,9 @@
   }
 
   # The same seed gives the same permutations; another seed, others.
-  a <- moran_i(x, d, permutations = 99, seed = 1, cpus = 1)
-  b <- moran_i(x, d, permutations = 99, seed = 1, cpus = 1)
-  c <- moran_i(x, d, permutations = 99, seed = 2, cpus = 1)
+  a <- moran_i(x, d, permutations = 100, seed = 1, cpus = 1)
+  b <- moran_i(x, d, permutations = 100, seed = 1, cpus = 1)
+  c <- moran_i(x, d, permutations = 100, seed = 2, cpus = 1)
   expect_identical(a, b)
   expect_false(identical(attr(a, 'i_perm'), attr(c, 'i_perm')))
 
@@ -249,9 +249,9 @@
   set.seed(2)
   big  <- matrix(runif(400 * 2), ncol = 2)
   bx   <- big[, 1] + rnorm(400)
-  ref  <- moran_i(bx, big, permutations = 999, seed = 5, cpus = 1)
+  ref  <- moran_i(bx, big, permutations = 1000, seed = 5, cpus = 1)
   for (cp in cpus[-1])
-    expect_identical(moran_i(bx, big, permutations = 999, seed = 5, cpus = cp), ref, info = cp)
+    expect_identical(moran_i(bx, big, permutations = 1000, seed = 5, cpus = cp), ref, info = cp)
 
 
 
@@ -259,7 +259,7 @@
 
   # A constant x: NA, with a warning.
   expect_warning(
-    res <- moran_i(rep(2, 30), d, permutations = 9),
+    res <- moran_i(rep(2, 30), d, permutations = 10),
     'same value for every sample' )
   expect_identical(res$statistic[['I']], NA_real_)
   expect_identical(res$p_value, NA_real_)
@@ -337,15 +337,15 @@
 
   xy5 <- data.frame(a = c(0, 1, 3, 7, 2), b = c(1, 5, 2, 0, 4))
   x5  <- c(1, 3, 2, 5, 4)
-  expect_error(moran_i(x5, c('a', 'b'), data = as.list(xy5), permutations = 9), '`data` must be a data.frame')
-  expect_error(moran_i('x', xy5, data = list(x = x5), permutations = 9), '`data` must be a data.frame')
-  expect_error(moran_i(matrix(x5), xy5, permutations = 9), '`x` must be a numeric vector with one value per sample')
-  expect_error(moran_i(as.list(x5), xy5, permutations = 9), '`x` must be a numeric vector')
+  expect_error(moran_i(x5, c('a', 'b'), data = as.list(xy5), permutations = 10), '`data` must be a data.frame')
+  expect_error(moran_i('x', xy5, data = list(x = x5), permutations = 10), '`data` must be a data.frame')
+  expect_error(moran_i(matrix(x5), xy5, permutations = 10), '`x` must be a numeric vector with one value per sample')
+  expect_error(moran_i(as.list(x5), xy5, permutations = 10), '`x` must be a numeric vector')
   expect_error(
-    moran_i(x5, data.frame(a = c(1e308, -1e308, 0, 1, 2)), permutations = 9),
+    moran_i(x5, data.frame(a = c(1e308, -1e308, 0, 1, 2)), permutations = 10),
     'The distances between coordinates \\(`space`\\) are too large' )
   expect_error(
-    moran_i(matrix(x5), c('a', 'b'), data = xy5, permutations = 9),
+    moran_i(matrix(x5), c('a', 'b'), data = xy5, permutations = 10),
     'one value per sample, or the name of a column of `data`' )
   expect_error(
     moran_i(1:3, dist(c(a = 0, b = 0, c = 1))),

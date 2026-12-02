@@ -60,7 +60,10 @@ are adjusted together, leaving out those with a \code{p_value} of \code{NA}.
 Default: \code{'BH'}.}
 
 \item{permutations}{The number of permutations. \code{0} skips the tests,
-and gives \code{NA} p-values. Default: \code{999}. Alternatively, a matrix
+and gives \code{NA} p-values. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
+Alternatively, a matrix
 with one permutation of \code{1:n} per row, as from
 \code{permute::shuffleSet()}, to use instead of random ones: it is cut
 down to each pair's samples (see \strong{Permutations}).}
@@ -140,7 +143,7 @@ defined for Bray-Curtis only.
 A taxon's p-value (Clarke 1993) comes from shuffling the group labels of
 the pair's samples (only within \code{strata}, when given), and recomputing
 its \code{average}. The p-value is \eqn{(1 + \#\{average_{perm} \ge
-average\}) / (1 + permutations)}, Clarke's (1993) "at least as large"
+average\}) / permutations}, Clarke's (1993) "at least as large"
 rule, with permuted averages within a relative \eqn{10^{-7}} of the
 observed one counted as ties (for rounding). Permutations that only swap
 samples within groups reproduce the observed \code{average} exactly, so they
@@ -148,7 +151,7 @@ count. \code{vegan::simper()} counts only permuted averages that are strictly
 larger, which makes its p-values too small when groups are small: with
 two samples per group, a third of all permutations reproduce the
 observed \code{average}, and a taxon whose observed \code{average} is the largest
-possible gets \eqn{p \approx 1 / (1 + permutations)} from vegan, where
+possible gets \eqn{p \approx 1 / permutations} from vegan, where
 its p-value is about 1/3. So mieco's p-values are never smaller than
 vegan's on the same permutations, and are equal for taxa that no
 permutation ties. Each pair has random

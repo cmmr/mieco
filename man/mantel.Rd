@@ -43,7 +43,9 @@ left out, with a warning: see \link{mieco_missing}.}
 or \code{'kendall'} (tau-b), as in \code{\link[stats:cor]{stats::cor()}}. Default:
 \code{'pearson'}.}
 
-\item{permutations}{The number of permutations. Default: \code{999}.
+\item{permutations}{The number of permutations. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
 Alternatively, a matrix with one permutation of \code{1:n} per row, as
 from \code{permute::shuffleSet()}, to use instead of random ones.}
 
@@ -73,7 +75,7 @@ A list of class \code{c('mieco_mantel', 'mieco_test')}, with:
 \code{dm} and \code{y}. \code{vegan::mantel()}'s \code{statistic}.
 \item \code{p_value}: The permutation p-value.
 \item \code{z}: The standardized effect size, \code{(r - mean(r_perm)) / sd(r_perm)}.
-\item \code{n_perm}: The number of permutations.
+\item \code{n_perm}: The number of permutations, the observed one included.
 \item \code{method}: The correlation coefficient: \code{'pearson'}, \code{'spearman'}, or
 \code{'kendall'}.
 \item \code{alternative}: \code{'greater'}, \code{'less'}, or \code{'two.sided'}.
@@ -106,7 +108,7 @@ permutations of the samples: the rows and columns of \code{dm} are shuffled
 together, \code{y} is held fixed, and the correlation is recomputed. The
 p-value is the proportion of permutations, counting the observed one,
 with a correlation at least as extreme:
-\eqn{(1 + \#\{r_{perm} \ge r\}) / (1 + permutations)} for
+\eqn{(1 + \#\{r_{perm} \ge r\}) / permutations} for
 \code{alternative = 'greater'}. As in \code{vegan::mantel()}, permuted statistics
 within \code{sqrt(.Machine$double.eps)} of the observed one count as ties.
 

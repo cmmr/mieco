@@ -57,8 +57,10 @@
 #'        `alpha`), as Blanchet et al. (2008) recommend. `FALSE` skips the
 #'        test, as `ordiR2step()` does. Default: `TRUE`.
 #'
-#' @param permutations  The number of permutations for each test. Default:
-#'        `999`. Alternatively, a matrix with one permutation of `1:n` per
+#' @param permutations  The number of permutations for each test. Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
+#'        Alternatively, a matrix with one permutation of `1:n` per
 #'        row, as from `permute::shuffleSet()`, to use instead of random
 #'        ones; the same permutations then serve every test, as when the
 #'        same matrix is given to `ordiR2step()`. `0` runs no tests:
@@ -201,7 +203,7 @@
 #'
 forward_select <- function (
     x, formula = NULL, data, norm = 'none', pseudocount = NULL, margin = 1L,
-    alpha = 0.05, max_vars = NULL, global_test = TRUE, permutations = 999L,
+    alpha = 0.05, max_vars = NULL, global_test = TRUE, permutations = 1000L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   env <- parent.frame()
@@ -451,7 +453,7 @@ forward_select <- function (
   attr(out, 'method')      <- y$kind
   attr(out, 'norm')        <- if (y$kind == 'rda') y$norm_name
   attr(out, 'n')           <- n
-  attr(out, 'n_perm')      <- pm$n_perm
+  attr(out, 'n_perm')      <- pm$n_total
   attr(out, 'permutation') <- permutation
   class(out) <- c('mieco_forward_select', 'data.frame')
   out

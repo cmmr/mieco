@@ -82,7 +82,10 @@
 #'        out of the family.
 #'
 #' @param permutations  The number of permutations. `0` skips the test, and
-#'        gives `NA` p-values. Default: `999`. Alternatively, a matrix with
+#'        gives `NA` p-values. Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
+#'        Alternatively, a matrix with
 #'        one permutation of `1:n` per row, as from
 #'        `permute::shuffleSet()`, to use instead of random ones: sample `i`
 #'        then takes the group of sample `permutations[k, i]`, as in
@@ -190,8 +193,7 @@
 #' was chosen as the largest of many, the test compares it with the largest
 #' value over all the combinations considered in each permutation (the
 #' largest absolute value, with `negative = TRUE`), as `multipatt()`
-#' does. The p-value is \eqn{(1 + \#\{perm \ge obs\}) / (1 +
-#' permutations)}, comparing the values exactly, as `multipatt()` does. A
+#' does. The p-value is \eqn{(1 + \#\{perm \ge obs\}) / permutations}, comparing the values exactly, as `multipatt()` does. A
 #' permutation that leaves the best combination's samples in it gives
 #' exactly the observed value, and counts.
 #'
@@ -303,7 +305,7 @@ indicator_species <- function (
     index = c('indval_g', 'indval', 'r', 'r_g'),
     min_order = 1L, max_order = NULL, combinations = NULL,
     negative = FALSE, alpha = 0.05, p_adjust = 'BH',
-    permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    permutations = 1000L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
   indsp_run(environment())$result
@@ -318,7 +320,7 @@ indicator_species_details <- function (
     index = c('indval_g', 'indval', 'r', 'r_g'),
     min_order = 1L, max_order = NULL, combinations = NULL,
     negative = FALSE, alpha = 0.05, p_adjust = 'BH',
-    permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    permutations = 1000L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   if (missing(groups)) groups <- NULL
   indsp_run(environment(), keep_str = TRUE)
@@ -434,7 +436,7 @@ indsp_run <- function (env, keep_str = FALSE) {
   attr(out, 'combinations') <- stats::setNames(cmb$id, cmb$name)
   attr(out, 'alpha')        <- as.double(alpha)
   attr(out, 'p_adjust')     <- p_adjust
-  attr(out, 'n_perm')       <- pm$n_perm
+  attr(out, 'n_perm')       <- pm$n_total
   attr(out, 'permutation')  <- if (!is.null(pm$perms)) 'supplied matrix'
                                else if (!is.null(des$strata)) 'within strata'
                                else 'free'

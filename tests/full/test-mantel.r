@@ -25,7 +25,7 @@
 
   # Result format. ====
 
-  res <- mantel(x, ex$y, permutations = 99, cpus = 1)
+  res <- mantel(x, ex$y, permutations = 100, cpus = 1)
 
   expect_identical(class(res), c('mieco_mantel', 'mieco_test'))
   expect_identical(names(res), c(
@@ -36,7 +36,7 @@
   expect_identical(res$alternative, 'greater')
   expect_false(res$partial)
   expect_identical(res$n, n)
-  expect_identical(res$n_perm, 99L)
+  expect_identical(res$n_perm, 100L)
   expect_identical(res$permutation, 'free')
   expect_identical(attr(res, 'display')$title, 'Mantel test (Pearson)')
   expect_identical(length(attr(res, 'r_perm')), 99L)
@@ -51,7 +51,7 @@
   expect_identical(res0$n_perm, 0L)
   expect_identical(attr(res0, 'r_perm'), numeric(0))
 
-  res <- mantel(x, ex$y, method = 'kendall', permutations = 9,
+  res <- mantel(x, ex$y, method = 'kendall', permutations = 10,
                 strata = rep(1:2, n / 2), alternative = 'less')
   expect_identical(res$permutation, 'within strata')
   expect_identical(res$alternative, 'less')
@@ -67,7 +67,7 @@
   # The shared printout and data frame row.
   expect_stdout(print(res), 'Mantel test \\(Kendall\\)')
   expect_stdout(print(res), "Kendall's rank correlation tau-b")
-  rs <- mantel(x, ex$y, method = 'spearman', alternative = 'two.sided', permutations = 9)
+  rs <- mantel(x, ex$y, method = 'spearman', alternative = 'two.sided', permutations = 10)
   expect_stdout(print(rs), "Spearman's rank correlation rho")
   expect_stdout(print(rs), 'two-sided (|r| is larger than by chance)', fixed = TRUE)
   row <- as.data.frame(res)
@@ -130,7 +130,7 @@
 
   eps <- sqrt(.Machine$double.eps)
   for (alt in c('greater', 'less', 'two.sided')) {
-    res <- mantel(x, ex$y, permutations = 49, alternative = alt, cpus = 1)
+    res <- mantel(x, ex$y, permutations = 50, alternative = alt, cpus = 1)
     rp  <- attr(res, 'r_perm')
     hit <- switch(alt,
       greater   = rp >= res$statistic[["r"]] - eps,
@@ -149,13 +149,13 @@
 
   for (method in c('pearson', 'spearman', 'kendall')) {
     res <- lapply(cpus, function (cp)
-      mantel(x, ex$a, method = method, permutations = 199, strata = strata, cpus = cp))
+      mantel(x, ex$a, method = method, permutations = 200, strata = strata, cpus = cp))
     for (r in res[-1]) expect_identical(r, res[[1]], info = method)
   }
 
-  a <- mantel(x, ex$y, permutations = 29, seed = 1)
-  b <- mantel(x, ex$y, permutations = 29, seed = 1)
-  d <- mantel(x, ex$y, permutations = 29, seed = 2)
+  a <- mantel(x, ex$y, permutations = 30, seed = 1)
+  b <- mantel(x, ex$y, permutations = 30, seed = 1)
+  d <- mantel(x, ex$y, permutations = 30, seed = 2)
   expect_identical(a, b)
   expect_false(identical(attr(a, 'r_perm'), attr(d, 'r_perm')))
 
@@ -167,15 +167,15 @@
 
   grp <- rep(c('A', 'B', 'C'), each = n / 3)
   ys  <- stats::as.dist(outer(grp, grp, "!=") * 1)
-  res <- mantel(x, ys, permutations = 50, strata = grp)
+  res <- mantel(x, ys, permutations = 51, strata = grp)
   expect_equal(attr(res, 'r_perm'), rep(res$statistic[["r"]], 50), tolerance = 1e-12)
 
-  free <- mantel(x, ys, permutations = 50)
+  free <- mantel(x, ys, permutations = 51)
   expect_true(stats::sd(attr(free, 'r_perm')) > 0)
 
   # Named strata are matched to the samples.
   labs <- attr(x, 'Labels')
-  res2 <- mantel(x, ys, permutations = 50, strata = rev(stats::setNames(grp, labs)))
+  res2 <- mantel(x, ys, permutations = 51, strata = rev(stats::setNames(grp, labs)))
   expect_identical(res2, res)
 
 
@@ -186,20 +186,20 @@
   ym  <- as.matrix(y)
   shf <- sample(n)
 
-  ref <- mantel(x, y, permutations = 19)
-  expect_identical(mantel(x, ym, permutations = 19), ref)
-  expect_identical(mantel(x, stats::as.dist(ym[shf, shf]), permutations = 19), ref)
+  ref <- mantel(x, y, permutations = 20)
+  expect_identical(mantel(x, ym, permutations = 20), ref)
+  expect_identical(mantel(x, stats::as.dist(ym[shf, shf]), permutations = 20), ref)
   # dm's order is the one permuted: y follows it.
   expect_identical(
-    mantel(as.matrix(x)[shf, shf], y, permutations = 19),
-    mantel(as.matrix(x)[shf, shf], ym[shf, shf], permutations = 19) )
+    mantel(as.matrix(x)[shf, shf], y, permutations = 20),
+    mantel(as.matrix(x)[shf, shf], ym[shf, shf], permutations = 20) )
 
   # A numeric vector: its absolute differences, as dist() computes them.
   age <- stats::setNames(seq_len(n) %% 7 + 0.5, labs)
-  ref <- mantel(x, stats::dist(age), permutations = 19)
-  expect_identical(mantel(x, age, permutations = 19), ref)
-  expect_identical(mantel(x, rev(age), permutations = 19), ref)
-  expect_identical(mantel(x, unname(age), permutations = 19), ref)
+  ref <- mantel(x, stats::dist(age), permutations = 20)
+  expect_identical(mantel(x, age, permutations = 20), ref)
+  expect_identical(mantel(x, rev(age), permutations = 20), ref)
+  expect_identical(mantel(x, unname(age), permutations = 20), ref)
 
 
 
@@ -215,22 +215,22 @@
     stringsAsFactors = FALSE )
   v <- function (col) stats::setNames(meta[[col]], labs)
 
-  ref <- mantel(x, v('age'), permutations = 19)
-  expect_identical(mantel(x, 'age', meta, permutations = 19), ref)
+  ref <- mantel(x, v('age'), permutations = 20)
+  expect_identical(mantel(x, 'age', meta, permutations = 20), ref)
 
   extra <- data.frame(row.names = 'X', age = 99, ph = 0, blk = 1, grp = 'a')
   shuffled <- rbind(meta[rev(seq_len(n)), ], extra)
-  expect_identical(mantel(x, 'age', data = shuffled, permutations = 19), ref)
+  expect_identical(mantel(x, 'age', data = shuffled, permutations = 20), ref)
 
   expect_identical(
-    mantel(x, 'age', meta, strata = 'blk', permutations = 19),
-    mantel(x, v('age'), strata = v('blk'), permutations = 19) )
+    mantel(x, 'age', meta, strata = 'blk', permutations = 20),
+    mantel(x, v('age'), strata = v('blk'), permutations = 20) )
   expect_identical(
-    mantel(x, ex$y, meta, strata = meta$blk, permutations = 19),
-    mantel(x, ex$y, strata = v('blk'), permutations = 19) )
+    mantel(x, ex$y, meta, strata = meta$blk, permutations = 20),
+    mantel(x, ex$y, strata = v('blk'), permutations = 20) )
 
   # Without row names, rows are in dm's order.
-  expect_identical(mantel(x, 'age', data = `rownames<-`(meta, NULL), permutations = 19), ref)
+  expect_identical(mantel(x, 'age', data = `rownames<-`(meta, NULL), permutations = 20), ref)
 
   na_meta <- meta
   na_meta$age[[3]] <- NA
@@ -265,7 +265,7 @@
   expect_error(mantel(x, y, cpus = 0), '`cpus`')
 
   expect_warning(
-    res <- mantel(x, stats::dist(rep(1, n)), permutations = 9),
+    res <- mantel(x, stats::dist(rep(1, n)), permutations = 10),
     'same distance between every pair' )
   expect_identical(res$statistic[["r"]], NA_real_)
   expect_identical(res$p_value, NA_real_)
@@ -283,27 +283,27 @@
   xy6 <- matrix(stats::runif(12), 6, dimnames = list(letters[1:6], NULL))
   dm6 <- stats::dist(xy6)
   expect_error(
-    mantel(dm6, c(1e308, -1e308, 0, 1, 2, 3), permutations = 9),
+    mantel(dm6, c(1e308, -1e308, 0, 1, 2, 3), permutations = 10),
     'The differences between values of `y` are too large' )
   m2 <- as.matrix(dm6)
   dimnames(m2) <- list(c('a', 'a', 'b', 'c', 'd', 'e'), c('a', 'a', 'b', 'c', 'd', 'e'))
-  expect_error(mantel(m2, stats::setNames(1:6, letters[6:1]), permutations = 9), '`dm` has duplicate sample names')
+  expect_error(mantel(m2, stats::setNames(1:6, letters[6:1]), permutations = 10), '`dm` has duplicate sample names')
   expect_error(
-    mantel(dm6, stats::setNames(1:6, c('f', 'e', 'd', 'c', 'b', 'b')), permutations = 9),
+    mantel(dm6, stats::setNames(1:6, c('f', 'e', 'd', 'c', 'b', 'b')), permutations = 10),
     '`y` has duplicate sample names' )
 
   # Distances near the smallest doubles: scaled before their sum of squares
   # underflows.
   expect_equal(
-    mantel(dm6 * 1e-150, stats::dist(1:6) * 1e-150, permutations = 9)$statistic,
-    mantel(dm6, stats::dist(1:6), permutations = 9)$statistic, tolerance = 1e-12 )
+    mantel(dm6 * 1e-150, stats::dist(1:6) * 1e-150, permutations = 10)$statistic,
+    mantel(dm6, stats::dist(1:6), permutations = 10)$statistic, tolerance = 1e-12 )
 
   # 4,950 distinct distances among 100 samples.
   set.seed(2)
   big <- stats::dist(matrix(stats::runif(200), 100))
   yb  <- stats::dist(matrix(stats::runif(200), 100))
-  kb  <- mantel(big, yb, method = 'kendall', permutations = 3, cpus = 1)
+  kb  <- mantel(big, yb, method = 'kendall', permutations = 4, cpus = 1)
   expect_equal(kb$statistic[[1]], stats::cor(as.vector(big), as.vector(yb), method = 'kendall'), tolerance = 1e-12)
-  expect_identical(mantel(big, yb, method = 'kendall', permutations = 3, cpus = 2), kb)
+  expect_identical(mantel(big, yb, method = 'kendall', permutations = 4, cpus = 2), kb)
 
 #})

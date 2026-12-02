@@ -344,7 +344,8 @@ plots read.
   (`combat()`, not `batch_combat()`); a general procedure applied to one
   kind is `<kind>_<procedure>` (`alpha_kruskal()`, `da_ttest()`,
   `replace_zeros_czm()`); functions that only draw end in `_plot`
-  (`coda_dendrogram()` keeps its published name); a `_distance` suffix
+  (`decontam_plot()`, renamed from `decontam_frequency_plot()` on
+  2026-12-02; `coda_dendrogram()` keeps its published name); a `_distance` suffix
   is only for a distance whose bare name is taken
   (`mahalanobis_distance()`).
 - **Standard registry columns.** Every lister returns `id`, `name`,
@@ -361,6 +362,27 @@ plots read.
 - **Masking:** many names will mask vegan, ade4 or MASS functions when both
   packages are attached. Say so in a "Same names in other packages"
   section, as `dist_ord()`'s docs do.
+- **Name clashes** (the user's rule, 2026-12-02): a name shared with
+  another package is fine; a name that R itself exports is not. That
+  means the packages that come with R: base, compiler, datasets,
+  grDevices, graphics, grid, methods, parallel, splines, stats, stats4,
+  tcltk, tools and utils. Check a new name with
+  `exists('<name>', asNamespace('<pkg>'))` over those. This is why
+  `mahalanobis_distance()` has its suffix (`stats::mahalanobis()`).
+- **Test families keep their names** (decided 2026-12-02): `alpha_test()`
+  and its `alpha_*` tests, and `da_test()` and its `da_*` tests, are named
+  for the analysis users know them by, although the `alpha_*` tests accept
+  any per-sample number. A rename to prefixes for the input (`value_`,
+  `feature_`, ...) was considered and set aside. Shared internals are
+  free to change.
+- **Permutations** (2026-12-02): `permutations` counts the observed
+  arrangement, and defaults to `1000L` (999 random ones), so p-values are
+  whole thousandths. `perm_matrix()` (`R/design.r`) returns `n_perm` (the
+  random ones, for the C code) and `n_total` (what the result reports as
+  `n_perm`); a function that checks `permutations` itself calls
+  `perm_draws()`. Averages over random permutations (`cca()`,
+  `varpart()`, `species_accumulation()`) pass `observed = FALSE`. See
+  `?mieco_permutations`.
 
 ## Function names: the scheme (set 2026-11-18)
 

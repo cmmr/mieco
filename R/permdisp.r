@@ -57,7 +57,9 @@
 #'        as `permutest(pairwise = TRUE)`, and adjust the pairs' p-values for
 #'        multiple testing with `p_adjust`. Default: `FALSE`.
 #'
-#' @param permutations  The number of permutations. Default: `999`.
+#' @param permutations  The number of permutations. Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones.
 #'
@@ -72,7 +74,7 @@
 #'   * `z`: How far \eqn{F} lies from its permuted values, in standard
 #'     deviations: \eqn{(F - mean(F_{perm})) / sd(F_{perm})}, as
 #'     `summary(vegan::permustats())`. `NA` with fewer than 2 permutations.
-#'   * `n_perm`: The number of permutations.
+#'   * `n_perm`: The number of permutations, the observed one included.
 #'   * `table`: The one-way ANOVA of the distances on the groups, as
 #'     `permutest()$tab`: a data frame (of class `"anova"`) with rows
 #'     `"Groups"` and `"Residuals"`, and columns `Df`, `Sum Sq`, `Mean Sq`,
@@ -119,7 +121,7 @@
 #' `permutest()`, the p-value comes from permuting the ANOVA's residuals (each
 #' distance minus its group's mean) among the samples: the proportion of
 #' permutations, counting the observed one, with an \eqn{F} at least as
-#' large, \eqn{(1 + \#\{F_{perm} \ge F\}) / (1 + permutations)}. Permuted
+#' large, \eqn{(1 + \#\{F_{perm} \ge F\}) / permutations}. Permuted
 #' statistics within `sqrt(.Machine$double.eps)` of the observed one count as
 #' ties. Pairwise \eqn{t} statistics permute the distances themselves, and
 #' count \eqn{|t_{perm}| \ge |t|}.
@@ -243,7 +245,7 @@
 #'
 permdisp <- function (
     dm, groups, data = NULL, type = 'centroid', bias_adjust = FALSE,
-    pairwise = FALSE, p_adjust = 'holm', permutations = 999L,
+    pairwise = FALSE, p_adjust = 'holm', permutations = 1000L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
@@ -389,7 +391,7 @@ permdisp <- function (
       Df              = as.double(t_df),
       z               = perm_z(t_obs, t_perm),
       n               = as.integer(t_df + 2),
-      n_perm          = as.integer(pm$n_perm),
+      n_perm          = pm$n_total,
       p_value         = p_v,
       p_value_perm    = unname(p_t),
       p_adjusted      = stats::p.adjust(p_v, p_adjust),
@@ -419,7 +421,7 @@ permdisp <- function (
     SS     = c(ss_grp, ss_res),
     MS     = c(ss_grp / df_grp, ss_res / df_res),
     F      = c(f_obs, NA),
-    N.Perm = c(as.double(pm$n_perm), NA),
+    N.Perm = c(as.double(pm$n_total), NA),
     P      = c(p_obs, NA),
     row.names   = c('Groups', 'Residuals'),
     check.names = FALSE )
@@ -432,7 +434,7 @@ permdisp <- function (
     statistic   = c(F = f_obs),
     p_value     = p_obs,
     z           = perm_z(f_obs, f_perm),
-    n_perm      = pm$n_perm,
+    n_perm      = pm$n_total,
     n_samples   = n,
     table       = structure(tbl, class = c('anova', 'data.frame')),
     distances   = z,

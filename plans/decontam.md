@@ -224,7 +224,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
   keep, and README forbids `plot()` from recomputing from data. **Ask**
   whether to add it as `plot(x, type = 'frequency', counts = , conc = ,
   features = )` (an exception to the rule), as a separate
-  `decontam_frequency_plot()`, or not at all.
+  `decontam_plot()`, or not at all.
 
 
 ## Tests
@@ -290,7 +290,7 @@ recommendation):
 1. **Names: `decontam()` and `decontam_not()`.**
 2. **`conc`**, not `load`.
 3. **The frequency plot is a separate function,
-   `decontam_frequency_plot(counts, features, conc, neg = NULL, data =
+   `decontam_plot(counts, features, conc, neg = NULL, data =
    NULL, margin = 1L, norm = 'percent', models = TRUE, log = TRUE, legend =
    'topright', ...)`,** so `plot()` keeps the no-recompute rule. It takes
    the data, draws one panel per feature (`par(mfrow = rev(n2mfrow(k)))`,
@@ -299,7 +299,7 @@ recommendation):
    returns the plotted values invisibly as a data frame. `features` selects
    by name, index or logical vector (`feature_set()`, as `numerator`).
 4. **pkgdown: a new "Quality Control" section** (decontam,
-   plot.mieco_decontam, decontam_frequency_plot), after Source Tracking.
+   plot.mieco_decontam, decontam_plot), after Source Tracking.
 
 Made while implementing:
 

@@ -36,7 +36,7 @@ Each pair's label gives its mean between-group Bray-Curtis dissimilarity
 to. Without permutations (\code{permutations = 0}), all points are open.
 }
 \examples{
-    res <- simper(round(iris[, 1:4] * 10), 'Species', iris, permutations = 99)
+    res <- simper(round(iris[, 1:4] * 10), 'Species', iris, permutations = 100)
     plot(res)
     plot(res, pairs = 'setosa-virginica')
 }

@@ -126,16 +126,16 @@
   # Results don't depend on the number of threads. ====
 
   cs <- ref$cases[[which(vapply(ref$cases, `[[`, '', 'name') == 'mite_cond')]]
-  a  <- fit_case(cs, permutations = 49L, seed = 2L)
+  a  <- fit_case(cs, permutations = 50L, seed = 2L)
   for (cpus in 2:max_cpus)
-    expect_identical(strip(fit_case(cs, cpus = cpus, permutations = 49L, seed = 2L)), strip(a), info = cpus)
+    expect_identical(strip(fit_case(cs, cpus = cpus, permutations = 50L, seed = 2L)), strip(a), info = cpus)
 
   cs <- ref$cases[[which(vapply(ref$cases, `[[`, '', 'name') == 'mite_bray')]]
-  a  <- fit_case(cs, permutations = 49L)
+  a  <- fit_case(cs, permutations = 50L)
   for (cpus in 2:max_cpus)
-    expect_identical(strip(fit_case(cs, cpus = cpus, permutations = 49L)), strip(a), info = cpus)
+    expect_identical(strip(fit_case(cs, cpus = cpus, permutations = 50L)), strip(a), info = cpus)
   expect_identical(attr(a, 'permutation'), 'free')
-  expect_identical(attr(a, 'n_perm'), 49L)
+  expect_identical(attr(a, 'n_perm'), 50L)
   expect_true(all(a$p_value <= 0.05))
   expect_true(all(a$p_value >= 1 / 50))
 
@@ -157,7 +157,7 @@
   counts[, 1:4] <- counts[, 1:4] + round(10 * (meta$ph - 5))
   counts[, 5:8] <- counts[, 5:8] + round(2 * (meta$temp - 10))
 
-  fs <- forward_select(counts, ~ ph + temp + z1 + z2 + site, meta, norm = 'hellinger', permutations = 99L)
+  fs <- forward_select(counts, ~ ph + temp + z1 + z2 + site, meta, norm = 'hellinger', permutations = 100L)
   expect_inherits(fs, c('mieco_forward_select', 'data.frame'))
   expect_identical(names(fs), c('variable', 'df', 'r_squared', 'r_squared_cum',
                                 'adj_r_squared', 'adj_r_squared_cum', 'F', 'p_value'))
@@ -170,34 +170,34 @@
 
   # Default formula: every column of `data` except `strata`; samples are
   # matched by name.
-  fs1 <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L)
+  fs1 <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 100L)
   fs2 <- forward_select(counts, data = meta[rev(rownames(meta)), ], strata = 'blk',
-                        norm = 'hellinger', permutations = 99L)
+                        norm = 'hellinger', permutations = 100L)
   expect_identical(fs1, forward_select(counts, ~ ph + temp + z1 + z2 + site, meta,
-                                       norm = 'hellinger', permutations = 99L))
+                                       norm = 'hellinger', permutations = 100L))
   expect_identical(attr(fs2, 'permutation'), 'within strata')
   expect_identical(fs2$variable, fs1$variable)
   expect_equal(fs2$adj_r_squared_cum, fs1$adj_r_squared_cum, tolerance = 1e-12)
   expect_false(identical(attr(fs2, 'next_best')$p_value, attr(fs1, 'next_best')$p_value))
   expect_identical(
-    forward_select(counts, data = meta[, 1:5], strata = meta$blk, norm = 'hellinger', permutations = 99L),
+    forward_select(counts, data = meta[, 1:5], strata = meta$blk, norm = 'hellinger', permutations = 100L),
     fs2 )
 
   # max_vars.
-  fm <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L, max_vars = 1)
+  fm <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 100L, max_vars = 1)
   expect_identical(nrow(fm), 1L)
   expect_identical(attr(fm, 'stop'), 'max_vars reached')
   expect_identical(fm$variable, fs1$variable[[1]])
   expect_identical(attr(fm, 'next_best')$variable, fs1$variable[[2]])
 
   # Seeds.
-  expect_identical(forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L), fs1)
+  expect_identical(forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 100L), fs1)
   expect_false(identical(
-    attr(forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L, seed = 7L), 'next_best')$p_value,
+    attr(forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 100L, seed = 7L), 'next_best')$p_value,
     attr(fs1, 'next_best')$p_value ))
 
   # alpha = 1: every step that raises adjusted R-squared is kept.
-  fa <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 19L, alpha = 1)
+  fa <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 20L, alpha = 1)
   fz <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 0L)
   expect_identical(fa$variable, fz$variable)
   expect_equal(fa$F, fz$F, tolerance = 1e-12)
@@ -207,7 +207,7 @@
   set.seed(9)
   rnd <- matrix(rpois(n * 12, 5), n, 12)
   expect_warning(
-    fn <- forward_select(rnd, data = noise, norm = 'hellinger', permutations = 99L),
+    fn <- forward_select(rnd, data = noise, norm = 'hellinger', permutations = 100L),
     'global model is not significant' )
   expect_identical(nrow(fn), 0L)
   expect_identical(attr(fn, 'stop'), 'global test not significant')
@@ -215,13 +215,13 @@
   expect_identical(environment(attr(fn, 'selected')), environment())
   expect_true(attr(fn, 'global')$p_value > 0.05)
   expect_true(any(grepl('No variable selected', capture.output(print(fn)))))
-  fn2 <- forward_select(rnd, data = noise, norm = 'hellinger', permutations = 99L, global_test = FALSE)
+  fn2 <- forward_select(rnd, data = noise, norm = 'hellinger', permutations = 100L, global_test = FALSE)
   expect_true(is.na(attr(fn2, 'global')$p_value))
   expect_true(attr(fn2, 'stop') %in% c('adjusted R-squared does not increase', 'not significant',
                                        'adjusted R-squared would exceed the global model\'s'))
 
   # A constant candidate is never chosen.
-  fc <- forward_select(counts, ~ ph + k, cbind(meta, k = 1), norm = 'hellinger', permutations = 19L)
+  fc <- forward_select(counts, ~ ph + k, cbind(meta, k = 1), norm = 'hellinger', permutations = 20L)
   expect_identical(fc$variable, 'ph')
   expect_identical(attr(fc, 'stop'), 'adjusted R-squared does not increase')
 
@@ -233,9 +233,9 @@
   # Saturated global model: no adjusted R-squared, no global test.
   small <- meta[1:6, ]
   fsat <- suppressWarnings(
-    forward_select(counts[1:6, ], ~ ph + temp + z1 + z2 + site, small, permutations = 9L) )
+    forward_select(counts[1:6, ], ~ ph + temp + z1 + z2 + site, small, permutations = 10L) )
   expect_warning(
-    forward_select(counts[1:6, ], ~ ph + temp + z1 + z2 + site, small, permutations = 9L, global_test = FALSE),
+    forward_select(counts[1:6, ], ~ ph + temp + z1 + z2 + site, small, permutations = 10L, global_test = FALSE),
     'adjusted R-squared is undefined' )
   expect_true(is.na(attr(fsat, 'global')$p_value))
   expect_true(is.na(attr(fsat, 'global')$adj_r_squared))
@@ -243,14 +243,14 @@
   # The printout's other forms.
   out <- capture.output(print(fsat))
   expect_true(any(grepl('Forward selection by RDA: 6 samples', out, fixed = TRUE)))
-  expect_true(any(grepl('Permutations: 9 (free)', out, fixed = TRUE)))
+  expect_true(any(grepl('Permutations: 10 (free)', out, fixed = TRUE)))
   expect_true(any(grepl('adj. R-squared NA$', out)))
   out <- capture.output(print(fs2))
-  expect_true(any(grepl('Permutations: 99 (free, within strata)', out, fixed = TRUE)))
+  expect_true(any(grepl('Permutations: 100 (free, within strata)', out, fixed = TRUE)))
   expect_true(any(grepl(', F = .*, p = ', out)))
   out <- capture.output(print(fz))
   expect_true(any(grepl('Permutations: none (selected by adjusted R-squared alone)', out, fixed = TRUE)))
-  out <- capture.output(print(forward_select(bray(counts), ~ ph + temp, meta, permutations = 19L)))
+  out <- capture.output(print(forward_select(bray(counts), ~ ph + temp, meta, permutations = 20L)))
   expect_true(any(grepl('Forward selection by db-RDA: 30 samples', out, fixed = TRUE)))
 
   # Every candidate saturates the model: no adjusted R-squared to compare.

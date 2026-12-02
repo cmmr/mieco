@@ -232,7 +232,7 @@ distances, `euclidean(counts, norm = 'hellinger')`. Its permutation test is
 ```{r}
 hd <- euclidean(iris[, 1:4], norm = 'hellinger')
 c(rda = attr(ord, 'r_squared'), dbrda = attr(dbrda(hd, 'Species', iris), 'r_squared'))
-permanova(hd, 'Species', iris, permutations = 99)
+permanova(hd, 'Species', iris, permutations = 100)
 ```
 
 ### Partitioning variation
@@ -260,7 +260,7 @@ given species:
 ```{r}
 permanova(
   euclidean(iris[, 3:4], norm = 'hellinger'), data = iris,
-  formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 99 )
+  formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 100 )
 ```
 
 Before partitioning, `forward_select()` can choose which variables of a
@@ -274,7 +274,7 @@ together, and selects nothing if that is not significant:
 ```{r}
 fs <- forward_select(
   iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
-  norm = 'hellinger', permutations = 99 )
+  norm = 'hellinger', permutations = 100 )
 fs
 attr(fs, 'selected')
 plot(fs)
@@ -306,7 +306,7 @@ plot(mem, sites[, c('east', 'north')])
 ```
 
 ```{r}
-fs <- forward_select(counts, data = mem, norm = 'hellinger', permutations = 199)
+fs <- forward_select(counts, data = mem, norm = 'hellinger', permutations = 200)
 attr(fs, 'selected')
 
 varpart(
@@ -387,7 +387,7 @@ permutation, as `BiodiversityR::CAPdiscrim()` does. It is not
 name.
 
 ```{r}
-ord <- capda(dm, 'Species', iris, permutations = 199)
+ord <- capda(dm, 'Species', iris, permutations = 200)
 attr(ord, 'n_pcoa_axes')
 attr(ord, 'loo_table')
 attr(ord, 'p_value')
@@ -431,7 +431,7 @@ samples are predicted by cross-validation.
 set.seed(1)
 grp <- sample(rep(c('a', 'b'), 75))  # Random groups.
 ord <- plsda(round(iris[, 1:4] * 10), grp)
-permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 199)$p_value
+permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 200)$p_value
 ```
 
 

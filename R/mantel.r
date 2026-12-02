@@ -41,7 +41,9 @@
 #'        or `'kendall'` (tau-b), as in [stats::cor()]. Default:
 #'        `'pearson'`.
 #'
-#' @param permutations  The number of permutations. Default: `999`.
+#' @param permutations  The number of permutations. Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones.
 #'
@@ -59,7 +61,7 @@
 #'     `dm` and `y`. `vegan::mantel()`'s `statistic`.
 #'   * `p_value`: The permutation p-value.
 #'   * `z`: The standardized effect size, `(r - mean(r_perm)) / sd(r_perm)`.
-#'   * `n_perm`: The number of permutations.
+#'   * `n_perm`: The number of permutations, the observed one included.
 #'   * `method`: The correlation coefficient: `'pearson'`, `'spearman'`, or
 #'     `'kendall'`.
 #'   * `alternative`: `'greater'`, `'less'`, or `'two.sided'`.
@@ -83,7 +85,7 @@
 #' together, `y` is held fixed, and the correlation is recomputed. The
 #' p-value is the proportion of permutations, counting the observed one,
 #' with a correlation at least as extreme:
-#' \eqn{(1 + \#\{r_{perm} \ge r\}) / (1 + permutations)} for
+#' \eqn{(1 + \#\{r_{perm} \ge r\}) / permutations} for
 #' `alternative = 'greater'`. As in `vegan::mantel()`, permuted statistics
 #' within `sqrt(.Machine$double.eps)` of the observed one count as ties.
 #'
@@ -162,7 +164,7 @@
 #'
 mantel <- function (
     dm, y, data = NULL, method = 'pearson',
-    permutations = 999L, strata = NULL, alternative = 'greater',
+    permutations = 1000L, strata = NULL, alternative = 'greater',
     seed = 0L, cpus = n_cpus() ) {
 
   mantel_core(
@@ -206,7 +208,7 @@ mantel <- function (
 #'     `vegan::mantel.partial()`'s `statistic`.
 #'   * `p_value`: The permutation p-value.
 #'   * `z`: The standardized effect size, `(r - mean(r_perm)) / sd(r_perm)`.
-#'   * `n_perm`: The number of permutations.
+#'   * `n_perm`: The number of permutations, the observed one included.
 #'   * `method`: The correlation coefficient: `'pearson'`, `'spearman'`, or
 #'     `'kendall'`.
 #'   * `alternative`: `'greater'`, `'less'`, or `'two.sided'`.
@@ -311,7 +313,7 @@ mantel <- function (
 #'
 mantel_partial <- function (
     dm, y, given, data = NULL, method = 'pearson',
-    permutations = 999L, strata = NULL, alternative = 'greater',
+    permutations = 1000L, strata = NULL, alternative = 'greater',
     seed = 0L, cpus = n_cpus() ) {
 
   if (missing(given) || is.null(given))
@@ -762,7 +764,7 @@ mantel_result <- function (r_all, method, alternative, partial, n, permutation, 
     statistic   = c(r = r),
     p_value     = p,
     z           = perm_z(r, r_perm),
-    n_perm      = n_perm,
+    n_perm      = if (n_perm > 0L) n_perm + 1L else 0L,  # With the observed one.
     n_samples   = n,
     method      = method,
     alternative = alternative,

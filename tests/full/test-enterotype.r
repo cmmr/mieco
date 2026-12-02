@@ -211,7 +211,7 @@
   expect_equal(sel$silhouette[sel$selected], mean(et$silhouette))
 
   # The types as groups in a test.
-  pm <- permanova(jensen(counts), et$type, permutations = 9, cpus = 1L)
+  pm <- permanova(jensen(counts), et$type, permutations = 10, cpus = 1L)
   expect_true(is.finite(pm$statistic))
 
   # A dist gives the same types, and profiles only with `counts`.

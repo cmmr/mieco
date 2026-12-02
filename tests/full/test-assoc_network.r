@@ -256,7 +256,7 @@
   basis <- matrix(rnorm(50 * 12), 50, 12)
   basis[, 2:4] <- basis[, 2:4] + basis[, 1]
   counts <- matrix(rpois(600, exp(basis + 4)), 50, 12, dimnames = list(NULL, paste0('f', 1:12)))
-  sp  <- sparcc(counts, n_draws = 10L, permutations = 19L, cpus = 2L)
+  sp  <- sparcc(counts, n_draws = 10L, permutations = 20L, cpus = 2L)
   net <- assoc_network(sp)
   expect_identical(class(net), 'mieco_network')
   expect_identical(names(net), c('edges', 'nodes', 'global'))
@@ -272,7 +272,7 @@
   expect_true(setequal(paste(net$edges$from, net$edges$to), paste(pa$from, pa$to)))
   expect_false(is.unsorted(match(net$edges$from, colnames(counts))))
   # A clustered result gives the same network.
-  spc <- sparcc(counts, n_draws = 10L, permutations = 19L, cpus = 2L, clust = 'average')
+  spc <- sparcc(counts, n_draws = 10L, permutations = 20L, cpus = 2L, clust = 'average')
   expect_identical(assoc_network(spc), net)
   # alpha.
   net_a <- assoc_network(sp, threshold = 0, alpha = 1)
@@ -317,7 +317,7 @@
   #----------------------------------------------------------------
   nx <- assoc_network(ref$networks[[2]]$A1)
   ny <- assoc_network(ref$networks[[2]]$A2)
-  cmp <- assoc_network_compare(nx, ny, permutations = 99L)
+  cmp <- assoc_network_compare(nx, ny, permutations = 100L)
   expect_identical(class(cmp), 'mieco_network_compare')
   expect_identical(names(cmp), c('nodes', 'global', 'jaccard', 'ari', 'clusters', 'edges_x', 'edges_y'))
   expect_identical(names(cmp$nodes), c('feature', 'centrality', 'x', 'y', 'difference'))
@@ -325,7 +325,7 @@
   expect_identical(cmp$global$difference, unname(nx$global - ny$global))
   expect_identical(cmp$clusters$cluster_y, ny$nodes$cluster)
   expect_identical(attr(cmp, 'display')$title, 'Comparison of Association Network')
-  expect_identical(attr(cmp, 'permutations'), 99L)
+  expect_identical(attr(cmp, 'permutations'), 100L)
   # The ARI test: |ARI| of permuted labels, as perm_p() on the internal
   # hook's permutations.
   pm  <- .Call(C_perm_indices, 15L, 99L, NULL, 0L)
@@ -334,7 +334,7 @@
   expect_identical(network_compare_core(nx, ny, permutations = 0L, ari_perms = pm)$ari, cmp$ari)
   # y's features in another order give the same.
   ny2 <- ny; ny2$nodes <- ny$nodes[15:1, ]
-  expect_identical(assoc_network_compare(nx, ny2, permutations = 99L)$jaccard, cmp$jaccard)
+  expect_identical(assoc_network_compare(nx, ny2, permutations = 100L)$jaccard, cmp$jaccard)
   # ARI against base R's formula.
   ari_base <- function (a, b) {
     t <- table(a, b); c2 <- function (v) sum(choose(v, 2)); n <- length(a)
@@ -360,11 +360,11 @@
   gy  <- assoc_network(ax(grp == 'trt'), threshold = 0.4)
   gp  <- .Call(C_perm_indices, 60L, 19L, NULL, 5L)
   gc  <- network_compare_core(
-    gx, gy, permutations = 19L, counts = cnt, groups = grp,
+    gx, gy, permutations = 20L, counts = cnt, groups = grp,
     assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4),
     seed = 5L, group_perms = gp )
   gr <- assoc_network_compare(
-    gx, gy, permutations = 19L, counts = cnt, groups = grp,
+    gx, gy, permutations = 20L, counts = cnt, groups = grp,
     assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4), seed = 5L )
   expect_identical(gr, gc)
   stat <- function (a, b) c(
@@ -387,7 +387,7 @@
   for (cpus in c(1L, 3L))
     expect_identical(
       assoc_network_compare(
-        gx, gy, permutations = 19L, counts = cnt, groups = 'g', data = meta,
+        gx, gy, permutations = 20L, counts = cnt, groups = 'g', data = meta,
         assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4),
         seed = 5L, cpus = cpus ),
       gr )
@@ -404,16 +404,16 @@
   ry <- sparcc(cnt20[grp == 'trt', ], n_draws = 5L)
   sx <- assoc_network(rx)
   sy <- assoc_network(ry)
-  s1 <- assoc_network_compare(sx, sy, permutations = 3L, counts = cnt20, groups = grp,
+  s1 <- assoc_network_compare(sx, sy, permutations = 4L, counts = cnt20, groups = grp,
                               assoc_args = list(n_draws = 5L), cpus = 1L)
-  s4 <- assoc_network_compare(sx, sy, permutations = 3L, counts = cnt20, groups = grp,
+  s4 <- assoc_network_compare(sx, sy, permutations = 4L, counts = cnt20, groups = grp,
                               assoc_args = list(n_draws = 5L), cpus = 4L)
   expect_identical(s1, s4)
   expect_true(all(s1$global$p_value >= 0.25))
   # Features as rows.
   expect_identical(
     assoc_network_compare(
-      gx, gy, permutations = 19L, counts = t(cnt), groups = grp,
+      gx, gy, permutations = 20L, counts = t(cnt), groups = grp,
       assoc_args = list(pseudocount = 1, margin = 2L), network_args = list(threshold = 0.4), seed = 5L ),
     gr )
 
@@ -544,7 +544,7 @@
   expect_error(assoc_network_compare(gx, gy, counts = cnt), 'needs `groups`')
   expect_error(assoc_network_compare(nx, ny, counts = cnt, groups = grp), 'not matrices')
   expect_error(
-    assoc_network_compare(gx, gy, counts = cnt, groups = rep(1:3, 20), permutations = 1L), 'exactly two')
+    assoc_network_compare(gx, gy, counts = cnt, groups = rep(1:3, 20), permutations = 2L), 'exactly two')
   expect_error(assoc_network_diff(rp, rp), 'not Pearson-type')
   expect_error(assoc_network_diff(rx, m2), 'same method')
   expect_error(assoc_network_diff(m1, m2), 'n_samples')

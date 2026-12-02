@@ -113,3 +113,54 @@
       BY = 'Benjamini-Yekutieli', none = 'none') )
 
 #})
+
+
+# `permutations` counts the observed arrangement (?mieco_permutations). ====
+
+local({
+
+  dm  <- bray(iris[, 1:4])
+  grp <- iris$Species
+
+  # The default: 1000, with p-values in whole thousandths.
+  for (f in c('permanova', 'anosim', 'mrpp', 'permdisp', 'capda', 'mantel', 'mantel_regression', 'moran_i', 'simper'))
+    expect_identical(formals(f)$permutations, 1000L, info = f)
+
+  res <- anosim(dm, grp, cpus = 1)
+  expect_identical(res$n_perm, 1000L)
+  expect_identical(length(attr(res, 'r_perm')), 999L)
+  expect_equal(res$p_value * 1000, round(res$p_value * 1000), tolerance = 1e-12)
+
+  # N permutations: N - 1 random ones, and p = (1 + k) / N.
+  g2  <- rep(c('a', 'b'), 75)
+  res <- anosim(dm, g2, permutations = 20, seed = 3, cpus = 1)
+  rp  <- attr(res, 'r_perm')
+  expect_identical(res$n_perm, 20L)
+  expect_identical(length(rp), 19L)
+  expect_equal(res$p_value, (1 + sum(rp >= res$statistic[[1]] - sqrt(.Machine$double.eps))) / 20)
+  expect_identical(as.data.frame(res)$n_perm, 20L)
+
+  # The same seed's permutations: 19 of them, then one more.
+  r21 <- attr(anosim(dm, g2, permutations = 21, seed = 3, cpus = 1), 'r_perm')
+  expect_identical(r21[1:19], rp)
+
+  # 0: no test. 1: an error, as it leaves no random permutations.
+  expect_identical(anosim(dm, g2, permutations = 0)$n_perm, 0L)
+  expect_true(is.na(anosim(dm, g2, permutations = 0)$p_value))
+  expect_error(anosim(dm, g2, permutations = 1), 'counts the observed arrangement', class = 'mieco_input_error')
+  expect_error(sparcc(round(iris[, 1:4] * 10), permutations = 1), 'counts the observed arrangement')
+  expect_error(secom_dcor(round(iris[, 1:4] * 10), permutations = 1), 'counts the observed arrangement')
+  expect_error(permanova_power(dm, grp, permutations = 1), 'whole number from 2')
+
+  # A matrix lists the random permutations: the observed one is added.
+  pm  <- t(replicate(9, sample(150)))
+  res <- mrpp(dm, g2, permutations = pm, cpus = 1)
+  expect_identical(res$n_perm, 10L)
+  expect_equal(res$p_value * 10, round(res$p_value * 10), tolerance = 1e-12)
+
+  # Averages over random permutations have no observed arrangement.
+  counts <- round(iris[, 1:4] * 10)
+  expect_identical(formals(cca)$permutations, 1000L)
+  expect_silent(cca(counts, 'Species', iris, permutations = 1, cpus = 1))
+  expect_identical(attr(species_pool_accumulation(counts, permutations = 5), 'n_perm'), 5L)
+})

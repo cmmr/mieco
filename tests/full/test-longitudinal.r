@@ -313,7 +313,7 @@ dc <- nmit(cnt[keep, ], sub, clust = 'average')
 expect_true(!is.null(attr(dc, 'order')))
 subj <- unique(meta[keep, c('subject', 'group')])
 rownames(subj) <- subj$subject
-p <- permanova(base, 'group', subj, permutations = 99)
+p <- permanova(base, 'group', subj, permutations = 100)
 expect_inherits(p, 'mieco_permanova')
 
 expect_error(nmit(cnt, 'subject', meta, method = 'x'), "`method` must be one of 'kendall', 'pearson', 'spearman'")

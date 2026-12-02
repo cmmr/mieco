@@ -52,5 +52,5 @@ sit above the diagonal. Needs a result made with \code{neg}.
     plot(decontam(counts, conc, neg, method = 'either'))
 }
 \seealso{
-\code{\link[=decontam_frequency_plot]{decontam_frequency_plot()}}
+\code{\link[=decontam_plot]{decontam_plot()}}
 }

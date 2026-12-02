@@ -87,7 +87,10 @@ mieco's DA methods; \code{'holm'}, \code{'hochberg'}, \code{'hommel'},
 out of the family.}
 
 \item{permutations}{The number of permutations. \code{0} skips the test, and
-gives \code{NA} p-values. Default: \code{999}. Alternatively, a matrix with
+gives \code{NA} p-values. Default: \code{1000}:
+the observed arrangement and 999 random ones
+(see \link{mieco_permutations}).
+Alternatively, a matrix with
 one permutation of \code{1:n} per row, as from
 \code{permute::shuffleSet()}, to use instead of random ones: sample \code{i}
 then takes the group of sample \code{permutations[k, i]}, as in
@@ -217,8 +220,7 @@ the index computed again for every combination. As the best combination
 was chosen as the largest of many, the test compares it with the largest
 value over all the combinations considered in each permutation (the
 largest absolute value, with \code{negative = TRUE}), as \code{multipatt()}
-does. The p-value is \eqn{(1 + \#\{perm \ge obs\}) / (1 +
-permutations)}, comparing the values exactly, as \code{multipatt()} does. A
+does. The p-value is \eqn{(1 + \#\{perm \ge obs\}) / permutations}, comparing the values exactly, as \code{multipatt()} does. A
 permutation that leaves the best combination's samples in it gives
 exactly the observed value, and counts.
 

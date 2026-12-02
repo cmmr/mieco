@@ -289,7 +289,7 @@ See \code{\link{aitchison}} for references.
     lda(pc, grp)
 
     # Supervised: always validate the separation, e.g. with PERMANOVA.
-    permanova(bray(ex_counts), grp, permutations = 99)
+    permanova(bray(ex_counts), grp, permutations = 100)
 
 }
 \references{

@@ -107,12 +107,12 @@
   ord <- pcoa(bray(x, cpus = 1), n_axes = 2, cpus = 1)
   for (nm in c('percent', 'chord', 'hellinger', 'rclr'))
     expect_equal(
-      envfit(ord, counts = x, norm = nm, permutations = 19, cpus = 1),
-      envfit(ord, counts = normalize(x, nm, cpus = 1), permutations = 19, cpus = 1),
+      envfit(ord, counts = x, norm = nm, permutations = 20, cpus = 1),
+      envfit(ord, counts = normalize(x, nm, cpus = 1), permutations = 20, cpus = 1),
       tolerance = 1e-12, info = nm )
   expect_equal(
-    envfit(ord, counts = x, norm = 'clr', pseudocount = 1, permutations = 19, cpus = 1),
-    envfit(ord, counts = normalize(x, 'clr', pseudocount = 1, cpus = 1), permutations = 19, cpus = 1),
+    envfit(ord, counts = x, norm = 'clr', pseudocount = 1, permutations = 20, cpus = 1),
+    envfit(ord, counts = normalize(x, 'clr', pseudocount = 1, cpus = 1), permutations = 20, cpus = 1),
     tolerance = 1e-10 )
 
 

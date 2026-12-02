@@ -57,7 +57,9 @@
 #'        `ecodist::MRM()`'s `mrank = FALSE` and `mrank = TRUE`. Default:
 #'        `'pearson'`.
 #'
-#' @param permutations  The number of permutations. Default: `999`.
+#' @param permutations  The number of permutations. Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
 #'        from `permute::shuffleSet()`, to use instead of random ones. Give
 #'        `0` for no p-values.
@@ -95,7 +97,7 @@
 #'   * `df`: The degrees of freedom of \eqn{F}: the number of terms, and the
 #'     number of pairs less the number of terms less 1. They are not those
 #'     of the test, which is by permutation: the pairs aren't independent.
-#'   * `n_perm`: The number of permutations.
+#'   * `n_perm`: The number of permutations, the observed one included.
 #'   * `method`: `'pearson'` or `'spearman'`.
 #'   * `n`: The number of samples.
 #'   * `permutation`: How samples were permuted: `'free'`, `'within strata'`,
@@ -193,9 +195,9 @@
 #'   metadata, as one value per sample, or as coordinates, as well as
 #'   distance matrices, and samples are matched by name between them all.
 #' * `strata` restricts the permutations.
-#' * `permutations` counts the permutations besides the observed samples;
-#'   `ecodist::MRM()`'s `nperm` counts the observed samples as one of them.
-#'   So `permutations = 999` matches `nperm = 1000`.
+#' * `permutations` counts the observed samples as one of the permutations,
+#'   as `ecodist::MRM()`'s `nperm` does: `permutations = 1000` matches
+#'   `nperm = 1000`.
 #' * There's no `method = 'logistic'`, for logistic regression of a binary
 #'   response.
 #' * `backward` adds backward elimination of terms.
@@ -250,7 +252,7 @@
 #'
 mantel_regression <- function (
     dm, ..., data = NULL, formula = NULL, method = 'pearson',
-    permutations = 999L, backward = FALSE, alpha = 0.05, strata = NULL,
+    permutations = 1000L, backward = FALSE, alpha = 0.05, strata = NULL,
     seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
@@ -449,7 +451,7 @@ mantel_regression <- function (
   out <- c(
     res$stats,
     list(
-      n_perm      = pm$n_perm,
+      n_perm      = pm$n_total,
       method      = method,
       n           = as.integer(n),
       permutation = if (!is.null(pm$perms)) 'supplied matrix'

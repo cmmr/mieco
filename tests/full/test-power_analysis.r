@@ -40,7 +40,7 @@ codes <- as.integer(factor(grp)) - 1L
 # The pilot's effect size: micropower's calcOmega2(),
 # and permanova()'s F and R^2.
 #--------------------------------------------------
-pw <- permanova_power(dm, grp, sizes = c(3, 6), n_draws = 20, permutations = 49, cpus = 2)
+pw <- permanova_power(dm, grp, sizes = c(3, 6), n_draws = 20, permutations = 50, cpus = 2)
 expect_true(rel(A(pw, 'omega_squared'), E$micropower$omega2) < 1e-12)
 pm <- permanova(dm, grp, permutations = 0)
 expect_true(rel(A(pw, 'statistic'), unname(pm$statistic)) < 1e-12)
@@ -50,7 +50,7 @@ expect_identical(names(pw), c('size', 'n_total', 'power', 'lower', 'upper', 'sta
 expect_identical(pw$size, c(3L, 6L))
 expect_identical(pw$n_total, c(6L, 12L))
 expect_identical(A(pw, 'method'), 'permanova_power')
-expect_identical(A(pw, "permutations"), 49L)
+expect_identical(A(pw, "permutations"), 50L)
 expect_identical(A(pw, 'n_draws'), 20L)
 expect_false(A(pw, 'replace'))
 
@@ -72,7 +72,7 @@ for (b in 1:3) {
 }
 for (b in 1:12) {
   i  <- idx[, b]
-  pb <- permanova(stats::as.dist(D[i, i]), grp[i], permutations = 199, seed = pair_seed(7L, 50L + b))
+  pb <- permanova(stats::as.dist(D[i, i]), grp[i], permutations = 200, seed = pair_seed(7L, 50L + b))
   expect_identical(unname(pb$statistic), res$f[b, 2])
   expect_identical(pb$p_value, res$p[b, 2])
   ssw <- (1 - pb$r2) * pb$table$SumOfSqs[[3]]
@@ -83,7 +83,7 @@ for (b in 1:12) {
 # Power counts p < alpha strictly (scikit-bio's _calculate_power()): with
 # 199 permutations, p = 10 / 200 = 0.05 is not significant at 0.05.
 expect_true(any(res$p == 0.05))
-pw <- permanova_power(dm, grp, sizes = 4:6, n_draws = 50, permutations = 199, seed = 7, cpus = 1)
+pw <- permanova_power(dm, grp, sizes = 4:6, n_draws = 50, permutations = 200, seed = 7, cpus = 1)
 expect_identical(pw$power, colSums(res$p < 0.05) / 50)
 expect_true(rel(pw$statistic, colMeans(res$f)) < 1e-12)
 expect_true(rel(pw$omega_squared, colMeans(res$omega2)) < 1e-12)
@@ -104,7 +104,7 @@ for (k in c(0, 3, 25, 49, 50)) {
 # replacement, 999 permutations, as adonis()).
 #--------------------------------------------------
 sk <- E$py$skbio_perm
-pw <- permanova_power(dm, grp, sizes = as.integer(sk$size), n_draws = 1000, permutations = 199, seed = 1)
+pw <- permanova_power(dm, grp, sizes = as.integer(sk$size), n_draws = 1000, permutations = 200, seed = 1)
 expect_true(mc_close(pw$power, 1000, sk$power, as.numeric(sk$n[[1]])))
 
 mp <- E$micropower
@@ -125,14 +125,14 @@ xn  <- matrix(rnorm(200 * 4), 200, 4)
 dn  <- dist(xn)
 nul <- vapply(1:30, function (k) {
   gk <- sample(rep(c('u', 'v'), 100))
-  permanova_power(dn, gk, sizes = 5, n_draws = 200, permutations = 99, seed = k)$power
+  permanova_power(dn, gk, sizes = 5, n_draws = 200, permutations = 100, seed = k)$power
 }, 0)
 expect_true(abs(mean(nul) - mean(stats::pbinom(3, 99, (1:126) / 126))) < 0.015)
 
 gn <- rep(c('u', 'v'), 100)
 xs <- xn
 xs[gn == 'v', 1] <- xs[gn == 'v', 1] + 2
-ps <- permanova_power(dist(xs), gn, sizes = c(3, 5, 8, 12), n_draws = 300, permutations = 99)
+ps <- permanova_power(dist(xs), gn, sizes = c(3, 5, 8, 12), n_draws = 300, permutations = 100)
 expect_true(all(diff(ps$power) > 0))
 expect_true(ps$power[[4]] > 0.9)
 
@@ -140,13 +140,13 @@ expect_true(ps$power[[4]] > 0.9)
 #--------------------------------------------------
 # The same for any cpus.
 #--------------------------------------------------
-r1 <- permanova_power(dm, grp, n_draws = 120, permutations = 49, cpus = 1)
+r1 <- permanova_power(dm, grp, n_draws = 120, permutations = 50, cpus = 1)
 for (cp in c(2, 4))
-  expect_identical(permanova_power(dm, grp, n_draws = 120, permutations = 49, cpus = cp), r1)
+  expect_identical(permanova_power(dm, grp, n_draws = 120, permutations = 50, cpus = cp), r1)
 expect_identical(r1$size, c(3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L))  # 3 to 12 - 1
-r1 <- permanova_power(dm, grp, n_draws = 120, permutations = 49, replace = TRUE, cpus = 1)
+r1 <- permanova_power(dm, grp, n_draws = 120, permutations = 50, replace = TRUE, cpus = 1)
 expect_identical(max(r1$size), 24L)
-expect_identical(permanova_power(dm, grp, n_draws = 120, permutations = 49, replace = TRUE, cpus = 4), r1)
+expect_identical(permanova_power(dm, grp, n_draws = 120, permutations = 50, replace = TRUE, cpus = 4), r1)
 
 
 #--------------------------------------------------
@@ -156,25 +156,25 @@ meta <- data.frame(g = grp, row.names = paste0('S', seq_len(n)))
 dmn  <- dm
 attr(dmn, 'Labels') <- rownames(meta)
 su  <- cbind(b = c(6L, 8L), a = c(3L, 4L))
-pu  <- permanova_power(dmn, 'g', meta, sizes = su, n_draws = 40, permutations = 49)
+pu  <- permanova_power(dmn, 'g', meta, sizes = su, n_draws = 40, permutations = 50)
 expect_identical(names(pu)[1:3], c('n_a', 'n_b', 'n_total'))
 expect_identical(pu$n_a, c(3L, 4L))
 expect_identical(pu$n_total, c(9L, 12L))
-expect_identical(no_display(pu), no_display(permanova_power(dm, grp, sizes = cbind(c(3L, 4L), c(6L, 8L)), n_draws = 40, permutations = 49)))
+expect_identical(no_display(pu), no_display(permanova_power(dm, grp, sizes = cbind(c(3L, 4L), c(6L, 8L)), n_draws = 40, permutations = 50)))
 expect_identical(A(pu, 'display')$title, 'PERMANOVA Power')
-expect_identical(A(permanova_power(bray(abs(xn[1:20, ])), gn[1:20], sizes = 3, n_draws = 5, permutations = 49), 'display')$title,
+expect_identical(A(permanova_power(bray(abs(xn[1:20, ])), gn[1:20], sizes = 3, n_draws = 5, permutations = 50), 'display')$title,
                  'PERMANOVA Power of Bray-Curtis Dissimilarity')
 
-p2 <- permanova_power(dm, grp, sizes = 2, n_draws = 30, permutations = 49)
+p2 <- permanova_power(dm, grp, sizes = 2, n_draws = 30, permutations = 50)
 expect_identical(p2$power, 0)  # 2 vs 2: at most 3 distinct F values
 expect_true(is.finite(p2$statistic))
 
-expect_error(permanova_power(dm, grp, sizes = 13, permutations = 49), 'Group "a" has 12 samples')
-expect_silent(permanova_power(dm, grp, sizes = 13, n_draws = 5, permutations = 49, replace = TRUE))
+expect_error(permanova_power(dm, grp, sizes = 13, permutations = 50), 'Group "a" has 12 samples')
+expect_silent(permanova_power(dm, grp, sizes = 13, n_draws = 5, permutations = 50, replace = TRUE))
 expect_error(permanova_power(dm, rep('a', n)), 'at least two different')
 expect_error(permanova_power(dm, as.numeric(factor(grp))), 'categorical')
-expect_error(permanova_power(dm, grp, permutations = 10), 'no p-value can be below')
-expect_error(permanova_power(dm, grp, permutations = matrix(1:24, 1)), 'whole number from 1')
+expect_error(permanova_power(dm, grp, permutations = 11), 'no p-value can be below')
+expect_error(permanova_power(dm, grp, permutations = matrix(1:24, 1)), 'whole number from 2')
 expect_error(permanova_power(dm, grp, sizes = cbind(x = 3, y = 3)), 'named by the groups')
 expect_error(permanova_power(dm, grp, sizes = cbind(3, 3, 3)), 'one column per group')
 expect_error(permanova_power(dm, grp, sizes = 1), 'more samples in all than groups')
@@ -188,7 +188,7 @@ expect_error(permanova_power(dm, c(rep('a', n - 1), 'b')), 'Group "b" has only 1
 
 # All distances of a draw 0: NA, counted as not significant.
 z <- dist(rbind(matrix(0, 3, 2), matrix(1, 3, 2)))
-pz <- q(permanova_power(z, rep(c('a', 'b'), 3), sizes = 2, n_draws = 10, permutations = 49, replace = TRUE))
+pz <- q(permanova_power(z, rep(c('a', 'b'), 3), sizes = 2, n_draws = 10, permutations = 50, replace = TRUE))
 expect_true(pz$power >= 0 && pz$power <= 1)
 
 # Printing and plotting.
@@ -463,7 +463,7 @@ zp <- dist(rbind(c(0, 0), c(0, 0), c(0, 0), c(0, 0), c(0, 0), c(1, 1)))
 zr <- .Call(C_permanova_power, as.vector(zp), c(0L, 0L, 0L, 1L, 1L, 1L), matrix(2L, 1, 2), c(40L, 49L, 1L, 1L, 1L))
 expect_true(anyNA(zr$p) && !all(is.na(zr$p)))
 expect_true(all(is.na(zr$f[is.na(zr$p)])))
-pz <- permanova_power(zp, c(0, 0, 0, 1, 1, 1) > 0, sizes = 2, n_draws = 40, permutations = 49, replace = TRUE, seed = 1)
+pz <- permanova_power(zp, c(0, 0, 0, 1, 1, 1) > 0, sizes = 2, n_draws = 40, permutations = 50, replace = TRUE, seed = 1)
 expect_identical(pz$power, sum(zr$p < 0.05, na.rm = TRUE) / 40)
 expect_error(permanova_power(dm), '`groups` is required')
 

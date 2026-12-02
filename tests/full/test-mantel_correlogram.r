@@ -49,7 +49,7 @@
 
   # Result format. ====
 
-  res <- mantel_correlogram(x, xy, permutations = 99, cpus = 1)
+  res <- mantel_correlogram(x, xy, permutations = 100, cpus = 1)
 
   expect_inherits(res, c('mieco_mantel_correlogram', 'data.frame'))
   expect_identical(class(res), c('mieco_mantel_correlogram', 'data.frame'))
@@ -64,7 +64,7 @@
   expect_identical(attr(res, 'alternative'), 'sign')
   expect_identical(attr(res, 'p_adjust'), 'holm')
   expect_true(attr(res, 'progressive'))
-  expect_identical(attr(res, 'n_perm'), 99L)
+  expect_identical(attr(res, 'n_perm'), 100L)
   expect_identical(attr(res, 'permutation'), 'free')
   expect_identical(dim(attr(res, 'r_perm')), c(13L, 99L))
   expect_identical(is.na(attr(res, 'r_perm')[, 1]), is.na(res$r))
@@ -88,10 +88,10 @@
   dm     <- bray(counts)
 
   expect_identical(
-    attr(mantel_correlogram(dm, euclidean(geo), permutations = 9), 'display')$title,
+    attr(mantel_correlogram(dm, euclidean(geo), permutations = 10), 'display')$title,
     'Mantel correlogram of Bray-Curtis Dissimilarity and Euclidean Distance' )
   expect_identical(
-    attr(mantel_correlogram(dm, geo, permutations = 9), 'display')$title,
+    attr(mantel_correlogram(dm, geo, permutations = 10), 'display')$title,
     'Mantel correlogram of Bray-Curtis Dissimilarity' )
 
   titles <- function (x, ...) {
@@ -105,7 +105,7 @@
     }))
     gsub('\n', ' ', unique(unlist(txt)))
   }
-  r2 <- mantel_correlogram(dm, geo, permutations = 9)
+  r2 <- mantel_correlogram(dm, geo, permutations = 10)
   expect_true('Mantel correlogram of Bray-Curtis Dissimilarity' %in% titles(r2))
   expect_true('Mantel r (Pearson)' %in% titles(r2))
   expect_true('x' %in% titles(r2, main = 'x'))
@@ -153,7 +153,7 @@
 
   # alternative: the p-values of the permuted statistics.
   for (alt in c('greater', 'less', 'two.sided')) {
-    ra <- mantel_correlogram(x, xy, alternative = alt, permutations = 99, cpus = 1)
+    ra <- mantel_correlogram(x, xy, alternative = alt, permutations = 100, cpus = 1)
     expect_identical(ra$r, res$r, info = alt)
     k  <- which(!is.na(ra$r))
     expect_identical(
@@ -168,26 +168,26 @@
       res$r[[i]], attr(res, 'r_perm')[i, ], if (res$r[[i]] > 0) 'greater' else 'less'), 0) )
 
   # p_adjust and progressive.
-  ra <- mantel_correlogram(x, xy, p_adjust = 'none', permutations = 99, cpus = 1)
+  ra <- mantel_correlogram(x, xy, p_adjust = 'none', permutations = 100, cpus = 1)
   expect_identical(ra$p_adjusted, ra$p_value)
-  ra <- mantel_correlogram(x, xy, p_adjust = 'BH', progressive = FALSE, permutations = 99, cpus = 1)
+  ra <- mantel_correlogram(x, xy, p_adjust = 'BH', progressive = FALSE, permutations = 100, cpus = 1)
   expect_identical(ra$p_adjusted[k], p.adjust(ra$p_value[k], 'BH'))
-  ra <- mantel_correlogram(x, xy, p_adjust = 'bonf', permutations = 99, cpus = 1)
+  ra <- mantel_correlogram(x, xy, p_adjust = 'bonf', permutations = 100, cpus = 1)
   expect_identical(attr(ra, 'p_adjust'), 'bonferroni')
   expect_identical(ra$p_adjusted[k], vapply(seq_along(k), function (j)
     if (j == 1) ra$p_value[k[[1]]] else min(1, j * ra$p_value[k[[j]]]), 0))
-  ra <- mantel_correlogram(x, xy, p_adjust = 'sidak', progressive = FALSE, permutations = 99, cpus = 1)
+  ra <- mantel_correlogram(x, xy, p_adjust = 'sidak', progressive = FALSE, permutations = 100, cpus = 1)
   expect_identical(ra$p_adjusted[k], 1 - (1 - ra$p_value[k]) ^ length(k))
 
   # cutoff = FALSE tests every class with pairs.
-  ra <- mantel_correlogram(x, xy, cutoff = FALSE, permutations = 9, cpus = 1)
+  ra <- mantel_correlogram(x, xy, cutoff = FALSE, permutations = 10, cpus = 1)
   expect_true(all(!is.na(ra$r)))
   expect_identical(ra$r[k], res$r[k])
 
   # n_classes and breaks.
-  ra <- mantel_correlogram(x, xy, n_classes = 4, permutations = 9, cpus = 1)
+  ra <- mantel_correlogram(x, xy, n_classes = 4, permutations = 10, cpus = 1)
   expect_identical(nrow(ra), 4L)
-  rb <- mantel_correlogram(x, xy, breaks = attr(ra, 'breaks'), permutations = 9, cpus = 1)
+  rb <- mantel_correlogram(x, xy, breaks = attr(ra, 'breaks'), permutations = 10, cpus = 1)
   expect_identical(rb$r, ra$r)
   expect_identical(rb$n_pairs, ra$n_pairs)
 
@@ -195,7 +195,7 @@
   # not tested.
   d  <- as.vector(dist(xy))
   u  <- sort(unique(d[d > 2]))[1:2]
-  rb <- mantel_correlogram(x, xy, breaks = c(1, u[[1]], mean(u), 4, 6), cutoff = FALSE, permutations = 9, cpus = 1)
+  rb <- mantel_correlogram(x, xy, breaks = c(1, u[[1]], mean(u), 4, 6), cutoff = FALSE, permutations = 10, cpus = 1)
   expect_identical(rb$n_pairs, c(
     sum(d >= 1 & d <= u[[1]]), 0L, sum(d > mean(u) & d <= 4), sum(d > 4 & d <= 6) ))
   expect_identical(rb$n_pairs[[2]], 0L)
@@ -204,7 +204,7 @@
   expect_identical(rb$p_adjusted[[3]], p.adjust(rb$p_value[c(1, 3)], 'holm')[[2]])
 
   # The first class holds its lower boundary, even for large distances.
-  rk <- mantel_correlogram(x, xy * 1000, permutations = 9, cpus = 1)
+  rk <- mantel_correlogram(x, xy * 1000, permutations = 10, cpus = 1)
   expect_identical(sum(rk$n_pairs), (n * (n - 1L)) %/% 2L)
   expect_identical(rk$n_pairs, res$n_pairs)
   expect_equal(rk$r, res$r, tolerance = 1e-12)
@@ -214,7 +214,7 @@
   expect_identical(r0$r, res$r)
   expect_true(all(is.na(r0$p_value)) && all(is.na(r0$p_adjusted)))
   expect_identical(dim(attr(r0, 'r_perm')), c(13L, 0L))
-  rs <- mantel_correlogram(x, xy, strata = rep(1:2, n / 2), permutations = 19, method = 'kendall')
+  rs <- mantel_correlogram(x, xy, strata = rep(1:2, n / 2), permutations = 20, method = 'kendall')
   expect_identical(attr(rs, 'permutation'), 'within strata')
   expect_identical(attr(mantel_correlogram(x, xy, permutations = ex$perms[1:9, ]), 'permutation'), 'supplied matrix')
 
@@ -222,35 +222,35 @@
 
   # The forms of y, and matching samples by name. ====
 
-  ref <- mantel_correlogram(dm, dist(geo), permutations = 19, cpus = 1)
+  ref <- mantel_correlogram(dm, dist(geo), permutations = 20, cpus = 1)
   same <- function (a, b) expect_identical(no_display(a), no_display(b))
-  same(mantel_correlogram(dm, geo, permutations = 19, cpus = 1), ref)
-  same(mantel_correlogram(dm, meta, permutations = 19, cpus = 1), ref)
-  same(mantel_correlogram(dm, as.matrix(dist(geo)), permutations = 19, cpus = 1), ref)
-  same(mantel_correlogram(dm, c('lat', 'lon'), meta, permutations = 19, cpus = 1), ref)
-  same(mantel_correlogram(dm, geo[20:1, ], permutations = 19, cpus = 1), ref)
-  same(mantel_correlogram(dm, c('lat', 'lon'), meta[20:1, ], permutations = 19, cpus = 1), ref)
+  same(mantel_correlogram(dm, geo, permutations = 20, cpus = 1), ref)
+  same(mantel_correlogram(dm, meta, permutations = 20, cpus = 1), ref)
+  same(mantel_correlogram(dm, as.matrix(dist(geo)), permutations = 20, cpus = 1), ref)
+  same(mantel_correlogram(dm, c('lat', 'lon'), meta, permutations = 20, cpus = 1), ref)
+  same(mantel_correlogram(dm, geo[20:1, ], permutations = 20, cpus = 1), ref)
+  same(mantel_correlogram(dm, c('lat', 'lon'), meta[20:1, ], permutations = 20, cpus = 1), ref)
 
-  ref1 <- mantel_correlogram(dm, dist(geo[, 'lat']), permutations = 19, cpus = 1)
-  same(mantel_correlogram(dm, geo[, 'lat'], permutations = 19, cpus = 1), ref1)
-  same(mantel_correlogram(dm, 'lat', meta, permutations = 19, cpus = 1), ref1)
-  same(mantel_correlogram(dm, meta$lat, meta, permutations = 19, cpus = 1), ref1)
+  ref1 <- mantel_correlogram(dm, dist(geo[, 'lat']), permutations = 20, cpus = 1)
+  same(mantel_correlogram(dm, geo[, 'lat'], permutations = 20, cpus = 1), ref1)
+  same(mantel_correlogram(dm, 'lat', meta, permutations = 20, cpus = 1), ref1)
+  same(mantel_correlogram(dm, meta$lat, meta, permutations = 20, cpus = 1), ref1)
 
   # Unnamed coordinates are in dm's order.
-  same(mantel_correlogram(dm, unname(geo), permutations = 19, cpus = 1), ref)
+  same(mantel_correlogram(dm, unname(geo), permutations = 20, cpus = 1), ref)
 
 
 
   # Reproducible, and identical for any number of threads. ====
 
-  a <- mantel_correlogram(x, xy, permutations = 199, seed = 3, cpus = 1)
-  expect_identical(a, mantel_correlogram(x, xy, permutations = 199, seed = 3, cpus = 1))
-  expect_false(identical(attr(a, 'r_perm'), attr(mantel_correlogram(x, xy, permutations = 199, seed = 4, cpus = 1), 'r_perm')))
+  a <- mantel_correlogram(x, xy, permutations = 200, seed = 3, cpus = 1)
+  expect_identical(a, mantel_correlogram(x, xy, permutations = 200, seed = 3, cpus = 1))
+  expect_false(identical(attr(a, 'r_perm'), attr(mantel_correlogram(x, xy, permutations = 200, seed = 4, cpus = 1), 'r_perm')))
   for (cpus in c(2, 3, 4, 8))
     for (method in c('pearson', 'kendall'))
       expect_identical(
-        mantel_correlogram(x, xy, method = method, permutations = 199, seed = 3, cpus = cpus),
-        mantel_correlogram(x, xy, method = method, permutations = 199, seed = 3, cpus = 1),
+        mantel_correlogram(x, xy, method = method, permutations = 200, seed = 3, cpus = cpus),
+        mantel_correlogram(x, xy, method = method, permutations = 200, seed = 3, cpus = 1),
         info = paste(method, cpus) )
 
 
@@ -259,18 +259,18 @@
 
   # Three samples.
   d3 <- dist(c(a = 0, b = 1, c = 3))
-  r3 <- mantel_correlogram(d3, c(a = 0, b = 1, c = 5), n_classes = 2, cutoff = FALSE, permutations = 5)
+  r3 <- mantel_correlogram(d3, c(a = 0, b = 1, c = 5), n_classes = 2, cutoff = FALSE, permutations = 6)
   expect_identical(r3$n_pairs, c(1L, 2L))
   expect_true(all(is.finite(r3$r)))
 
   # Every pair in one class: not tested.
-  r1 <- mantel_correlogram(x, xy, n_classes = 1, permutations = 9)
+  r1 <- mantel_correlogram(x, xy, n_classes = 1, permutations = 10)
   expect_identical(r1$n_pairs, as.integer(n * (n - 1) / 2))
   expect_true(is.na(r1$r))
 
   # Constant dm.
   expect_warning(
-    rc <- mantel_correlogram(dist(rep(1, 10)) + 1, matrix(runif(20), 10), permutations = 9),
+    rc <- mantel_correlogram(dist(rep(1, 10)) + 1, matrix(runif(20), 10), permutations = 10),
     'same distance between every pair' )
   expect_true(all(is.na(rc$r)))
 

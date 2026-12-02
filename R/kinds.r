@@ -74,8 +74,24 @@
 #'   what it does to a count table ([normalize()], [replace_zeros()],
 #'   [batch_correct()]).
 #' * A statistic and its test are a pair: [nodf()] and [nodf_test()].
+#' * A named variant of a method is a function of its own, `<method>_<variant>`
+#'   ([edger_lrt()], [mantel_partial()], [secom_dcor()]), so that every
+#'   entry of a wrapper's list is a function. An argument chooses among
+#'   options the method's references also treat as an option
+#'   (`mantel(method = )`, `permdisp(type = )`).
+#' * A metric is named without a suffix ([bray()], [euclidean()]). The
+#'   `_distance` suffix is only for a bare name that is taken or would
+#'   mislead: [philr_distance()] ([philr()] is the transform),
+#'   [mahalanobis_distance()] (`stats::mahalanobis()` is in R), and
+#'   [chisq_distance()] (which is not the square root of
+#'   [squared_chisq()]).
 #' * Functions that only draw end in `_plot`: [tree_plot()],
-#'   [ternary_plot()], [composition_plot()], [abundance_plot()].
+#'   [ternary_plot()], [composition_plot()], [abundance_plot()],
+#'   [decontam_plot()].
+#' * No name is one that R itself exports (base, stats, graphics, utils
+#'   and the other packages that come with R). Names shared with other
+#'   packages, such as vegan's `rda()` and `mantel()`, are kept: they are
+#'   the methods' names.
 #'
 #' @seealso [list_wrappers()] and [list_methods()] for the wrappers and
 #'   their methods.

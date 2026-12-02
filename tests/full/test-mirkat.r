@@ -228,17 +228,17 @@
   # Permutations: identical for any number of threads, strata, and edge
   # cases. ====
 
-  r1 <- mirkat(dms, 'bmi', meta, formula = ~ age, p_method = 'permutation', permutations = 99, cpus = 1)
-  r2 <- mirkat(dms, 'bmi', meta, formula = ~ age, p_method = 'permutation', permutations = 99, cpus = 2)
-  r4 <- mirkat(dms, 'bmi', meta, formula = ~ age, p_method = 'permutation', permutations = 99, cpus = 4)
+  r1 <- mirkat(dms, 'bmi', meta, formula = ~ age, p_method = 'permutation', permutations = 100, cpus = 1)
+  r2 <- mirkat(dms, 'bmi', meta, formula = ~ age, p_method = 'permutation', permutations = 100, cpus = 2)
+  r4 <- mirkat(dms, 'bmi', meta, formula = ~ age, p_method = 'permutation', permutations = 100, cpus = 4)
   expect_identical(r1, r2)
   expect_identical(r1, r4)
   expect_identical(r1$permutation, 'free')
   expect_identical(length(attr(r1, 'min_p_perm')), 99L)
   expect_true(is.na(r1$z))
 
-  s1 <- mirkat(dms$bray, 'sick', meta, p_method = 'permutation', strata = 'sex', permutations = 99, cpus = 1)
-  s3 <- mirkat(dms$bray, 'sick', meta, p_method = 'permutation', strata = 'sex', permutations = 99, cpus = 3)
+  s1 <- mirkat(dms$bray, 'sick', meta, p_method = 'permutation', strata = 'sex', permutations = 100, cpus = 1)
+  s3 <- mirkat(dms$bray, 'sick', meta, p_method = 'permutation', strata = 'sex', permutations = 100, cpus = 3)
   expect_identical(s1, s3)
   expect_identical(s1$permutation, 'within strata')
   expect_error(
@@ -248,11 +248,11 @@
   # Different seeds, different permutations; the p-values agree with the
   # exact test statistically.
   e  <- mirkat(dms$bray, 'bmi', meta)$p_value
-  pp <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 4999, seed = 3)$p_value
+  pp <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 5000, seed = 3)$p_value
   expect_true(abs(pp - e) < 0.03)
   expect_false(identical(
-    mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 99, seed = 1)$p_value,
-    mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 99, seed = 2)$p_value ))
+    mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 100, seed = 1)$p_value,
+    mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 100, seed = 2)$p_value ))
 
   # No permutations: NA.
   res <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 0)
@@ -315,7 +315,7 @@
   expect_false(any(grepl('z = ', out)))
   expect_true(any(grepl('Outcome: continuous', out)))
 
-  multi <- mirkat(dms, 'sick', meta, permutations = 99)
+  multi <- mirkat(dms, 'sick', meta, permutations = 100)
   expect_identical(attr(multi, 'display')$title, 'Microbiome Regression-based Kernel Association Test')
   out <- capture.output(print(multi))
   expect_true(any(grepl('min_p = ', out)))
@@ -335,14 +335,14 @@
   grDevices::dev.off()
   out <- capture.output(print(mirkat(dms$bray, 'sick', meta, p_method = 'moment')))
   expect_true(any(grepl('moment matching', out)))
-  out <- capture.output(print(mirkat(dms$bray, 'sick', meta, p_method = 'permutation', permutations = 9)))
+  out <- capture.output(print(mirkat(dms$bray, 'sick', meta, p_method = 'permutation', permutations = 10)))
   expect_true(any(grepl('z = ', out)))
 
   grDevices::pdf(NULL)
   expect_identical(plot(res), res)                    # one bar
   expect_identical(plot(multi), multi)                # bars and the omnibus line
   expect_identical(plot(multi, type = 'null'), multi)
-  perm1 <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 49)
+  perm1 <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 50)
   expect_identical(plot(perm1), perm1)                # the null distribution
   expect_identical(plot(perm1, type = 'kernels'), perm1)
   expect_error(plot(res, type = 'null'), 'no permutations')

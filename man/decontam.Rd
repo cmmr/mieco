@@ -237,7 +237,7 @@ batch is an error. A batch with fewer than two true samples gives
 \code{NA} frequency scores, where decontam stops.
 \item One \code{threshold} for \code{'either'} or \code{'both'} is used for both tests
 without a message.
-\item decontam's \code{plot_frequency()} is \code{\link[=decontam_frequency_plot]{decontam_frequency_plot()}}, drawn
+\item decontam's \code{plot_frequency()} is \code{\link[=decontam_plot]{decontam_plot()}}, drawn
 with base graphics, and the score histogram and the prevalence plot
 are \code{plot()} methods.
 }
@@ -293,7 +293,7 @@ For large datasets, standard matrix operations may be slow. See
     # Plots
     plot(res)
     plot(res, 'prevalence')
-    decontam_frequency_plot(counts, c('F1', 'F5'), conc, neg)
+    decontam_plot(counts, c('F1', 'F5'), conc, neg)
 
 }
 \references{
@@ -316,6 +316,6 @@ Microbiology}, 27, 105–117. \doi{10.1016/j.tim.2018.11.003}
 }
 \seealso{
 \code{\link[=plot.mieco_decontam]{plot.mieco_decontam()}} for the score histogram and the
-prevalence plot, and \code{\link[=decontam_frequency_plot]{decontam_frequency_plot()}} for a feature's
+prevalence plot, and \code{\link[=decontam_plot]{decontam_plot()}} for a feature's
 frequency against \code{conc}.
 }

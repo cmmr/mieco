@@ -235,7 +235,7 @@
 #'     str(ord)
 #'
 #'     # Its permutation test: PERMANOVA of the Hellinger distances.
-#'     permanova(euclidean(counts, norm = 'hellinger'), 'Species', iris, permutations = 99)
+#'     permanova(euclidean(counts, norm = 'hellinger'), 'Species', iris, permutations = 100)
 #'
 #'     # Without constraints, a PCA.
 #'     rda(counts)

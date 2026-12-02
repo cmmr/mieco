@@ -74,8 +74,24 @@ compared or stacked:
 what it does to a count table (\code{\link[=normalize]{normalize()}}, \code{\link[=replace_zeros]{replace_zeros()}},
 \code{\link[=batch_correct]{batch_correct()}}).
 \item A statistic and its test are a pair: \code{\link[=nodf]{nodf()}} and \code{\link[=nodf_test]{nodf_test()}}.
+\item A named variant of a method is a function of its own, \verb{<method>_<variant>}
+(\code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=secom_dcor]{secom_dcor()}}), so that every
+entry of a wrapper's list is a function. An argument chooses among
+options the method's references also treat as an option
+(\code{mantel(method = )}, \code{permdisp(type = )}).
+\item A metric is named without a suffix (\code{\link[=bray]{bray()}}, \code{\link[=euclidean]{euclidean()}}). The
+\verb{_distance} suffix is only for a bare name that is taken or would
+mislead: \code{\link[=philr_distance]{philr_distance()}} (\code{\link[=philr]{philr()}} is the transform),
+\code{\link[=mahalanobis_distance]{mahalanobis_distance()}} (\code{stats::mahalanobis()} is in R), and
+\code{\link[=chisq_distance]{chisq_distance()}} (which is not the square root of
+\code{\link[=squared_chisq]{squared_chisq()}}).
 \item Functions that only draw end in \verb{_plot}: \code{\link[=tree_plot]{tree_plot()}},
-\code{\link[=ternary_plot]{ternary_plot()}}, \code{\link[=composition_plot]{composition_plot()}}, \code{\link[=abundance_plot]{abundance_plot()}}.
+\code{\link[=ternary_plot]{ternary_plot()}}, \code{\link[=composition_plot]{composition_plot()}}, \code{\link[=abundance_plot]{abundance_plot()}},
+\code{\link[=decontam_plot]{decontam_plot()}}.
+\item No name is one that R itself exports (base, stats, graphics, utils
+and the other packages that come with R). Names shared with other
+packages, such as vegan's \code{rda()} and \code{mantel()}, are kept: they are
+the methods' names.
 }
 }
 \seealso{

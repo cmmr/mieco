@@ -48,7 +48,7 @@
   for (nm in names(ref$cases)) {
 
     cs   <- ref$cases[[nm]]
-    args <- c(case_args(nm), list(p_adjust = 'none', seed = ref$seed, permutations = ref$n_perm, cpus = 1L))
+    args <- c(case_args(nm), list(p_adjust = 'none', seed = ref$seed, permutations = ref$n_perm + 1L, cpus = 1L))
     d    <- do.call(indicator_species_details, args)
     r    <- d$result
     ok   <- !cs$near_tie
@@ -145,23 +145,23 @@
   y[yg == 'p', 1:5] <- y[yg == 'p', 1:5] + 2
 
   for (index in ix) {
-    r1 <- indicator_species(y, yg, index = index, permutations = 299, seed = 3, cpus = 1L)
+    r1 <- indicator_species(y, yg, index = index, permutations = 300, seed = 3, cpus = 1L)
     for (cpus in 2:max_cpus)
-      expect_identical(indicator_species(y, yg, index = index, permutations = 299, seed = 3, cpus = cpus), r1, info = index)
-    expect_identical(indicator_species(y, yg, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
-    expect_identical(indicator_species(t(y), yg, margin = 2L, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
-    expect_identical(indicator_species(Matrix::Matrix(y, sparse = TRUE), yg, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
-    expect_identical(indicator_species(slam::as.simple_triplet_matrix(y), yg, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
+      expect_identical(indicator_species(y, yg, index = index, permutations = 300, seed = 3, cpus = cpus), r1, info = index)
+    expect_identical(indicator_species(y, yg, index = index, permutations = 300, seed = 3, cpus = 1L), r1)
+    expect_identical(indicator_species(t(y), yg, margin = 2L, index = index, permutations = 300, seed = 3, cpus = 1L), r1)
+    expect_identical(indicator_species(Matrix::Matrix(y, sparse = TRUE), yg, index = index, permutations = 300, seed = 3, cpus = 1L), r1)
+    expect_identical(indicator_species(slam::as.simple_triplet_matrix(y), yg, index = index, permutations = 300, seed = 3, cpus = 1L), r1)
   }
-  r3 <- indicator_species(y, yg, permutations = 299, seed = 4, cpus = 1L)
-  r0 <- indicator_species(y, yg, permutations = 299, seed = 3, cpus = 1L)
+  r3 <- indicator_species(y, yg, permutations = 300, seed = 4, cpus = 1L)
+  r0 <- indicator_species(y, yg, permutations = 300, seed = 3, cpus = 1L)
   expect_false(identical(r3$p_value, r0$p_value))
   expect_identical(r3$stat, r0$stat)
 
   # Logical tables are presence-absence.
   expect_identical(
-    indicator_species(y > 0, yg, permutations = 9, cpus = 1L),
-    indicator_species((y > 0) * 1, yg, permutations = 9, cpus = 1L) )
+    indicator_species(y > 0, yg, permutations = 10, cpus = 1L),
+    indicator_species((y > 0) * 1, yg, permutations = 10, cpus = 1L) )
 
   # The groups' order: a factor's levels.
   fg <- factor(yg, levels = c('s', 'r', 'q', 'p'))
@@ -175,10 +175,10 @@
   # Groups from `data`, strata from `data`, and a data frame's row order. ====
 
   meta <- data.frame(g = yg, b = rep(1:3, 20), row.names = rownames(y))
-  r4   <- indicator_species(y, 'g', meta, strata = 'b', permutations = 99, cpus = 1L)
-  expect_identical(r4, indicator_species(y, yg, strata = rep(1:3, 20), permutations = 99, cpus = 1L))
+  r4   <- indicator_species(y, 'g', meta, strata = 'b', permutations = 100, cpus = 1L)
+  expect_identical(r4, indicator_species(y, yg, strata = rep(1:3, 20), permutations = 100, cpus = 1L))
   expect_identical(attr(r4, 'permutation'), 'within strata')
-  expect_identical(r4, indicator_species(y, 'g', meta[60:1, ], strata = 'b', permutations = 99, cpus = 1L))
+  expect_identical(r4, indicator_species(y, 'g', meta[60:1, ], strata = 'b', permutations = 100, cpus = 1L))
 
 
   # Invariance: with single groups, 'indval_g' doesn't change when every
@@ -225,24 +225,24 @@
     every  = c(1, 2, 3, 1, 2, 3, 1, 2, 3),
     single = c(0, 0, 0, 0, 0, 0, 0, 0, 5) )
   eg <- rep(c('a', 'b', 'c'), each = 3)
-  e1 <- indicator_species(ez, eg, permutations = 99, p_adjust = 'none', cpus = 1L)
+  e1 <- indicator_species(ez, eg, permutations = 100, p_adjust = 'none', cpus = 1L)
   expect_identical(e1$combination, c('a', NA, 'a+b+c', 'a+b+c', 'c'))
   expect_identical(is.na(e1$p_value), c(FALSE, TRUE, TRUE, TRUE, FALSE))
   expect_identical(e1$stat[1:3], c(1, NA, 1))
   expect_identical(e1$reject, !is.na(e1$p_value) & e1$p_value <= 0.05)
   expect_identical(e1$p_adjusted, e1$p_value)
-  e2 <- indicator_species(ez, eg, index = 'r', negative = TRUE, permutations = 99, cpus = 1L)
+  e2 <- indicator_species(ez, eg, index = 'r', negative = TRUE, permutations = 100, cpus = 1L)
   expect_identical(e2$combination[2:3], c(NA_character_, NA_character_))
   expect_true(all(is.na(e2$a)))
   expect_identical(e2$combination[[5]], 'c')
 
   # BH over the tested features only.
-  e3 <- indicator_species(ez, eg, permutations = 99, cpus = 1L)
+  e3 <- indicator_species(ez, eg, permutations = 100, cpus = 1L)
   expect_equal(e3$p_adjusted, stats::p.adjust(e1$p_value, 'BH'))
 
   # A group of one sample, two groups, no permutations.
   g1 <- c(rep('a', 8), 'b')
-  expect_identical(indicator_species(ez, g1, permutations = 9, cpus = 1L)$combination[[5]], 'b')
+  expect_identical(indicator_species(ez, g1, permutations = 10, cpus = 1L)$combination[[5]], 'b')
   e4 <- indicator_species(ez, rep(c('a', 'b'), c(4, 5)), permutations = 0, cpus = 1L)
   expect_true(all(is.na(e4$p_value)) && !any(e4$reject))
   expect_identical(attr(e4, 'n_perm'), 0L)
@@ -292,11 +292,11 @@
   # da_test(): the registry and its aliases. ====
 
   expect_identical(
-    da_test(y, 'indicator_species', yg, permutations = 49, seed = 2, cpus = 1L),
-    indicator_species(y, yg, permutations = 49, seed = 2, cpus = 1L) )
+    da_test(y, 'indicator_species', yg, permutations = 50, seed = 2, cpus = 1L),
+    indicator_species(y, yg, permutations = 50, seed = 2, cpus = 1L) )
   expect_identical(
-    da_test(y, 'indval', 'g', meta, index = 'r_g', permutations = 49, cpus = 1L),
-    indicator_species(y, 'g', meta, index = 'r_g', permutations = 49, cpus = 1L) )
+    da_test(y, 'indval', 'g', meta, index = 'r_g', permutations = 50, cpus = 1L),
+    indicator_species(y, 'g', meta, index = 'r_g', permutations = 50, cpus = 1L) )
   expect_identical(match_da_test('multipatt')$id, 'indicator_species')
   expect_identical(match_da_test('Indicator Species Analysis')$id, 'indicator_species')
   expect_error(da_sensitivity(y, 'indicator_species', yg, zeros = TRUE), 'zero')
@@ -324,7 +324,7 @@
   expect_true(any(grepl('Indicator species (IndVal.g)', out, fixed = TRUE)))
 
   grDevices::pdf(NULL)
-  rp <- indicator_species(y, yg, p_adjust = 'none', permutations = 99, cpus = 1L)
+  rp <- indicator_species(y, yg, p_adjust = 'none', permutations = 100, cpus = 1L)
   expect_true(any(rp$reject))
   v <- withVisible(plot(rp))
   expect_identical(v$value, rp)

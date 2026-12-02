@@ -56,7 +56,10 @@
 #'
 #' @param permutations  The number of permutations, for
 #'        `p_method = 'permutation'` and for the permutation omnibus test.
-#'        Default: `999`. Alternatively, a matrix with one permutation of
+#'        Default: `1000`:
+#'        the observed arrangement and 999 random ones
+#'        (see [mieco_permutations]).
+#'        Alternatively, a matrix with one permutation of
 #'        `1:n` per row, to use instead of random ones.
 #'
 #' @param seed  An integer seed for the random permutations. The same seed
@@ -264,7 +267,7 @@
 #'
 mirkat <- function (
     dm, groups, data = NULL, formula = NULL, p_method = 'davies',
-    omnibus = 'permutation', permutations = 999L, strata = NULL,
+    omnibus = 'permutation', permutations = 1000L, strata = NULL,
     seed = 0L, cpus = n_cpus() ) {
 
   validate_seed()
@@ -361,7 +364,7 @@ mirkat <- function (
   # p-values and the permutation omnibus test.
   #--------------------------------------------------------
   need_perm <- p_method == 'permutation' || (m > 1 && omnibus == 'permutation')
-  pm        <- if (need_perm) perm_matrix(permutations, n) else list(n_perm = 0L, perms = NULL)
+  pm        <- if (need_perm) perm_matrix(permutations, n) else list(n_perm = 0L, n_total = 0L, perms = NULL)
 
   if (!is.null(pm$perms) && !is.null(strata))
     stop_input('Give `strata` or a `permutations` matrix, not both.')
@@ -445,7 +448,7 @@ mirkat <- function (
     statistic    = stat,
     p_value      = p,
     z            = z,
-    n_perm       = pm$n_perm,
+    n_perm       = pm$n_total,
     n_samples    = n,
     outcome      = outcome,
     p_method     = p_method,
