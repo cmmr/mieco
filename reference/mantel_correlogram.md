@@ -89,8 +89,10 @@ mantel_correlogram(
 
 - permutations:
 
-  The number of permutations. Default: `999`. Alternatively, a matrix
-  with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones. Each
   permutation shuffles the samples of `y` (the distance classes), with
   `dm` held fixed, as in `vegan::mantel.correlog()`.
@@ -197,13 +199,13 @@ that the test has correct type I error, unlike simple and partial Mantel
 tests of spatial structure.
 
 By default, the p-values are one-tailed in the direction of each
-statistic's sign, \\(1 + \\\\r\_{perm} \ge r\\) / (1 + permutations)\\
-when \\r \> 0\\, and \\(1 + \\\\r\_{perm} \le r\\) / (1 +
-permutations)\\ otherwise (a statistic within `1e-12` of 0 counts as 0),
-as in `vegan::mantel.correlog()`. As in `vegan::mantel()`, permuted
-statistics within `sqrt(.Machine$double.eps)` of the observed one count
-as ties. More permutations are needed than for a single test, for the
-adjusted p-values of the later classes to reach significance.
+statistic's sign, \\(1 + \\\\r\_{perm} \ge r\\) / permutations\\ when
+\\r \> 0\\, and \\(1 + \\\\r\_{perm} \le r\\) / permutations\\ otherwise
+(a statistic within `1e-12` of 0 counts as 0), as in
+`vegan::mantel.correlog()`. As in `vegan::mantel()`, permuted statistics
+within `sqrt(.Machine$double.eps)` of the observed one count as ties.
+More permutations are needed than for a single test, for the adjusted
+p-values of the later classes to reach significance.
 
 **Speed and memory**
 

@@ -11,7 +11,7 @@ line (frequency independent of \\C\\).
 ## Usage
 
 ``` r
-decontam_frequency_plot(
+decontam_plot(
   counts,
   features,
   conc,
@@ -136,6 +136,6 @@ dashed, as decontam draws them.
     counts[, 1:2] <- round(counts[, 1:2] * 5 / conc)
 
     # F1 is a contaminant, F5 is not.
-    decontam_frequency_plot(counts, c('F1', 'F5'), conc, neg)
+    decontam_plot(counts, c('F1', 'F5'), conc, neg)
 
 ```

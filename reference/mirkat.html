@@ -141,7 +141,10 @@ test, which needs no permutations). Default: <code>'permutation'</code>.</p></dd
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>
 <dd><p>The number of permutations, for
 <code>p_method = 'permutation'</code> and for the permutation omnibus test.
-Default: <code>999</code>. Alternatively, a matrix with one permutation of
+Default: <code>1000</code>:
+the observed arrangement and 999 random ones
+(see <a href="mieco_permutations.html">mieco_permutations</a>).
+Alternatively, a matrix with one permutation of
 <code>1:n</code> per row, to use instead of random ones.</p></dd>
 
 
@@ -359,7 +362,7 @@ Genetics</em>, 96(5), 797-807. <a href="https://doi.org/10.1016/j.ajhg.2015.04.0
 <span class="r-out co"><span class="r-pr">#&gt;</span> Microbiome Regression-based Kernel Association Test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> min_p = 0.001, p = 0.0015, z = NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Outcome: continuous (linear model)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Covariates: 0</span>

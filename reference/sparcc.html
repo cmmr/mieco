@@ -120,11 +120,13 @@ this. Default <code>0.1</code>, as in the paper.</p></dd>
 
 
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>
-<dd><p>How many null datasets to make for p-values: <code>0L</code>
-(the default) for none. Each null dataset resamples every
+<dd><p>How many datasets to compare for p-values: the
+observed one and <code>permutations - 1</code> null datasets
+(see <a href="mieco_permutations.html">mieco_permutations</a>).
+<code>0L</code> (the default) for none. Each null dataset resamples every
 feature's counts across the samples on its own, and is run
 through all of SparCC with the same settings, so this multiplies
-the run time by <code>permutations + 1</code>. See <strong>P-values</strong>.</p></dd>
+the run time by <code>permutations</code>. See <strong>P-values</strong>.</p></dd>
 
 
 <dt id="arg-clust">clust<a class="anchor" aria-label="anchor" href="#arg-clust"></a></dt>
@@ -217,7 +219,8 @@ variances, have a high SparCC correlation but a low \(\rho_p\).</p>
     <h2 id="p-values">P-values<a class="anchor" aria-label="anchor" href="#p-values"></a></h2>
 
 
-<p>With <code>permutations = B</code>, each null dataset resamples the counts of
+<p>With <code>permutations =</code> \(B + 1\), each of the \(B\) null datasets
+resamples the counts of
 every feature across the samples with replacement, independently of
 the other features, as FastSpar's <code>fastspar_bootstrap</code> does: all
 features are then uncorrelated, and each keeps the distribution of its
@@ -380,7 +383,7 @@ features of two tables.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># With p-values from 99 null datasets (see assoc_pairs() for how</span></span></span>
 <span class="r-in"><span>    <span class="co"># many are needed for significance after adjustment)</span></span></span>
-<span class="r-in"><span>    <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">sparcc</span><span class="op">(</span><span class="va">counts</span>, n_draws <span class="op">=</span> <span class="fl">10</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">sparcc</span><span class="op">(</span><span class="va">counts</span>, n_draws <span class="op">=</span> <span class="fl">10</span>, permutations <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="assoc_pairs.html">assoc_pairs</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 9 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SparCC Correlation: pairs with |r| &gt;= 0.3</span>

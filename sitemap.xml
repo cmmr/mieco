@@ -96,7 +96,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/dbmem.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/dbrda.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/decontam.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/decontam_frequency_plot.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/decontam_plot.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/deseq2.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/diablo.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/diablo_tune.html</loc></url>
@@ -176,6 +176,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_display.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_kinds.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_missing.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_permutations.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_types.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/minkowski.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mirkat.html</loc></url>

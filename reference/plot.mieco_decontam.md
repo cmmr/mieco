@@ -55,7 +55,7 @@ plot(x, type = c("scores", "prevalence"), legend = "topleft", ...)
 
 ## See also
 
-[`decontam_frequency_plot()`](https://cmmr.github.io/mieco/reference/decontam_frequency_plot.md)
+[`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md)
 
 ## Examples
 

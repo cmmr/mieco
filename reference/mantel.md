@@ -64,8 +64,10 @@ mantel(
 
 - permutations:
 
-  The number of permutations. Default: `999`. Alternatively, a matrix
-  with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -107,7 +109,7 @@ A list of class `c('mieco_mantel', 'mieco_test')`, with:
 
 - `z`: The standardized effect size, `(r - mean(r_perm)) / sd(r_perm)`.
 
-- `n_perm`: The number of permutations.
+- `n_perm`: The number of permutations, the observed one included.
 
 - `method`: The correlation coefficient: `'pearson'`, `'spearman'`, or
   `'kendall'`.
@@ -138,9 +140,9 @@ permutations of the samples: the rows and columns of `dm` are shuffled
 together, `y` is held fixed, and the correlation is recomputed. The
 p-value is the proportion of permutations, counting the observed one,
 with a correlation at least as extreme: \\(1 + \\\\r\_{perm} \ge r\\) /
-(1 + permutations)\\ for `alternative = 'greater'`. As in
-`vegan::mantel()`, permuted statistics within
-`sqrt(.Machine$double.eps)` of the observed one count as ties.
+permutations\\ for `alternative = 'greater'`. As in `vegan::mantel()`,
+permuted statistics within `sqrt(.Machine$double.eps)` of the observed
+one count as ties.
 
 **Speed and memory**
 
@@ -218,7 +220,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.593, p = 0.001, z = 9.786
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
 #> Alternative: greater (r is more positive than by chance)
@@ -231,7 +233,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.5528, p = 0.001, z = 10
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
@@ -243,7 +245,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.5528, p = 0.001, z = 10
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
@@ -254,7 +256,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.4893, p = 0.001, z = 6.502
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
 #> Alternative: greater (r is more positive than by chance)

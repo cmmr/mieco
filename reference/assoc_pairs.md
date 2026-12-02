@@ -161,7 +161,7 @@ fraction of StARS's subsamples in which they are linked (see the
 #> # Attributes: method, threshold
 
     # Significant pairs, from 999 null datasets
-    r <- sparcc(counts, n_draws = 10, permutations = 999)
+    r <- sparcc(counts, n_draws = 10, permutations = 1000)
     assoc_pairs(r, alpha = 0.05)
 #> # A data.frame: 5 × 5
 #> # SparCC Correlation: pairs with |r| >= 0.3 and BH-adjusted p <= 0.05

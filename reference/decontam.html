@@ -317,7 +317,7 @@ batch is an error. A batch with fewer than two true samples gives
 <code>NA</code> frequency scores, where decontam stops.</p></li>
 <li><p>One <code>threshold</code> for <code>'either'</code> or <code>'both'</code> is used for both tests
 without a message.</p></li>
-<li><p>decontam's <code>plot_frequency()</code> is <code><a href="decontam_frequency_plot.html">decontam_frequency_plot()</a></code>, drawn
+<li><p>decontam's <code>plot_frequency()</code> is <code><a href="decontam_plot.html">decontam_plot()</a></code>, drawn
 with base graphics, and the score histogram and the prevalence plot
 are <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods.</p></li>
 </ul></div>
@@ -354,7 +354,7 @@ Microbiology</em>, 27, 105–117. <a href="https://doi.org/10.1016/j.tim.2018.11
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="plot.mieco_decontam.html">plot.mieco_decontam()</a></code> for the score histogram and the
-prevalence plot, and <code><a href="decontam_frequency_plot.html">decontam_frequency_plot()</a></code> for a feature's
+prevalence plot, and <code><a href="decontam_plot.html">decontam_plot()</a></code> for a feature's
 frequency against <code>conc</code>.</p></div>
     </div>
 
@@ -421,7 +421,7 @@ frequency against <code>conc</code>.</p></div>
 <span class="r-plt img"><img src="decontam-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'prevalence'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="decontam-2.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu"><a href="decontam_frequency_plot.html">decontam_frequency_plot</a></span><span class="op">(</span><span class="va">counts</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F1'</span>, <span class="st">'F5'</span><span class="op">)</span>, <span class="va">conc</span>, <span class="va">neg</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="decontam_plot.html">decontam_plot</a></span><span class="op">(</span><span class="va">counts</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F1'</span>, <span class="st">'F5'</span><span class="op">)</span>, <span class="va">conc</span>, <span class="va">neg</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="decontam-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

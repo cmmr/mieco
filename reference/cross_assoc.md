@@ -211,11 +211,11 @@ Kendall's is the normal approximation with the tie-corrected variance
 
 With `permutations`, the rows of `y` are permuted, the same permutation
 for every pair (which keeps the correlations within each table), and \\p
-= (1 + \\\\\|r_b\| \ge \|r\|\\) / (B + 1)\\ for \\B\\ permutations. With
-`given`, the residuals of `y` are permuted (ter Braak 1992). With `NA`s
-in `y`, the variables with the same samples missing share their
-permutations, of their own samples; a `permutations` matrix then can't
-be used.
+= (1 + \\\\\|r_b\| \ge \|r\|\\) / (B + 1)\\ for \\B\\ =
+`permutations - 1` random permutations. With `given`, the residuals of
+`y` are permuted (ter Braak 1992). With `NA`s in `y`, the variables with
+the same samples missing share their permutations, of their own samples;
+a `permutations` matrix then can't be used.
 
 The p-values are then adjusted over **all** \\p \times q\\ pairs at once
 (Benjamini & Hochberg 1995 by default). None of these p-values allows

@@ -95,11 +95,43 @@ compared or stacked:
   [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md) and
   [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md).
 
+- A named variant of a method is a function of its own,
+  `<method>_<variant>`
+  ([`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+  [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md),
+  [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)),
+  so that every entry of a wrapper's list is a function. An argument
+  chooses among options the method's references also treat as an option
+  (`mantel(method = )`, `permdisp(type = )`).
+
+- A metric is named without a suffix
+  ([`bray()`](https://cmmr.github.io/mieco/reference/bray.md),
+  [`euclidean()`](https://cmmr.github.io/mieco/reference/euclidean.md)).
+  The `_distance` suffix is only for a bare name that is taken or would
+  mislead:
+  [`philr_distance()`](https://cmmr.github.io/mieco/reference/philr_distance.md)
+  ([`philr()`](https://cmmr.github.io/mieco/reference/philr.md) is the
+  transform),
+  [`mahalanobis_distance()`](https://cmmr.github.io/mieco/reference/mahalanobis_distance.md)
+  ([`stats::mahalanobis()`](https://rdrr.io/r/stats/mahalanobis.html) is
+  in R), and
+  [`chisq_distance()`](https://cmmr.github.io/mieco/reference/chisq_distance.md)
+  (which is not the square root of
+  [`squared_chisq()`](https://cmmr.github.io/mieco/reference/squared_chisq.md)).
+
 - Functions that only draw end in `_plot`:
   [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md),
   [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md),
   [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md),
-  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md).
+  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md),
+  [`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md).
+
+- No name is one that R itself exports (base, stats, graphics, utils and
+  the other packages that come with R). Names shared with other
+  packages, such as vegan's
+  [`rda()`](https://cmmr.github.io/mieco/reference/rda.md) and
+  [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), are
+  kept: they are the methods' names.
 
 ## See also
 

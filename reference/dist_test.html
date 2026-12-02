@@ -196,7 +196,7 @@ runs mieco's, to be sure.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F = 3.442, p = 0.001, z = 8.275</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.2032. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -213,17 +213,17 @@ runs mieco's, to be sure.</p>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">tests</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">m</span><span class="op">)</span></span></span>
 <span class="r-in"><span>      <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">dist_test</span><span class="op">(</span><span class="va">dm</span>, <span class="va">m</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        test stat_name  statistic p_value         z n_perm n_samples</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    anosim         R  0.3216543   0.001  6.741598    999        30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      mrpp     delta  0.2243903   0.001 -7.321666    999        30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 permanova         F  3.4422193   0.001  8.274905    999        30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  permdisp         F 15.6818804   0.001 13.423920    999        30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    anosim         R  0.3216543   0.001  6.741598   1000        30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      mrpp     delta  0.2243903   0.001 -7.321666   1000        30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 permanova         F  3.4422193   0.001  8.274905   1000        30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  permdisp         F 15.6818804   0.001 13.423920   1000        30</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">dist_test</span><span class="op">(</span><span class="va">dm</span>, <span class="st">'adonis2'</span>, <span class="st">'ph'</span>, <span class="va">meta</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F = 0.3849, p = 0.972, z = -1.488</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.01356. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -235,7 +235,7 @@ runs mieco's, to be sure.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mantel test (Spearman) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> r = -0.0818, p = 0.863, z = -1.089</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Correlation: Spearman's rank correlation rho</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Alternative: greater (r is more positive than by chance)</span>
@@ -246,7 +246,7 @@ runs mieco's, to be sure.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F = 3.396, p = 0.001, z = 8.127</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.2043. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -196,7 +196,10 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>
 <dd><p><code>secom_dcor()</code>: how many permutations to test
 each pair's distance correlation with; <code>0L</code> for no p-values.
-Default <code>999L</code>. See <strong>Cost</strong>.</p></dd>
+Default <code>1000L</code>:
+the observed arrangement and 999 random ones
+(see <a href="mieco_permutations.html">mieco_permutations</a>).
+See <strong>Cost</strong>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -444,7 +447,7 @@ test, with the same kind of bias correction).</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, threshold, alpha, p_adjust</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># SECOM (Distance), with fewer permutations than the default.</span></span></span>
-<span class="r-in"><span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">secom_dcor</span><span class="op">(</span><span class="va">counts</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">secom_dcor</span><span class="op">(</span><span class="va">counts</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="assoc_pairs.html">assoc_pairs</a></span><span class="op">(</span><span class="va">d</span>, threshold <span class="op">=</span> <span class="fl">0</span>, alpha <span class="op">=</span> <span class="fl">0.005</span>, p_adjust <span class="op">=</span> <span class="st">'none'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SECOM (distance correlation): pairs with |r| &gt;= 0 and none-adjusted p &lt;= 0.005</span>

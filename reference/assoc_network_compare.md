@@ -47,7 +47,10 @@ assoc_network_compare(
 
   How many permutations for the tests: of the features' cluster labels,
   for the adjusted Rand index; and, with `counts` and `groups`, of the
-  samples' groups. Default `999L`. `0L` for no tests.
+  samples' groups. Default `1000L`: the observed arrangement and 999
+  random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  `0L` for no tests.
 
 - counts:
 
@@ -158,8 +161,8 @@ features there are.)
 `cluster` columns as they are, so cluster 0 (features alone in their
 cluster) is one cluster, as in NetCoMi. Its p-value tests the null
 hypothesis ARI = 0: the cluster labels of `y` are permuted over the
-features `permutations` times, and \\p = (1 + \\\\\|ARI_b\| \ge
-\|ARI\|\\) / (B + 1)\\. This is two-sided, as NetCoMi's p-values are
+features \\B\\ = `permutations - 1` times, and \\p = (1 + \\\\\|ARI_b\|
+\ge \|ARI\|\\) / (B + 1)\\. This is two-sided, as NetCoMi's p-values are
 (its documentation describes a one-sided test; its outputs, compared
 over 20,000 permutations, are two-sided); NetCoMi adds no 1 to the
 counts.
@@ -259,7 +262,7 @@ index of similarity. *Systematic Biology*, 45, 380–385.
 
     # Group-permutation tests (slow: 2 x 19 SparCC runs)
     cmp <- assoc_network_compare(
-      nx, ny, permutations = 19, counts = counts, groups = groups,
+      nx, ny, permutations = 20, counts = counts, groups = groups,
       assoc_args = list(n_draws = 10) )
     cmp$global
 #>                  property           x          y  difference p_value

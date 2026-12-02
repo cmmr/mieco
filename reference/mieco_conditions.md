@@ -98,7 +98,7 @@ for the rule on missing values.
 
     # The samples left out for a missing value, and a quiet run.
     withCallingHandlers(
-      mantel(dm, 'ph', meta, permutations = 99, seed = 1),
+      mantel(dm, 'ph', meta, permutations = 100, seed = 1),
       mieco_na_dropped = function (w) {
         message('Left out: ', paste(w$samples, collapse = ', '))
         invokeRestart('muffleWarning') })
@@ -106,7 +106,7 @@ for the rule on missing values.
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
 #> r = -0.9149, p = 1, z = -1.369
-#> Permutations: 99 (free)
+#> Permutations: 100 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
 #> Alternative: greater (r is more positive than by chance)

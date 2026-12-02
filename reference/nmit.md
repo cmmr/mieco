@@ -215,11 +215,11 @@ Other longitudinal:
     # NMIT's test: a PERMANOVA of the subjects.
     subj <- unique(meta)
     rownames(subj) <- subj$subject
-    permanova(d, 'diet', subj, permutations = 99)
+    permanova(d, 'diet', subj, permutations = 100)
 #> Permutational multivariate analysis of variance (PERMANOVA) of NMIT Distance
 #> 
 #> F = 0.9235, p = 0.72, z = -0.3649
-#> Permutations: 99 (free)
+#> Permutations: 100 (free)
 #> 
 #> Model R2 = 0.1876. Model tested as a whole:
 #> 

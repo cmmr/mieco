@@ -372,7 +372,7 @@ comparison of fractions. *Ecology*, 87, 2614-2625.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
 #> F = 1.485, p = 0.06, z = 1.628
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.07254. Model tested as a whole:
 #> 

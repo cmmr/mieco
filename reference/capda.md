@@ -83,9 +83,11 @@ capda(
 - permutations:
 
   The number of permutations for the test of the trace statistic.
-  Default: `999`. Alternatively, a matrix with one permutation of `1:n`
-  per row, as from `permute::shuffleSet()`, to use instead of random
-  ones. `0` skips the test.
+  Default: `1000`: the observed arrangement and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  `permute::shuffleSet()`, to use instead of random ones. `0` skips the
+  test.
 
 - strata:
 
@@ -151,7 +153,7 @@ first \\m\\ PCoA axes. Attributes:
   permutations, counting the observed one, with a trace at least as
   large. `NA` without permutations.
 
-- `n_perm`: The number of permutations.
+- `n_perm`: The number of permutations, the observed one included.
 
 - `trace_perm`: The trace of each permutation.
 
@@ -341,7 +343,7 @@ PRIMER: Guide to Software and Statistical Methods*. PRIMER-E, Plymouth.
 ``` r
     # CAP of iris, from Bray-Curtis distances.
     dm  <- bray(iris[, 1:4])
-    ord <- capda(dm, 'Species', iris, permutations = 99)
+    ord <- capda(dm, 'Species', iris, permutations = 100)
     ord
 #> # A matrix: 150 samples × 2 axes
 #> # Discriminant Canonical Analysis of Principal Coordinates of Bray-Curtis Dissimilarity

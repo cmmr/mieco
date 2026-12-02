@@ -65,7 +65,7 @@ controls (decontam).
 - [`plot(`*`<mieco_decontam>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
   [`plot(`*`<mieco_decontam_not>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
   : Plot decontam() results
-- [`decontam_frequency_plot()`](https://cmmr.github.io/mieco/reference/decontam_frequency_plot.md)
+- [`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md)
   : Plot Feature Frequency against DNA Concentration (decontam)
 
 ### Batch correction
@@ -1036,6 +1036,9 @@ Tools for programmatic access and configuration.
   mieco's Functions Fit Together
 - [`mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)
   : Missing Values in Sample Metadata
+- [`mieco_permutations`](https://cmmr.github.io/mieco/reference/mieco_permutations.md)
+  [`permutations`](https://cmmr.github.io/mieco/reference/mieco_permutations.md)
+  : How Permutations Are Counted
 - [`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_input_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)

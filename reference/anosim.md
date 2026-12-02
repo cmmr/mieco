@@ -70,8 +70,10 @@ anosim(
 
 - permutations:
 
-  The number of permutations. Default: `999`. Alternatively, a matrix
-  with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -111,7 +113,7 @@ results of mieco's other permutation tests, with:
   `summary(vegan::permustats())`. `NA` with fewer than two permutations,
   or when they are all equal.
 
-- `n_perm`: The number of permutations.
+- `n_perm`: The number of permutations, the observed one included.
 
 - `ranks`: A data frame with one row for the pairs of samples in
   different groups (`"Between"`) and one for each group, with the number
@@ -150,8 +152,8 @@ within them.
 For each permutation, the samples' group labels are shuffled and \\R\\
 is recomputed. The p-value is the proportion of permutations, counting
 the observed one, with an \\R\\ at least as large: \\(1 + \\\\R\_{perm}
-\ge R\\) / (1 + permutations)\\. As in `anosim()`, permuted statistics
-within `sqrt(.Machine$double.eps)` of the observed one count as ties.
+\ge R\\) / permutations\\. As in `anosim()`, permuted statistics within
+`sqrt(.Machine$double.eps)` of the observed one count as ties.
 
 ANOSIM tests for differences in location, but is also sensitive to
 differences in spread (dispersion) between groups (Warton et al. 2012);
@@ -278,7 +280,7 @@ in Ecology and Evolution*, 3(1), 89-101.
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
 #> R = 0.3217, p = 0.001, z = 6.742
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
 #>         pairs mean_rank
@@ -294,7 +296,7 @@ in Ecology and Evolution*, 3(1), 89-101.
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
 #> R = 0.3217, p = 0.001, z = 6.742
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
 #>         pairs mean_rank
@@ -308,7 +310,7 @@ in Ecology and Evolution*, 3(1), 89-101.
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
 #> R = 0.3217, p = 0.001, z = 6.714
-#> Permutations: 999 (within strata)
+#> Permutations: 1000 (within strata)
 #> 
 #> Mean rank of the distances, between and within groups:
 #>         pairs mean_rank
@@ -328,7 +330,7 @@ in Ecology and Evolution*, 3(1), 89-101.
     # Each pair of treatments, with Holm-adjusted p-values.
     anosim(dm, 'treatment', meta, pairwise = TRUE)$pairwise
 #>                     R         z  n n_perm p_value p_adjusted
-#> ctrl-high  0.56455556  8.928828 20    999   0.001      0.003
-#> ctrl-low  -0.08133333 -1.223469 20    999   0.889      0.889
-#> high-low   0.45800000  7.884991 20    999   0.001      0.003
+#> ctrl-high  0.56455556  8.928828 20   1000   0.001      0.003
+#> ctrl-low  -0.08133333 -1.223469 20   1000   0.889      0.889
+#> high-low   0.45800000  7.884991 20   1000   0.001      0.003
 ```

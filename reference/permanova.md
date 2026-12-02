@@ -110,8 +110,10 @@ permanova(
 
 - permutations:
 
-  The number of permutations. Default: `999`. Alternatively, a matrix
-  with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -151,7 +153,7 @@ whatever `by` is (the `"Model"` row of `by = 'overall'`):
 - `z`: Its standardized effect size, `(F - mean(f_perm)) / sd(f_perm)`,
   as `summary(vegan::permustats())`.
 
-- `n_perm`: The number of permutations.
+- `n_perm`: The number of permutations, the observed one included.
 
 - `r2`: The model's \\R^2\\: the proportion of the total sum of squares
   it explains.
@@ -200,9 +202,9 @@ model's sum of squares is \\trace(HGH)\\, out of a total \\trace(G) =
 whole model. For each permutation, the samples' distances are shuffled
 relative to the metadata and \\F\\ is recomputed. The p-value is the
 proportion of permutations, counting the observed one, with an \\F\\ at
-least as large: \\(1 + \\\\F\_{perm} \ge F\\) / (1 + permutations)\\. As
-in `adonis2()`, permuted statistics within `sqrt(.Machine$double.eps)`
-of the observed one count as ties.
+least as large: \\(1 + \\\\F\_{perm} \ge F\\) / permutations\\. As in
+`adonis2()`, permuted statistics within `sqrt(.Machine$double.eps)` of
+the observed one count as ties.
 
 Partial models, with `Condition()` terms, follow `vegan::dbrda()` and
 `vegan::anova.cca()`'s default "reduced" model: the conditions' effect
@@ -345,7 +347,7 @@ community data: a comment on distance-based redundancy analysis.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 3.442, p = 0.001, z = 8.275
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
 #> 
@@ -365,7 +367,7 @@ community data: a comment on distance-based redundancy analysis.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 3.442, p = 0.001, z = 8.275
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
 #> 
@@ -379,12 +381,12 @@ community data: a comment on distance-based redundancy analysis.
     # F, p-value and z-score as one row, and adonis2()'s table.
     as.data.frame(res)
 #>        test stat_name statistic p_value        z n_perm n_samples
-#> 1 permanova         F  3.442219   0.001 8.274905    999        30
+#> 1 permanova         F  3.442219   0.001 8.274905   1000        30
     res$table
 #> Permutation test for PERMANOVA
 #> Model tested as a whole
 #> Permutation: free
-#> Number of permutations: 999
+#> Number of permutations: 1000
 #> 
 #>          Df SumOfSqs      R2      F Pr(>F)    
 #> Model     2  0.18132 0.20317 3.4422  0.001 ***
@@ -399,7 +401,7 @@ community data: a comment on distance-based redundancy analysis.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 2.415, p = 0.001, z = 5.633
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.2179. Terms added sequentially (first to last):
 #> 
@@ -416,7 +418,7 @@ community data: a comment on distance-based redundancy analysis.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 2.415, p = 0.001, z = 5.633
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.2179. Terms added sequentially (first to last):
 #> 
@@ -433,7 +435,7 @@ community data: a comment on distance-based redundancy analysis.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 0.4895, p = 0.944, z = -1.371
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.01473. Model tested as a whole:
 #> 
@@ -448,14 +450,14 @@ community data: a comment on distance-based redundancy analysis.
     res <- permanova(dm, 'treatment', meta, pairwise = TRUE)
     res$pairwise
 #>                   F         R2         z  n n_perm p_value p_adjusted
-#> ctrl-high 5.9754504 0.24923204 10.864373 20    999   0.001      0.003
-#> ctrl-low  0.6324614 0.03394406 -1.091117 20    999   0.859      0.859
-#> high-low  4.6962047 0.20691586  8.573431 20    999   0.001      0.003
+#> ctrl-high 5.9754504 0.24923204 10.864373 20   1000   0.001      0.003
+#> ctrl-low  0.6324614 0.03394406 -1.091117 20   1000   0.859      0.859
+#> high-low  4.6962047 0.20691586  8.573431 20   1000   0.001      0.003
 
     # False discovery rate instead.
     permanova(dm, 'treatment', meta, pairwise = TRUE, p_adjust = 'BH')$pairwise
 #>                   F         R2         z  n n_perm p_value p_adjusted
-#> ctrl-high 5.9754504 0.24923204 10.864373 20    999   0.001     0.0015
-#> ctrl-low  0.6324614 0.03394406 -1.091117 20    999   0.859     0.8590
-#> high-low  4.6962047 0.20691586  8.573431 20    999   0.001     0.0015
+#> ctrl-high 5.9754504 0.24923204 10.864373 20   1000   0.001     0.0015
+#> ctrl-low  0.6324614 0.03394406 -1.091117 20   1000   0.859     0.8590
+#> high-low  4.6962047 0.20691586  8.573431 20   1000   0.001     0.0015
 ```

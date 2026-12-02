@@ -133,7 +133,10 @@ PERMANOVA p-value is below <code>alpha</code>. Default: <code>0.05</code>.</p></
 
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>
 <dd><p>The number of permutations of each study's
-PERMANOVA. Default: <code>999</code>. 199 are usually enough for <code>alpha = 0.05</code>, and five times faster.</p></dd>
+PERMANOVA. Default: <code>1000</code>:
+the observed arrangement and 999 random ones
+(see <a href="mieco_permutations.html">mieco_permutations</a>).
+200 are usually enough for <code>alpha = 0.05</code>, and five times faster.</p></dd>
 
 
 <dt id="arg-replace">replace<a class="anchor" aria-label="anchor" href="#arg-replace"></a></dt>
@@ -183,8 +186,7 @@ and the pilot's own <code>statistic</code> (pseudo-\(F\)), <code>r_squared</code
 subjects from each group, without replacement (or with it, for
 <code>replace = TRUE</code>). Each study's distances are those of its subjects in
 <code>dm</code>. A one-way PERMANOVA of each study gives a p-value from
-<code>permutations</code> permutations, \((1 + \#\{F_{perm} \ge F\}) / (1 +
-permutations)\), exactly as <code><a href="permanova.html">permanova()</a></code> computes it. The power is the
+<code>permutations</code> permutations, \((1 + \#\{F_{perm} \ge F\}) / permutations\), exactly as <code><a href="permanova.html">permanova()</a></code> computes it. The power is the
 share of the studies with \(p &lt; \alpha\) (scikit-bio's strict
 inequality), with Wilson's score interval at <code>conf_level</code>.</p>
 <p><strong>The pilot's effect size</strong></p>
@@ -208,9 +210,8 @@ when the pilot is small. Sizes larger than the pilot's groups need
 <code>replace = TRUE</code>, whose power is inflated further by the duplicated
 subjects (IMPACTT investigators 2022).</p>
 <p><strong>Speed</strong></p>
-<p>The work is about <code>n_draws * (permutations + 1) * n_total^2 / 2</code> for
-each size: 10 sizes of up to 60 subjects, with 500 draws and 999
-permutations, is about \(10^{10}\) steps. Each study's PERMANOVA runs
+<p>The work is about <code>n_draws * permutations * n_total^2 / 2</code> for
+each size: 10 sizes of up to 60 subjects, with 500 draws and 1000 permutations, is about \(10^{10}\) steps. Each study's PERMANOVA runs
 on one thread; studies run in parallel.</p>
 <p><strong>Reproducibility</strong></p>
 <p>Each study draws its subjects and its permutations from a random number
@@ -258,7 +259,7 @@ estimates. <em>Computational and Structural Biotechnology Journal</em>, 20,
 <span class="r-in"><span>    <span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'control'</span>, <span class="st">'treated'</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Power at 3 to 12 subjects per group (few draws, for speed).</span></span></span>
-<span class="r-in"><span>    <span class="va">pwr</span> <span class="op">&lt;-</span> <span class="fu">permanova_power</span><span class="op">(</span><span class="va">dm</span>, <span class="va">grp</span>, n_draws <span class="op">=</span> <span class="fl">50</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">pwr</span> <span class="op">&lt;-</span> <span class="fu">permanova_power</span><span class="op">(</span><span class="va">dm</span>, <span class="va">grp</span>, n_draws <span class="op">=</span> <span class="fl">50</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">pwr</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 9 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)</span>
@@ -280,7 +281,7 @@ estimates. <em>Computational and Structural Biotechnology Journal</em>, 20,
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Unequal groups: twice as many treated as control subjects.</span></span></span>
 <span class="r-in"><span>    <span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>control <span class="op">=</span> <span class="fl">3</span><span class="op">:</span><span class="fl">6</span>, treated <span class="op">=</span> <span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="fl">3</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>    <span class="fu">permanova_power</span><span class="op">(</span><span class="va">dm</span>, <span class="va">grp</span>, sizes <span class="op">=</span> <span class="va">sizes</span>, n_draws <span class="op">=</span> <span class="fl">50</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">permanova_power</span><span class="op">(</span><span class="va">dm</span>, <span class="va">grp</span>, sizes <span class="op">=</span> <span class="va">sizes</span>, n_draws <span class="op">=</span> <span class="fl">50</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   n_control n_treated n_total power lower upper statistic r_squared</span>

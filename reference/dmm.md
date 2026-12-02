@@ -294,7 +294,7 @@ Other community types:
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 377.2, p = 0.001, z = 507.1
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.9298. Model tested as a whole:
 #> 

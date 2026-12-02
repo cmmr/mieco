@@ -388,7 +388,7 @@ permanova(dm, 'Species', iris)
 #> Permutational multivariate analysis of variance (PERMANOVA)
 #> 
 #> F = 532.7, p = 0.001, z = 577.6
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
 #> 

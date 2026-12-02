@@ -376,7 +376,7 @@ permanova(dm_rait, groups, seed = 1)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Robust Aitchison Distance
 #> 
 #> F = 6.625, p = 0.001, z = 23.86
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.1485. Model tested as a whole:
 #> 
@@ -390,14 +390,14 @@ permdisp(dm_rait, groups, seed = 1)
 #> Homogeneity of multivariate dispersions (PERMDISP) of Robust Aitchison Distance
 #> 
 #> F = 24.4, p = 0.001, z = 15.19
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Distances to group centroids:
 #> control treated 
 #>  10.313   9.185 
 #> 
 #>           Df Sum Sq Mean Sq    F N.Perm Pr(>F)    
-#> Groups     1  12.72  12.725 24.4    999  0.001 ***
+#> Groups     1  12.72  12.725 24.4   1000  0.001 ***
 #> Residuals 38  19.82   0.522                       
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -525,7 +525,7 @@ permanova(dm_philr, groups, seed = 1)
 #> Permutational multivariate analysis of variance (PERMANOVA) of PhILR Distance
 #> 
 #> F = 32.33, p = 0.001, z = 43.02
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.4597. Model tested as a whole:
 #> 
@@ -579,7 +579,7 @@ procrustes_test(ord_rare, ord, seed = 1)
 #> Procrustes randomization test (PROTEST)
 #> 
 #> r = 0.7434, p = 0.001, z = 8
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Symmetric Procrustes sum of squares (m^2): 0.4474
 #> Samples: 40, axes: 2
@@ -639,7 +639,7 @@ procrustes_test(ord_rrare, ord, seed = 1)
 #> Procrustes randomization test (PROTEST)
 #> 
 #> r = 0.8299, p = 0.001, z = 8.734
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Symmetric Procrustes sum of squares (m^2): 0.3113
 #> Samples: 40, axes: 2

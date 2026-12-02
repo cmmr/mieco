@@ -105,7 +105,7 @@ for the classes of the warning and errors.
       ph        = c(6.1, NA, 7.2, 6.8) )
 
     # Warns that the second sample was left out; the test uses 3.
-    res <- mantel(dm, 'ph', meta, permutations = 99, seed = 1)
+    res <- mantel(dm, 'ph', meta, permutations = 100, seed = 1)
 #> Warning: 1 sample with a missing value (NA) in `data` column 'ph' was left out: 'Gums'. 3 samples remain.
     res$n_samples
 #> [1] 3

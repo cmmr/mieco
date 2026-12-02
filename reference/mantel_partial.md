@@ -73,8 +73,10 @@ mantel_partial(
 
 - permutations:
 
-  The number of permutations. Default: `999`. Alternatively, a matrix
-  with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -118,7 +120,7 @@ A list of class `c('mieco_mantel', 'mieco_test')`, as from
 
 - `z`: The standardized effect size, `(r - mean(r_perm)) / sd(r_perm)`.
 
-- `n_perm`: The number of permutations.
+- `n_perm`: The number of permutations, the observed one included.
 
 - `method`: The correlation coefficient: `'pearson'`, `'spearman'`, or
   `'kendall'`.
@@ -235,7 +237,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Partial Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.5931, p = 0.001, z = 9.759
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
 #> Alternative: greater (r is more positive than by chance)
@@ -246,7 +248,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.5528, p = 0.001, z = 9.969
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
@@ -257,7 +259,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
 #> r = 0.5528, p = 0.001, z = 9.969
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)

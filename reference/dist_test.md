@@ -189,7 +189,7 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 3.442, p = 0.001, z = 8.275
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
 #> 
@@ -206,17 +206,17 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
     do.call(rbind, lapply(tests, function (m)
       as.data.frame(dist_test(dm, m, 'treatment', meta, cpus = 1)) ))
 #>        test stat_name  statistic p_value         z n_perm n_samples
-#> 1    anosim         R  0.3216543   0.001  6.741598    999        30
-#> 2      mrpp     delta  0.2243903   0.001 -7.321666    999        30
-#> 3 permanova         F  3.4422193   0.001  8.274905    999        30
-#> 4  permdisp         F 15.6818804   0.001 13.423920    999        30
+#> 1    anosim         R  0.3216543   0.001  6.741598   1000        30
+#> 2      mrpp     delta  0.2243903   0.001 -7.321666   1000        30
+#> 3 permanova         F  3.4422193   0.001  8.274905   1000        30
+#> 4  permdisp         F 15.6818804   0.001 13.423920   1000        30
 
     # A numeric variable.
     dist_test(dm, 'adonis2', 'ph', meta)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 0.3849, p = 0.972, z = -1.488
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.01356. Model tested as a whole:
 #> 
@@ -228,7 +228,7 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
 #> r = -0.0818, p = 0.863, z = -1.089
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
@@ -239,7 +239,7 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 3.396, p = 0.001, z = 8.127
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Model R2 = 0.2043. Model tested as a whole:
 #> 

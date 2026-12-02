@@ -85,8 +85,10 @@ mantel_regression(
 
 - permutations:
 
-  The number of permutations. Default: `999`. Alternatively, a matrix
-  with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones. Give `0` for
   no p-values.
 
@@ -157,7 +159,7 @@ A list of class `mieco_mantel_regression`, with:
   number of pairs less the number of terms less 1. They are not those of
   the test, which is by permutation: the pairs aren't independent.
 
-- `n_perm`: The number of permutations.
+- `n_perm`: The number of permutations, the observed one included.
 
 - `method`: `'pearson'` or `'spearman'`.
 
@@ -262,9 +264,9 @@ both.
 
 - `strata` restricts the permutations.
 
-- `permutations` counts the permutations besides the observed samples;
-  `ecodist::MRM()`'s `nperm` counts the observed samples as one of them.
-  So `permutations = 999` matches `nperm = 1000`.
+- `permutations` counts the observed samples as one of the permutations,
+  as `ecodist::MRM()`'s `nperm` does: `permutations = 1000` matches
+  `nperm = 1000`.
 
 - There's no `method = 'logistic'`, for logistic regression of a binary
   response.
@@ -321,7 +323,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity
 #> 
 #> R2 = 0.3633, F = 61.34, p = 0.001
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> Regression: least squares on the distances
 #> Samples: 30 (435 pairs)
 #> 
@@ -340,7 +342,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity
 #> 
 #> R2 = 0.3071, F = 95.74, p = 0.001
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> Regression: least squares on the ranks of the distances
 #> Samples: 30 (435 pairs)
 #> 
@@ -355,7 +357,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity
 #> 
 #> R2 = 0.361, F = 122, p = 0.001
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> Regression: least squares on the distances
 #> Samples: 30 (435 pairs)
 #> 

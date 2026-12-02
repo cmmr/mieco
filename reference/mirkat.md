@@ -82,8 +82,11 @@ mirkat(
 - permutations:
 
   The number of permutations, for `p_method = 'permutation'` and for the
-  permutation omnibus test. Default: `999`. Alternatively, a matrix with
-  one permutation of `1:n` per row, to use instead of random ones.
+  permutation omnibus test. Default: `1000`: the observed arrangement
+  and 999 random ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, to use
+  instead of random ones.
 
 - strata:
 
@@ -350,7 +353,7 @@ Genetics*, 96(5), 797-807.
 #> Microbiome Regression-based Kernel Association Test
 #> 
 #> min_p = 0.001, p = 0.0015, z = NA
-#> Permutations: 999 (free)
+#> Permutations: 1000 (free)
 #> 
 #> Outcome: continuous (linear model)
 #> Covariates: 0

@@ -89,10 +89,12 @@ simper(
 - permutations:
 
   The number of permutations. `0` skips the tests, and gives `NA`
-  p-values. Default: `999`. Alternatively, a matrix with one permutation
-  of `1:n` per row, as from `permute::shuffleSet()`, to use instead of
-  random ones: it is cut down to each pair's samples (see
-  **Permutations**).
+  p-values. Default: `1000`: the observed arrangement and 999 random
+  ones (see
+  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  `permute::shuffleSet()`, to use instead of random ones: it is cut down
+  to each pair's samples (see **Permutations**).
 
 - strata:
 
@@ -175,7 +177,7 @@ Bray-Curtis only.
 A taxon's p-value (Clarke 1993) comes from shuffling the group labels of
 the pair's samples (only within `strata`, when given), and recomputing
 its `average`. The p-value is \\(1 + \\\\average\_{perm} \ge average\\)
-/ (1 + permutations)\\, Clarke's (1993) "at least as large" rule, with
+/ permutations\\, Clarke's (1993) "at least as large" rule, with
 permuted averages within a relative \\10^{-7}\\ of the observed one
 counted as ties (for rounding). Permutations that only swap samples
 within groups reproduce the observed `average` exactly, so they count.
@@ -183,7 +185,7 @@ within groups reproduce the observed `average` exactly, so they count.
 larger, which makes its p-values too small when groups are small: with
 two samples per group, a third of all permutations reproduce the
 observed `average`, and a taxon whose observed `average` is the largest
-possible gets \\p \approx 1 / (1 + permutations)\\ from vegan, where its
+possible gets \\p \approx 1 / permutations\\ from vegan, where its
 p-value is about 1/3. So mieco's p-values are never smaller than vegan's
 on the same permutations, and are equal for taxa that no permutation
 ties. Each pair has random permutations of its own, drawn from `seed`

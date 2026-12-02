@@ -104,7 +104,9 @@ NetCoMi's <code>jaccQuant</code>.</p></dd>
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>
 <dd><p>How many permutations for the tests: of the
 features' cluster labels, for the adjusted Rand index; and, with
-<code>counts</code> and <code>groups</code>, of the samples' groups. Default <code>999L</code>.
+<code>counts</code> and <code>groups</code>, of the samples' groups. Default <code>1000L</code>:
+the observed arrangement and 999 random ones
+(see <a href="mieco_permutations.html">mieco_permutations</a>).
 <code>0L</code> for no tests.</p></dd>
 
 
@@ -202,7 +204,7 @@ union, not on how many features there are.)</p>
 <code>cluster</code> columns as they are, so cluster 0 (features alone in their
 cluster) is one cluster, as in NetCoMi. Its p-value tests the null
 hypothesis ARI = 0: the cluster labels of <code>y</code> are permuted over the
-features <code>permutations</code> times, and \(p = (1 + \#\{|ARI_b| \ge
+features \(B\) = <code>permutations - 1</code> times, and \(p = (1 + \#\{|ARI_b| \ge
 |ARI|\}) / (B + 1)\). This is two-sided, as NetCoMi's p-values are
 (its documentation describes a one-sided test; its outputs, compared
 over 20,000 permutations, are two-sided); NetCoMi adds no 1 to the
@@ -287,7 +289,7 @@ index of similarity. <em>Systematic Biology</em>, 45, 380–385.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Group-permutation tests (slow: 2 x 19 SparCC runs)</span></span></span>
 <span class="r-in"><span>    <span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">assoc_network_compare</span><span class="op">(</span></span></span>
-<span class="r-in"><span>      <span class="va">nx</span>, <span class="va">ny</span>, permutations <span class="op">=</span> <span class="fl">19</span>, counts <span class="op">=</span> <span class="va">counts</span>, groups <span class="op">=</span> <span class="va">groups</span>,</span></span>
+<span class="r-in"><span>      <span class="va">nx</span>, <span class="va">ny</span>, permutations <span class="op">=</span> <span class="fl">20</span>, counts <span class="op">=</span> <span class="va">counts</span>, groups <span class="op">=</span> <span class="va">groups</span>,</span></span>
 <span class="r-in"><span>      assoc_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_draws <span class="op">=</span> <span class="fl">10</span><span class="op">)</span> <span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">cmp</span><span class="op">$</span><span class="va">global</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                  property           x          y  difference p_value</span>
