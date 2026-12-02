@@ -30,7 +30,7 @@ WRAPPERS <- utils::read.csv(
     dist_ord,      dm,     method,   TRUE,   mieco_ord,   list_dist_ords,         match_dist_ord
     count_ord,     counts, method,   TRUE,   mieco_ord,   list_count_ords,        match_count_ord
     dist_test,     dm,     test,     TRUE,   mieco_test,  list_dist_tests,        match_dist_test
-    alpha_test,    x,      test,     TRUE,   data.frame,  list_alpha_tests,       match_alpha_test
+    alpha_test,    x,      test,     TRUE,   mieco_alpha_test, list_alpha_tests,      match_alpha_test
     da_test,       counts, test,     TRUE,   mieco_da,    list_da_tests,          match_da_test
   " )
 

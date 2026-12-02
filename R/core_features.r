@@ -566,7 +566,7 @@ core_compute <- function (info, grids) {
   attr(res, 'n_present_grid') <- grid
   attr(res, 'core_sizes')     <- if (info$grouped) stats::setNames(sizes, info$lev) else sizes[[1]]
   res <- set_display(res, title = 'Core features')
-  class(res) <- c('mieco_core_features', 'data.frame')
+  class(res) <- c('mieco_core_features', 'mieco_features', 'data.frame')
   res
 }
 

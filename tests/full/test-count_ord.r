@@ -36,7 +36,7 @@
     expect_identical(rownames(ord), rownames(m), info = id)
     expect_identical(names(attributes(ord))[1:5], c('dim', 'dimnames', 'method', 'eig', 'prop'), info = id)
     expect_identical(attr(ord, 'method'), id, info = id)
-    expect_identical(class(ord), c(if (id == 'splsda') 'mieco_splsda', 'mieco_ord', 'matrix', 'array'), info = id)
+    expect_identical(class(ord), c(if (id == 'splsda') c('mieco_splsda', 'mieco_model'), 'mieco_ord', 'matrix', 'array'), info = id)
     expect_identical(ncol(ord), 2L, info = id)
   }
 

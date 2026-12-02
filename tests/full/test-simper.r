@@ -3,7 +3,7 @@
   # Threads: on CRAN, at most 2 (_R_CHECK_LIMIT_CORES_).
   max_cpus <- if (at_home()) 4L else 2L
 
-  cols <- c('pair', 'taxon', 'average', 'sd', 'ratio', 'mean_a', 'mean_b',
+  cols <- c('pair', 'feature', 'average', 'sd', 'ratio', 'mean_a', 'mean_b',
             'cumsum', 'p_value', 'p_adjusted')
 
   set.seed(4)
@@ -66,7 +66,7 @@
 
         # The same order of taxa, by decreasing average (ties in the order
         # of the columns).
-        expect_identical(r$taxon, e$taxon, info = info)
+        expect_identical(r$feature, e$taxon, info = info)
 
         for (v in c('average', 'sd', 'ratio', 'mean_a', 'mean_b', 'cumsum'))
           expect_equal(r[[v]], e[[v]], tolerance = 1e-10, info = paste(info, v))
@@ -77,7 +77,7 @@
         if (identical(cs$norm, 'percent')) x <- x / rowSums(x)
         cp  <- clarke_p(x, as.character(cs$groups)[idx],
                         mieco:::induced_perms(cs$perms, idx))
-        expect_equal(r$p_value, unname(cp[r$taxon]), info = info)
+        expect_equal(r$p_value, unname(cp[r$feature]), info = info)
         ok <- !is.na(e$p_value)
         expect_identical(is.na(r$p_value), is.na(e$p_value), info = info)
         expect_true(all(r$p_value[ok] >= e$p_value[ok]), info = info)
@@ -123,16 +123,16 @@
     expect_equal(r$cumsum[[nrow(r)]], 1, info = pr)
     expect_false(is.unsorted(rev(r$average)), info = pr)
     expect_identical(nrow(r), ncol(cnt), info = pr)
-    expect_equal(r$mean_a, unname(colMeans(cnt[grp == ab[[1]], r$taxon])), info = pr)
-    expect_equal(r$mean_b, unname(colMeans(cnt[grp == ab[[2]], r$taxon])), info = pr)
+    expect_equal(r$mean_a, unname(colMeans(cnt[grp == ab[[1]], r$feature])), info = pr)
+    expect_equal(r$mean_b, unname(colMeans(cnt[grp == ab[[2]], r$feature])), info = pr)
 
     # The breakdown straight from its definition.
     i  <- which(grp == ab[[1]])
     j  <- which(grp == ab[[2]])
     cc <- do.call(rbind, lapply(i, function (a) do.call(rbind, lapply(j, function (b)
       abs(cnt[a, ] - cnt[b, ]) / sum(cnt[a, ] + cnt[b, ]) ))))
-    expect_equal(r$average, unname(colMeans(cc)[r$taxon]), tolerance = 1e-12, info = pr)
-    expect_equal(r$sd, unname(apply(cc, 2, sd)[r$taxon]), tolerance = 1e-12, info = pr)
+    expect_equal(r$average, unname(colMeans(cc)[r$feature]), tolerance = 1e-12, info = pr)
+    expect_equal(r$sd, unname(apply(cc, 2, sd)[r$feature]), tolerance = 1e-12, info = pr)
     expect_equal(r$ratio, r$average / r$sd, info = pr)
   }
 
@@ -144,7 +144,7 @@
 
 
   # A taxon absent everywhere: average 0, ratio NaN, and no p-value.
-  t7 <- res[res$taxon == 'T7', ]
+  t7 <- res[res$feature == 'T7', ]
   expect_identical(t7$average, rep(0, 3))
   expect_identical(t7$sd, rep(0, 3))
   expect_true(all(is.nan(t7$ratio)))
@@ -152,7 +152,7 @@
   expect_true(all(is.na(t7$p_adjusted)))
 
   # The taxon raised in group c ranks first against it, with a small p.
-  expect_identical(res$taxon[res$pair == 'a-c'][[1]], 'T2')
+  expect_identical(res$feature[res$pair == 'a-c'][[1]], 'T2')
   expect_true(res$p_value[res$pair == 'a-c'][[1]] <= 0.05)
 
 
@@ -187,7 +187,7 @@
   bg  <- rep(c('u', 'v'), 30)
   b1  <- simper(big, bg, permutations = 49, cpus = 1)
   expect_identical(simper(big, bg, permutations = 49, cpus = max_cpus), b1)
-  expect_identical(b1$taxon[1:3], as.character(order(-b1$average[order(as.integer(b1$taxon))]))[1:3])
+  expect_identical(b1$feature[1:3], as.character(order(-b1$average[order(as.integer(b1$feature))]))[1:3])
   expect_equal(sum(b1$average), mean(as.matrix(bray(big, cpus = 1))[bg == 'u', bg == 'v']), tolerance = 1e-12)
 
 
@@ -238,8 +238,8 @@
 
   un <- cnt
   dimnames(un) <- NULL
-  expect_identical(simper(un, grp, permutations = 0, cpus = 1)$taxon,
-                   sub('T', '', simper(cnt, grp, permutations = 0, cpus = 1)$taxon))
+  expect_identical(simper(un, grp, permutations = 0, cpus = 1)$feature,
+                   sub('T', '', simper(cnt, grp, permutations = 0, cpus = 1)$feature))
 
   # norm: the same as normalizing first.
   pc <- cnt / rowSums(cnt)
@@ -285,8 +285,8 @@
   cst <- cnt
   cst[, 'T3'] <- 4
   rc <- simper(cst, grp, permutations = 19, cpus = 1)
-  expect_identical(rc$average[rc$taxon == 'T3'], rep(0, 3))
-  expect_true(all(is.na(rc$p_value[rc$taxon == 'T3'])))
+  expect_identical(rc$average[rc$feature == 'T3'], rep(0, 3))
+  expect_true(all(is.na(rc$p_value[rc$feature == 'T3'])))
 
   # A factor's NA level is a group.
   expect_identical(unique(simper(cnt, addNA(factor(ifelse(grp == 'c', NA, grp))), permutations = 0, cpus = 1)$pair),

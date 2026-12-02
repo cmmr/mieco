@@ -410,7 +410,7 @@
   # -----------------------------------------------------------------------
 
   r <- da_ttest(x, 'grp', meta, pseudocount = pc, cpus = 1L)
-  expect_identical(class(r), c('mieco_da_ttest', 'mieco_da', 'data.frame'))
+  expect_identical(class(r), c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(r), c('feature', 'diff', 'ci_lower', 'ci_upper', 't', 'dof',
                                'pooled_sd', 'mean', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(r, 'method'), 'da_ttest')
@@ -425,7 +425,7 @@
 
   r <- da_wilcoxon(x, 'grp', meta, pseudocount = pc, cpus = 1L)
   expect_identical(names(r), c('feature', 'w', 'auc', 'median_diff', 'mean', 'p_value', 'p_adjusted', 'reject'))
-  expect_identical(class(r), c('mieco_da_wilcoxon', 'mieco_da', 'data.frame'))
+  expect_identical(class(r), c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_true(any(grepl('Wilcoxon Rank-Sum Test', utils::capture.output(print(r)))))
 
   rl <- da_lm(x, ~ grp + g3, meta, term = 'g3', pseudocount = pc, cpus = 1L)
@@ -579,7 +579,7 @@ local({
   for (id in list_da_tests('id')) {
     r <- suppressWarnings(da_test(x, id, g, cpus = 1))
     expect_inherits(r, 'mieco_da', info = id)
-    expect_identical(class(r)[length(class(r)) - 1:0], c('mieco_da', 'data.frame'), info = id)
+    expect_identical(class(r)[length(class(r)) - 2:0], c('mieco_da', 'mieco_features', 'data.frame'), info = id)
     t <- da_table(r)
     m <- match_da_test(id)
     expect_identical(class(t), 'data.frame', info = id)

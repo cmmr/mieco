@@ -107,7 +107,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A data frame with one row per feature, in the order of \code{counts},
-of class \code{c('mieco_indicator_species', 'mieco_da', 'data.frame')}, with columns:
+of class \code{c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')}, with columns:
 \itemize{
 \item \code{feature}: The feature's name (its column number, as text, when
 \code{counts} has no feature names).

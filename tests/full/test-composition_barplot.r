@@ -1,4 +1,4 @@
-#test_that("composition_barplot", {
+#test_that("composition_plot", {
 
   # Threads compared for identical results.
   max_cpus <- 4L
@@ -7,7 +7,7 @@
   cb <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
-    v <- withVisible(composition_barplot(...))
+    v <- withVisible(composition_plot(...))
     v$value$visible <- v$visible
     v$value
   }
@@ -269,21 +269,21 @@
   grDevices::pdf(NULL)
   op   <- graphics::par(c('mfrow', 'mai', 'cex'))
   seed <- .Random.seed
-  v <- withVisible(composition_barplot(x, heatmap = TRUE, groups = grp, legend = NULL))
+  v <- withVisible(composition_plot(x, heatmap = TRUE, groups = grp, legend = NULL))
   expect_false(v$visible)
   expect_identical(graphics::par(c('mfrow', 'mai', 'cex')), op)
-  composition_barplot(x, legend = 'bottom', feature_groups = fg, heatmap = TRUE, main = 'Mine', sub = 'Sub')
-  composition_barplot(big)
-  composition_barplot(x[1:2, ], heatmap = TRUE)
-  composition_barplot(x[1, , drop = FALSE])
-  composition_barplot(matrix(5, 4, 3))
-  composition_barplot(x[, 1, drop = FALSE], heatmap = TRUE)
-  composition_barplot(mieco::ex_counts, groups = c('a', 'a', 'b', 'b'), legend = 'bottom')
+  composition_plot(x, legend = 'bottom', feature_groups = fg, heatmap = TRUE, main = 'Mine', sub = 'Sub')
+  composition_plot(big)
+  composition_plot(x[1:2, ], heatmap = TRUE)
+  composition_plot(x[1, , drop = FALSE])
+  composition_plot(matrix(5, 4, 3))
+  composition_plot(x[, 1, drop = FALSE], heatmap = TRUE)
+  composition_plot(mieco::ex_counts, groups = c('a', 'a', 'b', 'b'), legend = 'bottom')
   expect_identical(graphics::par(c('mfrow', 'mai', 'cex')), op)
   expect_identical(.Random.seed, seed)
   # Inside the user's own panels.
   graphics::par(mfrow = c(1, 2))
-  composition_barplot(x)
+  composition_plot(x)
   expect_identical(graphics::par('mfrow'), c(1L, 2L))
   graphics::par(op)
   grDevices::dev.off()

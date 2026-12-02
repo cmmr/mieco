@@ -1,6 +1,6 @@
 #test_that("secom", {
 
-  # secom_pearson(), secom_spearman(), secom_distance(): against ANCOMBC
+  # secom_pearson(), secom_spearman(), secom_dcor(): against ANCOMBC
   # 2.4.0's secom_linear() and secom_dist() (data-raw/expected/secom.r; the
   # CV on ANCOMBC's own splits), against base R (cor(), cor.test(), the
   # permutation test, the CV losses), identities, edge cases, threading,
@@ -14,7 +14,7 @@
 
   # feature_assoc() with each method's own arguments of these.
   fa <- function (counts, id, n_splits = 3L, permutations = 19L, ...) {
-    if (id == 'secom_distance') quiet(feature_assoc(counts, id, permutations = permutations, ...))
+    if (id == 'secom_dcor') quiet(feature_assoc(counts, id, permutations = permutations, ...))
     else                        quiet(feature_assoc(counts, id, n_splits = n_splits, ...))
   }
 
@@ -39,9 +39,9 @@
   for (nm in cases) {
     cc   <- ref[[nm]]
     tab  <- ref$tables[[cc$table]]
-    id   <- if (!is.null(cc$dcorr)) 'secom_distance'
+    id   <- if (!is.null(cc$dcorr)) 'secom_dcor'
             else if (cc$method == 'spearman') 'secom_spearman' else 'secom_pearson'
-    dist <- id == 'secom_distance'
+    dist <- id == 'secom_dcor'
 
     got <- quiet(secom_details(
       tab$counts, id, pseudocount = cc$pseudocount, bias_counts = tab$bias_counts,
@@ -185,7 +185,7 @@
   }
 
   # Distance correlation and its permutation test, in base R, with the
-  # permutations secom_distance() uses (secom_perms()).
+  # permutations secom_dcor() uses (secom_perms()).
   dcor_ref <- function (a, b) {
     A <- as.matrix(dist(a)); B <- as.matrix(dist(b))
     dc <- function (M) M - outer(rowMeans(M), colMeans(M), '+') + mean(M)
@@ -194,7 +194,7 @@
     if (v <= 0) return (list(r = 0, A = A, B = B, den = 0))
     list(r = sqrt(max(mean(A * B) / sqrt(v), 0)), A = A, B = B, den = sqrt(v))
   }
-  det <- quiet(secom_details(x, 'secom_distance', permutations = 49L, seed = 7L, cpus = 2L))
+  det <- quiet(secom_details(x, 'secom_dcor', permutations = 49L, seed = 7L, cpus = 2L))
   w   <- det$w
   pr  <- pairs_of(D)
   for (k in c(1L, 3L, 22L, 40L)) {          # 3 and 4 have missing values
@@ -216,7 +216,7 @@
   big <- matrix(rpois(90 * 6, exp(rnorm(90 * 6, 4))), 90, 6)
   big[, 2] <- round(sqrt(big[, 1]) * 10 + rpois(90, 3))
   big[1:40, 6] <- 0
-  dbig <- quiet(secom_details(big, 'secom_distance', permutations = 39L, seed = 2L, cpus = 2L))
+  dbig <- quiet(secom_details(big, 'secom_dcor', permutations = 39L, seed = 2L, cpus = 2L))
   np   <- attr(dbig$result, 'n_pairs')
   expect_true(any(np >= 60L) && any(np < 60L))
   prb  <- pairs_of(6)
@@ -230,7 +230,7 @@
   }
   # Constant features (winsorised to their medians) on 60 or more samples:
   # 0 and p 1.
-  dcon <- quiet(secom_distance(big, winsorize = c(0.5, 0.5), permutations = 9L, cpus = 1L))
+  dcon <- quiet(secom_dcor(big, winsorize = c(0.5, 0.5), permutations = 9L, cpus = 1L))
   expect_true(all(as.vector(dcon) == 0) && all(attr(dcon, 'p_value') == 1))
   expect_true(attr(det$result, 'n_pairs')[3] < n)
 
@@ -242,7 +242,7 @@
   # Exactly proportional features: r = rho = dCor = 1 (no winsorising).
   y <- x
   y[, 2] <- 2 * y[, 1]
-  for (id in c('secom_pearson', 'secom_spearman', 'secom_distance')) {
+  for (id in c('secom_pearson', 'secom_spearman', 'secom_dcor')) {
     z <- fa(y, id, winsorize = c(0, 1), permutations = 9L, cpus = 1L)
     expect_equal(as.matrix(z)[1, 2], 1, tolerance = 1e-12, info = id)
   }
@@ -251,7 +251,7 @@
   u <- runif(40, -2, 2)
   nl <- cbind(a = round(exp(u + 4)), b = round(exp(u^2 + 3)), matrix(rpois(40 * 3, 50), 40, 3))
   zp <- quiet(secom_pearson(nl, winsorize = c(0, 1), cpus = 1L))
-  zd <- quiet(secom_distance(nl, winsorize = c(0, 1), permutations = 199L, cpus = 1L))
+  zd <- quiet(secom_dcor(nl, winsorize = c(0, 1), permutations = 199L, cpus = 1L))
   expect_true(abs(as.matrix(zp)[1, 2]) < 0.3)
   expect_true(as.matrix(zd)[1, 2] > 0.4 && attr(zd, 'p_value')[1] <= 0.01)
   expect_true(all(zd >= 0 & zd <= 1))
@@ -278,7 +278,7 @@
   # -----------------------------------------------------------------------
 
   xz <- ref$tables$zeros$counts[, 1:30]
-  for (id in c('secom_pearson', 'secom_spearman', 'secom_distance')) {
+  for (id in c('secom_pearson', 'secom_spearman', 'secom_dcor')) {
     f  <- function (...) fa(xz, id, ...)
     r1 <- f(cpus = 1L)
     expect_identical(f(cpus = 2L), r1, info = id)
@@ -329,7 +329,7 @@
   k11 <- which(pr[, 1] == 11 | pr[, 2] == 11)
   expect_true(all(plain(de$result)[k11] == 0) && all(attr(de$result, 'p_value')[k11] == 1))
   expect_true(all(is.na(de$y[, 11])) && is.na(de$corr_s[11]))
-  dd <- quiet(secom_distance(e, permutations = 9L, cpus = 1L))
+  dd <- quiet(secom_dcor(e, permutations = 9L, cpus = 1L))
   expect_identical(plain(dd)[k], 0)
   expect_identical(attr(dd, 'p_value')[k], 1)
 
@@ -341,7 +341,7 @@
   expect_true(all(is.na(plain(r2))) && all(attr(r2, 'p_value') == 1))
   expect_identical(attr(r2, 'thresholds'), rep(0, 5))
   expect_identical(attr(r2, 'threshold'), 0)
-  d2 <- quiet(secom_distance(x, winsorize = c(0.5, 0.5), permutations = 9L, cpus = 1L))
+  d2 <- quiet(secom_dcor(x, winsorize = c(0.5, 0.5), permutations = 9L, cpus = 1L))
   expect_true(all(plain(d2) == 0) && all(attr(d2, 'p_value') == 1))
 
   # Two samples in common: r = +-1, p = 0 (as Hmisc's rcorr()).
@@ -390,7 +390,7 @@
   expect_error(secom_pearson(x, max_bias_corr = c(1, 2)), 'max_bias_corr')
   expect_error(secom_pearson(x, n_thresholds = 0), 'n_thresholds')
   expect_error(secom_pearson(x, n_splits = 1.5), 'n_splits')
-  expect_error(secom_distance(x, permutations = -1), 'permutations')
+  expect_error(secom_dcor(x, permutations = -1), 'permutations')
   expect_error(secom_pearson(x, pseudocount = -1), 'pseudocount')
   expect_error(secom_pearson(x, pseudocount = NA), 'pseudocount')
   expect_error(secom_pearson(x, seed = 1.5), 'seed')
@@ -411,9 +411,9 @@
   expect_identical(attr(r, 'method'), 'secom_pearson')
   expect_identical(attr(r, 'display')$title, 'SECOM (Pearson)')
   expect_identical(attr(quiet(secom_spearman(xz, n_splits = 2L)), 'display')$title, 'SECOM (Spearman)')
-  d <- quiet(secom_distance(xz, permutations = 19L, cpus = 2L))
+  d <- quiet(secom_dcor(xz, permutations = 19L, cpus = 2L))
   expect_identical(attr(d, 'display')$title, 'SECOM (distance correlation)')
-  expect_null(attr(quiet(secom_distance(xz, permutations = 0L)), 'p_value'))
+  expect_null(attr(quiet(secom_dcor(xz, permutations = 0L)), 'p_value'))
   expect_identical(attr(r, 'n_samples'), nrow(xz))
   expect_identical(names(attr(r, 'bias')), rownames(xz))
   expect_true(is_similarity(r) && is_similarity(d))
@@ -467,12 +467,12 @@
   expect_identical(match_feature_assoc('secomlinear')$id, 'secom_pearson')
   expect_identical(match_feature_assoc('SECOM (Pearson1)')$id, 'secom_pearson')
   expect_identical(match_feature_assoc('secom_spear')$id, 'secom_spearman')
-  expect_identical(match_feature_assoc('secom_dist')$id, 'secom_distance')
+  expect_identical(match_feature_assoc('secom_dist')$id, 'secom_dcor')
   expect_error(match_feature_assoc('secom'), 'multiple')
   info <- list_feature_assocs('list')
   expect_true(info$secom_pearson$fisher_z && info$secom_pearson$strict && info$secom_spearman$strict)
-  expect_false(info$secom_distance$fisher_z || info$secom_distance$strict || info$secom_spearman$fisher_z)
-  expect_identical(c(info$secom_distance$lower, info$secom_distance$upper), c(0, 1))
+  expect_false(info$secom_dcor$fisher_z || info$secom_dcor$strict || info$secom_spearman$fisher_z)
+  expect_identical(c(info$secom_dcor$lower, info$secom_dcor$upper), c(0, 1))
   expect_identical(fa(xz, 'secom_pearson', n_splits = 2L, seed = 4L, cpus = 1L),
                    quiet(secom_pearson(xz, n_splits = 2L, seed = 4L, cpus = 1L)))
 

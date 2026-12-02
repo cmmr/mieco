@@ -80,7 +80,7 @@
     }
     expect_identical(names(res), c(
       'feature', 'freq', 'prev', 'prev_neg', 'prev_pos', 'p_prev', 'p', 'not_contaminant' ))
-    expect_identical(class(res), c('mieco_decontam_not', 'data.frame'))
+    expect_identical(class(res), c('mieco_decontam_not', 'mieco_features', 'data.frame'))
   }
 
 
@@ -171,7 +171,7 @@
   #--------------------------------------------------
   # The result.
   #--------------------------------------------------
-  expect_identical(class(base), c('mieco_decontam', 'data.frame'))
+  expect_identical(class(base), c('mieco_decontam', 'mieco_features', 'data.frame'))
   expect_identical(names(base), c(
     'feature', 'freq', 'prev', 'prev_neg', 'prev_pos', 'p_freq', 'p_prev', 'p', 'contaminant' ))
   expect_identical(attr(base, 'method'), 'decontam')

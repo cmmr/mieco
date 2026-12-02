@@ -106,7 +106,7 @@
   ord <- fit_case(cs)
   lev <- levels(cs$groups)
 
-  expect_identical(class(ord), c('mieco_splsda', 'mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco_splsda', 'mieco_model', 'mieco_ord', 'matrix', 'array'))
   expect_identical(
     names(attributes(no_display(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'loadings', 'weights',

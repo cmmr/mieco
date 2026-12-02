@@ -211,7 +211,7 @@ expect_identical(A(r, 'norm'), 'percent')
 expect_identical(r$core, r$n_present >= 13)
 expect_identical(A(r, 'method'), 'core_features')
 expect_identical(A(r, 'display')$title, 'Core features')
-expect_identical(class(r), c('mieco_core_features', 'data.frame'))
+expect_identical(class(r), c('mieco_core_features', 'mieco_features', 'data.frame'))
 expect_identical(names(r), c('feature', 'n_present', 'prevalence', 'mean_abundance', 'median_abundance', 'core'))
 # The default grid: 0, then 19 values log-spaced from 0.001 to the
 # largest relative abundance.

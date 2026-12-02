@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# batch_conqur() and batch_conqur_tune(): ConQuR's conditional quantile
+# conqur() and conqur_tune(): ConQuR's conditional quantile
 # regression batch correction (Ling et al. 2022), with src/batch_conqur.c,
 # src/rq_simplex.c and src/cqr_simplex.c. Clean room (ConQuR is GPL-3):
 # written from the paper, its supplement and ConQuR's documentation, with
@@ -21,7 +21,7 @@
 #' The corrected table is whole counts, and zeros can become non-zero (and
 #' the reverse).
 #'
-#' @inheritParams batch_mmuphin
+#' @inheritParams mmuphin
 #'
 #' @param counts  A table of counts (samples \eqn{\times} taxa: whole
 #'        numbers, not negative), or any of the objects listed under
@@ -35,7 +35,7 @@
 #'        (ConQuR's `batch_ref`). Default `NULL`: the first batch (the first
 #'        level of a factor, else the smallest value), as the paper's
 #'        "standard ConQuR" figures. ConQuR's authors advise choosing it
-#'        deliberately, or with [batch_conqur_tune()].
+#'        deliberately, or with [conqur_tune()].
 #'
 #' @param logistic_lasso  Fit presence by lasso logistic regression, with
 #'        the penalty chosen by 10-fold cross-validation (`TRUE`), or by
@@ -99,7 +99,7 @@
 #'     \item{`overall_means`}{Each taxon's mean count over all samples,
 #'       before.}
 #'   }
-#'   See [batch_mmuphin()] for how the class behaves. ConQuR estimates no
+#'   See [mmuphin()] for how the class behaves. ConQuR estimates no
 #'   batch effect parameters, so `plot()` draws only the means.
 #'
 #' @details
@@ -135,7 +135,7 @@
 #'
 #' @section Differences from ConQuR:
 #'
-#' `batch_conqur()` is a clean-room implementation of ConQuR 2.0's
+#' `conqur()` is a clean-room implementation of ConQuR 2.0's
 #' `ConQuR()` and `ConQuR_libsize()` (Wodan Ling and Michael C. Wu; GPL-3):
 #' written from the paper and ConQuR's documentation, and checked against
 #' its outputs. Given ConQuR's own random draws, it reproduces its corrected
@@ -196,8 +196,8 @@
 #' model selection theory. *The Annals of Statistics*, 36, 1108–1126.
 #' \doi{10.1214/07-AOS507}
 #'
-#' @seealso [batch_conqur_tune()]; [batch_correct()]; [batch_mmuphin()],
-#'   [batch_combat_seq()]; [plot.mieco_batch()].
+#' @seealso [conqur_tune()]; [batch_correct()]; [mmuphin()],
+#'   [combat_seq()]; [plot.mieco_batch()].
 #'
 #' @export
 #' @examples
@@ -209,7 +209,7 @@
 #'     batch <- rep(c('b1', 'b2', 'b3'), each = 20)
 #'     counts[21:40, 1:10] <- counts[21:40, 1:10] * 3
 #'
-#'     x <- batch_conqur(counts, batch, taus = seq(0.05, 0.95, by = 0.05))
+#'     x <- conqur(counts, batch, taus = seq(0.05, 0.95, by = 0.05))
 #'     x
 #'
 #'     # Batch's share of the variation, before and after.
@@ -217,7 +217,7 @@
 #'     permanova(bray(x), batch)$statistic
 #'
 #'     plot(x)
-batch_conqur <- function (
+conqur <- function (
     counts, batch, formula = NULL, data = NULL, ref_batch = NULL,
     margin = 1L, logistic_lasso = FALSE, quantile_type = 'standard',
     simple_match = FALSE, lambda_quantile = '2p/n', interpolate = FALSE,
@@ -241,7 +241,7 @@ batch_conqur <- function (
 
 #' Tune ConQuR's Fitting Strategy
 #'
-#' Chooses [batch_conqur()]'s reference batch and fitting strategy, as
+#' Chooses [conqur()]'s reference batch and fitting strategy, as
 #' ConQuR's `Tune_ConQuR()`: for each candidate reference batch, the taxa
 #' are split into bands by prevalence (the share of samples where they are
 #' present), and in each band every candidate strategy is run on the band's
@@ -250,13 +250,13 @@ batch_conqur <- function (
 #' Bray-Curtis dissimilarities). The reference batch whose combined table
 #' has the smallest \eqn{R^2} is chosen.
 #'
-#' @inheritParams batch_conqur
+#' @inheritParams conqur
 #'
 #' @param ref_batch  The candidate reference batches (ConQuR's
 #'        `batch_ref_pool`). Default `NULL`: every batch.
 #'
 #' @param logistic_lasso,quantile_type,simple_match,lambda_quantile,interpolate
-#'        The candidate values of [batch_conqur()]'s arguments (ConQuR's
+#'        The candidate values of [conqur()]'s arguments (ConQuR's
 #'        `*_pool` arguments). Every combination is tried, except that
 #'        `lambda_quantile` only varies the lasso and composite fits, and
 #'        `simple_match = TRUE` is one candidate. Defaults: `FALSE`,
@@ -270,7 +270,7 @@ batch_conqur <- function (
 #'        standard strategy.
 #'
 #' @return The corrected table of the chosen reference batch and
-#'   strategies, as [batch_conqur()]'s (method `"conqur"`), with two more
+#'   strategies, as [conqur()]'s (method `"conqur"`), with two more
 #'   attributes:
 #'   \describe{
 #'     \item{`strategies`}{A data frame with a row per band: `band`
@@ -283,14 +283,14 @@ batch_conqur <- function (
 #'   }
 #'
 #' @details
-#' Every candidate is a full [batch_conqur()] run on the band's taxa, so
+#' Every candidate is a full [conqur()] run on the band's taxa, so
 #' tuning costs the number of reference batches times the number of
 #' strategies. Each \eqn{R^2} uses the samples with any count in the table
 #' scored.
 #'
 #' @section Differences from ConQuR:
 #'
-#' As [batch_conqur()]'s, plus: the taxa keep their order (ConQuR's
+#' As [conqur()]'s, plus: the taxa keep their order (ConQuR's
 #' `Tune_ConQuR()` returns them grouped by band); band edges are given
 #' directly (`prevalence`) rather than by `frequencyL`, `frequencyU` and
 #' `cutoff`; the \eqn{R^2} is [permanova()]'s; the strategies are returned
@@ -304,7 +304,7 @@ batch_conqur <- function (
 #' quantile regression. *Nature Communications*, 13, 5418.
 #' \doi{10.1038/s41467-022-33071-9}
 #'
-#' @seealso [batch_conqur()]
+#' @seealso [conqur()]
 #'
 #' @export
 #' @examples
@@ -315,11 +315,11 @@ batch_conqur <- function (
 #'     batch <- rep(c('b1', 'b2', 'b3'), each = 20)
 #'     counts[21:40, 1:10] <- counts[21:40, 1:10] * 3
 #'
-#'     x <- batch_conqur_tune(
+#'     x <- conqur_tune(
 #'       counts, batch, ref_batch = c('b1', 'b2'),
 #'       prevalence = c(0, 0.5, 1), taus = seq(0.05, 0.95, by = 0.05) )
 #'     attr(x, 'strategies')
-batch_conqur_tune <- function (
+conqur_tune <- function (
     counts, batch, formula = NULL, data = NULL, ref_batch = NULL,
     margin = 1L, logistic_lasso = FALSE,
     quantile_type = c('standard', 'lasso'), simple_match = c(FALSE, TRUE),
@@ -501,7 +501,7 @@ conqur_options <- function (
 }
 
 
-# The strategy's label for batch_conqur_tune().
+# The strategy's label for conqur_tune().
 conqur_label <- function (cd) {
   if (cd$simple_match) return ('simple_match')
   s <- cd$quantile_type

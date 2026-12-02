@@ -313,5 +313,5 @@ ggplot2. \emph{Journal of Statistical Software}, 87(3).
 \doi{10.18637/jss.v087.c03}
 }
 \seealso{
-\code{\link[=composition_barplot]{composition_barplot()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=balance]{balance()}}, \code{\link[=log_ratio]{log_ratio()}}
+\code{\link[=composition_plot]{composition_plot()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=balance]{balance()}}, \code{\link[=log_ratio]{log_ratio()}}
 }

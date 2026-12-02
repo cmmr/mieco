@@ -554,7 +554,7 @@ decontam <- function (
     if (do_freq) attr(res, 'p_freq_batch') <- core$p_freq_batch
     if (do_prev) attr(res, 'p_prev_batch') <- core$p_prev_batch
   }
-  class(res) <- c('mieco_decontam', 'data.frame')
+  class(res) <- c('mieco_decontam', 'mieco_features', 'data.frame')
   res
 }
 
@@ -588,7 +588,7 @@ decontam_not <- function (
   attr(res, 'threshold') <- threshold
   attr(res, 'n_neg')     <- core$n_neg
   attr(res, 'n_pos')     <- core$n_pos
-  class(res) <- c('mieco_decontam_not', 'data.frame')
+  class(res) <- c('mieco_decontam_not', 'mieco_features', 'data.frame')
   res
 }
 

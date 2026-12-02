@@ -208,7 +208,7 @@ plot(x, type = c('auto', 'venn', 'upset'), weighted = FALSE,
     the matrix;
   - `weighted = TRUE`: bar heights are `share_abundance` (in percent).
   - Empty intersections are not drawn (UpSetR's default).
-- Margins and `layout()` restored on exit, as `composition_barplot()`.
+- Margins and `layout()` restored on exit, as `composition_plot()`.
 
 
 ## Tests (`test-shared_features.r`)

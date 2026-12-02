@@ -93,7 +93,7 @@
 #'        changes shrunk with apeglm's adaptive Cauchy prior (see
 #'        **Shrinkage**). The tests are unchanged.
 #'
-#' @return A data frame of class `c('mieco_deseq2', 'mieco_da', 'data.frame')` with a
+#' @return A data frame of class `c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')` with a
 #'   row per feature and covariate (every design column but the intercept;
 #'   one per feature with `contrast` or from `deseq2_lrt()`), in the order of
 #'   `counts`:
@@ -694,7 +694,7 @@ deseq2_fit <- function (env, inject = NULL) {
   attr(out, 'refitted')       <- by_feat(refitted)
   attr(out, 'converged')      <- by_feat(B$converged)
   attr(out, 'mean')           <- by_feat(log2(A$base_mean))
-  class(out) <- c('mieco_deseq2', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')
 
   list(
     result = out, sf = sf, A = A, B = B, trend = trend, prior = prior,

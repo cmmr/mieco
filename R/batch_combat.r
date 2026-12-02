@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# batch_combat(): an R and C port (with src/batch_combat.c) of ComBat() and
+# combat(): an R and C port (with src/batch_combat.c) of ComBat() and
 # its helpers from sva 3.60.0 (R/ComBat.R, R/helper.R), restructured for
 # mieco, see plans/batch_correction.md.
 #
@@ -28,7 +28,7 @@
 #   are arguments; nothing is printed while it runs; the result is the
 #   corrected table with the estimates as attributes, and the prior plots
 #   are replaced by plot.mieco_batch(). The user-visible differences are
-#   listed in ?batch_combat ("Differences from sva").
+#   listed in ?combat ("Differences from sva").
 #
 #   Artistic License 2.0
 #
@@ -238,7 +238,7 @@
 #' and scale adjustment of Johnson et al. (2007), a port of `sva::ComBat()`,
 #' with parametric or non-parametric priors.
 #'
-#' @inheritParams batch_mmuphin
+#' @inheritParams mmuphin
 #'
 #' @param counts  A numeric table (samples \eqn{\times} features), or any of
 #'        the objects listed under **Input Types**. With `norm = 'none'`,
@@ -306,7 +306,7 @@
 #'     \item{`overall_means`}{Each feature's mean value over all samples,
 #'       before.}
 #'   }
-#'   See [batch_mmuphin()] for how the class behaves.
+#'   See [mmuphin()] for how the class behaves.
 #'
 #' @details
 #' **The model.** Each feature \eqn{y} is fitted by least squares on the
@@ -328,7 +328,7 @@
 #'
 #' **Which method.** ComBat assumes continuous, roughly normal values: use
 #' it on log-transformed metabolomics or proteomics, or on clr or log
-#' relative abundances. For count tables with many zeros, [batch_mmuphin()]
+#' relative abundances. For count tables with many zeros, [mmuphin()]
 #' (zero-inflated ComBat on log relative abundances, re-closed to counts)
 #' is designed for microbiome data. As there, covariates that differ
 #' between batches must be named in `formula`, and corrected values are for
@@ -339,7 +339,7 @@
 #'
 #' @section Differences from sva:
 #'
-#' `batch_combat()` ports sva 3.60.0's `ComBat()` (Artistic License 2.0;
+#' `combat()` ports sva 3.60.0's `ComBat()` (Artistic License 2.0;
 #' Jeffrey T. Leek, W. Evan Johnson and the other sva authors). Its
 #' corrected values agree with `ComBat()` to rounding, except:
 #'
@@ -388,7 +388,7 @@
 #' data. *Briefings in Bioinformatics*, 21, 1954–1970.
 #' \doi{10.1093/bib/bbz105}
 #'
-#' @seealso [batch_mmuphin()]; [plot.mieco_batch()]; [normalize()].
+#' @seealso [mmuphin()]; [plot.mieco_batch()]; [normalize()].
 #'
 #' @export
 #' @examples
@@ -401,7 +401,7 @@
 #'     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 #'
 #'     # ComBat on clr values.
-#'     x <- batch_combat(counts, batch, norm = 'clr')
+#'     x <- combat(counts, batch, norm = 'clr')
 #'     x
 #'
 #'     # Batch's share of the variation, before and after.
@@ -412,8 +412,8 @@
 #'     plot(x)
 #'
 #'     # Non-parametric priors, with run1 as the reference.
-#'     batch_combat(clr, batch, parametric = FALSE, ref_batch = 'run1')
-batch_combat <- function (
+#'     combat(clr, batch, parametric = FALSE, ref_batch = 'run1')
+combat <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L, norm = 'none',
     pseudocount = NULL, parametric = TRUE, mean_only = FALSE,
     ref_batch = NULL, tol = 1e-4, max_iters = 1000L, cpus = n_cpus() ) {

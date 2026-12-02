@@ -1,6 +1,6 @@
-#test_that("batch_conqur", {
+#test_that("conqur", {
 
-  # batch_conqur() and batch_conqur_tune(): against ConQuR 2.0 (GPL-3, run
+  # conqur() and conqur_tune(): against ConQuR 2.0 (GPL-3, run
   # for its outputs only), given ConQuR's own random draws, stored by
   # data-raw/expected/batch_conqur.r; the quantile regression solvers;
   # invariants; threads and table classes; arguments; the wrapper,
@@ -132,23 +132,23 @@
   x   <- fx$counts
   cov <- fx$covar
   tq  <- seq(0.05, 0.95, by = 0.05)
-  a1  <- batch_conqur(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = 1L)
+  a1  <- conqur(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = 1L)
   for (cpus in c(2L, 4L))
-    expect_identical(batch_conqur(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = cpus), a1)
-  l1 <- batch_conqur(x, fx$batch, ~ sex + age, cov, logistic_lasso = TRUE, quantile_type = 'lasso',
+    expect_identical(conqur(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = cpus), a1)
+  l1 <- conqur(x, fx$batch, ~ sex + age, cov, logistic_lasso = TRUE, quantile_type = 'lasso',
                      taus = tq, cpus = 1L)
-  expect_identical(batch_conqur(x, fx$batch, ~ sex + age, cov, logistic_lasso = TRUE,
+  expect_identical(conqur(x, fx$batch, ~ sex + age, cov, logistic_lasso = TRUE,
                                 quantile_type = 'lasso', taus = tq, cpus = 4L), l1)
   expect_identical(
-    plain(batch_conqur(Matrix::Matrix(x, sparse = TRUE), fx$batch, ~ sex + age, cov, taus = tq, cpus = 1L)),
+    plain(conqur(Matrix::Matrix(x, sparse = TRUE), fx$batch, ~ sex + age, cov, taus = tq, cpus = 1L)),
     plain(a1) )
   expect_identical(
-    plain(batch_conqur(slam::as.simple_triplet_matrix(x), fx$batch, ~ sex + age, cov, taus = tq, cpus = 1L)),
+    plain(conqur(slam::as.simple_triplet_matrix(x), fx$batch, ~ sex + age, cov, taus = tq, cpus = 1L)),
     plain(a1) )
   expect_identical(
-    t(plain(batch_conqur(t(x), fx$batch, ~ sex + age, cov, margin = 2L, taus = tq, cpus = 1L))),
+    t(plain(conqur(t(x), fx$batch, ~ sex + age, cov, margin = 2L, taus = tq, cpus = 1L))),
     plain(a1) )
-  a2 <- batch_conqur(x, fx$batch, ~ sex + age, cov, taus = tq, seed = 2L, cpus = 1L)
+  a2 <- conqur(x, fx$batch, ~ sex + age, cov, taus = tq, seed = 2L, cpus = 1L)
   expect_false(identical(plain(a2), plain(a1)))
 
   # The attributes.
@@ -166,20 +166,20 @@
       list(quantile_type = 'composite'), list(libsize = TRUE),
       list(quantile_type = 'lasso', lambda_quantile = '2p/logn', interpolate = TRUE),
       list(libsize = TRUE, logistic_lasso = TRUE, interpolate = TRUE) )) {
-    z <- do.call(batch_conqur, c(list(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = 2L), args))
+    z <- do.call(conqur, c(list(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = 2L), args))
     expect_true(inherits(z, 'mieco_batch') && all(plain(z) == round(plain(z))) && all(plain(z) >= 0),
                 info = paste(names(args), collapse = ' '))
   }
-  expect_identical(attr(batch_conqur(x, fx$batch, ref_batch = '2', taus = tq), 'ref_batch'), '2')
+  expect_identical(attr(conqur(x, fx$batch, ref_batch = '2', taus = tq), 'ref_batch'), '2')
   # The default reference: the first batch.
-  expect_identical(batch_conqur(x, fx$batch, ~ sex + age, cov, ref_batch = '0', taus = tq, cpus = 1L), a1)
+  expect_identical(conqur(x, fx$batch, ~ sex + age, cov, ref_batch = '0', taus = tq, cpus = 1L), a1)
 
   # Without covariates, and a covariate constant among a taxon's non-zero
   # samples (dropped from its regressions).
-  z <- batch_conqur(x, fx$batch, taus = tq, cpus = 1L)
+  z <- conqur(x, fx$batch, taus = tq, cpus = 1L)
   expect_true(all(dim(z) == dim(x)))
   cov2 <- cov; cov2$flag <- factor(ifelse(x[, 3] > 0, 'a', 'b'))
-  z <- batch_conqur(x, fx$batch, ~ flag, cov2, taus = tq, cpus = 1L)
+  z <- conqur(x, fx$batch, ~ flag, cov2, taus = tq, cpus = 1L)
   expect_true(all(plain(z) == round(plain(z))))
 
   # The wrapper.
@@ -190,7 +190,7 @@
   #--------------------------------------------------
   # Tuning.
   #--------------------------------------------------
-  tn <- batch_conqur_tune(
+  tn <- conqur_tune(
     x, fx$batch, ~ sex + age, cov, ref_batch = c('0', '1'),
     quantile_type = c('standard', 'lasso'), simple_match = c(FALSE, TRUE),
     prevalence = c(0.2, 0.6, 1), taus = tq, cpus = 2L )
@@ -202,26 +202,26 @@
   expect_identical(names(attr(tn, 'r_squared')), c('0', '1'))
   expect_true(all(plain(tn) == round(plain(tn))))
   expect_identical(
-    batch_conqur_tune(x, fx$batch, ~ sex + age, cov, ref_batch = c('0', '1'),
+    conqur_tune(x, fx$batch, ~ sex + age, cov, ref_batch = c('0', '1'),
                       quantile_type = c('standard', 'lasso'), simple_match = c(FALSE, TRUE),
                       prevalence = c(0.2, 0.6, 1), taus = tq, cpus = 1L), tn )
-  tn2 <- batch_conqur_tune(
+  tn2 <- conqur_tune(
     x[, 20:24], fx$batch, ref_batch = '1', logistic_lasso = c(FALSE, TRUE),
     quantile_type = 'composite', simple_match = FALSE, lambda_quantile = c('2p/n', '2p/logn'),
     interpolate = TRUE, prevalence = c(0, 1), taus = tq, cpus = 2L )
   expect_identical(nrow(attr(tn2, 'strategies')), 1L)
-  expect_error(batch_conqur_tune(x, fx$batch, ref_batch = 'q'), '`ref_batch` must be one or more of the batches')
-  expect_error(batch_conqur_tune(x, fx$batch, logistic_lasso = NA), '`logistic_lasso` must be TRUE, FALSE, or both')
-  expect_error(batch_conqur_tune(x, fx$batch, quantile_type = 'x'), '`quantile_type` must be one or more')
-  expect_error(batch_conqur_tune(x, fx$batch, lambda_quantile = 'x'), '`lambda_quantile` must be one or both')
-  expect_error(batch_conqur_tune(x, fx$batch, prevalence = 0.5), '`prevalence` must be two or more')
-  expect_error(batch_conqur_tune(x + 0.5, fx$batch), '`counts` must be whole numbers')
-  expect_error(batch_conqur_tune(x), '`batch` is required')
+  expect_error(conqur_tune(x, fx$batch, ref_batch = 'q'), '`ref_batch` must be one or more of the batches')
+  expect_error(conqur_tune(x, fx$batch, logistic_lasso = NA), '`logistic_lasso` must be TRUE, FALSE, or both')
+  expect_error(conqur_tune(x, fx$batch, quantile_type = 'x'), '`quantile_type` must be one or more')
+  expect_error(conqur_tune(x, fx$batch, lambda_quantile = 'x'), '`lambda_quantile` must be one or both')
+  expect_error(conqur_tune(x, fx$batch, prevalence = 0.5), '`prevalence` must be two or more')
+  expect_error(conqur_tune(x + 0.5, fx$batch), '`counts` must be whole numbers')
+  expect_error(conqur_tune(x), '`batch` is required')
 
   # A band too sparse to score (taxa present in fewer than 3 samples):
   # the original counts.
   sp <- x[, 1:3]; sp[, 1] <- 0; sp[1:2, 1] <- 4
-  tn3 <- batch_conqur_tune(sp, fx$batch, prevalence = c(0, 0.05, 1), simple_match = TRUE,
+  tn3 <- conqur_tune(sp, fx$batch, prevalence = c(0, 0.05, 1), simple_match = TRUE,
                            quantile_type = 'standard', taus = tq, cpus = 1L)
   expect_identical(attr(tn3, 'strategies')$strategy[[1]], 'original')
   expect_true(is.na(attr(tn3, 'strategies')$r_squared[[1]]))
@@ -245,15 +245,15 @@
   #--------------------------------------------------
   # Arguments and errors.
   #--------------------------------------------------
-  expect_error(batch_conqur(x + 0.5, fx$batch), '`counts` must be whole numbers')
-  expect_error(batch_conqur(x), '`batch` is required')
-  expect_error(batch_conqur(x, fx$batch, ref_batch = 'q'), '`ref_batch` must be one of the batches')
-  expect_error(batch_conqur(x, fx$batch, quantile_type = 'x'), '`quantile_type` must be')
-  expect_error(batch_conqur(x, fx$batch, lambda_quantile = 'x'), '`lambda_quantile` must be')
-  expect_error(batch_conqur(x, fx$batch, delta = 0.5), '`delta` must be a single number in \\(0, 0.5\\)')
-  expect_error(batch_conqur(x, fx$batch, taus = c(0, 0.5)), '`taus` must be quantile levels')
-  expect_error(batch_conqur(x, fx$batch, n_folds = 2), '`n_folds` must be a whole number')
-  expect_error(batch_conqur(x, fx$batch, interpolate = NA), '`interpolate` must be TRUE or FALSE')
-  expect_error(batch_conqur(x, fx$batch, seed = 'a'), '`seed` must be an integer')
+  expect_error(conqur(x + 0.5, fx$batch), '`counts` must be whole numbers')
+  expect_error(conqur(x), '`batch` is required')
+  expect_error(conqur(x, fx$batch, ref_batch = 'q'), '`ref_batch` must be one of the batches')
+  expect_error(conqur(x, fx$batch, quantile_type = 'x'), '`quantile_type` must be')
+  expect_error(conqur(x, fx$batch, lambda_quantile = 'x'), '`lambda_quantile` must be')
+  expect_error(conqur(x, fx$batch, delta = 0.5), '`delta` must be a single number in \\(0, 0.5\\)')
+  expect_error(conqur(x, fx$batch, taus = c(0, 0.5)), '`taus` must be quantile levels')
+  expect_error(conqur(x, fx$batch, n_folds = 2), '`n_folds` must be a whole number')
+  expect_error(conqur(x, fx$batch, interpolate = NA), '`interpolate` must be TRUE or FALSE')
+  expect_error(conqur(x, fx$batch, seed = 'a'), '`seed` must be an integer')
 
 #})

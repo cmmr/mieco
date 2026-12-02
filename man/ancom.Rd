@@ -76,7 +76,7 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_ancom', 'mieco_da', 'data.frame')}, one row
+A data frame of class \code{c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')}, one row
 per feature, in the order of \code{counts}, with columns:
 \itemize{
 \item \code{feature}: the feature's name (its index, as text, when \code{counts} has

@@ -104,7 +104,7 @@ core_features(counts, groups = NULL, data = NULL, detection = 0,
   added if missing. `prevalences`: `NULL` gives q2's grid, `seq(0.5, 1,
   length.out = 11)`, with `prevalence` added if missing.
 - Samples whose total is 0 are left out with a warning (as
-  `composition_barplot()`).
+  `composition_plot()`).
 
 ### The shared C kernel: `C_feature_prevalence()`
 
@@ -388,7 +388,7 @@ Made while implementing:
    zeros; `probs` may be empty (`numeric(0)`). Stored zeros count as zeros,
    negative values are handled (their order statistics are right), and a
    group with no samples gets `NaN` order statistics. The kernel is general
-   enough for `abundance_heatmap()`'s ranks (`median`, `max`, prevalence at
+   enough for `abundance_plot()`'s ranks (`median`, `max`, prevalence at
    detection 0, with G = 1) and `shared_features()`'s presence per group
    (`n_present` at one detection, `sum` / `n_samples` for mean abundance).
    `C_neutral_stats()` is left as it is.
@@ -443,7 +443,7 @@ Made while implementing:
     they unwrap a phyloseq object. q2-feature-table 2026.10.1's
     `_visualizer.py` (identical to `dev`'s) was loaded on its own with
     biom-format 2.1.18, pandas 3.1.1 and numpy 2.5.5.
-15. **One kernel, merged with item 43's.** Item 43 (`abundance_heatmap()`)
+15. **One kernel, merged with item 43's.** Item 43 (`abundance_plot()`)
     landed its own 7-argument `C_feature_prevalence()` first. This item's
     is a superset of it (the same outputs, plus `probs` / `quantiles`,
     negative values and negative detections), so it is the one kept:
@@ -456,7 +456,7 @@ Made while implementing:
 
 - **Commits:** 612b8cc (`core_features()`, `core_abundance()`, the kernel,
   plots, tests, fixtures, docs) and dc64104 (merge with item 43's
-  `abundance_heatmap()`: one kernel kept, see decision 15).
+  `abundance_plot()`: one kernel kept, see decision 15).
 - **Tests:** CRAN suite 602 results, full suite 42,038, all OK on the
   merged tree (baseline before this item: 596 and 41,090). Coverage of
   `R/core_features.r` and `src/feature_prevalence.c` is 100%.

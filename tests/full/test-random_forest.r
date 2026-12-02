@@ -247,7 +247,7 @@ expect_true(fs$performance[['auc']] > 0.95)
 # The result. ====
 
 res <- random_forest(ref$three$x, ref$three$y, n_trees = 30, cpus = max_cpus)
-expect_identical(class(res), 'mieco_random_forest')
+expect_identical(class(res), c('mieco_random_forest', 'mieco_model'))
 expect_identical(attr(res, 'method'), 'random_forest')
 expect_identical(attr(res, 'type'), 'classification')
 expect_identical(attr(res, 'n_trees'), 30L)

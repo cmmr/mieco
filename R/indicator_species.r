@@ -90,7 +90,7 @@
 #'        gives the same p-values. Default: `0`.
 #'
 #' @return A data frame with one row per feature, in the order of `counts`,
-#'   of class `c('mieco_indicator_species', 'mieco_da', 'data.frame')`, with columns:
+#'   of class `c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')`, with columns:
 #'
 #'   * `feature`: The feature's name (its column number, as text, when
 #'     `counts` has no feature names).
@@ -436,7 +436,7 @@ indsp_run <- function (env, keep_str = FALSE) {
                                else if (!is.null(des$strata)) 'within strata'
                                else 'free'
   attr(out, 'means')        <- means
-  class(out) <- c('mieco_indicator_species', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')
 
   strength <- NULL
   if (keep_str) {

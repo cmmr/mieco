@@ -84,7 +84,7 @@ vectors), and the taxa of each pair in decreasing order of \code{average}.
 Its columns are:
 \itemize{
 \item \code{pair}: The pair of groups, as \code{"a-b"}.
-\item \code{taxon}: The taxon's name (its column number, as text, when \code{counts}
+\item \code{feature}: The taxon's name (its column number, as text, when \code{counts}
 has no taxa names).
 \item \code{average}: The taxon's mean contribution to the Bray-Curtis
 dissimilarity between the two groups' samples. A pair's \code{average}s

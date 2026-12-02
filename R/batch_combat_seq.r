@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# batch_combat_seq(): an R and C port (with src/batch_combat_seq.c) of
+# combat_seq(): an R and C port (with src/batch_combat_seq.c) of
 # ComBat_seq() and its helpers from sva 3.60.0 (R/ComBat_seq.R,
 # R/helper_seq.R; identical in sva 3.50.0), restructured for mieco, see
 # plans/batch_correction.md.
@@ -27,7 +27,7 @@
 #   with PCG from `seed`; non-integer counts and missing values are
 #   refused; nothing is printed while it runs; and the result is the
 #   corrected table with the estimates as attributes. The user-visible
-#   differences are listed in ?batch_combat_seq ("Differences from sva").
+#   differences are listed in ?combat_seq ("Differences from sva").
 #
 #   Artistic License 2.0
 #
@@ -235,7 +235,7 @@
 #' named covariates: the negative binomial model of Zhang et al. (2020), a
 #' port of `sva::ComBat_seq()`. The corrected table is still whole counts.
 #'
-#' @inheritParams batch_mmuphin
+#' @inheritParams mmuphin
 #'
 #' @param counts  A table of counts (samples \eqn{\times} features: whole
 #'        numbers, not negative), or any of the objects listed under
@@ -286,7 +286,7 @@
 #'     \item{`overall_means`}{Each feature's mean count over all samples,
 #'       before.}
 #'   }
-#'   See [batch_mmuphin()] for how the class behaves.
+#'   See [mmuphin()] for how the class behaves.
 #'
 #' @details
 #' **The model.** Each feature's counts follow a negative binomial
@@ -313,15 +313,15 @@
 #' **Which method.** ComBat-seq models counts, so its output is counts,
 #' ready for count-based methods ([deseq2()], [edger()], [bray()],
 #' rarefaction). It was designed for RNA-seq and does not model zero
-#' inflation: for sparse microbiome tables, [batch_mmuphin()] and
-#' [batch_conqur()] were designed for it. As with every batch correction,
+#' inflation: for sparse microbiome tables, [mmuphin()] and
+#' [conqur()] were designed for it. As with every batch correction,
 #' covariates that differ between batches must be named in `formula`, and
 #' corrected values are for exploration and pooled analyses rather than for
 #' testing.
 #'
 #' @section Differences from sva:
 #'
-#' `batch_combat_seq()` ports sva 3.60.0's `ComBat_seq()` (identical in
+#' `combat_seq()` ports sva 3.60.0's `ComBat_seq()` (identical in
 #' 3.50.0; Artistic License 2.0; Yuqing Zhang, W. Evan Johnson and the other
 #' sva authors). sva's code calls edgeR (GPL) for the dispersions and the
 #' model fits; mieco's versions of those steps are its own, written from
@@ -367,7 +367,7 @@
 #' conditional inference. *Journal of the Royal Statistical Society B*, 49,
 #' 1–39. \doi{10.1111/j.2517-6161.1987.tb01422.x}
 #'
-#' @seealso [batch_correct()]; [batch_mmuphin()], [batch_conqur()];
+#' @seealso [batch_correct()]; [mmuphin()], [conqur()];
 #'   [plot.mieco_batch()].
 #'
 #' @export
@@ -380,7 +380,7 @@
 #'     batch <- rep(c('run1', 'run2'), each = 10)
 #'     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 #'
-#'     x <- batch_combat_seq(counts, batch)
+#'     x <- combat_seq(counts, batch)
 #'     x
 #'
 #'     # Batch's share of the variation, before and after.
@@ -388,7 +388,7 @@
 #'     permanova(bray(x), batch)$statistic
 #'
 #'     plot(x, type = 'means')
-batch_combat_seq <- function (
+combat_seq <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L, shrink = FALSE,
     shrink_disp = FALSE, n_shrink_features = NULL, seed = 0L,
     cpus = n_cpus() ) {

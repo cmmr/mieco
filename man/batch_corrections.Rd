@@ -31,7 +31,7 @@ A \code{list} with the following elements.
 \item \code{name} : Method name, e.g. \code{"ComBat-seq"}
 \item \code{id} : Method ID, e.g. \code{"combat_seq"}
 \item \code{means} : What the "means" plot of \code{\link[=plot.mieco_batch]{plot.mieco_batch()}} shows.
-\item \code{func} : The function for this method, e.g. \code{mieco::batch_combat_seq}
+\item \code{func} : The function for this method, e.g. \code{mieco::combat_seq}
 \item \code{params} : Formal args for \code{func}.
 \item \code{design}, \code{seed}, \code{tree}, \code{added} : As in \code{\link[=list_methods]{list_methods()}}
 }

@@ -14,7 +14,7 @@
 # with planted batch shifts and a covariate, two features constant within a
 # batch (left unchanged by ComBat), and a batch of one sample (mean only);
 # and the clr of a count table, computed here in base R, for
-# batch_combat(norm = 'clr').
+# combat(norm = 'clr').
 
 suppressPackageStartupMessages(library(sva))
 cat('sva', format(packageVersion('sva')), '\n')

@@ -37,7 +37,7 @@
 \code{\link[=first_distances]{first_distances()}}, \code{\link[=enterotype]{enterotype()}} or \code{\link[=valencia]{valencia()}}, or a source-tracking
 matrix of class \code{mieco_source} (from \code{\link[=sourcetracker]{sourcetracker()}}), or a
 batch-corrected table of class \code{mieco_batch} (from
-\code{\link[=batch_mmuphin]{batch_mmuphin()}} or \code{\link[=batch_combat]{batch_combat()}}), or Moran's eigenvector maps
+\code{\link[=mmuphin]{mmuphin()}} or \code{\link[=combat]{combat()}}), or Moran's eigenvector maps
 of class \code{mieco_dbmem} (from \code{\link[=dbmem]{dbmem()}}), or Hill numbers at a
 common coverage or depth, of class \code{mieco_hill_standardize}
 (from \code{\link[=hill_standardize]{hill_standardize()}}). A community-types result (see

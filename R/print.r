@@ -22,7 +22,7 @@
 #'        [first_distances()], [enterotype()] or [valencia()], or a source-tracking
 #'        matrix of class `mieco_source` (from [sourcetracker()]), or a
 #'        batch-corrected table of class `mieco_batch` (from
-#'        [batch_mmuphin()] or [batch_combat()]), or Moran's eigenvector maps
+#'        [mmuphin()] or [combat()]), or Moran's eigenvector maps
 #'        of class `mieco_dbmem` (from [dbmem()]), or Hill numbers at a
 #'        common coverage or depth, of class `mieco_hill_standardize`
 #'        (from [hill_standardize()]). A community-types result (see

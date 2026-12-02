@@ -640,7 +640,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   g1 <- grid[chosen[[1]], ]
   structure(
     res,
-    class            = 'mieco_random_forest',
+    class            = c('mieco_random_forest', 'mieco_model'),
     method           = 'random_forest',
     type             = type,
     n_trees          = set$n_trees,

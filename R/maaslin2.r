@@ -73,7 +73,7 @@
 #'        `'none'`). Every feature's and covariate's p-value is adjusted
 #'        together, as one family.
 #'
-#' @return A data frame of class `c('mieco_maaslin2', 'mieco_da', 'data.frame')` with
+#' @return A data frame of class `c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame')` with
 #'   a row per feature and covariate (every design column but the
 #'   intercept), in the order of `counts`:
 #'
@@ -458,7 +458,7 @@ maaslin2 <- function (
   attr(out, 'prevalence')      <- nan(fit$n_nonzero / n)
   attr(out, 'resid_sd')        <- nan(fit$resid_sd)
   if (mixed) attr(out, 'random_sd') <- nan(fit$theta * fit$resid_sd)
-  class(out) <- c('mieco_maaslin2', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame')
   out
 }
 

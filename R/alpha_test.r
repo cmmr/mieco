@@ -413,3 +413,76 @@ alpha_method_name <- function (id) {
   i  <- match(id, ALPHA_TESTS$id)
   if (is.na(i)) id else ALPHA_TESTS$name[[i]]
 }
+
+
+
+#' The Same Table from Any Alpha Diversity Test
+#'
+#' Returns the columns that every test of alpha diversity values shares,
+#' under the same names, so that code can read a result without knowing
+#' which test made it, as [da_table()] does for differential abundance.
+#'
+#' @param x  A result of [alpha_test()] or of any of its tests (class
+#'        `mieco_alpha_test`).
+#'
+#' @return A data frame with a row per row of `x`, in the same order:
+#'
+#'   * `metric`: the alpha diversity metric.
+#'   * `comparison`: what the row tests: the two groups compared
+#'     (`"a vs b"`), or the model's term; `NA` for a test of one variable
+#'     as a whole ([alpha_kruskal()], [alpha_cor()]).
+#'   * `effect`: the test's effect size (`NA` if it has none: the terms of
+#'     [alpha_lm()]).
+#'   * `statistic`: the test statistic.
+#'   * `p_value`, `p_adjusted`: the p-value, and its adjustment over
+#'     pairwise comparisons (`NA` when the result has none).
+#'
+#'   Attributes: `method` (the test's id), `effect_name` and
+#'   `statistic_name` (the names of those columns in `x`, or `NA`).
+#'
+#' @seealso [alpha_test()], [list_alpha_tests()], [da_table()]
+#'
+#' @export
+#'
+#' @examples
+#'     set.seed(1)
+#'     x <- matrix(rpois(30 * 40, 4), 30, 40)
+#'     g <- rep(c('ctrl', 'low', 'high'), each = 10)
+#'     adiv <- sapply(c('shannon', 'observed'), alpha_div, counts = x)
+#'
+#'     # The same columns from two different tests.
+#'     alpha_table(alpha_test(adiv, 'kruskal', g))
+#'     alpha_table(alpha_test(adiv, 'wilcoxon', g, pairwise = TRUE))
+#'
+alpha_table <- function (x) {
+
+  if (!inherits(x, 'mieco_alpha_test'))
+    stop('`x` must be a result of alpha_test() or of one of its tests.', call. = FALSE)
+
+  n     <- nrow(x)
+  first <- function (cols) { hit <- cols[cols %in% names(x)]; if (length(hit)) hit[[1L]] else NA_character_ }
+  num   <- function (col) if (is.na(col)) rep(NA_real_, n) else as.double(x[[col]])
+
+  eff  <- first(c('median_diff', 'diff', 'epsilon_squared', 'estimate'))
+  stat <- first(c('w', 't', 'h', 'f', 'statistic', 'chisq', 'z'))
+
+  comparison <- rep(NA_character_, n)
+  if (all(c('group1', 'group2') %in% names(x)))
+    comparison <- paste(x[['group1']], 'vs', x[['group2']])
+  else if (!is.null(x[['term']]))
+    comparison <- as.character(x[['term']])
+
+  out <- data.frame(
+    metric     = as.character(x[['metric']]),
+    comparison = comparison,
+    effect     = num(eff),
+    statistic  = num(stat),
+    p_value    = num(first('p_value')),
+    p_adjusted = num(first('p_adjusted')),
+    stringsAsFactors = FALSE )
+
+  attr(out, 'method')         <- attr(x, 'method', exact = TRUE)
+  attr(out, 'effect_name')    <- eff
+  attr(out, 'statistic_name') <- stat
+  out
+}

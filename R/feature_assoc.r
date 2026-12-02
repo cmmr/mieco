@@ -5,7 +5,7 @@
 # Associations between the features of a count table: methods whose result
 # is a `dist` over features (vlr(), rho_p(), phi_s(), sparcc(),
 # spiec_easi_mb(), spiec_easi_glasso(), secom_pearson(), secom_spearman(),
-# secom_distance()). Facts about
+# secom_dcor()). Facts about
 # each method live here, keyed by the result's `method` attribute, never as
 # flags on the result (plans/README.md, "Result attributes and plots"):
 #
@@ -45,7 +45,7 @@ FEATURE_ASSOCS <- local({
       SPIEC-EASI (graphical lasso),         spiec_easi_glasso, seglasso glasso graphicallasso, similarity, -1, 1, FALSE, TRUE, FALSE
       SECOM (Pearson),                      secom_pearson,  secomlinear, similarity, -1, 1,  TRUE, FALSE, TRUE
       SECOM (Spearman),                     secom_spearman, ,            similarity, -1, 1, FALSE, FALSE, TRUE
-      SECOM (distance correlation),         secom_distance, ,            similarity,  0, 1, FALSE, FALSE, FALSE
+      SECOM (distance correlation),         secom_dcor, ,            similarity,  0, 1, FALSE, FALSE, FALSE
   " )
 
   df$alt_ids <- as.character(df$alt_ids)
@@ -81,7 +81,7 @@ is_similarity <- function (d) {
 #'
 #' @param method  The name of an association measure: `"vlr"`, `"rho_p"`,
 #'        `"phi_s"`, `"sparcc"`, `"spiec_easi_mb"`, `"spiec_easi_glasso"`,
-#'        `"secom_pearson"`, `"secom_spearman"` or `"secom_distance"`.
+#'        `"secom_pearson"`, `"secom_spearman"` or `"secom_dcor"`.
 #'        Flexible matching is supported (see below). Programmatic access
 #'        via `list_feature_assocs()`.
 #'
@@ -114,7 +114,7 @@ is_similarity <- function (d) {
 #' | `spiec_easi_glasso` | SPIEC-EASI, graphical lasso         | similarity (sparse) | \eqn{[-1, 1]} |
 #' | `secom_pearson`  | SECOM, Pearson correlation           | similarity | \eqn{[-1, 1]} |
 #' | `secom_spearman` | SECOM, Spearman correlation          | similarity | \eqn{[-1, 1]} |
-#' | `secom_distance` | SECOM, distance correlation          | similarity | \eqn{[0, 1]} |
+#' | `secom_dcor` | SECOM, distance correlation          | similarity | \eqn{[0, 1]} |
 #'
 #' The similarities ([rho_p()], [sparcc()], the `spiec_easi_*()` pair and
 #' the `secom_*()` trio) can be made into networks with [assoc_network()],

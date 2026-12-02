@@ -46,6 +46,27 @@
     `list_methods(wrapper)` lists the methods of any of them. Method
     ids, the standard columns and the wrappers' arguments are stable:
     see `?list_wrappers`.
+  * Results come in a few kinds, each with a shared class after the
+    result's own: `mieco_dist`, `mieco_ord`, `mieco_test`, `mieco_types`,
+    and now `mieco_alpha_test` (the tests of alpha diversity),
+    `mieco_features` (every table with a row per feature and a `feature`
+    column: all differential abundance results, `simper()`,
+    `core_features()`, `decontam()`, `niche_breadth()`, `neutral_model()`,
+    `coda_lasso()`) and `mieco_model` (results with a `predict()` method:
+    `random_forest()`, `coda_lasso()`, `splsda()`, `diablo()`).
+    `?mieco_kinds` maps which functions make and take each kind.
+  * New `alpha_table()` returns the same six columns (`metric`,
+    `comparison`, `effect`, `statistic`, `p_value`, `p_adjusted`) from any
+    test of alpha diversity, as `da_table()` does for differential
+    abundance.
+  * Renamed, so that a published method keeps its own name: the batch
+    corrections are `combat()`, `combat_seq()`, `conqur()`,
+    `conqur_tune()` and `mmuphin()` (were `batch_*()`);
+    `secom_distance()` is `secom_dcor()` (a distance correlation, not a
+    distance); `composition_barplot()` and `abundance_heatmap()` are
+    `composition_plot()` and `abundance_plot()`, as the other functions
+    that only draw end in `_plot`. `simper()`'s `taxon` column is
+    `feature`.
   * Every differential-abundance result has the class `mieco_da` after its
     own, and the new `da_table()` returns the same six columns (`feature`,
     `covariate`, `effect`, `p_value`, `p_adjusted`, `reject`) from any of
@@ -1009,7 +1030,7 @@
   similarities: `assoc_network()` and `assoc_pairs()` take their non-zero
   entries as the edges.
 
-* New `secom_pearson()`, `secom_spearman()` and `secom_distance()` estimate
+* New `secom_pearson()`, `secom_spearman()` and `secom_dcor()` estimate
   correlations between taxa with SECOM (Lin, Eggesbø & Peddada 2022): each
   sample's sequencing bias (its sampling fraction) is estimated and removed
   from the log counts first, so that it no longer makes every pair of taxa
@@ -1031,7 +1052,7 @@
   pairs run in parallel in C, with the splits and permutations from PCG
   streams, identical for any `cpus`; sparse tables stay sparse. On 199
   samples of 519 taxa, `secom_pearson()` takes 2.1 s on one core (0.7 s on
-  four) and `secom_spearman()` 4.9 s (1.6 s); `secom_distance()` with 1,000
+  four) and `secom_spearman()` 4.9 s (1.6 s); `secom_dcor()` with 1,000
   permutations takes 28 s on one core (7.5 s on four) for 188 samples of
   105 taxa, using Huo & Székely's (2016) O(n log n) distance covariance for
   pairs with 60 or more samples in common (14 times faster than the direct
@@ -1052,7 +1073,7 @@
 
 * New `feature_assoc()` runs any association measure (`vlr()`, `rho_p()`,
   `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`,
-  `secom_pearson()`, `secom_spearman()`, `secom_distance()`) by name,
+  `secom_pearson()`, `secom_spearman()`, `secom_dcor()`) by name,
   with `list_feature_assocs()` and `match_feature_assoc()`.
 
 * New `qmp_scale()` and `qmp_rarefy()` turn relative abundances into
@@ -1508,7 +1529,7 @@
   members and core abundances to rounding (microbiome requires more than
   `prevalence`, q2 and mieco at least). One threaded pass over a sparse
   table, the same for any `cpus`, by a kernel that `shared_features()` and
-  `abundance_heatmap()` will share.
+  `abundance_plot()` will share.
 
 * New `shared_features()` counts the features that groups of samples share:
   which groups each feature is in (by `core_features()`'s rule per group:
@@ -1738,13 +1759,13 @@
     `plot()` draws the importances beside the chosen feature's volatility
     chart.
 
-* New `batch_mmuphin()` and `batch_combat()` remove batch effects (study,
+* New `mmuphin()` and `combat()` remove batch effects (study,
   sequencing run, extraction kit) from a table, keeping the effects of the
-  covariates named in `formula`. `batch_mmuphin()` ports MMUPHin's
+  covariates named in `formula`. `mmuphin()` ports MMUPHin's
   `adjust_batch()` (Ma et al. 2022; MMUPHin 2.0.0, MIT): zero-inflated
   empirical Bayes adjustment of log relative abundances, re-closed to each
   sample's total, with zeros left as zeros (`zero_inflation = FALSE` fits
-  every value). `batch_combat()` ports sva 3.60.0's `ComBat()` (Johnson et
+  every value). `combat()` ports sva 3.60.0's `ComBat()` (Johnson et
   al. 2007; Artistic-2.0) for continuous values (or `norm = 'clr'` /
   `'log'`), with parametric or non-parametric priors, `mean_only` and
   `ref_batch`; its non-parametric priors are weighed on the log scale, so
@@ -1757,11 +1778,11 @@
   shrinkage of the batch effects, and each feature's batch means before
   and after).
 
-* New `batch_combat_seq()` and `batch_conqur()` correct batch effects in
+* New `combat_seq()` and `conqur()` correct batch effects in
   count tables, returning whole counts, and the new wrapper
   `batch_correct()` (with `list_batch_corrections()` and
   `match_batch_correction()`) runs any of the four batch corrections by
-  name. `batch_combat_seq()` ports sva's `ComBat_seq()` (Zhang et al. 2020;
+  name. `combat_seq()` ports sva's `ComBat_seq()` (Zhang et al. 2020;
   Artistic-2.0): negative binomial GLMs per feature with each batch's
   Cox-Reid dispersions, and quantile matching to the batch-free
   distribution, with `shrink`, `shrink_disp` and `n_shrink_features`; the
@@ -1770,13 +1791,13 @@
   edgeR 4.0.16 counts exactly without covariates (estimates to 1e-10),
   and to edgeR's convergence with them; its shrinkage weighs the other
   features on the log scale, so large batches still shrink. 3 to 5 times
-  faster than sva on one thread. `batch_conqur()` is a clean-room ConQuR
+  faster than sva on one thread. `conqur()` is a clean-room ConQuR
   (Ling et al. 2022; ConQuR 2.0 is GPL-3): a logistic model of presence
   and quantile regressions of the jittered non-zero counts, with the counts
   matched to the reference batch's conditional distribution; every option
   of `ConQuR()` (logistic lasso, lasso and composite quantile regressions,
   simple matching, interpolation) and `ConQuR_libsize()` (`libsize =
-  TRUE`), and `batch_conqur_tune()` for `Tune_ConQuR()`'s choice of
+  TRUE`), and `conqur_tune()` for `Tune_ConQuR()`'s choice of
   reference batch and strategy per prevalence band. Its quantile
   regressions are exact simplex solutions (new `src/rq_simplex.c` and
   `src/cqr_simplex.c`); given ConQuR's random draws it reproduces ConQuR's
@@ -2020,7 +2041,7 @@
   simulated power agrees with scikit-bio's, micropower's and HMP's within
   Monte Carlo error.
 
-* New `composition_barplot()` draws stacked bars of relative abundance, one
+* New `composition_plot()` draws stacked bars of relative abundance, one
   per sample and never averaged, ordered so they can be read: samples by
   their Aitchison PCoA axis 1 (or a clustering, `clust` as in `beta_div()`),
   within panels by `groups`; the most abundant features on the baseline.
@@ -2032,7 +2053,7 @@
   drawn proportions, colours and sample order invisibly; sparse tables stay
   sparse.
 
-* New `abundance_heatmap()` draws the most abundant features (rows) across
+* New `abundance_plot()` draws the most abundant features (rows) across
   samples (columns), the second most common microbiome figure: percentages
   on a log10 scale by default, with zeros left blank (or `col_scale =
   "sqrt"` or `"linear"`), or the centred clr values (`norm = "clr"`). The

@@ -1,5 +1,5 @@
 
-# abundance_heatmap(): features chosen by rank, values against direct R,
+# abundance_plot(): features chosen by rank, values against direct R,
 # orders against dist_clust_order() / hclust() and the stored references
 # (pheatmap, ComplexHeatmap, seaborn/SciPy as q2-feature-table calls it),
 # input types and threads, the drawing options, and errors. Also the shared
@@ -12,7 +12,7 @@ prop <- cts / rowSums(cts)
 
 pdf(NULL)
 
-ah <- function (...) abundance_heatmap(..., cpus = 1L)
+ah <- function (...) abundance_plot(..., cpus = 1L)
 
 # The rank order of direct R: largest first, ties in input order, never-
 # present features out.
@@ -61,9 +61,9 @@ expect_equal(r$values, t(100 * prop[, r$features]), tolerance = 1e-14)
 expect_identical(r$samples, seq_len(nrow(cts)))
 expect_identical(colnames(r$values), rownames(cts))
 
-# The centred clr, as composition_barplot()'s heatmap.
+# The centred clr, as composition_plot()'s heatmap.
 r  <- ah(cts, n_features = 12, clust = 'none', norm = 'clr')
-cb <- composition_barplot(cts, n_features = 12, heatmap = TRUE, clust = 'none', cpus = 1L)
+cb <- composition_plot(cts, n_features = 12, heatmap = TRUE, clust = 'none', cpus = 1L)
 expect_equal(r$values, cb$clr[r$features, rownames(cts)], tolerance = 1e-12)
 pc <- min(cts[cts > 0]) / 2
 lg <- log(cts + pc)
@@ -143,7 +143,7 @@ expect_identical(ah(cts, metric = 'aitchison', pseudocount = 1)$samples,
 eu <- stats::dist(log10(cts + 1))
 expect_identical(ah(cts, dm = eu)$samples, stats::hclust(eu, 'average')$order)
 uu <- unweighted_unifrac(mieco::ex_counts, mieco::ex_tree)
-expect_identical(abundance_heatmap(mieco::ex_counts, dm = uu)$samples, dist_clust_order(uu, 'average'))
+expect_identical(abundance_plot(mieco::ex_counts, dm = uu)$samples, dist_clust_order(uu, 'average'))
 # Matched by labels, else by position.
 rev_dm <- stats::as.dist(as.matrix(eu)[16:1, 16:1])
 expect_identical(ah(cts, dm = rev_dm)$samples, stats::hclust(eu, 'average')$order)
@@ -192,7 +192,7 @@ expect_identical(r$samples, as.integer(fx$seaborn$leaves_samples))
 # Input types, margins and threads.
 #--------------------------------------------------
 full <- function (x, ...) {
-  r <- abundance_heatmap(x, n_features = 15, ...)
+  r <- abundance_plot(x, n_features = 15, ...)
   r[c('values', 'features', 'samples', 'breaks', 'hclust_samples', 'hclust_features')]
 }
 ref <- full(cts, cpus = 1L)
@@ -321,7 +321,7 @@ draw <- list(
   list(big, n_features = 10),
   list(big[1:200, ], groups = rep(1:5, 40), annotations = data.frame(v = 1:200), legend = 'bottom') )
 for (i in seq_along(draw)) {
-  expect_silent(do.call(abundance_heatmap, c(draw[[i]], cpus = 1L)), info = i)
+  expect_silent(do.call(abundance_plot, c(draw[[i]], cpus = 1L)), info = i)
   expect_identical(graphics::par('mai'), mai, info = i)
   expect_identical(graphics::par('mfrow'), mfr, info = i)
 }
@@ -348,7 +348,7 @@ hc$height[] <- 0
 expect_null(mieco:::heatmap_tree(hc, 1:5, 1, 1))
 
 # Returned invisibly.
-expect_identical(withVisible(abundance_heatmap(mieco::ex_counts))$visible, FALSE)
+expect_identical(withVisible(abundance_plot(mieco::ex_counts))$visible, FALSE)
 
 
 #--------------------------------------------------

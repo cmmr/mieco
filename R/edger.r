@@ -406,7 +406,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   attr(out, 'alpha')           <- env$alpha
   attr(out, 'p_adjust')        <- env$p_adjust
   attr(out, 'log_base')        <- 2
-  class(out) <- c('mieco_edger', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_edger', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (details) return (list(result = out, fit = res, eb = eb))
   out

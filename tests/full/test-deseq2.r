@@ -465,7 +465,7 @@
   # Attributes, print and plot.
   # -----------------------------------------------------------------------
 
-  expect_identical(class(r0), c('mieco_deseq2', 'mieco_da', 'data.frame'))
+  expect_identical(class(r0), c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(r0), c('feature', 'covariate', 'base_mean', 'log2_fc', 'lfc_se', 'stat',
                                 'p_value', 'p_adjusted', 'reject'))
   expect_identical(unique(r0$covariate), c('gb', 'gc'))

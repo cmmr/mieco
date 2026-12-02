@@ -36,7 +36,7 @@ later.
 compositional.md left a wrapper for `vlr()` / `rho_p()` / `phi_s()` to
 "revisit if more association measures arrive". Five are now planned
 (`sparcc`, `spiec_easi_mb`, `spiec_easi_glasso`, `secom_pearson`,
-`secom_distance`), making eight that share the first argument `counts` and
+`secom_dcor`), making eight that share the first argument `counts` and
 one output structure. The wrapper is also *needed*: `assoc_network_compare()`'s
 group-permutation test must re-run "whatever association made these networks"
 on permuted samples, and a registry is the clean way to call a method by
@@ -531,7 +531,7 @@ Made while implementing. Every NetCoMi convention below was read from its
   attribute (then `threshold = NULL` uses it, with `>`), plus a parallel
   **`n_pairs`** attribute (pairwise-complete sample counts), which
   `assoc_network_diff()` already uses and `dist_reorder()` already keeps
-  aligned; secom_distance's kind and range as its plan decides.
+  aligned; secom_dcor's kind and range as its plan decides.
 - Their functions must take `counts` first and no argument named
   `method` or a prefix of `method`/`counts` (`test-wrapper_args.r`
   checks); `assoc_network_compare()` re-runs them through

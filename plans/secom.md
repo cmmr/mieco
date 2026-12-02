@@ -1,4 +1,4 @@
-# `secom_pearson()`, `secom_distance()`: bias-corrected correlations (SECOM)
+# `secom_pearson()`, `secom_dcor()`: bias-corrected correlations (SECOM)
 
 **Priority:** 96. **Tier:** port of R code from the Bioconductor package
 ANCOMBC (**Artistic-2.0**: verified 2026-11-20 from the DESCRIPTION of the
@@ -33,7 +33,7 @@ estimator.
 
 ## Names
 
-- `secom_pearson()` and `secom_distance()`: one function per correlation
+- `secom_pearson()` and `secom_dcor()`: one function per correlation
   measure, the paper's "Pearson" and "Distance" names (rule 2: base `secom`,
   modifier). ANCOMBC calls them `secom_linear()` / `secom_dist()`. "Pearson1"
   and "Pearson2" are two sparsifications of the *same* estimate, so they are
@@ -61,7 +61,7 @@ secom_pearson(counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
               n_thresholds = 100L, n_splits = 10L, clust = NULL,
               seed = 0L, cpus = n_cpus())
 
-secom_distance(counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
+secom_dcor(counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
                winsorize = c(0.05, 0.95), max_bias_corr = 0.5,
                permutations = 1000L, clust = NULL, seed = 0L,
                cpus = n_cpus())
@@ -139,7 +139,7 @@ Not offered (say so in the docs):
      the first on ties).
    - Splits come from PCG, one stream per split. ANCOMBC uses doRNG, which
      can't be reproduced.
-7. **Distance correlation** (`secom_distance`). Clean room from Székely,
+7. **Distance correlation** (`secom_dcor`). Clean room from Székely,
    Rizzo & Bakirov (2007), since energy is GPL.
    - Per pair, on the rows where both are non-`NA` (ANCOMBC first drops
      rows missing x, then those missing y), compute the double-centred
@@ -169,7 +169,7 @@ Steps 1–3 and 8 are O(nD) in R or C. Steps 5 and 7 are pairwise, in C:
 - PCG permutation streams per pair (pair index), so results are identical
   for any `cpus`.
 
-The CV runs one task per split. Cost of `secom_distance()`: D²/2 × R × m².
+The CV runs one task per split. Cost of `secom_dcor()`: D²/2 × R × m².
 Document it (D = 100, n = 200, R = 1000: ~2e11 operations, minutes on 4
 cores). Huo & Székely's O(m log m) algorithm is a later optimisation; it
 must give bit-identical permutation decisions, or the tolerance in
@@ -180,7 +180,7 @@ must give bit-identical permutation decisions, or the tolerance in
 An `mieco_dist` over features, a **similarity**: ANCOMBC's `corr` /
 `dcorr` after the false-positive filter. Attributes:
 
-- `method = "secom_pearson"` / `"secom_distance"`;
+- `method = "secom_pearson"` / `"secom_dcor"`;
 - `n_samples`;
 - for Pearson, `cv_threshold` (ANCOMBC's `thresh_opt`), chosen from the
   data.
@@ -275,7 +275,7 @@ One Rd page for both functions. It covers:
   (the paper's Fig. 1);
 - Pearson1/Pearson2/Distance and how to get each with `assoc_network()`;
 - the filters to apply first;
-- the cost of `secom_distance()`;
+- the cost of `secom_dcor()`;
 - "Differences from ANCOMBC";
 - "Same names": none.
 
@@ -333,7 +333,7 @@ Made while implementing:
    `cv_error` hold the grid and its mean losses.
 7. **Registry rows:** `secom_pearson` (similarity, −1..1, `fisher_z`,
    `strict`), `secom_spearman` (the same, without `fisher_z`: Fisher's z
-   variance for Spearman is not 1/(n − 3)), `secom_distance` (similarity,
+   variance for Spearman is not 1/(n − 3)), `secom_dcor` (similarity,
    0..1, neither; its default network cutoff is the generic 0.3). Titles
    "SECOM (Pearson)", "SECOM (Spearman)", "SECOM (distance correlation)".
 8. **What the GPL helpers do, from their outputs** (no source read):
@@ -426,7 +426,7 @@ Made while implementing:
   permutation test a base-R one on the same permutations, exactly.
 - **Timing** (-O2, this container's 4 cores): 199 samples × 519 taxa
   (4.6% zeros): `secom_pearson()` 2.1 s on 1 thread, 0.7 s on 4;
-  `secom_spearman()` 4.9 s, 1.6 s; `secom_distance()`, 188 × 105, 1,000
+  `secom_spearman()` 4.9 s, 1.6 s; `secom_dcor()`, 188 × 105, 1,000
   permutations: 64 s, 19 s. ANCOMBC 2.4.0 on 94 × 60: `secom_linear()`
   1.4 s (Pearson) and 151 s (Spearman: R-level pairwise ranking, with both
   CV correlation matrices recomputed at each of the 100 thresholds);

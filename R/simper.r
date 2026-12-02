@@ -69,7 +69,7 @@
 #'   Its columns are:
 #'
 #'   * `pair`: The pair of groups, as `"a-b"`.
-#'   * `taxon`: The taxon's name (its column number, as text, when `counts`
+#'   * `feature`: The taxon's name (its column number, as text, when `counts`
 #'     has no taxa names).
 #'   * `average`: The taxon's mean contribution to the Bray-Curtis
 #'     dissimilarity between the two groups' samples. A pair's `average`s
@@ -313,7 +313,7 @@ simper <- function (
 
     data.frame(
       pair       = labs[[k]],
-      taxon      = taxa[ord],
+      feature    = taxa[ord],
       average    = avg[ord],
       sd         = sd[ord],
       ratio      = avg[ord] / sd[ord],
@@ -335,6 +335,6 @@ simper <- function (
   attr(out, 'permutation') <- if (!is.null(pm$perms)) 'supplied matrix'
                               else if (!is.null(des$strata)) 'within strata'
                               else 'free'
-  class(out) <- c('mieco_simper', 'data.frame')
+  class(out) <- c('mieco_simper', 'mieco_features', 'data.frame')
   out
 }

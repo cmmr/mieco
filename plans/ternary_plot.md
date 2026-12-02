@@ -198,7 +198,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
 ## Docs
 
 - Rd in the reference group **"Plotting"**, new subtitle **"Compositional
-  displays"** (with `composition_barplot`, `coda_dendrogram`, `tree_plot`).
+  displays"** (with `composition_plot`, `coda_dendrogram`, `tree_plot`).
 - Explain the two modes, why to centre (and that centred gridlines are
   curves), confidence vs prediction regions, amalgamation, and the colour
   convention of features mode. "Same names in other packages" as above. NEWS.
@@ -291,7 +291,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
 - `plot_groups()` (R/plot_ord.r) gained a `ref` argument, so its messages
   name `counts` rather than `x`.
 - `?ternary_plot` inherits the "Input Types" section.
-  `composition_barplot()`'s docs now link to it.
+  `composition_plot()`'s docs now link to it.
 
 
 ## Outcome (from the implementing session's final report)

@@ -544,7 +544,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
       stringsAsFactors = FALSE )
   }
   if (!is.null(gm)) attr(res, 'given_model') <- gm[c('terms', 'xlevels', 'cols')]
-  class(res) <- c(paste0('mieco_', method), 'data.frame')
+  class(res) <- c(paste0('mieco_', method), 'mieco_model', 'mieco_features', 'data.frame')
   res
 }
 

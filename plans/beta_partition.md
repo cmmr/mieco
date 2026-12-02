@@ -406,7 +406,7 @@ Decided here:
 ## Outcome (from the implementing session's final report)
 
 **Item 52, done 2026-11-24.** Commit `8d5eb46` (work), merged with
-items 42 (`dirmult_lm()`) and 47 (`composition_barplot()`) with no
+items 42 (`dirmult_lm()`) and 47 (`composition_plot()`) with no
 conflicts; then this tick.
 
 - **Built:** `sorensen_turnover()`, `sorensen_nestedness()`,

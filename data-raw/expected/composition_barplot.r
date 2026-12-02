@@ -17,7 +17,7 @@
 #
 # microshades leaves the choice of groups to the user (`selected_groups`):
 # the groups given to it here are the `n_feature_groups` with the largest
-# summed proportion, computed below in base R, which composition_barplot()
+# summed proportion, computed below in base R, which composition_plot()
 # must choose too (it ranks by the mean, which ranks the same).
 #
 # Cases (all proportions continuous, so that no two features or groups tie):

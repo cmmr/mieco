@@ -1,19 +1,19 @@
-# Batch correction: `batch_mmuphin()`, `batch_combat()`, `batch_combat_seq()`, `batch_conqur()`
+# Batch correction: `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`
 
-**Priority:** 53 (`batch_mmuphin()`, `batch_combat()`) and 99 (`batch_combat_seq()`, `batch_conqur()`); see "Order". **Tiers:**
+**Priority:** 53 (`mmuphin()`, `combat()`) and 99 (`combat_seq()`, `conqur()`); see "Order". **Tiers:**
 
 | Function | Tier | Source and licence (checked 2026-11-20) |
 |:---------|:-----|:----------------------------------------|
-| `batch_mmuphin()` | **port** | MMUPHin 2.0.0 (Bioconductor 3.23 release), `adjust_batch()`: **MIT** (`DESCRIPTION` "MIT + file LICENSE"; `LICENSE` "YEAR: 2019 / COPYRIGHT HOLDER: Harvard School of Public Health"). The release tarball's `R/adjust_batch.R` and `R/helpers_adjust_batch.R` are identical to GitHub `master` (1.99.3, last commit 2c6cd74, 2026-01-31). |
-| `batch_combat()` | **port** | sva 3.60.0 (Bioconductor 3.23), `ComBat()`: **Artistic-2.0** (`DESCRIPTION`). |
-| `batch_combat_seq()` | **port + clean room** | sva 3.60.0 `ComBat_seq()` (Artistic-2.0) for the method; the edgeR functions it calls (edgeR 4.10.7, **GPL**, Bioconductor page) are output-only and must be written from edgeR's Rd pages and papers. |
-| `batch_conqur()` | **clean room** | ConQuR 2.0 (GitHub wdl2459/ConQuR): **GPL-3.0** (`DESCRIPTION`, `LICENSE`). Only the paper (Nature Communications, CC-BY), the README, the vignette and the reference manual `ConQuR_2.0.pdf` may be read; its dependency quantreg 6.1 is **GPL (>= 2)**. |
+| `mmuphin()` | **port** | MMUPHin 2.0.0 (Bioconductor 3.23 release), `adjust_batch()`: **MIT** (`DESCRIPTION` "MIT + file LICENSE"; `LICENSE` "YEAR: 2019 / COPYRIGHT HOLDER: Harvard School of Public Health"). The release tarball's `R/adjust_batch.R` and `R/helpers_adjust_batch.R` are identical to GitHub `master` (1.99.3, last commit 2c6cd74, 2026-01-31). |
+| `combat()` | **port** | sva 3.60.0 (Bioconductor 3.23), `ComBat()`: **Artistic-2.0** (`DESCRIPTION`). |
+| `combat_seq()` | **port + clean room** | sva 3.60.0 `ComBat_seq()` (Artistic-2.0) for the method; the edgeR functions it calls (edgeR 4.10.7, **GPL**, Bioconductor page) are output-only and must be written from edgeR's Rd pages and papers. |
+| `conqur()` | **clean room** | ConQuR 2.0 (GitHub wdl2459/ConQuR): **GPL-3.0** (`DESCRIPTION`, `LICENSE`). Only the paper (Nature Communications, CC-BY), the README, the vignette and the reference manual `ConQuR_2.0.pdf` may be read; its dependency quantreg 6.1 is **GPL (>= 2)**. |
 
 Python ports are no way around this: pyComBat (`combat` 0.3.3 on PyPI) and
 inmoose 0.9.1 are both **GPL-3.0-or-later** (PyPI classifiers / licence
 expression, checked 2026-11-20). Read [README.md](README.md) first; the
 Artistic-2.0 rules there (keep the notice, say how the port differs) apply
-to `batch_combat()` and `batch_combat_seq()`.
+to `combat()` and `combat_seq()`.
 
 
 ## What it is
@@ -43,25 +43,25 @@ is why MMUPHin and ConQuR exist.
 
 ## Order (recommended)
 
-1. **`batch_mmuphin()` first.** MIT (readable, portable without the
+1. **`mmuphin()` first.** MIT (readable, portable without the
    Artistic-2.0 obligations), the most mentioned microbiome-specific method,
    **deterministic** (closed-form per-feature least squares plus a short
    empirical-Bayes fixed-point iteration; no random numbers), and low to
    medium effort: about 600 lines of R to port, of which maybe 300 lines of
    C. It also yields ComBat's machinery.
-2. **`batch_combat()`** right after: sva's parametric and non-parametric
+2. **`combat()`** right after: sva's parametric and non-parametric
    ComBat on a continuous table (log-scale metabolomics, clr values,
    log-transformed counts). It shares step 3–5's empirical-Bayes code with
-   `batch_mmuphin()` (MMUPHin's `zero_inflation = FALSE` is "ComBat with
+   `mmuphin()` (MMUPHin's `zero_inflation = FALSE` is "ComBat with
    parametric adjustment" on log2 TSS, with the differences listed below),
    so it is low effort.
-3. **`batch_combat_seq()`**: Artistic-2.0, so its own code ports, but it
+3. **`combat_seq()`**: Artistic-2.0, so its own code ports, but it
    rests on edgeR's dispersion estimation and NB GLM fitting, which are GPL
    and must be re-derived from documentation, then matched to edgeR's
    outputs. Medium-to-high effort and the main risk is exact parity of the
    dispersions. High citation count, but mostly outside microbiome work,
    and it is not designed for zero-inflated tables.
-4. **`batch_conqur()`** last: the fastest-rising microbiome method, but GPL
+4. **`conqur()`** last: the fastest-rising microbiome method, but GPL
    (clean room), and it needs a quantile-regression LP solver (Barrodale–
    Roberts simplex, Koenker & D'Orey 1987) and, for its penalised variants,
    a lasso logistic regression with CV and a quantile lasso. High effort.
@@ -91,8 +91,8 @@ is why MMUPHin and ConQuR exist.
 ## Names
 
 - **A `batch_` family**, so the methods sort together, as `da_*` and
-  `replace_zeros_*` do: `batch_mmuphin()`, `batch_combat()`,
-  `batch_combat_seq()`, `batch_conqur()`.
+  `replace_zeros_*` do: `mmuphin()`, `combat()`,
+  `combat_seq()`, `conqur()`.
 - Why not the bare names (rule 1): `combat()` and `combat_seq()` would
   read as sva's functions, whose arguments and orientation differ (sva
   takes features × samples and `mod` matrices); `mmuphin()` is a package
@@ -114,19 +114,19 @@ is why MMUPHin and ConQuR exist.
 ### Common arguments
 
 ```r
-batch_mmuphin(counts, batch, formula = NULL, data = NULL, margin = 1L,
+mmuphin(counts, batch, formula = NULL, data = NULL, margin = 1L,
               zero_inflation = TRUE, pseudocount = NULL, tol = 1e-4,
               max_iters = 1000L, cpus = n_cpus())
 
-batch_combat(counts, batch, formula = NULL, data = NULL, margin = 1L,
+combat(counts, batch, formula = NULL, data = NULL, margin = 1L,
              norm = 'none', pseudocount = NULL, parametric = TRUE,
              mean_only = FALSE, ref_batch = NULL, cpus = n_cpus())
 
-batch_combat_seq(counts, batch, formula = NULL, data = NULL, margin = 1L,
+combat_seq(counts, batch, formula = NULL, data = NULL, margin = 1L,
                  shrink = FALSE, shrink_disp = FALSE, n_shrink_features = NULL,
                  seed = 0L, cpus = n_cpus())
 
-batch_conqur(counts, batch, ref_batch, formula = NULL, data = NULL,
+conqur(counts, batch, ref_batch, formula = NULL, data = NULL,
              margin = 1L, logistic_lasso = FALSE, quantile_type = 'standard',
              simple_match = FALSE, lambda_quantile = '2p/n',
              interpolate = FALSE, delta = 0.4999,
@@ -174,11 +174,11 @@ hyperparameters (per-batch means and variances over features) are reduced
 in feature order on the main thread. The shrinkage iteration runs per
 batch (one task per batch), sequentially over features inside, because its
 stopping rule is a maximum over all features. No random numbers in
-`batch_mmuphin()` or `batch_combat()`; results are `identical()` for any
+`mmuphin()` or `combat()`; results are `identical()` for any
 `cpus`.
 
 
-## `batch_mmuphin()` (port of MMUPHin 2.0.0 `adjust_batch()`)
+## `mmuphin()` (port of MMUPHin 2.0.0 `adjust_batch()`)
 
 MMUPHin takes features × samples; mieco's `margin` handles orientation.
 Steps, as read from `R/adjust_batch.R` and `R/helpers_adjust_batch.R`:
@@ -233,11 +233,11 @@ document under "Differences from ComBat"):**
 - the pseudocount is added before TSS, so non-zero values move slightly.
 
 `zero_inflation = FALSE`: every cell enters every fit (MMUPHin's ComBat
-mode); the quirks above still apply, which is why `batch_combat()` exists
+mode); the quirks above still apply, which is why `combat()` exists
 separately.
 
 
-## `batch_combat()` (port of sva 3.60.0 `ComBat()`)
+## `combat()` (port of sva 3.60.0 `ComBat()`)
 
 For a continuous table (`norm = 'none'`: values used as given, e.g. log
 metabolite intensities or clr values; `norm = 'clr'` or `'log'` computes
@@ -263,7 +263,7 @@ them first, with `pseudocount`). Port `ComBat()` and `helper.R`'s
   text, and `inst/COPYRIGHTS`.
 
 
-## `batch_combat_seq()` (port of sva 3.60.0 `ComBat_seq()`)
+## `combat_seq()` (port of sva 3.60.0 `ComBat_seq()`)
 
 ComBat-seq fits a negative-binomial GLM per gene with batch and covariates,
 removes the batch coefficients from the fitted means, pools the per-batch
@@ -320,7 +320,7 @@ Threads: per gene (dispersion profiles, GLM fits, quantile inputs); the
 shrinkage integral per (batch, gene).
 
 
-## `batch_conqur()` (clean room from Ling et al. 2022)
+## `conqur()` (clean room from Ling et al. 2022)
 
 Defaults from the reference manual (`ConQuR_2.0.pdf`, usage of `ConQuR()`):
 `logistic_lasso = F`, `quantile_type = "standard"` (also `"lasso"`,
@@ -387,7 +387,7 @@ diagnostic figure (`diagnostic_adjust_batch()`), in base graphics:
   1:1 line.
 - Title: the method's display name from `BATCH_CORRECTIONS` ("MMUPHin
   Batch Correction", "ComBat", "ComBat-seq", "ConQuR"). Reads only the
-  stored attributes. `batch_combat_seq()` stores \eqn{\hat\gamma} on the log
+  stored attributes. `combat_seq()` stores \eqn{\hat\gamma} on the log
   scale of the NB means, so the shrinkage plot applies to it when `shrink =
   TRUE` (otherwise \eqn{\gamma^* = \hat\gamma}: say so in the subtitle).
 - The real check of a correction is an ordination coloured by batch and
@@ -402,8 +402,8 @@ diagnostic figure (`diagnostic_adjust_batch()`), in base graphics:
 - Invariants: a table with no batch effect (all batches drawn from one
   distribution) changes little (R² of batch near 0 before and after);
   permuting samples permutes the output; feature order doesn't matter;
-  zeros stay zeros (`batch_mmuphin()`, `batch_combat_seq()`); the
-  `ref_batch` is unchanged (`batch_combat()`).
+  zeros stay zeros (`mmuphin()`, `combat_seq()`); the
+  `ref_batch` is unchanged (`combat()`).
 - `identical()` for `cpus` 1, 2, 4; ComBat-seq with `n_shrink_features`
   identical for the same `seed`.
 - The result passes through `bray()`, `pcoa()`, `permanova()`,
@@ -493,8 +493,8 @@ Asked of the user at the start:
   or other prefixes of the wrapper's arguments.
 - **MMUPHin's quirks** (standard deviation as \eqn{\hat\delta}, pooled
   variance over n − 1, pseudocount before TSS): replicated, and listed
-  under "Differences from ComBat" in `?batch_mmuphin`.
-- **`batch_combat()`'s iteration:** `tol = 1e-4` and `max_iters = 1000L`
+  under "Differences from ComBat" in `?mmuphin`.
+- **`combat()`'s iteration:** `tol = 1e-4` and `max_iters = 1000L`
   are arguments (the user's choice; sva fixes conv = 1e-4 and has no cap).
   More iterations, or NaN in the iteration, is an error.
 - **Non-parametric priors:** the likelihood weights are computed on the
@@ -540,8 +540,8 @@ Settled while implementing:
   integral.
 - **Batches:** a factor's levels in order (unused ones dropped), else the
   sorted unique values (`sort(method = 'radix')`, locale-independent;
-  MMUPHin's `as.factor()` sorts in the locale). `batch_mmuphin()` needs at
-  least two samples per batch (the plan's rule); `batch_combat()` accepts
+  MMUPHin's `as.factor()` sorts in the locale). `mmuphin()` needs at
+  least two samples per batch (the plan's rule); `combat()` accepts
   a one-sample batch and, as sva, turns on `mean_only`, with a **warning**
   (sva: a message).
 - **Covariates:** `formula` (one-sided; a character string or a two-sided
@@ -553,10 +553,10 @@ Settled while implementing:
   other, and covariates confounded with batch are errors ("Covariates and
   batch are confounded: ..."); sva's dropping of an all-ones covariate
   column is not reproduced.
-- **Inputs:** `batch_mmuphin()` takes any non-negative table; it rounds
+- **Inputs:** `mmuphin()` takes any non-negative table; it rounds
   the result only for MMUPHin's "counts" (whole numbers, not all ≤ 1).
   `pseudocount = 0` is allowed with `zero_inflation = TRUE` (zeros never
-  enter); otherwise it needs a table without zeros. `batch_combat()`
+  enter); otherwise it needs a table without zeros. `combat()`
   takes any finite values with `norm = 'none'`, and non-negative ones with
   `norm = 'clr'` or `'log'` (natural logs, `normalize()`'s pseudocount
   rule and warning). `NA` is an error in both.
@@ -572,11 +572,11 @@ Settled while implementing:
   `batch`, `gamma_hat`, `gamma_star`, `delta_hat`, `delta_star`; NA where
   not adjusted; batch-major rows, as `as.vector()` of MMUPHin's feature ×
   batch matrices), `adjusted`, then `pseudocount` (only when chosen from
-  the data), `mean_only` (`batch_combat()`, as it can be switched on by
+  the data), `mean_only` (`combat()`, as it can be switched on by
   the data), `n_iters` (per batch, when the parametric iteration ran),
   `batch_means`, `batch_means_adjusted` (feature × batch) and
-  `overall_means`. `batch_mmuphin()`'s means are of relative abundances
-  (TSS, an all-zero sample counting 0), `batch_combat()`'s of the values
+  `overall_means`. `mmuphin()`'s means are of relative abundances
+  (TSS, an all-zero sample counting 0), `combat()`'s of the values
   corrected (after `norm`). No `display`.
 - **Printing:** `print.mieco_batch()` previews the matrix like
   `print.mieco_source()`, with the method's display name and how many
@@ -602,7 +602,7 @@ Settled while implementing:
 
 ## Outcome (from the implementing session's final report, item 53)
 
-- **Commit:** 442ed7c (`batch_mmuphin()`, `batch_combat()`), merged with
+- **Commit:** 442ed7c (`mmuphin()`, `combat()`), merged with
   item 50's `indicator_species()` without conflicts.
 - **Tests:** `tests/full/test-batch_correct.r` (238 results) and
   eight smoke-test lines. Full suite on the merged tree, `-O2` install:
@@ -618,9 +618,9 @@ Settled while implementing:
   `mean.only`, `ref.batch`, `mod`, a one-sample batch, clr). The fixture
   comes from MMUPHin 1.16.0, checked identical to 2.0.0's sourced code.
 - **Speed** (400 samples × 1,000 features, 4 batches, 4 cores):
-  `adjust_batch()` 1.23 s, `batch_mmuphin()` 0.057 s (1 thread) / 0.030 s
-  (4); non-parametric `ComBat()` 15.3 s, `batch_combat()` 0.30 s / 0.089 s;
-  parametric `ComBat()` 0.09 s, `batch_combat()` 0.021 s.
+  `adjust_batch()` 1.23 s, `mmuphin()` 0.057 s (1 thread) / 0.030 s
+  (4); non-parametric `ComBat()` 15.3 s, `combat()` 0.30 s / 0.089 s;
+  parametric `ComBat()` 0.09 s, `combat()` 0.021 s.
 - **For item 99:** reuse `batch_input()`, `batch_design()` (`min_size`)
   and `batch_result()` from `R/batch_correct.r`; add rows (and an
   `alt_ids` column) to `BATCH_CORRECTIONS` with the wrapper and its
@@ -634,9 +634,9 @@ Settled while implementing:
 
 Asked of the user at the start:
 
-- **ConQuR scope:** `batch_conqur()` (ConQuR's `ConQuR()`, with
+- **ConQuR scope:** `conqur()` (ConQuR's `ConQuR()`, with
   `libsize = TRUE` for `ConQuR_libsize()`) **and** a tuning function,
-  `batch_conqur_tune()` (`Tune_ConQuR()`).
+  `conqur_tune()` (`Tune_ConQuR()`).
 - **Tracing ConQuR:** allowed. ConQuR (GPL-3) and edgeR (GPL) were only
   run; their source was never read. Their calls into base R, quantreg,
   glmnet and cqrReg were traced (arguments and results recorded as data)
@@ -649,7 +649,7 @@ Asked of the user at the start:
   sva".
 - **`ref_batch` default:** the first batch (ConQuR has no default).
 
-Settled while implementing, `batch_combat_seq()`:
+Settled while implementing, `combat_seq()`:
 
 - **Files:** `R/batch_combat_seq.r` + `src/batch_combat_seq.c` (sva's
   Artistic-2.0 notice and "how it differs"; the sva stanza in
@@ -696,7 +696,7 @@ Settled while implementing, `batch_combat_seq()`:
   ~1e-4 and at most one count differs per case (13 of 400,000 cells in a
   200 × 2,000 benchmark).
 
-Settled while implementing, `batch_conqur()` (clean room):
+Settled while implementing, `conqur()` (clean room):
 
 - **The model**, from traces: per taxon, `glm.fit()` (in R, mieco's
   `conqur_core()`) of presence on `[1, covariates, non-reference batch
@@ -760,7 +760,7 @@ Settled while implementing, `batch_conqur()` (clean room):
 - **Random draws:** the jitter of taxon j from `rng_seed(seed, 2j)`, its
   folds from `rng_seed(seed, 2j + 1)`, so results are identical for any
   `cpus`; the internal `draws =` hook takes ConQuR's.
-- **Tuning (`batch_conqur_tune()`):** per reference batch and prevalence
+- **Tuning (`conqur_tune()`):** per reference batch and prevalence
   band, the candidates `logistic_lasso` × `quantile_type` ×
   `lambda_quantile` (non-standard types) × `interpolate`, simple matching
   if asked, and "original" (uncorrected), scored by
@@ -792,8 +792,8 @@ The wrapper:
 
 ## Outcome (item 99)
 
-- **Commits:** 9431cac1 (`batch_combat_seq()`, `batch_conqur()`,
-  `batch_conqur_tune()`, `batch_correct()`, `list_batch_corrections()`,
+- **Commits:** 9431cac1 (`combat_seq()`, `conqur()`,
+  `conqur_tune()`, `batch_correct()`, `list_batch_corrections()`,
   `match_batch_correction()`), merged with items 95, 96, 97 and 102 in
   b8d79c0f (one conflict, `plans/parameter_names.md`'s `n_folds` row,
   both sides kept). All parts of item 99 landed.

@@ -696,7 +696,7 @@ niche_attrs <- function (res, method, info, index, cls) {
     q <- if (is.null(info$q)) rep(1 / info$K, info$K) else info$q
     attr(res, 'resources') <- stats::setNames(q, info$states)
   }
-  class(res) <- c(cls, 'data.frame')
+  class(res) <- c(cls, 'mieco_features', 'data.frame')
   res
 }
 

@@ -103,7 +103,7 @@
 #'   coefficient), in the order of `x`'s columns, then of the pairs (in the
 #'   groups' order: `"a"` with `"b"`, `"a"` with `"c"`, ..., `"b"` with
 #'   `"c"`, ...) or of the terms. Its class is
-#'   `c('mieco_alpha_wilcoxon', 'data.frame')` (and `_ttest`, `_kruskal`,
+#'   `c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')` (and `_ttest`, `_kruskal`,
 #'   `_lm` or `_cor`). Every result starts with `metric` (the column name
 #'   of `x`, or for a vector, its variable name) and has a `p_value`
 #'   column; pairwise results also `p_adjusted`. Missing results (a group
@@ -548,7 +548,7 @@ alpha_result <- function (out, id, ...) {
   attrs <- list(...)
   attr(out, 'method') <- id
   for (a in names(attrs)) if (!is.null(attrs[[a]])) attr(out, a) <- attrs[[a]]
-  class(out) <- c(paste0('mieco_', id), 'data.frame')
+  class(out) <- c(paste0('mieco_', id), 'mieco_alpha_test', 'data.frame')
   out
 }
 

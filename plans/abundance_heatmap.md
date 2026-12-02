@@ -1,4 +1,4 @@
-# `abundance_heatmap()`: the most abundant features across samples, clustered
+# `abundance_plot()`: the most abundant features across samples, clustered
 
 **Priority:** 43 (added 2026-11-28). **Tier:** formula + mieco's own
 code (proportions, `beta_div()`, `stats::hclust()`); pheatmap, phyloseq,
@@ -15,7 +15,7 @@ for their defaults. References checked 2026-11-28:
 | **q2-feature-table** `heatmap` (`_heatmap/_visualizer.py`) | **BSD-3** (file header; `LICENSE`) | read: `log10(x + 1)` of counts (`normalize = True`), seaborn `clustermap(metric = 'euclidean', method = 'average')`, both axes clustered by default |
 | **seaborn** `clustermap` | **BSD-3** (`LICENSE.md`: "Copyright (c) 2012-2023, Michael L. Waskom") | defaults only: `method = 'average'`, `metric = 'euclidean'`, `row_colors` / `col_colors` annotation bars, `standard_scale` / `z_score`; SciPy's leaf order (no reordering) |
 | base R `stats::heatmap()` | R (GPL-2 \| 3), part of R | defaults only: `scale = "row"`, `hclust()` complete linkage on `dist()`, dendrograms reordered by row / column means |
-| Existing mieco code: `C_comp_bar_means()` and `C_comp_bar_segments()` (`src/composition_barplot.c`), `cb_groups()`, `cb_feature_groups()` and the heatmap panel of `composition_barplot()`; `plot.mieco_dist()`'s `image()` conventions and `dist_plot_key()`; `plot.mieco_cross_assoc()`'s row and column labels; `dist_clust_order()` and `DIST_CLUST`; `plot_groups()`, `ord_plot_look()`, `plot_palette()`, `plot_count()`; the kernel of [core_features.md](core_features.md) | MIT (mieco) | **reuse** |
+| Existing mieco code: `C_comp_bar_means()` and `C_comp_bar_segments()` (`src/composition_barplot.c`), `cb_groups()`, `cb_feature_groups()` and the heatmap panel of `composition_plot()`; `plot.mieco_dist()`'s `image()` conventions and `dist_plot_key()`; `plot.mieco_cross_assoc()`'s row and column labels; `dist_clust_order()` and `DIST_CLUST`; `plot_groups()`, `ord_plot_look()`, `plot_palette()`, `plot_count()`; the kernel of [core_features.md](core_features.md) | MIT (mieco) | **reuse** |
 
 Read [README.md](README.md) first, then
 [composition_barplot.md](composition_barplot.md) (the sister plot; its
@@ -33,7 +33,7 @@ pheatmap, phyloseq's `plot_heatmap()`, ComplexHeatmap, microViz or ampvis2;
 each picks features, orders axes and scales colour differently. mieco
 draws heatmaps of distance matrices (`plot.mieco_dist()`), of two-table
 correlations (`plot.mieco_cross_assoc()`) and of centred clr values under
-`composition_barplot(heatmap = TRUE)`, but not this one.
+`composition_plot(heatmap = TRUE)`, but not this one.
 
 What mieco adds: samples clustered by any of its distances (Bray-Curtis
 by default, UniFrac through `dm`), in the same order `plot(beta_div(...))`
@@ -57,11 +57,11 @@ beyond the shared kernel). **D − E = 3.**
 
 ## Names
 
-- `abundance_heatmap()`: it **draws immediately** and returns what it drew
-  invisibly, like `composition_barplot()` and `ternary_plot()` (the
+- `abundance_plot()`: it **draws immediately** and returns what it drew
+  invisibly, like `composition_plot()` and `ternary_plot()` (the
   plot-type suffix says so; see [ternary_plot.md](ternary_plot.md)).
   "Abundance" says what is coloured. `composition_heatmap()` would sort
-  beside `composition_barplot()`, but that function's `heatmap = TRUE`
+  beside `composition_plot()`, but that function's `heatmap = TRUE`
   already means its centred-clr panel, so the name would mislead;
   `feature_heatmap()` doesn't say what the colour is.
 - Same names elsewhere: `stats::heatmap()`, `phyloseq::plot_heatmap()`,
@@ -83,7 +83,7 @@ beyond the shared kernel). **D − E = 3.**
 ### Signature
 
 ```r
-abundance_heatmap(counts, groups = NULL, data = NULL, annotations = NULL,
+abundance_plot(counts, groups = NULL, data = NULL, annotations = NULL,
                   feature_groups = NULL, n_features = 30, rank = 'mean',
                   metric = 'bray', dm = NULL, clust = 'average',
                   norm = 'percent', col_scale = 'log', dendrogram = TRUE,
@@ -94,7 +94,7 @@ abundance_heatmap(counts, groups = NULL, data = NULL, annotations = NULL,
 ### Which features
 
 - Proportions: each sample closed to 1; zero-total samples left out with a
-  warning naming them (as `composition_barplot()`).
+  warning naming them (as `composition_plot()`).
 - `rank`: `'mean'` (mean relative abundance; the default, ampvis2's and
   most papers'), `'median'`, `'max'` (catches features that bloom in a few
   samples), or `'prevalence'` (fraction of samples present; ties broken by
@@ -126,10 +126,10 @@ abundance_heatmap(counts, groups = NULL, data = NULL, annotations = NULL,
   - Palette: `hcl.colors(64, 'YlOrRd', rev = TRUE)` as `plot.mieco_dist()`
     (light for low, dark for high); `col` replaces it.
 - `norm = 'clr'`: the centred clr (each feature's clr minus its mean over
-  the drawn samples), exactly `composition_barplot(heatmap = TRUE)`'s
+  the drawn samples), exactly `composition_plot(heatmap = TRUE)`'s
   values, on `hcl.colors(65, 'Blue-Red 3')` symmetric about 0; `col_scale`
   is ignored (an error if given with `'clr'`). The clr uses all features and
-  the shared pseudocount rule, silently, as `composition_barplot()` decided.
+  the shared pseudocount rule, silently, as `composition_plot()` decided.
 - Rows are features, columns samples (the microbiome convention; pheatmap
   and phyloseq agree). `image()` with rows reversed so the first row is at
   the top, raster above 100 columns, as `plot.mieco_dist()`.
@@ -151,7 +151,7 @@ abundance_heatmap(counts, groups = NULL, data = NULL, annotations = NULL,
   orders match `hclust()`'s (ComplexHeatmap and `stats::heatmap()` reorder
   by means; the docs say so).
 - `groups`: samples sorted by group, keeping the `clust` order within each
-  (the stable sort of `plot.mieco_dist()` and `composition_barplot()`),
+  (the stable sort of `plot.mieco_dist()` and `composition_plot()`),
   with a one-cell gap of `NA` between groups and the group names beneath
   (`cb_groups()`: every value a category, `NA` a group of its own, last).
   The groups are also the first annotation bar.
@@ -179,7 +179,7 @@ than 3 features or samples keep their order (`dist_clust_order()`'s rule).
 - Legends: the colour key (`dist_plot_key()`, titled "%" or "clr"; log ticks
   at 0.01, 0.1, 1, 10, 100 within range) and one block per annotation,
   stacked in the right margin (`legend = 'right'`), below the plot
-  (`'bottom'`), or left out (`NULL`), as `composition_barplot()`'s legend.
+  (`'bottom'`), or left out (`NULL`), as `composition_plot()`'s legend.
 
 ### Dendrograms
 
@@ -199,17 +199,17 @@ of the heatmap (pheatmap's and ComplexHeatmap's arrangement). `FALSE`, or
   `plot.mieco_dist()` sizes its margins. `par()` and `layout()` restored
   on exit.
 - Sample names under the heatmap (`las = 2`) when there are at most 60
-  samples (`composition_barplot()`'s rule), else none; feature names at
+  samples (`composition_plot()`'s rule), else none; feature names at
   `cex = 0.7`, shrunk to fit many rows.
 - Title "Abundance Heatmap" (counts have no title). Subtitle: "30 of 412
   features, by mean relative abundance; samples clustered by Bray-Curtis
   (average linkage)" (or "ordered by PCoA axis 1", "within groups"),
-  drawn at the top as `composition_barplot()` does. `main =` and `sub =`
+  drawn at the top as `composition_plot()` does. `main =` and `sub =`
   replace them.
 
 ### Value
 
-Invisibly, as `composition_barplot()`: `list(values = ` the features ×
+Invisibly, as `composition_plot()`: `list(values = ` the features ×
 samples matrix as drawn (percent or centred clr, gaps not included),
 `features = ` their names in drawn order, `samples = ` the drawn samples'
 positions in the input (counting left-out ones), `breaks`, `col`,
@@ -220,7 +220,7 @@ attribute; nothing plots the list again.
 ## Reference implementations
 
 - **Values:** formulas (proportions × 100; the centred clr of
-  `composition_barplot()`), tested directly.
+  `composition_plot()`), tested directly.
 - **Orders:** `stats::hclust()` through `dist_clust_order()`.
   Output-only parity fixture (`data-raw/expected/abundance_heatmap.r`):
   `pheatmap(mat, clustering_distance_rows = 'euclidean',
@@ -244,7 +244,7 @@ attribute; nothing plots the list again.
 - The chosen features for each `rank` (ties in input order) against direct
   R on a dense proportion matrix; `n_features` as names.
 - `values` equal `100 * proportions` (1e-15), and with `norm = 'clr'`
-  `composition_barplot(heatmap = TRUE)`'s `clr` for the same features and
+  `composition_plot(heatmap = TRUE)`'s `clr` for the same features and
   samples (1e-12).
 - Orders: samples equal `dist_clust_order(beta_div(counts, metric), clust)`
   for each `DIST_CLUST` value; with `dm` given; features equal
@@ -260,14 +260,14 @@ attribute; nothing plots the list again.
   `annotations` naming a missing column; `dm` of the wrong size;
   `metric = 'unweighted_unifrac'` without `dm` (the hint); `col_scale` with
   `norm = 'clr'`; an all-zero table.
-- Smoke line: `pdf(NULL); abundance_heatmap(ex_counts); dev.off()`.
+- Smoke line: `pdf(NULL); abundance_plot(ex_counts); dev.off()`.
 
 
 ## Docs
 
 Rd in pkgdown "Plotting and Printing" → "Compositional displays" (whose
 description, "plots drawn straight from a count table, ordered and coloured
-to be read", fits it), beside `composition_barplot()`. Explain the choices
+to be read", fits it), beside `composition_plot()`. Explain the choices
 and defaults, that a log scale exaggerates small differences among rare
 features and hides zeros' meaning (zeros are drawn apart), that relative
 abundances are compositional (`norm = 'clr'` and the covariance biplot are
@@ -277,8 +277,8 @@ with `dm = unweighted_unifrac(ex_counts, ex_tree)`; `norm = 'clr'`. NEWS.
 
 **Refactor while here:** an internal `heatmap_panel()` (the `image()` call
 with reversed rows, `NA` gaps, raster switch and axis labels) used by
-`abundance_heatmap()`; `plot.mieco_dist()`, `plot.mieco_cross_assoc()`
-and `composition_barplot()` may adopt it later, without changing their
+`abundance_plot()`; `plot.mieco_dist()`, `plot.mieco_cross_assoc()`
+and `composition_plot()` may adopt it later, without changing their
 output.
 
 
@@ -296,7 +296,7 @@ output.
    correlation (as `plot.mieco_cross_assoc()`), or on Bray-Curtis between
    features?
 4. **Ask the user:** offer group means as columns (ampvis2's `group_by`, a
-   common published form)? `composition_barplot()` refuses to average
+   common published form)? `composition_plot()` refuses to average
    samples; recommended: not now, keep one column per sample.
 5. **Ask the user:** print values in the cells (ampvis2's default
    `plot_values = TRUE`) and an "Other" row (ampvis2's
@@ -363,7 +363,7 @@ Asked up front (2026-11-28), the user's answers:
   - `other = TRUE` (ampvis2's `showRemainingTaxa`): a last row `"Other"`,
     100 minus the drawn features' percentages (`C_comp_bar_segments()`'s
     "Other" segment), never clustered, coloured on the same scale, and left
-    out when the other features are all zero (as `composition_barplot()`).
+    out when the other features are all zero (as `composition_plot()`).
     An error with `norm = 'clr'`. Its name is made unique if a feature is
     called "Other".
 
@@ -378,7 +378,7 @@ Made while implementing:
   search per detection, R's `median()` with the implicit zeros (the mean of
   the two middle values in long double), `max` the last sorted value (0
   with no non-zero values). An empty group's `median` and `max` are `NaN`.
-  `abundance_heatmap()` uses it for `rank = 'median'`, `'max'` and
+  `abundance_plot()` uses it for `rank = 'median'`, `'max'` and
   `'prevalence'` (one group, detection 0); `'mean'` uses
   `C_comp_bar_means()`. Tested against direct R (sums, medians, maxima,
   counts above 4 detections, an empty group, `norm` none and percent) and
@@ -386,7 +386,7 @@ Made while implementing:
   `dgCMatrix` and slam.
 - **Values** come from `C_comp_bar_segments()` with each drawn feature as
   its own segment (and the rest as "Other"), on the drawn samples in input
-  order, then reordered; the clr is `composition_barplot()`'s (same
+  order, then reordered; the clr is `composition_plot()`'s (same
   pseudocount rule, silent; centred over the drawn samples).
 - **Ties** in `rank` go to the feature first in `counts`; `'prevalence'`
   ties are broken by the mean, then input order. Features whose proportion
@@ -409,7 +409,7 @@ Made while implementing:
   `dist_clust_order()` does (similarities as 1 − x), so that the tree is
   returned (`hclust_samples`, `hclust_features`) and drawn; `'pcoa'` goes
   through `dist_clust_order()` with `pcoa()`'s warning about identical
-  elements muffled (as `composition_barplot()`). Tests check that every
+  elements muffled (as `composition_plot()`). Tests check that every
   `DIST_CLUST` value gives `dist_clust_order()`'s order. With `groups`, the
   sample tree is still returned (it ordered the samples within groups) but
   not drawn.
@@ -465,16 +465,16 @@ Made while implementing:
   groups and `samples` lists the samples that were averaged, in group
   order.
 - **`heatmap_panel()` and `heatmap_tree()`** are in the new `R/plot_heatmap.r`
-  (the plan's refactor); only `abundance_heatmap()` uses them for now.
+  (the plan's refactor); only `abundance_plot()` uses them for now.
 - **No `print()`/`display`:** the function draws and returns a plain list,
-  as `composition_barplot()`.
+  as `composition_plot()`.
 - **References:** the pheatmap fixture (average and complete linkage) and
   ComplexHeatmap 2.18.0 (Bioconductor 3.18) with `row_dend_reorder =
   FALSE` give exactly mieco's orders; with its default reordering they
   differ (as documented). seaborn 0.13.2 / SciPy 1.18.1 `clustermap` on
   `log10(count + 1)` (q2-feature-table's heatmap) gives the same tree
   (cophenetic distances to 4e-16) and, on this table, the same leaf order
-  as `abundance_heatmap(dm = dist(log10(counts + 1)))`. ampvis2 2.8.11 was
+  as `abundance_plot(dm = dist(log10(counts + 1)))`. ampvis2 2.8.11 was
   downloaded (jsDelivr) but its installation was refused by the session's
   permission classifier, so its group means and top-N were not compared
   with its output; `group_means` is tested against `rowMeans()` of the
@@ -483,7 +483,7 @@ Made while implementing:
 
 ## Outcome (from the implementing session's final report)
 
-- **Commits:** 5c9a25f (`abundance_heatmap()`, `R/plot_heatmap.r`'s
+- **Commits:** 5c9a25f (`abundance_plot()`, `R/plot_heatmap.r`'s
   `heatmap_panel()` and `heatmap_tree()`, the shared kernel
   `C_feature_prevalence()` in `src/feature_prevalence.c`, tests, fixtures,
   docs), merged with main in 2d1e034 (no conflicts); this note and the
@@ -499,7 +499,7 @@ Made while implementing:
   mieco's orders (its default reordering differs, as documented);
   seaborn 0.13.2 / SciPy 1.18.1 on `log10(count + 1)` (q2-feature-table's
   heatmap) gives the same tree (cophenetic distances to 4e-16) and the same
-  sample leaf order as `abundance_heatmap(dm = dist(log10(counts + 1)))`.
+  sample leaf order as `abundance_plot(dm = dist(log10(counts + 1)))`.
   ampvis2 was not run: installing the downloaded package was refused by the
   session's permission classifier.
 - **Shared kernel:** item 61 had not landed, so this item wrote

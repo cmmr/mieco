@@ -28,7 +28,7 @@
 #' removing the biases that sequencing puts into their abundances, with
 #' SECOM (Lin, Eggesbø & Peddada 2022). `secom_pearson()` and
 #' `secom_spearman()` estimate linear and rank correlations, sparsified by a
-#' cross-validated threshold; `secom_distance()` estimates distance
+#' cross-validated threshold; `secom_dcor()` estimates distance
 #' correlations, which detect any kind of dependence, with permutation
 #' p-values.
 #'
@@ -75,7 +75,7 @@
 #'        random splits of the samples the cross-validation averages over.
 #'        Default `10L`.
 #'
-#' @param permutations  `secom_distance()`: how many permutations to test
+#' @param permutations  `secom_dcor()`: how many permutations to test
 #'        each pair's distance correlation with; `0L` for no p-values.
 #'        Default `999L`. See **Cost**.
 #'
@@ -100,7 +100,7 @@
 #'   `dist`'s `Size`, `Labels`, `Diag` and `Upper`, its attributes are:
 #'
 #'   * `method`: `"secom_pearson"`, `"secom_spearman"` or
-#'     `"secom_distance"`.
+#'     `"secom_dcor"`.
 #'   * `n_samples`: the number of samples.
 #'   * `bias`: the estimated sample biases \eqn{\hat{s}_i}, named by sample.
 #'   * `threshold`: `secom_pearson()` and `secom_spearman()`: the
@@ -163,7 +163,7 @@
 #' * **SECOM (Pearson2)**: `assoc_network(secom_pearson(x), threshold = 0,
 #'   alpha = 0.005, p_adjust = "none")`. The correlations with p-values of
 #'   at most 0.005 (ANCOMBC's `max_p`).
-#' * **SECOM (Distance)**: `assoc_network(secom_distance(x), threshold = 0,
+#' * **SECOM (Distance)**: `assoc_network(secom_dcor(x), threshold = 0,
 #'   alpha = 0.005, p_adjust = "none")`. Distance correlation detects any
 #'   kind of dependence, not only a linear one, and is 0 only for
 #'   independent features (in the population). It is never negative.
@@ -192,7 +192,7 @@
 #'   \eqn{(2 \times} `n_splits` \eqn{+ 1) D^2 n / 2} operations for
 #'   \eqn{D} features and \eqn{n} samples (Spearman's take about twice
 #'   as long: each feature is sorted once per split, and each pair's ranks
-#'   are read from those orders). `secom_distance()` computes each
+#'   are read from those orders). `secom_dcor()` computes each
 #'   pair's distance covariance, and again for each permutation, with Huo &
 #'   Székely's (2016) \eqn{O(m \log m)} algorithm, for \eqn{m} samples in
 #'   common (directly, in \eqn{O(m^2)}, when \eqn{m < 60}, where that is
@@ -214,7 +214,7 @@
 #'     [assoc_network()]'s `threshold` and `alpha`.
 #'   * **One function per estimator:** `secom_linear(method = "pearson")`
 #'     is `secom_pearson()`, `method = "spearman"` is `secom_spearman()`,
-#'     and `secom_dist()` is `secom_distance()`. The thresholded and
+#'     and `secom_dist()` is `secom_dcor()`. The thresholded and
 #'     filtered matrices (`corr_th`, `corr_fl`, `dcorr_fl`) come from
 #'     [assoc_network()] (see **Three estimators**).
 #'   * **Random draws:** the cross-validation splits and the permutations
@@ -295,7 +295,7 @@
 #'     assoc_pairs(r, threshold = 0, alpha = 0.005, p_adjust = 'none')
 #'
 #'     # SECOM (Distance), with fewer permutations than the default.
-#'     d <- secom_distance(counts, permutations = 199)
+#'     d <- secom_dcor(counts, permutations = 199)
 #'     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
 #'
 secom_pearson <- function (
@@ -320,12 +320,12 @@ secom_spearman <- function (
 
 #' @rdname secom_pearson
 #' @export
-secom_distance <- function (
+secom_dcor <- function (
     counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
     winsorize = c(0.05, 0.95), max_bias_corr = 0.5, permutations = 999L,
     clust = NULL, seed = 0L, cpus = n_cpus() ) {
 
-  secom_fit(environment(), 'secom_distance')
+  secom_fit(environment(), 'secom_dcor')
 }
 
 
@@ -347,7 +347,7 @@ secom_details <- function (
 }
 
 
-# The permutations secom_distance() uses for packed pair `pair` (1-based)
+# The permutations secom_dcor() uses for packed pair `pair` (1-based)
 # with `m` samples in common: an m x n_perm matrix of 1-based indices.
 secom_perms <- function (m, n_perm, seed, pair) {
   .Call(C_secom_perms, as.integer(m), as.integer(n_perm), as.integer(seed), as.integer(pair))
@@ -386,7 +386,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
   if (!is.numeric(mbc) || length(mbc) != 1L || is.na(mbc))
     stop('`max_bias_corr` must be a single number.', call. = FALSE)
 
-  kind <- switch(id, secom_pearson = 0L, secom_spearman = 1L, secom_distance = 2L)
+  kind <- switch(id, secom_pearson = 0L, secom_spearman = 1L, secom_dcor = 2L)
   linear <- kind < 2L
   if (linear) {
     n_thresholds <- count_arg('n_thresholds', 1)

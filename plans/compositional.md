@@ -65,7 +65,7 @@ typing), and recorded two findings about methods mieco already has. See
 | [normalization_factors.md](normalization_factors.md) | new `norm` choices (`'css'`, `'tmm'`, `'rle'`, `'rle_poscounts'`, `'gmpr'`); `size_factors()` | port (CSS, Artistic-2.0) + clean room |
 | [fastancom.md](fastancom.md) | `fastancom()` | clean room (GPL) |
 | [spiec_easi.md](spiec_easi.md) | `spiec_easi_mb()`, `spiec_easi_glasso()` | clean room (SpiecEasi GPL) |
-| [secom.md](secom.md) | `secom_pearson()`, `secom_distance()` | port (ANCOMBC, Artistic-2.0) |
+| [secom.md](secom.md) | `secom_pearson()`, `secom_dcor()` | port (ANCOMBC, Artistic-2.0) |
 | [rademu.md](rademu.md) | `rademu()` | port (radEmu, MIT) |
 
 Visualizations:
@@ -76,7 +76,7 @@ Visualizations:
 | [log_ratio_plots.md](log_ratio_plots.md) | rank plots of DA effects and loadings (`plot(type = 'rank')`); `plot()` of `log_ratio()` / `balance()` results; `log_ratio_features()` | port (Qurro, BSD) |
 | [ternary_plot.md](ternary_plot.md) | `ternary_plot()` | clean room |
 | [coda_diagnostic_plots.md](coda_diagnostic_plots.md) | `variation_array()`, `zero_pattern()` | clean room |
-| [composition_barplot.md](composition_barplot.md) | `composition_barplot()` | port (microshades idea, MIT) |
+| [composition_barplot.md](composition_barplot.md) | `composition_plot()` | port (microshades idea, MIT) |
 | [coda_dendrogram.md](coda_dendrogram.md) | `coda_dendrogram()` | clean room |
 | [tree_plot.md](tree_plot.md) | `tree_plot()` | first principles |
 
@@ -265,7 +265,7 @@ with no `display`, and later steps don't mention them.
 - **Proposed (2026-11-20; needs the user's approval of the name):
   `feature_assoc(counts, method, ...)`** over `vlr()`, `rho_p()`,
   `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`,
-  `secom_pearson()` and `secom_distance()`: eight methods with one input and
+  `secom_pearson()` and `secom_dcor()`: eight methods with one input and
   one output, and `assoc_network_compare()` must re-run whichever method
   made the networks on permuted samples. Not `assoc()`, which would mask
   `vcd::assoc()`. See [assoc_network.md](assoc_network.md). The shared
@@ -320,7 +320,7 @@ Nothing needs splitting.
     `secom_*`, `assoc_network*`;
   - *Community types* (planned): `enterotype`, `valencia`, `dmm`;
   - *Plots* (planned): `ternary_plot`, `variation_array`, `zero_pattern`,
-    `composition_barplot`, `coda_dendrogram`, `tree_plot`.
+    `composition_plot`, `coda_dendrogram`, `tree_plot`.
   `philr_distance` goes under Beta Diversity → Phylogenetic metrics; the
   `rpca_*` and `ctf` under Ordination; `beta_div_rarefied` and
   `alpha_div_rarefied` beside `rarefy`; `da_test` and the `da_*` helpers

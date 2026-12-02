@@ -292,7 +292,7 @@ e <- ref_nb(x, 'percent', g, q)
 for (ix in setdiff(names(e), 'occurrence'))
   expect_true(rel(r[[ix]], e[[ix]]) < 1e-12, info = ix)
 expect_identical(names(r), c('feature', 'total', 'occurrence', ALL[-6]))
-expect_identical(class(r), c('mieco_niche_breadth', 'data.frame'))
+expect_identical(class(r), c('mieco_niche_breadth', 'mieco_features', 'data.frame'))
 expect_identical(A(r, 'method'), 'niche_breadth')
 expect_identical(A(r, 'n_states'), 3L)
 # Groups from `data`, and grouped breadth equals breadth on the group-mean
@@ -362,7 +362,7 @@ expect_identical(names(A(t3, 'resources')), levels(factor(E$econiche$bins)))
 expect_identical(t3$obs, niche_breadth(xs, 'feinsinger', groups = E$econiche$bins, norm = 'chord', resources = 5:1)$feinsinger)
 
 # The result.
-expect_identical(class(t1), c('mieco_niche_breadth_test', 'data.frame'))
+expect_identical(class(t1), c('mieco_niche_breadth_test', 'mieco_features', 'data.frame'))
 expect_identical(names(t1), c('feature', 'total', 'occurrence', 'obs', 'null_mean', 'null_sd',
                               'lower', 'upper', 'z', 'p_value', 'class'))
 expect_identical(levels(t1$class), c('specialist', 'neutral', 'generalist'))

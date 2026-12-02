@@ -225,7 +225,7 @@ expect_true(all(abs(table(fo, yb)[, 1] - 5) <= 1))
 # --- Results -------------------------------------------------------------------
 
 fit <- coda_lasso(x, yb, n_folds = 5, cpus = 1)
-expect_identical(class(fit), c('mieco_coda_lasso', 'data.frame'))
+expect_identical(class(fit), c('mieco_coda_lasso', 'mieco_model', 'mieco_features', 'data.frame'))
 expect_identical(names(fit), c('feature', 'coefficient', 'selected'))
 expect_identical(fit$feature, colnames(x))
 expect_identical(fit$selected, fit$coefficient != 0)

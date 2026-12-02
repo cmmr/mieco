@@ -404,7 +404,7 @@ neutral_model <- function (
   attr(res, 'conf_level')    <- conf_level
   attr(res, 'dropped')       <- if (grouped) stats::setNames(lapply(fits, `[[`, 'dropped'), lev)
                                 else fits[[1]]$dropped
-  class(res) <- c('mieco_neutral_model', 'data.frame')
+  class(res) <- c('mieco_neutral_model', 'mieco_features', 'data.frame')
   res
 }
 

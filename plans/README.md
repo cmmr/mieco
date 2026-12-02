@@ -321,6 +321,32 @@ plots read.
   A new method needs its `design` in its registry row, and nothing else.
   `batch_correct()` is not part of this: its methods take `batch` and a
   `formula` of covariates to keep (`design` is `batch`).
+- **Every result has a kind** (2026-12-01; `?mieco_kinds` is the public
+  map). A new function returns one of these, with the parent class after
+  its own class, or says in its brief why it cannot:
+
+  | Kind | Parent class | Promise |
+  |:-----|:-------------|:--------|
+  | Distances | `mieco_dist` | a `dist`, with `method` |
+  | Ordination | `mieco_ord` | a samples x axes matrix |
+  | Test | `mieco_test` | a list starting `statistic`, `p_value`, `z`, `n_perm`; `as.data.frame()` gives one row |
+  | Alpha test | `mieco_alpha_test` | a data frame starting `metric`, with `p_value`; read by `alpha_table()` |
+  | Feature table | `mieco_features` | a data frame with a `feature` column (never `taxon`, `otu`, ...) |
+  | Differential abundance | `mieco_da`, then `mieco_features` | as registered in `DA_TESTS`; read by `da_table()` |
+  | Types | `mieco_types` | a data frame with a type per sample |
+  | Model | `mieco_model` | has a `predict()` method |
+
+  Count tables and alpha diversity values stay plain matrices and
+  numeric vectors (the output of `shannon()` and the like must stay
+  identical to ecodive's). Not done, on purpose: a class or a `norm`
+  record on transformed tables.
+- **Function names** (2026-12-01): a published method keeps its name
+  (`combat()`, not `batch_combat()`); a general procedure applied to one
+  kind is `<kind>_<procedure>` (`alpha_kruskal()`, `da_ttest()`,
+  `replace_zeros_czm()`); functions that only draw end in `_plot`
+  (`coda_dendrogram()` keeps its published name); a `_distance` suffix
+  is only for a distance whose bare name is taken
+  (`mahalanobis_distance()`).
 - **Standard registry columns.** Every lister returns `id`, `name`,
   `design` first and `seed`, `tree`, `added` last (`registry_table()`),
   with the registry's own columns between. `seed` and `tree` are read
@@ -399,18 +425,18 @@ can't be mistaken for one another:
 | Absolute abundance | ✓ `qmp_scale`, ✓ `qmp_rarefy` |
 | Rarefied diversity | ✓ `beta_div_rarefied`, ✓ `alpha_div_rarefied` |
 | Normalization | ✓ `normalize`, ✓ `size_factors` (✓ `norm` choices `css`, `tmm`, `rle`, `rle_poscounts`, `gmpr`: see [normalization_factors.md](normalization_factors.md)) |
-| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_distance` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion` |
+| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion` |
 | Associations between two tables | ✓ `cross_assoc`, `halla` |
 | Community types | ✓ `enterotype`, ✓ `valencia`, ✓ `dmm` |
-| Compositional plots | ✓ `ternary_plot`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `composition_barplot`, ✓ `coda_dendrogram` (item 102), ✓ `tree_plot` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
+| Compositional plots | ✓ `ternary_plot`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `composition_plot`, ✓ `coda_dendrogram` (item 102), ✓ `tree_plot` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
 | Spatial | ✓ `moran_i`, ✓ `dbmem` |
 | Compositional regression | ✓ `coda_lasso`, ✓ `coda_lasso_pairwise` |
 | Source tracking | ✓ `sourcetracker`, `feast` |
 | Quality control | ✓ `decontam`, ✓ `decontam_not` |
-| Batch correction (`batch_correct`) | ✓ `batch_mmuphin`, ✓ `batch_combat`, ✓ `batch_combat_seq`, ✓ `batch_conqur`, ✓ `batch_conqur_tune` |
+| Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune` |
 | Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility` |
 | Prediction | ✓ `random_forest` |
-| Summaries and figures | ✓ `core_features` (and `core_abundance`), ✓ `shared_features`, ✓ `abundance_heatmap` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
+| Summaries and figures | ✓ `core_features` (and `core_abundance`), ✓ `shared_features`, ✓ `abundance_plot` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |
 | Power analysis | ✓ `permanova_power`, ✓ `alpha_power`, ✓ `composition_power` (item 83) |
 | Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81) |

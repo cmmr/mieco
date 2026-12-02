@@ -7,7 +7,7 @@ dispersion estimation for ComBat-seq) is clean room too. Read
 [README.md](README.md), [da_test.md](da_test.md),
 [normalization_factors.md](normalization_factors.md) (item 76: TMM),
 [batch_correction.md](batch_correction.md) (item 99: edgeR's dispersions
-and `glmFit()` for `batch_combat_seq()`), [deseq2.md](deseq2.md) (item 84:
+and `glmFit()` for `combat_seq()`), [deseq2.md](deseq2.md) (item 84:
 R's `lowess()`, NB GLMs) and [metagenomeseq.md](metagenomeseq.md) (shares
 the empirical-Bayes code) first.
 

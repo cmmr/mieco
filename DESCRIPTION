@@ -135,15 +135,15 @@ Authors@R: c(
     person(
       "Siyuan", "Ma",
       role    = "ctb",
-      comment = "MMUPHin batch correction (batch_mmuphin()), ported from 'MMUPHin'"),
+      comment = "MMUPHin batch correction (mmuphin()), ported from 'MMUPHin'"),
     person(
       "Harvard School of Public Health",
       role    = c("ctb", "cph"),
-      comment = "'MMUPHin', from which batch_mmuphin() is ported; multivariable abundance and prevalence models with a median comparison (maaslin3()), ported from 'maaslin3'; per-feature linear models (maaslin2()), ported from 'Maaslin2'"),
+      comment = "'MMUPHin', from which mmuphin() is ported; multivariable abundance and prevalence models with a median comparison (maaslin3()), ported from 'maaslin3'; per-feature linear models (maaslin2()), ported from 'Maaslin2'"),
     person(
       "sva authors",
       role    = c("ctb", "cph"),
-      comment = "ComBat and ComBat-seq batch corrections (batch_combat(), batch_combat_seq()), ported from 'sva'"),
+      comment = "ComBat and ComBat-seq batch corrections (combat(), combat_seq()), ported from 'sva'"),
     person(
       "PySAL Developers",
       role    = c("ctb", "cph"),

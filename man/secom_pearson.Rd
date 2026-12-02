@@ -3,7 +3,7 @@
 \name{secom_pearson}
 \alias{secom_pearson}
 \alias{secom_spearman}
-\alias{secom_distance}
+\alias{secom_dcor}
 \title{SECOM: Bias-Corrected Correlations}
 \usage{
 secom_pearson(
@@ -34,7 +34,7 @@ secom_spearman(
   cpus = n_cpus()
 )
 
-secom_distance(
+secom_dcor(
   counts,
   margin = 1L,
   pseudocount = 0,
@@ -104,7 +104,7 @@ number of \code{cpus}.}
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 
-\item{permutations}{\code{secom_distance()}: how many permutations to test
+\item{permutations}{\code{secom_dcor()}: how many permutations to test
 each pair's distance correlation with; \code{0L} for no p-values.
 Default \code{999L}. See \strong{Cost}.}
 }
@@ -122,7 +122,7 @@ distance correlation 0). Besides
 \code{dist}'s \code{Size}, \code{Labels}, \code{Diag} and \code{Upper}, its attributes are:
 \itemize{
 \item \code{method}: \code{"secom_pearson"}, \code{"secom_spearman"} or
-\code{"secom_distance"}.
+\code{"secom_dcor"}.
 \item \code{n_samples}: the number of samples.
 \item \code{bias}: the estimated sample biases \eqn{\hat{s}_i}, named by sample.
 \item \code{threshold}: \code{secom_pearson()} and \code{secom_spearman()}: the
@@ -152,7 +152,7 @@ Estimates the correlations between the features of a count table after
 removing the biases that sequencing puts into their abundances, with
 SECOM (Lin, Eggesbø & Peddada 2022). \code{secom_pearson()} and
 \code{secom_spearman()} estimate linear and rank correlations, sparsified by a
-cross-validated threshold; \code{secom_distance()} estimates distance
+cross-validated threshold; \code{secom_dcor()} estimates distance
 correlations, which detect any kind of dependence, with permutation
 p-values.
 }
@@ -194,7 +194,7 @@ set of \eqn{n - \lfloor n/\log n \rfloor} samples and the correlations
 of the other samples, averaged over \code{n_splits} splits.
 \item \strong{SECOM (Pearson2)}: \code{assoc_network(secom_pearson(x), threshold = 0, alpha = 0.005, p_adjust = "none")}. The correlations with p-values of
 at most 0.005 (ANCOMBC's \code{max_p}).
-\item \strong{SECOM (Distance)}: \code{assoc_network(secom_distance(x), threshold = 0, alpha = 0.005, p_adjust = "none")}. Distance correlation detects any
+\item \strong{SECOM (Distance)}: \code{assoc_network(secom_dcor(x), threshold = 0, alpha = 0.005, p_adjust = "none")}. Distance correlation detects any
 kind of dependence, not only a linear one, and is 0 only for
 independent features (in the population). It is never negative.
 }
@@ -223,7 +223,7 @@ all the samples, and twice for each of \code{n_splits} splits: about
 \eqn{(2 \times} \code{n_splits} \eqn{+ 1) D^2 n / 2} operations for
 \eqn{D} features and \eqn{n} samples (Spearman's take about twice
 as long: each feature is sorted once per split, and each pair's ranks
-are read from those orders). \code{secom_distance()} computes each
+are read from those orders). \code{secom_dcor()} computes each
 pair's distance covariance, and again for each permutation, with Huo &
 Székely's (2016) \eqn{O(m \log m)} algorithm, for \eqn{m} samples in
 common (directly, in \eqn{O(m^2)}, when \eqn{m < 60}, where that is
@@ -247,7 +247,7 @@ and p-value cut-off (\code{thresh_hard}, \code{max_p}), which are
 \code{\link[=assoc_network]{assoc_network()}}'s \code{threshold} and \code{alpha}.
 \item \strong{One function per estimator:} \code{secom_linear(method = "pearson")}
 is \code{secom_pearson()}, \code{method = "spearman"} is \code{secom_spearman()},
-and \code{secom_dist()} is \code{secom_distance()}. The thresholded and
+and \code{secom_dist()} is \code{secom_dcor()}. The thresholded and
 filtered matrices (\code{corr_th}, \code{corr_fl}, \code{dcorr_fl}) come from
 \code{\link[=assoc_network]{assoc_network()}} (see \strong{Three estimators}).
 \item \strong{Random draws:} the cross-validation splits and the permutations
@@ -313,7 +313,7 @@ None.
     assoc_pairs(r, threshold = 0, alpha = 0.005, p_adjust = 'none')
 
     # SECOM (Distance), with fewer permutations than the default.
-    d <- secom_distance(counts, permutations = 199)
+    d <- secom_dcor(counts, permutations = 199)
     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
 
 }

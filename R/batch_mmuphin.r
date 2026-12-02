@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# batch_mmuphin(): an R and C port (with src/batch_mmuphin.c) of
+# mmuphin(): an R and C port (with src/batch_mmuphin.c) of
 # adjust_batch() and its helpers from MMUPHin 2.0.0 (R/adjust_batch.R,
 # R/helpers_adjust_batch.R, R/helpers.R; identical in MMUPHin 1.16.0),
 # restructured for mieco, see plans/batch_correction.md. MMUPHin is
@@ -122,9 +122,9 @@
 #' @section Differences from ComBat:
 #'
 #' MMUPHin's adjustment with `zero_inflation = FALSE` is ComBat with
-#' parametric priors (Johnson et al. 2007; [batch_combat()]) on log2
+#' parametric priors (Johnson et al. 2007; [combat()]) on log2
 #' relative abundances, except for three details of MMUPHin's code, which
-#' `batch_mmuphin()` keeps so that it matches MMUPHin:
+#' `mmuphin()` keeps so that it matches MMUPHin:
 #'
 #' * \eqn{\hat\delta} is each batch's **standard deviation** of the
 #'   standardised values, where ComBat uses the variance, so the
@@ -135,7 +135,7 @@
 #'
 #' @section Differences from MMUPHin:
 #'
-#' `batch_mmuphin()` ports MMUPHin 2.0.0's `adjust_batch()` (MIT license;
+#' `mmuphin()` ports MMUPHin 2.0.0's `adjust_batch()` (MIT license;
 #' Siyuan Ma, Harvard School of Public Health), and its corrected tables
 #' agree with it to rounding, except:
 #'
@@ -179,7 +179,7 @@
 #' data. *Briefings in Bioinformatics*, 21, 1954–1970.
 #' \doi{10.1093/bib/bbz105}
 #'
-#' @seealso [batch_combat()]; [plot.mieco_batch()]; [permanova()] and
+#' @seealso [combat()]; [plot.mieco_batch()]; [permanova()] and
 #'   [pcoa()] to check a correction.
 #'
 #' @export
@@ -192,7 +192,7 @@
 #'     batch <- rep(c('run1', 'run2'), each = 10)
 #'     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 #'
-#'     x <- batch_mmuphin(counts, batch)
+#'     x <- mmuphin(counts, batch)
 #'     x
 #'
 #'     # Batch's share of the variation, before and after.
@@ -203,8 +203,8 @@
 #'
 #'     # Keep a covariate's effect: name it in `formula`.
 #'     meta <- data.frame(run = batch, sex = rep(c('F', 'M'), 10))
-#'     batch_mmuphin(counts, 'run', ~ sex, meta)
-batch_mmuphin <- function (
+#'     mmuphin(counts, 'run', ~ sex, meta)
+mmuphin <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L,
     zero_inflation = TRUE, pseudocount = NULL, tol = 1e-4, max_iters = 1000L,
     cpus = n_cpus() ) {

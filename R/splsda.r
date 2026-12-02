@@ -271,7 +271,7 @@ splsda <- function (
     norm        = NORM_NAMES[[norm + 1L]],
     pseudocount = pseudocount )
 
-  class(out) <- c('mieco_splsda', class(out))
+  class(out) <- c('mieco_splsda', 'mieco_model', class(out))
   out
 }
 

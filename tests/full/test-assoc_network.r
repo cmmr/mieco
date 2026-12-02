@@ -481,7 +481,7 @@
   expect_identical(feature_assoc(counts, 'vlr', pseudocount = 1, seed = 3L), vlr(counts, pseudocount = 1))
   expect_identical(feature_assoc(t(counts), 'phi_s', margin = 2L, pseudocount = 1),
                    phi_s(counts, pseudocount = 1))
-  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_distance'))
+  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor'))
   expect_identical(list_feature_assocs('name')[[4]], 'SparCC Correlation')
   expect_identical(names(list_feature_assocs('func')), list_feature_assocs('id'))
   expect_identical(list_feature_assocs('list')$sparcc$fisher_z, TRUE)

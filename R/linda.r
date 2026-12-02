@@ -75,7 +75,7 @@
 #'        LinDA; `'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
 #'        `'none'`). `NaN` p-values are left out of the family.
 #'
-#' @return A data frame of class `c('mieco_linda', 'mieco_da', 'data.frame')` with a
+#' @return A data frame of class `c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')` with a
 #'   row per feature and covariate (every design column but the intercept),
 #'   in the order of `counts`:
 #'
@@ -505,7 +505,7 @@ linda_fit <- function (env) {
     attr(out, 'random')    <- rnd$random
     attr(out, 'random_sd') <- stats::setNames(random_sd, features)
   }
-  class(out) <- c('mieco_linda', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')
 
   out
 }

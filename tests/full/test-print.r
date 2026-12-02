@@ -88,12 +88,12 @@
   expect_identical(length(out), 2L + 2L + 1L)
 
   # Each data frame result has a header line naming it.
-  expect_identical(print_df_label(structure(list(), class = c('mieco_dirmult_ttest', 'mieco_da', 'data.frame'))), 'Dirichlet-multinomial t-test')
-  expect_identical(print_df_label(structure(list(), groups = c('a', 'b'), class = c('mieco_ancom', 'mieco_da', 'data.frame'))), 'ANCOM: a vs b')
+  expect_identical(print_df_label(structure(list(), class = c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame'))), 'Dirichlet-multinomial t-test')
+  expect_identical(print_df_label(structure(list(), groups = c('a', 'b'), class = c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame'))), 'ANCOM: a vs b')
   expect_identical(print_df_label(structure(list(), method = 'ancombc2', class = c('mieco_ancombc_pairwise', 'data.frame'))), 'ANCOM-BC2 pairwise tests')
-  expect_identical(print_df_label(structure(list(), method = 'ancombc', class = c('mieco_ancombc', 'mieco_da', 'data.frame'))), 'ANCOM-BC')
+  expect_identical(print_df_label(structure(list(), method = 'ancombc', class = c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame'))), 'ANCOM-BC')
   # Rows taken with `[` keep the class but not the attributes: no label line.
-  sub_ <- structure(data.frame(a = 1:3), class = c('mieco_ancombc', 'mieco_da', 'data.frame'))[2:3, , drop = FALSE]
+  sub_ <- structure(data.frame(a = 1:3), class = c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame'))[2:3, , drop = FALSE]
   expect_null(print_df_label(sub_))
   out <- capture.output(print(sub_))
   expect_true(startsWith(out[[1]], '# A data.frame: 2 '))

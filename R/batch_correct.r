@@ -2,8 +2,8 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-# Batch correction: the batch_correct() wrapper, and what batch_mmuphin(),
-# batch_combat(), batch_combat_seq() and batch_conqur() share.
+# Batch correction: the batch_correct() wrapper, and what mmuphin(),
+# combat(), combat_seq() and conqur() share.
 #
 #   BATCH_CORRECTIONS   Facts about each method, keyed by `method` (the id):
 #                       its display name (plot titles), its aliases for
@@ -66,23 +66,23 @@ BATCH_CORRECTIONS <- local({
 #'        name, or else by position.
 #'
 #' @param ...  Further arguments for the method's function, such as
-#'        `margin`, `cpus`, [batch_combat()]'s `norm`, or [batch_conqur()]'s
+#'        `margin`, `cpus`, [combat()]'s `norm`, or [conqur()]'s
 #'        `ref_batch`. Each method keeps its own defaults.
 #'
 #' @return The method's result: the corrected table, of class
 #'   `mieco_batch`, with the method's attributes.
 #'   `batch_correct(counts, 'conqur', batch, ...)` is the same as
-#'   `batch_conqur(counts, batch, ...)`.
+#'   `conqur(counts, batch, ...)`.
 #'
 #' @details
 #' **List of Batch Correction Methods**
 #'
 #' | Option / Function Name | Method Name                                |
 #' | :--------------------- | :----------------------------------------- |
-#' | `mmuphin`              | MMUPHin's zero-inflated empirical Bayes ([batch_mmuphin()]) |
-#' | `combat`               | ComBat, for continuous values ([batch_combat()]) |
-#' | `combat_seq`           | ComBat-seq, negative binomial ([batch_combat_seq()]) |
-#' | `conqur`               | ConQuR, conditional quantile regression ([batch_conqur()]) |
+#' | `mmuphin`              | MMUPHin's zero-inflated empirical Bayes ([mmuphin()]) |
+#' | `combat`               | ComBat, for continuous values ([combat()]) |
+#' | `combat_seq`           | ComBat-seq, negative binomial ([combat_seq()]) |
+#' | `conqur`               | ConQuR, conditional quantile regression ([conqur()]) |
 #'
 #' `mmuphin` and `conqur` were designed for zero-inflated microbiome counts;
 #' `combat` for continuous, roughly normal values (log intensities, clr
@@ -108,8 +108,8 @@ BATCH_CORRECTIONS <- local({
 #'
 #' @inheritSection documentation Input Types
 #'
-#' @seealso [batch_mmuphin()], [batch_combat()], [batch_combat_seq()],
-#'   [batch_conqur()], [list_batch_corrections()]; [plot.mieco_batch()].
+#' @seealso [mmuphin()], [combat()], [combat_seq()],
+#'   [conqur()], [list_batch_corrections()]; [plot.mieco_batch()].
 #'
 #' @export
 #' @examples
@@ -168,7 +168,7 @@ batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = 
 #' * `name` : Method name, e.g. `"ComBat-seq"`
 #' * `id` : Method ID, e.g. `"combat_seq"`
 #' * `means` : What the "means" plot of [plot.mieco_batch()] shows.
-#' * `func` : The function for this method, e.g. `mieco::batch_combat_seq`
+#' * `func` : The function for this method, e.g. `mieco::combat_seq`
 #' * `params` : Formal args for `func`.
 #' * `design`, `seed`, `tree`, `added` : As in [list_methods()]
 #'
@@ -206,7 +206,7 @@ list_batch_corrections <- function (
   df <- BATCH_CORRECTIONS
 
   if (val == 'data.frame') {
-    df <- registry_table(df, 'batch_', 'batch')
+    df <- registry_table(df, '', 'batch')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }
@@ -218,7 +218,7 @@ list_batch_corrections <- function (
   }
 
   if (val == 'func') {
-    result <- mget(paste0('batch_', df$id), ENV)
+    result <- mget(df$id, ENV)
     names(result) <- if (is.na(nm)) NULL else df[[nm]]
     return (result)
   }
@@ -267,7 +267,7 @@ match_batch_correction <- function (method) {
 batch_correction_info <- function (row) {
   info         <- as.list(row)
   info$alt_ids <- NULL
-  info$func    <- get(paste0('batch_', info$id), ENV)
+  info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
   registry_info(info, 'batch')
 }
@@ -497,7 +497,7 @@ batch_covariates <- function (formula, data, idx, n) {
 #------------------------------------------------------------------------------
 # The corrected table, from the C code's list `res`: dense, in the
 # orientation of `counts` with its dimnames, of class `mieco_batch`, with
-# its attributes (see ?batch_mmuphin, "Value").
+# its attributes (see ?mmuphin, "Value").
 #
 #   res     adjusted (n x D), gamma_hat, gamma_star, delta_hat, delta_star
 #           (D x B), means_before, means_after (D x B), overall (D).
@@ -618,26 +618,26 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' how far the empirical Bayes step shrank each batch effect, and each
 #' feature's batch means before and after the correction.
 #'
-#' @param x  The result of [batch_correct()], [batch_mmuphin()],
-#'        [batch_combat()], [batch_combat_seq()] or [batch_conqur()].
+#' @param x  The result of [batch_correct()], [mmuphin()],
+#'        [combat()], [combat_seq()] or [conqur()].
 #'
 #' @param type  `"shrinkage"` (the default): each feature's location
 #'        effect in each batch, \eqn{\hat\gamma} (x), against its shrunken
 #'        value \eqn{\gamma^*} (y), coloured by batch, with the 1:1 line.
 #'        Points below the line in the upper right (and above it in the
 #'        lower left) were pulled towards the batch's average effect.
-#'        [batch_combat_seq()]'s effects are on the log scale of the mean
+#'        [combat_seq()]'s effects are on the log scale of the mean
 #'        counts, and are shrunk only with `shrink = TRUE` (the subtitle
-#'        says when they are not). [batch_conqur()] estimates no batch
+#'        says when they are not). [conqur()] estimates no batch
 #'        effects, so its default is `"means"`.
 #'        `"means"`: for each feature (one vertical line of points per
 #'        feature), its mean in each batch (y) against its mean over all
 #'        samples (x), before the correction (black) and after (red, just to
 #'        the right), with the 1:1 line. A batch effect spreads a feature's
 #'        batch means away from the line; the correction draws them
-#'        together. [batch_mmuphin()]'s means are of relative abundances;
-#'        [batch_combat()]'s are of the values it corrected;
-#'        [batch_combat_seq()]'s and [batch_conqur()]'s are of counts.
+#'        together. [mmuphin()]'s means are of relative abundances;
+#'        [combat()]'s are of the values it corrected;
+#'        [combat_seq()]'s and [conqur()]'s are of counts.
 #'
 #' @param legend  Where to put the legend: a position keyword for
 #'        [graphics::legend()] (such as `"topleft"`), or `NULL` for none.
@@ -653,10 +653,10 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' The plot reads only the attributes stored with the result, so a table
 #' taken apart with `[` can't be plotted. The real check of a correction is
 #' an ordination coloured by batch, and the PERMANOVA \eqn{R^2} of batch,
-#' before and after (see the examples of [batch_mmuphin()]).
+#' before and after (see the examples of [mmuphin()]).
 #'
-#' @seealso [batch_correct()], [batch_mmuphin()], [batch_combat()],
-#'   [batch_combat_seq()], [batch_conqur()]
+#' @seealso [batch_correct()], [mmuphin()], [combat()],
+#'   [combat_seq()], [conqur()]
 #'
 #' @export
 #' @examples
@@ -665,7 +665,7 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'     batch  <- rep(c('run1', 'run2'), each = 10)
 #'     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 #'
-#'     x <- batch_mmuphin(counts, batch)
+#'     x <- mmuphin(counts, batch)
 #'     plot(x)
 #'     plot(x, type = 'means')
 plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'topleft', ...) {

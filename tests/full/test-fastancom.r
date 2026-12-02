@@ -307,7 +307,7 @@
   # Attributes, print and plot
   # -----------------------------------------------------------------------
 
-  expect_identical(class(e), c('mieco_fastancom', 'mieco_da', 'data.frame'))
+  expect_identical(class(e), c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(e), c('feature', 'covariate', 'log2_fc', 'se', 'statistic',
                                'w', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(e, 'method'), 'fastancom')

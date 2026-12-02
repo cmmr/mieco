@@ -243,7 +243,7 @@
 #' ggplot2. *Journal of Statistical Software*, 87(3).
 #' \doi{10.18637/jss.v087.c03}
 #'
-#' @seealso [composition_barplot()], [ilr()], [balance()], [log_ratio()]
+#' @seealso [composition_plot()], [ilr()], [balance()], [log_ratio()]
 #'
 #' @export
 #' @examples

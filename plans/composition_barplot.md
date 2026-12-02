@@ -1,4 +1,4 @@
-# `composition_barplot()`: ordered, hierarchically shaded stacked bars
+# `composition_plot()`: ordered, hierarchically shaded stacked bars
 
 **Priority:** 47. **Tier:** port of an idea (microshades 1.13, MIT; its
 colour logic was read, nothing is copied). Read [README.md](README.md)
@@ -30,7 +30,7 @@ make anyway. Not a compositional analysis, and the docs say so.
 
 ## Names
 
-- `composition_barplot()`: draws immediately and returns the plotted values
+- `composition_plot()`: draws immediately and returns the plotted values
   invisibly, as `graphics::barplot()` does (see
   [ternary_plot.md](ternary_plot.md) for the `_plot` rule); "composition"
   says what is stacked. No collisions in `NAMESPACE`; microbiome packages
@@ -49,7 +49,7 @@ make anyway. Not a compositional analysis, and the docs say so.
 ### Signature
 
 ```r
-composition_barplot(counts, groups = NULL, data = NULL, feature_groups = NULL,
+composition_plot(counts, groups = NULL, data = NULL, feature_groups = NULL,
                     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
                     heatmap = FALSE, margin = 1L, pseudocount = NULL,
                     legend = 'right', col = NULL, cpus = n_cpus(), ...)
@@ -289,7 +289,7 @@ Made while implementing:
   and the centred clr of the heatmap (1e-12).
 - `cpus` 1, 2, 4, dense vs `dgCMatrix` / `dgTMatrix` / slam, and either
   `margin`: identical results.
-- New: `composition_barplot()`; C entry points `C_comp_bar_means` and
+- New: `composition_plot()`; C entry points `C_comp_bar_means` and
   `C_comp_bar_segments` (`src/composition_barplot.c`). Nothing copied from
   microshades (the colours are re-derived in HCL; the docs cite the paper),
   so no notice, `Files:` stanza or `Authors@R` entry.

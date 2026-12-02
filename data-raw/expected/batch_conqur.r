@@ -7,14 +7,14 @@
 #
 #     Rscript data-raw/expected/batch_conqur.r
 #
-# ConQuR is GPL-3, so batch_conqur() is a clean-room implementation: this
+# ConQuR is GPL-3, so conqur() is a clean-room implementation: this
 # script only runs ConQuR, with the user's permission to trace (as data)
 # the arguments and results of the base-R and glmnet calls it makes. With
 # num_core = 1 it runs in this process and draws from R's random number
 # generator: one runif(n+) per fitted taxon (the jitter of its n+ non-zero
 # counts) and, for the logistic lasso, cv.glmnet()'s folds,
 # sample(rep(1:10, length = n)), regenerated here from .Random.seed as
-# cv.glmnet() was entered. batch_conqur()'s tests pass the same draws to
+# cv.glmnet() was entered. conqur()'s tests pass the same draws to
 # mieco's internal conqur_core(draws =).
 #
 # The table is simulated (ConQuR's Sample_Data is not redistributed): 120

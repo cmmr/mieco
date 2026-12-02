@@ -277,22 +277,22 @@
   expect_true(inherits(nm, 'mieco_dist') && attr(nm, 'Size') == 5L && all(is.finite(nm)) && all(nm >= 0))
 
   # Batch correction: MMUPHin, ComBat, ComBat-seq, ConQuR, the wrapper.
-  bm <- batch_mmuphin(counts, 'grp', ~ x, meta, cpus = cpus)
+  bm <- mmuphin(counts, 'grp', ~ x, meta, cpus = cpus)
   expect_true(inherits(bm, 'mieco_batch') && identical(dim(bm), dim(counts)) && all(is.finite(bm)))
   expect_true(identical(dimnames(bm), dimnames(counts)) && all(bm == round(bm)) && nrow(attr(bm, 'batch_effects')) == 24L)
-  bc <- batch_combat(counts, 'grp', ~ x, meta, norm = 'clr', cpus = cpus)
+  bc <- combat(counts, 'grp', ~ x, meta, norm = 'clr', cpus = cpus)
   expect_true(inherits(bc, 'mieco_batch') && identical(dim(bc), dim(counts)) && all(is.finite(bc)))
-  z <- batch_combat(counts, 'grp', data = meta, norm = 'log', parametric = FALSE, cpus = cpus)
+  z <- combat(counts, 'grp', data = meta, norm = 'log', parametric = FALSE, cpus = cpus)
   expect_true(inherits(z, 'mieco_batch') && all(is.finite(z)) && is.logical(attr(z, 'adjusted')))
-  bs <- batch_combat_seq(counts, 'grp', ~ x, meta, cpus = cpus)
+  bs <- combat_seq(counts, 'grp', ~ x, meta, cpus = cpus)
   expect_true(inherits(bs, 'mieco_batch') && identical(dim(bs), dim(counts)) && all(bs == round(bs)))
-  z <- batch_combat_seq(counts, 'grp', data = meta, shrink = TRUE, n_shrink_features = 5L, cpus = cpus)
+  z <- combat_seq(counts, 'grp', data = meta, shrink = TRUE, n_shrink_features = 5L, cpus = cpus)
   expect_true(inherits(z, 'mieco_batch') && nrow(attr(z, 'batch_effects')) == 24L)
-  bq <- batch_conqur(counts, 'grp', ~ x, meta, taus = seq(0.1, 0.9, by = 0.1), cpus = cpus)
+  bq <- conqur(counts, 'grp', ~ x, meta, taus = seq(0.1, 0.9, by = 0.1), cpus = cpus)
   expect_true(inherits(bq, 'mieco_batch') && identical(dim(bq), dim(counts)) && all(bq == round(bq)))
-  z <- batch_conqur(counts, 'grp', data = meta, quantile_type = 'composite', logistic_lasso = TRUE, taus = c(0.25, 0.5, 0.75), cpus = cpus)
+  z <- conqur(counts, 'grp', data = meta, quantile_type = 'composite', logistic_lasso = TRUE, taus = c(0.25, 0.5, 0.75), cpus = cpus)
   expect_true(inherits(z, 'mieco_batch') && all(z >= 0) && is.logical(attr(z, 'adjusted')))
-  z <- batch_conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)
+  z <- conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)
   expect_true(inherits(z, 'mieco_batch') && is.data.frame(attr(z, 'strategies')))
   expect_identical(batch_correct(counts, 'combat_seq', 'grp', ~ x, meta, cpus = cpus), bs)
   expect_true(all(c('mmuphin', 'combat', 'combat_seq', 'conqur') %in% list_batch_corrections('id')))
@@ -322,21 +322,21 @@
   }
 
   # Associations: SECOM (12 features give a warning: the biases need more).
-  for (id in c('secom_pearson', 'secom_spearman', 'secom_distance')) {
+  for (id in c('secom_pearson', 'secom_spearman', 'secom_dcor')) {
     sc <- suppressWarnings(
-      if (id == 'secom_distance') secom_distance(counts, permutations = 9L, cpus = cpus)
+      if (id == 'secom_dcor') secom_dcor(counts, permutations = 9L, cpus = cpus)
       else feature_assoc(counts, id, n_splits = 2L, cpus = cpus) )
     expect_true(inherits(sc, 'mieco_dist') && attr(sc, 'Size') == 12L && length(sc) == 66L, info = id)
     expect_true(all(is.finite(sc)) && all(abs(sc) <= 1) && identical(attr(sc, 'method'), id), info = id)
     expect_identical(attr(sc, 'Labels'), colnames(counts), info = id)
     expect_true(length(attr(sc, 'p_value')) == 66L && all(attr(sc, 'p_value') >= 0 & attr(sc, 'p_value') <= 1), info = id)
     expect_true(identical(attr(sc, 'n_pairs'), rep(20L, 66L)) && identical(names(attr(sc, 'bias')), rownames(counts)), info = id)
-    expect_true(id == 'secom_distance' || (is.finite(attr(sc, 'threshold')) && length(attr(sc, 'cv_error')) == 100L), info = id)
+    expect_true(id == 'secom_dcor' || (is.finite(attr(sc, 'threshold')) && length(attr(sc, 'cv_error')) == 100L), info = id)
   }
 
   # Associations by name, and networks.
   expect_identical(feature_assoc(counts, 'rho_p', cpus = cpus), rho_p(counts, cpus = cpus))
-  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_distance'))
+  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor'))
   expect_identical(match_feature_assoc('FastSpar')$id, 'sparcc')
   an <- assoc_network(z, threshold = 0.2, cpus = cpus)
   expect_true(inherits(an, 'mieco_network') && nrow(an$nodes) == 10L)
@@ -741,7 +741,7 @@
   expect_true(drawn(dirmult_lm(counts, ~ grp + x, meta, n_draws = 8L, cpus = cpus)))
   expect_true(drawn(sparcc(counts, n_draws = 5L, cpus = cpus)))
   expect_true(drawn(se))   # spiec_easi_glasso()
-  expect_true(drawn(sc))   # secom_distance()
+  expect_true(drawn(sc))   # secom_dcor()
   expect_true(drawn(se, type = 'stability'))
   expect_true(drawn(st))   # sourcetracker()
   expect_true(drawn(dc))   # decontam()
@@ -765,10 +765,10 @@
   expect_true(drawn(fdt))    # first_distances()
   expect_true(drawn(vol))    # volatility()
   expect_true(drawn(fvo))    # feature_volatility()
-  expect_true(drawn(bm))   # batch_mmuphin()
-  expect_true(drawn(bc, type = 'means'))   # batch_combat()
-  expect_true(drawn(bs))   # batch_combat_seq()
-  expect_true(drawn(bq))   # batch_conqur()
+  expect_true(drawn(bm))   # mmuphin()
+  expect_true(drawn(bc, type = 'means'))   # combat()
+  expect_true(drawn(bs))   # combat_seq()
+  expect_true(drawn(bq))   # conqur()
   expect_true(is.data.frame(decontam_frequency_plot(counts, 'F1', dc_conc, dc_neg)))
   expect_true(drawn(fit))   # ancombc2()
   expect_true(drawn(ancombc_global(fit, cpus = cpus)))
@@ -801,7 +801,7 @@
     expect_true(drawn(tests[[nm]]), info = nm)
     expect_true(drawn(tests[[nm]], type = 'null'), info = nm)
   }
-  z <- withVisible(composition_barplot(counts, 'grp', meta, n_features = 5, heatmap = TRUE, cpus = cpus))
+  z <- withVisible(composition_plot(counts, 'grp', meta, n_features = 5, heatmap = TRUE, cpus = cpus))
   expect_true(!z$visible && identical(dim(z$value$proportions), c(6L, 20L)) &&
               all(abs(colSums(z$value$proportions) - 1) < 1e-12) && all(is.finite(z$value$clr)))
   z <- withVisible(ternary_plot(counts, parts = list(1, 2, NA), groups = 'grp', data = meta,
@@ -818,7 +818,7 @@
               identical(dim(attr(z$value, 'sbp')), c(11L, 12L)))
   z <- withVisible(plot(zt, type = 'cladogram'))
   expect_true(!z$visible && nrow(z$value) == 15L)
-  z <- withVisible(abundance_heatmap(counts, 'grp', meta, n_features = 8, cpus = cpus))
+  z <- withVisible(abundance_plot(counts, 'grp', meta, n_features = 8, cpus = cpus))
   expect_true(!z$visible && identical(dim(z$value$values), c(8L, 20L)) && all(is.finite(z$value$values)))
   expect_true(drawn(variation_array(counts, cpus = cpus)))
   expect_true(drawn(zero_pattern(counts - 1L), n_patterns = 5, n_features = 8))

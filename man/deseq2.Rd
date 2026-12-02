@@ -141,7 +141,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 compares \code{formula} against it.}
 }
 \value{
-A data frame of class \code{c('mieco_deseq2', 'mieco_da', 'data.frame')} with a
+A data frame of class \code{c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')} with a
 row per feature and covariate (every design column but the intercept;
 one per feature with \code{contrast} or from \code{deseq2_lrt()}), in the order of
 \code{counts}:

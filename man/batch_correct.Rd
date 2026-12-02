@@ -30,14 +30,14 @@ Default \code{NULL}: none.}
 name, or else by position.}
 
 \item{...}{Further arguments for the method's function, such as
-\code{margin}, \code{cpus}, \code{\link[=batch_combat]{batch_combat()}}'s \code{norm}, or \code{\link[=batch_conqur]{batch_conqur()}}'s
+\code{margin}, \code{cpus}, \code{\link[=combat]{combat()}}'s \code{norm}, or \code{\link[=conqur]{conqur()}}'s
 \code{ref_batch}. Each method keeps its own defaults.}
 }
 \value{
 The method's result: the corrected table, of class
 \code{mieco_batch}, with the method's attributes.
 \code{batch_correct(counts, 'conqur', batch, ...)} is the same as
-\code{batch_conqur(counts, batch, ...)}.
+\code{conqur(counts, batch, ...)}.
 }
 \description{
 Removes batch effects (study, sequencing run, extraction kit) from a
@@ -48,10 +48,10 @@ zero replacements.
 \details{
 \strong{List of Batch Correction Methods}\tabular{ll}{
    Option / Function Name \tab Method Name \cr
-   \code{mmuphin} \tab MMUPHin's zero-inflated empirical Bayes (\code{\link[=batch_mmuphin]{batch_mmuphin()}}) \cr
-   \code{combat} \tab ComBat, for continuous values (\code{\link[=batch_combat]{batch_combat()}}) \cr
-   \code{combat_seq} \tab ComBat-seq, negative binomial (\code{\link[=batch_combat_seq]{batch_combat_seq()}}) \cr
-   \code{conqur} \tab ConQuR, conditional quantile regression (\code{\link[=batch_conqur]{batch_conqur()}}) \cr
+   \code{mmuphin} \tab MMUPHin's zero-inflated empirical Bayes (\code{\link[=mmuphin]{mmuphin()}}) \cr
+   \code{combat} \tab ComBat, for continuous values (\code{\link[=combat]{combat()}}) \cr
+   \code{combat_seq} \tab ComBat-seq, negative binomial (\code{\link[=combat_seq]{combat_seq()}}) \cr
+   \code{conqur} \tab ConQuR, conditional quantile regression (\code{\link[=conqur]{conqur()}}) \cr
 }
 
 
@@ -112,6 +112,6 @@ For large datasets, standard matrix operations may be slow. See
     })
 }
 \seealso{
-\code{\link[=batch_mmuphin]{batch_mmuphin()}}, \code{\link[=batch_combat]{batch_combat()}}, \code{\link[=batch_combat_seq]{batch_combat_seq()}},
-\code{\link[=batch_conqur]{batch_conqur()}}, \code{\link[=list_batch_corrections]{list_batch_corrections()}}; \code{\link[=plot.mieco_batch]{plot.mieco_batch()}}.
+\code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}},
+\code{\link[=conqur]{conqur()}}, \code{\link[=list_batch_corrections]{list_batch_corrections()}}; \code{\link[=plot.mieco_batch]{plot.mieco_batch()}}.
 }

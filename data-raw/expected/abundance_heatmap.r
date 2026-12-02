@@ -3,14 +3,14 @@
 # them):
 #
 #   * pheatmap 1.0.13 (CRAN, GPL-2): the row and column orders of
-#     pheatmap() on abundance_heatmap()'s drawn matrix, with Euclidean
+#     pheatmap() on abundance_plot()'s drawn matrix, with Euclidean
 #     distances between the rows, mieco's Bray-Curtis distances between
 #     the columns, and average (and complete) linkage. pheatmap calls
 #     hclust(), so this shows that the plots agree.
 #   * ComplexHeatmap 2.18.0 (Bioconductor 3.18, MIT): the orders of
 #     Heatmap() on the same matrix, with and without its default
 #     row_dend_reorder / column_dend_reorder (which reorder each tree by the
-#     means); abundance_heatmap() doesn't reorder.
+#     means); abundance_plot() doesn't reorder.
 #   * seaborn 0.13.2 / SciPy 1.18.1 clustermap (BSD-3), as q2-feature-table's
 #     heatmap calls it: log10(count + 1), Euclidean distances, average
 #     linkage, from data-raw/expected/abundance_heatmap.py, whose text
@@ -53,11 +53,11 @@ stopifnot(identical(
   unname(as.matrix(utils::read.delim(counts_file, row.names = 1))), unname(counts) ))
 
 
-# The drawn matrix of abundance_heatmap(counts, n_features = 12): log10
+# The drawn matrix of abundance_plot(counts, n_features = 12): log10
 # percent, zeros at the scale's bottom; features in rank order, samples in
 # input order.
 drawn <- function () {
-  r  <- abundance_heatmap(counts, n_features = 12, clust = 'none', cpus = 1L)
+  r  <- abundance_plot(counts, n_features = 12, clust = 'none', cpus = 1L)
   z  <- log10(r$values)
   z[r$values == 0] <- r$breaks[[1]]
   z  <- pmax(z, r$breaks[[1]])

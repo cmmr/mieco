@@ -12,7 +12,7 @@ features), or any of the objects listed under \strong{Input Types}.}
 
 \item{method}{The name of an association measure: \code{"vlr"}, \code{"rho_p"},
 \code{"phi_s"}, \code{"sparcc"}, \code{"spiec_easi_mb"}, \code{"spiec_easi_glasso"},
-\code{"secom_pearson"}, \code{"secom_spearman"} or \code{"secom_distance"}.
+\code{"secom_pearson"}, \code{"secom_spearman"} or \code{"secom_dcor"}.
 Flexible matching is supported (see below). Programmatic access
 via \code{list_feature_assocs()}.}
 
@@ -48,7 +48,7 @@ returns a \code{dist} over the features.
    \code{spiec_easi_glasso} \tab SPIEC-EASI, graphical lasso \tab similarity (sparse) \tab \eqn{[-1, 1]} \cr
    \code{secom_pearson} \tab SECOM, Pearson correlation \tab similarity \tab \eqn{[-1, 1]} \cr
    \code{secom_spearman} \tab SECOM, Spearman correlation \tab similarity \tab \eqn{[-1, 1]} \cr
-   \code{secom_distance} \tab SECOM, distance correlation \tab similarity \tab \eqn{[0, 1]} \cr
+   \code{secom_dcor} \tab SECOM, distance correlation \tab similarity \tab \eqn{[0, 1]} \cr
 }
 
 

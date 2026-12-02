@@ -104,7 +104,7 @@
 #'        table gains `passed_ss` and `reject_robust`. It takes one more fit
 #'        per pseudocount.
 #'
-#' @return A data frame of class `c('mieco_ancombc', 'mieco_da', 'data.frame')`, one
+#' @return A data frame of class `c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')`, one
 #'   row per feature and covariate (the covariates of the first feature,
 #'   then those of the second, and so on), with columns:
 #'
@@ -596,7 +596,7 @@ ancombc_fit <- function (env, v2) {
     if (!is.null(info$samples)) names(sf) <- info$samples
     attr(out, 'sample_fractions') <- sf
   }
-  class(out) <- c('mieco_ancombc', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (length(sens_pc)) out <- ancombc_sensitivity(out, env, v2, sens_pc)
 

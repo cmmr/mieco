@@ -149,7 +149,7 @@ A data frame, with a row per metric (and pair, term or
 coefficient), in the order of \code{x}'s columns, then of the pairs (in the
 groups' order: \code{"a"} with \code{"b"}, \code{"a"} with \code{"c"}, ..., \code{"b"} with
 \code{"c"}, ...) or of the terms. Its class is
-\code{c('mieco_alpha_wilcoxon', 'data.frame')} (and \verb{_ttest}, \verb{_kruskal},
+\code{c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')} (and \verb{_ttest}, \verb{_kruskal},
 \verb{_lm} or \verb{_cor}). Every result starts with \code{metric} (the column name
 of \code{x}, or for a vector, its variable name) and has a \code{p_value}
 column; pairwise results also \code{p_adjusted}. Missing results (a group

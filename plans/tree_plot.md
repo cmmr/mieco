@@ -283,7 +283,7 @@ frame.
   table's rows by row names, or, for a data frame whose first column is
   named `.otu` (rbiom's), by that column; by position only when the table
   has neither and as many rows as there are features (the
-  `feature_groups` rule of `composition_barplot()`). Values are character
+  `feature_groups` rule of `composition_plot()`). Values are character
   or factor; `NA` and `""` are missing; nothing is parsed or stripped
   (`"g__"` prefixes stay as written).
 - **Clades:** a clade is a lineage prefix, the tuple of a feature's names

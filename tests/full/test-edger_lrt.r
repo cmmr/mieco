@@ -45,7 +45,7 @@
   ea <- ed(ref$a_counts, groups = ref$a_groups, cpus = 1L, test = 'lrt')
   check_disp(ea, ref$a_lrt, 'a lrt', 1e-7)
   ra <- ea$result
-  expect_identical(class(ra), c('mieco_edger_lrt', 'mieco_da', 'data.frame'))
+  expect_identical(class(ra), c('mieco_edger_lrt', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(ra), c('feature', 'covariate', 'log2_fc', 'log_cpm', 'lr', 'p_value', 'p_adjusted', 'reject'))
   t1 <- ref$a_lrt$coef$gb
   x1 <- rows(ra, 'groupb')
@@ -62,7 +62,7 @@
   xa <- ed(ref$a_counts, groups = ref$a_groups, cpus = 1L, test = 'exact')
   check_disp(xa, ref$a_exact, 'a exact', 1e-9)
   rx <- xa$result
-  expect_identical(class(rx), c('mieco_edger_exact', 'mieco_da', 'data.frame'))
+  expect_identical(class(rx), c('mieco_edger_exact', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(rx), c('feature', 'covariate', 'log2_fc', 'log_cpm', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(unique(rx$covariate), 'group: b vs a')
   t1 <- ref$a_exact$tests$ab

@@ -268,7 +268,7 @@
   # -----------------------------------------------------------------------
 
   r <- maaslin3(x, ~ grp + age, pm, term = 'grp', n_draws = 500L, cpus = 1L)
-  expect_identical(class(r), c('mieco_maaslin3', 'mieco_da', 'data.frame'))
+  expect_identical(class(r), c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(r), c(
     'feature', 'covariate', 'coef_abundance', 'se_abundance', 'dof_abundance',
     'null_abundance', 'p_abundance', 'q_abundance', 'coef_prevalence',

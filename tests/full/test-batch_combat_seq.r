@@ -1,6 +1,6 @@
-#test_that("batch_combat_seq", {
+#test_that("combat_seq", {
 
-  # batch_combat_seq(): against sva's ComBat_seq() (Artistic-2.0) and the
+  # combat_seq(): against sva's ComBat_seq() (Artistic-2.0) and the
   # edgeR outputs that its clean-room parts reproduce, stored by
   # data-raw/expected/batch_combat_seq.r; invariants; threads and table
   # classes; arguments; printing and plotting.
@@ -35,7 +35,7 @@
     cs  <- fx$cases[[nm]]
     r   <- fx$results[[nm]]
     k   <- r$keep
-    res <- batch_combat_seq(
+    res <- combat_seq(
       fx$counts, fx$batch, fms[[nm]], dat, shrink = isTRUE(cs$shrink),
       shrink_disp = isTRUE(cs$shrink.disp), cpus = 1L )
     d   <- mieco:::batch_combat_seq_details(fx$counts, fx$batch, fms[[nm]], dat)
@@ -82,30 +82,30 @@
   # Threads, table classes and orientation.
   #--------------------------------------------------
   x  <- fx$counts
-  r1 <- batch_combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, cpus = 1L)
+  r1 <- combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, cpus = 1L)
   for (cpus in c(2L, 4L))
-    expect_identical(batch_combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, cpus = cpus), r1)
-  r2 <- batch_combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, n_shrink_features = 20, seed = 3L, cpus = 1L)
-  expect_identical(batch_combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, n_shrink_features = 20, seed = 3L, cpus = 4L), r2)
+    expect_identical(combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, cpus = cpus), r1)
+  r2 <- combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, n_shrink_features = 20, seed = 3L, cpus = 1L)
+  expect_identical(combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, n_shrink_features = 20, seed = 3L, cpus = 4L), r2)
   expect_false(identical(plain(r2), plain(r1)) && identical(attr(r2, 'batch_effects'), attr(r1, 'batch_effects')))
 
-  r0 <- batch_combat_seq(x, fx$batch, cpus = 1L)
-  expect_identical(plain(batch_combat_seq(Matrix::Matrix(x, sparse = TRUE), fx$batch, cpus = 1L)), plain(r0))
-  expect_identical(plain(batch_combat_seq(slam::as.simple_triplet_matrix(x), fx$batch, cpus = 1L)), plain(r0))
-  expect_identical(t(plain(batch_combat_seq(t(x), fx$batch, margin = 2L, cpus = 1L))), plain(r0))
+  r0 <- combat_seq(x, fx$batch, cpus = 1L)
+  expect_identical(plain(combat_seq(Matrix::Matrix(x, sparse = TRUE), fx$batch, cpus = 1L)), plain(r0))
+  expect_identical(plain(combat_seq(slam::as.simple_triplet_matrix(x), fx$batch, cpus = 1L)), plain(r0))
+  expect_identical(t(plain(combat_seq(t(x), fx$batch, margin = 2L, cpus = 1L))), plain(r0))
   xi <- x; storage.mode(xi) <- 'integer'
-  expect_identical(batch_combat_seq(xi, fx$batch, cpus = 1L), r0)
+  expect_identical(combat_seq(xi, fx$batch, cpus = 1L), r0)
 
   # Zeros stay zero; counts of 1 are kept.
   expect_true(all(plain(r0)[x <= 1] == x[x <= 1]))
 
   # Permuting the samples permutes the result.
   o <- c(26:1)
-  expect_identical(plain(batch_combat_seq(x[o, ], fx$batch[o], cpus = 1L)), plain(r0)[o, ])
+  expect_identical(plain(combat_seq(x[o, ], fx$batch[o], cpus = 1L)), plain(r0)[o, ])
 
   # The wrapper.
   expect_identical(batch_correct(x, 'combat_seq', fx$batch, ~ g, dat, cpus = 1L),
-                   batch_combat_seq(x, fx$batch, ~ g, dat, cpus = 1L))
+                   combat_seq(x, fx$batch, ~ g, dat, cpus = 1L))
   expect_identical(batch_correct(x, 'ComBat-seq', 'b', data = data.frame(b = fx$batch), cpus = 1L), r0)
 
 
@@ -118,8 +118,8 @@
   big <- matrix(stats::rnbinom(300 * 12, mu = rep(stats::rgamma(12, 2, 0.02), each = 300), size = 3), 300, 12)
   bb  <- rep(c('u', 'v'), each = 150)
   big[bb == 'v', 1:4] <- big[bb == 'v', 1:4] * 2
-  s1 <- batch_combat_seq(big, bb, shrink = TRUE, cpus = 1L)
-  s0 <- batch_combat_seq(big, bb, cpus = 1L)
+  s1 <- combat_seq(big, bb, shrink = TRUE, cpus = 1L)
+  s0 <- combat_seq(big, bb, cpus = 1L)
   e1 <- attr(s1, 'batch_effects')
   expect_true(all(is.finite(e1$gamma_star)) && any(e1$gamma_star != e1$gamma_hat))
   expect_identical(attr(s0, 'batch_effects')$gamma_star, attr(s0, 'batch_effects')$gamma_hat)
@@ -139,25 +139,25 @@
   #--------------------------------------------------
   # Arguments and errors.
   #--------------------------------------------------
-  expect_error(batch_combat_seq(x + 0.5, fx$batch), '`counts` must be whole numbers')
-  expect_error(batch_combat_seq(x), '`batch` is required')
-  expect_error(batch_combat_seq(x, fx$batch, shrink = NA), '`shrink` must be TRUE or FALSE')
-  expect_error(batch_combat_seq(x, fx$batch, shrink_disp = 1), '`shrink_disp` must be TRUE or FALSE')
-  expect_error(batch_combat_seq(x, fx$batch, seed = 1.5), '`seed` must be an integer')
-  expect_error(batch_combat_seq(x, fx$batch, n_shrink_features = 0), '`n_shrink_features` must be NULL')
-  expect_error(batch_combat_seq(x, fx$batch, n_shrink_features = 'a'), '`n_shrink_features` must be NULL')
-  expect_error(batch_combat_seq(x, fx$batch, shrink = TRUE, n_shrink_features = 1000),
+  expect_error(combat_seq(x + 0.5, fx$batch), '`counts` must be whole numbers')
+  expect_error(combat_seq(x), '`batch` is required')
+  expect_error(combat_seq(x, fx$batch, shrink = NA), '`shrink` must be TRUE or FALSE')
+  expect_error(combat_seq(x, fx$batch, shrink_disp = 1), '`shrink_disp` must be TRUE or FALSE')
+  expect_error(combat_seq(x, fx$batch, seed = 1.5), '`seed` must be an integer')
+  expect_error(combat_seq(x, fx$batch, n_shrink_features = 0), '`n_shrink_features` must be NULL')
+  expect_error(combat_seq(x, fx$batch, n_shrink_features = 'a'), '`n_shrink_features` must be NULL')
+  expect_error(combat_seq(x, fx$batch, shrink = TRUE, n_shrink_features = 1000),
                '`n_shrink_features` must be less than the number of features adjusted \\(57\\)')
-  expect_error(batch_combat_seq(x, c(rep('a', 25), 'b')), 'Each batch needs at least 2 samples')
-  expect_error(batch_combat_seq(x, rep('a', 26)), 'at least two batches')
-  expect_error(batch_combat_seq(x, fx$batch, ~ b, data.frame(b = fx$batch)), 'Covariates and batch are confounded')
+  expect_error(combat_seq(x, c(rep('a', 25), 'b')), 'Each batch needs at least 2 samples')
+  expect_error(combat_seq(x, rep('a', 26)), 'at least two batches')
+  expect_error(combat_seq(x, fx$batch, ~ b, data.frame(b = fx$batch)), 'Covariates and batch are confounded')
 
   # No feature with counts in every batch.
   z <- matrix(0, 6, 3); z[1:3, 1] <- 5; z[4:6, 2] <- 5
-  expect_error(batch_combat_seq(z, rep(c('a', 'b'), each = 3)), 'No feature has a count above 0 in every batch')
+  expect_error(combat_seq(z, rep(c('a', 'b'), each = 3)), 'No feature has a count above 0 in every batch')
 
   # A batch without a feature of 5 or more counts.
   z <- matrix(c(1, 0, 2, 1, 10, 12, 9, 11, 0, 1, 1, 0, 8, 9, 13, 10), 8, 2)
-  expect_error(batch_combat_seq(z, rep(c('a', 'b'), each = 4)), "Batch 'a' has no feature with 5 or more counts")
+  expect_error(combat_seq(z, rep(c('a', 'b'), each = 4)), "Batch 'a' has no feature with 5 or more counts")
 
 #})

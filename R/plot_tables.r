@@ -174,7 +174,7 @@ plot.mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
   plot_do(
     graphics::dotchart, c(list(x$average[idx]), plot_dot_args(args)),
     list(
-      labels = x$taxon[idx], groups = grp, pch = ifelse(sig, 19, 1),
+      labels = x$feature[idx], groups = grp, pch = ifelse(sig, 19, 1),
       xlim = c(0, max(x$average[idx], na.rm = TRUE)),
       main = 'SIMPER', xlab = 'Average contribution to Bray-Curtis dissimilarity' ))
 

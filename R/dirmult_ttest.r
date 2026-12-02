@@ -77,7 +77,7 @@
 #' @param seed  An integer seed for the random draws. The same `seed` gives
 #'        the same results, for any number of `cpus`.
 #'
-#' @return A data frame of class `c('mieco_dirmult_ttest', 'mieco_da', 'data.frame')`,
+#' @return A data frame of class `c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')`,
 #'   one row per feature, in the order of `counts`, with columns:
 #'
 #'   * `feature`: the feature's name (its index, as text, when `counts` has
@@ -443,7 +443,7 @@ dirmult_ttest_fit <- function (env, details = FALSE, gamma_draws = NULL) {
   attr(out, 'p_adjust')    <- p_adjust
   attr(out, 'seed')        <- seed
   attr(out, 'log_base')    <- 2
-  class(out) <- c('mieco_dirmult_ttest', 'mieco_da', 'data.frame')
+  class(out) <- c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')
 
   if (!details) return (out)
 

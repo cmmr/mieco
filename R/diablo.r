@@ -311,7 +311,7 @@ diablo <- function (
       correlation   = cr,
       n_iters       = res$n_iters ),
     method = 'diablo',
-    class  = 'mieco_diablo' )
+    class  = c('mieco_diablo', 'mieco_model') )
   set_display(out, title = 'DIABLO (Block Sparse PLS-DA)')
 }
 

@@ -63,7 +63,7 @@
 
   # One row per feature and non-intercept column; attributes.
   expect_identical(nrow(ra), ncol(ref$a_counts))
-  expect_identical(class(ra), c('mieco_limma_voom', 'mieco_da', 'data.frame'))
+  expect_identical(class(ra), c('mieco_limma_voom', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(ra), c(
     'feature', 'covariate', 'log2_fc', 'ci_lower', 'ci_upper', 't',
     'df_total', 'ave_expr', 'p_value', 'p_adjusted', 'reject' ))
@@ -133,7 +133,7 @@
   # -----------------------------------------------------------------------
   all_b <- rep(TRUE, ncol(ref$b_counts))
   rl <- limma(ref$b_counts, ~ g + x, ref$b_meta, pseudocount = 0.5, cpus = 1L)
-  expect_identical(class(rl), c('mieco_limma', 'mieco_da', 'data.frame'))
+  expect_identical(class(rl), c('mieco_limma', 'mieco_da', 'mieco_features', 'data.frame'))
   expect_identical(names(rl)[[3]], 'estimate')
   expect_identical(attr(rl, 'log_base'), exp(1))
   expect_false(attr(rl, 'trend'))
