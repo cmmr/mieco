@@ -131,9 +131,7 @@ forward_select(
 
 - permutations:
 
-  The number of permutations for each test. Default: `1000`: the
-  observed arrangement and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  The number of permutations for each test. Default: `999`.
   Alternatively, a matrix with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones; the same
   permutations then serve every test, as when the same matrix is given
@@ -360,7 +358,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(counts, ~ ph + temp + depth + site, meta, norm = 'hellinger')
     fs
 #> Forward selection by RDA (hellinger): 40 samples
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> Global model: 6 df, adj. R-squared 0.6140, F = 11.34, p = 0.001
 #> 
 #>   variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum     F
@@ -380,7 +378,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(bray(counts), ~ ph + temp + depth + site, meta)
     attr(fs, 'selected')
 #> ~ph + temp
-#> <environment: 0x58250eaf90b8>
+#> <environment: 0x60ae8c941248>
     varpart(bray(counts), env = attr(fs, 'selected'), site = ~ site, data = meta)
 #> Variation partitioning by db-RDA: 40 samples, 2 sets
 #> Total inertia: 1.5469
@@ -407,7 +405,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     # Conditioned on site.
     forward_select(bray(counts), ~ ph + temp + depth + Condition(site), meta)
 #> Forward selection by db-RDA: 40 samples
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> Global model: 3 df, adj. R-squared 0.8003, F = 48.16, p = 0.001
 #> 
 #>   variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum      F

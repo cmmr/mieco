@@ -132,19 +132,19 @@ as printed.
     dm <- bray(iris[, 1:4])
 
     # The pseudo-F of each permutation, and the observed F.
-    res <- permanova(dm, 'Species', iris, permutations = 200)
+    res <- permanova(dm, 'Species', iris, permutations = 199)
     plot(res)
 
 
     # MRPP: each species' mean within-group distance.
-    res <- mrpp(dm, 'Species', iris, permutations = 200)
+    res <- mrpp(dm, 'Species', iris, permutations = 199)
     plot(res)
 
     plot(res, type = 'null')
 
 
     # PERMDISP: the dispersion of each species.
-    plot(permdisp(dm, 'Species', iris, permutations = 200))
+    plot(permdisp(dm, 'Species', iris, permutations = 199))
 #> Warning: Some squared distances to group centres are negative, and were set to 0.
 
 

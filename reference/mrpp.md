@@ -90,10 +90,8 @@ mrpp(
 
 - permutations:
 
-  The number of permutations. Default: `1000`: the observed arrangement
-  and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `999`. Alternatively, a matrix
+  with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -135,7 +133,7 @@ other permutation tests. Its fields:
   `(delta - mean(delta_perm)) / sd(delta_perm)`. Negative when samples
   are closer within groups than expected by chance.
 
-- `n_perm`: The number of permutations, the observed one included.
+- `n_perm`: The number of permutations.
 
 - `expected_delta`: The expected \\\delta\\ under the null hypothesis:
   the mean of all the distances.
@@ -183,12 +181,13 @@ and negative when they are less alike.
 
 For each permutation, the group labels are shuffled among the samples
 and \\\delta\\ is recomputed. The p-value is \\(1 + \\\\\delta\_{perm}
-\le \delta\\) / permutations\\. As in `vegan::mrpp()`, permuted values
-within `sqrt(.Machine$double.eps)` of the observed one count as ties.
-The standardized effect size \\z\\ compares the observed \\\delta\\ with
-the permuted ones, using their mean and (sample) standard deviation, as
-`summary(vegan::permustats())` does. It is `NA` with fewer than two
-permutations, or when every permutation gives the same \\\delta\\.
+\le \delta\\) / (1 + permutations)\\. As in `vegan::mrpp()`, permuted
+values within `sqrt(.Machine$double.eps)` of the observed one count as
+ties. The standardized effect size \\z\\ compares the observed
+\\\delta\\ with the permuted ones, using their mean and (sample)
+standard deviation, as `summary(vegan::permustats())` does. It is `NA`
+with fewer than two permutations, or when every permutation gives the
+same \\\delta\\.
 
 **Speed and memory**
 
@@ -310,7 +309,7 @@ Function Approach*. Springer, New York.
 #> Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity
 #> 
 #> delta = 0.2244, p = 0.001, z = -7.322
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Mean within-group distances (weights: n):
 #>         ctrl   high    low
@@ -330,14 +329,14 @@ Function Approach*. Springer, New York.
     res <- mrpp(dm, meta$treatment)
     as.data.frame(res)
 #>   test stat_name statistic p_value         z n_perm n_samples
-#> 1 mrpp     delta 0.2243903   0.001 -7.321666   1000        30
+#> 1 mrpp     delta 0.2243903   0.001 -7.321666    999        30
 
     # Permuting only within sites.
     mrpp(dm, 'treatment', meta, strata = 'site')
 #> Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity
 #> 
 #> delta = 0.2244, p = 0.001, z = -7.342
-#> Permutations: 1000 (within strata)
+#> Permutations: 999 (within strata)
 #> 
 #> Mean within-group distances (weights: n):
 #>         ctrl   high    low
@@ -350,7 +349,7 @@ Function Approach*. Springer, New York.
     # Each pair of treatments, with Holm-adjusted p-values.
     mrpp(dm, 'treatment', meta, pairwise = TRUE)$pairwise
 #>               delta           A         z  n n_perm p_value p_adjusted
-#> ctrl-high 0.2100255  0.11073465 -9.180235 20   1000   0.001      0.003
-#> ctrl-low  0.2487199 -0.01162824  1.182126 20   1000   0.892      0.892
-#> high-low  0.2144254  0.08957766 -7.820948 20   1000   0.001      0.003
+#> ctrl-high 0.2100255  0.11073465 -9.180235 20    999   0.001      0.003
+#> ctrl-low  0.2487199 -0.01162824  1.182126 20    999   0.892      0.892
+#> high-low  0.2144254  0.08957766 -7.820948 20    999   0.001      0.003
 ```

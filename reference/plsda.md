@@ -445,11 +445,11 @@ Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
 #> b -0.9726967  0.4763589
 
     # Supervised: always validate the separation, e.g. with PERMANOVA.
-    permanova(aitchison(ex_counts, pseudocount = 1), grp, permutations = 100)
+    permanova(aitchison(ex_counts, pseudocount = 1), grp, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Aitchison Distance
 #> 
 #> F = 0.5624, p = 0.68, z = -0.6652
-#> Permutations: 100 (free)
+#> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.2195. Model tested as a whole:
 #> 

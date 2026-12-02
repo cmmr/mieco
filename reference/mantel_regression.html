@@ -143,9 +143,7 @@ distances, or <code>'spearman'</code>, for the same regression of their ranks:
 
 
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>
-<dd><p>The number of permutations. Default: <code>1000</code>:
-the observed arrangement and 999 random ones
-(see <a href="mieco_permutations.html">mieco_permutations</a>).
+<dd><p>The number of permutations. Default: <code>999</code>.
 Alternatively, a matrix with one permutation of <code>1:n</code> per row, as
 from <code>permute::shuffleSet()</code>, to use instead of random ones. Give
 <code>0</code> for no p-values.</p></dd>
@@ -205,7 +203,7 @@ equally of \(R^2\)).</p></li>
 <li><p><code>df</code>: The degrees of freedom of \(F\): the number of terms, and the
 number of pairs less the number of terms less 1. They are not those
 of the test, which is by permutation: the pairs aren't independent.</p></li>
-<li><p><code>n_perm</code>: The number of permutations, the observed one included.</p></li>
+<li><p><code>n_perm</code>: The number of permutations.</p></li>
 <li><p><code>method</code>: <code>'pearson'</code> or <code>'spearman'</code>.</p></li>
 <li><p><code>n</code>: The number of samples.</p></li>
 <li><p><code>permutation</code>: How samples were permuted: <code>'free'</code>, <code>'within strata'</code>,
@@ -279,9 +277,9 @@ permutations are given to both.</p>
 metadata, as one value per sample, or as coordinates, as well as
 distance matrices, and samples are matched by name between them all.</p></li>
 <li><p><code>strata</code> restricts the permutations.</p></li>
-<li><p><code>permutations</code> counts the observed samples as one of the permutations,
-as <code>ecodist::MRM()</code>'s <code>nperm</code> does: <code>permutations = 1000</code> matches
-<code>nperm = 1000</code>.</p></li>
+<li><p><code>permutations</code> counts the permutations besides the observed samples;
+<code>ecodist::MRM()</code>'s <code>nperm</code> counts the observed samples as one of them.
+So <code>permutations = 999</code> matches <code>nperm = 1000</code>.</p></li>
 <li><p>There's no <code>method = 'logistic'</code>, for logistic regression of a binary
 response.</p></li>
 <li><p><code>backward</code> adds backward elimination of terms.</p></li>
@@ -329,7 +327,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> R2 = 0.3633, F = 61.34, p = 0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression: least squares on the distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30 (435 pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -348,7 +346,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> R2 = 0.3071, F = 95.74, p = 0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression: least squares on the ranks of the distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30 (435 pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -363,7 +361,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> R2 = 0.361, F = 122, p = 0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 1000 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression: least squares on the distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30 (435 pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

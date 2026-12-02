@@ -28,23 +28,6 @@
     [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
     `groups` alone is the model `~ groups`; with `formula`, the new
     `term` argument names the term of interest.
-  - `permutations` counts the observed arrangement of the samples as one
-    of the permutations, and defaults to `1000`: 999 random permutations
-    and the observed one, so that p-values are whole numbers of
-    thousandths (`p = (1 + k) / permutations`). A result’s `n_perm` is
-    that total. vegan and scikit-bio count only the random permutations,
-    so their `permutations = 999` is mieco’s `permutations = 1000`.
-    `permutations = 1` is an error, and a `permutations` matrix still
-    lists the random permutations only. This applies to every
-    permutation test (see the new
-    [`?mieco_permutations`](https://cmmr.github.io/mieco/reference/mieco_permutations.md));
-    [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
-    [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md),
-    [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md)
-    and
-    [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md),
-    which average over random permutations and test nothing, keep
-    counting the random ones.
   - `p_adjust` defaults to `'BH'` where p-values are adjusted across
     features (the differential abundance methods,
     [`simper()`](https://cmmr.github.io/mieco/reference/simper.md),
@@ -2208,7 +2191,7 @@
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
   score histogram (for choosing `threshold`) or each feature’s
   prevalence in the controls against the samples, and
-  [`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md)
+  [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md)
   a feature’s frequency against `conc` with both fitted models.
 
 - New

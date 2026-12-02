@@ -77,10 +77,8 @@ permanova_power(
 
 - permutations:
 
-  The number of permutations of each study's PERMANOVA. Default: `1000`:
-  the observed arrangement and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  200 are usually enough for `alpha = 0.05`, and five times faster.
+  The number of permutations of each study's PERMANOVA. Default: `999`.
+  199 are usually enough for `alpha = 0.05`, and five times faster.
 
 - replace:
 
@@ -139,8 +137,8 @@ At each size, `n_draws` studies are drawn from the pilot: `sizes`
 subjects from each group, without replacement (or with it, for
 `replace = TRUE`). Each study's distances are those of its subjects in
 `dm`. A one-way PERMANOVA of each study gives a p-value from
-`permutations` permutations, \\(1 + \\\\F\_{perm} \ge F\\) /
-permutations\\, exactly as
+`permutations` permutations, \\(1 + \\\\F\_{perm} \ge F\\) / (1 +
+permutations)\\, exactly as
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
 computes it. The power is the share of the studies with \\p \< \alpha\\
 (scikit-bio's strict inequality), with Wilson's score interval at
@@ -172,8 +170,8 @@ subjects (IMPACTT investigators 2022).
 
 **Speed**
 
-The work is about `n_draws * permutations * n_total^2 / 2` for each
-size: 10 sizes of up to 60 subjects, with 500 draws and 1000
+The work is about `n_draws * (permutations + 1) * n_total^2 / 2` for
+each size: 10 sizes of up to 60 subjects, with 500 draws and 999
 permutations, is about \\10^{10}\\ steps. Each study's PERMANOVA runs on
 one thread; studies run in parallel.
 
@@ -235,7 +233,7 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
     grp <- rep(c('control', 'treated'), each = 12)
 
     # Power at 3 to 12 subjects per group (few draws, for speed).
-    pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 200)
+    pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 199)
     pwr
 #> # A data.frame: 9 × 8
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)
@@ -257,7 +255,7 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 
     # Unequal groups: twice as many treated as control subjects.
     sizes <- cbind(control = 3:6, treated = 2 * (3:6))
-    permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 200)
+    permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 199)
 #> # A data.frame: 4 × 9
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)
 #>   n_control n_treated n_total power lower upper statistic r_squared

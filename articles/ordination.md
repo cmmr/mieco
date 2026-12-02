@@ -326,11 +326,11 @@ hd <- euclidean(iris[, 1:4], norm = 'hellinger')
 c(rda = attr(ord, 'r_squared'), dbrda = attr(dbrda(hd, 'Species', iris), 'r_squared'))
 #>       rda     dbrda 
 #> 0.9480809 0.9480809
-permanova(hd, 'Species', iris, permutations = 100)
+permanova(hd, 'Species', iris, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
 #> F = 1342, p = 0.01, z = 1215
-#> Permutations: 100 (free)
+#> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.9481. Model tested as a whole:
 #> 
@@ -393,11 +393,11 @@ size given species:
 
 permanova(
   euclidean(iris[, 3:4], norm = 'hellinger'), data = iris,
-  formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 100 )
+  formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 99 )
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
 #> F = 5.514, p = 0.01, z = 5.142
-#> Permutations: 100 (free)
+#> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.01974. Model tested as a whole:
 #> 
@@ -424,10 +424,10 @@ is not significant:
 
 fs <- forward_select(
   iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
-  norm = 'hellinger', permutations = 100 )
+  norm = 'hellinger', permutations = 99 )
 fs
 #> Forward selection by RDA (hellinger): 150 samples
-#> Permutations: 100 (free)
+#> Permutations: 99 (free)
 #> Global model: 4 df, adj. R-squared 0.7332, F = 103.4, p = 0.01
 #> 
 #>      variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum
@@ -497,7 +497,7 @@ plot(mem, sites[, c('east', 'north')])
 
 ``` r
 
-fs <- forward_select(counts, data = mem, norm = 'hellinger', permutations = 200)
+fs <- forward_select(counts, data = mem, norm = 'hellinger', permutations = 199)
 attr(fs, 'selected')
 #> ~MEM2 + MEM1
 
@@ -630,7 +630,7 @@ which is a constrained ordination (db-RDA) under a similar name.
 
 ``` r
 
-ord <- capda(dm, 'Species', iris, permutations = 200)
+ord <- capda(dm, 'Species', iris, permutations = 199)
 attr(ord, 'n_pcoa_axes')
 #> [1] 12
 attr(ord, 'loo_table')
@@ -703,7 +703,7 @@ cross-validation.
 set.seed(1)
 grp <- sample(rep(c('a', 'b'), 75))  # Random groups.
 ord <- plsda(round(iris[, 1:4] * 10), grp)
-permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 200)$p_value
+permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 199)$p_value
 #> [1] 0.77
 ```
 
@@ -886,7 +886,7 @@ procrustes_test(uf, bc)
 #> Procrustes randomization test (PROTEST)
 #> 
 #> r = 0.7351, p = 0.001, z = 6.67
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Symmetric Procrustes sum of squares (m^2): 0.4596
 #> Samples: 30, axes: 2

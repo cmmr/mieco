@@ -56,7 +56,7 @@ up to. Without permutations (`permutations = 0`), all points are open.
 ## Examples
 
 ``` r
-    res <- simper(round(iris[, 1:4] * 10), 'Species', iris, permutations = 100)
+    res <- simper(round(iris[, 1:4] * 10), 'Species', iris, permutations = 99)
     plot(res)
 
     plot(res, pairs = 'setosa-virginica')

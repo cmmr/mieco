@@ -138,10 +138,7 @@ secom_dcor(
 - permutations:
 
   `secom_dcor()`: how many permutations to test each pair's distance
-  correlation with; `0L` for no p-values. Default `1000L`: the observed
-  arrangement and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  See **Cost**.
+  correlation with; `0L` for no p-values. Default `999L`. See **Cost**.
 
 ## Value
 
@@ -434,7 +431,7 @@ correction).
 #> # Attributes: method, threshold, alpha, p_adjust
 
     # SECOM (Distance), with fewer permutations than the default.
-    d <- secom_dcor(counts, permutations = 200)
+    d <- secom_dcor(counts, permutations = 199)
     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
 #> # A data.frame: 6 × 5
 #> # SECOM (distance correlation): pairs with |r| >= 0 and none-adjusted p <= 0.005

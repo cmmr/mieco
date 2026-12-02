@@ -61,13 +61,11 @@ sparcc(
 
 - permutations:
 
-  How many datasets to compare for p-values: the observed one and
-  `permutations - 1` null datasets (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  `0L` (the default) for none. Each null dataset resamples every
-  feature's counts across the samples on its own, and is run through all
-  of SparCC with the same settings, so this multiplies the run time by
-  `permutations`. See **P-values**.
+  How many null datasets to make for p-values: `0L` (the default) for
+  none. Each null dataset resamples every feature's counts across the
+  samples on its own, and is run through all of SparCC with the same
+  settings, so this multiplies the run time by `permutations + 1`. See
+  **P-values**.
 
 - clust:
 
@@ -179,17 +177,16 @@ a high SparCC correlation but a low \\\rho_p\\.
 
 ## P-values
 
-With `permutations =` \\B + 1\\, each of the \\B\\ null datasets
-resamples the counts of every feature across the samples with
-replacement, independently of the other features, as FastSpar's
-`fastspar_bootstrap` does: all features are then uncorrelated, and each
-keeps the distribution of its counts. SparCC is run on each one with the
-same settings (and draws of its own), and a pair's p-value is the
-fraction of the \\B + 1\\ datasets, the observed one included, whose
-correlation is at least as large in absolute value: \\(1 + k) / (B +
-1)\\ when \\k\\ of the null correlations have \\\|r_b\| \ge \|r\|\\. It
-is never 0 (Phipson & Smyth 2010), as FastSpar computes it; the paper
-used the fraction of the null datasets alone.
+With `permutations = B`, each null dataset resamples the counts of every
+feature across the samples with replacement, independently of the other
+features, as FastSpar's `fastspar_bootstrap` does: all features are then
+uncorrelated, and each keeps the distribution of its counts. SparCC is
+run on each one with the same settings (and draws of its own), and a
+pair's p-value is the fraction of the \\B + 1\\ datasets, the observed
+one included, whose correlation is at least as large in absolute value:
+\\(1 + k) / (B + 1)\\ when \\k\\ of the null correlations have \\\|r_b\|
+\ge \|r\|\\. It is never 0 (Phipson & Smyth 2010), as FastSpar computes
+it; the paper used the fraction of the null datasets alone.
 
 This runs SparCC \\B + 1\\ times, each with `n_draws` draws. When that
 is too slow, a smaller `n_draws` (such as `20L`) for the whole call is
@@ -354,7 +351,7 @@ for correlations between the features of two tables.
 
     # With p-values from 99 null datasets (see assoc_pairs() for how
     # many are needed for significance after adjustment)
-    r <- sparcc(counts, n_draws = 10, permutations = 100)
+    r <- sparcc(counts, n_draws = 10, permutations = 99)
     assoc_pairs(r)
 #> # A data.frame: 9 × 5
 #> # SparCC Correlation: pairs with |r| >= 0.3

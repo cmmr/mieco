@@ -140,11 +140,9 @@ principal_response_curves(
 
 - permutations:
 
-  The number of permutations for the tests (the observed arrangement is
-  one of them), or a matrix with one permutation of the samples per row
-  (such as `permute::shuffleSet()` returns). `0` runs no tests. Default:
-  `1000`: the observed arrangement and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
+  The number of random permutations for the tests, or a matrix with one
+  permutation of the samples per row (such as `permute::shuffleSet()`
+  returns). `0` runs no tests. Default: `999`.
 
 - strata:
 
@@ -208,7 +206,7 @@ A list of class `mieco_prc`:
 - `F_perm`: The permuted F statistics: one row per permutation and one
   column per test.
 
-- `n_perm`: The number of permutations, the observed one included.
+- `n_perm`: The number of permutations.
 
 - `permutation`: How samples were permuted: `'free'`, `'within strata'`,
   `'whole plots'` or `'supplied matrix'`.
@@ -372,14 +370,14 @@ Ecology and Evolution*, 2(3), 269-277.
     rownames(counts) <- rownames(meta) <- paste0('S', 1:50)
 
     prc <- principal_response_curves(
-      log1p(counts), 'dose', 'time', meta, plots = 'plot', permutations = 100 )
+      log1p(counts), 'dose', 'time', meta, plots = 'plot', permutations = 99 )
     prc
 #> Principal Response Curves: 50 samples, 4 treatments (control '0'), 5 time points
 #> Variance: time 2.798 (54.0%), treatment × time 1.643 (31.7%), residual 0.7361 (14.2%)
 #> PRC1: eigenvalue 1.096, 46.1% of the variance within time points
 #> Scaling: symmetric
 #> 
-#> Permutation tests (100 permutations, whole plots):
+#> Permutation tests (99 permutations, whole plots):
 #>          df variance     F p_value
 #> PRC1      1    1.096 37.23    0.02
 #> All axes 20    1.643  2.79    0.03

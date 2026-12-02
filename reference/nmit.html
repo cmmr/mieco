@@ -254,11 +254,11 @@ longitudinal and paired-sample analyses of microbiome data. <em>mSystems</em>,
 <span class="r-in"><span>    <span class="co"># NMIT's test: a PERMANOVA of the subjects.</span></span></span>
 <span class="r-in"><span>    <span class="va">subj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">meta</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">subj</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">subj</span><span class="op">$</span><span class="va">subject</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">'diet'</span>, <span class="va">subj</span>, permutations <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">'diet'</span>, <span class="va">subj</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of NMIT Distance</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F = 0.9235, p = 0.72, z = -0.3649</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 100 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.1876. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -11,7 +11,7 @@ line (frequency independent of \\C\\).
 ## Usage
 
 ``` r
-decontam_plot(
+frequency_plot(
   counts,
   features,
   conc,
@@ -114,6 +114,18 @@ are left out. Samples with no counts are left out, with a warning, as by
 [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md). With
 batches, plot each batch's samples separately.
 
+**Inputs from other functions.** `features` takes the `feature` column
+of any of mieco's feature tables, such as the contaminants
+[`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
+called (`res$feature[res$contaminant]`), or its `contaminant` column as
+it is; a differential abundance result's or
+[`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)'s
+`feature` column works the same way. `counts` can be any count table,
+including one from
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), or from
+[`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md) with
+`norm = 'none'`. The result object itself is not an input.
+
 Differences from decontam's `plot_frequency()`: base graphics instead of
 ggplot2, one panel per feature (`par(mfrow)`, restored on exit); the
 lines leave out samples whose `neg` is `NA`, as the test does; and the
@@ -136,6 +148,6 @@ dashed, as decontam draws them.
     counts[, 1:2] <- round(counts[, 1:2] * 5 / conc)
 
     # F1 is a contaminant, F5 is not.
-    decontam_plot(counts, c('F1', 'F5'), conc, neg)
+    frequency_plot(counts, c('F1', 'F5'), conc, neg)
 
 ```

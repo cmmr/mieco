@@ -35,6 +35,6 @@ plot(x, ...)
 ``` r
     fs <- forward_select(
       iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
-      norm = 'hellinger', permutations = 100 )
+      norm = 'hellinger', permutations = 99 )
     plot(fs)
 ```

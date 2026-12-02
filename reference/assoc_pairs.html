@@ -183,7 +183,7 @@ which Kurtz et al. (2015) use to rank the edges.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, threshold</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Significant pairs, from 999 null datasets</span></span></span>
-<span class="r-in"><span>    <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="sparcc.html">sparcc</a></span><span class="op">(</span><span class="va">counts</span>, n_draws <span class="op">=</span> <span class="fl">10</span>, permutations <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="sparcc.html">sparcc</a></span><span class="op">(</span><span class="va">counts</span>, n_draws <span class="op">=</span> <span class="fl">10</span>, permutations <span class="op">=</span> <span class="fl">999</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu">assoc_pairs</span><span class="op">(</span><span class="va">r</span>, alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 5 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SparCC Correlation: pairs with |r| &gt;= 0.3 and BH-adjusted p &lt;= 0.05</span>

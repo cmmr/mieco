@@ -498,11 +498,11 @@ Elsevier.
 #>   ..$ title: chr "Redundancy Analysis"
 
     # Its permutation test: PERMANOVA of the Hellinger distances.
-    permanova(euclidean(counts, norm = 'hellinger'), 'Species', iris, permutations = 100)
+    permanova(euclidean(counts, norm = 'hellinger'), 'Species', iris, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
 #> F = 1342, p = 0.01, z = 1215
-#> Permutations: 100 (free)
+#> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.9481. Model tested as a whole:
 #> 

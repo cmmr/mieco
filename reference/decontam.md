@@ -283,7 +283,7 @@ agree with it to rounding, except:
   without a message.
 
 - decontam's `plot_frequency()` is
-  [`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md),
+  [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md),
   drawn with base graphics, and the score histogram and the prevalence
   plot are [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
   methods.
@@ -334,7 +334,7 @@ Microbiology*, 27, 105–117.
 
 [`plot.mieco_decontam()`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
 for the score histogram and the prevalence plot, and
-[`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md)
+[`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md)
 for a feature's frequency against `conc`.
 
 ## Examples
@@ -401,6 +401,6 @@ for a feature's frequency against `conc`.
 
     plot(res, 'prevalence')
 
-    decontam_plot(counts, c('F1', 'F5'), conc, neg)
+    frequency_plot(counts, c('F1', 'F5'), conc, neg)
 
 ```

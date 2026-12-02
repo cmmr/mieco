@@ -491,11 +491,11 @@ Its permutation test is <code><a href="../reference/permanova.html">permanova()<
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rda <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'r_squared'</span><span class="op">)</span>, dbrda <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="../reference/dbrda.html">dbrda</a></span><span class="op">(</span><span class="va">hd</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span>, <span class="st">'r_squared'</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       rda     dbrda </span></span>
 <span><span class="co">#&gt; 0.9480809 0.9480809</span></span>
-<span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">hd</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">hd</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; F = 1342, p = 0.01, z = 1215</span></span>
-<span><span class="co">#&gt; Permutations: 100 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 99 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.9481. Model tested as a whole:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -552,11 +552,11 @@ species:</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/euclidean.html">euclidean</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">iris</span>,</span>
-<span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">Sepal.Length</span> <span class="op">+</span> <span class="va">Sepal.Width</span> <span class="op">+</span> <span class="fu">Condition</span><span class="op">(</span><span class="va">Species</span><span class="op">)</span>, permutations <span class="op">=</span> <span class="fl">100</span> <span class="op">)</span></span>
+<span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">Sepal.Length</span> <span class="op">+</span> <span class="va">Sepal.Width</span> <span class="op">+</span> <span class="fu">Condition</span><span class="op">(</span><span class="va">Species</span><span class="op">)</span>, permutations <span class="op">=</span> <span class="fl">99</span> <span class="op">)</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; F = 5.514, p = 0.01, z = 5.142</span></span>
-<span><span class="co">#&gt; Permutations: 100 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 99 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.01974. Model tested as a whole:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -579,10 +579,10 @@ is not significant:</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/forward_select.html">forward_select</a></span><span class="op">(</span></span>
 <span>  <span class="va">iris</span><span class="op">[</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="op">~</span> <span class="va">Species</span> <span class="op">+</span> <span class="va">Sepal.Length</span> <span class="op">+</span> <span class="va">Sepal.Width</span>, <span class="va">iris</span>,</span>
-<span>  norm <span class="op">=</span> <span class="st">'hellinger'</span>, permutations <span class="op">=</span> <span class="fl">100</span> <span class="op">)</span></span>
+<span>  norm <span class="op">=</span> <span class="st">'hellinger'</span>, permutations <span class="op">=</span> <span class="fl">99</span> <span class="op">)</span></span>
 <span><span class="va">fs</span></span>
 <span><span class="co">#&gt; Forward selection by RDA (hellinger): 150 samples</span></span>
-<span><span class="co">#&gt; Permutations: 100 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 99 (free)</span></span>
 <span><span class="co">#&gt; Global model: 4 df, adj. R-squared 0.7332, F = 103.4, p = 0.01</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum</span></span>
@@ -643,7 +643,7 @@ east-west gradient and pH:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mem</span>, <span class="va">sites</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'east'</span>, <span class="st">'north'</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ordination_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="480"></p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/forward_select.html">forward_select</a></span><span class="op">(</span><span class="va">counts</span>, data <span class="op">=</span> <span class="va">mem</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/forward_select.html">forward_select</a></span><span class="op">(</span><span class="va">counts</span>, data <span class="op">=</span> <span class="va">mem</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ~MEM2 + MEM1</span></span>
 <span></span>
@@ -749,7 +749,7 @@ permutation, as <code>BiodiversityR::CAPdiscrim()</code> does. It is not
 <code><a href="../reference/capscale.html">capscale()</a></code>, which is a constrained ordination (db-RDA)
 under a similar name.</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/capda.html">capda</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/capda.html">capda</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'n_pcoa_axes'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 12</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'loo_table'</span><span class="op">)</span></span>
@@ -803,7 +803,7 @@ cross-validation.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'a'</span>, <span class="st">'b'</span><span class="op">)</span>, <span class="fl">75</span><span class="op">)</span><span class="op">)</span>  <span class="co"># Random groups.</span></span>
 <span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plsda.html">plsda</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="va">grp</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="../reference/euclidean.html">euclidean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="va">grp</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span><span class="op">$</span><span class="va">p_value</span></span>
+<span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="../reference/euclidean.html">euclidean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="va">grp</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span><span class="op">$</span><span class="va">p_value</span></span>
 <span><span class="co">#&gt; [1] 0.77</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -952,7 +952,7 @@ the other:</p>
 <span><span class="co">#&gt; Procrustes randomization test (PROTEST)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; r = 0.7351, p = 0.001, z = 6.67</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Symmetric Procrustes sum of squares (m^2): 0.4596</span></span>
 <span><span class="co">#&gt; Samples: 30, axes: 2</span></span></code></pre></div>

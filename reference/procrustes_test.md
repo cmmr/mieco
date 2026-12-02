@@ -62,10 +62,8 @@ procrustes_test(
 
 - permutations:
 
-  The number of permutations. Default: `1000`: the observed arrangement
-  and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `999`. Alternatively, a matrix
+  with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -99,7 +97,7 @@ A list of class `c('mieco_procrustes_test', 'mieco_test')`, with:
 
 - `z`: The standardized effect size, `(r - mean(r_perm)) / sd(r_perm)`.
 
-- `n_perm`: The number of permutations, the observed one included.
+- `n_perm`: The number of permutations.
 
 - `ss`: The symmetric Procrustes sum of squares, \\m^2\\.
   `vegan::protest()`'s `ss`.
@@ -128,8 +126,8 @@ Both configurations are centred and scaled to unit sum of squares. The
 rows of `ord` are then permuted, and the symmetric Procrustes
 correlation recomputed: the sum of the singular values of the \\k \times
 k\\ cross-product of the two. The p-value is \\(1 + \\\\r\_{perm} \ge
-r\\) / permutations\\, where, as in vegan, permuted statistics within
-`sqrt(.Machine$double.eps)` of the observed one count as ties.
+r\\) / (1 + permutations)\\, where, as in vegan, permuted statistics
+within `sqrt(.Machine$double.eps)` of the observed one count as ties.
 
 The test is the same whichever of `ord` and `target` is permuted, and,
 because the statistic is symmetric, whichever is rotated.
@@ -192,7 +190,7 @@ approach over the Mantel test. *Oecologia*, 129(2), 169-178.
 #> Procrustes randomization test (PROTEST)
 #> 
 #> r = 0.7103, p = 0.001, z = 6.3
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Symmetric Procrustes sum of squares (m^2): 0.4955
 #> Samples: 30, axes: 2

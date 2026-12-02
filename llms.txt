@@ -242,7 +242,7 @@ permanova(dm, 'Species', iris)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 532.7, p = 0.001, z = 577.6
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
 #> 
@@ -258,7 +258,7 @@ dist_test(dm, 'anosim', 'Species', iris)
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
 #> R = 0.8576, p = 0.001, z =  79.4
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
 #>            pairs mean_rank
@@ -481,7 +481,7 @@ controls (decontam).
 - [`plot(`*`<mieco_decontam>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
   [`plot(`*`<mieco_decontam_not>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
   : Plot decontam() results
-- [`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md)
+- [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md)
   : Plot Feature Frequency against DNA Concentration (decontam)
 
 ### Batch correction
@@ -1452,9 +1452,6 @@ Tools for programmatic access and configuration.
   mieco's Functions Fit Together
 - [`mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)
   : Missing Values in Sample Metadata
-- [`mieco_permutations`](https://cmmr.github.io/mieco/reference/mieco_permutations.md)
-  [`permutations`](https://cmmr.github.io/mieco/reference/mieco_permutations.md)
-  : How Permutations Are Counted
 - [`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_input_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)

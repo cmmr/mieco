@@ -255,8 +255,8 @@ Kendall's is the normal approximation with the tie-corrected variance
 (Kendall 1970), as <code>scipy.stats.kendalltau(method = 'asymptotic')</code>.</p>
 <p>With <code>permutations</code>, the rows of <code>y</code> are permuted, the same permutation
 for every pair (which keeps the correlations within each table), and
-\(p = (1 + \#\{|r_b| \ge |r|\}) / (B + 1)\) for \(B\) = <code>permutations - 1</code>
-random permutations. With <code>given</code>, the residuals of <code>y</code> are permuted (ter
+\(p = (1 + \#\{|r_b| \ge |r|\}) / (B + 1)\) for \(B\)
+permutations. With <code>given</code>, the residuals of <code>y</code> are permuted (ter
 Braak 1992). With <code>NA</code>s in <code>y</code>, the variables with the same samples
 missing share their permutations, of their own samples; a
 <code>permutations</code> matrix then can't be used.</p>

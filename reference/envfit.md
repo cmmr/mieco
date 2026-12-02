@@ -101,10 +101,8 @@ envfit(
 
 - permutations:
 
-  The number of permutations. Default: `1000`: the observed arrangement
-  and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `999`. Alternatively, a matrix
+  with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -177,9 +175,9 @@ MANOVA.
 
 The p-value is the proportion of permutations of the samples, counting
 the observed data, with an \\r^2\\ at least as large: \\(1 +
-\\\\r^2\_{perm} \ge r^2\\) / permutations\\. As in `vegan::envfit()`,
-permuted values within `sqrt(.Machine$double.eps)` of the observed one
-count as ties.
+\\\\r^2\_{perm} \ge r^2\\) / (1 + permutations)\\. As in
+`vegan::envfit()`, permuted values within `sqrt(.Machine$double.eps)` of
+the observed one count as ties.
 
 **Speed and memory**
 

@@ -90,10 +90,8 @@ moran_i(
 
 - permutations:
 
-  The number of permutations. Default: `1000`: the observed arrangement
-  and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `999`. Alternatively, a matrix
+  with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones: each
   permutation `p` gives sample `i` the value of sample `p[i]`.
 
@@ -119,7 +117,7 @@ A list of class `c('mieco_moran_i', 'mieco_test')`, with:
 
 - `z`: The standardized effect size, `(I - mean(i_perm)) / sd(i_perm)`.
 
-- `n_perm`: The number of permutations, the observed one included.
+- `n_perm`: The number of permutations.
 
 - `expected`: The expected value of I under no spatial autocorrelation,
   \\-1 / (n - 1)\\.
@@ -174,7 +172,7 @@ their p-values are `NA`.
 The permutation test shuffles the values among the samples, holding the
 weights fixed, and recomputes I. The p-value is the proportion of
 permutations, counting the observed one, with an I at least as extreme:
-\\(1 + \\\\I\_{perm} \ge I\\) / permutations\\ for
+\\(1 + \\\\I\_{perm} \ge I\\) / (1 + permutations)\\ for
 `alternative = 'greater'`. Permuted statistics within
 `sqrt(.Machine$double.eps)` of the observed one count as ties.
 
@@ -255,7 +253,7 @@ tests distances against distances.
 #> Moran's I
 #> 
 #> I = 0.1384, p = 0.002, z = 3.784
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Expected I: -0.02564
 #> Under normality: sd = 0.04352, p = 8.195e-05
@@ -272,7 +270,7 @@ tests distances against distances.
 #> Moran's I
 #> 
 #> I = 0.1384, p = 0.002, z = 3.784
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Expected I: -0.02564
 #> Under normality: sd = 0.04352, p = 8.195e-05
@@ -289,7 +287,7 @@ tests distances against distances.
 #> Moran's I
 #> 
 #> I = 0.3858, p = 0.001, z = 4.89
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Expected I: -0.02564
 #> Under normality: sd = 0.087, p = 1.124e-06

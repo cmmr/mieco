@@ -231,7 +231,7 @@ which use MEMs as explanatory variables;
     fs <- forward_select(counts, data = mem, norm = 'hellinger')
     fs
 #> Forward selection by RDA (hellinger): 40 samples
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> Global model: 10 df, adj. R-squared 0.1938, F = 1.937, p = 0.002
 #> 
 #>   variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum     F

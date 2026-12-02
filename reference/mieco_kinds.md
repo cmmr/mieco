@@ -124,7 +124,7 @@ compared or stacked:
   [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md),
   [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md),
   [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md),
-  [`decontam_plot()`](https://cmmr.github.io/mieco/reference/decontam_plot.md).
+  [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md).
 
 - No name is one that R itself exports (base, stats, graphics, utils and
   the other packages that come with R). Names shared with other

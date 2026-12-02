@@ -53,7 +53,7 @@ res
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 532.7, p = 0.001, z = 577.6
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
 #> 
@@ -66,12 +66,9 @@ res
 ```
 
 Species explain most of the variation between flowers (`R2`), and no
-permutation of the labels did as well (`p`). The observed labels count
-as one of the `permutations`
-([`?mieco_permutations`](https://cmmr.github.io/mieco/reference/mieco_permutations.md)),
-so with the default of 1000 a p-value is a whole number of thousandths,
-and cannot be smaller than 1 / `permutations`: use more permutations for
-a more precise one.
+permutation of the labels did as well (`p`). The p-value cannot be
+smaller than 1 / (`permutations` + 1), so use more permutations for a
+more precise one.
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows the
 pseudo-F of every permutation, and the observed one far beyond them:
@@ -93,7 +90,7 @@ permanova(dm, ~ Species + Sepal.Width, iris, by = 'terms')
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 825, p = 0.001, z = 1105
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.9443. Terms added sequentially (first to last):
 #> 
@@ -123,14 +120,14 @@ res
 #> Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity
 #> 
 #> F = 0.5676, p = 0.573, z = -0.4401
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Distances to group centroids:
 #>     setosa versicolor  virginica 
 #>    0.03781    0.04248    0.04103 
 #> 
 #>            Df  Sum Sq   Mean Sq     F N.Perm Pr(>F)
-#> Groups      2 0.00057 0.0002852 0.568   1000  0.573
+#> Groups      2 0.00057 0.0002852 0.568    999  0.573
 #> Residuals 147 0.07386 0.0005024
 plot(res)
 ```
@@ -158,7 +155,7 @@ anosim(dm, 'Species', iris)
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
 #> R = 0.8576, p = 0.001, z = 79.4
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
 #>            pairs mean_rank
@@ -172,7 +169,7 @@ res
 #> Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity
 #> 
 #> delta = 0.05795, p = 0.001, z = -78.9
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Mean within-group distances (weights: n):
 #>        setosa versicolor virginica
@@ -209,9 +206,9 @@ discovery rate instead). The overall result is unchanged.
 res <- permanova(dm, 'Species', iris, pairwise = TRUE)
 res$pairwise
 #>                               F        R2         z   n n_perm p_value
-#> setosa-versicolor     552.51266 0.8493496 412.88785 100   1000   0.001
-#> setosa-virginica     1001.54509 0.9108722 688.94049 100   1000   0.001
-#> versicolor-virginica   91.82959 0.4837475  75.54295 100   1000   0.001
+#> setosa-versicolor     552.51266 0.8493496 412.88785 100    999   0.001
+#> setosa-virginica     1001.54509 0.9108722 688.94049 100    999   0.001
+#> versicolor-virginica   91.82959 0.4837475  75.54295 100    999   0.001
 #>                      p_adjusted
 #> setosa-versicolor         0.003
 #> setosa-virginica          0.003
@@ -232,9 +229,9 @@ permdisp(dm, 'Species', iris, pairwise = TRUE)$pairwise
 #> Warning: Some squared distances to group centres are negative, and were set to
 #> 0.
 #>                               t Df          z   n n_perm   p_value p_value_perm
-#> setosa-versicolor    -1.0328277 98 -1.0325057 100   1000 0.3042267        0.294
-#> setosa-virginica     -0.7327500 98 -0.7079531 100   1000 0.4654599        0.471
-#> versicolor-virginica  0.3204074 98  0.2900848 100   1000 0.7493417        0.764
+#> setosa-versicolor    -1.0328277 98 -1.0325057 100    999 0.3042267        0.294
+#> setosa-virginica     -0.7327500 98 -0.7079531 100    999 0.4654599        0.471
+#> versicolor-virginica  0.3204074 98  0.2900848 100    999 0.7493417        0.764
 #>                      p_adjusted p_adjusted_perm
 #> setosa-versicolor     0.9126800           0.882
 #> setosa-virginica      0.9309198           0.942
@@ -258,7 +255,7 @@ res
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity and Bray-Curtis Dissimilarity
 #> 
 #> r = 0.69, p = 0.001, z = 35.65
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
@@ -278,7 +275,7 @@ mantel_partial(sepals, petals, given = 'Petal.Width', data = iris, method = 'spe
 #> Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity and Bray-Curtis Dissimilarity
 #> 
 #> r = 0.3918, p = 0.001, z = 12.4
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
 #> Alternative: greater (r is more positive than by chance)
@@ -337,7 +334,7 @@ res
 #> Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity
 #> 
 #> R2 = 0.5388, F = 4350, p = 0.001
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> Regression: least squares on the distances
 #> Samples: 150 (11175 pairs)
 #> 
@@ -391,7 +388,7 @@ res
 #> Microbiome Regression-based Kernel Association Test
 #> 
 #> min_p = 0.001, p = 0.001, z = NA
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Outcome: binary (logistic model)
 #> Covariates: 0
@@ -422,7 +419,7 @@ compared on their sepals alone.
 
 pilot <- iris[c(51:62, 101:112), ]
 pwr   <- permanova_power(bray(pilot[, 1:2]), 'Species', pilot,
-                         n_draws = 100, permutations = 200)
+                         n_draws = 100, permutations = 199)
 pwr
 #> # A data.frame: 9 × 8
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.067)
@@ -511,7 +508,7 @@ dist_test(dm, 'adonis2', 'Species', iris)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 532.7, p = 0.001, z = 577.6
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
 #> 
@@ -538,10 +535,10 @@ do.call(rbind, lapply(tests, function (test)
 #> Warning: Some squared distances to group centres are negative, and were set to
 #> 0.
 #>        test stat_name    statistic p_value           z n_perm n_samples
-#> 1    anosim         R   0.85763011   0.001  79.3963367   1000       150
-#> 2      mrpp     delta   0.05794548   0.001 -78.9020283   1000       150
-#> 3 permanova         F 532.74262193   0.001 577.5590509   1000       150
-#> 4  permdisp         F   0.56763808   0.573  -0.4401028   1000       150
+#> 1    anosim         R   0.85763011   0.001  79.3963367    999       150
+#> 2      mrpp     delta   0.05794548   0.001 -78.9020283    999       150
+#> 3 permanova         F 532.74262193   0.001 577.5590509    999       150
+#> 4  permdisp         F   0.56763808   0.573  -0.4401028    999       150
 ```
 
 ## Reproducibility

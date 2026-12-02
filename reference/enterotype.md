@@ -272,7 +272,7 @@ Other community types:
 #> Permutational multivariate analysis of variance (PERMANOVA) of Jensen-Shannon Distance
 #> 
 #> F = 1724, p = 0.001, z = 1274
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.921. Model tested as a whole:
 #> 

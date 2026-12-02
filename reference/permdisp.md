@@ -93,10 +93,8 @@ permdisp(
 
 - permutations:
 
-  The number of permutations. Default: `1000`: the observed arrangement
-  and 999 random ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  Alternatively, a matrix with one permutation of `1:n` per row, as from
+  The number of permutations. Default: `999`. Alternatively, a matrix
+  with one permutation of `1:n` per row, as from
   `permute::shuffleSet()`, to use instead of random ones.
 
 - strata:
@@ -132,7 +130,7 @@ A list of class `c("mieco_permdisp", "mieco_test")`, with these fields:
   deviations: \\(F - mean(F\_{perm})) / sd(F\_{perm})\\, as
   `summary(vegan::permustats())`. `NA` with fewer than 2 permutations.
 
-- `n_perm`: The number of permutations, the observed one included.
+- `n_perm`: The number of permutations.
 
 - `table`: The one-way ANOVA of the distances on the groups, as
   `permutest()$tab`: a data frame (of class `"anova"`) with rows
@@ -194,7 +192,7 @@ The test is the one-way ANOVA \\F\\ of these distances. As in
 `permutest()`, the p-value comes from permuting the ANOVA's residuals
 (each distance minus its group's mean) among the samples: the proportion
 of permutations, counting the observed one, with an \\F\\ at least as
-large, \\(1 + \\\\F\_{perm} \ge F\\) / permutations\\. Permuted
+large, \\(1 + \\\\F\_{perm} \ge F\\) / (1 + permutations)\\. Permuted
 statistics within `sqrt(.Machine$double.eps)` of the observed one count
 as ties. Pairwise \\t\\ statistics permute the distances themselves, and
 count \\\|t\_{perm}\| \ge \|t\|\\.
@@ -325,14 +323,14 @@ Sciences*, 97(4), 1423-1426.
 #> Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity
 #> 
 #> F = 94.2, p = 0.001, z = 88.9
-#> Permutations: 1000 (free)
+#> Permutations: 999 (free)
 #> 
 #> Distances to group centroids:
 #>   ctrl   high    low 
 #> 0.1640 0.3929 0.1698 
 #> 
 #>           Df Sum Sq Mean Sq    F N.Perm Pr(>F)    
-#> Groups     2 0.3406 0.17030 94.2   1000  0.001 ***
+#> Groups     2 0.3406 0.17030 94.2    999  0.001 ***
 #> Residuals 27 0.0488 0.00181                       
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -349,9 +347,9 @@ Sciences*, 97(4), 1423-1426.
     res <- permdisp(dm, meta$treatment, type = 'median', pairwise = TRUE)
     res$pairwise
 #>                    t Df          z  n n_perm      p_value p_value_perm
-#> ctrl-high -9.0539173 18 -8.6372143 20   1000 4.029174e-08        0.001
-#> ctrl-low  -0.4405987 18 -0.3886739 20   1000 6.647493e-01        0.662
-#> high-low   8.6234560 18  8.4716805 20   1000 8.282327e-08        0.001
+#> ctrl-high -9.0539173 18 -8.6372143 20    999 4.029174e-08        0.001
+#> ctrl-low  -0.4405987 18 -0.3886739 20    999 6.647493e-01        0.662
+#> high-low   8.6234560 18  8.4716805 20    999 8.282327e-08        0.001
 #>             p_adjusted p_adjusted_perm
 #> ctrl-high 1.208752e-07           0.003
 #> ctrl-low  6.647493e-01           0.662

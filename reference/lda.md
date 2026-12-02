@@ -414,11 +414,11 @@ Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
 #> # Attributes: method, eig, prop, scaling, means, prior, groups
 
     # Supervised: always validate the separation, e.g. with PERMANOVA.
-    permanova(bray(ex_counts), grp, permutations = 100)
+    permanova(bray(ex_counts), grp, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
 #> F = 0.7124, p = 0.68, z = -0.6451
-#> Permutations: 100 (free)
+#> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.2626. Model tested as a whole:
 #> 

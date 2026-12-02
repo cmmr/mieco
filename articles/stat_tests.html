@@ -182,7 +182,7 @@ vector.</p>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; F = 532.7, p = 0.001, z = 577.6</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.8788. Model tested as a whole:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -194,11 +194,9 @@ vector.</p>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
 <p>Species explain most of the variation between flowers
 (<code>R2</code>), and no permutation of the labels did as well
-(<code>p</code>). The observed labels count as one of the
-<code>permutations</code> (<code><a href="../reference/mieco_permutations.html">?mieco_permutations</a></code>), so with
-the default of 1000 a p-value is a whole number of thousandths, and
-cannot be smaller than 1 / <code>permutations</code>: use more
-permutations for a more precise one.</p>
+(<code>p</code>). The p-value cannot be smaller than 1 /
+(<code>permutations</code> + 1), so use more permutations for a more
+precise one.</p>
 <p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows the pseudo-<span class="math inline">F</span> of every permutation, and the observed one
 far beyond them:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -213,7 +211,7 @@ does, and <code>strata</code> restricts permutations to within blocks
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; F = 825, p = 0.001, z = 1105</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.9443. Terms added sequentially (first to last):</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -240,14 +238,14 @@ partly or wholly from dispersion.</p>
 <span><span class="co">#&gt; Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; F = 0.5676, p = 0.573, z = -0.4401</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Distances to group centroids:</span></span>
 <span><span class="co">#&gt;     setosa versicolor  virginica </span></span>
 <span><span class="co">#&gt;    0.03781    0.04248    0.04103 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;            Df  Sum Sq   Mean Sq     F N.Perm Pr(&gt;F)</span></span>
-<span><span class="co">#&gt; Groups      2 0.00057 0.0002852 0.568   1000  0.573</span></span>
+<span><span class="co">#&gt; Groups      2 0.00057 0.0002852 0.568    999  0.573</span></span>
 <span><span class="co">#&gt; Residuals 147 0.07386 0.0005024</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
 <p><img src="stat_tests_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="576"></p>
@@ -269,7 +267,7 @@ distance within groups with what random groups would give.</p>
 <span><span class="co">#&gt; Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; R = 0.8576, p = 0.001, z = 79.4</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Mean rank of the distances, between and within groups:</span></span>
 <span><span class="co">#&gt;            pairs mean_rank</span></span>
@@ -283,7 +281,7 @@ distance within groups with what random groups would give.</p>
 <span><span class="co">#&gt; Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; delta = 0.05795, p = 0.001, z = -78.9</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Mean within-group distances (weights: n):</span></span>
 <span><span class="co">#&gt;        setosa versicolor virginica</span></span>
@@ -314,9 +312,9 @@ unchanged.</p>
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">pairwise</span></span>
 <span><span class="co">#&gt;                               F        R2         z   n n_perm p_value</span></span>
-<span><span class="co">#&gt; setosa-versicolor     552.51266 0.8493496 412.88785 100   1000   0.001</span></span>
-<span><span class="co">#&gt; setosa-virginica     1001.54509 0.9108722 688.94049 100   1000   0.001</span></span>
-<span><span class="co">#&gt; versicolor-virginica   91.82959 0.4837475  75.54295 100   1000   0.001</span></span>
+<span><span class="co">#&gt; setosa-versicolor     552.51266 0.8493496 412.88785 100    999   0.001</span></span>
+<span><span class="co">#&gt; setosa-virginica     1001.54509 0.9108722 688.94049 100    999   0.001</span></span>
+<span><span class="co">#&gt; versicolor-virginica   91.82959 0.4837475  75.54295 100    999   0.001</span></span>
 <span><span class="co">#&gt;                      p_adjusted</span></span>
 <span><span class="co">#&gt; setosa-versicolor         0.003</span></span>
 <span><span class="co">#&gt; setosa-virginica          0.003</span></span>
@@ -330,9 +328,9 @@ adds adjusted p-values to its pairwise t tests:</p>
 <span><span class="co">#&gt; Warning: Some squared distances to group centres are negative, and were set to</span></span>
 <span><span class="co">#&gt; 0.</span></span>
 <span><span class="co">#&gt;                               t Df          z   n n_perm   p_value p_value_perm</span></span>
-<span><span class="co">#&gt; setosa-versicolor    -1.0328277 98 -1.0325057 100   1000 0.3042267        0.294</span></span>
-<span><span class="co">#&gt; setosa-virginica     -0.7327500 98 -0.7079531 100   1000 0.4654599        0.471</span></span>
-<span><span class="co">#&gt; versicolor-virginica  0.3204074 98  0.2900848 100   1000 0.7493417        0.764</span></span>
+<span><span class="co">#&gt; setosa-versicolor    -1.0328277 98 -1.0325057 100    999 0.3042267        0.294</span></span>
+<span><span class="co">#&gt; setosa-virginica     -0.7327500 98 -0.7079531 100    999 0.4654599        0.471</span></span>
+<span><span class="co">#&gt; versicolor-virginica  0.3204074 98  0.2900848 100    999 0.7493417        0.764</span></span>
 <span><span class="co">#&gt;                      p_adjusted p_adjusted_perm</span></span>
 <span><span class="co">#&gt; setosa-versicolor     0.9126800           0.882</span></span>
 <span><span class="co">#&gt; setosa-virginica      0.9309198           0.942</span></span>
@@ -355,7 +353,7 @@ similar petals also have similar sepals. <code>method</code> can be
 <span><span class="co">#&gt; Mantel test (Spearman) of Bray-Curtis Dissimilarity and Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; r = 0.69, p = 0.001, z = 35.65</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Correlation: Spearman's rank correlation rho</span></span>
 <span><span class="co">#&gt; Alternative: greater (r is more positive than by chance)</span></span>
@@ -370,7 +368,7 @@ match after accounting for petal width alone.</p>
 <span><span class="co">#&gt; Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity and Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; r = 0.3918, p = 0.001, z = 12.4</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Correlation: Spearman's rank correlation rho</span></span>
 <span><span class="co">#&gt; Alternative: greater (r is more positive than by chance)</span></span>
@@ -419,7 +417,7 @@ and a factor’s are 0 (same species) or 1 (different).</p>
 <span><span class="co">#&gt; Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; R2 = 0.5388, F = 4350, p = 0.001</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; Regression: least squares on the distances</span></span>
 <span><span class="co">#&gt; Samples: 150 (11175 pairs)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -466,7 +464,7 @@ distinguish <em>versicolor</em> from <em>virginica</em>.</p>
 <span><span class="co">#&gt; Microbiome Regression-based Kernel Association Test</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; min_p = 0.001, p = 0.001, z = NA</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Outcome: binary (logistic model)</span></span>
 <span><span class="co">#&gt; Covariates: 0</span></span>
@@ -493,7 +491,7 @@ their sepals alone.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pilot</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">51</span><span class="op">:</span><span class="fl">62</span>, <span class="fl">101</span><span class="op">:</span><span class="fl">112</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">pwr</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permanova_power.html">permanova_power</a></span><span class="op">(</span><span class="fu"><a href="../reference/bray.html">bray</a></span><span class="op">(</span><span class="va">pilot</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">pilot</span>,</span>
-<span>                         n_draws <span class="op">=</span> <span class="fl">100</span>, permutations <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span>                         n_draws <span class="op">=</span> <span class="fl">100</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span>
 <span><span class="va">pwr</span></span>
 <span><span class="co">#&gt; # A data.frame: 9 × 8</span></span>
 <span><span class="co">#&gt; # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.067)</span></span>
@@ -571,7 +569,7 @@ forgivingly: <code>'adonis2'</code> finds <code>permanova</code> and
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; F = 532.7, p = 0.001, z = 577.6</span></span>
-<span><span class="co">#&gt; Permutations: 1000 (free)</span></span>
+<span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.8788. Model tested as a whole:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -593,10 +591,10 @@ left out here, where <code>Species</code> has three.</p>
 <span><span class="co">#&gt; Warning: Some squared distances to group centres are negative, and were set to</span></span>
 <span><span class="co">#&gt; 0.</span></span>
 <span><span class="co">#&gt;        test stat_name    statistic p_value           z n_perm n_samples</span></span>
-<span><span class="co">#&gt; 1    anosim         R   0.85763011   0.001  79.3963367   1000       150</span></span>
-<span><span class="co">#&gt; 2      mrpp     delta   0.05794548   0.001 -78.9020283   1000       150</span></span>
-<span><span class="co">#&gt; 3 permanova         F 532.74262193   0.001 577.5590509   1000       150</span></span>
-<span><span class="co">#&gt; 4  permdisp         F   0.56763808   0.573  -0.4401028   1000       150</span></span></code></pre></div>
+<span><span class="co">#&gt; 1    anosim         R   0.85763011   0.001  79.3963367    999       150</span></span>
+<span><span class="co">#&gt; 2      mrpp     delta   0.05794548   0.001 -78.9020283    999       150</span></span>
+<span><span class="co">#&gt; 3 permanova         F 532.74262193   0.001 577.5590509    999       150</span></span>
+<span><span class="co">#&gt; 4  permdisp         F   0.56763808   0.573  -0.4401028    999       150</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>

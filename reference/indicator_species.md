@@ -114,12 +114,10 @@ indicator_species(
 - permutations:
 
   The number of permutations. `0` skips the test, and gives `NA`
-  p-values. Default: `1000`: the observed arrangement and 999 random
-  ones (see
-  [mieco_permutations](https://cmmr.github.io/mieco/reference/mieco_permutations.md)).
-  Alternatively, a matrix with one permutation of `1:n` per row, as from
-  `permute::shuffleSet()`, to use instead of random ones: sample `i`
-  then takes the group of sample `permutations[k, i]`, as in
+  p-values. Default: `999`. Alternatively, a matrix with one permutation
+  of `1:n` per row, as from `permute::shuffleSet()`, to use instead of
+  random ones: sample `i` then takes the group of sample
+  `permutations[k, i]`, as in
   `indicspecies::multipatt(permutations = )`.
 
 - strata:
@@ -253,10 +251,10 @@ the index computed again for every combination. As the best combination
 was chosen as the largest of many, the test compares it with the largest
 value over all the combinations considered in each permutation (the
 largest absolute value, with `negative = TRUE`), as `multipatt()` does.
-The p-value is \\(1 + \\\\perm \ge obs\\) / permutations\\, comparing
-the values exactly, as `multipatt()` does. A permutation that leaves the
-best combination's samples in it gives exactly the observed value, and
-counts.
+The p-value is \\(1 + \\\\perm \ge obs\\) / (1 + permutations)\\,
+comparing the values exactly, as `multipatt()` does. A permutation that
+leaves the best combination's samples in it gives exactly the observed
+value, and counts.
 
 Each feature is tested on its own, so the p-values need adjusting for
 the number of features tested (`p_adjust`): `multipatt()` reports them

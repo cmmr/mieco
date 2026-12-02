@@ -126,7 +126,7 @@ warnings are plain.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The samples left out for a missing value, and a quiet run.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">withCallingHandlers</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>      <span class="fu"><a href="mantel.html">mantel</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'ph'</span>, <span class="va">meta</span>, permutations <span class="op">=</span> <span class="fl">100</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>      <span class="fu"><a href="mantel.html">mantel</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'ph'</span>, <span class="va">meta</span>, permutations <span class="op">=</span> <span class="fl">99</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>      mieco_na_dropped <span class="op">=</span> <span class="kw">function</span> <span class="op">(</span><span class="va">w</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>        <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">'Left out: '</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">w</span><span class="op">$</span><span class="va">samples</span>, collapse <span class="op">=</span> <span class="st">', '</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>        <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">invokeRestart</a></span><span class="op">(</span><span class="st">'muffleWarning'</span><span class="op">)</span> <span class="op">}</span><span class="op">)</span></span></span>
@@ -134,7 +134,7 @@ warnings are plain.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mantel test (Pearson) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> r = -0.9149, p = 1, z = -1.369</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 100 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Correlation: Pearson's product-moment correlation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Alternative: greater (r is more positive than by chance)</span>
