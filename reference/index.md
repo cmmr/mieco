@@ -838,12 +838,14 @@ source environments, and from an unknown source.
 
 ## Longitudinal
 
-Repeated measures of the same subjects over time (q2-longitudinal). Each
-subject’s change from one time point to the next or from a baseline, a
-control chart of a variable over time, distances between subjects in how
-their features vary together (NMIT, then tested with permanova()), and
-the features that change most predictably over time (feature volatility,
-with random_forest()).
+Repeated measures of the same subjects over time (q2-longitudinal). One
+number per subject (its mean, slope, area under the curve or change from
+baseline), for an ordinary test of the subjects. Each subject’s change
+from one time point to the next or from a baseline, a control chart of a
+variable over time, distances between subjects in how their features
+vary together (NMIT, then tested with permanova()), and the features
+that change most predictably over time (feature volatility, with
+random_forest()).
 
 - [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md)
   : First Differences Within Subjects
@@ -861,6 +863,8 @@ with random_forest()).
   : Feature Volatility
 - [`plot(`*`<mieco_feature_volatility>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_feature_volatility.md)
   : Plot a Feature Volatility Result
+- [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
+  : One Number per Subject
 
 ## Prediction
 

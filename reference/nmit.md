@@ -189,6 +189,7 @@ Other longitudinal:
 [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
 [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
 [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
+[`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md),
 [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
 
 ## Examples

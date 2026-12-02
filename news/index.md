@@ -2571,6 +2571,18 @@
     [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
     importances beside the chosen feature’s volatility chart.
 
+- New
+  [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
+  reduces each subject’s repeated measurements to one number (its mean,
+  its slope over time, the area under its curve divided by its follow-up
+  time, or its change from a baseline), so that an ordinary test of one
+  value per subject, such as
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  can follow: the summary-measures analysis of Matthews et al. (1990),
+  the safest repeated-measures analysis for small studies. The result
+  keeps the columns of `data` that have one value per subject, such as
+  its group.
+
 - New [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)
   and [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)
   remove batch effects (study, sequencing run, extraction kit) from a

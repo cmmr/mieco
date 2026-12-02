@@ -73,7 +73,7 @@ especially with large datasets. `mieco` addresses this by providing:
 | Quality control |  | [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md) |
 | Core and shared features |  | [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`core_abundance()`](https://cmmr.github.io/mieco/reference/core_features.md), [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md) (Venn and UpSet plots) |
 | Community assembly |  | [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md), [`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md) (NRI), [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md) (NTI), [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md), [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md), [`raup_crick_null()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md), [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md) (QPEN), [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`niche_breadth_community()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md), [`weighted_nodf()`](https://cmmr.github.io/mieco/reference/nodf.md), [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md) (nestedness) |
-| Longitudinal |  | [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md), [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md), [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md) |
+| Longitudinal |  | [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md), [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md), [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md), [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md) |
 | Batch correction | [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) | [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md), [`combat()`](https://cmmr.github.io/mieco/reference/combat.md), [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md), [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md), [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md) |
 | Prediction |  | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
 | Plotting |  | [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results; [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md), [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md), [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md), [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) |
@@ -1254,12 +1254,14 @@ source environments, and from an unknown source.
 
 ## Longitudinal
 
-Repeated measures of the same subjects over time (q2-longitudinal). Each
-subject’s change from one time point to the next or from a baseline, a
-control chart of a variable over time, distances between subjects in how
-their features vary together (NMIT, then tested with permanova()), and
-the features that change most predictably over time (feature volatility,
-with random_forest()).
+Repeated measures of the same subjects over time (q2-longitudinal). One
+number per subject (its mean, slope, area under the curve or change from
+baseline), for an ordinary test of the subjects. Each subject’s change
+from one time point to the next or from a baseline, a control chart of a
+variable over time, distances between subjects in how their features
+vary together (NMIT, then tested with permanova()), and the features
+that change most predictably over time (feature volatility, with
+random_forest()).
 
 - [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md)
   : First Differences Within Subjects
@@ -1277,6 +1279,8 @@ with random_forest()).
   : Feature Volatility
 - [`plot(`*`<mieco_feature_volatility>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_feature_volatility.md)
   : Plot a Feature Volatility Result
+- [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
+  : One Number per Subject
 
 ## Prediction
 
