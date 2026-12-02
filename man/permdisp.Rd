@@ -34,7 +34,9 @@ Groups with no samples left are dropped.}
 sample, holding \code{groups} (and \code{strata}) as columns. Rows are matched
 to the samples in \code{dm} by row name, and rows for other samples are
 ignored; without row names, they must be in the same order as \code{dm}.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{type}{The group centre to measure distances from:
 \itemize{

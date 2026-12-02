@@ -33,7 +33,9 @@ At least two distinct values; no \code{NA}s.}
 sample, holding the columns named in \code{subjects} and \code{states}.
 Rows are matched to the samples in \code{dm} by row name, and rows for
 other samples are ignored; without row names, they must be in the
-same order as \code{dm}. Default: \code{NULL}.}
+same order as \code{dm}. Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{baseline}{\code{NULL} (the default) for first differences, between
 consecutive states. Or one of the states: then each state is

@@ -40,7 +40,9 @@ between batches removed with the batch effects.}
 
 \item{data}{A data.frame of sample metadata, with the columns that
 \code{batch} and \code{formula} name. Rows are matched to the samples by
-name, or else by position.}
+name, or else by position.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{ref_batch}{The reference batch, which the others are aligned with
 (ConQuR's \code{batch_ref}). Default \code{NULL}: the first batch (the first

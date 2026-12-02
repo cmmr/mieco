@@ -58,7 +58,9 @@ whose group is \code{NA} are left out. Default: \code{NULL}, all samples in
 one group (\code{"all"}).}
 
 \item{data}{A data frame of sample metadata (matched to the samples by
-row name, else in order), when \code{groups} names one of its columns.}
+row name, else in order), when \code{groups} names one of its columns.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{depths}{The depths to compute the curves at, for every sample:
 whole numbers of at least 1 (numbers of samples, with \code{incidence = TRUE}). Each sample's own size is added.

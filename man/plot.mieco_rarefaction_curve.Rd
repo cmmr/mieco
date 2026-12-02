@@ -30,7 +30,9 @@ for \code{\link[=permanova]{permanova()}}).}
 
 \item{data}{A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when \code{groups} names one of
-its columns.}
+its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{type}{What to draw: \code{"depth"} (the default), the metric against
 depth; \code{"coverage"}, the metric against expected coverage

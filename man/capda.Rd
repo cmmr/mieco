@@ -33,7 +33,9 @@ even if they are numbers.}
 sample, holding \code{groups} (and \code{strata}) as columns. Rows are matched
 to the samples in \code{dm} by row name, and rows for other samples are
 ignored; without row names, they must be in the same order as \code{dm}.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{n_pcoa_axes}{The number of principal coordinates (PCoA axes),
 \eqn{m}, to run the discriminant analysis on. Default: \code{NULL},

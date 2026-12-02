@@ -31,7 +31,9 @@ or the name of a column of \code{data}. Without \code{x}: the number of
 groups (default 2).}
 
 \item{data}{Sample metadata, holding the column named in \code{groups}.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{test}{The test to plan for: an id or alias of \code{\link[=alpha_test]{alpha_test()}}'s
 tests (see \code{\link[=list_alpha_tests]{list_alpha_tests()}}). Supported: \code{"alpha_ttest"},

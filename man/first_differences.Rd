@@ -39,7 +39,9 @@ sample, holding the columns named in \code{x}, \code{subjects} and
 of \code{x}, or the sample names of a count table or \code{dm}), and rows
 for other samples are ignored; without row names, they must be in
 the samples' order. When \code{x} names one of its columns, its rows
-are the samples. Default: \code{NULL}.}
+are the samples. Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{baseline}{\code{NULL} (the default) for first differences, between
 consecutive states. Or one of the states: then each state is

@@ -65,7 +65,9 @@ by name when both are named, else in the samples' order; or, with
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{groups} as a column. Rows are matched to the
 samples in \code{counts} by row name; without row names, they must be
-in the same order as the samples. Default: \code{NULL}.}
+in the same order as the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{resources}{Optional: how much of the resource (or habitat) each
 state offers, \eqn{q_j}, for \code{"hurlbert"} and \code{"feinsinger"}. One

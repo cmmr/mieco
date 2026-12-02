@@ -32,7 +32,9 @@ The metadata may also be given second, as \code{bioenv(dm, data)} or
 \item{data}{The environmental variables: a data frame (or matrix) with
 one row per sample. Rows are matched to the samples in \code{dm} by row
 name, and rows for other samples are ignored; without row names,
-they must be in the same order as \code{dm}.}
+they must be in the same order as \code{dm}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{method}{The correlation coefficient: \code{'spearman'}, \code{'pearson'},
 or \code{'kendall'} (tau-b), as in \code{\link[stats:cor]{stats::cor()}}. Default:

@@ -45,7 +45,9 @@ factor's levels or else sorted; \code{NA} is a group of its own. With
 \code{NULL}, no panels.}
 
 \item{data}{A data frame of sample metadata, with one row per sample,
-when \code{groups} or \code{annotations} names its columns.}
+when \code{groups} or \code{annotations} names its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{annotations}{Colour bars above the columns, one per variable: the
 names of columns of \code{data}, or a data frame with one row per

@@ -38,7 +38,9 @@ between batches removed with the batch effects.}
 
 \item{data}{A data.frame of sample metadata, with the columns that
 \code{batch} and \code{formula} name. Rows are matched to the samples by
-name, or else by position.}
+name, or else by position.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object

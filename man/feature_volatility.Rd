@@ -49,7 +49,9 @@ group of every sample.}
 sample, holding the columns named in \code{subjects}, \code{states} and
 \code{groups}. Rows are matched to the samples in \code{counts} by row name,
 and rows for other samples are ignored; without row names, they
-must be in the samples' order. Default: \code{NULL}.}
+must be in the samples' order. Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{n_features}{How many of the most important features to keep
 (q2's \code{feature_count}), of those recursive feature elimination

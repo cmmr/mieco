@@ -31,7 +31,9 @@ whose group is \code{NA} are left out.}
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{groups} as a column. Rows are matched to the
 samples in \code{counts} by row name; without row names, they must be in
-the same order as the samples. Default: \code{NULL}.}
+the same order as the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{detection}{A sample has a feature when the feature's value is
 \strong{above} \code{detection} (strictly). With \code{norm = "percent"}, a

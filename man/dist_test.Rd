@@ -34,7 +34,9 @@ tested together as an additive model.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{groups}, \code{given} (and \code{strata}) as columns. Rows
-are matched to the samples in \code{dm} by row name. Default: \code{NULL}.}
+are matched to the samples in \code{dm} by row name. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{What to adjust for, for the methods whose design is
 \code{"model"}: column names of \code{data}. For \code{permanova}, their effect

@@ -42,7 +42,9 @@ name of \code{data}, or one value per sample): the same as \code{groups}.}
 holding the columns named in \code{groups} or \code{formula}. Rows are
 matched to the samples in \code{counts} by row name, and rows for other
 samples are ignored; without row names, they must be in the same
-order as the samples. Default: \code{NULL}.}
+order as the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{groups}{The one variable that constrains the ordination: a vector
 or factor with one value per sample, matched to the samples in

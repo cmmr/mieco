@@ -42,7 +42,9 @@ number.}
 holding the columns named in \code{treatment}, \code{time}, \code{strata} or
 \code{plots}. Rows are matched to the samples in \code{counts} by row name,
 and rows for other samples are ignored; without row names, they
-must be in the same order as the samples. Default: \code{NULL}.}
+must be in the same order as the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{control}{The control treatment: one of the values of \code{treatment}.
 Default: \code{NULL}, the first level of \code{treatment} (its first value in

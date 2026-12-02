@@ -55,7 +55,9 @@ of a column of \code{data}, or a vector with one value per sample
 
 \item{data}{A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when \code{groups} names one of
-its columns.}
+its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object

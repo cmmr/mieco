@@ -42,7 +42,9 @@ sorted.}
 holding the columns named in \code{groups} or \code{strata}. Rows are matched
 to the samples in \code{counts} by row name, and rows for other samples
 are ignored; without row names, they must be in the same order as
-the samples. Default: \code{NULL}.}
+the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object

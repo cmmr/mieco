@@ -38,7 +38,9 @@ values, or both: see \code{list_alpha_tests()}.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 matched to the samples of \code{x} by row name when both have names,
-else by position. Default: \code{NULL}.}
+else by position. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{For \code{\link[=alpha_lm]{alpha_lm()}} (\code{design = "model"} in
 \code{list_alpha_tests()}), the covariates to adjust for: column names

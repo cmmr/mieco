@@ -31,7 +31,9 @@ takes (see \code{margin}). Or
 or the name of a column of \code{data}.}
 
 \item{data}{Sample metadata, holding the column named in \code{groups}.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{pi}{Instead of \code{counts}: each group's mean proportions, a matrix
 with one row per group (row names are the groups' names) and one

@@ -33,7 +33,9 @@ least 2 samples. Default: \code{NULL}, one fit to every sample.}
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{groups} as a column. Rows are matched to the
 samples in \code{counts} by row name; without row names, they must be in
-the same order as the samples. Default: \code{NULL}.}
+the same order as the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{pool}{Optional count table (samples \eqn{\times} features, the
 same \code{margin} as \code{counts}) of the \strong{source metacommunity}: each

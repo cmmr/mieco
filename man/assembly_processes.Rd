@@ -53,7 +53,9 @@ are given for each group. Default: \code{NULL} (all pairs, one group).}
 
 \item{data}{A data frame with one row per sample, holding \code{groups}.
 Matched to the samples by row names when it has them. Default:
-\code{NULL}}
+\code{NULL}
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{n_draws}{The number of null draws for \code{\link[=beta_nti]{beta_nti()}} and
 \code{\link[=raup_crick_bray]{raup_crick_bray()}}. Default: \code{999}}

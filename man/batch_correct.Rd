@@ -27,7 +27,9 @@ Default \code{NULL}: none.}
 
 \item{data}{A data.frame of sample metadata, with the columns that
 \code{batch} and \code{formula} name. Rows are matched to the samples by
-name, or else by position.}
+name, or else by position.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{...}{Further arguments for the method's function, such as
 \code{margin}, \code{cpus}, \code{\link[=combat]{combat()}}'s \code{norm}, or \code{\link[=conqur]{conqur()}}'s

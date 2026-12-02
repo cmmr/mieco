@@ -45,7 +45,9 @@ names, or a \code{dist}'s labels) when it has them.}
 sample, whose columns \code{x} and \code{space} can name. Rows are matched to
 the samples of \code{space} by row name, and rows for other samples are
 ignored; without row names, they must be in the same order.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{style}{How the weights are transformed before use, as esda's
 \code{transformation} (and spdep's \code{style}):

@@ -34,7 +34,9 @@ the order of a factor's levels or else sorted; \code{NA} is a group of
 its own. Samples are never averaged. Default: \code{NULL}, no panels.}
 
 \item{data}{A data frame of sample metadata, with one row per sample, when
-\code{groups} names one of its columns.}
+\code{groups} names one of its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{feature_groups}{Each feature's higher-level group, such as its
 phylum: a vector with one value per feature, matched to the

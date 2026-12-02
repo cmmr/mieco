@@ -31,7 +31,9 @@ columns (q2's \code{individual_id_column}). No \code{NA}s.}
 sample, holding the \code{subjects} column. Rows are matched to the
 samples in \code{counts} by row name, and rows for other samples are
 ignored; without row names, they must be in the samples' order.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{method}{The correlation over time: \code{'kendall'} (Kendall's
 \eqn{\tau_b}, the default, as q2's), \code{'pearson'} or \code{'spearman'}.}

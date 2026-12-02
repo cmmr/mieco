@@ -47,7 +47,9 @@ the whole model \code{~ groups}, as \code{\link[=da_lm]{da_lm()}}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of
-\code{counts} by name when both have names, else by position.}
+\code{counts} by name when both have names, else by position.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{contrast}{\code{NULL} (the default) when \code{groups} has exactly two
 groups: the first (sorted, or the first factor level) is the

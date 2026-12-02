@@ -40,7 +40,9 @@ sample, whose Euclidean distances are used.}
 columns \code{formula}, \code{...}, and \code{strata} can name. Rows are matched to
 the samples in \code{dm} by row name, and rows for other samples are
 ignored; without row names, they must be in the same order as \code{dm}.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{formula}{A one-sided formula naming variables in \code{data}, each one
 term of the model, such as \code{~ ph + temp + cbind(lat, lon)}. A

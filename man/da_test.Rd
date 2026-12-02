@@ -38,7 +38,9 @@ it names the term of interest (the method's \code{term}; see below).}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 matched to the samples of \code{counts} by name when both have names,
-else by position.}
+else by position.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{For a model method (\code{design = "model"} in
 \code{list_da_tests()}), the covariates to adjust for: column names of

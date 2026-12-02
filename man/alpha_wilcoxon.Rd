@@ -83,7 +83,9 @@ with a missing value (\code{NA}) are left out, with a warning.}
 \item{data}{A data frame of sample metadata, with a row per sample,
 holding \code{groups} and the variables of \code{formula}. Its rows are
 matched to the samples of \code{x} by name when both have names, else
-by position. Default: \code{NULL}.}
+by position. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{contrast}{\code{alpha_wilcoxon()}, \code{alpha_ttest()}: which two groups
 to compare, as \code{c(group1, group2)}; effects are \code{group1} minus

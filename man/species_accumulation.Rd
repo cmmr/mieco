@@ -36,7 +36,9 @@ named). Samples whose group is \code{NA} are left out. Default: \code{NULL},
 all samples together.}
 
 \item{data}{A data frame of sample metadata (matched to the samples by
-row name, else in order), when \code{groups} names one of its columns.}
+row name, else in order), when \code{groups} names one of its columns.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{permutations}{For \code{method = "random"}: the number of random orders
 (default \code{100}), or a matrix with one order of the samples per row

@@ -49,7 +49,9 @@ dropped.}
 holding the column named in \code{groups}. Rows are matched to the
 samples in \code{counts} by row name, and rows for other samples are
 ignored; without row names, they must be in the same order as the
-samples. Default: \code{NULL}.}
+samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{n_features}{The numbers of features to try (\code{mixOmics}'
 \code{test.keepX}): a vector of whole numbers, tried for every

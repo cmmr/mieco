@@ -37,7 +37,9 @@ factor's levels give their order; other values are sorted.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of
-\code{counts} by name when both have names, else by position.}
+\code{counts} by name when both have names, else by position.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{subgroups}{Subclasses within the classes, for the Wilcoxon step:
 the name of a column of \code{data}, or one value per sample. \code{NULL}

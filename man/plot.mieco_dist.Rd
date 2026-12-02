@@ -28,7 +28,9 @@ separated by white lines and labelled with the group; numeric ones
 sort the samples from smallest to largest.}
 
 \item{data}{A data frame of sample metadata, with one row per sample, when
-\code{groups} names one of its columns.}
+\code{groups} names one of its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{col}{The colour scale, from the smallest value to the largest.
 Defaults to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"YlOrRd"} palette, light

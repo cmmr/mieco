@@ -40,7 +40,9 @@ are left out, with a warning.}
 
 \item{data}{A data frame of sample metadata, with one row per sample
 (matched to \code{counts} by row names when both have them), when \code{y} names
-one of its columns. Default: \code{NULL}}
+one of its columns. Default: \code{NULL}
+Samples with a missing value (\code{NA}) in a variable the call uses are left
+out, with a warning: see \link{mieco_missing}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object

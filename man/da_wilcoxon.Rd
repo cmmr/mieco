@@ -61,7 +61,9 @@ as the whole model \code{~ groups}; not used with \code{formula}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of
-\code{counts} by name when both have names, else by position.}
+\code{counts} by name when both have names, else by position.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{contrast}{Which samples to compare, as \code{c(treatment, reference)},
 two values of \code{groups}. A positive effect means more abundant in

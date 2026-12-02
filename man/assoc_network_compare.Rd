@@ -45,7 +45,9 @@ group (the first level of a factor, else the first in sorted
 order), \code{y} from those of the second.}
 
 \item{data}{A data frame with the samples' metadata, when \code{groups} is a
-column name.}
+column name.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{assoc_args}{A list of the arguments that made the associations of
 \code{x} and \code{y} (besides \code{counts}), for \code{\link[=feature_assoc]{feature_assoc()}} with the

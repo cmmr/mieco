@@ -57,8 +57,7 @@
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error
-#'   mieco_warning mieco_na_dropped
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped
 #'
 #' @examples
 #'

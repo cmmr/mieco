@@ -57,7 +57,9 @@ default) is \code{~ groups}: give \code{formula}, \code{groups}, or both.}
 name when both have names (rows for other samples are left out),
 else by position. A single vector or factor is taken as one
 variable named \code{group}. Not needed when \code{groups} is given as one
-value per sample.}
+value per sample.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{groups}{One variable, as the whole model: \code{groups} alone is
 \code{formula = ~ groups}, given as the name of a column of \code{data} or as

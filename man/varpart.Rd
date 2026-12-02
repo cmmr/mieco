@@ -42,7 +42,9 @@ Name the sets to label them, as in \code{varpart(x, env = ~ ph + temp, space = p
 
 \item{data}{Sample metadata for the sets given as formulas: a data frame
 with one row per sample, matched to the samples of \code{x} by row
-name (or, without row names, in the same order). Default: \code{NULL}.}
+name (or, without row names, in the same order). Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{norm}{Normalize the count table first, as in \code{\link[=rda]{rda()}}: \code{'none'},
 \code{'percent'}, \code{'chord'}, \code{'hellinger'}, \code{'binary'}, \code{'clr'},

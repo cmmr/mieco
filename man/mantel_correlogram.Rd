@@ -41,7 +41,9 @@ per sample), or the names of several (coordinates).}
 sample, whose columns \code{y} and \code{strata} can name. Rows are matched to
 the samples in \code{dm} by row name, and rows for other samples are
 ignored; without row names, they must be in the same order as \code{dm}.
-Default: \code{NULL}.}
+Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{breaks}{The boundaries of the distance classes: an increasing
 numeric vector, \code{n_classes + 1} values from the start of the first

@@ -34,7 +34,9 @@ etc.}
 sample, or the name of a column of \code{data}. As for \code{\link[=plsda]{plsda()}}.}
 
 \item{data}{A data frame with a column named by \code{groups}, its rows
-matched to the samples by name (or in order).}
+matched to the samples by name (or in order).
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{n_features}{The number of features each block's components keep
 (\code{mixOmics}' \code{keepX}): a list with one element per block (matched

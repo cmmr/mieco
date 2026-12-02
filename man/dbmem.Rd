@@ -27,7 +27,9 @@ great-circle distances as a \code{dist}.
 The MEMs' row names are \code{space}'s row names (or a \code{dist}'s labels).}
 
 \item{data}{Optional sample metadata: a data frame with one row per
-sample, whose coordinate columns \code{space} names. Default: \code{NULL}.}
+sample, whose coordinate columns \code{space} names. Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{threshold}{The truncation distance \eqn{t}: samples at most
 \eqn{t} apart are neighbours. \code{NULL} (the default) uses the

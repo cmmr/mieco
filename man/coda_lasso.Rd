@@ -63,7 +63,9 @@ warning.}
 
 \item{data}{A data frame of sample metadata, with one row per sample
 (matched to \code{counts} by row names when both have them), when \code{y},
-\code{given} or \code{folds} name its columns. Default: \code{NULL}}
+\code{given} or \code{folds} name its columns. Default: \code{NULL}
+Samples with a missing value (\code{NA}) in a variable the call uses are left
+out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{Covariates to adjust for (age, sex, BMI): a one-sided
 formula over the columns of \code{data} (such as \code{~ age + sex}), the names

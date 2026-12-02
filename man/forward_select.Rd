@@ -41,7 +41,9 @@ from a partial model. Default: \code{NULL}, every column of \code{data}
 holding the variables in \code{formula} (and \code{strata}). Rows are
 matched to the samples of \code{x} by row name, and rows for other
 samples are ignored; without row names, they must be in the
-samples' order.}
+samples' order.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{norm}{Normalize the incoming counts. Options are:
 \itemize{

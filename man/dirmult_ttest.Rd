@@ -38,7 +38,9 @@ must be at least two. A factor's unused levels are dropped.}
 holding the columns named in \code{groups} or \code{strata}. Rows are matched
 to the samples in \code{counts} by row name, and rows for other samples
 are ignored; without row names, they must be in the same order as
-the samples. Default: \code{NULL}.}
+the samples. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{contrast}{Which samples to compare, as \code{c(treatment, reference)},
 two values of \code{groups}. A positive \code{log2_fc} means more abundant in

@@ -42,7 +42,9 @@ name of \code{data}, or one value per sample): the same as \code{groups}.}
 holding the columns named in \code{groups}, \code{formula}, or \code{strata}.
 Rows are matched to the samples in \code{dm} by row name, and rows for
 other samples are ignored; without row names, they must be in the
-same order as \code{dm}. Default: \code{NULL}.}
+same order as \code{dm}. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{groups}{The one variable to test: a vector or factor with one value per
 sample, matched to the samples in \code{dm} by name when both are named,

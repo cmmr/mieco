@@ -26,7 +26,9 @@ the x axis. Default \code{NULL}: one box of all the samples.}
 
 \item{data}{A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when \code{groups} names one of
-its columns.}
+its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{legend}{For groups: where to put the legend of the samples'
 colours, a keyword for \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"}

@@ -40,7 +40,9 @@ default) is \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of
-\code{counts} by name when both have names, else by position.}
+\code{counts} by name when both have names, else by position.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{groups}{One variable, as the whole model \code{~ groups}: the name of a
 column of \code{data}, or a vector with one value per sample. Not used

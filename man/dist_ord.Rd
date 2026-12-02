@@ -33,7 +33,9 @@ others: see \strong{The design} below. Default: \code{NULL}.}
 
 \item{data}{The sample metadata that \code{groups} and \code{given} name
 columns of: a data frame with a row per sample, matched to the
-samples of \code{dm} by row name. Default: \code{NULL}.}
+samples of \code{dm} by row name. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{Column names of \code{data} whose effect is removed before the
 ordination is constrained by \code{groups} (a partial analysis; in a

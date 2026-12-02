@@ -49,7 +49,9 @@ their \code{groups} attribute, if any.}
 
 \item{data}{A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when \code{groups} names one of
-its columns.}
+its columns.
+Samples with a missing group (\code{NA}) are drawn as a group of their
+own: see \link{mieco_missing}.}
 
 \item{axes}{Which two axes to plot, by number, as in \code{\link[=envfit]{envfit()}}. Default
 \code{c(1, 2)}. A result with only one axis (such as \code{\link[=lda]{lda()}} of two

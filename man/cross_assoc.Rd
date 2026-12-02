@@ -39,7 +39,9 @@ in the same order.}
 \item{data}{A data frame of sample metadata, with one row per sample,
 for \code{y}, \code{given} and \code{strata} given as column names (or \code{given} as
 a formula). Rows are matched to \code{x}'s samples by name when it has
-row names, otherwise taken in the same order. Default: \code{NULL}.}
+row names, otherwise taken in the same order. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{method}{The correlation coefficient: \code{'spearman'} (the default),
 \code{'pearson'}, or \code{'kendall'} (tau-b).}

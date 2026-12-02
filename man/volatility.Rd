@@ -37,7 +37,9 @@ No \code{NA}s. Default: \code{NULL}, one group of every sample.}
 sample, holding the columns named in \code{x}, \code{subjects}, \code{states}
 and \code{groups}. When \code{x} names one of its columns, its rows are the
 samples; otherwise they are matched to the names of \code{x} by row
-name, or else taken in order. Default: \code{NULL}.}
+name, or else taken in order. Default: \code{NULL}.
+A missing value (\code{NA}) in a variable the call uses is an error, not
+left out: see \link{mieco_missing}.}
 
 \item{conf_level}{The confidence level of the intervals: a number
 strictly between 0 and 1. Default: \code{0.95}, as q2's chart.}

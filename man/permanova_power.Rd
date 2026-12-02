@@ -35,7 +35,9 @@ Categories (factor, character, or logical).}
 holding the columns named in \code{groups}, \code{formula}, or \code{strata}.
 Rows are matched to the samples in \code{dm} by row name, and rows for
 other samples are ignored; without row names, they must be in the
-same order as \code{dm}. Default: \code{NULL}.}
+same order as \code{dm}. Default: \code{NULL}.
+Samples with a missing value (\code{NA}) in a variable the call uses are
+left out, with a warning: see \link{mieco_missing}.}
 
 \item{sizes}{The study sizes to evaluate: the number of subjects drawn
 from \strong{each} group. A vector of whole numbers gives the same
