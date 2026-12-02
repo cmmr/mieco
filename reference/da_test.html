@@ -102,7 +102,9 @@ it names the term of interest (the method's <code>term</code>; see below).</p></
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata, with a row per sample,
 matched to the samples of <code>counts</code> by name when both have names,
-else by position.</p></dd>
+else by position.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
@@ -240,7 +242,7 @@ over pseudocounts, zero replacements and scale uncertainties.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 Propionibacterium     1  0.25       -1.61 -0.686   0.667        0.8  FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 Staphylococcus        0  0          -2.28 -0.702   0.333        0.5  FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, norm, pseudocount, alpha, p_adjust,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_base</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_base, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The same comparison by every method, with a model method's covariate.</span></span></span>
 <span class="r-in"><span>    <span class="va">meta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>site <span class="op">=</span> <span class="va">grp</span>, depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">ex_counts</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -269,7 +271,7 @@ over pseudocounts, zero replacements and scale uncertainties.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 18 Staphylococcus    depth        0.00267 0.00276    0.965  -0.0324    0.0377</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 3 more columns: p_value &lt;dbl&gt;, p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, norm, pseudocount, conf_level, alpha,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, dof, mean, resid_sd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, dof, mean, resid_sd, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Which features each method finds.</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span></span>

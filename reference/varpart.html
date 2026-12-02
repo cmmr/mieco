@@ -112,7 +112,9 @@ Name the sets to label them, as in <code>varpart(x, env = ~ ph + temp, space = p
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Sample metadata for the sets given as formulas: a data frame
 with one row per sample, matched to the samples of <code>x</code> by row
-name (or, without row names, in the same order). Default: <code>NULL</code>.</p></dd>
+name (or, without row names, in the same order). Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-norm">norm<a class="anchor" aria-label="anchor" href="#arg-norm"></a></dt>

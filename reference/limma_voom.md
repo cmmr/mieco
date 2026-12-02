@@ -67,7 +67,9 @@ limma(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -445,7 +447,8 @@ in human microbiome studies. *Genome Biology*, 25, 247.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, norm, filtered, lib_size,
 #> #   norm_factors, span, voom_xy, voom_line, df_prior, s2_prior, s2_post,
-#> #   df_residual, mean, f_test, conf_level, alpha, p_adjust, log_base
+#> #   df_residual, mean, f_test, conf_level, alpha, p_adjust, log_base,
+#> #   n_samples
     plot(res)
 
     plot(res, type = 'voom')
@@ -475,5 +478,5 @@ in human microbiome studies. *Genome Biology*, 25, 247.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, norm, pseudocount, trend,
 #> #   df_prior, s2_prior, s2_post, df_residual, mean, f_test, conf_level, alpha,
-#> #   p_adjust, log_base
+#> #   p_adjust, log_base, n_samples
 ```

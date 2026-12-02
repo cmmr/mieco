@@ -56,7 +56,9 @@ dist_ord(
 
   The sample metadata that `groups` and `given` name columns of: a data
   frame with a row per sample, matched to the samples of `dm` by row
-  name. Default: `NULL`.
+  name. Default: `NULL`. Samples with a missing value (`NA`) in a
+  variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - given:
 

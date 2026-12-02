@@ -55,7 +55,9 @@ volatility(
   holding the columns named in `x`, `subjects`, `states` and `groups`.
   When `x` names one of its columns, its rows are the samples; otherwise
   they are matched to the names of `x` by row name, or else taken in
-  order. Default: `NULL`.
+  order. Default: `NULL`. A missing value (`NA`) in a variable the call
+  uses is an error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - conf_level:
 

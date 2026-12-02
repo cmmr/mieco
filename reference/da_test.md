@@ -50,6 +50,9 @@ da_test(
 
   A data frame of sample metadata, with a row per sample, matched to the
   samples of `counts` by name when both have names, else by position.
+  Samples with a missing value (`NA`) in a variable the call uses are
+  left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - given:
 
@@ -286,7 +289,7 @@ uncertainties.
 #> 5 Propionibacterium     1  0.25       -1.61 -0.686   0.667        0.8  FALSE
 #> 6 Staphylococcus        0  0          -2.28 -0.702   0.333        0.5  FALSE
 #> # Attributes: method, contrast, n, norm, pseudocount, alpha, p_adjust,
-#> #   log_base
+#> #   log_base, n_samples
 
     # The same comparison by every method, with a model method's covariate.
     meta <- data.frame(site = grp, depth = rowSums(ex_counts))
@@ -315,7 +318,7 @@ uncertainties.
 #> 18 Staphylococcus    depth        0.00267 0.00276    0.965  -0.0324    0.0377
 #> # … 3 more columns: p_value <dbl>, p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, formula, groups, norm, pseudocount, conf_level, alpha,
-#> #   p_adjust, log_base, design, dof, mean, resid_sd
+#> #   p_adjust, log_base, design, dof, mean, resid_sd, n_samples
 
     # Which features each method finds.
     x <- rbind(

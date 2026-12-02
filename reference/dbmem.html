@@ -95,7 +95,9 @@ great-circle distances as a <code>dist</code>.</p></li>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Optional sample metadata: a data frame with one row per
-sample, whose coordinate columns <code>space</code> names. Default: <code>NULL</code>.</p></dd>
+sample, whose coordinate columns <code>space</code> names. Default: <code>NULL</code>.
+A missing value (<code>NA</code>) in a variable the call uses is an error, not
+left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>

@@ -118,7 +118,9 @@ must be at least two. A factor's unused levels are dropped.</p></dd>
 holding the columns named in <code>groups</code> or <code>strata</code>. Rows are matched
 to the samples in <code>counts</code> by row name, and rows for other samples
 are ignored; without row names, they must be in the same order as
-the samples. Default: <code>NULL</code>.</p></dd>
+the samples. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-contrast">contrast<a class="anchor" aria-label="anchor" href="#arg-contrast"></a></dt>
@@ -427,7 +429,7 @@ Computational Biology</em>, 22, e1014728.
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7        8.32    1.53   -1.11      3.81     0.28  -0.448   6.79 0.0163</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   conf_level, p_adjust, seed, log_base</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   conf_level, p_adjust, seed, log_base, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="dirmult_ttest-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -451,7 +453,7 @@ Computational Biology</em>, 22, e1014728.
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7        8.37    1.56   -0.774    4.57      0.28  -0.448   6.84 0.0279</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   conf_level, p_adjust, seed, log_base</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   conf_level, p_adjust, seed, log_base, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The default contrast: the first group ('placebo', in sorted order)</span></span></span>
 <span class="r-in"><span>    <span class="co"># against the rest.</span></span></span>

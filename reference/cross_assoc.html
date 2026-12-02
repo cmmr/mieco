@@ -107,7 +107,9 @@ in the same order.</p></dd>
 <dd><p>A data frame of sample metadata, with one row per sample,
 for <code>y</code>, <code>given</code> and <code>strata</code> given as column names (or <code>given</code> as
 a formula). Rows are matched to <code>x</code>'s samples by name when it has
-row names, otherwise taken in the same order. Default: <code>NULL</code>.</p></dd>
+row names, otherwise taken in the same order. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>

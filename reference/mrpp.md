@@ -50,7 +50,9 @@ mrpp(
   holding `groups` (and `strata`) as columns. Rows are matched to the
   samples in `dm` by row name, and rows for other samples are ignored;
   without row names, they must be in the same order as `dm`. Default:
-  `NULL`.
+  `NULL`. Samples with a missing value (`NA`) in a variable the call
+  uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - weights:
 
@@ -326,8 +328,8 @@ Function Approach*. Springer, New York.
     # The same, with the groups as a vector.
     res <- mrpp(dm, meta$treatment)
     as.data.frame(res)
-#>   test stat_name statistic p_value         z n_perm
-#> 1 mrpp     delta 0.2243903   0.001 -7.321666    999
+#>   test stat_name statistic p_value         z n_perm n_samples
+#> 1 mrpp     delta 0.2243903   0.001 -7.321666    999        30
 
     # Permuting only within sites.
     mrpp(dm, 'treatment', meta, strata = 'site')

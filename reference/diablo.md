@@ -52,7 +52,9 @@ diablo(
 - data:
 
   A data frame with a column named by `groups`, its rows matched to the
-  samples by name (or in order).
+  samples by name (or in order). Samples with a missing value (`NA`) in
+  a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - n_features:
 

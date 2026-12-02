@@ -133,7 +133,9 @@ default) is <code>~ groups</code>: give <code>formula</code>, <code>groups</code
 name when both have names (rows for other samples are left out),
 else by position. A single vector or factor is taken as one
 variable named <code>group</code>. Not needed when <code>groups</code> is given as one
-value per sample.</p></dd>
+value per sample.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
@@ -478,7 +480,8 @@ methods for human gut 16S rRNA microbiome data (2026). <em>bioRxiv</em>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7  F2      statussevere   2.94   0.304   9.65 4.96e-22   3.96e-21   TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 12 F3      age            0.0626 0.0218  2.87  0.00409     0.0328   TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, alpha, p_adjust, log_base, max_iters, tol,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   pseudocount, coef, var, vcov, design, bias, n_iters, resid_sd, mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   pseudocount, coef, var, vcov, design, bias, n_iters, resid_sd, mean,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A volcano plot of one covariate, here the first: moderate vs mild.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
@@ -498,7 +501,7 @@ methods for human gut 16S rRNA microbiome data (2026). <em>bioRxiv</em>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject_robust &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, alpha, p_adjust, log_base, max_iters,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   tol, var_quantile, pseudocount, coef, var, vcov, dof, design, bias,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_iters, resid_sd, mean, sample_fractions, sensitivity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_iters, resid_sd, mean, sample_fractions, n_samples, sensitivity</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># ANCOMBC's preprocessing, done first: keep features present in at</span></span></span>
 <span class="r-in"><span>    <span class="co"># least 10% of samples (prv_cut = 0.1), and samples with at least 10</span></span></span>

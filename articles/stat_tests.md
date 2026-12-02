@@ -534,11 +534,11 @@ do.call(rbind, lapply(tests, function (test)
   as.data.frame(dist_test(dm, test, 'Species', iris)) ))
 #> Warning: Some squared distances to group centres are negative, and were set to
 #> 0.
-#>        test stat_name    statistic p_value           z n_perm
-#> 1    anosim         R   0.85763011   0.001  79.3963367    999
-#> 2      mrpp     delta   0.05794548   0.001 -78.9020283    999
-#> 3 permanova         F 532.74262193   0.001 577.5590509    999
-#> 4  permdisp         F   0.56763808   0.573  -0.4401028    999
+#>        test stat_name    statistic p_value           z n_perm n_samples
+#> 1    anosim         R   0.85763011   0.001  79.3963367    999       150
+#> 2      mrpp     delta   0.05794548   0.001 -78.9020283    999       150
+#> 3 permanova         F 532.74262193   0.001 577.5590509    999       150
+#> 4  permdisp         F   0.56763808   0.573  -0.4401028    999       150
 ```
 
 ## Reproducibility

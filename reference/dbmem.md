@@ -44,7 +44,9 @@ dbmem(
 - data:
 
   Optional sample metadata: a data frame with one row per sample, whose
-  coordinate columns `space` names. Default: `NULL`.
+  coordinate columns `space` names. Default: `NULL`. A missing value
+  (`NA`) in a variable the call uses is an error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - threshold:
 

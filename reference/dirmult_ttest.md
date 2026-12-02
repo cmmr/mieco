@@ -55,7 +55,9 @@ dirmult_ttest(
   columns named in `groups` or `strata`. Rows are matched to the samples
   in `counts` by row name, and rows for other samples are ignored;
   without row names, they must be in the same order as the samples.
-  Default: `NULL`.
+  Default: `NULL`. Samples with a missing value (`NA`) in a variable the
+  call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - contrast:
 
@@ -405,7 +407,7 @@ Computational Biology*, 22, e1014728.
 #> 7 b7        8.32    1.53   -1.11      3.81     0.28  -0.448   6.79 0.0163
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,
-#> #   conf_level, p_adjust, seed, log_base
+#> #   conf_level, p_adjust, seed, log_base, n_samples
     plot(res)
 
 
@@ -429,7 +431,7 @@ Computational Biology*, 22, e1014728.
 #> 7 b7        8.37    1.56   -0.774    4.57      0.28  -0.448   6.84 0.0279
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,
-#> #   conf_level, p_adjust, seed, log_base
+#> #   conf_level, p_adjust, seed, log_base, n_samples
 
     # The default contrast: the first group ('placebo', in sorted order)
     # against the rest.

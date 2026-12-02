@@ -114,7 +114,9 @@ sample, or the name of a column of <code>data</code>. As for <code><a href="plsd
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame with a column named by <code>groups</code>, its rows
-matched to the samples by name (or in order).</p></dd>
+matched to the samples by name (or in order).
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-n-features">n_features<a class="anchor" aria-label="anchor" href="#arg-n-features"></a></dt>

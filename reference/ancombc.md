@@ -74,7 +74,10 @@ ancombc2(
   rows are matched to the samples of `counts` by name when both have
   names (rows for other samples are left out), else by position. A
   single vector or factor is taken as one variable named `group`. Not
-  needed when `groups` is given as one value per sample.
+  needed when `groups` is given as one value per sample. Samples with a
+  missing value (`NA`) in a variable the call uses are left out, with a
+  warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -478,7 +481,8 @@ methods for human gut 16S rRNA microbiome data (2026). *bioRxiv*
 #> 7  F2      statussevere   2.94   0.304   9.65 4.96e-22   3.96e-21   TRUE
 #> 12 F3      age            0.0626 0.0218  2.87  0.00409     0.0328   TRUE
 #> # Attributes: method, formula, alpha, p_adjust, log_base, max_iters, tol,
-#> #   pseudocount, coef, var, vcov, design, bias, n_iters, resid_sd, mean
+#> #   pseudocount, coef, var, vcov, design, bias, n_iters, resid_sd, mean,
+#> #   n_samples
 
     # A volcano plot of one covariate, here the first: moderate vs mild.
     plot(res)
@@ -498,7 +502,7 @@ methods for human gut 16S rRNA microbiome data (2026). *bioRxiv*
 #> # … 1 more column: reject_robust <lgl>
 #> # Attributes: method, formula, groups, alpha, p_adjust, log_base, max_iters,
 #> #   tol, var_quantile, pseudocount, coef, var, vcov, dof, design, bias,
-#> #   n_iters, resid_sd, mean, sample_fractions, sensitivity
+#> #   n_iters, resid_sd, mean, sample_fractions, n_samples, sensitivity
 
     # ANCOMBC's preprocessing, done first: keep features present in at
     # least 10% of samples (prv_cut = 0.1), and samples with at least 10

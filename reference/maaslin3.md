@@ -62,7 +62,9 @@ maaslin3(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -466,7 +468,7 @@ Statistical Software*, 82(13), 1-26.
 #> #   reject_abundance <lgl>, reject_prevalence <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, norm, transform, alpha,
-#> #   p_adjust, log_base, mean, prevalence, resid_sd
+#> #   p_adjust, log_base, mean, prevalence, resid_sd, n_samples
     plot(res)
 
     plot(res, model = 'prevalence')
@@ -496,7 +498,7 @@ Statistical Software*, 82(13), 1-26.
 #> #   reject_abundance <lgl>, reject_prevalence <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, norm, transform, alpha, p_adjust,
-#> #   log_base, mean, prevalence, resid_sd
+#> #   log_base, mean, prevalence, resid_sd, n_samples
 
     # Two samples from each of 20 subjects: a random intercept per subject.
     meta$subject <- rep(sprintf('s%02d', 1:20), 2)
@@ -523,5 +525,5 @@ Statistical Software*, 82(13), 1-26.
 #> #   reject_abundance <lgl>, reject_prevalence <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, random, norm, transform, alpha,
-#> #   p_adjust, log_base, mean, prevalence, resid_sd, random_sd
+#> #   p_adjust, log_base, mean, prevalence, resid_sd, random_sd, n_samples
 ```

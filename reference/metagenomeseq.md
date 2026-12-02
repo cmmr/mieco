@@ -61,7 +61,9 @@ metagenomeseq_zig(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - contrast:
 
@@ -423,7 +425,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 1 more column: flag <chr>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, contrast, n, norm, size_factors, norm_factors, tau,
-#> #   df_prior, s2_prior, smode, alpha, p_adjust, log_base, mean
+#> #   df_prior, s2_prior, smode, alpha, p_adjust, log_base, mean, n_samples
     plot(res)
 
 
@@ -449,5 +451,5 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, norm_factors, lib_size,
 #> #   zero_coef, n_iters, converged, df_prior, s2_prior, s2_post, df_residual,
-#> #   mean, alpha, p_adjust, log_base
+#> #   mean, alpha, p_adjust, log_base, n_samples
 ```

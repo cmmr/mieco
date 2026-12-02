@@ -53,7 +53,10 @@ species_accumulation(
 - data:
 
   A data frame of sample metadata (matched to the samples by row name,
-  else in order), when `groups` names one of its columns.
+  else in order), when `groups` names one of its columns. Samples with a
+  missing value (`NA`) in a variable the call uses are left out, with a
+  warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - permutations:
 

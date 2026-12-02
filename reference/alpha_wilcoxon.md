@@ -110,7 +110,9 @@ alpha_cor(
   A data frame of sample metadata, with a row per sample, holding
   `groups` and the variables of `formula`. Its rows are matched to the
   samples of `x` by name when both have names, else by position.
-  Default: `NULL`.
+  Default: `NULL`. Samples with a missing value (`NA`) in a variable the
+  call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - contrast:
 
@@ -432,7 +434,7 @@ for the same tests of each feature of a count table.
 #> 1 shannon  A      C          8     8    64     1       0.287          0.282
 #> 2 observed A      C          8     8    64     1       7              7
 #> # … 3 more columns: ci_lower <dbl>, ci_upper <dbl>, p_value <dbl>
-#> # Attributes: method, contrast, conf_level, values
+#> # Attributes: method, n_samples, contrast, conf_level, values
 
     # Every pair of groups.
     alpha_ttest(adiv, 'diet', meta, pairwise = TRUE)
@@ -447,7 +449,7 @@ for the same tests of each feature of a count table.
 #> 5 observed A      C          8     8 28.9  21.4   7.5     6.48    8.52    15.7
 #> 6 observed B      C          8     8 29.4  21.4   8       7.1     8.9     19.2
 #> # … 4 more columns: dof <dbl>, cohen_d <dbl>, p_value <dbl>, p_adjusted <dbl>
-#> # Attributes: method, var_equal, conf_level, p_adjust, values
+#> # Attributes: method, n_samples, var_equal, conf_level, p_adjust, values
 
     # All groups, with Dunn's tests of each pair.
     res <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE)
@@ -458,7 +460,7 @@ for the same tests of each feature of a count table.
 #>   <chr>    <int>    <int> <dbl> <dbl>           <dbl>    <dbl>
 #> 1 shannon     24        3  18.2     2           0.793 0.000109
 #> 2 observed    24        3  16.6     2           0.723 0.000245
-#> # Attributes: method, posthoc, p_adjust, pairwise, values
+#> # Attributes: method, n_samples, posthoc, p_adjust, pairwise, values
 #> 
 #> # A data.frame: 6 × 10
 #> # Dunn's tests (p-values adjusted by Holm's method)
@@ -484,8 +486,8 @@ for the same tests of each feature of a count table.
 #> 2 shannon  age       1   0.000169   0.000169   0.127     20    0.725
 #> 3 observed diet      2 321        161        252         20 6.44e-15
 #> 4 observed age       1   3.9        3.9        6.12      20   0.0224
-#> # Attributes: method, formula, groups, by, conf_level, p_adjust, pairwise,
-#> #   random, random_sd, resid_sd, values
+#> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,
+#> #   pairwise, random, random_sd, resid_sd, values
 #> 
 #> # A data.frame: 6 × 11
 #> # Pairwise contrasts (p-values adjusted by Holm's method)
@@ -507,5 +509,5 @@ for the same tests of each feature of a count table.
 #>   <chr>    <int>    <dbl>     <dbl> <dbl>    <dbl>    <dbl>   <dbl>
 #> 1 shannon     24   0.0473      2190    22      NaN      NaN   0.826
 #> 2 observed    24   0.16        1930    22      NaN      NaN   0.454
-#> # Attributes: method, correlation, conf_level, values
+#> # Attributes: method, n_samples, correlation, conf_level, values
 ```

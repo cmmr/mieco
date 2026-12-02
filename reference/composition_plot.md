@@ -50,7 +50,9 @@ composition_plot(
 - data:
 
   A data frame of sample metadata, with one row per sample, when
-  `groups` names one of its columns.
+  `groups` names one of its columns. Samples with a missing group (`NA`)
+  are drawn as a group of their own: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - feature_groups:
 

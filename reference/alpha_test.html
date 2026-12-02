@@ -102,7 +102,9 @@ values, or both: see <code><a href="alpha_tests.html">list_alpha_tests()</a></co
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata, with a row per sample,
 matched to the samples of <code>x</code> by row name when both have names,
-else by position. Default: <code>NULL</code>.</p></dd>
+else by position. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
@@ -205,7 +207,7 @@ of count tables.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;int&gt;    &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;           &lt;dbl&gt;    &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon     30        3  19.4     2           0.67  6.07e-05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed    30        3  20.9     2           0.721 2.87e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, values</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Dunn's tests of each pair of groups.</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_test</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'kruskal'</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
@@ -237,7 +239,7 @@ of count tables.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed treatment     2 680      340       569        26 3.46e-22</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed age           1   1.36     1.36      2.27     26    0.144</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed Residuals    26  15.5      0.598   NaN       NaN      NaN</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, by, conf_level, r_squared,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   adj_r_squared, values</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A numeric variable.</span></span></span>
@@ -248,7 +250,7 @@ of count tables.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;int&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon     30  0.00245      4480    28      NaN      NaN   0.99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed    30  0.0243       4390    28      NaN      NaN   0.899</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, correlation, conf_level, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, correlation, conf_level, values</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

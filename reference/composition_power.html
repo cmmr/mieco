@@ -108,7 +108,9 @@ or the name of a column of <code>data</code>.</p></dd>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Sample metadata, holding the column named in <code>groups</code>.
-Default: <code>NULL</code>.</p></dd>
+Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-pi">pi<a class="anchor" aria-label="anchor" href="#arg-pi"></a></dt>

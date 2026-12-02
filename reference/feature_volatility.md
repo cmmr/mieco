@@ -67,7 +67,9 @@ feature_volatility(
   holding the columns named in `subjects`, `states` and `groups`. Rows
   are matched to the samples in `counts` by row name, and rows for other
   samples are ignored; without row names, they must be in the samples'
-  order. Default: `NULL`.
+  order. Default: `NULL`. A missing value (`NA`) in a variable the call
+  uses is an error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - n_features:
 

@@ -109,7 +109,9 @@ sample, holding the columns named in <code>x</code>, <code>subjects</code> and
 of <code>x</code>, or the sample names of a count table or <code>dm</code>), and rows
 for other samples are ignored; without row names, they must be in
 the samples' order. When <code>x</code> names one of its columns, its rows
-are the samples. Default: <code>NULL</code>.</p></dd>
+are the samples. Default: <code>NULL</code>.
+A missing value (<code>NA</code>) in a variable the call uses is an error, not
+left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-baseline">baseline<a class="anchor" aria-label="anchor" href="#arg-baseline"></a></dt>

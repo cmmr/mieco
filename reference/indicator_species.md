@@ -57,7 +57,9 @@ indicator_species(
   columns named in `groups` or `strata`. Rows are matched to the samples
   in `counts` by row name, and rows for other samples are ignored;
   without row names, they must be in the same order as the samples.
-  Default: `NULL`.
+  Default: `NULL`. Samples with a missing value (`NA`) in a variable the
+  call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - margin:
 
@@ -370,7 +372,7 @@ Science*, 17, 809-818.
 #> 5 f5      a+b+c                    7        3 0.935     1 0.875  NA
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,
-#> #   permutation, means
+#> #   permutation, means, n_samples
 
     # The original analysis of Dufrene & Legendre: single groups only.
     indicator_species(x, grp, max_order = 1, cpus = 1)
@@ -385,7 +387,7 @@ Science*, 17, 809-818.
 #> 5 f5      a                        1        1 0.57  0.325   1     0.895
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,
-#> #   permutation, means
+#> #   permutation, means, n_samples
 
     # Correlations, allowing negative associations.
     indicator_species(x, grp, index = 'r_g', negative = TRUE, cpus = 1)
@@ -400,7 +402,7 @@ Science*, 17, 809-818.
 #> 5 f5      b                        2        1  0.103    NA    NA   0.894
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,
-#> #   permutation, means
+#> #   permutation, means, n_samples
 
     plot(res)
 ```

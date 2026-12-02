@@ -109,7 +109,9 @@ No <code>NA</code>s. Default: <code>NULL</code>, one group of every sample.</p><
 sample, holding the columns named in <code>x</code>, <code>subjects</code>, <code>states</code>
 and <code>groups</code>. When <code>x</code> names one of its columns, its rows are the
 samples; otherwise they are matched to the names of <code>x</code> by row
-name, or else taken in order. Default: <code>NULL</code>.</p></dd>
+name, or else taken in order. Default: <code>NULL</code>.
+A missing value (<code>NA</code>) in a variable the call uses is an error, not
+left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>

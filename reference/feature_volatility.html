@@ -124,7 +124,9 @@ group of every sample.</p></dd>
 sample, holding the columns named in <code>subjects</code>, <code>states</code> and
 <code>groups</code>. Rows are matched to the samples in <code>counts</code> by row name,
 and rows for other samples are ignored; without row names, they
-must be in the samples' order. Default: <code>NULL</code>.</p></dd>
+must be in the samples' order. Default: <code>NULL</code>.
+A missing value (<code>NA</code>) in a variable the call uses is an error, not
+left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-n-features">n_features<a class="anchor" aria-label="anchor" href="#arg-n-features"></a></dt>

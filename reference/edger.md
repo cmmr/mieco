@@ -52,7 +52,9 @@ edger(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -379,7 +381,8 @@ abundance analysis. *Briefings in Bioinformatics*, 26(2), bbaf130.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, norm, filtered, lib_size,
 #> #   norm_factors, dispersion, average_ql, df_prior, s2_prior, s2, s2_post,
-#> #   df_residual, mean, abundance_trend, robust, alpha, p_adjust, log_base
+#> #   df_residual, mean, abundance_trend, robust, alpha, p_adjust, log_base,
+#> #   n_samples
     plot(res)
 
     plot(res, type = 'ql_disp')

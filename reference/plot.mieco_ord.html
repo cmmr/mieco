@@ -127,7 +127,9 @@ their <code>groups</code> attribute, if any.</p></dd>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when <code>groups</code> names one of
-its columns.</p></dd>
+its columns.
+Samples with a missing group (<code>NA</code>) are drawn as a group of their
+own: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-axes">axes<a class="anchor" aria-label="anchor" href="#arg-axes"></a></dt>

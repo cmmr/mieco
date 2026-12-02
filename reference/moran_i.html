@@ -106,7 +106,9 @@ names, or a <code>dist</code>'s labels) when it has them.</p></dd>
 sample, whose columns <code>x</code> and <code>space</code> can name. Rows are matched to
 the samples of <code>space</code> by row name, and rows for other samples are
 ignored; without row names, they must be in the same order.
-Default: <code>NULL</code>.</p></dd>
+Default: <code>NULL</code>.
+A missing value (<code>NA</code>) in a variable the call uses is an error, not
+left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-style">style<a class="anchor" aria-label="anchor" href="#arg-style"></a></dt>

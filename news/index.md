@@ -144,6 +144,17 @@
     method;
     [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md) no
     longer takes `test` or `reduced`.
+  - Errors are classed conditions that code can catch by class: every
+    error from mieco’s R code is a `mieco_error`; a bad argument or
+    input is a `mieco_input_error` (with fields `arg`, `samples` and
+    `columns`), metadata that can’t be matched to the samples a
+    `mieco_match_error`, and a missing value where no sample can be left
+    out a `mieco_na_error`. The warning for samples left out for missing
+    metadata is a `mieco_na_dropped`. See
+    [`?mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md).
+    Messages of the shared argument checks no longer start with R’s
+    [`stopifnot()`](https://rdrr.io/r/base/stopifnot.html) text (such as
+    `cpus > 0 is not TRUE`).
 
 - mieco covers a whole microbial ecology analysis: besides alpha and
   beta diversity, it ordinates samples and tests what explains their
@@ -790,6 +801,28 @@
   [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
   needs `groups` or a `formula` (use `formula = ~ .` to test every
   column of `data`). `permutations` is limited to 1e8.
+
+- One rule for missing metadata, in every function that takes sample
+  metadata (`groups`, `data`, `given`, `formula`, `strata`, `y`, …):
+  samples with a missing value (`NA`) in a variable the call uses are
+  left out of the counts or distances too, with one warning (class
+  `mieco_na_dropped`) that names them and the columns. Tests report the
+  number of samples used: the new `n_samples` of a `mieco_test` (and its
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
+  column), and the `n_samples` attribute of alpha diversity and
+  differential abundance results. Previously some functions stopped,
+  some dropped samples silently, and
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
+  warned in its own words. Longitudinal methods, batch corrections,
+  [`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md),
+  [`qmp_rarefy()`](https://cmmr.github.io/mieco/reference/qmp.md),
+  [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md),
+  [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md),
+  [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md) and
+  [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
+  keep an error instead (class `mieco_na_error`), as leaving a sample
+  out would change what the others mean; see
+  [`?mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - New [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) runs
   a distance-based redundancy analysis (db-RDA): the axes of a `dist`

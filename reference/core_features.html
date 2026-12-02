@@ -121,7 +121,9 @@ columns. Samples whose group is <code>NA</code> are left out. Default:
 <dd><p>Optional sample metadata: a data frame with one row per
 sample, holding <code>groups</code> as a column. Rows are matched to the
 samples in <code>counts</code> by row name; without row names, they must be in
-the same order as the samples. Default: <code>NULL</code>.</p></dd>
+the same order as the samples. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-detection">detection<a class="anchor" aria-label="anchor" href="#arg-detection"></a></dt>

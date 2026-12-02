@@ -58,7 +58,9 @@ dirmult_lm(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -416,7 +418,8 @@ loads.
 #> # … 50 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, scale_model, scale_sd, se_type,
-#> #   n_draws, pseudocount, alpha, p_adjust, seed, log_base, mean, resid_sd
+#> #   n_draws, pseudocount, alpha, p_adjust, seed, log_base, mean, resid_sd,
+#> #   n_samples
     plot(res)
 
 
@@ -441,7 +444,7 @@ loads.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, scale_model, scale_sd, load_sd,
 #> #   se_type, n_draws, pseudocount, alpha, p_adjust, seed, log_base, mean,
-#> #   resid_sd
+#> #   resid_sd, n_samples
 
     # Which decisions hold over a range of scale uncertainties.
     sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sds = TRUE, n_draws = 100)

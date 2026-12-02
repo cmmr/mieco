@@ -1450,6 +1450,16 @@ Tools for programmatic access and configuration.
 - [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
   [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
   mieco's Functions Fit Together
+- [`mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)
+  : Missing Values in Sample Metadata
+- [`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_input_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_match_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_na_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_warning`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_na_dropped`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  : Errors and Warnings mieco Raises
 - [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md) :
   Number of CPU Cores
 - [`blas_threads()`](https://cmmr.github.io/mieco/reference/blas_threads.md)

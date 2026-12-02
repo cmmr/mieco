@@ -795,7 +795,7 @@ res_ancom[order(-res_ancom$W), ]
 #> # … 140 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, groups, sig_test, p_adjust, alpha, tau, theta, cutoff,
-#> #   pseudocount
+#> #   pseudocount, n_samples
 table(changed = changed, rejected = res_ancom$reject)
 #>        rejected
 #> changed FALSE TRUE
@@ -841,7 +841,7 @@ res_dm[order(res_dm$p_adjusted), ]
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,
-#> #   conf_level, p_adjust, seed, log_base
+#> #   conf_level, p_adjust, seed, log_base, n_samples
 table(changed = changed, rejected = res_dm$reject)
 #>        rejected
 #> changed FALSE TRUE
@@ -1025,7 +1025,7 @@ res_bc[order(res_bc$p_adjusted), ]
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, alpha, p_adjust, log_base, max_iters, tol,
 #> #   var_quantile, pseudocount, coef, var, vcov, dof, design, bias, n_iters,
-#> #   resid_sd, mean, sample_fractions, sensitivity
+#> #   resid_sd, mean, sample_fractions, n_samples, sensitivity
 table(changed = changed[keep], rejected = res_bc$reject)
 #>        rejected
 #> changed FALSE TRUE

@@ -103,7 +103,9 @@ between batches removed with the batch effects.</p></dd>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data.frame of sample metadata, with the columns that
 <code>batch</code> and <code>formula</code> name. Rows are matched to the samples by
-name, or else by position.</p></dd>
+name, or else by position.
+A missing value (<code>NA</code>) in a variable the call uses is an error, not
+left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>

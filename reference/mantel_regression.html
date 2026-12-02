@@ -117,7 +117,9 @@ sample, whose Euclidean distances are used.</p></dd>
 columns <code>formula</code>, <code>...</code>, and <code>strata</code> can name. Rows are matched to
 the samples in <code>dm</code> by row name, and rows for other samples are
 ignored; without row names, they must be in the same order as <code>dm</code>.
-Default: <code>NULL</code>.</p></dd>
+Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>

@@ -55,7 +55,9 @@ first_differences(
   names of a count table or `dm`), and rows for other samples are
   ignored; without row names, they must be in the samples' order. When
   `x` names one of its columns, its rows are the samples. Default:
-  `NULL`.
+  `NULL`. A missing value (`NA`) in a variable the call uses is an
+  error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - baseline:
 

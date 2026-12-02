@@ -57,7 +57,10 @@ moran_i(
   Optional sample metadata: a data frame with one row per sample, whose
   columns `x` and `space` can name. Rows are matched to the samples of
   `space` by row name, and rows for other samples are ignored; without
-  row names, they must be in the same order. Default: `NULL`.
+  row names, they must be in the same order. Default: `NULL`. A missing
+  value (`NA`) in a variable the call uses is an error, not left out:
+  see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - style:
 

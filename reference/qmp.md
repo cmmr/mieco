@@ -34,7 +34,9 @@ qmp_rarefy(counts, load, data = NULL, margin = 1L, seed = 0L, cpus = n_cpus())
   holding `load` as a column. Rows are matched to the samples in
   `counts` by row name, and rows for other samples are ignored; without
   row names, they must be in the same order as the samples. Default:
-  `NULL`.
+  `NULL`. A missing value (`NA`) in a variable the call uses is an
+  error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - margin:
 

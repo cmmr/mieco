@@ -60,7 +60,10 @@ forward_select(
   Sample metadata: a data frame with one row per sample, holding the
   variables in `formula` (and `strata`). Rows are matched to the samples
   of `x` by row name, and rows for other samples are ignored; without
-  row names, they must be in the samples' order.
+  row names, they must be in the samples' order. Samples with a missing
+  value (`NA`) in a variable the call uses are left out, with a warning:
+  see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - norm:
 
@@ -375,7 +378,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(bray(counts), ~ ph + temp + depth + site, meta)
     attr(fs, 'selected')
 #> ~ph + temp
-#> <environment: 0x556bf92d7920>
+#> <environment: 0x56220c896720>
     varpart(bray(counts), env = attr(fs, 'selected'), site = ~ site, data = meta)
 #> Variation partitioning by db-RDA: 40 samples, 2 sets
 #> Total inertia: 1.5469

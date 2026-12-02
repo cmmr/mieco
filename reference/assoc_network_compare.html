@@ -125,7 +125,9 @@ order), <code>y</code> from those of the second.</p></dd>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame with the samples' metadata, when <code>groups</code> is a
-column name.</p></dd>
+column name.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-assoc-args">assoc_args<a class="anchor" aria-label="anchor" href="#arg-assoc-args"></a></dt>

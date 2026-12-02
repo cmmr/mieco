@@ -46,7 +46,9 @@ alpha_power(
 - data:
 
   Sample metadata, holding the column named in `groups`. Default:
-  `NULL`.
+  `NULL`. Samples with a missing value (`NA`) in a variable the call
+  uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - test:
 

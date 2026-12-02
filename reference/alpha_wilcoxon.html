@@ -168,7 +168,9 @@ with a missing value (<code>NA</code>) are left out, with a warning.</p></dd>
 <dd><p>A data frame of sample metadata, with a row per sample,
 holding <code>groups</code> and the variables of <code>formula</code>. Its rows are
 matched to the samples of <code>x</code> by name when both have names, else
-by position. Default: <code>NULL</code>.</p></dd>
+by position. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-contrast">contrast<a class="anchor" aria-label="anchor" href="#arg-contrast"></a></dt>
@@ -435,7 +437,7 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A      C          8     8    64     1       0.287          0.282</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed A      C          8     8    64     1       7              7</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 3 more columns: ci_lower &lt;dbl&gt;, ci_upper &lt;dbl&gt;, p_value &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, conf_level, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, contrast, conf_level, values</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every pair of groups.</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_ttest</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
@@ -450,7 +452,7 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed A      C          8     8 28.9  21.4   7.5     6.48    8.52    15.7</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C          8     8 29.4  21.4   8       7.1     8.9     19.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 4 more columns: dof &lt;dbl&gt;, cohen_d &lt;dbl&gt;, p_value &lt;dbl&gt;, p_adjusted &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, var_equal, conf_level, p_adjust, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, var_equal, conf_level, p_adjust, values</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># All groups, with Dunn's tests of each pair.</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_kruskal</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
@@ -461,7 +463,7 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;int&gt;    &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;           &lt;dbl&gt;    &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon     24        3  18.2     2           0.793 0.000109</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed    24        3  16.6     2           0.723 0.000245</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, posthoc, p_adjust, pairwise, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, posthoc, p_adjust, pairwise, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Dunn's tests (p-values adjusted by Holm's method)</span>
@@ -487,8 +489,8 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  age       1   0.000169   0.000169   0.127     20    0.725</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 observed diet      2 321        161        252         20 6.44e-15</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed age       1   3.9        3.9        6.12      20   0.0224</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, by, conf_level, p_adjust, pairwise,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   random, random_sd, resid_sd, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   pairwise, random, random_sd, resid_sd, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Pairwise contrasts (p-values adjusted by Holm's method)</span>
@@ -510,7 +512,7 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;int&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon     24   0.0473      2190    22      NaN      NaN   0.826</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed    24   0.16        1930    22      NaN      NaN   0.454</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, correlation, conf_level, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, correlation, conf_level, values</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -75,7 +75,9 @@ deseq2_lrt(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -489,7 +491,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Attributes: method, formula, groups, design, norm, size_factors, fit_type,
 #> #   trend, prior_var, test, alpha, p_adjust, filter_threshold, log_base,
 #> #   dispersion, disp_gene, disp_trend, disp_map, disp_outlier, cooks_outlier,
-#> #   refitted, converged, mean
+#> #   refitted, converged, mean, n_samples
 
     # The same with shrunk log fold changes, and a likelihood ratio test.
     res <- deseq2(x, groups = 'trt', data = meta, shrink = 'apeglm', cpus = 1)
@@ -516,5 +518,5 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Attributes: method, formula, design, norm, size_factors, fit_type, trend,
 #> #   prior_var, test, alpha, p_adjust, filter_threshold, log_base, dispersion,
 #> #   disp_gene, disp_trend, disp_map, disp_outlier, cooks_outlier, refitted,
-#> #   converged, mean
+#> #   converged, mean, n_samples
 ```

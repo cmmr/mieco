@@ -76,7 +76,9 @@ da_lm(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - contrast:
 
@@ -378,7 +380,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 7 b7       1.04     0.875     1.21  17.7   3.89     0.072 -0.299 7.26e-05
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, contrast, n, norm, pseudocount, var_equal, conf_level,
-#> #   alpha, p_adjust, log_base
+#> #   alpha, p_adjust, log_base, n_samples
 
     # With relative abundances (TSS), as the benchmarks.
     da_wilcoxon(x, grp, norm = 'percent', p_adjust = 'BH')
@@ -394,7 +396,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 6 b6          0     0      -0.126 0.0789     0.1        0.1  FALSE
 #> 7 b7          0     0      -0.133 0.0909     0.1        0.1  FALSE
 #> # Attributes: method, contrast, n, norm, pseudocount, alpha, p_adjust,
-#> #   log_base
+#> #   log_base, n_samples
 
     # A linear model, adjusted for a covariate.
     meta <- data.frame(trt = grp, age = c(30, 41, 52, 33, 45, 50))
@@ -418,7 +420,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, norm, pseudocount, conf_level, alpha,
-#> #   p_adjust, log_base, design, dof, mean, resid_sd
+#> #   p_adjust, log_base, design, dof, mean, resid_sd, n_samples
     plot(res)
 
 ```

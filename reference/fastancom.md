@@ -48,7 +48,9 @@ fastancom(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -337,7 +339,8 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 90 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, alpha, detect_rate, ref_rate,
-#> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean
+#> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,
+#> #   n_samples
     plot(res)
 
     plot(res, type = 'volcano')
@@ -366,5 +369,6 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 1 more column: reject <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, alpha, detect_rate, ref_rate,
-#> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean
+#> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,
+#> #   n_samples
 ```

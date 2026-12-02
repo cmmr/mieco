@@ -127,7 +127,9 @@ number.</p></dd>
 holding the columns named in <code>treatment</code>, <code>time</code>, <code>strata</code> or
 <code>plots</code>. Rows are matched to the samples in <code>counts</code> by row name,
 and rows for other samples are ignored; without row names, they
-must be in the same order as the samples. Default: <code>NULL</code>.</p></dd>
+must be in the same order as the samples. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>

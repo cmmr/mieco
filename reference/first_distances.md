@@ -51,7 +51,9 @@ first_distances(
   holding the columns named in `subjects` and `states`. Rows are matched
   to the samples in `dm` by row name, and rows for other samples are
   ignored; without row names, they must be in the same order as `dm`.
-  Default: `NULL`.
+  Default: `NULL`. A missing value (`NA`) in a variable the call uses is
+  an error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - baseline:
 

@@ -126,7 +126,9 @@ measures</strong>). <code>NULL</code> (the default) is <code>~ groups</code>.</p
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata, with the variables of
 <code>groups</code> or <code>formula</code>. Its rows are matched to the samples of
-<code>counts</code> by name when both have names, else by position.</p></dd>
+<code>counts</code> by name when both have names, else by position.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
@@ -482,7 +484,7 @@ Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   reject_abundance &lt;lgl&gt;, reject_prevalence &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm, transform, alpha,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, mean, prevalence, resid_sd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, mean, prevalence, resid_sd, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="maaslin3-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, model <span class="op">=</span> <span class="st">'prevalence'</span><span class="op">)</span></span></span>
@@ -512,7 +514,7 @@ Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   reject_abundance &lt;lgl&gt;, reject_prevalence &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, design, norm, transform, alpha, p_adjust,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_base, mean, prevalence, resid_sd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_base, mean, prevalence, resid_sd, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Two samples from each of 20 subjects: a random intercept per subject.</span></span></span>
 <span class="r-in"><span>    <span class="va">meta</span><span class="op">$</span><span class="va">subject</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'s%02d'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
@@ -539,7 +541,7 @@ Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   reject_abundance &lt;lgl&gt;, reject_prevalence &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, random, norm, transform, alpha,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, mean, prevalence, resid_sd, random_sd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, mean, prevalence, resid_sd, random_sd, n_samples</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

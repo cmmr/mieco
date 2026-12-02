@@ -134,7 +134,9 @@ order) the reference, as DESeq2 does. Fixed effects only. <code>NULL</code>
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata, with the variables of
 <code>groups</code> or <code>formula</code>. Its rows are matched to the samples of
-<code>counts</code> by name when both have names, else by position.</p></dd>
+<code>counts</code> by name when both have names, else by position.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
@@ -490,7 +492,7 @@ abundance analysis. <em>Briefings in Bioinformatics</em>, 26, bbaf130.
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm, size_factors, fit_type,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   trend, prior_var, test, alpha, p_adjust, filter_threshold, log_base,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   dispersion, disp_gene, disp_trend, disp_map, disp_outlier, cooks_outlier,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   refitted, converged, mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   refitted, converged, mean, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The same with shrunk log fold changes, and a likelihood ratio test.</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">deseq2</span><span class="op">(</span><span class="va">x</span>, groups <span class="op">=</span> <span class="st">'trt'</span>, data <span class="op">=</span> <span class="va">meta</span>, shrink <span class="op">=</span> <span class="st">'apeglm'</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
@@ -517,7 +519,7 @@ abundance analysis. <em>Briefings in Bioinformatics</em>, 26, bbaf130.
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, design, norm, size_factors, fit_type, trend,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   prior_var, test, alpha, p_adjust, filter_threshold, log_base, dispersion,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   disp_gene, disp_trend, disp_map, disp_outlier, cooks_outlier, refitted,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   converged, mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   converged, mean, n_samples</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

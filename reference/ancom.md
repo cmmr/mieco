@@ -51,7 +51,9 @@ ancom(
   columns named in `groups` or `strata`. Rows are matched to the samples
   in `counts` by row name, and rows for other samples are ignored;
   without row names, they must be in the same order as the samples.
-  Default: `NULL`.
+  Default: `NULL`. Samples with a missing value (`NA`) in a variable the
+  call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - margin:
 
@@ -282,7 +284,7 @@ Microbiology*, 8, 2114.
 #> 6 b6          0  FALSE
 #> 7 b7          1  FALSE
 #> # Attributes: method, groups, sig_test, p_adjust, alpha, tau, theta, cutoff,
-#> #   pseudocount
+#> #   pseudocount, n_samples
     plot(res)
 
 
@@ -300,5 +302,5 @@ Microbiology*, 8, 2114.
 #> 5 Propionibacterium     0  FALSE
 #> 6 Staphylococcus        0  FALSE
 #> # Attributes: method, groups, sig_test, p_adjust, alpha, tau, theta, cutoff,
-#> #   pseudocount
+#> #   pseudocount, n_samples
 ```

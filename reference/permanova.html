@@ -113,7 +113,9 @@ name of <code>data</code>, or one value per sample): the same as <code>groups</c
 holding the columns named in <code>groups</code>, <code>formula</code>, or <code>strata</code>.
 Rows are matched to the samples in <code>dm</code> by row name, and rows for
 other samples are ignored; without row names, they must be in the
-same order as <code>dm</code>. Default: <code>NULL</code>.</p></dd>
+same order as <code>dm</code>. Default: <code>NULL</code>.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
@@ -385,8 +387,8 @@ community data: a comment on distance-based redundancy analysis.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># F, p-value and z-score as one row, and adonis2()'s table.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        test stat_name statistic p_value        z n_perm</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 permanova         F  3.442219   0.001 8.274905    999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        test stat_name statistic p_value        z n_perm n_samples</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 permanova         F  3.442219   0.001 8.274905    999        30</span>
 <span class="r-in"><span>    <span class="va">res</span><span class="op">$</span><span class="va">table</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutation test for PERMANOVA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model tested as a whole</span>

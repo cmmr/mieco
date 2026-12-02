@@ -914,7 +914,7 @@ largest W differentially abundant:</p>
 <span><span class="co">#&gt; # … 140 more rows</span></span>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more rows</span></span>
 <span><span class="co">#&gt; # Attributes: method, groups, sig_test, p_adjust, alpha, tau, theta, cutoff,</span></span>
-<span><span class="co">#&gt; #   pseudocount</span></span>
+<span><span class="co">#&gt; #   pseudocount, n_samples</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>changed <span class="op">=</span> <span class="va">changed</span>, rejected <span class="op">=</span> <span class="va">res_ancom</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        rejected</span></span>
 <span><span class="co">#&gt; changed FALSE TRUE</span></span>
@@ -951,7 +951,7 @@ version, with Welch’s t-test; <code>contrast</code> is
 <span><span class="co">#&gt; # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span></span>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more rows</span></span>
 <span><span class="co">#&gt; # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,</span></span>
-<span><span class="co">#&gt; #   conf_level, p_adjust, seed, log_base</span></span>
+<span><span class="co">#&gt; #   conf_level, p_adjust, seed, log_base, n_samples</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>changed <span class="op">=</span> <span class="va">changed</span>, rejected <span class="op">=</span> <span class="va">res_dm</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        rejected</span></span>
 <span><span class="co">#&gt; changed FALSE TRUE</span></span>
@@ -1097,7 +1097,7 @@ them).</p>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more rows</span></span>
 <span><span class="co">#&gt; # Attributes: method, formula, alpha, p_adjust, log_base, max_iters, tol,</span></span>
 <span><span class="co">#&gt; #   var_quantile, pseudocount, coef, var, vcov, dof, design, bias, n_iters,</span></span>
-<span><span class="co">#&gt; #   resid_sd, mean, sample_fractions, sensitivity</span></span>
+<span><span class="co">#&gt; #   resid_sd, mean, sample_fractions, n_samples, sensitivity</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>changed <span class="op">=</span> <span class="va">changed</span><span class="op">[</span><span class="va">keep</span><span class="op">]</span>, rejected <span class="op">=</span> <span class="va">res_bc</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        rejected</span></span>
 <span><span class="co">#&gt; changed FALSE TRUE</span></span>

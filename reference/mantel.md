@@ -52,6 +52,9 @@ mantel(
   columns `y` and `strata` can name. Rows are matched to the samples in
   `dm` by row name, and rows for other samples are ignored; without row
   names, they must be in the same order as `dm`. Default: `NULL`.
+  Samples with a missing value (`NA`) in a variable the call uses are
+  left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - method:
 

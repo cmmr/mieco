@@ -66,7 +66,9 @@ assoc_network_compare(
 - data:
 
   A data frame with the samples' metadata, when `groups` is a column
-  name.
+  name. Samples with a missing value (`NA`) in a variable the call uses
+  are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - assoc_args:
 

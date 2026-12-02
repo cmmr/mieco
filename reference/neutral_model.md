@@ -49,7 +49,9 @@ neutral_model(
   Optional sample metadata: a data frame with one row per sample,
   holding `groups` as a column. Rows are matched to the samples in
   `counts` by row name; without row names, they must be in the same
-  order as the samples. Default: `NULL`.
+  order as the samples. Default: `NULL`. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - pool:
 

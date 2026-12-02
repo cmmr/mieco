@@ -55,7 +55,9 @@ cca(
   columns named in `groups` or `formula`. Rows are matched to the
   samples in `counts` by row name, and rows for other samples are
   ignored; without row names, they must be in the same order as the
-  samples. Default: `NULL`.
+  samples. Default: `NULL`. Samples with a missing value (`NA`) in a
+  variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 

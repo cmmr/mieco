@@ -58,7 +58,9 @@ permanova(
   columns named in `groups`, `formula`, or `strata`. Rows are matched to
   the samples in `dm` by row name, and rows for other samples are
   ignored; without row names, they must be in the same order as `dm`.
-  Default: `NULL`.
+  Default: `NULL`. Samples with a missing value (`NA`) in a variable the
+  call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -376,8 +378,8 @@ community data: a comment on distance-based redundancy analysis.
 
     # F, p-value and z-score as one row, and adonis2()'s table.
     as.data.frame(res)
-#>        test stat_name statistic p_value        z n_perm
-#> 1 permanova         F  3.442219   0.001 8.274905    999
+#>        test stat_name statistic p_value        z n_perm n_samples
+#> 1 permanova         F  3.442219   0.001 8.274905    999        30
     res$table
 #> Permutation test for PERMANOVA
 #> Model tested as a whole

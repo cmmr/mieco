@@ -69,7 +69,10 @@ varpart(
 
   Sample metadata for the sets given as formulas: a data frame with one
   row per sample, matched to the samples of `x` by row name (or, without
-  row names, in the same order). Default: `NULL`.
+  row names, in the same order). Default: `NULL`. Samples with a missing
+  value (`NA`) in a variable the call uses are left out, with a warning:
+  see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - norm:
 

@@ -590,11 +590,11 @@ left out here, where <code>Species</code> has three.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="../reference/dist_test.html">dist_test</a></span><span class="op">(</span><span class="va">dm</span>, <span class="va">test</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Some squared distances to group centres are negative, and were set to</span></span>
 <span><span class="co">#&gt; 0.</span></span>
-<span><span class="co">#&gt;        test stat_name    statistic p_value           z n_perm</span></span>
-<span><span class="co">#&gt; 1    anosim         R   0.85763011   0.001  79.3963367    999</span></span>
-<span><span class="co">#&gt; 2      mrpp     delta   0.05794548   0.001 -78.9020283    999</span></span>
-<span><span class="co">#&gt; 3 permanova         F 532.74262193   0.001 577.5590509    999</span></span>
-<span><span class="co">#&gt; 4  permdisp         F   0.56763808   0.573  -0.4401028    999</span></span></code></pre></div>
+<span><span class="co">#&gt;        test stat_name    statistic p_value           z n_perm n_samples</span></span>
+<span><span class="co">#&gt; 1    anosim         R   0.85763011   0.001  79.3963367    999       150</span></span>
+<span><span class="co">#&gt; 2      mrpp     delta   0.05794548   0.001 -78.9020283    999       150</span></span>
+<span><span class="co">#&gt; 3 permanova         F 532.74262193   0.001 577.5590509    999       150</span></span>
+<span><span class="co">#&gt; 4  permdisp         F   0.56763808   0.573  -0.4401028    999       150</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>

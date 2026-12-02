@@ -53,7 +53,9 @@ linda(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -364,7 +366,7 @@ Transactions on Information Theory*, 21, 32-40.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, standardize, zero_handling,
 #> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,
-#> #   resid_sd
+#> #   resid_sd, n_samples
     plot(res)
 
 
@@ -389,7 +391,7 @@ Transactions on Information Theory*, 21, 32-40.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, standardize, zero_handling,
 #> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,
-#> #   resid_sd
+#> #   resid_sd, n_samples
 
     # Two samples from each of 15 subjects: a random intercept per subject.
     meta$subject <- rep(sprintf('s%02d', 1:15), 2)
@@ -412,5 +414,5 @@ Transactions on Information Theory*, 21, 32-40.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, standardize, zero_handling,
 #> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,
-#> #   resid_sd, random, random_sd
+#> #   resid_sd, random, random_sd, n_samples
 ```

@@ -49,7 +49,9 @@ lefse(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - subgroups:
 
@@ -431,7 +433,7 @@ analysis of the samples, not LEfSe's score),
 #> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.6
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,
-#> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means
+#> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, n_samples
     plot(res)
 
 
@@ -455,7 +457,7 @@ analysis of the samples, not LEfSe's score),
 #> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.6
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,
-#> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means
+#> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, n_samples
 
     # Every clade of a taxonomy (matched to the features by position),
     # and LEfSe's cladogram.
@@ -492,7 +494,8 @@ analysis of the samples, not LEfSe's score),
 #> #   kw_stat <dbl>, p_value <dbl>, p_adjusted <dbl>, wilcoxon <lgl>,
 #> #   lda_score <dbl>, reject <lgl>
 #> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,
-#> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, tree, ranks
+#> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, tree,
+#> #   ranks, n_samples
     plot(res, type = 'circular')
 
 ```

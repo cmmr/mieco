@@ -112,7 +112,9 @@ all samples together.</p></dd>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata (matched to the samples by
-row name, else in order), when <code>groups</code> names one of its columns.</p></dd>
+row name, else in order), when <code>groups</code> names one of its columns.
+Samples with a missing value (<code>NA</code>) in a variable the call uses are
+left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>

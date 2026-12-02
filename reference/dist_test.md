@@ -49,7 +49,10 @@ dist_test(
 
   Optional sample metadata: a data frame with one row per sample,
   holding `groups`, `given` (and `strata`) as columns. Rows are matched
-  to the samples in `dm` by row name. Default: `NULL`.
+  to the samples in `dm` by row name. Default: `NULL`. Samples with a
+  missing value (`NA`) in a variable the call uses are left out, with a
+  warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - given:
 
@@ -202,11 +205,11 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
     tests <- setdiff(list_dist_tests(val = 'id', groups = 'categorical'), 'mirkat')
     do.call(rbind, lapply(tests, function (m)
       as.data.frame(dist_test(dm, m, 'treatment', meta, cpus = 1)) ))
-#>        test stat_name  statistic p_value         z n_perm
-#> 1    anosim         R  0.3216543   0.001  6.741598    999
-#> 2      mrpp     delta  0.2243903   0.001 -7.321666    999
-#> 3 permanova         F  3.4422193   0.001  8.274905    999
-#> 4  permdisp         F 15.6818804   0.001 13.423920    999
+#>        test stat_name  statistic p_value         z n_perm n_samples
+#> 1    anosim         R  0.3216543   0.001  6.741598    999        30
+#> 2      mrpp     delta  0.2243903   0.001 -7.321666    999        30
+#> 3 permanova         F  3.4422193   0.001  8.274905    999        30
+#> 4  permdisp         F 15.6818804   0.001 13.423920    999        30
 
     # A numeric variable.
     dist_test(dm, 'adonis2', 'ph', meta)

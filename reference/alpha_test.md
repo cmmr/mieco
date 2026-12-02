@@ -57,7 +57,9 @@ alpha_test(
 
   A data frame of sample metadata, with a row per sample, matched to the
   samples of `x` by row name when both have names, else by position.
-  Default: `NULL`.
+  Default: `NULL`. Samples with a missing value (`NA`) in a variable the
+  call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - given:
 
@@ -211,7 +213,7 @@ tests of distances and of count tables.
 #>   <chr>    <int>    <int> <dbl> <dbl>           <dbl>    <dbl>
 #> 1 shannon     30        3  19.4     2           0.67  6.07e-05
 #> 2 observed    30        3  20.9     2           0.721 2.87e-05
-#> # Attributes: method, values
+#> # Attributes: method, n_samples, values
 
     # Dunn's tests of each pair of groups.
     res <- alpha_test(adiv, 'kruskal', 'treatment', meta, pairwise = TRUE)
@@ -243,7 +245,7 @@ tests of distances and of count tables.
 #> 4 observed treatment     2 680      340       569        26 3.46e-22
 #> 5 observed age           1   1.36     1.36      2.27     26    0.144
 #> 6 observed Residuals    26  15.5      0.598   NaN       NaN      NaN
-#> # Attributes: method, formula, groups, by, conf_level, r_squared,
+#> # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,
 #> #   adj_r_squared, values
 
     # A numeric variable.
@@ -254,5 +256,5 @@ tests of distances and of count tables.
 #>   <chr>    <int>    <dbl>     <dbl> <dbl>    <dbl>    <dbl>   <dbl>
 #> 1 shannon     30  0.00245      4480    28      NaN      NaN   0.99
 #> 2 observed    30  0.0243       4390    28      NaN      NaN   0.899
-#> # Attributes: method, correlation, conf_level, values
+#> # Attributes: method, n_samples, correlation, conf_level, values
 ```

@@ -54,7 +54,9 @@ maaslin2(
 
   A data frame of sample metadata, with the variables of `groups` or
   `formula`. Its rows are matched to the samples of `counts` by name
-  when both have names, else by position.
+  when both have names, else by position. Samples with a missing value
+  (`NA`) in a variable the call uses are left out, with a warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - groups:
 
@@ -393,7 +395,7 @@ Statistical Software*, 82(13), 1-26.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, norm, transform,
 #> #   analysis_method, alpha, p_adjust, filters, log_base, mean, prevalence,
-#> #   resid_sd
+#> #   resid_sd, n_samples
     plot(res)
 
 
@@ -417,7 +419,7 @@ Statistical Software*, 82(13), 1-26.
 #> # … 2 more columns: reject <lgl>, flag <chr>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, norm, transform, analysis_method,
-#> #   alpha, p_adjust, filters, log_base, mean, prevalence, resid_sd
+#> #   alpha, p_adjust, filters, log_base, mean, prevalence, resid_sd, n_samples
 
     # The design column's variable and level, as MaAsLin 2's `metadata`
     # and `value`.
@@ -446,5 +448,5 @@ Statistical Software*, 82(13), 1-26.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, design, random, norm, transform,
 #> #   analysis_method, alpha, p_adjust, filters, log_base, mean, prevalence,
-#> #   resid_sd, random_sd
+#> #   resid_sd, random_sd, n_samples
 ```

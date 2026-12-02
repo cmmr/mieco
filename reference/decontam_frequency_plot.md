@@ -59,7 +59,9 @@ decontam_frequency_plot(
   holding `conc`, `neg` or `batch` as columns. Rows are matched to the
   samples in `counts` by row name, and rows for other samples are
   ignored; without row names, they must be in the same order as the
-  samples. Default: `NULL`.
+  samples. Default: `NULL`. A missing value (`NA`) in a variable the
+  call uses is an error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - margin:
 

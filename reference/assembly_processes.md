@@ -77,7 +77,10 @@ plot(x, type = c("bar", "scatter"), ...)
 - data:
 
   A data frame with one row per sample, holding `groups`. Matched to the
-  samples by row names when it has them. Default: `NULL`
+  samples by row names when it has them. Default: `NULL` Samples with a
+  missing value (`NA`) in a variable the call uses are left out, with a
+  warning: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - n_draws:
 

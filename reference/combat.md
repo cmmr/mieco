@@ -52,7 +52,9 @@ combat(
 
   A data.frame of sample metadata, with the columns that `batch` and
   `formula` name. Rows are matched to the samples by name, or else by
-  position.
+  position. A missing value (`NA`) in a variable the call uses is an
+  error, not left out: see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - margin:
 
