@@ -103,7 +103,7 @@ will be applied to the
 #> 6 spiec_easi_glasso         SPIEC-EASI (graphical lasso)   none    similarity
 #> 7     secom_pearson                      SECOM (Pearson)   none    similarity
 #> 8    secom_spearman                     SECOM (Spearman)   none    similarity
-#> 9    secom_distance         SECOM (distance correlation)   none    similarity
+#> 9        secom_dcor         SECOM (distance correlation)   none    similarity
 #>   lower upper fisher_z sparse strict  seed  tree added
 #> 1     0   Inf    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
 #> 2    -1     1    FALSE  FALSE  FALSE FALSE FALSE 0.1.0

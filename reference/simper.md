@@ -122,7 +122,7 @@ are:
 
 - `pair`: The pair of groups, as `"a-b"`.
 
-- `taxon`: The taxon's name (its column number, as text, when `counts`
+- `feature`: The taxon's name (its column number, as text, when `counts`
   has no taxa names).
 
 - `average`: The taxon's mean contribution to the Bray-Curtis
@@ -277,7 +277,7 @@ in Ecology and Evolution*, 3, 89-101.
     res
 #> # A data.frame: 6 × 10
 #> # SIMPER
-#>   pair       taxon             average     sd ratio mean_a mean_b cumsum p_value
+#>   pair       feature           average     sd ratio mean_a mean_b cumsum p_value
 #>   <chr>      <chr>               <dbl>  <dbl> <dbl>  <dbl>  <dbl>  <dbl>   <dbl>
 #> 1 oral-other Streptococcus      0.301  0.199  1.51   478     11.5  0.308      NA
 #> 2 oral-other Bacteroides        0.26   0.314  0.828    3    306    0.574      NA

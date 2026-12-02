@@ -49,16 +49,16 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
 - ...:
 
   Further arguments for the method's function, such as `margin`, `cpus`,
-  [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)'s
+  [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)'s
   `norm`, or
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)'s
+  [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s
   `ref_batch`. Each method keeps its own defaults.
 
 ## Value
 
 The method's result: the corrected table, of class `mieco_batch`, with
 the method's attributes. `batch_correct(counts, 'conqur', batch, ...)`
-is the same as `batch_conqur(counts, batch, ...)`.
+is the same as `conqur(counts, batch, ...)`.
 
 ## Details
 
@@ -67,10 +67,10 @@ is the same as `batch_conqur(counts, batch, ...)`.
 |  |  |
 |----|----|
 | Option / Function Name | Method Name |
-| `mmuphin` | MMUPHin's zero-inflated empirical Bayes ([`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)) |
-| `combat` | ComBat, for continuous values ([`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)) |
-| `combat_seq` | ComBat-seq, negative binomial ([`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)) |
-| `conqur` | ConQuR, conditional quantile regression ([`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)) |
+| `mmuphin` | MMUPHin's zero-inflated empirical Bayes ([`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)) |
+| `combat` | ComBat, for continuous values ([`combat()`](https://cmmr.github.io/mieco/reference/combat.md)) |
+| `combat_seq` | ComBat-seq, negative binomial ([`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)) |
+| `conqur` | ConQuR, conditional quantile regression ([`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)) |
 
 `mmuphin` and `conqur` were designed for zero-inflated microbiome
 counts; `combat` for continuous, roughly normal values (log intensities,
@@ -115,10 +115,10 @@ parallel processing.
 
 ## See also
 
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md),
-[`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md),
-[`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md),
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md),
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
+[`combat()`](https://cmmr.github.io/mieco/reference/combat.md),
+[`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md),
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md),
 [`list_batch_corrections()`](https://cmmr.github.io/mieco/reference/batch_corrections.md);
 [`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md).
 

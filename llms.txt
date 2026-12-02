@@ -66,7 +66,7 @@ especially with large datasets. `mieco` addresses this by providing:
 | Spatial |  | [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md), [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md), [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md) |
 | Differential abundance | [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) | [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md), [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md), [`linda()`](https://cmmr.github.io/mieco/reference/linda.md), [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md), [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md), [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md), [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`edger()`](https://cmmr.github.io/mieco/reference/edger.md), [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md), [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md), [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md), [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md), [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md), [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md), [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md), [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md) |
 | Compositional data | [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md) | [`replace_zeros_mult()`](https://cmmr.github.io/mieco/reference/replace_zeros_mult.md), [`replace_zeros_gbm()`](https://cmmr.github.io/mieco/reference/replace_zeros_cmult.md), [`replace_zeros_sq()`](https://cmmr.github.io/mieco/reference/replace_zeros_cmult.md), [`replace_zeros_bl()`](https://cmmr.github.io/mieco/reference/replace_zeros_cmult.md), [`replace_zeros_czm()`](https://cmmr.github.io/mieco/reference/replace_zeros_cmult.md), [`alr()`](https://cmmr.github.io/mieco/reference/alr.md), [`ilr()`](https://cmmr.github.io/mieco/reference/ilr.md), [`philr()`](https://cmmr.github.io/mieco/reference/philr.md), [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md), [`balance()`](https://cmmr.github.io/mieco/reference/balance.md), [`log_ratio_features()`](https://cmmr.github.io/mieco/reference/log_ratio_features.md), [`variation_array()`](https://cmmr.github.io/mieco/reference/variation_array.md), [`zero_pattern()`](https://cmmr.github.io/mieco/reference/zero_pattern.md), [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md) |
-| Feature associations | [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md) | [`vlr()`](https://cmmr.github.io/mieco/reference/vlr.md), [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md), [`phi_s()`](https://cmmr.github.io/mieco/reference/phi_s.md), [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md), [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md), [`spiec_easi_glasso()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md), [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md), [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md), [`secom_distance()`](https://cmmr.github.io/mieco/reference/secom_pearson.md), [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md), [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md), [`assoc_network_robustness()`](https://cmmr.github.io/mieco/reference/assoc_network_robustness.md), [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md), [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md), [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md) |
+| Feature associations | [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md) | [`vlr()`](https://cmmr.github.io/mieco/reference/vlr.md), [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md), [`phi_s()`](https://cmmr.github.io/mieco/reference/phi_s.md), [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md), [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md), [`spiec_easi_glasso()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md), [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md), [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md), [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md), [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md), [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md), [`assoc_network_robustness()`](https://cmmr.github.io/mieco/reference/assoc_network_robustness.md), [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md), [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md), [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md) |
 | Absolute abundance |  | [`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md), [`qmp_rarefy()`](https://cmmr.github.io/mieco/reference/qmp.md) |
 | Community types |  | [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md), [`valencia()`](https://cmmr.github.io/mieco/reference/valencia.md), [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md) |
 | Source tracking |  | [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md) |
@@ -74,9 +74,9 @@ especially with large datasets. `mieco` addresses this by providing:
 | Core and shared features |  | [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`core_abundance()`](https://cmmr.github.io/mieco/reference/core_features.md), [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md) (Venn and UpSet plots) |
 | Community assembly |  | [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md), [`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md) (NRI), [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md) (NTI), [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md), [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md), [`raup_crick_null()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md), [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md) (QPEN), [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`niche_breadth_community()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md), [`weighted_nodf()`](https://cmmr.github.io/mieco/reference/nodf.md), [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md) (nestedness) |
 | Longitudinal |  | [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md), [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md), [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md) |
-| Batch correction | [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) | [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md), [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md), [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md), [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md), [`batch_conqur_tune()`](https://cmmr.github.io/mieco/reference/batch_conqur_tune.md) |
+| Batch correction | [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) | [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md), [`combat()`](https://cmmr.github.io/mieco/reference/combat.md), [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md), [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md), [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md) |
 | Prediction |  | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
-| Plotting |  | [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results; [`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md), [`abundance_heatmap()`](https://cmmr.github.io/mieco/reference/abundance_heatmap.md), [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md), [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) |
+| Plotting |  | [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results; [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md), [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md), [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md), [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) |
 | Data preparation |  | [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md), [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md) (also CSS, TMM, RLE and GMPR), [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md), [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md), [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md) |
 
 Each wrapper runs its functions by name, such as
@@ -492,15 +492,15 @@ ComBat-seq, ConQuR).
 
 - [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
   : Batch Correction
-- [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-  : MMUPHin Batch Correction
-- [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)
-  : ComBat Batch Correction
-- [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)
+- [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) :
+  MMUPHin Batch Correction
+- [`combat()`](https://cmmr.github.io/mieco/reference/combat.md) :
+  ComBat Batch Correction
+- [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)
   : ComBat-seq Batch Correction
-- [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
-  : ConQuR Batch Correction
-- [`batch_conqur_tune()`](https://cmmr.github.io/mieco/reference/batch_conqur_tune.md)
+- [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) :
+  ConQuR Batch Correction
+- [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md)
   : Tune ConQuR's Fitting Strategy
 - [`plot(`*`<mieco_batch>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md)
   : Plot a batch correction
@@ -933,6 +933,8 @@ name, and alpha_test() any test of alpha diversity.
 - [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
   [`match_alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
   : Find and Browse Alpha Diversity Tests
+- [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
+  : The Same Table from Any Alpha Diversity Test
 
 ### Power analysis
 
@@ -1081,7 +1083,7 @@ cohesion. feature_assoc() runs any association measure by name.
   : SPIEC-EASI Networks
 - [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
-  [`secom_distance()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
+  [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   : SECOM: Bias-Corrected Correlations
 - [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md)
   : Associations Between Features
@@ -1421,9 +1423,9 @@ than every value.
 Plots drawn straight from a count table, ordered and coloured to be
 read; not compositional analyses themselves.
 
-- [`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md)
+- [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
   : Composition Barplot
-- [`abundance_heatmap()`](https://cmmr.github.io/mieco/reference/abundance_heatmap.md)
+- [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
   : Abundance Heatmap
 - [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md)
   : Ternary Plot
@@ -1445,6 +1447,9 @@ Tools for programmatic access and configuration.
 - [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   : Find and Browse the Wrappers and Their Methods
+- [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
+  [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
+  mieco's Functions Fit Together
 - [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md) :
   Number of CPU Cores
 - [`blas_threads()`](https://cmmr.github.io/mieco/reference/blas_threads.md)

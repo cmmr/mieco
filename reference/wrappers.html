@@ -144,18 +144,18 @@ and columns may be added, and <code>name</code> may change: use <code>id</code> 
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu">list_wrappers</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          wrapper  input selector design      result                 lister</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      alpha_div counts   metric  FALSE     numeric           list_metrics</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       beta_div counts   metric  FALSE  mieco_dist           list_metrics</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      normalize counts     norm  FALSE      matrix             list_norms</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  replace_zeros counts   method  FALSE      matrix list_zero_replacements</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  batch_correct counts   method  FALSE mieco_batch list_batch_corrections</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  feature_assoc counts   method  FALSE  mieco_dist    list_feature_assocs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7       dist_ord     dm   method   TRUE   mieco_ord         list_dist_ords</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8      count_ord counts   method   TRUE   mieco_ord        list_count_ords</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9      dist_test     dm     test   TRUE  mieco_test        list_dist_tests</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10    alpha_test      x     test   TRUE  data.frame       list_alpha_tests</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11       da_test counts     test   TRUE    mieco_da          list_da_tests</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          wrapper  input selector design           result                 lister</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      alpha_div counts   metric  FALSE          numeric           list_metrics</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       beta_div counts   metric  FALSE       mieco_dist           list_metrics</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      normalize counts     norm  FALSE           matrix             list_norms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  replace_zeros counts   method  FALSE           matrix list_zero_replacements</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  batch_correct counts   method  FALSE      mieco_batch list_batch_corrections</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  feature_assoc counts   method  FALSE       mieco_dist    list_feature_assocs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       dist_ord     dm   method   TRUE        mieco_ord         list_dist_ords</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8      count_ord counts   method   TRUE        mieco_ord        list_count_ords</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9      dist_test     dm     test   TRUE       mieco_test        list_dist_tests</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10    alpha_test      x     test   TRUE mieco_alpha_test       list_alpha_tests</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11       da_test counts     test   TRUE         mieco_da          list_da_tests</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   matcher</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1            match_metric</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2            match_metric</span>

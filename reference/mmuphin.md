@@ -9,7 +9,7 @@ the fits and stay zero.
 ## Usage
 
 ``` r
-batch_mmuphin(
+mmuphin(
   counts,
   batch,
   formula = NULL,
@@ -177,9 +177,9 @@ effect.
 
 MMUPHin's adjustment with `zero_inflation = FALSE` is ComBat with
 parametric priors (Johnson et al. 2007;
-[`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md))
-on log2 relative abundances, except for three details of MMUPHin's code,
-which `batch_mmuphin()` keeps so that it matches MMUPHin:
+[`combat()`](https://cmmr.github.io/mieco/reference/combat.md)) on log2
+relative abundances, except for three details of MMUPHin's code, which
+`mmuphin()` keeps so that it matches MMUPHin:
 
 - \\\hat\delta\\ is each batch's **standard deviation** of the
   standardised values, where ComBat uses the variance, so the
@@ -192,9 +192,9 @@ which `batch_mmuphin()` keeps so that it matches MMUPHin:
 
 ## Differences from MMUPHin
 
-`batch_mmuphin()` ports MMUPHin 2.0.0's `adjust_batch()` (MIT license;
-Siyuan Ma, Harvard School of Public Health), and its corrected tables
-agree with it to rounding, except:
+`mmuphin()` ports MMUPHin 2.0.0's `adjust_batch()` (MIT license; Siyuan
+Ma, Harvard School of Public Health), and its corrected tables agree
+with it to rounding, except:
 
 - `counts` is samples \\\times\\ features by default (`margin`); MMUPHin
   takes features \\\times\\ samples.
@@ -267,7 +267,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
 
 ## See also
 
-[`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md);
+[`combat()`](https://cmmr.github.io/mieco/reference/combat.md);
 [`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md);
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md) and
 [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) to check a
@@ -284,7 +284,7 @@ correction.
     batch <- rep(c('run1', 'run2'), each = 10)
     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 
-    x <- batch_mmuphin(counts, batch)
+    x <- mmuphin(counts, batch)
     x
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (MMUPHin Batch Correction)
@@ -327,7 +327,7 @@ correction.
 
     # Keep a covariate's effect: name it in `formula`.
     meta <- data.frame(run = batch, sex = rep(c('F', 'M'), 10))
-    batch_mmuphin(counts, 'run', ~ sex, meta)
+    mmuphin(counts, 'run', ~ sex, meta)
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (MMUPHin Batch Correction)
 #> # 30 of 30 features adjusted

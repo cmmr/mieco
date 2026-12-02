@@ -1,7 +1,6 @@
 # Tune ConQuR's Fitting Strategy
 
-Chooses
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)'s
+Chooses [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s
 reference batch and fitting strategy, as ConQuR's `Tune_ConQuR()`: for
 each candidate reference batch, the taxa are split into bands by
 prevalence (the share of samples where they are present), and in each
@@ -14,7 +13,7 @@ chosen.
 ## Usage
 
 ``` r
-batch_conqur_tune(
+conqur_tune(
   counts,
   batch,
   formula = NULL,
@@ -77,7 +76,7 @@ batch_conqur_tune(
   interpolate:
 
   The candidate values of
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)'s
+  [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s
   arguments (ConQuR's `*_pool` arguments). Every combination is tried,
   except that `lambda_quantile` only varies the lasso and composite
   fits, and `simple_match = TRUE` is one candidate. Defaults: `FALSE`,
@@ -130,8 +129,8 @@ batch_conqur_tune(
 ## Value
 
 The corrected table of the chosen reference batch and strategies, as
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)'s
-(method `"conqur"`), with two more attributes:
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s (method
+`"conqur"`), with two more attributes:
 
 - `strategies`:
 
@@ -148,15 +147,14 @@ The corrected table of the chosen reference batch and strategies, as
 ## Details
 
 Every candidate is a full
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
-run on the band's taxa, so tuning costs the number of reference batches
-times the number of strategies. Each \\R^2\\ uses the samples with any
-count in the table scored.
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) run on
+the band's taxa, so tuning costs the number of reference batches times
+the number of strategies. Each \\R^2\\ uses the samples with any count
+in the table scored.
 
 ## Differences from ConQuR
 
-As
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)'s,
+As [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s,
 plus: the taxa keep their order (ConQuR's `Tune_ConQuR()` returns them
 grouped by band); band edges are given directly (`prevalence`) rather
 than by `frequencyL`, `frequencyU` and `cutoff`; the \\R^2\\ is
@@ -174,7 +172,7 @@ quantile regression. *Nature Communications*, 13, 5418.
 
 ## See also
 
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)
 
 ## Examples
 
@@ -186,7 +184,7 @@ quantile regression. *Nature Communications*, 13, 5418.
     batch <- rep(c('b1', 'b2', 'b3'), each = 20)
     counts[21:40, 1:10] <- counts[21:40, 1:10] * 3
 
-    x <- batch_conqur_tune(
+    x <- conqur_tune(
       counts, batch, ref_batch = c('b1', 'b2'),
       prevalence = c(0, 0.5, 1), taus = seq(0.05, 0.95, by = 0.05) )
     attr(x, 'strategies')

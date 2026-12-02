@@ -223,9 +223,9 @@ a term of <code>formula</code>. <code>NULL</code> (the default) for the first te
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with a row per feature (<code>da_lm()</code>: per feature and
 covariate), in the order of <code>counts</code>, of class
-<code>c('mieco_da_wilcoxon', 'mieco_da', 'data.frame')</code>,
-<code>c('mieco_da_ttest', 'mieco_da', 'data.frame')</code>, or
-<code>c('mieco_da_lm', 'mieco_da', 'data.frame')</code>. Every result starts with <code>feature</code>
+<code>c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')</code>,
+<code>c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')</code>, or
+<code>c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')</code>. Every result starts with <code>feature</code>
 (the feature's name, or its index as text) and ends with <code>p_value</code>,
 <code>p_adjusted</code> (adjusted with <code>p_adjust</code>), and <code>reject</code> (<code>p_adjusted &lt;= alpha</code>; <code>FALSE</code> where <code>NaN</code>). In between:</p><ul><li><p><code>da_wilcoxon()</code>: <code>w</code>, Wilcoxon's \(W\) (<code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code>'s
 statistic: the treatment's rank sum minus its smallest possible

@@ -11,7 +11,7 @@ bars gives every drawn feature its own aligned row.
 ## Usage
 
 ``` r
-composition_barplot(
+composition_plot(
   counts,
   groups = NULL,
   data = NULL,
@@ -281,7 +281,7 @@ Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J.
 
 ``` r
     # Four body sites (ex_counts has samples in rows).
-    composition_barplot(ex_counts)
+    composition_plot(ex_counts)
 
 
     # A larger table: 30 samples along a gradient, 40 features in 5 phyla.
@@ -294,12 +294,12 @@ Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J.
     phylum <- rep(c('Firmicutes', 'Bacteroidota', 'Proteobacteria',
                     'Actinobacteriota', 'Verrucomicrobiota'), each = 8)
 
-    composition_barplot(counts, feature_groups = phylum, n_feature_groups = 3)
+    composition_plot(counts, feature_groups = phylum, n_feature_groups = 3)
 
 
     # With panels by group, and the clr heatmap below.
     site <- ifelse(as.integer(sub('S', '', rownames(counts))) <= n / 2, 'A', 'B')
-    res  <- composition_barplot(counts, groups = site, heatmap = TRUE, n_features = 8)
+    res  <- composition_plot(counts, groups = site, heatmap = TRUE, n_features = 8)
 
     res$proportions[, 1:4]
 #>                  S1          S2          S3          S4

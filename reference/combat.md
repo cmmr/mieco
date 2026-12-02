@@ -9,7 +9,7 @@ and scale adjustment of Johnson et al. (2007), a port of
 ## Usage
 
 ``` r
-batch_combat(
+combat(
   counts,
   batch,
   formula = NULL,
@@ -160,9 +160,8 @@ corrected (after `norm`). Attributes:
 
   Each feature's mean value over all samples, before.
 
-See
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-for how the class behaves.
+See [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) for
+how the class behaves.
 
 ## Details
 
@@ -186,7 +185,7 @@ constant within a batch are left unchanged.
 **Which method.** ComBat assumes continuous, roughly normal values: use
 it on log-transformed metabolomics or proteomics, or on clr or log
 relative abundances. For count tables with many zeros,
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)
 (zero-inflated ComBat on log relative abundances, re-closed to counts)
 is designed for microbiome data. As there, covariates that differ
 between batches must be named in `formula`, and corrected values are for
@@ -197,9 +196,9 @@ The non-parametric priors take \\O(F^2 n)\\ time for \\F\\ features and
 
 ## Differences from sva
 
-`batch_combat()` ports sva 3.60.0's `ComBat()` (Artistic License 2.0;
-Jeffrey T. Leek, W. Evan Johnson and the other sva authors). Its
-corrected values agree with `ComBat()` to rounding, except:
+`combat()` ports sva 3.60.0's `ComBat()` (Artistic License 2.0; Jeffrey
+T. Leek, W. Evan Johnson and the other sva authors). Its corrected
+values agree with `ComBat()` to rounding, except:
 
 - `counts` is samples \\\times\\ features by default (`margin`); sva
   takes features \\\times\\ samples. `norm` can transform it first.
@@ -275,7 +274,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
 
 ## See also
 
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md);
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md);
 [`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md);
 [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md).
 
@@ -291,7 +290,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 
     # ComBat on clr values.
-    x <- batch_combat(counts, batch, norm = 'clr')
+    x <- combat(counts, batch, norm = 'clr')
     x
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (ComBat)
@@ -335,7 +334,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
 
 
     # Non-parametric priors, with run1 as the reference.
-    batch_combat(clr, batch, parametric = FALSE, ref_batch = 'run1')
+    combat(clr, batch, parametric = FALSE, ref_batch = 'run1')
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (ComBat)
 #> # 30 of 30 features adjusted

@@ -203,7 +203,8 @@ alpha_cor(
 A data frame, with a row per metric (and pair, term or coefficient), in
 the order of `x`'s columns, then of the pairs (in the groups' order:
 `"a"` with `"b"`, `"a"` with `"c"`, ..., `"b"` with `"c"`, ...) or of
-the terms. Its class is `c('mieco_alpha_wilcoxon', 'data.frame')` (and
+the terms. Its class is
+`c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')` (and
 `_ttest`, `_kruskal`, `_lm` or `_cor`). Every result starts with
 `metric` (the column name of `x`, or for a vector, its variable name)
 and has a `p_value` column; pairwise results also `p_adjusted`. Missing

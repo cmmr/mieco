@@ -12,7 +12,7 @@ non-zero (and the reverse).
 ## Usage
 
 ``` r
-batch_conqur(
+conqur(
   counts,
   batch,
   formula = NULL,
@@ -65,7 +65,7 @@ batch_conqur(
   `batch_ref`). Default `NULL`: the first batch (the first level of a
   factor, else the smallest value), as the paper's "standard ConQuR"
   figures. ConQuR's authors advise choosing it deliberately, or with
-  [`batch_conqur_tune()`](https://cmmr.github.io/mieco/reference/batch_conqur_tune.md).
+  [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md).
 
 - margin:
 
@@ -173,11 +173,10 @@ Attributes:
 
   Each taxon's mean count over all samples, before.
 
-See
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-for how the class behaves. ConQuR estimates no batch effect parameters,
-so [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws only
-the means.
+See [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) for
+how the class behaves. ConQuR estimates no batch effect parameters, so
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws only the
+means.
 
 ## Details
 
@@ -213,11 +212,11 @@ rather than for testing.
 
 ## Differences from ConQuR
 
-`batch_conqur()` is a clean-room implementation of ConQuR 2.0's
-`ConQuR()` and `ConQuR_libsize()` (Wodan Ling and Michael C. Wu; GPL-3):
-written from the paper and ConQuR's documentation, and checked against
-its outputs. Given ConQuR's own random draws, it reproduces its
-corrected counts, except:
+`conqur()` is a clean-room implementation of ConQuR 2.0's `ConQuR()` and
+`ConQuR_libsize()` (Wodan Ling and Michael C. Wu; GPL-3): written from
+the paper and ConQuR's documentation, and checked against its outputs.
+Given ConQuR's own random draws, it reproduces its corrected counts,
+except:
 
 - `counts` may be samples \\\times\\ taxa or the transpose (`margin`)
   and any of mieco's table types; covariates are a `formula` over `data`
@@ -302,10 +301,10 @@ model selection theory. *The Annals of Statistics*, 36, 1108–1126.
 
 ## See also
 
-[`batch_conqur_tune()`](https://cmmr.github.io/mieco/reference/batch_conqur_tune.md);
+[`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md);
 [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md);
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md),
-[`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md);
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
+[`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md);
 [`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md).
 
 ## Examples
@@ -319,7 +318,7 @@ model selection theory. *The Annals of Statistics*, 36, 1108–1126.
     batch <- rep(c('b1', 'b2', 'b3'), each = 20)
     counts[21:40, 1:10] <- counts[21:40, 1:10] * 3
 
-    x <- batch_conqur(counts, batch, taus = seq(0.05, 0.95, by = 0.05))
+    x <- conqur(counts, batch, taus = seq(0.05, 0.95, by = 0.05))
     x
 #> # A matrix: 60 samples × 30 features
 #> # Batch-corrected (ConQuR)

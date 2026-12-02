@@ -132,8 +132,9 @@ linda(
 
 ## Value
 
-A data frame of class `c('mieco_linda', 'mieco_da', 'data.frame')` with
-a row per feature and covariate (every design column but the intercept),
+A data frame of class
+`c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')` with a
+row per feature and covariate (every design column but the intercept),
 in the order of `counts`:
 
 - `feature`: the feature's name, or its index as text.

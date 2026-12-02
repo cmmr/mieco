@@ -4,7 +4,7 @@ Estimates the correlations between the features of a count table after
 removing the biases that sequencing puts into their abundances, with
 SECOM (Lin, Eggesbø & Peddada 2022). `secom_pearson()` and
 `secom_spearman()` estimate linear and rank correlations, sparsified by
-a cross-validated threshold; `secom_distance()` estimates distance
+a cross-validated threshold; `secom_dcor()` estimates distance
 correlations, which detect any kind of dependence, with permutation
 p-values.
 
@@ -39,7 +39,7 @@ secom_spearman(
   cpus = n_cpus()
 )
 
-secom_distance(
+secom_dcor(
   counts,
   margin = 1L,
   pseudocount = 0,
@@ -137,7 +137,7 @@ secom_distance(
 
 - permutations:
 
-  `secom_distance()`: how many permutations to test each pair's distance
+  `secom_dcor()`: how many permutations to test each pair's distance
   correlation with; `0L` for no p-values. Default `999L`. See **Cost**.
 
 ## Value
@@ -154,7 +154,7 @@ few samples), and pairs where a feature is constant on their common
 samples are `NA` (p-value 1; distance correlation 0). Besides `dist`'s
 `Size`, `Labels`, `Diag` and `Upper`, its attributes are:
 
-- `method`: `"secom_pearson"`, `"secom_spearman"` or `"secom_distance"`.
+- `method`: `"secom_pearson"`, `"secom_spearman"` or `"secom_dcor"`.
 
 - `n_samples`: the number of samples.
 
@@ -241,7 +241,7 @@ applied:
   The correlations with p-values of at most 0.005 (ANCOMBC's `max_p`).
 
 - **SECOM (Distance)**:
-  `assoc_network(secom_distance(x), threshold = 0, alpha = 0.005, p_adjust = "none")`.
+  `assoc_network(secom_dcor(x), threshold = 0, alpha = 0.005, p_adjust = "none")`.
   Distance correlation detects any kind of dependence, not only a linear
   one, and is 0 only for independent features (in the population). It is
   never negative.
@@ -269,10 +269,10 @@ all the samples, and twice for each of `n_splits` splits: about \\(2
 \times\\ `n_splits` \\+ 1) D^2 n / 2\\ operations for \\D\\ features and
 \\n\\ samples (Spearman's take about twice as long: each feature is
 sorted once per split, and each pair's ranks are read from those
-orders). `secom_distance()` computes each pair's distance covariance,
-and again for each permutation, with Huo & Székely's (2016) \\O(m \log
-m)\\ algorithm, for \\m\\ samples in common (directly, in \\O(m^2)\\,
-when \\m \< 60\\, where that is faster): about \\D^2 / 2 \times\\
+orders). `secom_dcor()` computes each pair's distance covariance, and
+again for each permutation, with Huo & Székely's (2016) \\O(m \log m)\\
+algorithm, for \\m\\ samples in common (directly, in \\O(m^2)\\, when
+\\m \< 60\\, where that is faster): about \\D^2 / 2 \times\\
 `permutations` \\\times\\ \\30 m \log_2 m\\ operations, half a minute on
 one thread for 105 features and 188 samples with 1,000 permutations, and
 \\O(n)\\ memory per thread. The pairs are spread over `cpus` threads.
@@ -293,7 +293,7 @@ differences:
 
 - **One function per estimator:** `secom_linear(method = "pearson")` is
   `secom_pearson()`, `method = "spearman"` is `secom_spearman()`, and
-  `secom_dist()` is `secom_distance()`. The thresholded and filtered
+  `secom_dist()` is `secom_dcor()`. The thresholded and filtered
   matrices (`corr_th`, `corr_fl`, `dcorr_fl`) come from
   [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md)
   (see **Three estimators**).
@@ -431,7 +431,7 @@ correction).
 #> # Attributes: method, threshold, alpha, p_adjust
 
     # SECOM (Distance), with fewer permutations than the default.
-    d <- secom_distance(counts, permutations = 199)
+    d <- secom_dcor(counts, permutations = 199)
     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
 #> # A data.frame: 6 × 5
 #> # SECOM (distance correlation): pairs with |r| >= 0 and none-adjusted p <= 0.005

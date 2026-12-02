@@ -7,7 +7,7 @@ port of `sva::ComBat_seq()`. The corrected table is still whole counts.
 ## Usage
 
 ``` r
-batch_combat_seq(
+combat_seq(
   counts,
   batch,
   formula = NULL,
@@ -126,9 +126,8 @@ Attributes:
 
   Each feature's mean count over all samples, before.
 
-See
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-for how the class behaves.
+See [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) for
+how the class behaves.
 
 ## Details
 
@@ -160,21 +159,20 @@ ready for count-based methods
 [`bray()`](https://cmmr.github.io/mieco/reference/bray.md),
 rarefaction). It was designed for RNA-seq and does not model zero
 inflation: for sparse microbiome tables,
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-and
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
-were designed for it. As with every batch correction, covariates that
-differ between batches must be named in `formula`, and corrected values
-are for exploration and pooled analyses rather than for testing.
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) and
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) were
+designed for it. As with every batch correction, covariates that differ
+between batches must be named in `formula`, and corrected values are for
+exploration and pooled analyses rather than for testing.
 
 ## Differences from sva
 
-`batch_combat_seq()` ports sva 3.60.0's `ComBat_seq()` (identical in
-3.50.0; Artistic License 2.0; Yuqing Zhang, W. Evan Johnson and the
-other sva authors). sva's code calls edgeR (GPL) for the dispersions and
-the model fits; mieco's versions of those steps are its own, written
-from edgeR's documentation and papers and matched to edgeR's outputs.
-The corrected counts agree with `ComBat_seq()`'s, except:
+`combat_seq()` ports sva 3.60.0's `ComBat_seq()` (identical in 3.50.0;
+Artistic License 2.0; Yuqing Zhang, W. Evan Johnson and the other sva
+authors). sva's code calls edgeR (GPL) for the dispersions and the model
+fits; mieco's versions of those steps are its own, written from edgeR's
+documentation and papers and matched to edgeR's outputs. The corrected
+counts agree with `ComBat_seq()`'s, except:
 
 - `counts` is samples \\\times\\ features by default (`margin`); sva
   takes features \\\times\\ samples.
@@ -244,8 +242,8 @@ conditional inference. *Journal of the Royal Statistical Society B*, 49,
 ## See also
 
 [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md);
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md),
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md);
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md);
 [`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md).
 
 ## Examples
@@ -259,7 +257,7 @@ conditional inference. *Journal of the Royal Statistical Society B*, 49,
     batch <- rep(c('run1', 'run2'), each = 10)
     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 
-    x <- batch_combat_seq(counts, batch)
+    x <- combat_seq(counts, batch)
     x
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (ComBat-seq)

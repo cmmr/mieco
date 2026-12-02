@@ -156,7 +156,8 @@ lefse(
 
 A data frame with a row per feature, in the order of `counts` (with
 `taxonomy`, a row per clade: see **Clades**), of class
-`c('mieco_lefse', 'mieco_da', 'data.frame')`, with columns:
+`c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')`, with
+columns:
 
 - `feature`: the feature's name, or its index as text; with `taxonomy`,
   the clade's names joined by `"|"`.

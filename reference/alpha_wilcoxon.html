@@ -258,7 +258,7 @@ correlation) or <code>'pearson'</code>.</p></dd>
 coefficient), in the order of <code>x</code>'s columns, then of the pairs (in the
 groups' order: <code>"a"</code> with <code>"b"</code>, <code>"a"</code> with <code>"c"</code>, ..., <code>"b"</code> with
 <code>"c"</code>, ...) or of the terms. Its class is
-<code>c('mieco_alpha_wilcoxon', 'data.frame')</code> (and <code>_ttest</code>, <code>_kruskal</code>,
+<code>c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')</code> (and <code>_ttest</code>, <code>_kruskal</code>,
 <code>_lm</code> or <code>_cor</code>). Every result starts with <code>metric</code> (the column name
 of <code>x</code>, or for a vector, its variable name) and has a <code>p_value</code>
 column; pairwise results also <code>p_adjusted</code>. Missing results (a group

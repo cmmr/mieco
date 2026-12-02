@@ -188,8 +188,9 @@ deseq2_lrt(
 
 ## Value
 
-A data frame of class `c('mieco_deseq2', 'mieco_da', 'data.frame')` with
-a row per feature and covariate (every design column but the intercept;
+A data frame of class
+`c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')` with a
+row per feature and covariate (every design column but the intercept;
 one per feature with `contrast` or from `deseq2_lrt()`), in the order of
 `counts`:
 

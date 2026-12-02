@@ -163,9 +163,10 @@ ancombc2(
 
 ## Value
 
-A data frame of class `c('mieco_ancombc', 'mieco_da', 'data.frame')`,
-one row per feature and covariate (the covariates of the first feature,
-then those of the second, and so on), with columns:
+A data frame of class
+`c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')`, one
+row per feature and covariate (the covariates of the first feature, then
+those of the second, and so on), with columns:
 
 - `feature`: the feature's name (its index, as text, when `counts` has
   no feature names).

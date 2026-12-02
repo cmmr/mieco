@@ -48,7 +48,7 @@ A `list` with the following elements.
   shows.
 
 - `func` : The function for this method, e.g.
-  [`mieco::batch_combat_seq`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)
+  [`mieco::combat_seq`](https://cmmr.github.io/mieco/reference/combat_seq.md)
 
 - `params` : Formal args for `func`.
 

@@ -101,7 +101,7 @@ name, or else by position.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments for the method's function, such as
-<code>margin</code>, <code>cpus</code>, <code><a href="batch_combat.html">batch_combat()</a></code>'s <code>norm</code>, or <code><a href="batch_conqur.html">batch_conqur()</a></code>'s
+<code>margin</code>, <code>cpus</code>, <code><a href="combat.html">combat()</a></code>'s <code>norm</code>, or <code><a href="conqur.html">conqur()</a></code>'s
 <code>ref_batch</code>. Each method keeps its own defaults.</p></dd>
 
 </dl></div>
@@ -110,11 +110,11 @@ name, or else by position.</p></dd>
     <p>The method's result: the corrected table, of class
 <code>mieco_batch</code>, with the method's attributes.
 <code>batch_correct(counts, 'conqur', batch, ...)</code> is the same as
-<code>batch_conqur(counts, batch, ...)</code>.</p>
+<code>conqur(counts, batch, ...)</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>List of Batch Correction Methods</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Method Name</td></tr><tr><td><code>mmuphin</code></td><td>MMUPHin's zero-inflated empirical Bayes (<code><a href="batch_mmuphin.html">batch_mmuphin()</a></code>)</td></tr><tr><td><code>combat</code></td><td>ComBat, for continuous values (<code><a href="batch_combat.html">batch_combat()</a></code>)</td></tr><tr><td><code>combat_seq</code></td><td>ComBat-seq, negative binomial (<code><a href="batch_combat_seq.html">batch_combat_seq()</a></code>)</td></tr><tr><td><code>conqur</code></td><td>ConQuR, conditional quantile regression (<code><a href="batch_conqur.html">batch_conqur()</a></code>)</td></tr></table><p><code>mmuphin</code> and <code>conqur</code> were designed for zero-inflated microbiome counts;
+    <p><strong>List of Batch Correction Methods</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Method Name</td></tr><tr><td><code>mmuphin</code></td><td>MMUPHin's zero-inflated empirical Bayes (<code><a href="mmuphin.html">mmuphin()</a></code>)</td></tr><tr><td><code>combat</code></td><td>ComBat, for continuous values (<code><a href="combat.html">combat()</a></code>)</td></tr><tr><td><code>combat_seq</code></td><td>ComBat-seq, negative binomial (<code><a href="combat_seq.html">combat_seq()</a></code>)</td></tr><tr><td><code>conqur</code></td><td>ConQuR, conditional quantile regression (<code><a href="conqur.html">conqur()</a></code>)</td></tr></table><p><code>mmuphin</code> and <code>conqur</code> were designed for zero-inflated microbiome counts;
 <code>combat</code> for continuous, roughly normal values (log intensities, clr
 values); <code>combat_seq</code> for RNA-seq counts. Covariates that differ between
 batches must be named in <code>formula</code>, or their effects are removed with the
@@ -147,8 +147,8 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="batch_mmuphin.html">batch_mmuphin()</a></code>, <code><a href="batch_combat.html">batch_combat()</a></code>, <code><a href="batch_combat_seq.html">batch_combat_seq()</a></code>,
-<code><a href="batch_conqur.html">batch_conqur()</a></code>, <code><a href="batch_corrections.html">list_batch_corrections()</a></code>; <code><a href="plot.mieco_batch.html">plot.mieco_batch()</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="mmuphin.html">mmuphin()</a></code>, <code><a href="combat.html">combat()</a></code>, <code><a href="combat_seq.html">combat_seq()</a></code>,
+<code><a href="conqur.html">conqur()</a></code>, <code><a href="batch_corrections.html">list_batch_corrections()</a></code>; <code><a href="plot.mieco_batch.html">plot.mieco_batch()</a></code>.</p></div>
     </div>
 
     <div class="section level2">

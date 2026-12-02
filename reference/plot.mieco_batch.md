@@ -17,11 +17,10 @@ plot(x, type = c("shrinkage", "means"), legend = "topleft", ...)
 
   The result of
   [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md),
-  [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md),
-  [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md),
-  [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)
-  or
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md).
+  [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
+  [`combat()`](https://cmmr.github.io/mieco/reference/combat.md),
+  [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)
+  or [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md).
 
 - type:
 
@@ -30,23 +29,22 @@ plot(x, type = c("shrinkage", "means"), legend = "topleft", ...)
   (y), coloured by batch, with the 1:1 line. Points below the line in
   the upper right (and above it in the lower left) were pulled towards
   the batch's average effect.
-  [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)'s
+  [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)'s
   effects are on the log scale of the mean counts, and are shrunk only
   with `shrink = TRUE` (the subtitle says when they are not).
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
+  [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)
   estimates no batch effects, so its default is `"means"`. `"means"`:
   for each feature (one vertical line of points per feature), its mean
   in each batch (y) against its mean over all samples (x), before the
   correction (black) and after (red, just to the right), with the 1:1
   line. A batch effect spreads a feature's batch means away from the
   line; the correction draws them together.
-  [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)'s
+  [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)'s
   means are of relative abundances;
-  [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)'s
-  are of the values it corrected;
-  [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)'s
-  and
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)'s
+  [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)'s are
+  of the values it corrected;
+  [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)'s
+  and [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s
   are of counts.
 
 - legend:
@@ -72,15 +70,15 @@ The plot reads only the attributes stored with the result, so a table
 taken apart with `[` can't be plotted. The real check of a correction is
 an ordination coloured by batch, and the PERMANOVA \\R^2\\ of batch,
 before and after (see the examples of
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)).
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)).
 
 ## See also
 
 [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md),
-[`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md),
-[`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md),
-[`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md),
-[`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
+[`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
+[`combat()`](https://cmmr.github.io/mieco/reference/combat.md),
+[`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md),
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)
 
 ## Examples
 
@@ -90,7 +88,7 @@ before and after (see the examples of
     batch  <- rep(c('run1', 'run2'), each = 10)
     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 
-    x <- batch_mmuphin(counts, batch)
+    x <- mmuphin(counts, batch)
     plot(x)
 
     plot(x, type = 'means')

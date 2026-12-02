@@ -132,17 +132,17 @@
   pandas' Pearson and Spearman correlation kernels, followed by nmit()
 
 - **Siyuan Ma**. Contributor.  
-  MMUPHin batch correction (batch_mmuphin()), ported from 'MMUPHin'
+  MMUPHin batch correction (mmuphin()), ported from 'MMUPHin'
 
 - **Harvard School of Public Health**. Contributor, copyright holder.  
-  'MMUPHin', from which batch_mmuphin() is ported; multivariable
-  abundance and prevalence models with a median comparison (maaslin3()),
-  ported from 'maaslin3'; per-feature linear models (maaslin2()), ported
-  from 'Maaslin2'
+  'MMUPHin', from which mmuphin() is ported; multivariable abundance and
+  prevalence models with a median comparison (maaslin3()), ported from
+  'maaslin3'; per-feature linear models (maaslin2()), ported from
+  'Maaslin2'
 
 - **sva authors**. Contributor, copyright holder.  
-  ComBat and ComBat-seq batch corrections (batch_combat(),
-  batch_combat_seq()), ported from 'sva'
+  ComBat and ComBat-seq batch corrections (combat(), combat_seq()),
+  ported from 'sva'
 
 - **PySAL Developers**. Contributor, copyright holder.  
   Moran's I and its spatial weights (moran_i()), ported from 'esda' and

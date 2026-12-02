@@ -341,7 +341,7 @@ ggplot2. *Journal of Statistical Software*, 87(3).
 
 ## See also
 
-[`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md),
+[`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md),
 [`ilr()`](https://cmmr.github.io/mieco/reference/ilr.md),
 [`balance()`](https://cmmr.github.io/mieco/reference/balance.md),
 [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md)

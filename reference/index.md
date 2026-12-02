@@ -76,15 +76,15 @@ ComBat-seq, ConQuR).
 
 - [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
   : Batch Correction
-- [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-  : MMUPHin Batch Correction
-- [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)
-  : ComBat Batch Correction
-- [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)
+- [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) :
+  MMUPHin Batch Correction
+- [`combat()`](https://cmmr.github.io/mieco/reference/combat.md) :
+  ComBat Batch Correction
+- [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)
   : ComBat-seq Batch Correction
-- [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
-  : ConQuR Batch Correction
-- [`batch_conqur_tune()`](https://cmmr.github.io/mieco/reference/batch_conqur_tune.md)
+- [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) :
+  ConQuR Batch Correction
+- [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md)
   : Tune ConQuR's Fitting Strategy
 - [`plot(`*`<mieco_batch>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md)
   : Plot a batch correction
@@ -517,6 +517,8 @@ name, and alpha_test() any test of alpha diversity.
 - [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
   [`match_alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
   : Find and Browse Alpha Diversity Tests
+- [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
+  : The Same Table from Any Alpha Diversity Test
 
 ### Power analysis
 
@@ -665,7 +667,7 @@ cohesion. feature_assoc() runs any association measure by name.
   : SPIEC-EASI Networks
 - [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
-  [`secom_distance()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
+  [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   : SECOM: Bias-Corrected Correlations
 - [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md)
   : Associations Between Features
@@ -1005,9 +1007,9 @@ than every value.
 Plots drawn straight from a count table, ordered and coloured to be
 read; not compositional analyses themselves.
 
-- [`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md)
+- [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
   : Composition Barplot
-- [`abundance_heatmap()`](https://cmmr.github.io/mieco/reference/abundance_heatmap.md)
+- [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
   : Abundance Heatmap
 - [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md)
   : Ternary Plot
@@ -1029,6 +1031,9 @@ Tools for programmatic access and configuration.
 - [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   : Find and Browse the Wrappers and Their Methods
+- [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
+  [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
+  mieco's Functions Fit Together
 - [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md) :
   Number of CPU Cores
 - [`blas_threads()`](https://cmmr.github.io/mieco/reference/blas_threads.md)

@@ -18,7 +18,7 @@
 <url><loc>https://cmmr.github.io/mieco/authors.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/index.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/news/index.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/abundance_heatmap.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/abundance_plot.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ace.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/adiv_assert_integer.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/adiv_binary_normalized.html</loc></url>
@@ -26,6 +26,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/aitchison.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/alpha_div.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/alpha_power.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/alpha_table.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/alpha_test.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/alpha_tests.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/alpha_wilcoxon.html</loc></url>
@@ -44,13 +45,8 @@
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_pairs.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/balance.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/batch_combat.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/batch_combat_seq.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/batch_conqur.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/batch_conqur_tune.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/batch_correct.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/batch_corrections.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/batch_mmuphin.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/bdiv_assert_integer.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/bdiv_binary_normalized.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/bdiv_percent_normalized.html</loc></url>
@@ -82,8 +78,12 @@
 <url><loc>https://cmmr.github.io/mieco/reference/clark.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/coda_dendrogram.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/coda_lasso.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/composition_barplot.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/combat.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/combat_seq.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/composition_plot.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/composition_power.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/conqur.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/conqur_tune.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/core_features.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/count_ord.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/count_ords.html</loc></url>
@@ -173,10 +173,12 @@
 <url><loc>https://cmmr.github.io/mieco/reference/metagenomeseq.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/metrics.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_display.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_kinds.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_types.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/minkowski.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mirkat.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ml_section.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mmuphin.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/moran_i.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/morisita.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/motyka.html</loc></url>

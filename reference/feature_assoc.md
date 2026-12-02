@@ -22,7 +22,7 @@ feature_assoc(counts, method, ...)
 
   The name of an association measure: `"vlr"`, `"rho_p"`, `"phi_s"`,
   `"sparcc"`, `"spiec_easi_mb"`, `"spiec_easi_glasso"`,
-  `"secom_pearson"`, `"secom_spearman"` or `"secom_distance"`. Flexible
+  `"secom_pearson"`, `"secom_spearman"` or `"secom_dcor"`. Flexible
   matching is supported (see below). Programmatic access via
   [`list_feature_assocs()`](https://cmmr.github.io/mieco/reference/feature_assocs.md).
 
@@ -67,7 +67,7 @@ ID. `feature_assoc(counts, 'sparcc', ...)` is the same as
 | `spiec_easi_glasso` | SPIEC-EASI, graphical lasso | similarity (sparse) | \\\[-1, 1\]\\ |
 | `secom_pearson` | SECOM, Pearson correlation | similarity | \\\[-1, 1\]\\ |
 | `secom_spearman` | SECOM, Spearman correlation | similarity | \\\[-1, 1\]\\ |
-| `secom_distance` | SECOM, distance correlation | similarity | \\\[0, 1\]\\ |
+| `secom_dcor` | SECOM, distance correlation | similarity | \\\[0, 1\]\\ |
 
 The similarities
 ([`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md),

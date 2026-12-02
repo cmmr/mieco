@@ -175,7 +175,7 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 in the order of the groups' factor levels (sorted values, for other
 vectors), and the taxa of each pair in decreasing order of <code>average</code>.
 Its columns are:</p><ul><li><p><code>pair</code>: The pair of groups, as <code>"a-b"</code>.</p></li>
-<li><p><code>taxon</code>: The taxon's name (its column number, as text, when <code>counts</code>
+<li><p><code>feature</code>: The taxon's name (its column number, as text, when <code>counts</code>
 has no taxa names).</p></li>
 <li><p><code>average</code>: The taxon's mean contribution to the Bray-Curtis
 dissimilarity between the two groups' samples. A pair's <code>average</code>s
@@ -301,7 +301,7 @@ multivariate analyses confound location and dispersion effects.
 <span class="r-in"><span>    <span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SIMPER</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   pair       taxon             average     sd ratio mean_a mean_b cumsum p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   pair       feature           average     sd ratio mean_a mean_b cumsum p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;      &lt;chr&gt;               &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 oral-other Streptococcus      0.301  0.199  1.51   478     11.5  0.308      NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 oral-other Bacteroides        0.26   0.314  0.828    3    306    0.574      NA</span>

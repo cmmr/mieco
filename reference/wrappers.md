@@ -129,18 +129,18 @@ and columns may be added, and `name` may change: use `id` in code and
 ``` r
 
     list_wrappers()
-#>          wrapper  input selector design      result                 lister
-#> 1      alpha_div counts   metric  FALSE     numeric           list_metrics
-#> 2       beta_div counts   metric  FALSE  mieco_dist           list_metrics
-#> 3      normalize counts     norm  FALSE      matrix             list_norms
-#> 4  replace_zeros counts   method  FALSE      matrix list_zero_replacements
-#> 5  batch_correct counts   method  FALSE mieco_batch list_batch_corrections
-#> 6  feature_assoc counts   method  FALSE  mieco_dist    list_feature_assocs
-#> 7       dist_ord     dm   method   TRUE   mieco_ord         list_dist_ords
-#> 8      count_ord counts   method   TRUE   mieco_ord        list_count_ords
-#> 9      dist_test     dm     test   TRUE  mieco_test        list_dist_tests
-#> 10    alpha_test      x     test   TRUE  data.frame       list_alpha_tests
-#> 11       da_test counts     test   TRUE    mieco_da          list_da_tests
+#>          wrapper  input selector design           result                 lister
+#> 1      alpha_div counts   metric  FALSE          numeric           list_metrics
+#> 2       beta_div counts   metric  FALSE       mieco_dist           list_metrics
+#> 3      normalize counts     norm  FALSE           matrix             list_norms
+#> 4  replace_zeros counts   method  FALSE           matrix list_zero_replacements
+#> 5  batch_correct counts   method  FALSE      mieco_batch list_batch_corrections
+#> 6  feature_assoc counts   method  FALSE       mieco_dist    list_feature_assocs
+#> 7       dist_ord     dm   method   TRUE        mieco_ord         list_dist_ords
+#> 8      count_ord counts   method   TRUE        mieco_ord        list_count_ords
+#> 9      dist_test     dm     test   TRUE       mieco_test        list_dist_tests
+#> 10    alpha_test      x     test   TRUE mieco_alpha_test       list_alpha_tests
+#> 11       da_test counts     test   TRUE         mieco_da          list_da_tests
 #>                   matcher
 #> 1            match_metric
 #> 2            match_metric

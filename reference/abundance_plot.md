@@ -10,7 +10,7 @@ columns: the second most common microbiome figure, after stacked bars.
 ## Usage
 
 ``` r
-abundance_heatmap(
+abundance_plot(
   counts,
   groups = NULL,
   data = NULL,
@@ -124,7 +124,7 @@ abundance_heatmap(
 
   What the colours show: `"percent"` (the default), each sample's
   relative abundances in percent; or `"clr"`, the centred log ratios of
-  [`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md)'s
+  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)'s
   heatmap.
 
 - col_scale:
@@ -168,7 +168,7 @@ abundance_heatmap(
   every log-ratio method in mieco shares: none when `counts` has no
   zeros, else half its smallest non-zero value. For `norm = "clr"` no
   warning is given, as in
-  [`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md).
+  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md).
 
 - legend:
 
@@ -247,7 +247,7 @@ With `norm = "clr"`, the drawn features' centred log ratios: each
 sample's clr (\\\log(x + c)\\ minus the sample's mean of those logs over
 **every** feature, with \\c\\ the pseudocount), minus the feature's mean
 clr over the drawn samples: exactly
-[`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md)'s
+[`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)'s
 heatmap. Red is above the feature's average, blue below. Relative
 abundances are compositional (each sample is closed to 100%), so a
 feature can look more abundant only because others dropped; the clr
@@ -328,7 +328,7 @@ alternatives in R. *BMC Bioinformatics*, 11, 45.
 
 ## See also
 
-[`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md),
+[`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md),
 [`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)
 
@@ -336,7 +336,7 @@ alternatives in R. *BMC Bioinformatics*, 11, 45.
 
 ``` r
     # Four body sites (ex_counts has samples in rows).
-    abundance_heatmap(ex_counts)
+    abundance_plot(ex_counts)
 
 
     # A larger table: 30 samples along a gradient, 40 features.
@@ -353,21 +353,21 @@ alternatives in R. *BMC Bioinformatics*, 11, 45.
     phylum <- rep(c('Firmicutes', 'Bacteroidota', 'Proteobacteria',
                     'Actinobacteriota'), each = 10)
 
-    abundance_heatmap(counts, annotations = 'pH', data = meta,
+    abundance_plot(counts, annotations = 'pH', data = meta,
                       feature_groups = phylum, n_features = 20)
 
 
     # Panels by group, and group means with their values.
-    abundance_heatmap(counts, groups = 'site', data = meta, n_features = 15)
+    abundance_plot(counts, groups = 'site', data = meta, n_features = 15)
 
-    abundance_heatmap(counts, groups = 'site', data = meta, n_features = 15,
+    abundance_plot(counts, groups = 'site', data = meta, n_features = 15,
                       group_means = TRUE, cell_values = TRUE, other = TRUE)
 
 
     # Samples ordered by UniFrac distances; the compositional reading.
-    abundance_heatmap(ex_counts, dm = unweighted_unifrac(ex_counts, ex_tree))
+    abundance_plot(ex_counts, dm = unweighted_unifrac(ex_counts, ex_tree))
 
-    res <- abundance_heatmap(ex_counts, norm = 'clr')
+    res <- abundance_plot(ex_counts, norm = 'clr')
 
     round(res$values, 2)
 #>                   Stool  Nose Saliva  Gums

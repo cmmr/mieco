@@ -63,10 +63,9 @@ print(x, n = NULL, width = NULL, digits = 3L, ...)
   or a source-tracking matrix of class `mieco_source` (from
   [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)),
   or a batch-corrected table of class `mieco_batch` (from
-  [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-  or
-  [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)),
-  or Moran's eigenvector maps of class `mieco_dbmem` (from
+  [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) or
+  [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)), or
+  Moran's eigenvector maps of class `mieco_dbmem` (from
   [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md)), or Hill
   numbers at a common coverage or depth, of class
   `mieco_hill_standardize` (from

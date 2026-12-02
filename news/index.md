@@ -70,6 +70,49 @@
     methods of any of them. Method ids, the standard columns and the
     wrappers’ arguments are stable: see
     [`?list_wrappers`](https://cmmr.github.io/mieco/reference/wrappers.md).
+  - Results come in a few kinds, each with a shared class after the
+    result’s own: `mieco_dist`, `mieco_ord`, `mieco_test`,
+    `mieco_types`, and now `mieco_alpha_test` (the tests of alpha
+    diversity), `mieco_features` (every table with a row per feature and
+    a `feature` column: all differential abundance results,
+    [`simper()`](https://cmmr.github.io/mieco/reference/simper.md),
+    [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md),
+    [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md),
+    [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md),
+    [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md),
+    [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md))
+    and `mieco_model` (results with a
+    [`predict()`](https://rdrr.io/r/stats/predict.html) method:
+    [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
+    [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+    [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
+    [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)).
+    [`?mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
+    maps which functions make and take each kind.
+  - New
+    [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
+    returns the same six columns (`metric`, `comparison`, `effect`,
+    `statistic`, `p_value`, `p_adjusted`) from any test of alpha
+    diversity, as
+    [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
+    does for differential abundance.
+  - Renamed, so that a published method keeps its own name: the batch
+    corrections are
+    [`combat()`](https://cmmr.github.io/mieco/reference/combat.md),
+    [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md),
+    [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md),
+    [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md)
+    and [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)
+    (were `batch_*()`); `secom_distance()` is
+    [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
+    (a distance correlation, not a distance); `composition_barplot()`
+    and `abundance_heatmap()` are
+    [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
+    and
+    [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md),
+    as the other functions that only draw end in `_plot`.
+    [`simper()`](https://cmmr.github.io/mieco/reference/simper.md)’s
+    `taxon` column is `feature`.
   - Every differential-abundance result has the class `mieco_da` after
     its own, and the new
     [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
@@ -1473,7 +1516,7 @@
   [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md),
   [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   and
-  [`secom_distance()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
+  [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   estimate correlations between taxa with SECOM (Lin, Eggesbø & Peddada
   2022): each sample’s sequencing bias (its sampling fraction) is
   estimated and removed from the log counts first, so that it no longer
@@ -1503,7 +1546,7 @@
   takes 2.1 s on one core (0.7 s on four) and
   [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   4.9 s (1.6 s);
-  [`secom_distance()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
+  [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   with 1,000 permutations takes 28 s on one core (7.5 s on four) for 188
   samples of 105 taxa, using Huo & Székely’s (2016) O(n log n) distance
   covariance for pairs with 60 or more samples in common (14 times
@@ -1540,7 +1583,7 @@
   [`spiec_easi_glasso()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md),
   [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md),
   [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md),
-  [`secom_distance()`](https://cmmr.github.io/mieco/reference/secom_pearson.md))
+  [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md))
   by name, with
   [`list_feature_assocs()`](https://cmmr.github.io/mieco/reference/feature_assocs.md)
   and
@@ -2159,7 +2202,7 @@
   kernel that
   [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md)
   and
-  [`abundance_heatmap()`](https://cmmr.github.io/mieco/reference/abundance_heatmap.md)
+  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
   will share.
 
 - New
@@ -2495,19 +2538,17 @@
     [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
     importances beside the chosen feature’s volatility chart.
 
-- New
-  [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-  and
-  [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)
+- New [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)
+  and [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)
   remove batch effects (study, sequencing run, extraction kit) from a
   table, keeping the effects of the covariates named in `formula`.
-  [`batch_mmuphin()`](https://cmmr.github.io/mieco/reference/batch_mmuphin.md)
-  ports MMUPHin’s `adjust_batch()` (Ma et al. 2022; MMUPHin 2.0.0, MIT):
+  [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) ports
+  MMUPHin’s `adjust_batch()` (Ma et al. 2022; MMUPHin 2.0.0, MIT):
   zero-inflated empirical Bayes adjustment of log relative abundances,
   re-closed to each sample’s total, with zeros left as zeros
   (`zero_inflation = FALSE` fits every value).
-  [`batch_combat()`](https://cmmr.github.io/mieco/reference/batch_combat.md)
-  ports sva 3.60.0’s `ComBat()` (Johnson et al. 2007; Artistic-2.0) for
+  [`combat()`](https://cmmr.github.io/mieco/reference/combat.md) ports
+  sva 3.60.0’s `ComBat()` (Johnson et al. 2007; Artistic-2.0) for
   continuous values (or `norm = 'clr'` / `'log'`), with parametric or
   non-parametric priors, `mean_only` and `ref_batch`; its non-parametric
   priors are weighed on the log scale, so large batches don’t underflow
@@ -2521,9 +2562,8 @@
   each feature’s batch means before and after).
 
 - New
-  [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)
-  and
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
+  [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)
+  and [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)
   correct batch effects in count tables, returning whole counts, and the
   new wrapper
   [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
@@ -2532,7 +2572,7 @@
   and
   [`match_batch_correction()`](https://cmmr.github.io/mieco/reference/batch_corrections.md))
   runs any of the four batch corrections by name.
-  [`batch_combat_seq()`](https://cmmr.github.io/mieco/reference/batch_combat_seq.md)
+  [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)
   ports sva’s `ComBat_seq()` (Zhang et al. 2020; Artistic-2.0): negative
   binomial GLMs per feature with each batch’s Cox-Reid dispersions, and
   quantile matching to the batch-free distribution, with `shrink`,
@@ -2543,14 +2583,14 @@
   convergence with them; its shrinkage weighs the other features on the
   log scale, so large batches still shrink. 3 to 5 times faster than sva
   on one thread.
-  [`batch_conqur()`](https://cmmr.github.io/mieco/reference/batch_conqur.md)
-  is a clean-room ConQuR (Ling et al. 2022; ConQuR 2.0 is GPL-3): a
-  logistic model of presence and quantile regressions of the jittered
-  non-zero counts, with the counts matched to the reference batch’s
-  conditional distribution; every option of `ConQuR()` (logistic lasso,
-  lasso and composite quantile regressions, simple matching,
-  interpolation) and `ConQuR_libsize()` (`libsize = TRUE`), and
-  [`batch_conqur_tune()`](https://cmmr.github.io/mieco/reference/batch_conqur_tune.md)
+  [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) is a
+  clean-room ConQuR (Ling et al. 2022; ConQuR 2.0 is GPL-3): a logistic
+  model of presence and quantile regressions of the jittered non-zero
+  counts, with the counts matched to the reference batch’s conditional
+  distribution; every option of `ConQuR()` (logistic lasso, lasso and
+  composite quantile regressions, simple matching, interpolation) and
+  `ConQuR_libsize()` (`libsize = TRUE`), and
+  [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md)
   for `Tune_ConQuR()`’s choice of reference batch and strategy per
   prevalence band. Its quantile regressions are exact simplex solutions
   (new `src/rq_simplex.c` and `src/cqr_simplex.c`); given ConQuR’s
@@ -2889,7 +2929,7 @@
     error.
 
 - New
-  [`composition_barplot()`](https://cmmr.github.io/mieco/reference/composition_barplot.md)
+  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
   draws stacked bars of relative abundance, one per sample and never
   averaged, ordered so they can be read: samples by their Aitchison PCoA
   axis 1 (or a clustering, `clust` as in
@@ -2904,7 +2944,7 @@
   sparse tables stay sparse.
 
 - New
-  [`abundance_heatmap()`](https://cmmr.github.io/mieco/reference/abundance_heatmap.md)
+  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
   draws the most abundant features (rows) across samples (columns), the
   second most common microbiome figure: percentages on a log10 scale by
   default, with zeros left blank (or `col_scale = "sqrt"` or
