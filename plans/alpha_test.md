@@ -589,3 +589,37 @@ second commit.
   the ties) isn't reproduced (documented); R's exact Spearman p-value,
   paired / one-sample tests, `alternative`, `at` / `trend` remain later
   steps.
+
+
+## Curves over time with `ns()` (D2, 2026-12-02)
+
+The user's decision for this round of work (the rbiom statistics gaps,
+items D1–D6): no GAM in C; curves are natural splines, `splines::ns()`,
+inside `alpha_lm()`'s linear and mixed models. They already worked
+through `da_design()`'s `model.frame()` / `model.matrix()`; D2 documented
+and tested them.
+
+- **Docs:** `formula` points to a "Curves over time" section of
+  `?alpha_lm` (plain words: what a natural spline is, `+` versus `*`,
+  test the spline term as a whole, keep df at 2 to 4 with few subjects,
+  `splines::` or `library(splines)`), and an example with a random
+  intercept.
+- **Knots (behaviour as it was, now documented):** one design serves
+  every metric, so the knots are placed once, on the samples tested.
+  Two consequences, both differences from `lm()`: a metric with its own
+  missing values keeps the shared knots (`lm()` would place them on that
+  metric's samples); samples dropped for missing metadata are dropped
+  before the knots are placed (`lm()`'s `model.frame()` places them, then
+  `na.omit` drops the rows). The tests give `lm()` the knots explicitly
+  for the first, and the complete rows for the second.
+- **Fixtures:** `data-raw/expected/alpha_curves.r` →
+  `tests/full/expected/alpha_curves.rds` (12 subjects in 2 groups, 4–6
+  visits over 28 days, three metrics, one with missing values; lme4
+  2.1.0, lmerTest 3.2.1, emmeans 2.0.4): `summary()`, `drop1()`, theta,
+  sigma for `~ group * ns(day, 3) + (1 | subject)` and `~ group +
+  ns(day, 3) + (1 | subject)`, and emmeans' `pairs()` for the second.
+  `tests/full/test-alpha_curves.r` (240 tests): every `by` against
+  `lm()` / `anova()` / `drop1()` / `summary()` / `confint()` at 1e-10;
+  lmerTest and emmeans at 1e-6 (lme4's stopping); string formulas; `df =`
+  and `knots =`; the `ns` not-found error; `pairwise` and `term`
+  errors; `cpus` 1, 2, 4 identical.

@@ -2029,7 +2029,9 @@
     a random intercept, `~ treatment + (1 | subject)`, for repeated measures,
     as lmerTest (REML, Satterthwaite's degrees of freedom); `pairwise =
     TRUE` compares the levels of `groups` within the one model, as
-    emmeans' `pairs()`;
+    emmeans' `pairs()`. Natural splines fit smooth curves over time,
+    `~ group * splines::ns(day, 3) + (1 | subject)`, with the results of
+    `lm()` and lmerTest for the same formula;
   * `alpha_cor()`: Spearman's or Pearson's correlation test, as QIIME 2's
     `alpha-correlation`.
   The two-group tests take `contrast` or `pairwise = TRUE`; pairs' p-values

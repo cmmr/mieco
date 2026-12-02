@@ -52,7 +52,10 @@
 #'        treatment contrasts, their first level (in sorted order, or a
 #'        factor's own order) the reference. One random intercept, such as
 #'        `(1 | subject)`, makes it a linear mixed model, for repeated
-#'        measures of the same subjects. `NULL` (the default) is `~ groups`.
+#'        measures of the same subjects. A natural spline term, such as
+#'        `splines::ns(day, 3)`, fits a smooth curve over a numeric variable
+#'        instead of a straight line (see "Curves over time" below). `NULL`
+#'        (the default) is `~ groups`.
 #'
 #' @param contrast  `alpha_wilcoxon()`, `alpha_ttest()`: which two groups
 #'        to compare, as `c(group1, group2)`; effects are `group1` minus
@@ -228,6 +231,38 @@
 #' that are comparable across samples ([alpha_div_rarefied()],
 #' [hill_standardize()]), or add log depth to the model.
 #'
+#' **Curves over time.** A numeric variable such as `day` enters a model as
+#' a straight line: diversity rising or falling at a steady rate. Diversity
+#' often does something else, such as dropping after antibiotics and then
+#' recovering. A natural spline in `formula`, `splines::ns(day, 3)`, fits a
+#' smooth curve instead. A natural spline is a chain of cubic pieces that
+#' join smoothly at points called knots, and that is straight beyond the
+#' first and last days, so the curve doesn't swing wildly at the ends.
+#' `ns(day, 3)` turns `day` into 3 columns of the design (its degrees of
+#' freedom: more columns allow more bends), and their coefficients together
+#' trace the curve.
+#'
+#' * `~ group + splines::ns(day, 3)` gives the groups curves of the same
+#'   shape, one shifted from the other; `~ group * splines::ns(day, 3)`
+#'   gives each group a curve of its own. Add `(1 | subject)` when each
+#'   subject was sampled several times.
+#' * The spline's coefficients mean little one at a time: test its term as
+#'   a whole, with `by = 'terms'` or `by = 'margin'`. The row
+#'   `group:splines::ns(day, 3)` then tests whether the groups' curves
+#'   differ in shape.
+#' * Each degree of freedom is one more coefficient for every group, so
+#'   with few subjects keep it small: 2 to 4.
+#' * `splines` comes with R. Write `splines::ns()`, or call
+#'   `library(splines)` first.
+#'
+#' The fits are those of `lm()` and `lme4::lmer()` with the same formula,
+#' with one difference: the knots (by default at quantiles of `day`) are
+#' placed once, on the samples tested, and every metric shares them. So a
+#' metric with missing values keeps the other metrics' knots, where `lm()`
+#' would place them on that metric's samples alone; and samples left out for
+#' missing metadata are left out before the knots are placed, where `lm()`
+#' places them first.
+#'
 #' **Differences from other implementations.**
 #'
 #' * dunn.test reports one-sided p-values, \eqn{P(Z \ge |z|)}, unless
@@ -302,6 +337,18 @@
 #'
 #'     # A numeric variable.
 #'     alpha_cor(adiv, 'age', meta)
+#'
+#'     # Curves over time: 10 subjects in two groups, each sampled on six
+#'     # days. Each group gets a curve of its own (a natural spline with 3
+#'     # degrees of freedom), and each subject a random intercept. The
+#'     # interaction's row tests whether the curves differ in shape.
+#'     long <- data.frame(
+#'       subject = rep(paste0('P', 1:10), each = 6),
+#'       group   = factor(rep(c('ctrl', 'abx'), each = 30), c('ctrl', 'abx')),
+#'       day     = rep(c(0, 3, 7, 14, 21, 28), 10) )
+#'     dip     <- ifelse(long$group == 'abx', -sin(pi * pmin(long$day, 21) / 21), 0)
+#'     shannon <- 3 + dip + rnorm(10)[rep(1:10, each = 6)] / 3 + rnorm(60) / 4
+#'     alpha_lm(shannon, ~ group * splines::ns(day, 3) + (1 | subject), long)
 #'
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,

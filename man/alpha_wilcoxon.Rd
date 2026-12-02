@@ -127,7 +127,10 @@ string. Factors (and character or logical columns) are coded with
 treatment contrasts, their first level (in sorted order, or a
 factor's own order) the reference. One random intercept, such as
 \code{(1 | subject)}, makes it a linear mixed model, for repeated
-measures of the same subjects. \code{NULL} (the default) is \code{~ groups}.}
+measures of the same subjects. A natural spline term, such as
+\code{splines::ns(day, 3)}, fits a smooth curve over a numeric variable
+instead of a straight line (see "Curves over time" below). \code{NULL}
+(the default) is \code{~ groups}.}
 
 \item{term}{\code{alpha_lm()}, with \code{formula}: the name of its term of
 interest (the one \code{pairwise = TRUE} compares and \code{\link[=plot]{plot()}} shows),
@@ -288,6 +291,39 @@ too small. Alpha diversity depends on sequencing depth, so test values
 that are comparable across samples (\code{\link[=alpha_div_rarefied]{alpha_div_rarefied()}},
 \code{\link[=hill_standardize]{hill_standardize()}}), or add log depth to the model.
 
+\strong{Curves over time.} A numeric variable such as \code{day} enters a model as
+a straight line: diversity rising or falling at a steady rate. Diversity
+often does something else, such as dropping after antibiotics and then
+recovering. A natural spline in \code{formula}, \code{splines::ns(day, 3)}, fits a
+smooth curve instead. A natural spline is a chain of cubic pieces that
+join smoothly at points called knots, and that is straight beyond the
+first and last days, so the curve doesn't swing wildly at the ends.
+\code{ns(day, 3)} turns \code{day} into 3 columns of the design (its degrees of
+freedom: more columns allow more bends), and their coefficients together
+trace the curve.
+\itemize{
+\item \code{~ group + splines::ns(day, 3)} gives the groups curves of the same
+shape, one shifted from the other; \code{~ group * splines::ns(day, 3)}
+gives each group a curve of its own. Add \code{(1 | subject)} when each
+subject was sampled several times.
+\item The spline's coefficients mean little one at a time: test its term as
+a whole, with \code{by = 'terms'} or \code{by = 'margin'}. The row
+\code{group:splines::ns(day, 3)} then tests whether the groups' curves
+differ in shape.
+\item Each degree of freedom is one more coefficient for every group, so
+with few subjects keep it small: 2 to 4.
+\item \code{splines} comes with R. Write \code{splines::ns()}, or call
+\code{library(splines)} first.
+}
+
+The fits are those of \code{lm()} and \code{lme4::lmer()} with the same formula,
+with one difference: the knots (by default at quantiles of \code{day}) are
+placed once, on the samples tested, and every metric shares them. So a
+metric with missing values keeps the other metrics' knots, where \code{lm()}
+would place them on that metric's samples alone; and samples left out for
+missing metadata are left out before the knots are placed, where \code{lm()}
+places them first.
+
 \strong{Differences from other implementations.}
 \itemize{
 \item dunn.test reports one-sided p-values, \eqn{P(Z \ge |z|)}, unless
@@ -335,6 +371,18 @@ are those of base R to rounding (about \eqn{10^{-12}}).
 
     # A numeric variable.
     alpha_cor(adiv, 'age', meta)
+
+    # Curves over time: 10 subjects in two groups, each sampled on six
+    # days. Each group gets a curve of its own (a natural spline with 3
+    # degrees of freedom), and each subject a random intercept. The
+    # interaction's row tests whether the curves differ in shape.
+    long <- data.frame(
+      subject = rep(paste0('P', 1:10), each = 6),
+      group   = factor(rep(c('ctrl', 'abx'), each = 30), c('ctrl', 'abx')),
+      day     = rep(c(0, 3, 7, 14, 21, 28), 10) )
+    dip     <- ifelse(long$group == 'abx', -sin(pi * pmin(long$day, 21) / 21), 0)
+    shannon <- 3 + dip + rnorm(10)[rep(1:10, each = 6)] / 3 + rnorm(60) / 4
+    alpha_lm(shannon, ~ group * splines::ns(day, 3) + (1 | subject), long)
 
 }
 \references{
