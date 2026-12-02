@@ -387,8 +387,8 @@ Follows [README.md](README.md) § "Result attributes and plots". The input
   `subjects` (glossary, planned for `ctf()`) for the signed-rank test and
   the paired t-test, and `mu`.
 - **`alternative`** (glossary) on the two-sample tests and `alpha_lm()`'s
-  coefficients (rbiom's `alt`).
-- **`at` and `trend`** on `alpha_lm()`, for what rbiom gets from emmeans:
+  coefficients (rbiom's `alt`). `alpha_lm()`: done in D5 (below), with `mu`.
+- **`at` and `trend`** (done in D5, below) on `alpha_lm()`, for what rbiom gets from emmeans:
   group differences at given values of a numeric covariate when it
   interacts with `groups` (`emmeans(fit, ~ g, at = )`), and slopes of a
   numeric term per group and their differences (`emtrends()`); both are
@@ -683,3 +683,123 @@ An earlier run on lmerTest itself (2,000 studies) gave 4.8% / 5.5% for
 the Satterthwaite F-test and 5.4% / 5.5% with Kenward-Roger's degrees of
 freedom, so Satterthwaite's are kept. The "slopes" rows are D6's case:
 subjects with trajectories of their own need random slopes.
+
+
+## Model means, slopes and pairs: `at`, `trend`, `mu`, `cohen_d` (D5, 2026-12-02)
+
+What rbiom gets from emmeans (`R/stats_emmeans.r`, `R/stats_table.r`):
+a mean or a slope against `mu`, one- or two-sided (`alt`); pairwise
+differences with `eff_size()`; pairs at a point on the x-axis, and
+differences of slopes there. All are contrasts \(L b\) of the one fitted
+model, so `alpha_lm()` computes them in R from the kernels' coefficients,
+covariances and (mixed models) Satterthwaite's derivatives, in
+`R/lm_grid.r`.
+
+The user's choices (asked 2026-12-02):
+
+- **`at` is where the comparison is made on the x-axis**: a numeric
+  vector of positions, default the median of the x-axis values. The
+  user's preference for finding the x-axis, "inferred from the
+  interaction", with the list form left to my judgement: both are
+  accepted. Order: the names of a list `at = list(day = c(7, 28))`;
+  `trend`'s variable; `groups` itself if numeric; the one numeric variable
+  `groups` interacts with; the formula's only numeric variable besides
+  `groups`. Several candidates with a numeric `at` is an error asking for
+  the list form. A list may also fix categorical variables (`diet =
+  'high'`), and several values of each make a grid (every combination).
+- **`trend = 'day'` plus a `means` table.** `trend` names the variable to
+  take slopes along. Whenever `pairwise`, `at` or `trend` is used, the
+  `means` attribute lists each level's model mean (or slope) at each grid
+  point, tested against `mu`; without categorical `groups`, the one
+  curve's. `trend` already means limma-trend (`limma(trend = TRUE)`); the
+  user chose `trend = 'day'` here with both questions naming it, and the
+  value's type keeps the two apart (`parameter_names.md` records both).
+- **`cohen_d`**, alpha_ttest()'s name, in the pairs table before
+  `p_value`: the difference over the residual standard deviation (mixed
+  models: the residual's, not including the random intercept), as
+  `eff_size(emm, sigma = sigma(fit), edf = ...)`'s point estimate.
+- **`mu` and `alternative`** (t.test()'s names): on the coefficients
+  (`by = 'onedf'`), the means and the pairs. One-sided tests get
+  one-sided p-values and intervals. With F-tests only (no `'onedf'`, no
+  `pairwise`, `at` or `trend`), a non-default `mu` or `alternative` is
+  an error.
+
+Made while implementing:
+
+- **The reference grid** is emmeans': numeric variables not in the grid
+  at their mean over the samples tested, categorical ones averaged with
+  equal weights. Two departures: a numeric variable the comparison
+  depends on (one `groups` interacts with; or `trend`'s variable when it
+  enters through a function, such as `ns()`) defaults to its **median**
+  (the user's default for `at`), where emmeans uses the mean; and a
+  categorical variable `groups` interacts with must be fixed in `at`
+  (error naming the list form), where emmeans averages over it with a
+  note. Without an interaction, nothing changes: the pairs are the old
+  ones (to rounding), with no grid column. The old error for `groups` in
+  an interaction is gone.
+- **New values of the variables** go through `model.frame(terms,
+  newdata)` with the design's `terms` (now returned by `da_design()`),
+  whose `predvars` keep `ns()`'s knots where the samples placed them.
+- **Slopes** are Richardson's extrapolation of central differences with
+  h = range / 1000: exact to rounding within a cubic piece of a spline
+  and for polynomials up to degree 4. emtrends() uses a forward
+  difference (h = range / 1000 by default), off by about h f''/2; the
+  fixtures store emtrends() with h = 1e-6 and -1e-6, and the tests
+  compare with their average (agreement about 1e-8, the fixtures'
+  rounding). A straight line's slope doesn't depend on the position, so
+  there is no grid column for it.
+- **Tables:** `means`: `metric`, grid columns, `group` (categorical
+  `groups`), `estimate`, `se`, `dof`, `t`, `ci_lower`, `ci_upper`,
+  `p_value`. `pairwise`: `metric`, grid columns, `group1`, `group2`,
+  `estimate`, `se`, `dof`, `t`, `ci_lower`, `ci_upper`, `cohen_d`,
+  `p_value`, `p_adjusted`. Rows by metric, then grid point, then level or
+  pair; p-values adjusted within metric over every pair and grid point.
+  Grid columns are named by their variable; a variable named like one of
+  the tables' columns (`group`, `estimate`, ...) is an error. Attributes
+  `mu` and `alternative` (only when not the defaults), `trend`, `means`.
+- **Print:** "Model means" or "Slopes along day", and "Pairwise contrasts
+  (of the slopes along day)", each with ", tested against 0.1 (less)"
+  when not the defaults.
+- **Plots:** the box plot draws no brackets for pairs at grid points or
+  of slopes (they aren't differences between the boxes); the forest plot
+  labels each pair with its grid point, `"ctrl - trt (day 7)"`, and says
+  "slope" in the axis label.
+- `da_lm()` doesn't take the new arguments (`lm_models()`'s `emm` is
+  `NULL` for it).
+
+Checks: `data-raw/expected/alpha_emmeans.r` →
+`tests/full/expected/alpha_emmeans.rds` (alpha_curves' data with `diet`
+and `age` added; lm() and lmerTest with emmeans 2.0.4): means and pairs
+at the median day and at days 7 and 21 (also one-sided against 0.1 and
+3), `eff_size()`, slopes at the median and at days 7 and 21 and their
+pairs, straight-line slopes, a factor averaged over, a factor fixed by
+`at`, one curve's means and slopes without groups.
+`tests/full/test-alpha_emmeans.r` (about 1,000 tests): linear models at
+1e-10 (observed about 1e-15), mixed models at 1e-6 (observed about
+1e-9), slopes of curves at 1e-7; the coefficients against `mu` (each
+`alternative`) against summary() / confint() by hand; the old pairs;
+`cohen_d` against `alpha_ttest(var_equal = TRUE)`; threads; printing;
+plots; errors.
+
+**Simulation** (`data-raw/simulations/alpha_emmeans.r`, results in
+`alpha_emmeans.txt`): alpha_curves.r's studies (both groups share one
+curve, so every difference is a false positive; "slopes" adds random
+slopes the model leaves out), model `~ group * ns(day, 3) + (1 |
+subject)`. 10,000 studies per row (Monte Carlo SE near 5%: 0.2%);
+Kenward-Roger on the first 1,000 (SE 0.7%).
+
+| Scenario | Subjects | day 7 | day 21 | either (Holm) | median day | day 7, one-sided | slope day 7 | slope, median | mean day 7 vs truth | day 7, no `(1 \| subject)` | slope day 7, no `(1 \| subject)` |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| intercepts | 6 | 5.7% | 5.5% | 4.9% | 5.6% | 5.4% | 5.0% | 5.1% | 5.6% | 12.8% | 0.6% |
+| intercepts | 12 | 5.1% | 5.0% | 4.1% | 4.9% | 5.1% | 5.2% | 4.8% | 4.9% | 10.4% | 0.1% |
+| slopes | 6 | 4.1% | 7.1% | 4.9% | 4.4% | 4.1% | 5.9% | 4.0% | 4.4% | 9.4% | 0.7% |
+| slopes | 12 | 4.0% | 7.4% | 5.0% | 4.6% | 4.1% | 5.4% | 3.5% | 3.9% | 8.3% | 0.4% |
+
+On the same 1,000 studies, emmeans with Kenward-Roger's degrees of
+freedom (its default for `lmer()`) gave exactly the rates of
+Satterthwaite's (this balanced design makes them agree): 6.5%, 6.3%,
+4.2%, 3.6% for day 7 and 5.5%, 5.6%, 4.9%, 5.9% for the slopes. Without
+the random intercept, the pairs on a day are too often "significant"
+(every sample counted as a different subject understates the
+uncertainty of a between-subject difference), and the slopes almost
+never (a within-subject change judged against between-subject noise).

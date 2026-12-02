@@ -69,13 +69,42 @@
 #'        For `alpha_wilcoxon()` and `alpha_ttest()`, the result then has a
 #'        row per metric and pair (each pair tested on its own two groups'
 #'        samples); for `alpha_kruskal()` and `alpha_lm()`, the pairs are in
-#'        the result's `pairwise` attribute. Default: `FALSE`.
+#'        the result's `pairwise` attribute (`alpha_lm()`: and each group's
+#'        model mean in its `means` attribute; see "Model means, slopes and
+#'        pairs" below). Default: `FALSE`.
+#'
+#' @param at  `alpha_lm()`: where to compare the groups, or where to
+#'        report the model's means: positions on the x-axis, such as `at =
+#'        c(7, 28)` for days 7 and 28. The x-axis is `trend`'s variable;
+#'        else `groups` itself, if numeric; else the numeric variable
+#'        `groups` interacts with; else the formula's only numeric
+#'        variable. To say which variable, or to fix several, give a list:
+#'        `at = list(day = c(7, 28), diet = 'high')`. `NULL` (the default):
+#'        where the comparison depends on a numeric variable, at its median
+#'        (see "Model means, slopes and pairs" below).
+#'
+#' @param trend  `alpha_lm()`: the name of a numeric variable of `formula`,
+#'        such as `trend = 'day'`, to compare the groups' slopes along it
+#'        (how fast diversity changes per day) instead of their levels. A
+#'        curve's slope changes along the curve, so it is taken at `at`
+#'        (default: the variable's median). `NULL` (the default) compares
+#'        levels.
+#'
+#' @param mu  `alpha_lm()`: the value that the coefficients (`by =
+#'        'onedf'`), the model's means or slopes, and their pairwise
+#'        differences are tested against. Default: `0`.
+#'
+#' @param alternative  `alpha_lm()`, with `mu`: `'two.sided'` (the
+#'        default), `'less'` (is the estimate below `mu`?) or `'greater'`.
+#'        One-sided tests get one-sided p-values and confidence intervals
+#'        (one end infinite), as [stats::t.test()].
 #'
 #' @param p_adjust  How to adjust the pairs' p-values (only with `pairwise =
 #'        TRUE`): any method of [stats::p.adjust()] (`'holm'`, the default;
-#'        `'BH'`; `'bonferroni'`; `'none'`; ...). Each metric's pairs are
-#'        one family; to adjust across metrics too, call [stats::p.adjust()]
-#'        on the table's `p_value` column.
+#'        `'BH'`; `'bonferroni'`; `'none'`; ...). Each metric's pairs (for
+#'        `alpha_lm()`, at every `at` value) are one family; to adjust
+#'        across metrics too, call [stats::p.adjust()] on the table's
+#'        `p_value` column.
 #'
 #' @param conf_level  The confidence level of the intervals (`ci_lower`,
 #'        `ci_upper`). Strictly between 0 and 1. Default: `0.95`.
@@ -145,9 +174,17 @@
 #'     `den_df`, `f`, `p_value`; by `'onedf'`, `covariate` (the design
 #'     column, `'(Intercept)'` first), `estimate`, `se`, `t`, `dof`,
 #'     `ci_lower`, `ci_upper`, `p_value`. With `pairwise = TRUE`, the
-#'     `pairwise` attribute has `metric`, `group1`, `group2`, `estimate`
-#'     (the difference between the two groups' model means), `se`, `dof`,
-#'     `t`, `ci_lower`, `ci_upper`, `p_value`, `p_adjusted`.
+#'     `pairwise` attribute has `metric`, a column per variable that `at`
+#'     sets (such as `day`), `group1`, `group2`, `estimate` (the difference
+#'     between the two groups' model means, or slopes with `trend`), `se`,
+#'     `dof`, `t`, `ci_lower`, `ci_upper`, `cohen_d` (`estimate` divided by
+#'     the residual standard deviation, as `emmeans::eff_size(emm, sigma =
+#'     sigma(fit), edf = ...)`), `p_value`, `p_adjusted`. With `pairwise`,
+#'     `at` or `trend`, the `means` attribute has `metric`, the `at`
+#'     columns, `group` (each level of `groups`, when categorical),
+#'     `estimate` (the model's mean, or slope), `se`, `dof`, `t`,
+#'     `ci_lower`, `ci_upper`, `p_value`. Their `t` and `p_value` test
+#'     against `mu`.
 #'   * `alpha_cor()`: `n`, `estimate` (Spearman's \eqn{\rho} or Pearson's
 #'     \eqn{r}), `statistic` (Spearman's \eqn{S}, or Pearson's \eqn{t}),
 #'     `dof` (\eqn{n - 2}), `ci_lower`, `ci_upper` (Pearson's, by Fisher's
@@ -160,7 +197,9 @@
 #'   `var_equal`, `p_adjust` and `posthoc` (with `pairwise = TRUE`),
 #'   `pairwise` (the pairs' table, `alpha_kruskal()` and `alpha_lm()`),
 #'   and for `alpha_lm()`: `formula`, `groups` (the term of interest, or
-#'   `NULL`), `by`, and per metric (named by metric) `r_squared` and
+#'   `NULL`), `by`, `mu` and `alternative` (when not `0` and
+#'   `'two.sided'`), `trend`, `means`, and per metric (named by metric)
+#'   `r_squared` and
 #'   `adj_r_squared` (linear models) or `random` (the random intercept's
 #'   variable), `random_sd` and `resid_sd` (the random intercept's and the
 #'   residuals' standard deviations; mixed models).
@@ -208,8 +247,7 @@
 #'   model, with its residual degrees of freedom, as
 #'   `emmeans::pairs(emmeans(fit, ~ groups), adjust = 'none')`: covariates
 #'   are held at the same values for both levels, and every sample informs
-#'   the residual variance. `groups` must then be a factor, not in an
-#'   interaction.
+#'   the residual variance (see "Model means, slopes and pairs" below).
 #' * `alpha_lm()` with `(1 | subject)`: a linear mixed model fitted by REML
 #'   (as `lme4::lmer()`), with Satterthwaite's degrees of freedom for each
 #'   coefficient and contrast (as lmerTest and `emmeans(..., lmer.df =
@@ -280,6 +318,46 @@
 #' * `splines` comes with R. Write `splines::ns()`, or call
 #'   `library(splines)` first.
 #'
+#' **Model means, slopes and pairs** (`alpha_lm()`). `pairwise = TRUE`
+#' compares the groups within the one fitted model, as emmeans does. Each
+#' group's *model mean* is the model's prediction for that group, with the
+#' other variables held at the same values for every group: a numeric
+#' variable at its mean, a categorical one averaged over its levels (each
+#' level counting equally). The `means` attribute lists these means, and
+#' the `pairwise` attribute their differences.
+#'
+#' * *When the difference changes over time.* With `~ group * day` or `~
+#'   group * splines::ns(day, 3)`, the groups' difference depends on the
+#'   day. It is then taken at the median day, or at the days `at` gives:
+#'   `at = c(7, 28)` gives a row per pair and day, with a `day` column. The
+#'   p-values are adjusted over all those rows. When `groups` interacts
+#'   with a categorical variable (`~ group * diet`), choose its levels with
+#'   `at = list(diet = 'high')`.
+#' * *Slopes.* `trend = 'day'` compares how fast each group changes per
+#'   day, rather than its level: the slope of its curve, taken at the
+#'   median day or at `at`. A straight line (`~ group * day`) has one slope
+#'   per group, the same on every day, and no `day` column.
+#' * *One curve.* Without `groups`, or with `pairwise = FALSE`, `at` alone
+#'   gives the curve's means (or with `trend`, slopes) at those days, in
+#'   the `means` attribute.
+#' * *A value other than zero.* `mu` and `alternative` test against `mu`,
+#'   one- or two-sided: the coefficients (`by = 'onedf'`), the means, and
+#'   the pairs.
+#' * *Effect size.* `cohen_d` is the difference divided by the residual
+#'   standard deviation: how many "noise widths" apart the groups are. For
+#'   a model of two groups alone, it is `alpha_ttest(var_equal = TRUE)`'s
+#'   `cohen_d`.
+#'
+#' In simulated studies where both groups shared one curve (6 or 12
+#' subjects, each sampled on 6 days, a random intercept per subject), with
+#' `(1 | subject)` the pairs on day 7 or day 21 reported a difference 5.0%
+#' to 5.7% of the time (a correct test: 5%), and the pairs of slopes 4.8% to
+#' 5.2%. Without `(1 | subject)`, treating every sample as a different
+#' subject, the pairs reported one 10% to 13% of the time, and the slopes
+#' under 1% (a test that rarely finds anything, even when it is there).
+#' When each subject's curve also tilted its own way, which a random
+#' intercept doesn't describe, the rates ranged from 3.5% to 7.4%.
+#'
 #' The fits are those of `lm()` and `lme4::lmer()` with the same formula,
 #' with one difference: the knots (by default at quantiles of `day`) are
 #' placed once, on the samples tested, and every metric shares them. So a
@@ -297,6 +375,18 @@
 #' * emmeans' default degrees of freedom for mixed models are
 #'   Kenward-Roger's; these are Satterthwaite's (`lmer.df =
 #'   'satterthwaite'`).
+#' * emmeans holds a numeric variable that `groups` interacts with at its
+#'   mean, and averages over a categorical one (with a note that the
+#'   results may mislead); here the first is at its median, and the second
+#'   must be chosen with `at`.
+#' * emmeans' `emtrends()` takes a slope as the change over a small step,
+#'   `(f(x + h) - f(x)) / h`, which for a curve is off by about \eqn{h
+#'   f''(x) / 2} (about \eqn{10^{-7}} of the slope of a 28-day spline);
+#'   these slopes are exact to rounding (Richardson's extrapolation of
+#'   central differences).
+#' * The values that `at` doesn't set, such as other variables' means, come
+#'   from all the samples tested, for every metric; emmeans, fitted to one
+#'   metric with missing values, uses that metric's samples alone.
 #' * rbiom's `adiv_stats()` adjusts the p-values of its whole table, and
 #'   compares pairs by refitting the model to each pair's samples.
 #'
@@ -378,6 +468,13 @@
 #'     alpha_lm(shannon, curves, long, term = 'group', by = 'joint')
 #'     alpha_lm(shannon, curves, long)
 #'
+#'     # Then: on which days do the groups differ? And on day 7, is
+#'     # diversity changing faster in one group than the other?
+#'     res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = c(7, 21, 28))
+#'     attr(res, 'pairwise')
+#'     res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = 7, trend = 'day')
+#'     attr(res, 'means')
+#'
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,
     p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
@@ -417,7 +514,8 @@ alpha_kruskal <- function (
 #' @export
 alpha_lm <- function (
     x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'terms',
-    pairwise = FALSE, p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
+    pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
+    alternative = 'two.sided', conf_level = 0.95, cpus = n_cpus() ) {
   groups <- da_term(formula, groups, term)
 
   p_given  <- !missing(p_adjust)
@@ -966,6 +1064,7 @@ alpha_lm_fit <- function (env, xname) {
   pairwise   <- alpha_flag(env$pairwise, 'pairwise')
   p_method   <- pairwise_method(pairwise, env$p_adjust, env$p_given)
   by         <- lm_by(env$by)
+  emm        <- lm_emm_args(env$at, env$trend, env$mu, env$alternative)
 
   na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
@@ -976,6 +1075,13 @@ alpha_lm_fit <- function (env, xname) {
   rnd   <- formula_random(env$formula)
   mixed <- !is.null(rnd$random)
   by    <- lm_by_mixed(by, env$by_given, mixed, 'margin')
+
+  emm_used <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
+  if ((emm$mu != 0 || emm$alternative != 'two.sided') && by != 'onedf' && !emm_used)
+    stop_input(
+      "`mu` and `alternative` apply to t-tests: of the coefficients (`by = ",
+      "'onedf'`), and of the model's means and their pairs (`pairwise`, `at`, ",
+      "`trend`). This call has F-tests only.", arg = if (emm$mu != 0) 'mu' else 'alternative' )
 
 
   #--------------------------------------------------------
@@ -1040,7 +1146,7 @@ alpha_lm_fit <- function (env, xname) {
   des <- da_design(formula, al, groups, ss, nrow(Y), 'A linear model')
   alpha_missing_warning(Y, metrics)
 
-  res <- lm_models(Y, metrics, des, rnd$random, by, conf_level, pairwise, p_method, env$cpus, 'metric')
+  res <- lm_models(Y, metrics, des, rnd$random, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm)
   fit <- res$fit
 
   # What plots show: the term of interest, or else the first term if it is
@@ -1057,6 +1163,10 @@ alpha_lm_fit <- function (env, xname) {
     by            = by,
     conf_level    = conf_level,
     p_adjust      = p_method,
+    mu            = if (emm$mu != 0) emm$mu,
+    alternative   = if (emm$alternative != 'two.sided') emm$alternative,
+    trend         = emm$trend,
+    means         = res$means,
     pairwise      = res$pairwise,
     r_squared     = if (!mixed) nm(res$r2),
     adj_r_squared = if (!mixed) nm(res$adj_r2),
@@ -1104,12 +1214,16 @@ lm_by_mixed <- function (by, by_given, mixed, default) {
 #               NULL.
 #   by, conf_level, pairwise, p_method, cpus  As alpha_lm()'s.
 #   unit        'metric' or 'feature', for messages.
+#   emm         lm_emm_args()'s list(at, trend, mu, alternative), or NULL
+#               for none.
 #
 # Returns list(out (a row per column and term, its first column `metric`),
-# pairwise (or NULL), fit (the kernel's), r2, adj_r2, dfres (linear models'
-# residual degrees of freedom, per column)).
+# pairwise and means (or NULL), fit (the kernel's), r2, adj_r2, dfres
+# (linear models' residual degrees of freedom, per column)).
 #------------------------------------------------------------------------------
-lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit) {
+lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit, emm = NULL) {
+
+  if (is.null(emm)) emm <- list(at = NULL, trend = NULL, mu = 0, alternative = 'two.sided')
 
   metrics <- labels
   m   <- length(labels)
@@ -1274,102 +1388,48 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   else {
     # Every coefficient at once (m x P), as rows by metric, then
     # coefficient. A linear model's quantiles are one per metric.
-    a   <- (1 - conf_level) / 2
     se  <- sqrt(vapply(seq_len(P), function (j) V[, j, j], numeric(m)))
     dim(se) <- c(m, P)
-    tt  <- coef / se
-    qd  <- if (mixed) dof else dfres
-    lo  <- coef + se * stats::qt(a, qd)
-    hi  <- coef + se * stats::qt(1 - a, qd)
+    ts  <- lm_tstats(coef, se, if (mixed) dof else dfres, emm$mu, emm$alternative, conf_level)
     byrow <- function (x) as.vector(t(x))
     out <- data.frame(
       metric    = rep(metrics, each = P),
       covariate = rep(covariates, times = m),
       estimate  = byrow(coef),
       se        = byrow(se),
-      t         = byrow(tt),
+      t         = byrow(ts$t),
       dof       = byrow(dof),
-      ci_lower  = byrow(lo),
-      ci_upper  = byrow(hi),
-      p_value   = byrow(2 * stats::pt(-abs(tt), dof)),
+      ci_lower  = byrow(ts$lo),
+      ci_upper  = byrow(ts$hi),
+      p_value   = byrow(ts$p),
       stringsAsFactors = FALSE )
   }
 
 
   #--------------------------------------------------------
-  # Pairs of `groups`' levels: contrasts of the one model.
+  # The model's means (or slopes) of `groups`' levels and
+  # their pairs: contrasts of the one model.
   #--------------------------------------------------------
-  pw <- NULL
-  if (pairwise) {
+  pw <- means <- NULL
+  if (pairwise || !is.null(emm$at) || !is.null(emm$trend)) {
 
     gname <- des$groups
-    if (is.null(gname))
+    if (pairwise && is.null(gname))
       stop_input('`pairwise = TRUE` needs `groups`: the factor whose levels to compare.', arg = 'pairwise')
-    lev <- attr(X, 'xlevels')[[gname]]
-    if (is.null(lev))
+    if (pairwise && is.null(attr(X, 'xlevels')[[gname]]))
       stop_input(
         '`pairwise = TRUE` compares the levels of a categorical `groups`, but `',
         gname, '` is numeric.', arg = 'pairwise' )
-    tt <- stats::terms(des$formula)
-    fm <- attr(tt, 'factors')
-    if (any(fm[gname, ] > 0 & attr(tt, 'order') > 1L))
-      stop_input(
-        '`pairwise = TRUE` needs `', gname, '` not to be in an interaction: ',
-        'its differences then depend on the other variable.', arg = 'pairwise' )
 
-    ti   <- match(gname, tl)
-    cols <- which(asg == ti)
-    L    <- length(lev)
-    colf <- if (length(cols) == L - 1L) c(NA, cols) else if (length(cols) == L) cols
-    if (is.null(colf))
-      stop_input('`pairwise = TRUE` needs `', gname, '` coded with treatment contrasts.', arg = 'pairwise') # nocov
-
-    combos <- utils::combn(L, 2L)
-    a      <- (1 - conf_level) / 2
-    parts  <- lapply(seq_len(ncol(combos)), function (k) {
-
-      l <- numeric(P)
-      i1 <- colf[[combos[1, k]]]
-      i2 <- colf[[combos[2, k]]]
-      if (!is.na(i1)) l[i1] <- l[i1] + 1
-      if (!is.na(i2)) l[i2] <- l[i2] - 1
-      nz <- which(l != 0)
-
-      est <- drop(coef[, nz, drop = FALSE] %*% l[nz])
-      v   <- 0
-      for (j in nz) for (h in nz) v <- v + l[j] * l[h] * V[, j, h]
-
-      if (mixed) {
-        gt <- 0
-        for (j in nz) for (h in nz) gt <- gt + l[j] * l[h] * fit$dvdt[, j, h]
-        gs <- 2 * v / fit$sigma
-        A  <- fit$amat
-        q  <- gt^2 * A[, 1] + 2 * gt * gs * A[, 2] + gs^2 * A[, 3]
-        d  <- ifelse(q > 0, 2 * v^2 / q, NaN)
-      }
-      else d <- dfres
-
-      se <- sqrt(v)
-      tv <- est / se
-      data.frame(
-        metric   = metrics,
-        group1   = rep(lev[[combos[1, k]]], m),
-        group2   = rep(lev[[combos[2, k]]], m),
-        estimate = est,
-        se       = se,
-        dof      = d,
-        t        = tv,
-        ci_lower = est + se * stats::qt(a, d),
-        ci_upper = est + se * stats::qt(1 - a, d),
-        p_value  = 2 * stats::pt(-abs(tv), d),
-        stringsAsFactors = FALSE )
-    })
-
-    pw <- alpha_nan(alpha_rows(parts))
-    pw$p_adjusted <- alpha_adjust(pw$p_value, rep(seq_len(m), each = ncol(combos)), p_method)
+    gr  <- lm_grid(des, emm$at, emm$trend)
+    tab <- lm_emm_tables(
+      gr, metrics, coef, V, fit, dfres, mixed, if (mixed) fit$sigma else sqrt(s2),
+      pairwise, emm, conf_level, p_method )
+    means <- tab$means
+    pw    <- tab$pairwise
   }
 
-  list(out = out, pairwise = pw, fit = fit, r2 = r2, adj_r2 = adj_r2, dfres = dfres)
+  list(out = out, pairwise = pw, means = means, fit = fit, r2 = r2, adj_r2 = adj_r2, dfres = dfres)
 }
 
 
@@ -1510,12 +1570,32 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
 
+  # alpha_lm()'s model means or slopes, and what they are tested against.
+  tr  <- attr(x, 'trend', exact = TRUE)
+  mu  <- attr(x, 'mu', exact = TRUE)
+  alt <- attr(x, 'alternative', exact = TRUE)
+  against <- if (!is.null(mu) || !is.null(alt))
+    paste0(', tested against ', if (is.null(mu)) 0 else format(mu),
+           if (!is.null(alt)) paste0(' (', alt, ')'))
+  mn <- attr(x, 'means', exact = TRUE)
+  if (is.data.frame(mn)) {
+    cat('\n')
+    cat(
+      print_table_lines(
+        mn,
+        c(sprintf('A data.frame: %d %s %d', nrow(mn), sym$times, length(mn)),
+          paste0(if (is.null(tr)) 'Model means' else paste0('Slopes along ', tr), against)),
+        n = n, width = width, digits = digits ),
+      sep = '\n' )
+  }
+
   pw <- attr(x, 'pairwise', exact = TRUE)
   if (is.data.frame(pw)) {
     pa   <- attr(x, 'p_adjust', exact = TRUE)
     what <- if (identical(attr(x, 'posthoc', exact = TRUE), 'dunn')) "Dunn's tests"
             else if (identical(attr(x, 'posthoc', exact = TRUE), 'kruskal')) 'Kruskal-Wallis tests of each pair'
-            else 'Pairwise contrasts'
+            else if (!is.null(tr)) paste0('Pairwise contrasts of the slopes along ', tr, against)
+            else paste0('Pairwise contrasts', against)
     adj  <- if (is.null(pa) || pa == 'none') ' (p-values not adjusted)'
             else paste0(' (p-values adjusted by ', p_adjust_name(pa), ')')
     cat('\n')

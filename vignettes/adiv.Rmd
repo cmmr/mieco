@@ -257,8 +257,10 @@ alpha_test(adiv, 'kruskal', 'diet', meta, pairwise = TRUE)
 
 Each subject here was sampled on every diet. Repeated samples of a subject
 aren't independent, so give the subject a random intercept, as `lme4::lmer()`
-does; `pairwise = TRUE` compares the diets within the one model, as emmeans'
-`pairs()`, with Satterthwaite's degrees of freedom:
+does; `pairwise = TRUE` gives each diet's model mean and compares the diets
+within the one model, as emmeans' `emmeans()` and `pairs()`, with
+Satterthwaite's degrees of freedom (`cohen_d` is each difference over the
+residual standard deviation):
 
 ```r
 alpha_lm(adiv, ~ diet + (1 | subject), meta, term = 'diet', pairwise = TRUE)
@@ -268,24 +270,38 @@ alpha_lm(adiv, ~ diet + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 #>   <chr>    <chr> <int>   <dbl>   <dbl> <dbl>  <dbl>    <dbl>
 #> 1 shannon  diet      2   0.514   0.257   203     21 1.87e-14
 #> 2 observed diet      2 321     161       241     14 1.43e-11
-#> # Attributes: method, formula, groups, by, conf_level, p_adjust, pairwise,
-#> #   random, random_sd, resid_sd, values
+#> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,
+#> #   means, pairwise, random, random_sd, resid_sd, values
 #> 
-#> # A data.frame: 6 x 11
+#> # A data.frame: 6 x 9
+#> # Model means
+#>   metric   group estimate     se   dof     t ci_lower ci_upper  p_value
+#>   <chr>    <chr>    <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>    <dbl>
+#> 1 shannon  A         3.22 0.0126    21 256       3.19     3.25  3.6e-38
+#> 2 shannon  B         3.26 0.0126    21 259       3.23     3.29 2.78e-38
+#> 3 shannon  C         2.93 0.0126    21 233       2.91     2.96 2.59e-37
+#> 4 observed A        28.9  0.315     20  91.8    28.2     29.5  9.72e-28
+#> 5 observed B        29.4  0.315     20  93.4    28.7     30     6.9e-28
+#> 6 observed C        21.4  0.315     20  67.9    20.7     22    3.91e-25
+#> 
+#> # A data.frame: 6 x 12
 #> # Pairwise contrasts (p-values adjusted by Holm's method)
-#>   metric   group1 group2 estimate     se   dof     t ci_lower ci_upper  p_value
-#>   <chr>    <chr>  <chr>     <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>    <dbl>
-#> 1 shannon  A      B        -0.04  0.0178    21 -2.24   -0.077 -0.00292   0.0358
-#> 2 shannon  A      C         0.289 0.0178    21 16.2     0.252  0.326   2.41e-13
-#> 3 shannon  B      C         0.329 0.0178    21 18.4     0.292  0.366   1.88e-14
-#> 4 observed A      B        -0.5   0.408     14 -1.22   -1.38   0.376      0.241
-#> 5 observed A      C         7.5   0.408     14 18.4     6.62   8.38    3.39e-11
-#> 6 observed B      C         8     0.408     14 19.6     7.12   8.88    1.42e-11
-#> # ... 1 more column: p_adjusted <dbl>
+#>   metric   group1 group2 estimate     se   dof     t ci_lower ci_upper cohen_d
+#>   <chr>    <chr>  <chr>     <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>   <dbl>
+#> 1 shannon  A      B        -0.04  0.0178    21 -2.24   -0.077 -0.00292  -1.12
+#> 2 shannon  A      C         0.289 0.0178    21 16.2     0.252  0.326     8.1
+#> 3 shannon  B      C         0.329 0.0178    21 18.4     0.292  0.366     9.22
+#> 4 observed A      B        -0.5   0.408     14 -1.22   -1.38   0.376    -0.612
+#> 5 observed A      C         7.5   0.408     14 18.4     6.62   8.38      9.19
+#> 6 observed B      C         8     0.408     14 19.6     7.12   8.88      9.8
+#> # ... 2 more columns: p_value <dbl>, p_adjusted <dbl>
 ```
 
 `plot()` draws a metric's values by group, with brackets labelled by the
 pairs' p-values (`type = "forest"` for the pairs' effects and intervals).
+For curves over time, `at = c(7, 28)` compares the groups on chosen days,
+and `trend = 'day'` compares their slopes: see "Model means, slopes and
+pairs" in `?alpha_lm`.
 
 
 ## Phylogenetic Metrics

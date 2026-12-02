@@ -49,7 +49,11 @@ alpha_lm(
   term = NULL,
   by = "terms",
   pairwise = FALSE,
+  at = NULL,
+  trend = NULL,
   p_adjust = "holm",
+  mu = 0,
+  alternative = "two.sided",
   conf_level = 0.95,
   cpus = n_cpus()
 )
@@ -99,12 +103,15 @@ its p-values adjusted by \code{p_adjust} across the pairs of its metric.
 For \code{alpha_wilcoxon()} and \code{alpha_ttest()}, the result then has a
 row per metric and pair (each pair tested on its own two groups'
 samples); for \code{alpha_kruskal()} and \code{alpha_lm()}, the pairs are in
-the result's \code{pairwise} attribute. Default: \code{FALSE}.}
+the result's \code{pairwise} attribute (\code{alpha_lm()}: and each group's
+model mean in its \code{means} attribute; see "Model means, slopes and
+pairs" below). Default: \code{FALSE}.}
 
 \item{p_adjust}{How to adjust the pairs' p-values (only with \code{pairwise = TRUE}): any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default;
-\code{'BH'}; \code{'bonferroni'}; \code{'none'}; ...). Each metric's pairs are
-one family; to adjust across metrics too, call \code{\link[stats:p.adjust]{stats::p.adjust()}}
-on the table's \code{p_value} column.}
+\code{'BH'}; \code{'bonferroni'}; \code{'none'}; ...). Each metric's pairs (for
+\code{alpha_lm()}, at every \code{at} value) are one family; to adjust
+across metrics too, call \code{\link[stats:p.adjust]{stats::p.adjust()}} on the table's
+\code{p_value} column.}
 
 \item{conf_level}{The confidence level of the intervals (\code{ci_lower},
 \code{ci_upper}). Strictly between 0 and 1. Default: \code{0.95}.}
@@ -150,6 +157,30 @@ difference at all? (see "Curves over time" below);
 t-test of each coefficient (\code{\link[stats:summary.lm]{stats::summary.lm()}}). Mixed models take
 \code{'margin'} (their default), \code{'joint'} or \code{'onedf'}.}
 
+\item{at}{\code{alpha_lm()}: where to compare the groups, or where to
+report the model's means: positions on the x-axis, such as \code{at = c(7, 28)} for days 7 and 28. The x-axis is \code{trend}'s variable;
+else \code{groups} itself, if numeric; else the numeric variable
+\code{groups} interacts with; else the formula's only numeric
+variable. To say which variable, or to fix several, give a list:
+\code{at = list(day = c(7, 28), diet = 'high')}. \code{NULL} (the default):
+where the comparison depends on a numeric variable, at its median
+(see "Model means, slopes and pairs" below).}
+
+\item{trend}{\code{alpha_lm()}: the name of a numeric variable of \code{formula},
+such as \code{trend = 'day'}, to compare the groups' slopes along it
+(how fast diversity changes per day) instead of their levels. A
+curve's slope changes along the curve, so it is taken at \code{at}
+(default: the variable's median). \code{NULL} (the default) compares
+levels.}
+
+\item{mu}{\code{alpha_lm()}: the value that the coefficients (\code{by = 'onedf'}), the model's means or slopes, and their pairwise
+differences are tested against. Default: \code{0}.}
+
+\item{alternative}{\code{alpha_lm()}, with \code{mu}: \code{'two.sided'} (the
+default), \code{'less'} (is the estimate below \code{mu}?) or \code{'greater'}.
+One-sided tests get one-sided p-values and confidence intervals
+(one end infinite), as \code{\link[stats:t.test]{stats::t.test()}}.}
+
 \item{method}{\code{alpha_cor()}: \code{'spearman'} (the default; rank
 correlation) or \code{'pearson'}.}
 }
@@ -190,9 +221,16 @@ metric, whose \code{term} lists the terms tested, such as \code{"group + group:s
 \code{den_df}, \code{f}, \code{p_value}; by \code{'onedf'}, \code{covariate} (the design
 column, \code{'(Intercept)'} first), \code{estimate}, \code{se}, \code{t}, \code{dof},
 \code{ci_lower}, \code{ci_upper}, \code{p_value}. With \code{pairwise = TRUE}, the
-\code{pairwise} attribute has \code{metric}, \code{group1}, \code{group2}, \code{estimate}
-(the difference between the two groups' model means), \code{se}, \code{dof},
-\code{t}, \code{ci_lower}, \code{ci_upper}, \code{p_value}, \code{p_adjusted}.
+\code{pairwise} attribute has \code{metric}, a column per variable that \code{at}
+sets (such as \code{day}), \code{group1}, \code{group2}, \code{estimate} (the difference
+between the two groups' model means, or slopes with \code{trend}), \code{se},
+\code{dof}, \code{t}, \code{ci_lower}, \code{ci_upper}, \code{cohen_d} (\code{estimate} divided by
+the residual standard deviation, as \code{emmeans::eff_size(emm, sigma = sigma(fit), edf = ...)}), \code{p_value}, \code{p_adjusted}. With \code{pairwise},
+\code{at} or \code{trend}, the \code{means} attribute has \code{metric}, the \code{at}
+columns, \code{group} (each level of \code{groups}, when categorical),
+\code{estimate} (the model's mean, or slope), \code{se}, \code{dof}, \code{t},
+\code{ci_lower}, \code{ci_upper}, \code{p_value}. Their \code{t} and \code{p_value} test
+against \code{mu}.
 \item \code{alpha_cor()}: \code{n}, \code{estimate} (Spearman's \eqn{\rho} or Pearson's
 \eqn{r}), \code{statistic} (Spearman's \eqn{S}, or Pearson's \eqn{t}),
 \code{dof} (\eqn{n - 2}), \code{ci_lower}, \code{ci_upper} (Pearson's, by Fisher's
@@ -206,7 +244,9 @@ the samples' values as tested, a matrix with a column per metric, and
 \code{var_equal}, \code{p_adjust} and \code{posthoc} (with \code{pairwise = TRUE}),
 \code{pairwise} (the pairs' table, \code{alpha_kruskal()} and \code{alpha_lm()}),
 and for \code{alpha_lm()}: \code{formula}, \code{groups} (the term of interest, or
-\code{NULL}), \code{by}, and per metric (named by metric) \code{r_squared} and
+\code{NULL}), \code{by}, \code{mu} and \code{alternative} (when not \code{0} and
+\code{'two.sided'}), \code{trend}, \code{means}, and per metric (named by metric)
+\code{r_squared} and
 \code{adj_r_squared} (linear models) or \code{random} (the random intercept's
 variable), \code{random_sd} and \code{resid_sd} (the random intercept's and the
 residuals' standard deviations; mixed models).
@@ -267,8 +307,7 @@ differences between each pair of \code{groups}' levels in the one fitted
 model, with its residual degrees of freedom, as
 \code{emmeans::pairs(emmeans(fit, ~ groups), adjust = 'none')}: covariates
 are held at the same values for both levels, and every sample informs
-the residual variance. \code{groups} must then be a factor, not in an
-interaction.
+the residual variance (see "Model means, slopes and pairs" below).
 \item \code{alpha_lm()} with \code{(1 | subject)}: a linear mixed model fitted by REML
 (as \code{lme4::lmer()}), with Satterthwaite's degrees of freedom for each
 coefficient and contrast (as lmerTest and \code{emmeans(..., lmer.df = 'satterthwaite')}); by \code{'margin'}, lmerTest's \code{drop1()}: an F-test of
@@ -341,6 +380,46 @@ with few subjects keep it small: 2 to 4.
 \code{library(splines)} first.
 }
 
+\strong{Model means, slopes and pairs} (\code{alpha_lm()}). \code{pairwise = TRUE}
+compares the groups within the one fitted model, as emmeans does. Each
+group's \emph{model mean} is the model's prediction for that group, with the
+other variables held at the same values for every group: a numeric
+variable at its mean, a categorical one averaged over its levels (each
+level counting equally). The \code{means} attribute lists these means, and
+the \code{pairwise} attribute their differences.
+\itemize{
+\item \emph{When the difference changes over time.} With \code{~ group * day} or \code{~ group * splines::ns(day, 3)}, the groups' difference depends on the
+day. It is then taken at the median day, or at the days \code{at} gives:
+\code{at = c(7, 28)} gives a row per pair and day, with a \code{day} column. The
+p-values are adjusted over all those rows. When \code{groups} interacts
+with a categorical variable (\code{~ group * diet}), choose its levels with
+\code{at = list(diet = 'high')}.
+\item \emph{Slopes.} \code{trend = 'day'} compares how fast each group changes per
+day, rather than its level: the slope of its curve, taken at the
+median day or at \code{at}. A straight line (\code{~ group * day}) has one slope
+per group, the same on every day, and no \code{day} column.
+\item \emph{One curve.} Without \code{groups}, or with \code{pairwise = FALSE}, \code{at} alone
+gives the curve's means (or with \code{trend}, slopes) at those days, in
+the \code{means} attribute.
+\item \emph{A value other than zero.} \code{mu} and \code{alternative} test against \code{mu},
+one- or two-sided: the coefficients (\code{by = 'onedf'}), the means, and
+the pairs.
+\item \emph{Effect size.} \code{cohen_d} is the difference divided by the residual
+standard deviation: how many "noise widths" apart the groups are. For
+a model of two groups alone, it is \code{alpha_ttest(var_equal = TRUE)}'s
+\code{cohen_d}.
+}
+
+In simulated studies where both groups shared one curve (6 or 12
+subjects, each sampled on 6 days, a random intercept per subject), with
+\code{(1 | subject)} the pairs on day 7 or day 21 reported a difference 5.0\%
+to 5.7\% of the time (a correct test: 5\%), and the pairs of slopes 4.8\% to
+5.2\%. Without \code{(1 | subject)}, treating every sample as a different
+subject, the pairs reported one 10\% to 13\% of the time, and the slopes
+under 1\% (a test that rarely finds anything, even when it is there).
+When each subject's curve also tilted its own way, which a random
+intercept doesn't describe, the rates ranged from 3.5\% to 7.4\%.
+
 The fits are those of \code{lm()} and \code{lme4::lmer()} with the same formula,
 with one difference: the knots (by default at quantiles of \code{day}) are
 placed once, on the samples tested, and every metric shares them. So a
@@ -357,6 +436,18 @@ places them first.
 Benjamini-Hochberg (\code{p_adjust = 'BH'}); the default here is Holm's.
 \item emmeans' default degrees of freedom for mixed models are
 Kenward-Roger's; these are Satterthwaite's (\code{lmer.df = 'satterthwaite'}).
+\item emmeans holds a numeric variable that \code{groups} interacts with at its
+mean, and averages over a categorical one (with a note that the
+results may mislead); here the first is at its median, and the second
+must be chosen with \code{at}.
+\item emmeans' \code{emtrends()} takes a slope as the change over a small step,
+\code{(f(x + h) - f(x)) / h}, which for a curve is off by about \eqn{h
+  f''(x) / 2} (about \eqn{10^{-7}} of the slope of a 28-day spline);
+these slopes are exact to rounding (Richardson's extrapolation of
+central differences).
+\item The values that \code{at} doesn't set, such as other variables' means, come
+from all the samples tested, for every metric; emmeans, fitted to one
+metric with missing values, uses that metric's samples alone.
 \item rbiom's \code{adiv_stats()} adjusts the p-values of its whole table, and
 compares pairs by refitting the model to each pair's samples.
 }
@@ -411,6 +502,13 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     curves <- ~ group * splines::ns(day, 3) + (1 | subject)
     alpha_lm(shannon, curves, long, term = 'group', by = 'joint')
     alpha_lm(shannon, curves, long)
+
+    # Then: on which days do the groups differ? And on day 7, is
+    # diversity changing faster in one group than the other?
+    res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = c(7, 21, 28))
+    attr(res, 'pairwise')
+    res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = 7, trend = 'day')
+    attr(res, 'means')
 
 }
 \references{

@@ -503,7 +503,7 @@
   r  <- alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, conf_level = 0.9, cpus = 1)
   pw <- attr(r, 'pairwise')
   expect_identical(names(pw), c(
-    'metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't', 'ci_lower', 'ci_upper', 'p_value', 'p_adjusted' ))
+    'metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't', 'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted' ))
   for (j in 1:3) {
     y   <- x[, j]
     fit <- lm(y ~ g + age, meta)
@@ -516,8 +516,15 @@
     expect_true(maxrel(p$p_value, 2 * pt(-abs(est / se), fit$df.residual)) < 1e-10)
     expect_true(maxrel(p$ci_lower, est + se * qt(0.05, fit$df.residual)) < 1e-10)
     expect_identical(p$p_adjusted, p.adjust(p$p_value, 'holm'))
+    expect_true(maxrel(p$cohen_d, est / sigma(fit)) < 1e-10)
   }
-  expect_error(alpha_lm(x, ~ g * age, meta, term = 'g', pairwise = TRUE), 'interaction')
+  # In an interaction with a numeric variable: compared at its median.
+  pint <- attr(alpha_lm(x, ~ g * age, meta, term = 'g', pairwise = TRUE, cpus = 1), 'pairwise')
+  ma   <- meta; ma$age <- ma$age - median(meta$age)
+  fit <- lm(x[, 1] ~ g * age, ma)
+  expect_identical(names(pint)[1:4], c('metric', 'age', 'group1', 'group2'))
+  expect_identical(unique(pint$age), median(meta$age))
+  expect_true(maxrel(pint$estimate[1:2], -coef(fit)[c('gb', 'gc')]) < 1e-10)
   # Without an intercept (a column per group): the same contrasts.
   expect_equal(attr(alpha_lm(x, ~ 0 + g + age, meta, term = 'g', pairwise = TRUE, conf_level = 0.9, cpus = 1), 'pairwise'), pw)
   expect_error(alpha_lm(x, ~ g + age, meta, term = 'age', pairwise = TRUE), 'numeric')

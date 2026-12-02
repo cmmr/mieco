@@ -31,6 +31,9 @@
 #              src/ancombc.c).
 #   data       `data`, one row per sample (with `group` from `groups`
 #              values), its formula's variables as used.
+#   terms      The model frame's terms, whose `predvars` hold a spline's
+#              knots: model.frame(terms, newdata) evaluates the design at
+#              new values with the knots the samples placed (lm_grid()).
 #------------------------------------------------------------------------------
 da_design <- function (formula, data, groups, labels, n, what, standardize = FALSE) {
 
@@ -239,7 +242,8 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
     groups    = groups,
     intercept = intercept,
     factors   = factors,
-    data      = data )
+    data      = data,
+    terms     = attr(mf, 'terms') )
 }
 
 

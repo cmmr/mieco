@@ -89,7 +89,8 @@ ALPHA_TESTS <- local({
 #' @param ...  Further arguments for the test's function, such as
 #'        `pairwise`, `p_adjust`, `conf_level`, `cpus`, `contrast`
 #'        ([alpha_wilcoxon()], [alpha_ttest()]), `posthoc`
-#'        ([alpha_kruskal()]), `by` ([alpha_lm()]), or `method`
+#'        ([alpha_kruskal()]), `by`, `at`, `trend`, `mu`,
+#'        `alternative` ([alpha_lm()]), or `method`
 #'        ([alpha_cor()]). Each test keeps its own defaults.
 #'
 #' @return The test's result, unchanged: `alpha_test(x, 'alpha_kruskal',

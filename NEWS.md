@@ -2052,7 +2052,15 @@
     whether the groups' curves differ at all: one F-test of a term with
     every term that contains it (`anova()` of the nested linear models;
     lmerTest's `contest(joint = TRUE)` for mixed models), which keeps
-    false positives near 5% with 6 subjects;
+    false positives near 5% with 6 subjects. Then, as emmeans: `at =
+    c(7, 28)` compares the groups on chosen days (by default, where their
+    difference changes with a variable, at its median), `trend = 'day'`
+    compares their slopes (how fast diversity changes per day) instead of
+    their levels, the `means` attribute gives each group's model mean or
+    slope (or one curve's, without groups), the pairs gain a `cohen_d`
+    column (the difference over the residual standard deviation), and `mu`
+    and `alternative` test the coefficients, means and pairs against a
+    value other than zero, one- or two-sided;
   * `alpha_cor()`: Spearman's or Pearson's correlation test, as QIIME 2's
     `alpha-correlation`.
   The two-group tests take `contrast` or `pairwise = TRUE`; pairs' p-values

@@ -43,13 +43,16 @@
 #'   compared, labelled with their p-values (adjusted, when the result has
 #'   `p_adjusted`): the two groups of a two-group test, or every pair of a
 #'   pairwise result. With more than 10 pairs, only those with a p-value of
-#'   0.05 or less are drawn. The subtitle gives the overall test, for
-#'   [alpha_kruskal()] (\eqn{H} and its p-value) and [alpha_lm()] (the
-#'   term of interest's F-test, by `'terms'` or `'margin'`; the joint
-#'   F-test, by `'joint'`).
+#'   0.05 or less are drawn. [alpha_lm()]'s pairs at chosen days (`at`) or
+#'   of slopes (`trend`) aren't differences between the boxes, and have no
+#'   brackets: see them with `"forest"`. The subtitle gives the overall
+#'   test, for [alpha_kruskal()] (\eqn{H} and its p-value) and
+#'   [alpha_lm()] (the term of interest's F-test, by `'terms'` or
+#'   `'margin'`; the joint F-test, by `'joint'`).
 #' * `"forest"`: a row per pair, `"a - b"`: the Hodges-Lehmann estimate
 #'   ([alpha_wilcoxon()]), the difference in means ([alpha_ttest()]), the
-#'   difference in model means ([alpha_lm()]), each with its interval; or
+#'   difference in model means or slopes ([alpha_lm()], labelled `"a - b
+#'   (day 7)"` at the values `at` sets), each with its interval; or
 #'   Dunn's \eqn{z} ([alpha_kruskal()]). Pairs with a p-value (adjusted,
 #'   when it is) of 0.05 or less are filled.
 #' * `"scatter"`: each sample's value against the variable, with the
@@ -173,6 +176,7 @@ alpha_plot_pairs <- function (x, id, mname) {
   df <- if (id %in% c('alpha_wilcoxon', 'alpha_ttest')) x
         else attr(x, 'pairwise', exact = TRUE)
   if (!is.data.frame(df) || !nrow(df)) return (NULL)
+
   df <- df[df$metric == mname, , drop = FALSE]
 
   eff <- switch(id,
@@ -184,7 +188,7 @@ alpha_plot_pairs <- function (x, id, mname) {
   hi <- if (!is.null(df$ci_upper)) df$ci_upper else rep(NaN, nrow(df))
   p  <- if (!is.null(df$p_adjusted)) df$p_adjusted else df$p_value
 
-  data.frame(
+  out <- data.frame(
     group1 = as.character(df$group1),
     group2 = as.character(df$group2),
     effect = eff,
@@ -192,6 +196,19 @@ alpha_plot_pairs <- function (x, id, mname) {
     upper  = hi,
     p      = p,
     stringsAsFactors = FALSE )
+
+  # alpha_lm()'s pairs at values that `at` set ("day 7"), and of slopes
+  # (`trend`): not differences between the boxes, so the box plot leaves
+  # them out.
+  if (id == 'alpha_lm') {
+    own <- c('metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't',
+             'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
+    at  <- setdiff(names(df), own)
+    if (length(at))
+      out$at <- do.call(paste, c(lapply(at, function (v) paste(v, df[[v]])), sep = ', '))
+    attr(out, 'trend') <- attr(x, 'trend', exact = TRUE)
+  }
+  out
 }
 
 
@@ -233,6 +250,7 @@ alpha_fmt_p <- function (p) {
 alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
 
   g <- droplevels(as.factor(g))
+  if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
 
   # A two-group test of one group against the rest: those two boxes.
   if (!is.null(pairs) && nrow(pairs) == 1L && is.na(pairs$group2)) {
@@ -294,6 +312,8 @@ alpha_plot_forest <- function (pairs, title, mname, ...) {
 
   k    <- nrow(pairs)
   labs <- paste(pairs$group1, ifelse(is.na(pairs$group2), 'others', pairs$group2), sep = ' - ')
+  if (!is.null(pairs$at)) labs <- paste0(labs, ' (', pairs$at, ')')
+  tr   <- attr(pairs, 'trend')
   ci   <- !all(is.na(pairs$lower))
   xs   <- c(pairs$effect, if (ci) c(pairs$lower, pairs$upper), 0)
   xs   <- xs[is.finite(xs)]
@@ -304,7 +324,8 @@ alpha_plot_forest <- function (pairs, title, mname, ...) {
   args <- list(...)
   defs <- list(
     main = title, sub = NULL,
-    xlab = if (ci) paste('Difference in', mname) else "Dunn's z",
+    xlab = if (!is.null(tr)) paste0('Difference in the slope of ', mname, ' along ', tr)
+           else if (ci) paste('Difference in', mname) else "Dunn's z",
     ylab = '', xlim = range(xs), ylim = c(0.5, k + 0.5), yaxt = 'n', type = 'n' )
   do.call(graphics::plot.default, c(list(range(xs), c(1, k)), utils::modifyList(defs, args)))
   graphics::axis(2, at = yy, labels = labs, las = 1, cex.axis = 0.8)

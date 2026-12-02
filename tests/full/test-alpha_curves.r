@@ -123,8 +123,10 @@
   fit <- lm(y ~ group + splines::ns(day, 3), meta)
   expect_true(maxrel(p$estimate, -coef(fit)[['grouptrt']]) < 1e-10)
   expect_true(maxrel(p$p_value, summary(fit)$coefficients['grouptrt', 4]) < 1e-9)
-  # When each group has its own curve, their difference depends on the day.
-  expect_error(alpha_lm(y, fint, meta, term = 'group', pairwise = TRUE), 'not to be in an interaction')
+  # When each group has its own curve, their difference depends on the
+  # day: compared at the median day (test-alpha_emmeans.r has more).
+  p <- attr(alpha_lm(y, fint, meta, term = 'group', pairwise = TRUE, cpus = 1), 'pairwise')
+  expect_identical(p$day, median(meta$day))
   # The spline's variable is not a term of its own.
   expect_error(alpha_lm(y, fint, meta, term = 'day'), 'must be a term in `formula`')
 

@@ -505,6 +505,8 @@
   expect_true(inherits(z, 'mieco_alpha_lm') && nrow(z) == 6L && all(is.finite(z$se)))
   z <- suppressWarnings(alpha_lm(adiv, ~ a3 + x + (1 | subj), ameta, term = 'a3', pairwise = TRUE, cpus = cpus))
   expect_true(inherits(z, 'mieco_alpha_lm') && nrow(z) == 4L && all(z$den_df > 0) && nrow(attr(z, 'pairwise')) == 6L)
+  z <- alpha_lm(adiv, ~ grp * x, meta, term = 'grp', pairwise = TRUE, at = c(0, 1), trend = 'x', mu = 0.1, alternative = 'less', cpus = cpus)
+  expect_true(nrow(attr(z, 'means')) == 8L && nrow(attr(z, 'pairwise')) == 4L && all(is.finite(attr(z, 'pairwise')$cohen_d)))
   z <- alpha_cor(adiv, 'x', meta, method = 'pearson', cpus = cpus)
   expect_true(inherits(z, 'mieco_alpha_cor') && all(abs(z$estimate) <= 1) && all(z$ci_lower <= z$estimate))
 

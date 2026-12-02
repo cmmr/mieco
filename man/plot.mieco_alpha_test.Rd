@@ -62,13 +62,15 @@ time.
 compared, labelled with their p-values (adjusted, when the result has
 \code{p_adjusted}): the two groups of a two-group test, or every pair of a
 pairwise result. With more than 10 pairs, only those with a p-value of
-0.05 or less are drawn. The subtitle gives the overall test, for
-\code{\link[=alpha_kruskal]{alpha_kruskal()}} (\eqn{H} and its p-value) and \code{\link[=alpha_lm]{alpha_lm()}} (the
-term of interest's F-test, by \code{'terms'} or \code{'margin'}; the joint
-F-test, by \code{'joint'}).
+0.05 or less are drawn. \code{\link[=alpha_lm]{alpha_lm()}}'s pairs at chosen days (\code{at}) or
+of slopes (\code{trend}) aren't differences between the boxes, and have no
+brackets: see them with \code{"forest"}. The subtitle gives the overall
+test, for \code{\link[=alpha_kruskal]{alpha_kruskal()}} (\eqn{H} and its p-value) and
+\code{\link[=alpha_lm]{alpha_lm()}} (the term of interest's F-test, by \code{'terms'} or
+\code{'margin'}; the joint F-test, by \code{'joint'}).
 \item \code{"forest"}: a row per pair, \code{"a - b"}: the Hodges-Lehmann estimate
 (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}), the difference in means (\code{\link[=alpha_ttest]{alpha_ttest()}}), the
-difference in model means (\code{\link[=alpha_lm]{alpha_lm()}}), each with its interval; or
+difference in model means or slopes (\code{\link[=alpha_lm]{alpha_lm()}}, labelled \code{"a - b (day 7)"} at the values \code{at} sets), each with its interval; or
 Dunn's \eqn{z} (\code{\link[=alpha_kruskal]{alpha_kruskal()}}). Pairs with a p-value (adjusted,
 when it is) of 0.05 or less are filled.
 \item \code{"scatter"}: each sample's value against the variable, with the
