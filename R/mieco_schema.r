@@ -1081,7 +1081,7 @@ mieco_check <- function (fn, args = list(), data = NULL, kind = NULL) {
 
   for (nm in names(specs)) {
     s <- specs[[nm]]
-    if (isTRUE(s$required) && !isTRUE(s$r_only) && !hasName(args, nm) && !nm %in% names(union))
+    if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm) && !nm %in% names(union))
       stop_input('`', fn, '()` needs `', nm, '`.', arg = nm)
   }
 
@@ -1517,12 +1517,12 @@ schema_model <- function (name, spec, value, cols) {
 schema_rules <- function (rules, args, specs) {
 
   r_only <- function (nm) isTRUE(specs[[nm]]$r_only)
-  value  <- function (nm) if (hasName(args, nm)) args[[nm]] else specs[[nm]][['default']]
+  value  <- function (nm) if (utils::hasName(args, nm)) args[[nm]] else specs[[nm]][['default']]
   set    <- function (nm) {
-    if (hasName(args, nm)) return (!is.null(args[[nm]]))
+    if (utils::hasName(args, nm)) return (!is.null(args[[nm]]))
     !is.null(specs[[nm]][['default']]) || !is.null(specs[[nm]]$default_expr)
   }
-  given  <- function (nm) hasName(args, nm) && !is.null(args[[nm]])
+  given  <- function (nm) utils::hasName(args, nm) && !is.null(args[[nm]])
 
   # An element of one_of, any_of, requires: a name that is set, or a
   # condition that holds. Of forbids: a name given, or a condition.
