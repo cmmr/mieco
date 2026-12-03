@@ -235,7 +235,7 @@ cross_assoc <- function (
     stop_input("`method` must be 'spearman', 'pearson', or 'kendall'.", arg = 'method')
   method <- tolower(method)
 
-  validate_alpha()
+  alpha <- check_limits(alpha, 'alpha', 'cross_assoc')
   validate_seed()
   validate_cpus()
   p_adjust <- pairwise_method(TRUE, p_adjust, TRUE)

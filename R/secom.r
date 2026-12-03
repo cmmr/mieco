@@ -374,9 +374,8 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
       '`winsorize` must be two probabilities, the lower one first, ',
       'such as c(0.05, 0.95).', arg = 'winsorize' )
 
-  mbc <- env$max_bias_corr
-  if (!is.numeric(mbc) || length(mbc) != 1L || is.na(mbc))
-    stop_input('`max_bias_corr` must be a single number.', arg = 'max_bias_corr')
+  # `Inf` turns the filter off.
+  mbc <- check_limits(env$max_bias_corr, 'max_bias_corr', 'secom_pearson')
 
   kind <- switch(id, secom_pearson = 0L, secom_spearman = 1L, secom_dcor = 2L)
   linear <- kind < 2L

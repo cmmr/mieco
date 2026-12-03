@@ -974,8 +974,7 @@ diablo_tune <- function (
   diablo_tol(tol)
   if (!is.numeric(alpha) || length(alpha) != 1 || !is.finite(alpha) || alpha <= 0 || alpha >= 1)
     stop_input('`alpha` must be a number between 0 and 1.', arg = 'alpha')
-  if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed) || seed %% 1 != 0)
-    stop_input('`seed` must be a whole number.', arg = 'seed')
+  validate_seed()
   seed <- as.integer(seed)
 
   na_rule(environment(), 'counts', c('groups', 'folds'), margin = margin)

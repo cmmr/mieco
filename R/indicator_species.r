@@ -673,6 +673,7 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
 
   type  <- match.arg(type)
   n     <- plot_count(n_features, 'n_features')
+  if (n < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   grp   <- attr(x, 'groups', exact = TRUE)
   alpha <- attr(x, 'alpha', exact = TRUE)
   means <- attr(x, 'means', exact = TRUE)

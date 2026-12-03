@@ -706,3 +706,64 @@ registry lookups describe Part A before this change.
   cover the plots a result lacks.
 - `isomap()`'s `n_neighbors` accepts `NULL` in the schema, as the
   function does with `radius`.
+
+### The documented limits, enforced
+
+Every "not checked" entry of `SCHEMA_PROBE_SKIP` is gone: the function
+now refuses the value, or the limit was the schema's mistake and is
+fixed there.
+
+- **Now refused**, with a message naming the limit. The new
+  `check_limits(value, name, fn)` in `R/validate.r` reads the limit from
+  the schema (`schema_spec(fn, name)`), as `validate_*()` already did
+  for theirs: `secom_*()`'s negative `max_bias_corr`; `beta_div()`'s,
+  `beta_div_rarefied()`'s and `minkowski()`'s `power <= 0`
+  (`validate_power()`); `cross_assoc()`'s `alpha`
+  of 0 or 1 (it used `validate_alpha()`, which is inclusive, for GUniFrac);
+  negative `permutations` in `mirkat()`, `species_accumulation()` and
+  `varpart()`, now checked whether or not they are used; `seed` outside
+  the integer range in `diablo_tune()`, `splsda_tune()` and `varpart()`
+  (`validate_seed()`; their message changed from "a whole number");
+  `divergence()`'s negative `pseudocount`; and plot arguments:
+  `envfit` results' `p_max` outside [0, 1],
+  `simper`'s `alpha`, and `n_features = 0` for `indicator_species`,
+  `lefse` and `types` results.
+- **Bugs**: `coda_lasso_pairwise(max_iters = 1)` stopped with R's
+  "missing value where TRUE/FALSE needed" when every fold's
+  cross-validation error was `NA`; it now says that `max_iters` was
+  reached in every fold, and to raise it (its `min` probe moved to
+  "context", like `combat()`'s). `validate_times()` accepted `times = 0`
+  against its own message: it now reads the minimum, 1, from
+  `PARAM_SPECS$times` ("`times` must be NULL or a whole number of at
+  least 1"), and `rarefy()`'s `times` override is gone.
+- **The schema was wrong** (the help or the code says otherwise; **for
+  the owner**):
+  - `assoc_network()`'s and `assoc_pairs()`'s `threshold`,
+    `sparcc()`'s `exclusion_threshold`, `assembly_processes()`'s
+    `rc_threshold`: at least 0, no maximum. The code says "a single
+    non-negative number", and `test-assoc_pairs.r` checks that
+    `threshold = 2` keeps no pair. Above 1, nothing passes.
+  - `secom_*()`'s `max_bias_corr`: at least 0, no maximum: the help says
+    `Inf` turns the filter off.
+  - `maaslin2()`'s `min_abundance` and `min_variance`: any number.
+    `test-maaslin2.r` gives `-1` to count zeros as present and keep
+    constant features, as MaAsLin 2 allows.
+  - `composition_power()`'s `sizes`: at least 1, as `power_sizes()`
+    says; `test-power_analysis.r` simulates groups of one sample, as
+    HMP's `MC.Xmcupo.statistics()` does.
+  - `lefse()`'s `lda_threshold`: any number: `test-lefse.r` checks that a
+    negative one reports every feature that passes the tests (scores of
+    exactly 0 too). The help now says so.
+  - `umap()`'s `n_epochs` and `pacmap()`'s `n_iters`: at least 0, as the
+    code's messages say; 0 returns the starting layout. The help now says
+    so.
+  - `beta_div()`'s and `beta_div_rarefied()`'s GUniFrac `alpha`: from 0
+    to 1 inclusive, as the help says (it was the significance level's
+    open interval).
+  - `mantel_regression()`'s `alpha`, and the `alpha` of
+    `mantel_correlogram` and `mantel_regression` plots: from 0 to 1
+    inclusive, as the code says (`alpha = 1` keeps every term).
+  - `rarefaction_curve` plots' `depth`: at least 0, as the code says.
+- `spiec_easi_mb$lambda`, `plot_mieco_diablo$axis` / `$cutoff` and
+  `plot_mieco_fastancom$labels` were stale: the functions already refused
+  those values.

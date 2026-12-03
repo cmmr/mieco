@@ -571,6 +571,8 @@ clark <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs
 divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('divergence')
   
+  # Unused (the proportions are compared), but a value given must be one.
+  check_limits(pseudocount, 'pseudocount', 'divergence', null_ok = TRUE)
   norm <- 'percent'
   validate_args()
   

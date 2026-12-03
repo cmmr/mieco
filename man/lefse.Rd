@@ -77,7 +77,8 @@ Default \code{TRUE}.}
 \code{2 * wilcoxon_alpha}, as in LEfSe. Default \code{0.05}.}
 
 \item{lda_threshold}{Features are reported (\code{reject}) when their LDA
-score is above this (LEfSe's \code{-l}). Default \code{2}.}
+score is above this (LEfSe's \code{-l}). Default \code{2}. A negative value
+reports every feature that passes the tests.}
 
 \item{n_bootstraps}{The number of bootstrap subsamples the LDA is fitted to
 (LEfSe's \code{-b}). Default \code{30}.}

@@ -243,6 +243,7 @@ mirkat <- function (
 
   validate_seed()
   validate_cpus()
+  if (!is.matrix(permutations)) check_limits(permutations, 'permutations', 'mirkat')
 
   p_method <- mirkat_choice(p_method, 'p_method', c('davies', 'liu', 'moment', 'permutation'))
   omnibus  <- mirkat_choice(omnibus,  'omnibus',  c('permutation', 'cauchy'))

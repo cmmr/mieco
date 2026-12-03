@@ -47,6 +47,40 @@ spec_min <- function (name) PARAM_SPECS[[name]][['min']]
 spec_max <- function (name) PARAM_SPECS[[name]][['max']]
 
 
+# For an argument with no validator of its own: a single number within the
+# limits that the schema gives argument `name` of function `fn`
+# (schema_spec(): its name's spec, or the function's own), a whole number
+# when the schema's type is "integer". `null_ok`: NULL passes too. Returns
+# the value, an integer for a whole number.
+check_limits <- function (value, name, fn, null_ok = FALSE) {
+
+  if (null_ok && is.null(value)) return (NULL)
+  spec  <- schema_spec(fn, name)
+  whole <- identical(spec$type, 'integer')
+  lo    <- spec[['min']]
+  hi    <- spec[['max']]
+  lo_x  <- isTRUE(spec[['exclusive_min']])
+  hi_x  <- isTRUE(spec[['exclusive_max']])
+
+  ok <- is.numeric(value) && length(value) == 1L && !is.na(value) &&
+    (!whole || (is.finite(value) && value %% 1 == 0)) &&
+    (is.null(lo) || (if (lo_x) value > lo else value >= lo)) &&
+    (is.null(hi) || (if (hi_x) value < hi else value <= hi))
+
+  if (!ok) {
+    range <- if (!is.null(lo) && !is.null(hi) && !lo_x && !hi_x) paste('from', lo, 'to', hi)
+             else paste(c(
+               if (!is.null(lo)) paste(if (lo_x) 'greater than' else 'at least', lo),
+               if (!is.null(hi)) paste(if (hi_x) 'less than' else 'at most', hi) ), collapse = ' and ')
+    stop_input(
+      '`', name, '` must be ', if (null_ok) 'NULL or ', 'a single ',
+      if (whole) 'whole number' else 'number', if (nzchar(range)) ' ', range, '.', arg = name )
+  }
+
+  if (whole && abs(value) <= .Machine$integer.max) as.integer(value) else value
+}
+
+
 validate_args <- function () {
   env  <- parent.frame()
   args <- ls(env)
@@ -360,14 +394,17 @@ validate_power <- function (env = parent.frame()) {
       
       if (!inherits(power, 'numeric'))
         power <- as.numeric(power)
-      
+
       stopifnot(length(power) == 1)
       stopifnot(!is.na(power))
     }),
-    
-    error = function (e) 
+
+    error = function (e)
       stop_input('`power` must be a single number.', arg = 'power')
   )
+  # The Minkowski exponent, as minkowski() takes it.
+  check_limits(env$power, 'power', 'minkowski')
+  invisible()
 }
 
 
@@ -571,16 +608,16 @@ validate_times <- function (env = parent.frame()) {
         stopifnot(is.numeric(times))
         stopifnot(length(times) == 1)
         stopifnot(!is.na(times))
-        stopifnot(times >= 0)
+        stopifnot(times >= spec_min('times'))
         stopifnot(times %% 1 == 0)
-        
+
         if (!is.integer(times))
           times <- as.integer(times)
       }
     }),
-    
-    error = function (e) 
-      stop_input('`times` must be an integer greater than 0.', arg = 'times')
+
+    error = function (e)
+      stop_input('`times` must be NULL or a whole number of at least ', spec_min('times'), '.', arg = 'times')
   )
 }
 

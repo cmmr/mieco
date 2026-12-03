@@ -856,6 +856,10 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
     if (nf == 1) fm <- matrix(fm, ncol = 1)
     s <- cl_fold_summary(fm, w)
     cvm <- s$m; cvse <- s$se
+    if (!any(is.finite(cvm)))
+      stop_input(
+        '`max_iters` was reached in every cross-validation fold before any ',
+        '`lambda` could be compared: raise `max_iters`.', arg = 'max_iters' )
     if (measure == 'auc') {
       imin <- which.max(cvm)
       sel  <- if (select == 'min') imin else min(which(cvm >= cvm[imin] - cvse[imin]))

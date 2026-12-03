@@ -40,7 +40,7 @@ are not neighbours. Default: \code{2}}
 as phases of 100, 100, and the rest (so shorter runs stop part way
 through the schedule), or three numbers, the lengths of the three
 phases, as PaCMAP's \code{num_iters}. Default: \code{450} (phases of 100,
-100 and 250).}
+100 and 250). \code{0} returns the starting layout.}
 
 \item{init}{The starting coordinates: \code{"pcoa"} (the default),
 \code{"random"}, or a numeric matrix with one row per sample and

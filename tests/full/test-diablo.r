@@ -498,7 +498,7 @@
 
   # Tuning errors.
   expect_error(tune(alpha = 2), '`alpha` must be a number between 0 and 1')
-  expect_error(tune(seed = 1.5), '`seed` must be a whole number')
+  expect_error(tune(seed = 1.5), '`seed` must be an integer between')
   expect_error(tune(n_folds = 100), '`n_folds` \\(100\\) must be at most the number of samples \\(48\\)')
   expect_error(tune(folds = matrix(1, 3, 1)), '`folds` must have one row per sample \\(48\\)')
   expect_error(tune(folds = matrix(0L, 48, 0)), 'at least one column')

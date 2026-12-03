@@ -346,7 +346,7 @@ PARAM_SPECS <- list(
   effect_size  = NUM0,
   epsilon      = arg('number', min = 0, exclusive_min = TRUE, forms = c('number', 'choice'), choices = 'bgh'),
   eta          = POS,
-  exclusion_threshold = PROB,
+  exclusion_threshold = arg('number', min = 0, note = 'Above 1, no pair is excluded.'),
   family       = arg('choice', choices = c('gaussian', 'binomial')),
   fit_type     = arg('choice', choices = c('parametric', 'mean')),
   fp_ratio     = POS,
@@ -366,7 +366,7 @@ PARAM_SPECS <- list(
   kernel       = arg('choice', choices = c('gaussian', 'adaptive', 'umap')),
   l1_ratio     = PROB,
   lambda_quantile = arg('choice', choices = c('2p/n', '2p/logn')),
-  lda_threshold = NUM0,
+  lda_threshold = arg('number', note = 'A negative value reports every feature that passes the tests.'),
   learning_rate = POS,
   lengths      = arg('choice', choices = c('hops', 'distance')),
   lfc_threshold = NUM0,
@@ -375,7 +375,7 @@ PARAM_SPECS <- list(
   logistic_lasso = LGL,
   loo          = LGL,
   matrix_norm  = arg('choice', choices = c('frobenius', 'nuclear')),
-  max_bias_corr = PROB,
+  max_bias_corr = arg('number', min = 0, note = '`Inf` turns the filter off.'),
   max_exclusions = INT0,
   max_features = arg('number', min = 0, exclusive_min = TRUE, max_n = NA, forms = c('number', 'choice'), choices = c('sqrt', 'log2', 'all')),
   max_instability = arg('number', min = 0, max = 1, exclusive_min = TRUE),
@@ -388,7 +388,7 @@ PARAM_SPECS <- list(
   median_comparison_abundance_threshold = NUM0,
   median_comparison_prevalence = LGL,
   median_comparison_prevalence_threshold = NUM0,
-  min_abundance = NUM0,
+  min_abundance = arg('number', note = 'A negative value counts zeros as present.'),
   min_depth    = INT0,
   min_dist     = NUM0,
   min_feature_count = NUM0,
@@ -402,7 +402,7 @@ PARAM_SPECS <- list(
   min_samples_split = INT2,
   min_sites    = INT1,
   min_subgroup = INT0,
-  min_variance = NUM0,
+  min_variance = arg('number', note = 'A negative value keeps constant features.'),
   mn_ratio     = NUM0,
   mu           = NUM,
   n_burnin     = INT0,
@@ -448,7 +448,7 @@ PARAM_SPECS <- list(
   quantile     = PROB,
   quantile_type = arg('choice', choices = c('standard', 'lasso', 'composite')),
   radius       = NUM0,
-  rc_threshold = PROB,
+  rc_threshold = arg('number', min = 0, note = 'Above 1, no pair is assigned to dispersal or homogenizing dispersal.'),
   ref_rate     = PROB_OPEN,
   refit_outliers = LGL,
   removal      = arg('choice', choices = c('random', 'degree', 'betweenness', 'keystone')),
@@ -541,11 +541,11 @@ FN_PARAMS <- list(
   alpha_div          = list(metric = arg('choice', from = 'metrics:alpha')),
   alpha_div_rarefied = list(metric = arg('choice', from = 'metrics:alpha')),
   beta_div           = list(
-    alpha = list(when = list(when_is('metric', 'generalized_unifrac'))),
+    alpha = arg('number', min = 0, max = 1, when = list(when_is('metric', 'generalized_unifrac'))),
     power = arg('number', min = 0, exclusive_min = TRUE, when = list(when_is('metric', 'minkowski'))) ),
   beta_div_rarefied  = list(
     average = arg('choice', choices = c('mean', 'median', 'medoid')),
-    alpha = list(when = list(when_is('metric', 'generalized_unifrac'))),
+    alpha = arg('number', min = 0, max = 1, when = list(when_is('metric', 'generalized_unifrac'))),
     power = arg('number', min = 0, exclusive_min = TRUE, when = list(when_is('metric', 'minkowski'))) ),
   minkowski          = list(power = POS),
   normalize          = list(norm = arg('choice', from = 'norms')),
@@ -666,8 +666,8 @@ FN_PARAMS <- list(
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
 
   # Associations and networks.
-  assoc_network      = list(x = DIST),
-  assoc_pairs        = list(x = DIST),
+  assoc_network      = list(x = DIST, threshold = arg('number', min = 0, note = 'Above 1, no pair passes.')),
+  assoc_pairs        = list(x = DIST, threshold = arg('number', min = 0, note = 'Above 1, no pair passes.')),
   assoc_cohesion     = list(x = DIST,
                             null_model = arg('choice', choices = c('taxa_shuffle', 'row_shuffle'))),
   assoc_network_diff = list(x = DIST, y = DIST),
@@ -709,7 +709,7 @@ FN_PARAMS <- list(
   sourcetracker      = list(features = LGL),
   first_differences  = list(x = SAMPLES('numeric', forms = c('string', 'values', 'counts'))),
   volatility         = list(x = SAMPLES('numeric', forms = c('string', 'values'))),
-  composition_power  = list(theta = PROB),
+  composition_power  = list(theta = PROB, sizes = arg('integer', min = 1, max_n = NA, forms = c('integer', 'matrix'))),
 
   # Plots that are functions.
   plot_abundance     = list(metric = arg('choice', from = 'metrics:beta'),
@@ -734,6 +734,7 @@ FN_PARAMS <- list(
   plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
                             q = NUM0),
   plot_mieco_rarefaction_curve = list(by = arg('choice', choices = c('depth', 'coverage', 'completeness')),
+                            depth = arg('number', min = 0),
                             groups = SAMPLES('any'), metric = arg('string', forms = c('string', 'integer'))),
   plot_mieco_log_ratio = list(groups = SAMPLES('any')),
   plot_mieco_cohesion = list(labels = LGL, groups = arg('object', r_only = TRUE, forms = 'values')),
@@ -746,7 +747,9 @@ FN_PARAMS <- list(
   plot_mieco_mntd_ses = list(groups = SAMPLES('categorical')),
   plot_mieco_random_forest = list(importance = arg('choice', choices = c('impurity', 'permutation'))),
   plot_mieco_simper  = list(pairs = arg('string', max_n = NA)),
-  plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')))
+  plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer'))),
+  plot_mieco_mantel_correlogram = list(alpha = PROB),
+  plot_mieco_mantel_regression  = list(alpha = PROB)
 )
 
 
@@ -1303,8 +1306,8 @@ FN_PARAMS_CHECKED <- list(
   species_pool_accumulation = list(permutations = arg('integer', min = 1, forms = c('integer', 'matrix'))),
   hill_extrapolation = list(n_bootstraps = INT0),
   hill_standardize   = list(n_bootstraps = INT0),
-  umap               = list(n_neighbors = INT2),
-  rarefy             = list(times = INT0),
+  umap               = list(n_neighbors = INT2, n_epochs = INT0),
+  pacmap             = list(n_iters = arg('integer', min = 0, max_n = 3)),
   plot_mieco_cross_assoc = list(clust = arg('choice', choices = LINKAGE)),
   plot_mieco_ancombc_dunnett = list(digits = INT0),
   plot_mieco_ancombc_pairwise = list(digits = INT0),
@@ -1324,7 +1327,7 @@ FN_PARAMS_CHECKED <- list(
   secom_spearman     = list(pseudocount = NUM0),
   secom_dcor         = list(pseudocount = NUM0),
   balance            = list(pseudocount = NUM0),
-  mantel_regression  = list(alpha = list(when = list(when_is('backward', TRUE)))),
+  mantel_regression  = list(alpha = arg('number', min = 0, max = 1, when = list(when_is('backward', TRUE)))),
   feature_volatility = list(n_features = INT1, importance = arg('choice', choices = c('impurity', 'permutation')))
 )
 

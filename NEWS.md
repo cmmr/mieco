@@ -124,6 +124,18 @@
     equivalence tests needing an `lfc_threshold`), and `mieco_check()`
     applies them; a rule's elements may be conditions, and a rule may
     apply only `when` others hold.
+
+* Arguments whose help gave a limit that wasn't checked are now refused
+  outside it: `power <= 0` in `beta_div()` and `minkowski()`, a negative
+  `max_bias_corr` in the `secom_*()` functions, `cross_assoc()`'s
+  `alpha` of 0 or 1, negative `permutations` in
+  `mirkat()`, `species_accumulation()` and `varpart()`, an out-of-range
+  `seed` in `diablo_tune()`, `splsda_tune()` and `varpart()`, a negative
+  `pseudocount` in `divergence()`, `rarefy(times = 0)`, and a few plot
+  arguments (`p_max`, `alpha`, `n_features = 0`).
+  `coda_lasso_pairwise()` with a `max_iters` too small for any
+  cross-validation fold now says so, instead of failing with R's
+  "missing value where TRUE/FALSE needed".
   * Every list of methods also says what each method takes and costs:
     `input` (counts, any abundances, proportions, absolute abundances,
     distances or values), whether it takes a numeric variable,

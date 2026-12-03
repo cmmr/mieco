@@ -381,7 +381,7 @@
   expect_error(splsda_tune(X, g, measure = 'auc'),                 '`measure` must be one of')
   expect_error(splsda_tune(X, g, norm = 'tmm'),                    'depends on all the samples')
   expect_error(splsda_tune(X, g, alpha = 1),                       '`alpha` must be a number between 0 and 1')
-  expect_error(splsda_tune(X, g, seed = 1.5),                      '`seed` must be a whole number')
+  expect_error(splsda_tune(X, g, seed = 1.5),                      '`seed` must be an integer between')
   expect_error(splsda_tune(X, g, tol = 0),                         '`tol` must be a number greater than 0')
   expect_error(splsda_tune(X, g, scale = 1),                       '`scale` must be TRUE or FALSE')
   expect_error(splsda_tune(X, g, max_iters = 0),                   '`max_iters` must be a whole number of at least 1')

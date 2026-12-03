@@ -82,7 +82,8 @@
 #'        `2 * wilcoxon_alpha`, as in LEfSe. Default `0.05`.
 #'
 #' @param lda_threshold  Features are reported (`reject`) when their LDA
-#'        score is above this (LEfSe's `-l`). Default `2`.
+#'        score is above this (LEfSe's `-l`). Default `2`. A negative value
+#'        reports every feature that passes the tests.
 #'
 #' @param n_bootstraps  The number of bootstrap subsamples the LDA is fitted to
 #'        (LEfSe's `-b`). Default `30`.
@@ -848,6 +849,7 @@ plot_mieco_lefse <- function (
     stop_input('`layout` is for plot_tree().', arg = 'layout')
 
   n   <- plot_count(n_features, 'n_features')
+  if (n < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   grp <- attr(x, 'groups', exact = TRUE)
   th  <- attr(x, 'lda_threshold', exact = TRUE)
   k   <- length(grp)

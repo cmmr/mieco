@@ -573,8 +573,7 @@ splsda_tune <- function (
     stop_input('`tol` must be a number greater than 0.', arg = 'tol')
   if (!is.numeric(alpha) || length(alpha) != 1 || !is.finite(alpha) || alpha <= 0 || alpha >= 1)
     stop_input('`alpha` must be a number between 0 and 1.', arg = 'alpha')
-  if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed) || seed %% 1 != 0)
-    stop_input('`seed` must be a whole number.', arg = 'seed')
+  validate_seed()
   seed <- as.integer(seed)
 
   sh  <- splsda_shape(counts, margin)

@@ -207,6 +207,8 @@ varpart <- function (
   env <- parent.frame()
 
   validate_cpus()
+  validate_seed()
+  if (!is.matrix(permutations)) check_limits(permutations, 'permutations', 'varpart')
 
   if (!isTRUE(chisquare) && !isFALSE(chisquare))
     stop_input('`chisquare` must be TRUE or FALSE.', arg = 'chisquare')

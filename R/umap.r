@@ -33,7 +33,7 @@
 #'
 #' @param n_epochs   The number of optimization epochs. `NULL`, the
 #'        default, uses 500 for up to 10,000 samples and 200 for more, as
-#'        `uwot::umap()` does.
+#'        `uwot::umap()` does; `0` returns the starting layout.
 #'
 #' @param learning_rate   The initial learning rate (step size) of the
 #'        optimization. It decreases linearly to 0 over the epochs.

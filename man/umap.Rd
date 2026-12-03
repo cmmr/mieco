@@ -42,7 +42,7 @@ relative to \code{spread}. Default: \code{0.1}, as in umap-learn (uwot's is
 
 \item{n_epochs}{The number of optimization epochs. \code{NULL}, the
 default, uses 500 for up to 10,000 samples and 200 for more, as
-\code{uwot::umap()} does.}
+\code{uwot::umap()} does; \code{0} returns the starting layout.}
 
 \item{learning_rate}{The initial learning rate (step size) of the
 optimization. It decreases linearly to 0 over the epochs.

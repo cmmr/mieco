@@ -177,6 +177,7 @@ species_accumulation <- function (
   mieco_begin('species_accumulation')
 
   method <- sa_choice(method, SA_METHODS, 'method')
+  if (!is.matrix(permutations)) check_limits(permutations, 'permutations', 'species_accumulation')
   inp    <- sa_input(environment(), integer = method == 'rarefaction')
   counts <- inp$counts
   G      <- inp$G

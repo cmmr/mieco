@@ -60,8 +60,7 @@ plot_mieco_envfit <- function (
 
   if (!isTRUE(add) && !isFALSE(add))
     stop_input('`add` must be TRUE or FALSE.', arg = 'add')
-  if (!is.numeric(p_max) || length(p_max) != 1 || is.na(p_max))
-    stop_input('`p_max` must be a number.', arg = 'p_max')
+  p_max <- check_limits(p_max, 'p_max', 'plot_mieco_envfit')
 
   cols <- setdiff(names(x), c('variable', 'level', 'r2', 'p_value', 'z'))
   if (length(cols) < 2)
@@ -165,6 +164,7 @@ plot_mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
   args   <- list(...)
   if (n_taxa < 1)
     stop_input('`n_taxa` must be at least 1.', arg = 'n_taxa')
+  alpha  <- check_limits(alpha, 'alpha', 'plot_mieco_simper')
 
   all_pairs <- unique(x$pair)
   if (is.null(pairs)) pairs <- all_pairs

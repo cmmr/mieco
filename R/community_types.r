@@ -332,6 +332,7 @@ plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 1
       'or `counts` along with distances.' )
 
   n_features <- plot_count(n_features, 'n_features')
+  if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   if (is.null(colnames(prof))) colnames(prof) <- as.character(seq_len(ncol(prof)))
 
   top  <- apply(prof, 2L, max)
