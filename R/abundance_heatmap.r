@@ -928,7 +928,8 @@ ah_draw <- function (
   }
   bottom <- namew + grph + legh + 0.15
 
-  pinH <- fin[[2]] - top - bottom
+  # (At least 15% of the figure: a small figure has its margins shrunk.)
+  pinH <- max(fin[[2]] - top - bottom, 0.15 * fin[[2]])
   rcex <- min(lcex, 0.9 * pinH / R / csi)
   rlw  <- max(graphics::strwidth(rownames(Z), 'inch', cex = rcex), 0) + 0.15
 
@@ -974,7 +975,7 @@ ah_draw <- function (
     bottom <- bottom + grph
   }
 
-  graphics::par(mai = c(bottom, left, top, right))
+  graphics::par(mai = plot_squash_mai(c(bottom, left, top, right), fin))
   graphics::plot.new()
   graphics::plot.window(xlim = c(0.5, W + 0.5), ylim = c(0.5, R + 0.5), xaxs = 'i', yaxs = 'i')
 

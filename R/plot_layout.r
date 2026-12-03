@@ -421,11 +421,9 @@ plot_frame <- function (
   bottom  <- max(bottom, 0.2)
 
   # Too small a figure: shrink the margins so that some plot remains.
-  hmar <- c(left, right)
-  if (sum(hmar) > 0.85 * fin[[1]]) hmar <- hmar * 0.85 * fin[[1]] / sum(hmar)
-  vmar <- c(bottom, top)
-  if (sum(vmar) > 0.85 * fin[[2]]) vmar <- vmar * 0.85 * fin[[2]] / sum(vmar)
-  graphics::par(mai = c(vmar[[1]], hmar[[1]], vmar[[2]], hmar[[2]]))
+  mai  <- plot_squash_mai(c(bottom, left, top, right), fin)
+  vmar <- mai[c(1, 3)]
+  graphics::par(mai = mai)
 
   # y category labels: as small as their spacing needs.
   if (!is.null(ycat)) {
@@ -452,6 +450,19 @@ plot_frame_args <- function (args, frame) {
   if (!is.null(frame$xcat)) args$xaxt <- 'n'
   if (!is.null(frame$ycat)) args$yaxt <- 'n'
   args
+}
+
+
+# Margins `mai` (inches: bottom, left, top, right) shrunk, in proportion,
+# to leave at least 15% of the figure `fin` for the plot each way: in a
+# small figure (a panel of par(mfrow)), some plot remains, and plot.new()
+# doesn't stop with "figure margins too large".
+plot_squash_mai <- function (mai, fin = graphics::par('fin')) {
+  for (k in list(c(1L, 3L), c(2L, 4L))) {
+    room <- 0.85 * fin[[if (k[[1]] == 1L) 2L else 1L]]
+    if (sum(mai[k]) > room) mai[k] <- mai[k] * room / sum(mai[k])
+  }
+  mai
 }
 
 

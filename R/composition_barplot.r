@@ -701,7 +701,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   # heatmap is.
   mai1 <- mai
   mai1[[1]] <- if (heatmap) 0.15 else max(mai[[1]], bot + legh)
-  graphics::par(mai = mai1)
+  graphics::par(mai = plot_squash_mai(mai1))
 
   plot_do(
     graphics::barplot, c(list(height = P), args),
@@ -737,7 +737,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   mai2 <- mai
   mai2[[1]] <- max(0.3, bot + legh)
   mai2[[3]] <- 0.1
-  graphics::par(mai = mai2)
+  graphics::par(mai = plot_squash_mai(mai2))
 
   # Cells: each bar's own [left, right], and an NA cell for each gap.
   R    <- nrow(clr)
