@@ -112,7 +112,8 @@ is numeric). Default: <code>"scatter"</code> for a numeric variable,
 <dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">graphics::boxplot()</a></code> (<code>"box"</code>) or
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code> (<code>"forest"</code>, <code>"scatter"</code>), such as
 <code>main</code>, <code>sub</code>, <code>xlab</code>, <code>ylab</code>, <code>col</code> or <code>ylim</code>; they replace the
-defaults made from <code>x</code>.</p></dd>
+defaults made from <code>x</code>. <code>sub</code> is the subtitle, under the title;
+<code>caption</code> adds a note under the plot.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -130,11 +131,12 @@ compared, labelled with their p-values (adjusted, when the result has
 pairwise result. With more than 10 pairs, only those with a p-value of
 0.05 or less are drawn. Brackets that don't overlap share a level;
 when the levels need more than 60% of the plot's height, only the
-pairs with a p-value of 0.05 or less are drawn, and the subtitle says
+pairs with a p-value of 0.05 or less are drawn, and the caption says
 so. The groups' names are drawn level, wrapped onto two lines, or
 turned 45 or 90 degrees, whichever fits first. <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s pairs at chosen days (<code>at</code>) or
 of slopes (<code>trend</code>) aren't differences between the boxes, and have no
-brackets: see them with <code>"forest"</code>. The subtitle gives the overall
+brackets: see them with <code>"forest"</code>. The subtitle, under the title,
+gives the overall
 test, for <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code> (\(H\) and its p-value) and
 <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (the term of interest's F-test, by <code>'terms'</code> or
 <code>'margin'</code>; the joint F-test, by <code>'joint'</code>).</p></li>

@@ -46,7 +46,7 @@ plot(x, groups = NULL, labels = FALSE, legend = "topright", ...)
 
 The title is the result's (see
 [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md));
-the subtitle gives the number of features.
+the caption gives the number of features.
 
 ## Examples
 

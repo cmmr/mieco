@@ -30,8 +30,8 @@ plot(x, n_features = 30, ...)
   Passed on to
   [`graphics::dotchart()`](https://rdrr.io/r/graphics/dotchart.html),
   such as `main`, `xlab`, `cex` or `col` (its `color`, replacing the
-  highlighting); and `sub`, to
-  [`graphics::title()`](https://rdrr.io/r/graphics/title.html).
+  highlighting); and `sub` or `caption`, which replace the subtitle (the
+  count of features rejected) and the caption (how many are shown).
 
 ## Value
 

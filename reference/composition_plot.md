@@ -134,8 +134,9 @@ composition_plot(
   [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html), such
   as `ylab` or `cex.names`. `main` replaces the title (by default, such
   as "Composition of 49 Samples by site": the number of samples drawn,
-  and `groups` when it names a column of `data`); `sub` replaces the
-  subtitle.
+  and `groups` when it names a column of `data`); `sub` adds a subtitle
+  under it, and `caption` replaces the caption under the plot
+  (`caption = ""` drops it).
 
 ## Value
 
@@ -219,9 +220,9 @@ distances (with `pseudocount`), as
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 orders them (`clust = "pcoa"` is `order(pcoa(aitchison(counts))[, 1])`).
 With `groups`, the samples are then sorted by group, keeping that order
-within each group. The subtitle says how the samples are ordered, and
-how much of the total `"Other"` holds (its mean proportion over the
-samples).
+within each group. The caption, under the plot, says how the samples are
+ordered, and how much of the total `"Other"` holds (its mean proportion
+over the samples).
 
 **Heatmap.** With `heatmap = TRUE`, the drawn features' centred log
 ratios: each sample's clr (\\\log(x + c)\\ minus the sample's mean of

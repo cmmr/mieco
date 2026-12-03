@@ -5,13 +5,13 @@ Draws the samples on two axes of an ordination from
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
 [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)
-or any other of mieco's ordination methods, with the title, axis labels
-and subtitle taken from the result's attributes. The overlays the result
-holds are drawn on top of the samples: feature loadings, the arrows of
-numeric constraints, factor or group centroids, and the target of a
-Procrustes rotation. Groups of samples can be outlined with ellipses,
-convex hulls or spiders. Nothing else is recomputed: this is a quick
-look at results already in hand.
+or any other of mieco's ordination methods, with the title, axis labels,
+subtitle and caption taken from the result's attributes. The overlays
+the result holds are drawn on top of the samples: feature loadings, the
+arrows of numeric constraints, factor or group centroids, and the target
+of a Procrustes rotation. Groups of samples can be outlined with
+ellipses, convex hulls or spiders. Nothing else is recomputed: this is a
+quick look at results already in hand.
 
 ## Usage
 
@@ -273,9 +273,11 @@ plot(
 
   Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
-  such as `main`, `sub`, `xlab`, `xlim`, `asp` or `cex`. They replace
-  the defaults made from `x`. To leave out the axes, use `xaxt = "n"`
-  and `yaxt = "n"`, since `axes` chooses which axes to plot.
+  such as `main`, `sub`, `xlab`, `xlim`, `asp` or `cex`; and `caption`,
+  the notes under the plot. They replace the defaults made from `x`
+  (`caption = ""` leaves the caption out). To leave out the axes, use
+  `xaxt = "n"` and `yaxt = "n"`, since `axes` chooses which axes to
+  plot.
 
 ## Value
 
@@ -308,11 +310,17 @@ The plot is made of what `x` holds:
   [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md), and
   the `ss` of
   [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md);
-  and for [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
+  and for a covariance biplot, the share of the variance the plane
+  explains.
+
+- **Caption**, under the plot: the method's settings, for
+  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
   [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
+  [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) and
-  [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md), their
-  settings.
+  [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md); the
+  biplot's `scaling`, when one is given; and the `ellipses`, `hulls` and
+  `spiders` drawn.
 
 The axes have the same scale (`asp = 1`), so that distances on the plot
 are true to the ordination; give `asp = NA` to let each axis fill the
@@ -392,7 +400,7 @@ contribution coordinates, which for an unweighted PCA such as
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md)'s are the unit
 loadings \\V\\ themselves: the squared coordinate on an axis is the
 feature's share of that axis's variance. It differs from `'form'` only
-in using a fixed, round multiplier, given in the subtitle ("feature
+in using a fixed, round multiplier, given in the caption ("feature
 coordinates \\\times\\ 20"), so that lengths can be compared between
 plots, and in highlighting and labelling the features whose contribution
 to either plotted axis is above the average, \\1/p\\ for \\p\\ features.
@@ -418,7 +426,7 @@ its species scores divided by them, where \\f = \sqrt{\lambda /
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md) and
 \\\sqrt{\lambda}\\ for
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) and
-[`ca()`](https://cmmr.github.io/mieco/reference/ca.md). The subtitle
+[`ca()`](https://cmmr.github.io/mieco/reference/ca.md). The caption
 names the scaling when one is given.
 
 Base graphics draw on the current device, so further points, text or
@@ -433,7 +441,7 @@ without groups, all the samples) on the plotted axes, in the plotted
 `scaling`, in the group's colour. Samples whose group is `NA` get none,
 nor do unused factor levels or numeric `groups` (a gradient, with a
 warning). Spiders are drawn first, then hulls, then ellipses; `fill`
-puts translucent ellipses and hulls under the samples. The subtitle says
+puts translucent ellipses and hulls under the samples. The caption says
 which were drawn.
 
 For a group of \\m\\ samples \\z_i\\ on the two axes, with mean \\\bar
@@ -505,7 +513,7 @@ none). The weighted covariance is
 [`stats::cov.wt()`](https://rdrr.io/r/stats/cov.wt.html)'s, of divisor
 \\1 - \sum w_i^2\\ for weights \\w_i\\ summing to 1 within the group,
 and `"se"` uses \\\sum w_i^2\\ in place of \\1/m\\; the other kinds keep
-\\m\\. The subtitle then says "weighted by sample totals". Remove the
+\\m\\. The caption then says "weighted by sample totals". Remove the
 attribute, `attr(x, "weights") <- NULL`, for unweighted ones.
 
 **One axis.** On a strip chart, each group's interval of the same kind

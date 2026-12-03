@@ -31,7 +31,7 @@ plot(x, type = c("shrinkage", "means"), legend = "topleft", ...)
   the batch's average effect.
   [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)'s
   effects are on the log scale of the mean counts, and are shrunk only
-  with `shrink = TRUE` (the subtitle says when they are not).
+  with `shrink = TRUE` (the caption says when they are not).
   [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)
   estimates no batch effects, so its default is `"means"`. `"means"`:
   for each feature (one vertical line of points per feature), its mean

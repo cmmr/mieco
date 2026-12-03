@@ -171,8 +171,8 @@ ternary_plot(
 
   Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
-  which sets up the plot, such as `main` or `sub`; `cex`, `lwd` and `bg`
-  are passed to
+  which sets up the plot, such as `main`, `sub` or `caption` (the notes
+  under the plot); `cex`, `lwd` and `bg` are passed to
   [`graphics::points()`](https://rdrr.io/r/graphics/points.html)
   instead. They replace the defaults.
 
@@ -244,7 +244,7 @@ middle of the triangle, and spreads the points, without changing any
 difference between two samples' log ratios: in Aitchison's geometry,
 perturbation is a translation. The gridlines are perturbed by the same
 \\g^{-1}\\, so they become curves, which keep their ends on the edges
-and still mark the **original** proportions. The subtitle gives \\g\\.
+and still mark the **original** proportions. The caption gives \\g\\.
 
 **Ellipses.** In the isometric log-ratio (ilr) coordinates \$\$z_i = V
 \log p_i, \quad V = \begin{pmatrix} 1/\sqrt 2 & -1/\sqrt 2 & 0 \\
@@ -287,7 +287,7 @@ a radius the caller gives.
 (relative abundances). For feature \\j\\, \\m\_{jg}\\ is its mean
 relative abundance over the samples of group \\g\\, and its point is
 \\C(m\_{j1}, m\_{j2}, m\_{j3})\\: its share of the three groups' means.
-Features absent from all three groups are left out (the subtitle counts
+Features absent from all three groups are left out (the caption counts
 them), as are samples with no counts, and those whose group is `NA`.
 Each point's size is proportional to the square root of the feature's
 mean relative abundance over the three groups' samples (`cex` from 0.4

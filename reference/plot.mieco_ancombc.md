@@ -146,7 +146,7 @@ heatmap) and named, and the others that are significant hollow (in
 italics).
 
 Log fold changes are natural logs, as ANCOM-BC estimates them; the axis
-label and the heatmap's subtitle say so from the result's `log_base`
+label and the heatmap's caption say so from the result's `log_base`
 attribute. Coefficients that couldn't be estimated (`NaN`) are left out.
 
 - **Volcano plot.** The y axis is \\-\log\_{10}\\ of `p_adjusted`, with
@@ -203,7 +203,7 @@ features (`reject = TRUE`) are drawn dark and the others light; with
 them, the numerator's bars are red and the denominator's blue, with a
 legend. The `labels` highlighted features with the largest effects are
 named. Features with no estimate (`NaN`) are left out and counted in the
-subtitle; for a model result, the bars are `covariate`'s effects.
+caption; for a model result, the bars are `covariate`'s effects.
 
 ## Examples
 

@@ -116,7 +116,8 @@ groups, else <code>1</code>.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>,
-<code>sub</code>, <code>xlab</code>, <code>ylab</code>, <code>ylim</code> or <code>cex</code>.</p></dd>
+<code>sub</code>, <code>xlab</code>, <code>ylab</code>, <code>ylim</code> or <code>cex</code>; and <code>caption</code>, which
+replaces the caption.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -128,12 +129,12 @@ groups, else <code>1</code>.</p></dd>
     <p>The title is "Log ratio" or "Balance", from the result's <code>method</code>
 attribute; the y axis label names the numerator's and the
 denominator's features (up to three on each side, else their number),
-as \(\log(N / D)\) for a log ratio; and the subtitle lists them (up to
-five on each side).</p>
+as \(\log(N / D)\) for a log ratio; and when either side has more
+than three, the caption lists them (up to five on each side).</p>
 <p>Samples whose value is undefined (<code>NA</code>: a numerator or denominator that
 sums to 0 in <code><a href="log_ratio.html">log_ratio()</a></code>, a zero in a selected feature in <code><a href="balance.html">balance()</a></code>
 with <code>pseudocount = 0</code>) are left out, as Qurro leaves them out, and
-counted in the subtitle.</p>
+counted in the caption.</p>
 <p>Within a box, the samples are spread sideways so that ties stay visible:
 the \(i\)th smallest of a group sits at \(0.6\,((0.618034\,i) \bmod
 1 - 0.5)\) from the box's centre. The spread is fixed, so it doesn't use

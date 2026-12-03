@@ -200,13 +200,14 @@ abundance_plot(
 
   Passed on to
   [`graphics::image()`](https://rdrr.io/r/graphics/image.html), such as
-  `useRaster`. `main` and `sub` replace the title and subtitle (by
-  default, such as "Top 20 Features in 49 Samples by site": the features
-  drawn, the samples with counts, and `groups` when it names a column of
-  `data`); `zlim`, two values in the units drawn (percent, or clr), sets
-  the colour scale's range: values outside it take the end colours (with
-  `col_scale = "log"`, values below `zlim[1]` take the lowest colour, as
-  ampvis2's `min_abundance`).
+  `useRaster`. `main` replaces the title (by default, such as "Top 20
+  Features in 49 Samples by site": the features drawn, the samples with
+  counts, and `groups` when it names a column of `data`); `sub` adds a
+  subtitle under it, and `caption` replaces the caption under the plot
+  (`caption = ""` drops it); `zlim`, two values in the units drawn
+  (percent, or clr), sets the colour scale's range: values outside it
+  take the end colours (with `col_scale = "log"`, values below `zlim[1]`
+  take the lowest colour, as ampvis2's `min_abundance`).
 
 ## Value
 
@@ -282,8 +283,8 @@ Up to 60 sample columns are labelled with their names, as large as the
 columns' width allows; more samples, or columns too narrow for names
 that can be read, are drawn without names. The groups' names are fitted
 to their groups' widths: level, wrapped onto two lines, or turned 45 or
-90 degrees. The subtitle says how the features were chosen and how the
-samples were ordered.
+90 degrees. The caption, under the plot, says how the features were
+chosen and how the samples were ordered.
 
 ## Differences from pheatmap, phyloseq, ampvis2 and others
 

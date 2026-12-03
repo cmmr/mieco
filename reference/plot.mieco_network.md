@@ -129,9 +129,9 @@ added; the subtitle counts each role. A network made with
 
 The title is the result's (see
 [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md));
-the subtitle gives the cutoff and the number of edges. The two panels of
-a comparison are titled with the `groups` it was given (or "x" and "y"),
-under the comparison's title.
+the subtitle gives the number of edges, and the caption the cutoff. The
+two panels of a comparison are titled with the `groups` it was given (or
+"x" and "y"), under the comparison's title.
 
 ## Examples
 

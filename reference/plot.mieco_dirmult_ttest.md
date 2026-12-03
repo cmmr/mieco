@@ -111,7 +111,8 @@ left) vary most, from sampling alone.
 wider than a single confidence interval.
 
 Features whose value is `NaN` are left out of each plot. The subtitle
-names the contrast and counts the features rejected.
+names the contrast and counts the features rejected; the forest plot's
+caption says what its bars are, and how many features it shows.
 
 ## Rank plots
 
@@ -136,7 +137,7 @@ features (`reject = TRUE`) are drawn dark and the others light; with
 them, the numerator's bars are red and the denominator's blue, with a
 legend. The `labels` highlighted features with the largest effects are
 named. Features with no estimate (`NaN`) are left out and counted in the
-subtitle; for a model result, the bars are `covariate`'s effects.
+caption; for a model result, the bars are `covariate`'s effects.
 
 ## References
 

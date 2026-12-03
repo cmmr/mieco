@@ -79,8 +79,8 @@ plot(
   Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
   (or [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html)),
-  such as `main`, `sub`, `xlab`, `ylab`, `xlim` or `ylim`. They replace
-  the defaults made from `x`.
+  such as `main`, `sub`, `caption`, `xlab`, `ylab`, `xlim` or `ylim`.
+  They replace the defaults made from `x`.
 
 - estimators:
 
@@ -95,9 +95,9 @@ plot(
 ## Details
 
 The title is "Species Accumulation Curve" (or "Accumulated Species Pool
-Estimates"); the subtitle names the accumulator, such as "Exact
-(expected over all orders)" or "Random (100 orders)" (or the orders and
-the envelopes' level). The axes are "Samples" and "Features".
+Estimates"); the caption names the accumulator, such as "Exact (expected
+over all orders)" or "Random (100 orders)" (or the orders and the
+envelopes' level). The axes are "Samples" and "Features".
 
 ## Examples
 

@@ -83,8 +83,9 @@ first. Default <code>30</code>. <code>Inf</code> or <code>TRUE</code> for all.</
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">graphics::image()</a></code>; <code>main</code> and <code>sub</code> replace
-the title and subtitle.</p></dd>
+<dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">graphics::image()</a></code>; <code>main</code>, <code>sub</code> and
+<code>caption</code> replace the title, the subtitle (none by default) and
+the caption.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -95,13 +96,13 @@ the title and subtitle.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Features drawn.</strong> Only features that are zero in some samples but not
 all: those never zero and those always zero say nothing about patterns,
-and are counted in the subtitle instead. When more than <code>n_features</code>
+and are counted in the caption instead. When more than <code>n_features</code>
 remain, those whose proportion of zeros is closest to one half are
 drawn, as the most informative. Columns are sorted by their proportion
 of zeros, the fewest on the left.</p>
 <p><strong>Patterns drawn.</strong> The <code>n_patterns</code> most frequent, top to bottom.
 Patterns are defined on all the features, so two rows can look the same
-when they differ only in features that aren't drawn; the subtitle says
+when they differ only in features that aren't drawn; the caption says
 how many are hidden.</p>
 <p>When nearly every sample has its own pattern, as in most microbiome
 tables, the top bars (each feature's zeros) are the useful part.</p>

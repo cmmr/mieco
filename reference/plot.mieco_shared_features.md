@@ -80,7 +80,9 @@ plot(
 
   Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
-  such as `main`, `sub` or `cex`.
+  such as `main`, `sub` (a subtitle; none by default), `caption`
+  (replaces the caption under the plot: the rule for presence, what the
+  percentages are of, what was left out) or `cex`.
 
 ## Value
 

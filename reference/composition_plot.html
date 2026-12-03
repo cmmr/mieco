@@ -188,8 +188,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 <dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">graphics::barplot()</a></code>, such as <code>ylab</code> or
 <code>cex.names</code>. <code>main</code> replaces the title (by default, such as
 "Composition of 49 Samples by site": the number of samples drawn,
-and <code>groups</code> when it names a column of <code>data</code>); <code>sub</code> replaces the
-subtitle.</p></dd>
+and <code>groups</code> when it names a column of <code>data</code>); <code>sub</code> adds a
+subtitle under it, and <code>caption</code> replaces the caption under the
+plot (<code>caption = ""</code> drops it).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -246,8 +247,8 @@ give <code>col</code>.</p>
 (with <code>pseudocount</code>), as <code><a href="beta_div.html">beta_div()</a></code> orders them (<code>clust = "pcoa"</code> is
 <code>order(pcoa(aitchison(counts))[, 1])</code>). With <code>groups</code>, the samples are
 then sorted by group, keeping that order within each group. The
-subtitle says how the samples are ordered, and how much of the total
-<code>"Other"</code> holds (its mean proportion over the samples).</p>
+caption, under the plot, says how the samples are ordered, and how much
+of the total <code>"Other"</code> holds (its mean proportion over the samples).</p>
 <p><strong>Heatmap.</strong> With <code>heatmap = TRUE</code>, the drawn features' centred log
 ratios: each sample's clr (\(\log(x + c)\) minus the sample's mean of
 those logs over <strong>every</strong> feature, with \(c\) the pseudocount), minus

@@ -216,8 +216,9 @@ their group's colour, under the points: <code>FALSE</code> (the default),
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, which sets up the
-plot, such as <code>main</code> or <code>sub</code>; <code>cex</code>, <code>lwd</code> and <code>bg</code> are passed to
-<code><a href="https://rdrr.io/r/graphics/points.html" class="external-link">graphics::points()</a></code> instead. They replace the defaults.</p></dd>
+plot, such as <code>main</code>, <code>sub</code> or <code>caption</code> (the notes under the
+plot); <code>cex</code>, <code>lwd</code> and <code>bg</code> are passed to <code><a href="https://rdrr.io/r/graphics/points.html" class="external-link">graphics::points()</a></code>
+instead. They replace the defaults.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -277,7 +278,7 @@ triangle, and spreads the points, without changing any difference
 between two samples' log ratios: in Aitchison's geometry, perturbation is
 a translation. The gridlines are perturbed by the same \(g^{-1}\), so
 they become curves, which keep their ends on the edges and still mark
-the <strong>original</strong> proportions. The subtitle gives \(g\).</p>
+the <strong>original</strong> proportions. The caption gives \(g\).</p>
 <p><strong>Ellipses.</strong> In the isometric log-ratio (ilr) coordinates
 $$z_i = V \log p_i, \quad
   V = \begin{pmatrix} 1/\sqrt 2 &amp; -1/\sqrt 2 &amp; 0 \\
@@ -313,7 +314,7 @@ with a radius the caller gives.</p>
 (relative abundances). For feature \(j\), \(m_{jg}\) is its mean
 relative abundance over the samples of group \(g\), and its point is
 \(C(m_{j1}, m_{j2}, m_{j3})\): its share of the three groups' means.
-Features absent from all three groups are left out (the subtitle counts
+Features absent from all three groups are left out (the caption counts
 them), as are samples with no counts, and those whose group is <code>NA</code>.
 Each point's size is proportional to the square root of the feature's
 mean relative abundance over the three groups' samples (<code>cex</code> from 0.4

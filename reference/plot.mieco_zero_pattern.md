@@ -33,8 +33,9 @@ plot(x, n_patterns = 30, n_features = 50, ...)
 - ...:
 
   Passed on to
-  [`graphics::image()`](https://rdrr.io/r/graphics/image.html); `main`
-  and `sub` replace the title and subtitle.
+  [`graphics::image()`](https://rdrr.io/r/graphics/image.html); `main`,
+  `sub` and `caption` replace the title, the subtitle (none by default)
+  and the caption.
 
 ## Value
 
@@ -44,14 +45,14 @@ plot(x, n_patterns = 30, n_features = 50, ...)
 
 **Features drawn.** Only features that are zero in some samples but not
 all: those never zero and those always zero say nothing about patterns,
-and are counted in the subtitle instead. When more than `n_features`
+and are counted in the caption instead. When more than `n_features`
 remain, those whose proportion of zeros is closest to one half are
 drawn, as the most informative. Columns are sorted by their proportion
 of zeros, the fewest on the left.
 
 **Patterns drawn.** The `n_patterns` most frequent, top to bottom.
 Patterns are defined on all the features, so two rows can look the same
-when they differ only in features that aren't drawn; the subtitle says
+when they differ only in features that aren't drawn; the caption says
 how many are hidden.
 
 When nearly every sample has its own pattern, as in most microbiome

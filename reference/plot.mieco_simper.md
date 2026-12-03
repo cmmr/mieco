@@ -40,8 +40,9 @@ plot(x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...)
 
   Passed on to
   [`graphics::dotchart()`](https://rdrr.io/r/graphics/dotchart.html),
-  such as `main`, `xlab`, `cex` or `col` (its `color`); and `sub`, to
-  [`graphics::title()`](https://rdrr.io/r/graphics/title.html).
+  such as `main`, `xlab`, `cex` or `col` (its `color`); and `sub` or
+  `caption`, which replace the subtitle (none) and the caption (what
+  filled points mean).
 
 ## Value
 

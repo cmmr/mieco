@@ -44,7 +44,7 @@ plot(
   default: every run. For `"traces"`, the setting to draw the effects
   against (`"pseudocount"`, `"zeros"` or `"scale_sd"`); default: the
   first numeric one varied. With `crossed = TRUE`, the traces hold the
-  other setting at its first value, as the subtitle says.
+  other setting at its first value, as the caption says.
 
 - n_features:
 

@@ -59,7 +59,7 @@ plot(x, type = NULL, group = NULL, n_features = 30L, ...)
   [`graphics::image()`](https://rdrr.io/r/graphics/image.html)
   (heatmaps) or
   [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),
-  such as `main` or `sub`.
+  such as `main`, `sub` or `caption`.
 
 ## Value
 

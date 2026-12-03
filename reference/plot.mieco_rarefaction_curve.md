@@ -95,7 +95,7 @@ plot(
 
 The title is "Rarefaction Curves of" and the metric's name (see
 [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md)),
-or "Sample Completeness Curves"; the subtitle says how the values were
+or "Sample Completeness Curves"; the caption says how the values were
 made: "Expected values" for a closed form, or, for instance, "Mean of 10
 rarefactions". A group's median curve is the median of its samples'
 values at each depth that at least two of them share (or every depth,

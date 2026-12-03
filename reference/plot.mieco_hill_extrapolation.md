@@ -72,7 +72,7 @@ The titles are "Sample-size-based Rarefaction and Extrapolation",
 Extrapolation"; the y axis is "Species richness" (\\q = 0\\), "Shannon
 diversity" (\\q = 1\\) or "Simpson diversity" (\\q = 2\\), as in Chao et
 al. (2014). The x axis is "Depth", or for incidence data "Number of
-sampling units". The subtitle names the bands' confidence level.
+sampling units". The caption names the bands' confidence level.
 
 ## References
 

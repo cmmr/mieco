@@ -95,7 +95,8 @@ The title is the test's title (see
 [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)):
 its name, and the metric of the distances it tested, as printed. The
 subtitle is its statistic, p-value and standardized effect size \\z\\,
-as printed.
+as printed; for `"null"`, the caption gives the number of permutations
+and how they were made.
 
 - `"null"`: a histogram of the statistic in each permutation (the
   `f_perm`, `r_perm` or `delta_perm` attribute), with a line at the

@@ -34,7 +34,8 @@ plot(x, digits = 2L, col = NULL, ...)
 
   Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
-  such as `main`, `sub` or `cex`.
+  such as `main`, `sub` or `cex`; and `caption`, which replaces the
+  caption (what the fractions are, and the number of samples).
 
 ## Value
 

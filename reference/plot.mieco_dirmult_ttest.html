@@ -148,7 +148,8 @@ the left) vary most, from sampling alone.</p>
 intervals (the lowest lower and highest upper bound), not an interval
 of one draw: wider than a single confidence interval.</p>
 <p>Features whose value is <code>NaN</code> are left out of each plot. The subtitle
-names the contrast and counts the features rejected.</p>
+names the contrast and counts the features rejected; the forest plot's
+caption says what its bars are, and how many features it shows.</p>
     </div>
     <div class="section level2">
     <h2 id="rank-plots">Rank plots<a class="anchor" aria-label="anchor" href="#rank-plots"></a></h2>
@@ -172,7 +173,7 @@ features (<code>reject = TRUE</code>) are drawn dark and the others light; with
 them, the numerator's bars are red and the denominator's blue, with a
 legend. The <code>labels</code> highlighted features with the largest effects are
 named. Features with no estimate (<code>NaN</code>) are left out and counted in
-the subtitle; for a model result, the bars are <code>covariate</code>'s effects.</p>
+the caption; for a model result, the bars are <code>covariate</code>'s effects.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

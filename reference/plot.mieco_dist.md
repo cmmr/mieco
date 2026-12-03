@@ -86,7 +86,8 @@ plot(
 
   Passed on to
   [`graphics::image()`](https://rdrr.io/r/graphics/image.html), such as
-  `main`, `sub`, or `useRaster`.
+  `main`, `sub`, or `useRaster`; and `caption`, which replaces the
+  caption (the number of samples, and how they are sorted).
 
 ## Value
 

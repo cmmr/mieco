@@ -70,7 +70,8 @@ plot(
 
   Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
-  such as `main`, `sub`, `xlab`, `ylab`, `ylim` or `cex`.
+  such as `main`, `sub`, `xlab`, `ylab`, `ylim` or `cex`; and `caption`,
+  which replaces the caption.
 
 ## Value
 
@@ -81,8 +82,8 @@ plot(
 The title is "Log ratio" or "Balance", from the result's `method`
 attribute; the y axis label names the numerator's and the denominator's
 features (up to three on each side, else their number), as \\\log(N /
-D)\\ for a log ratio; and the subtitle lists them (up to five on each
-side).
+D)\\ for a log ratio; and when either side has more than three, the
+caption lists them (up to five on each side).
 
 Samples whose value is undefined (`NA`: a numerator or denominator that
 sums to 0 in
@@ -90,7 +91,7 @@ sums to 0 in
 zero in a selected feature in
 [`balance()`](https://cmmr.github.io/mieco/reference/balance.md) with
 `pseudocount = 0`) are left out, as Qurro leaves them out, and counted
-in the subtitle.
+in the caption.
 
 Within a box, the samples are spread sideways so that ties stay visible:
 the \\i\\th smallest of a group sits at \\0.6\\((0.618034\\i) \bmod 1 -
