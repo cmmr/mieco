@@ -13,8 +13,8 @@
 #' [stats::t.test()] or [stats::lm()], computed in parallel C from a sparse
 #' table without a dense copy. They are [alpha_wilcoxon()], [alpha_ttest()]
 #' and [alpha_lm()] run on every feature's transformed values: the same
-#' code, so `da_lm()` also takes a random intercept, `(1 | subject)`, and
-#' F-tests of whole terms (`by`).
+#' code, so `da_lm()` also takes a random intercept, `(1 | subject)`, or
+#' random slopes, `(day | subject)`, and F-tests of whole terms (`by`).
 #'
 #' @inheritParams ancom
 #'
@@ -124,7 +124,8 @@
 #'   * `da_lm()`: by `'onedf'`, `covariate`, the design column
 #'     (`'(Intercept)'` first, then as [stats::model.matrix()] names them);
 #'     `estimate`, its coefficient; `se`; `t`; for mixed models `dof`
-#'     (Satterthwaite's degrees of freedom, which differ by coefficient);
+#'     (Satterthwaite's degrees of freedom, or with random slopes
+#'     Kenward-Roger's, which differ by coefficient);
 #'     and `ci_lower`, `ci_upper`. Coefficients that can't be estimated (an
 #'     aliased column, as `lm()`'s `NA`) are `NaN`. By `'margin'`,
 #'     `'terms'` or `'joint'`, `term` (for `'joint'`, the terms tested,
@@ -151,8 +152,10 @@
 #'   `dof` (the residual degrees of freedom; linear models), `mean` (the
 #'   mean of its transformed values) and `resid_sd` (the residual standard
 #'   deviation, `sigma()` of its `lm()` or `lmer()`); for mixed models also
-#'   `random` (the random intercept's variable) and per feature
-#'   `random_sd` (the random intercept's standard deviation).
+#'   `random` (the subjects' variable) and per feature `random_sd` (the
+#'   random intercept's standard deviation), or with random slopes
+#'   `random_effects` (a data frame as [alpha_lm()]'s, with a `feature`
+#'   column).
 #'
 #' @details
 #' **The tests.** For each feature, the transformed values of the treatment
@@ -183,11 +186,14 @@
 #'   day + (1 | subject)`, for repeated samples of the same subjects:
 #'   `lmerTest::lmer(y ~ ...)` per feature, fitted by REML, with
 #'   Satterthwaite's degrees of freedom, as [alpha_lm()] (see there for
-#'   the F-tests and singular fits). A feature whose model can't be fitted
-#'   (too few values or subjects left, with `'rclr'`) gets `NaN` results,
-#'   with a warning. A natural spline term, such as `splines::ns(day, 3)`,
-#'   fits a curve over time instead of a straight line (see "Curves over
-#'   time" in [alpha_lm()]).
+#'   the F-tests and singular fits). Random slopes, such as `(day |
+#'   subject)`, give each subject a line (or curve) of its own, with
+#'   Kenward-Roger's degrees of freedom (see "Random slopes" in
+#'   [alpha_lm()]). A feature whose model can't be fitted (too few values or
+#'   subjects left, with `'rclr'`) gets `NaN` results, with a warning. A
+#'   natural spline term, such as `splines::ns(day, 3)`, fits a curve over
+#'   time instead of a straight line (see "Curves over time" in
+#'   [alpha_lm()]).
 #'
 #' Where base R stops with an error, these give `NaN` statistics and
 #' p-values (never rejected) for that feature: a side with no values (with
@@ -276,6 +282,10 @@
 #'       day   = rep(c(0, 7, 14), 8) )
 #'     y <- matrix(rpois(24 * 10, 50), 24, dimnames = list(NULL, paste0('f', 1:10)))
 #'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin')
+#'
+#'     # Each mouse its own slope over the days, too.
+#'     res <- da_lm(y, ~ diet + day + (day | mouse), mice, by = 'margin')
+#'     attr(res, 'random_effects')
 #'
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
@@ -597,7 +607,7 @@ da_lm_fit <- function (env) {
   by   <- lm_by(env$by)
   info <- da_input(env)
 
-  rnd   <- formula_random(env$formula)
+  rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
   by    <- lm_by_mixed(by, TRUE, mixed, by)
   des   <- da_design(rnd$fixed, env$data, env$groups, info$samples, info$n, 'A linear model')
@@ -607,7 +617,7 @@ da_lm_fit <- function (env) {
   # alpha_lm()'s models, of every feature's normalized values (rclr's zeros
   # missing).
   res <- lm_models(
-    da_source(env), features, des, rnd$random, by, env$conf_level, FALSE,
+    da_source(env), features, des, rnd, by, env$conf_level, FALSE,
     NULL, env$cpus, 'feature' )
   fit <- res$fit
   out <- res$out
@@ -637,14 +647,16 @@ da_lm_fit <- function (env) {
 
   if (mixed) {
     resid_sd  <- fit$sigma
-    random_sd <- fit$theta * fit$sigma
-    random_sd[is.na(random_sd)] <- NaN
+    if (is.null(rnd$rhs)) {
+      random_sd <- fit$theta * fit$sigma
+      random_sd[is.na(random_sd)] <- NaN
+    }
   }
   else resid_sd <- sqrt(fit$rss / res$dfres)
   resid_sd[is.na(resid_sd)] <- NaN
 
   attr(out, 'method')      <- 'da_lm'
-  attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random) else des$formula
+  attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula
   attr(out, 'groups')      <- des$groups
   attr(out, 'by')          <- by
   attr(out, 'norm')        <- info$norm
@@ -659,7 +671,8 @@ da_lm_fit <- function (env) {
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
   if (mixed) {
     attr(out, 'random')    <- rnd$random
-    attr(out, 'random_sd') <- stats::setNames(random_sd, features)
+    if (is.null(rnd$rhs)) attr(out, 'random_sd') <- stats::setNames(random_sd, features)
+    else attr(out, 'random_effects') <- random_effects_table(fit, features, 'feature')
   }
   attr(out, 'n_samples') <- env_n_samples(env)
   class(out) <- c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')

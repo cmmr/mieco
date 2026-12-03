@@ -616,7 +616,9 @@
   expect_error(alpha_lm(rx, ~ trt + (1 | subject), rm, by = 'overall'), "isn't available for mixed")
   expect_error(alpha_lm(rx, ~ trt + (1 | zzz), rm), 'Not found')
   expect_error(alpha_lm(rx, ~ trt + (1 | id), cbind(rm, id = seq_len(nrow(rm)))), 'fewer values')
-  expect_error(alpha_lm(rx, ~ trt + (time | subject), rm), 'one random intercept')
+  # Random slopes are accepted (test-alpha_slopes.r); two random terms
+  # aren't.
+  expect_error(alpha_lm(rx, ~ trt + (1 | subject) + (1 | trt), rm), 'one term')
   cf <- data.frame(s = rep(c('p', 'q', 'r'), each = 4), g = rep(c('a', 'b', 'c'), each = 4))
   expect_error(alpha_lm(rnorm(12), ~ g + (1 | s), cf), 'confounded')
   r <- quiet(alpha_lm(rx, ~ trt + time + (1 | subject), rm, term = 'trt', pairwise = TRUE, cpus = 1))

@@ -249,7 +249,8 @@ lm_contrast <- function (l, coef, V, fit, dfres, mixed) {
   est <- drop(coef[, nz, drop = FALSE] %*% ln)
   v   <- quad(V)
 
-  if (mixed) {
+  if (mixed && !is.null(fit$kr_w)) d <- lmm_kr_df(l, fit)
+  else if (mixed) {
     gt <- quad(fit$dvdt)
     gs <- 2 * v / fit$sigma
     A  <- fit$amat
@@ -259,6 +260,29 @@ lm_contrast <- function (l, coef, V, fit, dfres, mixed) {
   else d <- dfres
 
   list(est = est, se = sqrt(v), dof = d)
+}
+
+
+# Kenward-Roger's degrees of freedom of one contrast l b, per metric, of
+# models with random slopes (V, the adjusted Var(b), gives its se): 2 (l'
+# Phi l)^2 / (g' W g), g_k = l' Phi P_k Phi l, from C_alpha_lmm_slopes()'s
+# vcov (Phi), kr_p and kr_w. (Kenward & Roger's for one contrast, whose F
+# needs no scaling.)
+lmm_kr_df <- function (l, fit) {
+  nz <- which(l != 0)
+  k  <- length(nz)
+  m  <- nrow(fit$coef)
+  if (!k) return (rep(NaN, m))
+  ln   <- l[nz]
+  quad <- function (A) drop(matrix(matrix(A[, nz, nz, drop = FALSE], m * k, k) %*% ln, m, k) %*% ln)
+  v <- quad(fit$vcov)
+  P <- dim(fit$vcov)[2]
+  K <- dim(fit$kr_w)[2]
+  g <- vapply(seq_len(K), function (t) quad(array(fit$kr_p[, , , t], c(m, P, P))), numeric(m))
+  dim(g) <- c(m, K)
+  q <- numeric(m)
+  for (t in seq_len(K)) q <- q + g[, t] * rowSums(g * matrix(fit$kr_w[, , t], m, K))
+  ifelse(is.finite(q) & q > 0, 2 * v^2 / q, NaN)
 }
 
 

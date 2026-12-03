@@ -134,7 +134,8 @@ string. Factors (and character or logical columns) are coded with
 treatment contrasts, their first level (in sorted order, or a
 factor's own order) the reference. One random intercept, such as
 \code{(1 | subject)}, makes it a linear mixed model, for repeated
-measures of the same subjects. A natural spline term, such as
+measures of the same subjects; random slopes, such as \code{(day | subject)}, also give each subject a line of its own over a numeric
+variable (see "Random slopes" below). A natural spline term, such as
 \code{splines::ns(day, 3)}, fits a smooth curve over a numeric variable
 instead of a straight line (see "Curves over time" below). \code{NULL}
 (the default) is \code{~ groups}.}
@@ -247,17 +248,23 @@ and for \code{alpha_lm()}: \code{formula}, \code{groups} (the term of interest, 
 \code{NULL}), \code{by}, \code{mu} and \code{alternative} (when not \code{0} and
 \code{'two.sided'}), \code{trend}, \code{means}, and per metric (named by metric)
 \code{r_squared} and
-\code{adj_r_squared} (linear models) or \code{random} (the random intercept's
-variable), \code{random_sd} and \code{resid_sd} (the random intercept's and the
-residuals' standard deviations; mixed models).
+\code{adj_r_squared} (linear models) or \code{random} (the subjects' variable),
+\code{random_sd} and \code{resid_sd} (the random intercept's and the residuals'
+standard deviations; mixed models). With random slopes, \code{random_sd} is
+replaced by \code{random_effects}, a data frame with a row per metric and
+standard deviation or correlation, as \code{as.data.frame(lme4::VarCorr())}:
+\code{metric}, \code{var1}, \code{var2} (\code{NA} for a standard deviation), \code{sd_cor} (the
+standard deviation of \code{var1}'s random effects, or the correlation of
+\code{var1}'s and \code{var2}'s) and \code{singular} (\code{TRUE} for a fit on the
+boundary; see "Random slopes").
 }
 \description{
 Classical tests of whether alpha diversity differs between groups of
 samples, or changes with a numeric variable: Wilcoxon's rank-sum test
 (\code{alpha_wilcoxon()}), Welch's t-test (\code{alpha_ttest()}), the
 Kruskal-Wallis test with Dunn's post-hoc tests (\code{alpha_kruskal()}),
-linear models, ANOVA and mixed models with a random intercept
-(\code{alpha_lm()}), and Spearman's or Pearson's correlation test
+linear models, ANOVA and mixed models with a random intercept or random
+slopes (\code{alpha_lm()}), and Spearman's or Pearson's correlation test
 (\code{alpha_cor()}). Each tests every metric (column) of \code{x} separately, and
 gives the results of base R's \code{\link[stats:wilcox.test]{stats::wilcox.test()}}, \code{\link[stats:t.test]{stats::t.test()}},
 \code{\link[stats:kruskal.test]{stats::kruskal.test()}}, \code{\link[stats:lm]{stats::lm()}} (with \code{\link[stats:anova]{stats::anova()}},
@@ -320,6 +327,12 @@ effects (as when each has a group of its own), or the random
 intercept's variance can't be estimated: that is an error. A fit whose
 random intercept has no variance (a singular fit) is the linear
 model's, with its standard errors.
+\item \code{alpha_lm()} with random slopes, such as \code{(day | subject)}: the same
+REML fit as \code{lme4::lmer()}, with Kenward & Roger's (1997) standard
+errors and degrees of freedom (as lmerTest's \code{ddf = 'Kenward-Roger'},
+pbkrtest's \code{vcovAdj()} and emmeans' default for \code{lmer()}): F-tests by
+\code{'margin'} and \code{'joint'} as lmerTest's \code{anova()} and \code{contest()} with
+\code{ddf = 'Kenward-Roger'}.
 \item \code{alpha_cor()}: \code{cor.test(values, groups, method, exact = FALSE)}:
 Pearson's t-test, with Fisher's z interval (for at least 4 samples);
 or Spearman's \eqn{\rho} of the average ranks, with the p-value of
@@ -374,6 +387,8 @@ and the same F-test without \code{(1 | subject)}, treating every sample as
 a different subject, 21\% and 18\%. When each subject's curve also
 tilted its own way, which a random intercept doesn't describe,
 \code{by = 'joint'} reported a difference about 9\% of the time.
+With \code{(day | subject)} (see "Random slopes" below), it reported one
+3.9\% of the time with 6 subjects and 5.3\% with 12.
 \item Each degree of freedom is one more coefficient for every group, so
 with few subjects keep it small: 2 to 4.
 \item \code{splines} comes with R. Write \code{splines::ns()}, or call
@@ -418,7 +433,54 @@ to 5.7\% of the time (a correct test: 5\%), and the pairs of slopes 4.8\% to
 subject, the pairs reported one 10\% to 13\% of the time, and the slopes
 under 1\% (a test that rarely finds anything, even when it is there).
 When each subject's curve also tilted its own way, which a random
-intercept doesn't describe, the rates ranged from 3.5\% to 7.4\%.
+intercept doesn't describe, the rates ranged from 3.5\% to 7.4\%; with
+\code{(day | subject)}, from 5.2\% to 5.4\% for the pairs on a day and 4.8\% to
+5.4\% for the slopes.
+
+\strong{Random slopes} (\code{alpha_lm()}, \code{\link[=da_lm]{da_lm()}}). A random intercept lets each
+subject sit higher or lower than the rest, but every subject still
+follows its group's curve. Often each subject also changes at a rate of
+its own: one recovers faster than another. \code{(day | subject)} lets each
+subject's line tilt as well (its \emph{random slope}), and estimates how much
+the subjects' intercepts and slopes vary, and how the two go together
+(their correlation). The forms:
+\itemize{
+\item \code{(day | subject)}, the same as \code{(1 + day | subject)}: an intercept and a
+slope per subject, correlated.
+\item \code{(day || subject)}: the same, uncorrelated (one parameter fewer).
+\item \code{(splines::ns(day, 2) | subject)}: a curve per subject, rather than a
+line. Each degree of freedom adds a random column per subject, and
+with it more variances and correlations to estimate: at most 4 columns
+with the intercept.
+}
+
+The variable must be numeric, the intercept is always included (\verb{0 +} is
+an error), and there must be more samples than random effects (subjects
+times columns), as lme4 requires.
+
+\emph{Degrees of freedom.} With random slopes, Satterthwaite's degrees of
+freedom (used for \code{(1 | subject)}) make the F-tests of several
+coefficients too generous: in the simulated studies above, the test of
+whole curves reported a difference 8\% to 9\% of the time. Kenward and
+Roger's correct it, also widening the standard errors a little for the
+uncertainty in the estimated variances. With them, the test of whole
+curves reported a difference 3.9\% of the time with 6 subjects and 5.3\%
+with 12 (\code{(day || subject)}: 4.7\% and 5.2\%); when the subjects had no
+slopes of their own, 2.5\% and 3.7\% (a little cautious, and closer to 5\%
+with \code{(1 | subject)}).
+Models with only \code{(1 | subject)} keep Satterthwaite's, so their results
+don't change.
+
+\emph{Boundary (singular) fits.} With few subjects, the best fit often puts a
+variance at zero or a correlation at -1 or 1: the data can't tell the
+subjects' slopes apart from noise. In the simulations above, 38\% of the
+fits of \code{(day | subject)} with 6 subjects were on the boundary and 11\%
+with 12 (\code{(day || subject)}: 20\% and 4\%); when the subjects had no slopes
+of their own, about two thirds.
+Such a fit is lme4's estimate too, and its tests are still valid; it is
+flagged in \code{random_effects}' \code{singular} column (as \code{lme4::isSingular()}),
+without a warning. Consider \code{(day || subject)}, or \code{(1 | subject)}, when
+most metrics are singular.
 
 The fits are those of \code{lm()} and \code{lme4::lmer()} with the same formula,
 with one difference: the knots (by default at quantiles of \code{day}) are
@@ -435,7 +497,18 @@ places them first.
 \item QIIME 2's \code{alpha-group-significance} adjusts the pairs' p-values with
 Benjamini-Hochberg (\code{p_adjust = 'BH'}); the default here is Holm's.
 \item emmeans' default degrees of freedom for mixed models are
-Kenward-Roger's; these are Satterthwaite's (\code{lmer.df = 'satterthwaite'}).
+Kenward-Roger's; with \code{(1 | subject)} these are Satterthwaite's
+(\code{lmer.df = 'satterthwaite'}), and with random slopes Kenward-Roger's.
+\item lme4 fits random slopes with a derivative-free optimizer, which stops
+when the deviance changes by less than about \eqn{10^{-6}}, and on the
+boundary sometimes short of the best fit (with a warning that it
+failed to converge). These fits use the deviance's exact gradient and
+two starting points, and reach lme4's deviance or a lower one; so
+their estimates differ from lme4's by about \eqn{10^{-6}}, and by more
+where lme4 stopped short (in the simulations above, a sixth to a third
+of the studies, by more than \eqn{10^{-6}} in the deviance).
+\item lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
+the \code{singular} column of \code{random_effects}.
 \item emmeans holds a numeric variable that \code{groups} interacts with at its
 mean, and averages over a categorical one (with a note that the
 results may mislead); here the first is at its median, and the second
@@ -510,6 +583,12 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = 7, trend = 'day')
     attr(res, 'means')
 
+    # Each subject its own slope as well: Kenward-Roger's degrees of
+    # freedom, and the subjects' standard deviations and correlation.
+    res <- alpha_lm(shannon, ~ group * splines::ns(day, 3) + (day | subject), long, term = 'group', by = 'joint')
+    res
+    attr(res, 'random_effects')
+
 }
 \references{
 Dunn, O. J. (1964). Multiple comparisons using rank sums.
@@ -522,6 +601,10 @@ and Simulation}, 54, 363-378. \doi{10.1080/00949659608811740}
 
 Hollander, M., Wolfe, D. A., & Chicken, E. (2014). \emph{Nonparametric
 Statistical Methods} (3rd ed.). Wiley.
+
+Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed
+effects from restricted maximum likelihood. \emph{Biometrics}, 53, 983-997.
+\doi{10.2307/2533558}
 
 Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion
 variance analysis. \emph{Journal of the American Statistical Association},

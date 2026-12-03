@@ -250,9 +250,14 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
 
 # Splits a random intercept, `(1 | id)`, from `formula`: list(fixed (the
 # formula without it, or `formula` as given), random (the grouping
-# variable's name, or NULL)). Shared by the mixed models: linda(),
-# dirmult_lm(), maaslin3() and alpha_lm().
-formula_random <- function (formula) {
+# variable's name, or NULL), term (the random term as written), rhs (NULL
+# for a random intercept, else the random slopes' expression, such as
+# `day` or `splines::ns(day, 2)`), diag (TRUE for `||`)). Shared by the
+# mixed models: linda(), dirmult_lm(), maaslin3(), alpha_lm() and da_lm();
+# with `slopes`, random slopes are accepted too (alpha_lm(), da_lm()):
+# `(rhs | id)` and `(rhs || id)`, rhs an expression of one variable, with
+# its intercept.
+formula_random <- function (formula, slopes = FALSE) {
 
   f <- formula
   if (is.character(f) && length(f) == 1L && !is.na(f)) {
@@ -271,29 +276,92 @@ formula_random <- function (formula) {
   bar   <- vapply(parts, function (e) any(all.names(e) %in% c('|', '||')), logical(1))
   if (!any(bar)) return (list(fixed = formula, random = NULL))
 
+  bars <- if (slopes) c('|', '||') else '|'
   ok <- function (e) {
     if (!is.call(e) || !identical(e[[1L]], as.name('('))) return (FALSE)
     e <- e[[2L]]
-    is.call(e) && identical(e[[1L]], as.name('|')) && length(e) == 3L &&
-      identical(e[[2L]], 1) && is.name(e[[3L]])
+    is.call(e) && any(vapply(bars, function (b) identical(e[[1L]], as.name(b)), logical(1))) &&
+      length(e) == 3L && (slopes || identical(e[[2L]], 1)) && is.name(e[[3L]])
   }
-  if (!all(vapply(parts[bar], ok, logical(1))) || sum(bar) > 1L)
+  if (!all(vapply(parts[bar], ok, logical(1))) || sum(bar) > 1L) {
+    if (!slopes)
+      stop_input(
+        'Of random effects, `formula` may have one random intercept, such as ',
+        '`(1 | subject)`, of a column of `data`.' )
     stop_input(
-      'Of random effects, `formula` may have one random intercept, such as ',
-      '`(1 | subject)`, of a column of `data`.' )
+      'Of random effects, `formula` may have one term, of columns of `data`: ',
+      'a random intercept, such as `(1 | subject)`, or random slopes, such ',
+      'as `(day | subject)`, `(day || subject)` or ',
+      '`(splines::ns(day, 2) | subject)`.' )
+  }
   if (all(bar))
     stop_input('`formula` must have at least one fixed effect besides `(1 | ...)`.', arg = 'formula')
 
   fixed <- Reduce(function (a, b) call('+', a, b), parts[!bar])
   out   <- stats::as.formula(call('~', fixed), env = environment(f))
-  list(fixed = out, random = as.character(parts[bar][[1L]][[2L]][[3L]]))
+  term  <- parts[bar][[1L]]
+  inner <- term[[2L]]
+  rhs   <- inner[[2L]]
+  id    <- as.character(inner[[3L]])
+  if (identical(rhs, 1))
+    return (list(fixed = out, random = id, term = NULL, rhs = NULL, diag = FALSE))
+
+  # Random slopes: one variable, and the intercept.
+  tt <- tryCatch(stats::terms(stats::as.formula(call('~', rhs))), error = function (e) NULL)
+  if (is.null(tt) || attr(tt, 'intercept') == 0L)
+    stop_input(
+      'Random slopes always have their random intercept: `', paste(deparse(term), collapse = ' '),
+      '` must not remove it (no `0 +` or `- 1`).', arg = 'formula' )
+  v <- all.vars(rhs)
+  if (length(v) != 1L)
+    stop_input(
+      'Random slopes are of one numeric variable, such as `(day | subject)` ',
+      'or `(splines::ns(day, 2) | subject)`; `', paste(deparse(term), collapse = ' '), '` has ',
+      if (length(v)) paste(length(v), 'variables') else 'none', '.', arg = 'formula' )
+  list(
+    fixed = out, random = id, term = term, rhs = rhs,
+    diag = identical(inner[[1L]], as.name('||')), env = environment(f) )
 }
 
 
-# The fixed formula with the random intercept added back: ~ g + (1 | id).
-formula_with_random <- function (fixed, random) {
-  rhs <- call('+', fixed[[length(fixed)]], call('(', call('|', 1, as.name(random))))
+# The fixed formula with the random term added back: ~ g + (1 | id), or the
+# random slopes' term as written.
+formula_with_random <- function (fixed, random, term = NULL) {
+  if (is.null(term)) term <- call('(', call('|', 1, as.name(random)))
+  rhs <- call('+', fixed[[length(fixed)]], term)
   stats::as.formula(call('~', rhs), env = environment(fixed))
+}
+
+
+# Random slopes' columns (n x q, the intercept first) from `data`, and
+# their names. The expression's knots (ns(), poly()) are placed on these
+# samples, as the fixed part's.
+random_slope_z <- function (rnd, data) {
+  v <- all.vars(rnd$rhs)
+  if (!v %in% names(data))
+    stop_input('Not found in `data`: ', name_list(v))
+  x <- data[[v]]
+  if (!is.numeric(x))
+    stop_input(
+      'Random slopes are of a numeric variable: `', v, '` is ', class(x)[[1]],
+      '. For a random intercept per level, use `(1 | ', v, ')`.', arg = 'formula' )
+  if (anyNA(x))
+    stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
+  Z <- tryCatch(
+    stats::model.matrix(stats::as.formula(call('~', rnd$rhs), env = if (is.null(rnd$env)) globalenv() else rnd$env), data),
+    error = function (e) stop_input('Random slopes `', paste(deparse(rnd$term), collapse = ' '), '`: ', conditionMessage(e), arg = 'formula') )
+  q <- ncol(Z)
+  if (q > 4L)
+    stop_input(
+      'Random slopes `', paste(deparse(rnd$term), collapse = ' '), '` have ', q, ' columns with ',
+      'the intercept; at most 4 can be estimated here. Use fewer degrees of ',
+      'freedom, or `||`.', arg = 'formula' )
+  if (q < 2L || qr(Z)$rank < q)
+    stop_input('Random slopes `', paste(deparse(rnd$term), collapse = ' '), '` vary too little to be estimated.', arg = 'formula')
+  nm <- colnames(Z)
+  attributes(Z) <- list(dim = dim(Z))
+  storage.mode(Z) <- 'double'
+  list(Z = Z, names = nm)
 }
 
 

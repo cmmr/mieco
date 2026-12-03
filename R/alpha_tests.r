@@ -9,8 +9,8 @@
 #' samples, or changes with a numeric variable: Wilcoxon's rank-sum test
 #' (`alpha_wilcoxon()`), Welch's t-test (`alpha_ttest()`), the
 #' Kruskal-Wallis test with Dunn's post-hoc tests (`alpha_kruskal()`),
-#' linear models, ANOVA and mixed models with a random intercept
-#' (`alpha_lm()`), and Spearman's or Pearson's correlation test
+#' linear models, ANOVA and mixed models with a random intercept or random
+#' slopes (`alpha_lm()`), and Spearman's or Pearson's correlation test
 #' (`alpha_cor()`). Each tests every metric (column) of `x` separately, and
 #' gives the results of base R's [stats::wilcox.test()], [stats::t.test()],
 #' [stats::kruskal.test()], [stats::lm()] (with [stats::anova()],
@@ -52,7 +52,9 @@
 #'        treatment contrasts, their first level (in sorted order, or a
 #'        factor's own order) the reference. One random intercept, such as
 #'        `(1 | subject)`, makes it a linear mixed model, for repeated
-#'        measures of the same subjects. A natural spline term, such as
+#'        measures of the same subjects; random slopes, such as `(day |
+#'        subject)`, also give each subject a line of its own over a numeric
+#'        variable (see "Random slopes" below). A natural spline term, such as
 #'        `splines::ns(day, 3)`, fits a smooth curve over a numeric variable
 #'        instead of a straight line (see "Curves over time" below). `NULL`
 #'        (the default) is `~ groups`.
@@ -200,9 +202,15 @@
 #'   `NULL`), `by`, `mu` and `alternative` (when not `0` and
 #'   `'two.sided'`), `trend`, `means`, and per metric (named by metric)
 #'   `r_squared` and
-#'   `adj_r_squared` (linear models) or `random` (the random intercept's
-#'   variable), `random_sd` and `resid_sd` (the random intercept's and the
-#'   residuals' standard deviations; mixed models).
+#'   `adj_r_squared` (linear models) or `random` (the subjects' variable),
+#'   `random_sd` and `resid_sd` (the random intercept's and the residuals'
+#'   standard deviations; mixed models). With random slopes, `random_sd` is
+#'   replaced by `random_effects`, a data frame with a row per metric and
+#'   standard deviation or correlation, as `as.data.frame(lme4::VarCorr())`:
+#'   `metric`, `var1`, `var2` (`NA` for a standard deviation), `sd_cor` (the
+#'   standard deviation of `var1`'s random effects, or the correlation of
+#'   `var1`'s and `var2`'s) and `singular` (`TRUE` for a fit on the
+#'   boundary; see "Random slopes").
 #'
 #' @details
 #' **The tests.** For each metric:
@@ -261,6 +269,12 @@
 #'   intercept's variance can't be estimated: that is an error. A fit whose
 #'   random intercept has no variance (a singular fit) is the linear
 #'   model's, with its standard errors.
+#' * `alpha_lm()` with random slopes, such as `(day | subject)`: the same
+#'   REML fit as `lme4::lmer()`, with Kenward & Roger's (1997) standard
+#'   errors and degrees of freedom (as lmerTest's `ddf = 'Kenward-Roger'`,
+#'   pbkrtest's `vcovAdj()` and emmeans' default for `lmer()`): F-tests by
+#'   `'margin'` and `'joint'` as lmerTest's `anova()` and `contest()` with
+#'   `ddf = 'Kenward-Roger'`.
 #' * `alpha_cor()`: `cor.test(values, groups, method, exact = FALSE)`:
 #'   Pearson's t-test, with Fisher's z interval (for at least 4 samples);
 #'   or Spearman's \eqn{\rho} of the average ranks, with the p-value of
@@ -313,6 +327,8 @@
 #'   a different subject, 21% and 18%. When each subject's curve also
 #'   tilted its own way, which a random intercept doesn't describe,
 #'   `by = 'joint'` reported a difference about 9% of the time.
+#'   With `(day | subject)` (see "Random slopes" below), it reported one
+#'   3.9% of the time with 6 subjects and 5.3% with 12.
 #' * Each degree of freedom is one more coefficient for every group, so
 #'   with few subjects keep it small: 2 to 4.
 #' * `splines` comes with R. Write `splines::ns()`, or call
@@ -356,7 +372,53 @@
 #' subject, the pairs reported one 10% to 13% of the time, and the slopes
 #' under 1% (a test that rarely finds anything, even when it is there).
 #' When each subject's curve also tilted its own way, which a random
-#' intercept doesn't describe, the rates ranged from 3.5% to 7.4%.
+#' intercept doesn't describe, the rates ranged from 3.5% to 7.4%; with
+#' `(day | subject)`, from 5.2% to 5.4% for the pairs on a day and 4.8% to
+#' 5.4% for the slopes.
+#'
+#' **Random slopes** (`alpha_lm()`, [da_lm()]). A random intercept lets each
+#' subject sit higher or lower than the rest, but every subject still
+#' follows its group's curve. Often each subject also changes at a rate of
+#' its own: one recovers faster than another. `(day | subject)` lets each
+#' subject's line tilt as well (its *random slope*), and estimates how much
+#' the subjects' intercepts and slopes vary, and how the two go together
+#' (their correlation). The forms:
+#'
+#' * `(day | subject)`, the same as `(1 + day | subject)`: an intercept and a
+#'   slope per subject, correlated.
+#' * `(day || subject)`: the same, uncorrelated (one parameter fewer).
+#' * `(splines::ns(day, 2) | subject)`: a curve per subject, rather than a
+#'   line. Each degree of freedom adds a random column per subject, and
+#'   with it more variances and correlations to estimate: at most 4 columns
+#'   with the intercept.
+#'
+#' The variable must be numeric, the intercept is always included (`0 +` is
+#' an error), and there must be more samples than random effects (subjects
+#' times columns), as lme4 requires.
+#'
+#' *Degrees of freedom.* With random slopes, Satterthwaite's degrees of
+#' freedom (used for `(1 | subject)`) make the F-tests of several
+#' coefficients too generous: in the simulated studies above, the test of
+#' whole curves reported a difference 8% to 9% of the time. Kenward and
+#' Roger's correct it, also widening the standard errors a little for the
+#' uncertainty in the estimated variances. With them, the test of whole
+#' curves reported a difference 3.9% of the time with 6 subjects and 5.3%
+#' with 12 (`(day || subject)`: 4.7% and 5.2%); when the subjects had no
+#' slopes of their own, 2.5% and 3.7% (a little cautious, and closer to 5%
+#' with `(1 | subject)`).
+#' Models with only `(1 | subject)` keep Satterthwaite's, so their results
+#' don't change.
+#'
+#' *Boundary (singular) fits.* With few subjects, the best fit often puts a
+#' variance at zero or a correlation at -1 or 1: the data can't tell the
+#' subjects' slopes apart from noise. In the simulations above, 38% of the
+#' fits of `(day | subject)` with 6 subjects were on the boundary and 11%
+#' with 12 (`(day || subject)`: 20% and 4%); when the subjects had no slopes
+#' of their own, about two thirds.
+#' Such a fit is lme4's estimate too, and its tests are still valid; it is
+#' flagged in `random_effects`' `singular` column (as `lme4::isSingular()`),
+#' without a warning. Consider `(day || subject)`, or `(1 | subject)`, when
+#' most metrics are singular.
 #'
 #' The fits are those of `lm()` and `lme4::lmer()` with the same formula,
 #' with one difference: the knots (by default at quantiles of `day`) are
@@ -373,8 +435,18 @@
 #' * QIIME 2's `alpha-group-significance` adjusts the pairs' p-values with
 #'   Benjamini-Hochberg (`p_adjust = 'BH'`); the default here is Holm's.
 #' * emmeans' default degrees of freedom for mixed models are
-#'   Kenward-Roger's; these are Satterthwaite's (`lmer.df =
-#'   'satterthwaite'`).
+#'   Kenward-Roger's; with `(1 | subject)` these are Satterthwaite's
+#'   (`lmer.df = 'satterthwaite'`), and with random slopes Kenward-Roger's.
+#' * lme4 fits random slopes with a derivative-free optimizer, which stops
+#'   when the deviance changes by less than about \eqn{10^{-6}}, and on the
+#'   boundary sometimes short of the best fit (with a warning that it
+#'   failed to converge). These fits use the deviance's exact gradient and
+#'   two starting points, and reach lme4's deviance or a lower one; so
+#'   their estimates differ from lme4's by about \eqn{10^{-6}}, and by more
+#'   where lme4 stopped short (in the simulations above, a sixth to a third
+#'   of the studies, by more than \eqn{10^{-6}} in the deviance).
+#' * lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
+#'   the `singular` column of `random_effects`.
 #' * emmeans holds a numeric variable that `groups` interacts with at its
 #'   mean, and averages over a categorical one (with a note that the
 #'   results may mislead); here the first is at its median, and the second
@@ -407,6 +479,10 @@
 #'
 #' Hollander, M., Wolfe, D. A., & Chicken, E. (2014). *Nonparametric
 #' Statistical Methods* (3rd ed.). Wiley.
+#'
+#' Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed
+#' effects from restricted maximum likelihood. *Biometrics*, 53, 983-997.
+#' \doi{10.2307/2533558}
 #'
 #' Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion
 #' variance analysis. *Journal of the American Statistical Association*,
@@ -474,6 +550,12 @@
 #'     attr(res, 'pairwise')
 #'     res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = 7, trend = 'day')
 #'     attr(res, 'means')
+#'
+#'     # Each subject its own slope as well: Kenward-Roger's degrees of
+#'     # freedom, and the subjects' standard deviations and correlation.
+#'     res <- alpha_lm(shannon, ~ group * splines::ns(day, 3) + (day | subject), long, term = 'group', by = 'joint')
+#'     res
+#'     attr(res, 'random_effects')
 #'
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,
@@ -1072,7 +1154,7 @@ alpha_lm_fit <- function (env, xname) {
   samples <- vals$samples
   metrics <- vals$metrics
 
-  rnd   <- formula_random(env$formula)
+  rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
   by    <- lm_by_mixed(by, env$by_given, mixed, 'margin')
 
@@ -1133,7 +1215,7 @@ alpha_lm_fit <- function (env, xname) {
   f    <- formula
   if (is.character(f) && length(f) == 1L && !is.na(f))
     f <- tryCatch(str2lang(if (grepl('~', f, fixed = TRUE)) f else paste('~', f)), error = function (e) NULL)
-  vars <- intersect(unique(c(tryCatch(all.vars(f), error = function (e) character(0)), rnd$random)), names(al))
+  vars <- intersect(unique(c(tryCatch(all.vars(f), error = function (e) character(0)), rnd$random, all.vars(rnd$rhs))), names(al))
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
   miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)
   keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))
@@ -1146,7 +1228,7 @@ alpha_lm_fit <- function (env, xname) {
   des <- da_design(formula, al, groups, ss, nrow(Y), 'A linear model')
   alpha_missing_warning(Y, metrics)
 
-  res <- lm_models(Y, metrics, des, rnd$random, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm)
+  res <- lm_models(Y, metrics, des, rnd, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm)
   fit <- res$fit
 
   # What plots show: the term of interest, or else the first term if it is
@@ -1158,7 +1240,7 @@ alpha_lm_fit <- function (env, xname) {
   alpha_result(
     res$out, 'alpha_lm',
     n_samples     = nrow(Y),
-    formula       = if (mixed) formula_with_random(des$formula, rnd$random) else des$formula,
+    formula       = if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula,
     groups        = des$groups,
     by            = by,
     conf_level    = conf_level,
@@ -1171,7 +1253,8 @@ alpha_lm_fit <- function (env, xname) {
     r_squared     = if (!mixed) nm(res$r2),
     adj_r_squared = if (!mixed) nm(res$adj_r2),
     random        = if (mixed) rnd$random,
-    random_sd     = if (mixed) nm(fit$theta * fit$sigma),
+    random_sd     = if (mixed && is.null(rnd$rhs)) nm(fit$theta * fit$sigma),
+    random_effects = if (!is.null(rnd$rhs)) random_effects_table(fit, metrics, 'metric'),
     resid_sd      = if (mixed) nm(fit$sigma),
     values        = list(
       x      = alpha_x(Y, metrics),
@@ -1237,7 +1320,8 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   attributes(dX) <- list(dim = dim(X))
   storage.mode(dX) <- 'double'
   covariates <- colnames(X)
-  mixed <- !is.null(random)
+  mixed  <- !is.null(random$random)
+  slopes <- !is.null(random$rhs)
   r2 <- adj_r2 <- dfres <- NULL
 
 
@@ -1245,7 +1329,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   # The fits.
   #--------------------------------------------------------
   if (mixed) {
-    v <- random
+    v <- random$random
     if (!v %in% names(des$data))
       stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
@@ -1268,16 +1352,35 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
         'effects (they fix each of its values\' mean), so its variance ',
         'can\'t be estimated.' )
 
-    fit <- .Call(C_alpha_lmm, dX, Y, codes, cpus)
+    if (slopes) {
+      rz <- random_slope_z(random, des$data)
+      q  <- ncol(rz$Z)
+      if (nk <= J * q)
+        stop_input(
+          'Random slopes `', paste(deparse(random$term), collapse = ' '), '` need more samples ',
+          'than random effects (', J, ' subjects x ', q, ' = ', J * q, '; ', nk, ' samples).' )
+      fit <- .Call(C_alpha_lmm_slopes, dX, Y, codes, rz$Z, random$diag, NULL, cpus)
+      fit$z_names <- rz$names
+      fit$diag    <- random$diag
+    }
+    else fit <- .Call(C_alpha_lmm, dX, Y, codes, cpus)
     failed <- which(!is.finite(fit$sigma))
     if (length(failed))
       warning(
         'The mixed model could not be fitted to ', unit, if (length(failed) > 1) 's', ' ',
         name_list(metrics[failed]), ' (too few values, or too few subjects, ',
         'left): its results are NaN.', call. = FALSE )
-    V    <- fit$vcov
     coef <- fit$coef
-    dof  <- fit$df
+    if (slopes) {
+      # Kenward-Roger's: Var(b) adjusted, and each coefficient's df.
+      V   <- fit$vcov_adj
+      dof <- vapply(seq_len(P), function (j) lmm_kr_df(replace(numeric(P), j, 1), fit), numeric(m))
+      dim(dof) <- c(m, P)
+    }
+    else {
+      V   <- fit$vcov
+      dof <- fit$df
+    }
   }
   else {
     fit   <- .Call(C_alpha_lm, dX, Y, 1e-7, cpus)
@@ -1313,12 +1416,16 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
 
   # An F-test that the coefficients of design columns `cols` are all zero:
   # for linear models, the model refitted without them (anova() of the two
-  # models); for mixed models, lmerTest's F-test of those coefficients.
+  # models); for mixed models, lmerTest's F-test of those coefficients
+  # (Kenward-Roger's with random slopes).
   drop_test <- function (label, cols) {
     if (mixed) {
       L   <- diag(P)[cols, , drop = FALSE]
       res <- vapply(seq_len(m), function (i)
-        lmm_ftest(L, coef[i, ], V[i, , ], fit$dvdt[i, , ], fit$amat[i, ], fit$sigma[[i]]),
+        if (slopes)
+          lmm_ftest_kr(L, coef[i, ], fit$vcov[i, , ], V[i, , ], fit$kr_p[i, , , ], fit$kr_w[i, , ])
+        else
+          lmm_ftest(L, coef[i, ], V[i, , ], fit$dvdt[i, , ], fit$amat[i, ], fit$sigma[[i]]),
         numeric(2) )
       q  <- length(cols)
       ms <- res[1, ] * fit$sigma^2
@@ -1430,6 +1537,89 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   }
 
   list(out = out, pairwise = pw, means = means, fit = fit, r2 = r2, adj_r2 = adj_r2, dfres = dfres)
+}
+
+
+# Kenward & Roger's (1997) F-test of the contrasts L b (l x p) of one
+# metric's model with random slopes, from C_alpha_lmm_slopes()'s Phi
+# (Var(b)), PhiA (adjusted), PP (p x p x K: Phi P_k Phi) and W (K x K). As
+# pbkrtest's (lmerTest's `ddf = 'Kenward-Roger'`): Theta = L'(L Phi L')^-1
+# L, A1 = sum W_ij tr(Theta Phi P_i Phi) tr(Theta Phi P_j Phi), A2 = sum
+# W_ij tr(Theta Phi P_i Phi Theta Phi P_j Phi); F scaled by lambda, with
+# m denominator degrees of freedom. One contrast: F = t^2 with t's df
+# (lmm_kr_df()). Returns c(f, ddf).
+lmm_ftest_kr <- function (L, b, Phi, PhiA, PP, W) {
+
+  if (anyNA(b) || anyNA(PhiA) || anyNA(PP) || anyNA(W)) return (c(NaN, NaN))
+  l  <- nrow(L)
+  Lb <- drop(L %*% b)
+  f  <- tryCatch(drop(Lb %*% solve(L %*% PhiA %*% t(L), Lb)) / l, error = function (e) NaN)
+  if (l == 1L) {
+    v <- drop(L %*% Phi %*% t(L))
+    g <- vapply(seq_len(dim(PP)[3]), function (k) drop(L %*% PP[, , k] %*% t(L)), numeric(1))
+    q <- drop(g %*% W %*% g)
+    return (c(f, if (q > 0) 2 * v^2 / q else NaN))
+  }
+
+  Th <- tryCatch(t(L) %*% solve(L %*% Phi %*% t(L), L), error = function (e) NULL)
+  if (is.null(Th)) return (c(NaN, NaN))
+  K  <- dim(PP)[3]
+  TP <- lapply(seq_len(K), function (k) Th %*% PP[, , k])
+  tr <- vapply(TP, function (a) sum(diag(a)), numeric(1))
+  A1 <- drop(tr %*% W %*% tr)
+  A2 <- 0
+  for (i in seq_len(K)) for (j in seq_len(K)) A2 <- A2 + W[i, j] * sum(TP[[i]] * t(TP[[j]]))
+
+  B   <- (A1 + 6 * A2) / (2 * l)
+  g   <- ((l + 1) * A1 - (l + 4) * A2) / ((l + 2) * A2)
+  den <- 3 * l + 2 * (1 - g)
+  c1  <- g / den
+  c2  <- (l - g) / den
+  c3  <- (l + 2 - g) / den
+  Es  <- 1 / (1 - A2 / l)
+  Vs  <- (2 / l) * (1 + c1 * B) / ((1 - c2 * B)^2 * (1 - c3 * B))
+  rho <- Vs / (2 * Es^2)
+  ddf <- 4 + (l + 2) / (l * rho - 1)
+  lam <- ddf / (Es * (ddf - 2))
+  if (!is.finite(ddf) || !(ddf > 0) || !is.finite(lam)) return (c(NaN, NaN))
+  c(lam * f, ddf)
+}
+
+
+# The random slopes' standard deviations and correlations, per metric (or
+# feature), as lme4's as.data.frame(VarCorr()): a row per standard
+# deviation (var2 NA) and per correlation of two random columns (none for
+# `||`).
+random_effects_table <- function (fit, labels, unit) {
+  nm <- fit$z_names
+  q  <- length(nm)
+  m  <- length(labels)
+  pr <- cbind(seq_len(q), NA)
+  if (!fit$diag)
+    pr <- rbind(pr, do.call(rbind, lapply(seq_len(q - 1L), function (a) cbind(a, (a + 1L):q))))
+  rows <- lapply(seq_len(nrow(pr)), function (r) {
+    a  <- pr[r, 1]
+    b  <- pr[r, 2]
+    va <- fit$psi[, a, a]
+    val <- if (is.na(b)) sqrt(pmax(va, 0)) else {
+      vb <- fit$psi[, b, b]
+      ifelse(va > 0 & vb > 0, fit$psi[, a, b] / sqrt(va * vb), NaN)
+    }
+    val[is.na(val)] <- NaN
+    out <- data.frame(
+      metric   = labels,
+      var1     = rep(nm[[a]], m),
+      var2     = rep(if (is.na(b)) NA_character_ else nm[[b]], m),
+      sd_cor   = val,
+      singular = fit$singular,
+      stringsAsFactors = FALSE )
+    names(out)[[1]] <- unit
+    out
+  })
+  out <- do.call(rbind, rows)
+  out <- out[order(match(out[[1]], labels)), , drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
 
 

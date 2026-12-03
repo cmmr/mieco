@@ -165,7 +165,8 @@ the mean of both groups' values.
 \item \code{da_lm()}: by \code{'onedf'}, \code{covariate}, the design column
 (\code{'(Intercept)'} first, then as \code{\link[stats:model.matrix]{stats::model.matrix()}} names them);
 \code{estimate}, its coefficient; \code{se}; \code{t}; for mixed models \code{dof}
-(Satterthwaite's degrees of freedom, which differ by coefficient);
+(Satterthwaite's degrees of freedom, or with random slopes
+Kenward-Roger's, which differ by coefficient);
 and \code{ci_lower}, \code{ci_upper}. Coefficients that can't be estimated (an
 aliased column, as \code{lm()}'s \code{NA}) are \code{NaN}. By \code{'margin'},
 \code{'terms'} or \code{'joint'}, \code{term} (for \code{'joint'}, the terms tested,
@@ -193,8 +194,10 @@ samples were pooled) and \code{n} (the number of samples on each side);
 \code{dof} (the residual degrees of freedom; linear models), \code{mean} (the
 mean of its transformed values) and \code{resid_sd} (the residual standard
 deviation, \code{sigma()} of its \code{lm()} or \code{lmer()}); for mixed models also
-\code{random} (the random intercept's variable) and per feature
-\code{random_sd} (the random intercept's standard deviation).
+\code{random} (the subjects' variable) and per feature \code{random_sd} (the
+random intercept's standard deviation), or with random slopes
+\code{random_effects} (a data frame as \code{\link[=alpha_lm]{alpha_lm()}}'s, with a \code{feature}
+column).
 }
 \description{
 Tests each feature of a normalized count table for differential
@@ -205,8 +208,8 @@ gives, feature by feature, the results of base R's \code{\link[stats:wilcox.test
 \code{\link[stats:t.test]{stats::t.test()}} or \code{\link[stats:lm]{stats::lm()}}, computed in parallel C from a sparse
 table without a dense copy. They are \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}
 and \code{\link[=alpha_lm]{alpha_lm()}} run on every feature's transformed values: the same
-code, so \code{da_lm()} also takes a random intercept, \code{(1 | subject)}, and
-F-tests of whole terms (\code{by}).
+code, so \code{da_lm()} also takes a random intercept, \code{(1 | subject)}, or
+random slopes, \code{(day | subject)}, and F-tests of whole terms (\code{by}).
 }
 \details{
 \strong{The tests.} For each feature, the transformed values of the treatment
@@ -234,11 +237,13 @@ has none of them, its aliased coefficients) are its own.
 \item \code{da_lm()} with one random intercept in \code{formula}, such as \code{~ group + day + (1 | subject)}, for repeated samples of the same subjects:
 \code{lmerTest::lmer(y ~ ...)} per feature, fitted by REML, with
 Satterthwaite's degrees of freedom, as \code{\link[=alpha_lm]{alpha_lm()}} (see there for
-the F-tests and singular fits). A feature whose model can't be fitted
-(too few values or subjects left, with \code{'rclr'}) gets \code{NaN} results,
-with a warning. A natural spline term, such as \code{splines::ns(day, 3)},
-fits a curve over time instead of a straight line (see "Curves over
-time" in \code{\link[=alpha_lm]{alpha_lm()}}).
+the F-tests and singular fits). Random slopes, such as \code{(day | subject)}, give each subject a line (or curve) of its own, with
+Kenward-Roger's degrees of freedom (see "Random slopes" in
+\code{\link[=alpha_lm]{alpha_lm()}}). A feature whose model can't be fitted (too few values or
+subjects left, with \code{'rclr'}) gets \code{NaN} results, with a warning. A
+natural spline term, such as \code{splines::ns(day, 3)}, fits a curve over
+time instead of a straight line (see "Curves over time" in
+\code{\link[=alpha_lm]{alpha_lm()}}).
 }
 
 Where base R stops with an error, these give \code{NaN} statistics and
@@ -346,6 +351,10 @@ For large datasets, standard matrix operations may be slow. See
       day   = rep(c(0, 7, 14), 8) )
     y <- matrix(rpois(24 * 10, 50), 24, dimnames = list(NULL, paste0('f', 1:10)))
     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin')
+
+    # Each mouse its own slope over the days, too.
+    res <- da_lm(y, ~ diet + day + (day | mouse), mice, by = 'margin')
+    attr(res, 'random_effects')
 
 }
 \references{

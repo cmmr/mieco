@@ -803,3 +803,12 @@ the random intercept, the pairs on a day are too often "significant"
 (every sample counted as a different subject understates the
 uncertainty of a between-subject difference), and the slopes almost
 never (a within-subject change judged against between-subject noise).
+
+
+## Random slopes (D6, 2026-12-02)
+
+`(day | subject)`, `(day || subject)` and `(splines::ns(day, 2) |
+subject)` in alpha_lm() and da_lm(), with Kenward-Roger's degrees of
+freedom and the `random_effects` attribute: plan, the user's decisions,
+what was built, checks and the simulation in `plans/random_slopes.md`.
+`(1 | subject)` results are unchanged.
