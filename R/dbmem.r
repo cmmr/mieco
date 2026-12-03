@@ -161,7 +161,7 @@
 #'     mem <- dbmem(c('east', 'north'), sites)
 #'     mem
 #'     plot(mem)
-#'     plot(mem, sites[, c('east', 'north')])
+#'     plot_map(mem, sites[, c('east', 'north')])
 #'
 #'     # The MEMs that explain the community (a formula of them), then the
 #'     # variation explained by pH and by space.

@@ -302,7 +302,7 @@ counts[, 5:8] <- counts[, 5:8] + round(3 * (sites$ph - 5))
 
 mem <- dbmem(c('east', 'north'), sites)
 mem
-plot(mem, sites[, c('east', 'north')])
+plot_map(mem, sites[, c('east', 'north')])
 ```
 
 ```{r}
