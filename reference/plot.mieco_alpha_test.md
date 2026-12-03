@@ -87,7 +87,11 @@ given. One metric is plotted at a time.
   compared, labelled with their p-values (adjusted, when the result has
   `p_adjusted`): the two groups of a two-group test, or every pair of a
   pairwise result. With more than 10 pairs, only those with a p-value of
-  0.05 or less are drawn.
+  0.05 or less are drawn. Brackets that don't overlap share a level;
+  when the levels need more than 60% of the plot's height, only the
+  pairs with a p-value of 0.05 or less are drawn, and the subtitle says
+  so. The groups' names are drawn level, wrapped onto two lines, or
+  turned 45 or 90 degrees, whichever fits first.
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
   pairs at chosen days (`at`) or of slopes (`trend`) aren't differences
   between the boxes, and have no brackets: see them with `"forest"`. The

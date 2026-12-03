@@ -312,9 +312,12 @@ the scale, square roots, percentages, or centred log ratios), or with
 Neither tree is reordered after clustering, so its leaves are in
 <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>'s order. Fewer than 3 samples or features keep their
 order.</p>
-<p>Up to 60 sample columns are labelled with their names; more are drawn
-without names. The subtitle says how the features were chosen and how
-the samples were ordered.</p>
+<p>Up to 60 sample columns are labelled with their names, as large as the
+columns' width allows; more samples, or columns too narrow for names
+that can be read, are drawn without names. The groups' names are fitted
+to their groups' widths: level, wrapped onto two lines, or turned 45 or
+90 degrees. The subtitle says how the features were chosen and how the
+samples were ordered.</p>
     </div>
     <div class="section level2">
     <h2 id="differences-from-pheatmap-phyloseq-ampvis-and-others">Differences from pheatmap, phyloseq, ampvis2 and others<a class="anchor" aria-label="anchor" href="#differences-from-pheatmap-phyloseq-ampvis-and-others"></a></h2>
