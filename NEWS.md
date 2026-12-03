@@ -117,6 +117,8 @@
     method lists' `input` column says; for a wrapper, its method's), so
     that a front end can hide the functions that refuse a table of
     relative abundances; the full suite observes each function again.
+    Its text is plain: the help pages' mathematics is written with
+    Unicode symbols, never as markup.
   * Every list of methods also says what each method takes and costs:
     `input` (counts, any abundances, proportions, absolute abundances,
     distances or values), whether it takes a numeric variable,

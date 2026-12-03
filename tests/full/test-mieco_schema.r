@@ -149,6 +149,34 @@
   }
   for (fn in fns) expect_true(plain(schema[[fn]]), info = fn)
 
+  # And plain text: no field of any entry (descriptions, notes, choices,
+  # the kinds' arguments) holds help-page markup, a backslash or a LaTeX
+  # group, which a web form would show as they are.
+  texts <- function (x, path) {
+    if (is.list(x)) return (unlist(lapply(seq_along(x), function (i)
+      texts(x[[i]], paste0(path, '$', if (length(names(x)) && nzchar(names(x)[[i]])) names(x)[[i]] else i)))))
+    if (is.character(x)) stats::setNames(x, rep(path, length(x)))
+  }
+  all_text <- unlist(lapply(fns, function (fn) texts(schema[[fn]], fn)))
+  marked   <- all_text[grepl('\\', all_text, fixed = TRUE) | grepl('[_^]\\{', all_text)]
+  expect_identical(length(marked), 0L, info = paste(names(marked), marked, sep = ': ', collapse = '\n'))
+
+  # The maths of the help pages, as text.
+  expect_identical(latex_plain('samples \\times features'), paste0('samples ', intToUtf8(0xd7), ' features'))
+  expect_identical(latex_plain('|r| \\ge t'), paste0('|r| ', intToUtf8(0x2265), ' t'))
+  expect_identical(latex_plain('\\lambda_{\\max}'), paste0(intToUtf8(0x3bb), '_max'))
+  expect_identical(latex_plain('(50 / G)^{1/3}'), '(50 / G)^(1/3)')
+  expect_identical(latex_plain('\\sqrt{n_g / (n_g - 1)}'), paste0(intToUtf8(0x221a), '(n_g / (n_g - 1))'))
+  expect_identical(latex_plain('\\sqrt{\\tau_{ij}}'), paste0(intToUtf8(0x221a), '(', intToUtf8(0x3c4), '_ij)'))
+  expect_identical(latex_plain('|\\textrm{RC}_{\\textrm{bray}}|'), '|RC_bray|')
+  expect_identical(latex_plain('\\mathrm{log2\\_fc} \\pm z\\,\\mathrm{lfc\\_se}'),
+                   paste0('log2_fc ', intToUtf8(0xb1), ' z lfc_se'))
+  expect_identical(latex_plain('\\lceil \\log_2 N + 1 \\rceil'), paste0(intToUtf8(0x2308), ' log_2 N + 1 ', intToUtf8(0x2309)))
+  expect_identical(latex_plain('\\|\\beta\\|_2^2'), paste0(intToUtf8(0x2016), intToUtf8(0x3b2), intToUtf8(0x2016), '_2^2'))
+  expect_identical(latex_plain('\\foo{x}'), 'foox')
+  sxf <- paste0('samples ', intToUtf8(0xd7), ' features')
+  expect_true(grepl(sxf, schema$bray$params[[1]]$desc, fixed = TRUE))
+
 
   # 4. Every function's probe call (schema_probes.r) runs, and returns what
   # FN_RETURNS says: its class, its kinds, and plots among those listed.

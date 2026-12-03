@@ -633,3 +633,15 @@ registry lookups describe Part A before this change.
   with the probe's SparCC networks (SparCC warns about fractions), while
   `sparcc()`'s registry row says `abundances`. **For the owner**: should
   `sparcc` be `counts` in `METHOD_INFO`?
+
+### Plain text
+
+- 259 strings (253 `desc`, 6 `null`) held LaTeX from `\eqn{}`, 212 of
+  them `\times`. `rd_text()` now gives an `\eqn{}`'s plain-text second
+  argument where it has one, and otherwise renders the LaTeX with
+  `latex_plain()`: symbols as Unicode (`LATEX_SYMBOLS`, written as code
+  points so that the file stays ASCII), `\mathrm{}` and function names
+  as words, `x_{ij}` as `x_ij`, `n^{1/3}` as `n^(1/3)`, `\sqrt{}` as a
+  root sign with parentheses round more than one character.
+- The test walks every string of every entry (choices and the kinds'
+  arguments included) and fails on a backslash or a `_{` / `^{` group.

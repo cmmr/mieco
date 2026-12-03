@@ -85,6 +85,10 @@ function's \code{...} (see \code{kinds}) has \code{to}, \code{"x"}.
 
 Every argument has \code{name}, \code{type} and \code{desc}, the first sentence of its
 text in the help page. The other fields are there only when they apply.
+All text is plain, ready to show as it is: code is in backticks, and
+the help pages' mathematics is written with Unicode symbols ("samples
+x features" with a multiplication sign, Greek letters, \verb{_} and \code{^} for
+sub- and superscripts), never as markup.
 \itemize{
 \item \code{type}: One of:
 \itemize{

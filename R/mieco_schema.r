@@ -117,8 +117,10 @@ rd_text <- function (x) {
   if (tag %in% c('\\dots', '\\ldots')) return ('...')
   if (tag == '\\R')  return ('R')
   if (tag == '\\cr') return (' ')
+  # Maths: its plain-text form where the help gives one, else the LaTeX
+  # rendered as text.
   if (tag == '\\eqn' || tag == '\\deqn')
-    return (rd_text(x[[length(x)]]))
+    return (if (length(x) >= 2L) rd_text(x[[2L]]) else latex_plain(rd_text(x[[1L]])))
   if (tag %in% c('\\href', '\\link') && length(x) >= 2L && tag == '\\href')
     return (rd_text(x[[2L]]))
 
@@ -130,6 +132,62 @@ rd_text <- function (x) {
   if (tag == '\\sQuote') txt <- paste0("'", txt, "'")
   if (tag == '\\dQuote') txt <- paste0('"', txt, '"')
   if (tag == '\\item')   txt <- paste0(' ', txt)
+
+  txt
+}
+
+
+# LaTeX maths as plain text, for a program to show as it is: symbols as
+# their Unicode characters (code points, so that this file stays ASCII),
+# function names and \mathrm{} as words, sub- and superscripts as _ and ^
+# (with parentheses round more than one character), \sqrt{} as a root
+# sign. A command not listed loses its backslash.
+LATEX_SYMBOLS <- c(
+  times = 0xd7, pm = 0xb1, cdot = 0xb7, div = 0xf7,
+  le = 0x2264, leq = 0x2264, ge = 0x2265, geq = 0x2265, ne = 0x2260, neq = 0x2260,
+  approx = 0x2248, sim = 0x223c, propto = 0x221d, infty = 0x221e, to = 0x2192,
+  sum = 0x3a3, prod = 0x3a0, sqrt = 0x221a, partial = 0x2202, ldots = 0x2026, cdots = 0x22ef,
+  lceil = 0x2308, rceil = 0x2309, lfloor = 0x230a, rfloor = 0x230b,
+  alpha = 0x3b1, beta = 0x3b2, gamma = 0x3b3, delta = 0x3b4, epsilon = 0x3b5,
+  varepsilon = 0x3b5, zeta = 0x3b6, eta = 0x3b7, theta = 0x3b8, kappa = 0x3ba,
+  lambda = 0x3bb, mu = 0x3bc, nu = 0x3bd, xi = 0x3be, pi = 0x3c0, rho = 0x3c1,
+  sigma = 0x3c3, tau = 0x3c4, phi = 0x3c6, varphi = 0x3c6, chi = 0x3c7,
+  psi = 0x3c8, omega = 0x3c9, Gamma = 0x393, Delta = 0x394, Theta = 0x398,
+  Lambda = 0x39b, Sigma = 0x3a3, Phi = 0x3a6, Psi = 0x3a8, Omega = 0x3a9 )
+
+latex_plain <- function (txt) {
+
+  sym <- function (code) intToUtf8(code)
+
+  # Text inside \mathrm{} and the like is plain already; escaped
+  # characters and spacing commands.
+  txt <- gsub('\\\\(mathrm|textrm|text|mathit|mathbf|mathsf|textit|textbf|operatorname)\\s*', '', txt)
+  txt <- gsub('\\\\([_%&#$])', '\\1', txt)
+  txt <- gsub('\\\\[,;: ]', ' ', txt)
+  txt <- gsub('\\\\!', '', txt)
+  txt <- gsub('\\\\[|]', sym(0x2016), txt)
+  txt <- gsub('\\\\left|\\\\right', '', txt)
+
+  # Named commands: symbols, else their names (\log, \max, \arcsin, ...).
+  cmds <- unique(regmatches(txt, gregexpr('\\\\[A-Za-z]+', txt))[[1L]])
+  for (cmd in cmds[order(-nchar(cmds))]) {
+    nm  <- substring(cmd, 2L)
+    rep <- if (nm %in% names(LATEX_SYMBOLS)) sym(LATEX_SYMBOLS[[nm]]) else nm
+    txt <- gsub(paste0('\\', cmd, '(?![A-Za-z])'), rep, txt, perl = TRUE)
+  }
+
+  # Groups, innermost first: x_{ij} is x_ij, n^{-1/2} is n^(-1/2), and a
+  # root of more than one character takes parentheses.
+  root <- sym(LATEX_SYMBOLS[['sqrt']])
+  pat  <- paste0('([_^]|', root, ')?\\{([^{}]*)\\}')
+  while (grepl(pat, txt, perl = TRUE)) {
+    m   <- regmatches(txt, regexpr(pat, txt, perl = TRUE))
+    pre <- sub(pat, '\\1', m, perl = TRUE)
+    inn <- sub(pat, '\\2', m, perl = TRUE)
+    one <- grepl('^[[:alnum:].]+$', inn) || nchar(inn) == 1L
+    rep <- if (!nzchar(pre)) inn else if (one) paste0(pre, inn) else paste0(pre, '(', inn, ')')
+    txt <- sub(m, rep, txt, fixed = TRUE)
+  }
 
   txt
 }
@@ -756,6 +814,10 @@ schema_wrapper <- function (fn) {
 #'
 #' Every argument has `name`, `type` and `desc`, the first sentence of its
 #' text in the help page. The other fields are there only when they apply.
+#' All text is plain, ready to show as it is: code is in backticks, and
+#' the help pages' mathematics is written with Unicode symbols ("samples
+#' x features" with a multiplication sign, Greek letters, `_` and `^` for
+#' sub- and superscripts), never as markup.
 #'
 #' * `type`: One of:
 #'   - `"logical"`, `"integer"`, `"number"`, `"string"`;
