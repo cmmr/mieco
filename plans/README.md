@@ -480,27 +480,31 @@ can't be mistaken for one another:
 | Unconstrained, several tables or time series | `rpca_joint`, `ctf` |
 | Constrained | ✓ `dbrda`, ✓ `capscale`, ✓ `rda`, ✓ `cca`, ✓ `principal_response_curves` |
 | Discriminant (`*da`) | ✓ `lda`, ✓ `plsda`, ✓ `oplsda`, ✓ `splsda` (+ ✓ `splsda_tune`, item 85), ✓ `capda`, ✓ `diablo` (+ ✓ `diablo_tune`; DIABLO, mixOmics' `block.splsda`, item 95) |
-| Fitting onto ordinations | ✓ `envfit`, ✓ `pcoa_biplot` |
+| Fitting onto ordinations | ✓ `envfit`, ✓ `pcoa_biplot`, `vif` (item 116) |
 | Comparing ordinations | ✓ `procrustes`, ✓ `procrustes_test`, `coinertia` |
-| Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv` |
+| Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv`, `varpart_hierarchical` (item 113) |
 | Tests of `dm` against one variable (`dist_test`) | ✓ `permanova`, ✓ `permdisp`, ✓ `anosim`, ✓ `mrpp`, ✓ `mantel`, ✓ `mantel_partial`, ✓ `mirkat` (item 97) |
-| Other distance tests and models | ✓ `mantel_correlogram`, ✓ `mantel_regression` |
+| Other distance tests and models | ✓ `mantel_correlogram`, ✓ `mantel_regression`, `distance_decay` (item 114), `dysbiosis_score` (item 115) |
 | Composition | ✓ `simper`, ✓ `indicator_species` |
 | Alpha metrics (`alpha_div`) | ✓ `pielou`, ✓ `heip`, ✓ `simpson_evenness`, ✓ `mcintosh_evenness`, ✓ `goods_coverage`, ✓ `hill`, ✓ `renyi`, ✓ `tsallis`, ✓ `dominance`, ✓ `strong`, ✓ `gini` (id `gini`, not `gini_index`: the user's choice, 2026-11-24), ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (item 72), ✓ `hill_phylo`, ✓ `shannon_phylo`, ✓ `bwpd` (item 91; Rao's Q is `weighted_mpd`'s aliases `raoq`, `raosquadraticentropy`, `quadraticentropy`) |
 | Alpha diversity tests (`alpha_test`) | ✓ `alpha_wilcoxon`, ✓ `alpha_kruskal`, ✓ `alpha_ttest`, ✓ `alpha_lm`, ✓ `alpha_cor` |
 | Sampling effort | ✓ `rarefaction_curve`, ✓ `hill_extrapolation`, ✓ `hill_standardize` (both with ✓ `incidence = TRUE`, item 89), ✓ `species_accumulation`, ✓ `species_pool`, ✓ `species_pool_accumulation` (item 75) |
 | Beta metrics (`beta_div`) | ✓ `beta_mpd`, ✓ `beta_mntd`, ✓ `weighted_beta_mpd`, ✓ `weighted_beta_mntd` (item 73), ✓ `philr_distance`, ✓ `sorensen_turnover`, ✓ `sorensen_nestedness`, ✓ `jaccard_turnover`, ✓ `jaccard_nestedness`, ✓ `bray_balanced`, ✓ `bray_gradient`, ✓ `soergel_balanced`, ✓ `soergel_gradient`, ✓ `kulczynski`, ✓ `mountford`, ✓ `raup_crick`, ✓ `binomial_deviance`, ✓ `chao_jaccard`, ✓ `cao`, ✓ `mahalanobis_distance`, ✓ `alt_gower`, ✓ `chisq_distance` |
 | Beta partitioning | ✓ `beta_partition`, ✓ `beta_partition_multi` |
-| Community assembly | ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (also alpha metrics), ✓ `mpd_ses`, ✓ `mntd_ses`, ✓ `beta_mntd`, ✓ `beta_mpd`, ✓ `weighted_beta_mntd`, ✓ `weighted_beta_mpd` (also beta metrics; item 73), ✓ `beta_nti`, ✓ `raup_crick_bray`, ✓ `raup_crick_null`, ✓ `assembly_processes`, ✓ `neutral_model` |
+| Community assembly | ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (also alpha metrics), ✓ `mpd_ses`, ✓ `mntd_ses`, ✓ `beta_mntd`, ✓ `beta_mpd`, ✓ `weighted_beta_mntd`, ✓ `weighted_beta_mpd` (also beta metrics; item 73), ✓ `beta_nti`, ✓ `raup_crick_bray`, ✓ `raup_crick_null`, ✓ `assembly_processes`, ✓ `neutral_model`, `stochasticity_ratio` (item 118), `phylo_signal` (item 119), `icamp` (item 124) |
 | Zero replacement (`replace_zeros`) | ✓ `replace_zeros_mult`, ✓ `replace_zeros_czm`, ✓ `replace_zeros_gbm`, ✓ `replace_zeros_sq`, ✓ `replace_zeros_bl` |
 | Log-ratio transforms | ✓ `alr`, ✓ `ilr`, ✓ `philr` (clr and rclr stay `norm` choices) |
 | Log ratios | ✓ `log_ratio`, ✓ `balance`, ✓ `log_ratio_features` |
 | Proportionality | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s` |
-| Differential abundance (`da_test`) | ✓ `ancom`, ✓ `ancombc`, ✓ `ancombc2`, ✓ `ancombc_global`, ✓ `ancombc_pairwise`, ✓ `ancombc_dunnett`, ✓ `ancombc_trend`, ✓ `structural_zeros`, ✓ `dirmult_ttest`, ✓ `dirmult_lm`, ✓ `da_wilcoxon`, ✓ `da_ttest`, ✓ `da_lm`, ✓ `linda`, ✓ `maaslin3`, ✓ `fastancom`, `rademu`, ✓ `lefse`, ✓ `deseq2` (item 84), ✓ `maaslin2`, ✓ `limma_voom`, ✓ `limma` (item 87), ✓ `edger` (item 93), ✓ `metagenomeseq`, ✓ `metagenomeseq_zig` (item 94), ✓ `da_sensitivity` |
+| Differential abundance (`da_test`) | ✓ `ancom`, ✓ `ancombc`, ✓ `ancombc2`, ✓ `ancombc_global`, ✓ `ancombc_pairwise`, ✓ `ancombc_dunnett`, ✓ `ancombc_trend`, ✓ `structural_zeros`, ✓ `dirmult_ttest`, ✓ `dirmult_lm`, ✓ `da_wilcoxon`, ✓ `da_ttest`, ✓ `da_lm`, ✓ `linda`, ✓ `maaslin3`, ✓ `fastancom`, `rademu`, ✓ `lefse`, ✓ `deseq2` (item 84), ✓ `maaslin2`, ✓ `limma_voom`, ✓ `limma` (item 87), ✓ `edger` (item 93), ✓ `metagenomeseq`, ✓ `metagenomeseq_zig` (item 94), ✓ `da_sensitivity`, `corncob` (item 123) |
 | Absolute abundance | ✓ `qmp_scale`, ✓ `qmp_rarefy` |
 | Rarefied diversity | ✓ `beta_div_rarefied`, ✓ `alpha_div_rarefied` |
 | Normalization | ✓ `normalize`, ✓ `size_factors` (✓ `norm` choices `css`, `tmm`, `rle`, `rle_poscounts`, `gmpr`: see [normalization_factors.md](normalization_factors.md)) |
-| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion` |
+The names added on 2026-12-03 (the workflow review's items 108–124) are
+proposals too; their plans list the alternatives to ask the user about
+(`elastic_net`, `abundance_classes`, `varpart_hierarchical`,
+`assoc_rmt`, `phylo_signal`, `percentile_norm`).
+| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion`, `assoc_spearman`, `assoc_pearson` (item 108), `assoc_rmt` (item 117), `assoc_network_random` (item 120) |
 | Associations between two tables | ✓ `cross_assoc`, `halla` |
 | Community types | ✓ `enterotype`, ✓ `valencia`, ✓ `dmm` |
 | Compositional plots | ✓ `ternary_plot`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `composition_plot`, ✓ `coda_dendrogram` (item 102), ✓ `tree_plot` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
@@ -508,10 +512,10 @@ can't be mistaken for one another:
 | Compositional regression | ✓ `coda_lasso`, ✓ `coda_lasso_pairwise` |
 | Source tracking | ✓ `sourcetracker`, `feast` |
 | Quality control | ✓ `decontam`, ✓ `decontam_not` |
-| Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune` |
+| Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune`, `percentile_norm` (item 122) |
 | Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility`, ✓ `subject_summary` |
-| Prediction | ✓ `random_forest` |
-| Summaries and figures | ✓ `core_features` (and `core_abundance`), ✓ `shared_features`, ✓ `abundance_plot` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
+| Prediction | ✓ `random_forest`, `elastic_net` (item 110) |
+| Summaries and figures | ✓ `core_features` (and `core_abundance`), `core_occupancy` (item 121), `abundance_classes` (item 112), ✓ `shared_features`, ✓ `abundance_plot` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |
 | Power analysis | ✓ `permanova_power`, ✓ `alpha_power`, ✓ `composition_power` (item 83) |
 | Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81) |

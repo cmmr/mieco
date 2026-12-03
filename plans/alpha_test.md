@@ -383,7 +383,8 @@ Follows [README.md](README.md) § "Result attributes and plots". The input
 
 ## Later steps (not in the first version)
 
-- **Paired and one-sample tests** (rbiom's "mean compared with `mu`"):
+- **Paired and one-sample tests** (rbiom's "mean compared with `mu`";
+  paired tests scheduled as item 109, [paired_stratified_tests.md](paired_stratified_tests.md)):
   `subjects` (glossary, planned for `ctf()`) for the signed-rank test and
   the paired t-test, and `mu`.
 - **`alternative`** (glossary) on the two-sample tests and `alpha_lm()`'s

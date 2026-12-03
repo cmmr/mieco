@@ -14,6 +14,13 @@ covariance between the two sides' scores. The RV coefficient (Robert &
 Escoufier 1976) measures overall co-structure, and the RV test permutes
 rows to test it. It's used for multi-omics integration.
 
+**Workflow review evidence (2026-12-03).** The specialized-designs review
+(`plans/research_notes/Microbiome analysis workflows and
+datasets/specialized_workflows.md`, multi-omics section) lists co-inertia
+among the multi-omics steps mieco lacks. Europe PMC microbiome full-text
+mentions 2022-26: `("co-inertia" OR "coinertia")` 123 (demand 1-2; its
+place is unchanged).
+
 
 ## Design
 

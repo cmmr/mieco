@@ -18,6 +18,17 @@ transforms "only for compliance". NMDS is now preferred. Some users still
 expect it (phyloseq `ordinate("DCA")`, microeco), so implement it last,
 and aim to match vegan.
 
+**Workflow review evidence (2026-12-03).** The environmental workflow
+review (`plans/research_notes/Microbiome analysis workflows and
+datasets/environmental_workflows.md`) found DCA in 289 of 12,777
+environmental papers' Methods (2.3%), nearly always as the
+gradient-length check before choosing RDA or CCA, the one use the docs
+should show. Europe PMC microbiome full-text mentions 2022-26:
+`("detrended correspondence analysis")` 178; with `"gradient length"`
+23. That is consistent with demand 1-2 and does not change its place;
+if it is built, the first-axis gradient length (in SD units) is the
+output most users want, so print it prominently.
+
 
 ## Licensing
 

@@ -1,0 +1,156 @@
+# `icamp()`: community assembly by phylogenetic bin (iCAMP; Ning et al. 2020)
+
+**Priority:** 124. **Tier:** **clean room**. iCAMP 1.9.1 (CRAN, `License:
+GPL-2`, checked 2026-12-03) is output-only; work from Ning et al. (2020,
+*Nature Communications*, open access, with its Supplementary Methods),
+iCAMP's Rd pages and vignette, and outputs. Read [README.md](README.md),
+then [assembly_processes.md](assembly_processes.md), whose "Later phase:
+iCAMP" section this brief expands and schedules, and
+[phylo_signal.md](phylo_signal.md) (item 119), which provides the
+within-bin signal check.
+
+
+## What it is
+
+iCAMP refines the whole-community Stegen framework (`assembly_processes()`,
+iCAMP's QPEN) by applying it **within phylogenetic bins**: groups of
+closely related taxa within which phylogenetic signal holds, so that
+selection is inferred where the method's assumption is met. For each pair
+of samples it reports the **relative importance** of homogeneous and
+heterogeneous selection, dispersal limitation, homogenizing dispersal and
+drift as fractions summing to 1 (not one label per pair), and which bins
+(lineages) drive each process. Ning et al. (2020) show higher accuracy on
+simulated communities (0.93-0.99) than the whole-community approach.
+
+Steps (✱ each to be pinned down from the paper's Methods, the Rd pages and
+outputs before coding):
+
+1. **Bin the taxa by the tree** (`taxa.binphy.big()`): split the tree so
+   that taxa in a bin are within a phylogenetic distance limit (`ds`, ✱
+   default 0.2) and bins have at least `bin.size.limit` taxa (✱ default
+   24 in `icamp.big()`; small bins merge into their nearest relative).
+2. **Phylogenetic signal within bins** (`ps.bin()`): a Mantel correlogram
+   of niche differences against phylogenetic distance in each bin (item
+   119's computation, per bin); reported, not used to filter.
+3. **Per bin and sample pair:** βNRI (from βMPD, null: taxa shuffled
+   across the bin's tips) and RC (from Bray-Curtis on the bin's taxa,
+   null: the abundance-weighted draws `raup_crick_null()` makes,
+   restricted to the bin). Classify by thresholds (|βNRI| > 1.96, then
+   |RC| > 0.95), or by iCAMP's default "Confidence" index (✱ iCAMP's
+   `sig.index`: `'Confidence'` with cut-off 0.975 is believed to be the
+   default; `'SES.RC'` the Stegen-style one; offer both).
+4. **Per pair:** each bin's process weighted by the bin's relative
+   abundance in the two samples; the sum per process is its importance
+   for the pair. Then means over the pairs within each group
+   (`icamp.bins()`), and bootstrap comparisons between groups
+   (`icamp.boot()`, phase 2).
+
+**Demand** (retrieved 2026-12-03). OpenAlex citations 2022-26 of Ning et
+al. (2020, W3087185550): **1,462**, rising fast (124, 209, 304, 385, 440 a
+year). Europe PMC microbiome full-text mentions 2022-26 (`iCAMP AND
+(microbiome OR microbiota) AND PUB_YEAR:[2022 TO 2026]`): **320**. The
+review's 20-paper environmental sample: 7 used iCAMP (versus 9 betaNTI /
+RC_bray). **Demand 3.** **Effort 5** (clean room, the binning rule, per-bin
+nulls on every pair, the weighting, the bootstrap). **D - E = -2.**
+
+**Why mieco helps.** iCAMP's `icamp.big()` runs bins x pairs x 1,000
+null draws through R parallel clusters with big-memory files on disk and
+takes hours for a few hundred samples; results depend on the number of
+workers. mieco's threaded, per-sample-stream null draws (item 73) already
+do the whole-community version reproducibly in seconds to minutes; the
+bins are masks over the same kernels.
+
+
+## Names
+
+- `icamp()`: the method's own name (rule 1; users know `icamp.big()`).
+  Companions if needed: `icamp_bins()` for step 1 alone (users inspect
+  the bins). Same names elsewhere: iCAMP's `icamp.big()`, `icamp.bins()`.
+- Arguments from the glossary and `assembly_processes()`: `counts`,
+  `tree` / `taxa_dm`, `groups`, `data`, `n_draws`, `nti_threshold` (as
+  βNRI's), `rc_threshold`, `seed`, `cpus`; new: `max_distance` (iCAMP's
+  `ds`), `min_bin_size` (`bin.size.limit`), `index` (`sig.index`:
+  `'confidence'` or `'ses_rc'`). **Ask the user** about each new name.
+
+
+## Design
+
+### Signature
+
+```r
+icamp(counts, tree = NULL, taxa_dm = NULL, groups = NULL, data = NULL,
+      max_distance = 0.2, min_bin_size = 24L, index = 'confidence',
+      nti_threshold = 1.96, rc_threshold = 0.95, n_draws = 1000L,
+      margin = 1L, seed = 0L, cpus = n_cpus())
+```
+
+### Algorithm
+
+- Binning in R over the tree structure of `phylo_structure` (item 72),
+  deterministic (✱ iCAMP's tie rules: which clade a boundary taxon joins).
+- βMPD and Bray-Curtis restricted to a bin are the existing kernels with
+  a taxon mask; the nulls are the existing draws restricted to the bin's
+  taxa (per-sample streams, one null community per sample and draw, as
+  item 73 settled from iCAMP's own outputs). Thread over (bin, draw)
+  blocks; sums in fixed order.
+- Memory: bins x pairs results, not bins x pairs x draws (accumulate
+  counts and moments per draw as `beta_nti()` does).
+
+### Result
+
+A list of kind `icamp` (its own kind: several tables):
+
+- `pairs`: a data frame, one row per sample pair, the five process
+  importances (`homogeneous_selection`, `heterogeneous_selection`,
+  `dispersal_limitation`, `homogenizing_dispersal`, `drift`);
+- `groups`: the means per group (and overall), as `assembly_processes()`
+  reports proportions;
+- `bins`: one row per bin, its taxa count, relative abundance, the
+  dominant process and its contribution to each process (iCAMP's "bin
+  contribution" tables);
+- attributes `index`, thresholds, `n_draws`, `max_distance`,
+  `min_bin_size`, and the taxon-to-bin assignment.
+
+`plot()`: stacked bars of process importance per group (the iCAMP figure
+papers reproduce), and a type showing each bin's contribution (heatmap of
+bins x processes). Phase 2: `icamp_boot()` (or `compare = TRUE`) for the
+bootstrap comparison of groups, with `p_adjust = 'holm'`.
+
+
+## Reference implementations
+
+- iCAMP 1.9.1 (output-only): `taxa.binphy.big()` (the bins: exact),
+  `bNRIn.p()` / `RC.pc()` per bin and `icamp.big()` on a small rarefied
+  table (40 samples, 300 taxa) with a random tree; deterministic parts
+  (observed βMPD, Bray-Curtis per bin, the binning, the weighting given
+  the per-bin classes) at 1e-10; null-based statistics within Monte Carlo
+  error (at home with 9,999 draws). `data-raw/expected/icamp.r`.
+
+
+## Tests
+
+- The bins on crafted trees (boundary taxa, a bin below the size limit
+  merged); a tree that is one bin (equals `assembly_processes()` with the
+  βNRI rule, up to βNRI versus βNTI); importances sum to 1 per pair;
+  groups; `taxa_dm`.
+- `identical()` for cpus 1, 2, 4; smoke line.
+
+
+## Effort
+
+High: a binning algorithm to reverse-engineer from documentation and
+outputs, a second significance index, per-bin nulls, weighting, and the
+bootstrap phase. Everything else reuses item 73.
+
+
+## References
+
+- Ning, D., Yuan, M., Wu, L., et al. (2020). A quantitative framework
+  reveals ecological drivers of grassland microbial community assembly in
+  response to warming. *Nature Communications*, 11, 4717.
+- Stegen, J. C., Lin, X., Fredrickson, J. K., & Konopka, A. E. (2015).
+  Estimating and mapping ecological processes influencing microbial
+  community assembly. *Frontiers in Microbiology*, 6, 370.
+- Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002).
+  Phylogenies and community ecology. *Annual Review of Ecology and
+  Systematics*, 33, 475-505.

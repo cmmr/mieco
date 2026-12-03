@@ -1,0 +1,231 @@
+# MENA-style network steps: random-matrix-theory thresholds (`assoc_rmt()`, `assoc_network(threshold = 'rmt')`) and comparison with random networks (`assoc_network_random()`)
+
+**Priority:** 117 (RMT threshold) and 120 (random networks). **Tier:**
+
+- RMT threshold: **clean room**. MENAP and iNAP are web pipelines with no
+  downloadable code; RMThreshold 1.1 (CRAN, `License: GPL`) is
+  output-only. Work from Luo et al. (2006, 2007), Zhou et al. (2010) and
+  Deng et al. (2012).
+- Random networks: **port** (NetworkX 3.x, BSD-3: "NetworkX is
+  distributed with the 3-clause BSD license", `LICENSE.txt`, checked
+  2026-12-03): `gnm_random_graph()`, `double_edge_swap()`,
+  `random_reference()` and `sigma()` in `networkx/generators/random_graphs.py`,
+  `algorithms/swap.py` and `algorithms/smallworld.py`. igraph (GPL) is
+  output-only.
+
+Read [README.md](README.md), [assoc_network.md](assoc_network.md) and
+[network_roles.md](network_roles.md) first. The two items are independent
+and share only this plan.
+
+
+## What it is
+
+The molecular ecological network approach (MENA; Zhou et al. 2010, Deng
+et al. 2012), still the reference pipeline for environmental co-occurrence
+networks (MENAP, and iNAP since 2022), adds two steps that mieco's
+`assoc_network()` lacks:
+
+1. **A data-driven correlation cutoff by random matrix theory (RMT).**
+   Instead of an arbitrary |r| >= 0.6, scan cutoffs; at each, take the
+   eigenvalues of the thresholded correlation matrix, "unfold" them, and
+   compare the distribution of nearest-neighbour spacings with the two
+   limits of random matrix theory: the Gaussian orthogonal ensemble
+   (Wigner surmise, \eqn{P(s) = \frac{\pi s}{2} e^{-\pi s^2 / 4}}: noise)
+   and the Poisson distribution (\eqn{P(s) = e^{-s}}: system-specific,
+   modular structure). The cutoff is where the spacing distribution
+   changes from GOE to Poisson (Luo et al. 2007).
+2. **Comparison with random networks.** A property (modularity,
+   clustering coefficient, average path length) means little without a
+   null: MENA generates 100 random networks with the same numbers of nodes
+   and links (rewiring, Maslov & Sneppen 2002), and reports each property
+   as observed against the random mean +/- sd (a z-score), plus the
+   small-world coefficient. Papers report it as a table next to the
+   network figure ("modularity 0.75 versus 0.41 +/- 0.01 in random
+   networks").
+
+**Demand** (retrieved 2026-12-03). Europe PMC microbiome full-text
+mentions 2022-26 (queries end `AND (microbiome OR microbiota) AND
+PUB_YEAR:[2022 TO 2026]`):
+
+| Query (before that suffix) | Hits |
+|:---------------------------|-----:|
+| `("random matrix theory")` | 361 |
+| `(("random matrix theory" OR RMT) AND ("co-occurrence" OR "molecular ecological network" OR MENA))` | **390** |
+| `(("random network" OR "random networks" OR "Erdos-Renyi" OR "Erdős-Rényi" OR "Erdős–Rényi") AND "co-occurrence network")` | 189 |
+| `(("random networks" OR "Erdős–Rényi" OR "Erdos-Renyi" OR "Erdős-Rényi") AND (network) AND ("modularity" OR "small-world"))` | **222** |
+| `(MENAP OR "MENA pipeline" OR "molecular ecological network")` (from network_roles.md, 2026-11-28) | 368 |
+
+OpenAlex citations 2022-26: Deng et al. (2012, W2148663653) 2,301 (cited
+for the whole pipeline); Luo et al. (2007, W2094238140) 84. The review's
+environmental corpus: RMT/MENA in 2.2% of Methods, 4 of 20 sampled
+pipelines.
+
+- RMT threshold: **Demand 3**, **Effort 3** (the unfolding and the
+  stopping rule must be pinned down from papers and outputs). **D - E =
+  0.**
+- Random networks: **Demand 2**, **Effort 2** (a port, on the existing
+  graph code). **D - E = 0.**
+
+
+## Part 1: RMT threshold (item 117)
+
+### Names
+
+- `assoc_rmt()`: the scan, returning the chosen cutoff and the table of
+  every cutoff tried (for its plot); `assoc_network(threshold = 'rmt')`
+  calls it with defaults. The `assoc_` prefix keeps it in the networks
+  family. Alternatives: `rmt_threshold()`. **Ask the user.**
+- New glossary rows: `thresholds` (the cutoffs scanned), `unfold`.
+
+### Signature
+
+```r
+assoc_rmt(x, thresholds = seq(0.3, 0.99, by = 0.01), unfold = 'spline',
+          alpha = 0.05, cpus = n_cpus())
+```
+
+- `x`: what `assoc_network()` takes (a similarity `dist` from
+  `feature_assoc()`, or a correlation matrix). MENA uses Pearson on
+  log-transformed abundances (or Spearman): with item 108 that is
+  `assoc_pearson(counts, norm = 'log')`.
+
+### Algorithm (✱ every step to be confirmed from Luo et al. 2007's methods and RMThreshold's outputs)
+
+For each cutoff \eqn{t}:
+
+1. \eqn{A_t}: the correlation matrix with \eqn{|r_{ij}| < t} set to 0
+   (diagonal 1; ✱ MENA may use \eqn{|r|} rather than signed \eqn{r}).
+   Features with no remaining edge are dropped (they add the eigenvalue
+   1 and distort the spacings; ✱ confirm).
+2. Eigenvalues (dense symmetric, LAPACK `dsyevr` through R's own LAPACK
+   headers, `R_ext/Lapack.h`: no new dependency).
+3. Unfolding: sort; fit the cumulative count \eqn{N(\lambda)} with a
+   smooth function (cubic spline through `stats::smooth.spline()`-like
+   smoothing, or Gaussian broadening as RMThreshold offers); unfolded
+   \eqn{\tilde\lambda_i = N_{fit}(\lambda_i)}; spacings \eqn{s_i =
+   \tilde\lambda_{i+1} - \tilde\lambda_i}, rescaled to mean 1.
+4. Goodness of fit of the spacings to Poisson and to GOE: chi-square on
+   binned spacings (Luo 2007), or the Kullback-Leibler distances
+   RMThreshold reports.
+5. The chosen cutoff: the first \eqn{t} at which the Poisson fit is not
+   rejected at `alpha` (MENA's "transition point"); ✱ and what to do when
+   none qualifies (an error naming the largest p-value).
+
+Thread over cutoffs (each eigen-decomposition is independent; with a
+multithreaded BLAS, call `blas_threads()` to run LAPACK single-threaded
+inside the pool, as other mieco kernels do; see the blas-threads notes).
+Cost: one \eqn{O(p^3)} decomposition per cutoff: about 70 for the default
+scan, seconds for p = 1,000, minutes for p = 5,000 (document; MENAP itself
+caps p).
+
+### Result
+
+A data frame of kind `assoc_rmt` (its own kind: a scan table): `threshold`,
+`n_nodes`, `n_edges`, `chisq_poisson`, `p_poisson`, `chisq_goe`, `p_goe`
+(or the KL distances), with attribute `threshold` (the chosen cutoff) and
+`method = 'rmt'`. `plot()` (the generic `'curve'` type): the two fit statistics
+against the cutoff with the chosen one marked, and optionally the spacing
+histogram at that cutoff with both curves. `assoc_network(threshold =
+'rmt')` stores the scan as the network's `rmt` attribute and its cutoff as
+`threshold`.
+
+### Reference implementations and tests
+
+- RMThreshold 1.1 `rm.get.threshold()` (output-only) on a simulated
+  block-structured correlation matrix and on `assoc_pearson(ex_counts)`:
+  the eigenvalues at 1e-10; the unfolded spacings and fit statistics
+  statistically (RMThreshold's unfolding options differ; record which one
+  matches MENA's published thresholds).
+- A published MENA example (a dataset with its reported threshold, e.g.
+  Zhou et al. 2010's or Deng et al. 2012's): reproduce the threshold to
+  0.01.
+- Edge cases: a matrix with no structure (no Poisson cutoff), p < 10
+  (error: too few eigenvalues to fit), ties in eigenvalues.
+- `identical()` for cpus 1, 2, 4; smoke line.
+
+
+## Part 2: random-network comparison (item 120)
+
+### Names
+
+- `assoc_network_random()`: rule 2, a companion of `assoc_network()`,
+  beside `assoc_network_robustness()` and `assoc_network_vulnerability()`.
+- Arguments: `net`, `n_random` (new; MENA's and NetworkX's `nrand`),
+  `model`, `n_swaps` (NetworkX's `niter`, per edge), `seed`, `cpus`.
+
+### Signature
+
+```r
+assoc_network_random(net, n_random = 100L, model = 'rewire',
+                     n_swaps = 10L, connected = FALSE, seed = 0L,
+                     cpus = n_cpus())
+```
+
+- `net`: an `assoc_network()` result.
+- `model = 'rewire'`: degree-preserving double-edge swaps (Maslov &
+  Sneppen 2002; NetworkX `double_edge_swap()` / `random_reference()`,
+  with `connected = TRUE` keeping the graph connected as
+  `random_reference(connectivity = True)` does); MENA's choice.
+  `model = 'gnm'`: Erdős-Rényi with the same numbers of nodes and edges
+  (NetworkX `gnm_random_graph()`); what igraph users run
+  (`erdos.renyi.game(n, m, type = 'gnm')`).
+
+### Properties compared
+
+Unweighted, on the random graphs and, for a like-for-like comparison, on
+the observed graph's unweighted version (the observed weighted values in
+`net$global` use edge lengths; the docs say which is which): modularity
+(the same greedy algorithm `assoc_network()` uses), average clustering
+coefficient (unweighted), average path length (unweighted geodesics, on
+the largest component), and the small-world coefficient
+\eqn{\sigma = (C / C_r) / (L / L_r)} (Humphries & Gurney 2008; NetworkX
+`sigma()`). Each random graph from its own PCG stream; graphs in parallel;
+fixed summation order.
+
+### Result
+
+A data frame of kind `c('assoc_network_random', 'test')` (✱ the `test`
+kind promises one row; this has one per property, so use its own kind and
+say so): `property`, `observed`, `random_mean`, `random_sd`, `z`,
+`p_value` (two-sided, \eqn{(b + 1)/(n + 1)}). Attributes: `model`,
+`n_random`, `sigma`, and the random values (`<property>_perm`-style, a
+matrix) for `plot()`: the existing `'null'` plot type (histograms of the
+random values with the observed marked), once per property.
+
+### Reference implementations and tests
+
+- NetworkX (Python fixtures, `data-raw/expected/network_random.py`):
+  because the random streams differ, compare **statistically** (means and
+  sds of each property over 1,000 graphs within Monte Carlo error), and
+  check exactly that every rewired graph keeps each node's degree and
+  every G(n, m) graph has m edges and no loops or duplicates.
+- igraph (output-only): unweighted transitivity and mean distance of the
+  observed graph at 1e-12.
+- Edge cases: a network with fewer than 4 edges (no swap possible: error
+  or a warning and `NA`), a complete graph, disconnected graphs with
+  `connected = TRUE` (NetworkX raises; follow it).
+- `identical()` for cpus 1, 2, 4; smoke line.
+
+
+## References
+
+- Luo, F., Zhong, J., Yang, Y., Scheuermann, R. H., & Zhou, J. (2006).
+  Application of random matrix theory to biological networks. *Physics
+  Letters A*, 357, 420-423.
+- Luo, F., Yang, Y., Zhong, J., et al. (2007). Constructing gene
+  co-expression networks and predicting functions of unknown genes by
+  random matrix theory. *BMC Bioinformatics*, 8, 299.
+- Zhou, J., Deng, Y., Luo, F., He, Z., Tu, Q., & Zhi, X. (2010).
+  Functional molecular ecological networks. *mBio*, 1(4), e00169-10.
+- Deng, Y., Jiang, Y.-H., Yang, Y., He, Z., Luo, F., & Zhou, J. (2012).
+  Molecular ecological network analyses. *BMC Bioinformatics*, 13, 113.
+- Feng, K., Peng, X., Zhang, Z., et al. (2022). iNAP: an integrated
+  network analysis pipeline for microbiome studies. *iMeta*, 1, e13.
+- Maslov, S., & Sneppen, K. (2002). Specificity and stability in topology
+  of protein networks. *Science*, 296, 910-913.
+- Humphries, M. D., & Gurney, K. (2008). Network "small-world-ness": a
+  quantitative method for determining canonical network equivalence.
+  *PLoS ONE*, 3(4), e0002002.
+- Hagberg, A. A., Schult, D. A., & Swart, P. J. (2008). Exploring network
+  structure, dynamics, and function using NetworkX. *Proceedings of the
+  7th Python in Science Conference*, 11-15.

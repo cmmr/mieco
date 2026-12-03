@@ -218,6 +218,18 @@ its outputs as fixtures raises the same question as PHATE's (see
 2019, open access via PMC/eScholarship) and FEAST's README and Rd files
 only. **Don't read its R or C++ source.** FEAST2 (a fork) has the same licence.
 
+**Workflow review evidence (2026-12-03).** The workflow review found
+FEAST beside SourceTracker in environmental pipelines (e.g. a soil
+plastisphere study) and in the low-biomass guidance; Europe PMC
+microbiome full-text mentions 2022-26: `(FEAST AND "source tracking")`
+220. The same lab's **SCRuB** (Austin et al. 2023, *Nat Biotechnol*;
+well-to-well leakage and contamination removal; 94 OpenAlex citations
+2022-26) carries a stricter licence still ("academic non-commercial
+purposes only ... No changes or modifications ... without prior written
+permission", `license.md`, checked 2026-12-03), so it was considered and
+not planned; the user may want to revisit it together with this
+licence question.
+
 ### Model (from the paper)
 
 The sink \eqn{x \sim \mathrm{Mult}(C, \sum_i \alpha_i\gamma_i)} over K
