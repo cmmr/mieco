@@ -899,8 +899,8 @@ plot.mieco_cross_assoc <- function (
       col = pal, breaks = brk, axes = FALSE, xlab = '', ylab = '',
       main = cross_assoc_name(x), sub = paste(sub, collapse = '; ') ))
 
-  graphics::axis(2, at = p - seq_len(p) + 1, labels = rownames(r), las = 1, tick = FALSE, cex.axis = 0.7)
-  graphics::axis(1, at = seq_len(q), labels = colnames(r), las = 2, tick = FALSE, cex.axis = 0.7)
+  plot_axis(2, at = p - seq_len(p) + 1, labels = rownames(r), las = 1, tick = FALSE, cex.axis = 0.7)
+  plot_axis(1, at = seq_len(q), labels = colnames(r), las = 2, tick = FALSE, cex.axis = 0.7)
   graphics::box()
 
 

@@ -43,7 +43,11 @@
 #'   compared, labelled with their p-values (adjusted, when the result has
 #'   `p_adjusted`): the two groups of a two-group test, or every pair of a
 #'   pairwise result. With more than 10 pairs, only those with a p-value of
-#'   0.05 or less are drawn. [alpha_lm()]'s pairs at chosen days (`at`) or
+#'   0.05 or less are drawn. Brackets that don't overlap share a level;
+#'   when the levels need more than 60% of the plot's height, only the
+#'   pairs with a p-value of 0.05 or less are drawn, and the subtitle says
+#'   so. The groups' names are drawn level, wrapped onto two lines, or
+#'   turned 45 or 90 degrees, whichever fits first. [alpha_lm()]'s pairs at chosen days (`at`) or
 #'   of slopes (`trend`) aren't differences between the boxes, and have no
 #'   brackets: see them with `"forest"`. The subtitle gives the overall
 #'   test, for [alpha_kruskal()] (\eqn{H} and its p-value) and
@@ -274,37 +278,129 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
   rng  <- range(y)
   span <- diff(rng)
   if (!(span > 0)) span <- max(1, abs(rng[[1]]))
-  step <- span * 0.08
-  top  <- rng[[2]] + step * (nb + 0.5)
+  k    <- length(lev)
 
+  # The margins, sized to the title and the groups' names.
   args <- list(...)
-  defs <- list(
-    main = title, sub = sub, xlab = '', ylab = mname,
-    ylim = c(rng[[1]], top), col = 'grey90', outline = FALSE, las = 1 )
-  args <- c(list(split(y, g)), utils::modifyList(defs, args))
-  do.call(graphics::boxplot, args)
+  main <- plot_arg(args, 'main', title)
+  ylab <- plot_arg(args, 'ylab', mname)
+  defs <- list(col = 'grey90', outline = FALSE, las = 1)
+  all  <- c(args, defs[setdiff(names(defs), names(args))])
+  fr   <- plot_frame(
+    main, plot_arg(args, 'sub', sub), plot_arg(args, 'xlab', ''), ylab, all,
+    xlim = c(0.5, k + 0.5), ylim = rng,
+    xcat = list(at = seq_len(k), labels = lev) )
+
+  # The brackets' levels, and the room above the boxes they need.
+  rg <- plot_region()
+  br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
+
+  # Too many brackets for the plot's height: those with p <= 0.05 only, as
+  # the subtitle then says.
+  if (br$squeezed && any(pairs$p > 0.05) && !'sub' %in% names(args)) {
+    pairs <- pairs[pairs$p <= 0.05, , drop = FALSE]
+    note  <- 'brackets for p <= 0.05 only'
+    old   <- if (is.null(fr$sub)) 0 else plot_n_lines(fr$sub)
+    fr$sub <- plot_fit_text(
+      paste(c(if (plot_has_text(sub)) sub, note), collapse = '; '),
+      graphics::par('fin')[[1]] - 0.16, fr$ts$cex, fr$ts$font )
+    mai    <- graphics::par('mai')
+    mai[[1]] <- mai[[1]] + (plot_n_lines(fr$sub) - old) * plot_line_h(fr$ts$cex) +
+      (if (old == 0) 0.3 * fr$lu else 0)
+    graphics::par(mai = mai)
+    rg <- plot_region()
+    br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
+  }
+  if (!'ylim' %in% names(args)) {
+    # boxplot() pads the y range by 4% at each end (yaxs = 'r'): solve for
+    # the extra range E that leaves br$height inches above the data.
+    a <- br$height
+    E <- if (a > 0) 1.08 * a * span / (rg[[4]] - rg[[3]] - 1.08 * a) else 0
+    all$ylim <- c(rng[[1]], rng[[2]] + E)
+  }
+
+  do.call(graphics::boxplot, c(list(split(y, g)), plot_frame_args(all, fr)))
 
   # The points, spread across each box by rank (no random jitter).
-  for (k in seq_along(lev)) {
-    v <- y[g == lev[[k]]]
+  for (b in seq_along(lev)) {
+    v <- y[g == lev[[b]]]
     if (!length(v)) next  # nocov: g has no unused levels (droplevels() above)
     off <- if (length(v) > 1) seq(-0.15, 0.15, length.out = length(v))[rank(v, ties.method = 'first')] else 0
-    graphics::points(k + off, v, pch = 16, cex = 0.6, col = '#00000099')
+    graphics::points(b + off, v, pch = 16, cex = 0.6, col = '#00000099')
   }
 
-  # Brackets, shortest pairs lowest.
-  if (nb) {
-    pos  <- cbind(match(pairs$group1, lev), match(pairs$group2, lev))
-    ord  <- order(abs(pos[, 2] - pos[, 1]), pmin(pos[, 1], pos[, 2]))
-    tick <- step * 0.25
-    for (r in seq_along(ord)) {
-      i  <- ord[[r]]
-      x1 <- pos[i, 1]; x2 <- pos[i, 2]
-      h  <- rng[[2]] + step * (r - 0.4)
-      graphics::segments(c(x1, x1, x2), c(h - tick, h, h), c(x1, x2, x2), c(h, h, h - tick))
-      graphics::text((x1 + x2) / 2, h, alpha_fmt_p(pairs$p[[i]]), pos = 3, offset = 0.2, cex = 0.75)
+  # The brackets, each level a line of text above the last.
+  if (nrow(br$pairs)) {
+    y0   <- graphics::grconvertY(rng[[2]], 'user', 'nfc') * graphics::par('fin')[[2]]
+    tick <- 0.04
+    for (i in seq_len(nrow(br$pairs))) {
+      x1 <- br$pairs$x1[[i]]; x2 <- br$pairs$x2[[i]]
+      h  <- plot_fy(y0 + br$gap + (br$pairs$level[[i]] - 1) * br$step + tick)
+      ht <- plot_fy(y0 + br$gap + (br$pairs$level[[i]] - 1) * br$step)
+      graphics::segments(c(x1, x1, x2), c(ht, h, h), c(x1, x2, x2), c(h, h, ht), xpd = NA)
+      graphics::text((x1 + x2) / 2, plot_fy(y0 + br$gap + (br$pairs$level[[i]] - 1) * br$step + tick + 0.03),
+                     br$pairs$label[[i]], adj = c(0.5, 0), cex = br$cex, xpd = NA)
     }
   }
+
+  plot_annotate(fr)
+}
+
+
+# Where the brackets of a box plot's compared `pairs` go: a level each
+# (1 at the bottom), shortest pairs first, and as low as each can go without
+# its bracket or label touching another on that level. `w` and `h` are the
+# plot region's size in inches. The labels shrink (down to cex 0.5) when
+# the levels would take more than 60% of the plot's height, and then the
+# levels move closer together (`squeezed`). Returns
+# list(pairs = data.frame(x1, x2, label, level), cex, step (inches per
+# level), gap (inches from the data to the first level), height (inches
+# all the levels take)).
+alpha_bracket_layout <- function (pairs, lev, w, h) {
+
+  none <- list(
+    pairs = data.frame(x1 = numeric(0), x2 = numeric(0), label = character(0), level = integer(0)),
+    cex = 0.75, step = 0, gap = 0, height = 0, squeezed = FALSE )
+  if (is.null(pairs) || !nrow(pairs)) return (none)
+
+  x1  <- match(pairs$group1, lev)
+  x2  <- match(pairs$group2, lev)
+  lo  <- pmin(x1, x2); hi <- pmax(x1, x2)
+  lab <- vapply(pairs$p, alpha_fmt_p, '')
+  ord <- order(hi - lo, lo)
+  per <- 1.08 * length(lev) / w     # user x units per inch
+
+  for (cex in c(0.75, 0.65, 0.55, 0.5)) {
+    lw   <- plot_text_w(lab, cex) * per
+    mid  <- (lo + hi) / 2
+    a    <- pmin(lo, mid - lw / 2) - 0.08
+    b    <- pmax(hi, mid + lw / 2) + 0.08
+    lvl  <- integer(length(lo))
+    used <- list()
+    clash <- function (i, L) any(a[[i]] < b[used[[L]]] & a[used[[L]]] < b[[i]])
+    for (i in ord) {
+      L <- 1L
+      while (L <= length(used) && clash(i, L)) L <- L + 1L
+      if (L > length(used)) used[[L]] <- integer(0)
+      used[[L]] <- c(used[[L]], i)
+      lvl[[i]]  <- L
+    }
+    step   <- plot_line_h(cex) * 1.1 + 0.06
+    gap    <- 0.06
+    height <- gap + max(lvl) * step
+    if (height <= 0.6 * h) break
+  }
+
+  # Still too tall: the levels closer together, to fit.
+  squeezed <- height > 0.6 * h
+  if (squeezed) {
+    step   <- max((0.6 * h - gap) / max(lvl), 0.02)
+    height <- gap + max(lvl) * step
+  }
+
+  list(
+    pairs = data.frame(x1 = lo, x2 = hi, label = lab, level = lvl, stringsAsFactors = FALSE)[ord, , drop = FALSE],
+    cex = cex, step = step, gap = gap, height = height, squeezed = squeezed )
 }
 
 
@@ -326,9 +422,10 @@ alpha_plot_forest <- function (pairs, title, mname, ...) {
     main = title, sub = NULL,
     xlab = if (!is.null(tr)) paste0('Difference in the slope of ', mname, ' along ', tr)
            else if (ci) paste('Difference in', mname) else "Dunn's z",
-    ylab = '', xlim = range(xs), ylim = c(0.5, k + 0.5), yaxt = 'n', type = 'n' )
-  do.call(graphics::plot.default, c(list(range(xs), c(1, k)), utils::modifyList(defs, args)))
-  graphics::axis(2, at = yy, labels = labs, las = 1, cex.axis = 0.8)
+    ylab = '', xlim = range(xs), ylim = c(0.5, k + 0.5), type = 'n' )
+  plot_do(
+    graphics::plot.default, c(list(range(xs), c(1, k)), args), defs,
+    ycat = list(at = yy, labels = labs, cex = 0.8) )
   graphics::abline(v = 0, lty = 2, col = 'grey50')
   if (ci) graphics::segments(pairs$lower, yy, pairs$upper, yy)
   graphics::points(pairs$effect, yy, pch = ifelse(sig, 16, 1))

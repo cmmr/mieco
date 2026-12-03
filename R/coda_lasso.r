@@ -1180,7 +1180,8 @@ cl_plot_signature <- function (x, n_features, main, args) {
   mp <- plot_do(
     graphics::barplot, c(list(b[shown]), args[setdiff(names(args), c('xlab', 'ylab'))]),
     list(horiz = TRUE, names.arg = nms[shown], las = 1, col = cols, border = NA,
-         xlim = rng, main = main, sub = sub, xlab = 'Coefficient') )
+         xlim = rng, main = main, sub = sub, xlab = 'Coefficient', axisnames = FALSE) )
+  plot_axis(2, at = mp, labels = nms[shown], las = 1, tick = FALSE)
   graphics::abline(v = 0, col = 'grey40')
   graphics::text(b[shown], mp, formatC(b[shown], digits = 2, format = 'f'),
                  pos = ifelse(b[shown] > 0, 4, 2), cex = 0.75, xpd = TRUE)
@@ -1199,7 +1200,7 @@ cl_plot_signature <- function (x, n_features, main, args) {
       sub = cl_perf_text(perf, fam), main = 'Signature score by class' )
     graphics::boxplot(split(fit$link[ok], f[ok]), add = TRUE, at = seq_len(nlevels(f)),
                       outline = FALSE, border = 'grey60', col = NA, axes = FALSE, boxwex = 0.6)
-    graphics::axis(1, at = seq_len(nlevels(f)), labels = levels(f))
+    plot_axis(1, at = seq_len(nlevels(f)), labels = levels(f))
     graphics::points(xy$x, xy$y, col = PLOT_MUTED)
   }
   else {

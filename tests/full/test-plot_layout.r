@@ -1,0 +1,196 @@
+#test_that("plot layout", {
+
+  # The helpers that fit labels and size margins (R/plot_layout.r), and the
+  # plots that use them, on a null device.
+
+  grDevices::pdf(NULL, width = 7, height = 5)
+  graphics::plot.new()
+
+  fit_labels <- mieco:::plot_fit_labels
+  fit_text   <- mieco:::plot_fit_text
+  slots      <- mieco:::plot_slots
+  text_w     <- mieco:::plot_text_w
+  line_h     <- mieco:::plot_line_h
+  sites      <- c('Anterior nares', 'Buccal mucosa', 'Mid vagina', 'Saliva', 'Stool')
+
+
+  # Labels. ====
+
+  # Level, when every label fits its slot.
+  f <- fit_labels(sites, 2)
+  expect_identical(f$srt, 0)
+  expect_identical(f$labels, sites)
+  expect_equal(f$cex, 1)
+  expect_equal(f$height, line_h(1))
+
+  # Wrapped onto two lines, only those that need it.
+  w <- max(text_w(c('Anterior', 'nares', 'Buccal', 'mucosa'))) + 0.3
+  f <- fit_labels(sites, w)
+  expect_identical(f$srt, 0)
+  expect_identical(f$labels[1:2], c('Anterior\nnares', 'Buccal\nmucosa'))
+  expect_identical(f$labels[4:5], c('Saliva', 'Stool'))
+  expect_equal(f$height, 2 * line_h(1))
+
+  # At 45 degrees when a word is too wide to wrap; at 90 when even that
+  # doesn't fit; smaller when nothing does; never dropped.
+  f <- fit_labels(c('Lactobacillus', 'Streptococcus'), 0.5)
+  expect_identical(f$srt, 45)
+  expect_true(all(f$left > f$right))
+  f <- fit_labels(c('Lactobacillus', 'Streptococcus'), 0.3)
+  expect_identical(f$srt, 90)
+  expect_equal(f$height, max(text_w(c('Lactobacillus', 'Streptococcus'))))
+  f <- fit_labels(c('Lactobacillus', 'Streptococcus'), 0.12)
+  expect_identical(f$srt, 90)
+  expect_true(f$cex < 1 && f$cex >= 0.5)
+  f <- fit_labels(c('Lactobacillus', 'Streptococcus'), 0.01)
+  expect_identical(f$cex, 0.5)
+  expect_identical(f$labels, c('Lactobacillus', 'Streptococcus'))
+
+  # A height limit shrinks the labels instead.
+  f <- fit_labels(c('Lactobacillus', 'Streptococcus'), 0.5, max_h = 0.6)
+  expect_true(f$height <= 0.6 && f$cex < 1)
+
+  # Slots of their own (group widths); NA labels; none.
+  f <- fit_labels(c('a', NA), c(1, 0.01))
+  expect_identical(f$labels, c('a', 'NA'))
+  expect_identical(fit_labels(character(0), 1)$height, 0)
+
+  # The room between neighbours' centres, in inches.
+  expect_equal(slots(1:3, c(0.5, 3.5), 3), c(1, 1, 1))
+  expect_equal(slots(c(1, 2, 4), c(0, 4), 4), c(1, 1, 2))
+  expect_equal(slots(1, c(0, 2), 3), 3)
+
+  # Text wrapped at spaces to a width, as evenly as it can.
+  s <- 'Kruskal-Wallis Test of Lactobacillus in the Mid vagina samples'
+  expect_identical(fit_text(s, 100), s)
+  for (w in c(1, 2, 3)) {
+    out <- fit_text(s, w)
+    expect_identical(gsub('\n', ' ', out, fixed = TRUE), s)
+    lines <- strsplit(out, '\n', fixed = TRUE)[[1]]
+    expect_true(all(text_w(lines) <= w | !grepl(' ', lines, fixed = TRUE)))
+    expect_true(length(lines) > 1)
+  }
+  expect_identical(fit_text('Supercalifragilistic', 0.2), 'Supercalifragilistic')
+  expect_null(fit_text(NULL, 1))
+
+  # y labels shrink to their spacing.
+  y <- mieco:::plot_fit_ylabels(sites, 1)
+  expect_equal(y$cex, 1)
+  y <- mieco:::plot_fit_ylabels(sites, 0.1)
+  expect_true(y$cex < 1)
+  expect_equal(y$width, max(text_w(sites, y$cex)))
+
+
+  # Margins. ====
+
+  frame <- function (...) {
+    fr <- mieco:::plot_frame(...)
+    list(fr = fr, mai = graphics::par('mai'))
+  }
+
+  # Each piece of text widens its margin, by about its size.
+  a <- frame(ylim = c(0, 1))
+  b <- frame(ylim = c(0, 1), ylab = 'y')
+  expect_true(b$mai[[2]] > a$mai[[2]])
+  b <- frame(ylim = c(0, 1), main = 'A title')
+  expect_true(b$mai[[3]] > a$mai[[3]])
+  b <- frame(ylim = c(0, 1), main = paste(rep('A long title', 8), collapse = ' '))
+  expect_true(grepl('\n', b$fr$main, fixed = TRUE))
+  expect_true(b$mai[[3]] > frame(ylim = c(0, 1), main = 'A title')$mai[[3]])
+  b <- frame(ylim = c(0, 1), xlab = 'x', sub = 'sub')
+  expect_true(b$mai[[1]] > a$mai[[1]] + 2 * line_h(1))
+  b <- frame(ylim = c(0, 1e6), args = list(las = 1))
+  expect_true(b$mai[[2]] > frame(ylim = c(0, 1), args = list(las = 1))$mai[[2]])
+
+  # Category labels: their height below; a legend's room at the right.
+  b <- frame(xlim = c(0.5, 5.5), xcat = list(at = 1:5, labels = sites))
+  expect_equal(b$mai[[1]] - a$mai[[1]], b$fr$xfit$height - line_h(1), tolerance = 1e-6)
+  b <- frame(right = 1.5)
+  expect_equal(b$mai[[4]] - a$mai[[4]], 1.5)
+
+  # ann = FALSE and xaxt = "n" leave out what they say.
+  b <- frame(main = 'm', xlab = 'x', args = list(ann = FALSE))
+  expect_null(b$fr$main)
+  expect_null(b$fr$xlab)
+  b <- frame(xcat = list(at = 1:2, labels = 1:2), args = list(xaxt = 'n'))
+  expect_null(b$fr$xcat)
+
+  # A figure too small for its text keeps some plot.
+  grDevices::pdf(NULL, width = 1.5, height = 1.2)
+  b <- frame(main = 'A title', xlab = 'x', ylab = 'y', sub = 'sub', ylim = c(0, 1))
+  expect_true(sum(b$mai[c(2, 4)]) < 1.5 && sum(b$mai[c(1, 3)]) < 1.2)
+  grDevices::dev.off()
+
+
+  # Brackets of the box plot. ====
+
+  pairs <- data.frame(
+    group1 = c('a', 'c', 'a'), group2 = c('b', 'd', 'd'),
+    p = c(0.01, 0.2, 0.5), stringsAsFactors = FALSE )
+  br <- mieco:::alpha_bracket_layout(pairs, c('a', 'b', 'c', 'd'), 5, 4)
+  # a-b and c-d don't overlap, so share the bottom level; a-d goes above.
+  lv <- function (a, b) br$pairs$level[br$pairs$x1 == a & br$pairs$x2 == b]
+  expect_identical(c(lv(1, 2), lv(3, 4), lv(1, 4)), c(1L, 1L, 2L))
+  expect_false(br$squeezed)
+  expect_equal(br$height, br$gap + 2 * br$step)
+  # A short plot shrinks the labels, then squeezes the levels.
+  br <- mieco:::alpha_bracket_layout(pairs, c('a', 'b', 'c', 'd'), 5, 0.3)
+  expect_true(br$squeezed)
+  expect_true(br$height <= 0.6 * 0.3 + 1e-9)
+  expect_identical(nrow(mieco:::alpha_bracket_layout(NULL, 'a', 1, 1)$pairs), 0L)
+
+
+  # Plots in panels. ====
+
+  # Every plot that fits its labels draws without warnings, four to a page,
+  # at three sizes.
+  set.seed(1)
+  n      <- 24
+  site   <- rep(c('Anterior nares', 'Buccal mucosa', 'Mid vagina', 'Saliva'), each = 6)
+  counts <- matrix(rpois(n * 12, 20), n, 12, dimnames = list(paste0('S', 1:n), paste('Feature', 1:12)))
+  counts[1:6, 1:3] <- counts[1:6, 1:3] * 10
+  md     <- data.frame(site = site, age = seq(20, 66, by = 2), row.names = rownames(counts))
+  adv    <- alpha_div(counts, 'shannon')
+  kw     <- alpha_kruskal(adv, 'site', md, pairwise = TRUE, cpus = 1L)
+  ord    <- pcoa(bray(counts, cpus = 1L), cpus = 1L)
+
+  draws <- list(
+    box        = function () plot(kw),
+    box_las    = function () plot(kw, las = 2, main = 'A main title long enough to wrap twice over'),
+    forest     = function () plot(kw, type = 'forest'),
+    scatter    = function () plot(alpha_cor(adv, 'age', md, cpus = 1L)),
+    strip      = function () plot(lda(counts[1:12, 1:3], site[1:12])),
+    ord        = function () plot(ord, 'site', md),
+    dist       = function () plot(bray(counts, cpus = 1L), 'site', md),
+    comp       = function () composition_plot(counts, md$site, cpus = 1L),
+    abund      = function () abundance_plot(counts, md$site, cpus = 1L),
+    rf         = function () plot(random_forest(counts, site, n_trees = 20L, seed = 1L, cpus = 1L), type = 'confusion') )
+
+  # (The heatmaps' fixed parts don't fit panels of 2 x 1.5 inches.)
+  heat <- c('dist', 'comp', 'abund')
+  for (sz in list(c(4, 3), c(7, 5), c(10, 7))) {
+    grDevices::pdf(NULL, width = sz[[1]], height = sz[[2]])
+    graphics::par(mfrow = c(2, 2))
+    for (nm in names(draws))
+      if (sz[[1]] > 4 || !nm %in% heat)
+        expect_silent(draws[[nm]](), info = paste(nm, sz[[1]]))
+    grDevices::dev.off()
+  }
+
+  # layout() too.
+  grDevices::pdf(NULL, width = 7, height = 5)
+  graphics::layout(matrix(c(1, 1, 2, 3), 2), widths = c(2, 1))
+  expect_silent(plot(kw))
+  expect_silent(plot(kw, type = 'forest'))
+  expect_silent(plot(ord, 'site', md))
+  grDevices::dev.off()
+
+  # The box plot's labels are drawn whole and level when they fit.
+  grDevices::pdf(NULL, width = 10, height = 7)
+  plot(kw)
+  expect_true(graphics::par('mai')[[1]] < 1.2)
+  grDevices::dev.off()
+
+  grDevices::dev.off()
+
+#})

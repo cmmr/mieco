@@ -163,9 +163,12 @@
 #' [stats::hclust()]'s order. Fewer than 3 samples or features keep their
 #' order.
 #'
-#' Up to 60 sample columns are labelled with their names; more are drawn
-#' without names. The subtitle says how the features were chosen and how
-#' the samples were ordered.
+#' Up to 60 sample columns are labelled with their names, as large as the
+#' columns' width allows; more samples, or columns too narrow for names
+#' that can be read, are drawn without names. The groups' names are fitted
+#' to their groups' widths: level, wrapped onto two lines, or turned 45 or
+#' 90 degrees. The subtitle says how the features were chosen and how the
+#' samples were ordered.
 #'
 #' @section Differences from pheatmap, phyloseq, ampvis2 and others:
 #' * pheatmap and ComplexHeatmap cluster both axes by complete linkage on
@@ -863,15 +866,8 @@ ah_draw <- function (
   #--------------------------------------------------
   # Sizes, in inches.
   #--------------------------------------------------
-  text_on <- function (s) is.character(s) && length(s) >= 1 && any(nzchar(s))
-  if (text_on(sub)) {
-    sw  <- graphics::strwidth(sub, 'inch', cex = 0.8)
-    if (sw > 0.95 * fin[[1]])
-      sub <- paste(strwrap(sub, width = max(20, floor(nchar(sub) * 0.95 * fin[[1]] / sw))), collapse = '\n')
-  }
-  nlines <- function (s) if (text_on(s)) length(strsplit(paste(s, collapse = '\n'), '\n')[[1]]) else 0
-  titleH <- nlines(main) * csi * graphics::par('cex.main') * 1.15
-  subH   <- nlines(sub) * csi * 0.8 * 1.15
+  # The title and subtitle, wrapped to the figure's width.
+  ttl <- plot_top_text(main, sub, fin[[1]] - 0.2, args)
 
   nS      <- length(strips)
   stripsH <- nS * (sh + sgap)
@@ -879,10 +875,19 @@ ah_draw <- function (
   treeF   <- if (!is.null(hc_f)) 0.6 else 0
   fsw     <- if (!is.null(fstrip)) sh + sgap else 0
 
-  top  <- 0.1 + titleH + subH + 0.1 + treeS + stripsH + 0.05
+  top  <- 0.1 + ttl$height + 0.1 + treeS + stripsH + 0.05
   ncex <- lcex
   namew <- if (names_on) max(graphics::strwidth(colnames(Z), 'inch', cex = ncex), 0) + 0.1 else 0.05
-  grph  <- if (!is.null(group_labels)) csi * 0.8 * 1.2 + 0.05 else 0
+  # The groups' names under the samples', fitted to their groups' widths:
+  # sized here for a first guess at the plot's width, then again below for
+  # its true width.
+  fit_groups <- function (pw) {
+    if (is.null(group_labels)) return (NULL)
+    per <- pw / W
+    plot_fit_labels(group_labels, (panels$lengths + 1) * per, cex = 0.8, font = 2, max_h = 0.25 * fin[[2]])
+  }
+  gfit  <- fit_groups(fin[[1]] * 0.6)
+  grph  <- if (is.null(gfit)) 0 else gfit$height + 0.1
   alw   <- if (nS) max(graphics::strwidth(vapply(strips, `[[`, '', 'title'), 'inch', cex = lcex)) + 0.1 else 0
   left  <- max(treeF + fsw + 0.05, alw, 0.1) + 0.1
 
@@ -944,6 +949,22 @@ ah_draw <- function (
   }
   right <- rlw + sum(colw) + 0.1
 
+  # The samples' names, as large as the columns' width allows (none when
+  # that is too small to read), and the groups' names under them, refitted
+  # to the plot's true width.
+  pw       <- max(fin[[1]] - left - right, 0.2)
+  ncex     <- min(lcex, 0.9 * pw / W / csi)
+  names_on <- names_on && ncex >= 0.35
+  bottom   <- bottom - namew
+  namew    <- if (names_on) max(graphics::strwidth(colnames(Z), 'inch', cex = ncex), 0) + 0.1 else 0.05
+  bottom   <- bottom + namew
+  if (!is.null(group_labels)) {
+    gfit   <- fit_groups(pw)
+    bottom <- bottom - grph
+    grph   <- gfit$height + 0.1
+    bottom <- bottom + grph
+  }
+
   graphics::par(mai = c(bottom, left, top, right))
   graphics::plot.new()
   graphics::plot.window(xlim = c(0.5, W + 0.5), ylim = c(0.5, R + 0.5), xaxs = 'i', yaxs = 'i')
@@ -986,13 +1007,12 @@ ah_draw <- function (
   #--------------------------------------------------
   graphics::text(X(px1 + 0.05), R:1, rownames(Z), adj = c(0, 0.5), cex = rcex, xpd = NA)
   if (names_on) {
-    ncex <- min(lcex, 0.9 * (px1 - px0) / W / csi)
     graphics::text(xs, Y(py0 - 0.05), colnames(Z), srt = 90, adj = c(1, 0.5), cex = ncex, xpd = NA)
   }
   if (!is.null(group_labels)) {
     ends <- xs[cumsum(panels$lengths)]
     mids <- ends - (panels$lengths - 1) / 2
-    graphics::text(mids, Y(py0 - namew - 0.05), group_labels, adj = c(0.5, 1), cex = 0.8, font = 2, xpd = NA)
+    plot_draw_labels(1, mids, gfit, namew + 0.1, font = 2, col = graphics::par('fg'))
   }
 
 
@@ -1018,14 +1038,7 @@ ah_draw <- function (
   #--------------------------------------------------
   # Title, key and legends.
   #--------------------------------------------------
-  ytitle <- py1 + 0.05 + stripsH + treeS + 0.1
-  if (text_on(sub))
-    graphics::text(
-      mean(c(0.5, W + 0.5)), Y(ytitle), sub, adj = c(0.5, 0), cex = 0.8, xpd = NA )
-  if (text_on(main))
-    graphics::text(
-      mean(c(0.5, W + 0.5)), Y(ytitle + subH + 0.05), main, adj = c(0.5, 0),
-      cex = graphics::par('cex.main'), font = graphics::par('font.main'), xpd = NA )
+  plot_draw_top(ttl, 0.05 + stripsH + treeS + 0.1)
 
   if (length(rblocks)) {
     xcol <- px1 + rlw + c(0, cumsum(colw))

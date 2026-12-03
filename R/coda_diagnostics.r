@@ -386,7 +386,7 @@ plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
     seq_len(D), seq_len(D), t(zl[rows, , drop = FALSE]),
     col = pal_l, breaks = brk_l, add = TRUE, useRaster = rast )
 
-  graphics::axis(2, at = D - seq_len(D) + 1, labels = labels, las = 1, tick = FALSE, cex.axis = 0.7)
+  plot_axis(2, at = D - seq_len(D) + 1, labels = labels, las = 1, tick = FALSE, cex.axis = 0.7)
   graphics::box()
 
   # Each cell's value, for small arrays; white on the darkest cells.
@@ -731,14 +731,14 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
     if (k <= 80 && np <= 80)
       graphics::abline(
         v = seq_len(k - 1) + 0.5, h = seq_len(np - 1) + 0.5, col = 'white', lwd = 0.5 )
-    graphics::axis(1, at = seq_len(k), labels = flab, las = 2, tick = FALSE, cex.axis = fcex)
+    plot_axis(1, at = seq_len(k), labels = flab, las = 2, tick = FALSE, cex.axis = fcex)
   }
   else {
     graphics::plot.new()
     graphics::plot.window(xlim = c(0.5, 1.5), ylim = c(0.5, np + 0.5), xaxs = 'i', yaxs = 'i')
     graphics::text(1, (np + 1) / 2, 'No feature is zero in some samples but not in others.', cex = 0.8)
   }
-  graphics::axis(2, at = seq_len(np), labels = rev(plab), las = 1, tick = FALSE, cex.axis = if (np <= 40) 0.7 else 0.5)
+  plot_axis(2, at = seq_len(np), labels = rev(plab), las = 1, tick = FALSE, cex.axis = if (np <= 40) 0.7 else 0.5)
   graphics::mtext('pattern', side = 2, line = left / graphics::par('csi') - 1, cex = 0.7)
   graphics::box()
 

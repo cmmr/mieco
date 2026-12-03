@@ -471,7 +471,7 @@ plot_forest <- function (
   if (any(bar))
     graphics::segments(lo[idx][bar], y[bar], hi[idx][bar], y[bar], col = mk$col[bar], lwd = 1.5)
   graphics::points(est[idx], y, pch = mk$pch, col = mk$col, bg = 'white')
-  if (k) graphics::axis(2, at = y, labels = feature[idx], tick = FALSE, las = 1, cex.axis = 0.8)
+  if (k) plot_axis(2, at = y, labels = feature[idx], tick = FALSE, las = 1, cex.axis = 0.8)
 
   invisible()
 }

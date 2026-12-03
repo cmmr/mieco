@@ -1507,7 +1507,7 @@ rf_plot_importance <- function (x, n_features, importance, args) {
   graphics::rect(0, y - 0.35, v, y + 0.35, col = col, border = NA)
   ok <- e > 0
   if (any(ok)) graphics::segments(v[ok] - e[ok], y[ok], v[ok] + e[ok], y[ok], col = PLOT_MUTED)
-  graphics::axis(2, at = y, labels = imp$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+  plot_axis(2, at = y, labels = imp$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::abline(v = 0, col = PLOT_MUTED)
 }
 
@@ -1566,8 +1566,8 @@ rf_plot_confusion <- function (x, how, args) {
       col = pal, zlim = c(0, 1), axes = FALSE,
       main = 'Random Forest Confusion Matrix', xlab = 'Predicted', ylab = 'Observed',
       sub = sub ))
-  graphics::axis(1, at = seq_len(k), labels = colnames(cm), tick = FALSE, cex.axis = 0.8)
-  graphics::axis(2, at = seq_len(k), labels = rev(rownames(cm)), tick = FALSE, las = 1, cex.axis = 0.8)
+  plot_axis(1, at = seq_len(k), labels = colnames(cm), tick = FALSE, cex.axis = 0.8)
+  plot_axis(2, at = seq_len(k), labels = rev(rownames(cm)), tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::box()
   cz <- t(cm[rev(seq_len(k)), , drop = FALSE])
   graphics::text(rep(seq_len(k), k), rep(seq_len(k), each = k), labels = as.vector(cz),
@@ -1607,7 +1607,7 @@ rf_plot_tuning <- function (x, args) {
       main = 'Random Forest Tuning', xlab = 'max_features / min_samples_leaf',
       ylab = 'Out-of-bag error',
       sub = 'Red: the full data; grey: each CV fold\'s training samples; filled: chosen' ))
-  graphics::axis(1, at = seq_along(pts), labels = pts, cex.axis = 0.8)
+  plot_axis(1, at = seq_along(pts), labels = pts, cex.axis = 0.8)
   for (s in rev(seq_along(sets))) {
     r <- tu$training_set == sets[[s]]
     graphics::lines(xi[r], tu$oob_error[r], col = cols[[s]], type = 'b',

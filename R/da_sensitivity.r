@@ -766,13 +766,13 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
   if (nrow(runs) > 1L)  graphics::abline(v = seq_len(nrow(runs) - 1L) + 0.5, col = 'white')
   if (length(feats) > 1L) graphics::abline(h = seq_len(length(feats) - 1L) + 0.5, col = 'white')
 
-  graphics::axis(1, at = seq_len(nrow(runs)), labels = labs, tick = FALSE, las = 2, cex.axis = 0.8)
+  plot_axis(1, at = seq_len(nrow(runs)), labels = labs, tick = FALSE, las = 2, cex.axis = 0.8)
   bold <- summ$passed[keep][rows] %in% TRUE
   at   <- seq_along(feats)
   if (any(bold))
-    graphics::axis(2, at = at[bold], labels = feats[rows][bold], tick = FALSE, las = 1, cex.axis = 0.8, font = 2)
+    plot_axis(2, at = at[bold], labels = feats[rows][bold], tick = FALSE, las = 1, cex.axis = 0.8, font = 2)
   if (any(!bold))
-    graphics::axis(2, at = at[!bold], labels = feats[rows][!bold], tick = FALSE, las = 1, cex.axis = 0.8)
+    plot_axis(2, at = at[!bold], labels = feats[rows][!bold], tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::box()
 
   # The settings' groups, separated and named above.
@@ -889,7 +889,7 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
       type = 'n', xlab = xlab, ylab = ylab, main = main, sub = sub,
       log  = if (parameter == 'pseudocount') 'x' else '',
       xaxt = if (parameter == 'zeros') 'n' else 's' ))
-  if (parameter == 'zeros') graphics::axis(1, at = xv, labels = r$zeros)
+  if (parameter == 'zeros') plot_axis(1, at = xv, labels = r$zeros)
   graphics::abline(h = 0, lty = 3)
 
   bold <- summ$passed[keep] %in% TRUE

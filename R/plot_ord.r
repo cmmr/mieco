@@ -512,13 +512,13 @@ plot.mieco_ord <- function (
     plot_do(
       graphics::plot.default, c(list(strip, xy[, 1]), args),
       list(
-        col = look$col, pch = look$pch, xaxt = 'n',
+        col = look$col, pch = look$pch, xaxt = if (is.null(g$f)) 'n' else 's',
         xlim = c(0.5, max(strip, 1L) + 0.5),
         ylim = range(c(xy[, 1], plot_overlay_xy(ov)), finite = TRUE),
-        main = main, sub = sub, xlab = '', ylab = labs[[1]] ))
+        main = main, sub = sub, xlab = '', ylab = labs[[1]] ),
+      xcat = if (!is.null(g$f)) list(at = seq_along(look$legend), labels = look$legend),
+      frame = TRUE )
     plot_overlay_strips(ov, xy[, 1], at, fill)
-    if (!is.null(g$f) && plot_x_axis(args))
-      graphics::axis(1, at = seq_along(look$legend), labels = look$legend)
     if (!is.null(g$values))
       plot_legend(pos, look$legend, look$legend_col, look$legend_pch, g$title)
     return (invisible(x))

@@ -20,9 +20,15 @@
     grDevices::dev.control('enable')
     plot(...)
     usr <- graphics::par('usr')
+    # The subtitle: title()'s, or the text that plot_annotate() draws for
+    # plots laid out by plot_frame() (the strip chart).
     sub <- NULL
-    for (cl in grDevices::recordPlot()[[1]])
+    txt <- character(0)
+    for (cl in grDevices::recordPlot()[[1]]) {
       if (identical(cl[[2]][[1]]$name, 'C_title')) sub <- cl[[2]][[3]]
+      if (identical(cl[[2]][[1]]$name, 'C_text'))  txt <- c(txt, cl[[2]][[3]])
+    }
+    if (identical(sub, '')) sub <- txt[grepl('; ', txt, fixed = TRUE)][1]
     list(sub = sub, usr = usr)
   }
 

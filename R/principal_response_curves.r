@@ -718,7 +718,7 @@ plot.mieco_prc <- function (
       xlab = 'Time', ylab = sprintf('Canonical coefficient (%s)', nm),
       main = 'Principal Response Curves', sub = sub, las = 1 ))
 
-  if (plot_x_axis(args)) graphics::axis(1, at = xt, labels = wlev)
+  if (plot_x_axis(args)) plot_axis(1, at = xt, labels = wlev)
   graphics::abline(h = 0, col = 'grey85')
 
   lwd <- plot_arg(args, 'lwd', 1.5)

@@ -320,12 +320,13 @@ plot.mieco_types <- function (x, type = c('profiles', 'selection', 'scores'), n_
   op <- graphics::par(mar = c(mar[1:3], max(mar[4], lines_w + 1)))
   on.exit(graphics::par(op), add = TRUE)
 
-  plot_do(
+  mp <- plot_do(
     graphics::barplot, c(list(t(bars)), args),
     list(
       col = col, names.arg = lab, las = 1, border = NA, cex.names = cex_n,
       main = main, xlab = 'Type', ylab = 'Mean proportion',
-      ylim = c(0, 1) ))
+      ylim = c(0, 1), axisnames = FALSE ))
+  if (plot_x_axis(args)) plot_axis(1, at = mp, labels = lab, tick = FALSE, cex.axis = cex_n)
 
   graphics::legend(
     x = graphics::par('usr')[2], y = graphics::par('usr')[4],
@@ -364,7 +365,7 @@ plot_types_scores <- function (x, args, main) {
       xlim = c(0.5, length(lev) + 0.5), ylim = c(0, 1), las = 1,
       main = main, xlab = 'Sub-CST', ylab = 'Similarity to assigned sub-CST' ))
 
-  if (plot_x_axis(args)) graphics::axis(1, at = at, labels = lev)
+  if (plot_x_axis(args)) plot_axis(1, at = at, labels = lev)
 
   ref <- which(!is.na(m))
   if (length(ref)) {

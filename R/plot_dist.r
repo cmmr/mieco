@@ -204,11 +204,11 @@ plot.mieco_dist <- function (
         if (!is.null(how)) paste0(', ', how) ) ))
 
   if (is.null(blocks)) {
-    graphics::axis(2, at = n - seq_len(n) + 1, labels = names_, las = 1, tick = FALSE, cex.axis = 0.7)
+    plot_axis(2, at = n - seq_len(n) + 1, labels = names_, las = 1, tick = FALSE, cex.axis = 0.7)
   }
   else {
-    graphics::axis(2, at = n - blocks$mids + 1, labels = blocks$labels, las = 1, tick = FALSE, cex.axis = 0.7)
-    graphics::axis(1, at = blocks$mids, labels = blocks$labels, tick = FALSE, cex.axis = 0.7)
+    plot_axis(2, at = n - blocks$mids + 1, labels = blocks$labels, las = 1, tick = FALSE, cex.axis = 0.7)
+    plot_axis(1, at = blocks$mids, labels = blocks$labels, tick = FALSE, cex.axis = 0.7)
     cuts <- utils::head(blocks$ends, -1) + 0.5
     if (length(cuts))
       graphics::abline(v = cuts, h = n + 1 - cuts, col = 'white', lwd = 2)

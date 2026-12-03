@@ -337,12 +337,13 @@ plot.mieco_dbmem <- function (x, coords = NULL, mems = NULL, ...) {
     if (k == 0)
       stop_input('`x` has no MEMs to plot.', arg = 'x')
 
-    plot_do(
+    mp <- plot_do(
       graphics::barplot, c(list(unname(mi)), args),
       list(
-        main = main, names.arg = nms, las = 2,
+        main = main, names.arg = nms, las = 2, axisnames = FALSE,
         ylab = "Moran's I", col = ifelse(mi >= 0, 'grey40', 'grey80'),
         border = NA ))
+    if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, las = 2, tick = FALSE)
     graphics::abline(h = 0, col = PLOT_MUTED)
     return (invisible(x))
   }

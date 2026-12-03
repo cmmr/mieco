@@ -756,7 +756,7 @@ core_heatmap <- function (z, rlab, bold, clab, main, sub, xlab, args) {
   graphics::mtext(
     rev(rlab), side = 2, at = seq_len(R), las = 1, line = 0.3, cex = 0.7,
     font = ifelse(rev(bold), 2, 1) )
-  graphics::axis(1, at = seq_len(C), labels = clab, las = 2, tick = FALSE, cex.axis = 0.7)
+  plot_axis(1, at = seq_len(C), labels = clab, las = 2, tick = FALSE, cex.axis = 0.7)
   graphics::mtext(xlab, side = 1, line = max(mai[1L] / graphics::par('csi') - 1.5, 2), cex = 0.8)
   graphics::box()
   dist_plot_key(pal, brk, 'Prevalence')
@@ -904,5 +904,5 @@ core_plot_abundance <- function (x, lev, args) {
       xlim = c(0.5, length(cab) + 0.5), ylim = c(0, max(y, 0.01)),
       main = plot_title(x, 'Core features'), sub = core_left_out(x),
       xlab = '', ylab = 'Core abundance (share of each sample)' ))
-  if (!is.null(lev)) graphics::axis(1, at = seq_along(lev), labels = lev)
+  if (!is.null(lev)) plot_axis(1, at = seq_along(lev), labels = lev)
 }

@@ -323,8 +323,8 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
       axes = FALSE, xlab = '', ylab = '', sub = sub,
       main = sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x)) ))
 
-  graphics::axis(1, at = seq_along(comps), labels = comps, tick = FALSE, cex.axis = 0.8)
-  graphics::axis(2, at = seq_along(keep), labels = keep[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+  plot_axis(1, at = seq_along(comps), labels = comps, tick = FALSE, cex.axis = 0.8)
+  plot_axis(2, at = seq_along(keep), labels = keep[rows], tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::box()
 
   # Each cell's value, bold when rejected, and white on the darkest cells.

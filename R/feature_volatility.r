@@ -683,7 +683,7 @@ plot.mieco_feature_volatility <- function (
   y    <- seq_len(kk)
   bcol <- ifelse(rows == f, PLOT_HIGHLIGHT, PLOT_MUTED)
   graphics::rect(0, y - 0.35, v, y + 0.35, col = bcol, border = NA)
-  graphics::axis(2, at = y, labels = ft$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+  plot_axis(2, at = y, labels = ft$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::abline(v = 0, col = PLOT_MUTED)
 
   # The chart.

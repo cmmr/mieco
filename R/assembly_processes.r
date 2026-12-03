@@ -970,11 +970,13 @@ plot.mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
     mar <- opar
     mar[4] <- max(mar[4], 11)
     graphics::par(mar = mar)
-    plot_do(
+    nms <- if (ncol(m) == 1) 'All pairs' else colnames(m)
+    mp  <- plot_do(
       graphics::barplot, c(list(m), args),
       list(col = cols, border = NA, ylim = c(0, 1), las = 1,
            ylab = 'Proportion of pairs', main = main,
-           names.arg = if (ncol(m) == 1) 'All pairs' else colnames(m)) )
+           names.arg = nms, axisnames = FALSE) )
+    if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
     graphics::legend(
       'topleft', legend = rev(ASSEMBLY_PROCESSES), fill = rev(cols), border = NA,
       bty = 'n', cex = 0.8, inset = c(1.02, 0), xpd = TRUE )

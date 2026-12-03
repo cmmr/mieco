@@ -214,9 +214,12 @@ Neither tree is reordered after clustering, so its leaves are in
 \code{\link[stats:hclust]{stats::hclust()}}'s order. Fewer than 3 samples or features keep their
 order.
 
-Up to 60 sample columns are labelled with their names; more are drawn
-without names. The subtitle says how the features were chosen and how
-the samples were ordered.
+Up to 60 sample columns are labelled with their names, as large as the
+columns' width allows; more samples, or columns too narrow for names
+that can be read, are drawn without names. The groups' names are fitted
+to their groups' widths: level, wrapped onto two lines, or turned 45 or
+90 degrees. The subtitle says how the features were chosen and how the
+samples were ordered.
 }
 \section{Differences from pheatmap, phyloseq, ampvis2 and others}{
 

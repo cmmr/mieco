@@ -15,12 +15,47 @@
 # col =, ... replace mieco's defaults, as with any base plot().
 #
 # A default `main` that is too wide for the plot is wrapped onto more lines.
-plot_do <- function (fun, args, defaults) {
+#
+# With `xcat` or `ycat` (category axes: list(at, labels, cex, font); see
+# plot_frame()), or `frame = TRUE`, the figure's margins are sized to the
+# titles and labels first (plot_frame()), `fun` draws without them, and
+# plot_annotate() adds them: no label is dropped or cut off. `right` keeps
+# that many inches at the right (a legend). Returns what `fun` returns.
+plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
+                     frame = !is.null(xcat) || !is.null(ycat), right = 0) {
   given <- names(args)
   if (is.null(given)) given <- character(0)
-  if (!'main' %in% given && !is.null(defaults$main))
-    defaults$main <- plot_fit_title(defaults$main)
-  do.call(fun, c(args, defaults[setdiff(names(defaults), given)]))
+
+  if (!frame) {
+    if (!'main' %in% given && !is.null(defaults$main))
+      defaults$main <- plot_fit_title(defaults$main)
+    return (do.call(fun, c(args, defaults[setdiff(names(defaults), given)])))
+  }
+
+  all <- c(args, defaults[setdiff(names(defaults), given)])
+  txt <- function (nm) if (nm %in% names(all)) all[[nm]]
+  fr  <- plot_frame(
+    main = txt('main'), sub = txt('sub'), xlab = txt('xlab'), ylab = txt('ylab'),
+    args = all, xlim = plot_lim(all, 'x'), ylim = plot_lim(all, 'y'),
+    xcat = xcat, ycat = ycat, right = right,
+    log = if (is.character(all$log)) all$log else '' )
+  val <- do.call(fun, plot_frame_args(all, fr))
+  plot_annotate(fr)
+  invisible(val)
+}
+
+
+# The range of axis `xy` ('x' or 'y') of a call's arguments `all`: its
+# `xlim` or `ylim`, else the range of its first (x) or second (y) unnamed
+# argument when that is numeric, else NULL. Only for sizing tick labels.
+plot_lim <- function (all, xy) {
+  lim <- all[[paste0(xy, 'lim')]]
+  if (is.numeric(lim)) return (lim)
+  pos <- all[if (is.null(names(all))) seq_along(all) else !nzchar(names(all))]
+  v   <- if (xy == 'x') pos[1] else pos[2]
+  if (xy == 'y' && length(pos) == 1L) v <- pos[1]
+  v <- if (length(v)) v[[1]]
+  if (is.numeric(v) && any(is.finite(v))) range(v, finite = TRUE)
 }
 
 

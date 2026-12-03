@@ -1488,9 +1488,10 @@ plot.mieco_diablo <- function (
       gmi <- gm[match(as.character(sel), rownames(gm)), , drop = FALSE]
       top <- max.col(gmi, ties.method = 'first')
       ord <- rev(seq_along(sel))
-      graphics::barplot(
+      mp <- graphics::barplot(
         w[ii][ord], names.arg = as.character(sel)[ord], horiz = TRUE, las = 1,
-        col = gcol[top][ord], border = NA, cex.names = 0.7, main = b )
+        col = gcol[top][ord], border = NA, cex.names = 0.7, main = b, axisnames = FALSE )
+      plot_axis(2, at = mp, labels = as.character(sel)[ord], las = 1, tick = FALSE, cex.axis = 0.7)
     }
     graphics::mtext(sprintf('%s: component %d', title, a), outer = TRUE, font = 2, cex = 1.1)
     if (!is.null(pos)) {
@@ -1631,7 +1632,7 @@ plot.mieco_diablo_tune <- function (x, ...) {
     main = 'DIABLO tuning' )
   do.call(graphics::plot, utils::modifyList(defaults, args))
   if (same)
-    graphics::axis(1, at = seq_len(m), labels = lab[err$component == 1], las = 2, cex.axis = 0.7)
+    plot_axis(1, at = seq_len(m), labels = lab[err$component == 1], las = 2, cex.axis = 0.7)
 
   for (h in seq_len(H)) {
     i <- which(err$component == h)

@@ -177,8 +177,11 @@ compositional (CoDa-consistent) reading of the same samples: a
 feature's row compares it with the sample's geometric mean, which does
 not depend on how the bars close each sample to 1.
 
-Up to 60 samples are labelled with their names; more are drawn without
-names, and with no space between bars (except between groups).
+Up to 60 samples are labelled with their names, as large as the bars'
+spacing allows; more samples, or bars too narrow for names that can be
+read, are drawn without names (and above 60, with no space between bars,
+except between groups). The groups' names are fitted to their groups'
+widths: level, wrapped onto two lines, or turned 45 or 90 degrees.
 }
 \section{Why stacked bars mislead, and what this one does}{
 

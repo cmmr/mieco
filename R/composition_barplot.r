@@ -137,8 +137,11 @@
 #' feature's row compares it with the sample's geometric mean, which does
 #' not depend on how the bars close each sample to 1.
 #'
-#' Up to 60 samples are labelled with their names; more are drawn without
-#' names, and with no space between bars (except between groups).
+#' Up to 60 samples are labelled with their names, as large as the bars'
+#' spacing allows; more samples, or bars too narrow for names that can be
+#' read, are drawn without names (and above 60, with no space between bars,
+#' except between groups). The groups' names are fitted to their groups'
+#' widths: level, wrapped onto two lines, or turned 45 or 90 degrees.
 #'
 #' @section Why stacked bars mislead, and what this one does:
 #' No peer-reviewed paper critiques microbiome stacked bars on their own:
@@ -639,14 +642,12 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   if (heatmap) graphics::layout(matrix(1:2), heights = c(2, 1.4))
 
   csi   <- graphics::par('csi')
-  namew <- if (names_on) max(graphics::strwidth(colnames(P), 'inch', cex = 0.6), 0) + 0.1 else 0
-  grph  <- if (!is.null(panels)) 1.3 * csi * 0.8 else 0
+  fin   <- graphics::par('fin')
   ent   <- cb_legend_entries(seg, cols)
   entw  <- max(graphics::strwidth(ent$text, 'inch', cex = lcex, font = 2), 0) + 0.45
   entw  <- entw + 0.15
 
   mai <- graphics::par('mai')
-  mai[[3]] <- max(mai[[3]], 0.9)
   if (heatmap) {
     heatw    <- max(graphics::strwidth(rownames(clr), 'inch', cex = 0.7), 0) + 0.25
     mai[[2]] <- max(mai[[2]], heatw)
@@ -655,7 +656,31 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   # The heatmap's key (dist_plot_key()) sits 4% to 8% of the plot's width
   # right of it, with its labels after: room for all of that.
   if (heatmap)
-    mai[[4]] <- max(mai[[4]], (0.1 * (graphics::par('fin')[[1]] - mai[[2]]) + 0.55) / 1.1)
+    mai[[4]] <- max(mai[[4]], (0.1 * (fin[[1]] - mai[[2]]) + 0.55) / 1.1)
+
+  # The samples' names, at 90 degrees, as large as the bars' spacing
+  # allows (up to cex 0.6), or none at all when that is too small to read;
+  # and the groups' names under them, fitted to their groups' widths.
+  pw    <- max(fin[[1]] - mai[[2]] - mai[[4]], 0.2)
+  per   <- pw / diff(xlim) / 1.08          # barplot() pads xlim by 4% each side
+  pitch <- if (m > 1) min(1 + space[-1L]) else 1.1
+  ncex  <- min(0.6, per * pitch / (1.05 * plot_line_h(1)))
+  names_on <- names_on && ncex >= 0.35
+  namew <- if (names_on) max(graphics::strwidth(colnames(P), 'inch', cex = ncex), 0) + 0.1 else 0
+  gfit  <- NULL
+  if (!is.null(panels)) {
+    span <- (right[panels$ends] - left[panels$starts] + 1) * per
+    gfit <- plot_fit_labels(panels$labels, span, cex = 0.8, font = 2, max_h = 0.25 * fin[[2]])
+  }
+  grph  <- if (is.null(gfit)) 0 else gfit$height + 0.1
+
+  # The title and subtitle, above the plot and clear of the top y label
+  # (level, so half a line of it stands above the plot).
+  main <- plot_arg(args, 'main', 'Composition Barplot')
+  args <- plot_drop(args, 'main')
+  top  <- plot_top_text(main, sub, fin[[1]] - 0.2, args)
+  topg <- 0.5 * plot_line_h(plot_arg(args, 'cex.axis', 1)) + 0.08
+  mai[[3]] <- top$height + topg + 0.15
 
   lrows <- 0
   lcols <- 1L
@@ -677,10 +702,11 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
     graphics::barplot, c(list(height = P), args),
     list(
       space = space, width = 1, col = cols, border = NA, xlim = xlim,
-      ylim = c(0, 1), names.arg = colnames(P), axisnames = names_on && !heatmap,
-      las = 2, cex.names = 0.6, ylab = 'Proportion',
-      main = 'Composition Barplot' ))
-  graphics::mtext(sub, side = 3, line = 0.4, cex = 0.8)
+      ylim = c(0, 1), names.arg = colnames(P), axisnames = FALSE, las = 1,
+      ylab = 'Proportion', main = '' ))
+  if (names_on && !heatmap)
+    plot_draw_labels(1, mids, list(labels = colnames(P), srt = 90, cex = ncex), 0.05)
+  plot_draw_top(top, topg)
 
   if (!is.null(legend) && identical(legend, 'right'))
     cb_draw_legend(ent, lcex, 'right', 0)
@@ -688,8 +714,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   bottom_panel <- function (offset) {
     if (!is.null(panels)) {
       gm <- (left[panels$starts] + right[panels$ends]) / 2
-      graphics::mtext(
-        panels$labels, side = 1, at = gm, line = offset / csi + 0.3, cex = 0.8, font = 2 )
+      plot_draw_labels(1, gm, gfit, offset + 0.1, font = 2, col = graphics::par('fg'))
     }
     if (identical(legend, 'bottom'))
       cb_draw_legend(ent, lcex, 'bottom', namew + grph + 0.15, lcols)
@@ -729,7 +754,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   rcex <- min(0.7, 0.9 * graphics::par('pin')[[2]] / R / csi)
   graphics::axis(2, at = R:1, labels = rownames(clr), las = 1, tick = FALSE, cex.axis = rcex)
   if (names_on)
-    graphics::axis(1, at = mids, labels = colnames(clr), las = 2, tick = FALSE, cex.axis = 0.6)
+    plot_draw_labels(1, mids, list(labels = colnames(clr), srt = 90, cex = ncex), 0.05)
   dist_plot_key(pal, brk, 'clr')
 
   bottom_panel(namew)

@@ -218,7 +218,7 @@ plot.mieco_log_ratio <- function (
     names = labs, axes = FALSE, boxwex = 0.6 )
 
   if (plot_x_axis(args))
-    graphics::axis(1, at = seq_along(labs), labels = labs)
+    plot_axis(1, at = seq_along(labs), labels = labs)
 
   graphics::points(xy$x, xy$y, col = pcol[ok], pch = ppch[ok])
 

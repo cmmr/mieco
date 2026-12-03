@@ -877,7 +877,7 @@ plot.mieco_lefse <- function (
 
   if (kk) {
     graphics::rect(0, y - 0.4, val, y + 0.4, col = col[cls], border = NA)
-    graphics::axis(2, at = y, labels = lab[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+    plot_axis(2, at = y, labels = lab[rows], tick = FALSE, las = 1, cex.axis = 0.8)
   }
   else {
     graphics::text(mean(xlim), 1, 'No features reported', col = PLOT_MUTED)

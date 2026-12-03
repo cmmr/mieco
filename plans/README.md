@@ -234,6 +234,40 @@ Each plan's "Plotting" section names its title and the attributes its
 plots read.
 
 
+## Plot layout (set 2026-12-02)
+
+Base graphics fix margins in lines and let `axis()` drop any label that
+would touch its neighbour, silently. mieco's plots measure their text
+first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
+
+- **No category label is dropped or overprinted.** `plot_fit_labels()`
+  tries, in this order: level; level with the labels that are too wide
+  wrapped at a space onto two lines; 45 degrees; 90 degrees; and only then
+  smaller type (down to cex 0.5), drawing every label even at the last
+  step. A plot with a category axis uses it, through `plot_do(xcat =,
+  ycat =)`, `plot_frame()`, or the drop-in `plot_axis()` (for plots whose
+  margins are already set; it shrinks the type to fit, or wraps and turns
+  level x labels within the margin). Never call `graphics::axis()` with
+  category labels, or `barplot(names.arg =)` / `boxplot(names =)` with
+  their own axis, in new code.
+- **Margins come from the text.** `plot_frame()` opens the next figure
+  (`plot.new()`, then `par(new = TRUE)`, so `par(mfrow)` and `layout()`
+  work as usual and `strwidth()` measures in the right figure), sizes all
+  four margins to the title (wrapped to the plot's width), the tick
+  labels, the axis titles and the subtitle (wrapped to the figure's
+  width), then lets the high-level function draw with those turned off;
+  `plot_annotate()` draws them. Text stays inside the figure (centred on
+  the plot, moved in when it would run off an edge).
+- Plots drawn this way **leave their margins set**, so that `abline()`,
+  `points()` and the like added afterwards land where they should; the
+  heatmaps, which change `layout()` and draw keys outside the plot, still
+  restore theirs.
+- Sample names on bars and heatmap columns shrink to the bars' spacing,
+  and are left out (all of them) when that would be smaller than cex 0.35.
+- Box-plot brackets pack into levels (`alpha_bracket_layout()`), each a
+  text line high; when they need more than 60% of the plot's height, only
+  those with p <= 0.05 are drawn and the subtitle says so.
+
 ## Naming and wrappers
 
 - **Function names follow the scheme in the next section.**

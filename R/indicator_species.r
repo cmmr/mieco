@@ -720,7 +720,7 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
 
     if (kk) {
       graphics::rect(0, y - 0.4, val, y + 0.4, col = col, border = NA)
-      graphics::axis(2, at = y, labels = x$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+      plot_axis(2, at = y, labels = x$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
       graphics::legend(
         'bottomright', legend = cmbs, fill = plot_palette(length(cmbs)),
         border = NA, bty = 'n', cex = 0.8 )
@@ -759,8 +759,8 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
         graphics::rect(inC - 0.45, y[[j]] - 0.45, inC + 0.45, y[[j]] + 0.45,
                        border = PLOT_HIGHLIGHT, lwd = 2)
     }
-    graphics::axis(2, at = y, labels = x$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
-    graphics::axis(1, at = seq_len(k), labels = grp, tick = FALSE, cex.axis = 0.8)
+    plot_axis(2, at = y, labels = x$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+    plot_axis(1, at = seq_len(k), labels = grp, tick = FALSE, cex.axis = 0.8)
   }
   else {
     graphics::text((k + 1) / 2, 1, 'No features found', col = PLOT_MUTED)
