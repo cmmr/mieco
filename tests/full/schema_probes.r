@@ -139,7 +139,7 @@ SCHEMA_PROBES <- list(
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   cross_assoc = quote(cross_assoc(counts[1:10, 1:5], data.frame(a = 1:10, b = (1:10)^2, c = c(5:1, 1:5)), cpus = cpus)),
   da_lm = quote(da_lm(cz, ~ grp + x, meta, cpus = cpus)),
-  da_sensitivity = quote(da_sensitivity(counts, 'da_ttest', 'grp', meta, pseudocounts = TRUE, cpus = cpus)),
+  da_sensitivity = quote(da_sensitivity(counts, 'da_ttest', groups = 'grp', data = meta, pseudocounts = TRUE, cpus = cpus)),
   da_table = quote(da_table(da_ttest(counts, 'grp', meta, cpus = cpus))),
   da_test = quote(da_test(counts, 'da_lm', 'grp', meta, cpus = cpus)),
   da_ttest = quote(da_ttest(dm, "grp", meta, cpus = cpus)),
@@ -476,6 +476,198 @@ schema_observe_values <- function (fn, fx, entry = mieco_schema(fn)) {
 }
 
 
+# Values to give an argument when testing a rule (FN_RULES) that needs it
+# set, by "fn$arg", else by "arg"; and changes to a function's probe call
+# before its rules are tested ("fn"), or one rule's ("fn#i"). Evaluated in
+# schema_fixtures().
+CATERPILLAR <- quote(read_tree(paste0(paste0('(F', 1:11, ',', collapse = ''), 'F12', strrep(')', 11), ';')))
+SCHEMA_RULE_VALUES <- list(
+  taxa_dm      = quote(stats::dist(stats::setNames(seq_len(ncol(ec)), colnames(ec)))),
+  depth        = 40L,
+  coverage     = 0.9,
+  radius       = 0.9,
+  n_neighbors  = 5L,
+  breaks       = quote(c(0, 0.25, 0.5, 0.75, 1)),
+  n_classes    = 3L,
+  contrast     = c('a', 'b'),
+  groups       = 'grp',
+  formula      = quote(~ grp + x),
+  term         = 'grp',
+  given        = 'x',
+  lambda       = 0.1,
+  mu           = 0.5,
+  col_scale    = 'sqrt',
+  dm           = quote(dm),
+  counts       = quote(counts),
+  data         = quote(meta),
+  theta        = 0.1,
+  scale_sds    = TRUE,
+  pseudocount  = 0.5,
+  'principal_response_curves$strata' = quote(rep(1:4, 5)),
+  'principal_response_curves$plots'  = quote(rep(1:4, 5)),
+  'assoc_network_compare$counts'     = quote(counts[, 1:10]),
+  'assoc_network_compare$groups'     = quote(meta$grp),
+  'coda_dendrogram$basis'            = quote(matrix(
+    unlist(lapply(1:11, function (i) c(rep(0, i - 1), 1, rep(-1, 12 - i)))), 11, 12, byrow = TRUE,
+    dimnames = list(NULL, colnames(counts)) )),
+  'coda_dendrogram$tree'             = CATERPILLAR,
+  'composition_power$pi'             = quote(rbind(a = 1:12 / 78, b = 12:1 / 78)),
+  'composition_power$depths'         = 1000L,
+  'dirmult_lm$load'                  = quote(seq(1, 2, length.out = 20) * 1e9),
+  'dirmult_lm$load_sd'               = 0.1,
+  'hill_extrapolation$groups'        = quote(meta$grp),
+  'hill_standardize$groups'          = quote(meta$grp),
+  'plot_abundance$groups'            = quote(meta$grp),
+  'plot_tree$groups'                 = quote(c('a', 'a', 'b', 'b')),
+  'plot_tree$data'                   = quote(data.frame(row.names = rownames(ec))),
+  'envfit$counts'                    = quote(counts) )
+
+SCHEMA_RULE_SETUP <- list(
+  'deseq2'      = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'deseq2_lrt'  = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'edger'       = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'edger_lrt'   = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'limma'       = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'limma_voom'  = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'metagenomeseq_zig' = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xm), g = g12))),
+  'composition_power#3' = list(counts = NULL, groups = NULL, data = NULL),
+  'dist_ord'    = list(method = 'dbrda', groups = 'grp', data = quote(meta)),
+  'count_ord'   = list(method = 'rda', groups = 'grp', data = quote(meta)),
+  'alpha_test'  = list(test = 'alpha_lm'),
+  'envfit#3'    = list(counts = quote(t(counts))),
+  'plot_tree'   = list(tree = quote(philr(ec, tree))) )
+for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
+  SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
+  SCHEMA_RULE_VALUES[[paste0(f, '$term')]]    <- 'g'
+  SCHEMA_RULE_VALUES[[paste0(f, '$formula')]] <- quote(~ g)
+}
+rm(f)
+
+
+# For rule `i` of `fn`, from the probe call `cl` (every argument named):
+# `base`, the call with the rule's conditions met and the rule kept; and
+# `breaks`, calls that each break the rule once, named by how. With `keep`,
+# an argument whose value is being checked: when the rule asks something of
+# it, `base` is the call with the rule's first condition broken instead, so
+# that the rule doesn't apply.
+schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NULL) {
+
+  rule  <- FN_RULES[[fn]][[i]]
+  specs <- stats::setNames(entry$params, vapply(entry$params, `[[`, '', 'name'))
+  fmls  <- formals(get(fn, asNamespace('mieco')))
+
+  example <- function (nm) {
+    key <- paste0(fn, '$', nm)
+    if (!is.null(SCHEMA_RULE_VALUES[[key]])) return (SCHEMA_RULE_VALUES[[key]])
+    if (!is.null(SCHEMA_RULE_VALUES[[nm]]))  return (SCHEMA_RULE_VALUES[[nm]])
+    stop('No example value for `', nm, '` of ', fn, '() in SCHEMA_RULE_VALUES.')
+  }
+  # The value in the call, else the default.
+  current <- function (b, nm) if (!is.null(b[[nm]])) b[[nm]] else if (nm %in% names(fmls)) fmls[[nm]]
+  choices <- function (nm) {
+    s <- specs[[nm]]
+    if (!is.null(s$from)) vapply(s$choices, `[[`, '', 'id') else s$choices
+  }
+  # A value that meets condition `c`, or (`meet = FALSE`) breaks it.
+  value_for <- function (c, meet = TRUE) {
+    if (!is.null(c[['is']])) {
+      if (meet) return (c[['is']][[1L]])
+      if (is.logical(c[['is']])) return (!c[['is']][[1L]])
+      return (setdiff(choices(c$param), c[['is']])[[1L]])
+    }
+    if (!is.null(c[['not']])) {
+      if (!meet) return (c[['not']][[1L]])
+      if (is.logical(c[['not']])) return (!c[['not']][[1L]])
+      ch <- setdiff(choices(c$param), c[['not']])
+      if (length(ch)) return (ch[[1L]])
+      return (example(c$param))
+    }
+    if (isTRUE(c[['not_null']])) return (if (meet) example(c$param))
+    lo <- c[['min']]; hi <- c[['max']]
+    if (meet) {
+      if (!is.null(lo)) return (if (isTRUE(c[['exclusive_min']])) lo + 1 else lo)
+      return (if (isTRUE(c[['exclusive_max']])) hi - 1 else hi)
+    }
+    if (!is.null(lo)) return (if (isTRUE(c[['exclusive_min']])) lo else lo - 1)
+    if (isTRUE(c[['exclusive_max']])) hi else hi + 1
+  }
+  set_arg <- function (b, nm, v) { b[nm] <- list(v); b }
+  meet    <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x)) else
+    if (is.null(current(b, x))) set_arg(b, x, example(x)) else b
+  unmeet  <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x, FALSE)) else set_arg(b, x, NULL)
+
+  # The base: the probe with the changes for this function and this rule,
+  # the conditions met, and the rule kept.
+  b <- cl
+  for (key in c(fn, paste0(fn, '#', i)))
+    for (nm in names(SCHEMA_RULE_SETUP[[key]])) b <- set_arg(b, nm, SCHEMA_RULE_SETUP[[key]][[nm]])
+  holds <- function (b, x) if (is.list(x))
+    rule_holds(x, tryCatch(eval(current(b, x$param), fx_env), error = function (e) NULL)) else !is.null(current(b, x))
+  name  <- function (x) if (is.list(x)) x$param else x
+  asked <- vapply(c(as.list(rule$one_of), as.list(rule$any_of), as.list(rule$requires), as.list(rule$forbids)), name, '')
+  if (!is.null(keep) && keep %in% asked && length(rule$when))
+    return (list(base = unmeet(b, rule$when[[1L]]), breaks = list()))
+  for (c in rule$when) if (!holds(b, c)) b <- meet(b, c)
+  for (x in as.list(rule$requires)) b <- meet(b, x)
+  for (x in as.list(rule$forbids))  if (is.list(x)) b <- unmeet(b, x) else if (x %in% names(b)) b[[x]] <- NULL
+  for (key in c('one_of', 'any_of')) {
+    el <- as.list(rule[[key]])
+    if (!length(el)) next
+    met <- vapply(el, function (x) holds(b, x), logical(1))
+    if (key == 'one_of') {
+      for (x in el[-1L]) b <- unmeet(b, x)
+      b <- meet(b, el[[1L]])
+    } else if (!any(met)) b <- meet(b, el[[1L]])
+  }
+
+  # The breaks.
+  breaks <- list()
+  for (x in as.list(rule$requires)) breaks[[paste('without', name(x))]] <- unmeet(b, x)
+  for (x in as.list(rule$forbids))
+    breaks[[paste('with', name(x))]] <- if (is.list(x)) meet(b, x) else set_arg(b, x, example(x))
+  if (length(rule$one_of)) {
+    el <- as.list(rule$one_of)
+    none <- b
+    for (x in el) none <- unmeet(none, x)
+    breaks[['none of one_of']] <- none
+    breaks[['two of one_of']]  <- meet(meet(none, el[[1L]]), el[[2L]])
+  }
+  if (length(rule$any_of)) {
+    none <- b
+    for (x in as.list(rule$any_of)) none <- unmeet(none, x)
+    breaks[['none of any_of']] <- none
+  }
+
+  list(base = b, breaks = breaks)
+}
+
+
+# Whether the call `b` of `fn` breaks the rule `r`.
+schema_rule_broken <- function (fn, r, b, fx_env) {
+  fmls  <- formals(get(fn, asNamespace('mieco')))
+  val   <- function (nm) {
+    v <- if (nm %in% names(b)) b[[nm]] else fmls[[nm]]
+    if (!is.null(v)) tryCatch(eval(v, fx_env), error = function (e) NULL)
+  }
+  holds <- function (x) if (is.list(x)) rule_holds(x, val(x$param)) else !is.null(val(x))
+  given <- function (x) if (is.list(x)) holds(x) else x %in% names(b) && !is.null(b[[x]])
+  if (!all(vapply(r$when, holds, logical(1)))) return (FALSE)
+  if (length(r$one_of) && sum(vapply(as.list(r$one_of), holds, logical(1))) != 1L) return (TRUE)
+  if (length(r$any_of) && !any(vapply(as.list(r$any_of), holds, logical(1)))) return (TRUE)
+  !all(vapply(as.list(r$requires), holds, logical(1))) || any(vapply(as.list(r$forbids), given, logical(1)))
+}
+
+# The probe call `b` of `fn`, in which `arg` was given a value to check,
+# changed to keep the rules that the value broke: the drift test checks a
+# choice or limit of `arg`, not the rules.
+schema_rules_keep <- function (fn, b, arg, entry, fx_env) {
+  for (i in seq_along(FN_RULES[[fn]]))
+    if (schema_rule_broken(fn, FN_RULES[[fn]][[i]], b, fx_env))
+      b <- schema_rule_calls(fn, i, b, entry, fx_env, keep = arg)$base
+  b
+}
+
+
 # Checks a probe can't make, by "fn$arg": which (a choice in quotes,
 # "unlisted", "min", "max", "below min", "above max", or "all"), and why.
 #
@@ -499,19 +691,13 @@ SCHEMA_PROBE_SKIP <- list(
   'plot_mieco_network_diff:network$curved' = 'unread',
   'plot_mieco_da_sensitivity:heatmap$covariate' = 'unread',
   'plot_mieco_da_sensitivity:curve$covariate' = 'unread',
-  'alpha_lm$alternative'          = c('"less"', '"greater"'),
   'alpha_power$n_draws'           = 'below min',
   'ancombc_trend$nodes'           = 'min',
   'assoc_cohesion$persistence'    = 'max',
   'coda_lasso$family'             = '"binomial"',
   'coda_lasso_pairwise$family'    = '"binomial"',
-  'coda_lasso$n_folds'            = 'min',
-  'coda_lasso_pairwise$n_folds'   = 'min',
   'combat$max_iters'              = 'min',
   'mmuphin$max_iters'             = 'min',
-  'da_sensitivity$scale_sds'      = 'min',
-  'deseq2$alternative'            = '"equivalence"',
-  'envfit$pseudocount'            = 'all',
   'first_differences$pseudocount' = 'below min',
   'forward_select$pseudocount'    = 'all',
   'principal_response_curves$pseudocount' = 'all',
@@ -521,7 +707,6 @@ SCHEMA_PROBE_SKIP <- list(
   'spiec_easi_glasso$lambda'      = 'min',
   'first_differences$margin'      = 'unlisted',
   'maaslin2$min_prevalence'       = 'max',
-  'maaslin3$transform'            = '"none"',
   'match_metric$div'              = '"alpha"',
   'morisita$clust'                = '"pcoa"',
   'procrustes$n_axes'             = 'below min',

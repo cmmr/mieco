@@ -803,10 +803,17 @@ schema_wrapper <- function (fn) {
 #'   ordination. A result is drawn as the first of its kinds
 #'   (`attr(x, ".mieco")$kind`) that has plots at all; when `kinds` doesn't
 #'   name that one, the function can't draw the result.
-#' * `rules`: Constraints between arguments, when there are any: `one_of`
-#'   (exactly one of these is set), `any_of` (at least one is), or `when`
-#'   (conditions, as for an argument) with `requires` (these must then be
-#'   set) or `forbids` (these must then be `NULL`).
+#' * `rules`: Constraints between arguments, when there are any: a list of
+#'   rules, each with `when` (conditions, as for an argument, all of which
+#'   must hold for the rule to apply; absent, it always applies) and one
+#'   or more of `one_of` (exactly one of these is set), `any_of` (at least
+#'   one is), `requires` (each is set) and `forbids` (none is given). Their
+#'   elements are argument names, or conditions. A name is set when it is
+#'   given, or its default is, other than `NULL`; for `forbids`, only a
+#'   value given counts. A condition is met by the value given, else the
+#'   default. For example, [rarefy()]'s
+#'   `list(when = list(list(param = "depth", not_null = TRUE)), forbids =
+#'   "coverage")` says that `depth` and `coverage` can't both be given.
 #' * `params`: One entry per argument, in the order of [formals()]. A plot
 #'   function's `...` (see `kinds`) has `to`, `"x"`.
 #'
@@ -871,7 +878,9 @@ schema_wrapper <- function (fn) {
 #'   setting of the host, such as `cpus`. [mieco_check()] refuses it.
 #' * `when`: Conditions under which the argument has any effect, all of
 #'   which must hold: each names a `param` and `is` (its value is one of
-#'   these) or `not_null`.
+#'   these), `not` (it is none of these), `not_null` (it is not `NULL`), or
+#'   `min` and `max` (it is a number within these, inclusive unless
+#'   `exclusive_min` or `exclusive_max` is `TRUE`).
 #' * `note`: Anything else a caller needs to know.
 #'
 #' @section Models:
@@ -981,7 +990,9 @@ mieco_schema <- function (fn = NULL) {
 #' are checked against the chosen method's entry; for a plot function,
 #' against the arguments of the kind of result in `kind`. A phylogenetic
 #' metric or method with no tree is left to the function, which knows
-#' whether the data carry one.
+#' whether the data carry one; so is a rule that depends on an argument
+#' only an R caller gives (such as `tree`, or `counts`), and such an
+#' argument in what a rule requires or forbids.
 #'
 #' @seealso [mieco_schema()]
 #'
@@ -1499,29 +1510,95 @@ schema_model <- function (name, spec, value, cols) {
 }
 
 
-# The rules between arguments (an entry's `rules`).
+# The rules between arguments (an entry's `rules`; see FN_RULES). Only an R
+# caller gives the R-only arguments, so mieco_check() can't know whether
+# they are set: a rule that depends on one is left to the function, and an
+# R-only argument that a rule requires or forbids is not checked.
 schema_rules <- function (rules, args, specs) {
 
-  set <- function (nm) {
+  r_only <- function (nm) isTRUE(specs[[nm]]$r_only)
+  value  <- function (nm) if (hasName(args, nm)) args[[nm]] else specs[[nm]][['default']]
+  set    <- function (nm) {
     if (hasName(args, nm)) return (!is.null(args[[nm]]))
-    !is.null(specs[[nm]]$default)
+    !is.null(specs[[nm]][['default']]) || !is.null(specs[[nm]]$default_expr)
   }
-  holds <- function (w) all(vapply(w, function (c) {
-    v <- if (hasName(args, c$param)) args[[c$param]] else specs[[c$param]]$default
-    if (!is.null(c$is)) return (length(v) == 1L && isTRUE(v %in% c$is))
-    if (isTRUE(c$not_null)) return (!is.null(v))
-    TRUE
-  }, logical(1)))
+  given  <- function (nm) hasName(args, nm) && !is.null(args[[nm]])
+
+  # An element of one_of, any_of, requires: a name that is set, or a
+  # condition that holds. Of forbids: a name given, or a condition.
+  ok   <- function (x) if (is.list(x)) rule_holds(x, value(x$param)) else set(x)
+  hit  <- function (x) if (is.list(x)) rule_holds(x, value(x$param)) else given(x)
+  name <- function (x) if (is.list(x)) x$param else x
+  says <- function (x) if (is.list(x)) rule_text(x) else paste0('`', x, '`')
 
   for (r in rules) {
-    if (!is.null(r$one_of) && sum(vapply(r$one_of, set, logical(1))) != 1L)
-      stop_input('Give exactly one of ', paste0('`', r$one_of, '`', collapse = ', '), '.', arg = r$one_of[[1L]])
-    if (!is.null(r$any_of) && !any(vapply(r$any_of, set, logical(1))))
-      stop_input('Give at least one of ', paste0('`', r$any_of, '`', collapse = ', '), '.', arg = r$any_of[[1L]])
-    if (!is.null(r$when) && holds(r$when)) {
-      for (nm in r$requires) if (!set(nm)) stop_input('`', nm, '` is needed here.', arg = nm)
-      for (nm in r$forbids)  if (set(nm))  stop_input('`', nm, '` can\'t be given here.', arg = nm)
+
+    when <- r$when
+    if (any(vapply(when, function (c) r_only(c$param), logical(1)))) next
+    if (!all(vapply(when, function (c) rule_holds(c, value(c$param)), logical(1)))) next
+    while_ <- if (length(when)) paste0(' when ', paste(vapply(when, rule_text, ''), collapse = ' and '))
+
+    for (key in c('one_of', 'any_of')) {
+      el <- as.list(r[[key]])
+      if (!length(el) || any(vapply(el, function (x) r_only(name(x)), logical(1)))) next
+      n  <- sum(vapply(el, ok, logical(1)))
+      if ((key == 'one_of' && n != 1L) || (key == 'any_of' && n < 1L))
+        stop_input(
+          if (key == 'one_of') 'Give exactly one of: ' else 'Give at least one of: ',
+          paste(vapply(el, says, ''), collapse = ', '), while_, '.', arg = name(el[[1L]]) )
+    }
+
+    for (x in as.list(r$requires)) {
+      if (r_only(name(x)) || ok(x)) next
+      if (is.list(x)) stop_input(rule_must(x), while_, '.', arg = x$param)
+      stop_input('`', x, '` is needed', while_, '.', arg = x)
+    }
+
+    for (x in as.list(r$forbids)) {
+      if (r_only(name(x)) || !hit(x)) next
+      if (is.list(x)) stop_input(rule_must(x, negate = TRUE), while_, '.', arg = x$param)
+      stop_input('`', x, '` can\'t be given', while_, '.', arg = x)
     }
   }
   invisible()
+}
+
+
+# Whether a condition (`param` and `is`, `not`, `not_null`, or `min` /
+# `max`) holds for the value `v`.
+rule_holds <- function (c, v) {
+  one <- length(v) == 1L && !is.list(v)
+  if (!is.null(c[['is']]))  return (one && isTRUE(v %in% c[['is']]))
+  if (!is.null(c[['not']])) return (!(one && isTRUE(v %in% c[['not']])))
+  if (isTRUE(c[['not_null']])) return (!is.null(v))
+  if (!is.null(c[['min']]) || !is.null(c[['max']])) {
+    if (!one || !is.numeric(v) || is.na(v)) return (FALSE)
+    if (!is.null(c[['min']]) && (if (isTRUE(c[['exclusive_min']])) v <= c[['min']] else v < c[['min']])) return (FALSE)
+    if (!is.null(c[['max']]) && (if (isTRUE(c[['exclusive_max']])) v >= c[['max']] else v > c[['max']])) return (FALSE)
+  }
+  TRUE
+}
+
+rule_values <- function (v) {
+  v <- vapply(v, function (x) if (is.character(x)) paste0('"', x, '"') else as.character(x), '')
+  if (length(v) < 2L) v else paste(paste(v[-length(v)], collapse = ', '), 'or', v[[length(v)]])
+}
+
+# A condition, in words: "`alternative` is \"equivalence\"".
+rule_text <- function (c) {
+  p <- paste0('`', c[['param']], '`')
+  if (!is.null(c[['is']]))  return (paste(p, 'is', rule_values(c[['is']])))
+  if (!is.null(c[['not']])) return (paste(p, 'is not', rule_values(c[['not']])))
+  if (isTRUE(c[['not_null']])) return (paste(p, 'is given'))
+  rng <- c(
+    if (!is.null(c[['min']])) paste(if (isTRUE(c[['exclusive_min']])) 'greater than' else 'at least', c[['min']]),
+    if (!is.null(c[['max']])) paste(if (isTRUE(c[['exclusive_max']])) 'less than' else 'at most', c[['max']]) )
+  paste(p, 'is', paste(rng, collapse = ' and '))
+}
+
+# What a condition asks of its argument: "`lfc_threshold` must be greater
+# than 0"; negated, "`norm` can't be \"rclr\"".
+rule_must <- function (c, negate = FALSE) {
+  txt <- sub('^(`[^`]+`) is ', '\\1 ', rule_text(c))
+  sub('^(`[^`]+`) ', if (negate) '\\1 can\'t be ' else '\\1 must be ', txt)
 }

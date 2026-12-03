@@ -55,7 +55,9 @@ arguments. For a wrapper, such as \code{\link[=da_test]{da_test()}}, arguments b
 are checked against the chosen method's entry; for a plot function,
 against the arguments of the kind of result in \code{kind}. A phylogenetic
 metric or method with no tree is left to the function, which knows
-whether the data carry one.
+whether the data carry one; so is a rule that depends on an argument
+only an R caller gives (such as \code{tree}, or \code{counts}), and such an
+argument in what a rule requires or forbids.
 }
 \examples{
     meta <- data.frame(status = c('a', 'b', 'a', 'b'), age = c(30, 41, 52, 63))

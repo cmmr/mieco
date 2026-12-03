@@ -47,8 +47,11 @@
   expect_identical(sort(names(FN_RETURNS)), sort(setdiff(exps, routers)), info = 'FN_RETURNS covers the exports')
   expect_true(all(names(FN_RULES) %in% fns))
   for (fn in names(FN_RULES))
-    for (r in FN_RULES[[fn]])
-      expect_true(all(c(r$one_of, r$any_of, r$requires, r$forbids) %in% names(formals(get(fn, ns)))), info = fn)
+    for (r in FN_RULES[[fn]]) {
+      els <- c(r$when, as.list(r$one_of), as.list(r$any_of), as.list(r$requires), as.list(r$forbids))
+      nms <- vapply(els, function (x) if (is.list(x)) x$param else x, '')
+      expect_true(all(nms %in% names(formals(get(fn, ns)))), info = fn)
+    }
 
   # Every kind's plots are plot_*() functions, whose entries list the kind;
   # every kind's page exists and describes its arguments.
@@ -221,7 +224,7 @@
 
   run <- function (cl) tryCatch({ suppressWarnings(eval(cl, fx)); NULL }, error = function (e) conditionMessage(e))
 
-  check_choices <- function (cl, params, key_of) {
+  check_choices <- function (cl, params, key_of, rules_of = NULL) {
     for (p in params) {
 
       if (isTRUE(p$r_only) || p$name == '...') next
@@ -238,6 +241,7 @@
       if (length(p$when)) {
         if (any(vapply(p$when, function (w) isTRUE(w$not_null), logical(1)))) next
         for (w in p$when) pcl[w$param] <- list(w$is[[1L]])
+        if (!is.null(rules_of)) pcl <- schema_rules_keep(rules_of, pcl, p$name, schema[[rules_of]], fx)
         e <- run(pcl)
         expect_null(e, info = paste0(key, ': the probe fails with its `when` set: ', e))
         if (!is.null(e)) next
@@ -246,7 +250,13 @@
       # Probes have their samples in rows.
       if (p$name == 'margin') skip <- c(skip, '"2"')
 
-      set  <- function (v) { c2 <- pcl; c2[p$name] <- list(v); c2 }
+      # (The value given, with the function's rules kept: FN_RULES, below.)
+      set  <- function (v) {
+        c2 <- pcl
+        c2[p$name] <- list(v)
+        if (!is.null(rules_of)) c2 <- schema_rules_keep(rules_of, c2, p$name, schema[[rules_of]], fx)
+        c2
+      }
       check <- function (what, value, ok) {
         if (what %in% skip) return (invisible())
         e <- run(set(value))
@@ -280,7 +290,8 @@
     base <- run(cl)
     expect_null(base, info = paste(fn, base))
     if (!is.null(base)) next
-    check_choices(cl, schema[[fn]]$params, function (a) paste0(fn, '$', a))
+    check_choices(cl, schema[[fn]]$params, function (a) paste0(fn, '$', a),
+                  rules_of = if (fn %in% names(FN_RULES)) fn)
   }
 
   # Each kind's arguments under each of its plots, through the plot_*()
@@ -478,5 +489,70 @@
   expect_identical(schema$deseq2$count_values, 'counts')
   expect_identical(schema$shannon$count_values, 'proportions')
   expect_null(schema$pcoa$count_values)
+
+
+  # 10. The rules between arguments (FN_RULES), against the functions: in
+  # each function's probe call, with the rule's conditions met and the rule
+  # kept, the function runs; each way of breaking the rule makes it fail.
+  # mieco_check() fails too, given the arguments that aren't R-only, where
+  # the rule names none that are.
+
+  cond_params <- function (r) unique(c(
+    vapply(r$when, `[[`, '', 'param'),
+    unlist(lapply(c(as.list(r$one_of), as.list(r$any_of), as.list(r$requires), as.list(r$forbids)),
+                  function (x) if (is.list(x)) x$param else x)) ))
+
+  grDevices::pdf(NULL)
+  for (fn in names(FN_RULES)) {
+    e  <- schema[[fn]]
+    expect_identical(e$rules, FN_RULES[[fn]], info = fn)
+    cl <- SCHEMA_PROBES[[fn]]
+    if (identical(cl[[1L]], quote(suppressWarnings))) cl <- cl[[2L]]
+    cl <- match.call(get(fn, ns), cl)
+    specs  <- stats::setNames(e$params, vapply(e$params, `[[`, '', 'name'))
+    data_of <- function (b) if (!is.null(b$data)) eval(b$data, fx) else fx$meta
+    as_args <- function (b) {
+      a <- as.list(b)[-1L]
+      # What a web form gives: named, and not R-only (`cpus` and `data` may
+      # go through `...`).
+      a <- a[nzchar(names(a)) & !names(a) %in% c('cpus', 'data')]
+      a <- a[!vapply(names(a), function (nm) isTRUE(specs[[nm]]$r_only), logical(1))]
+      lapply(a, function (v) if (inherits(v, 'formula') || (is.call(v) && identical(v[[1L]], quote(`~`)))) paste(deparse(v), collapse = ' ') else eval(v, fx))
+    }
+
+    for (i in seq_along(FN_RULES[[fn]])) {
+      r    <- FN_RULES[[fn]][[i]]
+      info <- paste0(fn, ' rule ', i)
+      expect_true(all(cond_params(r) %in% names(specs)), info = info)
+      rc   <- schema_rule_calls(fn, i, cl, e, fx)
+      base <- run(rc$base)
+      expect_null(base, info = paste(info, 'kept:', base))
+      checkable <- !any(vapply(cond_params(r), function (nm) isTRUE(specs[[nm]]$r_only), logical(1)))
+      for (how in names(rc$breaks)) {
+        expect_false(is.null(run(rc$breaks[[how]])), info = paste(info, 'accepts the call', how))
+        if (checkable)
+          expect_error(mieco_check(fn, as_args(rc$breaks[[how]]), data_of(rc$breaks[[how]])), class = 'mieco_input_error',
+                       info = paste(info, how))
+      }
+      if (checkable)
+        expect_silent(mieco_check(fn, as_args(rc$base), data_of(rc$base)), info = paste(info, 'kept'))
+    }
+  }
+
+  grDevices::dev.off()
+
+  # The messages.
+  expect_error(mieco_check('rarefy', list(depth = 10, coverage = 0.9)),
+               '`coverage` can\'t be given when `depth` is given', class = 'mieco_input_error')
+  expect_error(mieco_check('deseq2', list(groups = 'g', alternative = 'equivalence')),
+               '`lfc_threshold` must be greater than 0 when `alternative` is "equivalence"')
+  expect_error(mieco_check('maaslin3', list(groups = 'g', norm = 'rclr')),
+               '`norm` can\'t be "rclr" when `warn_prevalence` is TRUE')
+  expect_error(mieco_check('permanova', list()), 'Give exactly one of: `groups`, `formula`')
+  expect_error(mieco_check('alpha_lm', list(groups = 'g', alternative = 'less')),
+               'Give at least one of: `by` is "onedf", `pairwise` is TRUE, `at`, `trend` when `alternative` is not "two.sided"')
+  expect_silent(mieco_check('alpha_lm', list(groups = 'g', alternative = 'less', by = 'onedf')))
+  # A rule on an R-only argument is left to the function.
+  expect_silent(mieco_check('mpd', list()))
 
 #})

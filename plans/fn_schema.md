@@ -645,3 +645,64 @@ registry lookups describe Part A before this change.
   root sign with parentheses round more than one character.
 - The test walks every string of every entry (choices and the kinds'
   arguments included) and fails on a backslash or a `_{` / `^{` group.
+
+### Rules between arguments
+
+- `FN_RULES` (`R/schema_specs.r`) has 108 rules for 56 functions, from
+  an audit of the functions' checks that name two arguments:
+  - a tree or `taxa_dm`, at most one (`at_most_one()`), for the 13
+    functions that take both, and for `alpha_div()` and `beta_div()` only
+    with the metrics that take `taxa_dm`. Not `one_of`, as planned: a tree
+    can come with the counts, and a function may need neither;
+  - `rarefy()`'s `depth` / `coverage`, `hill_standardize()`'s,
+    `isomap()`'s `radius` / `n_neighbors`, `mantel_correlogram()`'s
+    `breaks` / `n_classes`, `principal_response_curves()`'s `strata` /
+    `plots`, `coda_dendrogram()`'s `basis` / `tree`: at most one;
+  - the 16 models of `DA_MODELS`: `groups` or `formula`, not both, and
+    `term` only with `formula`; `permanova()`: exactly one;
+  - the wrappers: `given` or `formula`; `alpha_test()` and `da_test()`:
+    `given` needs `groups`;
+  - one-offs: `deseq2(alternative = 'equivalence')` needs `lfc_threshold`
+    > 0; `maaslin3(warn_prevalence = TRUE)` needs `transform = 'log'` and
+    not `norm = 'rclr'`; `alpha_lm()`'s `mu` and `alternative` need a
+    t-test (`by = 'onedf'`, `pairwise`, `at` or `trend`); `coda_lasso()`
+    with `n_folds` of 0 or 1 needs `lambda`; `da_sensitivity()`'s
+    `scale_sds` needs a DA test that has `scale_sd`;
+    `composition_power()`'s pilot `counts` or `pi` with `theta`, `depths`
+    and `sizes`; `dirmult_lm()`'s `load` and `load_sd` together;
+    `envfit()`'s `data` or `counts`, and `margin`, `norm`, `pseudocount`
+    only with `counts`; `plot_abundance()`, `plot_ternary()`,
+    `plot_tree()`, `hill_extrapolation()`, `assoc_network_compare()`,
+    `alpha_ttest()`, `alpha_wilcoxon()`, `alpha_power()`.
+- The rule format grew, as little as these needed: `when` may scope any
+  rule (not only `requires` / `forbids`); the elements of `one_of`,
+  `any_of`, `requires` and `forbids` may be conditions as well as names;
+  conditions gained `not` and `min` / `max` (with `exclusive_*`).
+  `forbids` counts only values given, not defaults (`isomap()` accepts
+  `radius` with the default `n_neighbors`). **atima's rule reader must
+  learn these.**
+- `mieco_check()` skips a rule whose `when` or `one_of` / `any_of` names
+  an R-only argument, and R-only names in `requires` / `forbids`: it
+  can't know them. Messages name the conditions:
+  "`coverage` can't be given when `depth` is given."
+- `test-mieco_schema.r`: for each rule, `schema_rule_calls()` builds from
+  the probe a call with the rule kept (which must run) and one per way of
+  breaking it (each must fail, in the function and, where no argument is
+  R-only, in `mieco_check()`). `SCHEMA_RULE_VALUES` and
+  `SCHEMA_RULE_SETUP` give the values and changes it needs. The choice and
+  limit checks now keep the rules (`schema_rules_keep()`), so the
+  "context" skips that were rules are gone: `alpha_lm$alternative`,
+  `deseq2$alternative`, `maaslin3$transform`, `coda_lasso$n_folds`,
+  `coda_lasso_pairwise$n_folds`, `da_sensitivity$scale_sds`,
+  `envfit$pseudocount`.
+- Left out, because the rule language can't say them: a `permutations`
+  matrix with `strata` (a form, not a value), `random_forest()`'s single
+  values with recursive feature elimination (a length), `enterotype()`'s
+  `counts` only with distances (a type), `coda_lasso(family =
+  'binomial')` and `random_forest(criterion = 'squared_error')` (the
+  data). The remaining "context" skips depend on the data or on the
+  result drawn (a plot of a result without a tree, permutation
+  importance not computed): `.mieco$plots` and `mieco_check(kind = x)`
+  cover the plots a result lacks.
+- `isomap()`'s `n_neighbors` accepts `NULL` in the schema, as the
+  function does with `radius`.

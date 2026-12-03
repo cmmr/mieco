@@ -71,10 +71,16 @@ as \code{params} are: \code{mieco_schema("plot_scatter")$kinds$ord$args} for an
 ordination. A result is drawn as the first of its kinds
 (\code{attr(x, ".mieco")$kind}) that has plots at all; when \code{kinds} doesn't
 name that one, the function can't draw the result.
-\item \code{rules}: Constraints between arguments, when there are any: \code{one_of}
-(exactly one of these is set), \code{any_of} (at least one is), or \code{when}
-(conditions, as for an argument) with \code{requires} (these must then be
-set) or \code{forbids} (these must then be \code{NULL}).
+\item \code{rules}: Constraints between arguments, when there are any: a list of
+rules, each with \code{when} (conditions, as for an argument, all of which
+must hold for the rule to apply; absent, it always applies) and one
+or more of \code{one_of} (exactly one of these is set), \code{any_of} (at least
+one is), \code{requires} (each is set) and \code{forbids} (none is given). Their
+elements are argument names, or conditions. A name is set when it is
+given, or its default is, other than \code{NULL}; for \code{forbids}, only a
+value given counts. A condition is met by the value given, else the
+default. For example, \code{\link[=rarefy]{rarefy()}}'s
+\code{list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")} says that \code{depth} and \code{coverage} can't both be given.
 \item \code{params}: One entry per argument, in the order of \code{\link[=formals]{formals()}}. A plot
 function's \code{...} (see \code{kinds}) has \code{to}, \code{"x"}.
 }
@@ -144,7 +150,9 @@ are those of the kind of \code{x}, in the entry's \code{kinds}.
 setting of the host, such as \code{cpus}. \code{\link[=mieco_check]{mieco_check()}} refuses it.
 \item \code{when}: Conditions under which the argument has any effect, all of
 which must hold: each names a \code{param} and \code{is} (its value is one of
-these) or \code{not_null}.
+these), \code{not} (it is none of these), \code{not_null} (it is not \code{NULL}), or
+\code{min} and \code{max} (it is a number within these, inclusive unless
+\code{exclusive_min} or \code{exclusive_max} is \code{TRUE}).
 \item \code{note}: Anything else a caller needs to know.
 }
 }

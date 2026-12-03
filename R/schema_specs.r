@@ -63,7 +63,12 @@ arg <- function (type, ...) {
 FORMALS <- quote(formals)
 
 when_is  <- function (param, ...) list(param = param, is     = c(...))
+when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
+when_min <- function (param, min, exclusive = FALSE)
+  c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
+when_max <- function (param, max, exclusive = FALSE)
+  c(list(param = param, max = max), if (exclusive) list(exclusive_max = TRUE))
 
 # Common shapes.
 LGL      <- arg('logical')
@@ -645,6 +650,7 @@ FN_PARAMS <- list(
   mantel_regression  = list(formula = model_arg(MODEL_PLAIN), method = arg('choice', choices = c('pearson', 'spearman'))),
   moran_i            = list(x = SAMPLES('numeric')),
   diffusion_map      = list(alpha = PROB),
+  isomap             = list(n_neighbors = list(null = 'With `radius`: every sample within it is a neighbour.')),
   tsne               = list(learning_rate = arg('number', min = 0, exclusive_min = TRUE, forms = c('number', 'choice'), choices = 'auto')),
   umap               = list(init = arg('choice', choices = c('spectral', 'pcoa', 'random'), forms = c('choice', 'matrix'))),
   principal_response_curves = list(scaling = arg('choice', choices = c('sites', 'species', 'symmetric'))),
@@ -786,11 +792,115 @@ PLOT_PAGES <- list(
 
 
 #------------------------------------------------------------------------------
-# Rules between arguments, per function: `one_of` (exactly one of these is
-# set), `any_of` (at least one), or `when` (conditions) with `requires`
-# (these must then be set) or `forbids` (these must then be NULL).
+# Rules between arguments, per function, from the checks the functions
+# make. A rule is a list of:
+#
+#   when      Conditions (as an argument's `when`), all of which must hold
+#             for the rule to apply; none: it always applies.
+#   one_of    Exactly one of these is set.
+#   any_of    At least one of these is set.
+#   requires  Each of these is set.
+#   forbids   None of these is given.
+#
+# The elements of the last four are argument names or conditions. A name is
+# set when it is given, or its default is, other than NULL; for `forbids`,
+# when it is given other than NULL (its default doesn't count). A
+# condition is met by the value given, else the default. tests/full/
+# test-mieco_schema.r breaks each rule in the function's probe call, and
+# expects the function to refuse the call.
 #------------------------------------------------------------------------------
-FN_RULES <- list()
+at_most_one <- function (a, b) list(when = list(when_set(a)), forbids = b)
+
+# The functions that take a tree or the features' distances.
+TREE_OR_TAXA_DM <- c(
+  'assembly_processes', 'beta_mntd', 'beta_mpd',
+  'beta_nti', 'dpcoa', 'mntd', 'mntd_ses', 'mpd', 'mpd_ses',
+  'weighted_beta_mntd', 'weighted_beta_mpd', 'weighted_mntd', 'weighted_mpd' )
+
+# The differential abundance and alpha diversity models: `groups` alone is
+# the model `~ groups`; a `formula` names its term of interest in `term`.
+DA_MODELS <- c(
+  'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
+  'dirmult_lm', 'edger', 'edger_lrt', 'fastancom', 'limma', 'limma_voom',
+  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig' )
+MODEL_RULES <- list(
+  list(any_of = c('groups', 'formula')),
+  at_most_one('formula', 'groups'),
+  list(when = list(when_set('term')), requires = 'formula') )
+
+# The wrappers: `formula` replaces `given`. A model method's `given` adjusts
+# the test of `groups`, so needs them.
+WRAPPER_RULES <- list(at_most_one('given', 'formula'))
+GIVEN_NEEDS_GROUPS <- list(when = list(when_set('given')), requires = 'groups')
+
+FN_RULES <- c(
+  stats::setNames(rep(list(list(at_most_one('tree', 'taxa_dm'))), length(TREE_OR_TAXA_DM)), TREE_OR_TAXA_DM),
+  stats::setNames(rep(list(MODEL_RULES), length(DA_MODELS)), DA_MODELS),
+  list(
+    alpha_ttest        = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE)))),
+    alpha_wilcoxon     = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE)))),
+    alpha_power        = list(list(any_of = c('x', 'effect_size'))),
+    alpha_div          = list(list(when = list(when_set('tree'), when_is('metric', 'mpd', 'mntd', 'weighted_mpd', 'weighted_mntd')),
+                                   forbids = 'taxa_dm')),
+    beta_div           = list(list(when = list(when_set('tree'), when_is('metric', 'beta_mpd', 'beta_mntd', 'weighted_beta_mpd', 'weighted_beta_mntd')),
+                                   forbids = 'taxa_dm')),
+    assoc_network_compare = list(
+      list(when = list(when_set('counts')), requires = 'groups'),
+      list(when = list(when_set('groups')), requires = 'counts') ),
+    coda_dendrogram    = list(at_most_one('basis', 'tree')),
+    coda_lasso         = list(list(when = list(when_max('n_folds', 1)), requires = 'lambda')),
+    coda_lasso_pairwise = list(list(when = list(when_max('n_folds', 1)), requires = 'lambda')),
+    composition_power  = list(
+      list(any_of = c('counts', 'pi')),
+      list(when = list(when_set('counts')), forbids = c('pi', 'theta')),
+      list(when = list(when_set('pi')), requires = c('theta', 'depths', 'sizes')) ),
+    da_sensitivity     = list(
+      list(any_of = c('pseudocounts', 'zeros', 'scale_sds')),
+      list(when = list(when_set('scale_sds')), requires = list(when_is('test', 'dirmult_ttest', 'dirmult_lm'))) ),
+    envfit             = list(
+      list(any_of = c('data', 'counts')),
+      list(when = list(when_not('norm', 'none')), requires = 'counts'),
+      list(when = list(when_not('margin', 1L)), requires = 'counts'),
+      list(when = list(when_set('pseudocount')), requires = 'counts') ),
+    hill_extrapolation = list(list(when = list(when_is('incidence', FALSE)), forbids = c('groups', 'data'))),
+    hill_standardize   = list(
+      list(when = list(when_is('incidence', FALSE)), forbids = c('groups', 'data')),
+      at_most_one('coverage', 'depth') ),
+    isomap             = list(at_most_one('radius', 'n_neighbors')),
+    mantel_correlogram = list(at_most_one('breaks', 'n_classes')),
+    permanova          = list(list(one_of = c('groups', 'formula'))),
+    plot_abundance     = list(
+      list(when = list(when_is('group_means', TRUE)), requires = 'groups', forbids = 'dm'),
+      list(when = list(when_is('norm', 'clr')), forbids = list('col_scale', when_is('other', TRUE))) ),
+    plot_ternary       = list(
+      list(when = list(when_is('center', TRUE)), requires = 'parts'),
+      list(when = list(when_not('ellipses', 'none')), requires = 'parts'),
+      list(when = list(when_is('hulls', TRUE)), requires = 'parts'),
+      list(when = list(when_not('spiders', FALSE)), requires = 'parts') ),
+    plot_tree          = list(list(when = list(when_set('data')), requires = 'groups')),
+    principal_response_curves = list(at_most_one('strata', 'plots')),
+    rarefy             = list(at_most_one('depth', 'coverage')),
+    alpha_test         = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
+    da_test            = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
+    dist_test          = WRAPPER_RULES,
+    dist_ord           = WRAPPER_RULES,
+    count_ord          = WRAPPER_RULES ) )
+
+# Rules of single models, after those they share. alpha_lm(): `mu` and
+# `alternative` are for its t-tests, of the coefficients and of the model's
+# means.
+T_TESTS <- list(when_is('by', 'onedf'), when_is('pairwise', TRUE), 'at', 'trend')
+FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
+  list(when = list(when_not('alternative', 'two.sided')), any_of = T_TESTS),
+  list(when = list(when_not('mu', 0)), any_of = T_TESTS) ))
+FN_RULES$deseq2 <- c(FN_RULES$deseq2, list(
+  list(when = list(when_is('alternative', 'equivalence')), requires = list(when_min('lfc_threshold', 0, exclusive = TRUE))) ))
+FN_RULES$dirmult_lm <- c(FN_RULES$dirmult_lm, list(
+  list(when = list(when_set('load_sd')), requires = 'load'),
+  list(when = list(when_set('load')), requires = 'load_sd') ))
+FN_RULES$maaslin3 <- c(FN_RULES$maaslin3, list(
+  list(when = list(when_is('warn_prevalence', TRUE)),
+       requires = list(when_is('transform', 'log')), forbids = list(when_is('norm', 'rclr'))) ))
 
 
 
