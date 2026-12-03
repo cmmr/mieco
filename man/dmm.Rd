@@ -199,17 +199,11 @@ DirichletMultinomial calls this model \code{dmn()}.
     permanova(bray(counts), dm$type)
 }
 \references{
-Holmes, I., Harris, K., & Quince, C. (2012). Dirichlet multinomial
-mixtures: generative models for microbial metagenomics. \emph{PLoS ONE}, 7,
-e30126. \doi{10.1371/journal.pone.0030126}
+Holmes, I., Harris, K., & Quince, C. (2012). Dirichlet multinomial mixtures: generative models for microbial metagenomics. \emph{PLoS ONE}, 7, e30126. \doi{10.1371/journal.pone.0030126}
 
-Ding, T., & Schloss, P. D. (2014). Dynamics and associations of microbial
-community types across the human body. \emph{Nature}, 509, 357-360.
-\doi{10.1038/nature13178}
+Ding, T., & Schloss, P. D. (2014). Dynamics and associations of microbial community types across the human body. \emph{Nature}, 509, 357-360. \doi{10.1038/nature13178}
 
-Arthur, D., & Vassilvitskii, S. (2007). k-means++: the advantages of
-careful seeding. \emph{Proceedings of the 18th ACM-SIAM Symposium on Discrete
-Algorithms}, 1027-1035.
+Arthur, D., & Vassilvitskii, S. (2007). k-means++: the advantages of careful seeding. \emph{Proceedings of the 18th ACM-SIAM Symposium on Discrete Algorithms}, 1027-1035.
 }
 \seealso{
 \link{mieco_types}, \code{\link[=plot.mieco_types]{plot.mieco_types()}}, \code{\link[=enterotype]{enterotype()}}

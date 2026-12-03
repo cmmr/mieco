@@ -123,20 +123,7 @@
 #' for any number of `cpus`.
 #'
 #' @references
-#' Lê Cao, K.-A., Boitard, S., & Besse, P. (2011). Sparse PLS discriminant
-#' analysis: biologically relevant feature selection and graphical displays
-#' for multiclass problems. *BMC Bioinformatics*, 12, 253.
-#' \doi{10.1186/1471-2105-12-253}
-#'
-#' Lê Cao, K.-A., Rossouw, D., Robert-Granié, C., & Besse, P. (2008). A
-#' sparse PLS for variable selection when integrating omics data.
-#' *Statistical Applications in Genetics and Molecular Biology*, 7(1), 35.
-#' \doi{10.2202/1544-6115.1390}
-#'
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
+#' `r mieco_refs('cao2011', 'cao2008', 'rohart2017')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
@@ -348,10 +335,7 @@ splsda <- function (
 #' `"log"`), so that new samples are normalized as the fit's were.
 #'
 #' @references
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
+#' `r mieco_refs('rohart2017')`
 #'
 #' @seealso [splsda()], [splsda_tune()]
 #'
@@ -555,10 +539,7 @@ predict.mieco_splsda <- function (
 #' of `cpus`, and for a given `seed`.
 #'
 #' @references
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
+#' `r mieco_refs('rohart2017')`
 #'
 #' @seealso [splsda()], [predict.mieco_splsda()]
 #'

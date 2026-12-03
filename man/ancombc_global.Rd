@@ -209,13 +209,9 @@ the fit's.
 
 }
 \references{
-Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of
-microbiomes with covariate adjustments and repeated measures. \emph{Nature
-Methods}, 21, 83–91.
+Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of microbiomes with covariate adjustments and repeated measures. \emph{Nature Methods}, 21, 83-91. \doi{10.1038/s41592-023-02092-7}
 
-Guo, W., Sarkar, S. K., & Peddada, S. D. (2010). Controlling false
-discoveries in multidimensional directional decisions, with applications
-to gene expression data on ordered categories. \emph{Biometrics}, 66, 485–492.
+Guo, W., Sarkar, S. K., & Peddada, S. D. (2010). Controlling false discoveries in multidimensional directional decisions, with applications to gene expression data on ordered categories. \emph{Biometrics}, 66, 485–492.
 }
 \seealso{
 \code{\link[=ancombc]{ancombc()}}, \code{\link[=structural_zeros]{structural_zeros()}}.

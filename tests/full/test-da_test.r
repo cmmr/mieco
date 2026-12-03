@@ -502,7 +502,7 @@
   # -----------------------------------------------------------------------
 
   df <- list_da_tests()
-  expect_identical(names(df), c('id', 'name', 'design', 'effect', 'base', 'zero_free_ok', 'signed', 'seed', 'tree', 'added'))
+  expect_identical(names(df), c('id', 'name', 'design', 'effect', 'base', 'zero_free_ok', 'signed', METHOD_INFO_COLS, 'seed', 'tree', 'added'))
   expect_identical(df$id[!df$signed], c('ancom', 'lefse', 'indicator_species'))
   expect_identical(sort(df$id), sort(c('ancom', 'ancombc', 'ancombc2', 'dirmult_ttest', 'dirmult_lm',
                                        'da_wilcoxon', 'da_ttest', 'da_lm', 'deseq2', 'deseq2_lrt', 'fastancom', 'linda', 'maaslin2', 'maaslin3', 'limma_voom', 'limma', 'edger', 'edger_lrt', 'edger_exact', 'metagenomeseq', 'metagenomeseq_zig',

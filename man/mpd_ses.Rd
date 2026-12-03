@@ -255,38 +255,19 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002).
-Phylogenies and community ecology. \emph{Annual Review of Ecology and
-Systematics}, 33, 475-505.
-\doi{10.1146/annurev.ecolsys.33.010802.150448}
+Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002). Phylogenies and community ecology. \emph{Annual Review of Ecology and Systematics}, 33, 475-505. \doi{10.1146/annurev.ecolsys.33.010802.150448}
 
-Webb, C. O., Ackerly, D. D., & Kembel, S. W. (2008). Phylocom: software
-for the analysis of phylogenetic community structure and trait
-evolution. \emph{Bioinformatics}, 24(18), 2098-2100.
-\doi{10.1093/bioinformatics/btn358}
+Webb, C. O., Ackerly, D. D., & Kembel, S. W. (2008). Phylocom: software for the analysis of phylogenetic community structure and trait evolution. \emph{Bioinformatics}, 24(18), 2098-2100. \doi{10.1093/bioinformatics/btn358}
 
-Kembel, S. W. (2009). Disentangling niche and neutral influences on
-community assembly: assessing the performance of community phylogenetic
-structure tests. \emph{Ecology Letters}, 12(9), 949-960.
-\doi{10.1111/j.1461-0248.2009.01354.x}
+Kembel, S. W. (2009). Disentangling niche and neutral influences on community assembly: assessing the performance of community phylogenetic structure tests. \emph{Ecology Letters}, 12(9), 949-960. \doi{10.1111/j.1461-0248.2009.01354.x}
 
-Hardy, O. J. (2008). Testing the spatial phylogenetic structure of local
-communities: statistical performances of different null models and test
-statistics on a locally neutral community. \emph{Journal of Ecology}, 96(5),
-914-926. \doi{10.1111/j.1365-2745.2008.01421.x}
+Hardy, O. J. (2008). Testing the spatial phylogenetic structure of local communities: statistical performances of different null models and test statistics on a locally neutral community. \emph{Journal of Ecology}, 96(5), 914-926. \doi{10.1111/j.1365-2745.2008.01421.x}
 
-Gotelli, N. J. (2000). Null model analysis of species co-occurrence
-patterns. \emph{Ecology}, 81(9), 2606-2621.
-\doi{10.1890/0012-9658(2000)081[2606:NMAOSC]2.0.CO;2}
+Gotelli, N. J. (2000). Null model analysis of species co-occurrence patterns. \emph{Ecology}, 81(9), 2606-2621. \doi{10.1890/0012-9658(2000)081[2606:NMAOSC]2.0.CO;2}
 
-Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-matrices: comments and new algorithms. \emph{Ecology}, 85(1), 86-92.
-\doi{10.1890/03-0101}
+Miklós, I., & Podani, J. (2004). Randomization of presence-absence matrices: comments and new algorithms. \emph{Ecology}, 85(1), 86-92. \doi{10.1890/03-0101}
 
-Tsirogiannis, C., Sandel, B., & Cheliotis, D. (2012). Efficient
-computation of popular phylogenetic tree measures. \emph{Algorithms in
-Bioinformatics} (WABI 2012), LNCS 7534, 30-43.
-\doi{10.1007/978-3-642-33122-0_3}
+Tsirogiannis, C., Sandel, B., & Cheliotis, D. (2012). Efficient computation of popular phylogenetic tree measures. \emph{Algorithms in Bioinformatics} (WABI 2012), LNCS 7534, 30-43. \doi{10.1007/978-3-642-33122-0_3}
 }
 \seealso{
 \code{\link[=mpd]{mpd()}}, \code{\link[=mntd]{mntd()}}; \code{\link[=faith]{faith()}}.

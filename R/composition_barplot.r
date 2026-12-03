@@ -174,23 +174,7 @@
 #'   drawn samples).
 #'
 #' @references
-#' Dahl, E. M., Neer, E., Bowie, K. R., Leung, E. T., & Karstens, L.
-#' (2022). microshades: an R package for improving color accessibility and
-#' organization of microbiome data. *Microbiology Resource Announcements*,
-#' 11, e00795-22. \doi{10.1128/mra.00795-22}
-#'
-#' Peeters, J., Bot, D. M., Rovelo Ruiz, G., & Aerts, J. (2024). Snowflake:
-#' visualizing microbiome abundance tables as multivariate bipartite graphs.
-#' *Frontiers in Bioinformatics*, 4, 1331043. \doi{10.3389/fbinf.2024.1331043}
-#'
-#' Cuisiniere, T., & Santos, M. M. (2024). StackbarExtended: a user-friendly
-#' stacked bar-plot representation incorporating phylogenetic information
-#' and microbiota differential abundance analysis. *F1000Research*.
-#' \doi{10.12688/f1000research.151662.1}
-#'
-#' Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J.
-#' (2017). Microbiome datasets are compositional: and this is not optional.
-#' *Frontiers in Microbiology*, 8, 2224. \doi{10.3389/fmicb.2017.02224}
+#' `r mieco_refs('dahl2022', 'peeters2024', 'cuisiniere2024', 'gloor2017')`
 #'
 #' @seealso [aitchison()], [pcoa()], [normalize()], [qmp_scale()]
 #'

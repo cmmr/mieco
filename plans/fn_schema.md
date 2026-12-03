@@ -459,3 +459,86 @@ Choices that a function refuses in some contexts (a tree-only plot of a
 result without a tree, `alternative = 'equivalence'` without an
 `lfc_threshold`, ...) are listed as "context" in `SCHEMA_PROBE_SKIP`.
 Some of these could become `when` conditions or `rules` in a later pass.
+
+
+## Part B as built (2026-12-03)
+
+The owner reviewed Part A and asked for Part B.
+
+### One references table
+
+- `R/references.r` holds every reference cited in the help pages, once:
+  446 of them, keyed by first author's surname and year (`bray1957`, with
+  a letter when that isn't enough, `chao2014a`; software by name,
+  `vegan`; three Legendre & Legendre sections keep their own keys).
+- Every `@references` block now reads `` `r mieco_refs('key', ...)` ``,
+  roxygen's inline code, so the help pages print the table's text. The
+  table was built from the 225 blocks that were there (642 entries);
+  where one work was written differently on different pages, one text
+  was kept: the one with a DOI and without `--`, and the commonest. 51
+  pages changed text: added DOIs and issue numbers, consistent dashes, a
+  few titles. Four were fixed by hand: Aitchison (1986) without the DOI
+  of a review of the book; Lin & Peddada (2024), "adjustments"; Pedregosa
+  et al. (2011) with its JMLR URL; Dos Santos et al. (2026), whose two
+  pages gave two titles (the longer was kept; **check it**).
+- `list_references(keys)` (exported) gives the table, each text parsed
+  into authors, year, title, source and DOI.
+  `tests/full/test-references.r` checks that every reference is cited by
+  some page, and that every dated one parses.
+
+### Registry columns
+
+Every lister (`list_methods()`, the `list_*()` of each registry,
+`list_metrics()`, `list_norms()`), and so the schema's choices, gains,
+before `seed`, `tree`, `added`:
+
+| Column | Source |
+|:--|:--|
+| `input` | `METHOD_INFO` (`R/method_info.r`), observed by `data-raw/method_input.r`, and checked again by `tests/full/test-method_info.r` |
+| `continuous`, `covariates`, `blocked`, `random` | computed from the functions and the schema (`groups`'s class, `design`, `strata` / `subjects`, the `formula` model's random effects) |
+| `cost` | `METHOD_INFO`, measured by `data-raw/method_cost.r` |
+| `draws`, `cpus` | computed from the functions' formals |
+| `citation` | `METHOD_INFO`: keys of `list_references()` |
+
+- **`input`**: `counts` (refuses non-integers, or models counts:
+  `int_only`, `zero_free_ok = FALSE`), `proportions` (the same result
+  when each sample of a zero-free table is scaled by its own factor),
+  `abundances` (neither), `absolute` (in the vocabulary, used by no
+  registered method yet), and `distances` / `values` for the methods of
+  `dist_ord()`, `dist_test()` and `alpha_test()`. The test reruns the
+  classification, so a method that changes behaviour fails it. Some are
+  empirical rather than theoretical: ANCOM-BC, LinDA and the PhILR
+  distance are scale-invariant in principle but not to 1e-6, so they are
+  `abundances`.
+- **`cost`**: the exponents of n and p, rounded to a half, from timings
+  at a base size (doubled until a run takes 50 ms) and at twice the
+  samples and twice the features, one thread. Permutations and draws are
+  held fixed (`draws` says which methods grow with them).
+- **`citation`**: the method's own paper(s), chosen from its help page's
+  references; empty for textbook tests (Welch's t-test, linear models,
+  the plain per-feature DA tests).
+- The registries' own columns stay; `int_only` and `zero_free_ok` are
+  checked against `input`.
+- Matchers (`match_*()`) are unchanged.
+
+### `tier` and `use_when`
+
+Proposed for all 179 methods (33 recommended, 74 standard, 72
+specialist) on a review page; **not committed until the owner approves
+each one** (the brief). They join `METHOD_INFO` when approved.
+
+### Topics
+
+- `R/topics.r`: `TOPICS` places every export (and every other page of
+  the reference index: `plot()` methods, datasets, topics) in a pkgdown
+  section and, for a function, under one README task;
+  `TOPIC_SECTIONS` and `TOPIC_TASKS` give the sections and tasks in
+  order. It was built from the README and `_pkgdown.yml` as they were.
+- `data-raw/topics.r` writes the README's "What's Included" table
+  (between `<!-- topics:start -->` and `<!-- topics:end -->`) and
+  `_pkgdown.yml`'s `reference:` block. The index now lists pages instead
+  of `has_concept()` selectors; the pages are the same.
+- `tests/full/test-topics.r` checks that every export is placed under a
+  task, every index entry is a page, and both files are as generated.
+- One new README task, "Programmatic access", for the listers,
+  `mieco_schema()`, `mieco_check()` and `list_references()`.

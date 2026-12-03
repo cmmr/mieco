@@ -129,12 +129,7 @@
 #' where `prcomp()` would stop with an error.
 #'
 #' @references
-#' Pearson, K. (1901). On lines and planes of closest fit to systems of
-#' points in space. *The London, Edinburgh, and Dublin Philosophical Magazine
-#' and Journal of Science*, 2(11), 559-572. \doi{10.1080/14786440109462720}
-#'
-#' Aitchison, J. (1983). Principal component analysis of compositional data.
-#' *Biometrika*, 70(1), 57-65. \doi{10.1093/biomet/70.1.57}
+#' `r mieco_refs('pearson1901', 'aitchison1983')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

@@ -79,10 +79,7 @@ For large datasets, standard matrix operations may be slow. See
     shannon_phylo(ex_counts, tree = ex_tree)
 }
 \references{
-Allen, B., Kon, M., & Bar-Yam, Y. (2009). A new phylogenetic diversity
-measure generalizing the Shannon index and its application to
-phyllostomid bats. \emph{American Naturalist}, 174(2), 236-243.
-\doi{10.1086/600101}
+Allen, B., Kon, M., & Bar-Yam, Y. (2009). A new phylogenetic diversity measure generalizing the Shannon index and its application to phyllostomid bats. \emph{American Naturalist}, 174(2), 236-243. \doi{10.1086/600101}
 }
 \seealso{
 \code{alpha_div()}, \code{\link[=shannon]{shannon()}}, \code{\link[=hill_phylo]{hill_phylo()}}, \code{\link[=root_midpoint]{root_midpoint()}},

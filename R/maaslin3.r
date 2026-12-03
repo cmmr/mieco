@@ -288,23 +288,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Nickols, W. A., Kuntz, T., Shen, J., et al. (2026). MaAsLin 3: refining
-#' and extending generalized multivariable linear models for meta-omic
-#' association discovery. *Nature Methods*, 23(3), 554-564.
-#' \doi{10.1038/s41592-025-02923-9}
-#'
-#' Mallick, H., Rahnavard, A., McIver, L. J., et al. (2021). Multivariable
-#' association discovery in population-scale meta-omics studies. *PLoS
-#' Computational Biology*, 17(11), e1009442.
-#' \doi{10.1371/journal.pcbi.1009442}
-#'
-#' Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting
-#' linear mixed-effects models using lme4. *Journal of Statistical
-#' Software*, 67(1), 1-48. \doi{10.18637/jss.v067.i01}
-#'
-#' Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017).
-#' lmerTest package: tests in linear mixed effects models. *Journal of
-#' Statistical Software*, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+#' `r mieco_refs('nickols2026', 'mallick2021', 'bates2015', 'kuznetsova2017')`
 #'
 #' @seealso [da_test()], [linda()], [da_lm()], [ancombc2()].
 #'

@@ -179,13 +179,9 @@ leaves out its upper end; the default \code{sizes} includes it.
 
 }
 \references{
-Cohen, J. (1988). \emph{Statistical Power Analysis for the Behavioral
-Sciences} (2nd ed.). Lawrence Erlbaum.
+Cohen, J. (1988). \emph{Statistical Power Analysis for the Behavioral Sciences} (2nd ed.). Lawrence Erlbaum.
 
-Rahman, G., McDonald, D., Gonzalez, A., Vázquez-Baeza, Y., Jiang, L.,
-et al. (2023). Determination of effect sizes for power analysis for
-microbiome studies using large microbiome databases. \emph{Genes}, 14, 1239.
-\doi{10.3390/genes14061239}
+Rahman, G., McDonald, D., Gonzalez, A., Vázquez-Baeza, Y., Jiang, L., et al. (2023). Determination of effect sizes for power analysis for microbiome studies using large microbiome databases. \emph{Genes}, 14, 1239. \doi{10.3390/genes14061239}
 }
 \seealso{
 \code{\link[=alpha_test]{alpha_test()}}, \code{\link[=permanova_power]{permanova_power()}}, \code{\link[=plot.mieco_power]{plot.mieco_power()}}

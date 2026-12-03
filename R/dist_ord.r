@@ -266,7 +266,7 @@ list_dist_ords <- function (
   df <- ORDINATIONS
 
   if (val == 'data.frame') {
-    df <- registry_table(df)
+    df <- registry_table(df, wrapper = 'dist_ord')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }

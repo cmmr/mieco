@@ -208,7 +208,7 @@ list_batch_corrections <- function (
   df <- BATCH_CORRECTIONS
 
   if (val == 'data.frame') {
-    df <- registry_table(df, '', 'batch')
+    df <- registry_table(df, '', 'batch', wrapper = 'batch_correct')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }

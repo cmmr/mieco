@@ -302,29 +302,7 @@
 #' ```
 #'
 #' @references
-#' Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A.,
-#' Knight, R., & Zengler, K. (2019). A novel sparse compositional technique
-#' reveals microbial perturbations. *mSystems*, 4(1), e00016-19.
-#' \doi{10.1128/mSystems.00016-19}
-#'
-#' Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and
-#' other compositional data analysis methods at controlling for uneven
-#' sequencing effort. *mSystems*, 11, e00930-26.
-#' \doi{10.1128/msystems.00930-26}
-#'
-#' Schloss, P. D. (2024). Rarefaction is currently the best approach to
-#' control for uneven sequencing effort in amplicon sequence analyses.
-#' *mSphere*, 9, e00354-23. \doi{10.1128/msphere.00354-23}
-#'
-#' Keshavan, R. H., Montanari, A., & Oh, S. (2010). Matrix completion from a
-#' few entries. *IEEE Transactions on Information Theory*, 56(6), 2980-2998.
-#' \doi{10.1109/TIT.2010.2046205}
-#'
-#' Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-#' Chapman & Hall, London.
-#'
-#' Martino, C. (2019). *gemelli* (Python package, version 0.0.13). BSD
-#' 3-Clause License. \url{https://pypi.org/project/gemelli/}
+#' `r mieco_refs('martino2019a', 'schloss2026', 'schloss2024', 'keshavan2010', 'aitchison1986', 'martino2019b')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

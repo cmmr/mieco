@@ -155,15 +155,9 @@ For large datasets, standard matrix operations may be slow. See
     soergel_balanced(ex_counts, norm = 'percent')
 }
 \references{
-Baselga, A. (2013). Separating the two components of abundance-based
-dissimilarity: balanced changes in abundance vs. abundance gradients.
-\emph{Methods in Ecology and Evolution}, 4, 552-557.
-\doi{10.1111/2041-210X.12029}
+Baselga, A. (2013). Separating the two components of abundance-based dissimilarity: balanced changes in abundance vs. abundance gradients. \emph{Methods in Ecology and Evolution}, 4, 552-557. \doi{10.1111/2041-210X.12029}
 
-Baselga, A. (2017). Partitioning abundance-based multiple-site
-dissimilarity into components: balanced variation in abundance and
-abundance gradients. \emph{Methods in Ecology and Evolution}, 8, 799-808.
-\doi{10.1111/2041-210X.12693}
+Baselga, A. (2017). Partitioning abundance-based multiple-site dissimilarity into components: balanced variation in abundance and abundance gradients. \emph{Methods in Ecology and Evolution}, 8, 799-808. \doi{10.1111/2041-210X.12693}
 }
 \seealso{
 \code{\link[=beta_partition]{beta_partition()}} for the three matrices of a family at once,

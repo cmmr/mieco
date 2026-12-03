@@ -361,43 +361,21 @@ duplicates dropped.
 
 }
 \references{
-Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell,
-R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill
-numbers: a framework for sampling and estimation in species diversity
-studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
+Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell, R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill numbers: a framework for sampling and estimation in species diversity studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
 
-Chao, A., & Jost, L. (2012). Coverage-based rarefaction and extrapolation:
-standardizing samples by completeness rather than size. \emph{Ecology}, 93,
-2533--2547. \doi{10.1890/11-1952.1}
+Chao, A., & Jost, L. (2012). Coverage-based rarefaction and extrapolation: standardizing samples by completeness rather than size. \emph{Ecology}, 93, 2533-2547. \doi{10.1890/11-1952.1}
 
-Chao, A., Wang, Y. T., & Jost, L. (2013). Entropy and the species
-accumulation curve: a novel entropy estimator via discovery rates of new
-species. \emph{Methods in Ecology and Evolution}, 4, 1091--1100.
-\doi{10.1111/2041-210X.12108}
+Chao, A., Wang, Y. T., & Jost, L. (2013). Entropy and the species accumulation curve: a novel entropy estimator via discovery rates of new species. \emph{Methods in Ecology and Evolution}, 4, 1091--1100. \doi{10.1111/2041-210X.12108}
 
-Hsieh, T. C., Ma, K. H., & Chao, A. (2016). iNEXT: an R package for
-rarefaction and extrapolation of species diversity (Hill numbers).
-\emph{Methods in Ecology and Evolution}, 7, 1451--1456.
-\doi{10.1111/2041-210X.12613}
+Hsieh, T. C., Ma, K. H., & Chao, A. (2016). iNEXT: an R package for rarefaction and extrapolation of species diversity (Hill numbers). \emph{Methods in Ecology and Evolution}, 7, 1451--1456. \doi{10.1111/2041-210X.12613}
 
-Chao, A., Thorn, S., Chiu, C.-H., Moyes, F., Hu, K.-H., Chazdon, R. L.,
-Wu, J., Magnago, L. F. S., Dornelas, M., Zelený, D., Colwell, R. K., &
-Magurran, A. E. (2023). Rarefaction and extrapolation with beta diversity
-under a framework of Hill numbers: the iNEXT.beta3D standardization.
-\emph{Ecological Monographs}, 93, e1588. \doi{10.1002/ecm.1588}
+Chao, A., Thorn, S., Chiu, C.-H., Moyes, F., Hu, K.-H., Chazdon, R. L., Wu, J., Magnago, L. F. S., Dornelas, M., Zelený, D., Colwell, R. K., & Magurran, A. E. (2023). Rarefaction and extrapolation with beta diversity under a framework of Hill numbers: the iNEXT.beta3D standardization. \emph{Ecological Monographs}, 93, e1588. \doi{10.1002/ecm.1588}
 
-Chao, A. (1984). Nonparametric estimation of the number of classes in a
-population. \emph{Scandinavian Journal of Statistics}, 11, 265--270.
+Chao, A. (1984). Nonparametric estimation of the number of classes in a population. \emph{Scandinavian Journal of Statistics}, 11, 265-270.
 
-Chao, A. (1987). Estimating the population size for capture-recapture data
-with unequal catchability. \emph{Biometrics}, 43, 783--791.
-\doi{10.2307/2531532}
+Chao, A. (1987). Estimating the population size for capture-recapture data with unequal catchability. \emph{Biometrics}, 43(4), 783-791. \doi{10.2307/2531532}
 
-Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X., Chazdon,
-R. L., & Longino, J. T. (2012). Models and estimators linking
-individual-based and sample-based rarefaction, extrapolation and
-comparison of assemblages. \emph{Journal of Plant Ecology}, 5, 3--21.
-\doi{10.1093/jpe/rtr044}
+Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X., Chazdon, R. L., & Longino, J. T. (2012). Models and estimators linking individual-based and sample-based rarefaction, extrapolation and comparison of assemblages. \emph{Journal of Plant Ecology}, 5, 3--21. \doi{10.1093/jpe/rtr044}
 }
 \seealso{
 \code{\link[=plot.mieco_hill_extrapolation]{plot.mieco_hill_extrapolation()}}, \code{\link[=rarefaction_curve]{rarefaction_curve()}},

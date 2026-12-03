@@ -140,9 +140,7 @@ time points.
 
 }
 \references{
-Matthews, J. N. S., Altman, D. G., Campbell, M. J., & Royston, P. (1990).
-Analysis of serial measurements in medical research. \emph{BMJ}, 300,
-230-235. \doi{10.1136/bmj.300.6719.230}
+Matthews, J. N. S., Altman, D. G., Campbell, M. J., & Royston, P. (1990). Analysis of serial measurements in medical research. \emph{BMJ}, 300, 230-235. \doi{10.1136/bmj.300.6719.230}
 }
 \seealso{
 \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}} and \code{\link[=alpha_ttest]{alpha_ttest()}} to compare the groups'

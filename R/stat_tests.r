@@ -360,7 +360,7 @@ list_dist_tests <- function (
 
 
   if (val == 'data.frame') {
-    df <- registry_table(df)
+    df <- registry_table(df, wrapper = 'dist_test')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }
@@ -393,6 +393,7 @@ match_dist_test <- function (test, groups = NULL) {
   if (is.na(test))         stop_input('`test` must not be NA', arg = 'test')
 
   df <- list_dist_tests(groups = groups)
+  df <- df[, setdiff(names(df), METHOD_INFO_COLS), drop = FALSE]
 
   # Exact match
   if (test %in% df$id)

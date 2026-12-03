@@ -210,29 +210,15 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of
-microbiomes with covariate adjustment and repeated measures. \emph{Nature
-Methods}, 21, 83-91. \doi{10.1038/s41592-023-02092-7}
+Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of microbiomes with covariate adjustments and repeated measures. \emph{Nature Methods}, 21, 83-91. \doi{10.1038/s41592-023-02092-7}
 
-Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating
-scale uncertainty in microbiome and gene expression analysis as an
-extension of normalization. \emph{Genome Biology}, 26, 139.
-\doi{10.1186/s13059-025-03609-3}
+Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating scale uncertainty in microbiome and gene expression analysis as an extension of normalization. \emph{Genome Biology}, 26, 139. \doi{10.1186/s13059-025-03609-3}
 
-Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
-(2026). Not every gene is special: modelling scale controls the false
-discovery rate. \emph{PLoS Computational Biology}, 22(9), e1014728.
-\doi{10.1371/journal.pcbi.1014728}
+Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B. (2026). Not every gene is special: modelling scale controls the false discovery rate when analysing high-throughput sequencing data. \emph{PLOS Computational Biology}, 22(9), e1014728. \doi{10.1371/journal.pcbi.1014728}
 
-McGovern, K. C., Nixon, M. P., & Silverman, J. D. (2023). Addressing
-erroneous scale assumptions in microbe and gene set enrichment analysis.
-\emph{PLoS Computational Biology}, 19(11), e1011659.
-\doi{10.1371/journal.pcbi.1011659}
+McGovern, K. C., Nixon, M. P., & Silverman, J. D. (2023). Addressing erroneous scale assumptions in microbe and gene set enrichment analysis. \emph{PLoS Computational Biology}, 19(11), e1011659. \doi{10.1371/journal.pcbi.1011659}
 
-Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-methods provide more replicable results in microbial differential
-abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
-\doi{10.1093/bib/bbaf130}
+Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods provide more replicable results in microbial differential abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130. \doi{10.1093/bib/bbaf130}
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=plot.mieco_da_sensitivity]{plot.mieco_da_sensitivity()}};

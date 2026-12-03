@@ -168,27 +168,7 @@
 #' \eqn{n - 1}.
 #'
 #' @references
-#' Cailliez, F. (1983). The analytical solution of the additive constant
-#' problem. *Psychometrika*, 48(2), 305-308. \doi{10.1007/BF02294026}
-#'
-#' Gower, J. C. (1966). Some distance properties of latent root and vector
-#' methods used in multivariate analysis. *Biometrika*, 53(3-4), 325-338.
-#' \doi{10.1093/biomet/53.3-4.325}
-#'
-#' Gower, J. C., & Legendre, P. (1986). Metric and Euclidean properties of
-#' dissimilarity coefficients. *Journal of Classification*, 3(1), 5-48.
-#' \doi{10.1007/BF01896809}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd English ed.,
-#' sec. 9.3). Elsevier.
-#'
-#' Lingoes, J. C. (1971). Some boundary conditions for a monotone analysis of
-#' symmetric matrices. *Psychometrika*, 36(2), 195-203.
-#' \doi{10.1007/BF02291398}
-#'
-#' Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large
-#' symmetric eigenvalue problems. *SIAM Journal on Matrix Analysis and
-#' Applications*, 22(2), 602-616. \doi{10.1137/S0895479898334605}
+#' `r mieco_refs('cailliez1983', 'gower1966', 'gower1986', 'legendre2012_s9_3', 'lingoes1971', 'wu2000')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

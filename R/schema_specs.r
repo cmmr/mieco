@@ -234,6 +234,7 @@ PARAM_SPECS <- list(
   n            = INT1,
   fn           = arg('string', note = 'A name from `names(mieco_schema())`.'),
   args         = arg('list', r_only = TRUE),
+  keys         = arg('string', max_n = NA, note = 'Keys of list_references().'),
 
   # Plots.
   legend       = LEGEND,
@@ -911,6 +912,7 @@ FN_RETURNS <- list(
   list_dist_ords = c('data.frame'),
   list_dist_tests = c('data.frame'),
   list_feature_assocs = c('data.frame'),
+  list_references = c('data.frame'),
   list_methods = c('data.frame'),
   list_metrics = c('data.frame'),
   list_norms = c('data.frame'),

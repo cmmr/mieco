@@ -141,12 +141,7 @@ as a data frame.
     attr(x, 'strategies')
 }
 \references{
-Ling, W., Lu, J., Zhao, N., Lulla, A., Plantinga, A. M., Fu, W., Zhang,
-A., Liu, H., Song, H., Li, Z., Chen, J., Randolph, T. W., Koay, W. L. A.,
-White, J. R., Launer, L. J., Fodor, A. A., Meyer, K. A., & Wu, M. C.
-(2022). Batch effects removal for microbiome data via conditional
-quantile regression. \emph{Nature Communications}, 13, 5418.
-\doi{10.1038/s41467-022-33071-9}
+Ling, W., Lu, J., Zhao, N., Lulla, A., Plantinga, A. M., Fu, W., Zhang, A., Liu, H., Song, H., Li, Z., Chen, J., Randolph, T. W., Koay, W. L. A., White, J. R., Launer, L. J., Fodor, A. A., Meyer, K. A., & Wu, M. C. (2022). Batch effects removal for microbiome data via conditional quantile regression. \emph{Nature Communications}, 13, 5418. \doi{10.1038/s41467-022-33071-9}
 }
 \seealso{
 \code{\link[=conqur]{conqur()}}

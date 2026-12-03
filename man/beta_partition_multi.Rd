@@ -114,18 +114,11 @@ in their input order; \code{sd} is the standard deviation of the draws, as
     plot(bm)
 }
 \references{
-Baselga, A. (2010). Partitioning the turnover and nestedness components
-of beta diversity. \emph{Global Ecology and Biogeography}, 19, 134-143.
-\doi{10.1111/j.1466-8238.2009.00490.x}
+Baselga, A. (2010). Partitioning the turnover and nestedness components of beta diversity. \emph{Global Ecology and Biogeography}, 19, 134-143. \doi{10.1111/j.1466-8238.2009.00490.x}
 
-Baselga, A. (2012). The relationship between species replacement,
-dissimilarity derived from nestedness, and nestedness. \emph{Global Ecology
-and Biogeography}, 21, 1223-1232. \doi{10.1111/j.1466-8238.2011.00756.x}
+Baselga, A. (2012). The relationship between species replacement, dissimilarity derived from nestedness, and nestedness. \emph{Global Ecology and Biogeography}, 21, 1223-1232. \doi{10.1111/j.1466-8238.2011.00756.x}
 
-Baselga, A. (2017). Partitioning abundance-based multiple-site
-dissimilarity into components: balanced variation in abundance and
-abundance gradients. \emph{Methods in Ecology and Evolution}, 8, 799-808.
-\doi{10.1111/2041-210X.12693}
+Baselga, A. (2017). Partitioning abundance-based multiple-site dissimilarity into components: balanced variation in abundance and abundance gradients. \emph{Methods in Ecology and Evolution}, 8, 799-808. \doi{10.1111/2041-210X.12693}
 }
 \seealso{
 \code{\link[=beta_partition]{beta_partition()}} for every pair of samples.

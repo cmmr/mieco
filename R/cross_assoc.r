@@ -196,25 +196,7 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
-#' rate: a practical and powerful approach to multiple testing. *Journal of
-#' the Royal Statistical Society B*, 57, 289–300.
-#' \doi{10.1111/j.2517-6161.1995.tb02031.x}
-#'
-#' Kendall, M. G. (1970). *Rank Correlation Methods* (4th ed.). Griffin.
-#'
-#' Knight, W. R. (1966). A computer method for calculating Kendall's tau
-#' with ungrouped data. *Journal of the American Statistical Association*,
-#' 61, 436–439. \doi{10.1080/01621459.1966.10480879}
-#'
-#' Spearman, C. (1904). The proof and measurement of association between
-#' two things. *American Journal of Psychology*, 15, 72–101.
-#' \doi{10.2307/1412159}
-#'
-#' ter Braak, C. J. F. (1992). Permutation versus bootstrap significance
-#' tests in multiple regression and ANOVA. In K.-H. Jöckel, G. Rothe, &
-#' W. Sendler (Eds.), *Bootstrapping and Related Techniques* (pp. 79–86).
-#' Springer.
+#' `r mieco_refs('benjamini1995', 'kendall1970', 'knight1966', 'spearman1904', 'braak1992')`
 #'
 #' @seealso [plot.mieco_cross_assoc()]; [feature_assoc()], [rho_p()] and
 #'   [sparcc()] for associations between the features of one table;

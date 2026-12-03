@@ -242,12 +242,9 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Pearson, K. (1901). On lines and planes of closest fit to systems of
-points in space. \emph{The London, Edinburgh, and Dublin Philosophical Magazine
-and Journal of Science}, 2(11), 559-572. \doi{10.1080/14786440109462720}
+Pearson, K. (1901). On lines and planes of closest fit to systems of points in space. \emph{The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science}, 2(11), 559-572. \doi{10.1080/14786440109462720}
 
-Aitchison, J. (1983). Principal component analysis of compositional data.
-\emph{Biometrika}, 70(1), 57-65. \doi{10.1093/biomet/70.1.57}
+Aitchison, J. (1983). Principal component analysis of compositional data. \emph{Biometrika}, 70(1), 57-65. \doi{10.1093/biomet/70.1.57}
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=aitchison]{aitchison()}}, \code{stats::prcomp()}

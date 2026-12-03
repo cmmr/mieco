@@ -232,19 +232,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Streitberg, B., & Rohmel, J. (1986). Exact distributions for
-#' permutation and rank tests: an introduction to some recently published
-#' algorithms. *Statistical Software Newsletter*, 12, 10-17.
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment in
-#' human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
-#' \doi{10.1093/bib/bbaf130}
+#' `r mieco_refs('streitberg1986', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [da_test()], [ancombc()], [dirmult_ttest()], [ancom()],
 #'   [normalize()], [replace_zeros()].

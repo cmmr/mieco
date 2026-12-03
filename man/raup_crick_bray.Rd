@@ -173,21 +173,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Chase, J. M., Kraft, N. J. B., Smith, K. G., Vellend, M., & Inouye, B.
-D. (2011). Using null models to disentangle variation in community
-dissimilarity from variation in alpha-diversity. \emph{Ecosphere}, 2(2),
-art24. \doi{10.1890/ES10-00117.1}
+Chase, J. M., Kraft, N. J. B., Smith, K. G., Vellend, M., & Inouye, B. D. (2011). Using null models to disentangle variation in community dissimilarity from variation in alpha-diversity. \emph{Ecosphere}, 2(2), art24. \doi{10.1890/ES10-00117.1}
 
-Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W.,
-Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying
-community assembly processes and identifying features that impose them.
-\emph{ISME Journal}, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
+Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W., Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying community assembly processes and identifying features that impose them. \emph{ISME Journal}, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
 
-Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y.,
-Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative
-framework reveals ecological drivers of grassland microbial community
-assembly in response to warming. \emph{Nature Communications}, 11, 4717.
-\doi{10.1038/s41467-020-18560-z}
+Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y., Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative framework reveals ecological drivers of grassland microbial community assembly in response to warming. \emph{Nature Communications}, 11, 4717. \doi{10.1038/s41467-020-18560-z}
 }
 \seealso{
 \code{\link[=assembly_processes]{assembly_processes()}}, \code{\link[=beta_nti]{beta_nti()}}, \code{\link[=raup_crick]{raup_crick()}}, \code{\link[=bray]{bray()}}.

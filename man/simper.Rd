@@ -223,14 +223,9 @@ be sure.
     mean(as.matrix(bray(ex_counts))[1:2, 3:4])
 }
 \references{
-Clarke, K. R. (1993). Non-parametric multivariate analyses of changes in
-community structure. \emph{Australian Journal of Ecology}, 18, 117-143.
-\doi{10.1111/j.1442-9993.1993.tb00438.x}
+Clarke, K. R. (1993). Non-parametric multivariate analyses of changes in community structure. \emph{Australian Journal of Ecology}, 18(1), 117-143. \doi{10.1111/j.1442-9993.1993.tb00438.x}
 
-Warton, D. I., Wright, S. T., & Wang, Y. (2012). Distance-based
-multivariate analyses confound location and dispersion effects.
-\emph{Methods in Ecology and Evolution}, 3, 89-101.
-\doi{10.1111/j.2041-210X.2011.00127.x}
+Warton, D. I., Wright, S. T., & Wang, Y. (2012). Distance-based multivariate analyses confound location and dispersion effects. \emph{Methods in Ecology and Evolution}, 3(1), 89-101. \doi{10.1111/j.2041-210X.2011.00127.x}
 }
 \seealso{
 \code{\link[=permdisp]{permdisp()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=bray]{bray()}}

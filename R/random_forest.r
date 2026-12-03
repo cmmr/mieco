@@ -264,36 +264,7 @@
 #' `class_weight` and `n_folds`.
 #'
 #' @references
-#'
-#' Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
-#' \doi{10.1023/A:1010933404324}
-#'
-#' Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984).
-#' *Classification and Regression Trees*. Wadsworth.
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825-2830.
-#'
-#' Bokulich, N. A., Dillon, M. R., Bolyen, E., Kaehler, B. D., Huttley,
-#' G. A., & Caporaso, J. G. (2018). q2-sample-classifier: machine-learning
-#' tools for microbiome classification and regression. *Journal of Open
-#' Source Software*, 3, 934. \doi{10.21105/joss.00934}
-#'
-#' Strobl, C., Boulesteix, A.-L., Zeileis, A., & Hothorn, T. (2007). Bias in
-#' random forest variable importance measures. *BMC Bioinformatics*, 8, 25.
-#' \doi{10.1186/1471-2105-8-25}
-#'
-#' Subramanian, S., et al. (2014). Persistent gut microbiota immaturity in
-#' malnourished Bangladeshi children. *Nature*, 510, 417-421.
-#' \doi{10.1038/nature13421}
-#'
-#' Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-#' normalizations outperform compositional data transformations in machine
-#' learning applications. *Microbiome*, 12, 45.
-#' \doi{10.1186/s40168-023-01747-z}
-#'
-#' Fawcett, T. (2006). An introduction to ROC analysis. *Pattern
-#' Recognition Letters*, 27, 861-874. \doi{10.1016/j.patrec.2005.10.010}
+#' `r mieco_refs('breiman2001', 'breiman1984', 'pedregosa2011', 'bokulich2018b', 'strobl2007', 'subramanian2014', 'yerke2024', 'fawcett2006')`
 #'
 #' @seealso [predict.mieco_random_forest()], [plot.mieco_random_forest()],
 #'   [plsda()], [lda()]

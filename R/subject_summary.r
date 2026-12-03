@@ -99,9 +99,7 @@
 #' time points.
 #'
 #' @references
-#' Matthews, J. N. S., Altman, D. G., Campbell, M. J., & Royston, P. (1990).
-#' Analysis of serial measurements in medical research. *BMJ*, 300,
-#' 230-235. \doi{10.1136/bmj.300.6719.230}
+#' `r mieco_refs('matthews1990')`
 #'
 #' @seealso [alpha_wilcoxon()] and [alpha_ttest()] to compare the groups'
 #'   summaries; [alpha_lm()] with `(1 | subject)` for a mixed model of the

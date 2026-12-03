@@ -137,18 +137,7 @@
 #' [count_ord()], to be sure.
 #'
 #' @references
-#' Pavoine, S., Dufour, A.-B., & Chessel, D. (2004). From dissimilarities
-#' among species to dissimilarities among communities: a double principal
-#' coordinate analysis. *Journal of Theoretical Biology*, 228(4), 523-537.
-#' \doi{10.1016/j.jtbi.2004.02.014}
-#'
-#' Rao, C. R. (1982). Diversity and dissimilarity coefficients: a unified
-#' approach. *Theoretical Population Biology*, 21(1), 24-43.
-#' \doi{10.1016/0040-5809(82)90004-1}
-#'
-#' Purdom, E. (2011). Analysis of a data matrix and a graph: metagenomic
-#' data and the phylogenetic tree. *The Annals of Applied Statistics*,
-#' 5(4), 2326-2358. \doi{10.1214/10-AOAS402}
+#' `r mieco_refs('pavoine2004', 'rao1982', 'purdom2011')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

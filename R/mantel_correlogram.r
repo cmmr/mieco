@@ -171,24 +171,7 @@
 #'   which every class shares.
 #'
 #' @references
-#' Borcard, D., & Legendre, P. (2012). Is the Mantel correlogram powerful
-#' enough to be useful in ecological analysis? A simulation study.
-#' *Ecology*, 93(6), 1473-1481. \doi{10.1890/11-1737.1}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.),
-#' section 13.1. Elsevier.
-#'
-#' Oden, N. L., & Sokal, R. R. (1986). Directional autocorrelation: an
-#' extension of spatial correlograms to two dimensions. *Systematic
-#' Zoology*, 35(4), 608-617. \doi{10.2307/2413124}
-#'
-#' Sokal, R. R. (1986). Spatial data analysis and historical processes. In
-#' E. Diday et al. (Eds.), *Data analysis and informatics IV* (pp. 29-43).
-#' North-Holland.
-#'
-#' Sturges, H. A. (1926). The choice of a class interval. *Journal of the
-#' American Statistical Association*, 21(153), 65-66.
-#' \doi{10.1080/01621459.1926.10502161}
+#' `r mieco_refs('borcard2012', 'legendre2012_s13_1', 'oden1986', 'sokal1986', 'sturges1926')`
 #'
 #' @seealso [mantel()], [mantel_partial()], [mantel_regression()], [plot.mieco_mantel_correlogram()]
 #'

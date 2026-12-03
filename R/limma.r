@@ -195,48 +195,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Smyth, G. K. (2004). Linear models and empirical Bayes methods for
-#' assessing differential expression in microarray experiments.
-#' *Statistical Applications in Genetics and Molecular Biology*, 3(1),
-#' Article 3. \doi{10.2202/1544-6115.1027}
-#'
-#' Law, C. W., Chen, Y., Shi, W., & Smyth, G. K. (2014). voom: precision
-#' weights unlock linear model analysis tools for RNA-seq read counts.
-#' *Genome Biology*, 15, R29. \doi{10.1186/gb-2014-15-2-r29}
-#'
-#' Ritchie, M. E., Phipson, B., Wu, D., Hu, Y., Law, C. W., Shi, W., &
-#' Smyth, G. K. (2015). limma powers differential expression analyses for
-#' RNA-sequencing and microarray studies. *Nucleic Acids Research*, 43,
-#' e47. \doi{10.1093/nar/gkv007}
-#'
-#' Phipson, B., Lee, S., Majewski, I. J., Alexander, W. S., & Smyth, G. K.
-#' (2016). Robust hyperparameter estimation protects against hypervariable
-#' genes and improves power to detect differential expression. *Annals of
-#' Applied Statistics*, 10, 946-963. \doi{10.1214/16-AOAS920}
-#'
-#' Chen, Y., Lun, A. T. L., & Smyth, G. K. (2016). From reads to genes to
-#' pathways: differential expression analysis of RNA-Seq experiments using
-#' Rsubread and the edgeR quasi-likelihood pipeline. *F1000Research*, 5,
-#' 1438. \doi{10.12688/f1000research.8987.2}
-#'
-#' Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method
-#' for differential expression analysis of RNA-seq data. *Genome Biology*,
-#' 11, R25. \doi{10.1186/gb-2010-11-3-r25}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken
-#' promise: microbiome differential abundance methods do not control the
-#' false discovery rate. *Briefings in Bioinformatics*, 20, 210-221.
-#' \doi{10.1093/bib/bbx104}
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment in
-#' human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
+#' `r mieco_refs('smyth2004', 'law2014', 'ritchie2015', 'phipson2016', 'chen2016a', 'robinson2010b', 'nearing2022', 'hawinkel2019', 'wirbel2024')`
 #'
 #' @seealso [da_test()], [da_lm()], [deseq2()], [da_sensitivity()],
 #'   [size_factors()], [plot.mieco_limma_voom()].

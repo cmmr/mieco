@@ -354,18 +354,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Zhang, Y., Parmigiani, G., & Johnson, W. E. (2020). ComBat-seq: batch
-#' effect adjustment for RNA-seq count data. *NAR Genomics and
-#' Bioinformatics*, 2, lqaa078. \doi{10.1093/nargab/lqaa078}
-#'
-#' McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential
-#' expression analysis of multifactor RNA-Seq experiments with respect to
-#' biological variation. *Nucleic Acids Research*, 40, 4288–4297.
-#' \doi{10.1093/nar/gks042}
-#'
-#' Cox, D. R., & Reid, N. (1987). Parameter orthogonality and approximate
-#' conditional inference. *Journal of the Royal Statistical Society B*, 49,
-#' 1–39. \doi{10.1111/j.2517-6161.1987.tb01422.x}
+#' `r mieco_refs('zhang2020', 'mccarthy2012', 'cox1987')`
 #'
 #' @seealso [batch_correct()]; [mmuphin()], [conqur()];
 #'   [plot.mieco_batch()].

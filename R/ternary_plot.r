@@ -229,22 +229,7 @@
 #'     join, with the same five columns.
 #'
 #' @references
-#' Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-#' Chapman & Hall.
-#'
-#' von Eynatten, H., Pawlowsky-Glahn, V., & Egozcue, J. J. (2002).
-#' Understanding perturbation on the simplex: a simple method to better
-#' visualize and interpret compositional data in ternary diagrams.
-#' *Mathematical Geology*, 34, 249-257. \doi{10.1023/A:1014826205533}
-#'
-#' Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal,
-#' C. (2003). Isometric logratio transformations for compositional data
-#' analysis. *Mathematical Geology*, 35, 279-300.
-#' \doi{10.1023/A:1023818214614}
-#'
-#' Hamilton, N. E., & Ferry, M. (2018). ggtern: ternary diagrams using
-#' ggplot2. *Journal of Statistical Software*, 87(3).
-#' \doi{10.18637/jss.v087.c03}
+#' `r mieco_refs('aitchison1986', 'eynatten2002', 'egozcue2003', 'hamilton2018')`
 #'
 #' @seealso [composition_plot()], [ilr()], [balance()], [log_ratio()]
 #'

@@ -136,15 +136,7 @@
 #' call either as `mieco::dbmem()` or `adespatial::dbmem()`.
 #'
 #' @references
-#' Borcard, D., & Legendre, P. (2002). All-scale spatial analysis of
-#' ecological data by means of principal coordinates of neighbour matrices.
-#' *Ecological Modelling*, 153(1-2), 51-68.
-#' \doi{10.1016/S0304-3800(01)00501-4}
-#'
-#' Dray, S., Legendre, P., & Peres-Neto, P. R. (2006). Spatial modelling: a
-#' comprehensive framework for principal coordinate analysis of neighbour
-#' matrices (PCNM). *Ecological Modelling*, 196(3-4), 483-493.
-#' \doi{10.1016/j.ecolmodel.2006.02.015}
+#' `r mieco_refs('borcard2002', 'dray2006')`
 #'
 #' @seealso [moran_i()], which tests a variable for spatial
 #'   autocorrelation; [forward_select()] and [varpart()], which use MEMs as

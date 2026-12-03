@@ -152,31 +152,17 @@ For large datasets, standard matrix operations may be slow. See
       as.vector(jaccard(ex_counts)) )
 }
 \references{
-Baselga, A. (2010). Partitioning the turnover and nestedness components
-of beta diversity. \emph{Global Ecology and Biogeography}, 19, 134-143.
-\doi{10.1111/j.1466-8238.2009.00490.x}
+Baselga, A. (2010). Partitioning the turnover and nestedness components of beta diversity. \emph{Global Ecology and Biogeography}, 19, 134-143. \doi{10.1111/j.1466-8238.2009.00490.x}
 
-Baselga, A. (2012). The relationship between species replacement,
-dissimilarity derived from nestedness, and nestedness. \emph{Global Ecology
-and Biogeography}, 21, 1223-1232. \doi{10.1111/j.1466-8238.2011.00756.x}
+Baselga, A. (2012). The relationship between species replacement, dissimilarity derived from nestedness, and nestedness. \emph{Global Ecology and Biogeography}, 21, 1223-1232. \doi{10.1111/j.1466-8238.2011.00756.x}
 
-Lennon, J. J., Koleff, P., Greenwood, J. J. D., & Gaston, K. J. (2001).
-The geographical structure of British bird distributions: diversity,
-spatial turnover and scale. \emph{Journal of Animal Ecology}, 70, 966-979.
-\doi{10.1046/j.0021-8790.2001.00563.x}
+Lennon, J. J., Koleff, P., Greenwood, J. J. D., & Gaston, K. J. (2001). The geographical structure of British bird distributions: diversity, spatial turnover and scale. \emph{Journal of Animal Ecology}, 70, 966-979. \doi{10.1046/j.0021-8790.2001.00563.x}
 
-Podani, J., & Schmera, D. (2011). A new conceptual and methodological
-framework for exploring and explaining pattern in presence-absence data.
-\emph{Oikos}, 120, 1625-1638. \doi{10.1111/j.1600-0706.2011.19451.x}
+Podani, J., & Schmera, D. (2011). A new conceptual and methodological framework for exploring and explaining pattern in presence-absence data. \emph{Oikos}, 120, 1625-1638. \doi{10.1111/j.1600-0706.2011.19451.x}
 
-Carvalho, J. C., Cardoso, P., & Gomes, P. (2012). Determining the
-relative roles of species replacement and species richness differences
-in generating beta-diversity patterns. \emph{Global Ecology and
-Biogeography}, 21, 760-771. \doi{10.1111/j.1466-8238.2011.00694.x}
+Carvalho, J. C., Cardoso, P., & Gomes, P. (2012). Determining the relative roles of species replacement and species richness differences in generating beta-diversity patterns. \emph{Global Ecology and Biogeography}, 21, 760-771. \doi{10.1111/j.1466-8238.2011.00694.x}
 
-Baselga, A., & Leprieur, F. (2015). Comparing methods to separate
-components of beta diversity. \emph{Methods in Ecology and Evolution}, 6,
-1069-1079. \doi{10.1111/2041-210X.12388}
+Baselga, A., & Leprieur, F. (2015). Comparing methods to separate components of beta diversity. \emph{Methods in Ecology and Evolution}, 6, 1069-1079. \doi{10.1111/2041-210X.12388}
 }
 \seealso{
 \code{\link[=beta_partition]{beta_partition()}} for the three matrices of a family at once,

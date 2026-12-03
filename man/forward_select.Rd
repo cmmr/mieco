@@ -282,9 +282,7 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Blanchet, F. G., Legendre, P., & Borcard, D. (2008). Forward selection
-of explanatory variables. \emph{Ecology}, 89, 2623-2632.
-\doi{10.1890/07-0986.1}
+Blanchet, F. G., Legendre, P., & Borcard, D. (2008). Forward selection of explanatory variables. \emph{Ecology}, 89, 2623-2632. \doi{10.1890/07-0986.1}
 }
 \seealso{
 \code{\link[=varpart]{varpart()}}, \code{\link[=rda]{rda()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=bioenv]{bioenv()}}

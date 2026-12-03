@@ -99,13 +99,9 @@ For large datasets, standard matrix operations may be slow. See
     bwpd(ex_counts, tree = ex_tree, theta = 1)
 }
 \references{
-McCoy, C. O., & Matsen, F. A. (2013). Abundance-weighted phylogenetic
-diversity measures distinguish microbial community states and are robust
-to sampling depth. \emph{PeerJ}, 1, e157. \doi{10.7717/peerj.157}
+McCoy, C. O., & Matsen, F. A. (2013). Abundance-weighted phylogenetic diversity measures distinguish microbial community states and are robust to sampling depth. \emph{PeerJ}, 1, e157. \doi{10.7717/peerj.157}
 
-Pardi, F., & Goldman, N. (2007). Resource-aware taxon selection for
-maximizing phylogenetic diversity. \emph{Systematic Biology}, 56(3), 431-444.
-\doi{10.1080/10635150701411279}
+Pardi, F., & Goldman, N. (2007). Resource-aware taxon selection for maximizing phylogenetic diversity. \emph{Systematic Biology}, 56(3), 431-444. \doi{10.1080/10635150701411279}
 }
 \seealso{
 \code{alpha_div()}, \code{\link[=faith]{faith()}}, \code{\link[=hill_phylo]{hill_phylo()}}, \code{vignette('adiv')}

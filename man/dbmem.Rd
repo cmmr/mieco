@@ -171,15 +171,9 @@ call either as \code{mieco::dbmem()} or \code{adespatial::dbmem()}.
 
 }
 \references{
-Borcard, D., & Legendre, P. (2002). All-scale spatial analysis of
-ecological data by means of principal coordinates of neighbour matrices.
-\emph{Ecological Modelling}, 153(1-2), 51-68.
-\doi{10.1016/S0304-3800(01)00501-4}
+Borcard, D., & Legendre, P. (2002). All-scale spatial analysis of ecological data by means of principal coordinates of neighbour matrices. \emph{Ecological Modelling}, 153(1-2), 51-68. \doi{10.1016/S0304-3800(01)00501-4}
 
-Dray, S., Legendre, P., & Peres-Neto, P. R. (2006). Spatial modelling: a
-comprehensive framework for principal coordinate analysis of neighbour
-matrices (PCNM). \emph{Ecological Modelling}, 196(3-4), 483-493.
-\doi{10.1016/j.ecolmodel.2006.02.015}
+Dray, S., Legendre, P., & Peres-Neto, P. R. (2006). Spatial modelling: a comprehensive framework for principal coordinate analysis of neighbour matrices (PCNM). \emph{Ecological Modelling}, 196(3-4), 483-493. \doi{10.1016/j.ecolmodel.2006.02.015}
 }
 \seealso{
 \code{\link[=moran_i]{moran_i()}}, which tests a variable for spatial

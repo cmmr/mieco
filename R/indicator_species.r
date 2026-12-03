@@ -256,25 +256,7 @@
 #'   as `"indval"` or `"multipatt"`.
 #'
 #' @references
-#' De Cáceres, M., & Legendre, P. (2009). Associations between species and
-#' groups of sites: indices and statistical inference. *Ecology*, 90,
-#' 3566-3574. \doi{10.1890/08-1823.1}
-#'
-#' De Cáceres, M., Legendre, P., & Moretti, M. (2010). Improving indicator
-#' species analysis by combining groups of sites. *Oikos*, 119, 1674-1684.
-#' \doi{10.1111/j.1600-0706.2010.18334.x}
-#'
-#' Dufrêne, M., & Legendre, P. (1997). Species assemblages and indicator
-#' species: the need for a flexible asymmetrical approach. *Ecological
-#' Monographs*, 67, 345-366.
-#' \doi{10.1890/0012-9615(1997)067[0345:SAAIST]2.0.CO;2}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd English
-#' ed.). Elsevier.
-#'
-#' Tichý, L., & Chytrý, M. (2006). Statistical determination of diagnostic
-#' species for site groups of unequal size. *Journal of Vegetation
-#' Science*, 17, 809-818. \doi{10.1111/j.1654-1103.2006.tb02504.x}
+#' `r mieco_refs('decaceres2009', 'decaceres2010', 'dufrene1997', 'legendre2012', 'tichy2006')`
 #'
 #' @seealso [da_test()], [simper()], [lefse()],
 #'   [plot.mieco_indicator_species()]

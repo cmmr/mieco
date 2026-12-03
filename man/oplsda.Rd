@@ -325,23 +325,13 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Trygg, J., & Wold, S. (2002). Orthogonal projections to latent structures
-(O-PLS). \emph{Journal of Chemometrics}, 16(3), 119-128. \doi{10.1002/cem.695}
+Trygg, J., & Wold, S. (2002). Orthogonal projections to latent structures (O-PLS). \emph{Journal of Chemometrics}, 16(3), 119-128. \doi{10.1002/cem.695}
 
-Bylesjö, M., Rantalainen, M., Cloarec, O., Nicholson, J. K., Holmes, E.,
-& Trygg, J. (2006). OPLS discriminant analysis: combining the strengths
-of PLS-DA and SIMCA classification. \emph{Journal of Chemometrics}, 20,
-341-351. \doi{10.1002/cem.1006}
+Bylesjö, M., Rantalainen, M., Cloarec, O., Nicholson, J. K., Holmes, E., & Trygg, J. (2006). OPLS discriminant analysis: combining the strengths of PLS-DA and SIMCA classification. \emph{Journal of Chemometrics}, 20, 341-351. \doi{10.1002/cem.1006}
 
-Galindo-Prieto, B., Eriksson, L., & Trygg, J. (2014). Variable influence
-on projection (VIP) for orthogonal projections to latent structures
-(OPLS). \emph{Journal of Chemometrics}, 28(8), 623-632. \doi{10.1002/cem.2627}
+Galindo-Prieto, B., Eriksson, L., & Trygg, J. (2014). Variable influence on projection (VIP) for orthogonal projections to latent structures (OPLS). \emph{Journal of Chemometrics}, 28(8), 623-632. \doi{10.1002/cem.2627}
 
-Thévenot, E. A., Roux, A., Xu, Y., Ezan, E., & Junot, C. (2015). Analysis
-of the human adult urinary metabolome variations with age, body mass
-index, and gender by implementing a comprehensive workflow for univariate
-and OPLS statistical analyses. \emph{Journal of Proteome Research}, 14(8),
-3322-3335. \doi{10.1021/acs.jproteome.5b00354}
+Thévenot, E. A., Roux, A., Xu, Y., Ezan, E., & Junot, C. (2015). Analysis of the human adult urinary metabolome variations with age, body mass index, and gender by implementing a comprehensive workflow for univariate and OPLS statistical analyses. \emph{Journal of Proteome Research}, 14(8), 3322-3335. \doi{10.1021/acs.jproteome.5b00354}
 }
 \seealso{
 \code{\link[=plsda]{plsda()}}, \code{\link[=pca]{pca()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=count_ord]{count_ord()}}

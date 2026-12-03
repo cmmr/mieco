@@ -375,18 +375,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Johnson, W. E., Li, C., & Rabinovic, A. (2007). Adjusting batch effects
-#' in microarray expression data using empirical Bayes methods.
-#' *Biostatistics*, 8, 118–127. \doi{10.1093/biostatistics/kxj037}
-#'
-#' Leek, J. T., Johnson, W. E., Parker, H. S., Jaffe, A. E., & Storey, J. D.
-#' (2012). The sva package for removing batch effects and other unwanted
-#' variation in high-throughput experiments. *Bioinformatics*, 28,
-#' 882–883. \doi{10.1093/bioinformatics/bts034}
-#'
-#' Wang, Y., & Lê Cao, K.-A. (2020). Managing batch effects in microbiome
-#' data. *Briefings in Bioinformatics*, 21, 1954–1970.
-#' \doi{10.1093/bib/bbz105}
+#' `r mieco_refs('johnson2007', 'leek2012', 'wang2020')`
 #'
 #' @seealso [mmuphin()]; [plot.mieco_batch()]; [normalize()].
 #'

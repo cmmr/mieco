@@ -132,9 +132,7 @@ especially for sparse tables. See \code{\link[=aitchison]{aitchison()}} for refe
     d <- beta_div(ex_counts, 'philr', tree = ex_tree, pseudocount = 1)
 }
 \references{
-Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A.
-(2017). A phylogenetic transform enhances analysis of compositional
-microbiota data. \emph{eLife}, 6, e21887. \doi{10.7554/eLife.21887}
+Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A. (2017). A phylogenetic transform enhances analysis of compositional microbiota data. \emph{eLife}, 6, e21887. \doi{10.7554/eLife.21887}
 }
 \seealso{
 \code{\link[=philr]{philr()}}, \code{beta_div()}, \code{\link[=aitchison]{aitchison()}}, \code{\link[=weighted_unifrac]{weighted_unifrac()}}

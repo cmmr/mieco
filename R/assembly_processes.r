@@ -82,20 +82,7 @@
 #' sets the diagonal of its result to 0; a `dist` has no diagonal.
 #'
 #' @references
-#' Webb, C. O., Ackerly, D. D., & Kembel, S. W. (2008). Phylocom: software
-#' for the analysis of phylogenetic community structure and trait
-#' evolution. *Bioinformatics*, 24(18), 2098-2100.
-#' \doi{10.1093/bioinformatics/btn358}
-#'
-#' Fine, P. V. A., & Kembel, S. W. (2011). Phylogenetic community structure
-#' and phylogenetic turnover across space and edaphic gradients in western
-#' Amazonian tree communities. *Ecography*, 34(4), 552-565.
-#' \doi{10.1111/j.1600-0587.2010.06548.x}
-#'
-#' Stegen, J. C., Lin, X., Konopka, A. E., & Fredrickson, J. K. (2012).
-#' Stochastic and deterministic assembly processes in subsurface microbial
-#' communities. *ISME Journal*, 6(9), 1653-1664.
-#' \doi{10.1038/ismej.2012.22}
+#' `r mieco_refs('webb2008', 'fine2011', 'stegen2012')`
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -223,26 +210,7 @@ weighted_beta_mntd <- function (
 #' 1000 draws. Its `correct.special` option is not offered.
 #'
 #' @references
-#' Stegen, J. C., Lin, X., Konopka, A. E., & Fredrickson, J. K. (2012).
-#' Stochastic and deterministic assembly processes in subsurface microbial
-#' communities. *ISME Journal*, 6(9), 1653-1664.
-#' \doi{10.1038/ismej.2012.22}
-#'
-#' Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W.,
-#' Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying
-#' community assembly processes and identifying features that impose them.
-#' *ISME Journal*, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
-#'
-#' Kembel, S. W. (2009). Disentangling niche and neutral influences on
-#' community assembly: assessing the performance of community phylogenetic
-#' structure tests. *Ecology Letters*, 12(9), 949-960.
-#' \doi{10.1111/j.1461-0248.2009.01354.x}
-#'
-#' Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y.,
-#' Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative
-#' framework reveals ecological drivers of grassland microbial community
-#' assembly in response to warming. *Nature Communications*, 11, 4717.
-#' \doi{10.1038/s41467-020-18560-z}
+#' `r mieco_refs('stegen2012', 'stegen2013', 'kembel2009', 'ning2020')`
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -371,21 +339,7 @@ beta_nti <- function (
 #'   `chase = TRUE`) and a rescaling to -1 .. 1 (`2 * x - 1`).
 #'
 #' @references
-#' Chase, J. M., Kraft, N. J. B., Smith, K. G., Vellend, M., & Inouye, B.
-#' D. (2011). Using null models to disentangle variation in community
-#' dissimilarity from variation in alpha-diversity. *Ecosphere*, 2(2),
-#' art24. \doi{10.1890/ES10-00117.1}
-#'
-#' Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W.,
-#' Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying
-#' community assembly processes and identifying features that impose them.
-#' *ISME Journal*, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
-#'
-#' Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y.,
-#' Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative
-#' framework reveals ecological drivers of grassland microbial community
-#' assembly in response to warming. *Nature Communications*, 11, 4717.
-#' \doi{10.1038/s41467-020-18560-z}
+#' `r mieco_refs('chase2011', 'stegen2013', 'ning2020')`
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -504,25 +458,7 @@ raup_crick_null <- function (
 #' [raup_crick_bray()] results hold them as attributes.
 #'
 #' @references
-#' Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W.,
-#' Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying
-#' community assembly processes and identifying features that impose them.
-#' *ISME Journal*, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
-#'
-#' Stegen, J. C., Lin, X., Fredrickson, J. K., & Konopka, A. E. (2015).
-#' Estimating and mapping ecological processes influencing microbial
-#' community assembly. *Frontiers in Microbiology*, 6, 370.
-#' \doi{10.3389/fmicb.2015.00370}
-#'
-#' Zhou, J., & Ning, D. (2017). Stochastic community assembly: does it
-#' matter in microbial ecology? *Microbiology and Molecular Biology
-#' Reviews*, 81(4), e00002-17. \doi{10.1128/MMBR.00002-17}
-#'
-#' Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y.,
-#' Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative
-#' framework reveals ecological drivers of grassland microbial community
-#' assembly in response to warming. *Nature Communications*, 11, 4717.
-#' \doi{10.1038/s41467-020-18560-z}
+#' `r mieco_refs('stegen2013', 'stegen2015', 'zhou2017', 'ning2020')`
 #'
 #' @inheritSection documentation Input Types
 #'

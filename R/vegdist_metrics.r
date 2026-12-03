@@ -49,9 +49,7 @@ vd_nonneg <- function (counts) {
 #' ```
 #'
 #' @references
-#' Kulczynski, S. (1927). Die Pflanzenassoziationen der Pieninen. *Bulletin International de l'Academie Polonaise des Sciences et des Lettres, Classe des Sciences Mathematiques et Naturelles, Serie B*, Suppl. II, 57-203.
-#'
-#' Faith, D. P., Minchin, P. R., & Belbin, L. (1987). Compositional dissimilarity as a robust measure of ecological distance. *Vegetatio*, 69, 57-68. \doi{10.1007/BF00038687}
+#' `r mieco_refs('kulczynski1927', 'faith1987')`
 #'
 #' @export
 #' @examples
@@ -107,7 +105,7 @@ kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' ```
 #'
 #' @references
-#' Anderson, M. J., & Millar, R. B. (2004). Spatial variation and effects of habitat on temperate reef fish assemblages in northeastern New Zealand. *Journal of Experimental Marine Biology and Ecology*, 305, 191-221. \doi{10.1016/j.jembe.2003.12.011}
+#' `r mieco_refs('anderson2004')`
 #'
 #' @export
 #' @examples
@@ -163,7 +161,7 @@ binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount =
 #' ```
 #'
 #' @references
-#' Anderson, M. J., Ellingsen, K. E., & McArdle, B. H. (2006). Multivariate dispersion as a measure of beta diversity. *Ecology Letters*, 9, 683-693. \doi{10.1111/j.1461-0248.2006.00926.x}
+#' `r mieco_refs('anderson2006b')`
 #'
 #' @export
 #' @examples
@@ -213,7 +211,7 @@ alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' ```
 #'
 #' @references
-#' Cao, Y., Williams, W. P., & Bark, A. W. (1997). Similarity measure bias in river benthic Aufwuchs community analysis. *Water Environment Research*, 69, 95-106. \doi{10.2175/106143097X125227}
+#' `r mieco_refs('cao1997')`
 #'
 #' @export
 #' @examples
@@ -278,7 +276,7 @@ cao <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus(
 #' ```
 #'
 #' @references
-#' Chao, A., Chazdon, R. L., Colwell, R. K., & Shen, T.-J. (2005). A new statistical approach for assessing similarity of species composition with incidence and abundance data. *Ecology Letters*, 8, 148-159. \doi{10.1111/j.1461-0248.2004.00707.x}
+#' `r mieco_refs('chao2005')`
 #'
 #' @export
 #' @examples
@@ -342,9 +340,7 @@ chao_jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus 
 #' ```
 #'
 #' @references
-#' Mahalanobis, P. C. (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India*, 2, 49-55.
-#'
-#' Mardia, K. V., Kent, J. T., & Bibby, J. M. (1979). *Multivariate Analysis*. Academic Press.
+#' `r mieco_refs('mahalanobis1936', 'mardia1979')`
 #'
 #' @export
 #' @examples
@@ -399,7 +395,7 @@ mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocoun
 #' ```
 #'
 #' @references
-#' Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful transformations for ordination of species data. *Oecologia*, 129, 271-280. \doi{10.1007/s004420100716}
+#' `r mieco_refs('legendre2001')`
 #'
 #' @export
 #' @examples
@@ -455,7 +451,7 @@ chisq_distance <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpu
 #' ```
 #'
 #' @references
-#' Mountford, M. D. (1962). An index of similarity and its application to classification problems. In P. W. Murphy (Ed.), *Progress in Soil Zoology* (pp. 43-50). Butterworths.
+#' `r mieco_refs('mountford1962')`
 #'
 #' @export
 #' @examples
@@ -518,9 +514,7 @@ mountford <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n
 #' ```
 #'
 #' @references
-#' Raup, D. M., & Crick, R. E. (1979). Measurement of faunal similarity in paleontology. *Journal of Paleontology*, 53, 1213-1227.
-#'
-#' Chase, J. M., Kraft, N. J. B., Smith, K. G., Vellend, M., & Inouye, B. D. (2011). Using null models to disentangle variation in community dissimilarity from variation in alpha-diversity. *Ecosphere*, 2, art24. \doi{10.1890/ES10-00117.1}
+#' `r mieco_refs('raup1979', 'chase2011')`
 #'
 #' @export
 #' @examples

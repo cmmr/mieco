@@ -293,19 +293,13 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Fisher, R. A. (1936). The use of multiple measurements in taxonomic
-problems. \emph{Annals of Eugenics}, 7(2), 179-188.
-\doi{10.1111/j.1469-1809.1936.tb02137.x}
+Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. \emph{Annals of Eugenics}, 7(2), 179-188. \doi{10.1111/j.1469-1809.1936.tb02137.x}
 
-Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal
-coordinates: a useful method of constrained ordination for ecology.
-\emph{Ecology}, 84(2), 511-525. \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
+Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal coordinates: a useful method of constrained ordination for ecology. \emph{Ecology}, 84(2), 511-525. \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
 
-Venables, W. N., & Ripley, B. D. (2002). \emph{Modern Applied Statistics with
-S} (4th ed.). Springer. \doi{10.1007/978-0-387-21706-2}
+Venables, W. N., & Ripley, B. D. (2002). \emph{Modern Applied Statistics with S} (4th ed.). Springer. \doi{10.1007/978-0-387-21706-2}
 
-Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
-\emph{Journal of Machine Learning Research}, 12, 2825-2830.
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825-2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
 }
 \seealso{
 \code{\link[=capda]{capda()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=pca]{pca()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=count_ord]{count_ord()}}

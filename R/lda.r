@@ -135,19 +135,7 @@
 #' `cpus`.
 #'
 #' @references
-#' Fisher, R. A. (1936). The use of multiple measurements in taxonomic
-#' problems. *Annals of Eugenics*, 7(2), 179-188.
-#' \doi{10.1111/j.1469-1809.1936.tb02137.x}
-#'
-#' Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal
-#' coordinates: a useful method of constrained ordination for ecology.
-#' *Ecology*, 84(2), 511-525. \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
-#'
-#' Venables, W. N., & Ripley, B. D. (2002). *Modern Applied Statistics with
-#' S* (4th ed.). Springer. \doi{10.1007/978-0-387-21706-2}
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825-2830.
+#' `r mieco_refs('fisher1936', 'anderson2003', 'venables2002', 'pedregosa2011')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

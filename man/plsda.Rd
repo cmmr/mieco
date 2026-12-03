@@ -315,21 +315,13 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Wold, S., Sjöström, M., & Eriksson, L. (2001). PLS-regression: a basic
-tool of chemometrics. \emph{Chemometrics and Intelligent Laboratory Systems},
-58(2), 109-130. \doi{10.1016/S0169-7439(01)00155-1}
+Wold, S., Sjöström, M., & Eriksson, L. (2001). PLS-regression: a basic tool of chemometrics. \emph{Chemometrics and Intelligent Laboratory Systems}, 58(2), 109-130. \doi{10.1016/S0169-7439(01)00155-1}
 
-Barker, M., & Rayens, W. (2003). Partial least squares for
-discrimination. \emph{Journal of Chemometrics}, 17(3), 166-173.
-\doi{10.1002/cem.785}
+Barker, M., & Rayens, W. (2003). Partial least squares for discrimination. \emph{Journal of Chemometrics}, 17(3), 166-173. \doi{10.1002/cem.785}
 
-Mehmood, T., Liland, K. H., Snipen, L., & Sæbø, S. (2012). A review of
-variable selection methods in partial least squares regression.
-\emph{Chemometrics and Intelligent Laboratory Systems}, 118, 62-69.
-\doi{10.1016/j.chemolab.2012.07.010}
+Mehmood, T., Liland, K. H., Snipen, L., & Sæbø, S. (2012). A review of variable selection methods in partial least squares regression. \emph{Chemometrics and Intelligent Laboratory Systems}, 118, 62-69. \doi{10.1016/j.chemolab.2012.07.010}
 
-Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
-\emph{Journal of Machine Learning Research}, 12, 2825-2830.
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825-2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
 }
 \seealso{
 \code{\link[=oplsda]{oplsda()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=pca]{pca()}}, \code{\link[=rda]{rda()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=count_ord]{count_ord()}}

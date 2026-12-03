@@ -110,18 +110,11 @@ For large datasets, standard matrix operations may be slow. See
     beta_partition(ex_counts, 'bray', norm = 'percent')
 }
 \references{
-Baselga, A. (2010). Partitioning the turnover and nestedness components
-of beta diversity. \emph{Global Ecology and Biogeography}, 19, 134-143.
-\doi{10.1111/j.1466-8238.2009.00490.x}
+Baselga, A. (2010). Partitioning the turnover and nestedness components of beta diversity. \emph{Global Ecology and Biogeography}, 19, 134-143. \doi{10.1111/j.1466-8238.2009.00490.x}
 
-Baselga, A. (2013). Separating the two components of abundance-based
-dissimilarity: balanced changes in abundance vs. abundance gradients.
-\emph{Methods in Ecology and Evolution}, 4, 552-557.
-\doi{10.1111/2041-210X.12029}
+Baselga, A. (2013). Separating the two components of abundance-based dissimilarity: balanced changes in abundance vs. abundance gradients. \emph{Methods in Ecology and Evolution}, 4, 552-557. \doi{10.1111/2041-210X.12029}
 
-Baselga, A., & Orme, C. D. L. (2012). betapart: an R package for the
-study of beta diversity. \emph{Methods in Ecology and Evolution}, 3, 808-812.
-\doi{10.1111/j.2041-210X.2012.00224.x}
+Baselga, A., & Orme, C. D. L. (2012). betapart: an R package for the study of beta diversity. \emph{Methods in Ecology and Evolution}, 3, 808-812. \doi{10.1111/j.2041-210X.2012.00224.x}
 }
 \seealso{
 \code{\link[=beta_partition_multi]{beta_partition_multi()}} for whole sets of samples.

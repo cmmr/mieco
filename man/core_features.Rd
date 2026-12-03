@@ -244,21 +244,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Shade, A., & Handelsman, J. (2012). Beyond the Venn diagram: the hunt
-for a core microbiome. \emph{Environmental Microbiology}, 14, 4–12.
-\doi{10.1111/j.1462-2920.2011.02585.x}
+Shade, A., & Handelsman, J. (2012). Beyond the Venn diagram: the hunt for a core microbiome. \emph{Environmental Microbiology}, 14, 4–12. \doi{10.1111/j.1462-2920.2011.02585.x}
 
-Neu, A. T., Allen, E. E., & Roy, K. (2021). Defining and quantifying the
-core microbiome: challenges and prospects. \emph{PNAS}, 118, e2104429118.
-\doi{10.1073/pnas.2104429118}
+Neu, A. T., Allen, E. E., & Roy, K. (2021). Defining and quantifying the core microbiome: challenges and prospects. \emph{PNAS}, 118, e2104429118. \doi{10.1073/pnas.2104429118}
 
-Bolyen, E., Rideout, J. R., Dillon, M. R., et al. (2019). Reproducible,
-interactive, scalable and extensible microbiome data science using QIIME
-2. \emph{Nature Biotechnology}, 37, 852–857.
-\doi{10.1038/s41587-019-0209-9}
+Bolyen, E., Rideout, J. R., Dillon, M. R., et al. (2019). Reproducible, interactive, scalable and extensible microbiome data science using QIIME 2. \emph{Nature Biotechnology}, 37, 852–857. \doi{10.1038/s41587-019-0209-9}
 
-Lahti, L., & Shetty, S. (2017–). \emph{microbiome R package}.
-\url{https://github.com/microbiome/microbiome}
+Lahti, L., & Shetty, S. (2017–). \emph{microbiome R package}. \url{https://github.com/microbiome/microbiome}
 }
 \seealso{
 \code{\link[=plot.mieco_core_features]{plot.mieco_core_features()}}, \code{\link[=rarefy]{rarefy()}}

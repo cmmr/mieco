@@ -199,23 +199,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Vandeputte, D., Kathagen, G., D'hoe, K., et al. (2017). Quantitative
-microbiome profiling links gut community variation to microbial load.
-\emph{Nature}, 551, 507–511. \doi{10.1038/nature24460}
+Vandeputte, D., Kathagen, G., D'hoe, K., et al. (2017). Quantitative microbiome profiling links gut community variation to microbial load. \emph{Nature}, 551, 507–511. \doi{10.1038/nature24460}
 
-Jian, C., Luukkonen, P., Yki-Järvinen, H., Salonen, A., & Korpela, K.
-(2020). Quantitative PCR provides a simple and accessible method for
-quantitative microbiota profiling. \emph{PLoS ONE}, 15, e0227285.
-\doi{10.1371/journal.pone.0227285}
+Jian, C., Luukkonen, P., Yki-Järvinen, H., Salonen, A., & Korpela, K. (2020). Quantitative PCR provides a simple and accessible method for quantitative microbiota profiling. \emph{PLoS ONE}, 15, e0227285. \doi{10.1371/journal.pone.0227285}
 
-Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal microbial
-load is a major determinant of gut microbiome variation and a confounder
-for disease associations. \emph{Cell}, 188, 222–236.
-\doi{10.1016/j.cell.2024.10.022}
+Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal microbial load is a major determinant of gut microbiome variation and a confounder for disease associations. \emph{Cell}, 188, 222-236. \doi{10.1016/j.cell.2024.10.022}
 
-Props, R., Kerckhof, F.-M., Rubbens, P., et al. (2017). Absolute
-quantification of microbial taxon abundances. \emph{The ISME Journal}, 11,
-584–587. \doi{10.1038/ismej.2016.117}
+Props, R., Kerckhof, F.-M., Rubbens, P., et al. (2017). Absolute quantification of microbial taxon abundances. \emph{The ISME Journal}, 11, 584–587. \doi{10.1038/ismej.2016.117}
 }
 \seealso{
 \code{\link[=normalize]{normalize()}}, \code{\link[=rarefy]{rarefy()}}, and the compositional methods, which

@@ -365,23 +365,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Nickols, W. A., Kuntz, T., Shen, J., et al. (2026). MaAsLin 3: refining
-and extending generalized multivariable linear models for meta-omic
-association discovery. \emph{Nature Methods}, 23(3), 554-564.
-\doi{10.1038/s41592-025-02923-9}
+Nickols, W. A., Kuntz, T., Shen, J., et al. (2026). MaAsLin 3: refining and extending generalized multivariable linear models for meta-omic association discovery. \emph{Nature Methods}, 23(3), 554-564. \doi{10.1038/s41592-025-02923-9}
 
-Mallick, H., Rahnavard, A., McIver, L. J., et al. (2021). Multivariable
-association discovery in population-scale meta-omics studies. \emph{PLoS
-Computational Biology}, 17(11), e1009442.
-\doi{10.1371/journal.pcbi.1009442}
+Mallick, H., Rahnavard, A., McIver, L. J., et al. (2021). Multivariable association discovery in population-scale meta-omics studies. \emph{PLoS Computational Biology}, 17(11), e1009442. \doi{10.1371/journal.pcbi.1009442}
 
-Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting
-linear mixed-effects models using lme4. \emph{Journal of Statistical
-Software}, 67(1), 1-48. \doi{10.18637/jss.v067.i01}
+Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. \emph{Journal of Statistical Software}, 67(1), 1-48. \doi{10.18637/jss.v067.i01}
 
-Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017).
-lmerTest package: tests in linear mixed effects models. \emph{Journal of
-Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=linda]{linda()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=ancombc2]{ancombc2()}}.

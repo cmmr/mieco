@@ -242,18 +242,7 @@
 #'   None.
 #'
 #' @references
-#' Lin, H., Eggesbø, M., & Peddada, S. D. (2022). Linear and nonlinear
-#' correlation estimators unveil undescribed taxa interactions in microbiome
-#' data. *Nature Communications*, 13, 4946.
-#' \doi{10.1038/s41467-022-32243-x}
-#'
-#' Székely, G. J., Rizzo, M. L., & Bakirov, N. K. (2007). Measuring and
-#' testing dependence by correlation of distances. *The Annals of
-#' Statistics*, 35, 2769–2794. \doi{10.1214/009053607000000505}
-#'
-#' Huo, X., & Székely, G. J. (2016). Fast computing for distance
-#' covariance. *Technometrics*, 58, 435–447.
-#' \doi{10.1080/00401706.2015.1054435}
+#' `r mieco_refs('lin2022', 'szekely2007', 'huo2016')`
 #'
 #' @seealso [feature_assoc()], [assoc_network()], [assoc_pairs()],
 #'   [sparcc()], [ancombc()] (the same authors' differential abundance

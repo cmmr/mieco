@@ -233,67 +233,7 @@ list_metrics <- function (
     div = c(NA, 'alpha', 'beta'), 
     val = c('data.frame', 'list', 'func', 'id', 'name', 'div', 'phylo', 'weighted', 'int_only', 'true_metric'), 
     nm  = c(NA, 'id', 'name'), phylo = NULL, weighted = NULL, int_only = NULL, true_metric = NULL ) {
-  
-  div <- match.arg(div)
-  val <- match.arg(val)
-  
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-  
-  
-  #________________________________________________________
-  # Subset the metrics according to `div`, `phylo`, etc.
-  #________________________________________________________
-  
-  df <- METRICS
-  
-  for (k in c('div', 'phylo', 'weighted', 'int_only', 'true_metric')) {
-    v <- get(k, inherits = FALSE)
-    
-    if (!is.null(v) && !is.na(v)) {
-      
-      if (length(bad <- setdiff(v, METRICS[[k]])) > 0)
-        stop_input(
-          "Invalid value for `", k, "`: ", paste(collapse = ", ", bad), "\n",
-          "Options are: NULL, ", paste(collapse = ", ", sort(unique(METRICS[[k]]))), "." )
-      
-      df <- df[df[[k]] %in% v,, drop=FALSE]
-    }
-  }
-  
-  
-  #________________________________________________________
-  # Construct the result object.
-  #________________________________________________________
-  
-  if (val == 'data.frame') {
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    df$alt_ids <- NULL
-    return (df)
-  }
-  
-  if (val == 'list') {
-    result <- apply(df, 1L, function (row) {
-      row         <- as.list(row)
-      row$alt_ids <- NULL
-      row$func    <- get(row$id, ENV)
-      row$params  <- names(formals(row$func))
-      return(row)
-    })
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-  
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-  
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
-  
+  metrics_list(div, val, nm, phylo, weighted, int_only, true_metric, nm_missing = missing(nm))
 }
 
 
@@ -307,12 +247,13 @@ match_metric <- function (
   if (length(metric) != 1)   stop_input('`metric` must be length 1', arg = 'metric')
   
   
-  df <- list_metrics(
-    div         = div, 
+  df <- metrics_list(
+    div         = if (is.null(div)) c(NA, 'alpha', 'beta') else div,
     phylo       = phylo, 
     weighted    = weighted, 
     int_only    = int_only,
-    true_metric = true_metric )
+    true_metric = true_metric,
+    info        = FALSE )
   
   
   # Exact match
@@ -344,4 +285,82 @@ match_metric <- function (
   metric$params  <- names(formals(metric$func))
   
   return (metric)
+}
+
+
+# list_metrics(), and match_metric()'s lookup without the columns that
+# method_info_cols() adds (info = FALSE), which every metric call runs.
+metrics_list <- function (
+    div = c(NA, 'alpha', 'beta'), 
+    val = c('data.frame', 'list', 'func', 'id', 'name', 'div', 'phylo', 'weighted', 'int_only', 'true_metric'), 
+    nm  = c(NA, 'id', 'name'), phylo = NULL, weighted = NULL, int_only = NULL, true_metric = NULL,
+    nm_missing = missing(nm), info = TRUE ) {
+  
+  div <- match.arg(div)
+  val <- match.arg(val)
+  
+  if (nm_missing) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
+  else             { nm <- match.arg(nm)                                }
+  
+  
+  #________________________________________________________
+  # Subset the metrics according to `div`, `phylo`, etc.
+  #________________________________________________________
+  
+  df <- METRICS
+  
+  for (k in c('div', 'phylo', 'weighted', 'int_only', 'true_metric')) {
+    v <- get(k, inherits = FALSE)
+    
+    if (!is.null(v) && !is.na(v)) {
+      
+      if (length(bad <- setdiff(v, METRICS[[k]])) > 0)
+        stop_input(
+          "Invalid value for `", k, "`: ", paste(collapse = ", ", bad), "\n",
+          "Options are: NULL, ", paste(collapse = ", ", sort(unique(METRICS[[k]]))), "." )
+      
+      df <- df[df[[k]] %in% v,, drop=FALSE]
+    }
+  }
+  
+  
+  #________________________________________________________
+  # Construct the result object.
+  #________________________________________________________
+  
+  if (val == 'data.frame') {
+    df$alt_ids <- NULL
+    if (info && nrow(df)) {
+      ids   <- df$id
+      parts <- lapply(split(seq_len(nrow(df)), df$div), function (i)
+        method_info_cols(df[i, , drop = FALSE], paste0(df$div[[i[[1L]]]], '_div')))
+      df    <- do.call(rbind, unname(parts))
+      df    <- df[match(ids, df$id), , drop = FALSE]
+    }
+    rownames(df) <- if (is.na(nm)) NULL else df[[nm]]
+    return (df)
+  }
+  
+  if (val == 'list') {
+    result <- apply(df, 1L, function (row) {
+      row         <- as.list(row)
+      row$alt_ids <- NULL
+      row$func    <- get(row$id, ENV)
+      row$params  <- names(formals(row$func))
+      return(row)
+    })
+    if (!is.na(nm)) names(result) <- df[[nm]]
+    return (result)
+  }
+  
+  if (val == 'func') {
+    result <- mget(df$id, ENV)
+    if (!is.na(nm)) names(result) <- df[[nm]]
+    return (result)
+  }
+  
+  result <- df[[val]]
+  if (!is.na(nm)) names(result) <- df[[nm]]
+  return (result)
+  
 }

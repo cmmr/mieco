@@ -167,55 +167,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Chen, Y., Chen, L., Lun, A. T. L., Baldoni, P. L., & Smyth, G. K.
-#' (2025). edgeR v4: powerful differential analysis of sequencing data with
-#' expanded functionality and improved support for small counts and larger
-#' datasets. *Nucleic Acids Research*, 53(2), gkaf018.
-#' \doi{10.1093/nar/gkaf018}
-#'
-#' Lund, S. P., Nettleton, D., McCarthy, D. J., & Smyth, G. K. (2012).
-#' Detecting differential expression in RNA-sequence data using
-#' quasi-likelihood with shrunken dispersion estimates. *Statistical
-#' Applications in Genetics and Molecular Biology*, 11(5).
-#' \doi{10.1515/1544-6115.1826}
-#'
-#' McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential
-#' expression analysis of multifactor RNA-Seq experiments with respect to
-#' biological variation. *Nucleic Acids Research*, 40, 4288-4297.
-#' \doi{10.1093/nar/gks042}
-#'
-#' Chen, Y., Lun, A. T. L., & Smyth, G. K. (2016). From reads to genes to
-#' pathways: differential expression analysis of RNA-Seq experiments using
-#' Rsubread and the edgeR quasi-likelihood pipeline. *F1000Research*, 5,
-#' 1438. \doi{10.12688/f1000research.8987.2}
-#'
-#' Robinson, M. D., McCarthy, D. J., & Smyth, G. K. (2010). edgeR: a
-#' Bioconductor package for differential expression analysis of digital
-#' gene expression data. *Bioinformatics*, 26, 139-140.
-#' \doi{10.1093/bioinformatics/btp616}
-#'
-#' Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method
-#' for differential expression analysis of RNA-seq data. *Genome Biology*,
-#' 11, R25. \doi{10.1186/gb-2010-11-3-r25}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken
-#' promise: microbiome differential abundance methods do not control the
-#' false discovery rate. *Briefings in Bioinformatics*, 20, 210-221.
-#' \doi{10.1093/bib/bbx104}
-#'
-#' Yang, L., & Chen, J. (2022). A comprehensive evaluation of microbial
-#' differential abundance analysis methods: current status and potential
-#' solutions. *Microbiome*, 10, 130. \doi{10.1186/s40168-022-01320-0}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26(2), bbaf130.
-#' \doi{10.1093/bib/bbaf130}
+#' `r mieco_refs('chen2025', 'lund2012', 'mccarthy2012', 'chen2016a', 'robinson2010a', 'robinson2010b', 'nearing2022', 'hawinkel2019', 'yang2022', 'pelto2025')`
 #'
 #' @seealso [edger_lrt()], [edger_exact()], [da_test()], [limma_voom()],
 #'   [deseq2()], [da_sensitivity()], [size_factors()],

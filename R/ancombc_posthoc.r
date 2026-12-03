@@ -148,13 +148,7 @@
 #'   the fit's.
 #'
 #' @references
-#' Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of
-#' microbiomes with covariate adjustments and repeated measures. *Nature
-#' Methods*, 21, 83–91.
-#'
-#' Guo, W., Sarkar, S. K., & Peddada, S. D. (2010). Controlling false
-#' discoveries in multidimensional directional decisions, with applications
-#' to gene expression data on ordered categories. *Biometrics*, 66, 485–492.
+#' `r mieco_refs('lin2024', 'guo2010')`
 #'
 #' @seealso [ancombc()], [structural_zeros()].
 #'
@@ -652,9 +646,7 @@ posthoc_draws <- function (draws, D, k, B) {
 #'   order.
 #'
 #' @references
-#' Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of
-#' microbiome data in the presence of excess zeros. *Frontiers in
-#' Microbiology*, 8, 2114.
+#' `r mieco_refs('kaul2017')`
 #'
 #' @inheritSection documentation Input Types
 #'

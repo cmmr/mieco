@@ -303,29 +303,15 @@ See \code{\link{aitchison}} for references.
     plot(res, type = 'diablo')
 }
 \references{
-Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt,
-S. J., & Lê Cao, K.-A. (2019). DIABLO: an integrative approach for
-identifying key molecular drivers from multi-omics assays.
-\emph{Bioinformatics}, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
+Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt, S. J., & Lê Cao, K.-A. (2019). DIABLO: an integrative approach for identifying key molecular drivers from multi-omics assays. \emph{Bioinformatics}, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
 
-Tenenhaus, A., Philippe, C., Guillemot, V., Lê Cao, K.-A., Grill, J., &
-Frouin, V. (2014). Variable selection for generalized canonical
-correlation analysis. \emph{Biostatistics}, 15, 569–583.
-\doi{10.1093/biostatistics/kxu001}
+Tenenhaus, A., Philippe, C., Guillemot, V., Lê Cao, K.-A., Grill, J., & Frouin, V. (2014). Variable selection for generalized canonical correlation analysis. \emph{Biostatistics}, 15, 569–583. \doi{10.1093/biostatistics/kxu001}
 
-Tenenhaus, A., & Tenenhaus, M. (2011). Regularized generalized canonical
-correlation analysis. \emph{Psychometrika}, 76, 257–284.
-\doi{10.1007/s11336-011-9206-8}
+Tenenhaus, A., & Tenenhaus, M. (2011). Regularized generalized canonical correlation analysis. \emph{Psychometrika}, 76, 257–284. \doi{10.1007/s11336-011-9206-8}
 
-Lê Cao, K.-A., Boitard, S., & Besse, P. (2011). Sparse PLS discriminant
-analysis: biologically relevant feature selection and graphical displays
-for multiclass problems. \emph{BMC Bioinformatics}, 12, 253.
-\doi{10.1186/1471-2105-12-253}
+Lê Cao, K.-A., Boitard, S., & Besse, P. (2011). Sparse PLS discriminant analysis: biologically relevant feature selection and graphical displays for multiclass problems. \emph{BMC Bioinformatics}, 12, 253. \doi{10.1186/1471-2105-12-253}
 
-Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-R package for 'omics feature selection and multiple data integration.
-\emph{PLoS Computational Biology}, 13(11), e1005752.
-\doi{10.1371/journal.pcbi.1005752}
+Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an R package for 'omics feature selection and multiple data integration. \emph{PLoS Computational Biology}, 13(11), e1005752. \doi{10.1371/journal.pcbi.1005752}
 }
 \seealso{
 \code{\link[=diablo_tune]{diablo_tune()}}, \code{\link[=predict.mieco_diablo]{predict.mieco_diablo()}},

@@ -209,6 +209,7 @@ SCHEMA_PROBES <- list(
   list_dist_tests = quote(list_dist_tests()),
   list_feature_assocs = quote(list_feature_assocs()),
   list_methods = quote(list_methods('dist_ord')),
+  list_references = quote(list_references('bray1957')),
   list_metrics = quote(list_metrics()),
   list_norms = quote(list_norms()),
   list_wrappers = quote(list_wrappers()),

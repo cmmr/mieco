@@ -256,34 +256,7 @@
 #'   colours.
 #'
 #' @references
-#' Peschel, S., Müller, C. L., von Mutius, E., Boulesteix, A.-L., & Depner,
-#' M. (2021). NetCoMi: network construction and comparison for microbiome
-#' data in R. *Briefings in Bioinformatics*, 22, bbaa290.
-#'
-#' Brandes, U. (2001). A faster algorithm for betweenness centrality.
-#' *Journal of Mathematical Sociology*, 25, 163–177.
-#'
-#' Clauset, A., Newman, M. E. J., & Moore, C. (2004). Finding community
-#' structure in very large networks. *Physical Review E*, 70, 066111.
-#'
-#' Barrat, A., Barthélemy, M., Pastor-Satorras, R., & Vespignani, A.
-#' (2004). The architecture of complex weighted networks. *PNAS*, 101,
-#' 3747–3752.
-#'
-#' Newman, M. E. J. (2006). Modularity and community structure in networks.
-#' *PNAS*, 103, 8577–8582.
-#'
-#' Guimerà, R., & Amaral, L. A. N. (2005). Functional cartography of complex
-#' metabolic networks. *Nature*, 433, 895–900.
-#'
-#' Olesen, J. M., Bascompte, J., Dupont, Y. L., & Jordano, P. (2007). The
-#' modularity of pollination networks. *PNAS*, 104, 19891–19896.
-#'
-#' Deng, Y., Jiang, Y.-H., Yang, Y., He, Z., Luo, F., & Zhou, J. (2012).
-#' Molecular ecological network analyses. *BMC Bioinformatics*, 13, 113.
-#'
-#' Wu, J., Barahona, M., Tan, Y.-J., & Deng, H.-Z. (2010). Natural
-#' connectivity of complex networks. *Chinese Physics Letters*, 27, 078902.
+#' `r mieco_refs('peschel2021', 'brandes2001', 'clauset2004', 'barrat2004', 'newman2006', 'guimera2005', 'olesen2007', 'deng2012', 'wu2010')`
 #'
 #' @seealso [assoc_network_compare()], [assoc_network_diff()],
 #'   [assoc_network_robustness()], [assoc_network_vulnerability()],

@@ -69,6 +69,14 @@
     (a method's name as its id, a model's parts as its formula). The
     full test suite fails when an export, an argument, a default, a
     choice or a limit drifts from the description.
+  * Every list of methods also says what each method takes and costs:
+    `input` (counts, any abundances, proportions, absolute abundances,
+    distances or values), whether it takes a numeric variable,
+    covariates, blocks of samples or random effects, how its run time
+    grows with samples and features (`cost`), whether it takes
+    permutations or draws, and `cpus`, with `citation` keys into the new
+    `list_references()`, the one table of every reference the help pages
+    cite.
   * New `alpha_table()` returns the same six columns (`metric`,
     `comparison`, `effect`, `statistic`, `p_value`, `p_adjusted`) from any
     test of alpha diversity, as `da_table()` does for differential

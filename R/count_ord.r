@@ -275,7 +275,7 @@ list_count_ords <- function (
   df <- COUNT_ORDS
 
   if (val == 'data.frame') {
-    df <- registry_table(df)
+    df <- registry_table(df, wrapper = 'count_ord')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }

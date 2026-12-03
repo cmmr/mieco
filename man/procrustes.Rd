@@ -163,16 +163,11 @@ other: call \code{mieco::procrustes()} to be sure.
 
 }
 \references{
-Gower, J. C. (1975). Generalized Procrustes analysis. \emph{Psychometrika},
-40(1), 33-51. \doi{10.1007/BF02291478}
+Gower, J. C. (1975). Generalized Procrustes analysis. \emph{Psychometrika}, 40(1), 33-51. \doi{10.1007/BF02291478}
 
-Gower, J. C., & Dijksterhuis, G. B. (2004). \emph{Procrustes Problems}. Oxford
-University Press.
+Gower, J. C., & Dijksterhuis, G. B. (2004). \emph{Procrustes Problems}. Oxford University Press.
 
-Peres-Neto, P. R., & Jackson, D. A. (2001). How well do multivariate data
-sets match? The advantages of a Procrustean superimposition approach over
-the Mantel test. \emph{Oecologia}, 129(2), 169-178.
-\doi{10.1007/s004420100720}
+Peres-Neto, P. R., & Jackson, D. A. (2001). How well do multivariate data sets match? The advantages of a Procrustean superimposition approach over the Mantel test. \emph{Oecologia}, 129(2), 169-178. \doi{10.1007/s004420100720}
 }
 \seealso{
 \code{\link[=procrustes_test]{procrustes_test()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=mantel]{mantel()}}

@@ -213,15 +213,9 @@ model's components, and \code{performance} by those of the components used.
                   n_features = tn$n_features)
 }
 \references{
-Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-R package for 'omics feature selection and multiple data integration.
-\emph{PLoS Computational Biology}, 13(11), e1005752.
-\doi{10.1371/journal.pcbi.1005752}
+Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an R package for 'omics feature selection and multiple data integration. \emph{PLoS Computational Biology}, 13(11), e1005752. \doi{10.1371/journal.pcbi.1005752}
 
-Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt,
-S. J., & Lê Cao, K.-A. (2019). DIABLO: an integrative approach for
-identifying key molecular drivers from multi-omics assays.
-\emph{Bioinformatics}, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
+Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt, S. J., & Lê Cao, K.-A. (2019). DIABLO: an integrative approach for identifying key molecular drivers from multi-omics assays. \emph{Bioinformatics}, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
 }
 \seealso{
 \code{\link[=diablo]{diablo()}}, \code{\link[=predict.mieco_diablo]{predict.mieco_diablo()}}, \code{\link[=splsda_tune]{splsda_tune()}}

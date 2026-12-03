@@ -94,17 +94,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-#' Chapman & Hall.
-#'
-#' Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-#' J. (2015). Proportionality: a valid alternative to correlation for
-#' relative data. *PLoS Computational Biology*, 11, e1004075.
-#'
-#' Pearson, K. (1897). Mathematical contributions to the theory of
-#' evolution. On a form of spurious correlation which may arise when indices
-#' are used in the measurement of organs. *Proceedings of the Royal Society
-#' of London*, 60, 489–498.
+#' `r mieco_refs('aitchison1986', 'lovell2015', 'pearson1897')`
 #'
 #' @seealso [rho_p()] and [phi_s()], scaled versions; [log_ratio()] and
 #'   [balance()] for one log ratio per sample; [replace_zeros()].
@@ -191,16 +181,7 @@ vlr <- function (
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Erb, I., & Notredame, C. (2016). How should we measure proportionality on
-#' relative gene expression data? *Theory in Biosciences*, 135, 21–36.
-#'
-#' Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-#' J. (2015). Proportionality: a valid alternative to correlation for
-#' relative data. *PLoS Computational Biology*, 11, e1004075.
-#'
-#' Quinn, T. P., Richardson, M. F., Lovell, D., & Crowley, T. M. (2017).
-#' propr: an R-package for identifying proportionally abundant features
-#' using compositional data analysis. *Scientific Reports*, 7, 16252.
+#' `r mieco_refs('erb2016', 'lovell2015', 'quinn2017')`
 #'
 #' @seealso [vlr()], [phi_s()], [sparcc()], [alr()], [normalize()]
 #'   (`'clr'`), [replace_zeros()]; [cross_assoc()] for associations between
@@ -266,13 +247,7 @@ rho_p <- function (
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-#' J. (2015). Proportionality: a valid alternative to correlation for
-#' relative data. *PLoS Computational Biology*, 11, e1004075.
-#'
-#' Quinn, T. P., Richardson, M. F., Lovell, D., & Crowley, T. M. (2017).
-#' propr: an R-package for identifying proportionally abundant features
-#' using compositional data analysis. *Scientific Reports*, 7, 16252.
+#' `r mieco_refs('lovell2015', 'quinn2017')`
 #'
 #' @seealso [vlr()], [rho_p()], [replace_zeros()].
 #'

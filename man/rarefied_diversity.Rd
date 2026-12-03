@@ -328,23 +328,13 @@ draws differ from q2-boots' (and from vegan's) for the same seed.
 
 }
 \references{
-Raspet, I., Gehret, E., Herman, C., Meilander, J., Manley, A., Simard, A.,
-Bolyen, E., & Caporaso, J. G. (2025). Facilitating bootstrapped and
-rarefaction-based microbiome diversity analysis with q2-boots.
-\emph{F1000Research}, 14, 87. \doi{10.12688/f1000research.156295.1}
+Raspet, I., Gehret, E., Herman, C., Meilander, J., Manley, A., Simard, A., Bolyen, E., & Caporaso, J. G. (2025). Facilitating bootstrapped and rarefaction-based microbiome diversity analysis with q2-boots. \emph{F1000Research}, 14, 87. \doi{10.12688/f1000research.156295.1}
 
-Schloss, P. D. (2024). Rarefaction is currently the best approach to
-control for uneven sequencing effort in amplicon sequence analyses.
-\emph{mSphere}, 9, e00354-23. \doi{10.1128/msphere.00354-23}
+Schloss, P. D. (2024). Rarefaction is currently the best approach to control for uneven sequencing effort in amplicon sequence analyses. \emph{mSphere}, 9, e00354-23. \doi{10.1128/msphere.00354-23}
 
-Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and
-other compositional data analysis methods at controlling for uneven
-sequencing effort. \emph{mSystems}, 11, e00930-26.
-\doi{10.1128/msystems.00930-26}
+Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data analysis methods at controlling for uneven sequencing effort. \emph{mSystems}, 11, e00930-26. \doi{10.1128/msystems.00930-26}
 
-McMurdie, P. J., & Holmes, S. (2014). Waste not, want not: why rarefying
-microbiome data is inadmissible. \emph{PLoS Computational Biology}, 10,
-e1003531. \doi{10.1371/journal.pcbi.1003531}
+McMurdie, P. J., & Holmes, S. (2014). Waste not, want not: why rarefying microbiome data is inadmissible. \emph{PLoS Computational Biology}, 10, e1003531. \doi{10.1371/journal.pcbi.1003531}
 }
 \seealso{
 \code{\link[=rarefy]{rarefy()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=alpha_div]{alpha_div()}}, \code{\link[=rpca]{rpca()}}, and

@@ -56,7 +56,7 @@ method_added <- function (ids) {
 #   added     The version of mieco it was added in.
 #
 # `prefix` is what the function's name has before the id.
-registry_table <- function (df, prefix = '', design = 'none') {
+registry_table <- function (df, prefix = '', design = 'none', wrapper = NULL) {
 
   params <- lapply(paste0(prefix, df$id), function (f) names(formals(get(f, ENV))))
 
@@ -65,10 +65,12 @@ registry_table <- function (df, prefix = '', design = 'none') {
   df$tree    <- vapply(params, function (p) 'tree' %in% p, logical(1))
   df$added   <- method_added(df$id)
   df$alt_ids <- NULL
+  if (!is.null(wrapper)) df <- method_info_cols(df, wrapper)
 
   first <- c('id', 'name', 'design')
   last  <- c('seed', 'tree', 'added')
-  df    <- df[, c(first, setdiff(names(df), c(first, last)), last), drop = FALSE]
+  own   <- setdiff(names(df), c(first, METHOD_INFO_COLS, last))
+  df    <- df[, c(first, own, intersect(METHOD_INFO_COLS, names(df)), last), drop = FALSE]
   rownames(df) <- NULL
   df
 }
@@ -237,6 +239,32 @@ wrapper_design <- function (id, design, groups, given, data, formula = NULL, sty
 #' * `tree` : Whether it takes a phylogenetic `tree`
 #' * `added` : The version of mieco that added it
 #'
+#' Before `seed`, every lister (and [list_metrics()] and [list_norms()])
+#' also has these columns, for a program that offers the methods:
+#'
+#' * `input` : What values the method takes: `"counts"` (whole-number
+#'   counts only), `"abundances"` (any non-negative values, read as they
+#'   are), `"proportions"` (any non-negative values, of which only each
+#'   sample's relative abundances matter), `"absolute"` (absolute
+#'   abundances, whose totals matter), `"distances"` or `"values"` (alpha
+#'   diversity values). It generalises [list_metrics()]'s `int_only` and
+#'   [list_da_tests()]'s `zero_free_ok`.
+#' * `continuous` : Whether it takes a numeric variable to test or
+#'   constrain by, as well as groups
+#' * `covariates` : Whether it adjusts for covariates (`given`)
+#' * `blocked` : Whether it takes blocks of samples (`strata`, or
+#'   `subjects`)
+#' * `random` : The random effects its `formula` may have: `"none"`,
+#'   `"intercept"` or `"slopes"`
+#' * `cost` : How its run time grows with the samples (n) and the
+#'   features (p), such as `"n^2 p"`, measured at sizes up to a few
+#'   thousand
+#' * `draws` : Whether its run time also grows with permutations, draws
+#'   or bootstraps
+#' * `cpus` : Whether it takes `cpus`
+#' * `citation` : Keys of its references in [list_references()], space
+#'   separated (empty for textbook statistics)
+#'
 #' @details
 #'
 #' **The design: `groups`, `data` and `given`**
@@ -336,7 +364,8 @@ list_methods <- function (wrapper) {
 
   first <- c('id', 'name', 'design')
   last  <- c('seed', 'tree', 'added')
-  df    <- df[, c(first, setdiff(names(df), c(first, last)), last), drop = FALSE]
+  own   <- setdiff(names(df), c(first, METHOD_INFO_COLS, last))
+  df    <- df[, c(first, own, intersect(METHOD_INFO_COLS, names(df)), last), drop = FALSE]
   rownames(df) <- NULL
   df
 }

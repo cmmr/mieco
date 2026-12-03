@@ -143,15 +143,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Peschel, S., Müller, C. L., von Mutius, E., Boulesteix, A.-L., & Depner,
-#' M. (2021). NetCoMi: network construction and comparison for microbiome
-#' data in R. *Briefings in Bioinformatics*, 22, bbaa290.
-#'
-#' Hubert, L., & Arabie, P. (1985). Comparing partitions. *Journal of
-#' Classification*, 2, 193–218.
-#'
-#' Real, R., & Vargas, J. M. (1996). The probabilistic basis of Jaccard's
-#' index of similarity. *Systematic Biology*, 45, 380–385.
+#' `r mieco_refs('peschel2021', 'hubert1985', 'real1996')`
 #'
 #' @seealso [assoc_network()], [assoc_network_diff()], [feature_assoc()].
 #'

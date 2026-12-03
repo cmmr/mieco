@@ -191,24 +191,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Zhou, C., Wang, H., Zhao, H., & Wang, T. (2022). fastANCOM: a fast
-#' method for analysis of compositions of microbiomes. *Bioinformatics*,
-#' 38(7), 2039-2041. \doi{10.1093/bioinformatics/btac060}
-#'
-#' Mandal, S., Van Treuren, W., White, R. A., Eggesbø, M., Knight, R., &
-#' Peddada, S. D. (2015). Analysis of composition of microbiomes: a novel
-#' method for studying microbial composition. *Microbial Ecology in Health
-#' and Disease*, 26, 27663.
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment in
-#' human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
-#' \doi{10.1093/bib/bbaf130}
+#' `r mieco_refs('zhou2022a', 'mandal2015', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [da_test()], [ancom()], [ancombc()], [linda()],
 #'   [replace_zeros()].
