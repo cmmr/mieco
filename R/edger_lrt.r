@@ -107,42 +107,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential
-#' expression analysis of multifactor RNA-Seq experiments with respect to
-#' biological variation. *Nucleic Acids Research*, 40, 4288-4297.
-#' \doi{10.1093/nar/gks042}
-#'
-#' Chen, Y., Lun, A. T. L., & Smyth, G. K. (2014). Differential expression
-#' analysis of complex RNA-seq experiments using edgeR. In S. Datta & D.
-#' Nettleton (Eds.), *Statistical Analysis of Next Generation Sequencing
-#' Data* (pp. 51-74). Springer. \doi{10.1007/978-3-319-07212-8_3}
-#'
-#' Robinson, M. D., & Smyth, G. K. (2008). Small-sample estimation of
-#' negative binomial dispersion, with applications to SAGE data.
-#' *Biostatistics*, 9, 321-332. \doi{10.1093/biostatistics/kxm030}
-#'
-#' Robinson, M. D., & Smyth, G. K. (2007). Moderated statistical tests for
-#' assessing differences in tag abundance. *Bioinformatics*, 23,
-#' 2881-2887. \doi{10.1093/bioinformatics/btm453}
-#'
-#' Robinson, M. D., McCarthy, D. J., & Smyth, G. K. (2010). edgeR: a
-#' Bioconductor package for differential expression analysis of digital
-#' gene expression data. *Bioinformatics*, 26, 139-140.
-#' \doi{10.1093/bioinformatics/btp616}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken
-#' promise: microbiome differential abundance methods do not control the
-#' false discovery rate. *Briefings in Bioinformatics*, 20, 210-221.
-#' \doi{10.1093/bib/bbx104}
-#'
-#' Weiss, S., Xu, Z. Z., Peddada, S., et al. (2017). Normalization and
-#' microbial differential abundance strategies depend upon data
-#' characteristics. *Microbiome*, 5, 27. \doi{10.1186/s40168-017-0237-y}
+#' `r mieco_refs('mccarthy2012', 'chen2014', 'robinson2008', 'robinson2007', 'robinson2010a', 'nearing2022', 'hawinkel2019', 'weiss2017')`
 #'
 #' @seealso [edger()], [da_test()], [limma_voom()], [deseq2()],
 #'   [edger_lrt_plots].

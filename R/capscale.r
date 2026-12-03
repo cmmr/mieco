@@ -122,18 +122,7 @@
 #' of `cpus`.
 #'
 #' @references
-#' Legendre, P., & Anderson, M. J. (1999). Distance-based redundancy
-#' analysis: testing multispecies responses in multifactorial ecological
-#' experiments. *Ecological Monographs*, 69(1), 1-24.
-#' \doi{10.1890/0012-9615(1999)069[0001:DBRATM]2.0.CO;2}
-#'
-#' Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal
-#' coordinates: a useful method of constrained ordination for ecology.
-#' *Ecology*, 84(2), 511-525.
-#' \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd English
-#' ed.). Elsevier.
+#' `r mieco_refs('legendre1999', 'anderson2003', 'legendre2012')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

@@ -134,13 +134,9 @@ log-ratio predictor table.
 
 }
 \references{
-Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}.
-Chapman & Hall.
+Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}. Chapman & Hall, London.
 
-Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-normalizations outperform compositional data transformations in machine
-learning applications. \emph{Microbiome}, 12, 45.
-\doi{10.1186/s40168-023-01747-z}
+Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. \emph{Microbiome}, 12, 45. \doi{10.1186/s40168-023-01747-z}
 }
 \seealso{
 \code{\link[=ilr]{ilr()}}, \code{\link[=normalize]{normalize()}} (\code{'clr'} and \code{'rclr'}), \code{\link[=aitchison]{aitchison()}}

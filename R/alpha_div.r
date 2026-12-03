@@ -235,8 +235,8 @@ alpha_div <- function (
 #' The integer threshold distinguishing rare from abundant species. Standard practice is to use 10.
 #' 
 #' @references
-#' Chao, A., & Lee, S. M. (1992). Estimating the number of classes via sample coverage. *Journal of the American Statistical Association*, 87(417), 210-217. \doi{10.1080/01621459.1992.10475194}
-#' 
+#' `r mieco_refs('chao1992')`
+#'
 #' @export
 #' @examples
 #'     ace(ex_counts)
@@ -276,8 +276,8 @@ ace <- function (counts, cutoff = 10L, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Berger, W. H., & Parker, F. L. (1970). Diversity of planktonic foraminifera in deep-sea sediments. *Science*, 168(3937), 1345-1347. \doi{10.1126/science.168.3937.1345}
-#' 
+#' `r mieco_refs('berger1970')`
+#'
 #' @export
 #' @examples
 #'     berger(ex_counts)
@@ -317,8 +317,8 @@ berger <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Brillouin, L. (1956). Science and information theory. Academic Press.
-#' 
+#' `r mieco_refs('brillouin1956')`
+#'
 #' @export
 #' @examples
 #'     brillouin(ex_counts)
@@ -378,10 +378,8 @@ brillouin <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Chao, A. (1984). Nonparametric estimation of the number of classes in a population. *Scandinavian Journal of Statistics*, 11, 265-270.
-#' 
-#' Chao, A. (1987). Estimating the population size for capture-recapture data with unequal catchability. *Biometrics*, 43(4), 783-791. \doi{10.2307/2531532}
-#' 
+#' `r mieco_refs('chao1984', 'chao1987')`
+#'
 #' @export
 #' @examples
 #'     chao1(ex_counts)
@@ -419,8 +417,8 @@ chao1 <- function (counts, bias_corrected = TRUE, margin = 1L, cpus = n_cpus()) 
 #' * \eqn{A_i} : A binary value (1 if any descendants of branch \eqn{i} are present in the sample, 0 otherwise).
 #' 
 #' @references
-#' Faith, D. P. (1992). Conservation evaluation and phylogenetic diversity. *Biological Conservation*, 61(1), 1-10. \doi{10.1016/0006-3207(92)91201-3}
-#' 
+#' `r mieco_refs('faith1992')`
+#'
 #' @export
 #' @examples
 #'     faith(ex_counts, tree = ex_tree)
@@ -460,8 +458,8 @@ faith <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
 #' The precision (number of decimal places) to use when solving the equation.
 #' 
 #' @references
-#' Fisher, R. A., Corbet, A. S., & Williams, C. B. (1943). The relation between the number of species and the number of individuals in a random sample of an animal population. *Journal of Animal Ecology*, 12, 42-58. \doi{10.2307/1411}
-#' 
+#' `r mieco_refs('fisher1943')`
+#'
 #' @export
 #' @examples
 #'     fisher(ex_counts)
@@ -502,8 +500,8 @@ fisher <- function (counts, digits = 3L, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Simpson, E. H. (1949). Measurement of diversity. *Nature*, 163, 688. \doi{10.1038/163688a0}
-#' 
+#' `r mieco_refs('simpson1949')`
+#'
 #' @export
 #' @examples
 #'     inv_simpson(ex_counts)
@@ -542,10 +540,8 @@ inv_simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Margalef, R. (1958). Information theory in ecology. *General Systems*, 3, 36-71.
-#' 
-#' Gamito, S. (2010). Caution is needed when applying Margalef diversity index. *Ecological Indicators*, 10(2), 550-551. \doi{10.1016/j.ecolind.2009.07.006}
-#' 
+#' `r mieco_refs('margalef1958', 'gamito2010')`
+#'
 #' @export
 #' @examples
 #'     margalef(ex_counts)
@@ -586,8 +582,8 @@ margalef <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' McIntosh, R. P. (1967). An index of diversity and the relation of certain concepts to diversity. *Ecology*, 48(3), 392-404. \doi{10.2307/1932674}
-#' 
+#' `r mieco_refs('mcintosh1967')`
+#'
 #' @export
 #' @examples
 #'     mcintosh(ex_counts)
@@ -627,8 +623,8 @@ mcintosh <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Menhinick, E. F. (1964). A comparison of some species-individuals diversity indices applied to samples of field insects. *Ecology*, 45(4), 859-861. \doi{10.2307/1934933}
-#' 
+#' `r mieco_refs('menhinick1964')`
+#'
 #' @export
 #' @examples
 #'     menhinick(ex_counts)
@@ -702,9 +698,7 @@ observed <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Shannon, C. E. (1948). A mathematical theory of communication. *Bell System Technical Journal*, 27, 379-423.
-#' 
-#' Shannon, C. E., & Weaver, W. (1949). *The Mathematical Theory of Communication*. University of Illinois Press.
+#' `r mieco_refs('shannon1948', 'shannon1949')`
 #'
 #' @export
 #' @examples
@@ -745,8 +739,8 @@ shannon <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Simpson, E. H. (1949). Measurement of diversity. *Nature*, 163, 688. \doi{10.1038/163688a0}
-#' 
+#' `r mieco_refs('simpson1949')`
+#'
 #' @export
 #' @examples
 #'     simpson(ex_counts)
@@ -790,8 +784,8 @@ simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Alroy, J. (2018). Limits to species richness estimates based on subsampling. *Paleobiology*, 44(2), 177-194. \doi{10.1017/pab.2017.38}
-#' 
+#' `r mieco_refs('alroy2018')`
+#'
 #' @export
 #' @examples
 #'     squares(ex_counts)
@@ -840,8 +834,8 @@ squares <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' scikit-bio's `dominance()` is the same index.
 #' 
 #' @references
-#' Simpson, E. H. (1949). Measurement of diversity. *Nature*, 163, 688. \doi{10.1038/163688a0}
-#' 
+#' `r mieco_refs('simpson1949')`
+#'
 #' @export
 #' @examples
 #'     dominance(ex_counts)
@@ -901,10 +895,8 @@ dominance <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' `method = "rectangles"`).
 #' 
 #' @references
-#' Gini, C. (1912). *Variabilità e mutabilità*. Cuppini, Bologna.
-#' 
-#' Wittebolle, L., Marzorati, M., Clement, L., Balloi, A., Daffonchio, D., Heylen, K., De Vos, P., Verstraete, W., & Boon, N. (2009). Initial community evenness favours functionality under selective stress. *Nature*, 458, 623-626. \doi{10.1038/nature07840}
-#' 
+#' `r mieco_refs('gini1912', 'wittebolle2009')`
+#'
 #' @export
 #' @examples
 #'     gini(ex_counts)
@@ -953,10 +945,8 @@ gini <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' scikit-bio's `goods_coverage()` is the same estimate.
 #' 
 #' @references
-#' Good, I. J. (1953). The population frequencies of species and the estimation of population parameters. *Biometrika*, 40, 237-264. \doi{10.1093/biomet/40.3-4.237}
-#' 
-#' Chao, A., & Jost, L. (2012). Coverage-based rarefaction and extrapolation: standardizing samples by completeness rather than size. *Ecology*, 93, 2533-2547. \doi{10.1890/11-1952.1}
-#' 
+#' `r mieco_refs('good1953', 'chao2012')`
+#'
 #' @export
 #' @examples
 #'     goods_coverage(ex_counts)
@@ -999,8 +989,8 @@ goods_coverage <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Heip, C. (1974). A new index measuring evenness. *Journal of the Marine Biological Association of the UK*, 54, 555-557. \doi{10.1017/S0025315400022736}
-#' 
+#' `r mieco_refs('heip1974a')`
+#'
 #' @export
 #' @examples
 #'     heip(ex_counts)
@@ -1066,10 +1056,8 @@ heip <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' over several orders.
 #' 
 #' @references
-#' Hill, M. O. (1973). Diversity and evenness: a unifying notation and its consequences. *Ecology*, 54, 427-432. \doi{10.2307/1934352}
-#' 
-#' Jost, L. (2006). Entropy and diversity. *Oikos*, 113, 363-375. \doi{10.1111/j.2006.0030-1299.14714.x}
-#' 
+#' `r mieco_refs('hill1973', 'jost2006')`
+#'
 #' @export
 #' @examples
 #'     hill(ex_counts)
@@ -1115,8 +1103,8 @@ hill <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Heip, C., & Engels, P. (1974). Comparing species diversity and evenness indices. *Journal of the Marine Biological Association of the UK*, 54, 559-563. \doi{10.1017/S0025315400022748}
-#' 
+#' `r mieco_refs('heip1974b')`
+#'
 #' @export
 #' @examples
 #'     mcintosh_evenness(ex_counts)
@@ -1164,8 +1152,8 @@ mcintosh_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Pielou, E. C. (1966). The measurement of diversity in different types of biological collections. *Journal of Theoretical Biology*, 13, 131-144. \doi{10.1016/0022-5193(66)90013-0}
-#' 
+#' `r mieco_refs('pielou1966')`
+#'
 #' @export
 #' @examples
 #'     pielou(ex_counts)
@@ -1219,8 +1207,8 @@ pielou <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' `vegan::renyi()` gives a profile over several orders (`scales`).
 #' 
 #' @references
-#' Rényi, A. (1961). On measures of entropy and information. *Proceedings of the Fourth Berkeley Symposium on Mathematical Statistics and Probability*, 1, 547-561.
-#' 
+#' `r mieco_refs('renyi1961')`
+#'
 #' @export
 #' @examples
 #'     renyi(ex_counts)
@@ -1263,8 +1251,8 @@ renyi <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
 #' ```
 #' 
 #' @references
-#' Smith, B., & Wilson, J. B. (1996). A consumer's guide to evenness indices. *Oikos*, 76, 70-82. \doi{10.2307/3545749}
-#' 
+#' `r mieco_refs('smith1996')`
+#'
 #' @export
 #' @examples
 #'     simpson_evenness(ex_counts)
@@ -1309,8 +1297,8 @@ simpson_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' scikit-bio's `strong()` is the same index.
 #' 
 #' @references
-#' Strong, W. L. (2002). Assessing species abundance unevenness within and between plant communities. *Community Ecology*, 3, 237-246. \doi{10.1556/ComEc.3.2002.2.9}
-#' 
+#' `r mieco_refs('strong2002')`
+#'
 #' @export
 #' @examples
 #'     strong(ex_counts)
@@ -1361,8 +1349,8 @@ strong <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' scikit-bio's `tsallis()` is the same (its `order` is `q`).
 #' 
 #' @references
-#' Tsallis, C. (1988). Possible generalization of Boltzmann-Gibbs statistics. *Journal of Statistical Physics*, 52, 479-487. \doi{10.1007/BF01016429}
-#' 
+#' `r mieco_refs('tsallis1988')`
+#'
 #' @export
 #' @examples
 #'     tsallis(ex_counts)
@@ -1466,20 +1454,8 @@ tsallis <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
 #' None of these function names is the same as mieco's.
 #' 
 #' @references
-#' Chao, A., Chiu, C.-H., & Jost, L. (2010). Phylogenetic diversity measures
-#' based on Hill numbers. *Philosophical Transactions of the Royal Society B*,
-#' 365(1558), 3599-3609. \doi{10.1098/rstb.2010.0272}
-#' 
-#' Chao, A., Chiu, C.-H., & Jost, L. (2014). Unifying species diversity,
-#' phylogenetic diversity, functional diversity, and related similarity and
-#' differentiation measures through Hill numbers. *Annual Review of Ecology,
-#' Evolution, and Systematics*, 45, 297-324.
-#' \doi{10.1146/annurev-ecolsys-120213-091540}
-#' 
-#' Alberdi, A., & Gilbert, M. T. P. (2019). A guide to the application of
-#' Hill numbers to DNA-based diversity analyses. *Molecular Ecology
-#' Resources*, 19(4), 804-817. \doi{10.1111/1755-0998.13014}
-#' 
+#' `r mieco_refs('chao2010', 'chao2014a', 'alberdi2019')`
+#'
 #' @export
 #' @examples
 #'     hill_phylo(ex_counts, tree = ex_tree)
@@ -1538,11 +1514,8 @@ hill_phylo <- function (counts, tree = NULL, q = 2, margin = 1L, cpus = n_cpus()
 #' on an ultrametric tree). No other package's function has this name.
 #' 
 #' @references
-#' Allen, B., Kon, M., & Bar-Yam, Y. (2009). A new phylogenetic diversity
-#' measure generalizing the Shannon index and its application to
-#' phyllostomid bats. *American Naturalist*, 174(2), 236-243.
-#' \doi{10.1086/600101}
-#' 
+#' `r mieco_refs('allen2009')`
+#'
 #' @export
 #' @examples
 #'     shannon_phylo(ex_counts, tree = ex_tree)
@@ -1610,14 +1583,8 @@ shannon_phylo <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
 #' No other package's function has this name.
 #' 
 #' @references
-#' McCoy, C. O., & Matsen, F. A. (2013). Abundance-weighted phylogenetic
-#' diversity measures distinguish microbial community states and are robust
-#' to sampling depth. *PeerJ*, 1, e157. \doi{10.7717/peerj.157}
-#' 
-#' Pardi, F., & Goldman, N. (2007). Resource-aware taxon selection for
-#' maximizing phylogenetic diversity. *Systematic Biology*, 56(3), 431-444.
-#' \doi{10.1080/10635150701411279}
-#' 
+#' `r mieco_refs('mccoy2013', 'pardi2007')`
+#'
 #' @export
 #' @examples
 #'     bwpd(ex_counts, tree = ex_tree)

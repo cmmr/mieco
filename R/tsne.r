@@ -250,27 +250,7 @@
 #' platforms can give a different (but equally good) layout.
 #'
 #' @references
-#' van der Maaten, L., & Hinton, G. (2008). Visualizing data using t-SNE.
-#' *Journal of Machine Learning Research*, 9(86), 2579-2605.
-#' <https://jmlr.org/papers/v9/vandermaaten08a.html>
-#'
-#' van der Maaten, L. (2014). Accelerating t-SNE using tree-based
-#' algorithms. *Journal of Machine Learning Research*, 15(93), 3221-3245.
-#' <https://jmlr.org/papers/v15/vandermaaten14a.html>
-#'
-#' Belkina, A. C., Ciccolella, C. O., Anno, R., Halpert, R., Spidlen, J., &
-#' Snyder-Cappione, J. E. (2019). Automated optimized parameters for
-#' T-distributed stochastic neighbor embedding improve visualization and
-#' analysis of large datasets. *Nature Communications*, 10, 5415.
-#' \doi{10.1038/s41467-019-13055-y}
-#'
-#' Kobak, D., & Linderman, G. C. (2021). Initialization is critical for
-#' preserving global data structure in both t-SNE and UMAP. *Nature
-#' Biotechnology*, 39, 156-157. \doi{10.1038/s41587-020-00809-z}
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825-2830.
-#' <https://jmlr.org/papers/v12/pedregosa11a.html>
+#' `r mieco_refs('maaten2008', 'maaten2014', 'belkina2019', 'kobak2021', 'pedregosa2011')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

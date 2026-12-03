@@ -205,16 +205,7 @@
 #'   theirs only up to Monte Carlo error.
 #'
 #' @references
-#' Kelly, B. J., Gross, R., Bittinger, K., Sherrill-Mix, S., Lewis, J. D.,
-#' Collman, R. G., Bushman, F. D., & Li, H. (2015). Power and sample-size
-#' estimation for microbiome studies using pairwise distances and
-#' PERMANOVA. *Bioinformatics*, 31, 2461-2468.
-#' \doi{10.1093/bioinformatics/btv183}
-#'
-#' IMPACTT investigators (2022). Beta-diversity distance matrices for
-#' microbiome sample size and power calculations: how to obtain good
-#' estimates. *Computational and Structural Biotechnology Journal*, 20,
-#' 2259-2267. \doi{10.1016/j.csbj.2022.04.032}
+#' `r mieco_refs('kelly2015', 'impactt2022')`
 #'
 #' @seealso [permanova()], [alpha_power()], [composition_power()],
 #'   [power_plots]
@@ -458,13 +449,7 @@ permanova_power <- function (
 #'   leaves out its upper end; the default `sizes` includes it.
 #'
 #' @references
-#' Cohen, J. (1988). *Statistical Power Analysis for the Behavioral
-#' Sciences* (2nd ed.). Lawrence Erlbaum.
-#'
-#' Rahman, G., McDonald, D., Gonzalez, A., Vázquez-Baeza, Y., Jiang, L.,
-#' et al. (2023). Determination of effect sizes for power analysis for
-#' microbiome studies using large microbiome databases. *Genes*, 14, 1239.
-#' \doi{10.3390/genes14061239}
+#' `r mieco_refs('cohen1988', 'rahman2023')`
 #'
 #' @seealso [alpha_test()], [permanova_power()], [power_plots]
 #'

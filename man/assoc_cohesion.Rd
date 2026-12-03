@@ -160,9 +160,7 @@ measure: a graph's vertex connectivity.
 
 }
 \references{
-Herren, C. M., & McMahon, K. D. (2017). Cohesion: a method for
-quantifying the connectivity of microbial communities. \emph{The ISME
-Journal}, 11, 2426–2438.
+Herren, C. M., & McMahon, K. D. (2017). Cohesion: a method for quantifying the connectivity of microbial communities. \emph{The ISME Journal}, 11, 2426–2438.
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=sparcc]{sparcc()}}.

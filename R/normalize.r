@@ -106,27 +106,7 @@
 #' `mieco::normalize()` to be sure of getting this one.
 #'
 #' @references
-#' Paulson, J. N., Stine, O. C., Bravo, H. C., & Pop, M. (2013).
-#' Differential abundance analysis for microbial marker-gene surveys.
-#' *Nature Methods*, 10, 1200--1202. \doi{10.1038/nmeth.2658}
-#'
-#' Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method for
-#' differential expression analysis of RNA-seq data. *Genome Biology*, 11,
-#' R25. \doi{10.1186/gb-2010-11-3-r25}
-#'
-#' Anders, S., & Huber, W. (2010). Differential expression analysis for
-#' sequence count data. *Genome Biology*, 11, R106.
-#' \doi{10.1186/gb-2010-11-10-r106}
-#'
-#' Chen, L., Reeve, J., Zhang, L., Huang, S., Wang, X., & Chen, J. (2018).
-#' GMPR: a robust normalization method for zero-inflated count data with
-#' application to microbiome sequencing data. *PeerJ*, 6, e4600.
-#' \doi{10.7717/peerj.4600}
-#'
-#' Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-#' normalizations outperform compositional data transformations in machine
-#' learning applications. *Microbiome*, 12, 45.
-#' \doi{10.1186/s40168-023-01747-z}
+#' `r mieco_refs('paulson2013', 'robinson2010b', 'anders2010', 'chen2018', 'yerke2024')`
 #'
 #' @seealso [size_factors()], [beta_div()], [pca()], [envfit()], [rarefy()],
 #'   [qmp_scale()], [mieco_norm]

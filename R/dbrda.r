@@ -172,19 +172,7 @@
 #' number of `cpus`.
 #'
 #' @references
-#' McArdle, B. H., & Anderson, M. J. (2001). Fitting multivariate models to
-#' community data: a comment on distance-based redundancy analysis. *Ecology*,
-#' 82(1), 290-297. \doi{10.1890/0012-9658(2001)082[0290:FMMTCD]2.0.CO;2}
-#'
-#' Legendre, P., & Anderson, M. J. (1999). Distance-based redundancy
-#' analysis: testing multispecies responses in multifactorial ecological
-#' experiments. *Ecological Monographs*, 69(1), 1-24.
-#' \doi{10.1890/0012-9615(1999)069[0001:DBRATM]2.0.CO;2}
-#'
-#' Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation
-#' partitioning of species data matrices: estimation and comparison of
-#' fractions. *Ecology*, 87(10), 2614-2625.
-#' \doi{10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2}
+#' `r mieco_refs('mcardle2001', 'legendre1999', 'peresneto2006')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

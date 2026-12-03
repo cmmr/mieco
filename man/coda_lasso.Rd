@@ -378,35 +378,19 @@ See \code{\link{aitchison}} for references.
     predict(fit, counts[1:3, ])
 }
 \references{
-Aitchison, J., & Bacon-Shone, J. (1984). Log contrast models for
-experiments with mixtures. \emph{Biometrika}, 71, 323-330.
-\doi{10.1093/biomet/71.2.323}
+Aitchison, J., & Bacon-Shone, J. (1984). Log contrast models for experiments with mixtures. \emph{Biometrika}, 71, 323-330. \doi{10.1093/biomet/71.2.323}
 
-Lin, W., Shi, P., Feng, R., & Li, H. (2014). Variable selection in
-regression with compositional covariates. \emph{Biometrika}, 101, 785-797.
-\doi{10.1093/biomet/asu031}
+Lin, W., Shi, P., Feng, R., & Li, H. (2014). Variable selection in regression with compositional covariates. \emph{Biometrika}, 101, 785-797. \doi{10.1093/biomet/asu031}
 
-Altenbuchinger, M., Rehberg, T., Zacharias, H. U., et al. (2017).
-Reference point insensitive molecular data analysis. \emph{Bioinformatics},
-33, 219-226. \doi{10.1093/bioinformatics/btw598}
+Altenbuchinger, M., Rehberg, T., Zacharias, H. U., et al. (2017). Reference point insensitive molecular data analysis. \emph{Bioinformatics}, 33, 219-226. \doi{10.1093/bioinformatics/btw598}
 
-Calle, M. L., Pujolassos, M., & Susin, A. (2023). coda4microbiome:
-compositional data analysis for microbiome cross-sectional and
-longitudinal studies. \emph{BMC Bioinformatics}, 24, 82.
-\doi{10.1186/s12859-023-05205-3}
+Calle, M. L., Pujolassos, M., & Susin, A. (2023). coda4microbiome: compositional data analysis for microbiome cross-sectional and longitudinal studies. \emph{BMC Bioinformatics}, 24, 82. \doi{10.1186/s12859-023-05205-3}
 
-Susin, A., Wang, Y., Lê Cao, K.-A., & Calle, M. L. (2020). Variable
-selection in microbiome compositional data analysis. \emph{NAR Genomics and
-Bioinformatics}, 2, lqaa029. \doi{10.1093/nargab/lqaa029}
+Susin, A., Wang, Y., Lê Cao, K.-A., & Calle, M. L. (2020). Variable selection in microbiome compositional data analysis. \emph{NAR Genomics and Bioinformatics}, 2, lqaa029. \doi{10.1093/nargab/lqaa029}
 
-Friedman, J., Hastie, T., & Tibshirani, R. (2010). Regularization paths
-for generalized linear models via coordinate descent. \emph{Journal of
-Statistical Software}, 33(1), 1-22. \doi{10.18637/jss.v033.i01}
+Friedman, J., Hastie, T., & Tibshirani, R. (2010). Regularization paths for generalized linear models via coordinate descent. \emph{Journal of Statistical Software}, 33(1), 1-22. \doi{10.18637/jss.v033.i01}
 
-Tibshirani, R., Bien, J., Friedman, J., et al. (2012). Strong rules for
-discarding predictors in lasso-type problems. \emph{Journal of the Royal
-Statistical Society B}, 74, 245-266.
-\doi{10.1111/j.1467-9868.2011.01004.x}
+Tibshirani, R., Bien, J., Friedman, J., et al. (2012). Strong rules for discarding predictors in lasso-type problems. \emph{Journal of the Royal Statistical Society B}, 74, 245-266. \doi{10.1111/j.1467-9868.2011.01004.x}
 }
 \seealso{
 \code{\link[=predict.mieco]{predict.mieco()}}, \link{coda_lasso_plots}, \code{\link[=log_ratio]{log_ratio()}},

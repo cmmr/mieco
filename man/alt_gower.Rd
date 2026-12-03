@@ -162,7 +162,7 @@ See \code{\link{aitchison}} for references.
     alt_gower(ex_counts)
 }
 \references{
-Anderson, M. J., Ellingsen, K. E., & McArdle, B. H. (2006). Multivariate dispersion as a measure of beta diversity. \emph{Ecology Letters}, 9, 683-693. \doi{10.1111/j.1461-0248.2006.00926.x}
+Anderson, M. J., Ellingsen, K. E., & McArdle, B. H. (2006). Multivariate dispersion as a measure of beta diversity. \emph{Ecology Letters}, 9(6), 683-693. \doi{10.1111/j.1461-0248.2006.00926.x}
 }
 \seealso{
 \code{beta_div()}, \code{gower()}, \code{vignette('bdiv')}, \code{vignette('bdiv_guide')}

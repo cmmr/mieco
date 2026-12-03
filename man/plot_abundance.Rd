@@ -284,21 +284,13 @@ tied merges differently from R's \code{\link[stats:hclust]{stats::hclust()}}.
     round(res$values, 2)
 }
 \references{
-Andersen, K. S., Kirkegaard, R. H., Karst, S. M., & Albertsen, M.
-(2018). ampvis2: an R package to analyse and visualise 16S rRNA amplicon
-data. \emph{bioRxiv}, 299537. \doi{10.1101/299537}
+Andersen, K. S., Kirkegaard, R. H., Karst, S. M., & Albertsen, M. (2018). ampvis2: an R package to analyse and visualise 16S rRNA amplicon data. \emph{bioRxiv}, 299537. \doi{10.1101/299537}
 
-Gu, Z., Eils, R., & Schlesner, M. (2016). Complex heatmaps reveal
-patterns and correlations in multidimensional genomic data.
-\emph{Bioinformatics}, 32(18), 2847-2849. \doi{10.1093/bioinformatics/btw313}
+Gu, Z., Eils, R., & Schlesner, M. (2016). Complex heatmaps reveal patterns and correlations in multidimensional genomic data. \emph{Bioinformatics}, 32(18), 2847-2849. \doi{10.1093/bioinformatics/btw313}
 
-McMurdie, P. J., & Holmes, S. (2013). phyloseq: an R package for
-reproducible interactive analysis and graphics of microbiome census data.
-\emph{PLoS ONE}, 8(4), e61217. \doi{10.1371/journal.pone.0061217}
+McMurdie, P. J., & Holmes, S. (2013). phyloseq: an R package for reproducible interactive analysis and graphics of microbiome census data. \emph{PLoS ONE}, 8(4), e61217. \doi{10.1371/journal.pone.0061217}
 
-Rajaram, S., & Oono, Y. (2010). NeatMap: non-clustering heat map
-alternatives in R. \emph{BMC Bioinformatics}, 11, 45.
-\doi{10.1186/1471-2105-11-45}
+Rajaram, S., & Oono, Y. (2010). NeatMap: non-clustering heat map alternatives in R. \emph{BMC Bioinformatics}, 11, 45. \doi{10.1186/1471-2105-11-45}
 }
 \seealso{
 \code{\link[=plot_composition]{plot_composition()}}, \code{\link[=beta_div]{beta_div()}}, \link{dist_plots}, \link{mieco_plots}

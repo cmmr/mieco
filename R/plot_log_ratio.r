@@ -118,9 +118,7 @@ log_ratio_what <- function (x) {
 #' @return `x`, invisibly.
 #'
 #' @references
-#' Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing
-#' 'omic feature rankings and log-ratios using Qurro. *NAR Genomics and
-#' Bioinformatics*, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
+#' `r mieco_refs('fedarko2020')`
 #'
 #' @seealso [log_ratio()], [balance()], and [log_ratio_features()] to choose
 #'   their features from a ranking; [mieco_plots].

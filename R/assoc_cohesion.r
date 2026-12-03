@@ -129,9 +129,7 @@
 #' measure: a graph's vertex connectivity.
 #'
 #' @references
-#' Herren, C. M., & McMahon, K. D. (2017). Cohesion: a method for
-#' quantifying the connectivity of microbial communities. *The ISME
-#' Journal*, 11, 2426–2438.
+#' `r mieco_refs('herren2017')`
 #'
 #' @seealso [assoc_network()], [sparcc()].
 #'

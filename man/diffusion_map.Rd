@@ -292,21 +292,13 @@ matrix or data frame without the attributes.
 
 }
 \references{
-Coifman, R. R., & Lafon, S. (2006). Diffusion maps. \emph{Applied and
-Computational Harmonic Analysis}, 21(1), 5-30.
-\doi{10.1016/j.acha.2006.04.006}
+Coifman, R. R., & Lafon, S. (2006). Diffusion maps. \emph{Applied and Computational Harmonic Analysis}, 21(1), 5-30. \doi{10.1016/j.acha.2006.04.006}
 
-Berry, T., Harlim, J., & Giannakis, D. (2015). Nonparametric forecasting
-of low-dimensional dynamical systems. \emph{Physical Review E}, 91, 032915.
-\doi{10.1103/PhysRevE.91.032915}
+Berry, T., Harlim, J., & Giannakis, D. (2015). Nonparametric forecasting of low-dimensional dynamical systems. \emph{Physical Review E}, 91, 032915. \doi{10.1103/PhysRevE.91.032915}
 
-Haghverdi, L., Buettner, M., Wolf, F. A., Buettner, F., & Theis, F. J.
-(2016). Diffusion pseudotime robustly reconstructs lineage branching.
-\emph{Nature Methods}, 13, 845-848. \doi{10.1038/nmeth.3971}
+Haghverdi, L., Buettner, M., Wolf, F. A., Buettner, F., & Theis, F. J. (2016). Diffusion pseudotime robustly reconstructs lineage branching. \emph{Nature Methods}, 13, 845-848. \doi{10.1038/nmeth.3971}
 
-Wolf, F. A., Angerer, P., & Theis, F. J. (2018). SCANPY: large-scale
-single-cell gene expression data analysis. \emph{Genome Biology}, 19, 15.
-\doi{10.1186/s13059-017-1382-0}
+Wolf, F. A., Angerer, P., & Theis, F. J. (2018). SCANPY: large-scale single-cell gene expression data analysis. \emph{Genome Biology}, 19, 15. \doi{10.1186/s13059-017-1382-0}
 }
 \seealso{
 \code{\link[=isomap]{isomap()}}, \code{\link[=umap]{umap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=dist_ord]{dist_ord()}}

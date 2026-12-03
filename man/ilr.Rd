@@ -161,18 +161,11 @@ log-ratio predictor table.
 
 }
 \references{
-Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal,
-C. (2003). Isometric logratio transformations for compositional data
-analysis. \emph{Mathematical Geology}, 35, 279–300.
+Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal, C. (2003). Isometric logratio transformations for compositional data analysis. \emph{Mathematical Geology}, 35, 279-300. \doi{10.1023/A:1023818214614}
 
-Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
-balances in compositional data analysis. \emph{Mathematical Geology}, 37,
-795–828.
+Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their balances in compositional data analysis. \emph{Mathematical Geology}, 37, 795–828. \doi{10.1007/s11004-005-7381-9}
 
-Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-normalizations outperform compositional data transformations in machine
-learning applications. \emph{Microbiome}, 12, 45.
-\doi{10.1186/s40168-023-01747-z}
+Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. \emph{Microbiome}, 12, 45. \doi{10.1186/s40168-023-01747-z}
 }
 \seealso{
 \code{\link[=alr]{alr()}}, \code{\link[=normalize]{normalize()}} (\code{'clr'} and \code{'rclr'}), \code{\link[=aitchison]{aitchison()}}

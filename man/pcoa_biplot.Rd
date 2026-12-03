@@ -207,11 +207,9 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Legendre, P., & Legendre, L. (1998). \emph{Numerical Ecology} (2nd English
-ed., chap. 9). Elsevier.
+Legendre, P., & Legendre, L. (1998). \emph{Numerical Ecology} (2nd English ed., chap. 9). Elsevier.
 
-scikit-bio development team. scikit-bio: A Bioinformatics Library for
-Data Scientists, Students, and Developers. \url{https://scikit.bio}
+scikit-bio development team. scikit-bio: A Bioinformatics Library for Data Scientists, Students, and Developers. \url{https://scikit.bio}
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=envfit]{envfit()}}, \code{\link[=pca]{pca()}}

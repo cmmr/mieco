@@ -109,7 +109,7 @@ For large datasets, standard matrix operations may be slow. See
     chisq_distance(ex_counts)
 }
 \references{
-Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful transformations for ordination of species data. \emph{Oecologia}, 129, 271-280. \doi{10.1007/s004420100716}
+Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful transformations for ordination of species data. \emph{Oecologia}, 129(2), 271-280. \doi{10.1007/s004420100716}
 }
 \seealso{
 \code{beta_div()}, \code{normalize()}, \code{vignette('bdiv')}, \code{vignette('bdiv_guide')}

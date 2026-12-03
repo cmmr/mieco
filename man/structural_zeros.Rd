@@ -81,9 +81,7 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of
-microbiome data in the presence of excess zeros. \emph{Frontiers in
-Microbiology}, 8, 2114.
+Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of microbiome data in the presence of excess zeros. \emph{Frontiers in Microbiology}, 8, 2114. \doi{10.3389/fmicb.2017.02114}
 }
 \seealso{
 \code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc_global]{ancombc_global()}}.

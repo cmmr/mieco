@@ -199,20 +199,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Webb, C. O., Ackerly, D. D., & Kembel, S. W. (2008). Phylocom: software
-for the analysis of phylogenetic community structure and trait
-evolution. \emph{Bioinformatics}, 24(18), 2098-2100.
-\doi{10.1093/bioinformatics/btn358}
+Webb, C. O., Ackerly, D. D., & Kembel, S. W. (2008). Phylocom: software for the analysis of phylogenetic community structure and trait evolution. \emph{Bioinformatics}, 24(18), 2098-2100. \doi{10.1093/bioinformatics/btn358}
 
-Fine, P. V. A., & Kembel, S. W. (2011). Phylogenetic community structure
-and phylogenetic turnover across space and edaphic gradients in western
-Amazonian tree communities. \emph{Ecography}, 34(4), 552-565.
-\doi{10.1111/j.1600-0587.2010.06548.x}
+Fine, P. V. A., & Kembel, S. W. (2011). Phylogenetic community structure and phylogenetic turnover across space and edaphic gradients in western Amazonian tree communities. \emph{Ecography}, 34(4), 552-565. \doi{10.1111/j.1600-0587.2010.06548.x}
 
-Stegen, J. C., Lin, X., Konopka, A. E., & Fredrickson, J. K. (2012).
-Stochastic and deterministic assembly processes in subsurface microbial
-communities. \emph{ISME Journal}, 6(9), 1653-1664.
-\doi{10.1038/ismej.2012.22}
+Stegen, J. C., Lin, X., Konopka, A. E., & Fredrickson, J. K. (2012). Stochastic and deterministic assembly processes in subsurface microbial communities. \emph{ISME Journal}, 6(9), 1653-1664. \doi{10.1038/ismej.2012.22}
 }
 \seealso{
 \code{\link[=beta_nti]{beta_nti()}}, \code{\link[=assembly_processes]{assembly_processes()}}; \code{\link[=mpd]{mpd()}}, \code{\link[=mntd]{mntd()}};

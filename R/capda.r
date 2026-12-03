@@ -173,12 +173,7 @@
 #' `cpus`; random permutations depend only on `seed`.
 #'
 #' @references
-#' Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal
-#' coordinates: a useful method of constrained ordination for ecology.
-#' *Ecology*, 84(2), 511-525. \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
-#'
-#' Anderson, M. J., Gorley, R. N., & Clarke, K. R. (2008). *PERMANOVA+ for
-#' PRIMER: Guide to Software and Statistical Methods*. PRIMER-E, Plymouth.
+#' `r mieco_refs('anderson2003', 'anderson2008')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

@@ -204,18 +204,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., & Pfister, H.
-(2014). UpSet: visualization of intersecting sets. \emph{IEEE Transactions on
-Visualization and Computer Graphics}, 20, 1983–1992.
-\doi{10.1109/TVCG.2014.2346248}
+Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., & Pfister, H. (2014). UpSet: visualization of intersecting sets. \emph{IEEE Transactions on Visualization and Computer Graphics}, 20, 1983–1992. \doi{10.1109/TVCG.2014.2346248}
 
-Conway, J. R., Lex, A., & Gehlenborg, N. (2017). UpSetR: an R package for
-the visualization of intersecting sets and their properties.
-\emph{Bioinformatics}, 33, 2938–2940. \doi{10.1093/bioinformatics/btx364}
+Conway, J. R., Lex, A., & Gehlenborg, N. (2017). UpSetR: an R package for the visualization of intersecting sets and their properties. \emph{Bioinformatics}, 33, 2938–2940. \doi{10.1093/bioinformatics/btx364}
 
-Shade, A., & Handelsman, J. (2012). Beyond the Venn diagram: the hunt
-for a core microbiome. \emph{Environmental Microbiology}, 14, 4–12.
-\doi{10.1111/j.1462-2920.2011.02585.x}
+Shade, A., & Handelsman, J. (2012). Beyond the Venn diagram: the hunt for a core microbiome. \emph{Environmental Microbiology}, 14, 4–12. \doi{10.1111/j.1462-2920.2011.02585.x}
 }
 \seealso{
 \link{shared_features_plots}; \code{\link[=core_features]{core_features()}} for the

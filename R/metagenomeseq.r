@@ -441,51 +441,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Paulson, J. N., Stine, O. C., Bravo, H. C., & Pop, M. (2013).
-#' Differential abundance analysis for microbial marker-gene surveys.
-#' *Nature Methods*, 10, 1200-1202. \doi{10.1038/nmeth.2658}
-#'
-#' Smyth, G. K. (2004). Linear models and empirical Bayes methods for
-#' assessing differential expression in microarray experiments.
-#' *Statistical Applications in Genetics and Molecular Biology*, 3(1),
-#' Article 3. \doi{10.2202/1544-6115.1027}
-#'
-#' Friedman, J., Hastie, T., & Tibshirani, R. (2010). Regularization paths
-#' for generalized linear models via coordinate descent. *Journal of
-#' Statistical Software*, 33(1), 1-22. \doi{10.18637/jss.v033.i01}
-#'
-#' Weiss, S., Xu, Z. Z., Peddada, S., et al. (2017). Normalization and
-#' microbial differential abundance strategies depend upon data
-#' characteristics. *Microbiome*, 5, 27. \doi{10.1186/s40168-017-0237-y}
-#'
-#' Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken
-#' promise: microbiome differential abundance methods do not control the
-#' false discovery rate. *Briefings in Bioinformatics*, 20, 210-221.
-#' \doi{10.1093/bib/bbx104}
-#'
-#' Mallick, H., Rahnavard, A., McIver, L. J., et al. (2021). Multivariable
-#' association discovery in population-scale meta-omics studies. *PLoS
-#' Computational Biology*, 17(11), e1009442.
-#' \doi{10.1371/journal.pcbi.1009442}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Yang, L., & Chen, J. (2022). A comprehensive evaluation of microbial
-#' differential abundance analysis methods: current status and potential
-#' solutions. *Microbiome*, 10, 130. \doi{10.1186/s40168-022-01320-0}
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment in
-#' human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
-#' \doi{10.1093/bib/bbaf130}
+#' `r mieco_refs('paulson2013', 'smyth2004', 'friedman2010', 'weiss2017', 'hawinkel2019', 'mallick2021', 'nearing2022', 'yang2022', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [da_test()], [size_factors()], [limma()], [deseq2()],
 #'   [da_sensitivity()], [metagenomeseq_plots].

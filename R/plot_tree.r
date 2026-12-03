@@ -218,21 +218,7 @@
 #' the colours are mieco's palette, the same as `plot()`'s bar chart.
 #'
 #' @references
-#' Segata, N., Izard, J., Waldron, L., Gevers, D., Miropolsky, L.,
-#' Garrett, W. S., & Huttenhower, C. (2011). Metagenomic biomarker discovery
-#' and explanation. *Genome Biology*, 12, R60.
-#' \doi{10.1186/gb-2011-12-6-r60}
-#'
-#' Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A.
-#' (2017). A phylogenetic transform enhances analysis of compositional
-#' microbiota data. *eLife*, 6, e21887. \doi{10.7554/eLife.21887}
-#'
-#' Martino, C., McDonald, D., Cantrell, K., et al. (2022). Compositionally
-#' aware phylogenetic beta-diversity measures better resolve microbiomes
-#' associated with phenotype. *mSystems*, 7, e00050-22.
-#' \doi{10.1128/msystems.00050-22}
-#'
-#' Felsenstein, J. (2004). *Inferring Phylogenies*. Sinauer.
+#' `r mieco_refs('segata2011', 'silverman2017', 'martino2022', 'felsenstein2004')`
 #'
 #' @seealso [read_tree()], [rpca_phylo()], [philr()], [lefse()],
 #'   [lefse_plots], [mieco_plots].

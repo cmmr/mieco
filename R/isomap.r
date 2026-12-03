@@ -223,20 +223,7 @@
 #' \eqn{n - 1}.
 #'
 #' @references
-#' Tenenbaum, J. B., de Silva, V., & Langford, J. C. (2000). A global
-#' geometric framework for nonlinear dimensionality reduction. *Science*,
-#' 290(5500), 2319-2323. \doi{10.1126/science.290.5500.2319}
-#'
-#' Dijkstra, E. W. (1959). A note on two problems in connexion with graphs.
-#' *Numerische Mathematik*, 1, 269-271. \doi{10.1007/BF01386390}
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825-2830.
-#' <https://jmlr.org/papers/v12/pedregosa11a.html>
-#'
-#' Gower, J. C. (1966). Some distance properties of latent root and vector
-#' methods used in multivariate analysis. *Biometrika*, 53(3-4), 325-338.
-#' \doi{10.1093/biomet/53.3-4.325}
+#' `r mieco_refs('tenenbaum2000', 'dijkstra1959', 'pedregosa2011', 'gower1966')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

@@ -287,34 +287,23 @@ colours.
 
 }
 \references{
-Peschel, S., Müller, C. L., von Mutius, E., Boulesteix, A.-L., & Depner,
-M. (2021). NetCoMi: network construction and comparison for microbiome
-data in R. \emph{Briefings in Bioinformatics}, 22, bbaa290.
+Peschel, S., Müller, C. L., von Mutius, E., Boulesteix, A.-L., & Depner, M. (2021). NetCoMi: network construction and comparison for microbiome data in R. \emph{Briefings in Bioinformatics}, 22, bbaa290.
 
-Brandes, U. (2001). A faster algorithm for betweenness centrality.
-\emph{Journal of Mathematical Sociology}, 25, 163–177.
+Brandes, U. (2001). A faster algorithm for betweenness centrality. \emph{Journal of Mathematical Sociology}, 25, 163–177.
 
-Clauset, A., Newman, M. E. J., & Moore, C. (2004). Finding community
-structure in very large networks. \emph{Physical Review E}, 70, 066111.
+Clauset, A., Newman, M. E. J., & Moore, C. (2004). Finding community structure in very large networks. \emph{Physical Review E}, 70, 066111.
 
-Barrat, A., Barthélemy, M., Pastor-Satorras, R., & Vespignani, A.
-(2004). The architecture of complex weighted networks. \emph{PNAS}, 101,
-3747–3752.
+Barrat, A., Barthélemy, M., Pastor-Satorras, R., & Vespignani, A. (2004). The architecture of complex weighted networks. \emph{PNAS}, 101, 3747–3752.
 
-Newman, M. E. J. (2006). Modularity and community structure in networks.
-\emph{PNAS}, 103, 8577–8582.
+Newman, M. E. J. (2006). Modularity and community structure in networks. \emph{PNAS}, 103, 8577–8582.
 
-Guimerà, R., & Amaral, L. A. N. (2005). Functional cartography of complex
-metabolic networks. \emph{Nature}, 433, 895–900.
+Guimerà, R., & Amaral, L. A. N. (2005). Functional cartography of complex metabolic networks. \emph{Nature}, 433, 895–900.
 
-Olesen, J. M., Bascompte, J., Dupont, Y. L., & Jordano, P. (2007). The
-modularity of pollination networks. \emph{PNAS}, 104, 19891–19896.
+Olesen, J. M., Bascompte, J., Dupont, Y. L., & Jordano, P. (2007). The modularity of pollination networks. \emph{PNAS}, 104, 19891–19896.
 
-Deng, Y., Jiang, Y.-H., Yang, Y., He, Z., Luo, F., & Zhou, J. (2012).
-Molecular ecological network analyses. \emph{BMC Bioinformatics}, 13, 113.
+Deng, Y., Jiang, Y.-H., Yang, Y., He, Z., Luo, F., & Zhou, J. (2012). Molecular ecological network analyses. \emph{BMC Bioinformatics}, 13, 113.
 
-Wu, J., Barahona, M., Tan, Y.-J., & Deng, H.-Z. (2010). Natural
-connectivity of complex networks. \emph{Chinese Physics Letters}, 27, 078902.
+Wu, J., Barahona, M., Tan, Y.-J., & Deng, H.-Z. (2010). Natural connectivity of complex networks. \emph{Chinese Physics Letters}, 27, 078902.
 }
 \seealso{
 \code{\link[=assoc_network_compare]{assoc_network_compare()}}, \code{\link[=assoc_network_diff]{assoc_network_diff()}},

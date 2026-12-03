@@ -257,24 +257,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Zhou, C., Wang, H., Zhao, H., & Wang, T. (2022). fastANCOM: a fast
-method for analysis of compositions of microbiomes. \emph{Bioinformatics},
-38(7), 2039-2041. \doi{10.1093/bioinformatics/btac060}
+Zhou, C., Wang, H., Zhao, H., & Wang, T. (2022). fastANCOM: a fast method for analysis of compositions of microbiomes. \emph{Bioinformatics}, 38(7), 2039-2041. \doi{10.1093/bioinformatics/btac060}
 
-Mandal, S., Van Treuren, W., White, R. A., Eggesbø, M., Knight, R., &
-Peddada, S. D. (2015). Analysis of composition of microbiomes: a novel
-method for studying microbial composition. \emph{Microbial Ecology in Health
-and Disease}, 26, 27663.
+Mandal, S., Van Treuren, W., White, R. A., Eggesbø, M., Knight, R., & Peddada, S. D. (2015). Analysis of composition of microbiomes: a novel method for studying microbial composition. \emph{Microbial Ecology in Health and Disease}, 26, 27663.
 
-Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-benchmark for differential abundance testing and confounder adjustment in
-human microbiome studies. \emph{Genome Biology}, 25, 247.
-\doi{10.1186/s13059-024-03390-9}
+Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic benchmark for differential abundance testing and confounder adjustment in human microbiome studies. \emph{Genome Biology}, 25, 247. \doi{10.1186/s13059-024-03390-9}
 
-Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-methods provide more replicable results in microbial differential
-abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
-\doi{10.1093/bib/bbaf130}
+Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods provide more replicable results in microbial differential abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130. \doi{10.1093/bib/bbaf130}
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=linda]{linda()}},

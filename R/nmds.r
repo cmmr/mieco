@@ -261,26 +261,9 @@
 #' `n_axes` larger than \eqn{n - 1} is reduced to \eqn{n - 1}.
 #'
 #' @references
-#' Kruskal, J. B. (1964). Nonmetric multidimensional scaling: A numerical
-#' method. *Psychometrika*, 29(2), 115-129. \doi{10.1007/BF02289694}
+#' `r mieco_refs('kruskal1964', 'leeuw1977', 'leeuw1980', 'borg2005', 'pedregosa2011')`
 #'
-#' de Leeuw, J. (1977). Applications of convex analysis to multidimensional
-#' scaling. In J. R. Barra, F. Brodeau, G. Romier, & B. van Cutsem (Eds.),
-#' *Recent Developments in Statistics* (pp. 133-145). North Holland.
-#'
-#' de Leeuw, J., & Heiser, W. J. (1980). Multidimensional scaling with
-#' restrictions on the configurations. In P. R. Krishnaiah (Ed.),
-#' *Multivariate Analysis V* (pp. 501-522). North Holland.
-#'
-#' Borg, I., & Groenen, P. J. F. (2005). *Modern Multidimensional Scaling:
-#' Theory and Applications* (2nd ed.). Springer.
-#' \doi{10.1007/0-387-28981-X}
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825-2830. The C code of
-#' `nmds()` is ported from scikit-learn 1.9.1's `sklearn.manifold.smacof()`
-#' and `sklearn.isotonic`, under scikit-learn's BSD-3-Clause license
-#' (Copyright (c) 2007-2026 The scikit-learn developers).
+#' The C code of `nmds()` is ported from scikit-learn 1.9.1's `sklearn.manifold.smacof()` and `sklearn.isotonic`, under scikit-learn's BSD-3-Clause license (Copyright (c) 2007-2026 The scikit-learn developers).
 #'
 #' @inheritSection ordination_section Ordination result
 #'

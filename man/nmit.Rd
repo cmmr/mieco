@@ -158,15 +158,9 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Zhang, Y., Han, S. W., Cox, L. M., & Li, H. (2017). A multivariate
-distance-based analytic framework for microbial interdependence
-association test in longitudinal study. \emph{Genetic Epidemiology}, 41,
-769--778. \doi{10.1002/gepi.22065}
+Zhang, Y., Han, S. W., Cox, L. M., & Li, H. (2017). A multivariate distance-based analytic framework for microbial interdependence association test in longitudinal study. \emph{Genetic Epidemiology}, 41, 769--778. \doi{10.1002/gepi.22065}
 
-Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-longitudinal and paired-sample analyses of microbiome data. \emph{mSystems},
-3, e00219-18. \doi{10.1128/mSystems.00219-18}
+Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal: longitudinal and paired-sample analyses of microbiome data. \emph{mSystems}, 3, e00219-18. \doi{10.1128/mSystems.00219-18}
 }
 \seealso{
 Other longitudinal:

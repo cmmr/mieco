@@ -142,9 +142,7 @@
 #' sure.
 #'
 #' @references
-#' Clarke, K. R., & Ainsworth, M. (1993). A method of linking multivariate
-#' community structure to environmental variables. *Marine Ecology
-#' Progress Series*, 92, 205-219. \doi{10.3354/meps092205}
+#' `r mieco_refs('clarke1993b')`
 #'
 #' @seealso [mantel()], [mantel_partial()], [envfit()]
 #'

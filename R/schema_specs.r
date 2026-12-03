@@ -1,0 +1,1256 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+
+
+#------------------------------------------------------------------------------
+# The argument specs behind mieco_schema() and mieco_check().
+#
+# PARAM_SPECS describes each argument NAME once, as the glossary
+# (plans/parameter_names.md) gives each name one meaning. FN_PARAMS
+# overrides it for one function: a spec with a `type` replaces the name's,
+# one without changes only the fields it gives (NULL removes a field).
+# Every formal of every export, and every argument of the drawing function
+# of each kind of result (plot_mieco_<kind>, whose arguments the plot_*()
+# functions take), must resolve to a spec; tests/full/test-mieco_schema.r
+# fails on one that doesn't, and on a spec for a formal that no longer
+# exists.
+#
+# A spec is a plain list; `type` is required:
+#
+#   logical, integer, number, string, choice
+#              A value. Scalars unless `max_n` says otherwise.
+#   counts, dist, tree, ordination, alpha, result, table, list, function,
+#   metadata, dots, object
+#              An R object (or `...`): R-only, never from a web form.
+#   samples    One value per sample: a column name of `data` (`class` says
+#              which kind of column), or the values.
+#   columns    Column names of `data`.
+#   features   Features of `counts`: names, indices, or a logical vector.
+#   levels     Values of the `samples` argument named in `of`.
+#   model      A model formula; `model` says which parts it takes (see
+#              model_spec()).
+#
+# Other fields:
+#
+#   choices    Fixed choices; FORMALS reads them from the default, c(...),
+#              as match.arg() does. `from` instead names a registry
+#              (SCHEMA_REGISTRIES).
+#   min, max   Limits, inclusive; `exclusive_min`, `exclusive_max` make them
+#              strict.
+#   max_n      How many values: 1 (the default for values), a number, or
+#              NA (any number).
+#   class      For samples and columns: 'categorical', 'numeric' or 'any'.
+#   of         For levels: the argument whose values they are.
+#   forms      The forms accepted, when there are several: 'logical',
+#              'integer', 'number', 'string', 'choice', 'values' (a vector
+#              given directly), 'matrix', 'function', 'list', 'formula'.
+#   null       A note on what NULL means, where the help text doesn't say;
+#              TRUE to accept NULL. A NULL default always accepts it.
+#   to         For `...` of a wrapper: the selector whose method takes them.
+#   r_only     Only an R caller can give it.
+#   when       Conditions under which it has any effect (see when_is()).
+#   note       Anything else a caller needs to know.
+#------------------------------------------------------------------------------
+
+arg <- function (type, ...) {
+  x <- list(type = type, ...)
+  x[!vapply(x, is.null, logical(1))]
+}
+
+# Choices read from the formal's default, c('a', 'b'), the first the
+# effective default.
+FORMALS <- quote(formals)
+
+when_is  <- function (param, ...) list(param = param, is     = c(...))
+when_set <- function (param)      list(param = param, not_null = TRUE)
+
+# Common shapes.
+LGL      <- arg('logical')
+LGL_N    <- arg('logical', max_n = NA)
+INT0     <- arg('integer', min = 0)
+INT1     <- arg('integer', min = 1)
+INT2     <- arg('integer', min = 2)
+NUM      <- arg('number')
+NUM0     <- arg('number', min = 0)
+POS      <- arg('number', min = 0, exclusive_min = TRUE)
+PROB     <- arg('number', min = 0, max = 1)
+PROB_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE)
+STR      <- arg('string')
+CHOICE   <- arg('choice', choices = FORMALS)
+COL      <- arg('string', note = 'A colour, as R names them (see grDevices::colors()) or "#RRGGBB".')
+COLS     <- arg('string', max_n = NA, note = 'Colours, as R names them (see grDevices::colors()) or "#RRGGBB".')
+LEGEND   <- arg('choice', choices = c('bottomright', 'bottom', 'bottomleft', 'left', 'topleft', 'top', 'topright', 'right', 'center'),
+                null = 'No legend.', note = 'A position keyword of graphics::legend().')
+PCH      <- arg('integer', max_n = NA, forms = c('integer', 'string'))
+OBJ      <- arg('object', r_only = TRUE)
+RESULT   <- arg('result', r_only = TRUE)
+TABLE    <- arg('table', r_only = TRUE)
+DIST     <- arg('dist', r_only = TRUE)
+FUN      <- arg('function', r_only = TRUE)
+ALPHA_VALUES <- arg('alpha', r_only = TRUE)
+CORR     <- arg('choice', choices = c('pearson', 'spearman', 'kendall'))
+LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 'median', 'centroid')
+SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
+FEATURES <- arg('features', max_n = NA)
+FEATURE1 <- arg('features', max_n = 1)
+
+
+
+#------------------------------------------------------------------------------
+# One spec per argument name.
+#------------------------------------------------------------------------------
+PARAM_SPECS <- list(
+
+  # The inputs: R objects, which a front end supplies itself.
+  counts       = arg('counts', r_only = TRUE),
+  dm           = DIST,
+  taxa_dm      = DIST,
+  tree         = arg('tree', r_only = TRUE),
+  ord          = arg('ordination', r_only = TRUE),
+  target       = arg('ordination', r_only = TRUE),
+  fit          = RESULT,
+  net          = RESULT,
+  data         = arg('metadata', r_only = TRUE),
+  '...'        = arg('dots', r_only = TRUE),
+  pool         = arg('counts', r_only = TRUE),
+  bias_counts  = arg('counts', r_only = TRUE),
+  beta_nti     = DIST,
+  rc_bray      = DIST,
+  breadth      = arg('object', r_only = TRUE, forms = c('result', 'values')),
+  space        = arg('object', r_only = TRUE, forms = c('matrix', 'dist', 'columns')),
+  basis        = arg('object', r_only = TRUE, forms = c('matrix', 'tree')),
+  centroids    = arg('table', r_only = TRUE),
+  pi           = arg('table', r_only = TRUE),
+  patterns     = arg('list', r_only = TRUE),
+  nodes        = arg('integer', min = 1, max_n = NA),
+  layout       = arg('table', r_only = TRUE),
+  assoc_args   = arg('list', r_only = TRUE),
+  network_args = arg('list', r_only = TRUE),
+  newick       = arg('string', r_only = TRUE, note = 'A file path, URL or Newick string.'),
+  taxonomy     = arg('object', r_only = TRUE, forms = c('table', 'string', 'logical')),
+  values       = arg('object', r_only = TRUE),
+  init         = arg('choice', choices = c('pcoa', 'random'), forms = c('choice', 'matrix')),
+  prior        = arg('number', min = 0, exclusive_min = TRUE, max_n = NA),
+  resources    = arg('number', min = 0, exclusive_min = TRUE, max_n = NA),
+  totals       = arg('number', min = 0, exclusive_min = TRUE, max_n = NA),
+
+  # Settings every function shares.
+  cpus         = arg('integer', min = 1, r_only = TRUE, default_note = 'All the cores the process may use (n_cpus()).'),
+  seed         = arg('integer', min = -2147483647, max = 2147483647),
+  margin       = arg('choice', choices = c(1L, 2L)),
+  norm         = arg('choice', from = 'norms'),
+  y_norm       = arg('choice', from = 'norms'),
+  pseudocount  = POS,
+  pairs        = arg('integer', min = 1, max_n = NA, forms = c('integer', 'logical', 'function'), note = 'Indices of the pairs of samples, a logical vector with one value per pair, or a function of two sample indices.'),
+  clust        = arg('choice', choices = c(LINKAGE, 'pcoa'), forms = c('choice', 'logical'), note = 'FALSE (or NULL) keeps the input order.'),
+  digits       = arg('integer', min = 0, max = 10),
+  alpha        = PROB_OPEN,
+  p_adjust     = arg('choice', choices = stats::p.adjust.methods),
+  conf_level   = PROB_OPEN,
+  permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
+  strata       = SAMPLES('categorical', null = 'Permute freely.'),
+  pairwise     = LGL,
+  alternative  = arg('choice', choices = c('two.sided', 'less', 'greater')),
+  tol          = POS,
+  max_iters    = INT1,
+  n_starts     = INT0,
+  n_axes       = INT1,
+  axes         = arg('integer', min = 1, max_n = NA, forms = c('integer', 'string')),
+  axis         = INT1,
+  n_draws      = INT1,
+  n_bootstraps = INT1,
+  n_folds      = INT0,
+  folds        = SAMPLES('any', forms = c('values', 'string')),
+  n_repeats    = INT1,
+  n_lambdas    = INT1,
+  lambda       = arg('number', min = 0, max_n = NA),
+  lambda_min_ratio = PROB_OPEN,
+  n_neighbors  = INT1,
+  times        = INT1,
+  depth        = INT1,
+  depths       = arg('integer', min = 1, max_n = NA),
+  n_depths     = INT2,
+  max_depth    = INT1,
+  coverage     = arg('number', min = 0, max = 1, exclusive_min = TRUE),
+  q            = arg('number', min = 0),
+  theta        = PROB,
+  scale        = LGL,
+  standardize  = LGL,
+  filter       = LGL,
+  sd           = LGL,
+  bias_corrected = LGL,
+  average      = arg('choice', choices = c('mean', 'median')),
+  cutoff       = INT1,
+  weighted     = LGL,
+  index        = CHOICE,
+  test         = arg('choice', from = 'alpha_tests'),
+  method       = CORR,
+  metric       = arg('choice', from = 'metrics:beta'),
+  type         = CHOICE,
+  measure      = arg('choice', choices = c('ber', 'overall')),
+  null_model   = CHOICE,
+
+  # The model of the samples.
+  groups       = SAMPLES('categorical'),
+  given        = arg('columns', class = 'any', max_n = NA),
+  formula      = arg('model', model = list(random = 'none', condition = FALSE, splines = FALSE)),
+  term         = arg('string', note = 'A variable of `formula` (a column of `data`).'),
+  contrast     = arg('levels', of = 'groups', max_n = 2),
+  subjects     = SAMPLES('categorical'),
+  states       = SAMPLES('numeric'),
+  batch        = SAMPLES('categorical'),
+  neg          = SAMPLES('categorical', note = 'TRUE for a negative control, FALSE for a true sample.'),
+  conc         = SAMPLES('numeric'),
+  load         = SAMPLES('numeric'),
+  load_sd      = SAMPLES('numeric', forms = c('number', 'values', 'string')),
+  sources      = SAMPLES('categorical', note = 'NA marks a sink.'),
+  treatment    = SAMPLES('categorical'),
+  time         = SAMPLES('categorical'),
+  plots        = SAMPLES('categorical'),
+  subgroups    = SAMPLES('categorical'),
+  control      = arg('levels', of = 'treatment', max_n = 1),
+  baseline     = arg('number', note = 'One of the values of `states`.'),
+  ref_batch    = arg('levels', of = 'batch', max_n = 1),
+  annotations  = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'table')),
+  reduced      = arg('model', model = list(random = 'none', condition = FALSE, splines = FALSE)),
+  covariate    = arg('string', note = 'As named in the result\'s `covariate` column.'),
+
+  # Features.
+  numerator    = FEATURES,
+  denominator  = FEATURES,
+  features     = FEATURES,
+  feature      = arg('features', max_n = 1, forms = c('string', 'integer')),
+  parts        = arg('features', max_n = 3, forms = c('features', 'list')),
+  links        = FEATURES,
+  feature_groups = arg('object', r_only = TRUE, forms = 'values'),
+
+  # Listers and matchers.
+  val          = CHOICE,
+  nm           = arg('choice', choices = FORMALS, null = TRUE, note = 'NA for no names.'),
+  div          = arg('choice', choices = c('alpha', 'beta')),
+  phylo        = LGL,
+  int_only     = LGL,
+  true_metric  = LGL,
+  kind         = arg('choice', choices = c('scaling', 'presence', 'log_ratio', 'size_factor', 'none')),
+  wrapper      = arg('choice', from = 'wrappers'),
+  n            = INT1,
+  fn           = arg('string', note = 'A name from `names(mieco_schema())`.'),
+  args         = arg('list', r_only = TRUE),
+  keys         = arg('string', max_n = NA, note = 'Keys of list_references().'),
+
+  # Plots.
+  legend       = LEGEND,
+  col          = COLS,
+  pch          = PCH,
+  labels       = arg('integer', min = 0, forms = c('integer', 'logical')),
+  key          = LGL,
+  n_features   = INT1,
+  group        = arg('string', max_n = NA, forms = c('string', 'integer')),
+  samples      = arg('string', max_n = NA, forms = c('string', 'integer')),
+  horiz        = LGL,
+  limits       = LGL,
+  spaghetti    = LGL,
+  curved       = LGL,
+  isolated     = LGL,
+  ellipses     = arg('choice', choices = c('none', 'confidence', 'prediction', 'data', 'data_t', 'sd', 'se', 'ehull')),
+  hulls        = LGL,
+  spiders      = arg('choice', choices = c('centroid', 'median'), forms = c('logical', 'choice')),
+  fill         = arg('number', min = 0, max = 1, forms = c('logical', 'number')),
+  scaling      = arg('choice', choices = c('sites', 'species', 'symmetric')),
+  add          = LGL,
+  biplot       = LGL,
+  blocks       = arg('string', max_n = NA, forms = c('string', 'integer')),
+  ci           = NUM0,
+  coords       = arg('object', r_only = TRUE, forms = c('table', 'columns')),
+  estimators   = arg('string', max_n = NA),
+  mems         = arg('string', max_n = NA, forms = c('string', 'integer')),
+  model        = CHOICE,
+  n_bars       = INT1,
+  n_intersections = INT1,
+  n_patterns   = INT1,
+  n_taxa       = INT1,
+  n_x          = INT1,
+  n_y          = INT1,
+  order_by     = CHOICE,
+  p_max        = PROB,
+  parameter    = arg('choice', choices = c('pseudocount', 'zeros', 'scale_sd', 'crossed')),
+  shrunk       = LGL,
+  species      = INT0,
+  stars        = arg('number', min = 0, max = 1, exclusive_min = TRUE, max_n = NA),
+  which        = arg('choice', choices = FORMALS, max_n = 3),
+  grid         = LGL,
+  center       = LGL,
+  heatmap      = LGL,
+  dendrogram   = LGL,
+  cell_values  = LGL,
+  group_means  = LGL,
+  other        = LGL,
+  col_scale    = arg('choice', choices = c('log', 'sqrt', 'linear')),
+  rank         = arg('choice', choices = c('mean', 'median', 'max', 'prevalence')),
+  n_feature_groups = INT1,
+  models       = LGL,
+  log          = LGL,
+  clade_labels = arg('integer', min = 1, max_n = NA),
+  node_labels  = INT0,
+  edge_labels  = LGL,
+  loadings     = arg('integer', min = 0, forms = c('integer', 'logical')),
+
+  # One-off settings, by name.
+  abundance    = LGL,
+  abundance_trend = LGL,
+  adjust       = LGL,
+  alpha1       = NUM0,
+  alpha2       = POS,
+  analysis_method = arg('choice', choices = 'lm'),
+  analytic     = LGL,
+  at           = arg('number', max_n = NA, forms = c('number', 'list')),
+  augment      = LGL,
+  autocor      = arg('choice', choices = c('positive', 'negative', 'non-null', 'all')),
+  backward     = LGL,
+  bandwidth    = POS,
+  batch_combine = CHOICE,
+  beta         = POS,
+  bias_adjust  = LGL,
+  boot_fraction = arg('number', min = 0, max = 1, exclusive_min = TRUE),
+  breaks       = arg('number', max_n = NA),
+  by           = CHOICE,
+  ch           = CHOICE,
+  chisquare    = LGL,
+  class_weight = arg('choice', choices = c('balanced', 'balanced_subsample'), forms = c('choice', 'values')),
+  clusters     = arg('choice', choices = c('greedy', 'none')),
+  combinations = arg('string', max_n = NA, forms = c('string', 'integer')),
+  conditioned  = LGL,
+  cooks        = LGL,
+  corr_cut     = arg('number', min = 0, max = 1, exclusive_max = TRUE),
+  correction   = arg('choice', choices = c('none', 'lingoes', 'cailliez')),
+  criterion    = CHOICE,
+  crossed      = LGL,
+  css_offset   = LGL,
+  delta        = arg('number', min = 0, max = 0.5, exclusive_min = TRUE, exclusive_max = TRUE),
+  design       = arg('number', min = 0, max = 1, forms = c('number', 'string', 'matrix'), note = '"full" (1) or "null" (0) are accepted too.'),
+  detect_rate  = PROB_OPEN,
+  detection    = NUM0,
+  detections   = arg('number', min = 0, max_n = NA),
+  df           = arg('choice', choices = c('hmp', 'test')),
+  df_method    = arg('choice', choices = c('modified', 'default')),
+  dilate       = LGL,
+  distances    = LGL,
+  drop         = LGL,
+  early_exaggeration = POS,
+  effect_size  = NUM0,
+  epsilon      = arg('number', min = 0, exclusive_min = TRUE, forms = c('number', 'choice'), choices = 'bgh'),
+  eta          = POS,
+  exclusion_threshold = PROB,
+  family       = arg('choice', choices = c('gaussian', 'binomial')),
+  fit_type     = arg('choice', choices = c('parametric', 'mean')),
+  fp_ratio     = POS,
+  frac         = PROB_OPEN,
+  fractions    = arg('number', min = 0, max = 1, max_n = NA),
+  gamma        = arg('choice', choices = c('jack1', 'jack2', 'chao2', 'boot', 'ice')),
+  global_test  = LGL,
+  gradient     = arg('choice', choices = c('auto', 'exact', 'barnes_hut')),
+  hub_quantile = PROB,
+  hubs         = arg('choice', choices = c('degree', 'betweenness', 'closeness', 'eigenvector'), max_n = 4),
+  ilr_weights  = arg('choice', choices = c('uniform', 'blw', 'blw.sqrt', 'mean.descendants'), forms = c('choice', 'values')),
+  importance   = arg('choice', choices = c('impurity', 'permutation', 'both')),
+  incidence    = LGL,
+  independent_filter = LGL,
+  interpolate  = LGL,
+  keep_forest  = LGL,
+  kernel       = arg('choice', choices = c('gaussian', 'adaptive', 'umap')),
+  l1_ratio     = PROB,
+  lambda_quantile = arg('choice', choices = c('2p/n', '2p/logn')),
+  lda_threshold = NUM0,
+  learning_rate = POS,
+  lengths      = arg('choice', choices = c('hops', 'distance')),
+  lfc_threshold = NUM0,
+  libsize      = LGL,
+  local_connectivity = POS,
+  logistic_lasso = LGL,
+  loo          = LGL,
+  matrix_norm  = arg('choice', choices = c('frobenius', 'nuclear')),
+  max_bias_corr = PROB,
+  max_exclusions = INT0,
+  max_features = arg('number', min = 0, exclusive_min = TRUE, max_n = NA, forms = c('number', 'choice'), choices = c('sqrt', 'log2', 'all')),
+  max_instability = arg('number', min = 0, max = 1, exclusive_min = TRUE),
+  max_order    = INT1,
+  max_pcoa_axes = INT1,
+  max_samples  = arg('number', min = 0, exclusive_min = TRUE),
+  max_vars     = INT1,
+  mean_only    = LGL,
+  median_comparison_abundance = LGL,
+  median_comparison_abundance_threshold = NUM0,
+  median_comparison_prevalence = LGL,
+  median_comparison_prevalence_threshold = NUM0,
+  min_abundance = NUM0,
+  min_depth    = INT0,
+  min_dist     = NUM0,
+  min_feature_count = NUM0,
+  min_feature_frequency = arg('number', min = 0, max = 100),
+  min_order    = INT1,
+  min_prevalence = PROB,
+  min_replicates = INT1,
+  min_sample_count = NUM0,
+  min_samples  = arg('integer', min = 3),
+  min_samples_leaf = arg('integer', min = 1, max_n = NA),
+  min_samples_split = INT2,
+  min_sites    = INT1,
+  min_subgroup = INT0,
+  min_variance = NUM0,
+  mn_ratio     = NUM0,
+  mu           = NUM,
+  n_burnin     = INT0,
+  n_classes    = INT1,
+  n_epochs     = INT1,
+  n_iters      = arg('integer', min = 1, max_n = 3),
+  n_orthogonal = INT0,
+  n_pcoa_axes  = INT1,
+  n_restarts   = INT1,
+  n_samples    = arg('integer', min = 4, max_n = 2),
+  n_shrink_features = INT1,
+  n_sites      = INT2,
+  n_splits     = INT1,
+  n_subsamples = INT2,
+  n_swaps      = INT0,
+  n_thresholds = INT1,
+  n_trees      = INT1,
+  n_types      = arg('integer', min = 1, max_n = NA),
+  na.rm        = LGL,
+  natural_connectivity = LGL,
+  neg_lb       = LGL,
+  negative     = LGL,
+  negative_sample_rate = POS,
+  node_counts  = LGL,
+  nti_threshold = NUM0,
+  nu           = POS,
+  omnibus      = arg('choice', choices = c('permutation', 'cauchy')),
+  one_against_one = LGL,
+  order        = LGL,
+  outlier_pct  = arg('number', min = 0, max = 1, exclusive_max = TRUE),
+  p_method     = arg('choice', choices = c('davies', 'liu', 'moment', 'permutation')),
+  parametric   = LGL,
+  part_weights = arg('choice', choices = c('uniform', 'gm.counts', 'enorm', 'anorm', 'enorm.x.gm.counts', 'anorm.x.gm.counts'), forms = c('choice', 'values')),
+  perplexity   = POS,
+  persistence  = PROB,
+  posthoc      = arg('choice', choices = c('dunn', 'kruskal')),
+  power        = PROB_OPEN,
+  prediction   = arg('choice', choices = c('max', 'centroids', 'mahalanobis')),
+  prevalence   = PROB,
+  prevalences  = arg('number', min = 0, max = 1, max_n = NA),
+  progressive  = LGL,
+  pseudocounts = arg('number', min = 0, exclusive_min = TRUE, max_n = NA, forms = c('logical', 'number')),
+  quantile     = PROB,
+  quantile_type = arg('choice', choices = c('standard', 'lasso', 'composite')),
+  radius       = NUM0,
+  rc_threshold = PROB,
+  ref_rate     = PROB_OPEN,
+  refit_outliers = LGL,
+  removal      = arg('choice', choices = c('random', 'degree', 'betweenness', 'keystone')),
+  replace      = LGL,
+  replicates   = arg('choice', choices = c('error', 'drop', 'random')),
+  repulsion_strength = NUM0,
+  rfe          = LGL,
+  rfe_folds    = INT2,
+  rfe_step     = POS,
+  robust       = LGL,
+  role_cutoffs = arg('number', max_n = 2),
+  rule         = arg('choice', choices = c('or', 'and')),
+  same_subgroups = LGL,
+  scale_model  = CHOICE,
+  scale_sd     = NUM0,
+  scale_sds    = arg('number', min = 0, max_n = NA, forms = c('logical', 'number')),
+  se_type      = CHOICE,
+  select       = CHOICE,
+  sensitivity  = LGL,
+  set_op_mix_ratio = PROB,
+  shrink       = LGL,
+  shrink_disp  = LGL,
+  shrink_positive = LGL,
+  shrink_zero  = LGL,
+  sig_test     = arg('choice', choices = c('anova', 'kruskal')),
+  sign         = arg('choice', choices = c('signed', 'unsigned', 'positive')),
+  simple_match = LGL,
+  sink_depth   = INT1,
+  sizes        = arg('integer', min = 2, max_n = NA, forms = c('integer', 'matrix')),
+  small_random_effects = LGL,
+  small_sample = LGL,
+  span         = arg('number', min = 0, max = 1, exclusive_min = TRUE),
+  spread       = POS,
+  style        = arg('choice', choices = c('row', 'binary', 'variance', 'none')),
+  subsample_size = INT2,
+  subtract_median = LGL,
+  symmetric    = LGL,
+  t            = NUM0,
+  tau          = PROB_OPEN,
+  taus         = arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE, max_n = NA),
+  test_size    = arg('number', min = 0, max = 1, exclusive_max = TRUE),
+  thin         = INT1,
+  threshold    = PROB,
+  ties         = arg('choice', choices = c('primary', 'secondary')),
+  total        = POS,
+  transform    = arg('choice', choices = c('log', 'logit', 'ast', 'none')),
+  trend        = LGL,
+  underscores  = LGL,
+  var_equal    = LGL,
+  var_quantile = PROB,
+  vote         = arg('choice', choices = c('weighted', 'majority')),
+  warn         = LGL,
+  warn_prevalence = LGL,
+  wbinary      = LGL,
+  weighted_degree = LGL,
+  weights      = arg('choice', choices = c('n', 'n-1', 'n(n-1)')),
+  wilcoxon     = LGL,
+  wilcoxon_alpha = PROB_OPEN,
+  winsorize    = arg('number', min = 0, max = 1, max_n = 2),
+  zero_handling = arg('choice', choices = c('adaptive', 'pseudocount', 'imputation')),
+  zero_inflation = LGL,
+  zeros        = arg('choice', from = 'zero_replacements', max_n = NA, forms = c('logical', 'choice'))
+)
+
+
+
+#------------------------------------------------------------------------------
+# Per-function overrides: what a function's argument means or accepts
+# beyond its name's spec. A spec with a `type` replaces the name's; one
+# without changes the fields it gives.
+#------------------------------------------------------------------------------
+
+MODEL_PLAIN     <- list(random = 'none', condition = FALSE, splines = FALSE)
+MODEL_CONDITION <- list(random = 'none', condition = TRUE,  splines = FALSE)
+MODEL_INTERCEPT <- list(random = 'intercept', condition = FALSE, splines = FALSE)
+MODEL_SLOPES    <- list(random = 'slopes', condition = FALSE, splines = TRUE)
+
+model_arg <- function (model, ...) arg('model', model = model, ...)
+
+ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_cor')
+
+# Parameters shared by the methods of the result types below.
+x_alpha  <- list(x = ALPHA_VALUES)
+x_result <- list(x = RESULT)
+
+FN_PARAMS <- list(
+
+  # Wrappers: their selectors read the registries, and `...` goes to the
+  # chosen method's function.
+  alpha_div          = list(metric = arg('choice', from = 'metrics:alpha')),
+  alpha_div_rarefied = list(metric = arg('choice', from = 'metrics:alpha')),
+  beta_div           = list(
+    alpha = list(when = list(when_is('metric', 'generalized_unifrac'))),
+    power = arg('number', min = 0, exclusive_min = TRUE, when = list(when_is('metric', 'minkowski'))) ),
+  beta_div_rarefied  = list(
+    average = arg('choice', choices = c('mean', 'median', 'medoid')),
+    alpha = list(when = list(when_is('metric', 'generalized_unifrac'))),
+    power = arg('number', min = 0, exclusive_min = TRUE, when = list(when_is('metric', 'minkowski'))) ),
+  minkowski          = list(power = POS),
+  normalize          = list(norm = arg('choice', from = 'norms')),
+  replace_zeros      = list(method = arg('choice', from = 'zero_replacements'), '...' = arg('dots', to = 'method')),
+  batch_correct      = list(method = arg('choice', from = 'batch_corrections'), '...' = arg('dots', to = 'method'),
+                            formula = model_arg(MODEL_PLAIN)),
+  feature_assoc      = list(method = arg('choice', from = 'feature_assocs'), '...' = arg('dots', to = 'method')),
+  dist_ord           = list(method = arg('choice', from = 'dist_ords'), '...' = arg('dots', to = 'method'),
+                            groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_CONDITION)),
+  count_ord          = list(method = arg('choice', from = 'count_ords'), '...' = arg('dots', to = 'method'),
+                            groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_CONDITION)),
+  dist_test          = list(test = arg('choice', from = 'dist_tests'), '...' = arg('dots', to = 'test'),
+                            groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_CONDITION)),
+  alpha_test         = list(x = ALPHA_VALUES, test = arg('choice', from = 'alpha_tests'), '...' = arg('dots', to = 'test'),
+                            groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
+  da_test            = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test'),
+                            groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
+  da_sensitivity     = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test')),
+  rarefaction_curve  = list(metric = arg('choice', from = 'metrics:alpha', max_n = NA)),
+
+  # Listers and matchers.
+  list_alpha_tests   = list(groups = arg('choice', choices = c('categorical', 'numeric'))),
+  list_dist_tests    = list(groups = arg('choice', choices = c('categorical', 'numeric'))),
+  match_dist_test    = list(test = STR, groups = arg('choice', choices = c('categorical', 'numeric'))),
+  match_alpha_test   = list(test = STR),
+  match_da_test      = list(test = STR),
+  match_metric       = list(metric = STR),
+  match_norm         = list(norm = STR),
+  match_count_ord    = list(method = STR),
+  match_dist_ord     = list(method = STR),
+  match_feature_assoc = list(method = STR),
+  match_zero_replacement = list(method = STR),
+  match_batch_correction = list(method = STR),
+  blas_threads       = list(n = arg('integer', min = 1, r_only = TRUE)),
+  mieco_check        = list(kind = arg('string', max_n = NA, forms = c('string', 'result'),
+                                          note = 'The kinds of the result to draw (attr(x, ".mieco")$kind), or the result.')),
+  is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
+
+  # Alpha diversity tests and their kin.
+  alpha_wilcoxon     = x_alpha,
+  alpha_kruskal      = x_alpha,
+  alpha_ttest        = x_alpha,
+  alpha_cor          = list(x = ALPHA_VALUES, groups = SAMPLES('numeric'), method = arg('choice', choices = c('spearman', 'pearson'))),
+  alpha_lm           = list(x = ALPHA_VALUES, groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
+                            by = arg('choice', choices = c('terms', 'margin', 'joint', 'overall', 'onedf')),
+                            trend = arg('columns', class = 'numeric', max_n = 1)),
+  alpha_power        = list(x = ALPHA_VALUES, power = PROB_OPEN,
+                            test = arg('choice', from = 'alpha_tests', subset = c('alpha_ttest', 'alpha_wilcoxon', 'alpha_kruskal', 'alpha_lm'))),
+  alpha_table        = x_result,
+  subject_summary    = list(x = ALPHA_VALUES, measure = arg('choice', choices = c('mean', 'slope', 'auc', 'change'))),
+
+  # Differential abundance.
+  da_table           = x_result,
+  da_lm              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
+                            by = arg('choice', choices = c('onedf', 'margin', 'terms', 'joint', 'overall'))),
+  ancombc            = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  ancombc2           = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  ancombc_global     = list(groups = arg('string', note = 'A main-effect term of the fit\'s formula.')),
+  ancombc_pairwise   = list(groups = arg('string', note = 'A main-effect term of the fit\'s formula.')),
+  ancombc_dunnett    = list(groups = arg('string', note = 'A main-effect term of the fit\'s formula.')),
+  ancombc_trend      = list(groups = arg('string', note = 'A main-effect term of the fit\'s formula.')),
+  ancom              = list(theta = PROB_OPEN),
+  dirmult_lm         = list(groups = SAMPLES('any'), formula = model_arg(MODEL_INTERCEPT)),
+  linda              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_INTERCEPT)),
+  maaslin2           = list(groups = SAMPLES('any'), formula = model_arg(MODEL_INTERCEPT)),
+  maaslin3           = list(groups = SAMPLES('any'), formula = model_arg(MODEL_INTERCEPT),
+                            transform = arg('choice', choices = c('log', 'none'))),
+  fastancom          = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  deseq2             = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN),
+                            shrink = arg('choice', choices = c('none', 'apeglm')),
+                            alternative = arg('choice', choices = c('two.sided', 'equivalence', 'greater', 'less'))),
+  deseq2_lrt         = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN),
+                            shrink = arg('choice', choices = c('none', 'apeglm'))),
+  edger              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  edger_lrt          = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  limma              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  limma_voom         = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  metagenomeseq_zig  = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  log_ratio_features = x_result,
+
+  # Distances, ordinations and their tests.
+  permanova          = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION),
+                            by = arg('choice', choices = c('overall', 'terms', 'margin', 'onedf'))),
+  permdisp           = list(type = arg('choice', choices = c('centroid', 'median'))),
+  dbrda              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
+  capscale           = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
+  rda                = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
+  cca                = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
+  forward_select     = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts')), formula = model_arg(MODEL_CONDITION)),
+  varpart            = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts'))),
+  mirkat             = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  bioenv             = list(given = DIST, formula = model_arg(MODEL_PLAIN),
+                            metric = arg('choice', choices = c('euclidean', 'mahalanobis', 'manhattan', 'gower'))),
+  mantel             = list(y = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist'))),
+  mantel_partial     = list(y = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist')),
+                            given = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist'))),
+  mantel_correlogram = list(y = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist', 'table')),
+                            cutoff = LGL,
+                            alternative = arg('choice', choices = c('sign', 'greater', 'less', 'two.sided')),
+                            p_adjust = arg('choice', choices = c(stats::p.adjust.methods, 'sidak'))),
+  mantel_regression  = list(formula = model_arg(MODEL_PLAIN), method = arg('choice', choices = c('pearson', 'spearman'))),
+  moran_i            = list(x = SAMPLES('numeric')),
+  diffusion_map      = list(alpha = PROB),
+  tsne               = list(learning_rate = arg('number', min = 0, exclusive_min = TRUE, forms = c('number', 'choice'), choices = 'auto')),
+  umap               = list(init = arg('choice', choices = c('spectral', 'pcoa', 'random'), forms = c('choice', 'matrix'))),
+  principal_response_curves = list(scaling = arg('choice', choices = c('sites', 'species', 'symmetric'))),
+  splsda             = list(n_features = arg('integer', min = 1, max_n = NA)),
+  splsda_tune        = list(n_features = arg('integer', min = 1, max_n = NA, forms = c('integer', 'list'))),
+  diablo             = list(counts = arg('list', r_only = TRUE), n_features = arg('list', r_only = TRUE),
+                            scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
+  diablo_tune        = list(counts = arg('list', r_only = TRUE), n_features = arg('list', r_only = TRUE),
+                            scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
+  procrustes         = list(ord = arg('object', r_only = TRUE, forms = c('ordination', 'dist')),
+                            target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
+  procrustes_test    = list(ord = arg('object', r_only = TRUE, forms = c('ordination', 'dist')),
+                            target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
+
+  # Associations and networks.
+  assoc_network      = list(x = DIST),
+  assoc_pairs        = list(x = DIST),
+  assoc_cohesion     = list(x = DIST,
+                            null_model = arg('choice', choices = c('taxa_shuffle', 'row_shuffle'))),
+  assoc_network_diff = list(x = DIST, y = DIST),
+  assoc_network_compare = list(x = RESULT, y = RESULT, groups = SAMPLES('categorical')),
+  cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
+                            given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
+  coda_lasso         = list(y = SAMPLES('any'),
+                            given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
+  coda_lasso_pairwise = list(y = SAMPLES('any'),
+                            given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
+  random_forest      = list(y = SAMPLES('any'), criterion = arg('choice', choices = c('gini', 'entropy', 'squared_error'))),
+  enterotype         = list(x = arg('object', r_only = TRUE, forms = c('counts', 'dist'))),
+
+  # Diversity, sampling and community structure.
+  hill_extrapolation = list(q = arg('choice', choices = c(0, 1, 2), max_n = 3)),
+  hill_standardize   = list(q = arg('choice', choices = c(0, 1, 2), max_n = 3)),
+  rarefy             = list(depth = arg('integer', min = 1, max_n = NA)),
+  beta_partition     = list(index = arg('choice', choices = c('sorensen', 'jaccard', 'bray', 'ruzicka'))),
+  beta_partition_multi = list(index = arg('choice', choices = c('sorensen', 'jaccard', 'bray', 'ruzicka'))),
+  niche_breadth      = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence'))),
+  niche_breadth_community = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence'))),
+  niche_breadth_test = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence')),
+                            null_model = arg('choice', choices = c('quasiswap_count', 'r2dtable'))),
+  nodf_test          = list(null_model = arg('choice', choices = c('curveball', 'quasiswap', 'independent_swap', 'trial_swap', 'r00', 'r0', 'r1', 'r2', 'c0'))),
+  mpd_ses            = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'))),
+  mntd_ses           = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'))),
+  species_accumulation = list(method = arg('choice', choices = c('exact', 'random', 'collector', 'coleman', 'rarefaction'))),
+  conqur_tune        = list(
+    prevalence = arg('number', min = 0, max = 1, max_n = NA),
+    ref_batch = arg('levels', of = 'batch', max_n = NA),
+    logistic_lasso = LGL_N, simple_match = LGL_N, interpolate = LGL_N, libsize = LGL_N,
+    quantile_type = arg('choice', choices = c('standard', 'lasso', 'composite'), max_n = NA),
+    lambda_quantile = arg('choice', choices = c('2p/n', '2p/logn'), max_n = NA)),
+  replace_zeros_mult = list(delta = arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE, max_n = NA)),
+  replace_zeros_czm  = list(threshold = arg('number', min = 0, max = 1, exclusive_min = TRUE)),
+  dbmem              = list(threshold = POS),
+  decontam           = list(method = CHOICE, threshold = arg('number', min = 0, max = 1, max_n = 2)),
+  decontam_not       = list(threshold = PROB),
+  sourcetracker      = list(features = LGL),
+  first_differences  = list(x = SAMPLES('numeric', forms = c('string', 'values', 'counts'))),
+  volatility         = list(x = SAMPLES('numeric', forms = c('string', 'values'))),
+  composition_power  = list(theta = PROB),
+
+  # Plots that are functions.
+  plot_abundance     = list(metric = arg('choice', from = 'metrics:beta'),
+                            legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
+                            n_features = arg('integer', min = 1, forms = c('integer', 'logical', 'features'))),
+  plot_composition   = list(legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
+                            clust = arg('choice', choices = c('pcoa', LINKAGE, 'none'))),
+  coda_dendrogram    = list(limits = arg('number', max_n = 2), groups = SAMPLES('categorical')),
+  plot_tree          = list(tree = arg('object', r_only = TRUE, forms = c('tree', 'ordination', 'result')),
+                            legend = LGL, axes = INT1),
+  plot_ternary       = list(conf_level = list(null = 'One standard deviation or error, for "sd" and "se".')),
+  plot_frequency     = list(features = FEATURES),
+
+  # The drawing functions of the kinds of result, whose arguments the
+  # plot_*() functions take after `x` (`kinds` in their entries). A
+  # `when` on `type` names the plots an argument is for.
+  plot_mieco_ord     = list(groups = SAMPLES('any'),
+                            centroids = LGL, target = LGL,
+                            scaling = arg('choice', choices = c('form', 'covariance', 'contribution', 'sites', 'species', 'symmetric'), forms = c('choice', 'integer'))),
+  plot_mieco_diablo  = list(cutoff = PROB),
+  plot_mieco_lefse   = list(layout = CHOICE),
+  plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
+                            q = NUM0),
+  plot_mieco_rarefaction_curve = list(by = arg('choice', choices = c('depth', 'coverage', 'completeness')),
+                            groups = SAMPLES('any'), metric = arg('string', forms = c('string', 'integer'))),
+  plot_mieco_log_ratio = list(groups = SAMPLES('any')),
+  plot_mieco_cohesion = list(labels = LGL, groups = arg('object', r_only = TRUE, forms = 'values')),
+  plot_mieco_network = list(labels = LGL),
+  plot_mieco_network_compare = list(labels = LGL),
+  plot_mieco_network_diff = list(labels = LGL),
+  plot_mieco_niche_breadth = list(index = STR),
+  plot_mieco_beta_partition = list(groups = SAMPLES('categorical')),
+  plot_mieco_mpd_ses = list(groups = SAMPLES('categorical')),
+  plot_mieco_mntd_ses = list(groups = SAMPLES('categorical')),
+  plot_mieco_random_forest = list(importance = arg('choice', choices = c('impurity', 'permutation'))),
+  plot_mieco_simper  = list(pairs = arg('string', max_n = NA)),
+  plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')))
+)
+
+
+
+#------------------------------------------------------------------------------
+# The help page that describes each kind's plots and the arguments of its
+# drawing function (in a section "Arguments"), where it isn't
+# `<kind>_plots`.
+#------------------------------------------------------------------------------
+PLOT_PAGES <- list(
+  ancombc_dunnett       = 'ancombc_plots',
+  ancombc_global        = 'ancombc_plots',
+  ancombc_pairwise      = 'ancombc_plots',
+  ancombc_trend         = 'ancombc_plots',
+  assembly              = 'assembly_processes',
+  beta_partition_multi  = 'beta_partition_plots',
+  coda_lasso_pairwise   = 'coda_lasso_plots',
+  da_lm                 = 'da_ttest_plots',
+  da_table              = 'da_ttest_plots',
+  da_wilcoxon           = 'da_ttest_plots',
+  decontam_not          = 'decontam_plots',
+  diablo_tune           = 'diablo_plots',
+  edger_exact           = 'edger_lrt_plots',
+  first_differences     = 'longitudinal_plots',
+  first_distances       = 'longitudinal_plots',
+  limma                 = 'limma_voom_plots',
+  metagenomeseq_zig     = 'metagenomeseq_plots',
+  mirkat                = 'test_plots',
+  mntd_ses              = 'mpd_ses',
+  mpd_ses               = 'mpd_ses',
+  mrpp                  = 'test_plots',
+  network_compare       = 'network_plots',
+  network_diff          = 'network_plots',
+  network_vulnerability = 'network_robustness_plots',
+  niche_breadth_test    = 'niche_breadth_plots',
+  nodf_test             = 'nodf_plots',
+  permdisp              = 'test_plots',
+  procrustes_test       = 'test_plots',
+  species_pool_accumulation = 'species_accumulation_plots',
+  splsda_tune           = 'splsda_tune',
+  volatility            = 'longitudinal_plots' )
+
+
+
+#------------------------------------------------------------------------------
+# Rules between arguments, per function: `one_of` (exactly one of these is
+# set), `any_of` (at least one), or `when` (conditions) with `requires`
+# (these must then be set) or `forbids` (these must then be NULL).
+#------------------------------------------------------------------------------
+FN_RULES <- list()
+
+
+
+#------------------------------------------------------------------------------
+# What each function returns, as its call in tests/full/schema_probes.r
+# returns it (the tests check that it still does): `class`, the R classes;
+# for a mieco result, `kind`, its `.mieco$kind`; and `plots`, the plots it
+# can have, the default first, where they aren't those of MIECO_PLOTS for
+# its kind. `plots_depend`: the result's constructor chooses its plots, and
+# their order, from what it holds (a result's own `.mieco$plots` says),
+# among those of MIECO_PLOTS. The plot_<type>() functions that draw results
+# are not listed: they return their input (see ?mieco_plots).
+#------------------------------------------------------------------------------
+FN_RETURNS <- list(
+  ace = list(class = 'mieco', kind = 'alpha'),
+  aitchison = list(class = c('mieco', 'dist'), kind = 'dist'),
+  alpha_cor = list(class = c('mieco', 'data.frame'), kind = c('alpha_cor', 'alpha_test'), plots_depend = TRUE),
+  alpha_div = list(class = 'mieco', kind = 'alpha'),
+  alpha_div_rarefied = list(class = 'mieco', kind = 'alpha'),
+  alpha_kruskal = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
+  alpha_lm = list(class = c('mieco', 'data.frame'), kind = c('alpha_lm', 'alpha_test'), plots_depend = TRUE),
+  alpha_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
+  alpha_table = list(class = 'data.frame'),
+  alpha_test = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
+  alpha_ttest = list(class = c('mieco', 'data.frame'), kind = c('alpha_ttest', 'alpha_test'), plots_depend = TRUE),
+  alpha_wilcoxon = list(class = c('mieco', 'data.frame'), kind = c('alpha_wilcoxon', 'alpha_test'), plots_depend = TRUE),
+  alr = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  alt_gower = list(class = c('mieco', 'dist'), kind = 'dist'),
+  ancom = list(class = c('mieco', 'data.frame'), kind = c('ancom', 'da', 'features')),
+  ancombc = list(class = c('mieco', 'data.frame'), kind = c('ancombc', 'da', 'features')),
+  ancombc2 = list(class = c('mieco', 'data.frame'), kind = c('ancombc', 'da', 'features')),
+  ancombc_dunnett = list(class = c('mieco', 'data.frame'), kind = 'ancombc_dunnett'),
+  ancombc_global = list(class = c('mieco', 'data.frame'), kind = 'ancombc_global'),
+  ancombc_pairwise = list(class = c('mieco', 'data.frame'), kind = 'ancombc_pairwise'),
+  ancombc_trend = list(class = c('mieco', 'data.frame'), kind = 'ancombc_trend'),
+  anosim = list(class = 'mieco', kind = c('anosim', 'test')),
+  assembly_processes = list(class = c('mieco', 'data.frame'), kind = 'assembly'),
+  assoc_cohesion = list(class = c('mieco', 'data.frame'), kind = 'cohesion'),
+  assoc_network = list(class = 'mieco', kind = 'network', plots_depend = TRUE),
+  assoc_network_compare = list(class = 'mieco', kind = 'network_compare'),
+  assoc_network_diff = list(class = c('mieco', 'data.frame'), kind = 'network_diff'),
+  assoc_network_robustness = list(class = c('mieco', 'data.frame'), kind = 'network_robustness'),
+  assoc_network_vulnerability = list(class = c('mieco', 'data.frame'), kind = 'network_vulnerability', plots_depend = TRUE),
+  assoc_pairs = list(class = c('mieco', 'data.frame'), kind = 'assoc_pairs'),
+  balance = list(class = 'mieco', kind = 'log_ratio'),
+  batch_correct = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots_depend = TRUE),
+  berger = list(class = 'mieco', kind = 'alpha'),
+  beta_div = list(class = c('mieco', 'dist'), kind = 'dist'),
+  beta_div_rarefied = list(class = c('mieco', 'dist'), kind = 'dist'),
+  beta_mntd = list(class = c('mieco', 'dist'), kind = 'dist'),
+  beta_mpd = list(class = c('mieco', 'dist'), kind = 'dist'),
+  beta_nti = list(class = c('mieco', 'dist'), kind = 'dist'),
+  beta_partition = list(class = 'mieco', kind = 'beta_partition'),
+  beta_partition_multi = list(class = 'mieco', kind = 'beta_partition_multi'),
+  bhattacharyya = list(class = c('mieco', 'dist'), kind = 'dist'),
+  binomial_deviance = list(class = c('mieco', 'dist'), kind = 'dist'),
+  bioenv = list(class = c('mieco', 'data.frame'), kind = 'bioenv'),
+  blas_threads = list(class = 'integer'),
+  bray = list(class = c('mieco', 'dist'), kind = 'dist'),
+  bray_balanced = list(class = c('mieco', 'dist'), kind = 'dist'),
+  bray_gradient = list(class = c('mieco', 'dist'), kind = 'dist'),
+  brillouin = list(class = 'mieco', kind = 'alpha'),
+  bwpd = list(class = 'mieco', kind = 'alpha'),
+  ca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  canberra = list(class = c('mieco', 'dist'), kind = 'dist'),
+  cao = list(class = c('mieco', 'dist'), kind = 'dist'),
+  capda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  capscale = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  cca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  chao1 = list(class = 'mieco', kind = 'alpha'),
+  chao_jaccard = list(class = c('mieco', 'dist'), kind = 'dist'),
+  chebyshev = list(class = c('mieco', 'dist'), kind = 'dist'),
+  chisq_distance = list(class = c('mieco', 'dist'), kind = 'dist'),
+  chord = list(class = c('mieco', 'dist'), kind = 'dist'),
+  clark = list(class = c('mieco', 'dist'), kind = 'dist'),
+  coda_dendrogram = list(class = 'data.frame'),
+  coda_lasso = list(class = c('mieco', 'data.frame'), kind = c('coda_lasso', 'model', 'features'), plots_depend = TRUE),
+  coda_lasso_pairwise = list(class = c('mieco', 'data.frame'), kind = c('coda_lasso_pairwise', 'model', 'features'), plots_depend = TRUE),
+  combat = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots_depend = TRUE),
+  combat_seq = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots_depend = TRUE),
+  composition_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
+  conqur = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots = 'means'),
+  conqur_tune = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots = 'means'),
+  core_abundance = list(class = 'numeric'),
+  core_features = list(class = c('mieco', 'data.frame'), kind = c('core_features', 'features'), plots_depend = TRUE),
+  count_ord = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots_depend = TRUE),
+  cross_assoc = list(class = c('mieco', 'data.frame'), kind = 'cross_assoc'),
+  da_lm = list(class = c('mieco', 'data.frame'), kind = c('da_lm', 'da', 'features'), plots_depend = TRUE),
+  da_sensitivity = list(class = c('mieco', 'data.frame'), kind = 'da_sensitivity', plots_depend = TRUE),
+  da_table = list(class = 'data.frame'),
+  da_test = list(class = c('mieco', 'data.frame'), kind = c('da_lm', 'da', 'features'), plots_depend = TRUE),
+  da_ttest = list(class = c('mieco', 'data.frame'), kind = c('da_ttest', 'da', 'features')),
+  da_wilcoxon = list(class = c('mieco', 'data.frame'), kind = c('da_wilcoxon', 'da', 'features')),
+  dbmem = list(class = c('mieco', 'matrix', 'array'), kind = 'dbmem'),
+  dbrda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  decontam = list(class = c('mieco', 'data.frame'), kind = c('decontam', 'features'), plots_depend = TRUE),
+  decontam_not = list(class = c('mieco', 'data.frame'), kind = c('decontam_not', 'features'), plots_depend = TRUE),
+  deseq2 = list(class = c('mieco', 'data.frame'), kind = c('deseq2', 'da', 'features')),
+  deseq2_lrt = list(class = c('mieco', 'data.frame'), kind = c('deseq2', 'da', 'features')),
+  diablo = list(class = 'mieco', kind = c('diablo', 'model'), plots_depend = TRUE),
+  diablo_tune = list(class = 'mieco', kind = 'diablo_tune'),
+  diffusion_map = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  dirmult_lm = list(class = c('mieco', 'data.frame'), kind = c('dirmult_lm', 'da', 'features')),
+  dirmult_ttest = list(class = c('mieco', 'data.frame'), kind = c('dirmult_ttest', 'da', 'features')),
+  dist_ord = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots_depend = TRUE),
+  dist_test = list(class = 'mieco', kind = c('permanova', 'test')),
+  divergence = list(class = c('mieco', 'dist'), kind = 'dist'),
+  dmm = list(class = c('mieco', 'data.frame'), kind = c('dmm', 'types'), plots_depend = TRUE),
+  dominance = list(class = 'mieco', kind = 'alpha'),
+  dpcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  edger = list(class = c('mieco', 'data.frame'), kind = c('edger', 'da', 'features')),
+  edger_exact = list(class = c('mieco', 'data.frame'), kind = c('edger_exact', 'da', 'features')),
+  edger_lrt = list(class = c('mieco', 'data.frame'), kind = c('edger_lrt', 'da', 'features')),
+  enterotype = list(class = c('mieco', 'data.frame'), kind = c('enterotype', 'types'), plots_depend = TRUE),
+  envfit = list(class = c('mieco', 'data.frame'), kind = 'envfit'),
+  euclidean = list(class = c('mieco', 'dist'), kind = 'dist'),
+  faith = list(class = 'mieco', kind = 'alpha'),
+  fastancom = list(class = c('mieco', 'data.frame'), kind = c('fastancom', 'da', 'features')),
+  feature_assoc = list(class = c('mieco', 'dist'), kind = 'dist'),
+  feature_volatility = list(class = 'mieco', kind = 'feature_volatility'),
+  first_differences = list(class = c('mieco', 'data.frame'), kind = 'first_differences'),
+  first_distances = list(class = c('mieco', 'data.frame'), kind = 'first_distances'),
+  fisher = list(class = 'mieco', kind = 'alpha'),
+  forward_select = list(class = c('mieco', 'data.frame'), kind = 'forward_select'),
+  generalized_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
+  gini = list(class = 'mieco', kind = 'alpha'),
+  goods_coverage = list(class = 'mieco', kind = 'alpha'),
+  gower = list(class = c('mieco', 'dist'), kind = 'dist'),
+  hamming = list(class = c('mieco', 'dist'), kind = 'dist'),
+  heip = list(class = 'mieco', kind = 'alpha'),
+  hellinger = list(class = c('mieco', 'dist'), kind = 'dist'),
+  hill = list(class = 'mieco', kind = 'alpha'),
+  hill_extrapolation = list(class = 'mieco', kind = 'hill_extrapolation'),
+  hill_phylo = list(class = 'mieco', kind = 'alpha'),
+  hill_standardize = list(class = c('mieco', 'matrix', 'array'), kind = 'hill_standardize'),
+  horn = list(class = c('mieco', 'dist'), kind = 'dist'),
+  ilr = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  indicator_species = list(class = c('mieco', 'data.frame'), kind = c('indicator_species', 'da', 'features')),
+  inv_simpson = list(class = 'mieco', kind = 'alpha'),
+  is_mieco = list(class = 'logical'),
+  isomap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  jaccard = list(class = c('mieco', 'dist'), kind = 'dist'),
+  jaccard_nestedness = list(class = c('mieco', 'dist'), kind = 'dist'),
+  jaccard_turnover = list(class = c('mieco', 'dist'), kind = 'dist'),
+  jensen = list(class = c('mieco', 'dist'), kind = 'dist'),
+  jsd = list(class = c('mieco', 'dist'), kind = 'dist'),
+  kulczynski = list(class = c('mieco', 'dist'), kind = 'dist'),
+  lda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  lefse = list(class = c('mieco', 'data.frame'), kind = c('lefse', 'da', 'features'), plots_depend = TRUE),
+  limma = list(class = c('mieco', 'data.frame'), kind = c('limma', 'da', 'features')),
+  limma_voom = list(class = c('mieco', 'data.frame'), kind = c('limma_voom', 'da', 'features')),
+  linda = list(class = c('mieco', 'data.frame'), kind = c('linda', 'da', 'features')),
+  list_alpha_tests = list(class = 'data.frame'),
+  list_batch_corrections = list(class = 'data.frame'),
+  list_count_ords = list(class = 'data.frame'),
+  list_da_tests = list(class = 'data.frame'),
+  list_dist_ords = list(class = 'data.frame'),
+  list_dist_tests = list(class = 'data.frame'),
+  list_feature_assocs = list(class = 'data.frame'),
+  list_methods = list(class = 'data.frame'),
+  list_metrics = list(class = 'data.frame'),
+  list_norms = list(class = 'data.frame'),
+  list_references = list(class = 'data.frame'),
+  list_wrappers = list(class = 'data.frame'),
+  list_zero_replacements = list(class = 'data.frame'),
+  log_ratio = list(class = 'mieco', kind = 'log_ratio'),
+  log_ratio_features = list(class = 'list'),
+  lorentzian = list(class = c('mieco', 'dist'), kind = 'dist'),
+  maaslin2 = list(class = c('mieco', 'data.frame'), kind = c('maaslin2', 'da', 'features')),
+  maaslin3 = list(class = c('mieco', 'data.frame'), kind = c('maaslin3', 'da', 'features')),
+  mahalanobis_distance = list(class = c('mieco', 'dist'), kind = 'dist'),
+  manhattan = list(class = c('mieco', 'dist'), kind = 'dist'),
+  mantel = list(class = 'mieco', kind = c('mantel', 'test')),
+  mantel_correlogram = list(class = c('mieco', 'data.frame'), kind = 'mantel_correlogram'),
+  mantel_partial = list(class = 'mieco', kind = c('mantel', 'test')),
+  mantel_regression = list(class = 'mieco', kind = 'mantel_regression'),
+  margalef = list(class = 'mieco', kind = 'alpha'),
+  match_alpha_test = list(class = 'list'),
+  match_batch_correction = list(class = 'list'),
+  match_count_ord = list(class = 'list'),
+  match_da_test = list(class = 'list'),
+  match_dist_ord = list(class = 'list'),
+  match_dist_test = list(class = 'list'),
+  match_feature_assoc = list(class = 'list'),
+  match_metric = list(class = 'list'),
+  match_norm = list(class = 'list'),
+  match_zero_replacement = list(class = 'list'),
+  matusita = list(class = c('mieco', 'dist'), kind = 'dist'),
+  mcintosh = list(class = 'mieco', kind = 'alpha'),
+  mcintosh_evenness = list(class = 'mieco', kind = 'alpha'),
+  mds = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  menhinick = list(class = 'mieco', kind = 'alpha'),
+  metagenomeseq = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq', 'da', 'features')),
+  metagenomeseq_zig = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq_zig', 'da', 'features')),
+  mieco_check = list(class = 'list'),
+  mieco_schema = list(class = 'list'),
+  minkowski = list(class = c('mieco', 'dist'), kind = 'dist'),
+  mirkat = list(class = 'mieco', kind = c('mirkat', 'test'), plots_depend = TRUE),
+  mmuphin = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots_depend = TRUE),
+  mntd = list(class = 'mieco', kind = 'alpha'),
+  mntd_ses = list(class = c('mieco', 'data.frame'), kind = 'mntd_ses'),
+  moran_i = list(class = 'mieco', kind = c('moran_i', 'test')),
+  morisita = list(class = c('mieco', 'dist'), kind = 'dist'),
+  motyka = list(class = c('mieco', 'dist'), kind = 'dist'),
+  mountford = list(class = c('mieco', 'dist'), kind = 'dist'),
+  mpd = list(class = 'mieco', kind = 'alpha'),
+  mpd_ses = list(class = c('mieco', 'data.frame'), kind = 'mpd_ses'),
+  mrpp = list(class = 'mieco', kind = c('mrpp', 'test')),
+  n_cpus = list(class = 'integer'),
+  neutral_model = list(class = c('mieco', 'data.frame'), kind = c('neutral_model', 'features')),
+  niche_breadth = list(class = c('mieco', 'data.frame'), kind = c('niche_breadth', 'features')),
+  niche_breadth_community = list(class = 'numeric'),
+  niche_breadth_test = list(class = c('mieco', 'data.frame'), kind = c('niche_breadth_test', 'features')),
+  nmds = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  nmit = list(class = c('mieco', 'dist'), kind = 'dist'),
+  nodf = list(class = 'mieco', kind = 'nodf'),
+  nodf_test = list(class = 'mieco', kind = c('nodf_test', 'test')),
+  normalize = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  normalized_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
+  observed = list(class = 'mieco', kind = 'alpha'),
+  ochiai = list(class = c('mieco', 'dist'), kind = 'dist'),
+  oplsda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  pacmap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  pca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  pcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  pcoa_biplot = list(class = c('matrix', 'array')),
+  permanova = list(class = 'mieco', kind = c('permanova', 'test')),
+  permanova_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
+  permdisp = list(class = 'mieco', kind = c('permdisp', 'test')),
+  phi_s = list(class = c('mieco', 'dist'), kind = 'dist'),
+  philr = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  philr_distance = list(class = c('mieco', 'dist'), kind = 'dist'),
+  pielou = list(class = 'mieco', kind = 'alpha'),
+  plot_abundance = list(class = 'list'),
+  plot_composition = list(class = 'list'),
+  plot_frequency = list(class = 'data.frame'),
+  plot_ternary = list(class = 'data.frame'),
+  plot_tree = list(class = 'data.frame'),
+  plsda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  principal_response_curves = list(class = 'mieco', kind = 'prc'),
+  procrustes = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  procrustes_test = list(class = 'mieco', kind = c('procrustes_test', 'test')),
+  psym_chisq = list(class = c('mieco', 'dist'), kind = 'dist'),
+  qmp_rarefy = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  qmp_scale = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  random_forest = list(class = 'mieco', kind = c('random_forest', 'model'), plots_depend = TRUE),
+  rarefaction_curve = list(class = c('mieco', 'data.frame'), kind = 'rarefaction_curve'),
+  rarefy = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  raup_crick = list(class = c('mieco', 'dist'), kind = 'dist'),
+  raup_crick_bray = list(class = c('mieco', 'dist'), kind = 'dist'),
+  raup_crick_null = list(class = c('mieco', 'dist'), kind = 'dist'),
+  rda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  read_tree = list(class = 'phylo'),
+  renyi = list(class = 'mieco', kind = 'alpha'),
+  replace_zeros = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  replace_zeros_bl = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  replace_zeros_czm = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  replace_zeros_gbm = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  replace_zeros_mult = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  replace_zeros_sq = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  rho_p = list(class = c('mieco', 'dist'), kind = 'dist'),
+  robust_aitchison = list(class = c('mieco', 'dist'), kind = 'dist'),
+  root_midpoint = list(class = 'phylo'),
+  rpca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  rpca_phylo = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  secom_dcor = list(class = c('mieco', 'dist'), kind = 'dist'),
+  secom_pearson = list(class = c('mieco', 'dist'), kind = 'dist'),
+  secom_spearman = list(class = c('mieco', 'dist'), kind = 'dist'),
+  shannon = list(class = 'mieco', kind = 'alpha'),
+  shannon_phylo = list(class = 'mieco', kind = 'alpha'),
+  shared_features = list(class = c('mieco', 'data.frame'), kind = 'shared_features', plots_depend = TRUE),
+  simper = list(class = c('mieco', 'data.frame'), kind = c('simper', 'features')),
+  simpson = list(class = 'mieco', kind = 'alpha'),
+  simpson_evenness = list(class = 'mieco', kind = 'alpha'),
+  size_factors = list(class = 'numeric'),
+  soergel = list(class = c('mieco', 'dist'), kind = 'dist'),
+  soergel_balanced = list(class = c('mieco', 'dist'), kind = 'dist'),
+  soergel_gradient = list(class = c('mieco', 'dist'), kind = 'dist'),
+  sorensen = list(class = c('mieco', 'dist'), kind = 'dist'),
+  sorensen_nestedness = list(class = c('mieco', 'dist'), kind = 'dist'),
+  sorensen_turnover = list(class = c('mieco', 'dist'), kind = 'dist'),
+  sourcetracker = list(class = c('mieco', 'matrix', 'array'), kind = 'source'),
+  sparcc = list(class = c('mieco', 'dist'), kind = 'dist'),
+  species_accumulation = list(class = c('mieco', 'data.frame'), kind = 'species_accumulation', plots_depend = TRUE),
+  species_pool = list(class = c('mieco', 'data.frame'), kind = 'species_pool'),
+  species_pool_accumulation = list(class = c('mieco', 'data.frame'), kind = 'species_pool_accumulation'),
+  spiec_easi_glasso = list(class = c('mieco', 'dist'), kind = 'dist', plots = c('heatmap', 'curve')),
+  spiec_easi_mb = list(class = c('mieco', 'dist'), kind = 'dist', plots = c('heatmap', 'curve')),
+  splsda = list(class = c('mieco', 'matrix', 'array'), kind = c('splsda', 'model', 'ord')),
+  splsda_tune = list(class = 'mieco', kind = 'splsda_tune'),
+  squared_chisq = list(class = c('mieco', 'dist'), kind = 'dist'),
+  squared_chord = list(class = c('mieco', 'dist'), kind = 'dist'),
+  squared_euclidean = list(class = c('mieco', 'dist'), kind = 'dist'),
+  squares = list(class = 'mieco', kind = 'alpha'),
+  strong = list(class = 'mieco', kind = 'alpha'),
+  structural_zeros = list(class = c('matrix', 'array')),
+  subject_summary = list(class = 'data.frame'),
+  topsoe = list(class = c('mieco', 'dist'), kind = 'dist'),
+  tsallis = list(class = 'mieco', kind = 'alpha'),
+  tsne = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  umap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  unweighted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
+  valencia = list(class = c('mieco', 'data.frame'), kind = c('valencia', 'types'), plots_depend = TRUE),
+  variance_adjusted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
+  variation_array = list(class = c('mieco', 'matrix', 'array'), kind = 'variation_array'),
+  varpart = list(class = c('mieco', 'data.frame'), kind = 'varpart'),
+  vlr = list(class = c('mieco', 'dist'), kind = 'dist'),
+  volatility = list(class = 'mieco', kind = 'volatility'),
+  wave_hedges = list(class = c('mieco', 'dist'), kind = 'dist'),
+  weighted_beta_mntd = list(class = c('mieco', 'dist'), kind = 'dist'),
+  weighted_beta_mpd = list(class = c('mieco', 'dist'), kind = 'dist'),
+  weighted_mntd = list(class = 'mieco', kind = 'alpha'),
+  weighted_mpd = list(class = 'mieco', kind = 'alpha'),
+  weighted_nodf = list(class = 'mieco', kind = 'nodf'),
+  weighted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
+  zero_pattern = list(class = 'mieco', kind = 'zero_pattern')
+)
+
+
+
+
+#------------------------------------------------------------------------------
+# Overrides found by checking the specs against the functions (the probes
+# of tests/full/test-mieco_schema.r). Merged into FN_PARAMS.
+#------------------------------------------------------------------------------
+PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
+ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
+
+FN_PARAMS_CHECKED <- list(
+  alpha_div          = list(cutoff = list(when = list(when_is('metric', 'ace'))),
+                            q      = list(when = list(when_is('metric', 'hill'))),
+                            theta  = list(when = list(when_is('metric', 'bwpd'))),
+                            digits = list(when = list(when_is('metric', 'fisher')))),
+  alpha_kruskal      = list(p_adjust = PAIRWISE_ONLY, posthoc = PAIRWISE_ONLY),
+  alpha_lm           = list(p_adjust = PAIRWISE_ONLY),
+  alpha_ttest        = list(p_adjust = PAIRWISE_ONLY),
+  alpha_wilcoxon     = list(p_adjust = PAIRWISE_ONLY),
+  anosim             = list(p_adjust = PAIRWISE_ONLY),
+  mrpp               = list(p_adjust = PAIRWISE_ONLY),
+  permanova          = list(p_adjust = PAIRWISE_ONLY),
+  permdisp           = list(p_adjust = PAIRWISE_ONLY),
+  ancom              = list(p_adjust = arg('choice', choices = c('BH', 'holm', 'bonferroni', 'BY', 'fdr', 'none'))),
+  assoc_network      = list(alpha = ALPHA_LEFT_OPEN),
+  assoc_pairs        = list(alpha = ALPHA_LEFT_OPEN),
+  assoc_network_diff = list(alpha = ALPHA_LEFT_OPEN),
+  forward_select     = list(alpha = ALPHA_LEFT_OPEN),
+  generalized_unifrac = list(alpha = PROB),
+  beta_partition_multi = list(n_draws = list(when = list(when_set('n_sites')))),
+  composition_power  = list(theta = list(when = list(when_set('pi')))),
+  conqur             = list(n_folds = arg('integer', min = 3)),
+  conqur_tune        = list(n_folds = arg('integer', min = 3)),
+  diablo_tune        = list(n_folds = INT2),
+  splsda_tune        = list(n_folds = INT2),
+  dmm                = list(n_starts = INT1, tol = NUM0),
+  mds                = list(max_iters = INT0, tol = NUM0),
+  nmds               = list(max_iters = INT0, tol = NUM0),
+  rpca               = list(tol = NUM0),
+  rpca_phylo         = list(tol = NUM0),
+  metagenomeseq_zig  = list(tol = NUM0),
+  enterotype         = list(n_types = arg('integer', min = 2, max_n = NA)),
+  maaslin3           = list(n_draws = INT2),
+  mntd_ses           = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap'))),
+  permanova_power    = list(permutations = INT1),
+  species_pool_accumulation = list(permutations = arg('integer', min = 1, forms = c('integer', 'matrix'))),
+  hill_extrapolation = list(n_bootstraps = INT0),
+  hill_standardize   = list(n_bootstraps = INT0),
+  umap               = list(n_neighbors = INT2),
+  rarefy             = list(times = INT0),
+  plot_mieco_cross_assoc = list(clust = arg('choice', choices = LINKAGE)),
+  plot_mieco_ancombc_dunnett = list(digits = INT0),
+  plot_mieco_ancombc_pairwise = list(digits = INT0),
+  plot_mieco_variation_array = list(digits = INT0),
+  plot_mieco_varpart = list(digits = INT0),
+  list_metrics       = list(div = arg('choice', choices = FORMALS)),
+  ancombc            = list(pseudocount = NUM0),
+  ancombc2           = list(pseudocount = NUM0),
+  log_ratio          = list(pseudocount = NUM0),
+  vlr                = list(pseudocount = NUM0),
+  rho_p              = list(pseudocount = NUM0),
+  phi_s              = list(pseudocount = NUM0),
+  variation_array    = list(pseudocount = NUM0),
+  mmuphin            = list(pseudocount = NUM0),
+  first_differences  = list(pseudocount = NUM0),
+  secom_pearson      = list(pseudocount = NUM0),
+  secom_spearman     = list(pseudocount = NUM0),
+  secom_dcor         = list(pseudocount = NUM0),
+  balance            = list(pseudocount = NUM0),
+  mantel_regression  = list(alpha = list(when = list(when_is('backward', TRUE)))),
+  feature_volatility = list(n_features = INT1, importance = arg('choice', choices = c('impurity', 'permutation')))
+)
+
+for (fn in names(FN_PARAMS_CHECKED))
+  for (nm in names(FN_PARAMS_CHECKED[[fn]]))
+    FN_PARAMS[[fn]][[nm]] <- FN_PARAMS_CHECKED[[fn]][[nm]]
+
+
+
+#------------------------------------------------------------------------------
+# The plots that each argument of a drawing function is for, where it isn't
+# every plot of the kind: a `when` on `type`, which mieco_schema() reads to
+# list, under each plot_*() function, only the arguments of that plot. From
+# the arguments' help, and checked by tests/full/test-mieco_schema.r: an
+# argument listed for a plot is one the plot reads.
+#------------------------------------------------------------------------------
+DA_COEF <- c('volcano', 'effect', 'ma', 'forest', 'rank', 'dotchart')
+DA_PLOT_ARGS <- list(
+  numerator = 'rank', denominator = 'rank', conf_level = 'forest', n_features = 'forest',
+  labels = c('volcano', 'effect', 'ma', 'rank'),
+  covariate = DA_COEF, model = DA_COEF, shrunk = DA_COEF )
+
+PLOT_ARG_PLOTS <- list(
+  ord = list(
+    numerator = 'rank', denominator = 'rank',
+    groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
+    target = 'scatter', col = 'scatter', pch = 'scatter', scaling = 'scatter', links = 'scatter',
+    ellipses = 'scatter', conf_level = 'scatter', hulls = 'scatter', spiders = 'scatter',
+    fill = 'scatter' ),
+  dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
+  network       = list(layout = 'network', isolated = 'network', curved = 'network'),
+  random_forest = list(n_features = 'bar', importance = 'bar'),
+  types         = list(n_features = 'bar'),
+  species_accumulation = list(ci = 'curve', legend = 'curve', col = 'curve', group = 'box'),
+  core_features = list(group = 'detection', n_features = c('detection', 'groups')),
+  lefse         = list(layout = 'tree', n_features = 'bar'),
+  dbmem         = list(coords = 'map', mems = 'map'),
+  diablo        = list(axes = c('scatter', 'variables'), axis = c('diablo', 'bar', 'circos'),
+                       cutoff = 'circos') )
+
+# The DA kinds' drawing functions, and the arguments of DA_PLOT_ARGS each
+# takes.
+DA_KIND_ARGS <- list(
+  ancombc           = c('covariate', 'labels', 'n_features', 'conf_level'),
+  da_lm             = c('covariate', 'labels', 'n_features'),
+  da_table          = c('covariate', 'labels'),
+  da_ttest          = c('labels', 'n_features'),
+  da_wilcoxon       = 'labels',
+  deseq2            = c('covariate', 'labels', 'n_features', 'shrunk', 'conf_level'),
+  dirmult_lm        = c('covariate', 'labels', 'n_features', 'conf_level'),
+  dirmult_ttest     = c('labels', 'n_features'),
+  edger             = c('covariate', 'labels'),
+  edger_exact       = c('covariate', 'labels'),
+  edger_lrt         = c('covariate', 'labels'),
+  fastancom         = c('covariate', 'labels', 'n_features', 'conf_level'),
+  limma             = c('covariate', 'labels', 'n_features'),
+  limma_voom        = c('covariate', 'labels', 'n_features'),
+  linda             = c('covariate', 'labels', 'n_features', 'conf_level'),
+  maaslin2          = c('covariate', 'labels', 'n_features', 'conf_level'),
+  maaslin3          = c('covariate', 'model', 'labels', 'n_features', 'conf_level'),
+  metagenomeseq     = c('labels', 'n_features', 'conf_level'),
+  metagenomeseq_zig = c('covariate', 'labels', 'n_features', 'conf_level') )
+for (k in names(DA_KIND_ARGS))
+  PLOT_ARG_PLOTS[[k]] <- DA_PLOT_ARGS[c('numerator', 'denominator', DA_KIND_ARGS[[k]])]
+PLOT_ARG_PLOTS$fastancom$n_features <- c('forest', 'dotchart')
+
+for (k in names(PLOT_ARG_PLOTS)) {
+  fn <- paste0('plot_mieco_', k)
+  for (nm in names(PLOT_ARG_PLOTS[[k]])) {
+    over <- FN_PARAMS[[fn]][[nm]]
+    if (is.null(over)) over <- list()
+    over$when <- c(over$when, list(when_is('type', PLOT_ARG_PLOTS[[k]][[nm]])))
+    FN_PARAMS[[fn]][[nm]] <- over
+  }
+}
+rm(fn, nm, k, over)

@@ -278,26 +278,15 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Zhou, H., He, K., Chen, J., & Zhang, X. (2022). LinDA: linear models for
-differential abundance analysis of microbiome compositional data.
-\emph{Genome Biology}, 23, 95. \doi{10.1186/s13059-022-02655-5}
+Zhou, H., He, K., Chen, J., & Zhang, X. (2022). LinDA: linear models for differential abundance analysis of microbiome compositional data. \emph{Genome Biology}, 23, 95. \doi{10.1186/s13059-022-02655-5}
 
-Yang, L., & Chen, J. (2023). Benchmarking differential abundance analysis
-methods for correlated microbiome sequencing data. \emph{Briefings in
-Bioinformatics}, 24, bbac607. \doi{10.1093/bib/bbac607}
+Yang, L., & Chen, J. (2023). Benchmarking differential abundance analysis methods for correlated microbiome sequencing data. \emph{Briefings in Bioinformatics}, 24, bbac607. \doi{10.1093/bib/bbac607}
 
-Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting
-linear mixed-effects models using lme4. \emph{Journal of Statistical
-Software}, 67(1), 1-48. \doi{10.18637/jss.v067.i01}
+Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. \emph{Journal of Statistical Software}, 67(1), 1-48. \doi{10.18637/jss.v067.i01}
 
-Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017).
-lmerTest package: tests in linear mixed effects models. \emph{Journal of
-Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
 
-Fukunaga, K., & Hostetler, L. (1975). The estimation of the gradient of
-a density function, with applications in pattern recognition. \emph{IEEE
-Transactions on Information Theory}, 21, 32-40.
-\doi{10.1109/TIT.1975.1055330}
+Fukunaga, K., & Hostetler, L. (1975). The estimation of the gradient of a density function, with applications in pattern recognition. \emph{IEEE Transactions on Information Theory}, 21, 32-40. \doi{10.1109/TIT.1975.1055330}
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=replace_zeros]{replace_zeros()}}.

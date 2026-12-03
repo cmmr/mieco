@@ -164,16 +164,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Erb, I., & Notredame, C. (2016). How should we measure proportionality on
-relative gene expression data? \emph{Theory in Biosciences}, 135, 21–36.
+Erb, I., & Notredame, C. (2016). How should we measure proportionality on relative gene expression data? \emph{Theory in Biosciences}, 135, 21–36.
 
-Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-J. (2015). Proportionality: a valid alternative to correlation for
-relative data. \emph{PLoS Computational Biology}, 11, e1004075.
+Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler, J. (2015). Proportionality: a valid alternative to correlation for relative data. \emph{PLoS Computational Biology}, 11, e1004075. \doi{10.1371/journal.pcbi.1004075}
 
-Quinn, T. P., Richardson, M. F., Lovell, D., & Crowley, T. M. (2017).
-propr: an R-package for identifying proportionally abundant features
-using compositional data analysis. \emph{Scientific Reports}, 7, 16252.
+Quinn, T. P., Richardson, M. F., Lovell, D., & Crowley, T. M. (2017). propr: an R-package for identifying proportionally abundant features using compositional data analysis. \emph{Scientific Reports}, 7, 16252.
 }
 \seealso{
 \code{\link[=vlr]{vlr()}}, \code{\link[=phi_s]{phi_s()}}, \code{\link[=sparcc]{sparcc()}}, \code{\link[=alr]{alr()}}, \code{\link[=normalize]{normalize()}}

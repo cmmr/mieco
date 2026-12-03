@@ -44,6 +44,33 @@ wrapper's own columns between \code{design} and \code{seed}.
 \item \code{tree} : Whether it takes a phylogenetic \code{tree}
 \item \code{added} : The version of mieco that added it
 }
+
+Before \code{seed}, every lister (and \code{\link[=list_metrics]{list_metrics()}} and \code{\link[=list_norms]{list_norms()}})
+also has these columns, for a program that offers the methods:
+\itemize{
+\item \code{input} : What values the method takes: \code{"counts"} (whole-number
+counts only), \code{"abundances"} (any non-negative values, read as they
+are), \code{"proportions"} (any non-negative values, of which only each
+sample's relative abundances matter), \code{"absolute"} (absolute
+abundances, whose totals matter), \code{"distances"} or \code{"values"} (alpha
+diversity values). It generalises \code{\link[=list_metrics]{list_metrics()}}'s \code{int_only} and
+\code{\link[=list_da_tests]{list_da_tests()}}'s \code{zero_free_ok}.
+\item \code{continuous} : Whether it takes a numeric variable to test or
+constrain by, as well as groups
+\item \code{covariates} : Whether it adjusts for covariates (\code{given})
+\item \code{blocked} : Whether it takes blocks of samples (\code{strata}, or
+\code{subjects})
+\item \code{random} : The random effects its \code{formula} may have: \code{"none"},
+\code{"intercept"} or \code{"slopes"}
+\item \code{cost} : How its run time grows with the samples (n) and the
+features (p), such as \code{"n^2 p"}, measured at sizes up to a few
+thousand
+\item \code{draws} : Whether its run time also grows with permutations, draws
+or bootstraps
+\item \code{cpus} : Whether it takes \code{cpus}
+\item \code{citation} : Keys of its references in \code{\link[=list_references]{list_references()}}, space
+separated (empty for textbook statistics)
+}
 }
 \description{
 Programmatic access to mieco's wrapper functions, each of which runs any

@@ -41,6 +41,12 @@ stored_values <- function (counts) {
 }
 
 
+# The limits of an argument, from its spec in schema_specs.r, so that the
+# validators and mieco_schema() can't disagree.
+spec_min <- function (name) PARAM_SPECS[[name]][['min']]
+spec_max <- function (name) PARAM_SPECS[[name]][['max']]
+
+
 validate_args <- function () {
   env  <- parent.frame()
   args <- ls(env)
@@ -62,11 +68,11 @@ validate_alpha <- function (env = parent.frame()) {
       
       stopifnot(length(alpha) == 1)
       stopifnot(!is.na(alpha))
-      stopifnot(alpha >= 0 && alpha <= 1)
+      stopifnot(alpha >= spec_min('alpha') && alpha <= spec_max('alpha'))
     }),
     
     error = function (e) 
-      stop_input('`alpha` must be a single number between 0 and 1.', arg = 'alpha')
+      stop_input('`alpha` must be a single number between ', spec_min('alpha'), ' and ', spec_max('alpha'), '.', arg = 'alpha')
   )
 }
 
@@ -160,7 +166,7 @@ validate_cpus <- function (env = parent.frame()) {
       stopifnot(is.numeric(cpus))
       stopifnot(length(cpus) == 1)
       stopifnot(!is.na(cpus))
-      stopifnot(cpus > 0)
+      stopifnot(cpus >= spec_min('cpus'))
       stopifnot(cpus <= .Machine$integer.max)
       stopifnot(cpus %% 1 == 0)
       
@@ -185,7 +191,7 @@ validate_cutoff <- function (env = parent.frame()) {
       stopifnot(is.numeric(cutoff))
       stopifnot(length(cutoff) == 1)
       stopifnot(!is.na(cutoff))
-      stopifnot(cutoff > 0)
+      stopifnot(cutoff >= spec_min('cutoff'))
       stopifnot(cutoff %% 1 == 0)
       
       cutoff <- as.integer(cutoff)
@@ -206,12 +212,12 @@ validate_coverage <- function (env = parent.frame()) {
         stopifnot(is.null(dim(coverage)))
         stopifnot(length(coverage) == 1)
         stopifnot(!is.na(coverage))
-        stopifnot(coverage > 0 && coverage <= 1)
+        stopifnot(coverage > spec_min('coverage') && coverage <= spec_max('coverage'))
         coverage <- as.double(coverage)
       }
     }),
     error = function (e)
-      stop_input('`coverage` must be NULL or a single number greater than 0 and at most 1.', arg = 'coverage')
+      stop_input('`coverage` must be NULL or a single number greater than ', spec_min('coverage'), ' and at most ', spec_max('coverage'), '.', arg = 'coverage')
   )
 }
 
@@ -228,7 +234,7 @@ validate_depth <- function (env = parent.frame()) {
         stopifnot(is.null(dim(depth)))
         stopifnot(length(depth) >= 1)
         stopifnot(!anyNA(depth))
-        stopifnot(all(depth > 0))
+        stopifnot(all(depth >= spec_min('depth')))
         stopifnot(all(depth <= .Machine$integer.max))
         stopifnot(all(depth %% 1 == 0))
         
@@ -250,8 +256,8 @@ validate_digits <- function (env = parent.frame()) {
       stopifnot(is.numeric(digits))
       stopifnot(length(digits) == 1)
       stopifnot(!is.na(digits))
-      stopifnot(digits >= 0)
-      stopifnot(digits <= 10)
+      stopifnot(digits >= spec_min('digits'))
+      stopifnot(digits <= spec_max('digits'))
       stopifnot(digits %% 1 == 0)
       
       digits <- as.integer(digits)
@@ -259,7 +265,7 @@ validate_digits <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop_input('`digits` must be an integer between 0 and 10.', arg = 'digits')
+      stop_input('`digits` must be an integer between ', spec_min('digits'), ' and ', spec_max('digits'), '.', arg = 'digits')
   )
 }
 
@@ -476,7 +482,7 @@ log_pseudocount <- function (
 validate_margin <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
-      stopifnot(is.numeric(margin), length(margin) == 1, margin %in% 1:2)
+      stopifnot(is.numeric(margin), length(margin) == 1, margin %in% PARAM_SPECS$margin$choices)
       margin <- as.integer(margin)
     }),
     
@@ -492,8 +498,7 @@ validate_norm <- function (env = parent.frame()) {
     norm <- switch(
       EXPR = match.arg(
         arg     = tolower(norm), 
-        choices = c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log', 'chisq',
-                    'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr') ),
+        choices = NORMS$id ),
       'none'      = NORM_NONE,
       'percent'   = NORM_PERCENT,
       'chord'     = NORM_CHORD,
@@ -522,8 +527,8 @@ validate_norm <- function (env = parent.frame()) {
 
 validate_q <- function (env = parent.frame()) {
   q <- env$q
-  if (!is.numeric(q) || length(q) != 1 || is.na(q) || q < 0)
-    stop_input('`q` must be a single number of at least 0 (Inf is allowed).', arg = 'q')
+  if (!is.numeric(q) || length(q) != 1 || is.na(q) || q < spec_min('q'))
+    stop_input('`q` must be a single number of at least ', spec_min('q'), ' (Inf is allowed).', arg = 'q')
   env$q <- as.double(q)
 }
 
@@ -535,8 +540,8 @@ validate_seed <- function (env = parent.frame()) {
       stopifnot(is.numeric(seed))
       stopifnot(length(seed) == 1)
       stopifnot(!is.na(seed))
-      stopifnot(seed >= -(2**31 - 1)) # -2^31 is NA_integer_
-      stopifnot(seed <= 2**31 - 1)
+      stopifnot(seed >= spec_min('seed')) # -2^31 is NA_integer_
+      stopifnot(seed <= spec_max('seed'))
       stopifnot(seed %% 1 == 0)
 
       if (!is.integer(seed))
@@ -544,15 +549,15 @@ validate_seed <- function (env = parent.frame()) {
     }),
 
     error = function (e)
-      stop_input('`seed` must be an integer between -2147483647 and 2147483647.', arg = 'seed')
+      stop_input('`seed` must be an integer between ', spec_min('seed'), ' and ', spec_max('seed'), '.', arg = 'seed')
   )
 }
 
 
 validate_theta <- function (env = parent.frame()) {
   theta <- env$theta
-  if (!is.numeric(theta) || length(theta) != 1 || is.na(theta) || theta < 0 || theta > 1)
-    stop_input('`theta` must be a single number between 0 and 1.', arg = 'theta')
+  if (!is.numeric(theta) || length(theta) != 1 || is.na(theta) || theta < spec_min('theta') || theta > spec_max('theta'))
+    stop_input('`theta` must be a single number between ', spec_min('theta'), ' and ', spec_max('theta'), '.', arg = 'theta')
   env$theta <- as.double(theta)
 }
 

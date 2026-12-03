@@ -238,23 +238,15 @@ matrix or data frame without the attributes.
 
 }
 \references{
-de Leeuw, J. (1977). Applications of convex analysis to multidimensional
-scaling. In J. R. Barra, F. Brodeau, G. Romier, & B. van Cutsem (Eds.),
-\emph{Recent Developments in Statistics} (pp. 133-145). North Holland.
+de Leeuw, J. (1977). Applications of convex analysis to multidimensional scaling. In J. R. Barra, F. Brodeau, G. Romier, & B. van Cutsem (Eds.), \emph{Recent Developments in Statistics} (pp. 133-145). North Holland.
 
-de Leeuw, J., & Heiser, W. J. (1980). Multidimensional scaling with
-restrictions on the configurations. In P. R. Krishnaiah (Ed.),
-\emph{Multivariate Analysis V} (pp. 501-522). North Holland.
+de Leeuw, J., & Heiser, W. J. (1980). Multidimensional scaling with restrictions on the configurations. In P. R. Krishnaiah (Ed.), \emph{Multivariate Analysis V} (pp. 501-522). North Holland.
 
-Borg, I., & Groenen, P. J. F. (2005). \emph{Modern Multidimensional Scaling:
-Theory and Applications} (2nd ed.). Springer.
-\doi{10.1007/0-387-28981-X}
+Borg, I., & Groenen, P. J. F. (2005). \emph{Modern Multidimensional Scaling: Theory and Applications} (2nd ed.). Springer. \doi{10.1007/0-387-28981-X}
 
-Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-\emph{Journal of Machine Learning Research}, 12, 2825-2830. The C code of
-\code{mds()} is ported from scikit-learn 1.9.1's \code{sklearn.manifold.smacof()},
-under scikit-learn's BSD-3-Clause license (Copyright (c) 2007-2026 The
-scikit-learn developers).
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825-2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
+
+The C code of \code{mds()} is ported from scikit-learn 1.9.1's \code{sklearn.manifold.smacof()}, under scikit-learn's BSD-3-Clause license (Copyright (c) 2007-2026 The scikit-learn developers).
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=beta_div]{beta_div()}}

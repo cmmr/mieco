@@ -174,21 +174,13 @@ names of columns of \code{data}.
 
 }
 \references{
-Guillot, G., & Rousset, F. (2013). Dismantling the Mantel tests.
-\emph{Methods in Ecology and Evolution}, 4(4), 336-344.
-\doi{10.1111/2041-210x.12018}
+Guillot, G., & Rousset, F. (2013). Dismantling the Mantel tests. \emph{Methods in Ecology and Evolution}, 4(4), 336-344. \doi{10.1111/2041-210x.12018}
 
-Legendre, P., & Fortin, M.-J. (2010). Comparison of the Mantel test and
-alternative approaches for detecting complex multivariate relationships
-in the spatial analysis of genetic data. \emph{Molecular Ecology Resources},
-10(5), 831-844. \doi{10.1111/j.1755-0998.2010.02866.x}
+Legendre, P., & Fortin, M.-J. (2010). Comparison of the Mantel test and alternative approaches for detecting complex multivariate relationships in the spatial analysis of genetic data. \emph{Molecular Ecology Resources}, 10(5), 831-844. \doi{10.1111/j.1755-0998.2010.02866.x}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.),
-section 10.5. Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.), section 10.5. Elsevier.
 
-Smouse, P. E., Long, J. C., & Sokal, R. R. (1986). Multiple regression
-and correlation extensions of the Mantel test of matrix correspondence.
-\emph{Systematic Zoology}, 35(4), 627-632. \doi{10.2307/2413122}
+Smouse, P. E., Long, J. C., & Sokal, R. R. (1986). Multiple regression and correlation extensions of the Mantel test of matrix correspondence. \emph{Systematic Zoology}, 35(4), 627-632. \doi{10.2307/2413122}
 }
 \seealso{
 \code{\link[=mantel]{mantel()}}, \code{\link[=mantel_correlogram]{mantel_correlogram()}}, \code{\link[=mantel_regression]{mantel_regression()}}, \code{\link[=dist_test]{dist_test()}}, \code{\link[=beta_div]{beta_div()}}

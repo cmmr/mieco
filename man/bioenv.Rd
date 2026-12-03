@@ -182,9 +182,7 @@ sure.
 
 }
 \references{
-Clarke, K. R., & Ainsworth, M. (1993). A method of linking multivariate
-community structure to environmental variables. \emph{Marine Ecology
-Progress Series}, 92, 205-219. \doi{10.3354/meps092205}
+Clarke, K. R., & Ainsworth, M. (1993). A method of linking multivariate community structure to environmental variables. \emph{Marine Ecology Progress Series}, 92, 205-219. \doi{10.3354/meps092205}
 }
 \seealso{
 \code{\link[=mantel]{mantel()}}, \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=envfit]{envfit()}}

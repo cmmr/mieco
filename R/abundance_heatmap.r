@@ -214,21 +214,7 @@
 #'   ordered the samples and the features, or `NULL`.
 #'
 #' @references
-#' Andersen, K. S., Kirkegaard, R. H., Karst, S. M., & Albertsen, M.
-#' (2018). ampvis2: an R package to analyse and visualise 16S rRNA amplicon
-#' data. *bioRxiv*, 299537. \doi{10.1101/299537}
-#'
-#' Gu, Z., Eils, R., & Schlesner, M. (2016). Complex heatmaps reveal
-#' patterns and correlations in multidimensional genomic data.
-#' *Bioinformatics*, 32(18), 2847-2849. \doi{10.1093/bioinformatics/btw313}
-#'
-#' McMurdie, P. J., & Holmes, S. (2013). phyloseq: an R package for
-#' reproducible interactive analysis and graphics of microbiome census data.
-#' *PLoS ONE*, 8(4), e61217. \doi{10.1371/journal.pone.0061217}
-#'
-#' Rajaram, S., & Oono, Y. (2010). NeatMap: non-clustering heat map
-#' alternatives in R. *BMC Bioinformatics*, 11, 45.
-#' \doi{10.1186/1471-2105-11-45}
+#' `r mieco_refs('andersen2018', 'gu2016', 'mcmurdie2013', 'rajaram2010')`
 #'
 #' @seealso [plot_composition()], [beta_div()], [dist_plots], [mieco_plots]
 #'

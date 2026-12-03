@@ -197,24 +197,7 @@
 #' and for any number of `cpus`.
 #'
 #' @references
-#' Rao, C. R. (1964). The use and interpretation of principal component
-#' analysis in applied research. *Sankhya A*, 26(4), 329-358.
-#'
-#' Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-#' transformations for ordination of species data. *Oecologia*, 129(2),
-#' 271-280. \doi{10.1007/s004420100716}
-#'
-#' Borcard, D., Legendre, P., & Drapeau, P. (1992). Partialling out the
-#' spatial component of ecological variation. *Ecology*, 73(3), 1045-1055.
-#' \doi{10.2307/1940179}
-#'
-#' Legendre, P., Oksanen, J., & ter Braak, C. J. F. (2011). Testing the
-#' significance of canonical axes in redundancy analysis. *Methods in
-#' Ecology and Evolution*, 2(3), 269-277.
-#' \doi{10.1111/j.2041-210X.2010.00078.x}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.).
-#' Elsevier.
+#' `r mieco_refs('rao1964', 'legendre2001', 'borcard1992', 'legendre2011', 'legendre2012')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

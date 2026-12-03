@@ -143,7 +143,7 @@
 
   df <- list_count_ords()
   expect_true(is.data.frame(df))
-  expect_identical(names(df), c('id', 'name', 'design', 'seed', 'tree', 'added'))
+  expect_identical(names(df), c('id', 'name', 'design', METHOD_INFO_COLS, 'seed', 'tree', 'added'))
   expect_identical(df$id, c('ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda', 'rpca', 'rpca_phylo', 'splsda'))
   expect_identical(rownames(list_count_ords(nm = 'id')), c('ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda', 'rpca', 'rpca_phylo', 'splsda'))
   expect_identical(list_count_ords(val = 'id', nm = 'name'),

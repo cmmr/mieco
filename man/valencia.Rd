@@ -176,18 +176,11 @@ None known.
     plot(vl, 'box')
 }
 \references{
-France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B.,
-Waetjen, L. E., Brotman, R. M., & Ravel, J. (2020). VALENCIA: a nearest
-centroid classification method for vaginal microbial communities based on
-composition. \emph{Microbiome}, 8, 166. \doi{10.1186/s40168-020-00934-6}
+France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B., Waetjen, L. E., Brotman, R. M., & Ravel, J. (2020). VALENCIA: a nearest centroid classification method for vaginal microbial communities based on composition. \emph{Microbiome}, 8, 166. \doi{10.1186/s40168-020-00934-6}
 
-Yue, J. C., & Clayton, M. K. (2005). A similarity measure based on species
-proportions. \emph{Communications in Statistics - Theory and Methods}, 34,
-2123-2131. \doi{10.1080/STA-200066418}
+Yue, J. C., & Clayton, M. K. (2005). A similarity measure based on species proportions. \emph{Communications in Statistics - Theory and Methods}, 34, 2123-2131. \doi{10.1080/STA-200066418}
 
-Ravel, J., Gajer, P., Abdo, Z., et al. (2011). Vaginal microbiome of
-reproductive-age women. \emph{Proceedings of the National Academy of
-Sciences}, 108, 4680-4687. \doi{10.1073/pnas.1002611107}
+Ravel, J., Gajer, P., Abdo, Z., et al. (2011). Vaginal microbiome of reproductive-age women. \emph{Proceedings of the National Academy of Sciences}, 108, 4680-4687. \doi{10.1073/pnas.1002611107}
 }
 \seealso{
 \link{valencia_centroids}, \link{mieco_types}, \link{types_plots}

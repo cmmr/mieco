@@ -127,7 +127,7 @@
   # The registry. ====
 
   df <- list_dist_tests()
-  expect_identical(names(df), c('id', 'name', 'design', 'groups', 'seed', 'tree', 'added'))
+  expect_identical(names(df), c('id', 'name', 'design', 'groups', METHOD_INFO_COLS, 'seed', 'tree', 'added'))
   expect_identical(df$id, c('anosim', 'mantel', 'mantel_partial', 'mirkat', 'mrpp', 'permanova', 'permdisp'))
   expect_identical(list_dist_tests(val = 'id', groups = 'numeric'), c('mantel', 'mantel_partial', 'mirkat', 'permanova'))
   expect_identical(

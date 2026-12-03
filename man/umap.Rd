@@ -252,18 +252,11 @@ matrix or data frame without the attributes.
 
 }
 \references{
-McInnes, L., Healy, J., & Melville, J. (2018). UMAP: Uniform manifold
-approximation and projection for dimension reduction. \emph{arXiv},
-1802.03426. \doi{10.48550/arXiv.1802.03426}
+McInnes, L., Healy, J., & Melville, J. (2018). UMAP: Uniform manifold approximation and projection for dimension reduction. \emph{arXiv}, 1802.03426. \doi{10.48550/arXiv.1802.03426}
 
-Melville, J. (2020). uwot: The Uniform Manifold Approximation and Projection
-(UMAP) Method for Dimensionality Reduction. R package. Its C++ header
-library (BSD 2-Clause License) is the basis of the graph and layout code.
-\url{https://github.com/jlmelville/uwot}
+Melville, J. (2020). uwot: The Uniform Manifold Approximation and Projection (UMAP) Method for Dimensionality Reduction. R package. Its C++ header library (BSD 2-Clause License) is the basis of the graph and layout code. \url{https://github.com/jlmelville/uwot}
 
-Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large
-symmetric eigenvalue problems. \emph{SIAM Journal on Matrix Analysis and
-Applications}, 22(2), 602-616. \doi{10.1137/S0895479898334605}
+Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large symmetric eigenvalue problems. \emph{SIAM Journal on Matrix Analysis and Applications}, 22(2), 602-616. \doi{10.1137/S0895479898334605}
 }
 \seealso{
 \code{\link[=tsne]{tsne()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=beta_div]{beta_div()}}

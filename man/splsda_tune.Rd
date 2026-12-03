@@ -217,10 +217,7 @@ features marked. Arguments after \code{x} (\code{...}) go to
 
 }
 \references{
-Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-R package for 'omics feature selection and multiple data integration.
-\emph{PLoS Computational Biology}, 13(11), e1005752.
-\doi{10.1371/journal.pcbi.1005752}
+Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an R package for 'omics feature selection and multiple data integration. \emph{PLoS Computational Biology}, 13(11), e1005752. \doi{10.1371/journal.pcbi.1005752}
 }
 \seealso{
 \code{\link[=splsda]{splsda()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \link{mieco_plots}

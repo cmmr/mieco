@@ -209,15 +209,11 @@ doesn't.
 
 }
 \references{
-Cliff, A. D., & Ord, J. K. (1981). \emph{Spatial Processes: Models and
-Applications}. Pion.
+Cliff, A. D., & Ord, J. K. (1981). \emph{Spatial Processes: Models and Applications}. Pion.
 
-Moran, P. A. P. (1950). Notes on continuous stochastic phenomena.
-\emph{Biometrika}, 37(1/2), 17-23. \doi{10.2307/2332142}
+Moran, P. A. P. (1950). Notes on continuous stochastic phenomena. \emph{Biometrika}, 37(1/2), 17-23. \doi{10.2307/2332142}
 
-Tiefelsdorf, M., Griffith, D. A., & Boots, B. (1999). A
-variance-stabilizing coding scheme for spatial link matrices.
-\emph{Environment and Planning A}, 31(1), 165-180. \doi{10.1068/a310165}
+Tiefelsdorf, M., Griffith, D. A., & Boots, B. (1999). A variance-stabilizing coding scheme for spatial link matrices. \emph{Environment and Planning A}, 31(1), 165-180. \doi{10.1068/a310165}
 }
 \seealso{
 \code{\link[=mantel]{mantel()}}, which tests distances against distances.

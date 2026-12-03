@@ -407,37 +407,21 @@ as for any matrix.
     plot_scatter(stats::cmdscale(dist(iris[, 1:4])), iris$Species)
 }
 \references{
-Friendly, M., Monette, G., & Fox, J. (2013). Elliptical insights:
-understanding statistical methods through elliptical geometry.
-\emph{Statistical Science}, 28(1), 1-39. \doi{10.1214/12-STS402}
+Friendly, M., Monette, G., & Fox, J. (2013). Elliptical insights: understanding statistical methods through elliptical geometry. \emph{Statistical Science}, 28(1), 1-39. \doi{10.1214/12-STS402}
 
-Hotelling, H. (1931). The generalization of Student's ratio. \emph{Annals of
-Mathematical Statistics}, 2(3), 360-378. \doi{10.1214/aoms/1177732979}
+Hotelling, H. (1931). The generalization of Student's ratio. \emph{Annals of Mathematical Statistics}, 2(3), 360-378. \doi{10.1214/aoms/1177732979}
 
-Kent, J. T., Tyler, D. E., & Vardi, Y. (1994). A curious likelihood
-identity for the multivariate t-distribution. \emph{Communications in
-Statistics - Simulation and Computation}, 23(2), 441-453.
-\doi{10.1080/03610919408813180}
+Kent, J. T., Tyler, D. E., & Vardi, Y. (1994). A curious likelihood identity for the multivariate t-distribution. \emph{Communications in Statistics - Simulation and Computation}, 23(2), 441-453. \doi{10.1080/03610919408813180}
 
-Titterington, D. M. (1976). Algorithms for computing D-optimal designs on
-a finite design space. \emph{Proceedings of the 1976 Conference on Information
-Sciences and Systems}, 213-216. Johns Hopkins University.
+Titterington, D. M. (1976). Algorithms for computing D-optimal designs on a finite design space. \emph{Proceedings of the 1976 Conference on Information Sciences and Systems}, 213-216. Johns Hopkins University.
 
-Vardi, Y., & Zhang, C.-H. (2000). The multivariate L1-median and
-associated data depth. \emph{PNAS}, 97(4), 1423-1426.
-\doi{10.1073/pnas.97.4.1423}
+Vardi, Y., & Zhang, C.-H. (2000). The multivariate L1-median and associated data depth. \emph{Proceedings of the National Academy of Sciences}, 97(4), 1423-1426. \doi{10.1073/pnas.97.4.1423}
 
-Aitchison, J., & Greenacre, M. (2002). Biplots of compositional data.
-\emph{Journal of the Royal Statistical Society: Series C (Applied
-Statistics)}, 51(4), 375-392. \doi{10.1111/1467-9876.00275}
+Aitchison, J., & Greenacre, M. (2002). Biplots of compositional data. \emph{Journal of the Royal Statistical Society: Series C (Applied Statistics)}, 51(4), 375-392. \doi{10.1111/1467-9876.00275}
 
-Greenacre, M. (2013). Contribution biplots. \emph{Journal of Computational
-and Graphical Statistics}, 22(1), 107-122.
-\doi{10.1080/10618600.2012.702494}
+Greenacre, M. (2013). Contribution biplots. \emph{Journal of Computational and Graphical Statistics}, 22(1), 107-122. \doi{10.1080/10618600.2012.702494}
 
-Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J.
-(2017). Microbiome datasets are compositional: and this is not optional.
-\emph{Frontiers in Microbiology}, 8, 2224. \doi{10.3389/fmicb.2017.02224}
+Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J. (2017). Microbiome datasets are compositional: and this is not optional. \emph{Frontiers in Microbiology}, 8, 2224. \doi{10.3389/fmicb.2017.02224}
 }
 \seealso{
 \code{\link[=envfit]{envfit()}} and its plot, \code{plot(fit, add = TRUE)}, to add

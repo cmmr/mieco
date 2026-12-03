@@ -163,33 +163,19 @@ many draws take time on one thread.
     plot(res)
 }
 \references{
-Gotelli, N. J., & Entsminger, G. L. (2001). Swap and fill algorithms in
-null model analysis: rethinking the knight's tour. \emph{Oecologia}, 129,
-281–291. \doi{10.1007/s004420100717}
+Gotelli, N. J., & Entsminger, G. L. (2001). Swap and fill algorithms in null model analysis: rethinking the knight's tour. \emph{Oecologia}, 129, 281–291. \doi{10.1007/s004420100717}
 
-Jonsson, B. G. (2001). A null model for randomization tests of nestedness
-in species assemblages. \emph{Oecologia}, 127, 309–313.
-\doi{10.1007/s004420000601}
+Jonsson, B. G. (2001). A null model for randomization tests of nestedness in species assemblages. \emph{Oecologia}, 127, 309–313. \doi{10.1007/s004420000601}
 
-Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-matrices: comments and new algorithms. \emph{Ecology}, 85, 86–92.
-\doi{10.1890/03-0101}
+Miklós, I., & Podani, J. (2004). Randomization of presence-absence matrices: comments and new algorithms. \emph{Ecology}, 85(1), 86-92. \doi{10.1890/03-0101}
 
-Strona, G., Nappo, D., Boccacci, F., Fattorini, S., & San-Miguel-Ayanz,
-J. (2014). A fast and unbiased procedure to randomize ecological binary
-matrices with fixed row and column totals. \emph{Nature Communications}, 5,
-4114. \doi{10.1038/ncomms5114}
+Strona, G., Nappo, D., Boccacci, F., Fattorini, S., & San-Miguel-Ayanz, J. (2014). A fast and unbiased procedure to randomize ecological binary matrices with fixed row and column totals. \emph{Nature Communications}, 5, 4114. \doi{10.1038/ncomms5114}
 
-Ulrich, W., & Gotelli, N. J. (2007). Null model analysis of species
-nestedness patterns. \emph{Ecology}, 88, 1824–1831. \doi{10.1890/06-1208.1}
+Ulrich, W., & Gotelli, N. J. (2007). Null model analysis of species nestedness patterns. \emph{Ecology}, 88, 1824–1831. \doi{10.1890/06-1208.1}
 
-Ulrich, W., Almeida-Neto, M., & Gotelli, N. J. (2009). A consumer's guide
-to nestedness analysis. \emph{Oikos}, 118, 3–17.
-\doi{10.1111/j.1600-0706.2008.17053.x}
+Ulrich, W., Almeida-Neto, M., & Gotelli, N. J. (2009). A consumer's guide to nestedness analysis. \emph{Oikos}, 118, 3–17. \doi{10.1111/j.1600-0706.2008.17053.x}
 
-Wright, D. H., Patterson, B. D., Mikkelson, G. M., Cutler, A., & Atmar,
-W. (1998). A comparative analysis of nested subset patterns of species
-composition. \emph{Oecologia}, 113, 1–20. \doi{10.1007/s004420050348}
+Wright, D. H., Patterson, B. D., Mikkelson, G. M., Cutler, A., & Atmar, W. (1998). A comparative analysis of nested subset patterns of species composition. \emph{Oecologia}, 113, 1–20. \doi{10.1007/s004420050348}
 }
 \seealso{
 \code{\link[=nodf]{nodf()}}, \link{test_plots}

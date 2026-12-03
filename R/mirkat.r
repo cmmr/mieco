@@ -203,36 +203,7 @@
 #'   that rescaling the distances doesn't change the p-values.
 #'
 #' @references
-#' Chen, J., Chen, W., Zhao, N., Wu, M. C., & Schaid, D. J. (2016). Small
-#' sample kernel association tests for human genetic and microbiome
-#' association studies. *Genetic Epidemiology*, 40(1), 5-19.
-#' \doi{10.1002/gepi.21934}
-#'
-#' Davies, R. B. (1980). Algorithm AS 155: the distribution of a linear
-#' combination of \eqn{\chi^2} random variables. *Applied Statistics*,
-#' 29(3), 323-333. \doi{10.2307/2346911}
-#'
-#' Lee, S., Emond, M. J., Bamshad, M. J., et al. (2012). Optimal unified
-#' approach for rare-variant association testing with application to
-#' small-sample case-control whole-exome sequencing studies. *American
-#' Journal of Human Genetics*, 91(2), 224-237.
-#' \doi{10.1016/j.ajhg.2012.06.007}
-#'
-#' Liu, H., Tang, Y., & Zhang, H. H. (2009). A new chi-square approximation
-#' to the distribution of non-negative definite quadratic forms in
-#' non-central normal variables. *Computational Statistics & Data
-#' Analysis*, 53(4), 853-856. \doi{10.1016/j.csda.2008.11.025}
-#'
-#' Liu, Y., & Xie, J. (2020). Cauchy combination test: a powerful test with
-#' analytic p-value calculation under arbitrary dependency structures.
-#' *Journal of the American Statistical Association*, 115(529), 393-402.
-#' \doi{10.1080/01621459.2018.1554485}
-#'
-#' Zhao, N., Chen, J., Carroll, I. M., Ringel-Kulka, T., Epstein, M. P.,
-#' Zhou, H., Zhou, J. J., Ringel, Y., Li, H., & Wu, M. C. (2015). Testing
-#' in microbiome-profiling studies with MiRKAT, the microbiome
-#' regression-based kernel association test. *American Journal of Human
-#' Genetics*, 96(5), 797-807. \doi{10.1016/j.ajhg.2015.04.003}
+#' `r mieco_refs('chen2016b', 'davies1980', 'lee2012', 'liu2009', 'liu2020', 'zhao2015')`
 #'
 #' @seealso [dist_test()], [permanova()], [beta_div()]
 #'

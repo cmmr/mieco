@@ -120,6 +120,7 @@ list_norms <- function (
   }
 
   df <- df[, c('id', 'name', 'kind', 'pseudocount', 'dense'), drop = FALSE]
+  if (val == 'data.frame') df <- method_info_cols(df, 'normalize')
   rownames(df) <- NULL
 
   if (val == 'data.frame') {

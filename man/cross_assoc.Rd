@@ -283,25 +283,15 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
-rate: a practical and powerful approach to multiple testing. \emph{Journal of
-the Royal Statistical Society B}, 57, 289–300.
-\doi{10.1111/j.2517-6161.1995.tb02031.x}
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. \emph{Journal of the Royal Statistical Society B}, 57, 289–300. \doi{10.1111/j.2517-6161.1995.tb02031.x}
 
 Kendall, M. G. (1970). \emph{Rank Correlation Methods} (4th ed.). Griffin.
 
-Knight, W. R. (1966). A computer method for calculating Kendall's tau
-with ungrouped data. \emph{Journal of the American Statistical Association},
-61, 436–439. \doi{10.1080/01621459.1966.10480879}
+Knight, W. R. (1966). A computer method for calculating Kendall's tau with ungrouped data. \emph{Journal of the American Statistical Association}, 61(314), 436-439. \doi{10.1080/01621459.1966.10480879}
 
-Spearman, C. (1904). The proof and measurement of association between
-two things. \emph{American Journal of Psychology}, 15, 72–101.
-\doi{10.2307/1412159}
+Spearman, C. (1904). The proof and measurement of association between two things. \emph{American Journal of Psychology}, 15, 72–101. \doi{10.2307/1412159}
 
-ter Braak, C. J. F. (1992). Permutation versus bootstrap significance
-tests in multiple regression and ANOVA. In K.-H. Jöckel, G. Rothe, &
-W. Sendler (Eds.), \emph{Bootstrapping and Related Techniques} (pp. 79–86).
-Springer.
+ter Braak, C. J. F. (1992). Permutation versus bootstrap significance tests in multiple regression and ANOVA. In K.-H. Jöckel, G. Rothe, & W. Sendler (Eds.), \emph{Bootstrapping and Related Techniques} (pp. 79–86). Springer.
 }
 \seealso{
 \link{cross_assoc_plots}; \code{\link[=feature_assoc]{feature_assoc()}}, \code{\link[=rho_p]{rho_p()}} and

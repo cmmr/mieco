@@ -265,12 +265,9 @@ matrix or data frame without the attributes.
 
 }
 \references{
-Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal
-coordinates: a useful method of constrained ordination for ecology.
-\emph{Ecology}, 84(2), 511-525. \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
+Anderson, M. J., & Willis, T. J. (2003). Canonical analysis of principal coordinates: a useful method of constrained ordination for ecology. \emph{Ecology}, 84(2), 511-525. \doi{10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2}
 
-Anderson, M. J., Gorley, R. N., & Clarke, K. R. (2008). \emph{PERMANOVA+ for
-PRIMER: Guide to Software and Statistical Methods}. PRIMER-E, Plymouth.
+Anderson, M. J., Gorley, R. N., & Clarke, K. R. (2008). \emph{PERMANOVA+ for PRIMER: Guide to Software and Statistical Methods}. PRIMER-E, Plymouth.
 }
 \seealso{
 \code{\link[=lda]{lda()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=dist_ord]{dist_ord()}}

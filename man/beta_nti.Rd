@@ -152,26 +152,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Stegen, J. C., Lin, X., Konopka, A. E., & Fredrickson, J. K. (2012).
-Stochastic and deterministic assembly processes in subsurface microbial
-communities. \emph{ISME Journal}, 6(9), 1653-1664.
-\doi{10.1038/ismej.2012.22}
+Stegen, J. C., Lin, X., Konopka, A. E., & Fredrickson, J. K. (2012). Stochastic and deterministic assembly processes in subsurface microbial communities. \emph{ISME Journal}, 6(9), 1653-1664. \doi{10.1038/ismej.2012.22}
 
-Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W.,
-Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying
-community assembly processes and identifying features that impose them.
-\emph{ISME Journal}, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
+Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W., Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying community assembly processes and identifying features that impose them. \emph{ISME Journal}, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
 
-Kembel, S. W. (2009). Disentangling niche and neutral influences on
-community assembly: assessing the performance of community phylogenetic
-structure tests. \emph{Ecology Letters}, 12(9), 949-960.
-\doi{10.1111/j.1461-0248.2009.01354.x}
+Kembel, S. W. (2009). Disentangling niche and neutral influences on community assembly: assessing the performance of community phylogenetic structure tests. \emph{Ecology Letters}, 12(9), 949-960. \doi{10.1111/j.1461-0248.2009.01354.x}
 
-Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y.,
-Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative
-framework reveals ecological drivers of grassland microbial community
-assembly in response to warming. \emph{Nature Communications}, 11, 4717.
-\doi{10.1038/s41467-020-18560-z}
+Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y., Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative framework reveals ecological drivers of grassland microbial community assembly in response to warming. \emph{Nature Communications}, 11, 4717. \doi{10.1038/s41467-020-18560-z}
 }
 \seealso{
 \code{\link[=assembly_processes]{assembly_processes()}}, \code{\link[=raup_crick_bray]{raup_crick_bray()}},

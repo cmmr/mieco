@@ -286,24 +286,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Segata, N., Izard, J., Waldron, L., Gevers, D., Miropolsky, L.,
-#' Garrett, W. S., & Huttenhower, C. (2011). Metagenomic biomarker discovery
-#' and explanation. *Genome Biology*, 12, R60.
-#' \doi{10.1186/gb-2011-12-6-r60}
-#'
-#' Khleborodova, A., Gamboa-Tuz, S. D., Ramos, M., Segata, N., Waldron, L.,
-#' & Oh, S. (2024). lefser: implementation of metagenomic biomarker
-#' discovery tool, LEfSe, in R. *Bioinformatics*, 40(12), btae707.
-#' \doi{10.1093/bioinformatics/btae707}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Fisher, R. A. (1936). The use of multiple measurements in taxonomic
-#' problems. *Annals of Eugenics*, 7, 179-188.
-#' \doi{10.1111/j.1469-1809.1936.tb02137.x}
+#' `r mieco_refs('segata2011', 'khleborodova2024', 'nearing2022', 'fisher1936')`
 #'
 #' @seealso [da_test()], [da_wilcoxon()], [da_lm()], [da_sensitivity()],
 #'   [lda()] (a discriminant analysis of the samples, not LEfSe's score),

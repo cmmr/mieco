@@ -125,20 +125,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Martín-Fernández, J. A., Barceló-Vidal, C., & Pawlowsky-Glahn, V.
-(2003). Dealing with zeros and missing values in compositional data sets
-using nonparametric imputation. \emph{Mathematical Geology}, 35, 253–278.
-\doi{10.1023/A:1023866030544}
+Martín-Fernández, J. A., Barceló-Vidal, C., & Pawlowsky-Glahn, V. (2003). Dealing with zeros and missing values in compositional data sets using nonparametric imputation. \emph{Mathematical Geology}, 35, 253–278. \doi{10.1023/A:1023866030544}
 
-Martín-Fernández, J. A., Hron, K., Templ, M., Filzmoser, P., &
-Palarea-Albaladejo, J. (2015). Bayesian-multiplicative treatment of count
-zeros in compositional data sets. \emph{Statistical Modelling}, 15, 134–158.
-\doi{10.1177/1471082X14535524}
+Martín-Fernández, J. A., Hron, K., Templ, M., Filzmoser, P., & Palarea-Albaladejo, J. (2015). Bayesian-multiplicative treatment of count zeros in compositional data sets. \emph{Statistical Modelling}, 15, 134–158. \doi{10.1177/1471082X14535524}
 
-Lubbe, S., Filzmoser, P., & Templ, M. (2021). Comparison of zero
-replacement strategies for compositional data with large numbers of
-zeros. \emph{Chemometrics and Intelligent Laboratory Systems}, 210, 104248.
-\doi{10.1016/j.chemolab.2021.104248}
+Lubbe, S., Filzmoser, P., & Templ, M. (2021). Comparison of zero replacement strategies for compositional data with large numbers of zeros. \emph{Chemometrics and Intelligent Laboratory Systems}, 210, 104248. \doi{10.1016/j.chemolab.2021.104248}
 }
 \seealso{
 \code{\link[=replace_zeros_mult]{replace_zeros_mult()}}, \code{\link[=replace_zeros_gbm]{replace_zeros_gbm()}},

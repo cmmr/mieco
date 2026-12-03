@@ -256,60 +256,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Love, M. I., Huber, W., & Anders, S. (2014). Moderated estimation of
-#' fold change and dispersion for RNA-seq data with DESeq2. *Genome
-#' Biology*, 15, 550. \doi{10.1186/s13059-014-0550-8}
-#'
-#' Muzellec, B., Teleńczuk, M., Cabeli, V., & Andreux, M. (2023).
-#' PyDESeq2: a python package for bulk RNA-seq differential expression
-#' analysis. *Bioinformatics*, 39(9), btad547.
-#' \doi{10.1093/bioinformatics/btad547}
-#'
-#' McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential
-#' expression analysis of multifactor RNA-Seq experiments with respect to
-#' biological variation. *Nucleic Acids Research*, 40, 4288-4297.
-#' \doi{10.1093/nar/gks042}
-#'
-#' Zhu, A., Ibrahim, J. G., & Love, M. I. (2019). Heavy-tailed prior
-#' distributions for sequence count data: removing the noise and
-#' preserving large differences. *Bioinformatics*, 35, 2084-2092.
-#' \doi{10.1093/bioinformatics/bty895}
-#'
-#' Bourgon, R., Gentleman, R., & Huber, W. (2010). Independent filtering
-#' increases detection power for high-throughput experiments. *PNAS*, 107,
-#' 9546-9551. \doi{10.1073/pnas.0914005107}
-#'
-#' Cleveland, W. S. (1979). Robust locally weighted regression and
-#' smoothing scatterplots. *Journal of the American Statistical
-#' Association*, 74, 829-836. \doi{10.1080/01621459.1979.10481038}
-#'
-#' McMurdie, P. J., & Holmes, S. (2014). Waste not, want not: why
-#' rarefying microbiome data is inadmissible. *PLoS Computational
-#' Biology*, 10, e1003531. \doi{10.1371/journal.pcbi.1003531}
-#'
-#' Weiss, S., Xu, Z. Z., Peddada, S., et al. (2017). Normalization and
-#' microbial differential abundance strategies depend upon data
-#' characteristics. *Microbiome*, 5, 27. \doi{10.1186/s40168-017-0237-y}
-#'
-#' Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken
-#' promise: microbiome differential abundance methods do not control the
-#' false discovery rate. *Briefings in Bioinformatics*, 20, 210-221.
-#' \doi{10.1093/bib/bbx104}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment
-#' in human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
-#' \doi{10.1093/bib/bbaf130}
+#' `r mieco_refs('love2014', 'muzellec2023', 'mccarthy2012', 'zhu2019', 'bourgon2010', 'cleveland1979', 'mcmurdie2014', 'weiss2017', 'hawinkel2019', 'nearing2022', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [da_test()], [size_factors()], [linda()], [da_sensitivity()],
 #'   [deseq2_plots].

@@ -367,20 +367,11 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Lê Cao, K.-A., Boitard, S., & Besse, P. (2011). Sparse PLS discriminant
-analysis: biologically relevant feature selection and graphical displays
-for multiclass problems. \emph{BMC Bioinformatics}, 12, 253.
-\doi{10.1186/1471-2105-12-253}
+Lê Cao, K.-A., Boitard, S., & Besse, P. (2011). Sparse PLS discriminant analysis: biologically relevant feature selection and graphical displays for multiclass problems. \emph{BMC Bioinformatics}, 12, 253. \doi{10.1186/1471-2105-12-253}
 
-Lê Cao, K.-A., Rossouw, D., Robert-Granié, C., & Besse, P. (2008). A
-sparse PLS for variable selection when integrating omics data.
-\emph{Statistical Applications in Genetics and Molecular Biology}, 7(1), 35.
-\doi{10.2202/1544-6115.1390}
+Lê Cao, K.-A., Rossouw, D., Robert-Granié, C., & Besse, P. (2008). A sparse PLS for variable selection when integrating omics data. \emph{Statistical Applications in Genetics and Molecular Biology}, 7(1), 35. \doi{10.2202/1544-6115.1390}
 
-Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-R package for 'omics feature selection and multiple data integration.
-\emph{PLoS Computational Biology}, 13(11), e1005752.
-\doi{10.1371/journal.pcbi.1005752}
+Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an R package for 'omics feature selection and multiple data integration. \emph{PLoS Computational Biology}, 13(11), e1005752. \doi{10.1371/journal.pcbi.1005752}
 }
 \seealso{
 \code{\link[=splsda_tune]{splsda_tune()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \code{\link[=plsda]{plsda()}},

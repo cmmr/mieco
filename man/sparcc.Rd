@@ -259,18 +259,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Friedman, J., & Alm, E. J. (2012). Inferring correlation networks from
-genomic survey data. \emph{PLoS Computational Biology}, 8, e1002687.
-\doi{10.1371/journal.pcbi.1002687}
+Friedman, J., & Alm, E. J. (2012). Inferring correlation networks from genomic survey data. \emph{PLoS Computational Biology}, 8, e1002687. \doi{10.1371/journal.pcbi.1002687}
 
-Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
-zero: calculating exact p-values when permutations are randomly drawn.
-\emph{Statistical Applications in Genetics and Molecular Biology}, 9, 39.
-\doi{10.2202/1544-6115.1585}
+Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be zero: calculating exact p-values when permutations are randomly drawn. \emph{Statistical Applications in Genetics and Molecular Biology}, 9, 39. \doi{10.2202/1544-6115.1585}
 
-Watts, S. C., Ritchie, S. C., Inouye, M., & Holt, K. E. (2019). FastSpar:
-rapid and scalable correlation estimation for compositional data.
-\emph{Bioinformatics}, 35, 1064–1066. \doi{10.1093/bioinformatics/bty734}
+Watts, S. C., Ritchie, S. C., Inouye, M., & Holt, K. E. (2019). FastSpar: rapid and scalable correlation estimation for compositional data. \emph{Bioinformatics}, 35, 1064–1066. \doi{10.1093/bioinformatics/bty734}
 }
 \seealso{
 \code{\link[=assoc_pairs]{assoc_pairs()}}, the pairs above a cutoff; \code{\link[=rho_p]{rho_p()}},

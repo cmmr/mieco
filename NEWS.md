@@ -96,6 +96,28 @@
     `coda_lasso()`) and `mieco_model` (results with a `predict()` method:
     `random_forest()`, `coda_lasso()`, `splsda()`, `diablo()`).
     `?mieco_kinds` maps which functions make and take each kind.
+  * New `mieco_schema()` describes every exported function and `plot()`
+    method for other programs, such as a web interface: what it returns,
+    and for each argument its type, a one-sentence description (from the
+    help page), its default, whether `NULL` is allowed and what it means,
+    its choices (a method's or metric's are its registry's rows), its
+    limits, and where data-dependent choices come from (columns of
+    `data`, levels of `groups`, features). Model formulas are described
+    by the parts a form can build: fixed terms, interactions, splines,
+    random intercepts and slopes, and `Condition()` terms. New
+    `mieco_check()` checks a request against it without running the
+    function, and returns the arguments as the function would read them
+    (a method's name as its id, a model's parts as its formula). The
+    full test suite fails when an export, an argument, a default, a
+    choice or a limit drifts from the description.
+  * Every list of methods also says what each method takes and costs:
+    `input` (counts, any abundances, proportions, absolute abundances,
+    distances or values), whether it takes a numeric variable,
+    covariates, blocks of samples or random effects, how its run time
+    grows with samples and features (`cost`), whether it takes
+    permutations or draws, and `cpus`, with `citation` keys into the new
+    `list_references()`, the one table of every reference the help pages
+    cite.
   * New `alpha_table()` returns the same six columns (`metric`,
     `comparison`, `effect`, `statistic`, `p_value`, `p_adjusted`) from any
     test of alpha diversity, as `da_table()` does for differential

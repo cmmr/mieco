@@ -121,15 +121,7 @@
 #'   `mantel()` always draws random permutations.
 #'
 #' @references
-#' Knight, W. R. (1966). A computer method for calculating Kendall's tau
-#' with ungrouped data. *Journal of the American Statistical Association*,
-#' 61(314), 436-439. \doi{10.1080/01621459.1966.10480879}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.),
-#' section 10.5. Elsevier.
-#'
-#' Mantel, N. (1967). The detection of disease clustering and a generalized
-#' regression approach. *Cancer Research*, 27(2), 209-220.
+#' `r mieco_refs('knight1966', 'legendre2012_s10_5', 'mantel1967')`
 #'
 #' @seealso [mantel_partial()], [mantel_correlogram()], [mantel_regression()], [permanova()], [dist_test()],
 #'   [beta_div()]
@@ -266,21 +258,7 @@ mantel <- function (
 #' * There's no `na.rm`: distances must not be `NA`.
 #'
 #' @references
-#' Guillot, G., & Rousset, F. (2013). Dismantling the Mantel tests.
-#' *Methods in Ecology and Evolution*, 4(4), 336-344.
-#' \doi{10.1111/2041-210x.12018}
-#'
-#' Legendre, P., & Fortin, M.-J. (2010). Comparison of the Mantel test and
-#' alternative approaches for detecting complex multivariate relationships
-#' in the spatial analysis of genetic data. *Molecular Ecology Resources*,
-#' 10(5), 831-844. \doi{10.1111/j.1755-0998.2010.02866.x}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.),
-#' section 10.5. Elsevier.
-#'
-#' Smouse, P. E., Long, J. C., & Sokal, R. R. (1986). Multiple regression
-#' and correlation extensions of the Mantel test of matrix correspondence.
-#' *Systematic Zoology*, 35(4), 627-632. \doi{10.2307/2413122}
+#' `r mieco_refs('guillot2013', 'legendre2010', 'legendre2012_s10_5', 'smouse1986')`
 #'
 #' @seealso [mantel()], [mantel_correlogram()], [mantel_regression()], [dist_test()], [beta_div()]
 #'

@@ -297,22 +297,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Davis, N. M., Proctor, D. M., Holmes, S. P., Relman, D. A., & Callahan,
-B. J. (2018). Simple statistical identification and removal of
-contaminant sequences in marker-gene and metagenomics data.
-\emph{Microbiome}, 6, 226. \doi{10.1186/s40168-018-0605-2}
+Davis, N. M., Proctor, D. M., Holmes, S. P., Relman, D. A., & Callahan, B. J. (2018). Simple statistical identification and removal of contaminant sequences in marker-gene and metagenomics data. \emph{Microbiome}, 6, 226. \doi{10.1186/s40168-018-0605-2}
 
-Fierer, N., et al. (2025). Guidelines for preventing and reporting
-contamination in low-biomass microbiome studies. \emph{Nature Microbiology},
-10, 1570–1580. \doi{10.1038/s41564-025-02035-2}
+Fierer, N., et al. (2025). Guidelines for preventing and reporting contamination in low-biomass microbiome studies. \emph{Nature Microbiology}, 10, 1570–1580. \doi{10.1038/s41564-025-02035-2}
 
-Salter, S. J., et al. (2014). Reagent and laboratory contamination can
-critically impact sequence-based microbiome analyses. \emph{BMC Biology}, 12,
-87. \doi{10.1186/s12915-014-0087-z}
+Salter, S. J., et al. (2014). Reagent and laboratory contamination can critically impact sequence-based microbiome analyses. \emph{BMC Biology}, 12, 87. \doi{10.1186/s12915-014-0087-z}
 
-Eisenhofer, R., et al. (2019). Contamination in low microbial biomass
-microbiome studies: issues and recommendations. \emph{Trends in
-Microbiology}, 27, 105–117. \doi{10.1016/j.tim.2018.11.003}
+Eisenhofer, R., et al. (2019). Contamination in low microbial biomass microbiome studies: issues and recommendations. \emph{Trends in Microbiology}, 27, 105–117. \doi{10.1016/j.tim.2018.11.003}
 }
 \seealso{
 \link{decontam_plots} for the score histogram and the prevalence

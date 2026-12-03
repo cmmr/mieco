@@ -196,12 +196,9 @@ random permutations.
 
 }
 \references{
-Dargie, T. C. D. (1984). On the integrated interpretation of indirect
-site ordinations: a case study using semi-arid vegetation in
-southeastern Spain. \emph{Vegetatio}, 55, 37-55. \doi{10.1007/BF00039980}
+Dargie, T. C. D. (1984). On the integrated interpretation of indirect site ordinations: a case study using semi-arid vegetation in southeastern Spain. \emph{Vegetatio}, 55, 37-55. \doi{10.1007/BF00039980}
 
-Oksanen, J., et al. vegan: Community Ecology Package. \code{envfit()}.
-\url{https://CRAN.R-project.org/package=vegan}
+Oksanen, J., et al. vegan: Community Ecology Package. \code{envfit()}. \url{https://CRAN.R-project.org/package=vegan}
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=permanova]{permanova()}}

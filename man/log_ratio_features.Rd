@@ -94,13 +94,9 @@ the samples and test it on another.
     log_ratio_features(pca(iris[, 1:4]), n = 1)
 }
 \references{
-Morton, J. T., Marotz, C., Washburne, A., et al. (2019). Establishing
-microbial composition measurement standards with reference frames.
-\emph{Nature Communications}, 10, 2719. \doi{10.1038/s41467-019-10656-5}
+Morton, J. T., Marotz, C., Washburne, A., et al. (2019). Establishing microbial composition measurement standards with reference frames. \emph{Nature Communications}, 10, 2719. \doi{10.1038/s41467-019-10656-5}
 
-Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing
-'omic feature rankings and log-ratios using Qurro. \emph{NAR Genomics and
-Bioinformatics}, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
+Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing 'omic feature rankings and log-ratios using Qurro. \emph{NAR Genomics and Bioinformatics}, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
 }
 \seealso{
 \code{\link[=log_ratio]{log_ratio()}}, \code{\link[=balance]{balance()}}, and their plot

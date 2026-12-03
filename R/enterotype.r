@@ -141,24 +141,7 @@
 #' None known.
 #'
 #' @references
-#' Arumugam, M., Raes, J., Pelletier, E., et al. (2011). Enterotypes of the
-#' human gut microbiome. *Nature*, 473, 174-180. \doi{10.1038/nature09944}
-#'
-#' Costea, P. I., Hildebrand, F., Arumugam, M., et al. (2018). Enterotypes
-#' in the landscape of gut microbial community composition. *Nature
-#' Microbiology*, 3, 8-16. \doi{10.1038/s41564-017-0072-8}
-#'
-#' Kaufman, L., & Rousseeuw, P. J. (1990). *Finding Groups in Data: An
-#' Introduction to Cluster Analysis*. Wiley. \doi{10.1002/9780470316801}
-#'
-#' Calinski, T., & Harabasz, J. (1974). A dendrite method for cluster
-#' analysis. *Communications in Statistics*, 3, 1-27.
-#' \doi{10.1080/03610927408827101}
-#'
-#' Rousseeuw, P. J. (1987). Silhouettes: a graphical aid to the
-#' interpretation and validation of cluster analysis. *Journal of
-#' Computational and Applied Mathematics*, 20, 53-65.
-#' \doi{10.1016/0377-0427(87)90125-7}
+#' `r mieco_refs('arumugam2011', 'costea2018', 'kaufman1990', 'calinski1974', 'rousseeuw1987')`
 #'
 #' @family community types
 #' @seealso [mieco_types], [types_plots], [jensen()]

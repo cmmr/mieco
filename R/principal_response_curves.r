@@ -187,15 +187,7 @@
 #' permutations.
 #'
 #' @references
-#' van den Brink, P. J., & ter Braak, C. J. F. (1999). Principal response
-#' curves: analysis of time-dependent multivariate responses of biological
-#' community to stress. *Environmental Toxicology and Chemistry*, 18(2),
-#' 138-148. \doi{10.1002/etc.5620180207}
-#'
-#' Legendre, P., Oksanen, J., & ter Braak, C. J. F. (2011). Testing the
-#' significance of canonical axes in redundancy analysis. *Methods in
-#' Ecology and Evolution*, 2(3), 269-277.
-#' \doi{10.1111/j.2041-210X.2010.00078.x}
+#' `r mieco_refs('brink1999', 'legendre2011')`
 #'
 #' @inheritSection documentation Input Types
 #'

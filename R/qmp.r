@@ -173,23 +173,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Vandeputte, D., Kathagen, G., D'hoe, K., et al. (2017). Quantitative
-#' microbiome profiling links gut community variation to microbial load.
-#' *Nature*, 551, 507–511. \doi{10.1038/nature24460}
-#'
-#' Jian, C., Luukkonen, P., Yki-Järvinen, H., Salonen, A., & Korpela, K.
-#' (2020). Quantitative PCR provides a simple and accessible method for
-#' quantitative microbiota profiling. *PLoS ONE*, 15, e0227285.
-#' \doi{10.1371/journal.pone.0227285}
-#'
-#' Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal microbial
-#' load is a major determinant of gut microbiome variation and a confounder
-#' for disease associations. *Cell*, 188, 222–236.
-#' \doi{10.1016/j.cell.2024.10.022}
-#'
-#' Props, R., Kerckhof, F.-M., Rubbens, P., et al. (2017). Absolute
-#' quantification of microbial taxon abundances. *The ISME Journal*, 11,
-#' 584–587. \doi{10.1038/ismej.2016.117}
+#' `r mieco_refs('vandeputte2017', 'jian2020', 'nishijima2025', 'props2017')`
 #'
 #' @seealso [normalize()], [rarefy()], and the compositional methods, which
 #'   recover only ratios when no load was measured: [alr()], [log_ratio()],

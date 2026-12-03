@@ -226,19 +226,11 @@ For large datasets, standard matrix operations may be slow. See
     mmuphin(counts, 'run', ~ sex, meta)
 }
 \references{
-Ma, S., Shungin, D., Mallick, H., Schirmer, M., Nguyen, L. H., Kolde, R.,
-Franzosa, E., Vlamakis, H., Xavier, R., & Huttenhower, C. (2022).
-Population structure discovery in meta-analyzed microbial communities
-and inflammatory bowel disease using MMUPHin. \emph{Genome Biology}, 23, 208.
-\doi{10.1186/s13059-022-02753-4}
+Ma, S., Shungin, D., Mallick, H., Schirmer, M., Nguyen, L. H., Kolde, R., Franzosa, E., Vlamakis, H., Xavier, R., & Huttenhower, C. (2022). Population structure discovery in meta-analyzed microbial communities and inflammatory bowel disease using MMUPHin. \emph{Genome Biology}, 23, 208. \doi{10.1186/s13059-022-02753-4}
 
-Johnson, W. E., Li, C., & Rabinovic, A. (2007). Adjusting batch effects
-in microarray expression data using empirical Bayes methods.
-\emph{Biostatistics}, 8, 118–127. \doi{10.1093/biostatistics/kxj037}
+Johnson, W. E., Li, C., & Rabinovic, A. (2007). Adjusting batch effects in microarray expression data using empirical Bayes methods. \emph{Biostatistics}, 8, 118–127. \doi{10.1093/biostatistics/kxj037}
 
-Wang, Y., & Lê Cao, K.-A. (2020). Managing batch effects in microbiome
-data. \emph{Briefings in Bioinformatics}, 21, 1954–1970.
-\doi{10.1093/bib/bbz105}
+Wang, Y., & Lê Cao, K.-A. (2020). Managing batch effects in microbiome data. \emph{Briefings in Bioinformatics}, 21, 1954–1970. \doi{10.1093/bib/bbz105}
 }
 \seealso{
 \code{\link[=combat]{combat()}}; \link{batch_plots}; \code{\link[=permanova]{permanova()}} and

@@ -248,35 +248,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Fernandes, A. D., Macklaim, J. M., Linn, T. G., Reid, G., & Gloor, G. B.
-#' (2013). ANOVA-like differential expression (ALDEx) analysis for mixed
-#' population RNA-Seq. *PLoS ONE*, 8, e67019.
-#'
-#' Fernandes, A. D., Reid, J. N. S., Macklaim, J. M., McMurrough, T. A.,
-#' Edgell, D. R., & Gloor, G. B. (2014). Unifying the analysis of
-#' high-throughput sequencing datasets: characterizing RNA-seq, 16S rRNA
-#' gene sequencing and selective growth experiments by compositional data
-#' analysis. *Microbiome*, 2, 15.
-#'
-#' Marsaglia, G., & Tsang, W. W. (2000). A simple method for generating
-#' gamma variables. *ACM Transactions on Mathematical Software*, 26,
-#' 363-372.
-#'
-#' Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating
-#' scale uncertainty in microbiome and gene expression analysis as an
-#' extension of normalization. *Genome Biology*, 26, 139.
-#' \doi{10.1186/s13059-025-03609-3}
-#'
-#' McGovern, K. C., Nixon, M. P., & Silverman, J. D. (2023). Addressing
-#' erroneous scale assumptions in microbe and gene set enrichment analysis.
-#' *PLOS Computational Biology*, 19, e1011659.
-#' \doi{10.1371/journal.pcbi.1011659}
-#'
-#' Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
-#' (2026). Not every gene is special: modelling scale controls the false
-#' discovery rate when analysing high-throughput sequencing data. *PLOS
-#' Computational Biology*, 22, e1014728.
-#' \doi{10.1371/journal.pcbi.1014728}
+#' `r mieco_refs('fernandes2013', 'fernandes2014', 'marsaglia2000', 'nixon2025', 'mcgovern2023', 'dossantos2026')`
 #'
 #' @seealso [dirmult_lm()], [ancom()], [replace_zeros()], [da_sensitivity()].
 #'

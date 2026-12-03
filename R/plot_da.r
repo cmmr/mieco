@@ -115,10 +115,7 @@
 #' @return `x`, invisibly.
 #'
 #' @references
-#' Gloor, G. B., Macklaim, J. M., & Fernandes, A. D. (2016). Displaying
-#' variation in large datasets: plotting a visual summary of effect sizes.
-#' *Journal of Computational and Graphical Statistics*, 25, 971-979.
-#' \doi{10.1080/10618600.2015.1131161}
+#' `r mieco_refs('gloor2016')`
 #'
 #' @seealso [mieco_plots], [plot.mieco()]
 #'

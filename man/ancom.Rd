@@ -228,14 +228,9 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Mandal, S., Van Treuren, W., White, R. A., Eggesbø, M., Knight, R., &
-Peddada, S. D. (2015). Analysis of composition of microbiomes: a novel
-method for studying microbial composition. \emph{Microbial Ecology in Health
-and Disease}, 26, 27663.
+Mandal, S., Van Treuren, W., White, R. A., Eggesbø, M., Knight, R., & Peddada, S. D. (2015). Analysis of composition of microbiomes: a novel method for studying microbial composition. \emph{Microbial Ecology in Health and Disease}, 26, 27663.
 
-Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of
-microbiome data in the presence of excess zeros. \emph{Frontiers in
-Microbiology}, 8, 2114.
+Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of microbiome data in the presence of excess zeros. \emph{Frontiers in Microbiology}, 8, 2114. \doi{10.3389/fmicb.2017.02114}
 }
 \seealso{
 \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=vlr]{vlr()}}, \code{\link[=simper]{simper()}}.

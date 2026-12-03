@@ -241,25 +241,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Kurtz, Z. D., Müller, C. L., Miraldi, E. R., Littman, D. R., Blaser, M. J.,
-#' & Bonneau, R. A. (2015). Sparse and compositionally robust inference of
-#' microbial ecological networks. *PLoS Computational Biology*, 11,
-#' e1004226. \doi{10.1371/journal.pcbi.1004226}
-#'
-#' Meinshausen, N., & Bühlmann, P. (2006). High-dimensional graphs and
-#' variable selection with the Lasso. *Annals of Statistics*, 34,
-#' 1436–1462. \doi{10.1214/009053606000000281}
-#'
-#' Friedman, J., Hastie, T., & Tibshirani, R. (2008). Sparse inverse
-#' covariance estimation with the graphical lasso. *Biostatistics*, 9,
-#' 432–441. \doi{10.1093/biostatistics/kxm045}
-#'
-#' Liu, H., Roeder, K., & Wasserman, L. (2010). Stability approach to
-#' regularization selection (StARS) for high dimensional graphical models.
-#' *Advances in Neural Information Processing Systems*, 23. arXiv:1006.3316
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825–2830.
+#' `r mieco_refs('kurtz2015', 'meinshausen2006', 'friedman2008', 'liu2010', 'pedregosa2011')`
 #'
 #' @seealso [assoc_network()], the network of the selected edges;
 #'   [assoc_pairs()]; [sparcc()], correlations rather than conditional

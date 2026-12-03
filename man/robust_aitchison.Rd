@@ -106,7 +106,7 @@ For large datasets, standard matrix operations may be slow. See
     robust_aitchison(ex_counts)
 }
 \references{
-Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., and Zengler, K. (2019). A novel sparse compositional technique reveals microbial perturbations. \emph{mSystems}, 4(1), e00016-19. \doi{10.1128/mSystems.00016-19}
+Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., & Zengler, K. (2019). A novel sparse compositional technique reveals microbial perturbations. \emph{mSystems}, 4(1), e00016-19. \doi{10.1128/mSystems.00016-19}
 
 Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data analysis methods at controlling for uneven sequencing effort. \emph{mSystems}, 11, e00930-26. \doi{10.1128/msystems.00930-26}
 }

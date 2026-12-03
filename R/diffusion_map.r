@@ -233,21 +233,7 @@
 #' tied can mix, as in any eigendecomposition.
 #'
 #' @references
-#' Coifman, R. R., & Lafon, S. (2006). Diffusion maps. *Applied and
-#' Computational Harmonic Analysis*, 21(1), 5-30.
-#' \doi{10.1016/j.acha.2006.04.006}
-#'
-#' Berry, T., Harlim, J., & Giannakis, D. (2015). Nonparametric forecasting
-#' of low-dimensional dynamical systems. *Physical Review E*, 91, 032915.
-#' \doi{10.1103/PhysRevE.91.032915}
-#'
-#' Haghverdi, L., Buettner, M., Wolf, F. A., Buettner, F., & Theis, F. J.
-#' (2016). Diffusion pseudotime robustly reconstructs lineage branching.
-#' *Nature Methods*, 13, 845-848. \doi{10.1038/nmeth.3971}
-#'
-#' Wolf, F. A., Angerer, P., & Theis, F. J. (2018). SCANPY: large-scale
-#' single-cell gene expression data analysis. *Genome Biology*, 19, 15.
-#' \doi{10.1186/s13059-017-1382-0}
+#' `r mieco_refs('coifman2006', 'berry2015', 'haghverdi2016', 'wolf2018')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

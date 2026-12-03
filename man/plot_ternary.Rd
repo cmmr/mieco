@@ -298,22 +298,13 @@ For large datasets, standard matrix operations may be slow. See
     plot_ternary(counts, groups = site)
 }
 \references{
-Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}.
-Chapman & Hall.
+Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}. Chapman & Hall, London.
 
-von Eynatten, H., Pawlowsky-Glahn, V., & Egozcue, J. J. (2002).
-Understanding perturbation on the simplex: a simple method to better
-visualize and interpret compositional data in ternary diagrams.
-\emph{Mathematical Geology}, 34, 249-257. \doi{10.1023/A:1014826205533}
+von Eynatten, H., Pawlowsky-Glahn, V., & Egozcue, J. J. (2002). Understanding perturbation on the simplex: a simple method to better visualize and interpret compositional data in ternary diagrams. \emph{Mathematical Geology}, 34, 249-257. \doi{10.1023/A:1014826205533}
 
-Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal,
-C. (2003). Isometric logratio transformations for compositional data
-analysis. \emph{Mathematical Geology}, 35, 279-300.
-\doi{10.1023/A:1023818214614}
+Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal, C. (2003). Isometric logratio transformations for compositional data analysis. \emph{Mathematical Geology}, 35, 279-300. \doi{10.1023/A:1023818214614}
 
-Hamilton, N. E., & Ferry, M. (2018). ggtern: ternary diagrams using
-ggplot2. \emph{Journal of Statistical Software}, 87(3).
-\doi{10.18637/jss.v087.c03}
+Hamilton, N. E., & Ferry, M. (2018). ggtern: ternary diagrams using ggplot2. \emph{Journal of Statistical Software}, 87(3). \doi{10.18637/jss.v087.c03}
 }
 \seealso{
 \code{\link[=plot_composition]{plot_composition()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=balance]{balance()}}, \code{\link[=log_ratio]{log_ratio()}},

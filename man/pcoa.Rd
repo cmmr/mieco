@@ -221,27 +221,17 @@ matrix or data frame without the attributes.
 
 }
 \references{
-Cailliez, F. (1983). The analytical solution of the additive constant
-problem. \emph{Psychometrika}, 48(2), 305-308. \doi{10.1007/BF02294026}
+Cailliez, F. (1983). The analytical solution of the additive constant problem. \emph{Psychometrika}, 48(2), 305-308. \doi{10.1007/BF02294026}
 
-Gower, J. C. (1966). Some distance properties of latent root and vector
-methods used in multivariate analysis. \emph{Biometrika}, 53(3-4), 325-338.
-\doi{10.1093/biomet/53.3-4.325}
+Gower, J. C. (1966). Some distance properties of latent root and vector methods used in multivariate analysis. \emph{Biometrika}, 53(3-4), 325-338. \doi{10.1093/biomet/53.3-4.325}
 
-Gower, J. C., & Legendre, P. (1986). Metric and Euclidean properties of
-dissimilarity coefficients. \emph{Journal of Classification}, 3(1), 5-48.
-\doi{10.1007/BF01896809}
+Gower, J. C., & Legendre, P. (1986). Metric and Euclidean properties of dissimilarity coefficients. \emph{Journal of Classification}, 3(1), 5-48. \doi{10.1007/BF01896809}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd English ed.,
-sec. 9.3). Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd English ed., sec. 9.3). Elsevier.
 
-Lingoes, J. C. (1971). Some boundary conditions for a monotone analysis of
-symmetric matrices. \emph{Psychometrika}, 36(2), 195-203.
-\doi{10.1007/BF02291398}
+Lingoes, J. C. (1971). Some boundary conditions for a monotone analysis of symmetric matrices. \emph{Psychometrika}, 36(2), 195-203. \doi{10.1007/BF02291398}
 
-Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large
-symmetric eigenvalue problems. \emph{SIAM Journal on Matrix Analysis and
-Applications}, 22(2), 602-616. \doi{10.1137/S0895479898334605}
+Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large symmetric eigenvalue problems. \emph{SIAM Journal on Matrix Analysis and Applications}, 22(2), 602-616. \doi{10.1137/S0895479898334605}
 }
 \seealso{
 \code{\link[=pcoa_biplot]{pcoa_biplot()}}, \code{\link[=pca]{pca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}},

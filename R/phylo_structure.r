@@ -116,27 +116,7 @@
 #' `PhyloMeasures::mpd.query()` computes the unweighted MPD.
 #'
 #' @references
-#' Webb, C. O. (2000). Exploring the phylogenetic structure of ecological
-#' communities: an example for rain forest trees. *American Naturalist*,
-#' 156(2), 145-155. \doi{10.1086/303378}
-#'
-#' Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002).
-#' Phylogenies and community ecology. *Annual Review of Ecology and
-#' Systematics*, 33, 475-505.
-#' \doi{10.1146/annurev.ecolsys.33.010802.150448}
-#'
-#' Rao, C. R. (1982). Diversity and dissimilarity coefficients: a unified
-#' approach. *Theoretical Population Biology*, 21(1), 24-43.
-#' \doi{10.1016/0040-5809(82)90004-1}
-#'
-#' Botta-Dukát, Z. (2005). Rao's quadratic entropy as a measure of
-#' functional diversity based on multiple traits. *Journal of Vegetation
-#' Science*, 16(5), 533-540. \doi{10.1111/j.1654-1103.2005.tb02393.x}
-#'
-#' Kembel, S. W., Cowan, P. D., Helmus, M. R., Cornwell, W. K., Morlon, H.,
-#' Ackerly, D. D., Blomberg, S. P., & Webb, C. O. (2010). Picante: R tools
-#' for integrating phylogenies and ecology. *Bioinformatics*, 26(11),
-#' 1463-1464. \doi{10.1093/bioinformatics/btq166}
+#' `r mieco_refs('webb2000', 'webb2002', 'rao1982', 'bottadukat2005', 'kembel2010')`
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -342,38 +322,7 @@ weighted_mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpu
 #' functions named `nri()` or `nti()`.
 #'
 #' @references
-#' Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002).
-#' Phylogenies and community ecology. *Annual Review of Ecology and
-#' Systematics*, 33, 475-505.
-#' \doi{10.1146/annurev.ecolsys.33.010802.150448}
-#'
-#' Webb, C. O., Ackerly, D. D., & Kembel, S. W. (2008). Phylocom: software
-#' for the analysis of phylogenetic community structure and trait
-#' evolution. *Bioinformatics*, 24(18), 2098-2100.
-#' \doi{10.1093/bioinformatics/btn358}
-#'
-#' Kembel, S. W. (2009). Disentangling niche and neutral influences on
-#' community assembly: assessing the performance of community phylogenetic
-#' structure tests. *Ecology Letters*, 12(9), 949-960.
-#' \doi{10.1111/j.1461-0248.2009.01354.x}
-#'
-#' Hardy, O. J. (2008). Testing the spatial phylogenetic structure of local
-#' communities: statistical performances of different null models and test
-#' statistics on a locally neutral community. *Journal of Ecology*, 96(5),
-#' 914-926. \doi{10.1111/j.1365-2745.2008.01421.x}
-#'
-#' Gotelli, N. J. (2000). Null model analysis of species co-occurrence
-#' patterns. *Ecology*, 81(9), 2606-2621.
-#' \doi{10.1890/0012-9658(2000)081[2606:NMAOSC]2.0.CO;2}
-#'
-#' Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-#' matrices: comments and new algorithms. *Ecology*, 85(1), 86-92.
-#' \doi{10.1890/03-0101}
-#'
-#' Tsirogiannis, C., Sandel, B., & Cheliotis, D. (2012). Efficient
-#' computation of popular phylogenetic tree measures. *Algorithms in
-#' Bioinformatics* (WABI 2012), LNCS 7534, 30-43.
-#' \doi{10.1007/978-3-642-33122-0_3}
+#' `r mieco_refs('webb2002', 'webb2008', 'kembel2009', 'hardy2008', 'gotelli2000', 'miklos2004', 'tsirogiannis2012')`
 #'
 #' @section Plots:
 #' `plot()` of a result draws [plot_dotchart()]: a dot chart of each sample's

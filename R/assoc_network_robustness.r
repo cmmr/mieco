@@ -68,15 +68,7 @@
 #' any network from [assoc_network()].
 #'
 #' @references
-#' Latora, V., & Marchiori, M. (2001). Efficient behavior of small-world
-#' networks. *Physical Review Letters*, 87, 198701.
-#'
-#' Gol'dshtein, V., Koganov, G. A., & Surdutovich, G. I. (2004).
-#' Vulnerability and hierarchy of complex networks. arXiv:cond-mat/0409298.
-#'
-#' Yuan, M. M., Guo, X., Wu, L., Zhang, Y., Xiao, N., Ning, D., et al.
-#' (2021). Climate warming enhances microbial network complexity and
-#' stability. *Nature Climate Change*, 11, 343–348.
+#' `r mieco_refs('latora2001', 'goldshtein2004', 'yuan2021')`
 #'
 #' @seealso [assoc_network()], [assoc_network_robustness()].
 #'
@@ -255,16 +247,7 @@ assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus())
 #'   recomputed as nodes are removed).
 #'
 #' @references
-#' Montesinos-Navarro, A., Hiraldo, F., Tella, J. L., & Blanco, G. (2017).
-#' Network structure embracing mutualism–antagonism continuums increases
-#' community robustness. *Nature Ecology & Evolution*, 1, 1661–1669.
-#'
-#' Wu, J., Barahona, M., Tan, Y.-J., & Deng, H.-Z. (2010). Natural
-#' connectivity of complex networks. *Chinese Physics Letters*, 27, 078902.
-#'
-#' Yuan, M. M., Guo, X., Wu, L., Zhang, Y., Xiao, N., Ning, D., et al.
-#' (2021). Climate warming enhances microbial network complexity and
-#' stability. *Nature Climate Change*, 11, 343–348.
+#' `r mieco_refs('montesinosnavarro2017', 'wu2010', 'yuan2021')`
 #'
 #' @seealso [assoc_network()], [assoc_network_vulnerability()].
 #'

@@ -138,19 +138,11 @@ For large datasets, standard matrix operations may be slow. See
     sapply(c(0, 1, 2, Inf), function (q) hill_phylo(ex_counts, ex_tree, q = q))
 }
 \references{
-Chao, A., Chiu, C.-H., & Jost, L. (2010). Phylogenetic diversity measures
-based on Hill numbers. \emph{Philosophical Transactions of the Royal Society B},
-365(1558), 3599-3609. \doi{10.1098/rstb.2010.0272}
+Chao, A., Chiu, C.-H., & Jost, L. (2010). Phylogenetic diversity measures based on Hill numbers. \emph{Philosophical Transactions of the Royal Society B}, 365(1558), 3599-3609. \doi{10.1098/rstb.2010.0272}
 
-Chao, A., Chiu, C.-H., & Jost, L. (2014). Unifying species diversity,
-phylogenetic diversity, functional diversity, and related similarity and
-differentiation measures through Hill numbers. \emph{Annual Review of Ecology,
-Evolution, and Systematics}, 45, 297-324.
-\doi{10.1146/annurev-ecolsys-120213-091540}
+Chao, A., Chiu, C.-H., & Jost, L. (2014). Unifying species diversity, phylogenetic diversity, functional diversity, and related similarity and differentiation measures through Hill numbers. \emph{Annual Review of Ecology, Evolution, and Systematics}, 45, 297-324. \doi{10.1146/annurev-ecolsys-120213-091540}
 
-Alberdi, A., & Gilbert, M. T. P. (2019). A guide to the application of
-Hill numbers to DNA-based diversity analyses. \emph{Molecular Ecology
-Resources}, 19(4), 804-817. \doi{10.1111/1755-0998.13014}
+Alberdi, A., & Gilbert, M. T. P. (2019). A guide to the application of Hill numbers to DNA-based diversity analyses. \emph{Molecular Ecology Resources}, 19(4), 804-817. \doi{10.1111/1755-0998.13014}
 }
 \seealso{
 \code{alpha_div()}, \code{\link[=hill]{hill()}}, \code{\link[=shannon_phylo]{shannon_phylo()}}, \code{\link[=bwpd]{bwpd()}},

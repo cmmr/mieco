@@ -253,29 +253,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' McGovern, K. C., & Silverman, J. D. (2026). Scale reliant mixed effects
-#' models enhance microbiome data analysis. *Microbiome*, 14, 117.
-#' \doi{10.1186/s40168-026-02377-x}
-#'
-#' Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating
-#' scale uncertainty in microbiome and gene expression analysis as an
-#' extension of normalization. *Genome Biology*, 26, 139.
-#' \doi{10.1186/s13059-025-03609-3}
-#'
-#' Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
-#' (2026). Not every gene is special: modelling scale controls the false
-#' discovery rate when analysing high-throughput sequencing data. *PLOS
-#' Computational Biology*, 22, e1014728.
-#' \doi{10.1371/journal.pcbi.1014728}
-#'
-#' Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal microbial
-#' load is a major determinant of gut microbiome variation and a confounder
-#' for disease associations. *Cell*, 188, 222-236.
-#' \doi{10.1016/j.cell.2024.10.022}
-#'
-#' Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent
-#' standard errors in the linear regression model. *The American
-#' Statistician*, 54, 217-224.
+#' `r mieco_refs('mcgovern2026', 'nixon2025', 'dossantos2026', 'nishijima2025', 'long2000')`
 #'
 #' @seealso [dirmult_ttest()], [da_test()], [da_sensitivity()], [linda()],
 #'   [qmp_scale()] for loads.

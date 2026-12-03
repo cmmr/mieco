@@ -255,14 +255,9 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Borcard, D., Legendre, P., & Drapeau, P. (1992). Partialling out the
-spatial component of ecological variation. \emph{Ecology}, 73, 1045-1055.
-\doi{10.2307/1940179}
+Borcard, D., Legendre, P., & Drapeau, P. (1992). Partialling out the spatial component of ecological variation. \emph{Ecology}, 73(3), 1045-1055. \doi{10.2307/1940179}
 
-Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006).
-Variation partitioning of species data matrices: estimation and
-comparison of fractions. \emph{Ecology}, 87, 2614-2625.
-\doi{10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2}
+Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation partitioning of species data matrices: estimation and comparison of fractions. \emph{Ecology}, 87(10), 2614-2625. \doi{10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2}
 }
 \seealso{
 \code{\link[=rda]{rda()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=cca]{cca()}}, \code{\link[=permanova]{permanova()}}

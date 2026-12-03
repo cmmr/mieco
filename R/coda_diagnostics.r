@@ -102,17 +102,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-#' Chapman & Hall.
-#'
-#' Pawlowsky-Glahn, V., & Egozcue, J. J. (2011). Exploring compositional
-#' data with the CoDa-dendrogram. *Austrian Journal of Statistics*, 40,
-#' 103–113. \doi{10.17713/ajs.v40i1&2.202}
-#'
-#' Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-#' J. (2015). Proportionality: a valid alternative to correlation for
-#' relative data. *PLoS Computational Biology*, 11, e1004075.
-#' \doi{10.1371/journal.pcbi.1004075}
+#' `r mieco_refs('aitchison1986', 'pawlowskyglahn2011', 'lovell2015')`
 #'
 #' @seealso [vlr()], the variances alone as a `dist`; [zero_pattern()];
 #'   [normalize()] (`"clr"`); [pca()]; [replace_zeros()].
@@ -500,10 +490,7 @@ plot_mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Palarea-Albaladejo, J., & Martín-Fernández, J. A. (2015). zCompositions
-#' — R package for multivariate imputation of left-censored data under a
-#' compositional approach. *Chemometrics and Intelligent Laboratory
-#' Systems*, 143, 85–96. \doi{10.1016/j.chemolab.2015.02.019}
+#' `r mieco_refs('palareaalbaladejo2015')`
 #'
 #' @seealso [replace_zeros()], [structural_zeros()], [variation_array()].
 #'

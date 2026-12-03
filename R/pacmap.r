@@ -198,16 +198,7 @@
 #' Results are identical from run to run and for any number of `cpus`.
 #'
 #' @references
-#' Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. (2021). Understanding how
-#' dimension reduction tools work: An empirical approach to deciphering
-#' t-SNE, UMAP, TriMap, and PaCMAP for data visualization. *Journal of
-#' Machine Learning Research*, 22(201), 1-73.
-#' \url{https://jmlr.org/papers/v22/20-1061.html}
-#'
-#' Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. PaCMAP: Pairwise
-#' Controlled Manifold Approximation Projection. Python package, version
-#' 0.9.1 (Apache License 2.0), the basis of this port.
-#' \url{https://github.com/YingfanWang/PaCMAP}
+#' `r mieco_refs('wang2021', 'pacmap_software')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

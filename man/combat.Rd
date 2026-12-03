@@ -226,18 +226,11 @@ For large datasets, standard matrix operations may be slow. See
     combat(clr, batch, parametric = FALSE, ref_batch = 'run1')
 }
 \references{
-Johnson, W. E., Li, C., & Rabinovic, A. (2007). Adjusting batch effects
-in microarray expression data using empirical Bayes methods.
-\emph{Biostatistics}, 8, 118–127. \doi{10.1093/biostatistics/kxj037}
+Johnson, W. E., Li, C., & Rabinovic, A. (2007). Adjusting batch effects in microarray expression data using empirical Bayes methods. \emph{Biostatistics}, 8, 118–127. \doi{10.1093/biostatistics/kxj037}
 
-Leek, J. T., Johnson, W. E., Parker, H. S., Jaffe, A. E., & Storey, J. D.
-(2012). The sva package for removing batch effects and other unwanted
-variation in high-throughput experiments. \emph{Bioinformatics}, 28,
-882–883. \doi{10.1093/bioinformatics/bts034}
+Leek, J. T., Johnson, W. E., Parker, H. S., Jaffe, A. E., & Storey, J. D. (2012). The sva package for removing batch effects and other unwanted variation in high-throughput experiments. \emph{Bioinformatics}, 28, 882–883. \doi{10.1093/bioinformatics/bts034}
 
-Wang, Y., & Lê Cao, K.-A. (2020). Managing batch effects in microbiome
-data. \emph{Briefings in Bioinformatics}, 21, 1954–1970.
-\doi{10.1093/bib/bbz105}
+Wang, Y., & Lê Cao, K.-A. (2020). Managing batch effects in microbiome data. \emph{Briefings in Bioinformatics}, 21, 1954–1970. \doi{10.1093/bib/bbz105}
 }
 \seealso{
 \code{\link[=mmuphin]{mmuphin()}}; \link{batch_plots}; \code{\link[=normalize]{normalize()}}.

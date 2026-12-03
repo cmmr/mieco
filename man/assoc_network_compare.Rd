@@ -197,15 +197,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Peschel, S., Müller, C. L., von Mutius, E., Boulesteix, A.-L., & Depner,
-M. (2021). NetCoMi: network construction and comparison for microbiome
-data in R. \emph{Briefings in Bioinformatics}, 22, bbaa290.
+Peschel, S., Müller, C. L., von Mutius, E., Boulesteix, A.-L., & Depner, M. (2021). NetCoMi: network construction and comparison for microbiome data in R. \emph{Briefings in Bioinformatics}, 22, bbaa290.
 
-Hubert, L., & Arabie, P. (1985). Comparing partitions. \emph{Journal of
-Classification}, 2, 193–218.
+Hubert, L., & Arabie, P. (1985). Comparing partitions. \emph{Journal of Classification}, 2, 193–218.
 
-Real, R., & Vargas, J. M. (1996). The probabilistic basis of Jaccard's
-index of similarity. \emph{Systematic Biology}, 45, 380–385.
+Real, R., & Vargas, J. M. (1996). The probabilistic basis of Jaccard's index of similarity. \emph{Systematic Biology}, 45, 380–385.
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_diff]{assoc_network_diff()}}, \code{\link[=feature_assoc]{feature_assoc()}}.

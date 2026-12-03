@@ -192,29 +192,7 @@
 #'   gemelli does; gemelli's optional taxonomy output is not provided.
 #'
 #' @references
-#' Martino, C., McDonald, D., Cantrell, K., Dilmore, A. H.,
-#' Vázquez-Baeza, Y., Shenhav, L., Shaffer, J. P., Rahman, G., Armstrong,
-#' G., Allaband, C., Song, S. J., & Knight, R. (2022). Compositionally aware
-#' phylogenetic beta-diversity measures better resolve microbiomes associated
-#' with phenotype. *mSystems*, 7(3), e00050-22.
-#' \doi{10.1128/msystems.00050-22}
-#'
-#' Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A.,
-#' Knight, R., & Zengler, K. (2019). A novel sparse compositional technique
-#' reveals microbial perturbations. *mSystems*, 4(1), e00016-19.
-#' \doi{10.1128/mSystems.00016-19}
-#'
-#' Martino, C. (2019). *gemelli* (Python package, version 0.0.13). BSD
-#' 3-Clause License. \url{https://pypi.org/project/gemelli/}
-#'
-#' Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and
-#' other compositional data analysis methods at controlling for uneven
-#' sequencing effort. *mSystems*, 11, e00930-26.
-#' \doi{10.1128/msystems.00930-26}
-#'
-#' Schloss, P. D. (2024). Rarefaction is currently the best approach to
-#' control for uneven sequencing effort in amplicon sequence analyses.
-#' *mSphere*, 9, e00354-23. \doi{10.1128/msphere.00354-23}
+#' `r mieco_refs('martino2022', 'martino2019a', 'martino2019b', 'schloss2026', 'schloss2024')`
 #'
 #' @inheritSection rpca Sequencing depth
 #' @inheritSection ordination_section Ordination result

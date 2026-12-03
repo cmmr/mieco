@@ -73,23 +73,42 @@ reference:
 - subtitle: Richness metrics
   desc: Estimators focused on the number of species (richness).
   contents:
-  - has_concept('Richness metrics')
+  - ace
+  - chao1
+  - margalef
+  - menhinick
+  - observed
+  - squares
 - subtitle: Diversity metrics
   desc: Indices accounting for both richness and evenness.
   contents:
-  - has_concept('Diversity metrics')
+  - brillouin
+  - fisher
+  - hill
+  - inv_simpson
+  - renyi
+  - shannon
+  - simpson
+  - tsallis
 - subtitle: Dominance metrics
   desc: Indices focused on the abundance of the most dominant species.
   contents:
-  - has_concept('Dominance metrics')
+  - berger
+  - dominance
+  - gini
+  - mcintosh
+  - strong
 - subtitle: Evenness metrics
   desc: Indices of how equally abundant the observed features are.
   contents:
-  - has_concept('Evenness metrics')
+  - heip
+  - mcintosh_evenness
+  - pielou
+  - simpson_evenness
 - subtitle: Coverage metrics
   desc: Estimates of how completely a sample covers its community.
   contents:
-  - has_concept('Coverage metrics')
+  - goods_coverage
 - subtitle: Phylogenetic metrics
   desc: Diversity based on phylogenetic branch lengths.
   contents:
@@ -115,15 +134,57 @@ reference:
 - subtitle: Abundance metrics
   desc: Distance measures using quantitative abundance data.
   contents:
-  - has_concept('Abundance metrics')
+  - aitchison
+  - alt_gower
+  - bhattacharyya
+  - binomial_deviance
+  - bray
+  - canberra
+  - cao
+  - chao_jaccard
+  - chebyshev
+  - chisq_distance
+  - chord
+  - clark
+  - divergence
+  - euclidean
+  - gower
+  - hellinger
+  - horn
+  - jensen
+  - jsd
+  - kulczynski
+  - lorentzian
+  - mahalanobis_distance
+  - manhattan
+  - matusita
+  - minkowski
+  - morisita
+  - motyka
+  - psym_chisq
+  - robust_aitchison
+  - soergel
+  - squared_chisq
+  - squared_chord
+  - squared_euclidean
+  - topsoe
+  - wave_hedges
 - subtitle: Presence/Absence metrics
   desc: Distance measures using binary (presence/absence) data.
   contents:
-  - has_concept('Presence/Absence metrics')
+  - hamming
+  - jaccard
+  - mountford
+  - ochiai
+  - raup_crick
+  - sorensen
 - subtitle: Partitioned metrics
   desc: Baselga's partition of beta diversity into turnover and nestedness, or balanced variation and abundance gradients.
   contents:
-  - has_concept('Partitioned metrics')
+  - beta_partition
+  - beta_partition_multi
+  - bray_balanced
+  - sorensen_turnover
   - beta_partition_plots
 - subtitle: Phylogenetic metrics
   desc: Distance measures based on phylogenetic branch lengths (the UniFrac family, and the compositional PhILR distance).
@@ -176,13 +237,11 @@ reference:
   - oplsda
   - splsda
   - splsda_tune
-  - predict.mieco_splsda
 - subtitle: Multi-omics integration
   desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().
   contents:
   - diablo
   - diablo_tune
-  - predict.mieco_diablo
   - diablo_plots
 
 - title: Hypothesis Tests
@@ -354,10 +413,9 @@ reference:
   desc: Predict each sample's class or a number from its features with a random forest (q2-sample-classifier's workflow on scikit-learn's trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum's and coda4microbiome's), which picks out the features whose log ratio predicts the outcome.
   contents:
   - random_forest
-  - predict.mieco_random_forest
+  - predict.mieco
   - random_forest_plots
   - coda_lasso
-  - predict.mieco_coda_lasso
   - coda_lasso_plots
 
 - title: Plotting and Printing
@@ -422,6 +480,9 @@ reference:
   - list_metrics
   - list_norms
   - list_wrappers
+  - mieco_schema
+  - mieco_check
+  - list_references
   - mieco_kinds
   - mieco_missing
   - mieco_conditions

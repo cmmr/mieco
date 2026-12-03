@@ -235,24 +235,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Sloan, W. T., Lunn, M., Woodcock, S., Head, I. M., Nee, S., & Curtis,
-#' T. P. (2006). Quantifying the roles of immigration and chance in shaping
-#' prokaryote community structure. *Environmental Microbiology*, 8,
-#' 732–740. \doi{10.1111/j.1462-2920.2005.00956.x}
-#'
-#' Burns, A. R., Stephens, W. Z., Stagaman, K., Wong, S., Rawls, J. F.,
-#' Guillemin, K., & Bohannan, B. J. M. (2016). Contribution of neutral
-#' processes to the assembly of gut microbial communities in the zebrafish
-#' over host development. *The ISME Journal*, 10, 655–664.
-#' \doi{10.1038/ismej.2015.142}
-#'
-#' Sieber, M., Pita, L., Weiland-Bräuer, N., et al. (2019). Neutrality in
-#' the metaorganism. *PLoS Biology*, 17, e3000298.
-#' \doi{10.1371/journal.pbio.3000298}
-#'
-#' Wilson, E. B. (1927). Probable inference, the law of succession, and
-#' statistical inference. *Journal of the American Statistical
-#' Association*, 22, 209–212. \doi{10.1080/01621459.1927.10502953}
+#' `r mieco_refs('sloan2006', 'burns2016', 'sieber2019', 'wilson1927')`
 #'
 #' @seealso [neutral_model_plots] for the fitted curve, and [rarefy()].
 #'

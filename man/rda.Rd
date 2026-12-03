@@ -344,24 +344,15 @@ See \code{\link{aitchison}} for references.
 
 }
 \references{
-Rao, C. R. (1964). The use and interpretation of principal component
-analysis in applied research. \emph{Sankhya A}, 26(4), 329-358.
+Rao, C. R. (1964). The use and interpretation of principal component analysis in applied research. \emph{Sankhya A}, 26(4), 329-358.
 
-Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-transformations for ordination of species data. \emph{Oecologia}, 129(2),
-271-280. \doi{10.1007/s004420100716}
+Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful transformations for ordination of species data. \emph{Oecologia}, 129(2), 271-280. \doi{10.1007/s004420100716}
 
-Borcard, D., Legendre, P., & Drapeau, P. (1992). Partialling out the
-spatial component of ecological variation. \emph{Ecology}, 73(3), 1045-1055.
-\doi{10.2307/1940179}
+Borcard, D., Legendre, P., & Drapeau, P. (1992). Partialling out the spatial component of ecological variation. \emph{Ecology}, 73(3), 1045-1055. \doi{10.2307/1940179}
 
-Legendre, P., Oksanen, J., & ter Braak, C. J. F. (2011). Testing the
-significance of canonical axes in redundancy analysis. \emph{Methods in
-Ecology and Evolution}, 2(3), 269-277.
-\doi{10.1111/j.2041-210X.2010.00078.x}
+Legendre, P., Oksanen, J., & ter Braak, C. J. F. (2011). Testing the significance of canonical axes in redundancy analysis. \emph{Methods in Ecology and Evolution}, 2(3), 269-277. \doi{10.1111/j.2041-210X.2010.00078.x}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.).
-Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.). Elsevier.
 }
 \seealso{
 \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=pca]{pca()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=count_ord]{count_ord()}}

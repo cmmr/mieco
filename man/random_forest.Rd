@@ -390,35 +390,21 @@ See \code{\link{aitchison}} for references.
     predict(fit, ex_counts, type = 'prob', cpus = 1)
 }
 \references{
-Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45, 5-32.
-\doi{10.1023/A:1010933404324}
+Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45, 5-32. \doi{10.1023/A:1010933404324}
 
-Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984).
-\emph{Classification and Regression Trees}. Wadsworth.
+Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984). \emph{Classification and Regression Trees}. Wadsworth.
 
-Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-\emph{Journal of Machine Learning Research}, 12, 2825-2830.
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825-2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
 
-Bokulich, N. A., Dillon, M. R., Bolyen, E., Kaehler, B. D., Huttley,
-G. A., & Caporaso, J. G. (2018). q2-sample-classifier: machine-learning
-tools for microbiome classification and regression. \emph{Journal of Open
-Source Software}, 3, 934. \doi{10.21105/joss.00934}
+Bokulich, N. A., Dillon, M. R., Bolyen, E., Kaehler, B. D., Huttley, G. A., & Caporaso, J. G. (2018). q2-sample-classifier: machine-learning tools for microbiome classification and regression. \emph{Journal of Open Source Software}, 3, 934. \doi{10.21105/joss.00934}
 
-Strobl, C., Boulesteix, A.-L., Zeileis, A., & Hothorn, T. (2007). Bias in
-random forest variable importance measures. \emph{BMC Bioinformatics}, 8, 25.
-\doi{10.1186/1471-2105-8-25}
+Strobl, C., Boulesteix, A.-L., Zeileis, A., & Hothorn, T. (2007). Bias in random forest variable importance measures. \emph{BMC Bioinformatics}, 8, 25. \doi{10.1186/1471-2105-8-25}
 
-Subramanian, S., et al. (2014). Persistent gut microbiota immaturity in
-malnourished Bangladeshi children. \emph{Nature}, 510, 417-421.
-\doi{10.1038/nature13421}
+Subramanian, S., et al. (2014). Persistent gut microbiota immaturity in malnourished Bangladeshi children. \emph{Nature}, 510, 417-421. \doi{10.1038/nature13421}
 
-Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-normalizations outperform compositional data transformations in machine
-learning applications. \emph{Microbiome}, 12, 45.
-\doi{10.1186/s40168-023-01747-z}
+Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. \emph{Microbiome}, 12, 45. \doi{10.1186/s40168-023-01747-z}
 
-Fawcett, T. (2006). An introduction to ROC analysis. \emph{Pattern
-Recognition Letters}, 27, 861-874. \doi{10.1016/j.patrec.2005.10.010}
+Fawcett, T. (2006). An introduction to ROC analysis. \emph{Pattern Recognition Letters}, 27, 861-874. \doi{10.1016/j.patrec.2005.10.010}
 }
 \seealso{
 \code{\link[=predict.mieco]{predict.mieco()}}, \link{random_forest_plots}, \code{\link[=plsda]{plsda()}}, \code{\link[=lda]{lda()}}

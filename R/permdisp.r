@@ -197,21 +197,7 @@
 #'   first: pass `sqrt(dm)` instead, for instance.
 #'
 #' @references
-#' Anderson, M. J. (2006). Distance-based tests for homogeneity of
-#' multivariate dispersions. *Biometrics*, 62(1), 245-253.
-#' \doi{10.1111/j.1541-0420.2005.00440.x}
-#'
-#' Anderson, M. J., Ellingsen, K. E., & McArdle, B. H. (2006). Multivariate
-#' dispersion as a measure of beta diversity. *Ecology Letters*, 9(6),
-#' 683-693. \doi{10.1111/j.1461-0248.2006.00926.x}
-#'
-#' Stier, A. C., Geange, S. W., Hanson, K. M., & Bolker, B. M. (2013).
-#' Predator density and timing of arrival affect reef fish community
-#' assembly. *Ecology*, 94(5), 1057-1068. \doi{10.1890/11-1983.1}
-#'
-#' Vardi, Y., & Zhang, C.-H. (2000). The multivariate L1-median and
-#' associated data depth. *Proceedings of the National Academy of Sciences*,
-#' 97(4), 1423-1426. \doi{10.1073/pnas.97.4.1423}
+#' `r mieco_refs('anderson2006a', 'anderson2006b', 'stier2013', 'vardi2000')`
 #'
 #' @seealso [permanova()], [beta_div()], [pcoa()]
 #'

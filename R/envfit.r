@@ -160,12 +160,7 @@
 #'   random permutations.
 #'
 #' @references
-#' Dargie, T. C. D. (1984). On the integrated interpretation of indirect
-#' site ordinations: a case study using semi-arid vegetation in
-#' southeastern Spain. *Vegetatio*, 55, 37-55. \doi{10.1007/BF00039980}
-#'
-#' Oksanen, J., et al. vegan: Community Ecology Package. `envfit()`.
-#' \url{https://CRAN.R-project.org/package=vegan}
+#' `r mieco_refs('dargie1984', 'vegan')`
 #'
 #' @seealso [pcoa()], [pca()], [nmds()], [permanova()]
 #'

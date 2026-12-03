@@ -109,18 +109,11 @@ other's, so write \code{mieco::volatility()} to be sure.
 
 }
 \references{
-Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-longitudinal and paired-sample analyses of microbiome data. \emph{mSystems},
-3, e00219-18. \doi{10.1128/mSystems.00219-18}
+Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal: longitudinal and paired-sample analyses of microbiome data. \emph{mSystems}, 3, e00219-18. \doi{10.1128/mSystems.00219-18}
 
-Efron, B., & Tibshirani, R. J. (1993). \emph{An Introduction to the
-Bootstrap}. Chapman & Hall.
+Efron, B., & Tibshirani, R. J. (1993). \emph{An Introduction to the Bootstrap}. Chapman & Hall.
 
-Satyanarayan, A., Russell, R., Hoffswell, J., & Heer, J. (2016). Reactive
-Vega: a streaming dataflow architecture for declarative interactive
-visualization. \emph{IEEE Transactions on Visualization and Computer
-Graphics}, 22, 659--668. \doi{10.1109/TVCG.2015.2467091}
+Satyanarayan, A., Russell, R., Hoffswell, J., & Heer, J. (2016). Reactive Vega: a streaming dataflow architecture for declarative interactive visualization. \emph{IEEE Transactions on Visualization and Computer Graphics}, 22, 659--668. \doi{10.1109/TVCG.2015.2467091}
 }
 \seealso{
 Other longitudinal:

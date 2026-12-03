@@ -133,20 +133,7 @@ ZERO_REPLACEMENTS <- local({
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Martín-Fernández, J. A., Barceló-Vidal, C., & Pawlowsky-Glahn, V.
-#' (2003). Dealing with zeros and missing values in compositional data sets
-#' using nonparametric imputation. *Mathematical Geology*, 35, 253–278.
-#' \doi{10.1023/A:1023866030544}
-#'
-#' Martín-Fernández, J. A., Hron, K., Templ, M., Filzmoser, P., &
-#' Palarea-Albaladejo, J. (2015). Bayesian-multiplicative treatment of count
-#' zeros in compositional data sets. *Statistical Modelling*, 15, 134–158.
-#' \doi{10.1177/1471082X14535524}
-#'
-#' Lubbe, S., Filzmoser, P., & Templ, M. (2021). Comparison of zero
-#' replacement strategies for compositional data with large numbers of
-#' zeros. *Chemometrics and Intelligent Laboratory Systems*, 210, 104248.
-#' \doi{10.1016/j.chemolab.2021.104248}
+#' `r mieco_refs('martinfernandez2003', 'martinfernandez2015', 'lubbe2021')`
 #'
 #' @seealso [replace_zeros_mult()], [replace_zeros_gbm()],
 #'   [list_zero_replacements()]; [aitchison()], [alr()], [ilr()] and
@@ -254,7 +241,7 @@ list_zero_replacements <- function (
   df <- ZERO_REPLACEMENTS
 
   if (val == 'data.frame') {
-    df <- registry_table(df, 'replace_zeros_')
+    df <- registry_table(df, 'replace_zeros_', wrapper = 'replace_zeros')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }
@@ -381,10 +368,7 @@ zero_replacement_info <- function (row) {
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Martín-Fernández, J. A., Barceló-Vidal, C., & Pawlowsky-Glahn, V.
-#' (2003). Dealing with zeros and missing values in compositional data sets
-#' using nonparametric imputation. *Mathematical Geology*, 35, 253–278.
-#' \doi{10.1023/A:1023866030544}
+#' `r mieco_refs('martinfernandez2003')`
 #'
 #' @seealso [replace_zeros()], [list_zero_replacements()]
 #'
@@ -556,15 +540,7 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Martín-Fernández, J. A., Hron, K., Templ, M., Filzmoser, P., &
-#' Palarea-Albaladejo, J. (2015). Bayesian-multiplicative treatment of count
-#' zeros in compositional data sets. *Statistical Modelling*, 15, 134–158.
-#' \doi{10.1177/1471082X14535524}
-#'
-#' Palarea-Albaladejo, J., & Martín-Fernández, J. A. (2015). zCompositions
-#' — R package for multivariate imputation of left-censored data under a
-#' compositional approach. *Chemometrics and Intelligent Laboratory
-#' Systems*, 143, 85–96. \doi{10.1016/j.chemolab.2015.02.019}
+#' `r mieco_refs('martinfernandez2015', 'palareaalbaladejo2015')`
 #'
 #' @seealso [replace_zeros()], [replace_zeros_mult()],
 #'   [list_zero_replacements()]

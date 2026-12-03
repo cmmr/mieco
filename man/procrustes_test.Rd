@@ -137,14 +137,9 @@ are the same either way round.
 
 }
 \references{
-Jackson, D. A. (1995). PROTEST: a PROcrustean Randomization TEST of
-community environment concordance. \emph{Ecoscience}, 2(3), 297-303.
-\doi{10.1080/11956860.1995.11682297}
+Jackson, D. A. (1995). PROTEST: a PROcrustean Randomization TEST of community environment concordance. \emph{Ecoscience}, 2(3), 297-303. \doi{10.1080/11956860.1995.11682297}
 
-Peres-Neto, P. R., & Jackson, D. A. (2001). How well do multivariate data
-sets match? The advantages of a Procrustean superimposition approach over
-the Mantel test. \emph{Oecologia}, 129(2), 169-178.
-\doi{10.1007/s004420100720}
+Peres-Neto, P. R., & Jackson, D. A. (2001). How well do multivariate data sets match? The advantages of a Procrustean superimposition approach over the Mantel test. \emph{Oecologia}, 129(2), 169-178. \doi{10.1007/s004420100720}
 }
 \seealso{
 \code{\link[=procrustes]{procrustes()}}, \code{\link[=mantel]{mantel()}}

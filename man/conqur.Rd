@@ -245,23 +245,13 @@ For large datasets, standard matrix operations may be slow. See
     plot(x)
 }
 \references{
-Ling, W., Lu, J., Zhao, N., Lulla, A., Plantinga, A. M., Fu, W., Zhang,
-A., Liu, H., Song, H., Li, Z., Chen, J., Randolph, T. W., Koay, W. L. A.,
-White, J. R., Launer, L. J., Fodor, A. A., Meyer, K. A., & Wu, M. C.
-(2022). Batch effects removal for microbiome data via conditional
-quantile regression. \emph{Nature Communications}, 13, 5418.
-\doi{10.1038/s41467-022-33071-9}
+Ling, W., Lu, J., Zhao, N., Lulla, A., Plantinga, A. M., Fu, W., Zhang, A., Liu, H., Song, H., Li, Z., Chen, J., Randolph, T. W., Koay, W. L. A., White, J. R., Launer, L. J., Fodor, A. A., Meyer, K. A., & Wu, M. C. (2022). Batch effects removal for microbiome data via conditional quantile regression. \emph{Nature Communications}, 13, 5418. \doi{10.1038/s41467-022-33071-9}
 
-Koenker, R., & Bassett, G. (1978). Regression quantiles.
-\emph{Econometrica}, 46, 33–50. \doi{10.2307/1913643}
+Koenker, R., & Bassett, G. (1978). Regression quantiles. \emph{Econometrica}, 46, 33–50. \doi{10.2307/1913643}
 
-Machado, J. A. F., & Santos Silva, J. M. C. (2005). Quantiles for counts.
-\emph{Journal of the American Statistical Association}, 100, 1226–1237.
-\doi{10.1198/016214505000000330}
+Machado, J. A. F., & Santos Silva, J. M. C. (2005). Quantiles for counts. \emph{Journal of the American Statistical Association}, 100, 1226–1237. \doi{10.1198/016214505000000330}
 
-Zou, H., & Yuan, M. (2008). Composite quantile regression and the oracle
-model selection theory. \emph{The Annals of Statistics}, 36, 1108–1126.
-\doi{10.1214/07-AOS507}
+Zou, H., & Yuan, M. (2008). Composite quantile regression and the oracle model selection theory. \emph{The Annals of Statistics}, 36, 1108–1126. \doi{10.1214/07-AOS507}
 }
 \seealso{
 \code{\link[=conqur_tune]{conqur_tune()}}; \code{\link[=batch_correct]{batch_correct()}}; \code{\link[=mmuphin]{mmuphin()}},

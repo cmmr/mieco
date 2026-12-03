@@ -103,19 +103,11 @@ and WNODF.
     plot(nodf(ex_counts))
 }
 \references{
-Almeida-Neto, M., Guimarães, P., Guimarães, P. R., Loyola, R. D., &
-Ulrich, W. (2008). A consistent metric for nestedness analysis in
-ecological systems: reconciling concept and measurement. \emph{Oikos}, 117,
-1227–1239. \doi{10.1111/j.0030-1299.2008.16644.x}
+Almeida-Neto, M., Guimarães, P., Guimarães, P. R., Loyola, R. D., & Ulrich, W. (2008). A consistent metric for nestedness analysis in ecological systems: reconciling concept and measurement. \emph{Oikos}, 117, 1227–1239. \doi{10.1111/j.0030-1299.2008.16644.x}
 
-Almeida-Neto, M., & Ulrich, W. (2011). A straightforward computational
-approach for measuring nestedness using quantitative matrices.
-\emph{Environmental Modelling & Software}, 26, 173–178.
-\doi{10.1016/j.envsoft.2010.08.003}
+Almeida-Neto, M., & Ulrich, W. (2011). A straightforward computational approach for measuring nestedness using quantitative matrices. \emph{Environmental Modelling & Software}, 26, 173–178. \doi{10.1016/j.envsoft.2010.08.003}
 
-Beckett, S. J., Boulton, C. A., & Williams, H. T. P. (2014). FALCON: a
-software package for analysis of nestedness in bipartite networks.
-\emph{F1000Research}, 3, 185. \doi{10.12688/f1000research.4831.1}
+Beckett, S. J., Boulton, C. A., & Williams, H. T. P. (2014). FALCON: a software package for analysis of nestedness in bipartite networks. \emph{F1000Research}, 3, 185. \doi{10.12688/f1000research.4831.1}
 }
 \seealso{
 \code{\link[=nodf_test]{nodf_test()}}, \link{nodf_plots}, \code{\link[=beta_partition]{beta_partition()}}

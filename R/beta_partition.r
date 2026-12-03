@@ -185,31 +185,7 @@ part_metric <- function (code, metric, env = parent.frame()) {
 #'   "dist")` (a mieco result of kind `dist`), as [beta_div()] returns.
 #'
 #' @references
-#' Baselga, A. (2010). Partitioning the turnover and nestedness components
-#' of beta diversity. *Global Ecology and Biogeography*, 19, 134-143.
-#' \doi{10.1111/j.1466-8238.2009.00490.x}
-#'
-#' Baselga, A. (2012). The relationship between species replacement,
-#' dissimilarity derived from nestedness, and nestedness. *Global Ecology
-#' and Biogeography*, 21, 1223-1232. \doi{10.1111/j.1466-8238.2011.00756.x}
-#'
-#' Lennon, J. J., Koleff, P., Greenwood, J. J. D., & Gaston, K. J. (2001).
-#' The geographical structure of British bird distributions: diversity,
-#' spatial turnover and scale. *Journal of Animal Ecology*, 70, 966-979.
-#' \doi{10.1046/j.0021-8790.2001.00563.x}
-#'
-#' Podani, J., & Schmera, D. (2011). A new conceptual and methodological
-#' framework for exploring and explaining pattern in presence-absence data.
-#' *Oikos*, 120, 1625-1638. \doi{10.1111/j.1600-0706.2011.19451.x}
-#'
-#' Carvalho, J. C., Cardoso, P., & Gomes, P. (2012). Determining the
-#' relative roles of species replacement and species richness differences
-#' in generating beta-diversity patterns. *Global Ecology and
-#' Biogeography*, 21, 760-771. \doi{10.1111/j.1466-8238.2011.00694.x}
-#'
-#' Baselga, A., & Leprieur, F. (2015). Comparing methods to separate
-#' components of beta diversity. *Methods in Ecology and Evolution*, 6,
-#' 1069-1079. \doi{10.1111/2041-210X.12388}
+#' `r mieco_refs('baselga2010', 'baselga2012a', 'lennon2001', 'podani2011', 'carvalho2012', 'baselga2015')`
 #'
 #' @export
 #' @examples
@@ -315,15 +291,7 @@ jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL,
 #'   "dist")` (a mieco result of kind `dist`), as [beta_div()] returns.
 #'
 #' @references
-#' Baselga, A. (2013). Separating the two components of abundance-based
-#' dissimilarity: balanced changes in abundance vs. abundance gradients.
-#' *Methods in Ecology and Evolution*, 4, 552-557.
-#' \doi{10.1111/2041-210X.12029}
-#'
-#' Baselga, A. (2017). Partitioning abundance-based multiple-site
-#' dissimilarity into components: balanced variation in abundance and
-#' abundance gradients. *Methods in Ecology and Evolution*, 8, 799-808.
-#' \doi{10.1111/2041-210X.12693}
+#' `r mieco_refs('baselga2013', 'baselga2017')`
 #'
 #' @export
 #' @examples
@@ -431,18 +399,7 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 #' @seealso [beta_partition_multi()] for whole sets of samples.
 #'
 #' @references
-#' Baselga, A. (2010). Partitioning the turnover and nestedness components
-#' of beta diversity. *Global Ecology and Biogeography*, 19, 134-143.
-#' \doi{10.1111/j.1466-8238.2009.00490.x}
-#'
-#' Baselga, A. (2013). Separating the two components of abundance-based
-#' dissimilarity: balanced changes in abundance vs. abundance gradients.
-#' *Methods in Ecology and Evolution*, 4, 552-557.
-#' \doi{10.1111/2041-210X.12029}
-#'
-#' Baselga, A., & Orme, C. D. L. (2012). betapart: an R package for the
-#' study of beta diversity. *Methods in Ecology and Evolution*, 3, 808-812.
-#' \doi{10.1111/j.2041-210X.2012.00224.x}
+#' `r mieco_refs('baselga2010', 'baselga2013', 'baselga2012b')`
 #'
 #' @export
 #' @examples
@@ -572,18 +529,7 @@ beta_partition <- function (
 #' @seealso [beta_partition()] for every pair of samples.
 #'
 #' @references
-#' Baselga, A. (2010). Partitioning the turnover and nestedness components
-#' of beta diversity. *Global Ecology and Biogeography*, 19, 134-143.
-#' \doi{10.1111/j.1466-8238.2009.00490.x}
-#'
-#' Baselga, A. (2012). The relationship between species replacement,
-#' dissimilarity derived from nestedness, and nestedness. *Global Ecology
-#' and Biogeography*, 21, 1223-1232. \doi{10.1111/j.1466-8238.2011.00756.x}
-#'
-#' Baselga, A. (2017). Partitioning abundance-based multiple-site
-#' dissimilarity into components: balanced variation in abundance and
-#' abundance gradients. *Methods in Ecology and Evolution*, 8, 799-808.
-#' \doi{10.1111/2041-210X.12693}
+#' `r mieco_refs('baselga2010', 'baselga2012a', 'baselga2017')`
 #'
 #' @export
 #' @examples

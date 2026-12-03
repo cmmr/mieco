@@ -988,6 +988,16 @@
 
 
 
+  # Function descriptions for other programs. ====
+
+  sch <- mieco_schema('da_test')
+  expect_true(is.list(sch) && identical(sch$fn, 'da_test') && length(sch$params) == 7L)
+  expect_identical(mieco_check('da_test', list(test = 'Mann-Whitney', groups = 'grp'), meta)$test, 'da_wilcoxon')
+  expect_error(mieco_check('pcoa', list(n_axes = 0)), class = 'mieco_input_error')
+  expect_true(is.data.frame(list_references()) && identical(list_references('bray1957')$year, 1957L))
+
+
+
   # Input checks. ====
 
   bad <- dm

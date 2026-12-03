@@ -207,22 +207,7 @@
 #' @inheritSection log_ratio_pseudocount_section Pseudocount
 #'
 #' @references
-#' Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
-#' balances in compositional data analysis. *Mathematical Geology*, 37,
-#' 795–828. \doi{10.1007/s11004-005-7381-9}
-#'
-#' Pawlowsky-Glahn, V., & Egozcue, J. J. (2011). Exploring compositional
-#' data with the CoDa-dendrogram. *Austrian Journal of Statistics*, 40,
-#' 103–113. \doi{10.17713/ajs.v40i1&2.202}
-#'
-#' Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal,
-#' C. (2003). Isometric logratio transformations for compositional data
-#' analysis. *Mathematical Geology*, 35, 279–300.
-#' \doi{10.1023/A:1023818214614}
-#'
-#' Morton, J. T., Sanders, J., Quinn, R. A., et al. (2017). Balance trees
-#' reveal microbial niche differentiation. *mSystems*, 2, e00162-16.
-#' \doi{10.1128/mSystems.00162-16}
+#' `r mieco_refs('egozcue2005', 'pawlowskyglahn2011', 'egozcue2003', 'morton2017')`
 #'
 #' @seealso [ilr()] and [balance()] for the balances; [philr()] for a
 #'   tree's; [variation_array()] for choosing a partition; [plot_tree()] to

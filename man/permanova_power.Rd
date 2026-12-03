@@ -187,16 +187,9 @@ theirs only up to Monte Carlo error.
 
 }
 \references{
-Kelly, B. J., Gross, R., Bittinger, K., Sherrill-Mix, S., Lewis, J. D.,
-Collman, R. G., Bushman, F. D., & Li, H. (2015). Power and sample-size
-estimation for microbiome studies using pairwise distances and
-PERMANOVA. \emph{Bioinformatics}, 31, 2461-2468.
-\doi{10.1093/bioinformatics/btv183}
+Kelly, B. J., Gross, R., Bittinger, K., Sherrill-Mix, S., Lewis, J. D., Collman, R. G., Bushman, F. D., & Li, H. (2015). Power and sample-size estimation for microbiome studies using pairwise distances and PERMANOVA. \emph{Bioinformatics}, 31, 2461-2468. \doi{10.1093/bioinformatics/btv183}
 
-IMPACTT investigators (2022). Beta-diversity distance matrices for
-microbiome sample size and power calculations: how to obtain good
-estimates. \emph{Computational and Structural Biotechnology Journal}, 20,
-2259-2267. \doi{10.1016/j.csbj.2022.04.032}
+IMPACTT investigators (2022). Beta-diversity distance matrices for microbiome sample size and power calculations: how to obtain good estimates. \emph{Computational and Structural Biotechnology Journal}, 20, 2259-2267. \doi{10.1016/j.csbj.2022.04.032}
 }
 \seealso{
 \code{\link[=permanova]{permanova()}}, \code{\link[=alpha_power]{alpha_power()}}, \code{\link[=composition_power]{composition_power()}},

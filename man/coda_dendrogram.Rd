@@ -285,22 +285,13 @@ especially for sparse tables. See \code{\link[=aitchison]{aitchison()}} for refe
 
 }
 \references{
-Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
-balances in compositional data analysis. \emph{Mathematical Geology}, 37,
-795–828. \doi{10.1007/s11004-005-7381-9}
+Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their balances in compositional data analysis. \emph{Mathematical Geology}, 37, 795–828. \doi{10.1007/s11004-005-7381-9}
 
-Pawlowsky-Glahn, V., & Egozcue, J. J. (2011). Exploring compositional
-data with the CoDa-dendrogram. \emph{Austrian Journal of Statistics}, 40,
-103–113. \doi{10.17713/ajs.v40i1&2.202}
+Pawlowsky-Glahn, V., & Egozcue, J. J. (2011). Exploring compositional data with the CoDa-dendrogram. \emph{Austrian Journal of Statistics}, 40, 103–113. \doi{10.17713/ajs.v40i1&2.202}
 
-Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal,
-C. (2003). Isometric logratio transformations for compositional data
-analysis. \emph{Mathematical Geology}, 35, 279–300.
-\doi{10.1023/A:1023818214614}
+Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., & Barceló-Vidal, C. (2003). Isometric logratio transformations for compositional data analysis. \emph{Mathematical Geology}, 35, 279-300. \doi{10.1023/A:1023818214614}
 
-Morton, J. T., Sanders, J., Quinn, R. A., et al. (2017). Balance trees
-reveal microbial niche differentiation. \emph{mSystems}, 2, e00162-16.
-\doi{10.1128/mSystems.00162-16}
+Morton, J. T., Sanders, J., Quinn, R. A., et al. (2017). Balance trees reveal microbial niche differentiation. \emph{mSystems}, 2, e00162-16. \doi{10.1128/mSystems.00162-16}
 }
 \seealso{
 \code{\link[=ilr]{ilr()}} and \code{\link[=balance]{balance()}} for the balances; \code{\link[=philr]{philr()}} for a

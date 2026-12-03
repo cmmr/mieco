@@ -243,7 +243,7 @@ list_feature_assocs <- function (
   df <- FEATURE_ASSOCS
 
   if (val == 'data.frame') {
-    df <- registry_table(df)
+    df <- registry_table(df, wrapper = 'feature_assoc')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }

@@ -310,27 +310,15 @@ matrix or data frame without the attributes.
 
 }
 \references{
-van der Maaten, L., & Hinton, G. (2008). Visualizing data using t-SNE.
-\emph{Journal of Machine Learning Research}, 9(86), 2579-2605.
-\url{https://jmlr.org/papers/v9/vandermaaten08a.html}
+van der Maaten, L., & Hinton, G. (2008). Visualizing data using t-SNE. \emph{Journal of Machine Learning Research}, 9(86), 2579-2605. \url{https://jmlr.org/papers/v9/vandermaaten08a.html}
 
-van der Maaten, L. (2014). Accelerating t-SNE using tree-based
-algorithms. \emph{Journal of Machine Learning Research}, 15(93), 3221-3245.
-\url{https://jmlr.org/papers/v15/vandermaaten14a.html}
+van der Maaten, L. (2014). Accelerating t-SNE using tree-based algorithms. \emph{Journal of Machine Learning Research}, 15(93), 3221-3245. \url{https://jmlr.org/papers/v15/vandermaaten14a.html}
 
-Belkina, A. C., Ciccolella, C. O., Anno, R., Halpert, R., Spidlen, J., &
-Snyder-Cappione, J. E. (2019). Automated optimized parameters for
-T-distributed stochastic neighbor embedding improve visualization and
-analysis of large datasets. \emph{Nature Communications}, 10, 5415.
-\doi{10.1038/s41467-019-13055-y}
+Belkina, A. C., Ciccolella, C. O., Anno, R., Halpert, R., Spidlen, J., & Snyder-Cappione, J. E. (2019). Automated optimized parameters for T-distributed stochastic neighbor embedding improve visualization and analysis of large datasets. \emph{Nature Communications}, 10, 5415. \doi{10.1038/s41467-019-13055-y}
 
-Kobak, D., & Linderman, G. C. (2021). Initialization is critical for
-preserving global data structure in both t-SNE and UMAP. \emph{Nature
-Biotechnology}, 39, 156-157. \doi{10.1038/s41587-020-00809-z}
+Kobak, D., & Linderman, G. C. (2021). Initialization is critical for preserving global data structure in both t-SNE and UMAP. \emph{Nature Biotechnology}, 39, 156-157. \doi{10.1038/s41587-020-00809-z}
 
-Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-\emph{Journal of Machine Learning Research}, 12, 2825-2830.
-\url{https://jmlr.org/papers/v12/pedregosa11a.html}
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825-2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
 }
 \seealso{
 \code{\link[=umap]{umap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=beta_div]{beta_div()}}

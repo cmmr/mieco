@@ -202,33 +202,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Mallick, H., Rahnavard, A., McIver, L. J., et al. (2021). Multivariable
-#' association discovery in population-scale meta-omics studies. *PLoS
-#' Computational Biology*, 17(11), e1009442.
-#' \doi{10.1371/journal.pcbi.1009442}
-#'
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Yang, L., & Chen, J. (2022). A comprehensive evaluation of microbial
-#' differential abundance analysis methods: current status and potential
-#' solutions. *Microbiome*, 10, 130. \doi{10.1186/s40168-022-01320-0}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26(2), bbaf130.
-#' \doi{10.1093/bib/bbaf130}
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment
-#' in human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
-#'
-#' Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017).
-#' lmerTest package: tests in linear mixed effects models. *Journal of
-#' Statistical Software*, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+#' `r mieco_refs('mallick2021', 'nearing2022', 'yang2022', 'pelto2025', 'wirbel2024', 'kuznetsova2017')`
 #'
 #' @seealso [da_test()], [maaslin3()], [da_lm()], [linda()],
 #'   [da_sensitivity()].

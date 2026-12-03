@@ -246,20 +246,13 @@ matrix or data frame without the attributes.
 
 }
 \references{
-Tenenbaum, J. B., de Silva, V., & Langford, J. C. (2000). A global
-geometric framework for nonlinear dimensionality reduction. \emph{Science},
-290(5500), 2319-2323. \doi{10.1126/science.290.5500.2319}
+Tenenbaum, J. B., de Silva, V., & Langford, J. C. (2000). A global geometric framework for nonlinear dimensionality reduction. \emph{Science}, 290(5500), 2319-2323. \doi{10.1126/science.290.5500.2319}
 
-Dijkstra, E. W. (1959). A note on two problems in connexion with graphs.
-\emph{Numerische Mathematik}, 1, 269-271. \doi{10.1007/BF01386390}
+Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. \emph{Numerische Mathematik}, 1, 269-271. \doi{10.1007/BF01386390}
 
-Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-\emph{Journal of Machine Learning Research}, 12, 2825-2830.
-\url{https://jmlr.org/papers/v12/pedregosa11a.html}
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825-2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
 
-Gower, J. C. (1966). Some distance properties of latent root and vector
-methods used in multivariate analysis. \emph{Biometrika}, 53(3-4), 325-338.
-\doi{10.1093/biomet/53.3-4.325}
+Gower, J. C. (1966). Some distance properties of latent root and vector methods used in multivariate analysis. \emph{Biometrika}, 53(3-4), 325-338. \doi{10.1093/biomet/53.3-4.325}
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}}

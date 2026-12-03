@@ -75,9 +75,7 @@ caption.
     plot(balance(iris[, 1:4], 3:4, 1:2), iris$Species)
 }
 \references{
-Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing
-'omic feature rankings and log-ratios using Qurro. \emph{NAR Genomics and
-Bioinformatics}, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
+Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing 'omic feature rankings and log-ratios using Qurro. \emph{NAR Genomics and Bioinformatics}, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
 }
 \seealso{
 \code{\link[=log_ratio]{log_ratio()}}, \code{\link[=balance]{balance()}}, and \code{\link[=log_ratio_features]{log_ratio_features()}} to choose

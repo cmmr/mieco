@@ -224,36 +224,21 @@ None. \code{vegan::specpool()}, \code{vegan::poolaccum()}, \code{vegan::estaccum
 
 }
 \references{
-Burnham, K. P., & Overton, W. S. (1978). Estimation of the size of a
-closed population when capture probabilities vary among animals.
-\emph{Biometrika}, 65, 625--633. \doi{10.1093/biomet/65.3.625}
+Burnham, K. P., & Overton, W. S. (1978). Estimation of the size of a closed population when capture probabilities vary among animals. \emph{Biometrika}, 65, 625--633. \doi{10.1093/biomet/65.3.625}
 
-Chao, A. (1987). Estimating the population size for capture-recapture
-data with unequal catchability. \emph{Biometrics}, 43, 783--791.
-\doi{10.2307/2531532}
+Chao, A. (1987). Estimating the population size for capture-recapture data with unequal catchability. \emph{Biometrics}, 43(4), 783-791. \doi{10.2307/2531532}
 
-Chao, A., & Chiu, C.-H. (2016). Species richness: estimation and
-comparison. \emph{Wiley StatsRef: Statistics Reference Online}, 1--26.
-\doi{10.1002/9781118445112.stat03432.pub2}
+Chao, A., & Chiu, C.-H. (2016). Species richness: estimation and comparison. \emph{Wiley StatsRef: Statistics Reference Online}, 1--26. \doi{10.1002/9781118445112.stat03432.pub2}
 
-Chiu, C.-H., Wang, Y.-T., Walther, B. A., & Chao, A. (2014). An improved
-nonparametric lower bound of species richness via a modified Good-Turing
-frequency formula. \emph{Biometrics}, 70, 671--682. \doi{10.1111/biom.12200}
+Chiu, C.-H., Wang, Y.-T., Walther, B. A., & Chao, A. (2014). An improved nonparametric lower bound of species richness via a modified Good-Turing frequency formula. \emph{Biometrics}, 70, 671--682. \doi{10.1111/biom.12200}
 
-Colwell, R. K., & Coddington, J. A. (1994). Estimating terrestrial
-biodiversity through extrapolation. \emph{Philosophical Transactions of the
-Royal Society B}, 345, 101--118. \doi{10.1098/rstb.1994.0091}
+Colwell, R. K., & Coddington, J. A. (1994). Estimating terrestrial biodiversity through extrapolation. \emph{Philosophical Transactions of the Royal Society B}, 345, 101--118. \doi{10.1098/rstb.1994.0091}
 
-Heltshe, J. F., & Forrester, N. E. (1983). Estimating species richness
-using the jackknife procedure. \emph{Biometrics}, 39, 1--11.
-\doi{10.2307/2530802}
+Heltshe, J. F., & Forrester, N. E. (1983). Estimating species richness using the jackknife procedure. \emph{Biometrics}, 39, 1--11. \doi{10.2307/2530802}
 
-Lee, S.-M., & Chao, A. (1994). Estimating population size via sample
-coverage for closed capture-recapture models. \emph{Biometrics}, 50, 88--97.
-\doi{10.2307/2533199}
+Lee, S.-M., & Chao, A. (1994). Estimating population size via sample coverage for closed capture-recapture models. \emph{Biometrics}, 50, 88--97. \doi{10.2307/2533199}
 
-Smith, E. P., & van Belle, G. (1984). Nonparametric estimation of species
-richness. \emph{Biometrics}, 40, 119--129. \doi{10.2307/2530750}
+Smith, E. P., & van Belle, G. (1984). Nonparametric estimation of species richness. \emph{Biometrics}, 40, 119--129. \doi{10.2307/2530750}
 }
 \seealso{
 \code{\link[=species_accumulation]{species_accumulation()}}, \link{species_accumulation_plots},

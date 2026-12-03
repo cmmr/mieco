@@ -148,41 +148,7 @@
 #' same curves.
 #'
 #' @references
-#' Chiarucci, A., Bacaro, G., Rocchini, D., & Fattorini, L. (2008).
-#' Discovering and rediscovering the sample-based rarefaction formula in the
-#' ecological literature. *Community Ecology*, 9, 121--123.
-#' \doi{10.1556/ComEc.9.2008.1.14}
-#'
-#' Coleman, B. D., Mares, M. A., Willig, M. R., & Hsieh, Y.-H. (1982).
-#' Randomness, area, and species richness. *Ecology*, 63, 1121--1133.
-#' \doi{10.2307/1937249}
-#'
-#' Colwell, R. K., Mao, C. X., & Chang, J. (2004). Interpolating,
-#' extrapolating, and comparing incidence-based species accumulation curves.
-#' *Ecology*, 85, 2717--2727. \doi{10.1890/03-0557}
-#'
-#' Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X., Chazdon,
-#' R. L., & Longino, J. T. (2012). Models and estimators linking
-#' individual-based and sample-based rarefaction, extrapolation and
-#' comparison of assemblages. *Journal of Plant Ecology*, 5, 3--21.
-#' \doi{10.1093/jpe/rtr044}
-#'
-#' Gotelli, N. J., & Colwell, R. K. (2001). Quantifying biodiversity:
-#' procedures and pitfalls in the measurement and comparison of species
-#' richness. *Ecology Letters*, 4, 379--391.
-#' \doi{10.1046/j.1461-0248.2001.00230.x}
-#'
-#' Heck, K. L., van Belle, G., & Simberloff, D. (1975). Explicit calculation
-#' of the rarefaction diversity measurement and the determination of
-#' sufficient sample size. *Ecology*, 56, 1459--1461. \doi{10.2307/1934716}
-#'
-#' Hurlbert, S. H. (1971). The nonconcept of species diversity: a critique
-#' and alternative parameters. *Ecology*, 52, 577--586.
-#' \doi{10.2307/1934145}
-#'
-#' Ugland, K. I., Gray, J. S., & Ellingsen, K. E. (2003). The
-#' species-accumulation curve and estimation of species richness. *Journal
-#' of Animal Ecology*, 72, 888--897. \doi{10.1046/j.1365-2656.2003.00748.x}
+#' `r mieco_refs('chiarucci2008', 'coleman1982', 'colwell2004', 'colwell2012', 'gotelli2001b', 'heck1975', 'hurlbert1971', 'ugland2003')`
 #'
 #' @seealso [species_accumulation_plots], [species_pool()],
 #'   [species_pool_accumulation()], [rarefaction_curve()],
@@ -434,36 +400,7 @@ species_accumulation <- function (
 #' `fossil::spp.est()` and `SpadeR::ChaoSpecies()` give these estimates.
 #'
 #' @references
-#' Burnham, K. P., & Overton, W. S. (1978). Estimation of the size of a
-#' closed population when capture probabilities vary among animals.
-#' *Biometrika*, 65, 625--633. \doi{10.1093/biomet/65.3.625}
-#'
-#' Chao, A. (1987). Estimating the population size for capture-recapture
-#' data with unequal catchability. *Biometrics*, 43, 783--791.
-#' \doi{10.2307/2531532}
-#'
-#' Chao, A., & Chiu, C.-H. (2016). Species richness: estimation and
-#' comparison. *Wiley StatsRef: Statistics Reference Online*, 1--26.
-#' \doi{10.1002/9781118445112.stat03432.pub2}
-#'
-#' Chiu, C.-H., Wang, Y.-T., Walther, B. A., & Chao, A. (2014). An improved
-#' nonparametric lower bound of species richness via a modified Good-Turing
-#' frequency formula. *Biometrics*, 70, 671--682. \doi{10.1111/biom.12200}
-#'
-#' Colwell, R. K., & Coddington, J. A. (1994). Estimating terrestrial
-#' biodiversity through extrapolation. *Philosophical Transactions of the
-#' Royal Society B*, 345, 101--118. \doi{10.1098/rstb.1994.0091}
-#'
-#' Heltshe, J. F., & Forrester, N. E. (1983). Estimating species richness
-#' using the jackknife procedure. *Biometrics*, 39, 1--11.
-#' \doi{10.2307/2530802}
-#'
-#' Lee, S.-M., & Chao, A. (1994). Estimating population size via sample
-#' coverage for closed capture-recapture models. *Biometrics*, 50, 88--97.
-#' \doi{10.2307/2533199}
-#'
-#' Smith, E. P., & van Belle, G. (1984). Nonparametric estimation of species
-#' richness. *Biometrics*, 40, 119--129. \doi{10.2307/2530750}
+#' `r mieco_refs('burnham1978', 'chao1987', 'chao2016', 'chiu2014', 'colwell1994', 'heltshe1983', 'lee1994', 'smith1984')`
 #'
 #' @seealso [species_accumulation()], [species_accumulation_plots],
 #'   [chao1()], [ace()], [hill_extrapolation()]

@@ -255,55 +255,25 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Chen, Y., Chen, L., Lun, A. T. L., Baldoni, P. L., & Smyth, G. K.
-(2025). edgeR v4: powerful differential analysis of sequencing data with
-expanded functionality and improved support for small counts and larger
-datasets. \emph{Nucleic Acids Research}, 53(2), gkaf018.
-\doi{10.1093/nar/gkaf018}
+Chen, Y., Chen, L., Lun, A. T. L., Baldoni, P. L., & Smyth, G. K. (2025). edgeR v4: powerful differential analysis of sequencing data with expanded functionality and improved support for small counts and larger datasets. \emph{Nucleic Acids Research}, 53(2), gkaf018. \doi{10.1093/nar/gkaf018}
 
-Lund, S. P., Nettleton, D., McCarthy, D. J., & Smyth, G. K. (2012).
-Detecting differential expression in RNA-sequence data using
-quasi-likelihood with shrunken dispersion estimates. \emph{Statistical
-Applications in Genetics and Molecular Biology}, 11(5).
-\doi{10.1515/1544-6115.1826}
+Lund, S. P., Nettleton, D., McCarthy, D. J., & Smyth, G. K. (2012). Detecting differential expression in RNA-sequence data using quasi-likelihood with shrunken dispersion estimates. \emph{Statistical Applications in Genetics and Molecular Biology}, 11(5). \doi{10.1515/1544-6115.1826}
 
-McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential
-expression analysis of multifactor RNA-Seq experiments with respect to
-biological variation. \emph{Nucleic Acids Research}, 40, 4288-4297.
-\doi{10.1093/nar/gks042}
+McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential expression analysis of multifactor RNA-Seq experiments with respect to biological variation. \emph{Nucleic Acids Research}, 40, 4288-4297. \doi{10.1093/nar/gks042}
 
-Chen, Y., Lun, A. T. L., & Smyth, G. K. (2016). From reads to genes to
-pathways: differential expression analysis of RNA-Seq experiments using
-Rsubread and the edgeR quasi-likelihood pipeline. \emph{F1000Research}, 5,
-1438. \doi{10.12688/f1000research.8987.2}
+Chen, Y., Lun, A. T. L., & Smyth, G. K. (2016). From reads to genes to pathways: differential expression analysis of RNA-Seq experiments using Rsubread and the edgeR quasi-likelihood pipeline. \emph{F1000Research}, 5, 1438. \doi{10.12688/f1000research.8987.2}
 
-Robinson, M. D., McCarthy, D. J., & Smyth, G. K. (2010). edgeR: a
-Bioconductor package for differential expression analysis of digital
-gene expression data. \emph{Bioinformatics}, 26, 139-140.
-\doi{10.1093/bioinformatics/btp616}
+Robinson, M. D., McCarthy, D. J., & Smyth, G. K. (2010). edgeR: a Bioconductor package for differential expression analysis of digital gene expression data. \emph{Bioinformatics}, 26, 139-140. \doi{10.1093/bioinformatics/btp616}
 
-Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method
-for differential expression analysis of RNA-seq data. \emph{Genome Biology},
-11, R25. \doi{10.1186/gb-2010-11-3-r25}
+Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method for differential expression analysis of RNA-seq data. \emph{Genome Biology}, 11, R25. \doi{10.1186/gb-2010-11-3-r25}
 
-Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-differential abundance methods produce different results across 38
-datasets. \emph{Nature Communications}, 13, 342.
-\doi{10.1038/s41467-022-28034-z}
+Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome differential abundance methods produce different results across 38 datasets. \emph{Nature Communications}, 13, 342. \doi{10.1038/s41467-022-28034-z}
 
-Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken
-promise: microbiome differential abundance methods do not control the
-false discovery rate. \emph{Briefings in Bioinformatics}, 20, 210-221.
-\doi{10.1093/bib/bbx104}
+Hawinkel, S., Mattiello, F., Bijnens, L., & Thas, O. (2019). A broken promise: microbiome differential abundance methods do not control the false discovery rate. \emph{Briefings in Bioinformatics}, 20, 210-221. \doi{10.1093/bib/bbx104}
 
-Yang, L., & Chen, J. (2022). A comprehensive evaluation of microbial
-differential abundance analysis methods: current status and potential
-solutions. \emph{Microbiome}, 10, 130. \doi{10.1186/s40168-022-01320-0}
+Yang, L., & Chen, J. (2022). A comprehensive evaluation of microbial differential abundance analysis methods: current status and potential solutions. \emph{Microbiome}, 10, 130. \doi{10.1186/s40168-022-01320-0}
 
-Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-methods provide more replicable results in microbial differential
-abundance analysis. \emph{Briefings in Bioinformatics}, 26(2), bbaf130.
-\doi{10.1093/bib/bbaf130}
+Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods provide more replicable results in microbial differential abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130. \doi{10.1093/bib/bbaf130}
 }
 \seealso{
 \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=da_test]{da_test()}}, \code{\link[=limma_voom]{limma_voom()}},

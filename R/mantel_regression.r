@@ -203,17 +203,7 @@
 #' * `backward` adds backward elimination of terms.
 #'
 #' @references
-#' Legendre, P., Lapointe, F.-J., & Casgrain, P. (1994). Modeling brain
-#' evolution from behavior: a permutational regression approach.
-#' *Evolution*, 48(5), 1487-1499. \doi{10.1111/j.1558-5646.1994.tb02191.x}
-#'
-#' Lichstein, J. W. (2007). Multiple regression on distance matrices: a
-#' multivariate spatial analysis tool. *Plant Ecology*, 188(2), 117-131.
-#' \doi{10.1007/s11258-006-9126-3}
-#'
-#' Smouse, P. E., Long, J. C., & Sokal, R. R. (1986). Multiple regression
-#' and correlation extensions of the Mantel test of matrix correspondence.
-#' *Systematic Zoology*, 35(4), 627-632. \doi{10.2307/2413122}
+#' `r mieco_refs('legendre1994', 'lichstein2007', 'smouse1986')`
 #'
 #' @seealso [mantel()], [mantel_partial()], [mantel_correlogram()],
 #'   [varpart()], [dbrda()]

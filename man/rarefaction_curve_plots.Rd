@@ -67,10 +67,7 @@ defaults made from \code{x}.
     plot(rc, by = 'completeness', main = 'How complete is each sample?')
 }
 \references{
-Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell,
-R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill
-numbers: a framework for sampling and estimation in species diversity
-studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
+Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell, R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill numbers: a framework for sampling and estimation in species diversity studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
 }
 \seealso{
 \code{\link[=rarefaction_curve]{rarefaction_curve()}}, \link{mieco_plots}

@@ -93,13 +93,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Morton, J. T., Marotz, C., Washburne, A., et al. (2019). Establishing
-#' microbial composition measurement standards with reference frames.
-#' *Nature Communications*, 10, 2719.
-#'
-#' Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing
-#' 'omic feature rankings and log-ratios using Qurro. *NAR Genomics and
-#' Bioinformatics*, 2, lqaa023.
+#' `r mieco_refs('morton2019', 'fedarko2020')`
 #'
 #' @seealso [balance()] for the ratio of geometric means; [alr()] for every
 #'   feature against one; [vlr()], [rho_p()] and [phi_s()] for finding
@@ -223,13 +217,7 @@ log_ratio <- function (
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
-#' balances in compositional data analysis. *Mathematical Geology*, 37,
-#' 795–828.
-#'
-#' Rivera-Pinto, J., Egozcue, J. J., Pawlowsky-Glahn, V., et al. (2018).
-#' Balances: a new perspective for microbiome analysis. *mSystems*, 3,
-#' e00053-18.
+#' `r mieco_refs('egozcue2005', 'riverapinto2018')`
 #'
 #' @seealso [log_ratio()] for the ratio of sums; [ilr()] for all the
 #'   balances of a sequential binary partition at once; [replace_zeros()];
@@ -467,13 +455,7 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #' the samples and test it on another.
 #'
 #' @references
-#' Morton, J. T., Marotz, C., Washburne, A., et al. (2019). Establishing
-#' microbial composition measurement standards with reference frames.
-#' *Nature Communications*, 10, 2719. \doi{10.1038/s41467-019-10656-5}
-#'
-#' Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing
-#' 'omic feature rankings and log-ratios using Qurro. *NAR Genomics and
-#' Bioinformatics*, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
+#' `r mieco_refs('morton2019', 'fedarko2020')`
 #'
 #' @seealso [log_ratio()], [balance()], and their plot
 #'   ([log_ratio_plots]); the rank plots of DA results and
