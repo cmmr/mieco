@@ -1031,7 +1031,7 @@
   expect_null(plot_arrows(zero, 'red'))
   expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
-  expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a number')
+  expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
   fs_db <- structure(list(), method = 'dbrda')
   expect_identical(forward_select_how(fs_db), 'db-RDA')
 
