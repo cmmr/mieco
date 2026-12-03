@@ -1,0 +1,145 @@
+# Workflow guides: pkgdown article outlines
+
+Sixteen pkgdown articles (not vignettes) are outlined in
+`vignettes/articles/_guide_<slug>.Rmd`. Each runs one end-to-end analysis
+with mieco on a public dataset and, where a paper is the source,
+reproduces that paper's analysis. They come from the workflow literature
+review in
+[reports/Microbiome analysis workflows and datasets.md](reports/Microbiome%20analysis%20workflows%20and%20datasets.md)
+(2026-12-03).
+
+pkgdown skips files whose names start with `_`, so the outlines stay off
+the site. **To publish one,** finish it, then
+`git mv vignettes/articles/_guide_<slug>.Rmd vignettes/articles/guide_<slug>.Rmd`.
+
+
+## How each guide gets finished
+
+1. **Data session.** Read the outline's "Data preparation" section. Write
+   `vignettes/articles/guide_<slug>/prepare_data.r`, which downloads the
+   sources and writes plain files to the same folder, so the article never
+   needs rbiom:
+   - `counts.rds`: an integer matrix, **samples x features** (mieco's
+     default `margin = 1L`), with rownames equal to `metadata.csv`'s
+     `sample` column, written with `saveRDS(version = 2)`;
+   - `metadata.csv`: one row per sample, first column `sample`;
+   - `taxonomy.csv`, `tree.nwk`, and any other tables the outline lists.
+
+   The prep script may use any package, because it runs once and is not
+   part of mieco. Aim for under about 5 MB of committed files per guide.
+   Settle the outline's licence question with the user before committing
+   any data.
+2. **Prerequisites.** Implement the guide's blocking prerequisites (table
+   below) before compiling the article. Optional ones become sections
+   that are added once they exist.
+3. **Writing session.** Turn the outline's "Analysis chain" and "Article
+   outline" into executable chunks that read the plain files with
+   relative paths (`file.path('guide_<slug>', 'counts.rds')`). Compare
+   each result with the published value the outline gives.
+
+
+## The guides
+
+| Slug | Workflow | Source paper and data | Kind | Blocking prerequisites | Data licence / size issues |
+|:-----|:---------|:----------------------|:-----|:-----------------------|:---------------------------|
+| `host_backbone` | Host core chain: rarefaction, composition, alpha + tests, Bray/UniFrac, PCoA, PERMANOVA + PERMDISP, DA | Caporaso 2011; QIIME 2 Moving Pictures tutorial (release 2026.10) | both | none | Tutorial data have no stated licence |
+| `community_typing` | `valencia()` CSTs; `dmm()`, `enterotype()` | France 2020 (VALENCIA training set); Holmes 2012 twins; Arumugam 2011 | both | none | VALENCIA MIT; `Twins.csv` LGPL; EMBL enterotype tables have no licence |
+| `low_biomass` | `decontam()`, `sourcetracker()` | Callahan 2017 / Davis 2018 (SDR yb681vm1809); Karstens 2019 mock dilutions | both | none | SDR CC BY-SA 3.0; DNA concentrations only in an unlicensed GitHub repo |
+| `power` | `alpha_power()`, `permanova_power()`, `composition_power()` | ECAM month 6 as pilot data; La Rosa 2012, Kelly 2015 | guide | none | Tutorial data have no stated licence |
+| `longitudinal` | Mixed models, first differences/distances, volatility, NMIT, feature volatility, maturity index | Bokulich 2016, 2018; QIIME 2 longitudinal tutorial | both | none | Tutorial data have no stated licence |
+| `meta_analysis` | Blocked Wilcoxon + gFC, batch correction, LASSO with study transfer and LOSO | Wirbel 2019 (Zenodo 3517209; integer mOTU counts) | both | **109** (stratified Wilcoxon, gFC), **110** (`elastic_net()`) | CC BY 4.0 |
+| `multi_omics` | Taxa x metabolites: DA, `cross_assoc()`, Procrustes/Mantel, `diablo()`, random forest | Franzosa 2019 (borenstein-lab curated repo) | both | none | Repo MIT; metabolite table 12.5 MB (over budget) |
+| `machine_learning` | `random_forest()`, `coda_lasso()`, classifier evaluation | Duvallet 2017 (MicrobiomeHD: Gevers, Baxter, Schubert) | both | none for the reproduction; 110 and 111 for the best-practice half | MicrobiomeHD CC BY-NC 4.0 |
+| `coda` | Zeros, log ratios, Aitchison/RPCA, ALDEx2-style and ANCOM-family DA, MD-index, signatures, proportionality | Gevers 2014 RISK (MicrobiomeHD stool) + selbal/coda4microbiome `Crohn` biopsy table | both | none | MicrobiomeHD CC BY-NC; selbal GPL-3; coda4microbiome MIT |
+| `env_backbone` | Alpha vs drivers, PERMANOVA per variable, RDA, Mantel distance-decay, core and CRAT taxa | Dueholm 2022 MiDAS 4 (figshare 16566408 + authors' scripts) | both | none | figshare shows no licence; ASV level may exceed budget |
+| `env_assembly` | betaNTI/RCbray, iCAMP, NST, neutral model, niche breadth, networks | Ning 2020 grassland warming (iCAMP1 GitHub) | both | **124** (`icamp()`) for the headline result | Repo GPL-2 |
+| `marine_gradient` | Alpha vs temperature, ordination, CCA/RDA + forward selection, varpart with dbMEM, Mantel | Sunagawa 2015 Tara miTAG (Zenodo 24029786) | both | none | CC BY 4.0 |
+| `global_survey` | Alpha by habitat and vs pH/temperature, UniFrac PCoA, nestedness, core | Thompson 2017 EMP 2k subset | both | none | CC BY / BSD-3; 7-9 MB, needs a `dgCMatrix` |
+| `plant_timeseries` | PERMANOVA, PRC, neutral model per compartment, random-forest plant age | Edwards 2018 rice (Dryad 7q7k1) | both | none | CC0; Dryad needs a manual download |
+| `freshwater_networks` | Time series and networks (SparCC, SPIEC-EASI, roles, comparison, robustness) | Linz 2017 bog lakes (CRAN OTUtable) | both | none | OTUtable GPL-3 |
+| `coral_phylosymbiosis` | Faith PD, UniFrac, Mantel against host phylogeny | Pollock 2018 GCMP Australia | both (partial) | none for phylosymbiosis; cophylogeny needs Bayesian GLMMs (out of scope) | figshare and GitHub have no licence |
+
+"Kind" is *both* when the article is a workflow guide and a reproduction
+of the paper.
+
+Guides with no blocking prerequisite and an open licence are the easiest
+place to start: `marine_gradient`, `plant_timeseries`, `global_survey`
+and `community_typing` (VALENCIA part).
+
+
+## Prerequisites by TODO item
+
+Planned items the outlines use. **Bold** marks a guide that is blocked
+without the item.
+
+| Item | Function | Guides |
+|--:|:--|:--|
+| 86 | `feast()` | low_biomass |
+| 98 | `coinertia()` | multi_omics |
+| 101 | `halla()` | multi_omics |
+| 103 | `ctf()` | longitudinal |
+| 106 | `dca()` | marine_gradient |
+| 108 | `assoc_spearman()`, `assoc_pearson()` | coda, env_assembly, freshwater_networks, multi_omics |
+| 109 | paired and stratified tests, gFC | **meta_analysis**, host_backbone |
+| 110 | `elastic_net()` | **meta_analysis**, machine_learning, coda, marine_gradient |
+| 111 | precision-recall, `plot_pr()` | machine_learning, meta_analysis, multi_omics |
+| 112 | `abundance_classes()` | env_backbone |
+| 113 | `varpart_hierarchical()` | env_backbone, marine_gradient |
+| 114 | `distance_decay()` | env_backbone, env_assembly, freshwater_networks, marine_gradient |
+| 115 | `dysbiosis_score()` | coda |
+| 116 | `vif()` | env_backbone, marine_gradient |
+| 117 | `assoc_rmt()` | env_assembly, freshwater_networks |
+| 118 | `stochasticity_ratio()` | env_assembly |
+| 119 | `phylo_signal()` | env_assembly, coral_phylosymbiosis (its patristic-distance helper) |
+| 120 | `assoc_network_random()` | env_assembly, freshwater_networks |
+| 121 | `core_occupancy()` | env_backbone, global_survey, host_backbone |
+| 122 | `percentile_norm()` | meta_analysis |
+| 124 | `icamp()` | **env_assembly** |
+
+Suggested build order for the blocked guides: 109 and 110 unblock
+`meta_analysis`; 119 then 124 unblock `env_assembly`.
+
+
+## Gaps the outlines found that are not planned
+
+In scope for mieco but not yet in `TODO.md`. None blocks a guide; each
+outline gives a workaround.
+
+| Gap | Guide | Workaround in the outline |
+|:----|:------|:--------------------------|
+| Whole-subject (whole-plot) permutations in `permanova()` for unbalanced repeated measures | longitudinal | Test between-subject factors per month and with `nmit()` |
+| Permutation test for `cca()`; CCA in `forward_select()` | marine_gradient | Test with RDA / db-RDA |
+| Mantel / MRM on a subset of pairs, with restricted permutations | env_assembly | Base R on the pair table |
+| `rfcv()`-style recursive feature elimination for `random_forest()` | plant_timeseries | A loop in the article |
+| ROC results and `plot_roc()` for `coda_lasso()` / `elastic_net()`; repeated CV folds; SIAMCAT's lambda rule | machine_learning, meta_analysis | Base R on out-of-fold predictions; loop over seeds |
+| One-sided `alternative` in `da_wilcoxon()` | low_biomass | Halve the two-sided p |
+| Great-circle (haversine) distances between sites | env_backbone | A 4-line helper |
+| Compact letter display for pairwise tests | env_backbone | Presentation only; leave out |
+| Time-lagged associations (LSA) | freshwater_networks | SparCC and SPIEC-EASI instead |
+| mdFDR for pooled pairwise tests | global_survey | `alpha_kruskal(pairwise =)` |
+| Simulation-based DA power; repeated-measures power | power | Named as a gap in the article |
+| Moran's I correlogram by phylogenetic distance class | coral_phylosymbiosis | A loop over `moran_i()` |
+| Per-class DMM likelihoods (DMM as a classifier); prediction strength; Davies-Bouldin | community_typing | `random_forest()`; `hclust()` |
+
+Out of scope (general statistics or excluded by TODO.md's history), so
+the guides leave these out or use base R: logistic and Bayesian GLMMs
+(community_typing, coral_phylosymbiosis cophylogeny), beta regression
+and per-OTU binomial GLM splines (plant_timeseries), Laplace/Gaussian
+curve fits (global_survey: base `nls()`), functional prediction
+(PICRUSt copy-number correction).
+
+
+## Notes for every guide
+
+- `.qza` files are zip archives; the BIOM inside is HDF5 BIOM 2.1. The
+  prep script reads it with any HDF5 or BIOM reader. Only the prep script
+  needs one.
+- Package-bundled data (OTUtable, DirichletMultinomial, selbal,
+  coda4microbiome) must not become new Suggests (no-new-dependencies
+  rule). Copy the files with their licence, or download at build time.
+- Several outlines record discrepancies between a paper's text and its
+  code or supplement, and errors in authors' scripts. They propose
+  reproducing the published value first, then showing the corrected
+  analysis.
+- `R/data.r` documents `ex_counts` as "4 samples (columns) x 6 genera
+  (rows)", but the matrix is 4 samples (rows) x 6 genera (columns).

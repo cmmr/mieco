@@ -1,0 +1,675 @@
+---
+title: "Community assembly: null models, neutral theory, niches and networks"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_env_assembly.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A reproduction of Ning et al. (2020, *Nat Commun*), the
+  iCAMP paper, on its grassland-warming data, plus a workflow guide to the
+  environmental "mechanism block" (null-model assembly, neutral model,
+  niche breadth, co-occurrence networks, Mantel tests and variation
+  partitioning) on the same 40 samples.
+- **Data:** not prepared (see "Data preparation"). Everything needed
+  (rarefied OTU table, rooted tree, treatment table, environment table,
+  plot coordinates, the authors' own per-pair iCAMP output, and a Source
+  Data workbook with every plotted number and the OTU taxonomy) is on
+  GitHub in `DaliangNing/iCAMP1/Publication1`, under 3 MB in total.
+- **Blocking prerequisites:** item 124 `icamp()` for the paper's headline
+  result (iCAMP process percentages, 38% homogeneous selection and 59%
+  drift, and the bin-level results). Without it the article can still ship
+  as a workflow guide that reproduces the paper's QPEN (whole-community
+  Stegen) numbers exactly enough to compare, and that shows the authors'
+  iCAMP output from their file (see "Open questions").
+- **Optional prerequisites:** item 118 `stochasticity_ratio()` (tNST and
+  pNST targets), item 119 `phylo_signal()` (the within-bin and
+  whole-community signal check), item 108 `assoc_spearman()` /
+  `assoc_pearson()` (the commonest network type, for comparison with
+  SparCC), item 117 `assoc_rmt()` (MENA's RMT threshold, used by the
+  networks published for this site), item 120 `assoc_network_random()`
+  (network properties against random networks), item 114
+  `distance_decay()` (time-decay slopes from the earlier paper on these
+  plots), and a Mantel test / MRM on a subset of pairs with constrained
+  permutations (not planned; see the table).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| 3-4. iCAMP: binning (ds = 0.2, nmin = 12), within-bin betaNRI and RC, process shares per pair, per group and per bin | `icamp(counts, tree, groups, data, max_distance = 0.2, min_bin_size = 12, index = ...)` | 124, `plans/icamp.md` | **Yes** for the reproduction (headline result). The guide can show the authors' per-pair file meanwhile. |
+| 2. Phylogenetic signal within bins and across the tree (Mantel correlogram of niche-optimum differences against phylogenetic distance) | `phylo_signal(counts, data, formula, tree, ...)` | 119, `plans/phylo_signal.md` | No (a check, not a reported number; also a prerequisite of item 124) |
+| 6. tNST and pNST (normalized stochasticity ratio, PF null model, Bray / betaMPD) | `stochasticity_ratio(counts, groups, data, metric, null_model = 'pf', ...)` (pNST is the phylogenetic variant; check that the plan covers it) | 118, `plans/stochasticity_ratio.md` | No (secondary comparison in Fig. 3e and Supp. Fig. 14) |
+| 9. Mantel, partial Mantel and MRM between per-pair process shares and per-pair environment (mean and absolute difference), on within-treatment, within-year pairs only, with permutations constrained by plot and year ("mcMantel", "mcMRM") | A Mantel / MRM that accepts a subset of pairs (a block-diagonal or long-format distance table) and multi-level constrained permutation. mieco's `mantel()`, `mantel_partial()` and `mantel_regression()` need complete `dist` objects without `NA` and offer only `strata`. | **Not planned.** In scope (distance-matrix statistics). Reference: Ning's `mcMantel()` / `mcMRM()` in `iCAMP1/Publication1/Code/Tools/tools.r` (GPL-2: output-only reference, clean room). | No (Fig. 5 is a secondary result) |
+| Extra. Spearman / Pearson co-occurrence network with tested edges | `assoc_spearman()`, `assoc_pearson()` | 108, `plans/assoc_correlation.md` | No (guide extra; SparCC and SPIEC-EASI exist) |
+| Extra. RMT threshold, as MENA (used by Yuan et al. 2021 on this site) | `assoc_rmt()`, `assoc_network(threshold = 'rmt')` | 117, `plans/network_null_models.md` | No |
+| Extra. Network properties against random networks | `assoc_network_random(net, n_random = 100, model = 'rewire')` | 120, `plans/network_null_models.md` | No |
+| Extra. Time-decay slope and its warming-vs-control comparison (Guo et al. 2018 on the same plots) | `distance_decay(dm, space, groups, data, ...)` with `space` = years | 114, `plans/distance_decay.md` | No |
+| 3, 5. Permutational ANOVA, bootstrap tests and Cohen's d on process shares between treatments | General statistics on the per-pair table | none; base R (`t.test`, a few lines of resampling) | No |
+
+## Source
+
+**Paper reproduced.** Ning D, Yuan M, Wu L, Zhang Y, Guo X, Zhou X, Yang Y,
+Arkin AP, Firestone MK, Zhou J (2020). A quantitative framework reveals
+ecological drivers of grassland microbial community assembly in response to
+warming. *Nature Communications* 11:4717. DOI 10.1038/s41467-020-18560-z;
+PMC7501310 (PMID 32948774). Open access, **CC BY 4.0** (licence statement in
+the Europe PMC full-text XML).
+
+- Data availability statement (read in the XML): raw reads in SRA
+  PRJNA331185; "the source data underlying Figs. 2-5 and Supplementary
+  Figs. 3-17 are provided in the Source Data file"; "Other source data are
+  all available from GitHub (https://github.com/DaliangNing/iCAMP1), such
+  as OTU tables, phylogenetic trees, treatment information".
+- Code: R package iCAMP on CRAN (GPL-2); the paper's scripts are in
+  `iCAMP1/Publication1/Code/` (EmpiricalStudy: `iCAMP.QPEN.Others20200822.r`,
+  `Mantel.20200822.r`, `MRM.20200822.r`; helper functions in
+  `Code/Tools/tools.r`).
+- The GitHub repository is licensed **GPL-2.0** (repository licence; it
+  covers the data files there too). The Source Data workbook is the
+  paper's supplementary file, so CC BY 4.0 applies to its copy on the
+  journal site. See "Open questions" on redistributing the GPL-2 data
+  files in mieco's MIT repository.
+
+**Earlier paper on the same plots (context only).** Guo X et al. (2018).
+Climate warming leads to divergent succession of grassland microbial
+communities. *Nature Climate Change* 8:813-818. DOI
+10.1038/s41558-018-0254-2. Not in PMC; an author copy is on eScholarship
+(https://escholarship.org/uc/item/6b88x966; no licence statement seen). It
+analysed 48 samples (2009-2014, including the pre-warming year 2009), with a
+16S table resampled to 30,000 reads, so its numbers are context, not exact
+targets for the 40-sample (2010-2014) table here.
+
+**Networks published for the same site (context only).** Yuan MM et al.
+(2021). Climate warming enhances microbial network complexity and
+stability. *Nature Climate Change* 11:343-348. DOI
+10.1038/s41558-021-00989-9. Code and some inputs at
+github.com/Mengting-Maggie-Yuan/warming-network-complexity-stability
+(Zenodo 10.5281/zenodo.4383469; no licence file seen). Its networks use 24
+samples per year and treatment (more replicates than the 4 plots here), MENA
+RMT thresholds and Pearson correlations, so it is a qualitative cross-check
+only. mieco's `assoc_network_robustness()` already follows its robustness
+and vulnerability definitions.
+
+**Dataset choice.** The Ning 2020 grassland data are used because they
+are the only candidate with (a) an open-access paper, (b) a processed,
+rarefied OTU table with a matching rooted tree and environment table
+downloadable today, and (c) published numeric targets for assembly
+processes (iCAMP, QPEN, NST, neutral-taxa percentage) plus the authors'
+per-pair outputs.
+
+**Alternative (recorded, not chosen): microeco's Chinese wetland soils.**
+An J, Liu C, Wang Q, Yao M, Rui J, Zhang S, Li X (2019). Soil bacterial
+community structure in Chinese wetlands. *Geoderma* 337:290-299. DOI
+10.1016/j.geoderma.2018.09.035. **Not open access** (Elsevier; Crossref
+lists only Elsevier TDM licences; not in Europe PMC). The abstract reports
+that pH and conductivity were the most important measured factors and that
+assembly differed among wetland regions and was scale-dependent; no
+null-model numbers were found. The data ship in the microeco R package
+(GPL-3), `data/*.RData` on github.com/ChiLiubio/microeco: `otu_table_16S`
+(13,628 OTUs x 90 samples, unrarefied, 10,364-37,374 reads per sample),
+`taxonomy_table_16S`, `phylo_tree_16S` (14,096 tips; covers more than the
+table), `sample_info_16S` (SampleID, Group IW/CW/TW, Type NE/NW/NC/YML/SC/
+YU/QTP, Saline; 30 samples per Group; note that TW is coded "Saline soil"),
+and `env_data_16S` (200 rows, 11 columns: Latitude, Longitude, Altitude,
+Temperature, Precipitation, TOC, NH4, NO3, pH, Conductivity, TN). Its
+strengths: 90 samples (better for networks), three habitats, real
+geographic distances and soil chemistry. Its weaknesses: paywalled paper
+with no published assembly numbers to match, so only microeco tutorial
+outputs (GPL-3, unverified as published numbers) could serve as targets.
+
+**Second alternative (recorded): Ning et al. 2024 groundwater.** Ning D et
+al. (2024). Environmental stress mediates groundwater microbial community
+assembly. *Nature Microbiology*. DOI 10.1038/s41564-023-01573-x. Not open
+access (not in Europe PMC). `iCAMP1/Publication2/Data/` holds about 100
+wells: `100WSc.OTUtable.csv` (5.9 MB), `100WSc.Tree.nwk` (1.2 MB), SILVA 138
+taxonomy, more than 200 geochemical variables (`100WSc.Env.csv`),
+coordinates and geographic distances, and the iCAMP, NST, phylogenetic
+signal and VPA outputs under `Publication2/Code/`. A strong candidate for
+a later stress-gradient guide if the user accepts a paywalled source paper.
+
+## Data preparation
+
+For the data session.
+
+### Sources
+
+All from `https://raw.githubusercontent.com/DaliangNing/iCAMP1/master/Publication1/`
+(checked 2026-12-03 through the GitHub tree API; sizes in bytes):
+
+| File | Size | Content |
+|---|---|---|
+| `Data/EmpiricalData/OKCW5Y.OTU.csv` | 1,697,939 | OTU table, **OTUs as rows (18,123), samples as columns (40)**, first column `OTU`. Integer counts, already rarefied: every sample sums to exactly 30,000. No all-zero rows; 3,869 singletons. |
+| `Data/EmpiricalData/OKCW5Y.Tree.nwk` | 583,598 | Rooted Newick tree (root labelled `Root`), internal nodes carry support values as labels, exactly the 18,123 OTUs as tips. |
+| `Data/EmpiricalData/OKCW5Y.Treatment.csv` | 1,140 | `SampleID, year, block, treatment, plot, yeartreatment` (year 10-14 = 2010-2014; block B1-B4; treatment H = warmed, N = control; plot P1...P23; yeartreatment e.g. `H10`). |
+| `Data/EmpiricalData/OKCW5Y.geoenv.tempc.csv` | 6,076 | `SampleID, AST, SST, AAT, SAT, NO3, NH4, TN, TC, pH, ABC3, ABC4, ABT, PRn, SMoi, AMoi, SPr, APr, SSPEI, ASPEI, WY` (see metadata below). |
+| `Data/EmpiricalData/OKCW5Y.Coordinates.csv` | 969 | `SampleID, x, y`: plot position in the field, metres. |
+| `Data/EmpiricalData/OKCW5Y.T1R1000.iCAMP.bNRIiRCa.sum.csv` | 83,470 | The authors' iCAMP output: one row per pair of samples (all 780 pairs), columns `sample1, sample2, V.select` (heterogeneous selection), `H.select` (homogeneous), `Disp.limit`, `Disp.homo`, `Undomin` (drift); shares sum to 1. |
+| `Data/SourceData.iCAMP_8-16-2020.xlsx` | 1,993,548 | Source Data workbook, 21 sheets (`Fig2a-c` ... `FigS17`). Sheet `Fig4`, columns 27-35 (header row 4): `ID` (OTU), `Bin`, `TaxonRelativeAbundance`, `Domain, Phylum, Class, Order, Family, Genus` for all 18,123 OTUs. Sheets `Fig3`, `Fig5`, `FigS13`, `FigS14`, `FigS15` hold the targets listed under "Analysis chain". Read with `readxl::read_excel(..., col_names = FALSE)`: every sheet has free-form headers. |
+
+Raw reads (not needed): SRA PRJNA331185.
+
+### Files to produce in `vignettes/articles/guide_env_assembly/`
+
+- `counts.rds`: integer matrix, **40 samples x 18,123 features** (rows =
+  samples), row names the sample IDs (`X10P10NHN1`, ..., equal to the
+  `sample` column of `metadata.csv`), column names `OTU_*`. The CSV has
+  OTUs as rows, so transpose it (`t()`) before saving.
+  `saveRDS(version = 2)`; about 290 KB (measured). Keep every OTU: the null
+  models draw from the whole table, so trimming features changes betaNTI
+  and RC.
+- `tree.nwk`: the tree as downloaded (584 KB). Read it with
+  `read_tree(path, underscores = TRUE)`, or the `OTU_` labels become
+  `OTU 1` and stop matching the table.
+- `taxonomy.csv`: `feature, kingdom, phylum, class, order, family, genus`
+  from sheet `Fig4` (Domain becomes kingdom; there is no species rank).
+  "Unclassified_*" strings kept as they are. About 1.5 MB; gzip it
+  (`taxonomy.csv.gz`, read with `read.csv(gzfile(...))`) if the budget is
+  tight.
+- `icamp_bins.csv`: `feature, bin` (the authors' 658 bins, renamed `Bin1`
+  ... by abundance in the paper, from sheet `Fig4`). Used to label the
+  authors' bin results and later as a check for `icamp()`.
+- `icamp_pairs.csv`: the authors' per-pair iCAMP file unchanged except for
+  column names: `sample_1, sample_2, heterogeneous_selection,
+  homogeneous_selection, dispersal_limitation, homogenizing_dispersal,
+  drift` (780 rows, 83 KB).
+- `metadata.csv`: one row per sample, first column `sample`, then:
+  - `year`: 2010-2014 (file's 10-14 plus 2000); also `year_of_warming`
+    1-5.
+  - `treatment`: `control` (N) or `warming` (H).
+  - `block`: B1-B4 (two plots per block, one of each treatment).
+  - `plot`: P1, P3, P6, P10, P16, P19, P20, P23 (warmed: P1, P10, P16, P20;
+    control: P3, P6, P19, P23).
+  - `group`: treatment and year, e.g. `warming_2010` (the file's
+    `yeartreatment`; 10 groups of 4 samples). The unit of every published
+    process percentage.
+  - `x`, `y`: plot coordinates in metres.
+  - Environment, renamed (original abbreviation in brackets; meanings
+    read from the Fig. 5 labels, "Ann" = annual mean, otherwise the
+    sampling month; **confirm each against Supplementary Table 2** of the
+    paper before publishing): `soil_temp` (SST), `soil_temp_annual` (AST),
+    `air_temp` (SAT), `air_temp_annual` (AAT), `nitrate` (NO3), `ammonium`
+    (NH4), `total_n` (TN), `total_c` (TC), `ph` (pH), `c3_biomass`
+    (ABC3), `c4_biomass` (ABC4), `plant_biomass` (ABT), `plant_richness`
+    (PRn), `moisture` (SMoi), `moisture_annual` (AMoi), `precipitation`
+    (SPr), `precipitation_annual` (APr), `drought` (= -SSPEI, the paper's
+    drought index), `drought_annual` (= -ASPEI). Drop WY (it equals
+    `year_of_warming` for warmed plots and 0 for controls).
+- `published.csv`: the target numbers listed under "Analysis chain", one
+  row each: `step, quantity, treatment, year, value, source` (e.g.
+  `qpen, homogeneous_selection, control, all, 0.7333, Supp. Fig. 13b`).
+  The article prints it beside mieco's results.
+- `prepare_data.r`: downloads the files above (pin the commit: record the
+  SHA of `master` on the day it runs), checks the row sums (sample
+  depths) are all 30,000 and that tips equal column names, writes the
+  files. May use
+  `readxl` (it runs once, outside the package).
+
+Total: about 1 MB without taxonomy, about 2.5 MB with it uncompressed.
+
+### Filtering to match the paper
+
+- None. The table is already the paper's input: rarefied to 30,000
+  reads, OTUs at 97% (UPARSE), no further filtering in the iCAMP script
+  except dropping all-zero OTUs (there are none).
+- Every published process percentage uses **within-treatment,
+  within-year pairs only**: 6 pairs per group, 30 per treatment, 60 in all.
+  mieco's `groups = 'group'` gives exactly these pairs while the null
+  models still draw from all 40 samples, as the authors' `qpen()` and
+  `icamp.big()` runs on the whole table did.
+- "Later 3 years" targets use 2012-2014 only.
+- Networks (guide extra): restrict to OTUs present in at least half of
+  the samples of the network's treatment (the rule Yuan et al. 2021 used,
+  "more than 12 in 24 samples"), and cap at the 500 most abundant, so
+  SparCC on 20 samples stays meaningful and fast.
+
+### Size budget
+
+Well under 5 MB; no trimming needed. Do not trim OTUs (see above).
+
+### Gotchas
+
+- Newick underscores: see `read_tree(underscores = TRUE)` above.
+- Sample IDs begin with `X` (R's `make.names` prefix from the authors'
+  pipeline); keep them as they are so they match the authors' per-pair file.
+- The paper text says iCAMP used **betaNRI** (betaMPD) within bins, and
+  the output file is named `bNRIiRCa`, but the posted script passes
+  `phylo.metric = "bMNTD"`. Treat the paper as authoritative; note the
+  discrepancy when `icamp()` is checked against the file.
+- `drought` must be computed as `-SSPEI`; the file has no `SDI` column.
+- The env file's sampling-month and annual variables are strongly
+  correlated (and year-level variables such as precipitation and SPEI are
+  constant within a year), so constrained ordinations need `vif()` (item
+  116) or forward selection, and year must be handled as a block.
+- Only 4 samples per group: neutral-model fits per group are coarse
+  (occurrence takes 5 values) and networks per group are impossible; the
+  guide should say so.
+
+## Analysis chain
+
+Steps 1-9 follow the empirical half of Ning et al. (2020), Results
+"Effects of warming on grassland bacterial assembly" through "Environmental
+factors influencing ecological processes", and Methods "Experimental data
+and analyses" and "Statistical analyses". The simulation half of the paper
+(Figs. 2, Supp. Figs. 3-12) is not part of the guide. Calls assume:
+
+```r
+counts <- readRDS(file.path('guide_env_assembly', 'counts.rds'))  # samples x features
+tree   <- read_tree(file.path('guide_env_assembly', 'tree.nwk'), underscores = TRUE)
+meta   <- read.csv(file.path('guide_env_assembly', 'metadata.csv'), row.names = 1)
+meta   <- meta[rownames(counts), ]
+```
+
+1. **Data.** 40 surface-soil samples (0-15 cm), 4 warmed and 4 control
+   plots, annually 2010-2014; V4 16S, UPARSE 97% OTUs, resampled to 30,000
+   reads; 18,123 OTUs. (Methods, "Experimental data and analyses";
+   Guo et al. 2018 for the resampling.)
+   - Published: 40 samples, 18,123 OTUs. Check `dim(counts)` and
+     `rowSums(counts)`: exact.
+
+2. **Phylogenetic binning and signal.** iCAMP splits the tree into bins
+   (phylogenetic distance cutoff ds = 0.2, minimum bin size nmin = 12,
+   chosen as giving the most bins with significant phylogenetic signal);
+   phylogenetic signal is tested within bins by Mantel correlogram of
+   niche-optimum differences against phylogenetic distance (Methods,
+   "Procedure of iCAMP").
+   - Published: **658 bins** from 18,123 OTUs; nmin = 12 for the
+     empirical data (24 for simulations).
+   - mieco: whole-community check now with the existing pieces is not
+     practical (no exported patristic-distance function for 18,123 tips);
+     after item 119:
+     ```r
+     sig <- phylo_signal(counts, meta, formula = ~ soil_temp + moisture + ph +
+                         nitrate + plant_biomass, tree = tree)
+     plot(sig)
+     ```
+   - Agreement: bin count exact once `icamp()` reproduces iCAMP's binning
+     (deterministic); signal p values seed-like.
+   - **Prerequisite:** items 119 (optional) and 124 (binning).
+
+3. **iCAMP process shares, by treatment.** Within each bin, betaNRI
+   (phylogenetic null: shuffle within bin) and RC (taxonomic null: across
+   all taxa, abundance-weighted), 1000 randomizations, |betaNRI| > 1.96 for
+   selection, |RC| > 0.95 for dispersal, else drift; each pair's process
+   shares are the bins' relative abundances summed by process (Results,
+   "Effects of warming...", Fig. 3a, b; script `icamp.big(..., ds = 0.2,
+   bin.size.limit = 12, rand = 1000, sig.index = "SES.RC", ses.cut = 1.96,
+   rc.cut = 0.95, phylo.rand.scale = "within.bin", taxa.rand.scale =
+   "across.all")`).
+   - Published (Source Data `Fig3`, mean over the 30 within-group pairs
+     of each treatment): control HoS **0.3698**, HeS **0.0038**, HD
+     **0.0090**, DL **0.0184**, DR **0.5991**; warming HoS **0.3846**,
+     HeS **0.0027**, HD **0.0133**, DL **0.0163**, DR **0.5831**. Text:
+     HoS 37.0-38.5%, drift 58.3-59.9%, all others < 3.4%; warming altered
+     the shares, p < 0.01 (permutational ANOVA).
+   - Stochasticity by iCAMP (HD + DL + DR): control **62.6%**, warming
+     **61.3%** (Supp. Fig. 14; p = 0.390, Cohen's d = -0.24).
+   - mieco, after item 124:
+     ```r
+     ic <- icamp(counts, tree, groups = 'group', data = meta,
+                 max_distance = 0.2, min_bin_size = 12, n_draws = 1000,
+                 nti_threshold = 1.96, rc_threshold = 0.95)
+     plot_bar(ic)
+     ```
+     Meanwhile the article reads `icamp_pairs.csv`, averages it by
+     treatment, and shows that it gives the published numbers (exact).
+   - Agreement after item 124: seed-like (1000 null draws per bin; shares
+     are averages of many bins, so differences should be in the third
+     decimal).
+   - **Prerequisite:** item 124, **blocking** for the reproduction.
+
+4. **iCAMP by year, and by bin.** (Results, Fig. 3c, d; "Assembly
+   mechanisms across different phylogenetic groups", Fig. 4, Supp.
+   Fig. 15.)
+   - Published, HoS by year 1-5 (control / warming): 0.3597/0.2962,
+     0.3512/0.3570, 0.4141/0.4810, 0.3551/0.3804, 0.3688/0.4082; Cohen's d
+     -2.70, 0.14, 1.73, 0.59, 1.42; bootstrap p 0.001, 0.818, 0.014,
+     0.346, 0.035. Drift by year: 0.5971/0.6615, 0.6301/0.6180,
+     0.5496/0.4936, 0.6125/0.5833, 0.6062/0.5592; d 2.94, -0.27, -1.21,
+     -0.81, -1.26; p 0.001, 0.657, 0.066, 0.207, 0.058 (Source Data `Fig3`).
+   - Bins: homogeneous selection dominates **59 bins (9% of bins, 33% of
+     relative abundance)**, drift **598 bins (91%, 67%)**; Bin 1
+     (Bacillales) is **26.7%** and Bin 2 (Spartobacteria) **18.8%** of the
+     abundance of HoS-governed bins; drift bins mainly Alphaproteobacteria
+     (22.2%) and Actinobacteria (23.5%); Firmicutes contribute **58.2%** of
+     the warming-induced increase in HoS (years 3-5); Bin 1 averages 74.8%
+     of Firmicutes; 27 bins more abundant under warming in years 3-5
+     (Wilcoxon p < 0.05, d > 0.5), 22 of them (81%) drift-governed.
+     Per-group contributions in Source Data `FigS15` (e.g. Firmicutes Bin 1
+     contribution to HoS 0.2130 control, 0.2679 warming).
+   - mieco: the per-year shares are `aggregate()` of the per-pair result;
+     Cohen's d and the bootstrap test are base R. The bin results need
+     item 124 (its per-bin result).
+   - Agreement: exact from the authors' file; seed-like after item 124
+     (bootstrap p values also differ by resampling).
+   - **Prerequisite:** item 124 (blocking for the bin half).
+
+5. **QPEN: whole-community betaNTI and RCbray (Stegen et al. 2013).**
+   (Results, "Effects of warming...", last paragraph; Supp. Fig. 13;
+   script `qpen(comm, tree, ab.weight = TRUE, rand.time = 1000, sig.bNTI =
+   1.96, sig.rc = 0.95)` on all 40 samples, summarized on the
+   within-group pairs.)
+   - Published (Source Data `FigS13`, shares of the 30 within-group pairs
+     per treatment): control HoS **0.7333**, HeS **0**, HD **0**, DL
+     **0.2000**, DR **0.0667**; warming HoS **0.8333**, HeS **0**, HD
+     **0**, DL **0.1667**, DR **0** (difference p = 0.174). By year 1-5,
+     HoS / DL / DR: control 0.3333/0.5000/0.1667, 0.5000/0.3333/0.1667,
+     0.8333/0.1667/0, 1/0/0, 1/0/0; warming 0.5000/0.5000/0, 1/0/0,
+     0.8333/0.1667/0, 0.8333/0.1667/0, 1/0/0 (each value is k/6 pairs).
+     QPEN stochasticity: control **26.7%**, warming **16.7%** (Supp.
+     Fig. 14); later 3 years 5.6% / 11.1% (Fig. 3e).
+   - mieco (exists now):
+     ```r
+     bnti <- beta_nti(counts, tree, n_draws = 1000, seed = 1)
+     rc   <- raup_crick_bray(counts, n_draws = 1000, seed = 1)
+     qp   <- assembly_processes(groups = 'group', data = meta,
+                                beta_nti = bnti, rc_bray = rc,
+                                nti_threshold = 1.96, rc_threshold = 0.95)
+     attr(qp, 'proportions')
+     plot_bar(qp)
+     plot_scatter(qp)
+     ```
+     (Computing `bnti` and `rc` once on all 780 pairs costs more than
+     `assembly_processes(counts, tree, groups = 'group', data = meta,
+     n_draws = 1000, nti_threshold = 1.96)`, which computes only
+     the 60 within-group pairs; the full matrices are needed for step 9
+     extras. Pick one in the article.) Treatment-level shares: aggregate
+     the per-pair `process` by `meta$treatment`.
+   - Agreement: **seed-like**. mieco's null models follow iCAMP's
+     `bNTIn.p()` and `RC.pc()` (see `?beta_nti`, `?raup_crick_bray`), and
+     groups restrict only the pairs, not the null pool. Pairs with betaNTI
+     or RC near a threshold can flip between runs, and each flip moves a
+     treatment share by 1/30 (3.3 points) and a year share by 1/6; the
+     article should show the per-pair betaNTI beside the cutoff and repeat
+     with two seeds.
+
+6. **Normalized stochasticity ratio (tNST, pNST).** (Results,
+   "Stochastic vs. deterministic bacterial assembly"; Fig. 3e; Supp.
+   Fig. 14; script `tNST(comm, group = yeartreatment, dist.method = "bray",
+   abundance.weighted = TRUE, rand = 1000, null.model = "PF")` and
+   `pNST(..., taxo.null.model = "PF", phylo.shuffle = TRUE)`.)
+   - Published, 5-year means (control / warming): tNST **0.5592 /
+     0.4884** (d = -0.71, p = 0.015); pNST **0.4863 / 0.4886** (p =
+     0.797). Later 3 years: tNST 0.5751 / 0.4571 (d = -1.36, p < 0.001);
+     pNST 0.5175 / 0.4766 (p = 0.542). Text: "on average 48.8% under
+     warming and 52.3% under control" (tNST and pNST together).
+   - mieco, after item 118:
+     ```r
+     nst <- stochasticity_ratio(counts, groups = 'group', data = meta,
+                                metric = 'bray', null_model = 'pf',
+                                abundance_weighted = TRUE, n_draws = 1000)
+     ```
+   - Agreement: seed-like.
+   - **Prerequisite:** item 118 (optional). pNST may need an extra
+     phylogenetic metric in that plan.
+
+7. **Neutral taxa percentage (NP), Sloan model.** (Results, "Stochastic
+   vs. deterministic..."; Supp. Fig. 14; script `snm.comm(comm, treat =
+   yeartreatment, meta.group = year, rand = 1000, alpha = 0.05, two.tail =
+   TRUE)`: the model is fitted within each treatment-year group, with the
+   metacommunity taken as all 8 samples of that year; NP is the
+   abundance-weighted share of taxa inside the neutral prediction
+   interval.)
+   - Published: NP **0.7622** control, **0.7702** warming (5-year means;
+     p = 0.270); "NP ranged from 74% to 79% in different years"; later 3
+     years 0.7778 / 0.7761.
+   - mieco (exists now), per year so the pool is that year's 8 samples:
+     ```r
+     np <- sapply(split(rownames(meta), meta$group), function (s) {
+       yr  <- rownames(meta)[meta$year == meta[s[1], 'year']]
+       fit <- neutral_model(counts[s, ], pool = counts[yr, ])
+       sum(fit$mean_abundance[fit$partition == 'neutral'])
+     })
+     plot_neutral(neutral_model(counts, groups = 'treatment', data = meta))
+     ```
+   - Agreement: **approximate**. NP depends on the interval: mieco uses a
+     Wilson band at `conf_level = 0.95`; iCAMP's `snm.comm()` builds its
+     own interval (and `rand = 1000` resampling) and weights by the
+     relative abundances it computes. Check the definition in iCAMP's
+     `snm.comm()` source (output only; GPL-2) before writing the text, and
+     expect differences of a few percentage points.
+
+8. **Comparison of approaches.** (Results, "Stochastic vs. deterministic
+   bacterial assembly"; Fig. 3e.) The paper's argument that QPEN
+   underestimates stochasticity relative to iCAMP, NST, NP and VPA.
+   - Published: stochasticity, all years (control / warming): tNST
+     0.5592/0.4884, pNST 0.4863/0.4886, NP 0.7622/0.7702, iCAMP
+     0.6264/0.6127, QPEN 0.2667/0.1667; later 3 years: 0.5751/0.4571,
+     0.5175/0.4766, 0.7778/0.7761, 0.6165/0.5746, 0.0556/0.1111; VPA
+     unexplained variation 68.4% (from Guo et al. 2018).
+   - mieco: a table of steps 3, 5, 6 and 7 and a dot chart
+     (`plot_dotchart()` takes mieco results; for this summary table base
+     `dotchart()` is fine).
+   - Agreement: as each step.
+
+9. **Environmental drivers of the processes.** Mantel test, partial
+   Mantel and MRM between each pair's process share (HoS, DR) and each
+   factor's between-pair mean (prefix m) and absolute difference (prefix
+   d), log-transformed (except pH) and, for MRM, scaled; within-treatment
+   within-year pairs only; permutations constrained by plot and year
+   (custom `mcMantel()` / `mcMRM()`); MRM by forward selection on AIC.
+   (Results, "Environmental factors influencing ecological processes";
+   Fig. 5; Supp. Fig. 16; Supp. Tables 2, 3.)
+   - Published, HoS (Source Data `Fig5`, Mantel r control / warming, p
+     control / warming): mSDI drought 0.548/0.755 (p 0.015/0.061); mSPr
+     precipitation -0.553/-0.726 (0.001/0.100); dAMoi -0.557/0.116
+     (0.001/0.654); dABC4 0.589/-0.259 (0.006/0.509); mABC4 -0.214/-0.707
+     (0.418/0.100); dABT -0.359/-0.206 (0.059/0.486); mABT 0.079/-0.647
+     (0.779/0.100); dPRn 0.100/-0.362 (0.652/0.100); mPRn -0.580/-0.128
+     (0.006/0.660); dNO3 -0.146/-0.472 (0.543/0.061); mNH4 0.397/0.049
+     (0.073/0.901); dSST 0.083/-0.383 (0.713/0.100); mSST -0.081/0.569
+     (0.714/0.100). Text: control HoS best explained by C4 biomass
+     difference and plant richness (R2 > 0.33), warming HoS by drought and
+     precipitation (R2 = 0.52-0.57). MRM: R2 = **0.94** (warming), **0.86**
+     (control), both p < 0.001; top coefficients b = 0.92 for soil
+     temperature (warming, `mSST` 0.9178 in Source Data) and b = -1.2 for
+     the annual soil-temperature difference (control). Warming MRM
+     coefficients in Source Data `Fig5` (e.g. mSDI 0.1630, mABT -0.3047,
+     mSAT -0.5146).
+   - mieco: not possible as published, because `mantel()`,
+     `mantel_partial()` and `mantel_regression()` need complete distance
+     matrices and offer one level of `strata`. What the guide can show now
+     (guide extra, labelled as a different test): the full 40-sample
+     version, community dissimilarity against environment with
+     permutations within years,
+     ```r
+     bc  <- bray(counts)
+     mantel(bc, 'drought', data = meta, method = 'spearman', strata = 'year')
+     mantel_partial(bc, 'soil_temp', given = 'moisture', data = meta,
+                    strata = 'year')
+     mantel_regression(bc, formula = ~ soil_temp + moisture + plant_biomass,
+                       data = meta, strata = 'year')
+     ```
+   - Agreement: none expected (different response).
+   - **Prerequisite:** pair-subset Mantel / MRM with constrained
+     permutation; **not planned** (optional).
+
+### Guide extras (best practice on the same data; mieco has them unless flagged)
+
+10. **Alpha diversity by treatment and year** (guide extra; Guo et al.
+    2018 used it as context). `alpha_div(counts, 'observed')`,
+    `alpha_div(counts, 'shannon')`, `faith(counts, tree)`; test with a linear model that respects the design,
+    `alpha_lm(x, formula = ~ treatment * factor(year) + block, data =
+    meta)`, plus `plot_box()`. No published target for this table.
+
+11. **Composition: PERMANOVA with restricted permutations, and PERMDISP**
+    (guide extra). Guo et al. (2018, Table 1) found warming significant
+    by adonis, ANOSIM and MRPP across years (numbers in an image table,
+    not extracted; 48 samples, so context only).
+    ```r
+    bc <- bray(counts)
+    wu <- weighted_unifrac(counts, tree)
+    permanova(bc, ~ treatment * factor(year), data = meta, strata = 'block')
+    permdisp(bc, 'treatment', data = meta, strata = 'year')
+    plot_scatter(pcoa(bc))
+    ```
+    Teach PERMDISP beside PERMANOVA: Guo et al. report warmed communities
+    becoming more divergent over time, which is a dispersion effect.
+
+12. **Per-sample phylogenetic structure, NRI and NTI** (guide extra):
+    `mpd_ses(counts, tree, weighted = TRUE, n_draws = 999)`
+    and `mntd_ses(...)`; `plot_dotchart()`. Shows that the whole community
+    is phylogenetically clustered, the precondition for reading betaNTI.
+
+13. **Raw betaNTI and RC distributions** (guide extra): from step 5's
+    `bnti` and `rc`, `plot_heatmap(bnti)` and a histogram of the
+    within-group values against +/-1.96 and +/-0.95, to show why QPEN
+    says "homogeneous selection" for most pairs (the paper's critique:
+    whole-community betaNTI is dominated by a few abundant, selected
+    lineages, which iCAMP separates).
+
+14. **Niche breadth: generalists and specialists** (guide extra; the
+    mechanism-block step that usually sits beside the neutral model).
+    ```r
+    nb  <- niche_breadth(counts, index = 'levins_std')
+    nbt <- niche_breadth_test(counts, index = 'levins_std',
+                              n_draws = 1000, seed = 1)
+    plot_breadth(nb); plot_occurrence(nbt)
+    niche_breadth_community(counts, breadth = nb)
+    ```
+    States are the 40 samples (or `groups = 'plot'`). Compare community
+    mean breadth between treatments with `alpha_lm()`. With the bins file,
+    the guide can ask whether OTUs of HoS-dominated bins (Bin 1
+    Bacillales) are specialists. No published target.
+
+15. **Co-occurrence networks, warming against control** (guide extra;
+    Yuan et al. 2021 reported more complex and more robust networks under
+    warming at this site, on a larger sample set). Per treatment (20
+    samples each), one feature set for both (OTUs present in at least 10
+    of the 20 samples of each treatment, top 500 by abundance), because
+    `assoc_network_compare()` needs the same features in both networks:
+    ```r
+    sub <- counts[, keep]
+    w   <- sub[meta$treatment == 'warming', ]
+    k   <- sub[meta$treatment == 'control', ]
+    net_w <- assoc_network(sparcc(w, permutations = 200, seed = 1),
+                           threshold = 0.3, alpha = 0.05)
+    net_k <- assoc_network(sparcc(k, permutations = 200, seed = 1),
+                           threshold = 0.3, alpha = 0.05)
+    plot_network(net_w)
+    plot_scatter(net_w)                    # Zi-Pi roles
+    rob <- assoc_network_robustness(net_w, counts = w, removal = 'random',
+                                    n_draws = 100, seed = 1)
+    plot_curve(rob)
+    assoc_network_vulnerability(net_w)
+    coh <- assoc_cohesion(counts, seed = 1)
+    cmp <- assoc_network_compare(net_k, net_w, counts = sub,
+                                 groups = 'treatment', data = meta,
+                                 assoc_args = list(permutations = 200),
+                                 network_args = list(threshold = 0.3, alpha = 0.05),
+                                 permutations = 999, seed = 1)
+    ```
+    (`net_k` must be the first level of `groups`: control sorts before
+    warming. Group-permutation tests re-run SparCC per permutation, so
+    cut `permutations` or drop `counts` if that is too slow.)
+    Repeat with `spiec_easi_mb(w, seed = 1)` to show that the
+    edge set depends on the method. Teach the caveats from the review:
+    edges change with threshold and method, hubs are not keystones, and
+    shared responses to the environment (here year and drought) create
+    edges; 20 samples is small. After item 108, add a Spearman network
+    (the commonest kind); after item 117, the RMT threshold Yuan et al.
+    used; after item 120, comparison with random networks.
+    **Prerequisites:** 108, 117, 120 (all optional).
+
+16. **Environment, space and time: forward selection and variation
+    partitioning** (guide extra; Guo et al. 2018 found 29.0-31.6%
+    explained, 68.4-71.0% unexplained by partial CCA, bacteria and fungi,
+    48 samples).
+    ```r
+    fs  <- forward_select(bc, ~ soil_temp + moisture + nitrate + ph +
+                          total_c + plant_biomass + c4_biomass + drought,
+                          data = meta, strata = 'year', permutations = 999)
+    mem <- dbmem(c('x', 'y'), data = meta[meta$year == 2010, ])  # 8 plots
+    vp  <- varpart(bc, env = ~ soil_temp + moisture, space = ~ x + y,
+                   time = ~ factor(year), data = meta)
+    plot_venn(vp)
+    ```
+    With only 8 plot positions, dbMEM has few vectors; plain coordinates
+    may serve as the spatial set. `varpart(counts, ..., chisquare = TRUE)`
+    gives the CCA version Guo et al. used. VIF screening
+    first needs item 116 (`vif()`), optional.
+
+17. **Time-decay** (guide extra; Guo et al. 2018: no significant bacterial
+    time-decay under control, significant and steeper under warming,
+    v = 0.091-0.101): `mantel(bc, 'year', data = meta, strata = 'plot')`
+    now; slopes and the warming-vs-control slope test after item 114.
+
+## Article outline
+
+1. **What shapes a soil community: selection, dispersal or chance?**
+   The question, the four processes, and the 2010-2014 warming experiment
+   at KAEFS, Oklahoma. Why the answer depends on the null model chosen.
+   Results to reproduce: steps 3, 5, 6, 7.
+2. **The data.** Loading `counts.rds`, `tree.nwk`, `metadata.csv`,
+   `taxonomy.csv` as plain files (no rbiom); the design (8 plots x 5
+   years, blocks); checks (equal depth 30,000, tree tips match). Step 1.
+3. **A first look** (extras 10-11): alpha diversity by treatment and
+   year with `alpha_lm()`; Bray-Curtis and weighted UniFrac PCoA;
+   PERMANOVA with permutations restricted to blocks, and PERMDISP beside
+   it (the review's "dispersion after PERMANOVA" practice).
+4. **Is there phylogenetic signal?** (step 2, extra 12) NRI/NTI per
+   sample now; the niche-signal correlogram after item 119. Why betaNTI
+   is meaningless without it.
+5. **Whole-community null models: betaNTI, RCbray, QPEN** (step 5, extra
+   13). The main reproduction available today: mieco's shares beside
+   Supp. Fig. 13, per treatment and per year, with the per-pair scatter
+   and a second seed to show which pairs sit on a threshold.
+6. **Phylogenetic bins: iCAMP** (steps 3-4). The headline 38% / 59%.
+   Until item 124 lands: the authors' per-pair file, its treatment and
+   year summaries, and why bins change the answer from step 5. After item
+   124: `icamp()` beside the file.
+7. **How stochastic? Four estimates** (steps 6-8). NP from
+   `neutral_model()` per group with the year as metacommunity; tNST/pNST
+   after item 118; the comparison table of Fig. 3e and Supp. Fig. 14.
+   `plot_neutral()` for one fit.
+8. **Generalists and specialists** (extra 14). Levins breadth, null-model
+   test, community-mean breadth by treatment.
+9. **Co-occurrence networks** (extra 15). SparCC and SPIEC-EASI networks
+   per treatment, Zi-Pi roles, robustness, vulnerability, cohesion,
+   network comparison; caveats; the Yuan et al. (2021) finding as the
+   qualitative expectation.
+10. **Which environmental factors?** (step 9 as published, and the
+    whole-community alternative; extras 16-17). Mantel, partial Mantel and
+    MRM with year strata; forward selection; variation partitioning into
+    environment, space and time. States plainly that the paper's
+    pair-subset Mantel on process shares is not reproduced.
+11. **Summary table.** Every published number from `published.csv` beside
+    mieco's, with the expected agreement (exact, seed-like, approximate)
+    for each.
+12. **Methods paragraph and references.**
+
+## Open questions for the user
+
+1. **Ship before `icamp()`?** The paper's headline (iCAMP shares, bins)
+   needs item 124, the highest-effort open item. Options: (a) wait;
+   (b) publish now as a workflow guide whose reproduction is QPEN, NP and
+   the environment sections, with the iCAMP section reading the authors'
+   per-pair file; (c) move item 124 (and 119, its prerequisite) up the
+   TODO order.
+2. **Licence of the data files.** The OTU table, tree, environment,
+   coordinates and per-pair iCAMP output come from a GPL-2.0 repository;
+   the taxonomy and bins come from the Source Data workbook (CC BY 4.0 as
+   journal supplementary data, though the GitHub copy sits under GPL-2).
+   Redistributing them in mieco's MIT-licensed repository with attribution
+   and a GPL-2 notice in the data folder is allowed by GPL-2 for data
+   files, but the user should decide; the alternative is for the article
+   to download them at build time (small files, about 2.5 MB). The same
+   question applies to microeco's data (GPL-3) if the alternative is used.
+3. **Which dataset?** This outline picks the Ning 2020 grassland data
+   (open paper, published numbers). The microeco wetland set (90 samples,
+   three habitats, real geography and soil chemistry, but a paywalled paper
+   with no assembly numbers) suits networks and environment-space
+   partitioning better; the Ning 2024 groundwater set suits a later
+   stress-gradient guide. Keep one guide, or plan a second "mechanism
+   block on a spatial gradient" guide on one of them?
+4. **Env variable names.** The meanings of AST/SST/AAT/SAT, ABC3/ABC4/ABT,
+   PRn, SMoi/AMoi, SPr/APr and SSPEI/ASPEI were read from Fig. 5 labels;
+   confirm against Supplementary Table 2 (in the paper's supplementary
+   PDF, not read here) and approve the renamed columns.
+5. **Use of the Source Data workbook** (2 MB) only at prep time, with the
+   target numbers copied into `published.csv`: is that acceptable, or
+   should the article cite the workbook and not ship a copy of its numbers?

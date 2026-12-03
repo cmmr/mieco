@@ -1,0 +1,253 @@
+---
+title: "Machine learning: classifying disease from 16S profiles"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_machine_learning.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A reproduction of Duvallet et al. (2017, Nat Commun)
+  per-dataset random-forest AUCs and univariate genus tests on three
+  MicrobiomeHD datasets (Gevers 2014 Crohn's disease, Baxter 2016
+  colorectal cancer, Schubert 2014 C. difficile and non-CDI diarrhoea),
+  and a best-practice guide to classifiers on microbiome tables
+  (leakage-free cross-validation, AUROC with AUPRC, unbalanced classes,
+  random forest against penalized regression).
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none for the reproduction (it is random
+  forests and Kruskal-Wallis tests, both in mieco).
+- **Optional prerequisites:** item 110 (`elastic_net()`, the lasso /
+  elastic net on log or CLR features; the guide's second model family),
+  item 111 (precision-recall curves and AUPRC; needed for the unbalanced
+  Gevers set, 146 cases to 16 controls). The best-practice half of the
+  guide is thin without both; consider them blocking for that half.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| L1/L2 logistic regression on log or CLR genus abundances, cross-validated (Topcuoglu 2020; SIAMCAT) | `elastic_net()` | item 110, `plans/elastic_net.md` | No for the reproduction; yes for the "which model" section. `coda_lasso()` (log-contrast lasso) is available now and is shown either way |
+| AUPRC and precision-recall curves | `plot_pr()`, `auprc` | item 111, `plans/pr_curves.md` | No for the reproduction; the article needs it to make its point about class imbalance (Gevers: kappa 0 at AUC 0.71) |
+| ROC curve of a `coda_lasso()` / `elastic_net()` fit | `roc` on the lasso results and `plot_roc()` for them | not planned (item 111 adds `pr` to them but `MIECO_PLOTS` gives `plot_roc` only to `random_forest`) | No: compute the ROC from `attr(fit, 'fitted')$cv_link` in base R meanwhile |
+| Duvallet's "interpolated" AUC (mean of per-fold ROC curves on a 100-point FPR grid, then the area) | a fold-averaged ROC | not planned; base R on `fit$predictions` (it has `fold`) | No: exact on the pooled out-of-fold predictions otherwise, 0.01-0.02 apart |
+| Repeated (nested) cross-validation | repeated folds | not planned; loop over seeds in the article | No |
+| Cohen's kappa of the cross-validated predictions (Duvallet Supplementary Table 4) | kappa from `fit$confusion` | base R, 3 lines | No |
+
+## Source
+
+- **Paper.** Duvallet C, Gibbons SM, Gurry T, Irizarry RA, Alm EJ
+  (2017). Meta-analysis of gut microbiome studies identifies
+  disease-specific and shared responses. *Nature Communications* 8:1784.
+  doi:10.1038/s41467-017-01973-8. PMC5716994, **CC BY 4.0**.
+- **Data.** MicrobiomeHD, Zenodo 569601 (29 `.tar.gz` archives, 143 MB),
+  **CC BY-NC 4.0**: reuse with attribution, non-commercial only.
+  Committing a trimmed derived copy to this public repository is a
+  question for the user (see "Open questions"): mieco's own licence
+  permits commercial use, so mixed-licence data in the repo must be
+  marked, or the article must download at build time.
+- **Authors' code.** github.com/cduvallet/microbiomeHD (Python 2,
+  scikit-learn; `Makefile` drives `src/data/clean_otu_and_metadata.py`,
+  `src/analysis/classifiers.py`, `src/analysis/get_qvalues.py`).
+  `final/tables/table5.classifier_results.md` has every dataset's AUC,
+  Fisher p and kappa; `final/supp-files/file-S1.qvalues.txt` has the
+  signed q-value of every genus in every dataset (298 genera x 30
+  datasets); `file-S5.effects.txt` the log2 fold changes. Licence of the
+  repo not checked.
+- **Original study (context only).** Gevers D, Kugathasan S, Denson LA,
+  et al. (2014). The treatment-naive microbiome in new-onset Crohn's
+  disease. *Cell Host & Microbe* 15:382-392.
+  doi:10.1016/j.chom.2014.02.005. PMC4059512 (free on PMC, but not in
+  Europe PMC's open full-text API; the PMC page, the Cell page and the
+  eScholarship PDF all refused automated fetches, so **its numbers were
+  not read**). Its headline classifiers used ileal and rectal biopsies;
+  MicrobiomeHD keeps only the stool samples, so Gevers' own AUCs are
+  not reproducible from these files.
+
+## Data preparation
+
+For the data session:
+
+- **Sources** (`https://zenodo.org/records/569601/files/<archive>`):
+  `ibd_gevers_2014_results.tar.gz` (13.3 MB), `crc_baxter_results.tar.gz`
+  (17.8 MB), `cdi_schubert_results.tar.gz` (2.4 MB). Each archive holds
+  `<id>.metadata.txt` (tab-separated; the label column is
+  `DiseaseState`: controls `H` or `nonIBD`, cases `CD`, `CRC`, `CDI`,
+  `nonCDI`; other columns vary by study, and Gevers' include the sample
+  location), `RDP/<id>.otu_table.100.denovo.rdp_assigned` (OTUs at 100%
+  identity, USEARCH, with RDP taxonomy at confidence 0.5 in the OTU ids;
+  tab-separated, OTUs in rows), `<id>.otu_seqs.100.fasta`, and
+  `summary_file.txt`. Open with `untar()` and `read.delim()`. Some
+  samples have metadata but no sequences and vice versa.
+- **Cleaning, as Duvallet's `clean_otu_and_metadata.py` and Methods:**
+  keep stool samples only (Gevers: `sample_location == 'stool'`; the
+  yaml `db/dataset_info.yaml` lists each dataset's condition); keep the
+  two classes (Baxter: drop adenomas, keep `H` and `CRC`; Schubert: `H`,
+  `CDI`, `nonCDI`); remove samples with 100 reads or fewer, OTUs with
+  fewer than 10 reads, OTUs present in fewer than 1% of samples, then
+  samples with 100 reads or fewer again; relative abundance = OTU reads
+  / sample total; collapse to genus by summing, discarding OTUs not
+  annotated at genus. Expected sizes (Duvallet Table 1): Gevers 16
+  non-IBD / 146 CD; Baxter 172 H / 120 CRC; Schubert 154 H / 93 CDI /
+  89 non-CDI.
+- **Files to produce** in `vignettes/articles/guide_machine_learning/`.
+  All count tables have **samples in rows** (mieco's default
+  `margin = 1`), row names = sample ids matching `metadata.csv`'s
+  `sample` column; every call sketch below uses the default margin.
+  - `counts_<id>.rds` for `gevers`, `baxter`, `schubert`: integer
+    matrix, samples x genera (the genus sums of the cleaned OTU reads),
+    plus one column `unassigned` (reads of OTUs without a genus), so that
+    row sums are the sample totals and `counts / rowSums(counts)` (then
+    dropping `unassigned`) is exactly Duvallet's genus relative
+    abundance. Column names: the genus (`g__Faecalibacterium` style
+    shortened to `Faecalibacterium`).
+  - `taxonomy.csv`: `feature`, `kingdom`, `phylum`, `class`, `order`,
+    `family`, `genus`, one row per genus over the three datasets.
+  - `metadata.csv`: `sample`, `dataset` (gevers / baxter / schubert),
+    `disease` (`DiseaseState`), `case` (TRUE / FALSE), and only covariates
+    the article uses (to be chosen after the data session reports what
+    each metadata file holds; e.g. age, sex, antibiotics for Gevers).
+  - `published.csv`: Duvallet's AUC, Fisher p and kappa for the four
+    comparisons (table5) and `qvalues.csv`: the signed q-values of
+    file-S1 for the four columns (`ibd_gevers`, `crc_baxter`,
+    `cdi_schubert`, `noncdi_schubert`).
+  - `prepare_data.r`: downloads the three archives, applies the cleaning
+    above, writes the files.
+- **Size budget:** genus tables are small (a few hundred genera, a few
+  hundred samples): well under 1 MB in total, xz-compressed.
+- **Gotchas:**
+  - Licence: CC BY-NC 4.0 (above).
+  - Gevers in MicrobiomeHD is the stool subset only (16 non-IBD controls
+    vs 146 CD after cleaning), not the RISK biopsy cohort; with 90% cases
+    the forest predicts CD for everyone (Duvallet: kappa 0, Fisher
+    p = 1, AUC 0.71). That is the lesson, not a bug.
+  - The genus relative abundances are over all reads, not only the
+    genus-annotated ones: keep `unassigned` in the denominator.
+  - OTU ids carry the RDP lineage; the data session must parse it.
+  - No tree (sequences are in the archives; building one is out of
+    scope).
+
+## Analysis chain
+
+Duvallet's order for each dataset, then guide extras. `rel` is the
+genus relative abundance (samples as rows), `y` the case label.
+
+1. **Random-forest classifier per dataset** (Fig. 1a, Supplementary Fig.
+   1, Supplementary Table 4 = `table5.classifier_results.md`):
+   scikit-learn `RandomForestClassifier(n_estimators = 1000)`, other
+   defaults; `StratifiedKFold(5, shuffle = True, random_state = 12345)`;
+   AUC of the mean interpolated ROC over folds; confusion matrix summed
+   over folds, Fisher's exact p and Cohen's kappa. Published:
+
+   | dataset | controls / cases | AUC | Fisher p | kappa |
+   |---|---|---|---|---|
+   | Gevers 2014, IBD | 16 non-IBD / 146 CD | 0.71 | 1 | 0 |
+   | Baxter 2016, CRC | 172 H / 120 CRC | 0.77 | 5.4e-16 | 0.43 |
+   | Schubert 2014, CDI | 154 H / 93 CDI | 0.99 | 8.7e-49 | 0.88 |
+   | Schubert 2014, non-CDI | 154 H / 89 non-CDI | 0.98 | 6.3e-38 | 0.79 |
+
+   Other CRC sets for context: Zeller 0.82, Wang 0.90, Chen 0.78. The
+   paper: AUC > 0.7 for at least one dataset of every disease except
+   arthritis and Parkinson's; random-forest settings had no significant
+   effect on AUC (Supplementary Figs. 12-13).
+   - mieco: `fit <- random_forest(rel, y, n_trees = 1000, n_folds = 5, norm = 'none', seed = 1)`
+     (`max_features = NULL` is scikit-learn's classifier default,
+     `'sqrt'`);
+     `fit$performance['auc']`; `plot_roc(fit)`; `plot_heatmap(fit)` for
+     the confusion matrix; kappa and `fisher.test(fit$confusion)` in base
+     R; `plot(fit)` for importances (`plot_bar()`).
+   - Agreement: approximate. Different folds and random draws (PCG vs
+     numpy), and mieco's AUC is from pooled out-of-fold probabilities,
+     Duvallet's from fold-averaged interpolated curves. Expect within
+     about 0.02-0.03 on Baxter and Schubert; Gevers (16 controls) may
+     move more. Show a spread over 10 seeds.
+2. **Univariate Kruskal-Wallis per genus, BH FDR** (Fig. 1b, Fig. 2;
+   file-S1): `scipy.stats.mstats.kruskalwallis` on genus relative
+   abundances, BH within dataset; sign = higher mean in cases or
+   controls. Published counts of genera at q < 0.05 (file-S1): Gevers 14
+   of 135 tested; Baxter 16 of 163; Schubert CDI 73 of 120; Schubert
+   non-CDI 73 of 120 (different genera). CRC genera consistently
+   case-enriched across studies: Fusobacterium, Porphyromonas,
+   Peptostreptococcus, Parvimonas, Enterobacter.
+   - mieco: no Kruskal-Wallis DA test exists (`list_da_tests()`), but
+     `alpha_kruskal()` tests each column of a matrix:
+     `kw <-alpha_kruskal(rel, 'disease', data = meta)`, then
+     `p.adjust(kw$p_value, 'BH')` (one row per genus; R's tie-corrected
+     chi-square, as scipy's). For the volcano plot and effect sizes,
+     `da_wilcoxon(rel, 'disease', data = meta, norm = 'none', p_adjust = 'BH')`
+     and `plot_volcano()` (normal approximation with continuity
+     correction, so its p-values differ slightly from KW's).
+   - Agreement: exact (same table, same deterministic test), up to which
+     genera are dropped as constant.
+3. **Alpha diversity** (Supplementary Figs. 6-8): Shannon, Simpson and
+   Chao1 on the 100% OTU relative abundances (scikit-bio). No consistent
+   loss of diversity except diarrhoea and perhaps IBD. Optional (needs
+   the OTU tables, not the genus tables); `alpha_div()` and
+   `alpha_wilcoxon()`.
+4. **Guide extra: which model.** On Baxter (balanced) and Gevers
+   (unbalanced):
+   - `coda_lasso(counts[, genera], y, n_folds = 5, pseudocount = 0.5)`
+     (log-contrast lasso; `attr(fit, 'performance')['cv_auc']`,
+     `plot_signature()`, `plot_cv()`);
+   - `elastic_net(counts, y, norm = 'clr', n_folds = 5)` (item 110) and
+     `norm = 'log'` (SIAMCAT's);
+   - random forest from step 1;
+   - one table of CV AUROC (and AUPRC, item 111) per model, over 10
+     seeds; Topcuoglu et al. (2020) found L2 logistic regression as good
+     as random forests and easier to interpret.
+5. **Guide extra: class imbalance.** Gevers with `class_weight =
+   'balanced'`, the AUPRC baseline (the case share, 0.90), kappa and
+   balanced accuracy (`fit$performance['balanced_accuracy']`); why AUROC
+   0.71 with kappa 0 means the default 0.5 threshold is useless here.
+6. **Guide extra: leakage.** Selecting genera with step 2's tests on the
+   whole table, then cross-validating, against selection inside each
+   fold (a loop over `fit$predictions$fold`); the inflated AUC shows why
+   (37.7% of 2018-2019 predictive models selected features with LEfSe
+   first; Kleine Bardenhorst 2021).
+7. **Guide extra: confounders.** `permanova(bray(rel), ~ disease + <covariates>, data = meta, by = 'margin')`
+   and `permdisp()` before modelling, with the covariates the Gevers
+   metadata provide (e.g. antibiotics).
+8. **Optional: cross-dataset transfer.** Train on Baxter, predict Zeller
+   (both CRC; genera matched by name): `predict(fit, counts = rel_zeller, type = 'prob')`.
+   Needs `crc_zeller` (11.8 MB archive) too; ask the user.
+
+## Article outline
+
+1. **The question.** How well can a 16S genus profile tell cases from
+   controls, and how do you know the number is honest? (Steps 1, 5.)
+2. **Loading the data.** Three MicrobiomeHD datasets, genus relative
+   abundances with the unassigned share kept in the denominator; class
+   counts. Licence note.
+3. **A random forest per dataset.** Reproduce Duvallet's AUCs, kappa and
+   Fisher p; ROC curves; importances. (Step 1.)
+4. **What the forest found vs univariate tests.** Kruskal-Wallis per
+   genus, volcano plot, overlap of top importances with significant
+   genera. (Step 2.) Better practice: covariate-adjusted DA beside the
+   rank test where covariates exist.
+5. **When AUROC misleads.** Gevers' 146 : 16 imbalance; AUPRC, kappa,
+   balanced accuracy, class weights. (Step 5.)
+6. **Choosing a model.** Random forest, coda-lasso, elastic net on CLR
+   or log; repeated CV; interpretation. (Step 4.)
+7. **Keeping selection inside cross-validation.** (Step 6.)
+8. **Confounders and transfer** (optional). (Steps 7, 8.)
+9. **What matched.** Published vs mieco numbers.
+
+## Open questions for the user
+
+1. **CC BY-NC data in the repo.** MicrobiomeHD is non-commercial. Commit
+   the trimmed genus tables (under 1 MB) with a licence note in the
+   folder, or have the article download the three archives at build time
+   (33.5 MB) and cache them?
+2. **Datasets.** Gevers (stool, unbalanced) plus Baxter and Schubert as
+   proposed? Or swap Schubert for Goodrich 2014 obesity (AUC 0.67, 22 MB)
+   to show a hard case, or add Zeller for the transfer section?
+3. **Items 110 and 111.** Should they land before this article? The
+   reproduction does not need them; the best-practice sections do.
+4. **ROC for the lasso models.** Add a `roc` field and `plot_roc()`
+   support to `coda_lasso()` / `elastic_net()` alongside item 111's `pr`?
+5. **Gevers' own RISK results.** Not reproducible from MicrobiomeHD
+   (stool only). Worth a separate download of the biopsy data (Qiita
+   1939 / SRP040765, unverified), or leave Gevers' biopsy classifiers out?

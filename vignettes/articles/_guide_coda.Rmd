@@ -1,0 +1,422 @@
+---
+title: "Compositional data analysis: the treatment-naive Crohn's disease microbiome"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_coda.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A compositional-data-analysis (CoDA) workflow guide
+  (zeros, log-ratio transforms, Aitchison and robust Aitchison
+  ordination, ALDEx2-style and ANCOM-family DA with a sensitivity check,
+  the microbial dysbiosis index as a log ratio, log-ratio signatures,
+  proportionality) on the RISK cohort of Gevers et al. (2014, Cell Host
+  & Microbe). It compares with Gevers' reported taxa and dysbiosis
+  index, with Duvallet et al.'s (2017) MicrobiomeHD re-analysis of the
+  same stool data, and, for the signature step, reproduces selbal
+  (Rivera-Pinto et al. 2018) and coda4microbiome (Calle et al. 2023),
+  which both used a **genus-level RISK biopsy table** (975 samples, 48
+  genera) shipped in their packages.
+- **Data:** not prepared (see "Data preparation"). Two tables of the
+  same study are proposed: the MicrobiomeHD stool OTU table (with
+  PCDAI, antibiotics and Gevers' per-sample family abundances) and the
+  selbal / coda4microbiome `Crohn` genus table (biopsies; the published
+  CoDA numbers). The user decides (see "Open questions").
+- **Blocking prerequisites:** none. Every step has a mieco function;
+  `log_ratio()` is the MD-index, `coda_lasso_pairwise()` follows
+  coda4microbiome's `coda_glmnet()`, and `balance()` evaluates selbal's
+  published balance.
+- **Optional prerequisites:** selbal's forward balance search (not
+  planned); `elastic_net()` (item 110) for Gevers' own classifier
+  (L1-penalised logistic regression on genus abundances);
+  `dysbiosis_score()` (item 115) only for its documentation of the
+  MD-index; `assoc_spearman()` (item 108) for a correlation network
+  beside proportionality.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| selbal's balance search (Rivera-Pinto et al. 2018, Fig and Table 1 on the Crohn data) | forward selection of a two-group balance with CV | Considered, not added (TODO.md "Workflow review batch": 184 citations and falling, 77 mentions, repository without a licence) | No: `balance()` computes the published 12-taxon balance and its AUC; `coda_lasso()` and `coda_lasso_pairwise()` are the signature methods the guide teaches |
+| Gevers' classifier (Fig 4: L1 logistic regression on normalised genus abundances, 5-fold CV; ileum AUC 0.85, rectum 0.78, stool 0.66) | lasso logistic regression on log or relative features | item 110, `plans/elastic_net.md` | No: optional; `coda_lasso(l1_ratio = 1)` is the log-contrast (compositional) version and is shown instead |
+| MD-index documentation | `dysbiosis_score()` | item 115, `plans/dysbiosis_score.md` ("the MD-index is already `log_ratio()`") | No: `log_ratio()` now |
+| Spearman network beside proportionality (Gevers used CCREPE on ileal samples) | `assoc_spearman()` with tested edges | item 108 | No: optional; `rho_p()` with `assoc_network(threshold = )` is the compositional network |
+| A phylogeny for `philr()` and UniFrac | a tree of the OTUs | Data: MicrobiomeHD ships OTU sequences but no tree; tree building is not in mieco. A **taxonomy tree** (unit branch lengths) built in `prepare_data.r` serves PhILR, as several PhILR users do | No: PhILR section runs on the taxonomy tree, labelled as such |
+| MaAsLin (v1) with a subject random effect on biopsies, Gevers' primary DA | biopsy OTU tables | Data: MicrobiomeHD has stool only; biopsies are in Qiita study 1939 (large) | No: compare directions only |
+
+## Source
+
+- **Paper.** Gevers D, Kugathasan S, Denson LA, Vazquez-Baeza Y, Van
+  Treuren W, Ren B, Schwager E, Knights D, Song SJ, Yassour M, Morgan XC,
+  Kostic AD, Luo C, Gonzalez A, McDonald D, Haberman Y, Walters T, Baker
+  S, Rosh J, Stephens M, Heyman M, Markowitz J, Baldassano R, Griffiths
+  A, Sylvester F, Mack D, Kim S, Crandall W, Hyams J, Huttenhower C,
+  Knight R, Xavier RJ (2014). The treatment-naive microbiome in new-onset
+  Crohn's disease. *Cell Host & Microbe* 15(3): 382-392.
+  doi:10.1016/j.chom.2014.02.005. PMID 24629344, PMC4059512 (NIH author
+  manuscript). **Not open access** ("(c) 2014 Elsevier Inc. All rights
+  reserved"; PMC allows reading and text mining). Quote numbers only.
+  Supplementary Tables S1-S2 (MaAsLin coefficients and q values) sit
+  behind PMC's bot check and Cell's 403 and were **not read**. 16S data:
+  BioProjects PRJNA237362, PRJNA205152; SRA SRP040765; Qiita study 1939
+  (EBI ERP015241).
+- **MicrobiomeHD.** Duvallet C, Gibbons SM, Gurry T, Irizarry RA, Alm EJ
+  (2017). Meta-analysis of gut microbiome studies identifies
+  disease-specific and shared responses. *Nature Communications* 8:1784.
+  doi:10.1038/s41467-017-01973-8. PMC5716994, CC BY 4.0. Data: Zenodo
+  concept doi:10.5281/zenodo.797943; v1 record 569601, v2 record 840333
+  (cited by the paper), v3 record 1146764 (latest; adds a README per
+  folder, drops `quality_control/`). **Licence CC BY-NC 4.0** on every
+  version: redistributing a derived copy in this public repository is
+  allowed only for non-commercial use, which conflicts with an MIT
+  package repository. **Flag for the user.** Code:
+  github.com/cduvallet/microbiomeHD (no licence file found).
+- **selbal / coda4microbiome Crohn data.** Rivera-Pinto J, Egozcue JJ,
+  Pawlowsky-Glahn V, Paredes R, Noguera-Julian M, Calle ML (2018).
+  Balances: a new perspective for microbiome analysis. *mSystems* 3(4):
+  e00053-18. PMC6050633, CC BY 4.0; package malucalle/selbal 0.1.0,
+  GPL-3, dataset `Crohn`. Calle ML, Pujolassos M, Susin A (2023).
+  coda4microbiome: compositional data analysis for microbiome
+  cross-sectional and longitudinal studies. *BMC Bioinformatics* 24:82.
+  PMC9990256, CC BY 4.0; CRAN coda4microbiome 0.2.4 (2024-07-17), **MIT**,
+  datasets `x_Crohn`, `y_Crohn`. Both datasets cite Gevers 2014 and Qiita
+  1939 and state no separate data licence.
+
+## Data preparation
+
+For the data session:
+
+- **Sources.**
+  1. MicrobiomeHD `ibd_gevers_2014_results.tar.gz` (v2:
+     `https://zenodo.org/api/records/840333/files/ibd_gevers_2014_results.tar.gz/content`,
+     13,326,306 B, md5 8fccf6a82c628a5f5d414e98bc750aa1; v3: record
+     1146764, 13,251,376 B, md5 10ba9aeeb1894bddc8f712fa8ad4578c). Use
+     v2, the version the paper analysed, unless v3's README reports a
+     data change. Contents (from a third-party extracted copy):
+     - `ibd_gevers_2014.metadata.txt` (181,390 B): tab-separated, 1,040
+       rows; columns `sample, subject, AB_exposure` (NoAB / YesAB),
+       `Diagnosis` (CD / Not IBD), `PCDAI` (blank for controls), `race`,
+       `sample_location` (stool / Rectum / Terminal Ileum), `DiseaseState`
+       (CD / nonIBD), and Gevers' per-sample relative abundances of 13
+       taxa: Erysipelotrichaceae, Neisseriaceae, Clostridiales,
+       Pasteurellaceae, Bifidobacteriaceae, Fusobacteriaceae,
+       Veillonellaceae, Enterobacteriaceae, Micrococcaceae,
+       Verrucomicrobiaceae, Gemellaceae, Coriobacteriaceae, Bacteroidales
+       (all ten MD-index taxa among them).
+     - `RDP/ibd_gevers_2014.otu_table.100.denovo.rdp_assigned` (75.1 MB
+       uncompressed): tab-separated, **OTUs in rows**, samples in
+       columns, header row starting with an empty cell; row ids are full
+       RDP lineages ending in the de-novo id
+       (`k__Bacteria;p__Firmicutes;...;g__Marvinbryantia;s__;d__denovo84068`).
+       About 110,000 OTUs (100% de novo, USEARCH; RDP confidence 0.5) x
+       **285 stool samples** (197 `SKSTL*`, 63 `SKBSTL*`, 7 `RS-STL*`,
+       18 like `13-158S`). No biopsies.
+     - `otu_seqs.100.fasta`, `summary_file.txt` and others: not needed.
+  2. selbal's `Crohn` (`data/Crohn.rda`, about 83 KB, in
+     github.com/malucalle/selbal) or coda4microbiome's `x_Crohn`,
+     `y_Crohn` (CRAN; `x_Crohn` equals selbal's counts + 1 in every
+     cell). 975 samples x 48 genera, counts with 28.79% zeros (selbal);
+     `y`: CD 662, no 313. Row names `1939.<sample>`; Greengenes genus
+     names (`g__Roseburia`, `f__Enterobacteriaceae_g__`,
+     `o__Clostridiales_g__`). Prefer selbal's copy (it keeps the zeros);
+     cite coda4microbiome's (MIT) as the licensed source of the same
+     values (see "Open questions").
+- **Files to produce** in `vignettes/articles/guide_coda/`:
+  - `counts.rds`: integer matrix, **samples x genera**, MicrobiomeHD stool
+    samples after Duvallet's cleaning (below), OTUs summed to RDP genus
+    (unassigned genera summed into their family as `f__<family>_g__`,
+    so no reads are dropped; record that choice). `saveRDS(version = 2)`.
+  - `counts_otu.rds` (optional, only if under budget): the cleaned OTU
+    table, samples x OTUs, for the zero-pattern and RPCA sections.
+  - `metadata.csv`: `sample`; `subject`; `disease` (`nonIBD`, `CD`, in
+    that level order); `antibiotics` (`NoAB`, `YesAB`); `pcdai` (numeric,
+    NA for controls); `race`; `depth` (reads before cleaning); and the
+    13 published family abundances as `gevers_<taxon>` columns.
+  - `taxonomy.csv`: `feature, kingdom, phylum, class, order, family,
+    genus` for the features of `counts.rds`.
+  - `tree.nwk`: a taxonomy tree of those features (`ape::as.phylo(~
+    kingdom/phylum/class/order/family/genus, data = tax)`, unit branch
+    lengths), for `philr()`.
+  - `crohn_counts.rds` and `crohn_metadata.csv`: selbal's `Crohn`
+    counts (samples x 48 genera, integer, zeros kept) and `sample,
+    disease` (`no`, `CD`); optionally `sample_location` for the 567 rows
+    that match MicrobiomeHD's metadata after id normalisation (rectum
+    114 CD / 102 no, terminal ileum 206 / 145).
+  - `prepare_data.r`.
+- **Filtering to match MicrobiomeHD** (`src/data/clean_otu_and_metadata.py`,
+  `src/util`), in order: keep `sample_location == 'stool'`; keep samples
+  in both table and metadata; drop samples with <= 100 reads; drop OTUs
+  with < 10 reads in total; keep OTUs present in > 1% of samples; drop
+  samples with <= 100 reads again. Duvallet then divided by sample
+  totals and collapsed to genus, discarding OTUs without a genus. With
+  exact id matching this leaves **162 samples (146 CD, 16 nonIBD)**
+  (Duvallet Table 1; median 9,773.5 reads). Of the 285 sequenced stool
+  samples, 123 are lost to id mismatches alone: `13-158S` against
+  `13-158.S` in the metadata, and the `SKBSTL*` ids absent from it.
+  **Decide** (open question): reproduce Duvallet's 162, or normalise ids
+  (`gsub('.', '', id, fixed = TRUE)` on both sides) to recover more
+  controls. Gevers' own stool set was 199 samples (Fig 4) and Zenodo
+  lists 224 CD and 31 controls.
+- **Size budget:** the genus table (a few hundred genera x ~160-260
+  samples) and the Crohn table are tiny. The OTU table after cleaning
+  may be a few thousand OTUs; include it only if under ~3 MB.
+- **Gotchas:**
+  - Controls are non-IBD children with symptoms, not healthy children;
+    Duvallet excluded Gevers from his "healthy vs disease" analyses for
+    that reason.
+  - Only 16 controls in Duvallet's stool set: every two-group test is
+    badly unbalanced (his random forest predicted every sample as CD:
+    kappa 0).
+  - The Crohn table's rows are biopsy samples, not individuals (458
+    subjects among the 567 rows matched; the remaining 408 rows are
+    probably other Qiita 1939 samples); both papers describe them as
+    "975 individuals".
+  - Antibiotic exposure: all 73 `YesAB` rows are CD (stool: 37 of 224
+    CD), so antibiotics and disease are partly confounded.
+
+## Analysis chain
+
+First what Gevers et al. did (for comparison), then the CoDA chain.
+
+**What the paper reported (for the comparison table).**
+
+- Cohort: 447 CD and 221 non-IBD children (668), 28 centres; 1,321
+  samples: 630 ileal biopsies, 387 rectal biopsies, 304 stool; V4
+  MiSeq, QIIME 1.7.0 closed-reference OTUs; 45.5M reads (mean 29,915).
+- Unweighted UniFrac PCoA (Fig 1A; PC1 9%, PC2 4%, PC3 3%): samples
+  separate by sample type and richness, not by disease; no PERMANOVA.
+- MaAsLin on mucosal samples (subject random effect; diagnosis,
+  ulceration, ileal involvement, PCDAI, location, age, gender, race,
+  antibiotics). **Increased in CD:** Enterobacteriaceae, Pasteurellaceae
+  (*Haemophilus*), Fusobacteriaceae, Neisseriaceae, Veillonellaceae,
+  Gemellaceae. **Decreased:** Bacteroidales, Clostridiales (*Faecalibacterium*,
+  *Roseburia*, *Blautia*, *Ruminococcus*, *Coprococcus*, *Bacteroides*),
+  Erysipelotrichaceae, Bifidobacteriaceae. Coefficients and q values only
+  in Table S2A (not read).
+- Stool-only MaAsLin (Table S2B): *Streptococcus* up; *Dorea*, *Blautia*,
+  *Ruminococcus* down, all below 0.1% mean abundance. MicrobiomeHD's
+  curated list (file S4) gives q values: higher in CD *Streptococcus*
+  0.0886, Streptococcaceae 0.0790, Bacilli 0.0659, Lactobacillales 0.0536;
+  lower in CD Lachnospiraceae 0.0475, *Ruminococcus* 0.0142 and 0.0578,
+  Coriobacteriaceae 0.0522, *Dorea* 0.145, *Blautia producta* 0.00327,
+  *Ruminococcus torques* 0.0229.
+- **MD-index** (Fig 2C): log of [total abundance of the taxa increased in
+  CD] over [total abundance of the taxa decreased in CD]; correlates
+  positively with PCDAI and negatively with Chao1; richness drops when it
+  exceeds 1; higher with two or more positive serologic markers (P <
+  0.0001). Log base not stated.
+- Classifier (Fig 4): L1 logistic regression on genus abundances, 5-fold
+  CV: terminal ileum (425 biopsies) **AUC 0.85**, rectum (300) **0.78**,
+  stool (199) **0.66**.
+- Antibiotics: 57 of 447 CD (13%); they amplify the dysbiosis.
+- Duvallet 2017, `ibd_gevers` stool (162 samples): random forest (1,000
+  trees, 5-fold stratified CV, seed 12345, genus relative abundance)
+  **AUC 0.71**, Fisher P 1, Cohen's kappa 0; Kruskal-Wallis + BH on genus
+  relative abundance, **14 of 135 genera q < 0.05**: higher in controls
+  *Eubacterium* 0.00163, *Ruminococcus* 0.00163, *Roseburia* 0.00305,
+  *Pseudoflavonifractor* 0.00784, *Anaerosporobacter* 0.00899,
+  *Sporobacter* 0.0141, *Subdoligranulum* 0.0151, *Papillibacter* 0.0167,
+  *Methanobrevibacter* 0.0239, *Collinsella* 0.0239, *Ruminococcus2*
+  0.0373, *Hespellia* 0.0484; higher in CD *Acetanaerobacterium* 0.0484,
+  *Lactobacillus* 0.0495.
+
+**The CoDA chain.** `counts` = MicrobiomeHD stool genera; `crohn` = the
+selbal table.
+
+1. **Depth and zeros.** How sparse is the table, and are some zeros
+   structural (a genus absent from every control)?
+   - mieco: `zp <- zero_pattern(counts)`, `plot_heatmap(zp)`;
+     `structural_zeros(counts, groups = 'disease', data = meta)`.
+   - Published: Crohn table 28.79% zeros (selbal); nothing for the stool
+     table.
+   - Agreement: exact for the zero share.
+
+2. **Zero replacement.** `replace_zeros(counts, 'gbm')` (zCompositions'
+   default, what selbal's `zero.rep = 'bayes'` uses), against `'czm'` and
+   a pseudocount; show how the choice moves the clr values of rare
+   genera.
+   - Agreement: should match zCompositions `cmultRepl(method = 'GBM')`
+     (mieco's docs state the reference); no published target.
+
+3. **Log-ratio transforms.** `normalize(z, 'clr')`; `alr(z, denominator =
+   g)` with `g` a prevalent, low-variance genus (choose it with
+   `vlr()`: the genus whose log ratios to all others vary least);
+   `ilr(z)`; `philr(counts, tree = tree, pseudocount = 1)` on the
+   taxonomy tree (say it is a taxonomy tree).
+
+4. **Aitchison and robust Aitchison ordination.**
+   `ait <- aitchison(counts, pseudocount = 1)`; `pcoa(ait)`;
+   `rpca(counts)` (no zero replacement needed) and `pcoa_biplot()` or
+   the RPCA loadings; `plot_scatter(..., groups = 'disease', data =
+   meta)`. Then `permanova(ait, ~ antibiotics + disease, data = meta, by
+   = 'terms')` and `permdisp(ait, 'disease', data = meta)`, beside the
+   Bray-Curtis versions (`bray(counts)`; Duvallet and Gevers used
+   non-compositional views). No published target (Gevers reported no
+   PERMANOVA; the expected pattern is weak separation in stool).
+
+5. **ALDEx2-style DA.** `dirmult_ttest(counts, 'disease', data = meta)`
+   (Welch t-test and Wilcoxon on Dirichlet-instance clr values) and
+   `dirmult_lm(counts, ~ disease + antibiotics, data = meta, scale_sd =
+   0.5)` (ALDEx3-style scale uncertainty).
+   - Compare: the direction of every genus against Gevers' named taxa
+     (collapse effects to family / order with the taxonomy) and against
+     Duvallet's 14 genera. Expected agreement: directional and partial
+     (stool, 16 controls; Gevers' list is mucosal).
+   - `plot_volcano()`, `plot_effect()`.
+
+6. **ANCOM-family and linear-model DA, adjusted for antibiotics.**
+   `ancombc2(counts, ~ disease + antibiotics, data = meta)` (its
+   sensitivity analysis on by default); `linda(counts, ~ disease +
+   antibiotics, data = meta)`. With PCDAI among CD only: `linda(counts[cd,
+   ], ~ pcdai + antibiotics, data = meta[cd, ])`.
+   - `da_sensitivity(counts, 'linda', formula = ~ disease + antibiotics,
+     data = meta, pseudocounts = TRUE, zeros = TRUE)` and
+     `da_sensitivity(counts, 'dirmult_ttest', groups = 'disease', data =
+     meta, scale_sds = TRUE)`; `plot_heatmap()` of which genera survive
+     every setting. This is the guide's answer to "which method?": one
+     covariate-adjusted primary model, reported with its sensitivity.
+   - Agreement: no single published target; report overlaps.
+
+7. **The microbial dysbiosis index as a log ratio.**
+   ```r
+   up   <- tax$family %in% c('Enterobacteriaceae', 'Pasteurellaceae',
+             'Veillonellaceae', 'Fusobacteriaceae', 'Neisseriaceae',
+             'Gemellaceae')
+   down <- tax$order %in% c('Bacteroidales', 'Clostridiales') |
+           tax$family %in% c('Erysipelotrichaceae', 'Bifidobacteriaceae')
+   md   <- log_ratio(counts, numerator = up, denominator = down,
+                     pseudocount = 0.5)
+   plot_log_ratio(md, groups = 'disease', data = meta)
+   ```
+   Then: the published index recomputed from the metadata's `gevers_*`
+   columns (same taxa, Gevers' own abundances) and its correlation with
+   mieco's (expect Spearman r close to 1; the values differ by the log
+   base and pseudocount); Spearman correlation of the MD-index with
+   `pcdai` among CD (published: positive) and with richness (published:
+   negative; `alpha_div(counts, 'chao1')` is only indicative, since the
+   table was not rarefied); `alpha_wilcoxon(md, 'disease', data = meta)`.
+   - Agreement: rank agreement exact-ish with the published index;
+     direction of the PCDAI and richness correlations qualitative.
+
+8. **Proportionality instead of correlation.** On genera present in at
+   least half of the samples: `rho <- rho_p(counts[, prev])`,
+   `variation_array(counts[, prev])` and `plot_heatmap()`; a
+   proportionality network `assoc_network(rho, threshold = 0.6)` and
+   `plot_network()`, coloured by the MD-index groups. Gevers' CCREPE
+   network on ileal samples without antibiotics found **52%** of
+   significant edges were co-occurrence within a direction group and
+   **30%** co-exclusion between the groups: report the same two shares
+   for the rho network (qualitative comparison: stool against ileum,
+   rho against NC-score).
+
+9. **Log-ratio signatures on the Crohn table (reproduction).**
+   - selbal (Rivera-Pinto 2018): `selbal.cv` (5-fold x 10, 1-SE rule)
+     selected **12 genera**: numerator {*Roseburia*,
+     `o__Clostridiales_g__`, *Bacteroides*,
+     `f__Peptostreptococcaceae_g__`}, denominator {*Dialister*, *Dorea*,
+     `o__Lactobacillales_g__`, *Eggerthella*, *Aggregatibacter*,
+     *Adlercreutzia*, *Streptococcus*, *Oscillospira*}; CD has lower
+     scores; **apparent AUC 0.838, CV AUC 0.819**; the global balance
+     was the most frequent CV balance (36%). Table 1 (10 x 5-fold, median
+     number of taxa / mean CV AUC): selbal 12 / **0.8196**; DESeq2 33 /
+     0.7752; edgeR 34 / 0.7721; ANCOM 5 / 0.7125; ALDEx2 31 / **0.8156**.
+     mieco: `b <- balance(replace_zeros(crohn, 'gbm'), numerator = num,
+     denominator = den)` and its AUC against `disease` (base R:
+     `wilcox.test()` statistic / (n1 n0), or `plot_roc()` if it takes a
+     score and labels). Agreement: apparent AUC exact up to the zero
+     replacement (selbal replaced zeros by GBM before the balance); the
+     search itself is not in mieco.
+   - coda4microbiome (Calle 2023): `coda_glmnet()` (elastic net, alpha
+     0.9, `lambda.1se`) on all pairwise log ratios of `x_Crohn` (counts
+     + 1) selected **27 log ratios over 24 genera**; **apparent AUC 0.84,
+     CV AUC 0.82 (SD 0.0081)**. Fig 2 coefficients: *Roseburia* 0.33,
+     *Bacteroides* 0.16, `f__Peptostreptococcaceae_g__` 0.16,
+     `o__Clostridiales_g__` 0.11, *Anaerostipes* 0.06, *Bilophila* 0.04,
+     *Holdemania* 0.04, *Lachnospira* 0.04, *Prevotella* 0.03,
+     *Faecalibacterium* 0.01, *Turicibacter* 0.01, *Blautia* ~0;
+     *Collinsella* -0.02, *Clostridium* -0.02, *Sutterella* -0.02,
+     `f__Ruminococcaceae_g__` -0.03, `o__Lactobacillales_g__` -0.05,
+     *Dorea* -0.10, *Streptococcus* -0.11, *Oscillospira* -0.11,
+     *Dialister* -0.11, *Aggregatibacter* -0.12, *Eggerthella* -0.14,
+     *Adlercreutzia* -0.16 (positive = higher in controls, the model's
+     second level being `no`; check the sign convention).
+     mieco:
+     ```r
+     cl <- coda_lasso_pairwise(crohn + 1, y = 'disease', data = cmeta,
+                               l1_ratio = 0.9, select = '1se', seed = 1)
+     plot_signature(cl); plot_cv(cl)
+     ```
+     Agreement: approximate (CV folds are random, so lambda.1se and the
+     selected set move a little); expect most of the 24 genera, the same
+     signs, and CV AUC within about 0.01.
+   - coda-lasso (Lu, Shi and Li 2019; Susin et al. 2020 compared it with
+     selbal and clr-lasso): `coda_lasso(crohn, y = 'disease', data =
+     cmeta, select = '1se')`. Check whether Susin et al. (2020, NAR
+     Genomics and Bioinformatics, doi:10.1093/nargab/lqaa029) used the
+     Crohn data and, if so, add their numbers (not checked).
+   - `coda_dendrogram(crohn[, sig], groups = 'disease', data = cmeta)`
+     for the selected genera.
+
+10. **Signatures on the stool table (guide extra).** The same
+    `coda_lasso_pairwise()` on `counts` with `given = ~ antibiotics`,
+    compared with Gevers' stool AUC 0.66 and Duvallet's 0.71 (both
+    weak: stool carries less signal than biopsies, and controls are
+    few). `log_ratio_features(da_result, n = 5)` to build a Qurro-style
+    log ratio from the DA effects of step 6, and its AUC.
+
+11. **Ternary view (guide extra).** `plot_ternary(counts, parts =
+    list(up, down, NA), groups = 'disease', data = meta)`: the
+    MD-index's two groups and everything else as three parts, with
+    `center = TRUE` if most samples crowd a vertex.
+
+## Article outline
+
+1. **What the data answer.** Which bacteria distinguish children with
+   new-onset Crohn's disease from symptomatic controls, and how should
+   that be asked of compositional data? The RISK cohort, its sample
+   types, and why stool and biopsies tell different stories.
+2. **Loading the data.** The two prepared tables, what each is, and why
+   the article uses both (or one; per the user's decision).
+3. **Why compositional.** A short recap with a link to the
+   `compositional` article; no simulation here.
+4. **Zeros.** Steps 1-2.
+5. **Log-ratio coordinates.** Step 3: clr, alr (choosing a reference with
+   `vlr()`), ilr, PhILR on a taxonomy tree.
+6. **Compositional beta diversity.** Step 4: Aitchison PCoA and RPCA
+   beside Bray-Curtis; PERMANOVA adjusted for antibiotics; PERMDISP.
+7. **Differential abundance done compositionally.** Steps 5-6: ALDEx2-style
+   tests, ANCOM-BC2 and LinDA adjusted for antibiotics,
+   `da_sensitivity()`; agreement with Gevers' and Duvallet's lists.
+8. **The dysbiosis index is a log ratio.** Step 7, against the published
+   index and PCDAI.
+9. **Who goes with whom: proportionality.** Step 8.
+10. **Signatures.** Step 9: selbal's balance and the coda4microbiome
+    signature reproduced; coda-lasso; the dendrogram; step 10 on stool.
+11. **Three-part views.** Step 11 (optional).
+12. **What matched and what did not.** The comparison table.
+
+## Open questions for the user
+
+- **Licence (MicrobiomeHD, CC BY-NC 4.0).** A derived copy in an
+  MIT-licensed public repository is non-commercial only. Options:
+  (a) commit it with a CC BY-NC notice in the folder (pkgdown articles
+  are not part of the package); (b) have the article download the
+  archive at build time (13 MB, needs `untar()` only); (c) drop the
+  stool table and use only the Crohn genus table.
+- **Which table leads.** The Crohn genus table (975 biopsies, permissive
+  licence via coda4microbiome's MIT package, published CoDA numbers to
+  reproduce) could carry the whole guide, with the MicrobiomeHD stool
+  table only for the PCDAI, antibiotics and MD-index sections. Or the
+  reverse, as proposed above. Which?
+- **Crohn data licence.** selbal is GPL-3 and coda4microbiome MIT; the
+  data are the same values (coda4microbiome's are +1). Is taking them
+  from coda4microbiome under MIT (with citation) acceptable?
+- **Duvallet's 162 or more.** Reproduce MicrobiomeHD's id matching (162
+  samples, 16 controls) or normalise ids to recover more samples (better
+  analysis, no longer Duvallet's numbers)?
+- **Taxonomy tree for PhILR.** Acceptable, labelled as a taxonomy tree,
+  or leave PhILR out of this guide?

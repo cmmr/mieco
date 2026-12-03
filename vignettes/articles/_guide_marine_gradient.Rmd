@@ -1,0 +1,502 @@
+---
+title: "Marine gradients: what drives the global ocean microbiome (Tara Oceans)"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_marine_gradient.Rmd.
+-->
+
+## Status
+
+- **Kind:** both: a reproduction of the 16S miTAG analyses of Sunagawa
+  et al. 2015 (Science) and an environmental gradient workflow guide
+  (constrained ordination, forward selection, environment versus space).
+- **Data:** not prepared (see "Data preparation"). The two source files
+  were inspected on 2026-12-03 (miTAG table and companion workbook,
+  2.7 MB together); several published numbers were already re-derived
+  from them with base R in a scratch check (marked "checked" below).
+- **Blocking prerequisites:** none. Every headline miTAG result (depth
+  stratification, richness against depth and temperature, temperature as
+  the strongest partial-Mantel correlate) can be run with current mieco.
+- **Optional prerequisites:** 110 `elastic_net()` (the paper's
+  temperature-prediction model, Fig. 6), 114 `distance_decay()` (Fig. 4B
+  slope), 116 `vif()` (collinearity screen before CCA/RDA), 106 `dca()`
+  (gradient length before choosing CCA or RDA), 113
+  `varpart_hierarchical()` (individual importance of each variable set).
+  A permutation test for `cca()` is neither implemented nor planned (see
+  table).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| 9. Predict temperature from composition (Fig. 6B, Q^2 = 0.86) | Elastic-net regression (gaussian family) with supplied folds (ocean basin held out) | 110 `elastic_net()`, plans/elastic_net.md (signature has `family`, `folds`) | No. Ship with `random_forest()` regression (`folds = ocean_region`) and swap in `elastic_net()` when it lands. |
+| 6. Distance decay within ocean regions (Fig. 4B) | Slope of similarity on geographic distance, its Mantel-type test, slope comparison | 114 `distance_decay()`, plans/distance_decay.md | No. `mantel()` plus `mantel_correlogram()` show the same pattern now; add the slope when 114 lands. |
+| 12. Collinearity screen before CCA/RDA (guide extra) | VIF of constraints | 116 `vif()`, plans/vif.md | No. `forward_select()` is the better route and exists. |
+| 12. Gradient length to choose CCA versus RDA (guide extra) | DCA axis-1 length in SD units | 106 `dca()`, plans/dca.md (superseded; built last) | No. Optional aside. |
+| 13. Individual importance of environment, space, depth (guide extra) | Hierarchical partitioning (rdacca.hp) | 113 `varpart_hierarchical()`, plans/varpart_hierarchical.md | No. `varpart()` covers 2-4 sets. |
+| 12. Permutation test of a CCA model or axis (vegan `anova.cca()` on a CCA) | CCA test; `forward_select()` also only does RDA/db-RDA | **Not implemented, not planned** (plans/cca_ca.md line ~214 points users to vegan). In scope (constrained ordination statistics). Reference: ter Braak 1986 Ecology 67:1167; Legendre, Oksanen & ter Braak 2011 Methods Ecol Evol 2:269. | No. The guide tests with RDA/db-RDA (`permanova()`, `forward_select()`) and shows CCA descriptively. Flag to the user as a possible new TODO item. |
+| 10. Faith's PD and the PD-richness R^2 = 0.96 | A tree of the 35,650 SILVA OTUs | Not distributed (paper built it with LotuS from full-length SILVA sequences); building a tree is sequence processing, **out of scope** | No. Compare against the Faith PD column the paper ships in Table W8 instead. |
+
+## Source
+
+- **Paper:** Sunagawa S, Coelho LP, Chaffron S, Kultima JR, Labadie K,
+  Salazar G, et al. (Tara Oceans coordinators, Bork P). 2015. "Structure
+  and function of the global ocean microbiome." *Science*
+  348(6237):1261359. DOI 10.1126/science.1261359. PMID 25999513.
+- **Open access:** the journal version is **not** open access and is not
+  in PMC or Europe PMC (Europe PMC: `isOpenAccess = N`, no PMCID). The
+  Science supplementary PDF returned HTTP 403 to automated fetches. An
+  open author manuscript is on HAL: hal-01233742,
+  <https://hal.science/hal-01233742/file/Sunagawa_et_al_2015_preprint.pdf>
+  (also digital.csic.es 10261/117712). All numbers below come from that
+  manuscript; its wording differs slightly from the typeset paper in at
+  least one place (text says richness rises "from 4 to about 12 C", the
+  Fig. 4 caption "up to about 15 C"). **Check numbers against the
+  published version before publishing the article.** Cite the Science
+  DOI, never the manuscript.
+- **Data licence:** Zenodo record 24029786, "ocean-microbiome v1",
+  **CC BY 4.0** (published 2026-11-07 as the new home of the companion
+  files; the old ocean-microbiome.embl.de site redirects to
+  ocean-microbiome.org/v1, which links the Zenodo files and shows only
+  "(c) 2015 EMBL"). CC BY allows a trimmed copy in this repository with
+  attribution: cite the paper and the Zenodo DOI in the article and in
+  `prepare_data.r`.
+- **Analysis code:** none published. The Methods say vegan was used for
+  the (partial) Mantel tests and scikit-learn for the elastic net; the
+  companion page has only two command-line snippets for the gene catalog.
+- **Re-uses of the same table considered:** Lima-Mendez et al. 2015
+  (*Science* 348:1262073, not OA) built the plankton interactome from
+  these miTAG OTUs together with eukaryote V9 and virus data; its numbers
+  are about network edges across domains, not reproducible from this
+  table alone. Salazar et al. 2019 (*Cell*, PMC6912165, CC BY-NC-ND) uses
+  mOTUs and metatranscriptomes from a larger sample set, not this miTAG
+  table. Neither is a better target; Sunagawa 2015 stays the source.
+
+## Data preparation
+
+For the data session.
+
+### Sources
+
+| File | URL | Size | Format, how to read |
+|---|---|---|---|
+| `miTAG.taxonomic.profiles.release.tsv.gz` | <https://zenodo.org/records/24029786/files/miTAG.taxonomic.profiles.release.tsv.gz?download=1> | 1,475,037 bytes | Gzipped TSV. Columns 1-7: `Domain, Phylum, Class, Order, Family, Genus, OTU.rep`; then 139 sample columns named like `TARA_018_DCM_0.22-1.6`. 35,651 rows: row 1 is `undef ... unclassified` (miTAGs matching no OTU), then 35,650 OTUs (34,575 Bacteria, 1,075 Archaea) keyed by SILVA 115 accession in `OTU.rep` (unique). Integer counts. `read.delim(gzfile(f), check.names = FALSE)`. |
+| `OM.CompanionTables.xlsx` | <https://zenodo.org/records/24029786/files/OM.CompanionTables.xlsx?download=1> | 1,223,407 bytes | Excel; sheets README, Table W1-W8. Read with `readxl::read_excel(f, sheet = 'Table W8', na = c('', 'NA'))` (the prep script may use readxl; the article never does). |
+| (not needed) `16S.OTU.SILVA.reference.sequences.fna.gz` | same record | 10.7 MB | OTU sequences; only for building a tree, which is out of scope. |
+| (not needed) `mOTU.linkage-groups.relab.release.tsv` | same record | 0.99 MB | mOTU relative abundances; the paper's second taxonomic profile for Fig. 5B. Optional cross-check only. |
+
+Workbook sheets used:
+
+- **Table W1** (243 samples, 17 columns): sample label (matches the miTAG
+  column names), PANGAEA sample id (the key to W5 and W8), station, date,
+  latitude, longitude, sampling depth, environmental feature (ENVO text:
+  SRF, DCM, MIX, MES, some "& marine oxygen minimum zone"), size fraction,
+  Longhurst biome, IHO ocean region (MS, RS, IO, SAO, SO, SPO, NPO, NAO),
+  Longhurst province.
+- **Table W5** (139 rows + a Total row): miTAG count, richness (mean of
+  100 rarefactions), Chao1 (mean of 100), Shannon (mean of 100, natural
+  log). Total row: 14,129,971 miTAGs, richness 27,521.32, Chao1
+  37,469.73, Shannon 7.5379.
+- **Table W8** (243 rows, 37 columns, "associated metadata used for
+  analysis"): CTD means at the sampling depth (date, lat, long, depth,
+  temperature, salinity, oxygen, nitrate), bottle nutrients (NO2, PO4,
+  NO2NO3, Si), satellite PAR8d, Okubo-Weiss, Lyapunov exponent,
+  grad_SST_adv, retention, depths of MLD / max fluorescence / max N2 /
+  max O2 / min O2 / nitracline, miTAG richness, Faith PD, Chao, ACE,
+  Shannon, OG (functional) Shannon / richness / evenness, flow cytometry
+  counts, minimum generation time. Two footnote rows at the bottom.
+
+### Files to produce in `vignettes/articles/guide_marine_gradient/`
+
+- `counts.rds`: integer matrix, **139 samples x 35,651 features** (rows =
+  samples), rownames = the miTAG sample labels (equal to the `sample`
+  column of `metadata.csv`), colnames = `OTU.rep` (the first column named
+  `unclassified`). The TSV has features as rows, so transpose the count
+  columns (`t()`) before saving. `saveRDS(x, version = 2)`. Keep every
+  feature: the paper rarefied at 39,410, which is the smallest sample
+  total **including** the unclassified column (checked), and its richness
+  numbers count only OTUs, so the article drops the `unclassified` column
+  after rarefying (see Gotchas). Expect about 2 MB compressed; if over budget,
+  drop the 9,369 OTUs whose total over all samples is 1 only for the
+  beta-diversity sections, never before the rarefied richness step
+  (singletons change Chao1).
+- `metadata.csv`: one row per miTAG sample (139), columns:
+  - `sample`: the miTAG label, e.g. `TARA_018_DCM_0.22-1.6`.
+  - `station`: e.g. `TARA_018` (67 stations; note `TARA_148b`).
+  - `layer`: from the label: `SRF` (63), `DCM` (42), `MIX` (4), `MES` (30).
+  - `layer3`: the paper's three layers: `SRF` (63), `DCM` (DCM + MIX,
+    46: the paper's "46 epipelagic subsurface samples mostly from the
+    DCM"), `MES` (30). Factor levels in that order.
+  - `omz`: TRUE for the 9 mesopelagic samples W1 marks as oxygen minimum
+    zone (stations 037, 038, 039, 100, 102, 109, 110, 111, 145).
+  - `size_fraction`: `0.22-1.6` (36) or `0.22-3` (103).
+  - `ocean_region`: IHO code from W1 (IO 27, MS 12, NAO 21, NPO 16, RS 6,
+    SAO 19, SO 4, SPO 34).
+  - `biome`: Longhurst biome (Coastal 35, Polar 4, Trades 65, Westerlies 35).
+  - `province`: Longhurst province code.
+  - `latitude`, `longitude`, `depth_m`, `date` (ISO), `season`
+    (derived; see Open questions), `abs_latitude`.
+  - Environment from W8 (numeric, `NA` where W8 has the text "NA"):
+    `temperature`, `salinity`, `oxygen`, `nitrate`, `no2`, `po4`,
+    `no2no3`, `silicate`, `par8d`, `okubo_weiss`, `lyapunov`,
+    `grad_sst`, `retention`, `mld`, `depth_max_fluo`, `depth_max_n2`,
+    `depth_max_o2`, `depth_min_o2`, `nitracline`. Missing counts over
+    the 139 samples: salinity 3, oxygen 6, nitrate 26, NO2/PO4/NO2NO3/Si
+    8 each, PAR 26, Okubo-Weiss 11, Lyapunov 5, grad_SST 69, retention
+    5, max/min O2 depth 6, nitracline 18; temperature, depth and
+    coordinates complete.
+  - Published per-sample values to compare against: `pub_observed`,
+    `pub_chao1`, `pub_shannon` (W5), `pub_faith_pd`, `pub_ace` (W8),
+    `fc_bacteria` (W8 flow cytometry, cells/mL; used for the Fig. 3B
+    cell-density panel).
+  - `southern3`: TRUE for the samples of stations TARA_082, 084 and 085
+    (6 samples), the "three southern-most stations" the paper removed
+    from the distance correlations (identity checked: removing exactly
+    these reproduces the paper's temperature-oxygen R^2 values).
+- `taxonomy.csv`: `feature, domain, phylum, class, order, family, genus`
+  for all 35,651 rows; SILVA's `undef` written as empty (NA). No species.
+  499 rows are chloroplast lineages (Cyanobacteria class or order
+  "Chloroplast"); keep them, as the paper did.
+- No `tree.nwk` (not distributed).
+- `prepare_data.r`: downloads the two files, checks their MD5s (listed on
+  ocean-microbiome.org/v1/companion.html), joins W1 -> W5/W8 by PANGAEA
+  id, writes the three files above.
+
+### Filtering to match the paper
+
+- No sample is dropped: all 139 miTAG samples, minimum 39,410 miTAGs,
+  maximum 186,898.
+- Alpha diversity: rarefy to 39,410, 100 times; mean observed OTUs and
+  Chao1 (Methods; W5). Shannon in W5 is also a mean of 100.
+- Fig. 3A PCoA: Bray-Curtis on relative abundances (total-sum
+  normalized), all 139 samples.
+- Fig. 3B: the "matched sample set from 20 stations where SRF, DCM and
+  MESO were sampled". The table has **21** such stations (038, 064, 065,
+  068, 072, 076, 078, 085, 098, 100, 102, 109, 110, 111, 112, 122, 132,
+  133, 137, 138, 142); which one the paper left out is unknown (candidates:
+  TARA_085, a removed southern station, or TARA_100, whose MES sample W1
+  labels "DCM & OMZ").
+- Fig. 5 and the partial Mantel tests: surface samples only for Fig. 5A;
+  stations 082, 084, 085 removed for distance correlations;
+  compositional distances = Euclidean on `log10(x + x0)` of relative
+  abundances after removing features never above 1e-4 relative abundance
+  (7,250 OTUs remain, checked; `x0` "a small constant below min(x)", value
+  not given); environmental variables z-scored, Euclidean; geographic
+  distance haversine.
+- Size budget: about 2 MB for `counts.rds` plus under 0.1 MB for the CSVs.
+  No build-time download needed.
+
+### Gotchas
+
+- Sample label versus W1 feature: `TARA_100_MES_0.22-3` is labelled MES
+  but W1's environmental feature says "(DCM) deep chlorophyll maximum
+  layer & marine oxygen minimum zone"; its depth is in the MES range per
+  W8. Use the label (the paper counts 30 MES).
+- `TARA_148b` breaks regexes that expect digits only; split labels on `_`.
+- W8 stores missing values as the text `NA`, which makes readxl read most
+  columns as character: pass `na = c('', 'NA')` and drop the two footnote
+  rows. Footnotes: values marked `**` at or below 0.02 umol/L mean
+  "<= 0.02".
+- W5's miTAG count differs from the table's per-sample totals by 0-3 reads in a
+  few samples (total 14,129,971 versus 14,129,941). Harmless; note it.
+- Two size fractions (0.22-1.6 um, 36 samples; 0.22-3 um, 103) are mixed,
+  as in the paper; mention it, and offer `size_fraction` as a
+  `Condition()` / strata check in the guide.
+- Fraction of miTAGs in the unclassified feature: 5.45% per sample on average
+  (checked; the paper says 5.5%). Phylum-annotated share 94.7% (paper:
+  "more than 93%").
+
+## Analysis chain
+
+Paper sections are those of the author manuscript (Results subsections
+"Diversity and Stratification" and "Environmental Drivers"; Methods
+"Microbial community structural analyses" and "Distance correlations").
+"Checked" = already re-derived from the two source files with base R in a
+scratch run on 2026-12-03, not yet with mieco.
+
+1. **Taxonomic inventory.** 16S miTAGs mapped to SILVA 115 97% OTUs:
+   **35,650 OTUs** in 139 samples; >93% annotated at phylum level; 5.5%
+   unmatched on average; SAR11, SAR86 dominate; Prochlorococcus and
+   Synechococcus about 1% of MES abundance (Fig. 2).
+   - mieco: `plot_composition(counts, groups = 'layer3', data = meta,
+     feature_groups = tax$phylum)`; counts of OTUs per layer with
+     `rowSums(rowsum(counts, meta$layer3) > 0)`.
+   - Agreement: exact for the OTU count (checked: 35,650 features besides
+     `unclassified`); exact for 5.5% and >93% (checked 5.45%, 94.7%).
+
+2. **Rarefied richness.** Rarefy 100 times to 39,410; mean observed OTUs
+   and Chao1 per sample. Published: **mean 2,937 OTUs, s.d. 585**
+   (text), per-sample values in W5 / W8; pooled richness estimate
+   **37,470** (W5 Total: Chao1 37,469.73; observed 27,521.32; Shannon
+   7.5379, all over the 139 rarefied samples pooled).
+   - mieco: `alpha_div_rarefied(counts, c('observed', 'chao1',
+     'shannon'), depth = 39410L, times = 100L, seed = 0L)`
+     after dropping the `unclassified` column from each rarefied draw (see
+     Open questions: either `rarefy()` 100 times and then drop the column,
+     or drop the column and rarefy the OTU-only table to each sample's
+     share, which is not what the paper did). Pooled: `rarefy(counts,
+     depth = 39410L)`, sum the rows into one pooled row
+     (`t(colSums(...))`), then `chao1()`, `observed()`, `shannon()` on the
+     pooled row.
+   - Agreement: seed-like. One base-R draw gave mean 2,937.2 (s.d. 587),
+     pooled observed 27,470 and pooled Chao1 37,203 (bias-corrected), and
+     pooled Shannon 7.538, against 2,937.4, 27,521, 37,470 and 7.538
+     published. Compare per sample with `plot_scatter()` of mieco against
+     `pub_observed`, `pub_chao1`, `pub_shannon` (expect r > 0.999).
+
+3. **Phylogenetic diversity.** Faith PD on a LotuS tree, mean of 5
+   rarefactions at 39,000; "taxonomic and phylogenetic diversity were
+   highly (**R^2 = 0.96**) correlated".
+   - mieco: no tree, so `faith()` cannot run. Instead `alpha_cor()` of
+     the step-2 richness against the published `pub_faith_pd`:
+     `alpha_cor(rich, 'pub_faith_pd', data = meta, method = 'pearson')`;
+     square r.
+   - Agreement: approximate (published PD, mieco richness).
+   - Prerequisite: tree building is out of scope (table row above).
+
+4. **Depth stratification, all 139 samples (Fig. 3A).** PCoA of
+   Bray-Curtis on relative abundances; "depth explained **73%** of the
+   variance (PC1)"; axis label PC2 **11%**; samples "significantly
+   separated by their depth layer"; SRF versus DCM significant but small
+   (test not named; boxplots of PC1).
+   - mieco: `dm <- bray(counts, norm = 'percent')`;
+     `ord <- pcoa(dm)`; `attr(ord, 'prop')`; `plot_scatter(ord, ...)`
+     coloured by `layer3`; `plot_box()` of PC1 by layer (or
+     `alpha_kruskal(ord[, 1], 'layer3', data = meta, pairwise = TRUE)`
+     for the boxplot test).
+   - Agreement: **PC2 matches (10.9%, checked) but PC1 does not**: a
+     plain Bray-Curtis PCoA gives PC1 = 39.8% of the positive
+     eigenvalues (Hellinger 36.7%, Euclidean on relative abundance
+     41.5%, Euclidean on filtered log10 33.9%; checked). 73% is not
+     PC1 / (PC1 + PC2) either (78%). The article must say the 73% could
+     not be reproduced and show mieco's value; the depth separation
+     itself (MES at the far end of PC1) reproduces. Ask the user how to
+     word this.
+
+5. **Guide extra: test the layers properly.** PERMANOVA by layer, then
+   PERMDISP (the paper reports neither; the review found PERMDISP in only
+   9% of environmental papers).
+   - mieco: `permanova(dm, 'layer3', data = meta, pairwise = TRUE)`;
+     `permdisp(dm, 'layer3', data = meta, pairwise = TRUE)`; restricted
+     permutations by station for the paired-layer design:
+     `permanova(dm, 'layer3', data = meta, strata = 'station')`; size
+     fraction as a covariate: `permanova(dm, ~ size_fraction + layer3,
+     data = meta, by = 'terms')`.
+   - Agreement: no published target. Expect a large R^2 for layer and a
+     significant PERMDISP (MES samples are more spread out), which is the
+     teaching point.
+
+6. **Matched-station depth comparison (Fig. 3B).** 20 stations with all
+   three layers: richness increases with depth (**pairwise MWU,
+   P < 0.001**), cell density decreases (P < 0.001), between-sample
+   Bray-Curtis shows no significant trend.
+   - mieco: subset to the 21 stations (Data preparation); `alpha_wilcoxon(
+     rich_sub, 'layer3', data = meta_sub, pairwise = TRUE)` for the
+     paper's MWU; the better paired test needs item 109's `subjects`
+     (signed rank by station), not yet there, so show `alpha_lm(rich_sub,
+     formula = ~ layer3 + (1 | station), data = meta_sub, pairwise = TRUE)`
+     as the repeated-measures version. Between-sample dissimilarity per
+     layer: `permdisp(bray(sub), 'layer3', data = meta_sub)` distances to
+     centroid, or the within-layer pairs of `dm` with `plot_box()`.
+     Cell density: `alpha_wilcoxon(meta_sub$fc_bacteria, 'layer3', ...)`.
+   - Agreement: seed-like for the direction and p < 0.001; exact
+     station set unknown (21 versus 20).
+
+7. **Richness against temperature and latitude (Fig. 4A).** Richness rises
+   with temperature from about 4 C to 12-15 C and then falls up to 30 C;
+   highest at mid-latitudes; robust to season (**partial Mantel,
+   p < 0.01**).
+   - mieco: `alpha_lm(rich, formula = ~ splines::ns(temperature, 3),
+     data = meta)` (hump-shaped fit) and `plot_scatter()` against
+     temperature coloured by `abs_latitude`; `alpha_cor(rich,
+     'temperature', data = meta)` within the epipelagic subset;
+     partial Mantel: `mantel_partial(dist(rich), 'temperature', given =
+     'season', data = meta, method = 'pearson', permutations = 9999L)`
+     and the same with `abs_latitude`.
+   - Agreement: approximate (season coding not given; the paper may have
+     used all layers or the epipelagic only). Direction and p < 0.01
+     should hold.
+
+8. **Distance decay within ocean regions (Fig. 4B).** Bray-Curtis on
+   relative abundances rises with distance between stations up to about
+   **5,000 km**, pairs within ocean regions only.
+   - mieco: haversine distances in base R (a 10-line helper in the
+     article; mieco has none, `dbmem()` and `moran_i()` ask for a `dist`);
+     `mantel(dm_srf, geo_srf, method = 'spearman', strata =
+     'ocean_region', data = meta_srf)`;
+     `mantel_correlogram(dm_srf, geo_srf, breaks = seq(0, 20000, 1000))`
+     and `plot_correlogram()` to locate where the correlation stops
+     (about 5,000 km).
+   - Agreement: figure-level only.
+   - Prerequisite (optional): 114 `distance_decay()` for the slope and a
+     slope comparison between layers.
+
+9. **Surface samples: PCoA and temperature (Fig. 5A).** Surface PCoA,
+   no clear grouping by ocean region, higher similarity within than
+   across regions; PC1 correlates with temperature, **R^2 = 0.76**.
+   - mieco: `ord_srf <- pcoa(bray(counts_srf, norm = 'percent'))`; `envfit(ord_srf, meta_srf[, c('temperature',
+     'oxygen', 'salinity', 'nitrate', 'ocean_region')], axes = 1:2)`;
+     `alpha_cor(ord_srf[, 1], 'temperature', data = meta_srf, method =
+     'pearson')`; `permanova(bray_srf, 'ocean_region', data = meta_srf)`
+     for "within versus across regions".
+   - Agreement: approximate. Checked: R^2 of PC1 on temperature is 0.85
+     with all 63 SRF samples, 0.77 without the two SRF samples south of
+     60 S (stations 084, 085), 0.71 without stations 082, 084, 085.
+     The paper's exclusion for Fig. 5A is not stated.
+
+10. **Environmental drivers by partial Mantel (Fig. 5B).** Composition
+    distance (Euclidean on filtered `log10(x + x0)` relative abundances)
+    against each z-scored environmental variable (Euclidean), given
+    haversine geographic distance, **9,999 permutations**, three southern
+    stations removed. Temperature and dissolved oxygen are the strongest
+    correlates in the epipelagic layer; salinity not significant;
+    nutrients weak and, except silicate, not significant after removing
+    a few cold extremes. Mantel r and p only as edge widths and colours
+    in Fig. 5B (no numbers in text). Temperature-oxygen correlation:
+    **R^2 = 0.87 in SRF, 0.16 in DCM**.
+    - mieco: `comp <- euclidean(counts_epi, norm = 'log',
+      pseudocount = x0)` after the 1e-4 filter (check that `norm =
+      'log'` is log10 of proportions or document the base: Euclidean
+      distances scale with the base, Mantel r does not);
+      for each variable `v`: `mantel_partial(comp, dist(scale(meta_epi[[v]])),
+      given = geo_epi, method = 'pearson', permutations = 9999L)`;
+      collect r and p into a table, adjust with `p.adjust()`;
+      `plot_dotchart()` or `plot_bar()` of r by variable. The
+      temperature-oxygen R^2: `cor()` within SRF and DCM.
+    - Agreement: checked exactly for the temperature-oxygen R^2 (0.861
+      SRF, 0.159 DCM after removing stations 082, 084, 085); seed-like
+      for Mantel p values; approximate for r (x0 unknown; whether
+      SRF-only or SRF + DCM is unclear from the text: "epipelagic layer"
+      in text, "surface" in the Fig. 5 title).
+
+11. **Temperature predicted from composition (Fig. 6).** Elastic net on
+    rank-normalized composition, cross-validated by holding out each
+    ocean basin; **Q^2 = 0.86** for temperature from 16S miTAGs; SRF
+    models predict DCM temperature but not oxygen; GOS validation
+    R^2 = 0.66 (external data, not reproducible here).
+    - mieco now: `random_forest(counts_epi, 'temperature', data =
+      meta_epi, folds = meta_epi$ocean_region)` and its
+      cross-validated R^2; train on SRF, predict DCM with `predict()`.
+    - Prerequisite (optional): 110 `elastic_net(counts_epi, 'temperature',
+      data = meta_epi, family = 'gaussian', folds =
+      meta_epi$ocean_region)` (signature per plans/elastic_net.md; rank
+      normalization is not one of its norms, so use `'log'` or `'clr'`
+      and say so).
+    - Agreement: approximate (different model or normalization; same
+      basin folds).
+
+12. **Guide extra: constrained ordination with forward selection.**
+    Not in the paper. Epipelagic samples (SRF + DCM, complete cases on
+    temperature, salinity, oxygen, nitrate, PO4, Si, PAR, MLD, about 100
+    samples; report n).
+    - `forward_select(counts_epi, ~ temperature + oxygen + salinity +
+      nitrate + po4 + silicate + par8d + mld + depth_m, data = meta_epi,
+      norm = 'hellinger', permutations = 999L)` (tb-RDA);
+      then `rda(counts_epi, attr(fs, 'selected'), data = meta_epi, norm =
+      'hellinger')` and `plot_scatter()` biplot; global test
+      `permanova(euclidean(counts_epi, norm = 'hellinger'),
+      attr(fs, 'selected'), data = meta_epi)`.
+    - CCA view: `cca(counts_epi, ~ temperature + oxygen + nitrate,
+      data = meta_epi, permutations = 999L)` for
+      `adj_r_squared`; no permutation test in mieco (table above).
+    - db-RDA on Bray: `forward_select(bray(...), ~ ..., data = meta_epi)`.
+    - `bioenv(dm_epi, ~ temperature + oxygen + salinity + nitrate +
+      silicate, data = meta_epi)` as the Clarke-Ainsworth alternative.
+    - Optional: 116 `vif()` screen beside forward selection; 106 `dca()`
+      gradient length to justify RDA versus CCA.
+    - Expected: temperature selected first, consistent with the paper.
+
+13. **Guide extra: environment versus space (varpart with dbMEM).**
+    - `mem <- dbmem(geo_epi)` (haversine `dist`; default threshold =
+      longest minimum-spanning-tree edge; note Tara stations form a
+      sparse global track, so expect few positive MEMs and check the
+      threshold with `plot_map(mem)`); `fs_space <- forward_select(
+      counts_epi, data = as.data.frame(mem), norm = 'hellinger')`;
+      `vp <- varpart(counts_epi, env = attr(fs, 'selected'), space =
+      mem[, selected_mems], depth = ~ layer3, data = meta_epi, norm =
+      'hellinger')`; `plot_venn(vp)`; test unique fractions
+      by partial models, e.g. `permanova(euclidean(counts_epi,
+      norm = 'hellinger'), ~ Condition(MEM1 + MEM2) + temperature + oxygen,
+      data = cbind(meta_epi, mem))` (`permanova()` takes `Condition()`
+      terms).
+    - `moran_i(rich_epi, geo_epi)` for spatial autocorrelation of
+      richness.
+    - Expected: environment's unique fraction larger than space's,
+      matching the paper's "geographic distance plays a subordinate role".
+    - Optional: 113 `varpart_hierarchical()` for each set's individual
+      importance.
+
+14. **Guide extra: compositional view.** `aitchison(counts_epi)` or
+    `rpca(counts_epi)` beside Bray-Curtis; repeat
+    step 5 and step 10's temperature Mantel to show the conclusion
+    survives the change of distance.
+
+## Article outline
+
+1. **The question.** Does depth or the horizontal environment structure
+   ocean prokaryotes, and is temperature the main epipelagic driver?
+   Introduce Tara Oceans, the 139 prokaryote-enriched samples, three
+   layers, miTAGs (16S reads pulled from metagenomes, so no PCR bias).
+2. **Loading the data.** `readRDS(file.path('guide_marine_gradient',
+   'counts.rds'))`, `read.csv(... 'metadata.csv')`, `taxonomy.csv`;
+   what the `unclassified` column is; the layer and size-fraction tables. No rbiom.
+3. **What lives where.** Step 1: composition by layer, phylum bars.
+4. **Richness, the paper's way and the better way.** Step 2 with 100
+   rarefactions (the paper already averaged draws: point out this is the
+   better practice), comparison against W5; step 3 against published PD.
+5. **Depth dominates.** Step 4 PCoA (and the PC1 discrepancy, stated
+   plainly), step 5 PERMANOVA with PERMDISP and station strata; NMDS
+   (`nmds(dm)`) as a check of the same picture.
+6. **Paired layers at the same stations.** Step 6, with the paper's
+   unpaired MWU beside the station-aware mixed model.
+7. **Temperature, latitude and richness.** Step 7: hump-shaped fit,
+   partial Mantel with season.
+8. **Geography: distance decay.** Step 8: haversine distances, Mantel,
+   correlogram (and `distance_decay()` when item 114 lands).
+9. **Surface drivers.** Steps 9-10: surface PCoA with envfit, partial
+   Mantel table per variable, the temperature-oxygen confound and how
+   DCM samples break it.
+10. **Constrained ordination done properly.** Step 12: forward selection
+    with the double stopping rule, tb-RDA, db-RDA, CCA as a descriptive
+    alternative, bioenv. Contrast with "RDA on all variables".
+11. **Environment versus space.** Step 13: dbMEM, varpart, Moran's I.
+12. **Predicting temperature.** Step 11 with `random_forest()` (later
+    `elastic_net()`), folds by ocean basin to avoid spatial leakage.
+13. **Does the conclusion depend on the distance?** Step 14.
+14. **Summary table** of published versus mieco numbers, with the
+    agreement class of each.
+
+Where common practice lags: show PERMDISP after every PERMANOVA (5, 9),
+restricted permutations by station for the paired layers (5, 6), the
+Aitchison / RPCA view (14), forward selection plus varpart rather than
+RDA on every variable (12, 13), and spatially blocked cross-validation
+(11). The paper's own rarefaction averaging (2) is already the better
+practice; say so.
+
+## Open questions for the user
+
+1. **PC1 = 73%.** It does not reproduce (about 40% with Bray-Curtis on
+   relative abundances; PC2 = 11% does). Report mieco's value with a
+   note that the published figure could not be matched, or drop the
+   number?
+2. **Season coding** for the partial Mantel of step 7 is not defined in
+   the paper. Proposal: meteorological season from `date` and hemisphere
+   (DJF/MAM/JJA/SON, flipped south of the equator), as a factor whose
+   distance is 0/1, or day-of-year on a circle. Which?
+3. **The `unclassified` column**: keep it for rarefaction (matches 39,410
+   and the published means) and drop it afterwards, as proposed? And
+   include it or not in Bray-Curtis relative abundances (the paper does
+   not say)?
+4. **Licence wording**: the Zenodo record is CC BY 4.0 while the old
+   companion site shows "(c) 2015 EMBL"; OK to commit the trimmed copy
+   under CC BY with attribution to the paper and Zenodo 24029786?
+5. **Paper access**: the article will cite the paywalled Science DOI and
+   may link the HAL author manuscript. Acceptable?
+6. **New TODO item?** A permutation test for `cca()` (vegan `anova.cca()`
+   on CCA, by axis and by term) and CCA support in `forward_select()`
+   are neither implemented nor planned.
+7. **Fig. 3B station set**: 21 stations qualify, the paper says 20. Use
+   all 21, or drop TARA_085 (a removed southern station) to get 20?

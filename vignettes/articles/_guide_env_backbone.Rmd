@@ -1,0 +1,670 @@
+---
+title: "Global wastewater survey: diversity, drivers and core taxa (MiDAS 4)"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_env_backbone.Rmd.
+-->
+
+## Status
+
+- **Kind:** both: a reproduction of Dueholm et al. 2022 (MiDAS 4, Nat
+  Commun) and the flagship environmental-backbone workflow guide (alpha,
+  beta, PERMANOVA, PERMDISP, constrained ordination with forward selection
+  and variation partitioning, Mantel and distance decay, core taxa).
+- **Data:** not prepared (see "Data preparation"). The archive's contents
+  were confirmed on 2026-12-03 by reading the zip's central directory over
+  an HTTP range request (62 files), and five small members were read
+  (`DataS1_210413.txt`, `2020-07-03_Sequencing_metadata.txt`,
+  `Genus_core.csv`, `Species_core.csv`, `tree_newick.nwk`).
+- **Blocking prerequisites:** none. Every headline number (alpha
+  Kruskal-Wallis and Dunn, PERMANOVA R2, PCoA axes, RDA axes and genus
+  scores, Mantel r, split distance-decay fits, core and CRAT counts) can be
+  reproduced with current mieco plus a few lines of base R (great-circle
+  distances, `lm()` on the distance pairs).
+- **Optional prerequisites:** item 114 `distance_decay()`, item 116
+  `vif()`, item 112 `abundance_classes()`, item 113
+  `varpart_hierarchical()`, item 121 `core_occupancy()`.
+- **Open decisions:** data licence of the figshare archive (none stated)
+  and whether the ASV-level steps ship committed files or download at
+  build time (see "Open questions").
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| 7. Distance decay split at 2,500 km | slope, intercept, R2 of similarity against distance, per distance range | 114 `distance_decay()` ([distance_decay.md](../../plans/distance_decay.md)). Its planned signature fits within sample `groups`, not within ranges of distance; a `breaks =` (distance-range) argument would be needed to do the paper's split. Until then: base R `lm()` on the pairs. | No |
+| Guide extra: VIF screen before RDA | `vif(x)` on an `rda()` result | 116 `vif()` ([vif.md](../../plans/vif.md)); workaround `diag(solve(cor(X)))` on the numeric design | No |
+| 9. CRAT (conditionally rare or abundant taxa) | abundant / rare / CRAT classes | 112 `abundance_classes()` ([abundance_classes.md](../../plans/abundance_classes.md)). Not needed: the paper's CRAT rule is reproducible today with `core_features(detection = 0.01, prevalence = 0)` minus the loose core. | No |
+| Guide extra: rank five confounded variables | hierarchical partitioning of R2 (rdacca.hp) | 113 `varpart_hierarchical()` ([varpart_hierarchical.md](../../plans/varpart_hierarchical.md)) | No |
+| Guide extra: abundance-occupancy core | Shade & Stopnisek core | 121 `core_occupancy()` ([core_occupancy.md](../../plans/core_occupancy.md)) | No |
+| 5-6. Great-circle (haversine) distances from latitude and longitude | geographic `dist` | Not implemented, not planned; in scope but trivial (the 114 plan says to pass a `dist`). Base R helper in the article (4 lines). | No |
+| 2. Compact letter display of Dunn results | letters from pairwise p | Not implemented, not planned; presentation only (rcompanion `cldList()`); the article prints the pairwise table instead. | No |
+
+## Source
+
+- **Paper:** Dueholm MKD, Nierychlo M, Andersen KS, Rudkjobing V, Knutsson
+  S, MiDAS Global Consortium, Albertsen M, Nielsen PH (2022). "MiDAS 4: A
+  global catalogue of full-length 16S rRNA gene sequences and taxonomy for
+  studies of bacterial communities in wastewater treatment plants."
+  *Nature Communications* 13:1908. DOI 10.1038/s41467-022-29438-7.
+  PMC8989995. Open access, **CC BY 4.0** (licence statement in the PMC XML).
+- **Supplementary files** (CC BY 4.0 with the article; static-content.springer.com
+  `.../MediaObjects/41467_2022_29438_MOESM<k>_ESM.<ext>`):
+  MOESM1 Supplementary Information PDF (3.9 MB: Supplementary Notes 1-4,
+  Supplementary Figs 1-16); MOESM5 Supplementary Data 1 (WWTP metadata,
+  651 plants, 63 KB); MOESM6 Supplementary Data 2 (V1-V3 vs V4 genera);
+  MOESM7 Supplementary Data 3 (RDA genus scores, sheets `V1-V3` with 6,790
+  genera and `V4`, 2.0 MB); MOESM8 Supplementary Data 4 (core and CRAT
+  genera and species, 88 KB).
+- **Data:** figshare 10.6084/m9.figshare.16566408.v1, one file
+  `Dueholm2021a_data.zip` (129,619,266 bytes, md5
+  `993ca510061e2e4bf0e549a7d8530a3e`, download
+  `https://ndownloader.figshare.com/files/30640203`), "Raw data for
+  analysis in R", published 2021-09-03. **The figshare API reports no
+  licence** (`license: null`). Raw reads: SRA PRJNA728873.
+- **Redistribution:** the paper and its Supplementary Data are CC BY, so
+  published targets (Supplementary Data 3 and 4) may be stored with
+  attribution. The count tables exist only in the unlicensed figshare zip,
+  so **committing a trimmed copy needs the user's decision** (ask the
+  authors, or download at build time).
+- **Authors' code:** https://github.com/msdueholm/MiDAS4 (no LICENSE
+  file; README only names the paper). The scripts used here, read in full:
+  `FigureS3_Alpha_diversity.Rmd`, `Figure5_S5_V13_Beta-diversity.Rmd`,
+  `FigureS4_Distance_decay_rates.Rmd`, `Figure6a_6b_S7_Core_analysis.Rmd`,
+  `Figure6c_6d_Core_analysis.Rmd`, `Figure1_World_map_and_metadata.Rmd`.
+  They load data with ampvis2 (`amp_load`, `amp_subset_samples`,
+  `amp_ordinate`, `amp_alphadiv`, `amp_heatmap`) and run vegan
+  (`vegdist`, `adonis`, `mantel`), FSA `dunnTest`, ggpubr
+  `stat_compare_means`, geosphere `distm(fun = distHaversine)`.
+
+## Data preparation
+
+For the data session.
+
+### Sources
+
+- `Dueholm2021a_data.zip` from figshare (above). Members needed
+  (uncompressed sizes from the central directory):
+  - `V13_ASVtab.txt` (211.8 MB; usearch `-otutab` output: first column
+    `#OTU ID`, one column per sample named like `V13-CY-01-A`, integer
+    counts). `V13ASV.tab` is an identical copy (same size and CRC size);
+    use `V13_ASVtab.txt` as the scripts do.
+  - `V13ASV_vs_MiDAS_4.8.sintax` (22.8 MB; tab-separated, no header;
+    column 1 ASV id, column 4 the taxonomy that passed `-sintax_cutoff 0.8`,
+    as `d:Bacteria,p:...,c:...,o:...,f:...,g:...,s:...`, truncated where
+    confidence fell below 0.8).
+  - `V13_OTUtab.txt` (127.4 MB) and `V13OTU.sintax` (12.9 MB): only for
+    the 97% OTU distance-decay panels (optional, see size budget).
+  - `DataS1_210413.txt` (83 KB; WWTP metadata, 740 plants). **Its header
+    has 16 names but every row 17 fields** (a leading row-name column), so
+    `read.delim()` takes column 1 as row names and the header lines up;
+    other readers shift every column by one.
+  - `2020-07-03_Sequencing_metadata.txt` (96 KB; 1,279 rows: `V13_seq_id`,
+    `Sample_id_original`, `Sample_id`, `WWTP_id`, `V4_seq_id`,
+    `Replicate_type`).
+  - `Genus_core.csv`, `Species_core.csv` (24 and 59 KB; the authors'
+    core/CRAT calls, columns `V1V3`, `V4`, `Genus_type`/`Species_type`
+    with values `SC`, `GC`, `LC`, `CAT`, `0`).
+- Supplementary Data 3 (MOESM7, sheet `V1-V3`) and Supplementary Data 4
+  (MOESM8) from the journal, for the comparison tables.
+- Open the zip with `utils::unzip(zip, files = c(...), exdir = tmp)`; all
+  members are plain text. No BIOM, no qza, no rbiom. The prep script may
+  use any package; base R `read.delim(check.names = FALSE)` is enough.
+- Not needed: the `GWMC*`, `V4*`, `*_vs_<other database>*` files (database
+  comparisons and the V4 primer set), the two `MiDAS_48_for_article*.tree`
+  files (trees of the reference database, not of the ASVs), and
+  `tree_newick.nwk` (a 13-tip toy tree, 110 bytes).
+
+### Files to produce in `vignettes/articles/guide_env_backbone/`
+
+- `counts.rds`: integer matrix, **samples x genera** (rows = samples),
+  with dimnames, `saveRDS(version = 2, compress = 'xz')`. The ASV table
+  is ASVs x samples, so aggregate to genera and then transpose (`t()`)
+  before saving.
+  - Rows: every V1-V3 sample whose plant has one of the four process
+    types `C`, `C,N`, `C,N,DN`, `C,N,DN,P` (**any plant type**, because the
+    ASV and genus distance-decay script forgot the activated-sludge filter;
+    see Gotchas) and at least 10,000 reads. About 1,100 samples
+    (1,155 before the read filter). Row names: the original ids with
+    `-` (`V13-CY-01-A`), not R's `V13.CY.01.A`; they equal the `sample`
+    column of `metadata.csv`.
+  - Columns: every genus label in the samples kept (strip the `g:` prefix
+    as the script does with `substr(Genus, 4, 100)`), plus **one column
+    named `Unclassified`** holding the reads of ASVs with no genus. Keep
+    that column: the paper's relative abundances are computed over all
+    reads, then the unclassified column is dropped (steps 3-4, 9), so each
+    sample's classified genera do **not** sum to 100%.
+  - Values: sums of ASV counts per genus (integers; equal to the paper's
+    "normalise then aggregate" up to the common per-sample divisor).
+- `metadata.csv`: one row per row of `counts.rds`. Columns:
+  - `sample` (as above); `wwtp` (`WWTP_id`); `replicate` (`A`/`B`, from
+    the id); `replicate_type` (`biological`, `technical`, `NA`: 532, 394
+    and 23 of the 949 activated-sludge four-process-type samples);
+  - `reads` (total reads before any filtering);
+  - `plant_type` (`Activated sludge`, `Biofilter`, `MBBR`, `MBR`,
+    `Granules`, `Other`);
+  - `process_type` (factor, levels `C`, `C,N`, `C,N,DN`, `C,N,DN,P`);
+  - `industrial_load` (factor from `ind_text`, levels `none`, `very_low`,
+    `low`, `medium`, `high`, `all`; keep the file's spelling `very_low`)
+    and `industrial_pct` (numeric `ind_merged`, % of influent COD);
+  - `temp_c` (numeric `Temp_degC`) and `temp_range` (factor, levels
+    `very low`, `low`, `moderate`, `high`, `very high`, `extremely high`);
+  - `koppen` (`ClimateZone`, e.g. `Cfb`) and `climate_zone` (its first
+    letter, the script's `ClimateZone2`: `A` tropical, `B` dry, `C`
+    temperate, `D` continental, `E` polar);
+  - `continent`, `country`, `latitude`, `longitude` (decimal degrees);
+  - logical set flags, so the article never re-derives the paper's subsets:
+    `as4pt` (activated sludge and four process types: the alpha, PCoA,
+    PERMANOVA, RDA and core sets before their own filters);
+    `beta_set` (`as4pt` and none of `temp_range`, `climate_zone`,
+    `continent`, `industrial_load`, `process_type` missing: at most 754
+    samples of 377 plants before the read filter);
+    `ddr_set` (four process types, any plant type, with coordinates: the
+    ASV and genus distance-decay set, at most 1,123 samples);
+    `ddr_otu_set` (`as4pt` with coordinates: the OTU distance-decay set, at
+    most 923 samples).
+- `taxonomy.csv`: `feature` (genus label as in `counts.rds`), `kingdom`,
+  `phylum`, `class`, `order`, `family`, `genus`; one row per genus (take
+  the ranks from any ASV of the genus; MiDAS 4.8 genus names are unique).
+  `Unclassified` gets NA ranks.
+- `counts_asv.rds` (**conditional**, see size budget): integer matrix,
+  **samples x ASVs** (rows = samples), for the `as4pt` samples with at
+  least 10,000 reads (929 in Supplementary Fig. 3), **rarefied to 10,000
+  reads exactly as ampvis2 did it**: load the whole `V13_ASVtab.txt` in
+  file column order, drop nothing, `set.seed(0)`,
+  `vegan::rrarefy(t(tab), 10000)` (ampvis2's `amp_rarefy()` calls
+  `set.seed(0)` then `rrarefy` on all samples at once, so each sample's
+  draw depends on the samples before it; the `t()` already leaves samples
+  as rows), then keep the alpha samples and drop all-zero ASVs. This makes
+  step 2 exact. Also store `counts_asv_raw.rds` (samples x ASVs,
+  transposed from the file) only if the user wants the guide to show
+  `rarefy()` and `alpha_div_rarefied()` on raw ASV counts.
+- `counts_otu.rds` (**optional**): samples x 97% OTUs (rows = samples,
+  transposed from the OTU table) for the OTU distance-decay panels,
+  `ddr_otu_set` samples only, raw counts.
+- `rda_scores_published.csv`: from Supplementary Data 3 sheet `V1-V3`:
+  `genus` plus the ten columns `Process_type_RDA1`, `Process_type_RDA2`,
+  `Industrial_load_RDA1/2`, `Temperature_RDA1/2`, `Continent_RDA1/2`,
+  `ClimateZone_RDA1/2`. Trim to the union of the 25 genera with the largest
+  |RDA1| in each analysis (missing values were written as 0 by the script).
+- `core_published.csv`: from Supplementary Data 4 (or the zip's
+  `Genus_core.csv`): `genus`, `v1v3` (`SC`, `GC`, `LC`, `CAT`, `0`),
+  `v4`, `best`; and `core_species_published.csv` likewise if species are
+  used.
+- `prepare_data.r`: downloads the zip (check the md5 above), unzips the
+  members, builds the files, and prints the checks listed under Gotchas
+  (sample counts per set, `very_low` count, per-sample row sums).
+
+### Filtering to match the paper
+
+- Reads: drop samples with fewer than 10,000 reads (`minreads = 10000`).
+- Alpha (step 2): `as4pt`, ASV level, rarefied to 10,000 (one draw, seed 0
+  as above). Expected n = 929: process type C 225, C,N 94, C,N,DN 407,
+  C,N,DN,P 203 (Supplementary Fig. 3).
+- PCoA, PERMANOVA, RDA (steps 3-5): genus level; `as4pt`; relative
+  abundance over all reads (percent); then drop `Unclassified`; then
+  drop samples missing any of the five variables (`beta_set`). No
+  rarefaction. Sorensen PCoA only: genera kept if at least 0.001% in at
+  least one sample (`amp_ordinate(filter_species = 0.001)`, a percent
+  threshold, inclusive); the Sorensen PERMANOVA uses no filter.
+- Distance decay (step 6): relative abundance as above; ASV and genus
+  panels on `ddr_set`, OTU panels on `ddr_otu_set`; genus panel drops
+  unclassified ASVs before summing to genus.
+- Core and CRAT (step 8-9): `as4pt`, genus level, percent over all reads
+  per sample, **pooled per plant**: mean of the replicates' percentages
+  (the script sums the percentages by `WWTP_ID` and re-normalises, which
+  equals the mean), then drop `Unclassified`.
+
+### Size budget
+
+- `counts.rds` (about 1,100 samples x 6,800 genera, sparse integers) is
+  estimated at 2-4 MB with xz compression; the prep script must print the
+  real size. If it is over budget, drop genera that are zero in every kept
+  sample (no result changes) before anything else.
+- ASV level is the problem: the raw table is 212 MB of text, about 80,000
+  ASVs x 1,279 samples. Rarefied to 10,000 reads, the 929 alpha samples
+  still have about 1.6 million non-zero cells (roughly 1,700 ASVs each),
+  likely 4-8 MB even compressed. Options for the user: (a) commit
+  `counts_asv.rds` anyway; (b) have the article download the zip at build
+  time into a cache (130 MB) for the ASV sections only; (c) drop the
+  ASV-level steps (alpha at ASV level, ASV and OTU distance decay) and show
+  the published values beside a genus-level teaching version. The licence
+  question below may force (b) for all files.
+- `counts_otu.rds`: skip unless (a) or (b) is chosen.
+
+### Gotchas
+
+- **Industrial-load spelling.** `DataS1` codes the second level as
+  `very_low` (143 plants). The alpha script sets
+  `levels = c("none", "very low", ...)`, which turns every `very_low`
+  plant into `NA` and drops it: Supplementary Fig. 3 has no "Very low"
+  group (n = 336, 128, 78, 36, 78 for none, low, medium, high, all). The
+  beta script uses `very_low` and keeps them (Fig. 5 shows "Very low").
+  The article reproduces Supplementary Fig. 3 by dropping `very_low`, then
+  shows the test with it.
+- **Missing activated-sludge filter in the distance-decay script.**
+  `d_V13ASVnAS4PT <- amp_subset_samples(d_V13ASVn, Process_type %in% ...)`
+  subsets the unfiltered object, so the ASV and genus panels include
+  biofilters, MBBRs, MBRs and granules with those process types (589
+  plants instead of 486). The OTU panels do filter. Reproduce as written,
+  then note it.
+- **Distances in both triangles.** The script melts the full square
+  matrices, so every pair appears twice in `lm()`. Slopes, intercepts and
+  R2 are unchanged; the article fits on the lower triangle.
+- **Zero geographic distances.** The two replicates of a plant share
+  coordinates. Pairs at 0 km are removed before `lm()` but kept in the
+  Mantel test (Spearman ranks them as ties).
+- **Earth radius.** geosphere's `distHaversine()` uses 6,378,137 m. The
+  article's helper must use the same radius for the slopes to match; the
+  Mantel r (ranks) does not depend on it.
+- **Sample ids.** `read.csv()` turns `V13-CY-01-A` into `V13.CY.01.A`
+  (the beta script `gsub()`s the metadata to match). Read with
+  `check.names = FALSE` and keep the hyphens.
+- **Technical replicates.** 394 of the 949 activated-sludge
+  four-process-type samples are `technical` replicates (a second
+  extraction of the same sample), yet every test treats both replicates as
+  independent samples. See the article's "replicates" section.
+- **Sample counts disagree.** Methods: "861 V1-V3 samples" after the read
+  filter; Supplementary Fig. 3 shows n = 929 for the same subset. The prep
+  script should print n for each set; trust the figure-level n.
+- **Supplementary Data 1 (MOESM5) is not DataS1.** The journal file has
+  651 plants (those with sequences), 200 `City` cells reading `#REF!`, and
+  no `Temp_range_f`; use the zip's `DataS1_210413.txt`.
+- **Methods vs script, Sorensen filter.** Methods say Sorensen used genera
+  above 0.01% relative abundance; the script's PCoA uses 0.001% and its
+  PERMANOVA no filter. Follow the script.
+- **Core thresholds.** Methods say "> 20%, > 50%, > 80% of WWTPs"; the
+  script uses `nCore >= n * 0.2` (inclusive) and abundance `> 0.1%`
+  (strict). `core_features()` uses exactly these rules (strict detection,
+  inclusive prevalence).
+
+## Analysis chain
+
+Paper order first (the Results order of the paper), then guide extras.
+"Published" numbers come from the main text, Fig. 5, Supplementary Notes
+1-4, Supplementary Figs 3-5 (text layer of the SI PDF; verify against the
+figures) and Supplementary Data 3-4. The stored tables already have
+samples as rows, so every call below uses mieco's default margin.
+
+1. **Study design summary** (Results, Fig. 1).
+   - Paper: 740 WWTPs, 425 cities, 31 countries, 6 continents, sampled in
+     duplicate; 69.7% activated sludge; of those, C 22.1%, C,N 9.5%,
+     C,N,DN 40.9%, C,N,DN,P 21.7%.
+   - mieco: none (base R `table()` on `metadata.csv`); a world map with
+     `plot_map()` needs a mieco result with coordinates, so show the map
+     after step 11's `dbmem()` or skip it.
+   - Agreement: exact (counts of plants).
+
+2. **Alpha diversity by process and environment** (Supplementary Note 1,
+   Supplementary Fig. 3; script `FigureS3_Alpha_diversity.Rmd`).
+   - Paper: ASV table rarefied to 10,000 reads (ampvis2, seed 0, one
+     draw); observed ASVs and inverse Simpson (vegan); Kruskal-Wallis per
+     variable (ggpubr default), Dunn post hoc with Bonferroni (FSA),
+     letters at alpha = 0.01.
+   - Published Kruskal-Wallis p (richness / inverse Simpson): process type
+     < 2.2e-16 / < 2.2e-16; industrial load < 2.2e-16 / < 2.2e-16
+     (without `very_low`); temperature range 9.6e-11 / 6.6e-8; continent
+     < 2.2e-16 / 2.4e-16; climate zone 1.5e-3 / 1.1e-3. Group n: process
+     225/94/407/203; industrial none 336, low 128, medium 78, high 36, all
+     78; temperature very low 86, low 189, moderate 222, high 114, very
+     high 96, extremely high 64; continent South America 64, North America
+     217, Asia 122, Europe 421, Oceania 63, Africa 42; climate A 58, B 96,
+     C 699, D 47, E 4. Dunn letters in Supplementary Fig. 3 (e.g. richness
+     by process type: C a, C,N b, C,N,DN bc, C,N,DN,P c). Qualitative:
+     richness and diversity rise with process complexity, fall with high
+     industrial load; highest in Oceania and Africa, lowest in South
+     America.
+   - mieco:
+     ```r
+     asv  <- readRDS(file.path('guide_env_backbone', 'counts_asv.rds'))
+     meta <- read.csv(file.path('guide_env_backbone', 'metadata.csv'),
+                      row.names = 'sample')
+     adiv <- cbind(
+       observed    = alpha_div(asv, 'observed'),
+       inv_simpson = alpha_div(asv, 'inv_simpson', digits = 6L) )
+     alpha_kruskal(adiv, groups = 'process_type', data = meta,
+                   pairwise = TRUE, posthoc = 'dunn', p_adjust = 'bonferroni')
+     # paper's industrial-load test (very_low dropped), then the full one
+     m2 <- meta
+     m2$industrial_load[m2$industrial_load == 'very_low'] <- NA
+     alpha_kruskal(adiv, 'industrial_load', m2, pairwise = TRUE,
+                   posthoc = 'dunn', p_adjust = 'bonferroni')
+     alpha_kruskal(adiv, 'industrial_load', meta, pairwise = TRUE,
+                   posthoc = 'dunn', p_adjust = 'bonferroni')
+     plot_box(alpha_kruskal(adiv, 'process_type', meta))
+     ```
+     Repeat for `temp_range`, `continent`, `climate_zone`.
+   - Better practice beside it: `alpha_div_rarefied(asv_raw, 'observed',
+     depth = 10000L, times = 100L)` (needs `counts_asv_raw.rds`), and
+     `alpha_lm()` with all five variables together (they are confounded:
+     South American plants are mostly simple C plants with high industrial
+     load, as Supplementary Note 1 itself says).
+   - Agreement: exact with the ampvis2-replicated rarefied table (Kruskal
+     and Dunn are deterministic); approximate (rarefaction draw) if the
+     article rarefies with `rarefy()` itself.
+
+3. **Genus-level PCoA, Bray-Curtis and Sorensen** (Fig. 5; script
+   `Figure5_S5_V13_Beta-diversity.Rmd`).
+   - Paper: relative abundance (percent) over all reads, unclassified
+     genus dropped, Bray-Curtis (`vegdist`), and Sorensen
+     (`vegdist(binary = TRUE)`, genera >= 0.001% in some sample), PCoA via
+     `amp_ordinate(type = 'PCoA')`.
+   - Published: Bray PCo1 12.4%, PCo2 7.6%; Sorensen PCo1 14.4%, PCo2
+     9.6%. Qualitative: "clear separation" by every variable.
+   - mieco:
+     ```r
+     gen  <- readRDS(file.path('guide_env_backbone', 'counts.rds'))
+     bset <- rownames(meta)[meta$beta_set & meta$reads >= 10000]
+     pct  <- normalize(gen[bset, ], 'percent') * 100
+     pct  <- pct[, colnames(pct) != 'Unclassified']
+     bc   <- bray(pct)
+     keep <- apply(pct, 2, max) >= 0.001
+     so_pcoa <- sorensen(pct[, keep])
+     so   <- sorensen(pct)                  # for PERMANOVA (unfiltered)
+     plot_scatter(pcoa(bc), groups = 'process_type', data = meta)
+     attr(pcoa(bc), 'prop')
+     ```
+   - Agreement: exact to the printed decimal, provided mieco's `prop`
+     uses the same denominator as ampvis2's axis label (check whether
+     ampvis2 divides by the sum of positive eigenvalues; Bray on these data
+     has negative eigenvalues).
+
+4. **One-variable PERMANOVA per driver** (Fig. 5 panels, Supplementary
+   Note 3).
+   - Paper: `adonis(dist ~ var, data = metadata)` (vegan, 999
+     permutations), separately for `Temp_range`, `ClimateZone2`,
+     `Continent`, `ind_text`, `Process_type`, on Bray and Sorensen.
+   - Published R2 (Bray / Sorensen), every p < 0.001: process type 0.05 /
+     0.05; industrial load 0.06 / 0.09; temperature range 0.10 / 0.11;
+     continent 0.11 / 0.13; climate zone 0.06 / 0.08. Text: continent and
+     temperature explain most; all five significant; R2 "generally low",
+     a continuum rather than distinct states.
+   - mieco:
+     ```r
+     vars <- c('process_type', 'industrial_load', 'temp_range',
+               'continent', 'climate_zone')
+     sapply(vars, function (v) permanova(bc, groups = v, data = meta)$r2)
+     sapply(vars, function (v) permanova(so, groups = v, data = meta)$r2)
+     ```
+   - Agreement: R2 exact; p-values seed-like (999 permutations, all at
+     the floor 0.001).
+
+5. **RDA per driver and indicator genera** (Results "Genera selected
+   for...", Supplementary Note 4, Supplementary Fig. 5, Supplementary
+   Data 3).
+   - Paper: `amp_ordinate(type = 'RDA', constrain = var, transform =
+     'hellinger', filter_species = 0)` on the same percent table (Hellinger
+     re-closes each sample over the classified genera); one RDA per
+     variable; genus scores via `vegan::scores(display = 'species')`
+     (scaling 2), the 10 genera with largest |RDA1| labelled.
+   - Published axis labels (% of total inertia / % of constrained
+     inertia): process type RDA1 3.4/70.6, RDA2 0.9/18.1; industrial load
+     RDA1 4.3/71.3, RDA2 0.9/14.2; temperature range RDA1 7.4/73.7, RDA2
+     1.6/15.5; continent RDA1 6.9/60.8, RDA2 2.0/17.3; climate zone RDA1
+     4.4/67.8, RDA2 1.0/15.1. Implied constrained R2: about 4.8%, 6.0%,
+     10.0%, 11.3%, 6.5%. Full genus scores: Supplementary Data 3, sheet
+     `V1-V3` (6,790 genera x 10 columns). Named indicators: advanced
+     process types enriched for Nitrosomonas, Nitrospira, Rhodoferax,
+     Sulfuritalea, Tetrasphaera, Ca. Accumulibacter, Dechloromonas,
+     midas_g_17, midas_g_72, midas_g_300; C-only plants for Hydrogenophaga,
+     Prevotella, Sphaerotilus, Thiothrix, Ca. Competibacter,
+     Defluviicoccus; high temperature for Ca. Competibacter, Thauera,
+     Defluviicoccus, Azospira, Rhodoplanes, Ottowia, Phaeodactylibacter;
+     low temperature for Flavobacterium, Tetrasphaera, Ferruginibacter,
+     Trichococcus, Ca. Epiflobacter, Acinetobacter.
+   - mieco:
+     ```r
+     r <- rda(pct, groups = 'process_type', data = meta, norm = 'hellinger')
+     attr(r, 'prop')[1:2]                                   # % of total
+     attr(r, 'eig')[1:2] / attr(r, 'inertia')[['constrained']]
+     attr(r, 'r_squared')
+     ld <- attr(r, 'loadings')
+     head(ld[order(-abs(ld[, 'RDA1'])), 1:2], 10)
+     plot_scatter(r, groups = 'process_type', data = meta, loadings = 10)
+     ```
+     Compare `ld` with `rda_scores_published.csv` (signs of axes may flip).
+     Test each RDA with `permanova(euclidean(normalize(pct, 'hellinger')),
+     groups = v, data = meta)` (the RDA permutation test; the paper did not
+     test the RDAs).
+   - Agreement: exact (eigenvalues and scaling-2 scores up to axis sign).
+     Check that `attr(r, 'prop')` matches ampvis2's first percentage
+     (eigenvalue / total inertia).
+
+6. **Distance-decay relationship with a 2,500 km breakpoint**
+   (Supplementary Note 2, Supplementary Fig. 4; script
+   `FigureS4_Distance_decay_rates.Rmd`).
+   - Paper: Bray-Curtis and Sorensen on percent tables (ASV, 97% OTU,
+     genus); haversine distances (geosphere); `vegan::mantel(community,
+     geo, method = 'spearman', permutations = 999)`; `lm((1 - d) ~ km)`
+     separately for pairs < 2,500 km and >= 2,500 km (0 km pairs removed).
+   - Published (Mantel r, p = 0.001 for all; then slope per km, intercept,
+     R2 for < 2,500 km and for >= 2,500 km):
+     ASV Bray r = 0.291: -3.98e-5, 0.155, 0.056 | -5.62e-7, 0.0547, 0.0015.
+     ASV Sorensen r = 0.323: -3.92e-5, 0.243, 0.044 | -6.97e-7, 0.122, 0.0011.
+     OTU Bray r = 0.273: -3.84e-5, 0.246, 0.033 | -3.53e-7, 0.121, 0.00023.
+     OTU Sorensen r = 0.324: -2.96e-5, 0.358, 0.022 | -8.25e-7, 0.238, 0.00089.
+     Genus Bray r = 0.195: -3.14e-5, 0.324, 0.016 | +2.27e-7, 0.217, 0.000045.
+     Genus Sorensen r = 0.223: -2.34e-5, 0.49, 0.013 | -2.8e-7, 0.406, 0.000069.
+     (Read from the SI PDF's text layer; check the panel assignment
+     against the figure.) Text: decay only within about 2,500 km, almost
+     absent at global scale; similarity much lower for ASVs than OTUs and
+     genera; genus level least affected.
+   - mieco:
+     ```r
+     haversine_km <- function (lat, lon, r = 6378.137) {
+       p <- pi / 180
+       a <- outer(lat, lat, '-') * p / 2
+       b <- outer(lon, lon, '-') * p / 2
+       h <- sin(a)^2 + cos(lat * p) %o% cos(lat * p) * sin(b)^2
+       as.dist(2 * r * asin(pmin(1, sqrt(h)))) }
+     dset <- rownames(meta)[meta$ddr_set & meta$reads >= 10000]
+     gpct <- normalize(gen[dset, ], 'percent') * 100
+     gpct <- gpct[, colnames(gpct) != 'Unclassified']
+     d    <- bray(gpct)
+     geo  <- haversine_km(meta[dset, 'latitude'], meta[dset, 'longitude'])
+     attr(geo, 'Labels') <- dset
+     mantel(d, geo, method = 'spearman')
+     pairs <- data.frame(s = 1 - as.vector(d), km = as.vector(geo))
+     pairs <- pairs[pairs$km > 0, ]
+     coef(summary(lm(s ~ km, pairs[pairs$km <  2500, ])))
+     coef(summary(lm(s ~ km, pairs[pairs$km >= 2500, ])))
+     ```
+     Later: `distance_decay(d, geo, ...)` (item 114) once it has a
+     distance-range split.
+   - Agreement: Mantel r and the fits exact (given the same samples and
+     radius); Mantel p seed-like.
+   - Prerequisite: 114 (optional).
+
+7. **Core taxa: strict, general, loose** (Results "Core and
+   conditional...", Fig. 6a, 6c-d, Fig. 7, Supplementary Data 4; script
+   `Figure6a_6b_S7_Core_analysis.Rmd`).
+   - Paper: per plant (replicates pooled), genus relative abundance over
+     all reads; abundant = > 0.1%; core = abundant in >= 80% (strict),
+     >= 50% (general), >= 20% (loose) of plants. Run on V1-V3 and V4 and
+     merged ("Best"); the article reproduces V1-V3 only.
+   - Published: merged: 250 core genera (15 strict, 65 general, 170
+     loose), 113 core species (0, 9, 104); V1-V3 alone (Genus_core.csv
+     column `V1V3`): 13 strict, 51 general, 148 loose genera; species 0, 7,
+     86. V1-V3 strict core: Acidovorax, Dechloromonas, Ferruginibacter,
+     Flavobacterium, Haliangium, Hyphomicrobium, Lautropia, midas_g_81,
+     Novosphingobium, Rhodobacter, Sulfuritalea, Terrimonas, Zoogloea.
+     106 of 250 core genera (42%) carry MiDAS placeholder names. Core
+     genera hold 57-68% of reads per process type (Fig. 6c).
+   - mieco:
+     ```r
+     aset <- rownames(meta)[meta$as4pt & meta$reads >= 10000]
+     p     <- normalize(gen[aset, ], 'percent')    # fractions, sum to 1
+     wwtp  <- as.character(meta[aset, 'wwtp'])
+     plant <- rowsum(as.matrix(p), wwtp) / as.vector(table(wwtp))  # replicate means
+     plant <- plant[, colnames(plant) != 'Unclassified']
+     core <- lapply(c(strict = 0.8, general = 0.5, loose = 0.2), function (f)
+       core_features(plant, detection = 0.001, prevalence = f, norm = 'none'))
+     plot_detection(core$loose)
+     ```
+     (`norm = 'none'` because `plant` is already a fraction and must not
+     be re-closed after dropping `Unclassified`.)
+   - Agreement: exact (deterministic thresholds), if pooling and the
+     unclassified denominator follow the script.
+
+8. **Conditionally rare or abundant taxa (CRAT)** (Fig. 6b).
+   - Paper: genera not in the loose core with > 1% in at least one plant.
+   - Published: 715 CRAT genera merged, 611 in V1-V3; 1,417 CRAT species
+     merged, 1,217 in V1-V3; 500 of 715 CRAT genera (70%) have
+     placeholder names; CRAT hold 11-13% of reads; core plus CRAT 68-79%
+     by process type, the rest 21-32% (6-8% unclassified genera).
+   - mieco:
+     ```r
+     crat <- core_features(plant, detection = 0.01, prevalence = 0,
+                           norm = 'none')
+     # members of crat's core that are not in core$loose's core
+     ```
+     Item 112 `abundance_classes()` would name the classes directly.
+   - Agreement: exact.
+   - Prerequisite: 112 (optional).
+
+9. **Functional guilds by country** (Figs 8-9, Supplementary Figs 8-15).
+   - Paper: mean relative abundance of named guild genera per country.
+   - mieco: `plot_heatmap()` of `rowsum()` means for a hand-picked genus
+     list; optional, descriptive only. Agreement: exact.
+
+10. **Guide extra: PERMDISP after each PERMANOVA.**
+    - Why: continent and climate groups are very unbalanced (E: 4
+      samples, Europe: 421) and PERMANOVA's R2 can reflect dispersion
+      differences. The paper did not test dispersion.
+    - mieco: `permdisp(bc, groups = 'continent', data = meta)` for each
+      variable; `plot_bar()` of the distances to centroids.
+    - No published target.
+
+11. **Guide extra: one model for five confounded drivers.**
+    - Why: the single-variable R2s overlap (Supplementary Note 3 says the
+      variables are associated), so their ranking is not a partition.
+    - mieco, on a **per-plant** table (replicate means, see section
+      "Replicates"), Hellinger:
+      ```r
+      # per-plant replicate means over the beta set, as in step 7
+      w         <- as.character(meta[bset, 'wwtp'])
+      plant_pct <- rowsum(as.matrix(pct), w) / as.vector(table(w))
+      bc_plant  <- bray(plant_pct)
+      plants <- unique(meta[bset, c('wwtp', 'process_type', 'industrial_pct',
+                                    'temp_c', 'continent', 'climate_zone',
+                                    'latitude', 'longitude')])
+      rownames(plants) <- plants$wwtp
+      plants <- plants[rownames(plant_pct), ]
+      # temp_c and industrial_pct have NAs for some plants: mieco drops
+      # them with a warning; filter first so every model uses one set
+      permanova(bc_plant, formula = ~ temp_c + industrial_pct + process_type +
+                continent + climate_zone, data = plants, by = 'margin')
+      fs <- forward_select(plant_pct, formula = ~ temp_c + industrial_pct +
+                           process_type + continent + climate_zone,
+                           data = plants, norm = 'hellinger')
+      plot_curve(fs)
+      ```
+      VIF of the selected numeric constraints: item 116 `vif(rda(...))`
+      when available; until then `diag(solve(cor(X)))` on the numeric
+      model matrix. Hierarchical partitioning of the five: item 113.
+    - No published target (the paper ran single-variable models only).
+    - Prerequisites: 116, 113 (optional).
+
+12. **Guide extra: environment versus space (varpart with dbMEM).**
+    - mieco:
+      ```r
+      geo_p <- haversine_km(plants$latitude, plants$longitude)
+      mem   <- dbmem(geo_p)
+      mem_s <- forward_select(plant_pct, data = as.data.frame(mem),
+                              norm = 'hellinger')
+      vp <- varpart(plant_pct, env = attr(fs, 'selected'),
+                    space = mem[, mem_s$variable, drop = FALSE],
+                    data = plants, norm = 'hellinger')
+      plot_venn(vp)
+      plot_map(mem, coords = plants[, c('longitude', 'latitude')],
+               mems = 1:4)
+      ```
+    - Caveat to teach: the plants are clustered by continent, so the
+      minimum-spanning-tree threshold is set by the largest
+      intercontinental gap and the dbMEMs are coarse. Show a regional run
+      (Europe, about 320 plants) beside the global one.
+    - No published target.
+
+13. **Guide extra: Mantel correlogram and partial Mantel.**
+    - `mantel_correlogram(d, geo, method = 'spearman', breaks = seq(0,
+      20000, 500))` locates the distance at which the correlation fades,
+      an independent check on the paper's 2,500 km choice;
+      `plot_correlogram()`.
+    - `mantel_partial(d, geo, given = dist(meta[dset, 'temp_c']),
+      method = 'spearman')` asks whether distance decay survives once
+      temperature differences are held fixed (samples without
+      temperature dropped first).
+    - No published target.
+
+14. **Guide extra: envfit of continuous drivers on the PCoA.**
+    - `envfit(pcoa(bc), data = meta[bset, c('temp_c', 'industrial_pct',
+      'latitude')])`; `plot_envfit()`. No published target.
+
+15. **Guide extra: compositional view.** `aitchison(gen[bset, colnames(gen)
+    != 'Unclassified'], pseudocount = 1)` or `robust_aitchison(...)` PCoA and
+    PERMANOVA beside Bray, to show the ranking of drivers is not an
+    artefact of Bray-Curtis. No published target.
+
+## Article outline
+
+1. **The question.** What shapes activated-sludge communities worldwide:
+   process design, industrial load, temperature, climate, or geography?
+   Which genera are everywhere? Steps 1.
+2. **Data.** Read `counts.rds` (samples x genera), `metadata.csv`,
+   `taxonomy.csv`; the four sample sets as flags; why the unclassified
+   column is kept. No rbiom. Short table of samples per set and per plant type.
+3. **Alpha diversity.** Rarefy to 10,000 (the paper's single draw), observed
+   ASVs and inverse Simpson, Kruskal-Wallis with Dunn and Bonferroni
+   (step 2). Side by side: the `very_low` bug and the corrected test;
+   `alpha_div_rarefied()` averaged over 100 draws; `alpha_lm()` with all
+   drivers, since single-variable tests are confounded.
+4. **Beta diversity and ordination.** Genus percent table, Bray and
+   Sorensen, PCoA coloured by each driver (step 3); an Aitchison PCoA
+   beside it (step 15).
+5. **Which driver explains most? PERMANOVA, one variable at a time** (step
+   4), then **PERMDISP** for each (step 10): the review found PERMDISP in
+   only 9% of environmental papers though PERMANOVA is in 51%.
+6. **Replicates are not independent plants.** 394 of 949 samples are
+   technical replicates; show PERMANOVA on the paper's samples and on
+   per-plant means, and note why `strata` (within-block shuffling) is not
+   the fix for replicates nested in plants.
+7. **Indicator genera with RDA** (step 5): one Hellinger RDA per driver,
+   the top 10 genera on RDA1, compared with Supplementary Data 3; the RDA
+   permutation test the paper skipped.
+8. **All drivers together: forward selection, VIF, variation
+   partitioning against dbMEM space** (steps 11-12). This is the
+   Borcard-Legendre recipe the review found in under 1% of papers.
+9. **Distance decay** (step 6): Mantel with Spearman, the split fits at
+   2,500 km, then a Mantel correlogram and a partial Mantel on temperature
+   (step 13). Note where item 114 will replace the base R fits.
+10. **Continuous drivers on the ordination** (step 14, envfit).
+11. **Core and conditionally rare or abundant genera** (steps 7-8): per
+    plant pooling, the three cores, CRAT, comparison with Supplementary
+    Data 4; optional guild heatmap (step 9).
+12. **How mieco's numbers compare with the paper's.** One table: every
+    published value in the chain, mieco's value, and the agreement class
+    (exact / seed-like / approximate) with the reason.
+13. **Methods paragraph and references**, citing the paper and the
+    figshare DOI as the data source.
+
+## Open questions for the user
+
+1. **Data licence.** The figshare archive and the GitHub scripts state no
+   licence. Committing derived counts in a public MIT repo needs either the
+   authors' permission (corresponding author: md@bio.aau.dk, per the
+   paper) or a build-time download. Which?
+2. **ASV level.** Commit `counts_asv.rds` (est. 4-8 MB), download at
+   build time (130 MB, cached), or drop the ASV and OTU steps and compare
+   with the published values only (genus-level teaching version)?
+3. **Reproduce the authors' slips, or fix them?** The `very_low` level
+   dropped from the alpha tests, and the distance-decay sample set without
+   the activated-sludge filter. Proposed: reproduce first (to match the
+   numbers), then show the corrected analysis.
+4. **Item 114 design.** Should `distance_decay()` get a `breaks =`
+   argument (fit separately within distance ranges), so the paper's
+   2,500 km split is one call? Its plan only splits by sample groups.
+5. **Title and slug.** "Global wastewater survey: diversity, drivers and
+   core taxa (MiDAS 4)" / `guide_env_backbone`; keep?

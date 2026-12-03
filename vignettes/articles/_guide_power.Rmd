@@ -1,0 +1,236 @@
+---
+title: "Planning sample size: power for alpha, beta and composition"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_power.Rmd.
+-->
+
+## Status
+
+- **Kind:** workflow guide, not a reproduction. No paper reports a power
+  analysis on the pilot data used here, so there is nothing to match
+  number for number. The guide checks mieco's behaviour against the
+  published frameworks where they give numbers (La Rosa et al. 2012,
+  Table 2) and explains Kelly et al.'s (2015) effect size, omega-squared.
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. `alpha_power()`, `permanova_power()`
+  and `composition_power()` exist and draw with `plot_curve()`.
+- **Optional prerequisites:** none planned. Power for per-feature DA
+  (powmic-style), for mixed models / repeated measures, and for
+  classifiers are gaps the review lists; none has a TODO item.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Power for per-taxon differential abundance with FDR (powmic, Bioinformatics 2020) | simulate counts per feature, run a DA test, count discoveries | not implemented, not planned (review "What mieco lacks", last row) | no: a closing paragraph names the gap |
+| Power for longitudinal designs (mixed models, attrition) | simulation around `alpha_lm()` with `(1 | subject)` | not planned | no: a paragraph; the guide uses one sample per child |
+| PERMANOVA power without a pilot (micropower's simulated distance matrices from within-group distance parameters) | `simDM`-style simulation | not planned (`?permanova_power` says "not offered (yet)") | no: show the pilot route only; quote Kelly's framework |
+| Pooling rare taxa before the Dirichlet-multinomial test (La Rosa 2012 pooled taxa under 1% weighted mean) | none: base R `cbind(counts[, keep], pooled = rowSums(counts[, !keep]))` | not needed | no |
+
+## Source
+
+- **Pilot data: ECAM** (Bokulich NA, Chung J, Battaglia T, et al. 2016.
+  Antibiotics, birth mode, and diet shape microbiome maturation during
+  early life. *Sci Transl Med* 8(343):343ra82. DOI
+  10.1126/scitranslmed.aad7121; PMC author manuscript; licence of the
+  paper not CC). The QIIME 2 longitudinal tutorial's copy, release
+  2024.10 (still served on 2026-12-03):
+  `https://data.qiime2.org/2024.10/tutorials/longitudinal/sample_metadata.tsv`
+  (47 kB; 875 rows after the type row; 43 children: 19 caesarean, 24
+  vaginal), `ecam_table_maturity.qza` (450 kB), `ecam_shannon.qza`,
+  `unweighted_unifrac_distance_matrix.qza`. Licence of the tutorial data:
+  none stated (flag; the original study is Qiita 10249, public).
+- **Frameworks compared:**
+  - Kelly BJ, Gross R, Bittinger K, Sherrill-Mix S, Lewis JD, Collman RG,
+    Bushman FD, Li H (2015). Power and sample-size estimation for
+    microbiome studies using pairwise distances and PERMANOVA.
+    *Bioinformatics* 31(15):2461-2468. DOI 10.1093/bioinformatics/btv183;
+    PMC4514928 (abstract only in PMC's full-text API; free "bronze" PDF at
+    OUP, not CC). Code: `github.com/brendankelly/micropower`.
+  - La Rosa PS, Brooks JP, Deych E, Boone EL, Edwards DJ, Wang Q, Sodergren
+    E, Weinstock G, Shannon WD (2012). Hypothesis testing and power
+    calculations for taxonomic-based human microbiome data. *PLoS ONE*
+    7(12):e52078. DOI 10.1371/journal.pone.0052078; PMC3527355; CC BY 4.0
+    (as stated in the PMC record). Implemented in the CRAN package HMP,
+    which `composition_power()` ports.
+  - Background cited in `?alpha_power`: Evident (Rahman et al. 2023) and
+    Cohen (1988); the review also cites Kers & Saccenti (2022, beta
+    metrics more sensitive than alpha) and MPrESS (2023, DM simulation
+    overestimates power).
+- **Redistribution:** ECAM tutorial files have no stated licence: store a
+  trimmed copy with attribution or download at build time (450 kB):
+  user's call.
+
+## Data preparation
+
+For the data session; folder `vignettes/articles/guide_power/`.
+
+- **Sources:** the four ECAM files above. Each `.qza` is a zip: read
+  `<uuid>/data/feature-table.biom` (HDF5 BIOM 2.1; rhdf5 or biomformat),
+  `<uuid>/data/alpha-diversity.tsv`, `<uuid>/data/distance-matrix.tsv`.
+  The metadata has a `#q2:types` second line to skip.
+- **Files to produce:**
+  - `counts.rds`: integer matrix, samples x features (row names = sample
+    ids matching `metadata.csv`), **pilot samples only** (see below).
+  - `metadata.csv`: `sample`, `child` (`studyid`), `delivery` (Vaginal,
+    Cesarean), `diet` (`diet`: bd breast-dominated, fd formula-dominated,
+    as coded), `antibiotics` (`anti-exposed-all`, y/n), `sex`,
+    `month` (`month`), `day_of_life`.
+  - `unifrac.rds`: the tutorial's unweighted UniFrac matrix for the pilot
+    samples (a `dist`, labels = sample ids).
+  - `shannon_q2.csv`: `sample`, `shannon` from `ecam_shannon.qza` (to show
+    the pilot effect size from QIIME 2's values as well as mieco's).
+  - `taxonomy.csv` if the feature ids are not already taxa (see Gotchas).
+  - `prepare_data.r`.
+- **Pilot to use:** children's samples at month 6 (43 samples from 37
+  children; caesarean 18, vaginal 25 samples), one per child (the first by
+  `day_of_life` when a child has two). A second pilot at month 12 (38
+  samples, 32 children) is optional, to show how the effect and the
+  required size change with age.
+- **Size budget:** a 37-sample table is well under 1 MB; keep only features
+  present in the pilot.
+- **Gotchas:**
+  - Confirm what `ecam_table_maturity.qza` holds: the tutorial's maturity
+    index table may be collapsed to taxa (feature ids are lineage strings)
+    rather than OTUs or ASVs. If it is OTUs, there is no shipped tree, so
+    UniFrac comes only from the shipped distance matrix.
+  - Check depths: `composition_power()` simulates the pilot's own depths
+    by default; `alpha_power()` should use rarefaction-averaged values.
+  - `month` is an integer bin, `month-of-life` a decimal; use `month`.
+  - Delivery groups are unequal (about 1:1.4); use a `sizes` matrix for an
+    unequal design.
+
+## Analysis chain
+
+Counts are samples x features (samples in rows, mieco's default), so no
+call needs `margin`; `rownames(meta) <- meta$sample`. All three power
+functions are seeded C code: results are identical run to run and for any
+`cpus`.
+
+1. **State the question and the endpoints** (guide text). A planned study
+   compares 6-month-old infants by delivery mode. Primary endpoints:
+   Shannon diversity, unweighted UniFrac / Bray-Curtis community
+   difference, and mean taxon composition. Three endpoints: a Bonferroni
+   `alpha = 0.05 / 3` is shown beside 0.05.
+2. **The pilot's own results** (guide extra, for context):
+   `alpha_div_rarefied(counts, 'shannon', depth = ..., times = 100)`;
+   `alpha_wilcoxon(sh, 'delivery', meta)`; `bray(counts)` or the shipped
+   UniFrac; `permanova(dm, groups = 'delivery', data = meta)` and
+   `permdisp(dm, 'delivery', meta)`. The point: a non-significant pilot
+   says nothing about the effect being zero.
+3. **Alpha power, closed form** (`?alpha_power`: Evident's route).
+   - mieco: `pa <- alpha_power(sh, 'delivery', meta, power = 0.8)`;
+     `attr(pa, 'effect_size')` (Cohen's d), `attr(pa, 'size_required')`;
+     `plot_curve(pa)`. Repeat with `alpha = 0.05 / 3`.
+   - Check against base R: `power.t.test(delta = d, sd = 1, power = 0.8, strict = TRUE)`
+     gives the same per-group n (the docs say the closed form is
+     `power.t.test(strict = TRUE)`): exact.
+4. **Alpha power by resampling** (scikit-bio's `subsample_power` route):
+   `alpha_power(sh, 'delivery', meta, test = 'alpha_wilcoxon', analytic = FALSE, n_draws = 1000)`.
+   Sizes cannot exceed the smaller pilot group (18); compare with step 3
+   over the common range. Agreement with scikit-bio: Monte Carlo only.
+5. **PERMANOVA power** (Kelly 2015; `?permanova_power`).
+   - mieco: `pp <- permanova_power(dm, 'delivery', meta, sizes = 3:18, n_draws = 500, permutations = 199)`
+     for unweighted UniFrac and for Bray-Curtis; read the pilot's
+     `attr(pp, 'omega_squared')`, `r_squared` and pseudo-F;
+     `plot_curve(pp)`. Unequal design:
+     `sizes = cbind(Cesarean = 3:13, Vaginal = round(1.4 * (3:13)))`.
+   - Published comparison: Kelly et al. define omega-squared as the
+     effect size and show power curves from simulated distance matrices
+     (micropower). Their numeric results (effect sizes estimated from
+     their example studies, the n needed for 80% power) were **not
+     extracted**: PMC's API returns only the abstract and OUP refused
+     automated access; the writer must read the PDF (Kelly 2015, Results
+     and the power-curve figures) and add the numbers to compare the
+     pilot's omega-squared with.
+   - Agreement: none expected (different data); show that `replace = TRUE`
+     (micropower's bootstrap) inflates power, as `?permanova_power` warns.
+6. **Beta against alpha** (guide extra, after Kers & Saccenti 2022):
+   overlay the curves of steps 3-5 at equal per-group sizes; beta metrics
+   usually reach 80% sooner. A table of the size needed for 80% power per
+   endpoint.
+7. **Composition power, Dirichlet-multinomial** (La Rosa 2012; HMP's
+   `MC.Xmcupo.statistics()`; `?composition_power`).
+   - Prepare: collapse to a rank (genus or class, base R `rowsum()` on the
+     transpose) and pool taxa whose weighted mean across both groups is
+     under 1% into one "pooled" taxon, as La Rosa did (base R).
+   - mieco: `pc <- composition_power(genus, 'delivery', meta, sizes = c(5, 10, 15, 25, 50), n_draws = 1000)`;
+     `attr(pc, 'phi')` (modified Cramer's phi, the pilot's effect size),
+     `attr(pc, 'theta')` (overdispersion per group); `plot_curve(pc)`.
+   - Then the reads-by-subjects grid of La Rosa's Table 2: for depths
+     500, 1,000, 2,500, 5,000, 10,000, 20,000, 50,000 and 1,000,000,
+     `composition_power(genus, 'delivery', meta, depths = d, sizes = c(10, 15, 25, 50), alpha = 0.01)`
+     and again at `alpha = 0.05`.
+   - Published (La Rosa 2012, Table 2; subgingival against supragingival
+     plaque, 24 HMP subjects, class level, rare taxa pooled; theta 0.047
+     and 0.054; two-group test X = 25.64, df = 11, P = 0.007):
+     - alpha = 1%: 10 subjects 28.7-30.0% power across 500 to 1,000,000
+       reads; 15 subjects 54.3-56.6%; 25 subjects 88.5-90.1%; 50 subjects
+       99.95-99.98%.
+     - alpha = 5%: 10 subjects 52.0-53.6%; 15 subjects 76.0-78.1%; 25
+       subjects 96.5-97.2%; 50 subjects 99.99%.
+     - The finding to reproduce: **power barely moves with reads and rises
+       with subjects** (for labelled taxa; for rank-abundance data reads
+       matter).
+   - Agreement: the shape, not the numbers (different data). The class-
+     level means of La Rosa's Fig. 3b are only in the figure, so Table 2
+     cannot be recomputed exactly; if the writer wants a direct check,
+     read approximate means off Fig. 3b and run
+     `composition_power(pi = ..., theta = c(0.047, 0.054), depths = ..., sizes = ...)`
+     (expect agreement within a few percentage points; note
+     `df = 'hmp'`, HMP's conservative degrees of freedom, is the default).
+8. **Pilot optimism and sensitivity** (guide extra; `?permanova_power`
+   "Reading the curve"; MPrESS): halve the pilot's effect for
+   `alpha_power(effect_size = d / 2)`; for composition, shrink the groups'
+   means towards each other via `pi =` and `theta =`; show how the required
+   n grows. Recommend planning above the curve's crossing point.
+9. **From per-group n to a protocol** (guide text): inflate for
+   attrition and failed samples (decontam and depth losses), state alpha
+   after multiplicity, and report the pilot, the effect size and the
+   method (a methods paragraph).
+10. **What is not covered** (guide text): DA power per taxon with FDR,
+    repeated-measures power, classifier learning curves: no mieco
+    function yet.
+
+## Article outline
+
+1. **Why plan power, and why per endpoint.** Only 4.7% of host papers
+   report a power calculation (review); each endpoint (alpha, beta,
+   composition) has its own effect size and test.
+2. **The pilot.** ECAM infants at month 6, delivery mode, one sample per
+   child; loading plain files; the pilot's own tests as context (step 2).
+3. **Alpha diversity** (steps 3-4): Cohen's d from the pilot, closed form
+   against resampling, the size for 80% power, multiplicity.
+4. **Community differences** (step 5): omega-squared, PERMANOVA power by
+   resampling the pilot distance matrix, unequal groups, why the
+   bootstrap overstates power.
+5. **Beta is more sensitive than alpha** (step 6): one figure, one table.
+6. **Taxon composition** (step 7): the Dirichlet-multinomial test, phi
+   and theta, pooling rare taxa, and La Rosa's lesson that subjects, not
+   reads, buy power.
+7. **Be pessimistic** (step 8): pilot effects are optimistic; sensitivity
+   curves.
+8. **Writing it up** (steps 9-10): the protocol paragraph and the gaps.
+
+## Open questions for the user
+
+- **Pilot dataset:** ECAM (proposed; 37 infants at month 6; no licence
+  stated for the QIIME 2 copy), Gevers RISK via MicrobiomeHD
+  (`ibd_gevers_2014`, 12.9 MB archive on Zenodo 569601, hundreds of
+  Crohn's cases and controls, so a small pilot can be drawn and the
+  power curve then checked against the full cohort; but CC BY-NC 4.0), or
+  Moving Pictures (already used by the backbone guide; too small and its
+  effects too large to teach planning)?
+- **Validation against reference packages:** should the data session run
+  HMP (`MC.Xmcupo.statistics`), micropower and Evident once on the pilot
+  (installed in a scratch library, as CLAUDE.md allows) and store their
+  outputs, so the article can show agreement up to Monte Carlo error?
+- **Kelly 2015 numbers:** the full text could not be read automatically;
+  does the user want the writer to transcribe its example omega-squared
+  values and sample sizes from the PDF?
+- **Gaps:** is DA power (powmic-style) or repeated-measures power worth a
+  TODO item? Neither is planned.

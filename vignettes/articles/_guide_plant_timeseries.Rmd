@@ -1,0 +1,502 @@
+---
+title: "Experimental time series: the rice root microbiome over the plant life cycle"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_plant_timeseries.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. It reproduces the count-table analyses of Edwards et
+  al. (2018, PLOS Biology) on the California 2014-15 and Arkansas 2016
+  field series. It is also a workflow guide for designed time series
+  with several habitats: compartment x age x site PERMANOVA with
+  restricted permutations, principal response curves against bulk
+  soil, the neutral model per compartment, and a random-forest
+  "microbiota age".
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. Every headline result has a mieco
+  function: PERMANOVA (S1 Table), ordination (Fig 1), the
+  random-forest age models (Fig 3A), age-discriminant OTUs (Fig 3B-C)
+  and site-specific OTUs by edgeR (Fig 5B, S6 Table).
+- **Optional prerequisites:** a recursive feature-elimination curve
+  for `random_forest()` (randomForest's `rfcv()`; not planned; a loop
+  in the article replaces it); beta regression of phylum abundance
+  (out of scope); binomial GLM splines for OTU peak timing (out of
+  scope). None of these is a headline number.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Choose the number of age-discriminant OTUs (S12 Fig, S25 Data: 10-fold CV error by number of OTUs) | `rfcv()`-style recursive feature elimination with CV error for `random_forest()` | Not implemented, not planned. In scope (random forests are in, item 62); `feature_volatility(rfe = TRUE)` already has RFE code for the longitudinal case. Reference: Svetnik et al. (2004), randomForest `rfcv()`; Edwards used `rfcv(cv.fold = 10, step = 0.5)` | No: the paper fixed 85 OTUs; the article fits the 85-OTU model and can show a short loop over `n` in {11, 21, 43, 85, 170, 340} with `random_forest(folds =)`, selecting features inside each fold |
+| Phylum abundance against compartment and age (Fig 2B-C, S3 Data) | beta regression (`betareg`) | Not planned; general-purpose regression, outside mieco's niche (TODO.md "History of the order": general statistics) | No: the article uses `da_lm()` on a phylum-level table (clr) as the compositional alternative and says the counts of significant phyla are not expected to match |
+| Ordering age-discriminant OTUs by peak time (Fig 3B) | binomial GLM with `ns(Age, 4)` per OTU | Not planned; general-purpose GLM | No: order by the age of each OTU's maximum mean abundance instead, or fit `stats::glm()` in the article |
+| Applying the age model to drought-stressed plants (Fig 4, S4-S5 Tables) | the Santos-Medellin et al. (2017) drought data | Data, not method (a different deposit, PRJNA386367) | No: out of this guide's scope |
+| California 2016 genotype and stage analyses (Fig 6, S7-S11 Tables) | `cal_2016.rds` and `Runs.txt` (MiSeq run per sample, not on Dryad) | Data | No: optional section; the run covariate cannot be rebuilt, so only the adonis column of S7 Table can be compared |
+
+## Source
+
+- **Paper.** Edwards JA, Santos-Medellin CM, Liechty ZS, Nguyen B, Lurie
+  E, Eason S, Phillips G, Sundaresan V (2018). Compositional shifts in
+  root-associated bacterial and archaeal microbiota track the plant life
+  cycle in field-grown rice. *PLOS Biology* 16(2): e2003862.
+  doi:10.1371/journal.pbio.2003862. PMID 29474469, PMC5841827. Licence:
+  CC BY 4.0.
+- **Data.** Dryad doi:10.5061/dryad.7q7k1 ("Data from: Compositional
+  shifts ..."), published 2018-02-26. Licence: **CC0** (confirmed in
+  Dryad's API). A trimmed copy may be committed; cite the Dryad DOI and
+  the paper anyway. Raw reads: SRA BioProject PRJNA392701.
+- **Authors' code.** github.com/bulksoil/LifeCycleManuscript:
+  `data_clean.rmd`, `diversity2.rmd`, `random_forests2.Rmd`,
+  `arbuckle_2016_2.Rmd`, with rendered `.nb.html` outputs. The repository
+  has **no licence**, so read it but do not copy code from it. Parts of
+  the code do not run as written (a syntax error in `data_clean.rmd`,
+  undefined helpers `tidy_randomforest` and `get_importance`, `ns()`
+  used before `library(splines)`). The random forests were split without
+  a seed, and the fitted models (`rf_sparse_combo`, `train_data`,
+  `test_data`) are not on Dryad.
+- **Supplement.** S1 Table (PERMANOVA), S4-S11 Tables and S5, S9, S25 Data
+  are small xlsx files on the PLOS article page; most of the numbers
+  below come from them.
+
+## Data preparation
+
+For the data session:
+
+- **Sources** (Dryad, CC0). Dryad's file API
+  (`https://datadryad.org/api/v2/files/<id>/download`) now answers 401
+  and the file stream 403 to scripts, so download the dataset zip from
+  the landing page in a browser, or retry the API with Dryad's current
+  instructions. File ids are from the Dryad API.
+  - `lc_study_otu_table.tsv.gz` (5,982,531 B; id 17335): gzipped TSV,
+    **OTUs in rows**, first column `OTUID`, one column per `SampleID`.
+    Closed-reference Greengenes 13_8 97% OTUs (NINJA-OPS). Counts.
+    Whether it is filtered, and whether it holds samples of other
+    studies, is unknown (`data_clean.rmd` joins maps of several studies
+    and reads a file named `lc_otu_table.tsv.gz`).
+  - `lc_study_mapping_file.tsv` (154,918 B; id 17336): one row per
+    sample. Column names were not read; from the notebooks, the life
+    cycle map has `SampleID, Barcode, Timepoint, Date, Age, Compartment,
+    Plot, Lane, Rep, Cultivar, State, Site, Season`.
+  - `gg_otus_tax.rds` (1,368,095 B; id 17337): an R data frame with
+    `variable` (OTU id), `Kingdom, Phylum, Class, Order, Family, Genus,
+    Species`, and `Phylum2` (Phylum, with Proteobacteria split into
+    classes).
+  - `organelle.rds` (3,853 B; id 17338): ids of mitochondrial and plastid
+    OTUs.
+  - `cal_ark_data.rds` (37,592,882 B; id 17333): the long ("tidy")
+    table that `diversity2.rmd` analyses, with columns `SampleID,
+    Compartment, Plot, Cultivar, Site, State, Date, Age, Season,
+    Genotype, Stage, Depth, variable, Collector, value, RA, MiSeqRun`.
+    Use it only if the mapping file lacks the MiSeq run, which the
+    PERMANOVA needs. Do not commit it.
+  - Optional: `cal_2016.rds` (19,379,541 B; id 17334), the California
+    2016 four-genotype series, for the optional section.
+  - All are plain TSV or R `.rds` files: `readRDS()`, `read.delim()`; no
+    BIOM.
+- **Files to produce** in `vignettes/articles/guide_plant_timeseries/`:
+  - `counts.rds`: integer matrix, **samples x OTUs** (row names =
+    `SampleID`, column names = Greengenes OTU ids), the 1,042 samples of
+    California 2014-15 and Arkansas 2016 after the paper's filters (see
+    below). `saveRDS(version = 2)`.
+  - `metadata.csv`: one row per sample, in the row order of `counts`:
+    - `sample`: SampleID.
+    - `compartment`: `Bulk Soil`, `Rhizosphere`, `Rhizoplane`,
+      `Endosphere` (Arkansas has no rhizoplane).
+    - `site`: `Arbuckle` (California) or `Jonesboro` (Arkansas).
+    - `state`: `California` or `Arkansas`.
+    - `season`: 2014, 2015 or 2016 (integer).
+    - `age`: days after germination (integer).
+    - `cultivar`: `M206` (California); `Sabine` or `CLXL745` (Arkansas).
+    - `plot`: the field plot (for restricted permutations).
+    - `miseq_run`: the sequencing run (S1 Table's `MiSeqRun`).
+    - `depth`: reads after organelle removal, before the prevalence
+      filter (the paper's `Depth`, the denominator of its relative
+      abundances).
+  - `taxonomy.csv`: `feature, kingdom, phylum, class, order, family,
+    genus, species, phylum2`, Greengenes prefixes stripped.
+  - `rf_otus_published.csv`: the 85 OTUs of each published sparse
+    random forest, with columns `compartment, feature, class` (`Early`,
+    `Late`, `Complex`), from S5 Data. This lets the article check the
+    early/late classification exactly even though its own forest picks
+    a different 85.
+  - `prepare_data.r`: downloads (or reads the manually downloaded) Dryad
+    files and writes the files above.
+- **Filtering to match the paper** (Methods; `data_clean.rmd`,
+  `diversity2.rmd`):
+  1. Drop the organelle OTUs listed in `organelle.rds`.
+  2. `depth` = each sample's total after step 1.
+  3. Keep samples with `depth > 5000` (commented-out code in
+     `diversity2.rmd` that built `cal_ark_data.rds`).
+  4. Keep OTUs present in at least 5% of samples (S11 Fig; the paper
+     reports 24,048 OTUs before and 10,893 after, over 1,510 samples).
+     Which samples the 5% was computed over (all 1,510, including
+     California 2016) is not certain; check that the result has about
+     10,893 OTUs.
+  5. Keep California 2014, California 2015 and Arkansas 2016: expect
+     **1,042 samples** (S1 Table: total Df 1041; California 723,
+     Arkansas 319). The Dryad abstract's 1,588 samples include samples
+     the paper did not analyse.
+  6. **No rarefaction**: the paper used relative abundance in per mille
+     (`RA = count / depth * 1000`) and `log2(RA + 1)` almost everywhere.
+     The article computes that from `counts` and `depth`; note that
+     `depth` is before the prevalence filter, so `rowSums(counts)` is
+     not the denominator.
+- **Size budget.** A 1,042 x 10,893 integer matrix is sparse and should
+  compress to a few MB; measure it. If it is over ~5 MB, drop OTUs whose
+  total is below a small threshold (say, under 50 reads over all
+  samples) and record the dropped share of reads; the PERMANOVA R2 values
+  on `log2(RA + 1)` should move only in the third decimal. Do not
+  collapse to genus: the random forests and edgeR work on OTUs.
+- **Gotchas:**
+  - The text says the ordination is a "PCoA on Bray-Curtis
+    dissimilarities", but the code is `capscale(log2(RA + 1) ~ 1)` with
+    vegan's default Euclidean distance, so it is a PCA. `adonis()` and
+    `vegdist()` used Bray-Curtis on `log2(RA + 1)`.
+  - In `arbuckle_2016_2.Rmd`, `Day_After_Germination` is shifted by +7
+    days straight after loading; only the optional 2016 section is
+    affected.
+  - `Runs.txt` (the 2016 MiSeq runs) is not on Dryad.
+  - A filter in `diversity2.rmd` misspells "Rhizopshere", so one
+    California "pairwise" PERMANOVA in S1 Table ran on three
+    compartments.
+
+## Analysis chain
+
+Section numbers refer to the paper's Results; "S" tables and data are
+the PLOS supplement. `x` below is `log2(RA + 1)`:
+
+```r
+counts <- readRDS(file.path('guide_plant_timeseries', 'counts.rds'))
+meta   <- read.csv(file.path('guide_plant_timeseries', 'metadata.csv'),
+                   row.names = 'sample')
+x      <- log2(counts / meta$depth * 1000 + 1)
+```
+
+1. **Ordination (Fig 1A-C).** The paper: `capscale(log2(RA + 1) ~ 1)`
+   (Euclidean, so a PCA) on all 1,042 samples, coloured by compartment,
+   site and age.
+   - Published: axes 1-3 explain **19.7%, 13.5% and 7.5%** (axis labels
+     in the notebook). Compartment separates on axis 1, site on axis 2,
+     and age runs along axis 3 within compartments.
+   - mieco: `ord <- pca(x, n_axes = 3)`; `plot_scatter(ord, groups =
+     'compartment', data = meta)`. Also show the Bray-Curtis PCoA the
+     text describes: `pcoa(bray(x))`.
+   - Agreement: exact for the PCA proportions (same input, same
+     algebra).
+
+2. **PERMANOVA, all samples and per state (S1 Table).** `adonis(vegdist(x)
+   ~ Site * Compartment * Age + MiSeqRun, permutations = 999)`,
+   sequential sums of squares; per state `Compartment * Age * Cultivar +
+   MiSeqRun` (Arkansas) and `Compartment * Age * Season + MiSeqRun`
+   (California).
+   - Published, all data (total Df 1041; every P = 0.001): Site R2
+     **0.13945** (F 296.533), Compartment **0.22311** (F 158.138), Age
+     **0.05791** (F 123.148), MiSeqRun **0.00921** (F 19.593),
+     Site:Compartment 0.04658, Site:Age **0.01902** (F 40.446),
+     Compartment:Age 0.01597, Site:Compartment:Age 0.00577, residual
+     0.48298.
+   - Published, Arkansas (adonis R2, P): Compartment 0.33129 (0.001),
+     Age **0.07947** (0.001), Cultivar 0.00385 (0.027), MiSeqRun 0.02523
+     (0.001), Compartment:Age 0.03796 (0.001), Compartment:Cultivar
+     0.00194 (0.269), Age:Cultivar 0.00303 (0.078),
+     Compartment:Age:Cultivar 0.00167 (0.378); residual 0.51557.
+   - Published, California: Compartment 0.30561, Age **0.09277**, Season
+     0.01815, MiSeqRun 0.00571, Compartment:Age 0.01906,
+     Compartment:Season 0.00997, Age:Season 0.00602 (all P = 0.001),
+     Compartment:Age:Season 0.00357 (P = 0.042); residual 0.53914.
+   - S1 Table's second column is `capscale(x ~ ... + Condition(MiSeqRun))`
+     with `anova(by = "terms")`, Euclidean. Arkansas: Compartment
+     0.30260, Age 0.08792, Cultivar 0.00439 (P 0.013), Compartment:Age
+     0.04860, Compartment:Cultivar 0.00230 (0.17), Age:Cultivar 0.00360
+     (0.033), three-way 0.00207 (0.236). California: Compartment 0.28950,
+     Age 0.09328, Season 0.00697, Compartment:Age 0.02450,
+     Compartment:Season 0.01049, Age:Season 0.00692, three-way 0.00428
+     (0.013).
+   - Pairwise compartments (`adonis(~ Compartment)` on two-compartment
+     subsets, all P < 0.001). Arkansas: rhizosphere-bulk soil 0.149,
+     endosphere-bulk soil 0.325, endosphere-rhizosphere 0.269.
+     California: rhizosphere-bulk soil 0.139, rhizoplane-bulk soil 0.255,
+     rhizoplane-rhizosphere 0.184, endosphere-bulk soil 0.387,
+     endosphere-rhizosphere 0.327, endosphere-rhizoplane 0.06.
+   - mieco:
+     ```r
+     bc <- bray(x)
+     permanova(bc, ~ site * compartment * age + miseq_run, data = meta,
+               by = 'terms', permutations = 999)
+     # Per state, and the Euclidean partial model:
+     permanova(euclidean(x[ca, ]), ~ Condition(miseq_run) +
+               compartment * age * season, data = meta[ca, ], by = 'terms')
+     permanova(bc, groups = 'compartment', data = meta, pairwise = TRUE)
+     ```
+   - Agreement: R2 and F exact (sequential sums of squares on the same
+     matrix; check that mieco orders the terms as R's `terms()` does,
+     main effects first, so `miseq_run` comes before the interactions).
+     P values seed-like. The text's rounded values (site R2 = 0.13,
+     California year R2 = 0.01) do not all match S1 Table; compare with
+     the table.
+
+3. **Temporal stabilisation (Fig 1D, S1 Fig).** Similarity = 1 - Bray-Curtis
+   on `x` between samples of different ages in the same compartment,
+   site and season (bulk soil left out), z-scored within compartment
+   (2015 and 2016 panels use the 2014 mean and SD), averaged per age
+   pair.
+   - Published: no statistic; composition stabilises after about 7-8
+     weeks, around panicle initiation (8-9 weeks).
+   - mieco: subset `as.matrix(bc)`, aggregate by age pair with base R,
+     then `plot_heatmap()` on the age x age matrix.
+   - Agreement: exact for the matrix; the reading is qualitative.
+
+4. **Phylum dynamics (Fig 2, S3 Data).** Phylum relative abundance
+   `(sum + 1) / (depth + 1)` with `Phylum2`; `betareg(RA ~ comp_number)`
+   (bulk soil 0 to endosphere 3) and `betareg(RA ~ Age)` within each
+   phylum x compartment, Bonferroni, p.adj <= 0.01.
+   - Published: 55 detectable phyla; **42** differ spatially (20 rise
+     toward the root interior, 22 fall); over age, **12 of 22** dynamic
+     rhizoplane phyla and **32 of 40** endosphere phyla decrease.
+     Consistently decreasing: Betaproteobacteria, Verrucomicrobia,
+     Gemmatimonadetes; consistently increasing: Nitrospirae, WS3,
+     Deltaproteobacteria, Epsilonproteobacteria, Euryarchaeota,
+     Spirochaetes. Coefficients are in S3 Data.
+   - mieco: collapse to `phylum2` in the article (`rowsum()` over
+     columns), `plot_composition(phy, groups = 'compartment', data =
+     meta)`, then `da_lm(phy[cmp, ], ~ age, data = meta[cmp, ], p_adjust =
+     'bonferroni')` per compartment (clr, the compositional choice).
+   - Agreement: approximate at best (different model: clr linear model,
+     not beta regression of each phylum's share). Report the overlap of
+     the named phyla. **Prerequisite** for an exact match: beta regression
+     (out of scope).
+
+5. **Alpha diversity (S2 Fig, S18 Data).** Richness (OTUs > 0) and
+   Shannon on the filtered, unrarefied table, plotted against age with
+   a loess smooth by season and state.
+   - Published: no test; the rhizosphere is more diverse than the
+     endosphere.
+   - mieco: `alpha_div(counts, 'observed')`, `alpha_div(counts,
+     'shannon')`. Better practice (guide extra): rarefied richness
+     averaged over draws, `alpha_div_rarefied(counts, 'observed', depth
+     = 5000)`, and a test of the curves,
+     `alpha_lm(a, ~ compartment * splines::ns(age, 3) + site, data =
+     meta)`, then `plot_scatter()` or `plot_curve()` of the fitted
+     curves.
+   - Agreement: exact for the unrarefied values; the model is new.
+
+6. **Random-forest age models: "microbiota age" (Fig 3A, S12 Fig, S25
+   Data, S4 Data).** Training set: half of the California 2014 and
+   Arkansas 2016 samples, drawn within each compartment x age x site x
+   season (`sample_frac(0.5)`, no seed). Test set: the other half plus
+   all of California 2015. One regression forest per compartment
+   (rhizosphere, endosphere; both sites pooled), response = age in days,
+   features = `log2(RA + 1)` of OTUs present in training. randomForest
+   defaults (500 trees, `mtry = p/3`, `nodesize = 5`). OTUs ranked by
+   unscaled `%IncMSE`, the top **85** kept, and a sparse forest refitted
+   on them.
+   - Published: the sparse models "explained **91.5%** and **88.4%** of
+     the variance" (rhizosphere, endosphere), most likely randomForest's
+     out-of-bag "% Var explained". 10-fold `rfcv()` CV error (MSE,
+     days^2), rhizosphere / endosphere: 10,885 OTUs 258.01 / 269.56;
+     340 OTUs **169.11** (rhizosphere minimum) / 198.34; 170 OTUs 172.17
+     / **185.82** (endosphere minimum); **85 OTUs 195.64 / 201.65**; 11
+     OTUs 282.87 / 276.30; 1 OTU 844.51 / 708.40. **22** OTUs are in both
+     sparse models, 20 of them with the same early/late class. The
+     endosphere OTUs span 10 phyla, 19 classes, 29 orders and 37
+     families; the rhizosphere OTUs 11, 24, 37 and 45. No RMSE or
+     test-set correlation is reported; predictions are in S4 Data.
+   - mieco:
+     ```r
+     set.seed(1)  # a reproducible split, which the paper lacked
+     # train: half of CA 2014 + AR 2016 within compartment x age x site
+     rz <- train & meta$compartment == 'Rhizosphere'
+     rf <- random_forest(counts[rz, ], y = 'age', data = meta[rz, ],
+                         n_trees = 500, max_features = 1/3,
+                         min_samples_leaf = 5, importance = 'permutation')
+     top <- head(order(-rf$importance$permutation), 85)  # check field names
+     rf85 <- random_forest(counts[rz, top], y = 'age', data = meta[rz, ],
+                           n_trees = 500, max_features = 1/3,
+                           min_samples_leaf = 5)
+     pred <- predict(rf85, counts[test_rz, top])
+     ```
+     Trees split on ranks, so `norm = 'percent'` (the default) gives the
+     same forests as `log2(RA + 1)`: the transform is monotone within
+     each OTU. Report `oob_r_squared` beside the published 91.5% and
+     88.4%, plus test-set RMSE and the predicted-against-actual plot
+     (`plot_scatter(rf85)`, or `plot()` on a data frame of predictions).
+     The `rfcv()` curve is a loop (see the prerequisite table).
+   - Agreement: approximate (a different random split, scikit-learn
+     trees against randomForest's, a different random 85). Expect OOB
+     R2 within a few points of 0.915 / 0.884 and a similar CV-error
+     curve, not the same OTUs.
+
+7. **Early, late and complex OTUs (Fig 3B-C, S5 Data, S3 Fig).** For the
+   85 OTUs of each model, `lm(log2(RA + 1) ~ Age)` per OTU within the
+   compartment, on train and test samples without season 2015;
+   Bonferroni within compartment; adjusted P > 0.05 = "complex". Fig 3C
+   sums each class's relative abundance per sample (mean +- SE by age).
+   - Published (S5 Data): rhizosphere **18 early, 7 complex, 60 late**;
+     endosphere **22 early, 7 complex, 56 late**. The switch from early
+     to late dominance happens at 8-9 weeks.
+   - mieco: `da_lm(x[sel, otus], ~ age, data = meta[sel, ], norm =
+     'none', p_adjust = 'bonferroni')` (`x` is already transformed), the
+     sign of the slope giving early or late. Run it twice: on the
+     published 85 OTUs (`rf_otus_published.csv`) and on the article's
+     own 85. Then `plot_heatmap()` of the OTUs' z-scored mean abundance
+     by age, ordered by peak age (Fig 3B), and `plot_curve()` or
+     `plot_scatter()` of the class totals against age (Fig 3C).
+   - Agreement: exact counts on the published OTU lists (the same
+     per-OTU least squares, if `da_lm(norm = 'none')` takes the values as
+     given; check); approximate on the article's own forest.
+
+8. **Early colonisers are enriched against bulk soil (S4 Fig, S19
+   Data).** `lm(log2(RA + 1) ~ Compartment)` per model OTU on samples
+   younger than 49 days (text: up to 49), compartment against bulk soil,
+   Bonferroni.
+   - Published: qualitative (most early OTUs are enriched in the
+     rhizosphere and endosphere).
+   - mieco: `da_lm(x[young, otus], ~ compartment, data = meta[young, ],
+     norm = 'none', p_adjust = 'bonferroni')`, with bulk soil as the
+     first factor level.
+   - Agreement: exact on the published OTUs.
+
+9. **Convergence between sites (Fig 5A, S5 Fig, S11 Data).** 1 -
+   Bray-Curtis on `x` between Arkansas and California samples of the
+   same age and compartment; `lm(similarity ~ Age)` per compartment and
+   stage (vegetative < 63 days, reproductive after), Bonferroni.
+   - Published: similarity rises over time in the root compartments;
+     bulk soil shows no change (P = 0.1); the PERMANOVA Site:Age term is
+     R2 = 0.019, P < 0.001 (step 2). Slopes are only in S11 Data.
+   - mieco: the between-site block of `as.matrix(bc)`, then
+     `stats::lm()`.
+   - Agreement: exact (deterministic).
+
+10. **Site-specific OTUs (Fig 5B, S6 Fig, S12-S13 Data, S6 Table).** edgeR
+    `exactTest()` between sites, per age x compartment, on raw counts of
+    the ages sampled at both sites (season 2015 left out): TMM,
+    `estimateCommonDisp()`, `estimateTagwiseDisp()`, Bonferroni within
+    compartment, <= 0.05. Then the summed per-mille abundance of the
+    site-specific OTUs per sample, `lm(total ~ Age)` per compartment x
+    state.
+    - Published: **3,218** rhizosphere and **865** endosphere OTUs are
+      skewed toward one site. S6 Table slopes (per mille per day; SE;
+      adjusted P): rhizosphere Arkansas **-1.16971** (0.22157; 2.20e-6),
+      endosphere Arkansas **-2.85717** (0.27853; 1.02e-17), endosphere
+      California **-3.10890** (0.37431; 4.68e-11), rhizosphere
+      California **-1.95002** (0.18539; 8.16e-15).
+    - mieco: `edger_exact(counts[s, ], groups = 'site', data = meta[s, ],
+      filter = FALSE, p_adjust = 'bonferroni')` per age x compartment
+      (Bonferroni across all of a compartment's tests: collect the raw p
+      values and adjust once with `p.adjust()`), then `stats::lm()` for
+      S6 Table.
+    - Agreement: approximate. mieco's `edger_exact()` estimates
+      dispersions the modern way (common, locfit trend, empirical-Bayes
+      tagwise), while the paper used the classic qCML common plus tagwise
+      calls; counts of OTUs will be close, not equal.
+
+11. **Optional: California 2016 genotypes and stages (Fig 6, S7-S11
+    Tables).** Only if the data session also prepares `cal_2016.rds`.
+    `adonis(~ Compartment * Day_After_Germination * Genotype * Stage)`.
+    - Published (S7 Table, adonis R2, P): Compartment 0.26639 (0.001),
+      Day_After_Germination 0.08469 (0.001), Genotype 0.01219 (0.001),
+      Stage 0.09069 (0.001), Compartment:Day 0.0149 (0.001),
+      Compartment:Genotype 0.00746 (0.379), Day:Genotype 0.00901
+      (0.001), Compartment:Stage 0.04279 (0.024), Day:Stage 0.03173
+      (0.001), Genotype:Stage 0.00853 (0.004); total Df 426 (bulk soil
+      excluded). The text's compartment R2 0.328 and age R2 0.068 match
+      neither S7 column. M206 against M401 before panicle initiation:
+      Genotype R2 0.01538, P 0.006; after: R2 0.013, P 0.036. Endosphere
+      predicted age, Tukey (S10 Table): Nipponbare - Kitaake -6.539 days
+      (adj. P 0.01238), Nipponbare - M206 -6.316 (0.01526).
+    - mieco: `permanova()` as in step 2; `random_forest()` and
+      `predict()` as in step 6 with the 2014-15 models.
+    - Agreement: the adonis column exact; the capscale column not
+      reproducible (no MiSeq runs for 2016).
+
+Guide extras (better practice the paper did not use):
+
+12. **Dispersion and restricted permutations (guide extra).**
+    `permdisp(bc, 'compartment', data = meta)` after step 2, since
+    compartments differ in spread. The same plots are sampled at every
+    age, so test age with `strata = 'plot'` (permute within plots):
+    `permanova(bc, ~ compartment * age, data = meta[ca14, ], by =
+    'terms', strata = 'plot')`. Compare its P values with free
+    permutation.
+
+13. **Principal response curves (guide extra).** Each root compartment's
+    departure from bulk soil over plant age, per site and season:
+    `principal_response_curves(x[s, ], treatment = 'compartment', time =
+    'age', data = meta[s, ], control = 'Bulk Soil')`, then `plot_prc()`.
+    The curves should rise until about 8-9 weeks and level off (the
+    stabilisation of step 3), endosphere highest. Use `strata = 'age'`
+    or the default permutations; `plots = 'plot'` needs every plot at
+    every age (check).
+
+14. **Neutral model per compartment (guide extra).** `neutral_model()`
+    needs equal depths: `r <- rarefy(counts, depth = 5000)` (all kept
+    samples have more), then `nm <- neutral_model(r, groups =
+    'compartment', data = meta)` with bulk soil as one group, or with
+    `pool = r[bulk, ]` to use bulk soil as the source community for
+    the root compartments. `plot_neutral(nm)`. Expect the fit (R2, m) to
+    fall from bulk soil to endosphere, the usual reading of host
+    selection. No published target.
+
+15. **A compositional view (guide extra).** `pcoa(aitchison(counts,
+    pseudocount = 1))` or `rpca(counts)` beside step 1, and
+    `permanova()` on the Aitchison distances beside step 2.
+
+## Article outline
+
+1. **What the data answer.** Does the root microbiome change with plant
+   age, does the change differ between compartments and sites, and can
+   the microbiota predict a plant's age? The design: four compartments,
+   two sites in two states, three seasons, about weekly sampling over
+   the life cycle (steps 1-2 for orientation).
+2. **Loading the data.** `readRDS()` and `read.csv()` of the prepared
+   files; the per-mille `log2(RA + 1)` transform and why `depth` comes
+   from the metadata.
+3. **Composition at a glance.** `plot_composition()` by compartment and
+   age at phylum level (step 4's table); the phylum trends, with the
+   caveat about beta regression.
+4. **Ordination.** PCA of `log2(RA + 1)` and the Bray-Curtis PCoA the text
+   names (step 1); a short note that the published figure is the PCA.
+5. **What drives composition: PERMANOVA.** S1 Table reproduced (step 2),
+   with the sequential-terms caveat (`by = 'terms'`); then PERMDISP and
+   within-plot permutations (step 12) as the better practice beside the
+   paper's free permutations.
+6. **When does the community settle? Stabilisation and principal
+   response curves.** Step 3's heatmap, then PRC against bulk soil (step
+   13), which turns the same idea into one tested curve per compartment.
+7. **Assembly: how neutral is each compartment?** Step 14 (guide extra).
+8. **Alpha diversity over the life cycle.** Step 5: rarefied richness
+   averaged over draws, and a spline mixed or linear model instead of a
+   loess picture.
+9. **Microbiota age.** Step 6: the split, the forest, the 85 OTUs, OOB
+   R2 against the published 91.5% and 88.4%, test-set predictions for
+   California 2015; why the split must be seeded and why features are
+   chosen inside each CV fold.
+10. **Early and late colonisers.** Steps 7-8: `da_lm()` on the published
+    and on the article's own OTU sets; the heatmap and class totals.
+11. **Sites converge.** Steps 9-10: between-site similarity over time and
+    the edgeR site-specific OTUs, S6 Table.
+12. **Optional: genotypes and development (California 2016).** Step 11,
+    if the data are prepared.
+13. **What matched and what did not.** A table: each published number,
+    mieco's value, and the reason for any difference (seed, method,
+    reference package).
+
+## Open questions for the user
+
+- **California 2016 section.** Include it (another ~20 MB download for
+  the data session, one more `counts` file, and only the adonis half of
+  S7 Table reproducible) or leave it out?
+- **The Dryad download.** Dryad's API now refuses scripted downloads;
+  is a manual download recorded in `prepare_data.r` (with md5 sums)
+  acceptable?
+- **Two "Bray PCoA" readings.** The article will show the PCA that the
+  code made and say that the text calls it a Bray-Curtis PCoA. Fine to
+  point out the mismatch in the article?
+- **rfcv-style feature elimination.** Worth a TODO item (a
+  `random_forest()` helper for nested feature-count selection), or is
+  the loop in the article enough?

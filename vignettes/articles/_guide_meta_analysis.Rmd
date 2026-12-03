@@ -1,0 +1,362 @@
+---
+title: "Meta-analysis across studies: colorectal cancer in eight metagenomic cohorts"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_meta_analysis.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A reproduction of the taxonomic analyses of Wirbel et
+  al. (2019, Nat Med), and a workflow guide for multi-study designs
+  (study as a block, batch correction, cross-study validation).
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** item 109 (stratified Wilcoxon with
+  `strata`, and the generalized fold change, on `da_wilcoxon()` and
+  `alpha_wilcoxon()`); item 110 (`elastic_net()`, the LASSO classifier).
+- **Optional prerequisites:** item 111 (precision-recall curves; SIAMCAT
+  chooses lambda by AUPRC); item 122 (`percentile_norm()`); repeated
+  cross-validation and frozen normalization for transfer (see the table).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Per-species blocked Wilcoxon, study (and colonoscopy in CN) as blocks: 94 species at FDR 0.005, the paper's headline | `da_wilcoxon(strata =)` | item 109, `plans/paired_stratified_tests.md` | **Yes** |
+| Generalized fold change (gFC), the paper's effect size | gFC on `da_wilcoxon()` | item 109 | **Yes** (the heat map of Fig. 1b) |
+| Blocked Wilcoxon of Shannon by group (Extended Data 2) | `alpha_wilcoxon(strata =)` | item 109 | No (ANOVA on ranks with `alpha_lm()` covers the same question) |
+| LASSO logistic regression on log10 relative abundances, z-scored (SIAMCAT `log.std` + `lasso`): within-study AUROC, study-to-study transfer, LOSO | `elastic_net()` | item 110, `plans/elastic_net.md` (asks whether to add SIAMCAT's standardization as `standardize = 'siamcat'`) | **Yes** (Fig. 3 is the paper's second headline). `random_forest(folds = study)` and `coda_lasso()` can stand in for a first version |
+| Lambda chosen to maximize AUPRC with a minimum number of non-zero coefficients (SIAMCAT `modsel.crit = 'pr'`, `min.nonzero.coeff`) | a selection rule in `elastic_net()` | not in item 110's plan (it offers `select = 'min'`/`'1se'` on the CV error); AUPRC itself is item 111 | No: approximate with `select = 'min'`; numbers then differ slightly |
+| 10 x repeated 10-fold stratified CV, and averaging the 100 fold models' predictions on a held-out study | repeated folds in `elastic_net()` / `random_forest()` | not planned (both take one set of `folds`) | No: one 10-fold CV (or a loop over seeds in the article) |
+| Frozen normalization (hold-out data standardized with the training set's means and sds) | `predict()` on `elastic_net()` | item 110 says `predict()` "works on new tables, normalized the same way"; confirm it reuses the training parameters | No, if item 110 does it; otherwise the transfer AUROCs are biased |
+| Precision-recall curves, AUPRC | `plot_pr()`, `auprc` | item 111, `plans/pr_curves.md` | No |
+| Percentile normalization as a further batch method | `percentile_norm()` | item 122, `plans/percentile_norm.md` | No |
+| Per-species variance explained by disease and by study, on ranks (Fig. 1d, Extended Data 1, Table S3) | a 6-line base-R function (1 minus within-group over total sum of squares of ranks) | not a mieco method; the article shows the code | No |
+| Co-occurrence clusters of the core species and Cochran-Mantel-Haenszel tests blocked by study (Fig. 2) | binarize, `jaccard()`, `hclust()`; `mantelhaen.test()` | base R plus mieco's `jaccard()` | No: optional section |
+| Functional profiles (eggNOG, KEGG, gut metabolic modules), virulence genes (Fig. 4, 5c) | other tables and HMM searches | out of scope (functional profiling) | No: not reproduced |
+
+## Source
+
+- **Paper.** Wirbel J, Pyl PT, Kartal E, Zych K, Kashani A, Milanese A,
+  Fleck JS, Voigt AY, Palleja A, Ponnudurai R, Sunagawa S, Coelho LP,
+  Schrotz-King P, Vogtmann E, Habermann N, Nimeus E, Thomas AM, Manghi P,
+  Gandini S, Serrano D, Mizutani S, Shiroma H, Shiba S, Shibata T,
+  Yachida S, Yamada T, Waldron L, Naccarati A, Segata N, Sinha R, Ulrich
+  CM, Brenner H, Arumugam M, Bork P, Zeller G (2019). Meta-analysis of
+  fecal metagenomes reveals global microbial signatures that are
+  specific for colorectal cancer. *Nature Medicine* 25:679-689.
+  doi:10.1038/s41591-019-0406-6. PMC7984229 (author manuscript; free to
+  read, not an open licence).
+- **Data.** Zenodo 3517209, CC BY 4.0: redistributing a trimmed copy
+  with attribution is allowed.
+- **Supplementary tables and source data** (Springer static content,
+  downloadable): `41591_2019_406_MOESM3_ESM.xlsx` (Supplementary Tables
+  S3 confounders, S4 per-species and per-genus results, S6 metadata),
+  `..._MOESM5_ESM.xlsx` (Fig. 1 source data), `..._MOESM7_ESM.xlsx`
+  (Fig. 3: AUROC matrices and FPRs), `..._MOESM9_ESM.xlsx` (Fig. 5),
+  `..._MOESM10`-`MOESM19` (Extended Data 1-10). Base URL
+  `https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-019-0406-6/MediaObjects/`.
+- **Authors' code.** github.com/zellerlab/crc_meta (GPL-3; R 3.5.1,
+  SIAMCAT 1.1.0, coin, pROC, vegan, labdsv). `parameters.yaml` holds
+  every threshold; `src/prepare_data.R`, `confounder_analysis.R`,
+  `figure_a_b_diversity.R`, `marker_analysis.R`, `train_models.R` are the
+  steps below. The repo holds no result tables (only empty folders and
+  READMEs); the numbers are in the supplementary files.
+
+## Data preparation
+
+For the data session:
+
+- **Sources** (Zenodo 3517209; `https://zenodo.org/records/3517209/files/<name>`):
+  - `meta_all.tsv` (148 kB, tab-separated): 1,892 rows, 17 columns:
+    `Sample_ID`, `External_ID`, `Age`, `Gender`, `BMI`, `Country`,
+    `AJCC_stage`, `TNM_stage`, `Localization`, `Study` (14 studies),
+    `Sampling_rel_to_colonoscopy` (BEFORE / AFTER / NA), `FOBT`, `Group`
+    (ADA, CD, CRC, CTR, IGT, NAA, PD, T2D, UC), `Diabetes`, `Vegetarian`,
+    `Smoking`, `Library_Size` (reads).
+  - `species_profiles_g2_l75_motus2.0.0.tsv` (73.5 MB): mOTUs 2.0.0 run
+    with `-l 75 -g 2 -c`, so the values are **integer read counts**
+    (each mOTU's median count over its marker genes), not relative
+    abundances. Tab-separated; the header line holds only the sample ids
+    (4,702 or so; no corner cell, so `read.table(header = TRUE,
+    row.names = 1)` as the authors' script does); rows are mOTUs named
+    like `Streptococcus anginosus [ref_mOTU_v2_0004]` (ref-, meta- and
+    the last row `-1`, the reads not assigned to any mOTU). The table
+    covers every study in `meta_all.tsv`.
+  - Not needed: the KEGG and eggNOG tables (54-214 MB).
+- **Subsets** (`Study` x `Group`, from `meta_all.tsv`):
+  - Meta-analysis, `Group %in% c('CRC', 'CTR')`: FR-CRC 53 / 61, AT-CRC
+    46 / 63, CN-CRC 74 / 54, US-CRC 52 / 52, DE-CRC 60 / 60; 285 CRC, 290
+    controls, 575 samples (matches the paper's Table 1 and the script's
+    comments). One CN-CRC sample has `Sampling_rel_to_colonoscopy = NA`
+    and is dropped from the blocked tests (n = 574 there).
+  - External validation (Fig. 5): IT-CRC 29 / 24 (IT1), IT-CRC-2 32 / 28
+    (IT2), JP-CRC 40 / 40. (The text says IT1 + IT2 have 62 controls;
+    Table 1 gives 24 + 28 = 52.)
+  - Disease specificity (Fig. 3c): CN-T2D, SE-T2D (T2D, IGT, controls),
+    DE-PD, US-HMP and DN-metaHIT (CD, UC). Optional.
+  - Not used by the paper: US-CRC-2 (28 / 28 / 28 ADA), adenomas (ADA,
+    NAA).
+- **Files to produce** in `vignettes/articles/guide_meta_analysis/`:
+  - `counts.rds`: integer matrix, samples x features (samples in rows,
+    mieco's default `margin = 1`; row names = `Sample_ID`, matching
+    `metadata.csv`'s `sample` column). Columns: the 849 species that
+    pass the paper's filter, plus two lumped columns, `unassigned` (the
+    `-1` row of the source) and `other` (the sum of every other mOTU),
+    so that row sums equal the full profile's totals. Rows: the 575
+    meta-analysis samples, the 193 validation samples, and (if the user
+    agrees) the specificity cohorts. `saveRDS(version = 2, compress = 'xz')`.
+    Every call sketch below uses the default margin.
+    Lumping keeps rarefaction exact in distribution for the 849 species
+    and keeps the paper's relative abundances (denominator = all reads
+    that mOTUs counted, including `-1`).
+  - `metadata.csv`: `sample` (`Sample_ID`), `study` (`Study`), `group`
+    (CRC / CTR, or the other diseases), `colonoscopy`
+    (`Sampling_rel_to_colonoscopy`), `block` (`study`, except CN-CRC
+    split as `CN-CRC_BEFORE` / `CN-CRC_AFTER`, as `marker_analysis.R`
+    builds it), `set` (`meta`, `validation`, `specificity`), `age`,
+    `sex`, `bmi`, `library_size`, `stage` (`AJCC_stage`), `location`
+    (`Localization`), `diabetes`, `vegetarian`, `smoking`.
+  - `taxonomy.csv`: `feature`, `species` (the name before the bracket),
+    `motu` (the id in brackets), `type` (ref / meta). mOTUs 2.0.0 gives
+    no higher ranks in this file; genus could be the first word
+    (unreliable for "unknown <genus>" meta-mOTUs). No tree.
+  - `published_s4.csv`: Table S4's species columns (`pval.meta`,
+    `p.adj.meta`, `fc.meta`, `auc.meta`, per-study p, gFC and AUROC,
+    `ancom.*`), 849 rows, for the comparison table. Check licence: the
+    supplementary files are part of the article, not CC BY; quoting 849
+    rows of numbers is probably fine as data, but ask the user.
+  - `published_fig3.csv`: the 25-cell study-to-study AUROC matrix, the
+    LOSO AUROCs and the FPRs of Fig. 3 (from MOESM7).
+  - `prepare_data.r`: downloads both Zenodo files (the 73 MB table once,
+    with `options(timeout = 600)`), applies the filter below, writes the
+    files.
+- **Filtering to match the paper** (`prepare_data.R`): relative
+  abundance = counts / each sample's total over the full source table
+  (whose samples are columns; the total includes `-1`);
+  keep a species if its maximum relative abundance is at least 1e-3 in
+  at least 3 of the 5 meta-analysis studies; drop `-1`. Result: 849
+  species (Table S4 has 849 rows). The filter uses only the 5
+  meta-analysis studies; apply the same 849 to the validation cohorts.
+  For diversity (Extended Data 2) the paper rarefied the full count table
+  to 5,000 with `vegan::rrarefy(floor(...))`, one draw, then kept the
+  849 species.
+- **Size budget:** 851 rows x 768 samples of small integers, xz: well
+  under 1 MB; with the specificity cohorts (about 1,000 more samples)
+  under 2 MB.
+- **Gotchas:**
+  - The species table is counts, despite the review notes calling it
+    relative abundance: the paper converts to relative abundance only
+    after profiling. So count-based methods (`combat_seq()`, `conqur()`,
+    `deseq2()`) can run on it. But mOTU counts are marker-gene counts,
+    a small fraction of `Library_Size` (median 25 million reads), so
+    they are not library sizes; use the mOTU totals for normalization.
+  - The sample ids in the header and in `meta_all.tsv` must match
+    exactly (`prepare_data.R` fixes a `.1` suffix to `-1` for some
+    external ids; check).
+  - gFC in the code (`marker_analysis.R`) uses quantiles
+    `seq(0.1, 0.9, 0.05)` of `log10(x + 1e-5)`; the paper's Methods say
+    0.1 to 0.9 in steps of 0.1. The meta gFC is the mean of the five
+    per-study gFCs, not a pooled gFC.
+  - The paper's LASSO used `min.nonzero.coeff = 1` in `parameters.yaml`,
+    but the Methods say at least 5 non-zero coefficients.
+- **MicrobiomeHD as an alternative for count methods?** Not needed: the
+  Wirbel table already has integer counts. MicrobiomeHD (Zenodo 569601,
+  CC BY-NC 4.0) has four 16S CRC sets in Duvallet et al. (2017, Table
+  1): Baxter 2016 (`crc_baxter`, 172 healthy / 120 CRC, 17.8 MB), Zeller
+  2014 (`crc_zeller`, 75 / 41, 11.8 MB), Wang 2012 (54 / 44) and Chen 2012
+  (22 / 21) (archives `crc_zhao`, `crc_xiang`, `crc_zackular` also exist;
+  map names to papers from MicrobiomeHD's `dataset_info.yaml`). They would
+  give a 16S variant (OTUs from one pipeline, no shared features with
+  mOTUs), under a non-commercial licence; recommend them only for a
+  separate 16S meta-analysis example (see "Open questions").
+
+## Analysis chain
+
+In the paper's order, then guide extras. Relative abundances `rel` are
+`counts / rowSums(counts)` (samples are rows; the sums include the
+`unassigned` and `other` columns), then those two columns dropped.
+
+1. **Feature filter** (Methods, `prepare_data.R`): 849 species.
+   - mieco: base R on `rel` (shown in the article; filtering is rbiom's
+     job, so no mieco function).
+   - Agreement: exact (849 species, the same names as Table S4).
+2. **Confounder analysis** (Extended Data 1, Table S3, Fig. 1d):
+   per species, variance of ranks explained by disease and by each
+   confounder (age and BMI in categories, sex, study, colonoscopy,
+   library size, diabetes, vegetarian, smoking). Stated: study dominates;
+   26 of the 29 core species vary more by disease than by study.
+   - mieco: none needed; a base-R function `var_explained(x, g)` = 1 -
+     within-group SS / total SS of `rank(x) / length(x)` (as
+     `confounder_analysis.R`). Guide extra at community level:
+     `permanova(bray(rel), ~ study + group, data = meta, by = 'margin')`
+     and `varpart(bray(rel), ~ study, ~ group, data = meta)` (db-RDA
+     fractions), with `permdisp()`.
+   - Agreement: exact for the per-species values (deterministic ranks);
+     Table S3 holds them (`var.disease`, `var.study`, ...).
+3. **Alpha and beta diversity** (Extended Data 2; `figure_a_b_diversity.R`):
+   Shannon (natural log, `vegan::diversity`) on the table rarefied to
+   5,000 (one draw) and restricted to the 849 species; blocked Wilcoxon
+   CRC vs CTR with study as block (coin), and `aov(rank ~ Group + Study)`;
+   Bray-Curtis PCoA (labdsv `pco`, 2 axes) on the same table; boxplots
+   of PCo1 and PCo2 by study and by group. Stated: study has a larger
+   effect than CRC; p-values only in the figure (Extended Data 2 source
+   data, MOESM11).
+   - mieco: `rar <- rarefy(counts, depth = 5000, seed = 1)`;
+     `sh <- shannon(rar[, species])`;
+     `alpha_lm(rank(sh), ~ group + study, data = meta, by = 'terms')`;
+     after item 109 `alpha_wilcoxon(sh, 'group', data = meta, strata = 'study')`.
+     Better practice beside it: `alpha_div_rarefied(counts, 'shannon', depth = 5000, times = 100)`.
+     `ord <- pcoa(bray(rar[, species]))`; `plot_scatter(ord, groups = 'study', data = meta)`;
+     `plot_box()` of the axes (check `plot_box()` accepts an ordination's
+     axis; otherwise base `boxplot`).
+   - Agreement: seed-like (one rarefaction draw).
+4. **Blocked Wilcoxon per species, FDR** (Fig. 1a, Table S4; coin
+   `wilcox_test(y ~ Group | block)`, asymptotic; BH): **94** species at
+   FDR 0.005 (64 of them enriched in CRC), **189** at FDR 0.05, **29**
+   core species at FDR < 1e-5, all enriched. Core species, most
+   significant first: *F. nucleatum* s. *animalis*, *Parvimonas micra*,
+   *Gemella morbillorum*, *Peptostreptococcus stomatis*, unknown
+   Dialister [5867], unknown Porphyromonas [7656], *Solobacterium
+   moorei*, *Clostridium symbiosum*, *Porphyromonas uenonis* [4616],
+   unknown Clostridiales [6105], ... (Table S4).
+   - mieco (item 109): `da_wilcoxon(rel, 'group', data = meta, strata = 'block', norm = 'none', p_adjust = 'BH')`;
+     `plot_volcano()`.
+   - Agreement: exact if item 109 reproduces coin's asymptotic
+     stratified test (its plan says it will match `coin::wilcox_test()`
+     output-only); then the 94 / 29 counts should be identical.
+5. **Per-study Wilcoxon, AUROC and gFC** (Fig. 1b-c, Table S4): two-sided
+   `wilcox.test(exact = FALSE)` per study, FDR per study; AUROC with pROC
+   CIs; gFC per study; meta gFC = mean of the study gFCs.
+   - mieco: per study `s`, `da_wilcoxon(rel[meta$study == s, ], 'group', data = meta[meta$study == s, ], norm = 'none')`
+     (gives `auc`); gFC from item 109. Heat map of -log10 q and gFC:
+     `plot_heatmap()` on the species x study matrix.
+   - Agreement: exact for p and AUROC (rank statistics); gFC exact once
+     the quantile grid matches the code's.
+6. **Compositional robustness check** (Supplementary Fig. 1, Table S4
+   `ancom.*`: the authors' updated ANCOM, W statistics, adjusted for
+   `block`; "highly correlated" with the Wilcoxon results, no number in
+   the text).
+   - mieco: `ancom(counts[, species], 'group', data = meta)` per study,
+     and pooled `fastancom(counts[, species], ~ group + block, data = meta)`
+     (mieco's `ancom()` has no covariates); Spearman correlation of
+     -log10 p with the published W.
+   - Agreement: approximate (different ANCOM variant).
+7. **Study precision and recall** (Supplementary Fig. 2): per study, the
+   share of single-study hits that are meta hits, and the share of meta
+   hits each study recovers. Base R on steps 4-5. Optional.
+8. **Co-occurrence clusters** (Fig. 2; Methods): core species (minus the
+   depleted meta-mOTU [1296]) binarized at each species' 95th percentile
+   in controls, in the 285 CRC samples; species clustered by Jaccard
+   (vegan); four clusters; CMH tests blocked by study for tumour
+   location, sex and stage (P < 0.1 shown). Stated: cluster 1 all
+   Porphyromonas, enriched in rectal tumours; cluster 4 all
+   Clostridiales, more prevalent in women; cluster 3 tends to late stage.
+   - mieco: `jaccard(t(bin))` then `hclust()`; `mantelhaen.test()`. Optional.
+9. **LASSO classifiers: within-study CV and study-to-study transfer**
+   (Fig. 3a; SIAMCAT 1.1.0: `normalize.features('log.std', log.n0 = 1e-5, sd.min.q = 0.1, n.p = 2, norm.margin = 1)`,
+   10 x 10-fold stratified CV, `train.model('lasso', modsel.crit = 'pr')`,
+   predictions on another study averaged over the 100 models).
+   Published AUROC matrix (training set in rows, test set in columns,
+   MOESM7 Panel_a; diagonal = within-study CV):
+
+   | train \ test | AT | CN | DE | FR | US |
+   |---|---|---|---|---|---|
+   | AT | 0.912 | 0.742 | 0.652 | 0.629 | 0.589 |
+   | CN | 0.765 | 0.826 | 0.831 | 0.826 | 0.669 |
+   | DE | 0.778 | 0.878 | 0.787 | 0.844 | 0.744 |
+   | FR | 0.769 | 0.827 | 0.832 | 0.838 | 0.642 |
+   | US | 0.777 | 0.697 | 0.789 | 0.751 | 0.730 |
+
+   Text: within-study AUROC 0.69-0.92 (the source data give 0.73-0.91),
+   transfer drops by 0.07 +/- 0.12 on average; about 17 species carry
+   80% of the model weight (Extended Data 6).
+   - mieco (item 110): `elastic_net(counts[train, species], 'group', data = meta[train, ], norm = 'log', n_folds = 10, select = 'min')`,
+     then `predict(fit, counts = counts[test, species])` and an AUROC.
+     Interim: `random_forest(rel[train, ], 'group', data = meta[train, ], norm = 'none', n_folds = 10)`.
+   - Agreement: approximate (different folds, lambda rule and solver;
+     expect within a few hundredths, the size of the CV spread).
+10. **Leave-one-study-out** (Fig. 3b, MOESM7 Panel_b): LOSO AUROC FR
+    0.825, DE 0.913, CN 0.847, US 0.706, AT 0.846 (text: 0.71-0.91;
+    at least 0.83 without US; +0.076 +/- 0.03 over study-to-study).
+    - mieco: train on four studies, predict the fifth (item 110), and
+      the same with `random_forest()`. Also `random_forest(rel, 'group', data = meta, folds = meta$study)`
+      gives LOSO predictions in one call (each study a fold).
+    - Agreement: approximate.
+11. **Disease specificity** (Fig. 3c, MOESM7 Panel_c): cut-off at FPR
+    0.1 on the training controls; LOSO models' FPR on CD 0.143, PD 0.097,
+    T2D 0.095, UC 0.113 (CTR 0.097); single-study models much higher
+    (e.g. FR-CRC: CD 0.46, PD 0.42). Optional (needs the specificity
+    cohorts).
+12. **External validation** (Fig. 5a, MOESM9): LOSO-style model on all
+    five studies, AUROC on IT1 0.806, IT2 0.791, JP 0.803; single-study
+    models 0.59-0.77 (e.g. CN-CRC model on IT1 0.773).
+    - mieco: as step 10, training on all 575 samples.
+13. **Guide extra: batch correction, then re-check structure.** Not in
+    the paper (it blocks instead of correcting). Show
+    `batch_correct(counts[, species], 'combat_seq', batch = 'study', formula = ~ group, data = meta)`,
+    `'conqur'` (reference batch e.g. `'DE-CRC'`), `'mmuphin'` (on
+    relative abundances) and `'combat'` (on `normalize(..., 'clr')`);
+    then `permanova(bray(.), ~ study + group, data = meta)` before and
+    after (R2 of study should fall, of group stay), `plot_scatter(pcoa(.))`,
+    and `plot_means()`/`plot_shrinkage()` on the batch result. Teach two
+    cautions: keeping `group` in the model and then testing it is
+    optimistic; corrected data must not feed LOSO (the held-out study
+    would leak into the correction).
+14. **Guide extra: covariate-adjusted model as an alternative to
+    blocking**: `maaslin2(counts[, species], ~ group + age + sex + (1 | study), data = meta)`
+    or `da_lm(..., ~ group + study)`; `da_sensitivity()` across
+    `da_wilcoxon` (stratified), `maaslin2` and `linda`; overlap with the
+    94 species.
+
+## Article outline
+
+1. **The question.** Is there a CRC signature in the gut microbiome that
+   holds across countries and labs, and how do you test it when "study"
+   dwarfs "disease"? (Steps 2, 4, 10.)
+2. **Loading the data.** Counts with `unassigned` and `other` rows;
+   relative abundances as the paper defines them; the 849-species
+   filter; study by group table. (Step 1.)
+3. **How big is the study effect?** Per-species variance explained (Fig.
+   1d) and community PERMANOVA / varpart with PERMDISP; Shannon and PCoA
+   by study and group. (Steps 2, 3.) Better practice: PERMDISP after
+   PERMANOVA; rarefaction averaged over draws next to the paper's single
+   draw.
+4. **Testing each species with study as a block.** Stratified Wilcoxon,
+   FDR, gFC; per-study tests and the heat map; reproduce 94 / 29.
+   (Steps 4, 5.)
+5. **Is it compositional artefact?** ANCOM-family check and a
+   covariate-adjusted model with a sensitivity table. (Steps 6, 14.)
+   Better practice: covariate-adjusted DA beside the rank test.
+6. **Correcting instead of blocking.** ComBat-seq, ConQuR, MMUPHin,
+   ComBat; what changes, and when not to correct. (Step 13.)
+7. **Classifiers that travel.** LASSO within study, study-to-study,
+   LOSO, external cohorts; random forest for comparison; AUROC (and
+   AUPRC once item 111 lands). (Steps 9, 10, 12.) Better practice:
+   nested CV, frozen normalization, no feature selection outside CV.
+8. **Are the models specific to CRC?** FPR on other diseases. (Step 11,
+   optional.)
+9. **Co-occurring CRC species** (optional). (Step 8.)
+10. **What matched.** Published vs mieco numbers with reasons.
+
+## Open questions for the user
+
+1. **Item 109 and item 110 first?** Both block this article. Should they
+   move up the TODO order?
+2. **SIAMCAT parity in `elastic_net()`.** Add lambda selection by AUPRC
+   with a minimum number of non-zero coefficients, repeated CV with
+   averaged predictions, and frozen normalization, so that Fig. 3 can be
+   matched closely? Or accept approximate agreement?
+3. **Specificity cohorts.** Include the T2D, PD and IBD cohorts (about
+   1,000 more samples, under 2 MB) for Fig. 3c?
+4. **Supplementary numbers.** May the article ship Table S4 and the Fig.
+   3 source data (Springer supplementary files, not CC BY) as CSVs for
+   the comparison, or should it download them at build time?
+5. **MicrobiomeHD CRC (CC BY-NC).** Skip (recommended, since the Wirbel
+   table has counts), or add a 16S variant later?
+6. **Validation-cohort control count.** The text says IT1 + IT2 have 62
+   controls, Table 1 and `meta_all.tsv` say 52; the article will use
+   the data (52).

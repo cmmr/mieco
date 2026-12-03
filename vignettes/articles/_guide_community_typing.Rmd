@@ -1,0 +1,392 @@
+---
+title: "Community typing: vaginal CSTs, DMM and enterotypes"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_community_typing.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. Part A reproduces VALENCIA (France et al. 2020) on its
+  own 13,160-sample training set, label for label. Part B reproduces the
+  gut typing of Holmes et al. 2012 (Dirichlet-multinomial mixtures on the
+  Turnbaugh twins data) and of Arumugam et al. 2011 (enterotypes by PAM on
+  Jensen-Shannon distances), with the published cluster labels. A closing
+  section uses the types as a grouping variable for the backbone.
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. `valencia()`, `dmm()` and
+  `enterotype()` exist, and every headline result of the three papers is a
+  typing, a cross-tabulation or a percentage.
+- **Optional prerequisites:** a logistic mixed model for CST against race
+  and age (France 2020, Fig. 6; lme4 `glmer`, not in mieco and not
+  planned); the DMM generative classifier (Holmes 2012, not planned);
+  Ward hierarchical clustering with the Davies-Bouldin index (France 2020
+  centroid construction, not planned; base `hclust` covers Ward).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| CST presence against race and age, subject as random effect (France 2020, Fig. 6; `glmer(y ~ Race + Age + (1 | PID), binomial)`) | logistic GLMM | not implemented, not planned; general-purpose statistics (lme4), arguably out of scope like SEM/GEE | no: show the descriptive Fig. 6a table; quote the published z and p |
+| pH <= 4.5 against sub-CST, subject random effect (France 2020, Supplemental Fig. 2) | logistic GLMM | as above | no: the published percentages (Fig. 5b) are reproduced exactly without it |
+| Building the centroids: Ward clustering of Bray-Curtis, k chosen by Davies-Bouldin (France 2020 Methods; `Cluster_testing/cluster_scores.csv`) | Davies-Bouldin index | not planned; `bray()` + `stats::hclust(method = 'ward.D2')` do the clustering | no: optional aside |
+| DMM generative classifier, lean against obese, leave-one-out (Holmes 2012, Table 2) | per-class DMM likelihoods (`dmngroup`/`predict`) | not planned | no: show `random_forest()` (the paper's comparator, AUC 85%) and the per-class `dmm()` fits only |
+| Prediction strength / cluster-strength diagnostics for enterotypes (Costea 2018) | prediction strength | not planned (review flagged "check `enterotype`"; it reports silhouettes and CH only) | no |
+
+## Source
+
+- **VALENCIA:** France MT, Ma B, Gajer P, Brown S, Humphrys MS, Holm JB,
+  Waetjen LE, Brotman RM, Ravel J (2020). VALENCIA: a nearest centroid
+  classification method for vaginal microbial communities based on
+  composition. *Microbiome* 8:166. DOI 10.1186/s40168-020-00934-6;
+  PMC7684964. Open access, CC BY 4.0. Data and code:
+  `github.com/ravel-lab/VALENCIA` (MIT licence, Copyright (c) 2023
+  ravel-lab; mieco's `valencia()` already ports it from commit 8559d45 and
+  ships the licence in `data-raw/expected/valencia/LICENSE`).
+  Redistributing a trimmed copy: yes, with the MIT notice.
+- **DMM:** Holmes I, Harris K, Quince C (2012). Dirichlet multinomial
+  mixtures: generative models for microbial metagenomics. *PLoS ONE*
+  7(2):e30126. DOI 10.1371/journal.pone.0030126; PMC3272020. CC BY.
+  Data: the Turnbaugh et al. (2009, *Nature* 457:480) twins 16S genus
+  counts as shipped in Bioconductor's DirichletMultinomial
+  (`inst/extdata/Twins.csv`, `TwinStudy.t`; package licence LGPL-3).
+  Redistributing a copy of `Twins.csv`: flag for the user (the file sits
+  inside an LGPL package; the underlying counts are from a published
+  study).
+- **Enterotypes:** Arumugam M, Raes J, Pelletier E, et al. (2011).
+  Enterotypes of the human gut microbiome. *Nature* 473:174-180. DOI
+  10.1038/nature09944; PMC3728647 (author manuscript; no CC licence;
+  correction in *Nature* 474:666). Data: the supplementary site
+  `https://www.bork.embl.de/Docu/Arumugam_et_al_2011/` (no licence stated:
+  flag for the user). Published per-sample labels: phyloseq's `enterotype`
+  data (`sample_data(enterotype)$Enterotype`, 280 samples), phyloseq
+  being AGPL-3; the labels are facts from the paper's figures, but flag.
+- **Background:** Costea PI et al. (2018). Enterotypes in the landscape of
+  gut microbial community composition. *Nat Microbiol* 3:8-16 (DMM gives
+  4 types, distance clustering 3, a gradient view 2); cited by `?enterotype`.
+
+## Data preparation
+
+For the data session. Two folders' worth of data in one:
+`vignettes/articles/guide_community_typing/`.
+
+- **Sources:**
+  - VALENCIA, commit 8559d45 (or `master`, which is the same files):
+    `https://raw.githubusercontent.com/ravel-lab/VALENCIA/master/Publication_materials/Data_and_metadata/all_samples_taxonomic_composition_data.csv`
+    (8.3 MB) and `.../all_samples_metadata.csv` (0.88 MB). Plus the
+    published figure data `.../Figures_and_analysis/nugent_plot_data.csv`
+    and `pH_plot_data.csv` (under 1 kB each) and
+    `.../Cluster_testing/cluster_scores.csv`.
+    - Composition columns: `Sample_number_for_SRA`, `Subject_number`,
+      `HC_CST`, `HC_subCST`, `Val_CST`, `Val_subCST`, `total_reads`, then
+      199 taxa (read counts; integers), then 13 columns `I-A_sim` ...
+      `V_sim` (VALENCIA's similarity to each centroid). For the rows
+      checked, the taxa sum exactly to `total_reads` (mieco's
+      `data-raw/expected/valencia.r` asserts this for its 50 samples).
+    - Metadata columns: `Sample_number`, `Subject_number`, `CST`, `subCST`,
+      `total_reads`, `age`, `Race`, `city`, `ph`, `pH_cat` (1-4),
+      `nugent_cat` (1-3). Join to the composition by
+      `Sample_number` = `Sample_number_for_SRA`.
+  - Twins (DMM): `https://code.bioconductor.org/browse/DirichletMultinomial/raw/devel/inst/extdata/Twins.csv`
+    (80 kB; 130 genera x 278 samples, counts; depths 53 to 10,585) and
+    `.../inst/extdata/TwinStudy.t` (556 bytes; one code per sample, in
+    `Twins.csv`'s column order: 0 Lean 61, 1 Obese 193, 2 Overweight 24).
+  - Enterotypes: `https://www.bork.embl.de/Docu/Arumugam_et_al_2011/data/tables/`:
+    `MetaHIT_41SangerSamples.genus.txt` (113 kB, relative abundances,
+    genera x 41 samples), `MetaHIT_41SangerSamples.rawreadcount.txt`
+    (153 kB), `Turnbaugh_154Pyroseq16S.genus.txt` (108 kB),
+    `Turnbaugh_154Pyroseq16S.rawreadcount.txt` (71 kB),
+    `MetaHIT_85IlluminaSamples.genus.txt` (340 kB),
+    `MetaHIT_85IlluminaSamples.rawreadcount.txt` (3.0 MB). Tab-separated,
+    first column the genus, a first row `-1` holding the unassigned
+    fraction. Labels: phyloseq's `data(enterotype)` (load with phyloseq in
+    the prep script; `sample_data` columns `Enterotype`, `SeqTech`,
+    `Project`, `Nationality`, `Gender`, `Age`, `ClinicalStatus`; sample
+    names with `.` where the EMBL files have `-`).
+- **Files to produce:**
+  - `valencia_counts.rds`: integer matrix, 13,160 samples x 199 taxa (samples in rows),
+    taxa named exactly as in the CSV (do not rename; see Gotchas), samples
+    named `S<Sample_number>`.
+  - `valencia_metadata.csv`: `sample`, `subject` (`Subject_number`),
+    `total_reads`, `hc_subcst` (VALENCIA's `HC_subCST`), `hc_cst`,
+    `val_subcst`, `val_cst` (published labels), `age`, `race`, `city`,
+    `ph`, `ph_cat` (1: <= 4.5; 2: 4.5-5.0; 3: 5.0-5.5; 4: >= 5.5),
+    `nugent_cat` (1 low 0-3; 2 intermediate 4-7; 3 high 8-10).
+  - `valencia_scores.rds`: the 13 published similarity columns (numeric
+    matrix, samples x sub-CSTs) for the score comparison.
+  - `valencia_figures.csv`: the two figure-data files stacked (sub-CST,
+    measure, category, proportion).
+  - `twins_counts.rds`: integer matrix 278 samples x 130 genera (transpose `Twins.csv`, which has genera in rows);
+    `twins_metadata.csv`: `sample`, `bmi_class` (Lean, Obese, Overweight),
+    `individual` (the sample name without its `.2` suffix: two time points
+    per twin; check this reading of the names).
+  - `enterotype_<set>.rds` for `sanger` (41 samples), `illumina` (85),
+    `pyro16s` (154): relative-abundance matrices (samples x genera; the EMBL files have genera in rows, so transpose) from
+    the `.genus.txt` files, and `enterotype_<set>_counts.rds` integer
+    read counts from the `.rawreadcount.txt` files (round the few values
+    written as `25187.00000000`). `enterotype_metadata.csv`: `sample`,
+    `set`, `enterotype` (published 1/2/3 or `NA`), `project`,
+    `nationality`, `gender`, `age`, `clinical_status`.
+  - `prepare_data.r` writing all of the above.
+- **Filtering to match the papers:**
+  - VALENCIA: none; all 13,160 samples, all 199 taxa.
+  - Twins: none (Holmes used the 278 samples with reads left of 308).
+    The lean-obese analyses drop the 24 overweight samples.
+  - Enterotypes: the paper clusters 33 Sanger samples (22 European, 9
+    adult Japanese after dropping 4 infants, 2 American 454 samples;
+    2 American Sanger samples were excluded as artefacts). The phyloseq
+    labels give 32 labelled Sanger samples (8 / 6 / 18) and 9 `NA`: find
+    the 33rd (and decide what to do with it), and drop the `NA` samples
+    (infants, the two excluded, technical repeats such as `DA-AD-1T`).
+    Illumina: 85 labelled (63 / 9 / 13). Pyro 16S: 154 labelled
+    (97 / 20 / 37).
+- **Size budget:** the VALENCIA counts are the bulk: 199 x 13,160
+  integers, mostly zero; as an xz-compressed RDS expect about 1-2 MB
+  (check). The rest is under 1 MB (leave the Illumina raw counts, 3 MB of
+  text, as relative abundances only if space is tight). If the VALENCIA
+  matrix is too large, store a sparse triplet table, or keep only the
+  taxa with any reads (all 199 have some by construction).
+- **Gotchas:**
+  - `HC_CST` in the composition file holds sub-CST labels (first row:
+    `HC_CST = I-B`), so `HC_CST` and `HC_subCST` look alike; check before
+    computing the HC against VALENCIA disagreement.
+  - The data's `g_Fastidiosipila` is what the centroids call
+    `BVAB2/BVAB3`. Valencia.py's published assignments were made with the
+    names as they are (so that taxon counted as unmatched); mieco's
+    `data-raw/expected/valencia.r` reproduces the published labels that
+    way. Keep the names for the reproduction; renaming is a separate,
+    explained experiment.
+  - Pass `totals = total_reads` only if any sample's taxa do not sum to
+    it; for the published data they do, so the default (each sample's
+    sum) matches.
+  - The EMBL `.genus.txt` first row `-1` is unassigned reads (about 30-60%
+    of each sample). Whether Arumugam's clustering kept it is not stated;
+    try with and without and keep the version that reproduces the
+    published labels (the published EMBL tutorial script, no longer
+    online, is the reference; `?enterotype` notes a 1e-6 pseudocount some
+    scripts add).
+  - phyloseq's `enterotype` sample names use `.` (`AM.AD.1`); the EMBL
+    files use `-` (`AM-AD-1`).
+  - The Turnbaugh 154 pyrosequencing samples are the same individuals as
+    the twins data (one time point each), so DMM types and enterotypes
+    can be cross-tabulated, but names differ (`TS1_V2_turnbaugh` against
+    `TS1`); build the mapping carefully.
+  - Twins column names: `TS1.2` and `TS1` are the two time points of
+    individual `TS1` (to be confirmed).
+
+## Analysis chain
+
+All count tables are samples x features (samples in rows, mieco's
+default `margin = 1L`), so no call needs `margin`; each metadata table has `rownames(meta) <- meta$sample`.
+
+### Part A: vaginal community state types (France et al. 2020)
+
+1. **Assign sub-CSTs with VALENCIA** (Results, "VALENCIA: a novel
+   method..."; Methods "Implementation"; Yue-Clayton theta to 13
+   centroids).
+   - Published: `Val_subCST` and `Val_CST` for all 13,160 samples, and
+     the 13 similarity scores per sample.
+   - mieco: `cst <- valencia(vcounts)`;
+     `table(published = vmeta$val_subcst, mieco = cst$type)`; maximum
+     absolute difference of `attr(cst, 'scores')` (samples x sub-CSTs,
+     every similarity) against `valencia_scores.rds`.
+   - Agreement: exact labels (mieco's port is tested against Valencia.py
+     on 50 of these samples); scores equal to the published rounding
+     (about 1e-9). Any mismatch would be a tie or a naming problem.
+2. **Hierarchical clustering against VALENCIA** (Results: "1454
+   disagreements (11% of the samples)"; Additional file 1).
+   - mieco: `table(vmeta$hc_subcst, cst$type)`; count off-diagonal.
+   - Agreement: exact (both label sets are published), if the HC column
+     is read correctly (see Gotchas). Show the off-diagonal mass in the
+     V/III-B and II/III-B cells the paper describes.
+3. **Composition of each sub-CST** (Fig. 3a; Fig. 2 for the centroids).
+   - mieco: `plot_composition(vcounts, groups = cst$type)`;
+     the centroids themselves: `valencia_centroids` (shipped).
+   - Agreement: visual.
+4. **Shannon diversity by sub-CST** (Fig. 3b; log base 2).
+   - mieco: `h <- shannon(vcounts) / log(2)`;
+     `alpha_kruskal(h, cst$type)` and `plot_box(...)`.
+   - Agreement: values exact (definition); the paper gives no test, only
+     the figure (single-taxon sub-CSTs lowest).
+5. **Similarity scores as confidence** (Fig. 4, training-set histogram;
+   Valencia.py's diagnostic plot).
+   - mieco: `plot_box(cst)` (each sample's score by sub-CST; the
+     reference means and SDs are in `attr(cst, 'types')`,
+     `reference_score_mean` and `reference_score_sd`); `plot(cst)` draws
+     the centroids' profiles.
+   - Agreement: visual.
+6. **Nugent category by sub-CST** (Fig. 5a; `nugent_plot_data.csv`).
+   - Published proportions (low / intermediate / high): I-A 0.982 /
+     0.004 / 0.014; I-B 0.940 / 0.041 / 0.019; II 0.616 / 0.340 / 0.044;
+     III-A 0.874 / 0.088 / 0.038; III-B 0.547 / 0.302 / 0.151; V 0.857 /
+     0.136 / 0.008; IV-A 0.034 / 0.078 / 0.888; IV-B 0.086 / 0.255 /
+     0.659; IV-C0 0.436 / 0.315 / 0.248; IV-C1 0.316 / 0.485 / 0.199;
+     IV-C2 0.609 / 0.275 / 0.116; IV-C3 0.270 / 0.711 / 0.019; IV-C4
+     0.516 / 0.290 / 0.194.
+   - mieco + base R: `prop.table(table(cst$type, vmeta$nugent_cat), 1)`
+     over samples with a Nugent category.
+   - Agreement: exact if the figure used the same samples (it should).
+7. **Vaginal pH by sub-CST** (Fig. 5b; `pH_plot_data.csv`; text: share
+   with pH <= 4.5 is I-A 83%, III-A 61%, V 61%, IV-C0 24%, IV-C1 15%,
+   IV-C2 42%, IV-C3 28%, IV-C4 39%).
+   - Published proportions with pH <= 4.5 ("lowest"): I-A 0.831, I-B
+     0.663, II 0.334, III-A 0.611, III-B 0.495, V 0.615, IV-A 0.124, IV-B
+     0.222, IV-C0 0.242, IV-C1 0.151, IV-C2 0.424, IV-C3 0.281, IV-C4
+     0.395 (the file also has the other three categories).
+   - mieco + base R: `prop.table(table(cst$type, vmeta$ph_cat), 1)`.
+   - Agreement: exact.
+8. **CST against race and age** (Fig. 6; Methods "Statistical analysis":
+   `glmer(y ~ Race + Age + (1 | PID), binomial)`, bobyqa; Tukey contrasts
+   via multcomp; script `Figures_and_analysis/Valencia_analysis.R`).
+   - Published: Black women less likely to have CST I than White
+     (z = 4.6, p < 0.001) or Asian (z = 2.9, p = 0.0235); more likely CST
+     IV-A than White (z = 4.9, p < 0.001); CST IV-B more common in Black
+     than White or Asian women (odds ratios 6.91 against 0.96 and 0.05;
+     p < 0.001 both) and in Hispanic than White (z = 3.3, p = 0.006); CST
+     III more common in Asian than Black or White (odds ratios 1.72
+     against 0.34 and 0.36; p = 0.025, 0.050); CST III less likely with
+     age (z = -3.589, p < 0.001; probability from 40% at the youngest to
+     20% at the oldest). Group sizes: Asian 95, Black 1,343, Hispanic 110,
+     White 403, Other 17 (women).
+   - mieco: none (prerequisite, not planned). The article shows Fig. 6a's
+     descriptive table (within-subject share of each CST, averaged by
+     race) in base R and quotes the published model results.
+   - Agreement: descriptive only.
+9. **Types feed the backbone** (guide extra; the review's "typing is a
+   front end"): `permanova(bray(vcounts), groups = cst$cst, strata = vmeta$subject)`
+   on a subsample (13,160 samples make a 87-million-pair distance
+   matrix: subsample, say, one sample per woman, 1,975 samples), then
+   `permdisp()`; `alpha_kruskal()` of Shannon by CST.
+
+### Part B: gut community types
+
+10. **DMM on the twins data** (Holmes 2012, Results "Twins data";
+    DirichletMultinomial vignette: `dmn(count, k)` for k = 1:7, best by
+    Laplace).
+    - Published: 278 samples, 570,851 reads (53 to 10,585 per sample,
+      median 1,599); four components chosen by the Laplace approximation,
+      41 units better than three. Table 1 posterior mean percentages
+      (reference single component / C1 / C2 / C3 / C4): *Bacteroides*
+      17.5 / 6.8 / 22.6 / 38.8 / 8.3; Unknown 30.8 / 29.1 / 33.6 / 22.4 /
+      45.2; *Faecalibacterium* 10.0 / 13.8 / 8.8 / 13.8 / 4.0;
+      *Prevotella* 0.60 / 5.18 / 0.22 / 0.14 / 0.40. Components differ
+      from the reference by 34%, 26%, 51% and 47% (158% in total);
+      clusters 1 and 4 are the variable ones.
+    - mieco: `fit <- dmm(twins, n_types = 1:7, n_starts = 5)`;
+      `attr(fit, 'selection')`; `plot_curve(fit)` (criterion against
+      k); `plot_bar(fit)` (type profiles); `attr(fit, 'profiles')` for
+      Table 1.
+    - Agreement: approximate. `?dmm` says the Laplace values differ from
+      DirichletMultinomial's for more than one type (mieco uses the full
+      Hessian of the negative log posterior), so the chosen k may differ
+      from 4; `nle`, `aic` and `bic` match DirichletMultinomial's; local
+      optima depend on starts (seed-like). Report both criteria and
+      match components to the paper's by their *Bacteroides* and
+      *Prevotella* means.
+11. **DMM types against lean and obese** (Holmes 2012, Table 4: share of
+    each BMI class in components 1-4; Lean 6.6 / 60.7 / 24.6 / 8.2%,
+    Obese 25.9 / 21.2 / 33.2 / 19.7%, Overweight 29.2 / 33.3 / 25.0 /
+    12.5%; the Lean and Obese rows correspond to counts 4 / 37 / 15 / 5
+    of 61 and 50 / 41 / 64 / 38 of 193, an inference from Table 2's
+    totals). Separate fits: lean best with 1 component, obese with 3
+    (vignette).
+    - mieco: `table(twins_meta$bmi_class, fit$type)`; `chisq.test()` or
+      `fisher.test()` (the paper gives no p-value); per-class fits
+      `dmm(twins[lean, ])` and for obese.
+    - Agreement: approximate, as step 10.
+12. **Classifying lean against obese** (Holmes 2012, Table 2: leave-one-out;
+    random forest error 18.5%, AUC 85%; DMM generative classifier error
+    22.4%, AUC 79%).
+    - mieco: `random_forest(twins_lo, bmi_class, data = twins_meta, folds = seq_len(n))`
+      (leave-one-out folds); `plot_roc(rf)`. The DMM classifier is a
+      prerequisite (not planned).
+    - Agreement: approximate (random forest implementation and seed).
+    - Note in the text: the two time points of each twin are not
+      independent, so leave-one-out leaks; folds by individual
+      (`folds = twins_meta$individual`) is the honest version (guide
+      extra).
+13. **Enterotypes on the Sanger metagenomes** (Arumugam 2011, Fig. 2:
+    JSD distances of genus abundances, PAM, k by Calinski-Harabasz,
+    silhouette validation, between-class analysis).
+    - Published: k = 3; enterotype 1 driven by *Bacteroides*, 2 by
+      *Prevotella*, 3 by *Ruminococcus* (each enrichment p < 0.01); sizes
+      8 / 6 / 18 among the 32 labelled samples (phyloseq labels; the text
+      implies 33); functional clustering agreed except for 5 samples; no
+      host property (nationality, gender, age, BMI) associated, except
+      enterotype 1 enriched in Japanese individuals (Fisher's exact test,
+      corrected; no p-values given).
+    - mieco: `et <- enterotype(sanger, n_types = 2:10)`
+      (JSD distances computed inside; `ch = 'medoids'` follows the
+      authors' `clusterSim::index.G1()` call); `attr(et, 'selection')`
+      (CH and mean silhouette per k); `table(published, et$type)` after
+      matching type numbers by top genus (`attr(et, 'types')$top_feature`);
+      `plot_curve(et)`, `plot_bar(et)`; a PCoA of `jensen(sanger)`
+      coloured by type as the stand-in for the BCA plot.
+    - Agreement: exact if the input matches the authors' (unassigned row,
+      pseudocount); otherwise near-exact. The CH and silhouette values
+      are not printed in the paper.
+14. **Enterotypes in the larger cohorts** (Arumugam 2011: 85 Danish
+    Illumina metagenomes and 154 American 16S samples; third cluster
+    driven by unclassified Lachnospiraceae and *Blautia* there).
+    - Published labels: Illumina 63 / 9 / 13; 16S 97 / 20 / 37.
+    - mieco: as step 13 with `n_types = 3`, and with k chosen freely.
+    - Agreement: as step 13.
+15. **One landscape, several typings** (guide extra, after Costea 2018):
+    on the 154 twins individuals, cross-tabulate `dmm()` types against
+    `enterotype()` labels; show silhouettes near 0 and a PCoA of
+    Jensen-Shannon or Aitchison distances (`aitchison(...)`)
+    to make the point that types are a coarse stratification.
+16. **Types feed the backbone** (guide extra): `alpha_kruskal()` of
+    Shannon by DMM type; `permanova(bray(...), groups = fit$type)`
+    followed by `permdisp()`, noting that testing groups found from the
+    same distances is circular (illustrate with the p-value, then say
+    why it must not be reported as a finding).
+
+## Article outline
+
+1. **Why type communities?** A typing turns a composition into one
+   categorical variable that later steps can test; it is a coarse
+   stratification of a continuum. Two families: reference-based
+   (VALENCIA) and data-driven (DMM, enterotypes).
+2. **The data.** Plain files: the VALENCIA training set (13,160 samples,
+   199 taxa, published labels and scores); the twins genus counts; the
+   Arumugam genus tables with published labels. Samples are rows
+   throughout (mieco's default).
+3. **Vaginal CSTs with `valencia()`** (steps 1-2): assign, then agree
+   label for label with the published assignments; how the published
+   hierarchical clustering disagreed on 11%.
+4. **What each CST looks like** (steps 3-5): composition, Shannon in bits,
+   similarity scores as a confidence check, and taxon naming pitfalls
+   (`g_Fastidiosipila` against `BVAB2/BVAB3`, Prevotella).
+5. **CSTs and clinical measures** (steps 6-8): Nugent and pH percentages
+   matched exactly; the race and age models quoted, with a note that a
+   logistic mixed model is outside mieco.
+6. **Dirichlet-multinomial mixtures** (steps 10-12): choosing k by the
+   Laplace approximation, AIC and BIC; reading profiles, weights and
+   precisions; lean against obese; why the chosen k can depend on the
+   approximation and on starts.
+7. **Enterotypes** (steps 13-14): PAM on Jensen-Shannon distances, the CH
+   index, silhouettes; matching the published three types.
+8. **Typing is a stratification** (step 15): DMM against PAM, silhouettes
+   and an ordination, after Costea et al.
+9. **Using types downstream** (steps 9, 16): as a factor for alpha tests,
+   PERMANOVA with PERMDISP and strata; the circularity trap.
+
+## Open questions for the user
+
+- **Licences:** the EMBL enterotype tables carry no licence, phyloseq's
+  label set is in an AGPL-3 package, and `Twins.csv` is in an LGPL-3
+  package. Store trimmed copies with attribution, or download them at
+  build time? (The VALENCIA files are MIT and fine to store.)
+- **Scope:** one article with Parts A and B, or two (a vaginal CST guide
+  and a gut typing guide)? Part A alone already has 13 sub-CST tables of
+  published numbers.
+- **The 33rd Sanger sample:** the paper says 33 samples were clustered;
+  phyloseq labels 32. Accept 32, or chase the paper's supplementary table
+  (Nature SI, not read here) for the full list?
+- **Mixed logistic models:** should the race/age analysis be left as quoted
+  numbers, or is a binomial mixed model worth a TODO item (it would also
+  serve CST-outcome analyses in the preterm-birth literature)?

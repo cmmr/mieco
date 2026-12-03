@@ -1,0 +1,543 @@
+---
+title: "A global survey: the Earth Microbiome Project's 2,000-sample subset"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_global_survey.Rmd.
+-->
+
+## Status
+
+- **Kind:** both: a workflow guide for cross-habitat surveys, and a
+  reproduction of Thompson et al. (2017), *Nature* 551:457-463, on the
+  paper's own 2,000-sample subset (`subset_2k`, Deblur 90 bp, rarefied to
+  5,000 reads).
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. Every headline analysis that the
+  2,000-sample subset can support (richness by habitat, UniFrac PCoA,
+  NODF nestedness against a null model, environment specificity by
+  Shannon entropy) runs with functions mieco has now. The one blocking
+  issue is data size, not a method (see "Size budget" and the open
+  questions).
+- **Optional prerequisites:** item 121 `core_occupancy()` (an
+  abundance-occupancy core beside `core_features()`); a Laplace / Gaussian
+  upper-bound curve fit (not in mieco and not planned: base R
+  `stats::nls()` does it in the article); the mdFDR effect sizes of
+  Extended Data Fig. 5a (not planned). Out of scope: average 16S copy
+  number (PICRUSt, Fig. 2d) and reference-database matching.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Upper bound of richness against pH and temperature (Fig. 2b) | Least-squares fit of Laplace and Gaussian curves to the 99th percentile of richness in bins | Not planned; general curve fitting, done with base R `stats::nls()` in the article (no new dependency) | No (optional section; the paper's code is short and is followed exactly) |
+| Effect sizes of predictors (Extended Data Fig. 5a) | mdFDR: pooled pairwise Mann-Whitney / PERMANOVA p-values with Benjamini-Hochberg across categories, then Cohen's d (Guo, Sarkar & Peddada 2010, *Biometrics* 66:485-492) | Not implemented, not planned; arguably in scope (a testing procedure on mieco's own tests) but rare | No (the guide shows `alpha_kruskal(pairwise = TRUE)` and `permanova(pairwise = TRUE)` instead) |
+| Abundance-occupancy core (guide extra) | Shade & Stopnisek (2019) ranking | 121 `core_occupancy()` ([core_occupancy.md](../../plans/core_occupancy.md)) | No (optional box) |
+| Average 16S copy number (Fig. 2d) | PICRUSt `normalize_by_copy_number.py` | Out of scope (functional prediction, TODO.md "History of the order") | No (left out) |
+| Matches to Greengenes / SILVA, prevalence against depth (Extended Data Fig. 4d), 90 vs 150 bp Procrustes (Extended Data Fig. 3b) | Reference databases; tables deeper than 5,000 reads; the 150 bp table | Out of scope (sequence processing) or needs other tables | No (left out; mentioned in the introduction) |
+| NODF standardized effect sizes from the hypergeometric distribution (Methods, "Nestedness") | Analytic mean and variance of NODF under the null | Not planned: `nodf_test()` estimates them from null draws | No (approximate agreement) |
+
+## Source
+
+- **Paper:** Thompson LR, Sanders JG, McDonald D, Amir A, Ladau J, Locey
+  KJ, Prill RJ, Tripathi A, Gibbons SM, Ackermann G, et al., Earth
+  Microbiome Project Consortium (2017). A communal catalogue reveals
+  Earth's multiscale microbial diversity. *Nature* 551:457-463.
+  DOI [10.1038/nature24621](https://doi.org/10.1038/nature24621);
+  PMID 29088705; **PMC6192678** (not PMC5784283, which is an unrelated
+  case report). Open access, **CC BY 4.0** ("This work is licensed under
+  a Creative Commons Attribution 4.0 International (CC BY 4.0) licence",
+  in the PMC copy's permissions). Full text read from
+  <https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6192678/fullTextXML>.
+- **Data:** Zenodo record 890000 (DOI 10.5281/zenodo.890000), licence
+  **CC BY 4.0** (Zenodo API `license.id = cc-by-4.0`). The same files,
+  plus the subset tables that Zenodo lacks, are on the EMP FTP server,
+  reachable over HTTPS at `https://ftp.microbio.me/emp/release1/`
+  (checked 2026-12-03: HTTP 200), and the 2,000-sample tables are also in
+  the GitHub repository `biocore/emp` under `data/` (repository licence
+  BSD-3-Clause). Redistributing a trimmed copy in this public repository
+  is allowed with attribution (CC BY 4.0 for the data, BSD-3 for anything
+  taken from the GitHub repo); cite the paper and Zenodo 890000.
+- **Authors' code:** <https://github.com/biocore/emp> (archived as Zenodo
+  DOI 10.5281/zenodo.1009693), BSD-3-Clause. The notebooks this outline
+  read: `code/05-alpha-diversity/alpha_diversity.py` (scikit-bio 0.5.0
+  alpha diversity), `code/05-alpha-diversity/mle_curve_fits.ipynb`
+  (Laplace and Gaussian fits), `code/06-beta-diversity/unifrac_and_principal_coordinates.md`
+  (Fast UniFrac, QIIME 1.9.1 `principal_coordinates.py`),
+  `code/07-env-effects-corr/effect_size_rda.ipynb` (RDA effect sizes),
+  `code/08-cooccurrence-nestedness/nestedness_nodf_plots.ipynb` and
+  `nestedness_otu_subsets.ipynb` (NODF; the NODF itself was computed by
+  J. Ladau's Java code, github.com/jladau/JavaSource, which has **no
+  licence**: read docs only, never port), and
+  `code/09-specificity-entropy/entropy_environment_by_taxon.ipynb`
+  (Shannon entropy of habitat distributions).
+
+## Data preparation
+
+For the data session.
+
+### Sources
+
+All URLs checked 2026-12-03 (HEAD requests; nothing large downloaded).
+
+| File | Where | Size | Format, how to read without rbiom |
+|---|---|---|---|
+| `emp_deblur_90bp.subset_2k.rare_5000.biom` | `https://ftp.microbio.me/emp/release1/otu_tables/deblur/` (also `https://raw.githubusercontent.com/biocore/emp/master/data/biom-tables/`); **not on Zenodo** | 56,378,167 B | **HDF5 BIOM 2.1** (file starts with the HDF5 signature `\x89HDF`). Read in the prep script with Python `biom-format` (`biom.load_table()`, in a scratch virtualenv) or R `rhdf5` / `hdf5r`: `observation/ids`, `sample/ids`, CSC arrays `sample/matrix/{data,indices,indptr}`, and `observation/metadata/taxonomy` (7 Greengenes ranks per tag). 2,000 samples x 155,002 tag sequences, every sample exactly 5,000 reads, density 0.003 (its `.summary.txt`, read) |
+| `emp_qiime_mapping_subset_2k.tsv` | Zenodo 890000 as `emp_qiime_mapping_subset_2k_20170912.tsv`; FTP `mapping_files/`; GitHub `data/mapping-files/` | 1,576,626 B | Tab-separated, header `#SampleID`, 74 columns; missing values are empty strings. **Read in this session:** 2,000 rows, 95 studies |
+| `emp90.5000_1000_rxbl_placement_pruned75.tog.tre` | FTP `otu_info/deblur/` (also inside Zenodo `emp_observation_info_deblur.tar.gz`, 45,950,150 B) | 41,472,507 B | Newick; the SEPP insertion tree into Greengenes 13_8 used for Faith's PD and UniFrac. Tip labels are the 90 bp sequences themselves (the BIOM's observation ids) |
+| `emp.90.min25.deblur.withtax.onlytree_5000.txt` | FTP `results/alpha_diversity/deblur/emp.90/`; GitHub `data/alpha-div/`; inside Zenodo `emp_alpha_div.tar.gz` | 2,140,316 B | TSV: sample id, `observed_otus`, `chao1`, `shannon`, `faith_pd` for every QC-filtered sample (the file `mle_curve_fits.ipynb` reads) |
+| `emp_qiime_mapping_qc_filtered.tsv` | Zenodo (`..._qc_filtered_20170912.tsv`), FTP, GitHub | 19,068,283 B | As the 2k mapping, 23,828 samples; only `ph`, `temperature_deg_c`, `empo_*`, `study_id`, `latitude_deg` are kept |
+| `emp_90_gg_1k_unweighted_unifrac.txt.pc.first_ten` and `..._weighted_unifrac...` | GitHub `data/beta-div/` | 4,929,208 B and 4,924,187 B | QIIME 1 PCoA text format (`pc vector number` rows, then `eigvals` and `% variation explained` lines): the published first ten principal coordinates of all QC-filtered samples |
+| `entropy_by_taxonomy_c20.csv` | GitHub `data/entropy/` | 69,352 B | CSV: index, `perm` (`Real` or permuted), `level_name` (Phylum ... Genus), `entropy` (bits) |
+| `rda_values.xlsx` | GitHub `data/effect-size/` | 36,005 B | Optional cross-check of the RDA effect sizes quoted below (the numbers are also typed into `effect_size_rda.ipynb`) |
+| Supplementary Table 3 (XLSX, 47 kb) | Nature / PMC supplementary files | small | Top tag sequences by prevalence, abundance and habitat specificity in `subset_2k` (chloroplasts excluded); for the core-features check |
+
+### Files to produce in `vignettes/articles/guide_global_survey/`
+
+- `counts.rds`: the tag-sequence table, **samples x features** (rows =
+  samples), 2,000 x 155,002, whole numbers. A dense integer matrix would
+  take 1.2 GB, so this file must be a `Matrix::dgCMatrix` (Matrix is
+  already in mieco's Suggests, and `validate_counts()` reads `dgCMatrix`
+  natively). The BIOM's CSC arrays give tags x samples, so build that
+  matrix and transpose it (`Matrix::t()`) before saving. Row names are
+  the `#SampleID`s (equal to the `sample` column of `metadata.csv`);
+  column names are short ids `t000001` ... in the BIOM's observation
+  order. `saveRDS(version = 2, compress = 'xz')`.
+- `taxonomy.rds`: data frame, one row per tag, columns `feature` (the
+  short id), `kingdom`, `phylum`, `class`, `order`, `family`, `genus`,
+  `species` (Greengenes prefixes `k__` ... stripped; an empty level such as
+  `g__` becomes `NA`), as factors, `saveRDS(version = 2, compress = 'xz')`.
+  An RDS rather than `taxonomy.csv`, because 155,002 rows of names would
+  be about 11 MB as text. The tag sequences themselves are not committed;
+  the prep script can regenerate the id-to-sequence key.
+- `counts_ranks.rds`: a named list (`phylum`, `class`, `order`, `family`,
+  `genus`) of dense integer matrices, 2,000 samples x taxa (rows =
+  samples), each the sum of the `counts` columns over tags with that rank
+  assigned (tags with `NA` at the rank
+  left out, as the entropy notebook drops levels like `g__`). Small;
+  saves the article a sparse aggregation.
+- `tree.nwk`: the insertion tree pruned to the 155,002 tags (tags absent
+  from the tree dropped from `counts` too, and the number reported),
+  relabelled with the short ids, branch lengths rounded to 6 significant
+  digits. Kept rooted as published (Greengenes root); do not midpoint-root.
+- `metadata.csv`: 2,000 rows, columns:
+  - `sample`: `#SampleID` (contains dots; read with `check.names = FALSE`
+    and `colClasses = 'character'` for this column).
+  - `study_id` (95 studies; a factor, not a number).
+  - `empo_1` (`Free-living`, `Host-associated`), `empo_2` (`Animal` 640,
+    `Non-saline` 595, `Saline` 386, `Plant` 379), `empo_3` (17 habitats,
+    counted in this session: Aerosol (non-saline) 81, Sediment (non-saline)
+    128, Soil (non-saline) 129, Surface (non-saline) 128, Water
+    (non-saline) 129, Hypersaline (saline) 13, Sediment (saline) 128,
+    Surface (saline) 117, Water (saline) 128, Animal corpus 128, Animal
+    distal gut 128, Animal proximal gut 128, Animal secretion 113, Animal
+    surface 143, Plant corpus 123, Plant rhizosphere 128, Plant surface
+    128).
+  - `envo_biome_3` (1,443 non-missing), `host_scientific_name` (909
+    non-missing).
+  - `latitude_deg`, `longitude_deg` (1,998 non-missing), `ph` (284
+    non-missing; 275 free-living), `temperature_deg_c` (411; 277
+    free-living), `salinity_psu` (121).
+  - `adiv_observed_otus`, `adiv_chao1`, `adiv_shannon`, `adiv_faith_pd`:
+    the published per-sample alpha diversity (scikit-bio 0.5.0, rarefied
+    to 5,000, Shannon in bits), for exact checks.
+- `alpha_qc_filtered.csv`: the published richness of every QC-filtered
+  sample with `ph` or `temperature_deg_c` measured: columns `sample`,
+  `empo_1`, `empo_3`, `study_id`, `ph`, `temperature_deg_c`,
+  `observed_otus` (from the alpha file, merged as `mle_curve_fits.ipynb`
+  merges it). Expected about 3,986 rows with pH and 6,976 with temperature
+  (Fig. 2b's n); the prep script must print both counts. About 0.5 MB.
+- `pcs_published.csv`: the published unweighted and weighted UniFrac
+  PC1-PC3 of the 2,000 subset samples (rows of the first-ten files whose
+  ids are in `metadata.csv`), columns `sample`, `uw_PC1`..`uw_PC3`,
+  `w_PC1`..`w_PC3`; plus the published percent variation explained of the
+  first three axes in a comment line or a second small CSV.
+- `entropy_published.csv`: `entropy_by_taxonomy_c20.csv` as is.
+- `prepare_data.r`: downloads the sources above (HTTPS from
+  `ftp.microbio.me`, `raw.githubusercontent.com`, `zenodo.org`), reads the
+  BIOM with `rhdf5` (Bioconductor, installed in a scratch library) or
+  calls Python `biom` through a virtualenv, and writes the files. It also
+  prints the checks listed under "Gotchas".
+
+### Filtering to match the paper
+
+- None beyond the paper's own: `subset_2k` is already the paper's
+  2,000-sample subset ("even representation across environments and
+  studies"), drawn from the QC-filtered set (samples with at least 1,000
+  reads in all four tables, controls removed) and rarefied to 5,000 reads
+  per sample. Deblur tags with fewer than 25 reads over all samples were
+  already removed upstream.
+- Nestedness (Fig. 3, Extended Data Fig. 6): presence/absence of the
+  2,000 samples at phylum, class, order, family, genus and tag level, for
+  all samples and within each EMPO level 2 class. The prevalence-filtered
+  variants (tags in <10%, <5%, <1% of samples, then re-rarefied) are not
+  reproduced (they need the unrarefied 115 MB `subset_2k.biom`).
+- Entropy (Fig. 4): tags present in at least 10 samples; taxonomic groups
+  with at least 20 tags; `empo_3` as the habitat.
+- Alpha against pH and temperature (Fig. 2b): the QC-filtered samples in
+  `alpha_qc_filtered.csv` (the 2,000 subset has too few: 284 and 411).
+
+### Size budget
+
+Estimates, to be measured by the prep script: `counts.rds` about 3 MB
+(about 860,000 non-zero cells, xz), `tree.nwk` about 3-4 MB (155,002 tips
+with short labels), `taxonomy.rds` under 1 MB, everything else under
+1 MB together. That is **about 7-9 MB, above the ~5 MB aim**. Trimming
+the tags or the samples changes the paper's numbers (richness, Faith's
+PD, tag-level NODF and the 2k prevalence counts are all exact targets on
+the full table), so trimming is the worst option. Choices for the user
+(open question 2):
+
+1. Commit everything (about 8 MB), accepting the overrun.
+2. Commit the small files (metadata, `counts_ranks.rds`, the published
+   tables) and have the article download `counts.rds`, `taxonomy.rds`
+   and `tree.nwk` at build time from a mieco GitHub release asset with
+   base R `download.file()` (no new dependency), cached in a temp folder.
+3. Drop Faith's PD and UniFrac (no tree), keeping the article under 5 MB
+   but losing Fig. 2c; ordinate Jaccard or robust Aitchison instead.
+
+### Gotchas
+
+- **Is the 2k BIOM the same rarefaction draw as the published alpha
+  diversity?** The mapping file's `adiv_*` columns come from
+  `emp.90.min25.deblur.withtax.onlytree_5000.txt`, computed on the
+  QC-filtered table rarefied to 5,000; `subset_2k.rare_5000.biom` may be a
+  separate draw from `subset_2k.biom`. The prep script must compare
+  per-sample richness of `counts` with `adiv_observed_otus` and report
+  how many match exactly. If they differ, agreement is seed-like, not
+  exact (and the article says so).
+- `onlytree`: the published alpha diversity used only tags present in the
+  insertion tree. Report how many of the 155,002 tags are missing from the
+  tree; Faith's PD needs them removed.
+- scikit-bio's `shannon()` uses base 2; mieco's uses natural logarithms:
+  compare `shannon / log(2)` with `adiv_shannon`.
+- Tip labels and observation ids are 90 bp sequences; relabel both
+  identically before pruning.
+- Sample ids contain dots and start with the Qiita study number (e.g.
+  `1714.McG.LB210`); never let R mangle them (`check.names = FALSE`).
+- Environmental fields are empty strings, not `NA`, in the TSV.
+- Studies and habitats are confounded: 72 of the 95 studies contribute a
+  single `empo_3` class, and Aerosol (non-saline) is one study (counted in
+  this session). Say so wherever `empo_3` is tested.
+- The nestedness notebook's header says the "all" analysis used the
+  unrarefied 2k table ("this is rarefied, but unrarefied version used to
+  generate below"), while Extended Data Fig. 6 says rarefied; which one
+  Fig. 3 used is unclear (unverified).
+- `host_scientific_name` appears among the RDA-selected predictors in
+  `effect_size_rda.ipynb`, although the Extended Data Fig. 5b caption says
+  predictors with values for under half of the samples (including host
+  scientific name) were excluded.
+
+## Analysis chain
+
+Numbers in the paper's order. "Exact" means the same arithmetic on the
+same table; "seed-like" means only random draws differ; "approximate"
+gives the reason.
+
+1. **Richness, Shannon, Chao1 and Faith's PD per sample** (Methods, "Core
+   diversity analyses"; Fig. 2a). scikit-bio 0.5.0 `observed_otus`,
+   `shannon` (base 2), `chao1` (bias-corrected), `faith_pd` with the
+   insertion tree, on the table rarefied to 5,000.
+   - Published: per-sample `adiv_*` columns of the mapping file (exact
+     targets for all 2,000 samples); Fig. 2a boxplots of richness by
+     `empo_3` (figure only): host-associated communities poorer than
+     free-living ones except plant rhizosphere, which resembles soil.
+   - mieco:
+     ```r
+     adiv <- sapply(c('observed', 'shannon', 'chao1'), alpha_div,
+                    counts = counts)
+     adiv <- cbind(adiv, faith = faith(counts, tree = tree))
+     all.equal(adiv[, 'observed'], meta$adiv_observed_otus)
+     all.equal(adiv[, 'shannon'] / log(2), meta$adiv_shannon)
+     ```
+   - Agreement: exact if the gotcha above holds (same draw), else
+     seed-like.
+2. **Richness differs by habitat** (Fig. 2a; Extended Data Fig. 5a, b).
+   The paper's tests were mdFDR pairwise Mann-Whitney U tests with
+   quartile-binned numeric predictors and a stepwise RDA (`ordiR2step`)
+   of richness on study, `empo_3`, host and biome.
+   - Published (QC-filtered set, 23,828 samples; `effect_size_rda.ipynb`):
+     richness, adjusted R2 alone / added in the stepwise model: `study_id`
+     0.847 / 0.847, `empo_3` 0.800 / 0.024, `host_scientific_name`
+     0.839 / 0.0024, `envo_biome_3` 0.817 / 0.0007.
+   - mieco: `alpha_kruskal(adiv, 'empo_3', meta, pairwise = TRUE)` (Dunn's
+     tests, Holm); then the better model with study as a random intercept,
+     `alpha_lm(adiv, ~ empo_3 + (1 | study_id), meta, term = 'empo_3')`.
+     `plot_box(res, metric = 'observed')`.
+   - Agreement: approximate (2,000 samples, not 23,828; mdFDR is not in
+     mieco; prerequisite row 2, optional).
+3. **Richness against pH and temperature** (Fig. 2b; Methods "Covariation
+   of richness with latitude, pH, and temperature";
+   `mle_curve_fits.ipynb`). The notebook sorts samples by the variable,
+   transforms it as `-log(1.05 * max(x) - x)`, cuts that into 300 (pH) or
+   600 (temperature) equal bins (the paper's text says 100 and 120), takes
+   the 99th percentile of richness per non-empty bin and the bin's mean x,
+   and fits by least squares (`scipy.optimize.curve_fit`) a Laplace curve
+   `const / (2 * scale) * exp(-abs(x - loc) / scale)` (starts: pH 7.3, 15,
+   1; temperature 10, 15, 1) and a Gaussian.
+   - Published: n = 3,986 (pH) and 6,976 (temperature); maximum richness
+     near pH 7 and about 10 degrees C; temperature Laplace `loc` 9.04,
+     `scale` 10.78, `const` 57,137; temperature Gaussian `mu` 9.60, `sd`
+     8.70, `const` 47,070 (printed in the notebook). The pH fit's
+     parameters are not printed (the Fig. 2b source data would give them).
+   - mieco: none needed for the fit (base R `stats::nls()` on
+     `alpha_qc_filtered.csv`, same bins); `plot_scatter()` cannot draw raw
+     vectors unless `plot_input()` covers it, so base `plot()` may be
+     simpler. On the 2,000 subset, the mieco test is
+     `alpha_lm(adiv, ~ splines::ns(ph, 3) + (1 | study_id), meta)` for
+     free-living samples, which shows the hump without the upper-bound
+     construction.
+   - Agreement: exact to optimizer tolerance for the temperature curve
+     (same data, same least squares; Python 2 `np.percentile` uses linear
+     interpolation, as R's `quantile(type = 7)`); approximate for the
+     2,000-sample model.
+   - Prerequisite: curve fitting is not in mieco and not planned
+     (optional; base R).
+4. **Richness against latitude** (Extended Data Fig. 5h). Linear mixed
+   model, study as random effect, environment x absolute latitude, on
+   studies spanning at least 10 degrees.
+   - Published: "a weak but significant trend towards increasing diversity
+     at lower latitudes in non-host-associated environments"; no number
+     in the text.
+   - mieco: `alpha_lm(adiv, ~ empo_2 * abs_lat + (1 | study_id), meta_fl)`
+     on free-living samples of studies spanning 10 degrees.
+   - Agreement: approximate (subset). Optional section.
+5. **UniFrac PCoA by habitat** (Fig. 2c; Extended Data Fig. 2d). Fast
+   UniFrac (scikit-bio, unweighted and weighted, insertion tree), QIIME
+   1.9.1 `principal_coordinates.py`, PC1 vs PC2 and PC1 vs PC3 coloured by
+   `empo_2` and `empo_3`.
+   - Published: figure only ("Clustering of samples could be explained
+     largely by environment"); published coordinates of all QC-filtered
+     samples in the `pc.first_ten` files.
+   - mieco:
+     ```r
+     uw  <- unweighted_unifrac(counts, tree = tree)
+     ord <- pcoa(uw, n_axes = 3)
+     plot_scatter(ord, groups = 'empo_2', data = meta)
+     plot_scatter(ord, groups = 'empo_3', data = meta, axes = c(1, 3))
+     procrustes_test(ord, as.matrix(pcs[, c('uw_PC1', 'uw_PC2', 'uw_PC3')]))
+     ```
+   - Agreement: approximate (the published PCoA was of 23,828 samples; the
+     2,000-sample PCoA should match it closely under Procrustes, not
+     coordinate for coordinate). Whether the published UniFrac used the
+     5,000-read rarefied table is unverified (file names say `gg_1k`).
+6. **How much habitat and study explain composition** (Extended Data Fig.
+   5b; `effect_size_rda.ipynb`). Forward stepwise RDA (`vegan::ordiR2step`)
+   on study, `empo_3`, biome, latitude, longitude (host per the notebook).
+   - Published (adjusted R2 alone / added): unweighted UniFrac `study_id`
+     0.544 / 0.544, `empo_3` 0.442 / 0.151, `host_scientific_name`
+     0.511 / 0.003, `envo_biome_3` 0.403 / 0.001, `longitude_deg`
+     0.237 / 0.0002; weighted UniFrac 0.427 / 0.427, 0.401 / 0.185,
+     0.371 / 0.004, 0.143 / 0.002, 0.272 / 0.0004. "Environment (EMPO
+     level 3) and biome explained as much variation as study ID when study
+     ID was excluded."
+   - mieco: `forward_select(uw, ~ study_id + empo_3 + envo_biome_3 +
+     latitude_deg + longitude_deg, data = meta)` (on the 1,443 samples
+     with every field), then `varpart(uw, ~ study_id, ~ empo_3, data =
+     meta)` to show the shared fraction directly; `plot_venn()` on it.
+   - Agreement: approximate (2,000 vs 23,828 samples; `ordiR2step` on what
+     response exactly, distances or PCoA axes, is not stated).
+7. **Classifying samples to habitat** (Extended Data Fig. 5c-e). caret +
+   randomForest, five repeats of ten-fold CV on the 2,000 subset, then
+   predicting the other QC-filtered samples.
+   - Published: 91% accuracy for the four EMPO level 2 classes, 84% for
+     `empo_3`; per-class ROC AUCs in Extended Data Fig. 5d (figure only).
+   - mieco: `random_forest(counts_ranks$genus, y = 'empo_3', data = meta,
+     n_folds = 10)`; `plot_roc(rf)`, `plot_heatmap(rf)` (the
+     confusion matrix).
+   - Agreement: approximate (cross-validation within the subset instead
+     of testing on 21,828 other samples; genus level for build time).
+     Optional section.
+8. **Source tracking between habitats** (Extended Data Fig. 5f, g).
+   SourceTracker 2.0.1, depth 1,000, leave-one-out over source habitats.
+   - Published: figure only.
+   - mieco: `sourcetracker(counts_ranks$genus, sources = 'empo_3', data =
+     meta, depth = 1000L, loo = TRUE)`; `plot_bar()`.
+   - Agreement: approximate (genus level, subset). Optional; may be slow.
+9. **Nestedness** (Fig. 3; Extended Data Fig. 6; Methods "Nestedness of
+   taxonomic composition"). Presence/absence matrices sorted by row and
+   column sums, NODF (Ladau's Java code), null model "equiprobable rows,
+   fixed columns" (each sample's richness kept, taxa placed at random:
+   mieco's `"r0"`), standardized effect sizes from the hypergeometric
+   distribution and Wald tests, at phylum to genus and tag level, for all
+   samples and each EMPO level 2 class. The NODF reported is the sample
+   part ("the average fraction of taxa from less diverse communities that
+   occur in more diverse communities"), on a 0-1 scale.
+   - Published: phyla, all 2,000 samples NODF 0.841 +/- 0.018 (95% CI),
+     P < 0.0001; non-saline 0.811 +/- 0.013, saline 0.787 +/- 0.015,
+     animal 0.788 +/- 0.018, plant 0.860 +/- 0.021 (all P < 0.0001);
+     across all samples "84% of phyla, 73% of classes, and 58% of orders"
+     (the class and order NODF); NODF falls at finer levels while the
+     standardized effect size stays "essentially constant" (Extended Data
+     Fig. 6a, figure only); null-model medians +/- s.d. in Fig. 3c
+     (figure only; the underlying `nodf_obs_null.xlsx` is not public).
+   - mieco:
+     ```r
+     ph  <- counts_ranks$phylum
+     n1  <- nodf(ph)
+     n1['nodf_samples'] / 100                 # compare with 0.841
+     plot_heatmap(n1)                          # Fig. 3a
+     nt  <- nodf_test(ph, null_model = 'r0', n_draws = 999)
+     nt$nodf_samples                           # statistic, null mean, z, p
+     nodf_test(ph, null_model = 'curveball', n_draws = 999)
+     # per EMPO level 2 class and per rank: loop over counts_ranks and
+     # split(meta$sample, meta$empo_2); tag level with n_draws = 99
+     ```
+   - Agreement: approximate. NODF is the same definition, but Ladau's
+     "pairwise" scoring of equal-fill pairs, the treatment of unassigned
+     taxa, and whether the input was rarefied are unverified; mieco's z
+     comes from null draws, not the hypergeometric formulas; the "+/-"
+     intervals' source is not stated.
+10. **Environment specificity by Shannon entropy** (Fig. 4; Methods
+    "Environment distribution of taxa and Shannon entropy";
+    `entropy_environment_by_taxon.ipynb`). For each tag, the share of the
+    samples containing it that fall in each `empo_3` class (presence only;
+    each sample weighted 1 / the tag's number of samples); for a taxon,
+    the sum of its tags' shares; entropy in bits (scikit-bio `shannon()`
+    of `as.integer(share * 10000)`); tags in at least 10 samples, taxa
+    with at least 20 tags; a null with taxonomy labels permuted across
+    tags.
+    - Published: tags are habitat-specific (low entropy) while genera and
+      higher ranks are spread (high entropy); "specificity for environment
+      occurred predominantly below the genus level"; per-taxon entropies
+      in `entropy_by_taxonomy_c20.csv` (real and permuted).
+    - mieco: `niche_breadth(x, index = 'shannon', norm = 'none')` on a
+      habitats x features table built in base R: for tags, the number of
+      samples of each habitat containing the tag (`rowsum()` of the
+      samples x tags presence matrix by `empo_3`); for taxa, the sum over
+      their tags of that column divided by the tag's number of samples. Divide
+      by `log(2)` for bits. `plot_breadth()`.
+    - Agreement: approximate to about 1e-4 bits (the notebook truncates
+      shares to integers out of 10,000 before computing entropy); the
+      per-tag file's row index cannot be mapped to tags, so compare
+      distributions per rank (medians, weighted means), not row by row.
+11. **Prevalence of tags in the subset** (`nestedness_otu_subsets.ipynb`;
+    Supplementary Table 3).
+    - Published for `subset_2k`: 155,002 tags; tags in at most 10% of
+      samples 154,876, at most 5% 154,361, at most 2.5% 152,689, at most 1%
+      147,182; the most prevalent tags are in only about a third of the
+      samples. (For the whole QC-filtered set: 307,572 tags; 86% in two or
+      more samples, 7% in more than 100; 57% in two or more studies, 5% in
+      more than ten; the most prevalent in 88 of 96 studies. Not
+      reproducible from the subset.)
+    - mieco: `cf <- core_features(counts, prevalence = 0.5)`;
+      `sum(cf$n_present <= 200)` should be 154,876, and so on;
+      `plot_detection(cf)`. Compare the top of `cf` with Supplementary
+      Table 3 (which excludes chloroplasts).
+    - Agreement: exact (counting on the same table).
+12. **Guide extra: core and shared features by habitat.**
+    `core_features(counts_ranks$genus, groups = 'empo_3', data = meta,
+    prevalence = 0.5)` with `plot_groups()`;
+    `shared_features(counts, groups = 'empo_2', data = meta)`
+    and the same at genus level, `plot_upset()` / `plot_venn()`: tags are
+    rarely shared across the four EMPO level 2 classes while genera are,
+    the specificity result of step 10 seen as set overlaps. Optional box:
+    item 121 `core_occupancy()` when it lands.
+13. **Guide extra: generalists and specialists.**
+    `niche_breadth_test(counts_ranks$genus, groups = 'empo_3', data =
+    meta, n_draws = 1000)`, `plot_occurrence()`: which genera
+    are broader or narrower across habitats than null tables with the same
+    margins allow (Levins' standardized breadth), complementing step 10's
+    entropy with a null model.
+14. **Guide extra: turnover against nestedness.**
+    `beta_partition_multi(counts_ranks$genus, index = 'sorensen',
+    n_sites = 100, n_draws = 100)`, `plot_partition()`: the paper frames
+    beta diversity as turnover plus nestedness but measures only NODF;
+    Baselga's partition shows how much of the multi-site dissimilarity is
+    turnover.
+15. **Guide extra: PERMANOVA and PERMDISP by habitat.**
+    `permanova(uw, groups = 'empo_2', data = meta, pairwise = TRUE)` and
+    `permdisp(uw, groups = 'empo_2', data = meta)`, `plot_bar()` on the
+    PERMDISP result: habitats differ in dispersion (host-associated
+    samples spread far more widely), so a PERMANOVA R2 for habitat mixes
+    location and spread. Note why `strata = 'study_id'` does not help here
+    (72 of 95 studies hold one habitat, so permuting within studies
+    cannot move habitat labels) and point to step 6's `varpart()` instead.
+
+## Article outline
+
+1. **What a global survey can and cannot answer.** The EMP's question:
+   do habitat, host association and salinity organize microbial diversity
+   across Earth, and do macroecological patterns (richness peaks along
+   gradients, nestedness, specialization) hold for microbes? The
+   2,000-sample subset as the paper's own even-representation design; the
+   caveat that study and habitat are confounded. Steps none.
+2. **Loading the data.** `readRDS()` of `counts.rds` (a sparse
+   `dgCMatrix`; why), `taxonomy.rds`, `counts_ranks.rds`; `read_tree()`
+   of `tree.nwk`; `read.csv()` of `metadata.csv` with row names set to
+   `sample`. No rbiom.
+3. **Alpha diversity, checked against the published values.** Step 1:
+   mieco reproduces scikit-bio's numbers sample for sample (the Shannon
+   base, the rooted tree). Mention `alpha_div_rarefied()` as the better
+   practice when an unrarefied table is at hand (it is not here: the
+   subset was published rarefied once).
+4. **Richness by habitat.** Step 2: Kruskal-Wallis with Dunn's tests,
+   then the mixed model with study as a random intercept, which is the
+   better practice when samples are clustered in studies.
+5. **Richness along pH and temperature.** Step 3 (and step 4 as an
+   optional box): the upper-bound Laplace fit on the published QC-filtered
+   richness, reproducing the 9.04 degree optimum, beside a spline mixed
+   model on the subset.
+6. **Phylogenetic beta diversity and ordination.** Step 5: UniFrac,
+   PCoA coloured by EMPO levels, Procrustes against the published
+   coordinates. Show a compositional view beside it (`rpca()` or robust
+   Aitchison on the genus table) as the recommended companion.
+7. **Testing habitat effects honestly.** Steps 15 and 6: PERMANOVA with
+   PERMDISP next to it (the evidence says to always pair them),
+   forward selection and variation partitioning of study against habitat,
+   reproducing the shape of Extended Data Fig. 5b.
+8. **Nestedness.** Step 9: NODF heatmap of phyla (Fig. 3a), the r0 null
+   model the paper used, then the conservative curveball model mieco
+   defaults to, and how the conclusion changes; NODF by rank (Fig. 3c).
+   Step 14 as the turnover-nestedness complement.
+9. **Who lives where: specificity and niche breadth.** Steps 10 and 13:
+   Shannon entropy of habitat distributions by rank, and generalists and
+   specialists against null tables.
+10. **Core and shared features.** Steps 11 and 12: prevalence counts
+    that match the paper exactly, cores per habitat, shared sets.
+11. **Optional: predicting habitat.** Steps 7 and 8, random forest and
+    SourceTracker, with the warning that within-subset CV is optimistic
+    when studies are confounded with habitat (suggest folds grouped by
+    study as the better practice).
+12. **What was not reproduced, and why.** 16S copy number (functional
+    prediction, out of scope), database matches and prevalence against
+    depth (other tables), mdFDR effect sizes.
+13. **References.**
+
+## Open questions for the user
+
+1. **Taxonomy file.** `counts.rds` is a `Matrix::dgCMatrix` (the tag
+   table cannot be a dense integer matrix, 1.2 GB). Is `taxonomy.rds`
+   acceptable instead of `taxonomy.csv`?
+2. **Size.** The committed files would be about 7-9 MB (estimate). Commit
+   them anyway, download the large ones at build time from a release
+   asset, or drop the tree (no Faith's PD or UniFrac)?
+3. **Fig. 2b data.** The richness-pH-temperature section needs the
+   published QC-filtered richness (about 11,000 rows, 0.5 MB), i.e.
+   published values rather than mieco's own. Keep it as a reproduction of
+   the curve fit, or drop it and show only the 2,000-sample spline model?
+4. **Unrarefied table.** Also ship `subset_2k.biom` (115 MB source; not
+   committed) to demonstrate `alpha_div_rarefied()` and the
+   prevalence-filtered nestedness variants, or keep to the published
+   rarefied table?
+5. **Build time.** UniFrac on 2,000 samples with a 155,002-tip tree, a
+   tag-level `nodf_test()` and random forest may take minutes in CI. Is
+   that acceptable, or should those chunks use the genus table or fewer
+   draws?
+
+## Could not verify (for the writer)
+
+- Whether `subset_2k.rare_5000.biom` is the same rarefaction draw as the
+  published `adiv_*` values (decides exact vs seed-like in step 1).
+- How many tags are missing from the insertion tree.
+- The exact input of Fig. 3 (rarefied or not), Ladau's handling of
+  equal-fill pairs and unassigned ranks, and what the NODF "+/- 95% CI"
+  is computed over.
+- The pH Laplace parameters (not printed in the notebook; in the Fig. 2b
+  source data).
+- Whether `ordiR2step` ran on UniFrac distances or on their principal
+  coordinates, and the meaning of `gg_1k` in the published distance and
+  PC file names.
+- Size estimates for `counts.rds` and `tree.nwk`.

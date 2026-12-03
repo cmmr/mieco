@@ -1,0 +1,405 @@
+---
+title: "Host-associated microbiome: the core workflow"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_host_backbone.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A workflow guide for the host-associated backbone, which
+  reproduces the QIIME 2 "Moving Pictures" tutorial's outputs number for
+  number, and checks the direction of the source paper's (Caporaso et al.
+  2011) main findings on the tutorial's subset. The paper's own numbers
+  come from 1,967 samples that the tutorial does not include.
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. Every step of the tutorial and of the
+  backbone is in mieco today.
+- **Optional prerequisites:** item 109 (paired Wilcoxon, for the
+  day-0 antibiotic samples against the same subject's later samples) and
+  item 121 (`core_occupancy()`, an abundance-occupancy core beside
+  `core_features()`). Procrustes between platforms and the paper's
+  persistent/transient membership need data the tutorial lacks (see the
+  table).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Within-subject change of alpha after antibiotics (guide extra) | paired Wilcoxon signed-rank on `alpha_wilcoxon(subjects =)` | item 109, `plans/paired_stratified_tests.md` | no: optional; with 2 subjects it is a demonstration only |
+| Abundance-occupancy core (guide extra beside `core_features()`) | `core_occupancy()` | item 121, `plans/core_occupancy.md` | no |
+| Paper Fig. 3: persistent and transient OTUs (runs of consecutive presence over a dense time series) | a run-length membership rule; not planned | none; a few lines of base R on presence/absence, and the tutorial's 4-5 time points per site make it meaningless | no: leave out, explain why |
+| Paper: Procrustes of Illumina V4 against 454 V2 PCoA (M2 = 0.161) | `procrustes()`, `procrustes_test()` exist | data missing: the tutorial has no 454 run | no: leave out |
+| Taxonomy assignment (q2-feature-classifier) and DADA2 | out of scope (sequence processing) | TODO "History of the order" | no: the data session takes the tutorial's `taxonomy.qza` and `table.qza` as given |
+
+## Source
+
+- **Paper:** Caporaso JG, Lauber CL, Costello EK, Berg-Lyons D, Gonzalez A,
+  Stombaugh J, Knights D, Gajer P, Ravel J, Fierer N, Gordon JI, Knight R
+  (2011). Moving pictures of the human microbiome. *Genome Biology*
+  12(5):R50. DOI 10.1186/gb-2011-12-5-r50; PMID 21624126; PMC3271711.
+  Open access, CC BY 2.0. Raw data: MG-RAST 4457768.3-4459735.3 (the
+  paper's data statement); the full processed set is also Qiita study 550
+  (not verified in this research).
+- **Tutorial:** QIIME 2 "Moving Pictures" tutorial, now built from the
+  GitHub repository `qiime2/moving-pictures-tutorial` and served at
+  `https://moving-pictures-tutorial.readthedocs.io/en/<release>/`. The
+  docs page `https://docs.qiime2.org/en/latest/tutorials/moving-pictures.html`
+  says it has been succeeded by the gut-to-soil tutorial, but the
+  versioned builds are live (2025.4 to 2026.10, plus `latest`, on
+  2026-12-03).
+- **The 2024.10 release named in the plan is not usable:**
+  `https://data.qiime2.org/2024.10/tutorials/moving-pictures/sample_metadata.tsv`
+  still serves the metadata (identical to the newer releases' file), but
+  `table.qza` and the precomputed outputs return 404 there and at
+  `docs.qiime2.org/2024.10/data/...`. **Pin release 2026.10** (QIIME 2
+  framework 2026.10.1), the newest versioned build; every tutorial number
+  below was read from its outputs on 2026-12-03.
+- **Licences:** the paper is CC BY 2.0. The tutorial repository has **no
+  licence file** (GitHub reports `license: null`), so redistributing the
+  derived table, tree and taxonomy in this public repo is unclear: flag
+  for the user (the table is tiny; the alternative is to download at
+  build time, see "Size budget").
+- **Analysis code:** the tutorial's commands are the analysis code; each
+  `.qza`/`.qzv` also carries its full provenance (`provenance/action/action.yaml`).
+  The paper's QIIME 1 scripts were not published.
+
+## Data preparation
+
+For the data session.
+
+- **Sources** (all under
+  `https://moving-pictures-tutorial.readthedocs.io/en/2026.10/data/moving-pictures/`;
+  sizes as served on 2026-12-03):
+  - `sample-metadata.tsv` (2 kB): 34 samples; header line then a
+    `#q2:types` line to skip. Columns `sample-id`, `barcode-sequence`,
+    `body-site`, `year`, `month`, `day`, `subject`,
+    `reported-antibiotic-usage`, `days-since-experiment-start`.
+  - `table.qza` (64 kB; DADA2 table): a zip; read
+    `<uuid>/data/feature-table.biom`, which is HDF5 BIOM 2.1 (rhdf5 or
+    biomformat in R, or `h5py`/`biom-format` in Python). 34 samples, 770
+    ASVs, 153,807 reads; sample depths 897 to 9,820 (median 4,010.5).
+  - `rooted-tree.qza` (94 kB): read `<uuid>/data/tree.nwk` (Newick; tips
+    are the ASV md5 hashes).
+  - `taxonomy.qza` (86 kB): read `<uuid>/data/taxonomy.tsv` (columns
+    `Feature ID`, `Taxon` as `k__Bacteria; p__...; g__...; s__...`,
+    `Confidence`; Greengenes 13_8, "suboptimal" classifier).
+  - Reference outputs to store as expected values (small):
+    `diversity-core-metrics-phylogenetic/rarefied_table.qza` (the
+    tutorial's own depth-1103 draw), `.../faith_pd_vector.qza`,
+    `.../evenness_vector.qza`, `.../shannon_vector.qza`,
+    `.../observed_features_vector.qza`,
+    `.../unweighted_unifrac_distance_matrix.qza`,
+    `.../weighted_unifrac_distance_matrix.qza`,
+    `.../bray_curtis_distance_matrix.qza`,
+    `.../jaccard_distance_matrix.qza` (each `data/*.tsv`),
+    `faith-pd-group-significance.qzv`, `evenness-group-significance.qzv`,
+    `unweighted-unifrac-body-site-group-significance.qzv`,
+    `unweighted-unifrac-subject-group-significance.qzv`
+    (`data/kruskal-wallis-pairwise-*.csv`, `data/column-*.jsonp`,
+    `data/permanova-pairwise.csv`, `data/index.html`),
+    `gut-table.qza`, `gut-table-l6.qza`, `ancombc-subject.qza`,
+    `l6-ancombc-subject.qza` (`data/lfc_slice.csv`, `se_slice.csv`,
+    `w_slice.csv`, `p_val_slice.csv`, `q_val_slice.csv`) and
+    `alpha-rarefaction.qzv`.
+- **Files to produce** in `vignettes/articles/guide_host_backbone/`:
+  - `counts.rds`: integer matrix, 34 samples x 770 ASVs (row names =
+    sample ids matching `metadata.csv`'s `sample` column; column names =
+    ASV hashes, matching the tree's tips); `saveRDS(version = 2)`.
+  - `rarefied_q2.rds`: the tutorial's `rarefied_table.qza` as an integer
+    matrix, 31 samples x ASVs (depth 1103), so the article can reproduce
+    the tutorial's alpha, beta and test values exactly before it shows
+    averaged rarefaction.
+  - `metadata.csv`: `sample`, `body_site` (gut, tongue, left palm, right
+    palm), `subject` (subject-1, subject-2), `antibiotic` (Yes/No:
+    `reported-antibiotic-usage`; Yes only on day 0), `day`
+    (`days-since-experiment-start`: 0, 84, 112, 140, 168). Rename the
+    hyphenated columns to these names.
+  - `taxonomy.csv`: `feature`, `kingdom`, `phylum`, `class`, `order`,
+    `family`, `genus`, `species` (prefixes stripped, empty strings as
+    `NA`; rows in the order of `counts.rds`' columns), plus `lineage_l6`, the exact level-6 string QIIME 2's
+    `taxa collapse --p-level 6` gives (`k__Bacteria;p__...;g__X`, missing
+    levels padded as `__`), so the genus-level ANCOM-BC can be compared
+    feature by feature. Check: `t(rowsum(t(gut), lineage_l6))` must equal
+    `gut-table-l6.qza`.
+  - `tree.nwk`: the rooted tree, as served.
+  - `expected.rds`: a list of the tutorial's outputs above (alpha vectors,
+    the four distance matrices, the Kruskal-Wallis and PERMANOVA tables,
+    the two ANCOM-BC result sets as data frames), for the article's
+    comparison tables.
+  - `prepare_data.r`: downloads the pinned release's files, unzips each
+    archive into a temporary folder, reads them (rhdf5/biomformat for
+    BIOM; ape or plain text for Newick) and writes the files above.
+- **Filtering to match the tutorial:**
+  - Alpha and beta: rarefy to 1,103 reads; 3 right-palm samples fall
+    below (the tutorial says so; 31 samples remain: gut 8, left palm 8,
+    right palm 6, tongue 9).
+  - Alpha rarefaction curve: depths 1 to 4,000, 10 iterations per depth,
+    metrics observed features, Shannon, Faith PD.
+  - ANCOM-BC: gut samples only (8: 4 per subject), unrarefied;
+    `formula = subject`, reference level `subject-1`, `prv_cut = 0.1`,
+    `lib_cut = 0`, `p_adj_method = holm`, `alpha = 0.05`, no
+    `conserve` (all read from the artifacts' provenance). After the 10%
+    prevalence cut, 186 ASVs (ASV level) and 44 genera (level 6) are
+    tested. mieco's `ancombc()` has no `prv_cut`: the article filters
+    first, as `?ancombc`'s example does.
+- **Size budget:** about 0.5 MB in all (the qza files are 60-100 kB each
+  and the RDS files smaller). No trimming needed. If the user will not
+  commit the tutorial's derived files (no licence), the article can
+  download the four inputs at build time (under 250 kB) from the pinned
+  release instead.
+- **Gotchas:**
+  - The `latest` build is regenerated by the QIIME 2 dev release (the copy
+    read on 2026-12-03 was framework 2027.1.0.dev0, run that morning), and
+    its rarefaction draw differs: for example the antibiotic Faith PD
+    Kruskal-Wallis p is 0.0124 in `latest` against 0.0214 in 2026.10, and
+    the body-site evenness H is 11.66 against 11.89. Always pin a
+    release; the difference itself is a teaching point (single-draw
+    rarefaction).
+  - Release 2025.4's `table.qza` differs in size from 2026.10's (58.9 kB
+    against 64.0 kB), so the releases' DADA2 tables are not identical
+    either.
+  - The day-0 samples are the only antibiotic "Yes" samples (6 of 31
+    after rarefying), so antibiotic use is confounded with day 0.
+  - `body-site` levels contain spaces (`left palm`); keep them as is.
+  - Tutorial subject-1/subject-2 correspond to the paper's M3 and F4,
+    but the tutorial does not say which is which: do not label them.
+
+## Analysis chain
+
+Paper sections refer to Caporaso et al. 2011; "tutorial" means the
+2026.10 Moving Pictures build. Counts are samples x features (samples
+in rows, mieco's default `margin = 1L`), so no call needs `margin`.
+`meta` is `metadata.csv` with `rownames(meta) <- meta$sample`.
+
+1. **Depth check: alpha rarefaction curves** (tutorial step "Alpha
+   rarefaction": `--p-max-depth 4000`, 10 iterations).
+   - Published: `alpha-rarefaction.qzv` (curves by body site; the
+     tutorial asks which sites level off and why right palm jumps from
+     about 40 to about 140 features). No numbers in the text.
+   - mieco: `rc <- rarefaction_curve(counts, metric = c('observed', 'shannon', 'faith'), max_depth = 4000, times = 10, tree = tree)`; `plot_curve(rc)`.
+     (`metric` takes several metrics; the result is ordered by sample,
+     metric, depth.)
+   - Agreement: seed-like (random subsampling).
+2. **Choose the depth and rarefy** (tutorial: depth 1103, from sample
+   L3S313; 3 right-palm samples dropped).
+   - Published: 31 samples kept.
+   - mieco: `sort(rowSums(counts))`; `rare <- rarefy(counts, depth = 1103)`.
+     For exact comparisons use the stored `rarefied_q2.rds`.
+   - Agreement: exact on the sample count; the draw itself is seed-like.
+3. **Composition bars** (tutorial "taxa barplot", level 2 sorted by
+   body site, subject, day; paper Additional files 8-9 show the phylum
+   time series with the gut Proteobacteria blooms).
+   - Published: visual only (`taxa-bar-plots.qzv`).
+   - mieco: `plot_composition(counts, groups = 'body_site', data = meta, feature_groups = taxonomy$phylum)`;
+     a genus-level panel with `feature_groups = taxonomy$genus`.
+   - Agreement: exact (relative abundances), visual comparison.
+4. **Alpha diversity at depth 1103** (tutorial core-metrics: Faith PD,
+   observed features, Shannon, Pielou evenness).
+   - Published: `faith_pd_vector.qza`, `evenness_vector.qza`,
+     `shannon_vector.qza`, `observed_features_vector.qza`.
+   - mieco on the tutorial's draw: `faith(rq2, tree = tree)`,
+     `pielou(rq2)`, `shannon(rq2)`,
+     `observed(rq2)` (or `alpha_div(rq2, 'faith', tree = tree)`).
+     mieco's Shannon uses natural logarithms; QIIME 2's `shannon_vector`
+     is in bits (scikit-bio's default base 2 in q2-diversity; confirm on
+     the vector), so compare `shannon(...) / log(2)`. Pielou is unchanged
+     by the base.
+   - Agreement: exact to floating point on `rarefied_q2.rds`.
+5. **Alpha group significance** (tutorial: Kruskal-Wallis over all
+   groups, then each pair, BH q-values; for every categorical column).
+   - Published (2026.10):
+     - Faith PD by body site: H = 18.154, p = 0.000409. Pairs: gut-left
+       palm H = 11.29, p = 0.00078, q = 0.0023; gut-right palm H = 4.27,
+       p = 0.039, q = 0.058; gut-tongue p = 0.21; left-right palm p =
+       0.37; left palm-tongue H = 12.0, p = 0.00053, q = 0.0023; right
+       palm-tongue H = 5.01, p = 0.025, q = 0.050.
+     - Faith PD by subject: H = 1.225, p = 0.268. By antibiotic use:
+       H = 5.29, p = 0.0214.
+     - Evenness by body site: H = 11.887, p = 0.00778. Pairs: gut-left
+       palm p = 0.0117 (q = 0.035), gut-right palm p = 0.0045
+       (q = 0.027), right palm-tongue p = 0.025 (q = 0.050), others
+       p > 0.12. By subject: p = 0.813. By antibiotic: p = 0.121.
+   - mieco: `alpha_kruskal(faith_q2, 'body_site', meta, pairwise = TRUE, posthoc = 'kruskal', p_adjust = 'BH')`
+     (`posthoc = 'kruskal'` is QIIME 2's pairwise rule); repeat for
+     `subject`, `antibiotic` and for evenness; `plot_box(res)`.
+   - Agreement: exact on the tutorial's alpha values.
+6. **Rarefaction averaged over draws** (guide extra, better practice).
+   - mieco: `alpha_div_rarefied(counts, 'faith', depth = 1103, times = 100, tree = tree)`,
+     then step 5 again. Show how far the single-draw p-values move (the
+     tutorial's own `latest` and 2026.10 builds already disagree:
+     antibiotic p 0.0124 against 0.0214).
+7. **Alpha with a model** (guide extra): body site adjusted for subject
+   and antibiotic, `alpha_lm(faith_avg, ~ body_site + subject + antibiotic, meta, by = 'margin')`.
+   A random effect for subject is not sensible with two subjects; say so.
+   Optional (item 109): paired signed-rank of day 0 against day 84 within
+   subject and site.
+8. **Beta diversity at depth 1103** (tutorial core-metrics: unweighted
+   and weighted UniFrac, Bray-Curtis, Jaccard; paper: unweighted UniFrac
+   at 5,000 reads for Fig. 1c, 500 for 1a-b).
+   - Published: the four `*_distance_matrix.qza`.
+   - mieco: `unweighted_unifrac(rq2, tree = tree)`,
+     `weighted_unifrac(rq2, tree = tree)` (QIIME 2's weighted
+     UniFrac is the unnormalized one; `normalized_unifrac()` is the
+     other), `bray(rq2)`, `jaccard(rq2)`.
+   - Agreement: exact to floating point (check Jaccard is the binary
+     form in both).
+9. **PCoA** (tutorial Emperor plots of unweighted UniFrac and Bray-Curtis
+   with `days-since-experiment-start` as a custom axis; paper Fig. 1:
+   samples cluster by body site, stable over time; PC1 against days in
+   Fig. 1c).
+   - Published: the `*_pcoa_results.qza` (eigenvalues and coordinates) and
+     the paper's qualitative clustering.
+   - mieco: `ord <- pcoa(uu, n_axes = 3L)`; `plot_scatter(ord, groups = 'body_site', data = meta)`;
+     a PC1-against-day panel from `ord` (as Fig. 1c).
+   - Agreement: exact eigenvalues; axis signs may flip.
+10. **Within- against between-subject distances per body site** (paper,
+    "Temporally dynamic..." section: between-subject fecal distances
+    higher than within M3, t = 15.52, and within F4, t = 33.45; one-tailed
+    two-sample t-tests, P < 0.001, on the full 1,967-sample data).
+    - On the tutorial subset: the same comparison with 4-5 samples per
+      subject and site; expect the same direction, not the same t. Base R
+      `t.test()` on the extracted distances, or `permanova(dm_gut, 'subject', meta)`.
+    - Agreement: direction only (different samples, OTUs against ASVs).
+11. **PERMANOVA by body site and by subject** (tutorial
+    beta-group-significance on unweighted UniFrac, 999 permutations,
+    pairwise, BH q).
+    - Published (2026.10): body site pseudo-F = 9.2207, p = 0.001
+      (n = 31, 4 groups). Pairs: gut-left palm F = 12.56, p = 0.002;
+      gut-right palm F = 6.97, p = 0.001; gut-tongue F = 25.48,
+      p = 0.001; left-right palm F = 0.636, p = 0.877; left palm-tongue
+      F = 11.61, p = 0.001; right palm-tongue F = 7.15, p = 0.001
+      (q 0.0015-0.0024 except the palms, q = 0.877). Subject: pseudo-F
+      = 0.9120, p = 0.466 (the pairwise table, a separate permutation
+      run, says p = 0.442).
+    - mieco: `permanova(uu, groups = 'body_site', data = meta, pairwise = TRUE, p_adjust = 'BH')`;
+      `permanova(uu, groups = 'subject', data = meta)`; `plot_null(res)`.
+    - Agreement: pseudo-F exact; p seed-like.
+12. **PERMDISP after PERMANOVA** (guide extra; the review found 11% of
+    host PERMANOVA papers check dispersion).
+    - mieco: `permdisp(uu, 'body_site', meta, pairwise = TRUE)`;
+      `plot_bar(res)`. Note `type = 'median'` to match `betadisper()`.
+      Palms are likely more dispersed than gut, which is part of what
+      PERMANOVA's body-site F reflects.
+13. **Restricted permutations and a two-factor model** (guide extra):
+    samples are repeated over time within subject, so
+    `permanova(uu, ~ body_site, meta, strata = 'subject')` and
+    `permanova(uu, ~ body_site + subject, meta, by = 'margin')`.
+14. **A compositional view** (guide extra): `robust_aitchison(counts)`
+    or `rpca(counts)` on the unrarefied table, then PCoA and
+    PERMANOVA; compare the body-site F with UniFrac's and Bray-Curtis'.
+15. **Differential abundance, gut, ASV level: ANCOM-BC** (tutorial
+    "composition ancombc", formula `subject`).
+    - Published (2026.10, `ancombc-subject.qza`): 186 ASVs tested; 21
+      with Holm q < 0.05 for subject-2 against subject-1 (13 higher, 8
+      lower). Most depleted: ASV `4b5eeb30...` (*Bacteroides*), log fold
+      change -7.98; most enriched: `868528ca...` (*Bacteroides
+      uniformis*), +7.39, and `cdd14cce...` (*B. uniformis*), +5.81.
+      The tutorial asks for these and for the effect of switching the
+      reference to subject-2.
+    - mieco: `gut <- counts[meta$body_site == 'gut', ]` (rows in `meta`'s order); keep features in
+      at least 10% of the gut samples; `ancombc(gut, ~ subject, meta, p_adjust = 'holm')`;
+      `plot_volcano(res)`, `plot_forest(res)`.
+    - Agreement: approximate. mieco follows scikit-bio's ANCOM-BC, which
+      differs from R ANCOMBC (used by q2-composition) by about 1e-5 in
+      the estimates when the EM converges, and handles zeros by its own
+      pseudocount rule (`?ancombc`, "Differences"); the significant set
+      should match, the log fold changes to about 3 digits. Confirm with
+      the data before promising more.
+16. **Same at genus level** (tutorial: `taxa collapse --p-level 6`).
+    - Published (`l6-ancombc-subject.qza`): 44 genera tested; 8 with
+      q < 0.05 (7 higher, 1 lower). Lower: *Akkermansia*, -3.14 (q =
+      0.015). Highest: unclassified Porphyromonadaceae, +3.27; then
+      *Butyricimonas* +2.47, *Ruminococcus* +2.16. The tutorial asks why
+      genus level finds fewer features (opposite-signed ASVs of one
+      genus, e.g. *Bacteroides*, cancel).
+    - mieco: `gut_l6 <- t(rowsum(t(gut), taxonomy$lineage_l6))` (base R; no
+      rbiom), then as step 15.
+    - Agreement: as step 15.
+17. **Covariate-adjusted DA beside LEfSe** (guide extra, per the review's
+    DA position).
+    - `lefse(gut, 'subject', meta, taxonomy = taxonomy[, c('kingdom', 'phylum', 'class', 'order', 'family', 'genus')])`;
+      `plot_bar(res)`, `plot_tree(res)` (cladogram). Legacy figure only.
+    - Primary model: `linda(gut, ~ subject + antibiotic, meta, term = 'subject')`
+      (or `maaslin2(..., formula = ~ subject + antibiotic)`); agreement
+      with ANCOM-BC and one ALDEx2-style test via
+      `da_sensitivity(gut, 'linda', ~ subject + antibiotic, meta, pseudocounts = TRUE)`
+      and `dirmult_ttest(gut, 'subject', meta)`.
+    - Say plainly that 4 against 4 samples cannot support DA claims; the
+      section teaches the calls, not biology.
+18. **Core and shared features** (paper Fig. 2: core = OTUs present in
+    every sample of a body habitat, after subsampling each sample type to
+    130 time points; the core shrinks from about 10% of OTUs at 120 of
+    130 samples to about 5% at all 130, and core size ranks mouth > gut >
+    right palm ~ left palm > across sites).
+    - mieco: `core_features(counts, groups = 'body_site', data = meta, prevalence = 1)`;
+      `plot_curve(res)` / `plot_detection(res)` for core size against
+      prevalence (the analogue of Fig. 2's x-axis);
+      `shared_features(counts, 'body_site', meta)`, `plot_upset(res)`.
+    - Agreement: direction only (mouth > gut > palms expected; 4-5
+      samples per site instead of 130).
+
+## Article outline
+
+1. **The question.** Do body site and person shape the human microbiome,
+   and how stable is it over time? Two people, four body sites, five
+   visits: a teaching-size subset of Caporaso et al. (2011). State what
+   the subset can and cannot show (31 samples; DA with 4 per group).
+2. **The data.** Read `counts.rds`, `metadata.csv`, `taxonomy.csv` and
+   `tree.nwk` (`read_tree()`); samples are rows, mieco's default; a table of
+   samples by site and subject; where the files came from (QIIME 2
+   release 2026.10).
+3. **How deep to rarefy** (steps 1-2): `rarefaction_curve()`, the
+   tutorial's choice of 1,103, and what is lost.
+4. **What is there** (step 3): composition by body site at phylum and
+   genus level.
+5. **Alpha diversity** (steps 4-5): Faith PD and evenness on the
+   tutorial's own draw, Kruskal-Wallis with QIIME 2's pairwise rule, a
+   table of mieco against QIIME 2 values.
+6. **One draw is not enough** (step 6): `alpha_div_rarefied()` and the
+   p-values that move between QIIME 2 builds; models with covariates
+   (step 7).
+7. **Beta diversity and ordination** (steps 8-10): four distances, their
+   exact match, PCoA by body site, PC1 over time, within- against
+   between-subject distances.
+8. **Testing groups, and checking dispersion** (steps 11-13): PERMANOVA as
+   the tutorial ran it, then PERMDISP, strata and a two-factor model:
+   the better practice beside the original.
+9. **A compositional view** (step 14): robust Aitchison / RPCA beside
+   UniFrac and Bray-Curtis.
+10. **Which taxa differ between the two people's guts** (steps 15-17):
+    ANCOM-BC at ASV and genus level matched to the tutorial; LEfSe for
+    the familiar cladogram; a covariate-adjusted model and a sensitivity
+    check as the recommended route.
+11. **Core and shared features** (step 18): the paper's "small temporal
+    core" idea on the subset.
+12. **What to report**: a methods paragraph (rarefaction depth and draws,
+    distances, permutations, strata, DA method and adjustment).
+
+## Open questions for the user
+
+- **Licence:** the tutorial repository has no licence. Commit the derived
+  table, tree and taxonomy (about 0.25 MB) with attribution, or download
+  them at build time from the pinned release?
+- **Release:** pin 2026.10 (proposed), or another versioned build? The
+  plan's 2024.10 has no table on the server any more.
+- **Dataset size:** Moving Pictures is the only host dataset with both a
+  rooted tree and published QIIME 2 outputs, but 31 samples are a
+  teaching size. Should the backbone guide stay on it, with an
+  inferentially sized companion later, or move to:
+  - mia's `Tengeler2020` (27 humanised germ-free mice, ADHD against
+    control donors, cohort structure for strata; Microbiome 2020, OA;
+    151 features, genus taxonomy, no tree; no published numeric outputs
+    to match, and package data cannot become a dependency, so it would
+    be a stored copy), or
+  - Gevers RISK via MicrobiomeHD (`ibd_gevers_2014`, Zenodo 569601,
+    13.3 MB archive, hundreds of samples, Crohn's against controls; no
+    tree; **CC BY-NC 4.0**, so a stored copy in the repo needs the user's
+    OK)?
+- **Full paper data:** the paper's own numbers (Fig. 2 core curves, the
+  t = 15.52 / 33.45 distance tests, palm correlation r = 0.69 / 0.64) need
+  the full 1,967-sample table (Qiita study 550 / MG-RAST, unverified, and
+  far over the size budget). Leave them as direction-only checks?

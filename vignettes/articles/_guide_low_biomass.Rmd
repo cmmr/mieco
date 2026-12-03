@@ -1,0 +1,388 @@
+---
+title: "Low-biomass samples: finding contaminants and tracking sources"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_low_biomass.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. Part A reproduces the decontam paper's re-analysis
+  (Davis et al. 2018) of the Callahan et al. (2017) preterm-birth
+  vaginal data: contaminant scores by sequencing run, and the
+  contaminants among the paper's exploratory preterm-birth associations.
+  Part B reproduces the dilution-series benchmark of Karstens et al.
+  (2019), which has a known truth, for `decontam()` and
+  `sourcetracker()`: per-dilution percentages of contaminant reads
+  removed and of expected reads lost.
+- **Data:** not prepared (see "Data preparation"). The files exist and
+  were listed: see "Source".
+- **Blocking prerequisites:** none.
+- **Optional prerequisites:** item 86 (`feast()`; licence question) for a
+  FEAST panel beside SourceTracker; SCRuB (well-to-well leakage) is not
+  planned.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| FEAST source tracking beside SourceTracker | `feast()` | item 86, `plans/source_tracking.md` (FEAST is CC BY-NC-SA: clean room, and even its outputs as fixtures need the user's OK) | no: optional section |
+| One-sided per-feature Wilcoxon on subject means (Callahan 2017 exploratory scan; Davis 2018 Fig. 6) | `da_wilcoxon()` is two-sided and has no `alternative` | none planned; item 109 adds paired/stratified tests, not one-sided ones | no: halve the two-sided p in the stated direction, or loop `stats::wilcox.test(alternative = 'greater')` in base R; say which |
+| Well-to-well leakage (SCRuB, Austin et al. 2023) | plate positions and a leakage model | not planned (the review lists it as a gap) | no |
+| Rarefaction-free contaminant read summaries per control type (a helper) | none; base R | not needed | no |
+
+## Source
+
+- **Callahan BJ, DiGiulio DB, Goltsman DSA, et al. (2017).** Replication
+  and refinement of a vaginal microbial signature of preterm birth in two
+  racially distinct cohorts of US women. *PNAS* 114(37):9966-9971. DOI
+  10.1073/pnas.1705899114; PMID 28847941; PMC5604014 (free in PMC; PNAS
+  open-access option; the exact licence was not verified). Reads: SRA
+  SRP115697.
+- **Stanford Digital Repository item `yb681vm1809`** ("Supplementary Data
+  from article"), licence **CC BY-SA 3.0 Unported**. Established on
+  2026-12-03 through the embed viewer
+  (`https://embed.stanford.edu/iframe?url=https://purl.stanford.edu/yb681vm1809`;
+  `purl.stanford.edu` itself refused automated connections) and by
+  listing the archive: it holds **one file**,
+  `https://stacks.stanford.edu/file/yb681vm1809/RepRefine_Scripts.tar.gz`
+  (7,438,545 bytes; Git Bash's curl fails on the certificate, Windows'
+  `curl.exe` works), containing:
+  - `RepRefine_Scripts/RepRefine_PNAS.Rmd` (37 kB, the paper's analysis)
+    and its rendered `RepRefine_PNAS.html` (4.5 MB);
+  - `input/processed.rda` (2.1 MB): the vaginal samples used in the paper
+    (`df` sample data with `SampleID`, `SubjectID`, `Cohort` Stanford/UAB,
+    `Race`, `preterm`, `Outcome`, `Term`, `GW`, `GDcoll`; `st` counts,
+    `ft` frequencies, `tax` taxonomy);
+  - `input/ps_allsams.rds` (2.7 MB): a phyloseq object of **all samples,
+    controls included** (`BodySite` with `EC`, `NTC`, `mock...`,
+    `VaginalSwab` and other sites; `Run`);
+  - `input/LactoSpecies_ByHand.rds` (752 bytes): hand-curated
+    *Lactobacillus* species.
+  The deposit does **not** appear to hold DNA concentrations (needed for
+  decontam's frequency test); not checked inside `ps_allsams.rds`.
+- **Davis NM, Proctor DM, Holmes SP, Relman DA, Callahan BJ (2018).**
+  Simple statistical identification and removal of contaminant sequences
+  in marker-gene and metagenomics data. *Microbiome* 6:226. DOI
+  10.1186/s40168-018-0605-2; PMC6298009; CC BY 4.0. Analysis code and
+  data: GitHub `benjjneb/DecontamManuscript` (**no licence file**), folder
+  `Analyses/CallahanPTB/`: `preg_w_negs.rda` (2.46 MB: `dfn` sample data
+  with `Run`, `BodySite`; `stn` counts; `ftn` frequencies),
+  `DNA_quant_IL2_3_5-9_forBen_20170507.csv` (373 kB: `specimen.barcode`,
+  `ng.ul`), `taxn.rds` (242 kB, Silva 128 taxonomy), `processed.rda`
+  (the same file as in the SDR deposit, 2,121,560 bytes); script
+  `Analyses/callahan_ptb.Rmd`, rendered at
+  `https://benjjneb.github.io/DecontamManuscript/Analyses/callahan_ptb.html`.
+- **Karstens L, Asquith M, Davin S, Fair D, Gregory WT, Wolfe AJ, Braun J,
+  McWeeney S (2019).** Controlling contaminants in low-biomass 16S rRNA
+  gene sequencing experiments. *mSystems* 4(4):e00290-19. DOI
+  10.1128/mSystems.00290-19; PMC6550369; CC BY 4.0 (read through NCBI's
+  E-utilities full text). Reads: SRA SRP155048. Design: ZymoBIOMICS mock
+  (8 bacteria, 2 fungi; about 1.5e9 bacteria in D0), 8 serial 3-fold
+  dilutions (D1 1:3 to D8 1:6,561), one extraction blank; 1,675,028
+  reads in 1,414 ASVs, of which 9 expected (Salmonella split into 2) and
+  937 contaminant ASVs; reads per dilution D0-D8: 251,419; 172,915;
+  250,861; 247,581; 216,341; 136,081; 128,053; 41,071; 40,927. The blank
+  held 655 ASVs; 194 of the 937 contaminant ASVs were in it, making up
+  35.2-62.7% of contaminant reads per sample. Code and data:
+  GitHub `lakarstens/ControllingContaminants16S` (**no licence file**),
+  folder `Analyses/`: `mockDilutionsPrep.RData` (882 kB: phyloseq objects
+  `mock_ps` with `DNA_conc` and `Dilutions`, `blank_ps`,
+  `contaminants_ps`, `mock_ps_pure`), `mockDilutions.RData` (90 kB),
+  `mock_taxa.RData` (the expected ASVs), `results_decontam.RData`,
+  `results_filtering.RData`, `results_sourcetracker.RData` (published
+  per-dilution results, read for this outline), the SourceTracker 1.0.1
+  outputs in `Sourcetracker_*_30000/full_results/`, and the Rmd files
+  `ControllingContaminants16S_decontam.Rmd`, `..._SourceTrackerPrep.Rmd`,
+  `..._SourceTracker.Rmd`, `..._Filtering.Rmd`,
+  `ControllingContaminantsResults.Rmd`.
+- **Redistribution:** the SDR files are CC BY-SA 3.0 (a trimmed copy may be
+  stored with attribution, but the derived files then carry CC BY-SA;
+  flag for the user, since the repo is MIT). The two GitHub repositories
+  have no licence (flag). The fallback that avoids licences is
+  download-at-build-time.
+- **Fallback (not needed, recorded as asked):** HMP2Data (Bioconductor
+  3.24, 1.28.0) `momspi16S_mtx`, `momspi16S_samp`, `momspi16S_tax`
+  (MOMS-PI vaginal 16S in pregnancy). It has no negative controls or DNA
+  concentrations, so it supports only the source-tracking half, and it is
+  package data (a stored copy, not a dependency).
+
+## Data preparation
+
+For the data session; folder `vignettes/articles/guide_low_biomass/`.
+
+- **Sources:** as listed above. Read `.rda`/`.rds`/`.RData` with base R
+  (`load()`/`readRDS()`) plus phyloseq to unpack the phyloseq objects
+  (`as(otu_table(x), 'matrix')`, `as(sample_data(x), 'data.frame')`);
+  the prep script may use phyloseq. Download the SDR archive with
+  Windows `curl.exe` or R's `download.file(method = 'libcurl')` if the
+  certificate check fails.
+- **Files to produce:**
+  - `ptb_counts.rds`: integer matrix, samples x ASVs (samples in rows,
+    mieco's default), from `stn` after the steps below; ASVs named
+    `ASV1`... with the sequences kept in `ptb_taxonomy.csv`.
+  - `ptb_metadata.csv`: `sample` (the specimen barcode, `rownames(dfn)`),
+    `run` (IL02 ... IL09), `body_site` (`dfn$BodySite`), `negative`
+    (TRUE for `EC`, `Mock`, `NTC`, as the decontam script defines it),
+    `control_type` (EC, NTC, Mock or NA), `concentration` (`ng.ul` from
+    the DNA quantification file), `library_size`.
+  - `ptb_taxonomy.csv`: `feature`, `sequence`, `kingdom` ... `genus`
+    (from `taxn.rds`; the paper's `tax` from `processed.rda` for the
+    association step).
+  - `ptb_vaginal_counts.rds` and `ptb_vaginal_metadata.csv`: the paper's
+    analysis set from `processed.rda` (`st` as integer counts, samples in
+    rows; `sample`, `subject`, `cohort`, `race`, `preterm`, `outcome`,
+    `gestational_week`), with feature names mapped to the same `ASV`
+    names (by sequence).
+  - `mock_counts.rds`: integer matrix, samples x ASVs, of the dilution
+    series D0-D8, the extraction blank, and (as separate rows, flagged in
+    the metadata) the contaminant profile and the pure mock profile, from
+    `mockDilutionsPrep.RData`.
+  - `mock_metadata.csv`: `sample`, `type` (dilution, blank,
+    contaminant_profile, mock_profile), `dilution` (D0 ... D8),
+    `dna_conc` (`DNA_conc`, nanodrop, measured before library
+    preparation), `expected` is not a sample column: instead
+    `mock_taxa.csv` lists the expected ASVs.
+  - `mock_published.csv`: the published per-dilution results from the
+    three `results_*.RData` files (method, threshold or case, dilution,
+    contaminants_removed, mock_ASVs_removed, con_abundance).
+  - `prepare_data.r` doing all of the above.
+- **Filtering to match the papers:**
+  - Decontam re-analysis (`callahan_ptb.Rmd`): define negatives as
+    `BodySite %in% c('EC', 'Mock', 'NTC')`; keep runs that have both
+    samples and negatives (drops IL04, which has 32 negatives and no
+    samples); drop samples with fewer than 100 reads; attach
+    `Concentration` by `specimen.barcode`. Note the script's
+    `stn <- stn[rownames(stn), ]` does not subset; phyloseq then keeps
+    the samples common to the table and `dfn`, so subset explicitly.
+  - Callahan exploratory scan: the vaginal samples of `processed.rda`
+    (2,179 swabs from 135 women in the paper).
+  - Karstens: no filtering beyond the authors' objects.
+- **Size budget:** `stn` is about 2,400 samples by a few thousand ASVs.
+  Store integer counts only (drop `ftn`, which is `stn` divided by row
+  sums; check that), drop ASVs present in fewer than two samples of every
+  run (decontam gives them `NA` scores, so the scores of the rest do not
+  change), and save with `compress = 'xz'`. Expect 1-3 MB for Part A and
+  under 0.5 MB for Part B; if Part A exceeds the budget, download the
+  DecontamManuscript files at build time instead.
+- **Gotchas:**
+  - `dfn$Run` per negative status (published, `table(dfn$Run, dfn$Negative)`;
+    samples / negatives): IL02 158 / 28, IL03 237 / 32, IL04 0 / 32,
+    IL05 392 / 29, IL06 703 / 26, IL07 114 / 24, IL08 22 / 22, IL09
+    622 / 29. "Samples" includes body sites other than vaginal swabs.
+  - `ps_allsams.rds` (SDR) and `preg_w_negs.rda` (GitHub) are probably
+    the same samples; prefer `preg_w_negs.rda`, which the decontam
+    re-analysis used, and check its counts against `ps_allsams.rds`.
+  - DADA2 sequences are the feature IDs in both files; map them to short
+    names once, in the prep script.
+  - Karstens' SourceTracker was the R version 1.0.1 (rarefaction depth
+    30,000; `alpha1 = alpha2 = 0.001`; defaults burn-in 100, restarts 10,
+    delay 10). mieco follows SourceTracker2, whose `thin` defaults to 1:
+    pass `thin = 10` to match. Their decontam used only the frequency
+    test, because the series has a single blank.
+
+## Analysis chain
+
+Counts are samples x features (samples in rows, mieco's default), so no
+call needs `margin`; `rownames(meta) <- meta$sample` for every metadata
+table.
+
+### Part A: preterm-birth cohorts (Callahan 2017; Davis 2018)
+
+1. **Controls against samples** (guide extra; the review's first step for
+   low-biomass designs).
+   - Library size by sample type (base R `rowSums`; a strip chart as in
+     `callahan_ptb.Rmd`); `bray()` on relative abundances, `pcoa()`,
+     `plot_scatter(ord, groups = 'control_type', data = meta)`,
+     `permanova(dm, groups = 'negative', data = meta, strata = 'run')`.
+   - No published number; shows controls cluster apart from swabs and
+     with each other by run.
+2. **Contaminant scores by run: frequency, prevalence, combined**
+   (Davis 2018 Results, PTB re-analysis; `callahan_ptb.Rmd`:
+   `isContaminant(psn, conc = 'Concentration', neg = 'Negative', method = 'combined', batch = 'Run', normalize = FALSE)`,
+   and the same with `method = 'frequency'` and `'prevalence'`).
+   - Published: the score histograms (Davis 2018 Fig. S4; the Rmd's
+     `PTB_Score_Histogram`), the frequency-against-prevalence density
+     (Fig. S5), and the choice of threshold **P\* = 0.01** for the
+     combined score, "at the 0.01-0.02 bin it starts to rise above the
+     flat distribution", confirmed by a Q-Q plot. Davis 2018's Discussion:
+     the default 0.1 is too lax here because the low-score mode is
+     narrow. No contaminant count is printed in the paper.
+   - mieco: `res <- decontam(counts, conc = 'concentration', neg = 'negative', data = meta, method = 'combined', batch = 'run', threshold = 0.01)`
+     (default `batch_combine = 'minimum'`, decontam's default;
+     `norm = 'percent'` on counts equals decontam on `ftn` with
+     `normalize = FALSE`); likewise `method = 'frequency'` and
+     `'prevalence'`; `plot_histogram(res)`, `plot_scatter(res)`;
+     `sum(res$contaminant)`.
+   - Agreement: exact scores against decontam (mieco's decontam is tested
+     against decontam's own outputs; `data-raw/expected/decontam.r`); the
+     data session should also run decontam once and store the per-ASV
+     scores in `ptb_published_scores.csv` so the article can show the
+     match.
+3. **Choosing the threshold** (as step 2's published reasoning):
+   `hist(res$p)` / `plot_histogram(res)` and the Q-Q plot of the combined
+   scores against uniform (base R). Reproduce the 0.01 choice.
+4. **Inspecting single contaminants**: `plot_frequency(counts, features = c(...), conc = 'concentration', neg = 'negative', data = meta)`
+   for a *Yersinia* and a *Tumebacillus* ASV against a *Lactobacillus
+   crispatus* ASV (the frequency signature: falling as 1/C).
+5. **Contaminants among exploratory preterm-birth associations**
+   (Callahan 2017, Table S3 and "Contaminants" section; Davis 2018 Fig. 6).
+   - The paper's scan: each ASV's average gestational frequency per
+     woman; one-sided Wilcoxon rank-sum (preterm higher) in each cohort;
+     Fisher's combination `pchisq(-2 * log(pStan * pUAB), df = 4, lower.tail = FALSE)`;
+     BH < 0.1.
+   - Published (genus level, Callahan 2017 Table S3): 23 genera with
+     FDR < 0.1; four flagged as contaminants by the correlation of their
+     prevalence in controls and in vaginal samples across seven runs:
+     *Yersinia* (P Stanford 5.1e-07, P UAB 0.63, composite 0.00047,
+     r = 0.987), *Tumebacillus* (0.53, 6.5e-07, 0.00047, r = 0.978),
+     *Abiotrophia* (9.6e-06, 4.2e-03, 0.00015, r = 0.792),
+     *Stomatobaculum* (6.6e-04, 7.3e-05, 0.00015, r = 0.244); against
+     *Prevotella* (0.0084, 0.024, 0.04071, r = 0.023). 94 of the 100 most
+     abundant genera appeared in some negative control.
+   - Published (ASV level, Davis 2018 Fig. 6): four of the ASVs most
+     associated with preterm birth score below 1e-6 (combined method):
+     *Herbaspirillum*, *Pseudomonas*, *Tumebacillus*, *Yersinia*.
+   - mieco: `subject_summary(vag_freq, 'subject', data = vmeta)` (mean
+     frequency per woman for every ASV; `vag_freq` = counts divided by
+     row sums), then per cohort a per-feature Wilcoxon (prerequisite note:
+     two-sided only; see the table), Fisher's combination and
+     `p.adjust(method = 'BH')` in base R; colour the scatter of the two
+     cohorts' p-values by the step-2 combined score (`plot()` on a data
+     frame, or base `plot()`).
+   - Agreement: exact for the Wilcoxon p-values (deterministic) if the
+     one-sided route is used; exact for the scores.
+6. **Does removal change the paper's conclusions?** (guide extra, plus
+   the paper's hypothesis tests)
+   - Published (Callahan 2017, one-sided Wilcoxon on average frequency
+     per woman): *Lactobacillus* lower with preterm birth, Stanford
+     P = 0.0093 (UAB not significant); *Gardnerella* higher, Stanford
+     P = 0.0070, UAB P = 0.193; *Gardnerella* variant G2 Stanford P =
+     0.0033; instability (Bray-Curtis between consecutive weeks)
+     higher with preterm birth in Stanford, P = 0.0018, and correlated
+     with *Lactobacillus* dominance (Spearman rho = -0.76). Cohort sizes:
+     Stanford 39 women (9 preterm), 897 swabs; UAB 96 women (41
+     preterm), 1,282 swabs.
+   - mieco: the same tests on the counts with and without the step-2
+     contaminants (`counts[, !res$contaminant]`): genus sums in base R,
+     `subject_summary()`, `alpha_wilcoxon(x, 'outcome', data = subj)`
+     per cohort (two-sided; report the one-sided equivalent), and for
+     instability `first_distances(bray(vag_counts), subjects = 'subject', states = 'gestational_day', data = vmeta)`
+     (Callahan kept only pairs 4-10 days apart: filter the result by its
+     time gap) then `subject_summary()`. Add `gestational_day`
+     (`df$GDcoll`) to `ptb_vaginal_metadata.csv` for this.
+   - Agreement: the headline genera are abundant, so removal should not
+     move them; the low-frequency associations should vanish.
+
+### Part B: a dilution series with a known answer (Karstens 2019)
+
+7. **The contamination gradient** (Karstens 2019; `results_original`):
+   contaminant share of reads by dilution D0 ... D8: 0.1, 0.1, 1.8, 4.5,
+   12, 27.9, 64.5, 55.8, 80.1%.
+   - mieco: base R shares from `mock_counts` and `mock_taxa`;
+     `plot_composition(mock_counts[dilutions, ], feature_groups = ifelse(colnames(mock_counts) %in% mock_taxa, colnames(mock_counts), 'contaminant'))`.
+   - Agreement: exact.
+   - Guide extra (Karstens Fig. 2): contaminants inflate alpha diversity.
+     Expected values from the 9 mock ASVs: 9 observed ASVs, Shannon 1.86,
+     inverse Simpson 5.40; with contaminants, observed 18 to 381, Shannon
+     1.86 to 4.78, inverse Simpson 5.41 to 71.58 across the series.
+     mieco: `alpha_div(mock_counts[dilutions, ], 'observed')`, `'shannon'`,
+     `'inv_simpson'`, before and after each removal method.
+8. **decontam frequency test at thresholds 0.1 to 0.5** (Karstens
+   decontam Rmd: `isContaminant(mock_ps, method = 'frequency', threshold = thr, conc = 'DNA_conc')`;
+   one blank, so no prevalence test).
+   - Published (`results_decontam.RData`; percentage of contaminant reads
+     removed at D0 ... D8; no expected ASV removed at any threshold):
+     - 0.1: 25.4, 59.6, 25.1, 37.2, 19.6, 19.2, 10.9, 17.0, 13.7
+     - 0.2: 47.6, 90.4, 67.3, 58.9, 50.0, 47.6, 39.7, 46.0, 42.9
+     - 0.3: 47.6, 90.4, 80.4, 69.2, 66.0, 59.0, 51.5, 61.9, 53.3
+     - 0.4: 88.1, 90.4, 88.9, 75.2, 72.6, 68.5, 63.9, 69.1, 68.0
+     - 0.5 (the authors' choice): 88.1, 90.4, 89.7, 76.5, 74.7, 72.7,
+       72.2, 69.6, 72.5; contaminant share left 0.0, 0.0, 0.2, 1.1, 3.3,
+       9.5, 33.6, 27.7, 52.5%.
+   - mieco: `decontam(mock_counts[dilutions, ], conc = 'dna_conc', data = mock_meta, method = 'frequency', threshold = thr)`
+     for each threshold; the per-dilution percentages in base R;
+     `plot_frequency()` for one contaminant and one mock ASV.
+   - Agreement: exact (deterministic scores).
+9. **The alternatives decontam was compared with** (Karstens Filtering
+   Rmd; `results_filtering.RData`).
+   - Published: removing every ASV seen in the blank removed 62.7, 43.8,
+     62.6, 35.2, 48.6, 49.3, 60.6, 44.4, 43.6% of contaminant reads but
+     also 30.2, 26.2, 27.3, 27.4, 20.8, 25.5, 22.1, 26.8, 33.9% of
+     expected reads (the review's "over 20%"); abundance filters at
+     0.01%, 0.1% and 1% removed up to 34.1%, 100% and 100% of contaminants
+     at D0 but only 0, 1.0 and 75.4% at D8 (the 1% filter also removed 2.4%
+     and 3.9% of expected reads at D6 and D8).
+   - mieco: base R (these are filters, not mieco methods); the point is
+     the comparison table.
+   - Agreement: exact.
+10. **SourceTracker, two scenarios** (Karstens SourceTracker Rmds; R
+    SourceTracker 1.0.1, rarefaction 30,000, `alpha1 = alpha2 = 0.001`).
+    - Scenario 1, well-defined sources (sources: mock profile, contaminant
+      profile, blank): contaminant reads assigned away from the mock
+      source 98.3, 98.7, 99.9, 100, ... 100% at D0 ... D8, no expected
+      reads lost (case 1); with the blank alone as contaminant source
+      (case 2): 98.2-100% removed, but expected reads lost rise to 13.5%
+      at D6 and 21.7% at D8.
+    - Scenario 2, unknown sample source (sources: contaminant profile and
+      blank, the rest "Unknown"): case 1 removed only 2.0, 2.1, 1.1, 0.9,
+      1.0, 5.1, 39.7, 2.6, 67.0%; case 2 (blank only) 0-0.5%.
+    - mieco: `st <- sourcetracker(mock_counts, sources = 'source_env', data = mock_meta, depth = 30000, alpha1 = 0.001, alpha2 = 0.001, thin = 10, features = TRUE)`
+      with `source_env` `NA` for the dilutions (the sinks); the
+      per-feature assignments in `attr(st, 'features')` give the
+      percentages as Karstens computed them; `plot_bar(st)`.
+    - Agreement: seed-like (Gibbs sampling; R SourceTracker 1 against
+      mieco's SourceTracker2 port); within a few percentage points.
+    - Check whether the dilutions' depths reach 30,000 (Karstens
+      rarefied sinks too); set `sink_depth` accordingly.
+11. **FEAST** (optional, item 86): same scenarios once `feast()` exists.
+
+## Article outline
+
+1. **Why low-biomass data need controls first.** Contaminant DNA is a
+   roughly constant amount; its share grows as sample DNA shrinks. The
+   two signatures decontam uses (frequency, prevalence) and what
+   SourceTracker adds.
+2. **The data.** Two sets: 2,400-odd vaginal swabs and controls from
+   seven sequencing runs (Callahan 2017), and a mock-community dilution
+   series with one blank (Karstens 2019). Plain files; samples in rows.
+3. **Look at the controls** (step 1): library sizes, ordination of
+   controls against samples, PERMANOVA within runs.
+4. **Score every ASV** (steps 2-4): frequency, prevalence and combined
+   scores by run; choosing a threshold from the histogram (0.01 here, not
+   the default 0.1); single-ASV frequency plots.
+5. **What contamination did to an association scan** (step 5): the
+   exploratory preterm-birth associations, coloured by contaminant
+   score; *Yersinia* and *Tumebacillus* as the cautionary examples.
+6. **Conclusions that survive** (step 6): the *Lactobacillus* and
+   *Gardnerella* results with and without the contaminants.
+7. **A benchmark with a known answer** (steps 7-9): the dilution series;
+   decontam's threshold curve against blank removal and abundance
+   filters, scored by contaminants removed and expected reads lost.
+8. **Source tracking** (step 10): when the sample's own source is known
+   and when it is not; why SourceTracker needs a well-defined
+   experimental source (98% against 2%).
+9. **What to report**: controls sequenced per run, the method and
+   threshold, the share of reads removed per sample, and `decontam_not()`
+   for very low-biomass samples where most features may be contaminants.
+
+## Open questions for the user
+
+- **Licences:** the SDR files are CC BY-SA 3.0 (share-alike on derived
+  files in an MIT repo); DecontamManuscript and ControllingContaminants16S
+  have no licence. Store trimmed copies with attribution, download at
+  build time, or ask the authors?
+- **DNA concentrations** exist only in the DecontamManuscript repository;
+  without them Part A loses the frequency and combined tests. Accept that
+  source?
+- **One article or two:** Part A (decontam on a real cohort) and Part B
+  (benchmark with truth, plus SourceTracker) could be separate guides.
+- **FEAST (item 86):** its licence (CC BY-NC-SA) also covers fixtures
+  made from its outputs; does the user want the optional FEAST section at
+  all?
+- **One-sided tests:** add an `alternative` argument to `da_wilcoxon()` /
+  `alpha_wilcoxon()` (small), or keep halving two-sided p-values in the
+  article?

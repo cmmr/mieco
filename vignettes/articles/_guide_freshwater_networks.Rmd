@@ -1,0 +1,442 @@
+---
+title: "Freshwater time series and co-occurrence networks: eight bog lakes over five years"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_freshwater_networks.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. It reproduces Linz et al. (2017, mSphere): richness by
+  lake and layer, PERMANOVA of layer, lake, mixing regime and year, the
+  core community, shared OTUs by mixing regime and indicator taxa. It is
+  also a workflow guide for **co-occurrence networks on a time series**,
+  which the paper did not publish (the authors' networks stayed in their
+  repository), plus volatility and turnover over time.
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. The paper's headline results (Table
+  S1, Table S2, Fig 2-4, core taxa) all map to mieco functions. The
+  network half uses `sparcc()`, `spiec_easi_mb()`, `assoc_network()`,
+  `assoc_network_compare()` and `assoc_network_diff()`, which exist.
+- **Optional prerequisites:** `assoc_spearman()` / `assoc_pearson()`
+  (item 108) for the commonest network in papers (Spearman with
+  permutation or FDR edge tests); `distance_decay()` (item 114) for
+  time-decay slopes; `assoc_network_random()` (item 120) for comparison
+  with random networks; a weighted-UniFrac tree (data, not method).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Spearman co-occurrence network with tested edges (the usual practice) | `assoc_spearman()` with p-values for `assoc_network(alpha =)` | item 108, `plans/assoc_correlation.md` | No: optional section. Meanwhile `assoc_network(stats::cor(log_x, method = 'spearman'), threshold = 0.6)` builds a threshold-only network, and `sparcc(permutations = 999)` gives tested edges |
+| Time-decay of similarity (slope and test), the paper's unpublished "bonus" analysis | `distance_decay()` | item 114, `plans/distance_decay.md` | No: `mantel(dm, 'day', data = )` gives the test; the slope is a `stats::lm()` on the distance pairs |
+| Network properties against random networks (small-world, modularity) | `assoc_network_random()` | item 120, `plans/network_null_models.md` | No: optional |
+| Random-matrix-theory threshold (MENA) | `assoc_rmt()` | item 117 | No: optional; mention only |
+| Local similarity analysis (LSA), the method of the authors' unpublished networks (`fastLSA`, min LSA 0.75, no lag) | time-lagged association | Not implemented, not planned. In scope as an association measure, but low demand. Reference: Ruan et al. (2006) Bioinformatics 22:2532; Durno et al. (2013) fastLSA | No: the guide uses SparCC and SPIEC-EASI and says why (no lag, compositional) |
+| Weighted UniFrac, the paper's beta metric | a tree for the OTUs | Data: OTUtable has no tree; the authors built a neighbour-joining tree (`ape::nj(dist.dna(model = 'raw'))`) from `bog_repseqs_07Jul15.fasta` in their repository, which is non-commercial (see Source). Tree building (phangorn, ape) is not in mieco | No: the guide can use Bray-Curtis (the paper reports the metrics correlated); with the user's approval, the prep script builds the NJ tree and the article adds `weighted_unifrac()` |
+
+## Source
+
+- **Paper.** Linz AM, Crary BC, Shade A, Owens S, Gilbert JA, Knight R,
+  McMahon KD (2017). Bacterial community composition and dynamics
+  spanning five years in freshwater bog lakes. *mSphere* 2(3):
+  e00169-17. doi:10.1128/mSphere.00169-17. PMC5489657. Licence: CC BY
+  4.0. Erratum (corrects only the South Sparkling Bog coordinates in
+  Table 1): mSphere 2:e00296-17, PMC5518271. Preprint: bioRxiv
+  10.1101/127035.
+- **Data.** CRAN package **OTUtable** 1.1.2 (2018-05-26; maintainer
+  Alexandra Linz), datasets `otu_table`, `taxonomy`, `metadata`.
+  **Licence: GPL-3.** Committing a trimmed copy in this MIT repository
+  needs the user's decision (see "Open questions"): GPL-3 is copyleft,
+  not attribution-only. The safe reading is to state the GPL-3 origin
+  next to the files in `vignettes/articles/guide_freshwater_networks/`
+  (they are not part of the package), or to have the article download
+  the CRAN tarball at build time.
+- **Authors' code and extra files.** github.com/McMahonLab/North_Temperate_Lakes-Microbial_Observatory.
+  No licence file; its README says "All rights reserved" and allows
+  download and use "for non-commercial purposes". The final script is
+  `Scripts+Workflows/Analysis_scripts/manuscript_plots_accepted_2017-06-07.R`
+  (R 3.3.2); Table S1-S2 values below come from
+  `Manuscript_materials/bogtags_accepted_bioRxiv_supplemental.pdf`,
+  which matches the published supplement's captions. Take **data only
+  from CRAN**, not from this repository.
+- Raw sequences: EMP V4 amplicons, Illumina HiSeq (EBI/Qiita accession
+  not checked).
+
+## Data preparation
+
+For the data session:
+
+- **Sources.** The CRAN source tarball
+  `https://cran.r-project.org/src/contrib/OTUtable_1.1.2.tar.gz` (or the
+  archive copy if a newer version exists), or the three files from the
+  CRAN GitHub mirror: `https://raw.githubusercontent.com/cran/OTUtable/master/data/otu_table.rda`
+  (410,369 B), `taxonomy.rda` (46,348 B), `metadata.rda` (27,539 B).
+  Each `.rda` holds one object of the same name: `load()` reads it; no
+  package install is needed.
+  - `otu_table`: data frame, **6,208 OTUs (rows) x 1,387 samples
+    (columns)**, integer counts (the docs say "relative abundance", but
+    every column sums to exactly **2,500**: rarefied). Row names
+    `Otu0001` ... `Otu6300` with gaps.
+  - `taxonomy`: data frame, 6,208 x 7: `Kingdom, Phylum, Class, Order,
+    Lineage, Clade, Tribe` (the freshwater-database ranks; Greengenes
+    `f__` and `g__` names appear in the Lineage and Clade slots when the
+    freshwater database did not classify an OTU). Strings keep mothur
+    bootstrap values, e.g. `p__Proteobacteria(100)`, despite the docs.
+  - `metadata`: data frame, 13,607 rows x 6: `Sample_Name, Depth, DO,
+    Temperature, pH, Secchi.Depth`, one row per sample name and depth
+    (profiles); units undocumented (presumably m, mg/L, deg C, m).
+- **Files to produce** in `vignettes/articles/guide_freshwater_networks/`:
+  - `counts.rds`: integer matrix, **samples x OTUs** (row names = the
+    sample names, column names = OTU ids), all 1,387 samples and 6,208
+    OTUs (about 0.4 MB compressed: no trimming needed).
+    `saveRDS(version = 2)`.
+  - `metadata.csv`: one row per sample, in `counts` order:
+    - `sample`: the column name of `otu_table`.
+    - `lake`: two-letter code, `CB, FB, HK, MA, NS, SS, TB, WS`.
+    - `lake_name`: Crystal Bog, Forestry Bog, Hell's Kitchen, Mary Lake,
+      North Sparkling Bog, South Sparkling Bog, Trout Bog, West
+      Sparkling Bog.
+    - `layer`: `epilimnion`, `hypolimnion`, or `mixed` (code `U`; CB 2005
+      and NS 2008 only).
+    - `site`: lake and layer code (`TBE`, `TBH`, ...; 18 values with U).
+    - `regime`: `polymictic` (CB, FB, WS), `dimictic` (NS, TB, SS),
+      `meromictic` (HK, MA).
+    - `date` (ISO), `year` (2005, 2007, 2008, 2009), `doy` (day of
+      year), `day` (days since the site's first sample, for time series).
+    - `replicate`: 1, 2 or 3 (1 when the name has no suffix).
+    - `event`: site and date, shared by the replicates of one sampling.
+    - `temp_layer`, `do_layer`: mean temperature and dissolved oxygen of
+      the layer on that date, as the authors' script computed them: rows
+      of `metadata` with the same first 10 characters of the name, mean
+      over `Depth <= 1` m (CB, FB) or `<= 2` m (other lakes) for the
+      epilimnion and deeper rows for the hypolimnion. `NA` where no
+      profile matches (841 of 931 events match).
+  - `taxonomy.csv`: `feature, kingdom, phylum, class, order, lineage,
+    clade, tribe`, bootstrap values removed (`gsub('\\(\\d*\\)', '', x)`),
+    blank ranks (`x__`, `unclassified`) as empty.
+  - `lakes.csv`: Table 1: `lake, lake_name, max_depth_m, area_m2,
+    volume_m3, regime, years`.
+  - Optional (if the user approves using the authors' repository):
+    `tree.nwk`, the NJ tree of `bog_repseqs_07Jul15.fasta` (1.7 MB
+    FASTA), midpoint-rooted.
+  - `prepare_data.r`.
+- **Filtering to match the paper:** none beyond what OTUtable already
+  did (Deblur, reads seen fewer than 25 times removed, chloroplasts and
+  chimeras removed, rarefied to 2,500, leaving 1,387 of 1,510 samples).
+  Subsets per analysis are in "Analysis chain". The paper keeps both
+  replicates everywhere; the guide shows that and the better practice of
+  one replicate per event (the package's `remove_reps()` keeps names
+  without a suffix or with `.R1`).
+- **Size budget:** well under 1 MB in total; nothing to trim.
+- **Gotchas:**
+  - Sample names are `LLxDDMMMYY[.Rn]`: lake (2), layer `E`/`H`/`U`
+    (1), date `%d%b%y` (7), optional replicate. Odd names:
+    `FBE18JUL07.R22`, `NSH1JUL08` (9-character date: parse it by hand
+    as 2008-07-01), `TBE05NOV07.R1.1`, `WSE27AUG07R2` (no dot), and two
+    `.R3`.
+  - The data cover 2005, 2007, 2008 and 2009 (no 2006): the title's
+    "five years" is the span; the package docs say four.
+  - `metadata` lists each profile twice, under the `E` and the `H` name;
+    it has no `U` names, and two stray dates (`03JUN80`, `08JUL14`).
+  - North Sparkling Bog was artificially mixed on 1-11 July 2008
+    (Shade et al. 2012); Trout Bog mixed naturally in fall 2007.
+  - Taxonomy bootstrap values split taxa if not stripped (570 distinct
+    phylum strings before stripping).
+
+## Analysis chain
+
+In the paper's order. `site` is lake x layer.
+
+1. **Census (Methods; Fig S1-S2).** 1,510 samples sequenced (547
+   biological replicates), 77,517,398 reads; rarefied to 2,500, leaving
+   1,387 samples and 8,795 OTUs in the paper (6,208 in OTUtable).
+   Phylum totals (Fig S2): Proteobacteria, Actinobacteria,
+   Bacteroidetes, Verrucomicrobia, then unclassified Bacteria.
+   - mieco: `plot_composition(counts, groups = 'site', data = meta)` at
+     phylum level (collapse with `rowsum()` on `t(counts)` by
+     `taxonomy$phylum`), and a sampling calendar (base plot).
+   - Agreement: exact for the phylum order.
+
+2. **Observed richness by lake within each layer (Fig 1, Table S1).**
+   Observed OTUs at 2,500 reads, all samples and replicates (epilimnion
+   n = 671, hypolimnion n = 690); pairwise tests between lakes with
+   Bonferroni. The text says "Wilcoxon signed-rank"; the code ran
+   `pairwise.wilcox.test(rich, lake, p.adjust.method = 'bonferroni')`,
+   an unpaired rank-sum test.
+   - Published means (SD), epilimnion: CB 129 (28), FB 109 (32), WS 150
+     (45), NS 143 (33), TB 148 (38), SS 191 (57), HK 199 (67), MA 259
+     (67). Hypolimnion: CB 148 (31), FB 145 (57), WS 182 (56), NS 178
+     (40), TB 186 (38), SS 191 (54), HK 397 (124), MA 477 (110). The
+     data give NSE 144, SSH **250** (the published 191 repeats the
+     epilimnion value) and a TBH SD of 54: say so in the article.
+   - Published Table S1 (Bonferroni P, epilimnion): FB-CB 0.01085, WS-CB
+     0.83523, NS-CB 0.12145, TB-CB 0.00628, SS-CB, HK-CB, MA-CB < 1e-5;
+     WS-FB 0.00005; NS-WS, TB-WS, TB-NS, HK-SS 1.00000; SS-WS 0.00089;
+     HK-WS 0.01310; HK-NS 0.00001; HK-TB 0.00029; MA-HK 0.00007; all
+     others < 1e-5. Hypolimnion: FB-CB 1.00000, WS-CB 0.03692, NS-CB
+     0.00001, WS-FB 0.02735, NS-FB 0.00002, TB-FB 0.00001, NS-WS, TB-WS,
+     TB-NS 1.00000, MA-HK 0.00089, all others < 1e-5 (full list in the
+     research notes; copy it into the article's comparison table).
+   - mieco:
+     ```r
+     rich <- alpha_div(counts, 'observed')
+     e    <- meta$layer == 'epilimnion'
+     alpha_wilcoxon(rich[e], groups = 'lake', data = meta[e, ],
+                    pairwise = TRUE, p_adjust = 'bonferroni')
+     plot_box(...)  # the alpha_test result's box plot, lakes by depth
+     ```
+     Better practice beside it: `alpha_kruskal(..., pairwise = TRUE,
+     posthoc = 'dunn')`, and the same on one replicate per event.
+   - Agreement: exact for the richness values; the p values are exact
+     (the research run of `pairwise.wilcox.test()` on the CRAN data
+     reproduced every published value) if `alpha_wilcoxon()` uses R's
+     normal approximation with continuity correction under ties, as
+     `wilcox.test()` does: check.
+
+3. **Richness through mixing (Fig S3).** TBH 2007 and NSH 2008 richness
+   against date, with temperature contours. Text: richness drops sharply
+   during mixing.
+   - mieco: `volatility(rich, subjects = 'site', states = 'day', data =
+     meta[s, ])` and `plot_volatility()` for TBH 2007 and NSH 2008
+     (one replicate per event); temperature from `temp_layer`.
+   - Agreement: qualitative.
+
+4. **Layers within each lake (Fig S4A-H).** Weighted UniFrac
+   (phyloseq, NJ tree, random root), PCoA, `adonis(dist ~ layer)` per
+   lake on E and H samples, 999 permutations.
+   - Published R2 (P): CB 0.03235 (0.003), FB 0.01582 (**0.101**), WS
+     0.10782 (0.001), NS 0.18548 (0.001), TB 0.17675 (0.001), SS 0.16416
+     (0.001), HK 0.40011 (0.001), MA 0.4505 (0.001). PCoA axis 1 / 2
+     proportions: CB 0.26/0.23, FB 0.45/0.22, WS 0.34/0.19, NS 0.4/0.17,
+     TB 0.32/0.24, SS 0.3/0.25, HK 0.49/0.26, MA 0.62/0.08.
+   - mieco: `dm <- bray(counts[l, ])` (or `weighted_unifrac(counts[l, ],
+     tree = tree)` if the tree is prepared), `permanova(dm, 'layer',
+     data = meta[l, ])`, `pcoa(dm)`, `plot_scatter(ord, groups = 'layer',
+     data = meta[l, ])`.
+   - Agreement: with the authors' tree, approximate (the unrooted tree
+     was rooted at random, so their R2 values moved by about +-0.01
+     between runs); with Bray-Curtis, a different metric, so compare the
+     pattern (FB alone not significant; meromictic lakes highest).
+
+5. **Lakes and mixing regimes within each layer (Fig 2, Fig S5, Table
+   S2).** Weighted UniFrac PCoA per layer; `adonis(dist ~ lake)` and
+   `adonis(dist ~ regime)`.
+   - Published text: regime R2 = **0.20** (epilimnion) and **0.22**
+     (hypolimnion), lake R2 = **0.34** and **0.49**, all P = 0.001. Table
+     S2: epilimnion lakes Df 7, F 45.85, R2 0.33; epilimnion regime Df 2,
+     F 75.85, R2 0.19; hypolimnion lakes Df 7, F 98.38, R2 0.50;
+     hypolimnion regime Df 2, F 203.49, R2 **0.37**. The text's 0.22
+     comes from a script bug that labelled TB, NS and SS "polymictic" in
+     the hypolimnion (two groups); Table S2's 0.37 is the correct
+     three-group run. Fig 2 axes: epilimnion 21% / 17%, hypolimnion 29% /
+     20%.
+   - Fig S5G-H: mean Bray-Curtis between every pair of sites (colour
+     scale only, about 0.5-0.9).
+   - mieco: `permanova(dm_e, 'lake', data = meta[e, ])`,
+     `permanova(dm_e, 'regime', data = meta[e, ])`; then
+     `permdisp(dm_e, 'lake', data = meta[e, ])` (guide extra: the
+     meromictic lakes are far more dispersed, which inflates a location
+     test); the site x site mean-distance heatmap with base R and
+     `plot_heatmap()`.
+   - Agreement: as step 4. The article should use the three-group
+     regime and say why the text's 0.22 differs.
+
+6. **Years within a site (Fig 3A-C, Fig S4I-K).** `adonis(dist ~ Year)`
+   for the sites with at least three years and no artificial mixing
+   (TBH, SSH, MAH; TBE, SSE, MAE in the supplement).
+   - Published R2 (P): TBH **0.35531** (0.001; Table S2 Df 3, F 30.25),
+     SSH **0.20469** (0.001; Df 2, F 10.57), MAH **0.09169** (0.002; Df
+     3, F 3.79). TBE 0.11, SSE 0.10, MAE 0.12 (P not shown).
+   - mieco: `permanova(dm_s, 'year', data = meta[s, ])` per site. Better
+     practice: within a year, consecutive samples are not independent;
+     add `strata` by month (permute years only among samples of the same
+     month) and show how P changes.
+   - Agreement: approximate (tree, as step 4).
+
+7. **Within-site variability (Fig 3D).** All pairwise weighted UniFrac
+   distances within each of the 16 sites, violin plots, pairwise
+   rank-sum tests with Bonferroni (non-independent distances). Text: all
+   lakes differ between layers except FB; epilimnion mean lower than
+   hypolimnion in WS and NS, higher elsewhere. Means only in the
+   figure.
+   - mieco: the better test is PERMDISP: `permdisp(dm, 'site', data =
+     meta, pairwise = TRUE)` (distance to the site centroid, permutation
+     P values), and `plot_bar()` or `plot_box()` of the distances.
+   - Agreement: qualitative (a different, valid test).
+
+8. **No repeating seasonal trend (text; authors' "bonus" code).**
+   Distance of each sample to the site's first sample (time decay) and
+   between consecutive samples. Stated: "no evidence of repeating
+   seasonal trends"; no statistic.
+   - mieco: `first_distances(dm_s, subjects = 'site', states = 'day',
+     data = meta[s, ])` (one replicate per event: `replicates = 'error'`
+     otherwise stops) and `plot_box()`; a time-decay test
+     `mantel(dm_s, 'day', data = meta[s, ], method = 'spearman')`; a
+     seasonal test `mantel(dm_s, circular_doy_dist, method = 'spearman')`
+     with `circular_doy_dist` = the day-of-year distance wrapped at
+     365/2 (base R). Slopes: `distance_decay()` (item 114) or `lm()`.
+   - Agreement: no target; the article checks the claim.
+
+9. **Core community (text).** OTUs present in at least 90% of all
+   samples, of epilimnion samples, of hypolimnion samples; also at tribe
+   level.
+   - Published: all samples, Otu0076 (bacI-A1), Otu0097 (PnecC, in 100%
+     of samples), Otu0813 (acI-B2), Otu0678 (LD28). The epilimnion adds
+     betI (the paper prints "OTU0004", a typo: the data give
+     **Otu0005**, lineage betI), acI-B3 (Otu0184), Lhab-A4 (Otu0472) and
+     alfI-A1 (Otu0522); the hypolimnion adds Otu0042 (Rhodo), Otu0053
+     (unclassified Verrucomicrobia) and Otu0189 (acI-B2). Core tribes:
+     all samples bacI-A1, PnecC, acI-B2, LD28, betIII-A1, acI-B4;
+     epilimnion adds acI-B3, Lhab-A4, alfI-A1; hypolimnion adds Rhodo.
+   - mieco: `core_features(counts, prevalence = 0.9)`,
+     `core_features(counts, groups = 'layer', data = meta, prevalence =
+     0.9)`; at tribe level on the tribe-collapsed table. The persistence
+     curve the authors checked ("no natural breaking point"):
+     `core_features(counts, prevalences = seq(0.01, 1, 0.01))` and
+     `plot_curve()`.
+   - Agreement: exact (verified on the CRAN data during research).
+
+10. **Shared and unique OTUs by mixing regime (Fig 4, Venn).** The
+    caption says an OTU is "present" if in one sample; the code counts
+    an OTU present in a regime only if it occurs in **every lake** of
+    that regime in that layer.
+    - Published (epilimnion / hypolimnion): polymictic only 29 / 90;
+      polymictic and dimictic only 66 / 80; dimictic only 312 / 369;
+      polymictic and meromictic only 25 / 43; all three 110 / 130;
+      dimictic and meromictic only 84 / 163; meromictic only **532 /
+      929**.
+    - mieco: sum the counts of each lake within the layer
+      (`rowsum(counts[e, ], meta$lake[e])`), then
+      `shared_features(lake_sums, groups = regime_of_lake, prevalence =
+      1)` (present in all of a regime's lakes) and `plot_venn()`.
+    - Agreement: exact (the research reproduced these counts with this
+      rule).
+
+11. **Indicator taxa of mixing regimes (Data Set S1).**
+    `indicspecies::multipatt(func = 'r.g', nperm = 9999)` with the three
+    regimes as groups, on all 1,387 samples, on a stacked table of OTUs
+    and taxa summed at tribe, clade, lineage, order, class and phylum,
+    rows with an unclassified rank removed, kept if their total reads
+    reach the 75th percentile of row totals (the text says at least 500
+    reads).
+    - Published: lists in Data Set S1 (xlsx) and the repository's
+      `Data/indicator_analysis/indicators_by_mixing_2017-04-06.csv`.
+      Qualitative summary: polymictic, acI-A (Phila), Limnohabitans,
+      PnecC, betI-A, verI-A; dimictic, acI-B (acI-B2), Methylophilales,
+      Desulfobulbaceae; meromictic, Planctomycetes, OP3, OP8,
+      Verrucomicrobia, Syntrophobacterales, Desulfobacteraceae.
+    - mieco: `indicator_species(stacked, groups = 'regime', data = meta,
+      index = 'r_g', permutations = 9999)`; `plot_bar()`.
+    - Agreement: statistics exact, P values seed-like. Have the data
+      session store the published indicator list (taxon, group, stat,
+      P) as `indicators_published.csv` if its licence allows; otherwise
+      compare with the qualitative list.
+
+12. **Lineage lifestyles (Fig 5, Fig S7).** For 11 freshwater lineages:
+    mean abundance when present, persistence (fraction of samples
+    present) and coefficient of variation, in CBE, TBE, SSE and MAE.
+    Descriptive; the authors used a reclassified taxonomy
+    (`bogs_reclassified_11Mar16.csv`, repository only), so the
+    OTUtable lineages differ slightly.
+    - mieco: base R on the lineage-collapsed table, then
+      `plot_scatter()` of a data frame, or base `plot()`.
+    - Agreement: approximate (taxonomy).
+
+Guide extras (the network and time-series half):
+
+13. **Co-occurrence networks per site (guide extra).** Trout Bog
+    epilimnion (156 samples) against hypolimnion (166), and Mary Lake as
+    a meromictic contrast. One replicate per event; OTUs with at least
+    100 reads in the site (the authors' unpublished LSA filter) or
+    present in at least 20% of its samples.
+    ```r
+    s  <- meta$site == 'TBE' & meta$replicate == 1
+    cc <- sparcc(counts[s, keep], permutations = 999, seed = 1)
+    ne <- assoc_network(cc, threshold = 0.3, alpha = 0.05)
+    se <- assoc_network(spiec_easi_mb(counts[s, keep], seed = 1))
+    plot_network(ne)
+    plot_scatter(ne)   # within-module degree against participation (Zi-Pi roles)
+    cmp <- assoc_network_compare(ne, nh, counts = counts[tb, keep],
+                                 groups = 'layer', data = meta[tb, ],
+                                 assoc_args = list(permutations = 0))
+    assoc_network_diff(cc_e, cc_h)  # needs the association results
+    assoc_network_robustness(ne)
+    assoc_cohesion(counts[s, keep])  # Herren and McMahon's cohesion
+    ```
+    Caveats the article must state (Roettjers and Faust 2018): edges
+    change with the threshold; hubs are not keystones without removal
+    experiments; a time series of one lake violates independence, and
+    shared seasonal responses (temperature, mixing) create edges with no
+    interaction behind them. Show the effect by building the TBE network
+    on summer samples only, and on residuals after removing the year
+    effect (optional). The Spearman network (`assoc_spearman()`, item
+    108) is the version most papers would show; until it lands, a
+    threshold-only Spearman network from `stats::cor()` is shown beside
+    SparCC.
+    - Agreement: no published target (the authors' LSA networks in
+      their repository are unpublished and use a different method).
+
+14. **Volatility and turnover over time (guide extra).** Per site and
+    year, richness volatility (`volatility()`, `plot_volatility()`) and
+    first distances (step 8); per OTU, `feature_volatility(counts[s, ],
+    subjects = 'site', states = 'day', data = meta[s, ])` to find OTUs
+    whose abundance tracks time, compared with the z-scored OTU
+    profiles of Fig S6 (TBE Otu0002, TBH Otu0002, TBH Otu0050, MAH
+    Otu0050).
+
+15. **Environment (guide extra).** The paper only coloured ordinations by
+    temperature (Fig S5). `envfit()` of `temp_layer` and `do_layer` on
+    the per-layer PCoA, or `mantel(dm, 'temp_layer', data = meta[ok, ])`
+    on the samples with a matched profile; `dbrda(dm, ~ temp_layer +
+    do_layer + Condition(lake), data = )` for temperature within lakes.
+
+## Article outline
+
+1. **What the data answer.** How do bog-lake bacterial communities
+   differ between lakes, layers and mixing regimes, how stable are they
+   from year to year, and which taxa co-occur? The lakes, the design
+   (Table 1, the sampling calendar), and the "backbone plus networks"
+   plan.
+2. **Loading the data.** The three prepared files; parsing sample names
+   is already done in `metadata.csv`; the replicate question.
+3. **Composition.** Phylum bars by site (step 1).
+4. **Richness by lake and layer.** Step 2: Table S1 reproduced, the SSH
+   mean error noted, Kruskal-Wallis with Dunn beside the pairwise
+   rank-sum tests.
+5. **Layers, lakes and regimes.** Steps 4-5: PCoA and PERMANOVA, the
+   regime-label bug explained, PERMDISP after every PERMANOVA.
+6. **Year to year.** Step 6, with restricted permutations.
+7. **Variability within a site.** Step 7: PERMDISP as the test the paper
+   lacked.
+8. **Is there a seasonal cycle?** Step 8 and the mixing events (step 3).
+9. **The core and the regime-specific OTUs.** Steps 9-11: core at 90%,
+   the Venn diagram with the code's rule (and the caption's looser rule,
+   to show how the definition changes the numbers), indicator taxa.
+10. **Lineage lifestyles.** Step 12, briefly.
+11. **Co-occurrence networks.** Step 13: SparCC and SPIEC-EASI networks
+    for Trout Bog's two layers, roles, comparison, robustness, cohesion,
+    and the caveats of networks from time series.
+12. **Volatility and environmental drivers.** Steps 14-15.
+13. **What matched and what did not.** A table of published values
+    against mieco's.
+
+## Open questions for the user
+
+- **Licence.** OTUtable is GPL-3. Commit the converted files (with a
+  GPL-3 notice in the folder), or have the article download the CRAN
+  tarball at build time?
+- **Weighted UniFrac.** The tree has to be built from the authors'
+  sequences, which sit in a non-commercial, all-rights-reserved
+  repository, with a tool mieco does not have. Use Bray-Curtis
+  throughout (results comparable only in pattern), or build the NJ tree
+  in `prepare_data.r` with ape?
+- **Replicates.** Reproduce the paper with both replicates (as
+  published) and show one replicate per event as the better practice,
+  or use one replicate throughout?
+- **Which networks.** Trout Bog epilimnion against hypolimnion is the
+  suggestion (the most samples). Another pair (polymictic against
+  meromictic lakes) instead?

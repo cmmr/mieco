@@ -1,0 +1,354 @@
+---
+title: "Multi-omics: gut species and stool metabolites in inflammatory bowel disease"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_multi_omics.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A reproduction of the taxonomic and metabolomic
+  analyses of Franzosa et al. (2019, Nat Microbiol) on the PRISM
+  discovery cohort and the Netherlands validation cohort, and a workflow
+  guide for two-table integration (concordance, association screens,
+  supervised multi-block models).
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. Every analysis the paper ran on the
+  species and metabolite tables maps to existing mieco functions or a
+  few lines of base R.
+- **Optional prerequisites:** `halla()` (item 101), `coinertia()`
+  (item 98), `assoc_spearman()` (item 108, only for a network figure of
+  the associations), item 111 (AUPRC). The paper uses none of them;
+  they are guide extras.
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Blocks of associated species and metabolites instead of 15,679 separate pairs | `halla()` | item 101, `plans/halla.md` | No: guide extra after the paper's pairwise screen |
+| Co-inertia and the RV test as a third global concordance view | `coinertia()` | item 98, `plans/coinertia.md` | No: `procrustes_test()` and `mantel()` cover concordance |
+| Greedy clustering of DA features on model residuals (Spearman r >= 0.7; 1,403 metabolite clusters) | the paper's custom procedure | not implemented, not planned; small base-R loop in the article, or `hclust()` on 1 - Spearman cut at 0.3 as an approximation. In scope only as a recipe | No: optional (it only picks cluster representatives for the association step) |
+| Rank-based enrichment of HMDB classes (Wilcoxon of t-statistics in vs out of class; 97 classes) | `wilcox.test()` on `da_lm()` output | base R | No |
+| Spearman correlation network of the associations | `assoc_network()` with tested edges | item 108, `plans/assoc_correlation.md` | No: optional figure |
+| Precision-recall for the classifiers | `plot_pr()` | item 111 | No |
+| Enzyme (HUMAnN2 EC) analyses, Fig. 5 | functional profiling | out of scope (TODO.md "History of the order") | No: not reproduced |
+
+## Source
+
+- **Paper.** Franzosa EA, Sirota-Madi A, Avila-Pacheco J, Fornelos N,
+  Haiser HJ, Reinker S, Vatanen T, Hall AB, Mallick H, McIver LJ,
+  Sauk JS, Wilson RG, Stevens BW, Scott JM, Pierce K, Deik AA, Bullock
+  K, Imhann F, Porter JA, Zhernakova A, Fu J, Weersma RK, Wijmenga C,
+  Clish CB, Vlamakis H, Huttenhower C, Xavier RJ (2019). Gut microbiome
+  structure and metabolic activity in inflammatory bowel disease.
+  *Nature Microbiology* 4:293-305. doi:10.1038/s41564-018-0306-4.
+  PMC6342642 (author manuscript; free to read and text-mine, not an
+  open licence).
+- **Raw data.** SRA BioProject PRJNA400072 (PRISM, LLDeep, NLIBD
+  metagenomes); Metabolomics Workbench PR000677.
+- **Processed data (paper).** Supplementary Datasets 1-8
+  (`https://static-content.springer.com/esm/art%3A10.1038%2Fs41564-018-0306-4/MediaObjects/41564_2018_306_MOESM<k>_ESM.xlsx`):
+  MOESM3 = Dataset 1 (8,848 metabolite features: method, cluster, HMDB
+  class, standard), MOESM4 = Dataset 2 (metabolite abundances, 17 MB),
+  MOESM5 = Dataset 3 (metabolite DA: q and t for CD and UC), MOESM6 =
+  Dataset 4 (MetaPhlAn2 species relative abundances with metadata rows,
+  287 kB), MOESM7 = Dataset 5 (species DA), MOESM8-9 = enzymes,
+  MOESM1 = Supplementary Information PDF. Licence of the supplementary
+  files: Springer Nature's, not stated as open.
+- **Processed data (curated).** github.com/borenstein-lab/microbiome-metabolome-curated-data
+  (MIT licence; Muller et al. 2022), folder
+  `data/processed_data/FRANZOSA_IBD_2019`, last commit
+  `89a519d8c832008fbc6e650453e83e2f04858d02` (2024-10-16; pin it).
+  Redistributing a trimmed copy with the MIT notice is allowed.
+- **Authors' code.** "Available from the authors upon request" (Code
+  availability); not public. Statistics were statsmodels (linear models),
+  scikit-learn (random forests) and vegan `adonis` (PERMANOVA).
+
+## Data preparation
+
+For the data session:
+
+- **Sources:**
+  - Curated repo, raw URLs
+    `https://raw.githubusercontent.com/borenstein-lab/microbiome-metabolome-curated-data/<sha>/data/processed_data/FRANZOSA_IBD_2019/<file>`:
+    - `metadata.tsv` (40 kB): 220 rows, columns `Dataset`, `Sample`,
+      `Subject`, `Study.Group` (CD 88, UC 76, Control 56), `Age`,
+      `Age.Units`, `DOI`, `Publication.Name`, `Fecal.Calprotectin`,
+      `antibiotic`, `immunosuppressant`, `mesalamine`, `steroids`
+      (Yes / No). Samples `PRISM.<id>` (155) and `Validation.LLDeep_<n>`
+      / `Validation.NLIBD_<n>` (65). PRISM: CD 68, UC 53, Control 34;
+      Validation: CD 20, UC 23, Control 22 (as the paper). Missing:
+      calprotectin 62 of 155 PRISM (93 measured, as the paper) and 5 of
+      65 validation; antibiotic 3 PRISM; immunosuppressant, mesalamine
+      and steroids missing for 22 validation samples (the controls).
+    - `mtb.tsv` (12.5 MB): samples in rows (`Sample` column) x 8,848
+      metabolite features, the values of Supplementary Dataset 2
+      ("kept as is"): each LC-MS method (`C18-neg` 2,177 features,
+      `C8-pos` 2,439, `HILIC-neg` 1,856, `HILIC-pos` 2,376) sums to
+      1,000,000 per sample (PPM, as the paper's Methods say). Column
+      names like `C18-neg_Cluster_0004: 4-hydroxystyrene` (`: NA` when
+      unannotated).
+    - `mtb.map.tsv` (695 kB): `Compound`, `HMDB`, `KEGG`,
+      `High.Confidence.Annotation`, `Compound.Name`, `Retention.Time`,
+      `m.z`, `Cluster..if.DA.`, `Putative.Chemical.Class`, `Adduct`.
+    - `species.counts.tsv` (34 MB) and `genera.counts.tsv` (7 MB):
+      samples in rows; **re-profiled by the curators** with Kraken 2.1.1
+      and Bracken 2.8 against GTDB r207 (integer read counts, GTDB
+      lineages such as `d__Bacteria;p__Bacteroidota;...;s__Odoribacter sp905193145`;
+      12,216 species columns). Not the paper's profiles.
+  - Paper's Supplementary Dataset 4 (MOESM6, 287 kB): MetaPhlAn2 v2.2.0
+    species relative abundances, 201 species x 220 samples (columns
+    labelled with cohort, e.g. `PRISM|...`, `Validation|...`), with
+    metadata rows `SRA_metagenome_name`, `Age`, `Diagnosis`,
+    `Fecal.Calprotectin`, `antibiotic`, `immunosuppressant`,
+    `mesalamine`, `steroids` above the species rows. Column sums 0.14-1.0
+    (non-bacterial clades or unclassified removed). Read with
+    `readxl::read_excel(col_names = FALSE)`.
+  - Paper's Datasets 1, 3 and 5 (MOESM3, MOESM5, MOESM7) for the
+    comparison tables.
+- **Files to produce** in `vignettes/articles/guide_multi_omics/`. All
+  tables have **samples in rows** (mieco's default `margin = 1`), row
+  names = sample ids matching `metadata.csv`'s `sample` column; every
+  call sketch below uses the default margin.
+  - `species.rds`: numeric matrix, 220 samples x 201 species, the
+    paper's MetaPhlAn2 relative abundances (Dataset 4), names as given
+    (`Genus_species`). This is the table the paper analysed.
+  - `counts.rds` (guide extra, for count-based steps such as rarefied
+    richness): integer matrix, 220 samples x the Bracken GTDB species
+    with at least 10 reads in at least 2 samples (the data session
+    reports how many remain and the size); `taxonomy.csv` (`feature`,
+    `kingdom` ... `species`) for it, split from the GTDB lineage.
+  - `metabolites.rds`: numeric matrix, 220 x 8,848, PPM from `mtb.tsv`;
+    column names shortened to the feature id (`C18-neg_Cluster_0004`).
+    Size: about 15 MB as doubles; try `signif(x, 4)` with xz (a guess:
+    4-6 MB). If over budget, see "Size budget".
+  - `metabolite_info.csv`: `feature`, `method` (prefix), `name`
+    (`Compound.Name`), `hmdb`, `class` (`Putative.Chemical.Class`),
+    `standard` (TRUE for the 466 features matched to standards; from
+    Dataset 1), `rt`, `mz`, `paper_cluster` (Dataset 1's DA cluster).
+  - `metadata.csv`: `sample`, `cohort` (PRISM / Validation),
+    `subcohort` (PRISM / LLDeep / NLIBD, from the sample name),
+    `diagnosis` (Control / CD / UC; Control first), `age`,
+    `calprotectin`, `antibiotic`, `immunosuppressant`, `mesalamine`,
+    `steroids` (logical; NA where missing).
+  - `published_da.csv`: per feature (species and metabolites) the
+    paper's CD and UC t and q values (Datasets 3 and 5), for the
+    comparison table (licence question below).
+  - `prepare_data.r`: downloads the curated files at the pinned commit
+    and MOESM3/5/6/7, reshapes Dataset 4, matches sample ids across the
+    tables, writes the files.
+- **Filtering to match the paper:**
+  - Subjects: all 220 (the paper's QC already removed 6 PRISM subjects
+    missing a profile; all others passed).
+  - Species for DA: "failed to exceed 0.1% relative abundance in at least
+    5 samples" excluded, giving 195 species in 67 genera in PRISM
+    (Dataset 5). Apply per cohort, as the paper analysed each cohort
+    separately.
+  - Metabolites: none (all 8,848 enter ordination, DA and the random
+    forests).
+  - Ordination and Shannon: metabolites "sum-normalized first within
+    method, and then within-sample"; species relative abundances.
+- **Size budget:** species.rds under 0.2 MB; counts.rds probably
+  0.5-1.5 MB; metabolites.rds is the problem. If `signif(, 4)` + xz is
+  over about 4 MB, have the article download `mtb.tsv` at build time from
+  the pinned commit (12.5 MB; cache it), or commit only PRISM + the
+  features the article plots. Rounding to 4 significant digits does not
+  change ranks of distinct values much and leaves Bray-Curtis,
+  Spearman and t-statistics equal to 3-4 digits.
+- **Gotchas:**
+  - The curated `species.counts.tsv` is not the paper's taxonomy
+    (Bracken/GTDB vs MetaPhlAn2); use Dataset 4 for every comparison
+    with published numbers.
+  - Sample ids differ between Dataset 4 (`PRISM|...` style headers plus
+    `SRA_metagenome_name`) and the curated files (`PRISM.7122`); match on
+    the numeric part and check all 220 match.
+  - CD disease localization (L1-L4), used for one PERMANOVA (p = 0.22,
+    0.35), is not in either metadata table.
+  - The validation controls have no medication data, so the validation
+    models use age only (as the paper).
+  - Supplementary Dataset 5 has 47 CD-DA and 16 UC-DA species at
+    q < 0.05, but the text's validation paragraph speaks of 38 and 15;
+    use the dataset and note the difference.
+
+## Analysis chain
+
+Paper order (Results), then guide extras.
+
+1. **Ordinations of each table** (Fig. 1B-C, Supplementary Fig. 1-2):
+   classical MDS of Bray-Curtis, metabolites (normalized within method,
+   then within sample) and species, 155 PRISM subjects. Stated: CD
+   separates from controls; UC spread between; first axes of the two
+   tables correlate, Spearman r = 0.664, p < 1e-20.
+   - mieco: `dm_mtb <- bray(mtb_prism)` (rows sum to 4e6, so Bray equals
+     Bray of the within-sample sum-normalized table);
+     `dm_sp <- bray(species[prism, ])`; `o1 <- pcoa(dm_mtb)`,
+     `o2 <- pcoa(dm_sp)`; `plot_scatter(o1, groups = 'diagnosis', data = meta)`;
+     `cor.test(o1[, 1], o2[, 1], method = 'spearman')`.
+   - Agreement: exact up to axis sign (|r| = 0.664).
+2. **Axis 1 vs fecal calprotectin** (Fig. 1D-E): metabolite PCo1 vs FC,
+   n = 93, r = 0.486, p < 1e-6; UC only n = 25, r = 0.565, p = 0.003;
+   similar for species (figure only). Mean FC 35 ug/g in controls, 130 in
+   CD (Dataset 4: UC mean 140).
+   - mieco: `alpha_cor(o1[, 1], 'calprotectin', data = meta)` (a
+     Spearman test of one variable; check that `alpha_cor()` accepts an
+     axis as `x`; otherwise `cor.test()`).
+   - Agreement: exact.
+3. **Shannon diversity vs axis 1** (Supplementary Fig. 3): species
+   Shannon vs taxonomic PCo1 r = -0.572, p < 1e-14; metabolite Shannon
+   vs metabolite PCo1 r = -0.321, p < 1e-4; residual correlation of the
+   two axes after regressing each on its Shannon r = 0.364, p < 1e-5
+   (n = 155).
+   - mieco: `shannon(species[prism, ])`, `shannon(mtb_prism)`;
+     `alpha_cor()`; residuals with `lm()`.
+   - Agreement: exact (Shannon is invariant to the sum-normalization).
+4. **PERMANOVA of diagnosis** (Methods: vegan `adonis`, 10^4
+   permutations, no covariates): diagnosis significant for both tables,
+   p < 1e-4; CD localization not (p = 0.22, 0.35; localization data
+   unavailable). R2 not stated.
+   - mieco: `permanova(dm_mtb, ~ diagnosis, data = meta, permutations = 9999)`,
+     same for `dm_sp`; then `permdisp(dm_mtb, 'diagnosis', data = meta)`
+     (guide extra: UC's spread is the paper's own observation).
+   - Agreement: seed-like (p at the permutation floor, 1e-4).
+5. **Per-feature linear models** (Supplementary Datasets 3, 5;
+   statsmodels OLS): log abundance, zeros replaced by half the smallest
+   non-zero value **per sample**; `~ diagnosis + age + antibiotic +
+   immunosuppressant + mesalamine + steroids` in PRISM, `~ diagnosis +
+   age` in the validation cohort; t-statistics for CD and UC vs control;
+   BH per test; DA if q < 0.05 in either. Stated (metabolites): 2,729 DA
+   (31%), 200 of them matched to 151 standards; 1,931 (71%) depleted in
+   IBD, 224 (8%) up in both, 505 (19%) up in CD only, 69 (3%) up in UC
+   only; Dataset 3 gives 2,456 CD-DA and 1,049 UC-DA. Species: 195 tested,
+   50 DA, 35 higher in controls; strongest control-enriched *Roseburia
+   hominis*, *Dorea formicigenerans*, *Ruminococcus obeum*; 12 uniquely
+   CD-enriched incl. *R. gnavus*, *E. coli*, *C. clostridioforme*;
+   *Bifidobacterium breve* and *C. symbiosum* UC-only.
+   - mieco: build `lx <- log(x + half-min per sample)` in base R (mieco's
+     `pseudocount` is one value for the table), then
+     `da_lm(lx, ~ diagnosis + age + antibiotic + immunosuppressant + mesalamine + steroids, data = meta_prism, norm = 'none', by = 'onedf', p_adjust = 'BH')`;
+     read the `diagnosisCD` and `diagnosisUC` rows. `plot_volcano()`.
+     Guide extra beside it: `maaslin2()` with the same formula (its own
+     defaults: log, prevalence 10%) and `da_sensitivity()`.
+   - Agreement: exact (OLS t and BH are deterministic), provided the
+     zero rule and the 3 PRISM samples with missing antibiotic data are
+     handled as statsmodels did (statsmodels drops rows with NA: then
+     152 samples).
+6. **HMDB class enrichment** (Fig. 2A-B): Wilcoxon rank-sum of each
+   class's t-statistics vs the rest, classes with >= 10 members (97),
+   BH. Stated: 8 classes over-abundant in CD (strongest sphingolipids,
+   carboximidic acids, bile acids), 7 of them also in UC; none UC-only;
+   triterpenoids (n = 135) and long-chain fatty acids (n = 111) the
+   largest depleted classes. Named compounds: cholate q = 0.003,
+   chenodeoxycholate q = 0.0002, lithocholate q = 0.06, deoxycholate
+   q = 0.13, ceramide and sphingomyelin q < 0.02.
+   - mieco: base R `wilcox.test()` over `metabolite_info$class` on step
+     5's t values; `plot_dotchart()` or `plot_bar()` for the classes.
+   - Agreement: exact if step 5 is exact.
+7. **Clusters of DA metabolites on residuals** (Fig. 3; Dataset 1):
+   greedy clustering, Spearman r >= 0.7; 1,403 clusters; largest 62
+   (control-enriched, putative tetrapyrroles), second 39 (CD-enriched,
+   12 bile acids). Optional; base-R recipe; HAllA (item 101) is the
+   standard tool for the related question.
+8. **Species-metabolite associations** (Fig. 4, Supplementary Fig. 8):
+   Spearman on the residuals of step 5's models, between representative
+   DA metabolites (cluster representatives) and DA species; BH; 15,679
+   pairs at q < 0.05; then "confirmed in controls" (p < 0.05, same sign,
+   raw abundances, controls only): 2,279 pairs (122 between standards
+   and characterized species), 46 of 50 DA species involved; 1,398 (61%)
+   concordant positive pairs of control-enriched features; discordant
+   about 2%. Example: lactate with *Pediococcus acidilactici* r = 0.23.
+   - mieco: residual matrices from `lm()` in base R, then
+     `cross_assoc(res_sp, res_mtb, method = 'spearman', norm = 'none', y_norm = 'none', p_adjust = 'BH')`;
+     controls-only check with `cross_assoc(species[ctrl, da_sp], mtb[ctrl, da_mtb], ...)`;
+     `plot_heatmap()` of the result. Alternative without residuals:
+     `cross_assoc(species, mtb, given = ~ diagnosis + age + ..., data = meta)`
+     (partial Spearman; not the same statistic).
+   - Agreement: exact counts only if step 7's representatives are
+     rebuilt exactly; otherwise approximate. A clean check: run on all
+     DA metabolites and compare the count with the paper's order of
+     magnitude.
+9. **Replication in the Netherlands cohort** (Supplementary Fig. 12):
+   of 2,456 CD-DA metabolites, 2,300 (94%) same sign, 959 (39%)
+   significant; of 1,049 UC-DA, 865 (82%) same sign, 117 (11%)
+   significant; species: 36 of 38 CD-DA same sign (13 significant), 15
+   of 15 UC-DA same sign (3 significant).
+   - mieco: step 5 on the validation samples with `~ diagnosis + age`;
+     cross-tabulate signs and q.
+   - Agreement: exact if step 5 is.
+10. **Random forests** (Fig. 6, Supplementary Fig. 13; scikit-learn,
+    100 trees, defaults, labels "randomly balanced", no feature filter):
+    IBD vs control from metabolites, species, and both; 5-fold CV in
+    PRISM, AUC 0.90-0.92; trained on all PRISM, tested on the Netherlands
+    cohort, AUC 0.86-0.89 (per-model AUCs only in Fig. 6A). CD / UC /
+    control: 64-65% correct in CV; in validation 77% for the
+    metabolite-including models, 48% for species alone (confusion
+    matrices in Fig. 6B-C).
+    - mieco: `fit <- random_forest(mtb_prism, ibd, n_trees = 100, n_folds = 5, class_weight = 'balanced', norm = 'none')`
+      (`'balanced'` is scikit-learn's); `plot_roc(fit)`;
+      `predict(fit, counts = mtb_val, type = 'prob')` and an AUC; the
+      same for `species` and for `cbind(species, mtb)`; three-class
+      `diagnosis` with `plot_heatmap(fit)` (confusion matrix). Guide
+      extra: 10 repeated seeds for a spread; AUPRC when item 111 lands.
+    - Agreement: approximate (random draws; balancing by subsampling vs
+      class weights).
+11. **Guide extra: global concordance.** `procrustes_test(o2, o1)` and
+    `mantel(dm_sp, dm_mtb, method = 'spearman')`, with and without
+    controlling for diagnosis (`mantel_partial()` with a diagnosis
+    distance, or `permutations` within diagnosis via `strata`);
+    `plot_scatter()` of the Procrustes fit. Co-inertia when item 98
+    lands.
+12. **Guide extra: DIABLO.** `diablo(list(species = log_sp, metabolites = log_mtb), 'diagnosis', data = meta_prism, design = 0.1, norm = 'none')`
+    after `diablo_tune(..., n_features = list(species = c(5, 10, 20), metabolites = c(10, 25, 50)), n_folds = 5, n_repeats = 10)`;
+    `plot_diablo()`, `plot_circos()`, `plot_variables()`;
+    `predict()` on the validation cohort and accuracy against step 10's.
+    Pre-filter metabolites (e.g. the 2,729 DA ones, chosen inside CV, or
+    by variance) to keep the tune fast, and say why filtering outside CV
+    leaks.
+13. **Guide extra: MiRKAT** on each distance with covariates
+    (`mirkat(dm_sp, 'ibd', data = meta, formula = ~ age + antibiotic + ...)`)
+    as a covariate-adjusted alternative to step 4.
+14. **Guide extra: HAllA** (item 101) on the residual tables of step 8,
+    to report blocks rather than pairs.
+
+## Article outline
+
+1. **The question.** Do stool metabolites and gut species tell the same
+   story about IBD, and which tells it better? (Steps 1, 10.)
+2. **Loading the data.** Species (paper's MetaPhlAn2), metabolites
+   (PPM per method), metadata; cohorts and groups; missing covariates.
+3. **Each table on its own.** PCoA of Bray-Curtis for both, PERMANOVA
+   then PERMDISP, Shannon, calprotectin. (Steps 1-4.) Better practice:
+   PERMDISP beside PERMANOVA; MiRKAT with covariates. (Step 13.)
+4. **Do the two tables agree?** First-axis correlation, residual
+   correlation, Procrustes and Mantel. (Steps 1, 3, 11.)
+5. **Which features differ?** Covariate-adjusted linear models for
+   species and metabolites; class enrichment; replication in the
+   Netherlands cohort. (Steps 5, 6, 9.) Better practice:
+   covariate-adjusted DA and a sensitivity table rather than one
+   method.
+6. **Which species go with which metabolites?** Residual Spearman
+   screen, the controls-only filter, a heat map; HAllA when available.
+   (Steps 7, 8, 14.)
+7. **Predicting IBD.** Random forests on each table and both, CV and
+   external validation; three-class confusion matrices. (Step 10.)
+8. **Supervised integration.** DIABLO with tuning and external
+   prediction. (Step 12.)
+9. **What matched.** Published vs mieco numbers.
+
+## Open questions for the user
+
+1. **Metabolite table size.** Commit a rounded `metabolites.rds` (if
+   it fits about 4 MB) or download `mtb.tsv` at build time?
+2. **Species source.** Use the paper's MetaPhlAn2 table (Springer
+   supplementary file, licence not stated as open) for the reproduction,
+   as planned, with the MIT-licensed curated Bracken counts only for the
+   count-based extras? Or use only the curated files (clear licence, but
+   a different taxonomy, so the species results will not match)?
+3. **Published DA tables.** May the article ship Datasets 3 and 5
+   (q and t values) as CSVs for comparison, or download them at build
+   time?
+4. **Residual clustering (step 7).** Write the paper's greedy clustering
+   as a recipe in the article, or skip it and run the association screen
+   on all DA metabolites?

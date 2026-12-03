@@ -1,0 +1,416 @@
+---
+title: "Longitudinal analysis: infant gut maturation in the ECAM cohort"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_longitudinal.Rmd.
+-->
+
+## Status
+
+- **Kind:** both. A workflow guide for repeated-measures designs, and a
+  reproduction of (a) the QIIME 2 longitudinal tutorial and the ECAM
+  re-analysis in Bokulich et al. (2018, mSystems), which used the same
+  files, and (b) the main results of Bokulich et al. (2016, Sci Transl
+  Med), as far as the tutorial data allow.
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none. Every headline step of the tutorial
+  and the 2018 paper has a mieco function; the 2016 maturity index (MAZ)
+  is a short recipe on `random_forest()` and `predict()`.
+- **Optional prerequisites:** `ctf()` (item 103); whole-subject
+  (whole-plot) permutations for unbalanced designs in `permanova()` (not
+  planned; see the table).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Subject-aware compositional ordination of the cohort (Martino et al. 2021 used ECAM as a case study) | `ctf()` | item 103, `plans/ctf.md` (gemelli port; reference quirks to settle first) | No: optional section; `rpca()` gives a non-subject-aware compositional view meanwhile |
+| PERMANOVA of a between-subject factor (delivery, diet) over all time points, with each subject's samples permuted as a block | whole-plot permutations in `permanova()` for unequal numbers of samples per subject | not implemented, not planned. In scope (permutation design). `principal_response_curves(plots =)` has whole-plot permutations but needs one sample per plot and time point; ECAM is unbalanced. Reference: Anderson, Gorley & Clarke (2008) PERMANOVA+ manual; `permute::how(plots = Plots(strata = , type = 'free'))` | No: the guide tests between-subject factors per month (one sample per subject) and at the subject level with `nmit()`; the 2016 paper's own PERMANOVA ignored the repeated measures |
+| Microbiota-for-age Z-score (MAZ) | nothing new | `plans/longitudinal.md` ("Maturity index: not planned", a docs recipe); `?random_forest` "Recipes" | No: a 10-line recipe in the article |
+| Faith's PD, as in the 2016 paper | a tree for the tutorial's features | data, not method: the tutorial ships no tree (see "Gotchas") | No: optional; the article uses observed features, Shannon and evenness, and the shipped UniFrac matrix |
+| Mother-infant analyses (2016 Fig. 6-7; 2018 Table 4) | maternal samples | data: the tutorial ships only the 875 child samples; the full study is Qiita 10249 | No: out of this guide's scope unless the user wants the Qiita data |
+| PICRUSt functional maturation (2016 Fig. S3-S4, Table S9) | functional prediction | out of scope (TODO.md "History of the order") | No: not reproduced |
+
+## Source
+
+- **Paper 1.** Bokulich NA, Chung J, Battaglia T, Henderson N, Jay M, Li H,
+  Lieber A, Wu F, Perez-Perez GI, Chen Y, Schweizer W, Zheng X, Contreras
+  M, Dominguez-Bello MG, Blaser MJ (2016). Antibiotics, birth mode, and
+  diet shape microbiome maturation during early life. *Science
+  Translational Medicine* 8(343):343ra82. doi:10.1126/scitranslmed.aad7121.
+  PMC5308924 (NIH author manuscript, free to read and text-mine; not an
+  open licence). Its Methods and the numeric tables (S6 LME on alpha
+  diversity, S7 PERMANOVA, S8 LME on MAZ) are only in the supplement
+  `NIHMS844505-supplement-Supplemental_Results.docx` on PMC, which sits
+  behind a browser check and was **not read** for this outline.
+- **Paper 2.** Bokulich NA, Dillon MR, Zhang Y, Rideout JR, Bolyen E, Li H,
+  Albert PS, Caporaso JG (2018). q2-longitudinal: longitudinal and
+  paired-sample analyses of microbiome data. *mSystems* 3(6):e00219-18.
+  doi:10.1128/mSystems.00219-18. PMC6247016, CC BY 4.0. Re-analyses ECAM
+  with DADA2 sequence variants (the same processing as the tutorial
+  files).
+- **Tutorial.** "Performing longitudinal and paired sample comparisons
+  with q2-longitudinal", QIIME 2 2024.10 docs. The docs site is retired
+  (docs.qiime2.org now returns 404); the source is
+  `https://raw.githubusercontent.com/qiime2/docs/2024.10/source/tutorials/longitudinal.rst`.
+  The tutorial states no numbers; its visualizations are the reference.
+- **CTF (optional section).** Martino C, et al. (2021). Context-aware
+  dimensionality reduction deconvolutes gut microbial community
+  dynamics. *Nature Biotechnology* 39:165-168. PMC7878194 (author
+  manuscript).
+- **Data licence.** The tutorial files (data.qiime2.org, served from the
+  `qiime2-data` S3 bucket) carry no stated licence; the QIIME 2 docs repo
+  is BSD-3. The sequences are public in Qiita study 10249 (EBI
+  ERP016173). **Flag for the user:** whether a trimmed copy of the
+  tutorial files may be committed (see "Open questions").
+- **Authors' code.** q2-longitudinal (BSD-3, github.com/qiime2/q2-longitudinal);
+  example notebooks at github.com/caporaso-lab/longitudinal-notebooks
+  (not read). No public code for the 2016 paper.
+
+## Data preparation
+
+For the data session:
+
+- **Sources** (all under `https://data.qiime2.org/2024.10/tutorials/longitudinal/`,
+  which redirects to `https://s3-us-west-2.amazonaws.com/qiime2-data/2024.10/tutorials/longitudinal/`;
+  pin this release):
+  - `sample_metadata.tsv` (47 kB; redirects to a Google Sheets TSV
+    export). 875 data rows plus a `#q2:types` row (drop it). Columns:
+    `sample-id`, `anti-exposed-all` (n 569 / y 306; **time-varying**:
+    exposed to systemic antibiotics at any time before this sample),
+    `day-of-life` (0-864), `delivery` (Cesarean 349 / Vaginal 526),
+    `diet` (bd 636 / fd 239: breast- or formula-dominant in the first 3
+    months), `diet-3` (bd 94 / eb 542 / fd 239), `mom-or-child` (all `C`),
+    `month` (21 integer bins, 0-28), `month-of-life` (0-28.4), `sex`
+    (Female 316 / Male 559), `studyid` (43 subjects, ids 1-57).
+    Subject-level design: Cesarean 11 bd + 8 fd, Vaginal 20 bd + 4 fd,
+    which matches the paper's Table 1 (24 vaginal, 19 cesarean). Samples
+    per month: 74 (month 0), 63, 53, 43, 47, 50, 43, 42, 47, 47, 46, 42,
+    38 (12), 38 (14), 37 (16), 33 (18), 43 (20), 30 (22), 27 (24), 19 (26),
+    13 (28).
+  - `ecam_table_maturity.qza` (450 kB). Zip; payload
+    `<uuid>/data/feature-table.biom`, HDF5 BIOM 2.1 (magic bytes
+    `\x89HDF`). 3,117 features x 875 samples, integer counts, sample
+    totals 2,422-94,534 (median 19,650), **not rarefied**. Feature ids are
+    MD5 hashes of DADA2 sequence variants (`denoise_single`,
+    `trunc_len = 150`), so no taxonomy or tree can be attached from the
+    file. Provenance: five sequencing runs merged, `filter_samples`
+    `min_frequency = 2000`, then filtered to the tutorial metadata.
+    Read with `rhdf5::h5read()` (`sample/ids`, `observation/ids`,
+    `sample/matrix/{data,indices,indptr}`, CSC by sample) or
+    `biomformat::read_biom()`.
+  - `ecam_table_taxa.qza` (437 kB). HDF5 BIOM 2.1, 48 genera x 875
+    samples, **relative frequencies** (each sample sums to 1 after
+    filtering). Provenance: naive Bayes classifier (`classify_sklearn`,
+    confidence 0.7), `collapse` level 6, `filter_features` (the tutorial:
+    "relative abundance > 0.1% in more than 15% of the total samples"),
+    then `relative_frequency`. Ids are full Greengenes-style lineages
+    (`k__Bacteria;p__...;g__Bifidobacterium`).
+  - `ecam_shannon.qza` (81 kB): `data/alpha-diversity.tsv`, Shannon of
+    `ecam_table_maturity` (its parent uuid), **log base 2**, unrarefied,
+    875 samples. Checked: sample 10249.C001.02SS is 3.410348 = mieco's
+    natural-log Shannon 2.363873 / log(2).
+  - `unweighted_unifrac_distance_matrix.qza` (6.7 MB; payload
+    `data/distance-matrix.tsv`, 14.6 MB, square, tab-separated). Not
+    downloaded; provenance read by HTTP range requests: `core_metrics`
+    at `sampling_depth = 2000` (one random rarefaction) on the
+    pre-filter table, MAFFT, `mask`, FastTree, `midpoint_root`, then
+    `filter_distance_matrix` to the metadata. The data session should
+    confirm that its labels are the 875 child samples.
+- **Files to produce** in `vignettes/articles/guide_longitudinal/`:
+  - `counts.rds`: integer matrix, 875 samples x 3,117 features (samples
+    in rows, mieco's default `margin = 1`), from `ecam_table_maturity`;
+    row names = sample ids matching `metadata.csv`'s `sample` column,
+    column names = the hash ids; `saveRDS(version = 2, compress = 'xz')`.
+    Every call sketch below uses the default margin.
+  - `genus.rds`: numeric matrix, 875 samples x 48 genera, the
+    relative frequencies of `ecam_table_taxa`, row names shortened to
+    the genus (or the last non-empty rank, e.g. `Enterobacteriaceae
+    (f)`); keep the full lineages in `genus_taxonomy.csv` (columns
+    `feature`, `kingdom`, `phylum`, `class`, `order`, `family`, `genus`)
+    for `lefse(taxonomy =)`. Same orientation and row names as `counts`.
+  - `unifrac.rds`: the shipped unweighted UniFrac as a `dist` object
+    over the 875 samples (labels = sample ids), xz-compressed (about
+    3 MB; see "Size budget").
+  - `shannon_qiime2.csv`: `sample`, `shannon` (base 2), from
+    `ecam_shannon`, for the exactness check.
+  - `metadata.csv`: one row per sample: `sample`, `subject` (`studyid`),
+    `month` (integer bin), `month_of_life` (numeric), `day_of_life`,
+    `delivery` (Cesarean / Vaginal), `diet` (bd / fd), `antibiotics`
+    (`anti-exposed-all`: n / y), `sex` (Female / Male). Drop
+    `mom-or-child`, `diet-3` and `Description`.
+  - `prepare_data.r`: downloads the four files from the pinned URLs,
+    unzips each `.qza` to a temporary folder, reads BIOM with `rhdf5`
+    (or `biomformat`), the TSVs with `read.delim()`, and writes the files
+    above. It may use any package (it runs once).
+- **Filtering to match the sources:** none beyond the tutorial's. The
+  2018 LME tables (Tables 1-3) subset months 0-6, 6-18 and 6-12 (see the
+  chain). The 2016 paper used OTUs from its own processing (Methods in
+  the unread supplement), so its numbers are matched in direction and
+  size only.
+- **Size budget:** counts.rds about 0.4 MB, genus.rds under 0.2 MB,
+  unifrac.rds about 3 MB (382,375 doubles; if too large, round to 6
+  significant digits, which changes PERMANOVA statistics only in the 6th
+  digit, or have the article download the `.qza` at build time).
+  Total under 4 MB.
+- **Gotchas:**
+  - 177 subject-month cells hold more than one sample (488 hold one), so
+    `first_differences()` and `first_distances()` need `replicates =
+    'random'` (as the tutorial) or `'drop'`; the tutorial's random picks
+    are unseeded, so pairs differ from QIIME 2's run to run.
+  - `month` is a bin; `month_of_life` is exact age. The tutorial and the
+    2018 tables use `month`.
+  - `anti-exposed-all` changes within a subject (it becomes `y` after the
+    first course), unlike `delivery`, `diet` and `sex`.
+  - No mothers: `mom-or-child` is all `C`. The 2016 mother-infant
+    analyses and the 2018 Table 4 need Qiita 10249.
+  - No tree and no per-ASV taxonomy are shipped; Qiita 10249 may hold
+    both (its public download, `https://qiita.ucsd.edu/public_download/?data=biom&study_id=10249`,
+    failed with a TLS error here and is unverified).
+  - QIIME's Shannon is base 2; mieco's is natural log.
+
+## Analysis chain
+
+Paper order for Bokulich 2016, then the 2018 paper and tutorial steps,
+then guide extras. "Exact" means equal to floating-point precision.
+
+1. **Composition over time** (2016 Fig. 1A: mean genus relative abundance
+   per month, taxa at least 1% mean; Fig. 1B-E: first 6 months of the 32
+   subjects not exposed to antibiotics by then, by delivery x diet, group
+   sizes V-B 15, C-B 7, V-F 3, C-F 7).
+   - Compare: figure only.
+   - mieco: `plot_composition(genus, groups = 'month', data = meta)`
+     (`genus` is samples x features, like `counts`).
+   - Agreement: approximate (genus table filtered to 48 genera and
+     renormalized; the paper's taxonomy came from its own pipeline).
+2. **Alpha diversity and LME** (2016 Fig. 2, Table S6): Faith's PD,
+   observed OTUs and Shannon evenness, LME by antibiotics, delivery and
+   diet with "baseline" and "rate-of-change" contrasts over age ranges.
+   Stated results: antibiotics lowered PD and richness right after birth
+   (P < 0.0001) and sped up their increase in year 1; no drop right after
+   a course (P > 0.05, Fig. S2); cesarean altered richness and PD
+   throughout (P < 0.05) and slowed the growth of evenness in year 1;
+   formula feeding slowed PD and richness growth in months 12-24
+   (P < 0.05). Coefficients only in Table S6 (unread).
+   - mieco: `alpha <- sapply(c('observed', 'shannon', 'pielou'), alpha_div_rarefied, counts = counts, depth = 2000, times = 100)`
+     (`metric` takes one name), then
+     `alpha_lm(alpha[, 'observed'], ~ delivery * month + diet + antibiotics + sex + (month | subject), data = meta, term = 'delivery', trend = 'month')`
+     for slopes, and `at = 0` for baseline levels.
+   - Agreement: approximate (different features: DADA2 ASVs vs the
+     paper's OTUs; no PD without a tree).
+3. **Beta diversity, PERMANOVA** (2016 Table S7, Fig. 5A): unweighted
+   UniFrac; antibiotics exposure P < 0.001, R2 < 0.01; delivery R2 = 0.02
+   (P < 0.001); age R2 = 0.14; diet also significant (Table S7, Fig.
+   S8A). How repeated measures were handled is in the unread supplement;
+   the reported R2 values suggest ordinary (free) permutations.
+   - mieco: `permanova(uf, ~ month + delivery + diet + antibiotics, data = meta)`;
+     `pcoa(uf)` then `plot_scatter(ord, groups = 'delivery', data = meta)`.
+   - Agreement: approximate (tutorial UniFrac from ASVs at depth 2000,
+     single draw); R2 of the same order expected.
+4. **Per-month LEfSe** (2016 Fig. 3 antibiotics, Fig. 5C delivery, Fig.
+   S8C diet, Fig. S1 unexposed infants by delivery x diet; LEfSe
+   P < 0.05). Stated: antibiotic exposure depleted Clostridiales and
+   Ruminococcus in months 3-9; Bacteroides lower in cesarean infants;
+   Clostridiales and Enterobacteriaceae higher in cesarean infants in
+   year 1; few differences in year 2; breast-dominant infants richer in
+   Lactobacillus, Staphylococcus, Megasphaera and Actinobacteria in
+   months 12-24.
+   - mieco: per month `m`,
+     `lefse(genus[meta$month == m, ], 'delivery', data = meta[meta$month == m, ], taxonomy = tax)`
+     (samples as rows); `plot_tree()` for the cladogram.
+   - Agreement: approximate (taxa sets, not numbers).
+5. **Microbiota maturity (MAZ)** (2016 Fig. 4, Fig. S7, Fig. S8B, Table
+   S8): random-forest regression of age on the reference group
+   (vaginal, breast-dominant, never exposed), 22 key OTUs, "pseudo R2 =
+   82.1"; MAZ of exposed infants lower, most in months 6-12; cesarean
+   MAZ stagnates after month 6; formula lowers MAZ in months 12-24.
+   q2's `maturity-index` (tutorial: `--p-control Vaginal --p-test-size
+   0.4 --p-stratify --p-random-state 1010101`, group by delivery):
+   cesarean MAZ suppressed in year 2 (no number stated).
+   - mieco recipe: `rf <- random_forest(counts[ref, ], 'month', data = meta[ref, ], n_trees = 500, n_folds = 5)`;
+     `pred <- predict(rf, counts = counts)`; for each month bin, MAZ =
+     (pred - median of the reference predictions in that bin) / sd of
+     them (q2's definition; Subramanian 2014 uses a spline, which the
+     docs recipe in `?random_forest` describes); then
+     `alpha_lm(maz, ~ antibiotics * month + (1 | subject), data = meta)`.
+     `plot_volatility(volatility(maz, 'subject', 'month', 'antibiotics', data = meta))`.
+     Hold out the reference subjects' samples by subject (folds =
+     subject) so that MAZ of reference samples is not in-sample.
+   - Agreement: approximate (random draws, different features).
+6. **Mother-infant sharing** (2016 Fig. 6-7: network, UniFrac to
+   maternal samples, shared OTU counts; ANOVA P < 0.001 and P < 0.0001).
+   Not reproducible from the tutorial files (no maternal samples).
+   Mention only.
+7. **LME on Shannon** (tutorial: `linear-mixed-effects --p-metric shannon
+   --p-group-columns delivery,diet,sex --p-state-column month
+   --p-individual-id-column studyid`). q2-longitudinal's
+   `_linear_effects()` (q2_longitudinal/_utilities.py) builds the formula
+   `shannon ~ month * delivery * diet * sex` (every interaction) with a
+   random intercept per `studyid`, fitted by statsmodels
+   `mixedlm(...).fit()` (REML). No stated numbers.
+   - mieco: `shannon <- alpha_div(counts, 'shannon') / log(2)`;
+     compare with `shannon_qiime2.csv` (**exact**). Then
+     `alpha_lm(shannon, ~ month * delivery * diet * sex + (1 | subject), data = meta, by = 'onedf')`
+     to match q2, and a simpler `~ month * (delivery + diet) + sex`
+     model to teach.
+   - Agreement: estimates equal to statsmodels' REML fit to about 1e-6;
+     p-values differ by design (statsmodels uses z-tests, mieco
+     Satterthwaite t-tests).
+8. **Volatility chart** (tutorial `volatility`, default metric Shannon,
+   group delivery).
+   - mieco: `v <- volatility(shannon, 'subject', 'month', 'delivery', data = meta)`; `plot(v)`.
+   - Agreement: means and control limits exact; bootstrap intervals
+     seed-like.
+9. **First differences of Shannon** (tutorial, `--p-replicate-handling random`).
+   - mieco: `fd <- first_differences(shannon, 'subject', 'month', data = meta, replicates = 'random', seed = 1)`; `plot(fd)`.
+   - Agreement: exact on subject-months with one sample; seed-like
+     where replicates are picked.
+10. **First distances, consecutive and from baseline** (tutorial; 2018
+    Fig. 3A-B). Stated: delivery groups differ only in month 1 (cesarean
+    changing more) and after 2 years; LME finds no effect of delivery,
+    diet or sex, over months 0-6 or the whole period ("data not shown").
+    Tutorial LME: `--p-metric Distance --p-group-columns delivery,diet`
+    (so `Distance ~ month * delivery * diet`, random intercept).
+    - mieco: `fdist <- first_distances(uf, 'subject', 'month', data = meta, replicates = 'random')`;
+      `first_distances(uf, ..., baseline = 0)`; then
+      `alpha_lm(fdist$distance, ~ state * delivery * diet + (1 | subject), data = cbind(fdist, meta[fdist$sample, c('delivery', 'diet')]))`.
+    - Agreement: seed-like (replicate picks), conclusions should match
+      (no significant terms).
+11. **Feature volatility** (2018 Fig. 2: genus table, holdout MSE =
+    11.78, R2 = 0.79, 71 important genera, top 10 = 75.3% of total
+    importance; Bifidobacterium and Faecalibacterium highlighted.
+    Tutorial: ASV table, `--p-n-estimators 10 --p-random-state 17`, "the
+    most important feature is more than twice as important as the
+    second").
+    - mieco: `feature_volatility(genus, 'subject', 'month', 'diet', data = meta, rfe = TRUE, n_trees = 100, norm = 'none')`;
+      tutorial version on `counts` with `n_trees = 10`. `plot()`.
+    - Agreement: approximate. The 2018 run used a fuller genus table
+      (71 important genera; the shipped one has 48), and random draws
+      differ (PCG vs numpy). Expect R2 near 0.8 and the same leading
+      genera.
+12. **LME on Bifidobacterium and Faecalibacterium** (2018 Tables 1-3;
+    fixed effects month, delivery, diet, sex; random intercept and slope
+    on month by subject; statsmodels `mixedlm`, z-tests). Reference
+    levels Cesarean, breast-dominant, Female (mieco's sorted first
+    levels match).
+    - Table 1, Bifidobacterium, months 6-18, formula with
+      `delivery * diet`: intercept 0.465 (SE 0.101); delivery vaginal
+      -0.114 (P = 0.238); diet formula -0.33 (SE 0.126, z = -2.612,
+      P = 0.009); sex male -0.064 (P = 0.457); delivery:diet 0.46
+      (SE 0.177, z = 2.605, P = 0.009); month -0.015 (P = 0.366).
+    - Table 2, Bifidobacterium, months 0-6, main effects only:
+      intercept 0.113; delivery 0.058 (P = 0.083); diet -0.056
+      (P = 0.137); sex -0.029 (P = 0.408); month 0.022 (SE 0.006,
+      z = 3.552, P < 0.001).
+    - Table 3, Faecalibacterium, months 6-12, with `month * delivery`:
+      delivery -0.087 (P = 0.068); diet 0.028 (P = 0.053); sex -0.011
+      (P = 0.435); month 0.008 (P = 0.1); month:delivery 0.014
+      (SE 0.006, z = 2.302, P = 0.021).
+    - mieco: `alpha_lm(genus[, 'Bifidobacterium'], ~ month + delivery * diet + sex + (month | subject), data = meta, by = 'onedf')`
+      on the month subset (and the other two formulas).
+    - Agreement: approximate. The 2018 response table is unknown (the
+      shipped genus table is filtered and renormalized), and p-values
+      use t (mieco) vs z (statsmodels). Directions and the P < 0.05
+      pattern should match.
+13. **NMIT** (tutorial: `nmit --i-table ecam-table-taxa.qza --p-corr-method pearson`,
+    then `beta-group-significance` on delivery, a PERMANOVA, and a PCoA
+    of subjects). No stated result.
+    - mieco: `d <- nmit(genus, 'subject', data = meta, method = 'pearson', norm = 'none')`;
+      `permanova(d, ~ delivery, data = subj)` with `subj` one row per
+      subject; `plot_scatter(pcoa(d), groups = 'delivery', data = subj)`.
+    - Agreement: distances exact (q2's Pearson NMIT is deterministic);
+      p-value seed-like. q2's `beta-group-significance` also gives
+      pseudo-F, which should equal mieco's.
+14. **Pairwise differences and distances, month 0 vs 12** (tutorial;
+    Wilcoxon signed-rank within groups, Mann-Whitney between groups).
+    - mieco: `first_differences(shannon, ..., baseline = 0)` rows with
+      `state == 12`, then `wilcox.test()` (as `?first_differences`
+      says); item 109's paired `alpha_wilcoxon(subjects =)` will make
+      this one call later.
+    - Agreement: exact on the same pairs (seed-like where replicates are
+      picked).
+15. **Guide extra: restricted permutations.** `permanova(uf, ~ month, data = meta, strata = 'subject')`
+    for the time-varying terms (month, antibiotics); explain why
+    `strata = 'subject'` cannot test delivery or diet (constant within
+    subject, so within-subject permutations never move them). For the
+    between-subject factors: per-month PERMANOVA with one sample per
+    subject (`permanova(uf_m, ~ delivery + diet, data = meta_m)` for
+    each month), and the subject-level NMIT test (step 13). Follow each
+    with `permdisp()`.
+16. **Guide extra: covariate-adjusted, subject-aware DA** instead of
+    per-month LEfSe: `maaslin2(genus, ~ delivery + diet + antibiotics + month + (1 | subject), data = meta, norm = 'none')`
+    or `da_lm(counts, ~ ... + (1 | subject), data = meta)`, then
+    `da_sensitivity()` against `linda()`; compare with step 4's LEfSe
+    hits.
+17. **Guide extra: compositional view.** `rpca(counts)` or
+    `robust_aitchison()` with `plot_scatter()` coloured by month; note
+    that CTF (item 103) would make this subject-aware.
+18. **Optional, CTF** (Martino 2021: ECAM from Qiita 10249, months 6,
+    15 and 19 removed, features with < 5 counts and samples with < 2,000
+    reads dropped, rank 2; "10-fold better at discriminating vaginally
+    from caesarean born infants" than other beta metrics, Supp. Table 2;
+    birth-mode log-ratio LME significant for birth mode, time and their
+    interaction, Supp. Table 3). Prerequisite: item 103. Then
+    `log_ratio()` of the top and bottom ranked features and `alpha_lm()`.
+
+## Article outline
+
+1. **The question.** How do birth mode, diet and antibiotics shape the
+   infant gut microbiome over the first two years, and which tools
+   respect that each infant was sampled about 20 times? (Steps 1, 3.)
+2. **Loading the data.** Plain files, no rbiom (`readRDS()`,
+   `read.csv()`); samples are rows; tabulate subjects by delivery x diet (Table 1 of
+   the paper) and samples per month; point out the duplicated
+   subject-months. (Data files.)
+3. **Composition over time.** Genus bars by month. (Step 1.)
+4. **Alpha diversity: why a mixed model.** Shannon equals QIIME 2's
+   (exact check), rarefied richness averaged over draws
+   (`alpha_div_rarefied()`), then `alpha_lm()` with a random intercept
+   and a random slope; levels at birth and slopes per month by group;
+   volatility chart. (Steps 2, 7, 8.) Better practice beside the
+   paper's: rarefaction averaged over draws; Satterthwaite tests.
+5. **Change within subjects.** First differences and first distances,
+   with and without a baseline; LME on them. (Steps 9, 10, 14.)
+6. **Beta diversity across subjects and time.** PCoA of the shipped
+   UniFrac; the paper's PERMANOVA; then restricted permutations, and
+   why they test time but not delivery; per-month tests and PERMDISP.
+   (Steps 3, 15.) Better practice: strata for repeated measures;
+   PERMDISP after PERMANOVA.
+7. **Subject-level structure.** NMIT distances, PERMANOVA and PCoA of
+   subjects. (Step 13.)
+8. **Which taxa change with age and diet.** Feature volatility; the
+   2018 LME tables for Bifidobacterium and Faecalibacterium side by side
+   with mieco's. (Steps 11, 12.)
+9. **Differential abundance.** Per-month LEfSe (legacy figure) next to
+   a covariate-adjusted mixed model with `maaslin2()` or `da_lm()` and a
+   sensitivity check. (Steps 4, 16.) Better practice: covariate-adjusted,
+   subject-aware DA rather than LEfSe alone.
+10. **Microbiota maturity.** Reference-group forest, MAZ, LME on MAZ
+    by antibiotics and delivery; subject-held-out folds to avoid
+    leakage. (Step 5.)
+11. **A compositional view** (and CTF when item 103 lands). (Steps 17,
+    18.)
+12. **What matched and what did not.** Table of each published number
+    beside mieco's, with the reason for any gap (DADA2 vs OTUs,
+    filtered genus table, z vs t tests, random draws).
+
+## Open questions for the user
+
+1. **Licence of the tutorial files.** data.qiime2.org states no licence;
+   may a trimmed copy (about 4 MB) be committed, or should the article
+   download the `.qza` files at build time?
+2. **Unweighted UniFrac without a tree.** Use the shipped distance
+   matrix (as planned), or fetch Qiita 10249's table and tree (if they
+   exist) so that `unweighted_unifrac()` and `faith()` run in mieco?
+3. **Maternal samples.** Leave the mother-infant analyses out (planned),
+   or add Qiita 10249 data for a section on them?
+4. **Supplement S6-S8.** Someone with a browser should download
+   `NIHMS844505-supplement-Supplemental_Results.docx` from PMC5308924 so
+   that the article can quote the 2016 LME and PERMANOVA tables.
+5. **Whole-subject permutations.** Should `permanova()` get a `plots`
+   argument (as `principal_response_curves()` has), perhaps with a
+   subject-level label permutation for unbalanced designs? Not on the
+   TODO list now.

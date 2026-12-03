@@ -1,0 +1,467 @@
+---
+title: "Phylosymbiosis: coral microbiomes across the host phylogeny"
+---
+
+<!--
+OUTLINE ONLY (written 2026-12-03). Not yet a runnable article.
+pkgdown skips this file because its name starts with "_".
+To publish: finish it, then git mv to vignettes/articles/guide_coral_phylosymbiosis.Rmd.
+-->
+
+## Status
+
+- **Kind:** both, with a partial reproduction. It reproduces the
+  count-table analyses of Pollock et al. (2018, Nature Communications)
+  for the Global Coral Microbiome Project (GCMP) Australia samples:
+  richness and Faith's PD by compartment (mucus, tissue, skeleton),
+  PERMANOVA of compartment and of host and environmental factors per
+  compartment, the phylosymbiosis Mantel tests and correlograms, and
+  the phylogenetic signal of richness. It is also a workflow guide for
+  host-associated, phylogeny-heavy designs (Faith's PD, UniFrac, Mantel
+  against host phylogenetic distance, partial Mantel controlling for
+  geography).
+- **Data:** not prepared (see "Data preparation").
+- **Blocking prerequisites:** none for the phylosymbiosis guide. The
+  paper's **cophylogeny** result (Fig 3-4: Bayesian binary GLMMs with
+  MCMCglmm on per-family BEAST trees) is **not reproducible in mieco and
+  out of scope**: the article says so and stops at phylosymbiosis. The
+  paper used neither ParaFit nor PACo.
+- **Optional prerequisites:** `phylo_signal()` (item 119) only for its
+  patristic-distance helper; a phylogenetic Moran's I correlogram (not
+  planned: a loop over `moran_i()` replaces it); Blomberg's K and
+  Pagel's lambda (considered and not added, TODO.md "Workflow review
+  batch"); Bayesian phylogenetic GLMMs (out of scope).
+
+### Prerequisites not yet in mieco
+
+| Step | Needs | TODO item / plan | Blocking? |
+|---|---|---|---|
+| Host phylogenetic (cophenetic) distances between samples | a patristic distance function | Part of item 119 (`phylo_signal()`, `plans/phylo_signal.md`: "patristic distances in C"; mieco exports none today) | No: `prepare_data.r` computes the 46 x 46 host matrix once with `ape::cophenetic.phylo()` and stores it as a CSV |
+| Phylogenetic signal of richness (Supp Fig 4c: phylosignal's `phyloCorrelogram()`, a Moran's I correlogram over host phylogenetic distance) | a Moran's I correlogram by phylogenetic distance class | Not planned. `moran_i()` takes any weight matrix, so a stepwise correlogram is a loop of `moran_i()` with 0/1 weights per distance class (Gittleman and Kot 1990). phylosignal (Keck et al. 2016) smooths weights instead, so results are approximate | No: optional section |
+| Global phylogenetic signal of richness (Blomberg's K, Pagel's lambda) | `K`, `lambda` | Considered, not added (14 and 29 mentions; TODO.md "Workflow review batch"). The paper reports neither (its node-level local K in `18_div_mcmcglmm_phylosignal.r` is unpublished) | No |
+| Richness against latitude and colony size (Fig 2, SD6c-d: MCMC.OTU / MCMCglmm phylogenetic GLMMs) | Bayesian phylogenetic GLMM | Out of scope (general-purpose Bayesian mixed models; TODO.md "History of the order") | No: the article fits `alpha_lm(~ latitude + size + (1 \| host_name))` per compartment as a frequentist stand-in and says the numbers are not comparable |
+| Genus-level host identity against host phylogeny (SD6b) | MCMC.OTU pGLMMs | Out of scope | No: not reproduced |
+| Cophylogeny (Fig 3-4) | MCMCglmm binary models with host and bacterial phylogenies (Hadfield et al. 2014 design) | Out of scope (Bayesian GLMM). Distance-based cophylogeny tests (ParaFit, Legendre et al. 2002; PACo, Balbuena et al. 2013) are not implemented and not planned; they would be in scope as permutation tests on distance matrices, but no demand count exists | **Yes for a full reproduction** of the paper; no for this guide, which covers phylosymbiosis only and says so |
+
+## Source
+
+- **Paper.** Pollock FJ, McMinds R, Smith S, Bourne DG, Willis BL,
+  Medina M, Vega Thurber R, Zaneveld JR (2018). Coral-associated bacteria
+  demonstrate phylosymbiosis and cophylogeny. *Nature Communications*
+  9: 4921. doi:10.1038/s41467-018-07275-x. PMC6250698, PMID 30467310.
+  Licence: CC BY 4.0, including the Supplementary Data xlsx files
+  (`https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-018-07275-x/MediaObjects/41467_2018_7275_MOESM{5..12}_ESM.xlsx`
+  are Supplementary Data 1-8).
+- **Data.** figshare article 5326870 v2, "GCMP Australia sequence data,
+  OTU tables, and metadata", in collection
+  doi:10.6084/m9.figshare.c.3855466.v2. The figshare API returns **no
+  licence** for it (figshare normally shows CC BY 4.0 or CC0 on the web
+  page: the data session must check the page). Raw reads: ENA
+  PRJEB28183 / ERP110359.
+- **Authors' code.** github.com/zaneveld/GCMP_Australia_Coevolution
+  (HEAD fba13cd, 2018-09-02). **No licence file**: read, do not copy.
+  QIIME 1.9.1 for processing, alpha and beta; R 3.3.1 with vegan 2.5-2,
+  ape 3.5, paleotree 2.7, phylosignal 1.1, MCMC.OTU 1.0.10 and MCMCglmm
+  2.24. Full intermediate outputs are on a Dropbox share named in the
+  README (not opened).
+- **Redistribution:** the paper's numbers and Supplementary Data may be
+  quoted with attribution (CC BY). A trimmed copy of the BIOM table,
+  mapping file and trees is redistributable **only if** the figshare
+  page shows an open licence; otherwise ask the authors (Zaneveld or
+  McMinds). Flagged under "Open questions".
+
+## Data preparation
+
+For the data session:
+
+- **Sources** (figshare 5326870 v2 and the GitHub repository; same
+  files in both):
+  - `otu_table_mc2_wtax_no_pynast_failures_no_organelles_even1000.biom`
+    (11,524,440 B): **HDF5 BIOM 2.x** (first bytes `\x89HDF`), all
+    sample types, rarefied by QIIME 1 to **1,000** reads (692 samples
+    before rarefying; 31 lost). This is the table the paper's alpha,
+    beta and Mantel analyses used: use it as is, do not re-rarefy.
+    Read with `rhdf5` or `biomformat` in R, or `h5py` / `biom-format` in
+    Python, in the prep script only. In the repository:
+    `3a_adiv_australia_analysis/input/`. Also
+    `otu_table_subset_scleractinian_no_whole_coral_even1000.biom`
+    (10,367,525 B; 614 samples, the Fig 1b set), which the article can
+    instead derive by filtering.
+  - `gcmp16S_map_r25_with_mitochondrial_data.txt` (1,374,072 B; repo
+    only; 212 columns): the QIIME mapping file (`gcmp16S_map_r25.txt`,
+    695 samples x 164 columns, the same as Supplementary Data 2) plus
+    the host mitotype columns, among them `16S_tree_name`, which links
+    each sample to a tip of the host tree.
+  - `1_canonical_starting_files/input/host_tree_from_step_11.newick`
+    (2,416 B; = figshare `host_phylogeny.newick`): ultrametric, 46 tips
+    labelled by mitotype (`seq128`, `seq30680a`, ...), root-to-tip depth
+    about 0.3146, rooted on *Millepora* (`seq1885979`).
+  - `gg_constrained_rep_set_fastttree.tre` (7,063,156 B): FastTree
+    constrained to Greengenes 13_8, the tree of the final UniFrac and
+    Faith's PD runs (not `rep_set.tre`).
+  - For checking: `3a_adiv_australia_analysis/input/alpha_rarefaction_1000_9.txt`
+    (34,033 B; per-sample `PD_whole_tree`, `chao1`, `observed_otus` at
+    1,000 reads, 661 samples) and
+    `3a_adiv_australia_analysis/summary/BiologicalMatter_stats.txt`
+    (10,209 B; CR line endings).
+  - Supplementary Data 4 (MOESM8; adonis per factor and compartment),
+    Supplementary Data 5 (MOESM9; richness tables), Supplementary Data 7
+    (MOESM11; random forests) and Supplementary Data 8 (MOESM12; Mantel
+    tests and correlograms), all small xlsx files.
+- **Files to produce** in `vignettes/articles/guide_coral_phylosymbiosis/`:
+  - `counts.rds`: integer matrix, **samples x OTUs**, the rarefied
+    (1,000-read) table, every sample type (corals, outgroups, water and
+    sediment), OTUs with at least one read kept. `saveRDS(version = 2)`.
+  - `metadata.csv`, one row per sample:
+    - `sample` (`#SampleID`, e.g. `E10.17.Gon.favu.1.20150629.T`);
+    - `colony` (`colony_name`; 230 colonies);
+    - `compartment`: `mucus`, `tissue`, `skeleton`, or `NA` (from
+      `tissue_compartment` M / T / S);
+    - `biological_matter` (`BiologicalMatter`: Coral Mucus, Coral
+      Tissue, Coral Skeleton, Whole Coral, Millepora ..., Zoanthid ...,
+      Environmental ...), the grouping of SD5 and Fig 1;
+    - `scleractinian` (TRUE/FALSE) and `outgroup` (`outgroup` y/n);
+    - `host_name`, `host_genus`, `family`, `complex_robust` (`complex`,
+      `robust`, `outgroup`);
+    - `mitotype` (`16S_tree_name`): the host-tree tip;
+    - `reef_name`, `latitude`, `longitude`, `depth_m`, `geographic_area`
+      (NE, W, SE, E), `expedition`, `date`;
+    - the trait and factor columns that SD4 tested and the article uses:
+      `functional_group` (`functional_group_sensu_darling`),
+      `growth_form` (`Growth form typical`), `turf_contact`
+      (`binary_turf_contact`), `disease_mean` (`oz_disease_mean`),
+      `colony_size` (`prop_Colony_maximum_GCMP_recorded`).
+  - `tree.nwk`: the microbial tree pruned to the OTUs in `counts`
+    (`ape::keep.tip()`), as written.
+  - `host_tree.nwk`: the host tree as is.
+  - `host_dist.csv`: the 46 x 46 cophenetic distances of the host tree
+    (`ape::cophenetic.phylo()`), first column `mitotype`.
+  - `alpha_published.csv`: `sample, observed_otus, pd_whole_tree,
+    chao1` from `alpha_rarefaction_1000_9.txt`, for exact checks.
+  - `mantel_published.csv`: Supplementary Data 8 as a long table
+    (`metric, compartment, class, lower, upper, r, p`; classes 1-11 and
+    `overall`).
+  - `adonis_published.csv`: Supplementary Data 4a (weighted UniFrac at
+    1,000 reads; `factor, compartment, r2, r2_adj, p, p_bonferroni`),
+    and the UniFrac (unweighted) and Bray-Curtis blocks if small.
+  - `prepare_data.r`.
+- **Filtering to match the paper:** already applied in the BIOM:
+  QIIME 1.9.1 open-reference 97% OTUs on Greengenes 13_8, PyNAST
+  failures, mitochondria and chloroplasts removed, rarefied to 1,000.
+  Subsets per analysis: Fig 1b and SI Note 4 use the 614 scleractinian
+  mucus, tissue and skeleton samples (no whole coral); SD5a compares
+  coral compartments with environmental samples; the Mantel tests use
+  each compartment's samples whose colony also has a tissue sample
+  (see step 6).
+- **Size budget:** the rarefied table has at most about 660 samples
+  with 1,000 reads each, so it is very sparse; as an integer matrix of
+  the OTUs present it may still be several MB, and the microbial tree
+  pruned to those OTUs a few MB more. Measure both. If over budget:
+  (a) drop environmental and outgroup samples not used by the article,
+  (b) store the counts as a sparse triplet table (`sample, feature,
+  count`, gzipped CSV) that the article turns into a matrix, or (c)
+  have the article download the BIOM at build time (then the article
+  needs an HDF5 reader, a dependency, so prefer (a) and (b)). Do not
+  drop rare OTUs: Faith's PD and unweighted UniFrac depend on them.
+- **Gotchas:**
+  - Host-tree tips are mitotypes, not species; several species share
+    one (e.g. `seq128` = *Porites cylindrica / lobata / heronensis*).
+    Join through `16S_tree_name`.
+  - The authors' Mantel host matrix is at **sample** level
+    (`paleotree::expandTaxonTree()` with terminal edges of 1e-4), so
+    samples of one mitotype are (almost) at distance 0. The article
+    builds it as `host_dist[mitotype_i, mitotype_j]`, which gives the
+    same Spearman ranks.
+  - Mucus and skeleton sample ids end in `.M` / `.S`; the authors
+    renamed them to `.T` and intersected with the tissue samples (step
+    6).
+  - Text inconsistencies: mean reads 13,664 (Results) against 13,644
+    (Methods, and the code); "999 permutations" against SD4 and SD8 P
+    values of 1e-4 (9,999 permutations); the Methods' correlogram
+    classes ("4 discrete + 7 even") against SD8's bounds (6 even
+    classes up to 0.24, then 5).
+  - `tissue_compartment` also has `not_applicable`, `Unknown`, `TS`
+    and `D` values.
+
+## Analysis chain
+
+1. **Sequencing summary (Results; SI Note 1).** 691 samples (227 mucus,
+   223 tissue, 230 skeleton, 11 reference) from 236 colonies of 32
+   scleractinian and 4 outgroup taxa at 21 sites; 9,441,738 reads,
+   median 14,010 per sample; 129,305 OTUs, 69 phyla, Proteobacteria
+   56.5%, Archaea 2%. Rarefied to 1,000 reads: 619 coral compartment
+   samples (614 in Fig 1b).
+   - mieco: `dim(counts)`, `plot_composition(counts, groups =
+     'biological_matter', data = meta)` at phylum level (collapse with
+     `rowsum()` over the taxonomy, if the prep keeps a `taxonomy.csv`;
+     add it if the article shows composition).
+   - Agreement: counts exact.
+
+2. **Richness and Faith's PD by compartment (Fig 1a, SI Note 3, SD5).**
+   Observed OTUs at 1,000 reads; ANOVA (df = 2, **F = 19.55**, P <
+   0.001) and Tukey: mucus **119.6 +- 6.8**, tissue **166.5 +- 11.1**,
+   skeleton **208.7 +- 11.9** (+- probably SE); skeleton 75% above
+   mucus (P < 0.001) and 25% above tissue (P = 0.010); mucus against
+   tissue P = 0.0015. QIIME's nonparametric t-tests
+   (`BiologicalMatter_stats.txt`): mucus-tissue t = -3.830, P = 0.0192;
+   mucus-skeleton t = -6.742, P = 0.0383; tissue-skeleton t = -2.628, P =
+   0.115.
+   - SD5a (from the same file, verified): mucus n = 212, mean
+     119.0235849, SD 96.9555160 (population SD); skeleton n = 212,
+     210.0518868, 170.4911389; tissue n = 203, 167.7487685, 155.9580938;
+     environmental n = 10, 681.1, 44.5656. Faith's PD means: mucus
+     19.2278, tissue 27.5299, skeleton 31.4253. The SI Note 3 means
+     (119.6, 166.5, 208.7) come from a different subset or iteration not
+     found in the repository.
+   - mieco:
+     ```r
+     rich <- alpha_div(counts, 'observed')
+     pd   <- alpha_div(counts, 'faith', tree = tree)
+     coral <- meta$compartment %in% c('mucus', 'tissue', 'skeleton')
+     alpha_lm(cbind(observed = rich, faith = pd)[coral, ],
+              groups = 'compartment', data = meta[coral, ],
+              pairwise = TRUE)
+     alpha_kruskal(..., pairwise = TRUE, posthoc = 'dunn')  # better practice
+     plot_box(...)
+     ```
+   - Agreement: per-sample values exact against `alpha_published.csv`
+     (same rarefied table; check that `faith()` matches QIIME's
+     `PD_whole_tree` on an unrooted FastTree: root with
+     `root_midpoint()` only if mieco requires a rooted tree, and note
+     any difference); the SD5a means exact; the SI Note 3 ANOVA
+     approximate (its subset is unknown). The SD4b robustness checks at
+     5,000-20,000 reads need the unrarefied table (not prepared).
+
+3. **Compartments differ in composition (Fig 1b, SI Note 4).**
+   Unweighted UniFrac PCoA of the 614 scleractinian samples; adonis
+   `dist ~ BiologicalMatter`, 999 permutations (QIIME
+   `compare_categories.py`).
+   - Published: unweighted UniFrac R2 = **0.028**, P < 0.001; PCoA axes
+     8.9%, 4.3%, 2.1%. From the authors' notebook (total df 613):
+     Bray-Curtis F 11.104, R2 **0.03507**; weighted UniFrac F 19.656, R2
+     **0.06045**; unweighted UniFrac F 8.8889, R2 **0.02827**; all P =
+     0.000999.
+   - mieco: `uu <- unweighted_unifrac(counts[s614, ], tree = tree)`,
+     likewise `weighted_unifrac()` and `bray()`; `permanova(uu,
+     'compartment', data = meta[s614, ])`; `permdisp(uu, 'compartment',
+     ...)` (guide extra: richer compartments are also more dispersed);
+     `plot_scatter(pcoa(uu), groups = 'compartment', data = ...)`.
+   - Agreement: R2 and F exact (same table and tree), P seed-like.
+
+4. **Host and environmental factors per compartment (Fig 1c, Supp Fig
+   3, SI Notes 9-12, SD4).** One adonis per factor and compartment
+   (samples with "Unknown" values dropped), weighted and unweighted
+   UniFrac and Bray-Curtis; adjusted R2 = 1 - (1 - R2)(n - 1)/(n - df -
+   1); Bonferroni over 108 tests (36 factors x 3 compartments); n =
+   207 mucus, 199 tissue, 208 skeleton.
+   - Published (SD4a, weighted UniFrac, raw R2 [adjusted R2]):
+     `host_name` mucus 0.3681 [0.1547], skeleton 0.4397 [0.242], tissue
+     0.4818 [0.302], all P = 0.0001; `host_genus` 0.2494 [0.1214], 0.3341
+     [0.2212], 0.3852 [0.2755]; `reef_name` 0.2094, 0.1625, 0.1849;
+     `latitude` 0.04512, 0.0207, 0.01834; `complex_robust` 0.00848 (P
+     0.0511), 0.02586 (Bonferroni P 0.0108), 0.01354 (P 0.0019);
+     `colony_size` 0.00733, 0.02174 (Bonferroni P 0.0324), 0.01419. Text:
+     host species raw R2 0.37-0.48 (adjusted 0.15-0.24), reef 0.16-0.20;
+     season (Lizard Island subset only) mucus 0.108, tissue 0.033,
+     skeleton 0.039.
+   - mieco: a loop of `permanova(dm_c, factor, data = meta_c,
+     permutations = 9999)` over factors and compartments; adjusted R2 by
+     the formula; `p.adjust(..., 'bonferroni')`; `plot_dotchart()` or a
+     base bar chart of adjusted R2 (Fig 1c). Guide extra: one model with
+     host and site together, `permanova(dm_c, ~ reef_name + host_name,
+     data = meta_c, by = 'margin')`, since host species and reef are
+     partly confounded.
+   - Agreement: R2 exact, P seed-like (compare with
+     `adonis_published.csv`).
+
+5. **Random forests (SD7; QIIME `supervised_classification.py`, 500
+   trees, genus-level features).**
+   - Published: compartment from genera **74.3%** accuracy (2.58-fold
+     better than baseline); tissue predicts host genus 34% (1.35x);
+     tissue predicts vertical transmission of *Symbiodinium* 86%
+     (3.41x); mucus predicts turf contact 82% (2.14x); mucus predicts
+     location 53% (1.46x); `geographic_area` from mucus genera 0.72
+     (1.8x).
+   - mieco: `random_forest(genus_table[coral, ], y = 'compartment', data
+     = meta[coral, ], n_trees = 500)`; `oob_accuracy` and `plot_roc()`.
+     Needs a genus table: add `taxonomy.csv` (Greengenes ranks from the
+     BIOM's observation metadata) to the prep if this step is kept.
+   - Agreement: approximate (QIIME 1 used scikit-learn's or R's forest
+     with its own error estimate; different random draws).
+
+6. **Phylosymbiosis: Mantel tests (main text, Supp Fig 4a-b, SD8).**
+   Per compartment: Spearman Mantel between the microbiome distances
+   (Bray-Curtis and weighted UniFrac from the rarefied table of all
+   samples, filtered to the compartment, outgroup cnidarians included)
+   and the host cophenetic distances; 9,999 permutations. Only samples
+   whose colony has a tissue sample enter (ids renamed `.M`/`.S` to
+   `.T` and intersected with the tissue-based host matrix).
+   - Published (SD8, overall): Bray-Curtis r mucus **0.02** (P 0.18),
+     tissue **0.16** (P 0.0001), skeleton **0.18** (P 0.0001); weighted
+     UniFrac r mucus **-0.007** (P 0.59), tissue **-0.001** (P 0.5),
+     skeleton **0.07** (P 0.007).
+   - mieco:
+     ```r
+     host <- as.matrix(read.csv(file.path('guide_coral_phylosymbiosis',
+               'host_dist.csv'), row.names = 'mitotype', check.names = FALSE))
+     m    <- meta$compartment == 'tissue' & keep   # keep: the intersection
+     h    <- host[meta$mitotype[m], meta$mitotype[m]]
+     dimnames(h) <- list(rownames(meta)[m], rownames(meta)[m])  # sample ids
+     hd   <- as.dist(h)
+     mantel(bray(counts[m, ]), hd, method = 'spearman', permutations = 9999)
+     mantel(weighted_unifrac(counts[m, ], tree = tree), hd,
+            method = 'spearman', permutations = 9999)
+     ```
+   - Agreement: r exact once the sample sets match the authors' (the
+     intersection rule above; the per-compartment n is not stated, so
+     the article reports its n); P seed-like. The distances are computed
+     on the compartment's samples only, which equals filtering the
+     all-sample matrix.
+
+7. **Phylosymbiosis by distance class: Mantel correlograms (Supp Fig 4a,
+   SD8).** `vegan::mantel.correlog(micro, phy, break.pts, cutoff = FALSE,
+   nperm = 9999, r.type = 'spearman')`, progressive Holm correction.
+   Class bounds (SD8): <0.04, 0.04-0.08, 0.08-0.12, 0.12-0.16,
+   0.16-0.20, 0.20-0.24, 0.24-0.35, 0.35-0.44, 0.44-0.51, 0.51-0.58,
+   >0.58.
+   - Published r (P), Bray-Curtis, mucus / tissue / skeleton:
+     class 1 (<0.04) **0.0791 (1e-4) / 0.1739 (1e-4) / 0.1385 (1e-4)**;
+     class 2 -0.0444 (0.0073) / 0.0245 (0.0637) / 0.0555 (0.0008);
+     class 3 -0.0084 (0.3416) / 0.0574 (0.0006) / 0.1019 (0.0003);
+     class 4 0.0226 (0.365) / 0.0572 (0.0034) / 0.0730 (0.0004);
+     class 5 0.0417 (0.1626) / -0.0430 (0.0396) / -0.0708 (0.0014);
+     class 6 0.0010 (0.6832) / 0.0279 (0.1298) / 0.0113 (0.3397);
+     class 7 -0.0211 (0.6988) / -0.0061 (0.3683) / -0.0121 (0.5296);
+     class 8 0.0094 (0.8735) / -0.0801 (0.0008) / -0.1046 (0.0008);
+     class 9 0.0109 (1) / 0.0411 (0.3894) / 0.0012 (0.7944);
+     class 10 -0.0329 (1) / -0.0219 (0.5226) / -0.0136 (1);
+     class 11 (>0.58) -0.1241 (0.0828) / -0.1501 (0.0018) / -0.0489
+     (0.545).
+     Weighted UniFrac: class 1 **0.0793 / 0.1328 / 0.1362** (all P 1e-4);
+     class 2 -0.0383 (0.0212) / -0.0405 (0.0257) / 0.0431 (0.0108);
+     class 3 -0.0537 (0.0084) / -0.0270 (0.1145) / 0.0357 (0.0376);
+     class 4 -0.0026 (0.4641) / -0.0229 (0.229) / -0.0715 (0.0036);
+     class 5 0.0640 (0.0168) / 0.0311 (0.3435) / 0.0178 (0.2359);
+     class 6 -0.0241 (0.447) / -0.0815 (0.079) / -0.0699 (0.0432);
+     class 7 -0.0219 (0.4992) / -0.0387 (0.2812) / 0.0035 (0.4718);
+     class 8 0.0299 (0.1424) / -0.0114 (0.458) / -0.0458 (0.0204);
+     class 9 -0.0248 (0.6705) / 0.0474 (0.5725) / -0.0119 (0.7616);
+     class 10 -0.0141 (0.894) / 0.0113 (0.7476) / -0.0371 (0.8248);
+     class 11 -0.0748 (0.4134) / 0.0114 (0.9345) / 0.0295 (1).
+     (P values are Holm-adjusted, progressive.)
+   - mieco: `mantel_correlogram(bray(counts[m, ]), hd, breaks = c(0,
+     0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.35, 0.44, 0.51, 0.58, Inf),
+     cutoff = FALSE, method = 'spearman', permutations = 9999)` (defaults
+     `p_adjust = 'holm'`, `progressive = TRUE` match vegan), then
+     `plot_correlogram()`. The first break must sit below 0 or at 0 so
+     that same-mitotype pairs (distance 0) fall in class 1; check how
+     the authors' breaks treat them.
+   - Agreement: r exact with the same samples and breaks; P seed-like.
+
+8. **Phylogenetic signal of richness (Supp Fig 4c).** phylosignal 1.1
+   `phyloCorrelogram()` of observed OTUs on the host tree, per
+   compartment, at species (mitotype mean) and sample level.
+   - Published: qualitative only. The lower 95% CI of Moran's I is above
+     0 at the smallest phylogenetic distances and below 0 at about
+     0.2-0.25 (between families), consistently in mucus, tissue and
+     skeleton. No Pagel's lambda, Blomberg's K or PGLS is reported.
+   - mieco (approximate; optional prerequisite): per compartment, the
+     mean richness per mitotype, then for each distance class a 0/1
+     weight matrix `w <- (host >= lo & host < hi) * 1` and
+     `moran_i(rich_by_mitotype, space = w, permutations = 999)`; plot
+     I against class midpoints. A global test: `moran_i(x, space = 1 /
+     host)` (inverse-distance weights, Gittleman and Kot 1990).
+   - Agreement: approximate (phylosignal weights distances with a
+     smooth kernel; mieco's correlogram here uses discrete classes).
+
+9. **Not reproduced: richness against latitude and colony size (Fig 2,
+   SD6c-d), genus-level host identity against phylogeny (SD6b), and
+   cophylogeny (Fig 3-4).** All are Bayesian phylogenetic GLMMs
+   (MCMC.OTU, MCMCglmm). Record the published headline numbers so the
+   article can state them:
+   - Richness against latitude, pMCMC: mucus 0.0018, tissue 0.0004,
+     skeleton 0.468 (effects 0.026, 0.035, 0.007); against relative
+     colony size: mucus 0.86, tissue 0.0008, skeleton 0.02 (effects
+     0.028, -0.591, -0.392).
+   - SD6b: host identity affects 273 of 366 mucus genera (74.6%), 278 of
+     446 tissue genera (62.3%) and 322 of 494 skeleton genera; host
+     phylogeny 5 (1.37%), 14 (3.14%) and 22 (4.45%). The text's 1.6% and
+     4.9% do not match SD6b.
+   - Cophylogeny (ICC 95% lower bounds): Endozoicomonaceae in tissue
+     0.20 and mucus 0.17; Clostridiaceae in skeleton 0.06; unclassified
+     Myxococcales in skeleton 0.29; unclassified Kiloniellales in tissue
+     0.03. Host identity x bacterial phylogeny was significant in 19 of
+     25 families; bacterial identity x host phylogeny in none.
+   - mieco stand-in for the first item only (guide extra, clearly
+     labelled as a different model): `alpha_lm(rich[c], ~ latitude +
+     colony_size + (1 | host_name), data = meta[c, ])` per compartment.
+
+Guide extras:
+
+10. **Partial Mantel against geography (guide extra).** Host species
+    are not spread evenly over reefs, so phylosymbiosis can be confounded
+    with site. `geo <- great-circle distances from latitude and
+    longitude` (base R haversine), then `mantel_partial(bray(counts[m,
+    ]), hd, given = geo, method = 'spearman', permutations = 9999)`.
+    Also `mantel(dm, hd, strata = 'reef_name', data = meta[m, ])`
+    (permute within reefs).
+
+11. **Unweighted UniFrac and Jaccard in the Mantel tests (guide extra).**
+    The authors computed four metrics (`12_coev_beta_div_params.txt`:
+    weighted and unweighted UniFrac, Bray-Curtis, binary Jaccard) but
+    published two; show all four, because the presence-absence metrics
+    respond to rare, host-specific taxa.
+
+12. **Microbial phylogenetic structure per compartment (guide extra,
+    optional).** `mpd_ses(counts[coral, ], tree = tree)` (NRI) by
+    compartment: is the skeleton community phylogenetically clustered?
+
+## Article outline
+
+1. **What the data answer.** Do more closely related corals host more
+   similar bacteria (phylosymbiosis), and does that differ between the
+   mucus, tissue and skeleton? The GCMP Australia design (21 sites, 236
+   colonies, three compartments per colony) and what phylosymbiosis does
+   and does not imply (it is not co-speciation; cophylogeny is a
+   separate, model-based question this guide leaves out).
+2. **Loading the data.** The rarefied table, metadata, microbial tree,
+   host tree and host distance matrix; why the rarefied table is used as
+   published (the paper's own draw) and what averaging over draws would
+   add if the unrarefied table were available.
+3. **Diversity by compartment.** Step 2: observed OTUs and Faith's PD,
+   SD5 reproduced exactly; ANOVA and Kruskal-Wallis with Dunn.
+4. **Composition by compartment.** Step 3: three metrics, PERMANOVA,
+   PERMDISP (the better practice the paper skipped).
+5. **What structures each compartment.** Step 4: host against reef
+   against latitude, adjusted R2, Bonferroni; one joint model beside the
+   per-factor tests.
+6. **Phylosymbiosis.** Steps 6-7: building the sample-level host
+   distance matrix from the host tree, Spearman Mantel per compartment,
+   correlograms, and why tissue and skeleton show it in Bray-Curtis but
+   barely in weighted UniFrac.
+7. **Is it geography?** Step 10: partial Mantel and within-reef
+   permutations.
+8. **Does diversity itself carry a phylogenetic signal?** Step 8, with
+   the caveats on Moran's I correlograms.
+9. **Prediction.** Step 5, briefly (optional).
+10. **What this guide does not reproduce.** Step 9: the Bayesian GLMMs
+    and cophylogeny, with the published numbers and references, and
+    ParaFit / PACo as the distance-based alternatives (not in mieco).
+11. **What matched and what did not.** A comparison table.
+
+## Open questions for the user
+
+- **Data licence.** figshare's API shows no licence, and the GitHub
+  repository has none. Should the data session check the figshare page
+  (and, if it shows none, should someone write to the authors), or
+  should the article download the files at build time? Building at
+  build time needs an HDF5 BIOM reader, which mieco does not have.
+- **Size.** The rarefied table plus the pruned microbial tree may exceed
+  ~5 MB. Accept a sparse triplet CSV, or drop non-coral samples?
+- **Cophylogeny.** Is a phylosymbiosis-only guide acceptable, or should
+  ParaFit / PACo be planned (a new TODO item with a demand count) so a
+  later version can add a distance-based cophylogeny test, which the
+  paper itself did not use?
+- **Patristic distances.** Should item 119's patristic distance helper
+  be split out (a small exported function) so the article needs no
+  precomputed `host_dist.csv`?
