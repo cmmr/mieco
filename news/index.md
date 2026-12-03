@@ -90,6 +90,24 @@
     [`?mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
     maps which functions make and take each kind.
   - New
+    [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+    describes every exported function and
+    [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method for
+    other programs, such as a web interface: what it returns, and for
+    each argument its type, a one-sentence description (from the help
+    page), its default, whether `NULL` is allowed and what it means, its
+    choices (a method’s or metric’s are its registry’s rows), its
+    limits, and where data-dependent choices come from (columns of
+    `data`, levels of `groups`, features). Model formulas are described
+    by the parts a form can build: fixed terms, interactions, splines,
+    random intercepts and slopes, and `Condition()` terms. New
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    checks a request against it without running the function, and
+    returns the arguments as the function would read them (a method’s
+    name as its id, a model’s parts as its formula). The full test suite
+    fails when an export, an argument, a default, a choice or a limit
+    drifts from the description.
+  - New
     [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
     returns the same six columns (`metric`, `comparison`, `effect`,
     `statistic`, `p_value`, `p_adjusted`) from any test of alpha

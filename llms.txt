@@ -1453,6 +1453,10 @@ Tools for programmatic access and configuration.
 - [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   : Find and Browse the Wrappers and Their Methods
+- [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+  : Describe mieco's Functions for Other Programs
+- [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  : Check a Request Against mieco's Function Descriptions
 - [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
   [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
   mieco's Functions Fit Together
