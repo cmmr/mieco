@@ -138,13 +138,9 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
-balances in compositional data analysis. \emph{Mathematical Geology}, 37,
-795–828.
+Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their balances in compositional data analysis. \emph{Mathematical Geology}, 37, 795–828. \doi{10.1007/s11004-005-7381-9}
 
-Rivera-Pinto, J., Egozcue, J. J., Pawlowsky-Glahn, V., et al. (2018).
-Balances: a new perspective for microbiome analysis. \emph{mSystems}, 3,
-e00053-18.
+Rivera-Pinto, J., Egozcue, J. J., Pawlowsky-Glahn, V., et al. (2018). Balances: a new perspective for microbiome analysis. \emph{mSystems}, 3, e00053-18.
 }
 \seealso{
 \code{\link[=log_ratio]{log_ratio()}} for the ratio of sums; \code{\link[=ilr]{ilr()}} for all the

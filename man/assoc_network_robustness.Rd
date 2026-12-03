@@ -157,16 +157,11 @@ recomputed as nodes are removed).
 
 }
 \references{
-Montesinos-Navarro, A., Hiraldo, F., Tella, J. L., & Blanco, G. (2017).
-Network structure embracing mutualism–antagonism continuums increases
-community robustness. \emph{Nature Ecology & Evolution}, 1, 1661–1669.
+Montesinos-Navarro, A., Hiraldo, F., Tella, J. L., & Blanco, G. (2017). Network structure embracing mutualism–antagonism continuums increases community robustness. \emph{Nature Ecology & Evolution}, 1, 1661–1669.
 
-Wu, J., Barahona, M., Tan, Y.-J., & Deng, H.-Z. (2010). Natural
-connectivity of complex networks. \emph{Chinese Physics Letters}, 27, 078902.
+Wu, J., Barahona, M., Tan, Y.-J., & Deng, H.-Z. (2010). Natural connectivity of complex networks. \emph{Chinese Physics Letters}, 27, 078902.
 
-Yuan, M. M., Guo, X., Wu, L., Zhang, Y., Xiao, N., Ning, D., et al.
-(2021). Climate warming enhances microbial network complexity and
-stability. \emph{Nature Climate Change}, 11, 343–348.
+Yuan, M. M., Guo, X., Wu, L., Zhang, Y., Xiao, N., Ning, D., et al. (2021). Climate warming enhances microbial network complexity and stability. \emph{Nature Climate Change}, 11, 343–348.
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_vulnerability]{assoc_network_vulnerability()}}.

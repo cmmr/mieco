@@ -2,7 +2,7 @@
 # list_norms() and match_norm(): the registry of `norm` choices.
 
 df <- list_norms()
-expect_identical(names(df), c('id', 'name', 'kind', 'pseudocount', 'dense'))
+expect_identical(names(df), c('id', 'name', 'kind', 'pseudocount', 'dense', METHOD_INFO_COLS))
 expect_identical(sort(df$id), sort(mieco:::NORM_NAMES))
 expect_false(anyDuplicated(df$id) > 0)
 expect_identical(list_norms('id', kind = 'size_factor'), names(mieco:::SF_NORM_LABELS))

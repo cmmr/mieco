@@ -96,10 +96,7 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Palarea-Albaladejo, J., & Martín-Fernández, J. A. (2015). zCompositions
-— R package for multivariate imputation of left-censored data under a
-compositional approach. \emph{Chemometrics and Intelligent Laboratory
-Systems}, 143, 85–96. \doi{10.1016/j.chemolab.2015.02.019}
+Palarea-Albaladejo, J., & Martín-Fernández, J. A. (2015). zCompositions — R package for multivariate imputation of left-censored data under a compositional approach. \emph{Chemometrics and Intelligent Laboratory Systems}, 143, 85–96. \doi{10.1016/j.chemolab.2015.02.019}
 }
 \seealso{
 \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=structural_zeros]{structural_zeros()}}, \code{\link[=variation_array]{variation_array()}}.

@@ -149,14 +149,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Mandal, S., Van Treuren, W., White, R. A., Eggesbø, M., Knight, R., &
-#' Peddada, S. D. (2015). Analysis of composition of microbiomes: a novel
-#' method for studying microbial composition. *Microbial Ecology in Health
-#' and Disease*, 26, 27663.
-#'
-#' Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of
-#' microbiome data in the presence of excess zeros. *Frontiers in
-#' Microbiology*, 8, 2114.
+#' `r mieco_refs('mandal2015', 'kaul2017')`
 #'
 #' @seealso [replace_zeros()], [vlr()], [simper()].
 #'

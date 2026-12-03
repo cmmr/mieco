@@ -178,23 +178,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Ling, W., Lu, J., Zhao, N., Lulla, A., Plantinga, A. M., Fu, W., Zhang,
-#' A., Liu, H., Song, H., Li, Z., Chen, J., Randolph, T. W., Koay, W. L. A.,
-#' White, J. R., Launer, L. J., Fodor, A. A., Meyer, K. A., & Wu, M. C.
-#' (2022). Batch effects removal for microbiome data via conditional
-#' quantile regression. *Nature Communications*, 13, 5418.
-#' \doi{10.1038/s41467-022-33071-9}
-#'
-#' Koenker, R., & Bassett, G. (1978). Regression quantiles.
-#' *Econometrica*, 46, 33–50. \doi{10.2307/1913643}
-#'
-#' Machado, J. A. F., & Santos Silva, J. M. C. (2005). Quantiles for counts.
-#' *Journal of the American Statistical Association*, 100, 1226–1237.
-#' \doi{10.1198/016214505000000330}
-#'
-#' Zou, H., & Yuan, M. (2008). Composite quantile regression and the oracle
-#' model selection theory. *The Annals of Statistics*, 36, 1108–1126.
-#' \doi{10.1214/07-AOS507}
+#' `r mieco_refs('ling2022', 'koenker1978', 'machado2005', 'zou2008')`
 #'
 #' @seealso [conqur_tune()]; [batch_correct()]; [mmuphin()],
 #'   [combat_seq()]; [plot.mieco_batch()].
@@ -297,12 +281,7 @@ conqur <- function (
 #' as a data frame.
 #'
 #' @references
-#' Ling, W., Lu, J., Zhao, N., Lulla, A., Plantinga, A. M., Fu, W., Zhang,
-#' A., Liu, H., Song, H., Li, Z., Chen, J., Randolph, T. W., Koay, W. L. A.,
-#' White, J. R., Launer, L. J., Fodor, A. A., Meyer, K. A., & Wu, M. C.
-#' (2022). Batch effects removal for microbiome data via conditional
-#' quantile regression. *Nature Communications*, 13, 5418.
-#' \doi{10.1038/s41467-022-33071-9}
+#' `r mieco_refs('ling2022')`
 #'
 #' @seealso [conqur()]
 #'

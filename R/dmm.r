@@ -157,17 +157,7 @@
 #' DirichletMultinomial calls this model `dmn()`.
 #'
 #' @references
-#' Holmes, I., Harris, K., & Quince, C. (2012). Dirichlet multinomial
-#' mixtures: generative models for microbial metagenomics. *PLoS ONE*, 7,
-#' e30126. \doi{10.1371/journal.pone.0030126}
-#'
-#' Ding, T., & Schloss, P. D. (2014). Dynamics and associations of microbial
-#' community types across the human body. *Nature*, 509, 357-360.
-#' \doi{10.1038/nature13178}
-#'
-#' Arthur, D., & Vassilvitskii, S. (2007). k-means++: the advantages of
-#' careful seeding. *Proceedings of the 18th ACM-SIAM Symposium on Discrete
-#' Algorithms*, 1027-1035.
+#' `r mieco_refs('holmes2012', 'ding2014', 'arthur2007')`
 #'
 #' @family community types
 #' @seealso [mieco_types], [plot.mieco_types()], [enterotype()]

@@ -283,16 +283,8 @@ beta_div <- function (
 #'   Costea et al. (2014) for the impact on community clustering.
 #' 
 #' @references
-#' Aitchison, J. (1986). The statistical analysis of compositional data. Chapman and Hall. \doi{10.1002/bimj.4710300705}
-#' 
-#' Aitchison, J. (1982). The statistical analysis of compositional data. *Journal of the Royal Statistical Society: Series B (Methodological)*, 44(2), 139-160. \doi{10.1111/j.2517-6161.1982.tb01195.x}
-#' 
-#' Costea, P. I., Zeller, G., Sunagawa, S., & Bork, P. (2014). A fair comparison. *Nature Methods*, 11(4), 359. \doi{10.1038/nmeth.2897}
-#' 
-#' Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J. (2017). Microbiome datasets are compositional: and this is not optional. *Frontiers in Microbiology*, 8, 2224. \doi{10.3389/fmicb.2017.02224}
-#' 
-#' Kaul, A., Mandal, S., Davidov, O., & Peddada, S. D. (2017). Analysis of microbiome data in the presence of excess zeros. *Frontiers in Microbiology*, 8, 2114. \doi{10.3389/fmicb.2017.02114}
-#' 
+#' `r mieco_refs('aitchison1986', 'aitchison1982', 'costea2014', 'gloor2017', 'kaul2017')`
+#'
 #' @export
 #' @examples
 #'     aitchison(ex_counts, pseudocount = 1)
@@ -331,8 +323,8 @@ aitchison <- function (counts, margin = 1L, pseudocount = NULL, pairs = NULL, cl
 #' ```
 #' 
 #' @references
-#' Bhattacharyya, A. (1943). On a measure of divergence between two statistical populations defined by their probability distributions. *Bulletin of the Calcutta Mathematical Society*, 35, 99-109.
-#' 
+#' `r mieco_refs('bhattacharyya1943')`
+#'
 #' @export
 #' @examples
 #'     bhattacharyya(ex_counts)
@@ -371,8 +363,8 @@ bhattacharyya <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' ```
 #' 
 #' @references
-#' Bray, J. R., & Curtis, J. T. (1957). An ordination of the upland forest communities of southern Wisconsin. *Ecological Monographs*, 27(4), 325-349. \doi{10.2307/1942268}
-#' 
+#' `r mieco_refs('bray1957')`
+#'
 #' @export
 #' @examples
 #'     bray(ex_counts)
@@ -409,8 +401,8 @@ bray <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs 
 #' ```
 #' 
 #' @references
-#' Lance, G. N., & Williams, W. T. (1966). Computer programs for hierarchical polythetic classification ("similarity analyses"). *The Computer Journal*, 9(1), 60-64. \doi{10.1093/comjnl/9.1.60}
-#' 
+#' `r mieco_refs('lance1966')`
+#'
 #' @export
 #' @examples
 #'     canberra(ex_counts)
@@ -446,8 +438,8 @@ canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pa
 #' ```
 #' 
 #' @references
-#' Cantrell, C. D. (2000). Modern mathematical methods for physicists and engineers. Cambridge University Press.
-#' 
+#' `r mieco_refs('cantrell2000')`
+#'
 #' @export
 #' @examples
 #'     chebyshev(ex_counts)
@@ -483,8 +475,8 @@ chebyshev <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' ```
 #' 
 #' @references
-#' Orlóci, L. (1967). An agglomerative method for classification of plant communities. *Journal of Ecology*, 55(1), 193-206. \doi{10.2307/2257725}
-#' 
+#' `r mieco_refs('orloci1967')`
+#'
 #' @export
 #' @examples
 #'     chord(ex_counts)
@@ -523,8 +515,8 @@ chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpu
 #' ```
 #' 
 #' @references
-#' Clark, P. J. (1952). An extension of the coefficient of divergence for use with multiple characters. *Copeia*, 1952(2), 61-64. \doi{10.2307/1438598}
-#' 
+#' `r mieco_refs('clark1952')`
+#'
 #' @export
 #' @examples
 #'     clark(ex_counts)
@@ -562,8 +554,8 @@ clark <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs
 #' ```
 #' 
 #' @references
-#' Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. *International Journal of Mathematical Models and Methods in Applied Sciences*, 1(4), 300–307.
-#' 
+#' `r mieco_refs('cha2007')`
+#'
 #' @export
 #' @examples
 #'     divergence(ex_counts)
@@ -602,8 +594,8 @@ divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' ```
 #' 
 #' @references
-#' Legendre, P., & Legendre, L. (2012). Numerical ecology. Elsevier.
-#' 
+#' `r mieco_refs('legendre2012')`
+#'
 #' @export
 #' @examples
 #'     euclidean(ex_counts)
@@ -643,8 +635,8 @@ euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' ```
 #' 
 #' @references
-#' Gower, J. C. (1971). A general coefficient of similarity and some of its properties. *Biometrics*, 27(4), 857-871. \doi{10.2307/2528823}
-#' 
+#' `r mieco_refs('gower1971')`
+#'
 #' @export
 #' @examples
 #'     gower(ex_counts)
@@ -684,9 +676,7 @@ gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs
 #' ```
 #' 
 #' @references
-#' Rao, C. R. (1995). A review of canonical coordinates and an alternative to correspondence analysis using Hellinger distance. *Qüestiió*, 19, 23-63.
-#' 
-#' Hellinger, E. (1909). Neue Begründung der Theorie quadratischer Formen von unendlichvielen Veränderlichen. *Journal für die reine und angewandte Mathematik*, 136, 210–271. \doi{10.1515/crll.1909.136.210}
+#' `r mieco_refs('rao1995', 'hellinger1909')`
 #'
 #' @export
 #' @examples
@@ -729,8 +719,8 @@ hellinger <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n
 #' ```
 #' 
 #' @references
-#' Horn, H. S. (1966). Measurement of "overlap" in comparative ecological studies. *The American Naturalist*, 100(914), 419-424. \doi{10.1086/282436}
-#' 
+#' `r mieco_refs('horn1966')`
+#'
 #' @export
 #' @examples
 #'     horn(ex_counts)
@@ -767,8 +757,8 @@ horn <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs 
 #' ```
 #' 
 #' @references
-#' Endres, D. M., & Schindelin, J. E. (2003). A new metric for probability distributions. *IEEE Transactions on Information Theory*, 49(7), 1858-1860. \doi{10.1109/TIT.2003.813506}
-#' 
+#' `r mieco_refs('endres2003')`
+#'
 #' @export
 #' @examples
 #'     jensen(ex_counts)
@@ -809,8 +799,8 @@ jensen <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' ```
 #' 
 #' @references
-#' Lin, J. (1991). Divergence measures based on the Shannon entropy. *IEEE Transactions on Information Theory*, 37(1), 145-151. \doi{10.1109/18.61115}
-#' 
+#' `r mieco_refs('lin1991')`
+#'
 #' @export
 #' @examples
 #'     jsd(ex_counts)
@@ -849,8 +839,8 @@ jsd <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus(
 #' ```
 #' 
 #' @references
-#' Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. *International Journal of Mathematical Models and Methods in Applied Sciences*, 1(4), 300–307.
-#' 
+#' `r mieco_refs('cha2007')`
+#'
 #' @export
 #' @examples
 #'     lorentzian(ex_counts)
@@ -887,8 +877,8 @@ lorentzian <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' ```
 #' 
 #' @references
-#' Krause, E. F. (1987). Taxicab geometry: An adventure in non-Euclidean geometry. Dover Publications.
-#' 
+#' `r mieco_refs('krause1987')`
+#'
 #' @export
 #' @examples
 #'     manhattan(ex_counts)
@@ -925,8 +915,8 @@ manhattan <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' ```
 #' 
 #' @references
-#' Matusita, K. (1955). Decision rules, based on the distance, for problems of fit, two samples, and estimation. *The Annals of Mathematical Statistics*, 26(4), 631-640. \doi{10.1214/aoms/1177728422}
-#' 
+#' `r mieco_refs('matusita1955')`
+#'
 #' @export
 #' @examples
 #'     matusita(ex_counts)
@@ -979,9 +969,7 @@ matusita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' ```
 #' 
 #' @references
-#' Deza, M. M., & Deza, E. (2009). Encyclopedia of distances. Springer.
-#' 
-#' Minkowski, H. (1896). *Geometrie der Zahlen*. Teubner.
+#' `r mieco_refs('deza2009', 'minkowski1896')`
 #'
 #' @export
 #' @examples
@@ -1022,8 +1010,8 @@ minkowski <- function (counts, margin = 1L, power = 1.5, norm = 'none', pseudoco
 #' ```
 #' 
 #' @references
-#' Morisita, M. (1959). Measuring of interspecific association and similarity between communities. *Memoirs of the Faculty of Science, Kyushu University, Series E (Biology)*, 3, 65-80.
-#' 
+#' `r mieco_refs('morisita1959')`
+#'
 #' @export
 #' @examples
 #'     morisita(ex_counts)
@@ -1064,8 +1052,8 @@ morisita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' ```
 #' 
 #' @references
-#' Motyka, J. (1947). O celach i metodach badan geobotanicznych. *Annales Universitatis Mariae Curie-Sklodowska, Sectio C*, 3, 1-168.
-#' 
+#' `r mieco_refs('motyka1947')`
+#'
 #' @export
 #' @examples
 #'     motyka(ex_counts)
@@ -1102,8 +1090,8 @@ motyka <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pair
 #' ```
 #' 
 #' @references
-#' Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. *International Journal of Mathematical Models and Methods in Applied Sciences*, 1(4), 300–307.
-#' 
+#' `r mieco_refs('cha2007')`
+#'
 #' @export
 #' @examples
 #'     psym_chisq(ex_counts)
@@ -1157,10 +1145,8 @@ psym_chisq <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = 
 #' [beta_div_rarefied()] for a rarefied alternative.
 #' 
 #' @references
-#' Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., and Zengler, K. (2019). A novel sparse compositional technique reveals microbial perturbations. *mSystems*, 4(1), e00016-19. \doi{10.1128/mSystems.00016-19}
-#' 
-#' Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data analysis methods at controlling for uneven sequencing effort. *mSystems*, 11, e00930-26. \doi{10.1128/msystems.00930-26}
-#' 
+#' `r mieco_refs('martino2019a', 'schloss2026')`
+#'
 #' @export
 #' @examples
 #'     robust_aitchison(ex_counts)
@@ -1205,8 +1191,8 @@ robust_aitchison <- function (counts, margin = 1L, pairs = NULL, clust = NULL, c
 #' `vegdist(x, "jaccard", binary = TRUE)`.
 #' 
 #' @references
-#' Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. *International Journal of Mathematical Models and Methods in Applied Sciences*, 1(4), 300–307.
-#' 
+#' `r mieco_refs('cha2007')`
+#'
 #' @export
 #' @examples
 #'     soergel(ex_counts)
@@ -1243,8 +1229,8 @@ soergel <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pai
 #' ```
 #' 
 #' @references
-#' Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. *International Journal of Mathematical Models and Methods in Applied Sciences*, 1(4), 300–307.
-#' 
+#' `r mieco_refs('cha2007')`
+#'
 #' @export
 #' @examples
 #'     squared_chisq(ex_counts)
@@ -1283,8 +1269,8 @@ squared_chisq <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' ```
 #' 
 #' @references
-#' Legendre, P., & Legendre, L. (2012). Numerical ecology. Elsevier.
-#' 
+#' `r mieco_refs('legendre2012')`
+#'
 #' @export
 #' @examples
 #'     squared_chord(ex_counts)
@@ -1323,8 +1309,8 @@ squared_chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' ```
 #' 
 #' @references
-#' Legendre, P., & Legendre, L. (2012). Numerical ecology. Elsevier.
-#' 
+#' `r mieco_refs('legendre2012')`
+#'
 #' @export
 #' @examples
 #'     squared_euclidean(ex_counts)
@@ -1364,8 +1350,8 @@ squared_euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount =
 #' ```
 #' 
 #' @references
-#' Topsoe, F. (2000). Some inequalities for information divergence and related measures of discrimination. *IEEE Transactions on Information Theory*, 46(4), 1602-1609. \doi{10.1109/18.850703}
-#' 
+#' `r mieco_refs('topsoe2000')`
+#'
 #' @export
 #' @examples
 #'     topsoe(ex_counts)
@@ -1406,8 +1392,8 @@ topsoe <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' ```
 #' 
 #' @references
-#' Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. *International Journal of Mathematical Models and Methods in Applied Sciences*, 1(4), 300–307.
-#' 
+#' `r mieco_refs('cha2007')`
+#'
 #' @export
 #' @examples
 #'     wave_hedges(ex_counts)
@@ -1449,8 +1435,8 @@ wave_hedges <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL,
 #' ```
 #' 
 #' @references
-#' Hamming, R. W. (1950). Error detecting and error correcting codes. *Bell System Technical Journal*, 29(2), 147-160. \doi{10.1002/j.1538-7305.1950.tb00463.x}
-#' 
+#' `r mieco_refs('hamming1950')`
+#'
 #' @export
 #' @examples
 #'     hamming(ex_counts)
@@ -1493,9 +1479,7 @@ hamming <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_c
 #' mieco's [soergel()] (the Ruzicka dissimilarity).
 #' 
 #' @references
-#' Jaccard, P. (1912). The distribution of the flora in the alpine zone. *New Phytologist*, 11(2), 37-50. \doi{10.1111/j.1469-8137.1912.tb05611.x}
-#' 
-#' Jaccard, P. (1908). Nouvelles recherches sur la distribution florale. *Bulletin de la Societe Vaudoise des Sciences Naturelles*, 44(163), 223-270. \doi{10.5169/seals-268384}
+#' `r mieco_refs('jaccard1912', 'jaccard1908')`
 #'
 #' @export
 #' @examples
@@ -1535,8 +1519,8 @@ jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_c
 #' ```
 #' 
 #' @references
-#' Ochiai, A. (1957). Zoogeographic studies on the soleoid fishes found in Japan and its neighbouring regions. *Bulletin of the Japanese Society of Scientific Fisheries*, 22, 526-530.
-#' 
+#' `r mieco_refs('ochiai1957')`
+#'
 #' @export
 #' @examples
 #'     ochiai(ex_counts)
@@ -1575,9 +1559,7 @@ ochiai <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' ```
 #' 
 #' @references
-#' Sørensen, T. (1948). A method of establishing groups of equal amplitude in plant sociology based on similarity of species content. *Kongelige Danske Videnskabernes Selskab, Biologiske Skrifter*, 5, 1-34.
-#' 
-#' Dice, L. R. (1945). Measures of the amount of ecologic association between species. *Ecology*, 26(3), 297–302. \doi{10.2307/1932409}
+#' `r mieco_refs('sorensen1948', 'dice1945')`
 #'
 #' @export
 #' @examples
@@ -1615,8 +1597,8 @@ sorensen <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' * \eqn{A_i}, \eqn{B_i} : Binary values (0 or 1) indicating if descendants of branch \eqn{i} are present in sample A or B.
 #' 
 #' @references
-#' Lozupone, C., & Knight, R. (2005). UniFrac: a new phylogenetic method for comparing microbial communities. *Applied and Environmental Microbiology*, 71(12), 8228-8235. \doi{10.1128/AEM.71.12.8228-8235.2005}
-#' 
+#' `r mieco_refs('lozupone2005')`
+#'
 #' @export
 #' @examples
 #'     unweighted_unifrac(ex_counts, tree = ex_tree)
@@ -1649,8 +1631,8 @@ unweighted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, 
 #' * \eqn{P_i}, \eqn{Q_i} : The proportion of the community descending from branch \eqn{i} in sample P and Q.
 #' 
 #' @references
-#' Lozupone, C. A., Hamady, M., Kelley, S. T., & Knight, R. (2007). Quantitative and qualitative beta diversity measures lead to different insights into factors that structure microbial communities. *Applied and Environmental Microbiology*, 73(5), 1576-1585. \doi{10.1128/AEM.01996-06}
-#' 
+#' `r mieco_refs('lozupone2007')`
+#'
 #' @export
 #' @examples
 #'     weighted_unifrac(ex_counts, tree = ex_tree)
@@ -1682,8 +1664,8 @@ weighted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, cl
 #' * \eqn{P_i}, \eqn{Q_i} : The proportion of the community descending from branch \eqn{i} in sample P and Q.
 #' 
 #' @references
-#' Lozupone, C. A., Hamady, M., Kelley, S. T., & Knight, R. (2007). Quantitative and qualitative beta diversity measures lead to different insights into factors that structure microbial communities. *Applied and Environmental Microbiology*, 73(5), 1576-1585. \doi{10.1128/AEM.01996-06}
-#' 
+#' `r mieco_refs('lozupone2007')`
+#'
 #' @export
 #' @examples
 #'     normalized_unifrac(ex_counts, tree = ex_tree)
@@ -1721,8 +1703,8 @@ normalized_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, 
 #' The `alpha` parameter controls the weight given to abundant lineages. \eqn{\alpha = 1} corresponds to Weighted UniFrac, while \eqn{\alpha = 0} corresponds to Unweighted UniFrac.
 #' 
 #' @references
-#' Chen, J., Bittinger, K., Charlson, E. S., Hoffmann, C., Lewis, J., Wu, G. D., ... & Li, H. (2012). Associating microbiome composition with environmental covariates using generalized UniFrac distances. *Bioinformatics*, 28(16), 2106-2113. \doi{10.1093/bioinformatics/bts342}
-#' 
+#' `r mieco_refs('chen2012')`
+#'
 #' @export
 #' @examples
 #'     generalized_unifrac(ex_counts, tree = ex_tree, alpha = 0.5)
@@ -1755,8 +1737,8 @@ generalized_unifrac <- function (counts, tree = NULL, alpha = 0.5, margin = 1L, 
 #' * \eqn{P_i}, \eqn{Q_i} : The proportion of the community descending from branch \eqn{i} in sample P and Q.
 #' 
 #' @references
-#' Chang, Q., Luan, Y., & Sun, F. (2011). Variance adjusted weighted UniFrac: a powerful beta diversity measure for comparing communities based on phylogeny. *BMC Bioinformatics*, 12, 118. \doi{10.1186/1471-2105-12-118}
-#' 
+#' `r mieco_refs('chang2011')`
+#'
 #' @export
 #' @examples
 #'     variance_adjusted_unifrac(ex_counts, tree = ex_tree)

@@ -201,15 +201,7 @@
 #' doesn't.
 #'
 #' @references
-#' Cliff, A. D., & Ord, J. K. (1981). *Spatial Processes: Models and
-#' Applications*. Pion.
-#'
-#' Moran, P. A. P. (1950). Notes on continuous stochastic phenomena.
-#' *Biometrika*, 37(1/2), 17-23. \doi{10.2307/2332142}
-#'
-#' Tiefelsdorf, M., Griffith, D. A., & Boots, B. (1999). A
-#' variance-stabilizing coding scheme for spatial link matrices.
-#' *Environment and Planning A*, 31(1), 165-180. \doi{10.1068/a310165}
+#' `r mieco_refs('cliff1981', 'moran1950', 'tiefelsdorf1999')`
 #'
 #' @seealso [mantel()], which tests distances against distances.
 #'

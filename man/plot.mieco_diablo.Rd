@@ -101,9 +101,7 @@ and a circos plot of the links between blocks.
     as.data.frame(res)
 }
 \references{
-González, I., Lê Cao, K.-A., Davis, M. J., & Déjean, S. (2012).
-Visualising associations between paired 'omics' data sets. \emph{BioData
-Mining}, 5, 19. \doi{10.1186/1756-0381-5-19}
+González, I., Lê Cao, K.-A., Davis, M. J., & Déjean, S. (2012). Visualising associations between paired 'omics' data sets. \emph{BioData Mining}, 5, 19. \doi{10.1186/1756-0381-5-19}
 }
 \seealso{
 \code{\link[=diablo]{diablo()}}

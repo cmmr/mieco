@@ -156,15 +156,7 @@
 #'   power agrees with HMP's only up to Monte Carlo error.
 #'
 #' @references
-#' La Rosa, P. S., Brooks, J. P., Deych, E., Boone, E. L., Edwards, D. J.,
-#' Wang, Q., Sodergren, E., Weinstock, G., & Shannon, W. D. (2012).
-#' Hypothesis testing and power calculations for taxonomic-based human
-#' microbiome data. *PLoS ONE*, 7, e52078.
-#' \doi{10.1371/journal.pone.0052078}
-#'
-#' Weir, B. S., & Hill, W. G. (2002). Estimating F-statistics. *Annual
-#' Review of Genetics*, 36, 721-750.
-#' \doi{10.1146/annurev.genet.36.050802.090940}
+#' `r mieco_refs('larosa2012', 'weir2002')`
 #'
 #' @seealso [permanova_power()], [alpha_power()], [plot.mieco_power()]
 #'

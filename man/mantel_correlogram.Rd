@@ -231,24 +231,15 @@ which every class shares.
 
 }
 \references{
-Borcard, D., & Legendre, P. (2012). Is the Mantel correlogram powerful
-enough to be useful in ecological analysis? A simulation study.
-\emph{Ecology}, 93(6), 1473-1481. \doi{10.1890/11-1737.1}
+Borcard, D., & Legendre, P. (2012). Is the Mantel correlogram powerful enough to be useful in ecological analysis? A simulation study. \emph{Ecology}, 93(6), 1473-1481. \doi{10.1890/11-1737.1}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.),
-section 13.1. Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.), section 13.1. Elsevier.
 
-Oden, N. L., & Sokal, R. R. (1986). Directional autocorrelation: an
-extension of spatial correlograms to two dimensions. \emph{Systematic
-Zoology}, 35(4), 608-617. \doi{10.2307/2413124}
+Oden, N. L., & Sokal, R. R. (1986). Directional autocorrelation: an extension of spatial correlograms to two dimensions. \emph{Systematic Zoology}, 35(4), 608-617. \doi{10.2307/2413124}
 
-Sokal, R. R. (1986). Spatial data analysis and historical processes. In
-E. Diday et al. (Eds.), \emph{Data analysis and informatics IV} (pp. 29-43).
-North-Holland.
+Sokal, R. R. (1986). Spatial data analysis and historical processes. In E. Diday et al. (Eds.), \emph{Data analysis and informatics IV} (pp. 29-43). North-Holland.
 
-Sturges, H. A. (1926). The choice of a class interval. \emph{Journal of the
-American Statistical Association}, 21(153), 65-66.
-\doi{10.1080/01621459.1926.10502161}
+Sturges, H. A. (1926). The choice of a class interval. \emph{Journal of the American Statistical Association}, 21(153), 65-66. \doi{10.1080/01621459.1926.10502161}
 }
 \seealso{
 \code{\link[=mantel]{mantel()}}, \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=mantel_regression]{mantel_regression()}}, \code{\link[=plot.mieco_mantel_correlogram]{plot.mieco_mantel_correlogram()}}

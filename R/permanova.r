@@ -181,18 +181,7 @@
 #'   draws random permutations.
 #'
 #' @references
-#' Anderson, M. J. (2001). A new method for non-parametric multivariate
-#' analysis of variance. *Austral Ecology*, 26(1), 32-46.
-#' \doi{10.1111/j.1442-9993.2001.01070.pp.x}
-#'
-#' Freedman, D., & Lane, D. (1983). A nonstochastic interpretation of
-#' reported significance levels. *Journal of Business & Economic
-#' Statistics*, 1(4), 292-298. \doi{10.1080/07350015.1983.10509354}
-#'
-#' McArdle, B. H., & Anderson, M. J. (2001). Fitting multivariate models to
-#' community data: a comment on distance-based redundancy analysis.
-#' *Ecology*, 82(1), 290-297.
-#' \doi{10.1890/0012-9658(2001)082[0290:FMMTCD]2.0.CO;2}
+#' `r mieco_refs('anderson2001', 'freedman1983', 'mcardle2001')`
 #'
 #' @seealso [dbrda()], [beta_div()], [pcoa()]
 #'

@@ -227,18 +227,11 @@ log-ratio predictor table.
 
 }
 \references{
-Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A.
-(2017). A phylogenetic transform enhances analysis of compositional
-microbiota data. \emph{eLife}, 6, e21887. \doi{10.7554/eLife.21887}
+Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A. (2017). A phylogenetic transform enhances analysis of compositional microbiota data. \emph{eLife}, 6, e21887. \doi{10.7554/eLife.21887}
 
-Egozcue, J. J., & Pawlowsky-Glahn, V. (2016). Changing the reference
-measure in the simplex and its weighting effects. \emph{Austrian Journal of
-Statistics}, 45(4), 25–44. \doi{10.17713/ajs.v45i4.126}
+Egozcue, J. J., & Pawlowsky-Glahn, V. (2016). Changing the reference measure in the simplex and its weighting effects. \emph{Austrian Journal of Statistics}, 45(4), 25–44. \doi{10.17713/ajs.v45i4.126}
 
-Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-normalizations outperform compositional data transformations in machine
-learning applications. \emph{Microbiome}, 12, 45.
-\doi{10.1186/s40168-023-01747-z}
+Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. \emph{Microbiome}, 12, 45. \doi{10.1186/s40168-023-01747-z}
 }
 \seealso{
 \code{\link[=philr_distance]{philr_distance()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=aitchison]{aitchison()}}, \code{\link[=tree_plot]{tree_plot()}} (the

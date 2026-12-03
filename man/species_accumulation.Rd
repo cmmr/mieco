@@ -184,41 +184,21 @@ same curves.
 
 }
 \references{
-Chiarucci, A., Bacaro, G., Rocchini, D., & Fattorini, L. (2008).
-Discovering and rediscovering the sample-based rarefaction formula in the
-ecological literature. \emph{Community Ecology}, 9, 121--123.
-\doi{10.1556/ComEc.9.2008.1.14}
+Chiarucci, A., Bacaro, G., Rocchini, D., & Fattorini, L. (2008). Discovering and rediscovering the sample-based rarefaction formula in the ecological literature. \emph{Community Ecology}, 9, 121--123. \doi{10.1556/ComEc.9.2008.1.14}
 
-Coleman, B. D., Mares, M. A., Willig, M. R., & Hsieh, Y.-H. (1982).
-Randomness, area, and species richness. \emph{Ecology}, 63, 1121--1133.
-\doi{10.2307/1937249}
+Coleman, B. D., Mares, M. A., Willig, M. R., & Hsieh, Y.-H. (1982). Randomness, area, and species richness. \emph{Ecology}, 63, 1121--1133. \doi{10.2307/1937249}
 
-Colwell, R. K., Mao, C. X., & Chang, J. (2004). Interpolating,
-extrapolating, and comparing incidence-based species accumulation curves.
-\emph{Ecology}, 85, 2717--2727. \doi{10.1890/03-0557}
+Colwell, R. K., Mao, C. X., & Chang, J. (2004). Interpolating, extrapolating, and comparing incidence-based species accumulation curves. \emph{Ecology}, 85, 2717--2727. \doi{10.1890/03-0557}
 
-Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X., Chazdon,
-R. L., & Longino, J. T. (2012). Models and estimators linking
-individual-based and sample-based rarefaction, extrapolation and
-comparison of assemblages. \emph{Journal of Plant Ecology}, 5, 3--21.
-\doi{10.1093/jpe/rtr044}
+Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X., Chazdon, R. L., & Longino, J. T. (2012). Models and estimators linking individual-based and sample-based rarefaction, extrapolation and comparison of assemblages. \emph{Journal of Plant Ecology}, 5, 3--21. \doi{10.1093/jpe/rtr044}
 
-Gotelli, N. J., & Colwell, R. K. (2001). Quantifying biodiversity:
-procedures and pitfalls in the measurement and comparison of species
-richness. \emph{Ecology Letters}, 4, 379--391.
-\doi{10.1046/j.1461-0248.2001.00230.x}
+Gotelli, N. J., & Colwell, R. K. (2001). Quantifying biodiversity: procedures and pitfalls in the measurement and comparison of species richness. \emph{Ecology Letters}, 4, 379--391. \doi{10.1046/j.1461-0248.2001.00230.x}
 
-Heck, K. L., van Belle, G., & Simberloff, D. (1975). Explicit calculation
-of the rarefaction diversity measurement and the determination of
-sufficient sample size. \emph{Ecology}, 56, 1459--1461. \doi{10.2307/1934716}
+Heck, K. L., van Belle, G., & Simberloff, D. (1975). Explicit calculation of the rarefaction diversity measurement and the determination of sufficient sample size. \emph{Ecology}, 56, 1459--1461. \doi{10.2307/1934716}
 
-Hurlbert, S. H. (1971). The nonconcept of species diversity: a critique
-and alternative parameters. \emph{Ecology}, 52, 577--586.
-\doi{10.2307/1934145}
+Hurlbert, S. H. (1971). The nonconcept of species diversity: a critique and alternative parameters. \emph{Ecology}, 52, 577--586. \doi{10.2307/1934145}
 
-Ugland, K. I., Gray, J. S., & Ellingsen, K. E. (2003). The
-species-accumulation curve and estimation of species richness. \emph{Journal
-of Animal Ecology}, 72, 888--897. \doi{10.1046/j.1365-2656.2003.00748.x}
+Ugland, K. I., Gray, J. S., & Ellingsen, K. E. (2003). The species-accumulation curve and estimation of species richness. \emph{Journal of Animal Ecology}, 72, 888--897. \doi{10.1046/j.1365-2656.2003.00748.x}
 }
 \seealso{
 \code{\link[=plot.mieco_species_accumulation]{plot.mieco_species_accumulation()}}, \code{\link[=species_pool]{species_pool()}},

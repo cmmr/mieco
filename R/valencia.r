@@ -161,18 +161,7 @@
 #' None known.
 #'
 #' @references
-#' France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B.,
-#' Waetjen, L. E., Brotman, R. M., & Ravel, J. (2020). VALENCIA: a nearest
-#' centroid classification method for vaginal microbial communities based on
-#' composition. *Microbiome*, 8, 166. \doi{10.1186/s40168-020-00934-6}
-#'
-#' Yue, J. C., & Clayton, M. K. (2005). A similarity measure based on species
-#' proportions. *Communications in Statistics - Theory and Methods*, 34,
-#' 2123-2131. \doi{10.1080/STA-200066418}
-#'
-#' Ravel, J., Gajer, P., Abdo, Z., et al. (2011). Vaginal microbiome of
-#' reproductive-age women. *Proceedings of the National Academy of
-#' Sciences*, 108, 4680-4687. \doi{10.1073/pnas.1002611107}
+#' `r mieco_refs('france2020', 'yue2005', 'ravel2011')`
 #'
 #' @family community types
 #' @seealso [valencia_centroids], [mieco_types], [plot.mieco_types()]
@@ -370,10 +359,7 @@ valencia <- function (
 #'   USE OR OTHER DEALINGS IN THE SOFTWARE.
 #'
 #' @references
-#' France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B.,
-#' Waetjen, L. E., Brotman, R. M., & Ravel, J. (2020). VALENCIA: a nearest
-#' centroid classification method for vaginal microbial communities based on
-#' composition. *Microbiome*, 8, 166. \doi{10.1186/s40168-020-00934-6}
+#' `r mieco_refs('france2020')`
 #'
 #' @seealso [valencia()]
 #' @examples

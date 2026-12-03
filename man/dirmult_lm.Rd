@@ -315,29 +315,15 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-McGovern, K. C., & Silverman, J. D. (2026). Scale reliant mixed effects
-models enhance microbiome data analysis. \emph{Microbiome}, 14, 117.
-\doi{10.1186/s40168-026-02377-x}
+McGovern, K. C., & Silverman, J. D. (2026). Scale reliant mixed effects models enhance microbiome data analysis. \emph{Microbiome}, 14, 117. \doi{10.1186/s40168-026-02377-x}
 
-Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating
-scale uncertainty in microbiome and gene expression analysis as an
-extension of normalization. \emph{Genome Biology}, 26, 139.
-\doi{10.1186/s13059-025-03609-3}
+Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating scale uncertainty in microbiome and gene expression analysis as an extension of normalization. \emph{Genome Biology}, 26, 139. \doi{10.1186/s13059-025-03609-3}
 
-Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
-(2026). Not every gene is special: modelling scale controls the false
-discovery rate when analysing high-throughput sequencing data. \emph{PLOS
-Computational Biology}, 22, e1014728.
-\doi{10.1371/journal.pcbi.1014728}
+Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B. (2026). Not every gene is special: modelling scale controls the false discovery rate when analysing high-throughput sequencing data. \emph{PLOS Computational Biology}, 22(9), e1014728. \doi{10.1371/journal.pcbi.1014728}
 
-Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal microbial
-load is a major determinant of gut microbiome variation and a confounder
-for disease associations. \emph{Cell}, 188, 222-236.
-\doi{10.1016/j.cell.2024.10.022}
+Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal microbial load is a major determinant of gut microbiome variation and a confounder for disease associations. \emph{Cell}, 188, 222-236. \doi{10.1016/j.cell.2024.10.022}
 
-Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent
-standard errors in the linear regression model. \emph{The American
-Statistician}, 54, 217-224.
+Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent standard errors in the linear regression model. \emph{The American Statistician}, 54, 217-224.
 }
 \seealso{
 \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=da_test]{da_test()}}, \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{\link[=linda]{linda()}},

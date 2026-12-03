@@ -121,8 +121,5 @@ the caption; for a model result, the bars are \code{covariate}'s effects.
     plot(res, 'rank', numerator = 'Petal.Width', denominator = 'Sepal.Width')
 }
 \references{
-Gloor, G. B., Macklaim, J. M., & Fernandes, A. D. (2016). Displaying
-variation in large datasets: plotting a visual summary of effect sizes.
-\emph{Journal of Computational and Graphical Statistics}, 25, 971-979.
-\doi{10.1080/10618600.2015.1131161}
+Gloor, G. B., Macklaim, J. M., & Fernandes, A. D. (2016). Displaying variation in large datasets: plotting a visual summary of effect sizes. \emph{Journal of Computational and Graphical Statistics}, 25, 971-979. \doi{10.1080/10618600.2015.1131161}
 }

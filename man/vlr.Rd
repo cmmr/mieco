@@ -151,17 +151,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}.
-Chapman & Hall.
+Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}. Chapman & Hall, London.
 
-Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-J. (2015). Proportionality: a valid alternative to correlation for
-relative data. \emph{PLoS Computational Biology}, 11, e1004075.
+Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler, J. (2015). Proportionality: a valid alternative to correlation for relative data. \emph{PLoS Computational Biology}, 11, e1004075. \doi{10.1371/journal.pcbi.1004075}
 
-Pearson, K. (1897). Mathematical contributions to the theory of
-evolution. On a form of spurious correlation which may arise when indices
-are used in the measurement of organs. \emph{Proceedings of the Royal Society
-of London}, 60, 489–498.
+Pearson, K. (1897). Mathematical contributions to the theory of evolution. On a form of spurious correlation which may arise when indices are used in the measurement of organs. \emph{Proceedings of the Royal Society of London}, 60, 489–498.
 }
 \seealso{
 \code{\link[=rho_p]{rho_p()}} and \code{\link[=phi_s]{phi_s()}}, scaled versions; \code{\link[=log_ratio]{log_ratio()}} and

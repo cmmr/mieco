@@ -299,24 +299,15 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-ter Braak, C. J. F. (1986). Canonical correspondence analysis: a new
-eigenvector technique for multivariate direct gradient analysis.
-\emph{Ecology}, 67(5), 1167-1179. \doi{10.2307/1938672}
+ter Braak, C. J. F. (1986). Canonical correspondence analysis: a new eigenvector technique for multivariate direct gradient analysis. \emph{Ecology}, 67(5), 1167-1179. \doi{10.2307/1938672}
 
-Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-transformations for ordination of species data. \emph{Oecologia}, 129(2),
-271-280. \doi{10.1007/s004420100716}
+Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful transformations for ordination of species data. \emph{Oecologia}, 129(2), 271-280. \doi{10.1007/s004420100716}
 
-Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation
-partitioning of species data matrices: estimation and comparison of
-fractions. \emph{Ecology}, 87(10), 2614-2625.
-\doi{10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2}
+Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation partitioning of species data matrices: estimation and comparison of fractions. \emph{Ecology}, 87(10), 2614-2625. \doi{10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.).
-Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.). Elsevier.
 
-Greenacre, M. (2007). \emph{Correspondence Analysis in Practice} (2nd ed.).
-Chapman & Hall/CRC.
+Greenacre, M. (2007). \emph{Correspondence Analysis in Practice} (2nd ed.). Chapman & Hall/CRC.
 }
 \seealso{
 \code{\link[=ca]{ca()}}, \code{\link[=rda]{rda()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=pca]{pca()}}, \code{\link[=count_ord]{count_ord()}}

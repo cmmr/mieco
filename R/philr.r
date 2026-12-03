@@ -160,18 +160,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #' @inheritSection ml_section Machine learning
 #'
 #' @references
-#' Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A.
-#' (2017). A phylogenetic transform enhances analysis of compositional
-#' microbiota data. *eLife*, 6, e21887. \doi{10.7554/eLife.21887}
-#'
-#' Egozcue, J. J., & Pawlowsky-Glahn, V. (2016). Changing the reference
-#' measure in the simplex and its weighting effects. *Austrian Journal of
-#' Statistics*, 45(4), 25–44. \doi{10.17713/ajs.v45i4.126}
-#'
-#' Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-#' normalizations outperform compositional data transformations in machine
-#' learning applications. *Microbiome*, 12, 45.
-#' \doi{10.1186/s40168-023-01747-z}
+#' `r mieco_refs('silverman2017', 'egozcue2016', 'yerke2024')`
 #'
 #' @seealso [philr_distance()], [ilr()], [aitchison()], [tree_plot()] (the
 #'   balances on the tree)
@@ -258,9 +247,7 @@ philr <- function (
 #' @inheritSection log_ratio_pseudocount_section Pseudocount
 #'
 #' @references
-#' Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A.
-#' (2017). A phylogenetic transform enhances analysis of compositional
-#' microbiota data. *eLife*, 6, e21887. \doi{10.7554/eLife.21887}
+#' `r mieco_refs('silverman2017')`
 #'
 #' @export
 #' @examples

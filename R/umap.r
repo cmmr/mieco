@@ -180,18 +180,7 @@
 #' Results are identical from run to run and for any number of `cpus`.
 #'
 #' @references
-#' McInnes, L., Healy, J., & Melville, J. (2018). UMAP: Uniform manifold
-#' approximation and projection for dimension reduction. *arXiv*,
-#' 1802.03426. \doi{10.48550/arXiv.1802.03426}
-#'
-#' Melville, J. (2020). uwot: The Uniform Manifold Approximation and Projection
-#' (UMAP) Method for Dimensionality Reduction. R package. Its C++ header
-#' library (BSD 2-Clause License) is the basis of the graph and layout code.
-#' \url{https://github.com/jlmelville/uwot}
-#'
-#' Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large
-#' symmetric eigenvalue problems. *SIAM Journal on Matrix Analysis and
-#' Applications*, 22(2), 602-616. \doi{10.1137/S0895479898334605}
+#' `r mieco_refs('mcinnes2018', 'melville2020', 'wu2000')`
 #'
 #' @inheritSection ordination_section Ordination result
 #'

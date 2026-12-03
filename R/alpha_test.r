@@ -322,7 +322,7 @@ list_alpha_tests <- function (
   }
 
   if (val == 'data.frame') {
-    df <- registry_table(df)
+    df <- registry_table(df, wrapper = 'alpha_test')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }

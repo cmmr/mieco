@@ -111,19 +111,7 @@ NODF_TITLES <- c(
 #' and WNODF.
 #'
 #' @references
-#' Almeida-Neto, M., Guimarães, P., Guimarães, P. R., Loyola, R. D., &
-#' Ulrich, W. (2008). A consistent metric for nestedness analysis in
-#' ecological systems: reconciling concept and measurement. *Oikos*, 117,
-#' 1227–1239. \doi{10.1111/j.0030-1299.2008.16644.x}
-#'
-#' Almeida-Neto, M., & Ulrich, W. (2011). A straightforward computational
-#' approach for measuring nestedness using quantitative matrices.
-#' *Environmental Modelling & Software*, 26, 173–178.
-#' \doi{10.1016/j.envsoft.2010.08.003}
-#'
-#' Beckett, S. J., Boulton, C. A., & Williams, H. T. P. (2014). FALCON: a
-#' software package for analysis of nestedness in bipartite networks.
-#' *F1000Research*, 3, 185. \doi{10.12688/f1000research.4831.1}
+#' `r mieco_refs('almeidaneto2008', 'almeidaneto2011', 'beckett2014')`
 #'
 #' @seealso [nodf_test()], [plot.mieco_nodf()], [beta_partition()]
 #'
@@ -259,33 +247,7 @@ weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
 #'   parts' null values).
 #'
 #' @references
-#' Gotelli, N. J., & Entsminger, G. L. (2001). Swap and fill algorithms in
-#' null model analysis: rethinking the knight's tour. *Oecologia*, 129,
-#' 281–291. \doi{10.1007/s004420100717}
-#'
-#' Jonsson, B. G. (2001). A null model for randomization tests of nestedness
-#' in species assemblages. *Oecologia*, 127, 309–313.
-#' \doi{10.1007/s004420000601}
-#'
-#' Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-#' matrices: comments and new algorithms. *Ecology*, 85, 86–92.
-#' \doi{10.1890/03-0101}
-#'
-#' Strona, G., Nappo, D., Boccacci, F., Fattorini, S., & San-Miguel-Ayanz,
-#' J. (2014). A fast and unbiased procedure to randomize ecological binary
-#' matrices with fixed row and column totals. *Nature Communications*, 5,
-#' 4114. \doi{10.1038/ncomms5114}
-#'
-#' Ulrich, W., & Gotelli, N. J. (2007). Null model analysis of species
-#' nestedness patterns. *Ecology*, 88, 1824–1831. \doi{10.1890/06-1208.1}
-#'
-#' Ulrich, W., Almeida-Neto, M., & Gotelli, N. J. (2009). A consumer's guide
-#' to nestedness analysis. *Oikos*, 118, 3–17.
-#' \doi{10.1111/j.1600-0706.2008.17053.x}
-#'
-#' Wright, D. H., Patterson, B. D., Mikkelson, G. M., Cutler, A., & Atmar,
-#' W. (1998). A comparative analysis of nested subset patterns of species
-#' composition. *Oecologia*, 113, 1–20. \doi{10.1007/s004420050348}
+#' `r mieco_refs('gotelli2001a', 'jonsson2001', 'miklos2004', 'strona2014', 'ulrich2007', 'ulrich2009', 'wright1998')`
 #'
 #' @seealso [nodf()], [plot.mieco_test()]
 #'

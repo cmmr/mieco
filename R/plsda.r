@@ -171,21 +171,7 @@
 #' and for any number of `cpus`.
 #'
 #' @references
-#' Wold, S., Sjöström, M., & Eriksson, L. (2001). PLS-regression: a basic
-#' tool of chemometrics. *Chemometrics and Intelligent Laboratory Systems*,
-#' 58(2), 109-130. \doi{10.1016/S0169-7439(01)00155-1}
-#'
-#' Barker, M., & Rayens, W. (2003). Partial least squares for
-#' discrimination. *Journal of Chemometrics*, 17(3), 166-173.
-#' \doi{10.1002/cem.785}
-#'
-#' Mehmood, T., Liland, K. H., Snipen, L., & Sæbø, S. (2012). A review of
-#' variable selection methods in partial least squares regression.
-#' *Chemometrics and Intelligent Laboratory Systems*, 118, 62-69.
-#' \doi{10.1016/j.chemolab.2012.07.010}
-#'
-#' Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
-#' *Journal of Machine Learning Research*, 12, 2825-2830.
+#' `r mieco_refs('wold2001', 'barker2003', 'mehmood2012', 'pedregosa2011')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

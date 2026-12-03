@@ -152,10 +152,7 @@ elsewhere in mieco; q2 has no rule for it.
 
 }
 \references{
-Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-longitudinal and paired-sample analyses of microbiome data. \emph{mSystems},
-3, e00219-18. \doi{10.1128/mSystems.00219-18}
+Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal: longitudinal and paired-sample analyses of microbiome data. \emph{mSystems}, 3, e00219-18. \doi{10.1128/mSystems.00219-18}
 }
 \seealso{
 \code{\link[=first_distances]{first_distances()}}, \code{\link[=volatility]{volatility()}}, \code{\link[=nmit]{nmit()}}.

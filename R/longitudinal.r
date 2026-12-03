@@ -153,10 +153,7 @@
 #' }
 #'
 #' @references
-#' Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-#' Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-#' longitudinal and paired-sample analyses of microbiome data. *mSystems*,
-#' 3, e00219-18. \doi{10.1128/mSystems.00219-18}
+#' `r mieco_refs('bokulich2018a')`
 #'
 #' @seealso [first_distances()], [volatility()], [nmit()].
 #'
@@ -257,10 +254,7 @@ first_differences <- function (
 #' takes them from the samples of `dm` alone.
 #'
 #' @references
-#' Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-#' Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-#' longitudinal and paired-sample analyses of microbiome data. *mSystems*,
-#' 3, e00219-18. \doi{10.1128/mSystems.00219-18}
+#' `r mieco_refs('bokulich2018a')`
 #'
 #' @family longitudinal
 #' @export
@@ -386,18 +380,7 @@ first_distances <- function (
 #' other's, so write `mieco::volatility()` to be sure.
 #'
 #' @references
-#' Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-#' Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-#' longitudinal and paired-sample analyses of microbiome data. *mSystems*,
-#' 3, e00219-18. \doi{10.1128/mSystems.00219-18}
-#'
-#' Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the
-#' Bootstrap*. Chapman & Hall.
-#'
-#' Satyanarayan, A., Russell, R., Hoffswell, J., & Heer, J. (2016). Reactive
-#' Vega: a streaming dataflow architecture for declarative interactive
-#' visualization. *IEEE Transactions on Visualization and Computer
-#' Graphics*, 22, 659--668. \doi{10.1109/TVCG.2015.2467091}
+#' `r mieco_refs('bokulich2018a', 'efron1993', 'satyanarayan2016')`
 #'
 #' @family longitudinal
 #' @export
@@ -573,15 +556,7 @@ volatility <- function (
 #' \eqn{10^{-15}}).
 #'
 #' @references
-#' Zhang, Y., Han, S. W., Cox, L. M., & Li, H. (2017). A multivariate
-#' distance-based analytic framework for microbial interdependence
-#' association test in longitudinal study. *Genetic Epidemiology*, 41,
-#' 769--778. \doi{10.1002/gepi.22065}
-#'
-#' Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-#' Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-#' longitudinal and paired-sample analyses of microbiome data. *mSystems*,
-#' 3, e00219-18. \doi{10.1128/mSystems.00219-18}
+#' `r mieco_refs('zhang2017', 'bokulich2018a')`
 #'
 #' @inheritSection documentation Input Types
 #'

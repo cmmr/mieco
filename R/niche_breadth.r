@@ -290,40 +290,7 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Levins, R. (1968). *Evolution in Changing Environments*. Princeton
-#' University Press.
-#'
-#' Hurlbert, S. H. (1978). The measurement of niche overlap and some
-#' relatives. *Ecology*, 59, 67–77. \doi{10.2307/1936632}
-#'
-#' Feinsinger, P., Spears, E. E., & Poole, R. W. (1981). A simple measure
-#' of niche breadth. *Ecology*, 62, 27–32. \doi{10.2307/1936664}
-#'
-#' Pandit, S. N., Kolasa, J., & Cottenie, K. (2009). Contrasts between
-#' habitat generalists and specialists: an empirical extension to the basic
-#' metacommunity framework. *Ecology*, 90, 2253–2262.
-#' \doi{10.1890/08-0851.1}
-#'
-#' Logares, R., Lindström, E. S., Langenheder, S., et al. (2013).
-#' Biogeography of bacterial communities exposed to progressive long-term
-#' environmental change. *The ISME Journal*, 7, 937–948.
-#' \doi{10.1038/ismej.2012.168}
-#'
-#' Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-#' matrices: comments and new algorithms. *Ecology*, 85, 86–92.
-#' \doi{10.1890/03-0101}
-#'
-#' Patefield, W. M. (1981). Algorithm AS 159: an efficient method of
-#' generating random R × C tables with given row and column totals.
-#' *Applied Statistics*, 30, 91–97. \doi{10.2307/2346669}
-#'
-#' Finn, D. R., Yu, J., Ilhan, Z. E., et al. (2020). MicroNiche: an R
-#' package for assessing microbial niche breadth and overlap from amplicon
-#' sequencing data. *FEMS Microbiology Ecology*, 96, fiaa131.
-#' \doi{10.1093/femsec/fiaa131}
-#'
-#' Salazar, G. (2015). EcolUtils: utilities for community ecology
-#' analysis. R package, <https://github.com/GuillemSalazar/EcolUtils>.
+#' `r mieco_refs('levins1968', 'hurlbert1978', 'feinsinger1981', 'pandit2009', 'logares2013', 'miklos2004', 'patefield1981', 'finn2020', 'salazar2015')`
 #'
 #' @seealso [plot.mieco_niche_breadth()], [neutral_model()],
 #'   [assembly_processes()]

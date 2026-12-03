@@ -185,15 +185,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-transformations for ordination of species data. \emph{Oecologia}, 129(2),
-271-280. \doi{10.1007/s004420100716}
+Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful transformations for ordination of species data. \emph{Oecologia}, 129(2), 271-280. \doi{10.1007/s004420100716}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.).
-Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.). Elsevier.
 
-Greenacre, M. (2007). \emph{Correspondence Analysis in Practice} (2nd ed.).
-Chapman & Hall/CRC.
+Greenacre, M. (2007). \emph{Correspondence Analysis in Practice} (2nd ed.). Chapman & Hall/CRC.
 }
 \seealso{
 \code{\link[=cca]{cca()}}, \code{\link[=pca]{pca()}}, \code{\link[=count_ord]{count_ord()}}

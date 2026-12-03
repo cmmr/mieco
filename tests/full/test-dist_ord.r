@@ -88,7 +88,7 @@
 
   df <- list_dist_ords()
   expect_true(is.data.frame(df))
-  expect_identical(names(df), c('id', 'name', 'design', 'seed', 'tree', 'added'))
+  expect_identical(names(df), c('id', 'name', 'design', METHOD_INFO_COLS, 'seed', 'tree', 'added'))
   expect_identical(df$id, c('capda', 'capscale', 'dbrda', 'diffusion_map', 'isomap', 'mds', 'nmds', 'pacmap', 'pcoa', 'tsne', 'umap'))
   expect_identical(rownames(list_dist_ords(nm = 'id')), c('capda', 'capscale', 'dbrda', 'diffusion_map', 'isomap', 'mds', 'nmds', 'pacmap', 'pcoa', 'tsne', 'umap'))
 

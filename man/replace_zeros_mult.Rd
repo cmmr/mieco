@@ -98,10 +98,7 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Martín-Fernández, J. A., Barceló-Vidal, C., & Pawlowsky-Glahn, V.
-(2003). Dealing with zeros and missing values in compositional data sets
-using nonparametric imputation. \emph{Mathematical Geology}, 35, 253–278.
-\doi{10.1023/A:1023866030544}
+Martín-Fernández, J. A., Barceló-Vidal, C., & Pawlowsky-Glahn, V. (2003). Dealing with zeros and missing values in compositional data sets using nonparametric imputation. \emph{Mathematical Geology}, 35, 253–278. \doi{10.1023/A:1023866030544}
 }
 \seealso{
 \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=list_zero_replacements]{list_zero_replacements()}}

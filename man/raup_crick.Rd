@@ -112,7 +112,7 @@ For large datasets, standard matrix operations may be slow. See
 \references{
 Raup, D. M., & Crick, R. E. (1979). Measurement of faunal similarity in paleontology. \emph{Journal of Paleontology}, 53, 1213-1227.
 
-Chase, J. M., Kraft, N. J. B., Smith, K. G., Vellend, M., & Inouye, B. D. (2011). Using null models to disentangle variation in community dissimilarity from variation in alpha-diversity. \emph{Ecosphere}, 2, art24. \doi{10.1890/ES10-00117.1}
+Chase, J. M., Kraft, N. J. B., Smith, K. G., Vellend, M., & Inouye, B. D. (2011). Using null models to disentangle variation in community dissimilarity from variation in alpha-diversity. \emph{Ecosphere}, 2(2), art24. \doi{10.1890/ES10-00117.1}
 }
 \seealso{
 \code{beta_div()}, \code{vignette('bdiv')}, \code{vignette('bdiv_guide')}

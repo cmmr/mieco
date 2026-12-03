@@ -250,16 +250,9 @@ matrix or data frame without the attributes.
 
 }
 \references{
-Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. (2021). Understanding how
-dimension reduction tools work: An empirical approach to deciphering
-t-SNE, UMAP, TriMap, and PaCMAP for data visualization. \emph{Journal of
-Machine Learning Research}, 22(201), 1-73.
-\url{https://jmlr.org/papers/v22/20-1061.html}
+Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. (2021). Understanding how dimension reduction tools work: An empirical approach to deciphering t-SNE, UMAP, TriMap, and PaCMAP for data visualization. \emph{Journal of Machine Learning Research}, 22(201), 1-73. \url{https://jmlr.org/papers/v22/20-1061.html}
 
-Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. PaCMAP: Pairwise
-Controlled Manifold Approximation Projection. Python package, version
-0.9.1 (Apache License 2.0), the basis of this port.
-\url{https://github.com/YingfanWang/PaCMAP}
+Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. PaCMAP: Pairwise Controlled Manifold Approximation Projection. Python package, version 0.9.1 (Apache License 2.0), the basis of this port. \url{https://github.com/YingfanWang/PaCMAP}
 }
 \seealso{
 \code{\link[=umap]{umap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=beta_div]{beta_div()}}

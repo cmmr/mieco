@@ -175,17 +175,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}.
-Chapman & Hall.
+Aitchison, J. (1986). \emph{The Statistical Analysis of Compositional Data}. Chapman & Hall, London.
 
-Pawlowsky-Glahn, V., & Egozcue, J. J. (2011). Exploring compositional
-data with the CoDa-dendrogram. \emph{Austrian Journal of Statistics}, 40,
-103–113. \doi{10.17713/ajs.v40i1&2.202}
+Pawlowsky-Glahn, V., & Egozcue, J. J. (2011). Exploring compositional data with the CoDa-dendrogram. \emph{Austrian Journal of Statistics}, 40, 103–113. \doi{10.17713/ajs.v40i1&2.202}
 
-Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler,
-J. (2015). Proportionality: a valid alternative to correlation for
-relative data. \emph{PLoS Computational Biology}, 11, e1004075.
-\doi{10.1371/journal.pcbi.1004075}
+Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., & Bähler, J. (2015). Proportionality: a valid alternative to correlation for relative data. \emph{PLoS Computational Biology}, 11, e1004075. \doi{10.1371/journal.pcbi.1004075}
 }
 \seealso{
 \code{\link[=vlr]{vlr()}}, the variances alone as a \code{dist}; \code{\link[=zero_pattern]{zero_pattern()}};

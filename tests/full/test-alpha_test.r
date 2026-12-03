@@ -42,7 +42,7 @@
   #--------------------------------------------------------
 
   df <- list_alpha_tests()
-  expect_identical(names(df), c('id', 'name', 'design', 'groups', 'seed', 'tree', 'added'))
+  expect_identical(names(df), c('id', 'name', 'design', 'groups', METHOD_INFO_COLS, 'seed', 'tree', 'added'))
   expect_identical(df$id, c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_cor'))
   expect_identical(list_alpha_tests('id', groups = 'numeric'), c('alpha_lm', 'alpha_cor'))
   expect_identical(names(list_alpha_tests('func')), df$id)

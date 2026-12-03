@@ -146,17 +146,7 @@
 #'         is kept when the input has one.
 #'
 #' @references
-#' Farris, J. S. (1972). Estimating phylogenetic trees from distance
-#' matrices. *American Naturalist*, 106(951), 645-668. \doi{10.1086/282802}
-#'
-#' Hess, P. N., & De Moraes Russo, C. A. (2007). An empirical test of the
-#' midpoint rooting method. *Biological Journal of the Linnean Society*,
-#' 92(4), 669-674. \doi{10.1111/j.1095-8312.2007.00864.x}
-#'
-#' Czech, L., Huerta-Cepas, J., & Stamatakis, A. (2017). A critical review on
-#' the use of support values in tree viewers and bioinformatics toolkits.
-#' *Molecular Biology and Evolution*, 34(6), 1535-1542.
-#' \doi{10.1093/molbev/msx055}
+#' `r mieco_refs('farris1972', 'hess2007', 'czech2017')`
 #'
 #' @seealso [read_tree()]
 #'

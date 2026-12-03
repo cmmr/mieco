@@ -142,11 +142,7 @@
 #' doesn't apply to them; use [envfit()].
 #'
 #' @references
-#' Legendre, P., & Legendre, L. (1998). *Numerical Ecology* (2nd English
-#' ed., chap. 9). Elsevier.
-#'
-#' scikit-bio development team. scikit-bio: A Bioinformatics Library for
-#' Data Scientists, Students, and Developers. \url{https://scikit.bio}
+#' `r mieco_refs('legendre1998', 'scikitbio')`
 #'
 #' @seealso [pcoa()], [envfit()], [pca()]
 #'

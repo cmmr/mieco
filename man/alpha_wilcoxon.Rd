@@ -592,31 +592,19 @@ are those of base R to rounding (about \eqn{10^{-12}}).
 
 }
 \references{
-Dunn, O. J. (1964). Multiple comparisons using rank sums.
-\emph{Technometrics}, 6, 241-252. \doi{10.1080/00401706.1964.10490181}
+Dunn, O. J. (1964). Multiple comparisons using rank sums. \emph{Technometrics}, 6, 241-252. \doi{10.1080/00401706.1964.10490181}
 
-Fai, A. H.-T., & Cornelius, P. L. (1996). Approximate F-tests of multiple
-degree of freedom hypotheses in generalized least squares analyses of
-unbalanced split-plot experiments. \emph{Journal of Statistical Computation
-and Simulation}, 54, 363-378. \doi{10.1080/00949659608811740}
+Fai, A. H.-T., & Cornelius, P. L. (1996). Approximate F-tests of multiple degree of freedom hypotheses in generalized least squares analyses of unbalanced split-plot experiments. \emph{Journal of Statistical Computation and Simulation}, 54, 363-378. \doi{10.1080/00949659608811740}
 
-Hollander, M., Wolfe, D. A., & Chicken, E. (2014). \emph{Nonparametric
-Statistical Methods} (3rd ed.). Wiley.
+Hollander, M., Wolfe, D. A., & Chicken, E. (2014). \emph{Nonparametric Statistical Methods} (3rd ed.). Wiley.
 
-Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed
-effects from restricted maximum likelihood. \emph{Biometrics}, 53, 983-997.
-\doi{10.2307/2533558}
+Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood. \emph{Biometrics}, 53, 983-997. \doi{10.2307/2533558}
 
-Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion
-variance analysis. \emph{Journal of the American Statistical Association},
-47, 583-621. \doi{10.1080/01621459.1952.10483441}
+Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. \emph{Journal of the American Statistical Association}, 47, 583-621. \doi{10.1080/01621459.1952.10483441}
 
-Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017).
-lmerTest package: tests in linear mixed effects models. \emph{Journal of
-Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
 
-Tomczak, M., & Tomczak, E. (2014). The need to report effect size
-estimates revisited. \emph{Trends in Sport Sciences}, 21, 19-25.
+Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited. \emph{Trends in Sport Sciences}, 21, 19-25.
 }
 \seealso{
 \code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_div]{alpha_div()}}, \code{\link[=plot.mieco_alpha_test]{plot.mieco_alpha_test()}},

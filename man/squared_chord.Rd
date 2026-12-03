@@ -87,7 +87,7 @@ For large datasets, standard matrix operations may be slow. See
     squared_chord(ex_counts)
 }
 \references{
-Legendre, P., & Legendre, L. (2012). Numerical ecology. Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.). Elsevier.
 }
 \seealso{
 \code{beta_div()}, \code{vignette('bdiv')}, \code{vignette('bdiv_guide')}

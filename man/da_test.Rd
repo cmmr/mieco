@@ -196,20 +196,11 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-differential abundance methods produce different results across 38
-datasets. \emph{Nature Communications}, 13, 342.
-\doi{10.1038/s41467-022-28034-z}
+Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome differential abundance methods produce different results across 38 datasets. \emph{Nature Communications}, 13, 342. \doi{10.1038/s41467-022-28034-z}
 
-Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-benchmark for differential abundance testing and confounder adjustment in
-human microbiome studies. \emph{Genome Biology}, 25, 247.
-\doi{10.1186/s13059-024-03390-9}
+Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic benchmark for differential abundance testing and confounder adjustment in human microbiome studies. \emph{Genome Biology}, 25, 247. \doi{10.1186/s13059-024-03390-9}
 
-Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-methods provide more replicable results in microbial differential
-abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
-\doi{10.1093/bib/bbaf130}
+Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods provide more replicable results in microbial differential abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130. \doi{10.1093/bib/bbaf130}
 }
 \seealso{
 \code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}},

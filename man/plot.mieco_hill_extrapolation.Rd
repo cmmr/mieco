@@ -60,8 +60,5 @@ units". The caption names the bands' confidence level.
     plot(he, type = 'completeness', samples = c('Saliva', 'Stool'))
 }
 \references{
-Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell,
-R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill
-numbers: a framework for sampling and estimation in species diversity
-studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
+Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell, R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill numbers: a framework for sampling and estimation in species diversity studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
 }

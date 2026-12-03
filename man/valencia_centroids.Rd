@@ -58,10 +58,7 @@ samples' taxa merged the same way) can be given to \code{\link[=valencia]{valenc
     round(valencia_centroids[, 1:5], 3)
 }
 \references{
-France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B.,
-Waetjen, L. E., Brotman, R. M., & Ravel, J. (2020). VALENCIA: a nearest
-centroid classification method for vaginal microbial communities based on
-composition. \emph{Microbiome}, 8, 166. \doi{10.1186/s40168-020-00934-6}
+France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B., Waetjen, L. E., Brotman, R. M., & Ravel, J. (2020). VALENCIA: a nearest centroid classification method for vaginal microbial communities based on composition. \emph{Microbiome}, 8, 166. \doi{10.1186/s40168-020-00934-6}
 }
 \seealso{
 \code{\link[=valencia]{valencia()}}

@@ -166,27 +166,15 @@ log-ratio predictor table.
 
 }
 \references{
-Paulson, J. N., Stine, O. C., Bravo, H. C., & Pop, M. (2013).
-Differential abundance analysis for microbial marker-gene surveys.
-\emph{Nature Methods}, 10, 1200--1202. \doi{10.1038/nmeth.2658}
+Paulson, J. N., Stine, O. C., Bravo, H. C., & Pop, M. (2013). Differential abundance analysis for microbial marker-gene surveys. \emph{Nature Methods}, 10, 1200-1202. \doi{10.1038/nmeth.2658}
 
-Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method for
-differential expression analysis of RNA-seq data. \emph{Genome Biology}, 11,
-R25. \doi{10.1186/gb-2010-11-3-r25}
+Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method for differential expression analysis of RNA-seq data. \emph{Genome Biology}, 11, R25. \doi{10.1186/gb-2010-11-3-r25}
 
-Anders, S., & Huber, W. (2010). Differential expression analysis for
-sequence count data. \emph{Genome Biology}, 11, R106.
-\doi{10.1186/gb-2010-11-10-r106}
+Anders, S., & Huber, W. (2010). Differential expression analysis for sequence count data. \emph{Genome Biology}, 11, R106. \doi{10.1186/gb-2010-11-10-r106}
 
-Chen, L., Reeve, J., Zhang, L., Huang, S., Wang, X., & Chen, J. (2018).
-GMPR: a robust normalization method for zero-inflated count data with
-application to microbiome sequencing data. \emph{PeerJ}, 6, e4600.
-\doi{10.7717/peerj.4600}
+Chen, L., Reeve, J., Zhang, L., Huang, S., Wang, X., & Chen, J. (2018). GMPR: a robust normalization method for zero-inflated count data with application to microbiome sequencing data. \emph{PeerJ}, 6, e4600. \doi{10.7717/peerj.4600}
 
-Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
-normalizations outperform compositional data transformations in machine
-learning applications. \emph{Microbiome}, 12, 45.
-\doi{10.1186/s40168-023-01747-z}
+Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. \emph{Microbiome}, 12, 45. \doi{10.1186/s40168-023-01747-z}
 }
 \seealso{
 \code{\link[=size_factors]{size_factors()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=pca]{pca()}}, \code{\link[=envfit]{envfit()}}, \code{\link[=rarefy]{rarefy()}}, \code{\link[=qmp_scale]{qmp_scale()}}

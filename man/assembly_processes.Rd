@@ -176,25 +176,13 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W.,
-Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying
-community assembly processes and identifying features that impose them.
-\emph{ISME Journal}, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
+Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W., Murray, C. J., Rockhold, M. L., & Konopka, A. (2013). Quantifying community assembly processes and identifying features that impose them. \emph{ISME Journal}, 7(11), 2069-2079. \doi{10.1038/ismej.2013.93}
 
-Stegen, J. C., Lin, X., Fredrickson, J. K., & Konopka, A. E. (2015).
-Estimating and mapping ecological processes influencing microbial
-community assembly. \emph{Frontiers in Microbiology}, 6, 370.
-\doi{10.3389/fmicb.2015.00370}
+Stegen, J. C., Lin, X., Fredrickson, J. K., & Konopka, A. E. (2015). Estimating and mapping ecological processes influencing microbial community assembly. \emph{Frontiers in Microbiology}, 6, 370. \doi{10.3389/fmicb.2015.00370}
 
-Zhou, J., & Ning, D. (2017). Stochastic community assembly: does it
-matter in microbial ecology? \emph{Microbiology and Molecular Biology
-Reviews}, 81(4), e00002-17. \doi{10.1128/MMBR.00002-17}
+Zhou, J., & Ning, D. (2017). Stochastic community assembly: does it matter in microbial ecology? \emph{Microbiology and Molecular Biology Reviews}, 81(4), e00002-17. \doi{10.1128/MMBR.00002-17}
 
-Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y.,
-Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative
-framework reveals ecological drivers of grassland microbial community
-assembly in response to warming. \emph{Nature Communications}, 11, 4717.
-\doi{10.1038/s41467-020-18560-z}
+Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y., Arkin, A. P., Firestone, M. K., & Zhou, J. (2020). A quantitative framework reveals ecological drivers of grassland microbial community assembly in response to warming. \emph{Nature Communications}, 11, 4717. \doi{10.1038/s41467-020-18560-z}
 }
 \seealso{
 \code{\link[=beta_nti]{beta_nti()}}, \code{\link[=raup_crick_bray]{raup_crick_bray()}}, \code{\link[=neutral_model]{neutral_model()}}.

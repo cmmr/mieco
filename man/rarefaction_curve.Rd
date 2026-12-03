@@ -227,26 +227,15 @@ interpolated sample coverage (\code{SC}) is the \code{coverage} column.
 
 }
 \references{
-Hurlbert, S. H. (1971). The nonconcept of species diversity: a critique
-and alternative parameters. \emph{Ecology}, 52, 577--586.
-\doi{10.2307/1934145}
+Hurlbert, S. H. (1971). The nonconcept of species diversity: a critique and alternative parameters. \emph{Ecology}, 52, 577--586. \doi{10.2307/1934145}
 
-Heck, K. L., van Belle, G., & Simberloff, D. (1975). Explicit calculation
-of the rarefaction diversity measurement and the determination of
-sufficient sample size. \emph{Ecology}, 56, 1459--1461. \doi{10.2307/1934716}
+Heck, K. L., van Belle, G., & Simberloff, D. (1975). Explicit calculation of the rarefaction diversity measurement and the determination of sufficient sample size. \emph{Ecology}, 56, 1459--1461. \doi{10.2307/1934716}
 
-Chao, A., & Jost, L. (2012). Coverage-based rarefaction and extrapolation:
-standardizing samples by completeness rather than size. \emph{Ecology}, 93,
-2533--2547. \doi{10.1890/11-1952.1}
+Chao, A., & Jost, L. (2012). Coverage-based rarefaction and extrapolation: standardizing samples by completeness rather than size. \emph{Ecology}, 93, 2533-2547. \doi{10.1890/11-1952.1}
 
-Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell,
-R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill
-numbers: a framework for sampling and estimation in species diversity
-studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
+Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell, R. K., & Ellison, A. M. (2014). Rarefaction and extrapolation with Hill numbers: a framework for sampling and estimation in species diversity studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
 
-Bolyen, E., et al. (2019). Reproducible, interactive, scalable and
-extensible microbiome data science using QIIME 2. \emph{Nature
-Biotechnology}, 37, 852--857. \doi{10.1038/s41587-019-0209-9}
+Bolyen, E., Rideout, J. R., Dillon, M. R., et al. (2019). Reproducible, interactive, scalable and extensible microbiome data science using QIIME 2. \emph{Nature Biotechnology}, 37, 852–857. \doi{10.1038/s41587-019-0209-9}
 }
 \seealso{
 \code{\link[=plot.mieco_rarefaction_curve]{plot.mieco_rarefaction_curve()}}, \code{\link[=rarefy]{rarefy()}},

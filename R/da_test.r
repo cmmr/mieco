@@ -224,20 +224,7 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' Nearing, J. T., Douglas, G. M., Hayes, M. G., et al. (2022). Microbiome
-#' differential abundance methods produce different results across 38
-#' datasets. *Nature Communications*, 13, 342.
-#' \doi{10.1038/s41467-022-28034-z}
-#'
-#' Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
-#' benchmark for differential abundance testing and confounder adjustment in
-#' human microbiome studies. *Genome Biology*, 25, 247.
-#' \doi{10.1186/s13059-024-03390-9}
-#'
-#' Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
-#' methods provide more replicable results in microbial differential
-#' abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
-#' \doi{10.1093/bib/bbaf130}
+#' `r mieco_refs('nearing2022', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [ancom()], [ancombc()], [da_lm()], [da_ttest()],
 #'   [da_wilcoxon()], [deseq2()], [deseq2_lrt()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [list_da_tests()];
@@ -414,7 +401,7 @@ list_da_tests <- function (
   df <- DA_TESTS
 
   if (val == 'data.frame') {
-    df <- registry_table(df)
+    df <- registry_table(df, wrapper = 'da_test')
     if (!is.na(nm)) rownames(df) <- df[[nm]]
     return (df)
   }

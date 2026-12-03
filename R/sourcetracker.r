@@ -209,15 +209,7 @@ source_tracker_name <- function (method) {
 #' 'FEAST' on GitHub) is the other common source-tracking method.
 #'
 #' @references
-#' Knights, D., Kuczynski, J., Charlson, E. S., Zaneveld, J., Mozer, M. C.,
-#' Collman, R. G., Bushman, F. D., Knight, R., & Kelley, S. T. (2011).
-#' Bayesian community-wide culture-independent microbial source tracking.
-#' *Nature Methods*, 8, 761-763. \doi{10.1038/nmeth.1650}
-#'
-#' Shenhav, L., Thompson, M., Joseph, T. A., Briscoe, L., Furman, O.,
-#' Bogumil, D., Mizrahi, I., Pe'er, I., & Halperin, E. (2019). FEAST: fast
-#' expectation-maximization for microbial source tracking. *Nature
-#' Methods*, 16, 627-632. \doi{10.1038/s41592-019-0431-x}
+#' `r mieco_refs('knights2011', 'shenhav2019')`
 #'
 #' @export
 #' @examples

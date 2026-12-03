@@ -197,24 +197,7 @@
 #' and for any number of `cpus`.
 #'
 #' @references
-#' ter Braak, C. J. F. (1986). Canonical correspondence analysis: a new
-#' eigenvector technique for multivariate direct gradient analysis.
-#' *Ecology*, 67(5), 1167-1179. \doi{10.2307/1938672}
-#'
-#' Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-#' transformations for ordination of species data. *Oecologia*, 129(2),
-#' 271-280. \doi{10.1007/s004420100716}
-#'
-#' Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation
-#' partitioning of species data matrices: estimation and comparison of
-#' fractions. *Ecology*, 87(10), 2614-2625.
-#' \doi{10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.).
-#' Elsevier.
-#'
-#' Greenacre, M. (2007). *Correspondence Analysis in Practice* (2nd ed.).
-#' Chapman & Hall/CRC.
+#' `r mieco_refs('braak1986', 'legendre2001', 'peresneto2006', 'legendre2012', 'greenacre2007')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
@@ -446,15 +429,7 @@ cca_row_weights <- function (w, labels) {
 #' it. Results are identical from run to run and for any number of `cpus`.
 #'
 #' @references
-#' Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-#' transformations for ordination of species data. *Oecologia*, 129(2),
-#' 271-280. \doi{10.1007/s004420100716}
-#'
-#' Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.).
-#' Elsevier.
-#'
-#' Greenacre, M. (2007). *Correspondence Analysis in Practice* (2nd ed.).
-#' Chapman & Hall/CRC.
+#' `r mieco_refs('legendre2001', 'legendre2012', 'greenacre2007')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types

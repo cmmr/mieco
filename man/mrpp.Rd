@@ -256,16 +256,11 @@ names the method, and \code{print()} shows both.
 
 }
 \references{
-McCune, B., & Grace, J. B. (2002). \emph{Analysis of Ecological Communities}.
-MjM Software Design, Gleneden Beach, Oregon. Chapter 24.
+McCune, B., & Grace, J. B. (2002). \emph{Analysis of Ecological Communities}. MjM Software Design, Gleneden Beach, Oregon. Chapter 24.
 
-Mielke, P. W., Berry, K. J., & Johnson, E. S. (1976). Multi-response
-permutation procedures for a priori classifications. \emph{Communications in
-Statistics - Theory and Methods}, 5(14), 1409-1424.
-\doi{10.1080/03610927608827451}
+Mielke, P. W., Berry, K. J., & Johnson, E. S. (1976). Multi-response permutation procedures for a priori classifications. \emph{Communications in Statistics - Theory and Methods}, 5(14), 1409-1424. \doi{10.1080/03610927608827451}
 
-Mielke, P. W., & Berry, K. J. (2001). \emph{Permutation Methods: A Distance
-Function Approach}. Springer, New York. \doi{10.1007/978-1-4757-3449-2}
+Mielke, P. W., & Berry, K. J. (2001). \emph{Permutation Methods: A Distance Function Approach}. Springer, New York. \doi{10.1007/978-1-4757-3449-2}
 }
 \seealso{
 \code{\link[=permanova]{permanova()}}, \code{\link[=beta_div]{beta_div()}}

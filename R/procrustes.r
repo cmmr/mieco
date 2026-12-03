@@ -129,16 +129,7 @@
 #' other: call `mieco::procrustes()` to be sure.
 #'
 #' @references
-#' Gower, J. C. (1975). Generalized Procrustes analysis. *Psychometrika*,
-#' 40(1), 33-51. \doi{10.1007/BF02291478}
-#'
-#' Gower, J. C., & Dijksterhuis, G. B. (2004). *Procrustes Problems*. Oxford
-#' University Press.
-#'
-#' Peres-Neto, P. R., & Jackson, D. A. (2001). How well do multivariate data
-#' sets match? The advantages of a Procrustean superimposition approach over
-#' the Mantel test. *Oecologia*, 129(2), 169-178.
-#' \doi{10.1007/s004420100720}
+#' `r mieco_refs('gower1975', 'gower2004', 'peresneto2001')`
 #'
 #' @seealso [procrustes_test()], [pcoa()], [nmds()], [mantel()]
 #'
@@ -263,14 +254,7 @@ procrustes <- function (
 #' * The default `axes`, as for [procrustes()].
 #'
 #' @references
-#' Jackson, D. A. (1995). PROTEST: a PROcrustean Randomization TEST of
-#' community environment concordance. *Ecoscience*, 2(3), 297-303.
-#' \doi{10.1080/11956860.1995.11682297}
-#'
-#' Peres-Neto, P. R., & Jackson, D. A. (2001). How well do multivariate data
-#' sets match? The advantages of a Procrustean superimposition approach over
-#' the Mantel test. *Oecologia*, 129(2), 169-178.
-#' \doi{10.1007/s004420100720}
+#' `r mieco_refs('jackson1995', 'peresneto2001')`
 #'
 #' @seealso [procrustes()], [mantel()]
 #'

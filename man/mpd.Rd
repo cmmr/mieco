@@ -170,27 +170,15 @@ For large datasets, standard matrix operations may be slow. See
 
 }
 \references{
-Webb, C. O. (2000). Exploring the phylogenetic structure of ecological
-communities: an example for rain forest trees. \emph{American Naturalist},
-156(2), 145-155. \doi{10.1086/303378}
+Webb, C. O. (2000). Exploring the phylogenetic structure of ecological communities: an example for rain forest trees. \emph{American Naturalist}, 156(2), 145-155. \doi{10.1086/303378}
 
-Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002).
-Phylogenies and community ecology. \emph{Annual Review of Ecology and
-Systematics}, 33, 475-505.
-\doi{10.1146/annurev.ecolsys.33.010802.150448}
+Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002). Phylogenies and community ecology. \emph{Annual Review of Ecology and Systematics}, 33, 475-505. \doi{10.1146/annurev.ecolsys.33.010802.150448}
 
-Rao, C. R. (1982). Diversity and dissimilarity coefficients: a unified
-approach. \emph{Theoretical Population Biology}, 21(1), 24-43.
-\doi{10.1016/0040-5809(82)90004-1}
+Rao, C. R. (1982). Diversity and dissimilarity coefficients: a unified approach. \emph{Theoretical Population Biology}, 21(1), 24-43. \doi{10.1016/0040-5809(82)90004-1}
 
-Botta-Dukát, Z. (2005). Rao's quadratic entropy as a measure of
-functional diversity based on multiple traits. \emph{Journal of Vegetation
-Science}, 16(5), 533-540. \doi{10.1111/j.1654-1103.2005.tb02393.x}
+Botta-Dukát, Z. (2005). Rao's quadratic entropy as a measure of functional diversity based on multiple traits. \emph{Journal of Vegetation Science}, 16(5), 533-540. \doi{10.1111/j.1654-1103.2005.tb02393.x}
 
-Kembel, S. W., Cowan, P. D., Helmus, M. R., Cornwell, W. K., Morlon, H.,
-Ackerly, D. D., Blomberg, S. P., & Webb, C. O. (2010). Picante: R tools
-for integrating phylogenies and ecology. \emph{Bioinformatics}, 26(11),
-1463-1464. \doi{10.1093/bioinformatics/btq166}
+Kembel, S. W., Cowan, P. D., Helmus, M. R., Cornwell, W. K., Morlon, H., Ackerly, D. D., Blomberg, S. P., & Webb, C. O. (2010). Picante: R tools for integrating phylogenies and ecology. \emph{Bioinformatics}, 26(11), 1463-1464. \doi{10.1093/bioinformatics/btq166}
 }
 \seealso{
 \code{\link[=mpd_ses]{mpd_ses()}} for NRI and NTI; \code{\link[=faith]{faith()}}; \code{\link[=alpha_div]{alpha_div()}};

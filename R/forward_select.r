@@ -167,9 +167,7 @@
 #'   candidates.
 #'
 #' @references
-#' Blanchet, F. G., Legendre, P., & Borcard, D. (2008). Forward selection
-#' of explanatory variables. *Ecology*, 89, 2623-2632.
-#' \doi{10.1890/07-0986.1}
+#' `r mieco_refs('blanchet2008')`
 #'
 #' @seealso [varpart()], [rda()], [dbrda()], [permanova()], [bioenv()]
 #'

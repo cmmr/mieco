@@ -168,15 +168,11 @@ a column of \code{data}.
 
 }
 \references{
-Knight, W. R. (1966). A computer method for calculating Kendall's tau
-with ungrouped data. \emph{Journal of the American Statistical Association},
-61(314), 436-439. \doi{10.1080/01621459.1966.10480879}
+Knight, W. R. (1966). A computer method for calculating Kendall's tau with ungrouped data. \emph{Journal of the American Statistical Association}, 61(314), 436-439. \doi{10.1080/01621459.1966.10480879}
 
-Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.),
-section 10.5. Elsevier.
+Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.), section 10.5. Elsevier.
 
-Mantel, N. (1967). The detection of disease clustering and a generalized
-regression approach. \emph{Cancer Research}, 27(2), 209-220.
+Mantel, N. (1967). The detection of disease clustering and a generalized regression approach. \emph{Cancer Research}, 27(2), 209-220.
 }
 \seealso{
 \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=mantel_correlogram]{mantel_correlogram()}}, \code{\link[=mantel_regression]{mantel_regression()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=dist_test]{dist_test()}},

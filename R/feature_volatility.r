@@ -230,18 +230,7 @@
 #'   grouping is set by `groups`.
 #'
 #' @references
-#' Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E.,
-#' Li, H., Albert, P. S., & Caporaso, J. G. (2018). q2-longitudinal:
-#' longitudinal and paired-sample analyses of microbiome data. *mSystems*,
-#' 3, e00219-18. \doi{10.1128/mSystems.00219-18}
-#'
-#' Bokulich, N. A., Dillon, M. R., Bolyen, E., Kaehler, B. D., Huttley,
-#' G. A., & Caporaso, J. G. (2018). q2-sample-classifier: machine-learning
-#' tools for microbiome classification and regression. *Journal of Open
-#' Source Software*, 3, 934. \doi{10.21105/joss.00934}
-#'
-#' Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
-#' \doi{10.1023/A:1010933404324}
+#' `r mieco_refs('bokulich2018a', 'bokulich2018b', 'breiman2001')`
 #'
 #' @seealso [plot.mieco_feature_volatility()], [random_forest()],
 #'   [volatility()]

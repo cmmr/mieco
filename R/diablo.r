@@ -181,29 +181,7 @@
 #' Results are identical from run to run and for any number of `cpus`.
 #'
 #' @references
-#' Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt,
-#' S. J., & Lê Cao, K.-A. (2019). DIABLO: an integrative approach for
-#' identifying key molecular drivers from multi-omics assays.
-#' *Bioinformatics*, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
-#'
-#' Tenenhaus, A., Philippe, C., Guillemot, V., Lê Cao, K.-A., Grill, J., &
-#' Frouin, V. (2014). Variable selection for generalized canonical
-#' correlation analysis. *Biostatistics*, 15, 569–583.
-#' \doi{10.1093/biostatistics/kxu001}
-#'
-#' Tenenhaus, A., & Tenenhaus, M. (2011). Regularized generalized canonical
-#' correlation analysis. *Psychometrika*, 76, 257–284.
-#' \doi{10.1007/s11336-011-9206-8}
-#'
-#' Lê Cao, K.-A., Boitard, S., & Besse, P. (2011). Sparse PLS discriminant
-#' analysis: biologically relevant feature selection and graphical displays
-#' for multiclass problems. *BMC Bioinformatics*, 12, 253.
-#' \doi{10.1186/1471-2105-12-253}
-#'
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
+#' `r mieco_refs('singh2019', 'tenenhaus2014', 'tenenhaus2011', 'cao2011', 'rohart2017')`
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
@@ -653,10 +631,7 @@ diablo_n_features <- function (x, bn, p) {
 #' used (see [predict()][predict.mieco_splsda]).
 #'
 #' @references
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
+#' `r mieco_refs('rohart2017')`
 #'
 #' @seealso [diablo()], [diablo_tune()]
 #'
@@ -961,15 +936,7 @@ diablo_vote <- function (cls, w, vote, lev) {
 #' model's components, and `performance` by those of the components used.
 #'
 #' @references
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
-#'
-#' Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt,
-#' S. J., & Lê Cao, K.-A. (2019). DIABLO: an integrative approach for
-#' identifying key molecular drivers from multi-omics assays.
-#' *Bioinformatics*, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
+#' `r mieco_refs('rohart2017', 'singh2019')`
 #'
 #' @seealso [diablo()], [predict.mieco_diablo()], [splsda_tune()]
 #'
@@ -1344,9 +1311,7 @@ as.data.frame.mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 #'   data frame with `block`, `component`, `feature` and `weight`.
 #'
 #' @references
-#' González, I., Lê Cao, K.-A., Davis, M. J., & Déjean, S. (2012).
-#' Visualising associations between paired 'omics' data sets. *BioData
-#' Mining*, 5, 19. \doi{10.1186/1756-0381-5-19}
+#' `r mieco_refs('gonzalez2012')`
 #'
 #' @seealso [diablo()]
 #'
