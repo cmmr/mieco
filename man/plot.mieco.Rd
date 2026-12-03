@@ -25,7 +25,10 @@ can draw a result are listed in its \code{.mieco} attribute (see \link{mieco}), 
 the functions' suffixes, the default first: for
 \code{c("volcano", "ma", "rank")}, \code{plot(x)} calls \code{\link[=plot_volcano]{plot_volcano()}}, and
 \code{plot(x, type = "ma")} calls \code{\link[=plot_ma]{plot_ma()}}. When there are others, a
-message names the one used and the rest.
+message names the one used and the rest: a condition of class
+\code{mieco_plot_note}, which \code{options(mieco.plot_note = FALSE)} turns off
+(for a server that draws many figures, say), as does
+\code{\link[=suppressMessages]{suppressMessages()}}.
 }
 \examples{
     d <- bray(iris[, 1:4])

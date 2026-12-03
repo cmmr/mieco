@@ -288,6 +288,12 @@
     'Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().\n' )
   expect_identical(v$value, dt)
   expect_false(v$visible)
+  # It has a class, and an option turns it off.
+  expect_message(plot(dt), class = 'mieco_plot_note')
+  old <- options(mieco.plot_note = FALSE)
+  expect_identical(messages(plot(dt)), character(0))
+  options(old)
+  expect_identical(length(messages(plot(dt))), 1L)
   # No message when there is only one plot.
   expect_identical(messages(plot(d)), character(0))
   expect_identical(messages(plot(p)), character(0))

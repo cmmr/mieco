@@ -136,6 +136,9 @@
   `coda_lasso_pairwise()` with a `max_iters` too small for any
   cross-validation fold now says so, instead of failing with R's
   "missing value where TRUE/FALSE needed".
+
+* `plot(x)`'s note naming a result's other plots is a condition of class
+  `mieco_plot_note`; `options(mieco.plot_note = FALSE)` turns it off.
   * Every list of methods also says what each method takes and costs:
     `input` (counts, any abundances, proportions, absolute abundances,
     distances or values), whether it takes a numeric variable,
@@ -143,7 +146,8 @@
     grows with samples and features (`cost`), whether it takes
     permutations or draws, and `cpus`, with `citation` keys into the new
     `list_references()`, the one table of every reference the help pages
-    cite.
+    cite, and, for a newcomer, a `tier` (recommended, standard or
+    specialist) and a `use_when` sentence.
   * New `alpha_table()` returns the same six columns (`metric`,
     `comparison`, `effect`, `statistic`, `p_value`, `p_adjusted`) from any
     test of alpha diversity, as `da_table()` does for differential

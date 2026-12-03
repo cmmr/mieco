@@ -148,7 +148,10 @@ plot_fn_names <- function (types) {
 #' the functions' suffixes, the default first: for
 #' `c("volcano", "ma", "rank")`, `plot(x)` calls [plot_volcano()], and
 #' `plot(x, type = "ma")` calls [plot_ma()]. When there are others, a
-#' message names the one used and the rest.
+#' message names the one used and the rest: a condition of class
+#' `mieco_plot_note`, which `options(mieco.plot_note = FALSE)` turns off
+#' (for a server that draws many figures, say), as does
+#' [suppressMessages()].
 #'
 #' @param x  A mieco result.
 #'
@@ -202,10 +205,13 @@ plot.mieco <- function (x, type = NULL, ...) {
 
   if (is.null(type)) {
     type <- plots[[1]]
-    if (length(plots) > 1)
-      message(
-        'Plotting with plot_', type, '(). Also available for this object: ',
-        plot_fn_names(plots[-1]), '.' )
+    # A server that draws many figures turns it off with an option.
+    if (length(plots) > 1 && !isFALSE(getOption('mieco.plot_note', TRUE)))
+      message(structure(
+        class = c('mieco_plot_note', 'message', 'condition'),
+        list(call = NULL, message = paste0(
+          'Plotting with plot_', type, '(). Also available for this object: ',
+          plot_fn_names(plots[-1]), '.\n' ))))
   }
 
   invisible(do.call(plot_route, c(list(type, x), args)))
