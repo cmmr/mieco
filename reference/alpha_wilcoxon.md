@@ -64,7 +64,11 @@ alpha_lm(
   term = NULL,
   by = "terms",
   pairwise = FALSE,
+  at = NULL,
+  trend = NULL,
   p_adjust = "holm",
+  mu = 0,
+  alternative = "two.sided",
   conf_level = 0.95,
   cpus = n_cpus()
 )
@@ -129,14 +133,17 @@ alpha_cor(
   `alpha_wilcoxon()` and `alpha_ttest()`, the result then has a row per
   metric and pair (each pair tested on its own two groups' samples); for
   `alpha_kruskal()` and `alpha_lm()`, the pairs are in the result's
-  `pairwise` attribute. Default: `FALSE`.
+  `pairwise` attribute (`alpha_lm()`: and each group's model mean in its
+  `means` attribute; see "Model means, slopes and pairs" below).
+  Default: `FALSE`.
 
 - p_adjust:
 
   How to adjust the pairs' p-values (only with `pairwise = TRUE`): any
   method of [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html)
   (`'holm'`, the default; `'BH'`; `'bonferroni'`; `'none'`; ...). Each
-  metric's pairs are one family; to adjust across metrics too, call
+  metric's pairs (for `alpha_lm()`, at every `at` value) are one family;
+  to adjust across metrics too, call
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) on the
   table's `p_value` column.
 
@@ -201,6 +208,38 @@ alpha_cor(
   ([`stats::summary.lm()`](https://rdrr.io/r/stats/summary.lm.html)).
   Mixed models take `'margin'` (their default), `'joint'` or `'onedf'`.
 
+- at:
+
+  `alpha_lm()`: where to compare the groups, or where to report the
+  model's means: positions on the x-axis, such as `at = c(7, 28)` for
+  days 7 and 28. The x-axis is `trend`'s variable; else `groups` itself,
+  if numeric; else the numeric variable `groups` interacts with; else
+  the formula's only numeric variable. To say which variable, or to fix
+  several, give a list: `at = list(day = c(7, 28), diet = 'high')`.
+  `NULL` (the default): where the comparison depends on a numeric
+  variable, at its median (see "Model means, slopes and pairs" below).
+
+- trend:
+
+  `alpha_lm()`: the name of a numeric variable of `formula`, such as
+  `trend = 'day'`, to compare the groups' slopes along it (how fast
+  diversity changes per day) instead of their levels. A curve's slope
+  changes along the curve, so it is taken at `at` (default: the
+  variable's median). `NULL` (the default) compares levels.
+
+- mu:
+
+  `alpha_lm()`: the value that the coefficients (`by = 'onedf'`), the
+  model's means or slopes, and their pairwise differences are tested
+  against. Default: `0`.
+
+- alternative:
+
+  `alpha_lm()`, with `mu`: `'two.sided'` (the default), `'less'` (is the
+  estimate below `mu`?) or `'greater'`. One-sided tests get one-sided
+  p-values and confidence intervals (one end infinite), as
+  [`stats::t.test()`](https://rdrr.io/r/stats/t.test.html).
+
 - method:
 
   `alpha_cor()`: `'spearman'` (the default; rank correlation) or
@@ -249,9 +288,17 @@ results (a group without values, a constant metric) are `NaN`.
   `den_df`, `f`, `p_value`; by `'onedf'`, `covariate` (the design
   column, `'(Intercept)'` first), `estimate`, `se`, `t`, `dof`,
   `ci_lower`, `ci_upper`, `p_value`. With `pairwise = TRUE`, the
-  `pairwise` attribute has `metric`, `group1`, `group2`, `estimate` (the
-  difference between the two groups' model means), `se`, `dof`, `t`,
-  `ci_lower`, `ci_upper`, `p_value`, `p_adjusted`.
+  `pairwise` attribute has `metric`, a column per variable that `at`
+  sets (such as `day`), `group1`, `group2`, `estimate` (the difference
+  between the two groups' model means, or slopes with `trend`), `se`,
+  `dof`, `t`, `ci_lower`, `ci_upper`, `cohen_d` (`estimate` divided by
+  the residual standard deviation, as
+  `emmeans::eff_size(emm, sigma = sigma(fit), edf = ...)`), `p_value`,
+  `p_adjusted`. With `pairwise`, `at` or `trend`, the `means` attribute
+  has `metric`, the `at` columns, `group` (each level of `groups`, when
+  categorical), `estimate` (the model's mean, or slope), `se`, `dof`,
+  `t`, `ci_lower`, `ci_upper`, `p_value`. Their `t` and `p_value` test
+  against `mu`.
 
 - `alpha_cor()`: `n`, `estimate` (Spearman's \\\rho\\ or Pearson's
   \\r\\), `statistic` (Spearman's \\S\\, or Pearson's \\t\\), `dof`
@@ -266,10 +313,11 @@ apply, `contrast` (the two groups compared, when not pairwise),
 `conf_level`, `var_equal`, `p_adjust` and `posthoc` (with
 `pairwise = TRUE`), `pairwise` (the pairs' table, `alpha_kruskal()` and
 `alpha_lm()`), and for `alpha_lm()`: `formula`, `groups` (the term of
-interest, or `NULL`), `by`, and per metric (named by metric) `r_squared`
-and `adj_r_squared` (linear models) or `random` (the random intercept's
-variable), `random_sd` and `resid_sd` (the random intercept's and the
-residuals' standard deviations; mixed models).
+interest, or `NULL`), `by`, `mu` and `alternative` (when not `0` and
+`'two.sided'`), `trend`, `means`, and per metric (named by metric)
+`r_squared` and `adj_r_squared` (linear models) or `random` (the random
+intercept's variable), `random_sd` and `resid_sd` (the random
+intercept's and the residuals' standard deviations; mixed models).
 
 ## Details
 
@@ -326,8 +374,8 @@ residuals' standard deviations; mixed models).
   levels in the one fitted model, with its residual degrees of freedom,
   as `emmeans::pairs(emmeans(fit, ~ groups), adjust = 'none')`:
   covariates are held at the same values for both levels, and every
-  sample informs the residual variance. `groups` must then be a factor,
-  not in an interaction.
+  sample informs the residual variance (see "Model means, slopes and
+  pairs" below).
 
 - `alpha_lm()` with `(1 | subject)`: a linear mixed model fitted by REML
   (as `lme4::lmer()`), with Satterthwaite's degrees of freedom for each
@@ -410,6 +458,50 @@ trace the curve.
   [`splines::ns()`](https://rdrr.io/r/splines/ns.html), or call
   [`library(splines)`](https://rdrr.io/r/base/library.html) first.
 
+**Model means, slopes and pairs** (`alpha_lm()`). `pairwise = TRUE`
+compares the groups within the one fitted model, as emmeans does. Each
+group's *model mean* is the model's prediction for that group, with the
+other variables held at the same values for every group: a numeric
+variable at its mean, a categorical one averaged over its levels (each
+level counting equally). The `means` attribute lists these means, and
+the `pairwise` attribute their differences.
+
+- *When the difference changes over time.* With `~ group * day` or
+  `~ group * splines::ns(day, 3)`, the groups' difference depends on the
+  day. It is then taken at the median day, or at the days `at` gives:
+  `at = c(7, 28)` gives a row per pair and day, with a `day` column. The
+  p-values are adjusted over all those rows. When `groups` interacts
+  with a categorical variable (`~ group * diet`), choose its levels with
+  `at = list(diet = 'high')`.
+
+- *Slopes.* `trend = 'day'` compares how fast each group changes per
+  day, rather than its level: the slope of its curve, taken at the
+  median day or at `at`. A straight line (`~ group * day`) has one slope
+  per group, the same on every day, and no `day` column.
+
+- *One curve.* Without `groups`, or with `pairwise = FALSE`, `at` alone
+  gives the curve's means (or with `trend`, slopes) at those days, in
+  the `means` attribute.
+
+- *A value other than zero.* `mu` and `alternative` test against `mu`,
+  one- or two-sided: the coefficients (`by = 'onedf'`), the means, and
+  the pairs.
+
+- *Effect size.* `cohen_d` is the difference divided by the residual
+  standard deviation: how many "noise widths" apart the groups are. For
+  a model of two groups alone, it is `alpha_ttest(var_equal = TRUE)`'s
+  `cohen_d`.
+
+In simulated studies where both groups shared one curve (6 or 12
+subjects, each sampled on 6 days, a random intercept per subject), with
+`(1 | subject)` the pairs on day 7 or day 21 reported a difference 5.0%
+to 5.7% of the time (a correct test: 5%), and the pairs of slopes 4.8%
+to 5.2%. Without `(1 | subject)`, treating every sample as a different
+subject, the pairs reported one 10% to 13% of the time, and the slopes
+under 1% (a test that rarely finds anything, even when it is there).
+When each subject's curve also tilted its own way, which a random
+intercept doesn't describe, the rates ranged from 3.5% to 7.4%.
+
 The fits are those of [`lm()`](https://rdrr.io/r/stats/lm.html) and
 `lme4::lmer()` with the same formula, with one difference: the knots (by
 default at quantiles of `day`) are placed once, on the samples tested,
@@ -430,6 +522,21 @@ for missing metadata are left out before the knots are placed, where
 - emmeans' default degrees of freedom for mixed models are
   Kenward-Roger's; these are Satterthwaite's
   (`lmer.df = 'satterthwaite'`).
+
+- emmeans holds a numeric variable that `groups` interacts with at its
+  mean, and averages over a categorical one (with a note that the
+  results may mislead); here the first is at its median, and the second
+  must be chosen with `at`.
+
+- emmeans' `emtrends()` takes a slope as the change over a small step,
+  `(f(x + h) - f(x)) / h`, which for a curve is off by about \\h f''(x)
+  / 2\\ (about \\10^{-7}\\ of the slope of a 28-day spline); these
+  slopes are exact to rounding (Richardson's extrapolation of central
+  differences).
+
+- The values that `at` doesn't set, such as other variables' means, come
+  from all the samples tested, for every metric; emmeans, fitted to one
+  metric with missing values, uses that metric's samples alone.
 
 - rbiom's `adiv_stats()` adjusts the p-values of its whole table, and
   compares pairs by refitting the model to each pair's samples.
@@ -553,19 +660,30 @@ for the same tests of each feature of a count table.
 #> 3 observed diet      2 321        161        252         20 6.44e-15
 #> 4 observed age       1   3.9        3.9        6.12      20   0.0224
 #> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,
-#> #   pairwise, random, random_sd, resid_sd, values
+#> #   means, pairwise, random, random_sd, resid_sd, values
 #> 
-#> # A data.frame: 6 × 11
+#> # A data.frame: 6 × 9
+#> # Model means
+#>   metric   group estimate     se   dof     t ci_lower ci_upper  p_value
+#>   <chr>    <chr>    <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>    <dbl>
+#> 1 shannon  A         3.22 0.0129    20 250       3.19     3.25 1.93e-36
+#> 2 shannon  B         3.26 0.0129    20 253       3.23     3.29 1.51e-36
+#> 3 shannon  C         2.93 0.0129    20 228       2.91     2.96 1.26e-35
+#> 4 observed A        28.9  0.282     20 102      28.3     29.5  1.11e-28
+#> 5 observed B        29.4  0.282     20 104      28.8     30    7.86e-29
+#> 6 observed C        21.4  0.282     20  75.8    20.8     22    4.47e-26
+#> 
+#> # A data.frame: 6 × 12
 #> # Pairwise contrasts (p-values adjusted by Holm's method)
-#>   metric   group1 group2 estimate     se   dof     t ci_lower ci_upper  p_value
-#>   <chr>    <chr>  <chr>     <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>    <dbl>
-#> 1 shannon  A      B        -0.04  0.0182    20 -2.2   -0.0779 -0.00201     0.04
-#> 2 shannon  A      C         0.289 0.0182    20 15.9    0.251   0.327   8.54e-13
-#> 3 shannon  B      C         0.329 0.0182    20 18.1    0.291   0.367   7.51e-14
-#> 4 observed A      B        -0.5   0.399     20 -1.25  -1.33    0.332      0.224
-#> 5 observed A      C         7.5   0.399     20 18.8    6.67    8.33     3.5e-14
-#> 6 observed B      C         8     0.399     20 20.1    7.17    8.83    1.02e-14
-#> # … 1 more column: p_adjusted <dbl>
+#>   metric   group1 group2 estimate     se   dof     t ci_lower ci_upper cohen_d
+#>   <chr>    <chr>  <chr>     <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>   <dbl>
+#> 1 shannon  A      B        -0.04  0.0182    20 -2.2   -0.0779 -0.00201  -1.1
+#> 2 shannon  A      C         0.289 0.0182    20 15.9    0.251   0.327     7.93
+#> 3 shannon  B      C         0.329 0.0182    20 18.1    0.291   0.367     9.03
+#> 4 observed A      B        -0.5   0.399     20 -1.25  -1.33    0.332    -0.627
+#> 5 observed A      C         7.5   0.399     20 18.8    6.67    8.33      9.4
+#> 6 observed B      C         8     0.399     20 20.1    7.17    8.83     10
+#> # … 2 more columns: p_value <dbl>, p_adjusted <dbl>
 
     # A numeric variable.
     alpha_cor(adiv, 'age', meta)
@@ -606,4 +724,25 @@ for the same tests of each feature of a count table.
 #> 1 shannon group:splines::ns(day, 3)     3   1.76   0.587  8.05     44 0.00022
 #> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,
 #> #   resid_sd, values
+
+    # Then: on which days do the groups differ? And on day 7, is
+    # diversity changing faster in one group than the other?
+    res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = c(7, 21, 28))
+    attr(res, 'pairwise')
+#>    metric day group1 group2  estimate        se      dof        t    ci_lower
+#> 1 shannon   7   ctrl    abx 1.2276860 0.1846758 23.24868 6.647791  0.84588099
+#> 2 shannon  21   ctrl    abx 0.4828594 0.1769876 20.31989 2.728211  0.11404208
+#> 3 shannon  28   ctrl    abx 0.4010440 0.2044511 30.82426 1.961565 -0.01603312
+#>    ci_upper  cohen_d      p_value   p_adjusted
+#> 1 1.6094910 4.546596 8.328962e-07 2.498688e-06
+#> 2 0.8516768 1.788215 1.283365e-02 2.566730e-02
+#> 3 0.8181211 1.485221 5.889926e-02 5.889926e-02
+    res <- alpha_lm(shannon, curves, long, term = 'group', pairwise = TRUE, at = 7, trend = 'day')
+    attr(res, 'means')
+#>    metric day group     estimate         se dof          t    ci_lower
+#> 1 shannon   7  ctrl  0.006746295 0.01117125  44  0.6038979 -0.01576788
+#> 2 shannon   7   abx -0.028903641 0.01117125  44 -2.5873238 -0.05141782
+#>       ci_upper   p_value
+#> 1  0.029260470 0.5490126
+#> 2 -0.006389466 0.0130536
 ```

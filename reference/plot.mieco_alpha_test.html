@@ -128,13 +128,15 @@ time.</p><ul><li><p><code>"box"</code>: a box per group. The brackets join the p
 compared, labelled with their p-values (adjusted, when the result has
 <code>p_adjusted</code>): the two groups of a two-group test, or every pair of a
 pairwise result. With more than 10 pairs, only those with a p-value of
-0.05 or less are drawn. The subtitle gives the overall test, for
-<code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code> (\(H\) and its p-value) and <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (the
-term of interest's F-test, by <code>'terms'</code> or <code>'margin'</code>; the joint
-F-test, by <code>'joint'</code>).</p></li>
+0.05 or less are drawn. <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s pairs at chosen days (<code>at</code>) or
+of slopes (<code>trend</code>) aren't differences between the boxes, and have no
+brackets: see them with <code>"forest"</code>. The subtitle gives the overall
+test, for <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code> (\(H\) and its p-value) and
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (the term of interest's F-test, by <code>'terms'</code> or
+<code>'margin'</code>; the joint F-test, by <code>'joint'</code>).</p></li>
 <li><p><code>"forest"</code>: a row per pair, <code>"a - b"</code>: the Hodges-Lehmann estimate
 (<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>), the difference in means (<code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>), the
-difference in model means (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>), each with its interval; or
+difference in model means or slopes (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, labelled <code>"a - b (day 7)"</code> at the values <code>at</code> sets), each with its interval; or
 Dunn's \(z\) (<code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>). Pairs with a p-value (adjusted,
 when it is) of 0.05 or less are filled.</p></li>
 <li><p><code>"scatter"</code>: each sample's value against the variable, with the

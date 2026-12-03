@@ -80,7 +80,7 @@ alpha_test(
   [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
   `posthoc`
   ([`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
-  `by`
+  `by`, `at`, `trend`, `mu`, `alternative`
   ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
   or `method`
   ([`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).

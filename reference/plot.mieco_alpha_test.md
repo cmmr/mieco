@@ -87,7 +87,11 @@ given. One metric is plotted at a time.
   compared, labelled with their p-values (adjusted, when the result has
   `p_adjusted`): the two groups of a two-group test, or every pair of a
   pairwise result. With more than 10 pairs, only those with a p-value of
-  0.05 or less are drawn. The subtitle gives the overall test, for
+  0.05 or less are drawn.
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  pairs at chosen days (`at`) or of slopes (`trend`) aren't differences
+  between the boxes, and have no brackets: see them with `"forest"`. The
+  subtitle gives the overall test, for
   [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   (\\H\\ and its p-value) and
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
@@ -98,9 +102,10 @@ given. One metric is plotted at a time.
   ([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
   the difference in means
   ([`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
-  the difference in model means
-  ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
-  each with its interval; or Dunn's \\z\\
+  the difference in model means or slopes
+  ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  labelled `"a - b (day 7)"` at the values `at` sets), each with its
+  interval; or Dunn's \\z\\
   ([`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
   Pairs with a p-value (adjusted, when it is) of 0.05 or less are
   filled.

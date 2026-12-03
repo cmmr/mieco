@@ -125,7 +125,11 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  term <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  by <span class="op">=</span> <span class="st">"terms"</span>,</span>
 <span>  pairwise <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  at <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  trend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
+<span>  mu <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  alternative <span class="op">=</span> <span class="st">"two.sided"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -188,14 +192,17 @@ its p-values adjusted by <code>p_adjust</code> across the pairs of its metric.
 For <code>alpha_wilcoxon()</code> and <code>alpha_ttest()</code>, the result then has a
 row per metric and pair (each pair tested on its own two groups'
 samples); for <code>alpha_kruskal()</code> and <code>alpha_lm()</code>, the pairs are in
-the result's <code>pairwise</code> attribute. Default: <code>FALSE</code>.</p></dd>
+the result's <code>pairwise</code> attribute (<code>alpha_lm()</code>: and each group's
+model mean in its <code>means</code> attribute; see "Model means, slopes and
+pairs" below). Default: <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
 <dd><p>How to adjust the pairs' p-values (only with <code>pairwise = TRUE</code>): any method of <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> (<code>'holm'</code>, the default;
-<code>'BH'</code>; <code>'bonferroni'</code>; <code>'none'</code>; ...). Each metric's pairs are
-one family; to adjust across metrics too, call <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
-on the table's <code>p_value</code> column.</p></dd>
+<code>'BH'</code>; <code>'bonferroni'</code>; <code>'none'</code>; ...). Each metric's pairs (for
+<code>alpha_lm()</code>, at every <code>at</code> value) are one family; to adjust
+across metrics too, call <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> on the table's
+<code>p_value</code> column.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
@@ -256,6 +263,38 @@ t-test of each coefficient (<code><a href="https://rdrr.io/r/stats/summary.lm.ht
 <code>'margin'</code> (their default), <code>'joint'</code> or <code>'onedf'</code>.</p></dd>
 
 
+<dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
+<dd><p><code>alpha_lm()</code>: where to compare the groups, or where to
+report the model's means: positions on the x-axis, such as <code>at = c(7, 28)</code> for days 7 and 28. The x-axis is <code>trend</code>'s variable;
+else <code>groups</code> itself, if numeric; else the numeric variable
+<code>groups</code> interacts with; else the formula's only numeric
+variable. To say which variable, or to fix several, give a list:
+<code>at = list(day = c(7, 28), diet = 'high')</code>. <code>NULL</code> (the default):
+where the comparison depends on a numeric variable, at its median
+(see "Model means, slopes and pairs" below).</p></dd>
+
+
+<dt id="arg-trend">trend<a class="anchor" aria-label="anchor" href="#arg-trend"></a></dt>
+<dd><p><code>alpha_lm()</code>: the name of a numeric variable of <code>formula</code>,
+such as <code>trend = 'day'</code>, to compare the groups' slopes along it
+(how fast diversity changes per day) instead of their levels. A
+curve's slope changes along the curve, so it is taken at <code>at</code>
+(default: the variable's median). <code>NULL</code> (the default) compares
+levels.</p></dd>
+
+
+<dt id="arg-mu">mu<a class="anchor" aria-label="anchor" href="#arg-mu"></a></dt>
+<dd><p><code>alpha_lm()</code>: the value that the coefficients (<code>by = 'onedf'</code>), the model's means or slopes, and their pairwise
+differences are tested against. Default: <code>0</code>.</p></dd>
+
+
+<dt id="arg-alternative">alternative<a class="anchor" aria-label="anchor" href="#arg-alternative"></a></dt>
+<dd><p><code>alpha_lm()</code>, with <code>mu</code>: <code>'two.sided'</code> (the
+default), <code>'less'</code> (is the estimate below <code>mu</code>?) or <code>'greater'</code>.
+One-sided tests get one-sided p-values and confidence intervals
+(one end infinite), as <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code>.</p></dd>
+
+
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p><code>alpha_cor()</code>: <code>'spearman'</code> (the default; rank
 correlation) or <code>'pearson'</code>.</p></dd>
@@ -297,9 +336,16 @@ metric, whose <code>term</code> lists the terms tested, such as <code>"group + g
 <code>den_df</code>, <code>f</code>, <code>p_value</code>; by <code>'onedf'</code>, <code>covariate</code> (the design
 column, <code>'(Intercept)'</code> first), <code>estimate</code>, <code>se</code>, <code>t</code>, <code>dof</code>,
 <code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>. With <code>pairwise = TRUE</code>, the
-<code>pairwise</code> attribute has <code>metric</code>, <code>group1</code>, <code>group2</code>, <code>estimate</code>
-(the difference between the two groups' model means), <code>se</code>, <code>dof</code>,
-<code>t</code>, <code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>, <code>p_adjusted</code>.</p></li>
+<code>pairwise</code> attribute has <code>metric</code>, a column per variable that <code>at</code>
+sets (such as <code>day</code>), <code>group1</code>, <code>group2</code>, <code>estimate</code> (the difference
+between the two groups' model means, or slopes with <code>trend</code>), <code>se</code>,
+<code>dof</code>, <code>t</code>, <code>ci_lower</code>, <code>ci_upper</code>, <code>cohen_d</code> (<code>estimate</code> divided by
+the residual standard deviation, as <code>emmeans::eff_size(emm, sigma = sigma(fit), edf = ...)</code>), <code>p_value</code>, <code>p_adjusted</code>. With <code>pairwise</code>,
+<code>at</code> or <code>trend</code>, the <code>means</code> attribute has <code>metric</code>, the <code>at</code>
+columns, <code>group</code> (each level of <code>groups</code>, when categorical),
+<code>estimate</code> (the model's mean, or slope), <code>se</code>, <code>dof</code>, <code>t</code>,
+<code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>. Their <code>t</code> and <code>p_value</code> test
+against <code>mu</code>.</p></li>
 <li><p><code>alpha_cor()</code>: <code>n</code>, <code>estimate</code> (Spearman's \(\rho\) or Pearson's
 \(r\)), <code>statistic</code> (Spearman's \(S\), or Pearson's \(t\)),
 <code>dof</code> (\(n - 2\)), <code>ci_lower</code>, <code>ci_upper</code> (Pearson's, by Fisher's
@@ -311,7 +357,9 @@ the samples' values as tested, a matrix with a column per metric, and
 <code>var_equal</code>, <code>p_adjust</code> and <code>posthoc</code> (with <code>pairwise = TRUE</code>),
 <code>pairwise</code> (the pairs' table, <code>alpha_kruskal()</code> and <code>alpha_lm()</code>),
 and for <code>alpha_lm()</code>: <code>formula</code>, <code>groups</code> (the term of interest, or
-<code>NULL</code>), <code>by</code>, and per metric (named by metric) <code>r_squared</code> and
+<code>NULL</code>), <code>by</code>, <code>mu</code> and <code>alternative</code> (when not <code>0</code> and
+<code>'two.sided'</code>), <code>trend</code>, <code>means</code>, and per metric (named by metric)
+<code>r_squared</code> and
 <code>adj_r_squared</code> (linear models) or <code>random</code> (the random intercept's
 variable), <code>random_sd</code> and <code>resid_sd</code> (the random intercept's and the
 residuals' standard deviations; mixed models).</p>
@@ -357,8 +405,7 @@ differences between each pair of <code>groups</code>' levels in the one fitted
 model, with its residual degrees of freedom, as
 <code>emmeans::pairs(emmeans(fit, ~ groups), adjust = 'none')</code>: covariates
 are held at the same values for both levels, and every sample informs
-the residual variance. <code>groups</code> must then be a factor, not in an
-interaction.</p></li>
+the residual variance (see "Model means, slopes and pairs" below).</p></li>
 <li><p><code>alpha_lm()</code> with <code>(1 | subject)</code>: a linear mixed model fitted by REML
 (as <code>lme4::lmer()</code>), with Satterthwaite's degrees of freedom for each
 coefficient and contrast (as lmerTest and <code>emmeans(..., lmer.df = 'satterthwaite')</code>); by <code>'margin'</code>, lmerTest's <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code>: an F-test of
@@ -420,7 +467,42 @@ tilted its own way, which a random intercept doesn't describe,
 with few subjects keep it small: 2 to 4.</p></li>
 <li><p><code>splines</code> comes with R. Write <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code>, or call
 <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(splines)</a></code> first.</p></li>
-</ul><p>The fits are those of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code>lme4::lmer()</code> with the same formula,
+</ul><p><strong>Model means, slopes and pairs</strong> (<code>alpha_lm()</code>). <code>pairwise = TRUE</code>
+compares the groups within the one fitted model, as emmeans does. Each
+group's <em>model mean</em> is the model's prediction for that group, with the
+other variables held at the same values for every group: a numeric
+variable at its mean, a categorical one averaged over its levels (each
+level counting equally). The <code>means</code> attribute lists these means, and
+the <code>pairwise</code> attribute their differences.</p><ul><li><p><em>When the difference changes over time.</em> With <code>~ group * day</code> or <code>~ group * splines::ns(day, 3)</code>, the groups' difference depends on the
+day. It is then taken at the median day, or at the days <code>at</code> gives:
+<code>at = c(7, 28)</code> gives a row per pair and day, with a <code>day</code> column. The
+p-values are adjusted over all those rows. When <code>groups</code> interacts
+with a categorical variable (<code>~ group * diet</code>), choose its levels with
+<code>at = list(diet = 'high')</code>.</p></li>
+<li><p><em>Slopes.</em> <code>trend = 'day'</code> compares how fast each group changes per
+day, rather than its level: the slope of its curve, taken at the
+median day or at <code>at</code>. A straight line (<code>~ group * day</code>) has one slope
+per group, the same on every day, and no <code>day</code> column.</p></li>
+<li><p><em>One curve.</em> Without <code>groups</code>, or with <code>pairwise = FALSE</code>, <code>at</code> alone
+gives the curve's means (or with <code>trend</code>, slopes) at those days, in
+the <code>means</code> attribute.</p></li>
+<li><p><em>A value other than zero.</em> <code>mu</code> and <code>alternative</code> test against <code>mu</code>,
+one- or two-sided: the coefficients (<code>by = 'onedf'</code>), the means, and
+the pairs.</p></li>
+<li><p><em>Effect size.</em> <code>cohen_d</code> is the difference divided by the residual
+standard deviation: how many "noise widths" apart the groups are. For
+a model of two groups alone, it is <code>alpha_ttest(var_equal = TRUE)</code>'s
+<code>cohen_d</code>.</p></li>
+</ul><p>In simulated studies where both groups shared one curve (6 or 12
+subjects, each sampled on 6 days, a random intercept per subject), with
+<code>(1 | subject)</code> the pairs on day 7 or day 21 reported a difference 5.0%
+to 5.7% of the time (a correct test: 5%), and the pairs of slopes 4.8% to
+5.2%. Without <code>(1 | subject)</code>, treating every sample as a different
+subject, the pairs reported one 10% to 13% of the time, and the slopes
+under 1% (a test that rarely finds anything, even when it is there).
+When each subject's curve also tilted its own way, which a random
+intercept doesn't describe, the rates ranged from 3.5% to 7.4%.</p>
+<p>The fits are those of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code>lme4::lmer()</code> with the same formula,
 with one difference: the knots (by default at quantiles of <code>day</code>) are
 placed once, on the samples tested, and every metric shares them. So a
 metric with missing values keeps the other metrics' knots, where <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>
@@ -433,6 +515,18 @@ places them first.</p>
 Benjamini-Hochberg (<code>p_adjust = 'BH'</code>); the default here is Holm's.</p></li>
 <li><p>emmeans' default degrees of freedom for mixed models are
 Kenward-Roger's; these are Satterthwaite's (<code>lmer.df = 'satterthwaite'</code>).</p></li>
+<li><p>emmeans holds a numeric variable that <code>groups</code> interacts with at its
+mean, and averages over a categorical one (with a note that the
+results may mislead); here the first is at its median, and the second
+must be chosen with <code>at</code>.</p></li>
+<li><p>emmeans' <code>emtrends()</code> takes a slope as the change over a small step,
+<code>(f(x + h) - f(x)) / h</code>, which for a curve is off by about \(h
+  f''(x) / 2\) (about \(10^{-7}\) of the slope of a 28-day spline);
+these slopes are exact to rounding (Richardson's extrapolation of
+central differences).</p></li>
+<li><p>The values that <code>at</code> doesn't set, such as other variables' means, come
+from all the samples tested, for every metric; emmeans, fitted to one
+metric with missing values, uses that metric's samples alone.</p></li>
 <li><p>rbiom's <code>adiv_stats()</code> adjusts the p-values of its whole table, and
 compares pairs by refitting the model to each pair's samples.</p></li>
 </ul><p><strong>Computation.</strong> Each metric is a task of its own in C (the ranks, the
@@ -542,19 +636,30 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 observed diet      2 321        161        252         20 6.44e-15</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed age       1   3.9        3.9        6.12      20   0.0224</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   pairwise, random, random_sd, resid_sd, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   means, pairwise, random, random_sd, resid_sd, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Model means</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   group estimate     se   dof     t ci_lower ci_upper  p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;    &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A         3.22 0.0129    20 250       3.19     3.25 1.93e-36</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  B         3.26 0.0129    20 253       3.23     3.29 1.51e-36</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon  C         2.93 0.0129    20 228       2.91     2.96 1.26e-35</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed A        28.9  0.282     20 102      28.3     29.5  1.11e-28</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed B        29.4  0.282     20 104      28.8     30    7.86e-29</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed C        21.4  0.282     20  75.8    20.8     22    4.47e-26</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 12</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Pairwise contrasts (p-values adjusted by Holm's method)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   group1 group2 estimate     se   dof     t ci_lower ci_upper  p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;  &lt;chr&gt;     &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A      B        -0.04  0.0182    20 -2.2   -0.0779 -0.00201     0.04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  A      C         0.289 0.0182    20 15.9    0.251   0.327   8.54e-13</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon  B      C         0.329 0.0182    20 18.1    0.291   0.367   7.51e-14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed A      B        -0.5   0.399     20 -1.25  -1.33    0.332      0.224</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed A      C         7.5   0.399     20 18.8    6.67    8.33     3.5e-14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C         8     0.399     20 20.1    7.17    8.83    1.02e-14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: p_adjusted &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   group1 group2 estimate     se   dof     t ci_lower ci_upper cohen_d</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;  &lt;chr&gt;     &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A      B        -0.04  0.0182    20 -2.2   -0.0779 -0.00201  -1.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  A      C         0.289 0.0182    20 15.9    0.251   0.327     7.93</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon  B      C         0.329 0.0182    20 18.1    0.291   0.367     9.03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed A      B        -0.5   0.399     20 -1.25  -1.33    0.332    -0.627</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed A      C         7.5   0.399     20 18.8    6.67    8.33      9.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C         8     0.399     20 20.1    7.17    8.83     10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_value &lt;dbl&gt;, p_adjusted &lt;dbl&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_cor</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'age'</span>, <span class="va">meta</span><span class="op">)</span></span></span>
@@ -595,6 +700,27 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon group:splines::ns(day, 3)     3   1.76   0.587  8.05     44 0.00022</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, values</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Then: on which days do the groups differ? And on day 7, is</span></span></span>
+<span class="r-in"><span>    <span class="co"># diversity changing faster in one group than the other?</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="va">curves</span>, <span class="va">long</span>, term <span class="op">=</span> <span class="st">'group'</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">7</span>, <span class="fl">21</span>, <span class="fl">28</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'pairwise'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    metric day group1 group2  estimate        se      dof        t    ci_lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon   7   ctrl    abx 1.2276860 0.1846758 23.24868 6.647791  0.84588099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  21   ctrl    abx 0.4828594 0.1769876 20.31989 2.728211  0.11404208</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon  28   ctrl    abx 0.4010440 0.2044511 30.82426 1.961565 -0.01603312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    ci_upper  cohen_d      p_value   p_adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.6094910 4.546596 8.328962e-07 2.498688e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.8516768 1.788215 1.283365e-02 2.566730e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.8181211 1.485221 5.889926e-02 5.889926e-02</span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="va">curves</span>, <span class="va">long</span>, term <span class="op">=</span> <span class="st">'group'</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>, at <span class="op">=</span> <span class="fl">7</span>, trend <span class="op">=</span> <span class="st">'day'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'means'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    metric day group     estimate         se dof          t    ci_lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon   7  ctrl  0.006746295 0.01117125  44  0.6038979 -0.01576788</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon   7   abx -0.028903641 0.01117125  44 -2.5873238 -0.05141782</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       ci_upper   p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.029260470 0.5490126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.006389466 0.0130536</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
