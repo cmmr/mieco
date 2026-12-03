@@ -829,7 +829,8 @@ for the same tests of each feature of a count table.
 
     # Each subject its own slope as well: Kenward-Roger's degrees of
     # freedom, and the subjects' standard deviations and correlation.
-    res <- alpha_lm(shannon, ~ group * splines::ns(day, 3) + (day | subject), long, term = 'group', by = 'joint')
+    slopes <- ~ group * splines::ns(day, 3) + (day | subject)
+    res <- alpha_lm(shannon, slopes, long, term = 'group', by = 'joint')
     res
 #> # A data.frame: 1 × 8
 #> # Linear Mixed Model: joint F-test of a term and its interactions
