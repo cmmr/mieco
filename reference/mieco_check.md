@@ -71,7 +71,9 @@ arguments. For a wrapper, such as
 arguments beyond its own are checked against the chosen method's entry;
 for a plot function, against the arguments of the kind of result in
 `kind`. A phylogenetic metric or method with no tree is left to the
-function, which knows whether the data carry one.
+function, which knows whether the data carry one; so is a rule that
+depends on an argument only an R caller gives (such as `tree`, or
+`counts`), and such an argument in what a rule requires or forbids.
 
 ## See also
 

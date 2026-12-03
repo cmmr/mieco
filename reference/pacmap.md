@@ -59,7 +59,8 @@ pacmap(
   The number of iterations: a single number, the total, run as phases of
   100, 100, and the rest (so shorter runs stop part way through the
   schedule), or three numbers, the lengths of the three phases, as
-  PaCMAP's `num_iters`. Default: `450` (phases of 100, 100 and 250).
+  PaCMAP's `num_iters`. Default: `450` (phases of 100, 100 and 250). `0`
+  returns the starting layout.
 
 - init:
 

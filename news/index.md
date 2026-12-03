@@ -175,7 +175,45 @@
     returns the arguments as the function would read them (a method’s
     name as its id, a model’s parts as its formula). The full test suite
     fails when an export, an argument, a default, a choice or a limit
-    drifts from the description.
+    drifts from the description. Every function that takes a count table
+    says what values it may hold (`count_values`: whole-number `counts`,
+    `proportions` or any `abundances`, as the method lists’ `input`
+    column says; for a wrapper, its method’s), so that a front end can
+    hide the functions that refuse a table of relative abundances; the
+    full suite observes each function again. Its text is plain: the help
+    pages’ mathematics is written with Unicode symbols, never as markup.
+    The rules between arguments are written for 56 functions (108 rules,
+    such as
+    [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)’s
+    `depth` or `coverage`, a tree or `taxa_dm`, `groups` or `formula`,
+    DESeq2’s equivalence tests needing an `lfc_threshold`), and
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    applies them; a rule’s elements may be conditions, and a rule may
+    apply only `when` others hold.
+
+- Arguments whose help gave a limit that wasn’t checked are now refused
+  outside it: `power <= 0` in
+  [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md) and
+  [`minkowski()`](https://cmmr.github.io/mieco/reference/minkowski.md),
+  a negative `max_bias_corr` in the `secom_*()` functions,
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)’s
+  `alpha` of 0 or 1, negative `permutations` in
+  [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md),
+  [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md)
+  and [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md),
+  an out-of-range `seed` in
+  [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md),
+  [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
+  and [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md),
+  a negative `pseudocount` in
+  [`divergence()`](https://cmmr.github.io/mieco/reference/divergence.md),
+  `rarefy(times = 0)`, and a few plot arguments (`p_max`, `alpha`,
+  `n_features = 0`).
+  [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+  with a `max_iters` too small for any cross-validation fold now says
+  so, instead of failing with R’s “missing value where TRUE/FALSE
+  needed”.
+
   - Every list of methods also says what each method takes and costs:
     `input` (counts, any abundances, proportions, absolute abundances,
     distances or values), whether it takes a numeric variable,

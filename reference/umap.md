@@ -62,7 +62,8 @@ umap(
 - n_epochs:
 
   The number of optimization epochs. `NULL`, the default, uses 500 for
-  up to 10,000 samples and 200 for more, as `uwot::umap()` does.
+  up to 10,000 samples and 200 for more, as `uwot::umap()` does; `0`
+  returns the starting layout.
 
 - learning_rate:
 

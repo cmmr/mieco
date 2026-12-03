@@ -113,6 +113,16 @@ own <code>attr(x, ".mieco")$plots</code> the ones it has, the default first. A
 function that draws has <code>figure</code>, <code>TRUE</code>.</p></li>
 <li><p><code>input</code>: The type of the first argument, when it is an R object:
 <code>"counts"</code>, <code>"dist"</code>, <code>"alpha"</code>, <code>"result"</code>, ....</p></li>
+<li><p><code>count_values</code>: For a function that takes a count table, what values
+the table may hold, in the words of the registries' <code>input</code> column
+(<code><a href="wrappers.html">list_methods()</a></code>): <code>"counts"</code> (whole numbers only: the function
+refuses other values, or models counts), <code>"proportions"</code> (any
+non-negative values, of which only each sample's relative abundances
+matter), <code>"abundances"</code> (any non-negative values, read as they are) or
+<code>"absolute"</code> (absolute abundances). These are observed from the
+function with its defaults. For a wrapper, such as <code><a href="da_test.html">da_test()</a></code>,
+<code>"method"</code>: the method chosen decides, and <code>count_values_by</code> names the
+argument that chooses it, whose choices each have an <code>input</code>.</p></li>
 <li><p><code>wrapper</code>: For a method that a wrapper runs: the <code>wrapper</code> (such as
 <code>"da_test"</code>) and the method's <code>id</code> there.</p></li>
 <li><p><code>plot</code>, <code>kinds</code>: For a function that draws results, <code><a href="mieco_plots.html">plot_scatter()</a></code>
@@ -126,10 +136,16 @@ as <code>params</code> are: <code>mieco_schema("plot_scatter")$kinds$ord$args</c
 ordination. A result is drawn as the first of its kinds
 (<code>attr(x, ".mieco")$kind</code>) that has plots at all; when <code>kinds</code> doesn't
 name that one, the function can't draw the result.</p></li>
-<li><p><code>rules</code>: Constraints between arguments, when there are any: <code>one_of</code>
-(exactly one of these is set), <code>any_of</code> (at least one is), or <code>when</code>
-(conditions, as for an argument) with <code>requires</code> (these must then be
-set) or <code>forbids</code> (these must then be <code>NULL</code>).</p></li>
+<li><p><code>rules</code>: Constraints between arguments, when there are any: a list of
+rules, each with <code>when</code> (conditions, as for an argument, all of which
+must hold for the rule to apply; absent, it always applies) and one
+or more of <code>one_of</code> (exactly one of these is set), <code>any_of</code> (at least
+one is), <code>requires</code> (each is set) and <code>forbids</code> (none is given). Their
+elements are argument names, or conditions. A name is set when it is
+given, or its default is, other than <code>NULL</code>; for <code>forbids</code>, only a
+value given counts. A condition is met by the value given, else the
+default. For example, <code><a href="rarefy.html">rarefy()</a></code>'s
+<code>list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")</code> says that <code>depth</code> and <code>coverage</code> can't both be given.</p></li>
 <li><p><code>params</code>: One entry per argument, in the order of <code><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals()</a></code>. A plot
 function's <code>...</code> (see <code>kinds</code>) has <code>to</code>, <code>"x"</code>.</p></li>
 </ul></div>
@@ -139,7 +155,11 @@ function's <code>...</code> (see <code>kinds</code>) has <code>to</code>, <code>
 
 
 <p>Every argument has <code>name</code>, <code>type</code> and <code>desc</code>, the first sentence of its
-text in the help page. The other fields are there only when they apply.</p><ul><li><p><code>type</code>: One of:</p><ul><li><p><code>"logical"</code>, <code>"integer"</code>, <code>"number"</code>, <code>"string"</code>;</p></li>
+text in the help page. The other fields are there only when they apply.
+All text is plain, ready to show as it is: code is in backticks, and
+the help pages' mathematics is written with Unicode symbols ("samples
+x features" with a multiplication sign, Greek letters, <code>_</code> and <code>^</code> for
+sub- and superscripts), never as markup.</p><ul><li><p><code>type</code>: One of:</p><ul><li><p><code>"logical"</code>, <code>"integer"</code>, <code>"number"</code>, <code>"string"</code>;</p></li>
 <li><p><code>"choice"</code>: one of <code>choices</code>;</p></li>
 <li><p><code>"samples"</code>: one value per sample, given as the name of a column of
 <code>data</code> (whose kind <code>class</code> gives: <code>"categorical"</code>, <code>"numeric"</code> or
@@ -191,7 +211,9 @@ are those of the kind of <code>x</code>, in the entry's <code>kinds</code>.</p><
 setting of the host, such as <code>cpus</code>. <code><a href="mieco_check.html">mieco_check()</a></code> refuses it.</p></li>
 <li><p><code>when</code>: Conditions under which the argument has any effect, all of
 which must hold: each names a <code>param</code> and <code>is</code> (its value is one of
-these) or <code>not_null</code>.</p></li>
+these), <code>not</code> (it is none of these), <code>not_null</code> (it is not <code>NULL</code>), or
+<code>min</code> and <code>max</code> (it is a number within these, inclusive unless
+<code>exclusive_min</code> or <code>exclusive_max</code> is <code>TRUE</code>).</p></li>
 <li><p><code>note</code>: Anything else a caller needs to know.</p></li>
 </ul></div>
     <div class="section level2">

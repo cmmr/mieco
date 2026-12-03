@@ -104,7 +104,8 @@ lefse(
 - lda_threshold:
 
   Features are reported (`reject`) when their LDA score is above this
-  (LEfSe's `-l`). Default `2`.
+  (LEfSe's `-l`). Default `2`. A negative value reports every feature
+  that passes the tests.
 
 - n_bootstraps:
 

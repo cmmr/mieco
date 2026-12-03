@@ -57,6 +57,19 @@ Each entry has:
 - `input`: The type of the first argument, when it is an R object:
   `"counts"`, `"dist"`, `"alpha"`, `"result"`, ....
 
+- `count_values`: For a function that takes a count table, what values
+  the table may hold, in the words of the registries' `input` column
+  ([`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)):
+  `"counts"` (whole numbers only: the function refuses other values, or
+  models counts), `"proportions"` (any non-negative values, of which
+  only each sample's relative abundances matter), `"abundances"` (any
+  non-negative values, read as they are) or `"absolute"` (absolute
+  abundances). These are observed from the function with its defaults.
+  For a wrapper, such as
+  [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
+  `"method"`: the method chosen decides, and `count_values_by` names the
+  argument that chooses it, whose choices each have an `input`.
+
 - `wrapper`: For a method that a wrapper runs: the `wrapper` (such as
   `"da_test"`) and the method's `id` there.
 
@@ -77,10 +90,18 @@ Each entry has:
   that has plots at all; when `kinds` doesn't name that one, the
   function can't draw the result.
 
-- `rules`: Constraints between arguments, when there are any: `one_of`
-  (exactly one of these is set), `any_of` (at least one is), or `when`
-  (conditions, as for an argument) with `requires` (these must then be
-  set) or `forbids` (these must then be `NULL`).
+- `rules`: Constraints between arguments, when there are any: a list of
+  rules, each with `when` (conditions, as for an argument, all of which
+  must hold for the rule to apply; absent, it always applies) and one or
+  more of `one_of` (exactly one of these is set), `any_of` (at least one
+  is), `requires` (each is set) and `forbids` (none is given). Their
+  elements are argument names, or conditions. A name is set when it is
+  given, or its default is, other than `NULL`; for `forbids`, only a
+  value given counts. A condition is met by the value given, else the
+  default. For example,
+  [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)'s
+  `list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")`
+  says that `depth` and `coverage` can't both be given.
 
 - `params`: One entry per argument, in the order of
   [`formals()`](https://rdrr.io/r/base/formals.html). A plot function's
@@ -90,6 +111,10 @@ Each entry has:
 
 Every argument has `name`, `type` and `desc`, the first sentence of its
 text in the help page. The other fields are there only when they apply.
+All text is plain, ready to show as it is: code is in backticks, and the
+help pages' mathematics is written with Unicode symbols ("samples x
+features" with a multiplication sign, Greek letters, `_` and `^` for
+sub- and superscripts), never as markup.
 
 - `type`: One of:
 
@@ -173,7 +198,9 @@ text in the help page. The other fields are there only when they apply.
 
 - `when`: Conditions under which the argument has any effect, all of
   which must hold: each names a `param` and `is` (its value is one of
-  these) or `not_null`.
+  these), `not` (it is none of these), `not_null` (it is not `NULL`), or
+  `min` and `max` (it is a number within these, inclusive unless
+  `exclusive_min` or `exclusive_max` is `TRUE`).
 
 - `note`: Anything else a caller needs to know.
 
