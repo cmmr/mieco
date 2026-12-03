@@ -767,3 +767,11 @@ fixed there.
 - `spiec_easi_mb$lambda`, `plot_mieco_diablo$axis` / `$cutoff` and
   `plot_mieco_fastancom$labels` were stale: the functions already refused
   those values.
+
+### Locale-independent references test
+
+`test-references.r` rendered each page's references with
+`tools::Rd2txt()`, which writes accented letters differently without a
+UTF-8 locale, so `gini1912`, `hellinger1909` and `palareaalbaladejo2015`
+were "not cited" there. It now reads the parsed Rd's text with
+`rd_text()` and compares UTF-8 bytes.
