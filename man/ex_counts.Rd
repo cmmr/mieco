@@ -5,7 +5,7 @@
 \alias{ex_counts}
 \title{Example counts matrix}
 \format{
-A matrix of 4 samples (columns) x 6 genera (rows).
+A matrix of 4 samples (rows) x 6 genera (columns).
 }
 \source{
 Derived from The Human Microbiome Project dataset.
