@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# tree_plot() draws a rooted tree in one of several layouts (phylogram,
+# plot_tree() draws a rooted tree in one of several layouts (phylogram,
 # cladogram, slanted, dendrogram, circular, radial, unrooted) with values on
 # its nodes, and LEfSe's overlays (the reported clades in their class's
 # colour, point sizes, shaded and labelled clades) on any of them.
@@ -48,7 +48,14 @@
 #' the balances of [philr()], any values you give, or what [lefse()]
 #' reports, with LEfSe's overlays (its cladogram, in any layout).
 #'
-#' @param tree  What to draw:
+#' `plot_tree()` is also the tree plot of a [lefse()] result run with
+#' `taxonomy`: `plot_tree(res)` and `plot(res, type = "tree")` draw the same
+#' (see [lefse_plots]). Given a lefse() result, it takes the layout as
+#' `layout`, as `plot()` does, not as `type`; for every other tree the
+#' layout is `type`. Other mieco results that have no tree plot (see
+#' [mieco_plots]) are an error, except those listed under `tree`.
+#'
+#' @param tree  What to draw: a tree, or a [lefse()] result. One of:
 #'   * a `phylo` tree ([read_tree()], ape, or the `tree` attribute of a
 #'     result);
 #'   * an [rpca_phylo()] ordination: its tree, with the loadings on axis
@@ -56,7 +63,10 @@
 #'   * a [philr()] result: its tree, with the mean of each balance as
 #'     values, or, with `groups`, the difference between two groups' means;
 #'   * a [lefse()] result run with `taxonomy`: its clade tree, with LEfSe's
-#'     overlays (see **LEfSe overlays**);
+#'     overlays (see **LEfSe overlays**), drawn as `plot(x, type = "tree")`
+#'     draws it, with the layout given as `layout` (default `"circular"`,
+#'     LEfSe's cladogram) and the other arguments below except `values`,
+#'     `type`, `groups`, `data` and `axes`;
 #'   * a taxonomy table, one row per feature and one column per rank
 #'     (highest first), or a character vector of `";"`-separated lineages:
 #'     the tree of its clades (see **Taxonomy tables**).
@@ -72,7 +82,8 @@
 #'        on any tree (see **LEfSe overlays**). Default `NULL`: the values of
 #'        `tree`'s result, or none.
 #'
-#' @param type  The layout:
+#' @param type  The layout (for a [lefse()] result given as `tree`, give
+#'   it as `layout` instead; `type` is then an error):
 #'   * `'phylogram'` (the default): rectangular, root at the left, each
 #'     node at its distance from the root (summed branch lengths);
 #'   * `'cladogram'`: rectangular, branch lengths ignored, all tips aligned
@@ -128,7 +139,7 @@
 #'        [grDevices::hcl.colors()]' "Dark 3", as mieco's other plots).
 #'
 #' @param ...  Passed on to [graphics::plot.default()], such as `main` or
-#'        `sub`.
+#'        `sub`; for a [lefse()] result given as `tree`, also its `layout`.
 #'
 #' @return Invisibly, a data frame with one row per node in node-number
 #'   order (tips `1:Ntip`, then internal nodes), so that you can add to the
@@ -223,22 +234,23 @@
 #'
 #' Felsenstein, J. (2004). *Inferring Phylogenies*. Sinauer.
 #'
-#' @seealso [read_tree()], [rpca_phylo()], [philr()], [lefse()].
+#' @seealso [read_tree()], [rpca_phylo()], [philr()], [lefse()],
+#'   [lefse_plots], [mieco_plots].
 #'
 #' @export
 #' @examples
 #'     # A tree in each layout.
-#'     tree_plot(ex_tree)
-#'     tree_plot(ex_tree, type = 'cladogram')
-#'     tree_plot(ex_tree, type = 'circular')
-#'     tree_plot(ex_tree, type = 'unrooted')
+#'     plot_tree(ex_tree)
+#'     plot_tree(ex_tree, type = 'cladogram')
+#'     plot_tree(ex_tree, type = 'circular')
+#'     plot_tree(ex_tree, type = 'unrooted')
 #'
 #'     # Clade loadings of phylogenetic robust Aitchison PCA.
 #'     ord <- rpca_phylo(ex_counts, ex_tree, cpus = 1)
-#'     tree_plot(ord)
+#'     plot_tree(ord)
 #'
 #'     # Values of your own, by tip label; the layout is returned.
-#'     lay <- tree_plot(ex_tree, values = c(Bacteroides = 2, Haemophilus = -1))
+#'     lay <- plot_tree(ex_tree, values = c(Bacteroides = 2, Haemophilus = -1))
 #'     lay
 #'
 #'     # A taxonomy table.
@@ -246,20 +258,72 @@
 #'       Phylum = c('Firmicutes', 'Firmicutes', 'Firmicutes', 'Bacteroidetes'),
 #'       Class  = c('Clostridia', 'Clostridia', 'Bacilli', 'Bacteroidia'),
 #'       Genus  = c('Blautia', 'Roseburia', 'Lactobacillus', 'Bacteroides') )
-#'     tree_plot(tax, type = 'radial')
+#'     plot_tree(tax, type = 'radial')
 #'
 #'     # LEfSe's overlays on a phylogenetic tree of the features.
 #'     set.seed(1)
 #'     x <- matrix(rpois(30 * 6, 50), 30, 6, dimnames = list(NULL, ex_tree$tip.label))
 #'     x[16:30, 1:2] <- x[16:30, 1:2] * 4
 #'     res <- lefse(x, rep(c('a', 'b'), each = 15), n_bootstraps = 5, cpus = 1)
-#'     tree_plot(ex_tree, values = res, type = 'slanted')
+#'     plot_tree(ex_tree, values = res, type = 'slanted')
 #'
-tree_plot <- function (
+#'     # A lefse() result run with a taxonomy: LEfSe's cladogram, and the
+#'     # same clade tree as a phylogram (`layout`, not `type`).
+#'     tax <- data.frame(
+#'       Phylum = rep(c('Firmicutes', 'Bacteroidetes'), each = 3),
+#'       Genus  = ex_tree$tip.label )
+#'     res <- lefse(x, rep(c('a', 'b'), each = 15), taxonomy = tax, n_bootstraps = 5, cpus = 1)
+#'     plot_tree(res)
+#'     plot_tree(res, layout = 'phylogram')
+#'
+plot_tree <- function (
     tree, values = NULL,
     type = c('phylogram', 'cladogram', 'slanted', 'dendrogram', 'circular', 'radial', 'unrooted'),
     groups = NULL, data = NULL, axes = 1L, labels = NULL, node_labels = 5L,
     clade_labels = NULL, legend = TRUE, col = NULL, ... ) {
+
+  # A mieco result with a tree plot (a lefse() result run with `taxonomy`)
+  # is drawn by its own drawer, as plot(x, type = 'tree') draws it, which
+  # takes the layout as `layout`; a mieco result that plot_tree() can't draw
+  # gets the router's error.
+  if (tree_routed(tree)) {
+    if (!missing(type) && 'tree' %in% mieco_plots(tree))
+      stop_input(
+        'For a ', get_mieco(tree, 'fn'), '() result, give the layout as ',
+        '`layout =`, not `type =` (see ?lefse_plots).', arg = 'type' )
+    own  <- setdiff(names(match.call(expand.dots = FALSE)), c('', 'tree', 'type', '...'))
+    args <- c(mget(own), list(...))
+    return (invisible(do.call(plot_route, c(list('tree', tree), args))))
+  }
+
+  tree_plot_draw(
+    tree, values, type = if (!missing(type)) type, groups = groups, data = data,
+    axes = axes, labels = labels, node_labels = node_labels,
+    clade_labels = clade_labels, legend = legend, col = col, ... )
+}
+
+
+# Whether plot_tree() hands `tree` to plot_route(): a mieco result that
+# lists the tree in its plots, or one that plot_tree() can't draw itself
+# (such as a lefse() result run without `taxonomy`), which gets the
+# router's error. An rpca_phylo() ordination and a philr() table are
+# plot_tree()'s own.
+tree_routed <- function (tree) {
+  if (!length(mieco_kind(tree)))    return (FALSE)
+  if ('tree' %in% mieco_plots(tree)) return (TRUE)
+  meth <- attr(tree, 'method', exact = TRUE)
+  !((identical(meth, 'rpca_phylo') && is_mieco(tree, 'ord')) ||
+    (identical(meth, 'philr') && is.matrix(tree)))
+}
+
+
+# plot_tree() of anything but a routed mieco result, and plot_tree() of a
+# lefse() result (from plot_mieco_lefse()). `type` NULL is the default
+# layout: 'circular' for a lefse() result's clade tree, else 'phylogram'.
+tree_plot_draw <- function (
+    tree, values = NULL, type = NULL, groups = NULL, data = NULL, axes = 1L,
+    labels = NULL, node_labels = 5L, clade_labels = NULL, legend = TRUE,
+    col = NULL, ... ) {
 
   if (!isTRUE(legend) && !isFALSE(legend))
     stop_input('`legend` must be TRUE or FALSE.', arg = 'legend')
@@ -268,14 +332,15 @@ tree_plot <- function (
   tr  <- src$tree
   own <- src$kind == 'lefse'          # a lefse() result's own clade tree
 
-  type <- if (missing(type) && own) 'circular' else match.arg(type)
+  if (is.null(type)) type <- if (own) 'circular' else 'phylogram'
+  type <- match.arg(type, TREE_TYPES)
   if (is.null(clade_labels) && own) clade_labels <- 2:5
   if (is.null(labels) && own) labels <- FALSE
 
   lay  <- tree_layout(tr, type %in% c('cladogram', 'radial'))
   ntip <- length(tr$tip.label)
 
-  if (inherits(src$values, 'mieco_lefse'))
+  if (is_mieco(src$values, 'lefse'))
     src <- tree_lefse_values(src, src$values, lay$label)
 
   val <- tree_values(src$values, tr)
@@ -299,7 +364,8 @@ tree_plot <- function (
 }
 
 
-# The types that ignore branch lengths, align tips, use circles.
+# The layouts; those that ignore branch lengths, align tips, use circles.
+TREE_TYPES    <- c('phylogram', 'cladogram', 'slanted', 'dendrogram', 'circular', 'radial', 'unrooted')
 TREE_ALIGNED  <- c('cladogram', 'radial')
 TREE_CIRCULAR <- c('circular', 'radial')
 
@@ -411,8 +477,9 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
   }
   meth <- attr(tree, 'method', exact = TRUE)
 
-  if (inherits(tree, 'mieco_lefse')) {
+  if (is_mieco(tree, 'lefse')) {
     tr <- attr(tree, 'tree', exact = TRUE)
+    # plot(x, type = 'tree') of a result without its tree.
     if (is.null(tr))
       stop_input('A lefse() result has no tree to draw: run lefse() with ',
            '`taxonomy` for its clade tree, or give it as `values` with a ',
@@ -424,7 +491,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
     return (out)
   }
 
-  if (identical(meth, 'rpca_phylo') && inherits(tree, 'mieco_ord')) {
+  if (identical(meth, 'rpca_phylo') && is_mieco(tree, 'ord')) {
     only('an rpca_phylo() result')
     L <- attr(tree, 'loadings', exact = TRUE)
     if (!is.numeric(axes) || length(axes) != 1L || is.na(axes) || axes %% 1 != 0 ||
@@ -433,7 +500,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
     out$tree   <- attr(tree, 'tree', exact = TRUE)
     out$values <- stats::setNames(as.double(L[, axes]), rownames(L))
     out$kind   <- 'rpca_phylo'
-    ttl        <- display_title(tree)
+    ttl        <- mieco_title(tree)
     if (is.null(ttl)) ttl <- 'Phylogenetic Robust Aitchison PCA'  # nocov: ord_result() always sets it
     out$title  <- sprintf('%s: loadings on axis %d', ttl, as.integer(axes))
     out$key    <- sprintf('Loading, axis %d', as.integer(axes))

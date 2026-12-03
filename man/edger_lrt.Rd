@@ -100,8 +100,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{mieco_edger_lrt} or
-\code{mieco_edger_exact} with a row per feature and tested covariate
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("edger_lrt", "da", "features")} or \code{c("edger_exact", "da", "features")} (see \link{mieco_kinds}; its plots are described in
+\link{edger_lrt_plots}) with a row per feature and tested covariate
 (\code{edger_lrt()}: each design column but the intercept, or the
 contrast; \code{edger_exact()}: the two groups):
 \itemize{
@@ -211,7 +212,7 @@ For large datasets, standard matrix operations may be slow. See
 
     res <- edger_lrt(x, groups = grp, cpus = 1)
     res
-    plot(res, type = 'bcv')
+    plot_dispersion(res)
 
     ex <- edger_exact(x, groups = grp, cpus = 1)
     head(ex)
@@ -257,5 +258,5 @@ characteristics. \emph{Microbiome}, 5, 27. \doi{10.1186/s40168-017-0237-y}
 }
 \seealso{
 \code{\link[=edger]{edger()}}, \code{\link[=da_test]{da_test()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=deseq2]{deseq2()}},
-\code{\link[=plot.mieco_edger_lrt]{plot.mieco_edger_lrt()}}.
+\link{edger_lrt_plots}.
 }

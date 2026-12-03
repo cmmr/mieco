@@ -172,6 +172,7 @@
 #'     tree$edge.length
 #'
 root_midpoint <- function (tree, edge_labels = FALSE) {
+  mieco_begin('root_midpoint')
 
   if (!(identical(edge_labels, TRUE) || identical(edge_labels, FALSE)))
     stop_input('`edge_labels` must be TRUE or FALSE.', arg = 'edge_labels')
@@ -200,7 +201,7 @@ root_midpoint <- function (tree, edge_labels = FALSE) {
 }
 
 
-# Checks a tree for root_midpoint() and tree_plot(), and returns it with an
+# Checks a tree for root_midpoint() and plot_tree(), and returns it with an
 # integer edge matrix and double edge lengths. With `lengths = FALSE`, a tree
 # without branch lengths (edge.length NULL or empty) is fine, and is
 # returned with edge.length NULL.

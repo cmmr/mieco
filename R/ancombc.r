@@ -106,7 +106,9 @@
 #'        table gains `passed_ss` and `reject_robust`. It takes one more fit
 #'        per pseudocount.
 #'
-#' @return A data frame of class `c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')`, one
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("ancombc", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [ancombc_plots]), one
 #'   row per feature and covariate (the covariates of the first feature,
 #'   then those of the second, and so on), with columns:
 #'
@@ -160,7 +162,7 @@
 #'     squares estimate (`delta_wls`) and that estimate's variance
 #'     (`var_delta`); `n_iters`: the EM iterations run per covariate.
 #'   * Per feature (named by feature), for the effect and MA plots
-#'     ([plot.mieco_ancombc()]): `resid_sd`, the residual standard
+#'     ([ancombc_plots]): `resid_sd`, the residual standard
 #'     deviation of the fit behind the variances, \eqn{\sqrt{\mathrm{RSS}
 #'     / (n_{obs} - \mathrm{rank})}} over the feature's observed samples
 #'     (ANCOM-BC: the initial fit, about each sample's estimated sampling
@@ -372,6 +374,7 @@ ancombc <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = NULL,
     max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'BH',
     sensitivity = FALSE, cpus = n_cpus() ) {
+  mieco_begin('ancombc')
   groups <- da_term(formula, groups, term)
 
   ancombc_fit(environment(), v2 = FALSE)
@@ -385,6 +388,7 @@ ancombc2 <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 0,
     var_quantile = 0.05, max_iters = 100L, tol = 1e-5, alpha = 0.05,
     p_adjust = 'BH', sensitivity = TRUE, cpus = n_cpus() ) {
+  mieco_begin('ancombc2')
   groups <- da_term(formula, groups, term)
 
   ancombc_fit(environment(), v2 = TRUE)
@@ -600,7 +604,7 @@ ancombc_fit <- function (env, v2) {
     attr(out, 'sample_fractions') <- sf
   }
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('ancombc', 'da', 'features'), base = 'data.frame')
 
   if (length(sens_pc)) out <- ancombc_sensitivity(out, env, v2, sens_pc)
 

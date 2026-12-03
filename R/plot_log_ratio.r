@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-# The class of log_ratio() and balance() results, `mieco_log_ratio`: a
+# log_ratio() and balance() results: mieco results of kind 'log_ratio', a
 # named numeric vector with `method`, `numerator`, `denominator` and
 # `pseudocount` attributes. Subsetting, sort() and rev() already return a
 # plain vector (base R drops the class); arithmetic does too, here, since
@@ -10,32 +10,21 @@
 
 
 
-#' @export
-print.mieco_log_ratio <- function (x, ...) {
+print_mieco_log_ratio <- function (x, ...) {
   cat(log_ratio_header(x), sep = '\n')
   print(log_ratio_plain(x), ...)
   invisible(x)
 }
 
 
-#' @export
-Ops.mieco_log_ratio <- function (e1, e2) {
-  e1 <- log_ratio_plain(e1)
-  if (missing(e2)) return (get(.Generic)(e1))
-  get(.Generic)(e1, log_ratio_plain(e2))
-}
-
-
-#' @export
-Math.mieco_log_ratio <- function (x, ...) {
-  get(.Generic)(log_ratio_plain(x), ...)
-}
+# Arithmetic gives a plain vector.
+after_math_mieco_log_ratio <- function (res) math_plain(res)
 
 
 # A log-ratio result as a plain numeric vector, keeping its names; anything
 # else unchanged.
 log_ratio_plain <- function (x) {
-  if (!inherits(x, 'mieco_log_ratio')) return (x)
+  if (!is_mieco(x, 'log_ratio')) return (x)
   nms <- names(x)
   attributes(x) <- NULL
   names(x) <- nms
@@ -72,45 +61,41 @@ log_ratio_what <- function (x) {
 
 
 
-#' Plot Log Ratios
+#' Plots of Log Ratios
 #'
-#' Plots the per-sample values of [log_ratio()] or [balance()], as Qurro's
-#' sample plot does (Fedarko et al. 2020): by group, as a box plot with the
+#' `plot()` of a [log_ratio()] or [balance()] result draws
+#' [plot_log_ratio()], its only plot: the per-sample values, as Qurro's
+#' sample plot does (Fedarko et al. 2020), by group, as a box plot with the
 #' samples drawn over it; against a numeric variable, as a scatter plot; or
 #' with no `groups`, as one box of all the samples.
 #'
-#' @param x  The result of [log_ratio()] or [balance()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_log_ratio()], after `x`:
 #'
-#' @param groups  The samples' groups or a numeric variable: the name of a
-#'        column of `data`, or a vector with one value per sample (matched to
-#'        the samples by name when both are named, as for [plot.mieco_ord()]).
-#'        A factor, character or logical vector gives a box per value (in the
-#'        order of a factor's levels); a numeric vector puts the variable on
-#'        the x axis. Default `NULL`: one box of all the samples.
-#'
-#' @param data  A data frame of sample metadata, with one row per sample
-#'        (matched by row name, else in order), when `groups` names one of
-#'        its columns.
-#'        Samples with a missing group (`NA`) are drawn as a group of their
-#'        own: see [mieco_missing].
-#'
-#' @param legend  For groups: where to put the legend of the samples'
-#'        colours, a keyword for [graphics::legend()], such as `"topright"`
-#'        (the default), or `NULL` for none.
-#'
-#' @param col  The points' colours: with groups, one per group (in order,
-#'        or named by group), as for [plot.mieco_ord()]; else for all the
-#'        points.
-#'
-#' @param pch  The points' symbols. Default `16` (filled circles) with
-#'        groups, else `1`.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `ylab`, `ylim` or `cex`; and `caption`, which
-#'        replaces the caption.
+#' * `groups`: The samples' groups or a numeric variable: the name of a
+#'   column of `data`, or a vector with one value per sample (matched to
+#'   the samples by name when both are named, as for [ord_plots]). A
+#'   factor, character or logical vector gives a box per value (in the
+#'   order of a factor's levels); a numeric vector puts the variable on the
+#'   x axis. Default `NULL`: one box of all the samples.
+#' * `data`: A data frame of sample metadata, with one row per sample
+#'   (matched by row name, else in order), when `groups` names one of its
+#'   columns. Samples with a missing group (`NA`) are drawn as a group of
+#'   their own: see [mieco_missing].
+#' * `legend`: For groups: where to put the legend of the samples' colours,
+#'   a keyword for [graphics::legend()], such as `"topright"` (the
+#'   default), or `NULL` for none.
+#' * `col`: The points' colours: with groups, one per group (in order, or
+#'   named by group), as for [ord_plots]; else for all the points.
+#' * `pch`: The points' symbols. Default `16` (filled circles) with groups,
+#'   else `1`.
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `ylab`, `ylim` or `cex`; and `caption`, which replaces the
+#'   caption.
 #'
 #' @details
-#' The title is "Log ratio" or "Balance", from the result's `method`
+#' The title is the result's title (`attr(x, ".mieco")$title`) when it has
+#' one, else "Log ratio" or "Balance", from the result's `method`
 #' attribute; the y axis label names the numerator's and the
 #' denominator's features (up to three on each side, else their number),
 #' as \eqn{\log(N / D)} for a log ratio; and when either side has more
@@ -138,9 +123,9 @@ log_ratio_what <- function (x) {
 #' Bioinformatics*, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
 #'
 #' @seealso [log_ratio()], [balance()], and [log_ratio_features()] to choose
-#'   their features from a ranking.
+#'   their features from a ranking; [mieco_plots].
 #'
-#' @export
+#' @name log_ratio_plots
 #' @examples
 #'     lr <- log_ratio(iris[, 1:4], 'Petal.Width', c('Sepal.Length', 'Sepal.Width'))
 #'     lr
@@ -148,11 +133,15 @@ log_ratio_what <- function (x) {
 #'     # By group, against a numeric variable, and all together.
 #'     plot(lr, 'Species', iris)
 #'     plot(lr, 'Sepal.Length', iris)
-#'     plot(lr)
+#'     plot_log_ratio(lr)
 #'
 #'     # A balance.
 #'     plot(balance(iris[, 1:4], 3:4, 1:2), iris$Species)
-plot.mieco_log_ratio <- function (
+NULL
+
+
+# Draws a log_ratio() or balance() result (see ?log_ratio_plots).
+plot_mieco_log_ratio <- function (
     x, groups = NULL, data = NULL, legend = 'topright', col = NULL, pch = NULL, ... ) {
 
   args <- list(...)
@@ -163,10 +152,10 @@ plot.mieco_log_ratio <- function (
   n    <- length(v)
   if (n == 0) stop_input('`x` has no samples to plot.', arg = 'x')
 
-  g    <- plot_groups(n, nms, groups, data)
+  g    <- draw_groups(n, nms, groups, data)
   look <- ord_plot_look(g, col, pch)
   ok   <- is.finite(v)
-  main <- log_ratio_what(x)
+  main <- plot_title(x, log_ratio_what(x))
   ylab <- log_ratio_ylab(x)
   cap  <- log_ratio_plot_caption(x)
 

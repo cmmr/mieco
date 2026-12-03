@@ -27,7 +27,7 @@
   expect_identical(dim(x), c(15L, 4L))
   expect_identical(dimnames(x), list(colnames(m), colnames(ord)))
   expect_identical(attr(x, 'method'), 'pcoa_biplot')
-  expect_false(inherits(x, 'mieco_ord'))
+  expect_false(is_mieco(x))
   expect_identical(names(attributes(x)), c('dim', 'dimnames', 'method'))
   expect_equal(unclass(x), direct(ord, m), tolerance = 1e-12, check.attributes = FALSE)
 

@@ -182,8 +182,8 @@
   # dist_test(). ====
 
   expect_identical(
-    no_display(dist_test(dms$bray, 'mirkat', 'bmi', meta, formula = ~ age)),
-    no_display(mirkat(dms$bray, 'bmi', meta, formula = ~ age)) )
+    no_mieco(dist_test(dms$bray, 'mirkat', 'bmi', meta, formula = ~ age)),
+    no_mieco(mirkat(dms$bray, 'bmi', meta, formula = ~ age)) )
   expect_equal(
     dist_test(dms$bray, 'mirkat', 'sick', meta)$p_value,
     mirkat(dms$bray, 'sick', meta)$p_value )
@@ -299,9 +299,9 @@
   # Results, printing and plots. ====
 
   res <- mirkat(dms$bray, 'bmi', meta, formula = ~ age)
-  expect_inherits(res, c('mieco_mirkat', 'mieco_test'))
+  expect_identical(attr(res, '.mieco')$kind, c('mirkat', 'test'))
   expect_identical(
-    attr(res, 'display')$title,
+    attr(res, '.mieco')$title,
     'Microbiome Regression-based Kernel Association Test of Bray-Curtis Dissimilarity' )
   expect_identical(names(res$statistic), 'Q')
   expect_identical(res$n, n)
@@ -316,7 +316,7 @@
   expect_true(any(grepl('Outcome: continuous', out)))
 
   multi <- mirkat(dms, 'sick', meta, permutations = 99)
-  expect_identical(attr(multi, 'display')$title, 'Microbiome Regression-based Kernel Association Test')
+  expect_identical(attr(multi, '.mieco')$title, 'Microbiome Regression-based Kernel Association Test')
   out <- capture.output(print(multi))
   expect_true(any(grepl('min_p = ', out)))
   expect_true(any(grepl('Omnibus: minimum p-value', out)))
@@ -338,15 +338,28 @@
   out <- capture.output(print(mirkat(dms$bray, 'sick', meta, p_method = 'permutation', permutations = 9)))
   expect_true(any(grepl('z = ', out)))
 
+  # The plots: the old default first; no "null" without permutations.
+  perm1 <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 49)
+  cauchy <- mirkat(dms, 'sick', meta, omnibus = 'cauchy', p_method = 'permutation', permutations = 9)
+  expect_identical(attr(res, '.mieco')$plots, 'bar')
+  expect_identical(attr(multi, '.mieco')$plots, c('bar', 'null'))
+  expect_identical(attr(perm1, '.mieco')$plots, c('null', 'bar'))
+  expect_identical(attr(cauchy, '.mieco')$plots, 'bar')
+  expect_identical(attr(res, '.mieco')$fn, 'mirkat')
+
   grDevices::pdf(NULL)
   expect_identical(plot(res), res)                    # one bar
-  expect_identical(plot(multi), multi)                # bars and the omnibus line
+  expect_message(plot(multi), 'plot_bar')             # bars and the omnibus line
+  expect_identical(suppressMessages(plot(multi)), multi)
   expect_identical(plot(multi, type = 'null'), multi)
-  perm1 <- mirkat(dms$bray, 'bmi', meta, p_method = 'permutation', permutations = 49)
-  expect_identical(plot(perm1), perm1)                # the null distribution
-  expect_identical(plot(perm1, type = 'kernels'), perm1)
-  expect_error(plot(res, type = 'null'), 'no permutations')
-  expect_error(plot(res, type = 'groups'), '`type` must be')
+  expect_message(plot(perm1), 'plot_null')            # the null distribution
+  expect_identical(suppressMessages(plot(perm1)), perm1)
+  expect_identical(plot(perm1, type = 'bar'), perm1)
+  expect_identical(plot_bar(perm1), perm1)
+  expect_identical(plot_null(multi), multi)
+  expect_error(plot_null(res), 'cannot draw')
+  expect_error(plot_null(cauchy), 'cannot draw')
+  expect_error(plot_groups(res), 'cannot draw')
   grDevices::dev.off()
 
 #})

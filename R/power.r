@@ -116,7 +116,8 @@
 #' @param seed  An integer seed for the draws and the permutations.
 #'        Default: `0`.
 #'
-#' @return A data frame of class `c("mieco_power", "data.frame")`, with
+#' @return A data frame, a mieco result (see [mieco]) of kind `power`
+#'   (its plot: [power_plots]), with
 #'   one row per study size:
 #'
 #'   * `size`: The subjects per group; with unequal sizes, one column
@@ -216,7 +217,7 @@
 #' 2259-2267. \doi{10.1016/j.csbj.2022.04.032}
 #'
 #' @seealso [permanova()], [alpha_power()], [composition_power()],
-#'   [plot.mieco_power()]
+#'   [power_plots]
 #'
 #' @export
 #' @examples
@@ -241,6 +242,7 @@ permanova_power <- function (
     dm, groups, data = NULL, sizes = NULL, n_draws = 500L, alpha = 0.05,
     permutations = 999L, replace = FALSE, conf_level = 0.95, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('permanova_power')
 
   validate_seed()
   validate_cpus()
@@ -380,7 +382,8 @@ permanova_power <- function (
 #' @param seed  When resampling: an integer seed for the draws. Default:
 #'        `0`.
 #'
-#' @return A data frame of class `c("mieco_power", "data.frame")`, with
+#' @return A data frame, a mieco result (see [mieco]) of kind `power`
+#'   (its plot: [power_plots]), with
 #'   one row per study size (and metric, when `x` has several: a leading
 #'   `metric` column): `size` (or one `n_<group>` column per group, for
 #'   unequal sizes), `n_total`, `power`, and Wilson's interval `lower`,
@@ -463,7 +466,7 @@ permanova_power <- function (
 #' microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 #' \doi{10.3390/genes14061239}
 #'
-#' @seealso [alpha_test()], [permanova_power()], [plot.mieco_power()]
+#' @seealso [alpha_test()], [permanova_power()], [power_plots]
 #'
 #' @export
 #' @examples
@@ -492,6 +495,7 @@ alpha_power <- function (
     x = NULL, groups = NULL, data = NULL, test = NULL, effect_size = NULL,
     sizes = NULL, power = NULL, alpha = 0.05, analytic = NULL,
     n_draws = 1000L, conf_level = 0.95, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('alpha_power')
 
   validate_seed()
   validate_cpus()
@@ -873,19 +877,19 @@ power_solve <- function (es, G, alpha, target, type) {
 }
 
 
-# The result: a data frame of class mieco_power, with its attributes.
+# The result: a data frame, a mieco result of kind power, with its
+# attributes.
 power_result <- function (out, method, ..., title) {
   attrs <- list(...)
   attr(out, 'method') <- method
   for (nm in names(attrs)) attr(out, nm) <- attrs[[nm]]
-  class(out) <- c('mieco_power', 'data.frame')
-  set_display(out, title = title)
+  new_mieco(out, 'power', base = 'data.frame', title = title)
 }
 
 
 # print()'s header: the title, then the level and the pilot's effect size.
 power_label <- function (x) {
-  title <- display_title(x)
+  title <- mieco_title(x)
   if (is.null(title)) title <- 'Power'
   alpha <- attr(x, 'alpha', exact = TRUE)
   bits  <- if (is.numeric(alpha)) paste0('alpha = ', plot_num(alpha)) else NULL
@@ -910,40 +914,47 @@ power_effect_label <- function (x) {
 }
 
 
-#' @export
-print.mieco_power <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_power <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   print_table_result(x, n = n, width = width, digits = digits, ...)
 }
 
 
 
-#' Plot a Power Curve
+#' Plots of Power
 #'
-#' Draws the power of [permanova_power()], [alpha_power()] or
-#' [composition_power()] against the number of samples per group: one line
+#' `plot()` of a [permanova_power()], [alpha_power()] or
+#' [composition_power()] result draws [plot_curve()]: the power against
+#' the number of samples per group (or in all, for unequal sizes), one line
 #' per metric, with the confidence band of simulated power, a dashed line
 #' at `alpha` (the power when there is no effect), and, when a target
 #' `power` was given, a line at it with the required size marked.
 #'
-#' @param x  An `mieco_power` result.
-#' @param legend  Where to put the legend of metrics: a keyword of
-#'        [graphics::legend()], or `NULL` for none. Default:
-#'        `"bottomright"`.
-#' @param col  Colours of the lines, one per metric. Default: the "Dark 3"
-#'        palette.
-#' @param ...  Passed to [graphics::plot.default()], such as `main`,
-#'        `xlab` or `ylim`.
+#' @section Arguments:
+#' Given to `plot()` or to [plot_curve()], after `x`:
+#'
+#' * `legend`: where to put the legend of metrics: a keyword of
+#'   [graphics::legend()], or `NULL` for none. Default: `"bottomright"`.
+#' * `col`: colours of the lines, one per metric. Default: the "Dark 3"
+#'   palette.
+#' * `...`: passed on to [graphics::plot.default()], such as `main`,
+#'   `sub`, `xlab` or `ylim`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [permanova_power()], [alpha_power()], [composition_power()]
+#' @seealso [permanova_power()], [alpha_power()], [composition_power()],
+#'   [mieco_plots]
 #'
-#' @export
+#' @name power_plots
 #' @examples
 #'     pwr <- alpha_power(effect_size = 0.5, power = 0.8)
 #'     plot(pwr)
+#'     plot_curve(pwr, legend = NULL)
 #'
-plot.mieco_power <- function (x, legend = 'bottomright', col = NULL, ...) {
+NULL
+
+
+# Draws a power result (see ?power_plots).
+plot_mieco_power <- function (x, legend = 'bottomright', col = NULL, ...) {
 
   pos <- plot_legend_pos(legend)
   if (nrow(x) == 0)

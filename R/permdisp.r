@@ -64,8 +64,8 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `c("mieco_permdisp", "mieco_test")`, with
-#'   these fields:
+#' @return A mieco result (see [mieco]) of kind `c("permdisp", "test")`:
+#'   a list with these fields:
 #'
 #'   * `statistic`: The \eqn{F} statistic, named `F`.
 #'   * `p_value`: The permutation p-value (`NA` without permutations).
@@ -101,7 +101,8 @@
 #'   Attribute `f_perm` holds the \eqn{F} statistic of each permutation, as
 #'   `permutest()$perm`, and, with `pairwise = TRUE`, attribute `t_perm` is a
 #'   matrix of the \eqn{t} statistics of each permutation (rows) for each
-#'   pair (columns).
+#'   pair (columns). `plot()` draws [plot_bar()] or [plot_null()] (see
+#'   [test_plots]).
 #'
 #' @details
 #'
@@ -245,6 +246,7 @@ permdisp <- function (
     dm, groups, data = NULL, type = 'centroid', bias_adjust = FALSE,
     pairwise = FALSE, p_adjust = 'holm', permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('permdisp')
 
   validate_seed()
   validate_cpus()
@@ -426,7 +428,7 @@ permdisp <- function (
   names(tbl) <- c('Df', 'Sum Sq', 'Mean Sq', 'F', 'N.Perm', 'Pr(>F)')
 
   res <- new_mieco_test(
-    class       = 'mieco_permdisp',
+    kind        = 'permdisp',
     from        = dv$title,
     title       = 'Homogeneity of multivariate dispersions (PERMDISP)',
     statistic   = c(F = f_obs),
@@ -452,9 +454,8 @@ permdisp <- function (
 
 
 
-# Lines added to print.mieco_test()'s output.
-#' @export
-test_details.mieco_permdisp <- function (x, digits) {
+# Lines added to print_mieco_test()'s output.
+test_details_mieco_permdisp <- function (x, digits) {
 
   out <- function (v) utils::capture.output(print(v, digits = digits))
 

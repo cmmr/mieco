@@ -38,7 +38,7 @@
 #' @param n_axes   The number of axes to return. Default: `3`
 #'
 #' @return A numeric matrix with one row per sample and one column per axis,
-#'   named `"DPCoA1"`, `"DPCoA2"`, etc., of class `"mieco_ord"` (see
+#'   named `"DPCoA1"`, `"DPCoA2"`, etc., a mieco result of kind `ord` (see
 #'   "Ordination result" below), with attributes:
 #'
 #'   * `method`: `"dpcoa"`.
@@ -165,7 +165,7 @@
 #'     str(ord)
 #'
 #'     # Taxa on the same axes, and each sample's Rao entropy.
-#'     head(attr(ord, 'taxa'))
+#'     attr(ord, 'taxa')
 #'     attr(ord, 'rao')
 #'
 #'     # A Euclidean dissimilarity among the taxa instead of a tree:
@@ -184,6 +184,7 @@ dpcoa <- function (
     margin  = 1L,
     n_axes  = 3L,
     cpus    = n_cpus() ) {
+  mieco_begin('dpcoa')
 
   if (!is.null(tree) && !is.null(taxa_dm))
     stop_input('Give either `tree` or `taxa_dm`, not both.')

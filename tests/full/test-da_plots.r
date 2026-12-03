@@ -66,7 +66,7 @@
     expect_identical(dirmult_ttest(x, grp, contrast = c('b', NA), scale_sd = 0.5, n_draws = 20L, cpus = cpus), r1, info = cpus)
   sp <- Matrix::Matrix(x, sparse = TRUE)
   expect_identical(dirmult_ttest(sp, grp, contrast = c('b', NA), scale_sd = 0.5, n_draws = 20L, cpus = 2L), r1)
-  expect_identical(dirmult_ttest(t(x), grp, contrast = c('b', NA), margin = 2L, scale_sd = 0.5, n_draws = 20L, cpus = 2L), r1)
+  expect_identical(no_mieco(dirmult_ttest(t(x), grp, contrast = c('b', NA), margin = 2L, scale_sd = 0.5, n_draws = 20L, cpus = 2L)), no_mieco(r1))
 
   # One sample a side: no pooled sd.
   r <- suppressWarnings(dirmult_ttest(x[1:2, ], c('a', 'b'), n_draws = 4L, cpus = 1L))
@@ -247,16 +247,20 @@
   expect_identical(da_plot_title(fs, 'effect'), 'Effect plot of ANCOM-BC2')
   expect_identical(da_plot_title(dt), 'Volcano plot of Dirichlet-Multinomial t-test')
 
-  # Wilcoxon: volcano and MA plots only.
+  # Wilcoxon: volcano, MA and rank plots; no effect plot.
   for (ty in c('volcano', 'ma')) expect_true(invisibly(w, type = ty), info = ty)
-  expect_error(plot(w, type = 'effect'), '`type` must be "volcano" or "ma"')
+  expect_error(
+    plot(w, type = 'effect'),
+    'plot_effect() cannot draw a result of da_wilcoxon(), which has plot_volcano(), plot_ma(), plot_rank().',
+    fixed = TRUE, class = 'mieco_input_error' )
+  expect_error(plot_mieco_da_wilcoxon(w, type = 'effect'), '`type` must be "volcano" or "ma" or "rank"')
 
   # Model results: the covariate stays second; the effect plot needs a
   # 0/1 design column.
-  expect_true(invisibly(f, 'age', 'ma'))
+  expect_true(invisibly(f, 'age', type = 'ma'))
   expect_true(invisibly(f, 'grpb', type = 'forest', conf_level = 0.9))
-  expect_true(invisibly(rl, 'age', 'forest'))
-  expect_error(plot(f, 'age', 'effect'), 'needs a two-level comparison.*`age`')
+  expect_true(invisibly(rl, 'age', type = 'forest'))
+  expect_error(plot(f, 'age', type = 'effect'), 'needs a two-level comparison.*`age`')
   expect_error(plot(rl, 'age', type = 'effect'), 'needs a two-level comparison')
   expect_error(plot(f, '(Intercept)', type = 'effect'), 'needs a two-level comparison')
   expect_error(plot(f, type = 'forest', conf_level = 1), '`conf_level` must be')
@@ -298,6 +302,7 @@
   old$pooled_sd <- NULL
   expect_error(plot(old, 'effect'), 'no `pooled_sd` column')
   expect_true(invisibly(old, 'ma'))
+  expect_error(plot_effect(old), 'no `pooled_sd` column')
   old <- f
   attr(old, 'mean') <- NULL
   expect_error(plot(old, type = 'ma'), 'no `mean` attribute')
@@ -306,6 +311,93 @@
   mai <- graphics::par('mai')
   plot(dt, 'forest')
   expect_identical(graphics::par('mai'), mai)
+
+  # The plot functions draw the same as plot(); a plot the result has not
+  # got is an error that names the ones it has.
+  expect_true(identical(withVisible(plot_volcano(dt))$value, dt) && !withVisible(plot_volcano(dt))$visible)
+  expect_silent(plot_ma(tt))
+  expect_silent(plot_forest(rl, 'age'))
+  expect_silent(plot_rank(tt, numerator = 'f1', denominator = 'f2'))
+  expect_error(plot_effect(w), 'plot_effect\\(\\) cannot draw a result of da_wilcoxon\\(\\), which has plot_volcano\\(\\), plot_ma\\(\\), plot_rank\\(\\)')
+  expect_error(plot_dispersion(tt), 'plot_dispersion\\(\\) cannot draw')
+  expect_message(plot(tt), 'Plotting with plot_volcano\\(\\)')
+
+  # A result's own title (`.mieco$title`) heads its plots.
+  tt2 <- tt
+  attr(tt2, '.mieco')$title <- 'My test'
+  expect_identical(da_plot_title(tt2, 'ma'), 'My test')
+
+  # An F-test of da_lm() (a factor of three levels) has no per-feature
+  # effect: only the volcano and MA plots.
+  rf <- da_lm(x, ~ grp, data.frame(grp = grp), by = 'terms', pseudocount = 1, cpus = 1L)
+  expect_identical(get_mieco(rf, 'plots'), c('volcano', 'ma'))
+  expect_true(invisibly(rf, type = 'ma'))
+  expect_error(plot_forest(rf), 'plot_forest\\(\\) cannot draw')
+  expect_identical(get_mieco(rl, 'plots'), get_mieco(tt, 'plots'))
+
+  # da_table(): a plain data frame with a row per feature, which
+  # plot_volcano() and plot_rank() draw; so does a hand-made one.
+  for (r in list(tt, w, rl, f, dt)) {
+    t <- as.data.frame(da_table(r))
+    expect_identical(oldClass(t), 'data.frame')
+    expect_null(attr(t, '.mieco'))
+    v <- withVisible(plot_volcano(t))
+    expect_false(v$visible)
+    expect_identical(v$value, t)
+    # What is drawn: the table as a result of kind 'da_table'.
+    pt <- plot_input('volcano', t)
+    expect_true(is.data.frame(pt))
+    expect_identical(get_mieco(pt, 'kind'), c('da_table', 'da', 'features'))
+    expect_identical(get_mieco(pt, 'plots'), c('volcano', 'rank'))
+    expect_identical(pt$feature, t$feature)
+    expect_identical(pt$effect, t$effect)
+    v <- withVisible(plot_rank(t))
+    expect_identical(v$value, t)
+    expect_false(v$visible)
+    expect_silent(plot_rank(t))
+    ft <- unique(t$feature)
+    expect_silent(plot_rank(t, numerator = ft[1], denominator = ft[2]))
+    expect_error(plot_ma(t), 'plot_ma\\(\\) draws a mieco result that lists')
+  }
+  t <- da_table(rl)
+  expect_silent(plot_volcano(t, covariate = 'age'))
+  expect_error(plot_volcano(t, covariate = 'nope'), "`covariate` must be one of 'grpb', 'grpc', 'age'")
+  expect_error(plot_volcano(t, type = 'ma'), '`type` must be "volcano" or "rank"')
+
+  hand <- data.frame(
+    feature = paste0('g', 1:20), effect = seq(-2, 2, length.out = 20),
+    p_value = c(1e-6, 1e-4, rep(0.5, 16), 1e-3, 1e-5) )
+  expect_false(withVisible(plot_volcano(hand))$visible)
+  expect_silent(plot_volcano(hand, labels = 0))
+  expect_silent(plot_rank(hand))
+  expect_silent(plot_rank(da_table(tt)))
+  expect_error(plot_volcano(hand, covariate = 'a'), '`covariate` is for a table')
+  expect_error(plot_volcano(hand[, 1:2]), 'columns `feature`, `effect` and `p_value`')
+  expect_error(plot_volcano(transform(hand, effect = NA)), 'no finite `effect`')
+
+  # The titles: "Differential abundance" for a hand-made table; the method's
+  # for a da_table() of a known method; `main` over both.
+  titles <- function (...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot_volcano(...)
+    out <- character(0)
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a <- cl[[2]]
+      if (identical(a[[1]]$name, 'C_title') && is.character(a[[2]])) out <- c(out, a[[2]])
+      if (identical(a[[1]]$name, 'C_text') && is.character(a[[3]])) out <- c(out, a[[3]])
+    }
+    out
+  }
+  expect_true('Differential abundance' %in% titles(hand))
+  expect_true('Volcano plot of Welch t-test' %in% titles(da_table(tt)) ||
+              any(grepl('^Volcano plot of', titles(da_table(tt)))))
+  expect_true('Mine' %in% titles(hand, main = 'Mine'))
+  expect_false('Differential abundance' %in% titles(hand, main = 'Mine'))
+  # The subtitle names the covariate shown (the first by default).
+  expect_true(any(startsWith(titles(da_table(rl)), 'grpb: ')))
+  expect_true(any(startsWith(titles(da_table(rl), covariate = 'age'), 'age: ')))
 
   grDevices::dev.off()
 

@@ -162,24 +162,28 @@
 #'     mpd(ex_counts, taxa_dm = dist(traits))
 #'
 mpd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
+  mieco_begin('mpd')
   alpha_values_result(phylo_observed(counts, tree, taxa_dm, 0L, FALSE, margin, cpus), 'mpd')
 }
 
 #' @rdname mpd
 #' @export
 weighted_mpd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
+  mieco_begin('weighted_mpd')
   alpha_values_result(phylo_observed(counts, tree, taxa_dm, 0L, TRUE, margin, cpus), 'weighted_mpd')
 }
 
 #' @rdname mpd
 #' @export
 mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
+  mieco_begin('mntd')
   alpha_values_result(phylo_observed(counts, tree, taxa_dm, 1L, FALSE, margin, cpus), 'mntd')
 }
 
 #' @rdname mpd
 #' @export
 weighted_mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
+  mieco_begin('weighted_mntd')
   alpha_values_result(phylo_observed(counts, tree, taxa_dm, 1L, TRUE, margin, cpus), 'weighted_mntd')
 }
 
@@ -219,8 +223,9 @@ weighted_mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpu
 #' @param seed   An integer seed for the random communities. The same `seed`
 #'        gives identical results, for any number of `cpus`. Default: `0`
 #'
-#' @return A data frame with one row per sample, of class
-#'   `"mieco_mpd_ses"` (`"mieco_mntd_ses"`), with columns:
+#' @return A data frame with one row per sample, a mieco result (see
+#'   [mieco]) of kind `mpd_ses` (`mntd_ses`) that [plot_dotchart()] draws (see
+#'   "Plots" below), with columns:
 #'
 #'   * `sample`: The sample's name.
 #'   * `n_taxa`: Its number of taxa (non-zero values).
@@ -370,10 +375,22 @@ weighted_mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpu
 #' Bioinformatics* (WABI 2012), LNCS 7534, 30-43.
 #' \doi{10.1007/978-3-642-33122-0_3}
 #'
+#' @section Plots:
+#' `plot()` of a result draws [plot_dotchart()]: a dot chart of each sample's
+#' NRI (NTI), sorted, with dashed lines at \eqn{\pm 1.96}; samples with a
+#' `p_value` below 0.05 or above 0.95 are filled and highlighted. The title
+#' is the result's (see [mieco]); the caption names the null model. Given
+#' to `plot()` or to [plot_dotchart()], after `x`:
+#'
+#' * `groups`: optional groups of the samples (one value per row of `x`),
+#'   which split and colour the dot chart.
+#' * `...`: graphical parameters for [graphics::dotchart()], such as
+#'   `main`, `xlab` or `cex`.
+#'
 #' @inheritSection documentation Input Types
 #'
 #' @family Phylogenetic metrics
-#' @seealso [mpd()], [mntd()]; [faith()].
+#' @seealso [mpd()], [mntd()]; [faith()]; [mieco_plots].
 #'
 #' @export
 #' @examples
@@ -393,6 +410,7 @@ mpd_ses <- function (
     counts, tree = NULL, taxa_dm = NULL, weighted = FALSE,
     null_model = 'taxa_labels', n_draws = 999L, n_swaps = 1000L,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mpd_ses')
 
   phylo_ses(
     counts, tree, taxa_dm, 0L, weighted, null_model, n_draws, n_swaps,
@@ -405,6 +423,7 @@ mntd_ses <- function (
     counts, tree = NULL, taxa_dm = NULL, weighted = FALSE,
     null_model = 'taxa_labels', n_draws = 999L, n_swaps = 1000L,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mntd_ses')
 
   phylo_ses(
     counts, tree, taxa_dm, 1L, weighted, null_model, n_draws, n_swaps,
@@ -501,8 +520,9 @@ phylo_ses <- function (
   attr(df, 'n_draws')    <- if (exact) NA_integer_ else n_draws
   if (model %in% c('independent_swap', 'trial_swap')) attr(df, 'n_swaps') <- n_swaps
   attr(df, 'weighted')   <- weighted
-  class(df) <- c(paste0('mieco_', method), 'data.frame')
-  set_display(df, title = if (stat == 0L) 'Net Relatedness Index (NRI)' else 'Nearest Taxon Index (NTI)')
+  new_mieco(
+    df, method, base = 'data.frame',
+    title = if (stat == 0L) 'Net Relatedness Index (NRI)' else 'Nearest Taxon Index (NTI)' )
 }
 
 
@@ -697,20 +717,12 @@ phylo_taxa_dm <- function (taxa_dm, features, D, all_tips) {
 # plot()
 #------------------------------------------------------------------------------
 
-#' @rdname mpd_ses
-#' @param x   A result of `mpd_ses()` or `mntd_ses()`.
-#' @param groups   For `plot()`: optional groups of the samples (one value
-#'        per row of `x`), which split and colour the dot chart.
-#' @param ...   For `plot()`: graphical parameters for
-#'        [graphics::dotchart()], such as `main`, `xlab` or `cex`.
-#' @export
-plot.mieco_mpd_ses <- function (x, groups = NULL, ...) {
+# Draw an mpd_ses() or mntd_ses() result (see "Plots" in ?mpd_ses).
+plot_mieco_mpd_ses <- function (x, groups = NULL, ...) {
   phylo_ses_plot(x, groups, 'nri', 'Net Relatedness Index (NRI)', ...)
 }
 
-#' @rdname mpd_ses
-#' @export
-plot.mieco_mntd_ses <- function (x, groups = NULL, ...) {
+plot_mieco_mntd_ses <- function (x, groups = NULL, ...) {
   phylo_ses_plot(x, groups, 'nti', 'Nearest Taxon Index (NTI)', ...)
 }
 

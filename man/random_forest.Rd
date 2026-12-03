@@ -109,7 +109,7 @@ a fold), which overrides \code{n_folds} and \code{seed} for the folds. Matched t
 the samples like \code{y}. Default: \code{NULL}}
 
 \item{keep_forest}{Keep the full-data forest in the result, for
-\link[=predict.mieco_random_forest]{predict()}. Default: \code{TRUE}}
+\link[=predict.mieco]{predict()}. Default: \code{TRUE}}
 
 \item{seed}{An integer seed for the bootstraps, the trees' feature
 draws, the folds and the permutations. The same \code{seed} gives the same
@@ -120,7 +120,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{mieco_random_forest}:
+A list, a mieco result of kinds \code{random_forest} and \code{model} (see
+\link{mieco} and \link{mieco_kinds}):
 
 \describe{
 \item{\code{importance}}{A data frame, one row per feature, sorted by the
@@ -156,13 +157,18 @@ cross-validation).}
 or \code{'fold <k>'}), \code{max_features}, \code{min_samples_leaf}, \code{oob_error}
 and \code{chosen}.}
 \item{\code{forest}}{With \code{keep_forest}: the full-data forest, for
-\link[=predict.mieco_random_forest]{predict()}.}
+\link[=predict.mieco]{predict()}.}
 }
 
 Attributes: \code{method} (\code{'random_forest'}), \code{type} (\code{'classification'} or
 \code{'regression'}), \code{n_trees}, \code{max_features} and \code{min_samples_leaf} (of
 the full-data forest: as chosen, with a grid), \code{criterion},
 \code{class_weight} and \code{n_folds}.
+
+\code{plot()} draws the importances (\code{\link[=plot_bar]{plot_bar()}}); \code{\link[=plot_roc]{plot_roc()}} and
+\code{\link[=plot_heatmap]{plot_heatmap()}} of the confusion matrix (classification),
+\code{\link[=plot_scatter]{plot_scatter()}} of the predictions (regression) and \code{\link[=plot_curve]{plot_curve()}} of
+the tuning (with a grid) are also available: see \link{random_forest_plots}.
 }
 \description{
 Grows a random forest (Breiman 2001) of classification or regression
@@ -208,7 +214,7 @@ stratified by class for classification (as scikit-learn's
 estimates of how well the forest predicts new samples; cross-validation
 also gives ROC curves, a confusion matrix and fold-to-fold variation. A
 full-data forest is also grown: it gives the OOB results, the reported
-importances and \link[=predict.mieco_random_forest]{predict()}.
+importances and \link[=predict.mieco]{predict()}.
 }
 
 \subsection{Choosing settings}{
@@ -252,7 +258,7 @@ abundances did best with random forests).
 \code{permutation / (permutation_sd / sqrt(n_trees))}.
 \item \strong{A microbiota maturity index} (Subramanian et al. 2014): a
 regression forest of age on healthy children's samples, then
-\link[=predict.mieco_random_forest]{predict()} for the others; their
+\link[=predict.mieco]{predict()} for the others; their
 relative maturity is the predicted minus a spline of predicted age on
 age in the healthy children.
 }
@@ -292,6 +298,31 @@ scikit-learn's \code{bootstrap = FALSE}, \code{max_leaf_nodes},
 \code{min_impurity_decrease}, \code{min_weight_fraction_leaf}, \code{ccp_alpha},
 \code{monotonic_cst} and missing values (\code{NA} in \code{counts} is an error).
 }
+}
+
+\section{Predictions}{
+
+\code{predict(object, counts, type = 'class', margin = 1L, cpus = n_cpus())}
+predicts the class (or class probabilities), or the value, of new
+samples from the full-data forest of a result grown with \code{keep_forest = TRUE} (see \code{\link[=predict.mieco]{predict.mieco()}}):
+\itemize{
+\item \code{counts}: the new samples' feature table, of any type
+\code{random_forest()} takes.
+\item \code{type}: for classification, \code{'class'} (the predicted classes, a
+factor) or \code{'prob'} (a samples x classes matrix of probabilities).
+Ignored for regression, which returns numbers. Default: \code{'class'}.
+\item \code{margin}: as for \code{random_forest()}: \code{1} if samples are rows of
+\code{counts}, \code{2} if columns. Default: \code{1}.
+\item \code{cpus}: the number of CPU threads. Default: \code{n_cpus()}.
+}
+
+It returns a factor of classes, a matrix of class probabilities, or a
+numeric vector, named by sample. Features are matched by name. Features
+of the forest missing from \code{counts} are taken as 0, with a warning
+saying how many (count tables often lack rare features); features the
+forest doesn't know are dropped. The table is then normalized as the
+forest's was (same \code{norm} and \code{pseudocount}), over the forest's features
+only.
 }
 
 \section{Machine learning}{
@@ -356,6 +387,7 @@ See \code{\link{aitchison}} for references.
 
     # Predict new samples.
     predict(fit, ex_counts, cpus = 1)
+    predict(fit, ex_counts, type = 'prob', cpus = 1)
 }
 \references{
 Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45, 5-32.
@@ -389,6 +421,5 @@ Fawcett, T. (2006). An introduction to ROC analysis. \emph{Pattern
 Recognition Letters}, 27, 861-874. \doi{10.1016/j.patrec.2005.10.010}
 }
 \seealso{
-\code{\link[=predict.mieco_random_forest]{predict.mieco_random_forest()}}, \code{\link[=plot.mieco_random_forest]{plot.mieco_random_forest()}},
-\code{\link[=plsda]{plsda()}}, \code{\link[=lda]{lda()}}
+\code{\link[=predict.mieco]{predict.mieco()}}, \link{random_forest_plots}, \code{\link[=plsda]{plsda()}}, \code{\link[=lda]{lda()}}
 }

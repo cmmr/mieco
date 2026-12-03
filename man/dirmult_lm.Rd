@@ -115,7 +115,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_dirmult_lm', 'mieco_da', 'mieco_features', 'data.frame')}
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("dirmult_lm", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{dirmult_lm_plots})
 with a row per feature and design column (the intercept included), in
 the order of \code{counts}:
 \itemize{
@@ -311,7 +313,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # Which decisions hold over a range of scale uncertainties.
     sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sds = TRUE, n_draws = 100)
-    plot(sens, 'traces')
+    plot(sens, 'curve')
 
 }
 \references{

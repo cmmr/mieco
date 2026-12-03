@@ -94,18 +94,19 @@ V_UNIFRAC <- 5L
 #' 
 #' @return A distance matrix: a `dist` object with one distance per pair of
 #'   samples (the packed lower triangle), labelled with the sample names, as
-#'   [stats::dist()] returns. Its class is `c("mieco_dist", "dist")`, so
-#'   that `plot()` draws it as a heatmap (see [plot.mieco_dist()]); every
-#'   function for `dist` objects, such as `as.matrix()`, works on it as
-#'   before. Each metric's own function, such as [bray()], returns the same.
+#'   [stats::dist()] returns. It is a mieco result of kind `dist`, with
+#'   class `c("mieco", "dist")` (see [mieco]), so that `plot()` draws it as
+#'   a heatmap (see [dist_plots]); every function for `dist` objects, such
+#'   as `as.matrix()`, works on it as before. Each metric's own function,
+#'   such as [bray()], returns the same.
 #'
 #'   Besides `dist`'s `Size`, `Labels`, `Diag` and `Upper`, it has
 #'   attributes `method`, the metric's ID (such as `"bray"`), as
 #'   [stats::dist()] sets it; with `clust`, `order` (see `clust`); and
-#'   `display`, for `plot()` and `print()`: its title, the metric's display
+#'   `.mieco` (see [mieco]), which holds its title, the metric's display
 #'   name (such as `"Bray-Curtis Dissimilarity"`), which ordinations and
-#'   tests of the matrix name in theirs, and with `clust`, the clustering
-#'   method (see [mieco_display]).
+#'   tests of the matrix name in theirs; its `norm`, when one was given;
+#'   and with `clust`, the clustering method.
 #' 
 #' 
 #' @details
@@ -234,6 +235,7 @@ beta_div <- function (
     pairs       = NULL, 
     clust       = NULL, 
     cpus        = n_cpus() ) {
+  mieco_begin('beta_div')
   
   metric <- match_metric(metric, div = 'beta')
   args   <- mget(metric$params, environment())
@@ -297,6 +299,7 @@ beta_div <- function (
 #' @examples
 #'     aitchison(ex_counts, pseudocount = 1)
 aitchison <- function (counts, margin = 1L, pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('aitchison')
   
   norm <- 'clr'
   validate_args()
@@ -337,6 +340,7 @@ aitchison <- function (counts, margin = 1L, pseudocount = NULL, pairs = NULL, cl
 #' @examples
 #'     bhattacharyya(ex_counts)
 bhattacharyya <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('bhattacharyya')
   
   norm <- 'percent'
   validate_args()
@@ -377,6 +381,7 @@ bhattacharyya <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' @examples
 #'     bray(ex_counts)
 bray <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('bray')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_BRAY, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'bray')
@@ -415,6 +420,7 @@ bray <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs 
 #' @examples
 #'     canberra(ex_counts)
 canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('canberra')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_CANBERRA, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'canberra')
@@ -452,6 +458,7 @@ canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pa
 #' @examples
 #'     chebyshev(ex_counts)
 chebyshev <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('chebyshev')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_CHEBYSHEV, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'chebyshev')
@@ -489,6 +496,7 @@ chebyshev <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' @examples
 #'     chord(ex_counts)
 chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('chord')
   
   norm <- 'chord'
   validate_args()
@@ -529,6 +537,7 @@ chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpu
 #' @examples
 #'     clark(ex_counts)
 clark <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('clark')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_CLARK, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'clark')
@@ -568,6 +577,7 @@ clark <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs
 #' @examples
 #'     divergence(ex_counts)
 divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('divergence')
   
   norm <- 'percent'
   validate_args()
@@ -608,6 +618,7 @@ divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' @examples
 #'     euclidean(ex_counts)
 euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('euclidean')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_EUCLIDEAN, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'euclidean')
@@ -649,6 +660,7 @@ euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' @examples
 #'     gower(ex_counts)
 gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('gower')
   
   validate_args()
   
@@ -692,6 +704,7 @@ gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs
 #' @examples
 #'     hellinger(ex_counts)
 hellinger <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('hellinger')
   
   norm <- 'percent'
   validate_args()
@@ -735,6 +748,7 @@ hellinger <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n
 #' @examples
 #'     horn(ex_counts)
 horn <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('horn')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_HORN, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'horn')
@@ -773,6 +787,7 @@ horn <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs 
 #' @examples
 #'     jensen(ex_counts)
 jensen <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('jensen')
   
   norm <- 'percent'
   validate_args()
@@ -815,6 +830,7 @@ jensen <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' @examples
 #'     jsd(ex_counts)
 jsd <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('jsd')
   
   norm <- 'percent'
   validate_args()
@@ -855,6 +871,7 @@ jsd <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus(
 #' @examples
 #'     lorentzian(ex_counts)
 lorentzian <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('lorentzian')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_LORENTZIAN, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'lorentzian')
@@ -893,6 +910,7 @@ lorentzian <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' @examples
 #'     manhattan(ex_counts)
 manhattan <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('manhattan')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_MANHATTAN, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'manhattan')
@@ -931,6 +949,7 @@ manhattan <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' @examples
 #'     matusita(ex_counts)
 matusita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('matusita')
   
   norm <- 'percent'
   validate_args()
@@ -987,6 +1006,7 @@ matusita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' @examples
 #'     minkowski(ex_counts, power = 2) # Equivalent to Euclidean
 minkowski <- function (counts, margin = 1L, power = 1.5, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('minkowski')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_MINKOWSKI, counts, margin, norm, pairs, cpus, pseudocount, power), 'minkowski')
@@ -1028,6 +1048,7 @@ minkowski <- function (counts, margin = 1L, power = 1.5, norm = 'none', pseudoco
 #' @examples
 #'     morisita(ex_counts)
 morisita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('morisita')
   
   norm <- 'none'
   validate_args()
@@ -1070,6 +1091,7 @@ morisita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' @examples
 #'     motyka(ex_counts)
 motyka <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('motyka')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_MOTYKA, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'motyka')
@@ -1108,6 +1130,7 @@ motyka <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pair
 #' @examples
 #'     psym_chisq(ex_counts)
 psym_chisq <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('psym_chisq')
   
   norm <- 'percent'
   validate_args()
@@ -1165,6 +1188,7 @@ psym_chisq <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = 
 #' @examples
 #'     robust_aitchison(ex_counts)
 robust_aitchison <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('robust_aitchison')
   
   norm <- 'rclr'
   validate_args()
@@ -1211,6 +1235,7 @@ robust_aitchison <- function (counts, margin = 1L, pairs = NULL, clust = NULL, c
 #' @examples
 #'     soergel(ex_counts)
 soergel <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('soergel')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_SOERGEL, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'soergel')
@@ -1249,6 +1274,7 @@ soergel <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pai
 #' @examples
 #'     squared_chisq(ex_counts)
 squared_chisq <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('squared_chisq')
   
   norm <- 'percent'
   validate_args()
@@ -1289,6 +1315,7 @@ squared_chisq <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' @examples
 #'     squared_chord(ex_counts)
 squared_chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('squared_chord')
   
   norm <- 'percent'
   validate_args()
@@ -1329,6 +1356,7 @@ squared_chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' @examples
 #'     squared_euclidean(ex_counts)
 squared_euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('squared_euclidean')
   
   validate_args()
   
@@ -1370,6 +1398,7 @@ squared_euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount =
 #' @examples
 #'     topsoe(ex_counts)
 topsoe <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('topsoe')
   
   norm <- 'percent'
   validate_args()
@@ -1412,6 +1441,7 @@ topsoe <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' @examples
 #'     wave_hedges(ex_counts)
 wave_hedges <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('wave_hedges')
   
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_WAVE_HEDGES, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'wave_hedges')
@@ -1455,6 +1485,7 @@ wave_hedges <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL,
 #' @examples
 #'     hamming(ex_counts)
 hamming <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('hamming')
   
   norm <- 'none'
   validate_args()
@@ -1501,6 +1532,7 @@ hamming <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_c
 #' @examples
 #'     jaccard(ex_counts)
 jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('jaccard')
   
   norm <- 'none'
   validate_args()
@@ -1541,6 +1573,7 @@ jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_c
 #' @examples
 #'     ochiai(ex_counts)
 ochiai <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('ochiai')
   
   norm <- 'none'
   validate_args()
@@ -1583,6 +1616,7 @@ ochiai <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' @examples
 #'     sorensen(ex_counts)
 sorensen <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('sorensen')
   
   norm <- 'none'
   validate_args()
@@ -1621,6 +1655,7 @@ sorensen <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' @examples
 #'     unweighted_unifrac(ex_counts, tree = ex_tree)
 unweighted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('unweighted_unifrac')
   
   validate_args()
   warn_unrooted(tree)
@@ -1655,6 +1690,7 @@ unweighted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, 
 #' @examples
 #'     weighted_unifrac(ex_counts, tree = ex_tree)
 weighted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('weighted_unifrac')
   
   validate_args()
   
@@ -1688,6 +1724,7 @@ weighted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, cl
 #' @examples
 #'     normalized_unifrac(ex_counts, tree = ex_tree)
 normalized_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('normalized_unifrac')
   
   validate_args()
   warn_unrooted(tree)
@@ -1727,6 +1764,7 @@ normalized_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, 
 #' @examples
 #'     generalized_unifrac(ex_counts, tree = ex_tree, alpha = 0.5)
 generalized_unifrac <- function (counts, tree = NULL, alpha = 0.5, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('generalized_unifrac')
   
   validate_args()
   warn_unrooted(tree)
@@ -1761,6 +1799,7 @@ generalized_unifrac <- function (counts, tree = NULL, alpha = 0.5, margin = 1L, 
 #' @examples
 #'     variance_adjusted_unifrac(ex_counts, tree = ex_tree)
 variance_adjusted_unifrac <- function (counts, tree = NULL, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('variance_adjusted_unifrac')
   
   validate_args()
   warn_unrooted(tree)

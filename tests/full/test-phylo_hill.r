@@ -337,7 +337,7 @@ local({
   expect_error(alpha_div_rarefied(cts, 'bwpd', depth = 15, tree = tr, theta = 2), 'theta')
 
   rc <- rarefaction_curve(cts, c('hill_phylo', 'bwpd'), depths = c(5, 15), times = 2, tree = tr, q = 1, theta = 0.25)
-  expect_true(inherits(rc, 'mieco_rarefaction_curve') && setequal(unique(rc$metric), c('hill_phylo', 'bwpd')))
+  expect_true(is_mieco(rc, 'rarefaction_curve') && setequal(unique(rc$metric), c('hill_phylo', 'bwpd')))
   expect_error(rarefaction_curve(cts, 'bwpd', tree = tr, theta = -1), 'theta')
 })
 

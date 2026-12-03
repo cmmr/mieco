@@ -103,7 +103,8 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 number between 0 and 1. Only used by \code{\link[=bwpd]{bwpd()}}. Default: \code{0.5}.}
 }
 \value{
-A data frame of class \code{c("mieco_rarefaction_curve", "data.frame")},
+A data frame, a mieco result (see \link{mieco}) of kind \code{rarefaction_curve}
+(see \link{mieco_kinds}) that \code{\link[=plot_curve]{plot_curve()}} draws (\link{rarefaction_curve_plots}),
 with one row per sample, metric and depth, ordered by sample, then
 metric (in the order given), then depth. Columns:
 \itemize{
@@ -199,7 +200,7 @@ Rarefy to a depth where most curves have levelled off, and that keeps the
 samples you need: \code{plot(x, depth = 1000)} draws a line at that depth,
 labelled with how many samples have at least that many observations
 (from the \code{totals} attribute). To compare samples at equal completeness
-instead, see the \code{coverage} column (\code{plot(x, type = "completeness")}) and
+instead, see the \code{coverage} column (\code{plot(x, by = "completeness")}) and
 \code{rarefy(counts, coverage = )}.
 }
 
@@ -223,7 +224,7 @@ interpolated sample coverage (\code{SC}) is the \code{coverage} column.
     plot(rc, 'shannon', groups = area)
 
     # Sample completeness: how coverage grows with depth.
-    plot(rc, type = 'completeness')
+    plot(rc, by = 'completeness')
 
 }
 \references{
@@ -249,6 +250,6 @@ extensible microbiome data science using QIIME 2. \emph{Nature
 Biotechnology}, 37, 852--857. \doi{10.1038/s41587-019-0209-9}
 }
 \seealso{
-\code{\link[=plot.mieco_rarefaction_curve]{plot.mieco_rarefaction_curve()}}, \code{\link[=rarefy]{rarefy()}},
+\link{rarefaction_curve_plots}, \code{\link[=rarefy]{rarefy()}},
 \code{\link[=alpha_div_rarefied]{alpha_div_rarefied()}}, \code{\link[=alpha_div]{alpha_div()}}
 }

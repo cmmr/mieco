@@ -7,8 +7,8 @@
 da_table(x)
 }
 \arguments{
-\item{x}{A result of \code{\link[=da_test]{da_test()}} or of any of its methods (class
-\code{mieco_da}).}
+\item{x}{A result of \code{\link[=da_test]{da_test()}} or of any of its methods (of kind
+\code{da}).}
 }
 \value{
 A data frame with a row per feature (and per covariate, for the
@@ -30,10 +30,13 @@ which has no direction.
 Attributes: \code{method} (the method's id), \code{effect_name} (the name of the
 effect's column in \code{x}, or \code{NA}), \code{log_base} (the base of the effect's
 logs, or \code{NA}), \code{alpha} and \code{p_adjust}.
+
+It is a plain data frame, and \code{\link[=plot_volcano]{plot_volcano()}} and \code{\link[=plot_rank]{plot_rank()}} draw
+it (see \link{da_plots}).
 }
 \description{
 Every differential-abundance method of \code{\link[=da_test]{da_test()}} returns a data frame
-of class \code{mieco_da} with its own columns: the effect is \code{log2_fc} for
+of kind \code{da} (see \link{mieco_kinds}) with its own columns: the effect is \code{log2_fc} for
 one method, \code{median_diff} or \code{lda_score} for another. \code{da_table()}
 returns the same six columns for all of them, so that code written for
 one method works for every method, including ones added later.

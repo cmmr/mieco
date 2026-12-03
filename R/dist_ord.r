@@ -180,6 +180,7 @@ ORDINATIONS <- local({
 #'     attr(ord, 'prop')
 #'
 dist_ord <- function (dm, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+  mieco_begin('dist_ord')
 
   method <- match_dist_ord(method)
 

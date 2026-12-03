@@ -78,6 +78,16 @@
     if (nrow(o) == nrow(iris))
       expect_true(invisibly(o, 'Species', iris), info = nm)
     expect_true(invisibly(o, loadings = Inf, biplot = FALSE, centroids = FALSE, target = FALSE), info = nm)
+    # The scatter plot first; the rank plot when there are loadings to rank,
+    # and never listed when there aren't.
+    plots <- attr(o, '.mieco')$plots
+    expect_identical(plots[[1]], 'scatter', info = nm)
+    expect_true(all(plots %in% c('scatter', 'rank')), info = nm)
+    expect_true(invisibly(o, type = 'scatter'), info = nm)
+    expect_identical(withVisible(plot_scatter(o))$value, o, info = nm)
+    if ('rank' %in% plots) expect_silent(plot_rank(o))
+    else expect_error(plot_rank(o), 'cannot draw', class = 'mieco_input_error', info = nm)
+    expect_identical('rank' %in% plots, !is.null(attr(o, 'loadings')), info = nm)
   }
 
   # One axis: a strip chart, by group, with the same colours, symbols and
@@ -561,10 +571,10 @@
     expect_true(invisibly(res[[nm]], type = 'null'), info = nm)
     expect_true(invisibly(res[[nm]], type = 'null', main = 'x', breaks = 5, col = 'white'), info = nm)
   }
-  expect_true(invisibly(res$mrpp, 'groups', col = 'white'))
-  expect_true(invisibly(res$permdisp, 'groups'))
+  expect_true(invisibly(res$mrpp, 'bar', col = 'white'))
+  expect_true(invisibly(res$permdisp, 'bar'))
   expect_true(invisibly(suppressWarnings(permdisp(dm, 'Species', iris, type = 'median', permutations = 19, cpus = cpus))))
-  expect_true(invisibly(res$protest, 'fit', groups = 'Species', data = iris))
+  expect_true(invisibly(res$protest, 'scatter', groups = 'Species', data = iris))
 
   expect_identical(test_subtitle(res$permanova), sprintf(
     'F = %s, p = 0.05, z = %s', plot_num(res$permanova$statistic), plot_num(res$permanova$z) ))
@@ -579,12 +589,35 @@
   expect_identical(h$sub, test_subtitle(res$mrpp))
   expect_null(h$caption)
 
-  expect_error(plot(res$permanova, 'groups'), '`type` must be "null"')
-  expect_error(plot(res$mrpp, 'fit'), '`type` must be "groups" or "null"')
-  expect_error(plot(res$protest, 'groups'), '`type` must be "fit" or "null"')
+  # A plot the result doesn't have: an input error naming those it has.
   expect_error(
-    plot(permanova(dm, 'Species', iris, permutations = 0, cpus = cpus)),
-    'no permutations to plot' )
+    plot(res$permanova, 'groups'),
+    'plot_groups() cannot draw a result of permanova(), which has plot_null().', fixed = TRUE )
+  expect_error(plot(res$mrpp, 'scatter'), class = 'mieco_input_error')
+  expect_error(plot(res$mrpp, 'scatter'), 'which has plot_bar(), plot_null().', fixed = TRUE)
+  expect_error(plot(res$protest, 'bar'), 'which has plot_scatter(), plot_null().', fixed = TRUE)
+  expect_error(plot_bar(res$permanova), 'plot_bar() cannot draw a result of permanova()', fixed = TRUE)
+  # A `type` that is no plot's name reaches the drawing function: one with
+  # several plots names its own; one with a single plot has no `type`, and
+  # passes it on with its other graphical arguments.
+  expect_true(invisibly(res$permanova, type = 'groups2'))
+  expect_error(plot(res$mrpp, type = 'fit'), '`type` must be "bar" or "null"')
+  expect_error(plot(res$protest, type = 'fit'), '`type` must be "scatter" or "null"')
+  # The plots of each result, and their functions.
+  expect_identical(attr(res$permanova, '.mieco')$plots, 'null')
+  expect_identical(attr(res$mrpp, '.mieco')$plots, c('bar', 'null'))
+  expect_identical(attr(res$permdisp, '.mieco')$plots, c('bar', 'null'))
+  expect_identical(attr(res$protest, '.mieco')$plots, c('scatter', 'null'))
+  for (nm in names(res)) expect_silent(plot_null(res[[nm]]))
+  expect_silent(plot_bar(res$mrpp))
+  expect_silent(plot_bar(res$permdisp))
+  expect_silent(plot_scatter(res$protest))
+  # Without permutations, a test has no plot (MRPP and PERMDISP still have
+  # their groups, below).
+  p0 <- permanova(dm, 'Species', iris, permutations = 0, cpus = cpus)
+  expect_null(attr(p0, '.mieco')$plots)
+  expect_error(plot(p0), 'This result has no plot.', fixed = TRUE, class = 'mieco_input_error')
+  expect_error(plot_null(p0), 'plot_null() cannot draw a result of permanova(), which has no plot.', fixed = TRUE)
 
   # The x axis spans the whole histogram, and the observed statistic.
   plot(res$mantel)
@@ -596,7 +629,9 @@
   brk <- graphics::hist(attr(res$mantel, 'r_perm'), breaks = 3, plot = FALSE)$breaks
   expect_true(usr[[1]] <= min(brk) && usr[[2]] >= max(brk))
   # Without permutations, MRPP and PERMDISP still have their groups.
-  expect_true(invisibly(mrpp(dm, 'Species', iris, permutations = 0, cpus = cpus)))
+  m0 <- mrpp(dm, 'Species', iris, permutations = 0, cpus = cpus)
+  expect_identical(attr(m0, '.mieco')$plots, 'bar')
+  expect_true(invisibly(m0))
 
 
 
@@ -688,7 +723,7 @@
 
   # Distance matrices. ====
 
-  # mieco's distances have class c('mieco_dist', 'dist'), and every
+  # mieco's distances have class c('mieco', 'dist'), and every
   # function for dist objects works on them.
   rho <- rho_p(mieco::ex_counts + 1)
   for (d in list(
@@ -697,14 +732,15 @@
       weighted_unifrac(mieco::ex_counts, tree = mieco::ex_tree),
       vlr(mieco::ex_counts + 1), rho, phi_s(mieco::ex_counts + 1),
       attr(rpca(cnt, distances = TRUE, cpus = cpus), 'dm') )) {
-    expect_identical(class(d), c('mieco_dist', 'dist'))
+    expect_identical(class(d), c('mieco', 'dist'))
+    expect_true(is_mieco(d, 'dist'))
     expect_identical(dim(as.matrix(d)), rep(attr(d, 'Size'), 2))
     expect_true(invisibly(d))
   }
   m  <- as.matrix(bray(mieco::ex_counts))
   d0 <- stats::as.dist(m)
   expect_equal(as.vector(bray(mieco::ex_counts)), as.vector(d0))
-  expect_identical(class(stats::as.dist(bray(mieco::ex_counts))), c('mieco_dist', 'dist'))
+  expect_identical(class(stats::as.dist(bray(mieco::ex_counts))), c('mieco', 'dist'))
   expect_true(any(grepl('Saliva', capture.output(print(bray(mieco::ex_counts))))))
 
   expect_true(invisibly(dm, 'Species', iris))
@@ -732,7 +768,7 @@
 
   expect_error(plot(dm, key = NA), '`key` must be TRUE or FALSE')
   expect_error(plot(dm, iris$Species[1:10]), 'has 10 values, but `x` has 150 samples')
-  one <- structure(numeric(0), Size = 1L, class = c('mieco_dist', 'dist'))
+  one <- structure(numeric(0), Size = 1L, class = c('mieco', 'dist'), .mieco = list(kind = 'dist', plots = 'heatmap'))
   expect_error(plot(one), 'at least 2 samples')
 
 
@@ -791,9 +827,9 @@
   expect_true(grepl('^[0-9]+ of 8 features differentially abundant, [0-9]+ robust to the pseudocount$', h$sub))
   expect_identical(h$caption, 'Filled: robust to the pseudocount')
   for (r in list(ap, ad, ag, at)) {
-    expect_true(invisibly(r), info = class(r)[[1]])
-    expect_true(invisibly(r, n_features = 3, main = 'x', sub = 'y'), info = class(r)[[1]])
-    expect_error(plot(r, n_features = 0), '`n_features` must be at least 1', info = class(r)[[1]])
+    expect_true(invisibly(r), info = attr(r, '.mieco')$kind[[1]])
+    expect_true(invisibly(r, n_features = 3, main = 'x', sub = 'y'), info = attr(r, '.mieco')$kind[[1]])
+    expect_error(plot(r, n_features = 0), '`n_features` must be at least 1', info = attr(r, '.mieco')$kind[[1]])
   }
   expect_true(invisibly(ap, digits = 0, col = grDevices::gray.colors(5)))
   expect_error(plot(ap, digits = -1), '`digits` must be a number')
@@ -965,7 +1001,8 @@
 
   # Ordinations: argument checks; no axes; unnamed axes and loadings; a
   # gradient too narrow for round legend values; Isomap's radius.
-  expect_error(plot(ord, type = 'rank', axes = 'a'), '`axes` must be an axis number')
+  expect_error(plot(ords$pca, type = 'rank', axes = 'a'), '`axes` must be an axis number')
+  expect_error(plot(ord, type = 'rank'), 'plot_rank() cannot draw a result of pcoa(), which has plot_scatter().', fixed = TRUE)   # no loadings
   ord0 <- matrix(numeric(0), 150, 0)
   attributes(ord0) <- c(list(dim = c(150L, 0L)), attributes(ord)[setdiff(names(attributes(ord)), c('dim', 'dimnames'))])
   expect_error(plot(ord0), '`x` has no axes to plot')
@@ -1022,7 +1059,7 @@
 
   # log_ratio() with no samples.
   lr  <- log_ratio(iris[, 1:4], 'Petal.Width', 'Sepal.Length')
-  lr0 <- structure(numeric(0), class = class(lr))
+  lr0 <- structure(numeric(0), class = class(lr), .mieco = attr(lr, '.mieco'))
   expect_error(plot(lr0), '`x` has no samples to plot')
 
   # Networks: sized by degree when hubs aren't known; the layout checked.

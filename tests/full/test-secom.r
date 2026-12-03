@@ -283,7 +283,7 @@
     r1 <- f(cpus = 1L)
     expect_identical(f(cpus = 2L), r1, info = id)
     expect_identical(f(cpus = 4L), r1, info = id)
-    expect_identical(fa(t(xz), id, margin = 2L, cpus = 2L), r1, info = id)
+    expect_identical(no_mieco(fa(t(xz), id, margin = 2L, cpus = 2L)), no_mieco(r1), info = id)
     if (requireNamespace('Matrix', quietly = TRUE))
       expect_identical(fa(Matrix::Matrix(xz, sparse = TRUE), id, cpus = 3L), r1, info = id)
     if (requireNamespace('slam', quietly = TRUE))
@@ -302,7 +302,7 @@
   rev_ <- rev(seq_len(nrow(agg$bias_counts)))
   expect_identical(quiet(secom_pearson(agg$counts, bias_counts = agg$bias_counts[rev_, ], n_splits = 2L, cpus = 1L)), r1)
   expect_identical(quiet(secom_pearson(agg$counts, bias_counts = unname(agg$bias_counts), n_splits = 2L, cpus = 1L)), r1)
-  expect_identical(quiet(secom_pearson(t(agg$counts), bias_counts = t(agg$bias_counts), margin = 2L, n_splits = 2L, cpus = 1L)), r1)
+  expect_identical(no_mieco(quiet(secom_pearson(t(agg$counts), bias_counts = t(agg$bias_counts), margin = 2L, n_splits = 2L, cpus = 1L))), no_mieco(r1))
   # The default: the biases from `counts` itself, with a warning for < 50 features.
   expect_warning(secom_pearson(agg$counts, n_splits = 2L, cpus = 1L), 'estimated from 20 features')
   expect_error(secom_pearson(agg$counts, bias_counts = agg$bias_counts[-1, ]), 'same samples')
@@ -409,10 +409,15 @@
 
   r <- quiet(secom_pearson(xz, n_splits = 3L, cpus = 2L))
   expect_identical(attr(r, 'method'), 'secom_pearson')
-  expect_identical(attr(r, 'display')$title, 'SECOM (Pearson)')
-  expect_identical(attr(quiet(secom_spearman(xz, n_splits = 2L)), 'display')$title, 'SECOM (Spearman)')
+  expect_identical(attr(r, '.mieco')$title, 'SECOM (Pearson)')
+  expect_identical(class(r), c('mieco', 'dist'))
+  expect_identical(attr(r, '.mieco')$kind, 'dist')
+  expect_identical(attr(r, '.mieco')$fn, 'secom_pearson')
+  expect_identical(attr(r, '.mieco')$plots, plots_of('dist'))
+  expect_identical(attr(r, '.mieco')$history[[1]]$args, list(n_splits = 3L))
+  expect_identical(attr(quiet(secom_spearman(xz, n_splits = 2L)), '.mieco')$title, 'SECOM (Spearman)')
   d <- quiet(secom_dcor(xz, permutations = 19L, cpus = 2L))
-  expect_identical(attr(d, 'display')$title, 'SECOM (distance correlation)')
+  expect_identical(attr(d, '.mieco')$title, 'SECOM (distance correlation)')
   expect_null(attr(quiet(secom_dcor(xz, permutations = 0L)), 'p_value'))
   expect_identical(attr(r, 'n_samples'), nrow(xz))
   expect_identical(names(attr(r, 'bias')), rownames(xz))
@@ -460,7 +465,7 @@
   cmp <- quiet(assoc_network_compare(
     assoc_network(r_a), assoc_network(r_b), permutations = 3L, counts = xz,
     groups = grp, assoc_args = list(n_splits = 2L), cpus = 2L ))
-  expect_true(inherits(cmp, 'mieco_network_compare'))
+  expect_true(is_mieco(cmp, 'network_compare'))
   expect_identical(attr(cmp, 'method'), 'secom_pearson')
 
   # The registry.

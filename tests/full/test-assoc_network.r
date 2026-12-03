@@ -246,6 +246,10 @@
   # clusters = 'none'.
   nc <- assoc_network(ref$networks[[2]]$A1, clusters = 'none')
   expect_true(all(nc$nodes$cluster == 0L))
+  # Without clusters there are no roles to plot.
+  expect_identical(attr(nc, '.mieco')$plots, 'network')
+  expect_error(plot_scatter(nc), 'cannot draw')
+  expect_identical(attr(nc, '.mieco')$history[[1]]$args, list(clusters = 'none'))
   expect_identical(nc$global[['modularity']], 0)
 
 
@@ -258,12 +262,19 @@
   counts <- matrix(rpois(600, exp(basis + 4)), 50, 12, dimnames = list(NULL, paste0('f', 1:12)))
   sp  <- sparcc(counts, n_draws = 10L, permutations = 19L, cpus = 2L)
   net <- assoc_network(sp)
-  expect_identical(class(net), 'mieco_network')
+  expect_identical(class(net), 'mieco')
+  expect_identical(attr(net, '.mieco')$kind, 'network')
+  expect_identical(attr(net, '.mieco')$fn, 'assoc_network')
+  expect_identical(attr(net, '.mieco')$plots, c('network', 'scatter'))
+  # History: sparcc()'s step, then assoc_network()'s.
+  hist <- attr(net, '.mieco')$history
+  expect_identical(vapply(hist, `[[`, '', 'fn'), c('sparcc', 'assoc_network'))
+  expect_identical(hist[[1]]$args$n_draws, 10L)
   expect_identical(names(net), c('edges', 'nodes', 'global'))
   expect_identical(attr(net, 'method'), 'sparcc')
   expect_identical(attr(net, 'n_samples'), 50L)
   expect_identical(attr(net, 'threshold'), 0.3)
-  expect_identical(attr(net, 'display')$title, 'Association Network of SparCC Correlation')
+  expect_identical(attr(net, '.mieco')$title, 'Association Network of SparCC Correlation')
   expect_identical(names(net$edges), c('from', 'to', 'association', 'similarity', 'distance', 'sign', 'p_value', 'p_adjusted'))
   expect_identical(net$nodes$feature, colnames(counts))
   expect_identical(as.data.frame(net), net$nodes)
@@ -273,7 +284,7 @@
   expect_false(is.unsorted(match(net$edges$from, colnames(counts))))
   # A clustered result gives the same network.
   spc <- sparcc(counts, n_draws = 10L, permutations = 19L, cpus = 2L, clust = 'average')
-  expect_identical(assoc_network(spc), net)
+  expect_identical(no_mieco(assoc_network(spc)), no_mieco(net))
   # alpha.
   net_a <- assoc_network(sp, threshold = 0, alpha = 1)
   expect_identical(nrow(net_a$edges), 66L)
@@ -281,8 +292,8 @@
   expect_identical(attr(net_a, 'p_adjust'), 'BH')
   # rho_p().
   rp <- rho_p(counts, pseudocount = 1)
-  expect_identical(attr(assoc_network(rp), 'display')$title, 'Association Network of Proportionality (rho_p)')
-  expect_identical(attr(assoc_network(as.matrix(rp) + diag(12)), 'display')$title, 'Association Network')
+  expect_identical(attr(assoc_network(rp), '.mieco')$title, 'Association Network of Proportionality (rho_p)')
+  expect_identical(attr(assoc_network(as.matrix(rp) + diag(12)), '.mieco')$title, 'Association Network')
   # feature_assoc() gives the same.
   expect_identical(assoc_network(feature_assoc(counts, 'rho_p', pseudocount = 1)), assoc_network(rp))
   # A result's own sparsity: a method whose zeros mean "no edge".
@@ -318,13 +329,20 @@
   nx <- assoc_network(ref$networks[[2]]$A1)
   ny <- assoc_network(ref$networks[[2]]$A2)
   cmp <- assoc_network_compare(nx, ny, permutations = 99L)
-  expect_identical(class(cmp), 'mieco_network_compare')
+  expect_identical(class(cmp), 'mieco')
+  expect_identical(attr(cmp, '.mieco')$kind, 'network_compare')
+  expect_identical(attr(cmp, '.mieco')$plots, 'network')
+  # History continues x's; y's goes under the step's inputs.
+  hist <- attr(cmp, '.mieco')$history
+  expect_identical(vapply(hist, `[[`, '', 'fn'), c('assoc_network', 'assoc_network_compare'))
+  expect_identical(hist[[2]]$args$permutations, 99L)
+  expect_identical(vapply(hist[[2]]$inputs[[1]], `[[`, '', 'fn'), 'assoc_network')
   expect_identical(names(cmp), c('nodes', 'global', 'jaccard', 'ari', 'clusters', 'edges_x', 'edges_y'))
   expect_identical(names(cmp$nodes), c('feature', 'centrality', 'x', 'y', 'difference'))
   expect_identical(cmp$nodes$x[cmp$nodes$centrality == 'closeness'], nx$nodes$closeness)
   expect_identical(cmp$global$difference, unname(nx$global - ny$global))
   expect_identical(cmp$clusters$cluster_y, ny$nodes$cluster)
-  expect_identical(attr(cmp, 'display')$title, 'Comparison of Association Network')
+  expect_identical(attr(cmp, '.mieco')$title, 'Comparison of Association Network')
   expect_identical(attr(cmp, 'permutations'), 99L)
   # The ARI test: |ARI| of permuted labels, as perm_p() on the internal
   # hook's permutations.
@@ -366,7 +384,7 @@
   gr <- assoc_network_compare(
     gx, gy, permutations = 19L, counts = cnt, groups = grp,
     assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4), seed = 5L )
-  expect_identical(gr, gc)
+  expect_identical(no_mieco(gr), no_mieco(gc))
   stat <- function (a, b) c(
     unlist(a$nodes[c('degree', 'betweenness', 'closeness', 'eigenvector')], use.names = FALSE) -
       unlist(b$nodes[c('degree', 'betweenness', 'closeness', 'eigenvector')], use.names = FALSE),
@@ -386,11 +404,11 @@
   meta <- data.frame(g = factor(grp))
   for (cpus in c(1L, 3L))
     expect_identical(
-      assoc_network_compare(
+      no_mieco(assoc_network_compare(
         gx, gy, permutations = 19L, counts = cnt, groups = 'g', data = meta,
         assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4),
-        seed = 5L, cpus = cpus ),
-      gr )
+        seed = 5L, cpus = cpus )),
+      no_mieco(gr) )
   # sparcc(): each permutation's own seed, identical for any cpus.
   set.seed(5)
   mk20 <- function (linked) {
@@ -422,7 +440,12 @@
   # assoc_network_diff().
   #----------------------------------------------------------------
   dd <- assoc_network_diff(rx, ry)
-  expect_identical(class(dd), c('mieco_network_diff', 'data.frame'))
+  expect_identical(class(dd), c('mieco', 'data.frame'))
+  expect_identical(attr(dd, '.mieco')$kind, 'network_diff')
+  expect_identical(attr(dd, '.mieco')$plots, 'network')
+  hist <- attr(dd, '.mieco')$history
+  expect_identical(vapply(hist, `[[`, '', 'fn'), c('sparcc', 'assoc_network_diff'))
+  expect_identical(vapply(hist[[2]]$inputs[[1]], `[[`, '', 'fn'), 'sparcc')
   expect_identical(names(dd), c('feature1', 'feature2', 'association_x', 'association_y', 'z', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(nrow(dd), 190L)
   mx <- as.matrix(rx); my <- as.matrix(ry)
@@ -432,11 +455,11 @@
   expect_equal(dd$p_value, 2 * pnorm(-abs(z)), tolerance = 1e-14)
   expect_identical(dd$p_adjusted, p.adjust(dd$p_value, 'BH'))
   expect_identical(dd$reject, dd$p_adjusted <= 0.05)
-  expect_identical(attr(dd, 'display')$title, 'Differential Associations of SparCC Correlation')
+  expect_identical(attr(dd, '.mieco')$title, 'Differential Associations of SparCC Correlation')
   expect_identical(attr(dd, 'method'), 'sparcc')
   # y clustered (another order) gives the same.
   ryc <- sparcc(cnt20[grp == 'trt', ], n_draws = 5L, clust = 'average')
-  expect_identical(assoc_network_diff(rx, ryc), dd)
+  expect_identical(no_mieco(assoc_network_diff(rx, ryc)), no_mieco(dd))
   # n_samples overrides; |r| >= 1 gives NA with a warning.
   m1 <- as.matrix(rx); diag(m1) <- 1
   m2 <- as.matrix(ry); diag(m2) <- 1
@@ -464,6 +487,9 @@
   expect_identical(plot(dd), dd)
   lay <- cbind(x = 1:12, y = 12:1); rownames(lay) <- colnames(counts)
   expect_identical(plot(net, layout = lay), net)
+  # The Zi-Pi roles: plot_scatter().
+  expect_identical(plot_scatter(net), net)
+  expect_identical(plot(net, type = 'scatter'), net)
   grDevices::dev.off()
   # The edge count in the subtitle, the cutoff in the caption (both drawn
   # by graphics::text(): the subtitle over its baseline, the caption grey,
@@ -504,8 +530,8 @@
   expect_identical(feature_assoc(counts, 'sparcc', n_draws = 5L, cpus = 2L),
                    sparcc(counts, n_draws = 5L, cpus = 2L))
   expect_identical(feature_assoc(counts, 'vlr', pseudocount = 1, seed = 3L), vlr(counts, pseudocount = 1))
-  expect_identical(feature_assoc(t(counts), 'phi_s', margin = 2L, pseudocount = 1),
-                   phi_s(counts, pseudocount = 1))
+  expect_identical(no_mieco(feature_assoc(t(counts), 'phi_s', margin = 2L, pseudocount = 1)),
+                   no_mieco(phi_s(counts, pseudocount = 1)))
   expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor'))
   expect_identical(list_feature_assocs('name')[[4]], 'SparCC Correlation')
   expect_identical(names(list_feature_assocs('func')), list_feature_assocs('id'))

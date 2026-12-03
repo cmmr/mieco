@@ -264,6 +264,7 @@
 diffusion_map <- function (
     dm, n_axes = 3L, n_neighbors = 15L, kernel = 'gaussian', epsilon = 'bgh',
     alpha = 0.5, t = 1, cpus = n_cpus() ) {
+  mieco_begin('diffusion_map')
 
   validate_cpus()
   k <- ord_k(n_axes)

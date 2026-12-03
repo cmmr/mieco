@@ -553,8 +553,8 @@ plot_draw_caption <- function (caption, tc, y) {
 }
 
 
-# A caption for plots that lay out their own margins (composition_plot()
-# and abundance_plot()): wrapped to `width` inches. Returns list(caption,
+# A caption for plots that lay out their own margins (plot_composition()
+# and plot_abundance()): wrapped to `width` inches. Returns list(caption,
 # tc, height): the height in inches it takes below what is above it, with
 # the gap, or 0 when there is none.
 plot_caption_text <- function (caption, width, args = list()) {
@@ -636,7 +636,7 @@ plot_title_left <- function (tt, args = list()) {
 
 
 # A title and a subtitle that go above the plot, one over the other (as in
-# composition_plot() and abundance_plot()), wrapped to `width` inches.
+# plot_composition() and plot_abundance()), wrapped to `width` inches.
 # Returns list(main, sub, tm, ts, height): the height in inches they take,
 # with their gaps.
 plot_top_text <- function (main, sub, width, args = list()) {

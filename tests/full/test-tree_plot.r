@@ -1,13 +1,13 @@
-#test_that("tree_plot", {
+#test_that("plot_tree", {
 
-  # tree_plot(): the layouts by hand, values and their sources, the
+  # plot_tree(): the layouts by hand, values and their sources, the
   # drawing on a null device, the circular layout and LEfSe's cladogram,
   # and errors. Every plot here goes to pdf(NULL), which is closed again.
 
   draw <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
-    v <- withVisible(tree_plot(...))
+    v <- withVisible(plot_tree(...))
     attr(v$value, 'visible') <- v$visible
     v$value
   }
@@ -21,7 +21,7 @@
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     grDevices::dev.control('enable')
-    tree_plot(...)
+    plot_tree(...)
     ttl <- list(main = NULL, sub = NULL, caption = NULL)
     for (cl in grDevices::recordPlot()[[1]]) {
       a <- cl[[2]]
@@ -322,16 +322,24 @@
   expect_null(titles(r)$caption)
   expect_true(any(z$shaded))
   expect_true(all(r$reject[match(z$label[z$shaded], r$feature)]))
-  z <- draw(r, type = 'phylogram', labels = TRUE)
+  # A lefse() result takes its layout as `layout`, as plot() does; its
+  # `type` is plot_tree()'s layout of a plain tree, and an error here.
+  z <- draw(r, layout = 'phylogram', labels = TRUE)
   expect_false('theta' %in% names(z))
+  expect_error(draw(r, type = 'phylogram'), 'For a lefse() result, give the layout as `layout =`', fixed = TRUE)
   grDevices::pdf(NULL)
-  lp <- withVisible(plot(r, type = 'cladogram', legend = FALSE))
+  lp <- withVisible(plot(r, type = 'tree', legend = FALSE))
   expect_identical(withVisible(plot(r))$value, r)
   grDevices::dev.off()
   expect_false(lp$visible)
   expect_identical(nrow(lp$value), 11L)
   expect_error(draw(r, values = 1), 'can\'t be given with a lefse')
-  expect_error(draw(lefse(x, grp, cpus = 1L)), 'run lefse\\(\\) with `taxonomy`')
+  # Without a taxonomy, and other mieco results that have no tree plot:
+  # the router's error. rpca_phylo() and philr() results are drawn above.
+  expect_error(draw(lefse(x, grp, cpus = 1L)), 'plot_tree() cannot draw a result of lefse(), which has plot_bar().', fixed = TRUE)
+  expect_error(draw(pcoa(bray(x))), 'plot_tree() cannot draw a result of pcoa()', fixed = TRUE)
+  expect_error(draw(pcoa(bray(x)), type = 'circular'), 'plot_tree() cannot draw a result of pcoa()', fixed = TRUE)
+  expect_error(draw(bray(x)), 'plot_tree() cannot draw a result of bray(), which has plot_heatmap().', fixed = TRUE)
 
   # Equal point sizes; nothing highlighted at the labelled depths.
   st <- tree_style(list(lay = tree_layout(tr), cat = FALSE, val = NULL, white = TRUE, size = rep(2, 9)))
@@ -424,11 +432,11 @@
   # -----------------------------------------------------------------------
 
   for (ty in types) {
-    z <- draw(r, type = ty)
+    z <- draw(r, layout = ty)
     expect_identical(z$shaded, draw(r)$shaded, info = ty)
     expect_true(any(z$shaded), info = ty)
     grDevices::pdf(NULL)
-    lp <- withVisible(plot(r, type = ty))
+    lp <- withVisible(plot(r, type = 'tree', layout = ty))
     grDevices::dev.off()
     expect_false(lp$visible, info = ty)
     expect_identical(lp$value$shaded, z$shaded, info = ty)

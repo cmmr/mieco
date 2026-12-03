@@ -28,8 +28,9 @@
 #'        clusters the features itself (average linkage), without changing
 #'        the result.
 #'
-#' @return A \eqn{D \times D}{D x D} numeric matrix of class
-#'   `c("mieco_variation_array", "matrix", "array")`, with the features as
+#' @return A \eqn{D \times D}{D x D} numeric matrix, a mieco result of kind
+#'   `variation_array` (class `c("mieco", "matrix", "array")`; see
+#'   [mieco]), with the features as
 #'   its row and column names (their positions when `counts` has no feature
 #'   names). Element `[i, j]` is
 #'
@@ -48,12 +49,12 @@
 #'     none);
 #'   * `n`: the number of samples;
 #'   * `order` (with `clust`): each feature's position in the input;
-#'   * `method`: `"variation_array"`;
-#'   * `display`: its title, `"Variation Array"`, and `clust` (see
-#'     [mieco_display]).
+#'   * `method`: `"variation_array"`.
 #'
-#'   `print()` shows the first 10 features and the total variance;
-#'   `plot()` draws the array (see [plot.mieco_variation_array()]).
+#'   Its `.mieco` attribute holds its title, `"Variation Array"`, and
+#'   `clust` (see [mieco]). `print()` shows the first 10 features and the
+#'   total variance; `plot()` draws the array with [plot_heatmap()] (see
+#'   [variation_array_plots]).
 #'   Arithmetic, and subsetting with `[`, give a plain matrix.
 #'
 #' @details
@@ -135,10 +136,11 @@
 #'
 variation_array <- function (
     counts, margin = 1L, pseudocount = NULL, clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('variation_array')
 
   what <- 'the variation array'
   validate_clust()
-  info <- log_ratio_input(what, zero_ok = TRUE, dense_out = FALSE)
+  info <- log_ratio_input(what, zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
 
   if (info$n < 2L)
     stop_input('`counts` must have at least 2 samples for ', what, '.', arg = 'counts')
@@ -184,18 +186,16 @@ variation_array <- function (
   if (!is.null(clust) && !identical(clust, 'none'))
     attr(res, 'order') <- ord
   attr(res, 'method')      <- 'variation_array'
-  class(res) <- c('mieco_variation_array', 'matrix', 'array')
-
-  res <- set_display(res, title = 'Variation Array')
-  if (!is.null(clust)) res <- set_display(res, clust = clust)
-  res
+  new_mieco(
+    res, 'variation_array', title = 'Variation Array', clust = clust,
+    base = c('matrix', 'array') )
 }
 
 
 
 # A variation array as a plain matrix with its dimnames.
 va_plain <- function (x) {
-  if (!inherits(x, 'mieco_variation_array')) return (x)
+  if (!is_mieco(x, 'variation_array')) return (x)
   dn <- dimnames(x)
   d  <- dim(x)
   attributes(x) <- NULL
@@ -205,22 +205,12 @@ va_plain <- function (x) {
 }
 
 
-#' @export
-Ops.mieco_variation_array <- function (e1, e2) {
-  e1 <- va_plain(e1)
-  if (missing(e2)) return (get(.Generic)(e1))
-  get(.Generic)(e1, va_plain(e2))
-}
+# Arithmetic, and as.matrix(), give a plain matrix.
+after_math_mieco_variation_array <- function (res) math_plain(res)
+as_matrix_mieco_variation_array  <- function (x, ...) va_plain(x)
 
 
-#' @export
-Math.mieco_variation_array <- function (x, ...) {
-  get(.Generic)(va_plain(x), ...)
-}
-
-
-#' @export
-print.mieco_variation_array <- function (x, ...) {
+print_mieco_variation_array <- function (x, ...) {
 
   D     <- nrow(x)
   n     <- attr(x, 'n', exact = TRUE)
@@ -250,22 +240,22 @@ print.mieco_variation_array <- function (x, ...) {
 
 
 
-#' Plot a variation array
+#' Plots of a Variation Array
 #'
-#' Draws a [variation_array()] as two heatmaps on one grid: the variances
-#' of the log ratios above the diagonal, their means below, and beside each
-#' row the feature's share of the total variance.
+#' `plot()` of a [variation_array()] result draws [plot_heatmap()], its
+#' only plot: two heatmaps on one grid, the variances of the log ratios
+#' above the diagonal, their means below, and beside each row the feature's
+#' share of the total variance.
 #'
-#' @param x  A variation array, from [variation_array()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_heatmap()], after `x`:
 #'
-#' @param digits  The number of decimal places of the values written in the
-#'        cells, when there are at most 15 features. Default `2`.
-#'
-#' @param key  Whether to draw the two colour keys on the right. Default
-#'        `TRUE`.
-#'
-#' @param ...  Passed on to [graphics::image()], such as `main`, `sub`, or
-#'        `useRaster`.
+#' * `digits`: The number of decimal places of the values written in the
+#'   cells, when there are at most 15 features. Default `2`.
+#' * `key`: Whether to draw the two colour keys on the right. Default
+#'   `TRUE`.
+#' * `...`: Passed on to [graphics::image()], such as `main`, `sub`, or
+#'   `useRaster`.
 #'
 #' @details
 #' The features run from the first at the top to the last at the bottom,
@@ -283,14 +273,19 @@ print.mieco_variation_array <- function (x, ...) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [variation_array()], [plot.mieco_dist()] for [vlr()] alone.
+#' @seealso [variation_array()], [dist_plots] for [vlr()] alone;
+#'   [mieco_plots].
 #'
-#' @export
+#' @name variation_array_plots
 #' @examples
 #'     x <- replace_zeros(ex_counts, 'mult')
 #'     plot(variation_array(x))
-#'
-plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
+#'     plot_heatmap(variation_array(x), key = FALSE)
+NULL
+
+
+# Draws a variation_array() result (see ?variation_array_plots).
+plot_mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 
   args <- list(...)
   if (!isTRUE(key) && !isFALSE(key))
@@ -457,7 +452,8 @@ plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 #'        Types**.
 #'
 #' @return An integer vector with one value per sample, its pattern's id,
-#'   named by the samples, of class `mieco_zero_pattern`. Pattern 1 is
+#'   named by the samples, a mieco result of kind `zero_pattern` (see
+#'   [mieco]). Pattern 1 is
 #'   the most frequent; patterns as frequent as each other are numbered by
 #'   their first sample. Attributes:
 #'
@@ -468,8 +464,8 @@ plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 #'     named;
 #'   * `n`, `D`: the numbers of samples and features.
 #'
-#'   `print()` summarizes it, and `plot()` draws the patterns (see
-#'   [plot.mieco_zero_pattern()]).
+#'   `print()` summarizes it, and `plot()` draws the patterns with
+#'   [plot_heatmap()] (see [zero_pattern_plots]).
 #'
 #' @details
 #' A sample's **pattern** is the set of features that are zero in it. Two
@@ -522,6 +518,7 @@ plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 #'     plot(zp)
 #'
 zero_pattern <- function (counts, margin = 1L) {
+  mieco_begin('zero_pattern')
 
   validate_counts()
   validate_margin()
@@ -568,14 +565,13 @@ zero_pattern <- function (counts, margin = 1L) {
   attr(res, 'zeros')     <- stats::setNames((n - zp$n_nonzero) / n, fnames)
   attr(res, 'n')         <- n
   attr(res, 'D')         <- D
-  class(res) <- 'mieco_zero_pattern'
+  res <- new_mieco(res, 'zero_pattern')
   res
 }
 
 
 
-#' @export
-print.mieco_zero_pattern <- function (x, ...) {
+print_mieco_zero_pattern <- function (x, ...) {
 
   pat   <- attr(x, 'patterns', exact = TRUE)
   ns    <- attr(x, 'n_samples', exact = TRUE)
@@ -608,24 +604,22 @@ print.mieco_zero_pattern <- function (x, ...) {
 
 
 
-#' Plot zero patterns
+#' Plots of Zero Patterns
 #'
-#' Draws a [zero_pattern()] result: the most frequent patterns as rows, the
-#' features that are sometimes zero as columns, zeros dark; with each
-#' feature's percentage of zeros above, and each pattern's percentage of
-#' the samples on the right.
+#' `plot()` of a [zero_pattern()] result draws [plot_heatmap()], its only
+#' plot: the most frequent patterns as rows, the features that are
+#' sometimes zero as columns, zeros dark; with each feature's percentage of
+#' zeros above, and each pattern's percentage of the samples on the right.
 #'
-#' @param x  A result of [zero_pattern()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_heatmap()], after `x`:
 #'
-#' @param n_patterns  The number of patterns to draw, the most frequent
-#'        first. Default `30`. `Inf` or `TRUE` for all.
-#'
-#' @param n_features  The largest number of features to draw. Default `50`.
-#'        `Inf` or `TRUE` for all.
-#'
-#' @param ...  Passed on to [graphics::image()]; `main`, `sub` and
-#'        `caption` replace the title, the subtitle (none by default) and
-#'        the caption.
+#' * `n_patterns`: The number of patterns to draw, the most frequent
+#'   first. Default `30`. `Inf` or `TRUE` for all.
+#' * `n_features`: The largest number of features to draw. Default `50`.
+#'   `Inf` or `TRUE` for all.
+#' * `...`: Passed on to [graphics::image()]; `main`, `sub` and `caption`
+#'   replace the title, the subtitle (none by default) and the caption.
 #'
 #' @details
 #' **Features drawn.** Only features that are zero in some samples but not
@@ -645,13 +639,19 @@ print.mieco_zero_pattern <- function (x, ...) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [zero_pattern()], [replace_zeros()], [structural_zeros()].
+#' @seealso [zero_pattern()], [replace_zeros()], [structural_zeros()];
+#'   [mieco_plots].
 #'
-#' @export
+#' @name zero_pattern_plots
 #' @examples
-#'     plot(zero_pattern(ex_counts), n_features = 20)
-#'
-plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
+#'     zp <- zero_pattern(ex_counts)
+#'     plot(zp, n_features = 20)
+#'     plot_heatmap(zp, n_patterns = 5)
+NULL
+
+
+# Draws a zero_pattern() result (see ?zero_pattern_plots).
+plot_mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
 
   args <- list(...)
   n_patterns <- plot_count(n_patterns, 'n_patterns')
@@ -696,7 +696,7 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
     if (hidden == 0) ''
     else sprintf('; %d feature%s hidden%s', hidden, if (hidden == 1) '' else 's',
                  if (length(parts)) paste0(' (', paste(parts, collapse = ', '), ')') else '') )
-  main <- plot_arg(args, 'main', 'Zero patterns')
+  main <- plot_arg(args, 'main', plot_title(x, 'Zero patterns'))
   sub  <- plot_arg(args, 'sub', NULL)
   cap  <- plot_arg(args, 'caption', cap)
   args <- plot_drop(args, c('main', 'sub', 'caption'))

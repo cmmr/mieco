@@ -69,7 +69,9 @@ gives the same orders for any \code{cpus}, and
 \item{cpus}{The number of CPU threads to use. Default: \code{\link[=n_cpus]{n_cpus()}}.}
 }
 \value{
-A data frame of class \code{c("mieco_species_accumulation", "data.frame")}, one row per group (if any) and number of samples:
+A data frame, a mieco result (see \link{mieco}) of kind
+\code{species_accumulation} (see \link{species_accumulation_plots} for its
+plots), one row per group (if any) and number of samples:
 \itemize{
 \item \code{group}: the group (a factor; only with \code{groups}).
 \item \code{sites}: the number of samples \eqn{m}, from 1 to the group's.
@@ -180,7 +182,7 @@ same curves.
     grp <- rep(c('A', 'B'), each = 15)
     sac <- species_accumulation(x, 'random', groups = grp, permutations = 50)
     plot(sac)
-    plot(sac, type = 'boxplot', group = 'B')
+    plot(sac, type = 'box', group = 'B')
 
 }
 \references{
@@ -221,7 +223,7 @@ species-accumulation curve and estimation of species richness. \emph{Journal
 of Animal Ecology}, 72, 888--897. \doi{10.1046/j.1365-2656.2003.00748.x}
 }
 \seealso{
-\code{\link[=plot.mieco_species_accumulation]{plot.mieco_species_accumulation()}}, \code{\link[=species_pool]{species_pool()}},
+\link{species_accumulation_plots}, \code{\link[=species_pool]{species_pool()}},
 \code{\link[=species_pool_accumulation]{species_pool_accumulation()}}, \code{\link[=rarefaction_curve]{rarefaction_curve()}},
 \code{\link[=hill_extrapolation]{hill_extrapolation()}}
 }

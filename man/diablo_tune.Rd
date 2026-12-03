@@ -2,8 +2,6 @@
 % Please edit documentation in R/diablo.r
 \name{diablo_tune}
 \alias{diablo_tune}
-\alias{print.mieco_diablo_tune}
-\alias{plot.mieco_diablo_tune}
 \title{Choose DIABLO's Numbers of Features and Components by Cross-Validation}
 \usage{
 diablo_tune(
@@ -29,10 +27,6 @@ diablo_tune(
   seed = 0L,
   cpus = n_cpus()
 )
-
-\method{print}{mieco_diablo_tune}(x, ...)
-
-\method{plot}{mieco_diablo_tune}(x, ...)
 }
 \arguments{
 \item{counts}{A named list of two or more tables (one is allowed) over
@@ -77,8 +71,8 @@ scales each block's features to unit variance.}
 length of \code{n_features}' per-component lists.}
 
 \item{prediction}{How each block assigns a held-out sample to a group:
-\code{"max"}, \code{"centroids"} or \code{"mahalanobis"}, as for
-\link[=predict.mieco_diablo]{predict()}. Default: \code{"max"} (\code{mixOmics}'
+\code{"max"}, \code{"centroids"} or \code{"mahalanobis"}, as for \code{predict()}
+of a \code{\link[=diablo]{diablo()}} result. Default: \code{"max"} (\code{mixOmics}'
 default).}
 
 \item{vote}{How the blocks' groups are combined: \code{"weighted"} (the
@@ -117,14 +111,9 @@ change in any block's (unit-length) weights is below \code{tol}
 
 \item{cpus}{How many threads to use. Results are the same for any
 number.}
-
-\item{x}{An \code{mieco_diablo_tune} result.}
-
-\item{...}{For \code{plot()}, arguments for \code{\link[graphics:plot.default]{graphics::plot.default()}} (such
-as \code{main}); not used by \code{print()}.}
 }
 \value{
-A list of class \code{mieco_diablo_tune}:
+A list, a mieco result of kind \code{diablo_tune} (see \link{mieco}):
 \itemize{
 \item \code{error}: a data frame with one row per component and combination
 tried: \code{component}, one column per block (its number of features),
@@ -195,6 +184,15 @@ except the weighted vote of models with fewer components than fitted:
 \code{perf()} weights each block by its correlations averaged over all the
 model's components, and \code{performance} by those of the components used.
 }
+\section{Plots}{
+
+\code{plot()} of the result draws \code{\link[=plot_curve]{plot_curve()}}: the mean cross-validated
+error of each combination of the blocks' numbers of features, one line
+per component, with bars of one standard deviation over repeats, and
+the chosen combination marked. Arguments after \code{x} (\code{...}) go to
+\code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}.
+}
+
 \examples{
     set.seed(1)
     grp   <- rep(c('a', 'b'), each = 20)
@@ -224,5 +222,5 @@ identifying key molecular drivers from multi-omics assays.
 \emph{Bioinformatics}, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
 }
 \seealso{
-\code{\link[=diablo]{diablo()}}, \code{\link[=predict.mieco_diablo]{predict.mieco_diablo()}}, \code{\link[=splsda_tune]{splsda_tune()}}
+\code{\link[=diablo]{diablo()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \code{\link[=splsda_tune]{splsda_tune()}}, \link{mieco_plots}
 }

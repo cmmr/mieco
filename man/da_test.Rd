@@ -68,9 +68,13 @@ A group method takes a formula of one variable, \code{~ status}, as
 }
 \value{
 The method's result, unchanged: \code{da_test(counts, 'ancombc2', ...)} is identical to \code{ancombc2(counts, ...)}, attributes included.
-Every result is a data frame with a row per feature (and covariate, for
-the model methods), of class \code{mieco_da} after its own class, with a
-\code{method} attribute, the method's id. The columns \code{feature} and
+Every result is a mieco result (see \link{mieco}): a data frame with a row
+per feature (and covariate, for the model methods), of kind \code{da} after
+its own kind (such as \code{c("ancombc", "da", "features")}; see
+\link{mieco_kinds}), with a \code{method} attribute, the method's id. Its
+history (\code{attr(x, ".mieco")$history}) records the method's call, not
+\code{da_test()}'s. The plots of each method's results are described on its
+page, such as \link{da_ttest_plots}. The columns \code{feature} and
 \code{reject} are always there, and \code{p_value} and \code{p_adjusted} for every
 method but \code{\link[=ancom]{ancom()}}; \code{\link[=da_table]{da_table()}} gives the same columns for all.
 }

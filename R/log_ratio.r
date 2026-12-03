@@ -44,9 +44,10 @@
 #'     indices when the features have no names), in the order of `counts`.
 #'   * `pseudocount`: the pseudocount used (`0` for none).
 #'
-#'   Its class, `mieco_log_ratio`, gives it a short `print()` (a header
-#'   naming the features, then the values) and a `plot()` by group or
-#'   against a numeric variable ([plot.mieco_log_ratio()]). Everything
+#'   It is a mieco result of kind `log_ratio` (class `"mieco"`; see
+#'   [mieco]), which gives it a short `print()` (a header naming the
+#'   features, then the values) and a `plot()` by group or against a
+#'   numeric variable ([log_ratio_plots]). Everything
 #'   else treats it as a plain numeric vector (`is.numeric()` is `TRUE`);
 #'   subsetting (`x[1:5]`), `sort()`, and arithmetic or maths (`-x`, `x -
 #'   mean(x)`, `abs(x)`) return a plain named vector without the
@@ -104,7 +105,7 @@
 #'   feature against one; [vlr()], [rho_p()] and [phi_s()] for finding
 #'   features that move together. [log_ratio_features()] to take the
 #'   numerator and denominator from the two ends of a ranking, and
-#'   [plot.mieco_log_ratio()] to plot the result.
+#'   [log_ratio_plots] to plot the result.
 #'
 #' @export
 #' @examples
@@ -121,9 +122,10 @@
 #'
 log_ratio <- function (
     counts, numerator, denominator, margin = 1L, pseudocount = 0 ) {
+  mieco_begin('log_ratio')
 
   ratio_args_given(missing(numerator), missing(denominator))
-  info <- log_ratio_input('a log ratio', zero_ok = TRUE, dense_out = FALSE)
+  info <- log_ratio_input('a log ratio', zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
   sel  <- ratio_parts(numerator, denominator, info)
 
   res <- .Call(
@@ -165,9 +167,10 @@ log_ratio <- function (
 #'     indices when the features have no names), in the order of `counts`.
 #'   * `pseudocount`: the pseudocount used (`0` for none).
 #'
-#'   Its class, `mieco_log_ratio`, gives it a short `print()` (a header
-#'   naming the features, then the values) and a `plot()` by group or
-#'   against a numeric variable ([plot.mieco_log_ratio()]). Everything
+#'   It is a mieco result of kind `log_ratio` (class `"mieco"`; see
+#'   [mieco]), which gives it a short `print()` (a header naming the
+#'   features, then the values) and a `plot()` by group or against a
+#'   numeric variable ([log_ratio_plots]). Everything
 #'   else treats it as a plain numeric vector (`is.numeric()` is `TRUE`);
 #'   subsetting (`x[1:5]`), `sort()`, and arithmetic or maths (`-x`, `x -
 #'   mean(x)`, `abs(x)`) return a plain named vector without the
@@ -254,9 +257,10 @@ log_ratio <- function (
 #'
 balance <- function (
     counts, numerator, denominator, margin = 1L, pseudocount = NULL ) {
+  mieco_begin('balance')
 
   ratio_args_given(missing(numerator), missing(denominator))
-  info <- log_ratio_input('a balance', zero_ok = TRUE, dense_out = FALSE)
+  info <- log_ratio_input('a balance', zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
   sel  <- ratio_parts(numerator, denominator, info)
 
   # The balance's row of sbp_basis(), as ilr_basis() stores it.
@@ -398,7 +402,7 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
   attr(res, 'numerator')   <- lab(sel$num)
   attr(res, 'denominator') <- lab(sel$den)
   attr(res, 'pseudocount') <- pseudocount
-  class(res) <- 'mieco_log_ratio'
+  res <- new_mieco(res, 'log_ratio')
   res
 }
 
@@ -429,7 +433,7 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #' @param covariate  For a model result ([ancombc()], [ancombc2()],
 #'        [da_lm()], [linda()]): which covariate's effects rank the
 #'        features, as named in the result's `covariate` column. Defaults to
-#'        the one their plots show (see [plot.mieco_ancombc()]).
+#'        the one their plots show (see [ancombc_plots]).
 #'
 #' @param axes  For an ordination: which axis's loadings rank the features,
 #'        one axis number. Default `1`.
@@ -472,8 +476,8 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #' Bioinformatics*, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
 #'
 #' @seealso [log_ratio()], [balance()], and their plot
-#'   ([plot.mieco_log_ratio()]); the rank plots of DA results and
-#'   ordinations (`type = "rank"`, see [plot.mieco_ancombc()]).
+#'   ([log_ratio_plots]); the rank plots of DA results and
+#'   ordinations ([plot_rank()]).
 #'
 #' @export
 #' @examples
@@ -510,7 +514,7 @@ log_ratio_features <- function (x, n = 5L, covariate = NULL, axes = 1L) {
   ok  <- is.finite(eff)
 
   # rpca_phylo(): only the tips are columns of the count table.
-  tree <- if (inherits(x, 'mieco_ord') && identical(attr(x, 'method', exact = TRUE), 'rpca_phylo'))
+  tree <- if (is_mieco(x, 'ord') && identical(attr(x, 'method', exact = TRUE), 'rpca_phylo'))
     attr(x, 'tree', exact = TRUE)
   if (!is.null(tree)) {
     tip <- src$feature %in% tree$tip.label

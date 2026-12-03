@@ -288,6 +288,7 @@ tsne <- function (
     dm, n_axes = 2L, perplexity = 30, theta = 0.5, gradient = 'auto',
     init = 'pcoa', max_iters = 1000L, early_exaggeration = 12,
     learning_rate = 'auto', seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('tsne')
 
   validate_cpus()
   validate_seed()

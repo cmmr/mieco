@@ -292,13 +292,19 @@ e <- ref_nb(x, 'percent', g, q)
 for (ix in setdiff(names(e), 'occurrence'))
   expect_true(rel(r[[ix]], e[[ix]]) < 1e-12, info = ix)
 expect_identical(names(r), c('feature', 'total', 'occurrence', ALL[-6]))
-expect_identical(class(r), c('mieco_niche_breadth', 'mieco_features', 'data.frame'))
+expect_identical(class(r), c('mieco', 'data.frame'))
+expect_identical(A(r, '.mieco')$kind, c('niche_breadth', 'features'))
+expect_identical(A(r, '.mieco')$plots, 'breadth')
+expect_identical(A(r, '.mieco')$fn, 'niche_breadth')
+expect_identical(A(r, '.mieco')$norm, 'percent')
+expect_null(A(niche_breadth(x, norm = 'none'), '.mieco')$norm)
+expect_identical(A(niche_breadth(x, norm = 'hellinger'), '.mieco')$history[[1]]$args, list(norm = 'hellinger'))
 expect_identical(A(r, 'method'), 'niche_breadth')
 expect_identical(A(r, 'n_states'), 3L)
 # Groups from `data`, and grouped breadth equals breadth on the group-mean
 # table (with norm = 'none').
 meta <- data.frame(row.names = rownames(x), site = g)
-expect_identical(niche_breadth(x, groups = 'site', data = meta), niche_breadth(x, groups = g))
+expect_identical(no_mieco(niche_breadth(x, groups = 'site', data = meta)), no_mieco(niche_breadth(x, groups = g)))
 gm <- apply(x / rowSums(x), 2, function (v) tapply(v, g, mean))
 expect_true(rel(niche_breadth(x, ALL, groups = g)$levins, niche_breadth(gm, ALL, norm = 'none')$levins) < 1e-12)
 # NA groups are left out.
@@ -327,7 +333,7 @@ expect_equal(r$levins, c(1, 2, 1))
 xs <- E$econiche$counts
 r1 <- niche_breadth(xs, index = ALL, cpus = 1L)
 for (cp in c(2L, 4L)) expect_identical(niche_breadth(xs, index = ALL, cpus = cp), r1)
-expect_identical(niche_breadth(t(xs), index = ALL, margin = 2L), r1)
+expect_identical(no_mieco(niche_breadth(t(xs), index = ALL, margin = 2L)), no_mieco(r1))
 if (requireNamespace('Matrix', quietly = TRUE)) {
   expect_identical(niche_breadth(Matrix::Matrix(xs, sparse = TRUE), index = ALL), r1)
 }
@@ -345,7 +351,7 @@ if (requireNamespace('Matrix', quietly = TRUE))
 for (lim in c(8 * 40 * 3, 1)) {
   tb <- core(xs, n_draws = 40L, cpus = 2L, seed = 7L, mem_limit = lim)
   attr(tb, 'null') <- NULL
-  expect_identical(tb, t1)
+  expect_identical(no_mieco(tb), no_mieco(t1))
 }
 expect_false(identical(niche_breadth_test(xs, n_draws = 40L, seed = 8L)$null_mean, t1$null_mean))
 # r2dtable, grouped, another index and norm.
@@ -362,7 +368,10 @@ expect_identical(names(A(t3, 'resources')), levels(factor(E$econiche$bins)))
 expect_identical(t3$obs, niche_breadth(xs, 'feinsinger', groups = E$econiche$bins, norm = 'chord', resources = 5:1)$feinsinger)
 
 # The result.
-expect_identical(class(t1), c('mieco_niche_breadth_test', 'mieco_features', 'data.frame'))
+expect_identical(class(t1), c('mieco', 'data.frame'))
+expect_identical(A(t1, '.mieco')$kind, c('niche_breadth_test', 'features'))
+expect_identical(A(t1, '.mieco')$plots, c('occurrence', 'breadth'))
+expect_identical(names(attributes(t1))[length(attributes(t1))], '.mieco')
 expect_identical(names(t1), c('feature', 'total', 'occurrence', 'obs', 'null_mean', 'null_sd',
                               'lower', 'upper', 'z', 'p_value', 'class'))
 expect_identical(levels(t1$class), c('specialist', 'neutral', 'generalist'))
@@ -430,7 +439,7 @@ expect_error(niche_breadth(x, groups = rep(NA, 9)), 'Every sample has a missing 
 expect_error(niche_breadth(x, index = 'nope'), '`index` must be one or more of "levins"')
 expect_error(niche_breadth_test(x, index = c('levins', 'shannon')), '`index` must be one of')
 expect_error(niche_breadth_test(x, null_model = 'swap'), '`null_model` must be one of "quasiswap_count", "r2dtable", not \'swap\'')
-expect_identical(niche_breadth(x, index = 'Levins.Std'), niche_breadth(x))
+expect_identical(no_mieco(niche_breadth(x, index = 'Levins.Std')), no_mieco(niche_breadth(x)))
 expect_error(niche_breadth(x, norm = 'clr'), '`norm` must be one of')
 expect_error(niche_breadth(x, norm = NA), '`norm` must be one of')
 expect_error(niche_breadth(-x), 'negative')
@@ -455,8 +464,8 @@ expect_error(niche_breadth(x, index = 'hurlbert', groups = g, resources = c(a = 
 # Groups as a factor (unused levels dropped), and `data` without row names.
 gf <- factor(g, levels = c('z', 'a', 'b', 'c'))
 expect_identical(niche_breadth(x, groups = gf), niche_breadth(x, groups = g))
-expect_identical(niche_breadth(x, groups = 'site', data = data.frame(site = g)),
-                 niche_breadth(x, groups = g))
+expect_identical(no_mieco(niche_breadth(x, groups = 'site', data = data.frame(site = g))),
+                 no_mieco(niche_breadth(x, groups = g)))
 # Proportions are fine without the test.
 expect_true(rel(niche_breadth(x / rowSums(x), norm = 'none')$levins, niche_breadth(x)$levins) < 1e-12)
 
@@ -498,9 +507,14 @@ expect_true(drawn(niche_breadth(xs, 'occurrence')))
 expect_true(drawn(niche_breadth(xs, norm = 'hellinger')))
 expect_true(drawn(t1))
 expect_true(drawn(t1, 'breadth', legend = NULL, pch = 1))
+expect_identical(withVisible(plot_breadth(t1))$value, t1)
+expect_identical(withVisible(plot_occurrence(t1))$value, t1)
+expect_identical(withVisible(plot_breadth(r1, 'shannon'))$value, r1)
+expect_error(plot_occurrence(r1), 'cannot draw')
 expect_true(drawn(t2, legend = 'topleft'))
 expect_error(plot(r1, 'nope'), '`index` must be one of the columns')
-expect_error(plot(t1, 'nope'), '`type`')
+expect_error(plot(t1, 'nope'))
+expect_error(mieco:::plot_mieco_niche_breadth_test(t1, 'nope'), "'arg' should be one of")
 y <- r1; attr(y, 'n_states') <- NULL
 expect_error(plot(y), 'lost its attributes')
 y <- t1; attr(y, 'index') <- NULL

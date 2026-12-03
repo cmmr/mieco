@@ -52,7 +52,7 @@
 
   res <- envfit(ord, env, permutations = 99, cpus = 1)
 
-  expect_inherits(res, 'mieco_envfit')
+  expect_true(is_mieco(res, 'envfit'))
   expect_inherits(res, 'data.frame')
   expect_identical(names(res), c('variable', 'level', 'PCoA1', 'PCoA2', 'PCoA3', 'r2', 'p_value', 'z'))
   expect_identical(attr(res, 'n_perm'), 99L)
@@ -99,7 +99,7 @@
   # axes: indices or names; NULL = all.
   a12 <- envfit(ord, env, axes = 1:2, permutations = 9, cpus = 1)
   expect_identical(names(a12)[3:4], c('PCoA1', 'PCoA2'))
-  expect_identical(a12, envfit(ord, env, axes = c('PCoA1', 'PCoA2'), permutations = 9, cpus = 1))
+  expect_identical(no_mieco(a12), no_mieco(envfit(ord, env, axes = c('PCoA1', 'PCoA2'), permutations = 9, cpus = 1)))
   a3 <- envfit(ord, env, axes = 3, permutations = 9, cpus = 1)
   expect_identical(names(a3)[3], 'PCoA3')
   expect_equal(abs(a3$PCoA3[1:6]), rep(1, 6))
@@ -184,8 +184,8 @@
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(cnt, sparse = TRUE)
-    expect_equal(envfit(ord, counts = sp, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
-    expect_equal(envfit(ord, counts = Matrix::t(sp), margin = 2, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
+    expect_equal(no_mieco(envfit(ord, counts = sp, permutations = 99, cpus = 1)), no_mieco(r1), tolerance = 1e-12)
+    expect_equal(no_mieco(envfit(ord, counts = Matrix::t(sp), margin = 2, permutations = 99, cpus = 1)), no_mieco(r1), tolerance = 1e-12)
   }
   if (requireNamespace('slam', quietly = TRUE)) {
     st <- slam::as.simple_triplet_matrix(cnt)
@@ -195,12 +195,12 @@
   # Samples in other orders, and extra samples, are matched by name.
   cnt2 <- rbind(cnt[24:1, ], extra = seq_len(ncol(cnt)))
   expect_equal(envfit(ord, counts = cnt2, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
-  expect_equal(envfit(ord, counts = t(cnt2), margin = 2, permutations = 99, cpus = 1), r1, tolerance = 1e-12)
+  expect_equal(no_mieco(envfit(ord, counts = t(cnt2), margin = 2, permutations = 99, cpus = 1)), no_mieco(r1), tolerance = 1e-12)
 
   # norm = 'percent' equals fitting the proportions.
   expect_equal(
-    envfit(ord, counts = cnt, norm = 'percent', permutations = 99, cpus = 1),
-    envfit(ord, counts = cnt / rowSums(cnt), permutations = 99, cpus = 1), tolerance = 1e-10 )
+    no_mieco(envfit(ord, counts = cnt, norm = 'percent', permutations = 99, cpus = 1)),
+    no_mieco(envfit(ord, counts = cnt / rowSums(cnt), permutations = 99, cpus = 1)), tolerance = 1e-10 )
 
   # norm = 'clr': zeros are log(pseudocount) - mean log.
   clr <- log(cnt + 1)
@@ -281,7 +281,7 @@
   blk <- rep(1:4, each = 6)
   s1  <- envfit(ord, env, strata = blk, permutations = 99, cpus = 1)
   envb <- cbind(env, blk = blk)
-  expect_identical(s1, envfit(ord, envb, strata = 'blk', permutations = 99, cpus = 1))
+  expect_identical(no_mieco(s1), no_mieco(envfit(ord, envb, strata = 'blk', permutations = 99, cpus = 1)))
 
   # A factor constant within strata is never moved, so its r2 never changes.
   envc <- env
@@ -305,8 +305,8 @@
   ord_na[5, 1] <- NA
   expect_error(envfit(ord_na, counts = cnt), 'na.rm')
   expect_identical(
-    envfit(ord_na, counts = cnt, na.rm = TRUE, permutations = 9, cpus = 1),
-    envfit(ord[-5, ], counts = cnt, permutations = 9, cpus = 1) )
+    no_mieco(envfit(ord_na, counts = cnt, na.rm = TRUE, permutations = 9, cpus = 1)),
+    no_mieco(envfit(ord[-5, ], counts = cnt, permutations = 9, cpus = 1)) )
 
 
 
@@ -349,8 +349,8 @@
 
   # `data` holding only the strata, beside `counts`.
   expect_identical(
-    envfit(ord, data.frame(blk = blk), counts = cnt, strata = 'blk', permutations = 9, cpus = 1),
-    envfit(ord, counts = cnt, strata = blk, permutations = 9, cpus = 1) )
+    no_mieco(envfit(ord, data.frame(blk = blk), counts = cnt, strata = 'blk', permutations = 9, cpus = 1)),
+    no_mieco(envfit(ord, counts = cnt, strata = blk, permutations = 9, cpus = 1)) )
 
   # A sample without a stratum is left out with na.rm.
   bn <- blk; bn[5] <- NA
@@ -375,5 +375,24 @@
   expect_identical(names(formals(envfit)), c(
     'ord', 'data', 'counts', 'margin', 'norm', 'pseudocount', 'axes', 'na.rm',
     'permutations', 'strata', 'seed', 'cpus' ))
+
+
+  # The result as mieco records it: titled for `ord`, with `norm` recorded
+  # after the ordination's. ====
+
+  cnt <- ex$counts
+  e1  <- envfit(ord, counts = cnt, norm = 'hellinger', permutations = 9, cpus = 1)
+  e0  <- envfit(ord, counts = cnt, permutations = 9, cpus = 1)
+  inf <- attr(e1, '.mieco')
+  expect_identical(class(e1), c('mieco', 'data.frame'))
+  expect_identical(inf$fn, 'envfit')
+  expect_identical(inf$kind, 'envfit')
+  expect_identical(inf$plots, 'envfit')
+  expect_identical(inf$norm, c(attr(ord, '.mieco')$norm, 'hellinger'))
+  expect_identical(attr(e0, '.mieco')$norm, attr(ord, '.mieco')$norm)
+  expect_identical(inf$history[[length(inf$history)]]$args$norm, 'hellinger')
+  on_ <- attr(ord, '.mieco')$title
+  expect_identical(inf$title, if (is.null(on_)) 'Fitted variables' else paste('Fitted variables on', on_))
+  expect_identical(attr(envfit(unname(as.matrix(ord)), env, permutations = 9), '.mieco')$title, 'Fitted variables')
 
 #})

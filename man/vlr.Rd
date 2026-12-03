@@ -38,9 +38,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by \code{order}, or matched by name. The matrix's \code{display}
-list keeps \code{clust} (\code{FALSE} as \code{"none"}; see \link{mieco_display}),
-which \code{\link[=plot.mieco_dist]{plot.mieco_dist()}} follows: with \code{NULL} it clusters the samples
+reordered by \code{order}, or matched by name. The matrix's \code{.mieco}
+list keeps \code{clust} (\code{FALSE} as \code{"none"}; see \link{mieco}),
+which \code{\link[=plot_heatmap]{plot_heatmap()}} follows: with \code{NULL} it clusters the samples
 for the heatmap (\code{"average"}), and with \code{"none"} it keeps their
 order. \code{clust} needs every distance, so it cannot be used with
 \code{pairs}. \code{\link[=rho_p]{rho_p()}}'s similarities are clustered as \eqn{1 -
@@ -53,12 +53,11 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 \value{
 A \code{dist} object \strong{over the features} (the packed lower triangle,
 as \code{\link[=beta_div]{beta_div()}} returns over samples), labelled with the feature names,
-of class \code{c("mieco_dist", "dist")}, so that \code{plot()} draws it as a
-heatmap (see \code{\link[=plot.mieco_dist]{plot.mieco_dist()}}). Besides \code{dist}'s \code{Size}, \code{Labels},
-\code{Diag} and \code{Upper}, it has attributes \code{method} (\code{"vlr"}) and
-\code{display}, with its title (\code{"Variance of Log Ratios"}; see
-\link{mieco_display}), as \code{\link[=beta_div]{beta_div()}}'s results do, and with \code{clust},
-\code{order}.
+a mieco result of kind \code{dist} (see \link{mieco}), so that \code{plot()} draws it
+as a heatmap (see \link{dist_plots}). Besides \code{dist}'s \code{Size}, \code{Labels},
+\code{Diag} and \code{Upper}, it has the attribute \code{method} (\code{"vlr"}), and with
+\code{clust}, \code{order}. Its title is \code{"Variance of Log Ratios"}, as
+\code{\link[=beta_div]{beta_div()}}'s results have the metric's.
 
 It is a dissimilarity, so it can be given as \code{dm} to \code{\link[=pcoa]{pcoa()}},
 \code{\link[=dist_ord]{dist_ord()}} or \code{\link[stats:hclust]{stats::hclust()}} to ordinate or cluster the features.

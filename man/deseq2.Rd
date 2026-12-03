@@ -143,7 +143,9 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 compares \code{formula} against it.}
 }
 \value{
-A data frame of class \code{c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')} with a
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("deseq2", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{deseq2_plots}) with a
 row per feature and covariate (every design column but the intercept;
 one per feature with \code{contrast} or from \code{deseq2_lrt()}), in the order of
 \code{counts}:
@@ -181,7 +183,7 @@ feature (named by feature): \code{dispersion} (the final dispersion),
 (kept its gene-wise dispersion), \code{cooks_outlier} (p-value set to \code{NA}),
 \code{refitted} (outliers replaced), \code{converged} and \code{mean} (the log2 base
 mean). \code{\link[=plot]{plot()}} draws volcano, MA, forest, rank and dispersion plots of
-them (\code{\link[=plot.mieco_deseq2]{plot.mieco_deseq2()}}).
+them (\link{deseq2_plots}).
 }
 \description{
 Tests each feature for differential abundance with DESeq2 (Love, Huber &
@@ -402,5 +404,5 @@ abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=size_factors]{size_factors()}}, \code{\link[=linda]{linda()}}, \code{\link[=da_sensitivity]{da_sensitivity()}},
-\code{\link[=plot.mieco_deseq2]{plot.mieco_deseq2()}}.
+\link{deseq2_plots}.
 }

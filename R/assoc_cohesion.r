@@ -59,9 +59,10 @@
 #' @param cpus  How many threads to use. Results are the same for any
 #'        number.
 #'
-#' @return A data frame of class `c("mieco_cohesion", "data.frame")`, one
-#'   row per sample (in the order of `counts`), with `sample`, `positive`
-#'   and `negative` (`NA` for a sample without counts). Attributes:
+#' @return A data frame, a mieco result of kind `cohesion` (see [mieco]),
+#'   one row per sample (in the order of `counts`), with `sample`,
+#'   `positive` and `negative` (`NA` for a sample without counts). Its
+#'   title is "Cohesion". Attributes:
 #'
 #'   * `method`: `"assoc_cohesion"`.
 #'   * `connectedness`: a data frame of the kept features, with `feature`,
@@ -70,9 +71,9 @@
 #'     `x` was given; and `n_draws` (with the null model).
 #'   * `dropped`: the features left out, by the filters or (with `x`) for
 #'     missing from `x`.
-#'   * `display`: the title (see [mieco_display]).
 #'
-#'   `plot()` draws negative against positive cohesion.
+#'   `plot()` draws negative against positive cohesion (see
+#'   [cohesion_plots]).
 #'
 #' @details
 #' As Herren & McMahon's paper describes it, and their script's outputs
@@ -155,6 +156,7 @@ assoc_cohesion <- function (
     counts, x = NULL, null_model = 'taxa_shuffle', n_draws = 200L,
     persistence = 0.05, min_abundance = 0, margin = 1L, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('assoc_cohesion')
 
   #--------------------------------------------------------
   # Arguments.
@@ -241,7 +243,7 @@ assoc_cohesion <- function (
   coh_neg[used] <- as.vector(ru %*% neg)
 
   res <- data.frame(sample = smps, positive = coh_pos, negative = coh_neg, stringsAsFactors = FALSE)
-  class(res) <- c('mieco_cohesion', 'data.frame')
+  res <- new_mieco(res, 'cohesion', base = 'data.frame')
   attr(res, 'method') <- 'assoc_cohesion'
   attr(res, 'connectedness') <- data.frame(
     feature = feats[keep], positive = unname(pos), negative = unname(neg),
@@ -249,7 +251,7 @@ assoc_cohesion <- function (
   attr(res, 'null_model') <- if (is.null(cmat)) null_model else 'custom'
   if (is.null(cmat)) attr(res, 'n_draws') <- n_draws
   attr(res, 'dropped') <- feats[!keep]
-  set_display(res, title = 'Cohesion')
+  set_mieco(res, title = 'Cohesion')
 }
 
 
@@ -293,30 +295,30 @@ cohesion_label <- function (x) {
 
 
 
-#' Plot cohesion
+#' Plots of Cohesion
 #'
-#' Draws a result of [assoc_cohesion()]: each sample's negative cohesion
-#' against its positive cohesion.
+#' `plot()` of an [assoc_cohesion()] result draws [plot_scatter()]: each
+#' sample's negative cohesion against its positive cohesion.
 #'
-#' @param x  A result of [assoc_cohesion()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_scatter()], after `x`:
 #'
-#' @param groups  Optional: a vector with one value per sample (in the order
-#'        of `x`) that colours the points. Used only for drawing.
+#' * `groups`: optional, a vector with one value per sample (in the order
+#'   of `x`) that colours the points. Used only for drawing.
+#' * `labels`: whether to label the points with the samples' names.
+#'   Default `FALSE`.
+#' * `legend`: where to put the legend of `groups`: a keyword such as
+#'   `"topright"` (the default), or `NULL` for none.
+#' * `...`: passed on to [graphics::plot()], such as `main` or `pch`.
 #'
-#' @param labels  Whether to label the points with the samples' names.
-#'        Default `FALSE`.
-#'
-#' @param legend  Where to put the legend of `groups`: a keyword such as
-#'        `"topright"` (the default), or `NULL` for none.
-#'
-#' @param ...  Passed on to [graphics::plot()], such as `main` or `pch`.
-#'
-#' @details The title is the result's (see [mieco_display]); the caption
-#'   gives the number of features.
+#' @details The title is the result's (see [mieco]); the caption gives the
+#'   number of features.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [assoc_cohesion()], [mieco_plots]
+#'
+#' @name cohesion_plots
 #' @examples
 #'     set.seed(1)
 #'     counts <- matrix(rpois(600, 20), 40, 15,
@@ -324,7 +326,11 @@ cohesion_label <- function (x) {
 #'     coh <- assoc_cohesion(counts, n_draws = 20)
 #'     plot(coh, groups = rep(c('a', 'b'), each = 20))
 #'
-plot.mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'topright', ...) {
+NULL
+
+
+# Draws an assoc_cohesion() result (see ?cohesion_plots).
+plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'topright', ...) {
 
   args   <- list(...)
   legend <- plot_legend_pos(legend)

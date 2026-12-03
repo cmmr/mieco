@@ -120,7 +120,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{mieco_prc}:
+A mieco result (see \link{mieco}) of kind \code{prc}, a list, which
+\code{plot()} draws with \code{\link[=plot_prc]{plot_prc()}} (see \link{prc_plots}):
 \itemize{
 \item \code{coefficients}: A data frame with one row per treatment and time
 point, control first and in time order within each treatment:
@@ -302,5 +303,5 @@ Ecology and Evolution}, 2(3), 269-277.
 \doi{10.1111/j.2041-210X.2010.00078.x}
 }
 \seealso{
-\code{\link[=rda]{rda()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=plot.mieco_prc]{plot.mieco_prc()}}
+\code{\link[=rda]{rda()}}, \code{\link[=permanova]{permanova()}}, \link{prc_plots}
 }

@@ -37,8 +37,9 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-value. Default: `0`
 #'
-#' @return A list of class `c("mieco_anosim", "mieco_test")`, the same
-#'   shape as the results of mieco's other permutation tests, with:
+#' @return A mieco result (see [mieco]) of kind `c("anosim", "test")`: a
+#'   list of the same shape as the results of mieco's other permutation
+#'   tests, with:
 #'
 #'   * `statistic`: The ANOSIM statistic, `c(R = ...)`: `vegan::anosim()`'s
 #'     `statistic`.
@@ -64,7 +65,8 @@
 #'     or `"supplied matrix"`.
 #'
 #'   Attribute `r_perm` is a vector of the \eqn{R} statistics of each
-#'   permutation, `anosim()`'s `perm`.
+#'   permutation, `anosim()`'s `perm`, which `plot()` draws with
+#'   [plot_null()] (see [test_plots]).
 #'
 #' @inheritSection pairwise_section Pairwise comparisons
 #'
@@ -178,6 +180,7 @@
 anosim <- function (
     dm, groups, data = NULL, pairwise = FALSE, p_adjust = 'holm',
     permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('anosim')
 
   validate_seed()
   validate_cpus()
@@ -260,7 +263,7 @@ anosim <- function (
         dm, g, permutations = p, strata = s, seed = sd, cpus = cpus )) )
 
   new_mieco_test(
-    class       = 'mieco_anosim',
+    kind        = 'anosim',
     from        = dv$title,
     title       = 'Analysis of similarities (ANOSIM)',
     statistic   = c(R = r_obs),
@@ -276,9 +279,8 @@ anosim <- function (
 }
 
 
-# Lines added to the printout by print.mieco_test(): the mean ranks.
-#' @export
-test_details.mieco_anosim <- function (x, digits) {
+# Lines added to the printout by print_mieco_test(): the mean ranks.
+test_details_mieco_anosim <- function (x, digits) {
   rk <- x$ranks
   rk$mean_rank <- signif(rk$mean_rank, digits + 2L)
   c('Mean rank of the distances, between and within groups:',

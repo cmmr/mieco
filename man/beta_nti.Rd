@@ -66,8 +66,8 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A distance matrix of the \eqn{\beta}NTI values (class
-\code{c("mieco_dist", "dist")}, \code{method} \code{"beta_nti"}; negative values are
-normal), with attributes:
+\code{c("mieco", "dist")}, a mieco result of kind \code{dist}; \code{method}
+\code{"beta_nti"}; negative values are normal), with attributes:
 \itemize{
 \item \code{beta_mntd}, \code{null_mean}, \code{null_sd}: the observed beta MNTD, and the
 mean and standard deviation (divisor \eqn{n - 1}) of the null values,

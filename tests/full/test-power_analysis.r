@@ -45,7 +45,12 @@ expect_true(rel(A(pw, 'omega_squared'), E$micropower$omega2) < 1e-12)
 pm <- permanova(dm, grp, permutations = 0)
 expect_true(rel(A(pw, 'statistic'), unname(pm$statistic)) < 1e-12)
 expect_true(rel(A(pw, 'r_squared'), pm$r2) < 1e-12)
-expect_inherits(pw, 'mieco_power')
+expect_identical(class(pw), c('mieco', 'data.frame'))
+expect_true(is_mieco(pw, 'power'))
+expect_identical(A(pw, '.mieco')$plots, 'curve')
+expect_identical(A(pw, '.mieco')$fn, 'permanova_power')
+expect_identical(A(alpha_power(effect_size = 0.5), '.mieco')$fn, 'alpha_power')
+expect_identical(A(alpha_power(effect_size = 0.5), '.mieco')$history[[1]]$args, list(effect_size = 0.5))
 expect_identical(names(pw), c('size', 'n_total', 'power', 'lower', 'upper', 'statistic', 'r_squared', 'omega_squared'))
 expect_identical(pw$size, c(3L, 6L))
 expect_identical(pw$n_total, c(6L, 12L))
@@ -160,9 +165,9 @@ pu  <- permanova_power(dmn, 'g', meta, sizes = su, n_draws = 40, permutations = 
 expect_identical(names(pu)[1:3], c('n_a', 'n_b', 'n_total'))
 expect_identical(pu$n_a, c(3L, 4L))
 expect_identical(pu$n_total, c(9L, 12L))
-expect_identical(no_display(pu), no_display(permanova_power(dm, grp, sizes = cbind(c(3L, 4L), c(6L, 8L)), n_draws = 40, permutations = 49)))
-expect_identical(A(pu, 'display')$title, 'PERMANOVA Power')
-expect_identical(A(permanova_power(bray(abs(xn[1:20, ])), gn[1:20], sizes = 3, n_draws = 5, permutations = 49), 'display')$title,
+expect_identical(no_mieco(pu), no_mieco(permanova_power(dm, grp, sizes = cbind(c(3L, 4L), c(6L, 8L)), n_draws = 40, permutations = 49)))
+expect_identical(A(pu, '.mieco')$title, 'PERMANOVA Power')
+expect_identical(A(permanova_power(bray(abs(xn[1:20, ])), gn[1:20], sizes = 3, n_draws = 5, permutations = 49), '.mieco')$title,
                  'PERMANOVA Power of Bray-Curtis Dissimilarity')
 
 p2 <- permanova_power(dm, grp, sizes = 2, n_draws = 30, permutations = 49)
@@ -214,6 +219,10 @@ expect_true('PERMANOVA Power' %in% titles(pw, col = 'red', legend = NULL))
 # drawn under the plot by base R).
 expect_true(any(startsWith(titles(pw), 'pilot omega^2 = ')))
 expect_error(plot(pw[0, ]), 'no rows')
+grDevices::pdf(NULL)
+expect_identical(plot_curve(pw), pw)
+expect_error(plot_bar(pw), 'cannot draw')
+grDevices::dev.off()
 
 
 
@@ -280,8 +289,8 @@ expect_identical(max(d5$size), 64L)
 f3 <- alpha_power(effect_size = 0.25, groups = 3, sizes = c(10, 20))
 expect_true(rel(f3$power, vapply(c(10, 20), function (s)
   stats::power.anova.test(groups = 3, n = s, between.var = 0.25^2 * 3 / 2, within.var = 1)$power, 0)) < 1e-12)
-expect_identical(A(f3, 'display')$title, 'Power of One-Way ANOVA')
-expect_identical(A(d5, 'display')$title, "Power of Student's t-test")
+expect_identical(A(f3, '.mieco')$title, 'Power of One-Way ANOVA')
+expect_identical(A(d5, '.mieco')$title, "Power of Student's t-test")
 fu <- alpha_power(effect_size = 0.5, sizes = cbind(x = c(10, 20), y = c(20, 40)))
 expect_identical(names(fu)[1:3], c('n_x', 'n_y', 'n_total'))
 tu <- stats::pt(stats::qt(0.975, 28), 28, ncp = 0.5 * sqrt(200 / 30), lower.tail = FALSE) +
@@ -327,11 +336,11 @@ st <- sk[sk$test == 'ttest', ]
 rt <- alpha_power(ab$shannon, ab$group, test = 'ttest', analytic = FALSE, sizes = as.integer(st$size), n_draws = 2000, seed = 1)
 expect_true(mc_close(rt$power, 2000, st$power, 1000))
 expect_false(A(rt, 'analytic'))
-expect_identical(A(rt, 'display')$title, 'Power of Welch t-test')
+expect_identical(A(rt, '.mieco')$title, 'Power of Welch t-test')
 sk3 <- sk[sk$test == 'kruskal', ]
 rk <- alpha_power(al$shannon, al$group, test = 'kruskal', sizes = as.integer(sk3$size), n_draws = 2000, seed = 2)
 expect_true(mc_close(rk$power, 2000, sk3$power, 1000))
-expect_identical(A(rk, 'display')$title, 'Power of Kruskal-Wallis Test')
+expect_identical(A(rk, '.mieco')$title, 'Power of Kruskal-Wallis Test')
 expect_identical(A(rk, 'effect_type'), 'cohen_f')
 
 # Several metrics, NA dropped, data, any cpus.
@@ -431,9 +440,9 @@ cl <- composition_power(pi = pi, theta = c(0, 0.5), depths = list(c(100, 200), 3
 expect_identical(names(cl)[1:3], c('n_g1', 'n_g2', 'n_total'))
 expect_true(all(cl$power >= 0 & cl$power <= 1))
 ct <- composition_power(t(cm), cg, margin = 2, sizes = c(3, 6), n_draws = 50)
-expect_identical(ct, cp)
-expect_identical(A(cp, 'display')$title, 'Power of Dirichlet-Multinomial Mean Composition Test')
-expect_true(A(cp, 'display')$title %in% titles(cp))
+expect_identical(no_mieco(ct), no_mieco(cp))
+expect_identical(A(cp, '.mieco')$title, 'Power of Dirichlet-Multinomial Mean Composition Test')
+expect_true(A(cp, '.mieco')$title %in% titles(cp))
 expect_true(any(grepl("Cramer's phi", capture.output(print(cp)))))
 
 # Errors and warnings.
@@ -480,11 +489,11 @@ nv <- alpha_power(c(1, 1, 1, 1), c('a', 'a', 'b', 'b'), power = 0.8)
 expect_true(is.na(A(nv, 'size_required')))
 expect_true(all(is.na(nv$power)))
 ph <- d5
-attr(ph, 'display') <- NULL
+attr(ph, '.mieco') <- NULL
 attr(ph, 'alpha') <- NULL
 attr(ph, 'effect_size') <- NULL
 expect_identical(power_label(ph), 'Power')
-expect_identical(power_label(no_display(d5)), 'Power (alpha = 0.05; d = 0.5)')
+expect_identical(power_label(no_mieco(d5)), 'Power (alpha = 0.05; d = 0.5)')
 
 # A group of one sample adds no variance to the pooled SD: d = (5 - 2) / 1.
 o1 <- alpha_power(c(1, 2, 3, 5), c('a', 'a', 'a', 'b'), sizes = 2)

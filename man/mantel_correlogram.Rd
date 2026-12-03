@@ -104,9 +104,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class
-\code{c('mieco_mantel_correlogram', 'data.frame')}, with one row per
-distance class, in order of distance:
+A mieco result (see \link{mieco}) of kind \code{mantel_correlogram}: a
+data frame with one row per distance class, in order of distance:
 \itemize{
 \item \code{class_from}, \code{class_to}: The class's boundaries. A class holds the
 pairs whose distance in \code{y} is greater than \code{class_from} and at most
@@ -135,7 +134,8 @@ Attributes: \code{breaks} (the classes' boundaries), \code{method},
 \code{alternative}, \code{p_adjust}, \code{progressive}, \code{n_perm}, \code{permutation}
 (\code{'free'}, \code{'within strata'}, or \code{'supplied matrix'}), and \code{r_perm}, a
 matrix of the permutations' statistics, one row per class (\code{NA} for
-classes that aren't tested). \code{plot()} draws the correlogram.
+classes that aren't tested). \code{plot()} draws the correlogram with
+\code{\link[=plot_correlogram]{plot_correlogram()}} (see \link{mantel_correlogram_plots}).
 }
 \description{
 How does community similarity change with distance? Splits the distances
@@ -251,5 +251,5 @@ American Statistical Association}, 21(153), 65-66.
 \doi{10.1080/01621459.1926.10502161}
 }
 \seealso{
-\code{\link[=mantel]{mantel()}}, \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=mantel_regression]{mantel_regression()}}, \code{\link[=plot.mieco_mantel_correlogram]{plot.mieco_mantel_correlogram()}}
+\code{\link[=mantel]{mantel()}}, \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=mantel_regression]{mantel_regression()}}, \link{mantel_correlogram_plots}
 }

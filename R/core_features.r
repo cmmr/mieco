@@ -95,7 +95,7 @@
 #' `prevalence` of the samples. `core_features()` reports every feature's
 #' prevalence and abundance with the core at one (`detection`,
 #' `prevalence`) pair, and keeps how the core changes over a grid of both,
-#' which its [plot()][plot.mieco_core_features] draws. `core_abundance()`
+#' which its [plot()][core_features_plots] draws. `core_abundance()`
 #' returns only the core's share of each sample.
 #'
 #' @inheritParams documentation
@@ -147,8 +147,9 @@
 #'        (`core_sizes`). Default: `NULL`, q2-feature-table's 11 fractions,
 #'        `seq(0.5, 1, length.out = 11)`. `prevalence` is added if missing.
 #'
-#' @return `core_features()`: a data frame of class
-#'   `c("mieco_core_features", "data.frame")`, with one row per feature
+#' @return `core_features()`: a data frame, a mieco result (see [mieco]) of
+#'   kinds `c("core_features", "features")` (its plots:
+#'   [core_features_plots]), with one row per feature
 #'   that has a non-zero value in at least one sample (with `groups`, per
 #'   group and feature: in one of the group's samples). Rows are ordered by
 #'   group, then core features first, then by prevalence and by mean
@@ -273,7 +274,7 @@
 #' Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #' <https://github.com/microbiome/microbiome>
 #'
-#' @seealso [plot.mieco_core_features()], [rarefy()]
+#' @seealso [core_features_plots], [rarefy()]
 #'
 #' @export
 #' @examples
@@ -296,6 +297,7 @@ core_features <- function (
     counts, groups = NULL, data = NULL, detection = 0, prevalence = 0.5,
     norm = 'percent', detections = NULL, prevalences = NULL, margin = 1L,
     cpus = n_cpus() ) {
+  mieco_begin('core_features')
 
   info <- core_input()
   res  <- core_compute(info, grids = TRUE)
@@ -308,6 +310,7 @@ core_features <- function (
 core_abundance <- function (
     counts, groups = NULL, data = NULL, detection = 0, prevalence = 0.5,
     norm = 'percent', margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('core_abundance')
 
   info <- core_input(grids = FALSE)
   core_compute(info, grids = FALSE)
@@ -569,9 +572,13 @@ core_compute <- function (info, grids) {
   attr(res, 'prevalences')    <- info$prevalences
   attr(res, 'n_present_grid') <- grid
   attr(res, 'core_sizes')     <- if (info$grouped) stats::setNames(sizes, info$lev) else sizes[[1]]
-  res <- set_display(res, title = 'Core features')
-  class(res) <- c('mieco_core_features', 'mieco_features', 'data.frame')
-  res
+  # The default plot first, as the old plot() chose it; 'groups' only with
+  # groups.
+  new_mieco(
+    res, c('core_features', 'features'), base = 'data.frame', title = 'Core features',
+    plots = if (info$grouped) c('groups', 'detection', 'curve', 'scatter')
+            else c('detection', 'curve', 'scatter'),
+    norm = if (!identical(info$norm, 'none')) info$norm )
 }
 
 
@@ -618,58 +625,62 @@ core_det <- function (d, norm) {
 
 
 
-#' Plot core features
+#' Plots of Core Features
 #'
-#' Draws a [core_features()] result: how prevalence changes with the
-#' detection limit (microbiome's `plot_core()` heatmap), the prevalence of
-#' the core features in each group, the size of the core over a grid of
-#' thresholds (q2-feature-table's figure), or each sample's core abundance.
+#' `plot()` of a [core_features()] result draws, by default,
+#' [plot_detection()] (without `groups`) or [plot_groups()] (with
+#' `groups`); [plot_curve()] and [plot_scatter()] are also available:
 #'
-#' @param x  A [core_features()] result.
+#' * [plot_detection()]: a heatmap of the prevalence of the `n_features`
+#'   features with the largest sum of prevalences over `detections`
+#'   (microbiome's `plot_core()` order), most prevalent at the top, at each
+#'   detection limit (columns). The column at `detection` is outlined, and
+#'   core features' names are bold.
+#' * [plot_groups()] (only for a result made with `groups`): a heatmap of
+#'   features \eqn{\times}{x} groups, coloured by prevalence at
+#'   `detection`, with a dot on each group's core features; rows are the
+#'   features that are core in any group (up to `n_features`, by their
+#'   largest prevalence).
+#' * [plot_curve()]: the number of core features (the core size) against
+#'   the prevalence threshold (`prevalences`), one line for each of up to 5
+#'   detection limits (always including `detection`); with `groups`, one
+#'   line per group at `detection` (q2-feature-table's figure).
+#' * [plot_scatter()]: each sample's core abundance, one strip of points
+#'   per group.
 #'
-#' @param type  What to draw:
-#'   * `"detection"` (the default without `groups`): a heatmap of the
-#'     prevalence of the `n_features` features with the largest sum of
-#'     prevalences over `detections` (microbiome's order), most prevalent at
-#'     the top, at each detection limit (columns). The column at `detection`
-#'     is outlined, and core features' names are bold.
-#'   * `"groups"` (the default with `groups`): a heatmap of features
-#'     \eqn{\times}{x} groups, coloured by prevalence at `detection`, with a
-#'     dot on each group's core features; rows are the features that are core
-#'     in any group (up to `n_features`, by their largest prevalence).
-#'   * `"size"`: the number of core features against the prevalence
-#'     threshold (`prevalences`), one line for each of up to 5 detection
-#'     limits (always including `detection`); with `groups`, one line per
-#'     group at `detection`.
-#'   * `"abundance"`: each sample's core abundance, one strip per group.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param group  For `type = "detection"` with `groups`: which group to draw
-#'        (a name or position). Default: the first.
-#'
-#' @param n_features  The most features to draw in the heatmaps. Default
-#'        `30`.
-#'
-#' @param ...  Passed on to [graphics::image()] (heatmaps) or
-#'        [graphics::plot()], such as `main`, `sub` or `caption`.
+#' * `group`: for [plot_detection()] with `groups`: which group to draw (a
+#'   name or position). Default: the first.
+#' * `n_features`: the most features to draw in the heatmaps. Default
+#'   `30`.
+#' * `...`: passed on to [graphics::image()] (heatmaps) or
+#'   [graphics::plot()], such as `main`, `sub` or `caption`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [core_features()]
+#' @seealso [core_features()], [mieco_plots]
 #'
-#' @export
+#' @name core_features_plots
 #' @examples
 #'     res <- core_features(ex_counts)
 #'     plot(res)
-#'     plot(res, 'size')
+#'     plot_curve(res)
 #'
 #'     groups <- rep(c('A', 'B'), length.out = nrow(ex_counts))
 #'     res <- core_features(ex_counts, groups)
 #'     plot(res)
-#'     plot(res, 'detection', group = 'B')
-#'     plot(res, 'abundance')
+#'     plot_detection(res, group = 'B')
+#'     plot(res, 'scatter')
 #'
-plot.mieco_core_features <- function (
-    x, type = NULL, group = NULL, n_features = 30L, ...) {
+NULL
+
+
+# Draws a core_features() result (see ?core_features_plots).
+plot_mieco_core_features <- function (
+    x, type = c('detection', 'groups', 'curve', 'scatter'), group = NULL,
+    n_features = 30L, ...) {
 
   args <- list(...)
   need <- c('n_samples', 'detections', 'prevalences', 'n_present_grid', 'core_sizes', 'core_abundance')
@@ -681,11 +692,9 @@ plot.mieco_core_features <- function (
       'them): plot the whole core_features() result.', arg = 'x' )
 
   grouped <- 'group' %in% names(x)
-  choices <- c('detection', 'groups', 'size', 'abundance')
-  if (is.null(type)) type <- if (grouped) 'groups' else 'detection'
-  type <- test_plot_type(type, choices)
+  type    <- if (missing(type)) { if (grouped) 'groups' else 'detection' } else match.arg(type)
   if (type == 'groups' && !grouped)
-    stop_input('`type = "groups"` is only for a result made with `groups`.', arg = 'type')
+    stop_input('plot_groups() is only for a result made with `groups`.', arg = 'type')
 
   n_features <- plot_count(n_features, 'n_features')
   if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
@@ -705,8 +714,8 @@ plot.mieco_core_features <- function (
     type,
     detection = core_plot_detection(x, k, lev, n_features, args),
     groups    = core_plot_groups(x, lev, n_features, args),
-    size      = core_plot_size(x, lev, args),
-    abundance = core_plot_abundance(x, lev, args) )
+    curve     = core_plot_size(x, lev, args),
+    scatter   = core_plot_abundance(x, lev, args) )
 
   invisible(x)
 }

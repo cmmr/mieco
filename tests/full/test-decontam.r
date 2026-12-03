@@ -80,7 +80,8 @@
     }
     expect_identical(names(res), c(
       'feature', 'freq', 'prev', 'prev_neg', 'prev_pos', 'p_prev', 'p', 'not_contaminant' ))
-    expect_identical(class(res), c('mieco_decontam_not', 'mieco_features', 'data.frame'))
+    expect_identical(class(res), c('mieco', 'data.frame'))
+    expect_identical(attr(res, '.mieco')$kind, c('decontam_not', 'features'))
   }
 
 
@@ -149,14 +150,14 @@
   expect_identical(decontam(as(as(Xd, 'CsparseMatrix'), TRIPLET),    t$conc, t$neg, batch = t$batch), base)
   expect_identical(decontam(as(Matrix::Matrix(Xd, sparse = FALSE), UNPACKED), t$conc, t$neg, batch = t$batch), base)
   expect_identical(decontam(slam::as.simple_triplet_matrix(Xd), t$conc, t$neg, batch = t$batch, cpus = 2L), base)
-  expect_identical(decontam(t(X), t$conc, t$neg, margin = 2L, batch = t$batch), base)
-  expect_identical(decontam(slam::as.simple_triplet_matrix(t(Xd)), t$conc, t$neg, margin = 2, batch = t$batch), base)
+  expect_identical(no_mieco(decontam(t(X), t$conc, t$neg, margin = 2L, batch = t$batch)), no_mieco(base))
+  expect_identical(no_mieco(decontam(slam::as.simple_triplet_matrix(t(Xd)), t$conc, t$neg, margin = 2, batch = t$batch)), no_mieco(base))
 
   base_not <- decontam_not(X, t$neg, cpus = 1L)
   for (cpus in c(2L, 4L))
     expect_identical(decontam_not(X, t$neg, cpus = cpus), base_not)
   expect_identical(decontam_not(as(as(Xd, 'CsparseMatrix'), COMPRESSED), t$neg), base_not)
-  expect_identical(decontam_not(t(X), t$neg, margin = 2L), base_not)
+  expect_identical(no_mieco(decontam_not(t(X), t$neg, margin = 2L)), no_mieco(base_not))
 
   # A wide table, so that the threads have work.
   set.seed(3)
@@ -171,7 +172,9 @@
   #--------------------------------------------------
   # The result.
   #--------------------------------------------------
-  expect_identical(class(base), c('mieco_decontam', 'mieco_features', 'data.frame'))
+  expect_identical(class(base), c('mieco', 'data.frame'))
+  expect_identical(attr(base, '.mieco')$kind, c('decontam', 'features'))
+  expect_identical(attr(base, '.mieco')$fn, 'decontam')
   expect_identical(names(base), c(
     'feature', 'freq', 'prev', 'prev_neg', 'prev_pos', 'p_freq', 'p_prev', 'p', 'contaminant' ))
   expect_identical(attr(base, 'method'), 'decontam')
@@ -214,14 +217,14 @@
   # Per-sample values: by name, from `data`.
   #--------------------------------------------------
   meta <- data.frame(dna = t$conc, blank = t$neg, run = t$batch, row.names = rownames(X))
-  expect_identical(decontam(X, 'dna', 'blank', meta, batch = 'run'), base)
-  expect_identical(decontam(X, 'dna', 'blank', meta[40:1, ], batch = 'run'), base)
+  expect_identical(no_mieco(decontam(X, 'dna', 'blank', meta, batch = 'run')), no_mieco(base))
+  expect_identical(no_mieco(decontam(X, 'dna', 'blank', meta[40:1, ], batch = 'run')), no_mieco(base))
   meta_pos <- meta
   rownames(meta_pos) <- NULL   # matched by position
-  expect_identical(decontam(X, 'dna', 'blank', meta_pos, batch = 'run'), base)
+  expect_identical(no_mieco(decontam(X, 'dna', 'blank', meta_pos, batch = 'run')), no_mieco(base))
   o <- 40:1
   expect_identical(decontam(X, t$conc[o], t$neg[o], batch = t$batch[o]), base)
-  expect_identical(decontam_not(X, 'blank', meta), base_not)
+  expect_identical(no_mieco(decontam_not(X, 'blank', meta)), no_mieco(base_not))
   expect_error(decontam(X, 'nope', data = meta), 'column of `data`')
   expect_error(decontam(X, 'dna'), '`data` is not given')
   expect_error(decontam(X, t$conc[1:39]), 'sample')
@@ -315,11 +318,11 @@
   }
   grDevices::pdf(NULL)
   expect_true(drawn(base))
-  expect_true(drawn(base, 'prevalence'))
-  expect_true(drawn(base, 'prevalence', legend = NULL, main = 'x'))
+  expect_true(drawn(base, 'scatter'))
+  expect_true(drawn(base, 'scatter', legend = NULL, main = 'x'))
   expect_true(drawn(decontam(X, t$conc, t$neg, method = 'both', threshold = c(0.1, 0.5))))
   expect_true(drawn(base_not))
-  expect_true(drawn(base_not, 'prevalence'))
+  expect_true(drawn(base_not, 'scatter'))
   expect_true(drawn(decontam(X, t$conc), breaks = 10))
   expect_true(drawn(decontam(X, neg = t$neg)))
   expect_true(drawn(decontam(X, t$conc, t$neg, method = 'minimum')))
@@ -348,39 +351,46 @@
   expect_true(sprintf('Threshold %s', format(attr(base, 'threshold'))) %in% h$caption)
   h <- heads(decontam(X, t$conc, t$neg, method = 'both', threshold = c(0.1, 0.5)))
   expect_true('Threshold 0.1 and 0.5' %in% h$caption)
-  expect_error(plot(decontam(X, t$conc), 'prevalence'), 'needs negative controls')
-  expect_error(plot(base, 'nope'), '`type`')
+  expect_identical(attr(decontam(X, t$conc), '.mieco')$plots, 'histogram')
+  expect_identical(attr(base, '.mieco')$plots, c('histogram', 'scatter'))
+  expect_error(plot_scatter(decontam(X, t$conc)), 'cannot draw a result of decontam')
+  expect_error(plot_mieco_decontam(decontam(X, t$conc), 'scatter'), 'needs negative controls')
+  expect_error(plot_mieco_decontam(base, 'nope'), '`type`')
   expect_error(plot(q(decontam(e$X[-3, 10:11], e$conc[-3]))), 'no scores')
+  expect_identical(plot_histogram(base_not), base_not)
+  expect_identical(plot_scatter(base_not), base_not)
+  expect_identical(attr(base_not, '.mieco')$plots, c('histogram', 'scatter'))
+  expect_error(plot(base, 'heatmap'),'cannot draw a result of decontam')
 
-  v <- withVisible(frequency_plot(X, c('F01', 'F20'), t$conc, t$neg))
+  v <- withVisible(plot_frequency(X, c('F01', 'F20'), t$conc, t$neg))
   expect_false(v$visible)
   expect_identical(names(v$value), c('feature', 'sample', 'conc', 'neg', 'abundance'))
   expect_identical(nrow(v$value), 80L)
   expect_equal(v$value$abundance[1:40], unname(X[, 1] / rowSums(X)))
-  d1 <- frequency_plot(X, 1, 'dna', 'blank', meta, log = FALSE, legend = NULL)
-  d2 <- frequency_plot(t(X), 'F01', t$conc, margin = 2L, models = FALSE, norm = 'none')
+  d1 <- plot_frequency(X, 1, 'dna', 'blank', meta, log = FALSE, legend = NULL)
+  d2 <- plot_frequency(t(X), 'F01', t$conc, margin = 2L, models = FALSE, norm = 'none')
   expect_identical(d1$abundance, v$value$abundance[1:40])
   expect_identical(d2$abundance, as.double(X[, 1]))
-  expect_warning(frequency_plot(e$X, 1:3, e$conc, e$neg), 'Removed 1 sample with')
+  expect_warning(plot_frequency(e$X, 1:3, e$conc, e$neg), 'Removed 1 sample with')
   X2 <- X; X2[1:2, ] <- 0L
-  expect_warning(frequency_plot(X2, 1, t$conc), 'Removed 2 samples with')
+  expect_warning(plot_frequency(X2, 1, t$conc), 'Removed 2 samples with')
   # Unnamed features and samples: numbered.
-  du <- frequency_plot(unname(X), 2, t$conc)
+  du <- plot_frequency(unname(X), 2, t$conc)
   expect_identical(unique(du$feature), '2')
   expect_identical(du$sample, 1:40)
-  expect_error(frequency_plot(X, 'nope', t$conc), 'not in `counts`')
-  expect_error(frequency_plot(X, 1), '`conc` is required')
-  expect_error(frequency_plot(X, 1, t$conc, models = NA), '`models`')
-  expect_error(frequency_plot(X, 1, t$conc, log = NA), '`log` must be TRUE or FALSE')
-  expect_error(frequency_plot(X * 0, 1, t$conc), 'Every sample in `counts` is empty')
-  expect_error(frequency_plot(X, 1, as.character(t$conc)), '`conc` must be numeric')
-  expect_error(frequency_plot(X, 1, cz), "`conc` must be finite and greater than 0, but is not for 1 sample: 'S05'")
-  expect_error(frequency_plot(X, 1, t$conc, as.integer(t$neg)), '`neg` must be logical')
-  expect_error(frequency_plot(X, 1, 'dna', 'run', meta), "`data` column 'run' must be logical")
+  expect_error(plot_frequency(X, 'nope', t$conc), 'not in `counts`')
+  expect_error(plot_frequency(X, 1), '`conc` is required')
+  expect_error(plot_frequency(X, 1, t$conc, models = NA), '`models`')
+  expect_error(plot_frequency(X, 1, t$conc, log = NA), '`log` must be TRUE or FALSE')
+  expect_error(plot_frequency(X * 0, 1, t$conc), 'Every sample in `counts` is empty')
+  expect_error(plot_frequency(X, 1, as.character(t$conc)), '`conc` must be numeric')
+  expect_error(plot_frequency(X, 1, cz), "`conc` must be finite and greater than 0, but is not for 1 sample: 'S05'")
+  expect_error(plot_frequency(X, 1, t$conc, as.integer(t$neg)), '`neg` must be logical')
+  expect_error(plot_frequency(X, 1, 'dna', 'run', meta), "`data` column 'run' must be logical")
 
   # A feature with no counts on log axes: nothing to draw, a default range.
   Xz <- X; Xz[, 'F01'] <- 0L
-  expect_silent(dz <- frequency_plot(Xz, 'F01', t$conc, t$neg))
+  expect_silent(dz <- plot_frequency(Xz, 'F01', t$conc, t$neg))
   expect_identical(dz$abundance, rep(0, 40))
 
   # A result without its `test` attribute is drawn as a prevalence test's.

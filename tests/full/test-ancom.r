@@ -213,8 +213,8 @@
     expect_identical(ancom_details(Matrix::t(sp), bg, margin = 2L, pseudocount = 0.5, sig_test = st, cpus = 4L), d1, info = st)
     expect_true(any(d1$result$reject), info = st)
     expect_identical(
-      ancom(big, bg, pseudocount = 0.5, sig_test = st, cpus = 2L),
-      d1$result, info = st )
+      no_mieco(ancom(big, bg, pseudocount = 0.5, sig_test = st, cpus = 2L)),
+      no_mieco(d1$result), info = st )
   }
 
   # Integer, double and data-frame tables.
@@ -230,7 +230,7 @@
   t <- ref$tables$zeros
   expect_warning(res <- ancom(t$counts, t$groups), 'Zeros detected')
   expect_identical(attr(res, 'pseudocount'), t$pc)
-  expect_identical(res, ancom(t$counts, t$groups, pseudocount = t$pc))
+  expect_identical(no_mieco(res), no_mieco(ancom(t$counts, t$groups, pseudocount = t$pc)))
   expect_error(ancom(t$counts, t$groups, pseudocount = 0), 'positive')
   expect_error(ancom(t$counts, t$groups, pseudocount = -1), 'positive')
 
@@ -249,8 +249,18 @@
   x   <- t$counts
   dimnames(x) <- list(paste0('S', seq_len(nrow(x))), paste0('F', seq_len(ncol(x))))
   res <- ancom(x, t$groups, cpus = 1L)
-  expect_inherits(res, 'mieco_ancom')
+  expect_true(is_mieco(res, 'ancom') && is.data.frame(res))
+  expect_identical(get_mieco(res, 'kind'), c('ancom', 'da', 'features'))
   expect_inherits(res, 'data.frame')
+
+  # Its one plot, a dot chart of W.
+  expect_identical(get_mieco(res, 'plots'), 'dotchart')
+  grDevices::pdf(NULL)
+  expect_identical(withVisible(plot_dotchart(res))$value, res)
+  expect_false(withVisible(plot_dotchart(res, n_features = 2))$visible)
+  expect_silent(plot(res))
+  expect_error(plot_volcano(res), 'plot_volcano() cannot draw a result of ancom(), which has plot_dotchart().', fixed = TRUE)
+  grDevices::dev.off()
   expect_identical(names(res), c('feature', 'W', 'reject'))
   expect_identical(res$feature, colnames(x))
   expect_true(is.integer(res$W) && is.logical(res$reject))
@@ -287,7 +297,7 @@
   expect_identical(attr(ancom(x, t$groups, sig_test = 'kru'), 'sig_test'), 'kruskal')
   expect_identical(attr(ancom(x, t$groups, p_adjust = 'fdr'), 'p_adjust'), 'BH')
   expect_identical(attr(ancom(x, t$groups, p_adjust = 'bonf'), 'p_adjust'), 'bonferroni')
-  expect_identical(ancom(x, t$groups, p_adjust = 'fdr'), ancom(x, t$groups, p_adjust = 'BH'))
+  expect_identical(no_mieco(ancom(x, t$groups, p_adjust = 'fdr')), no_mieco(ancom(x, t$groups, p_adjust = 'BH')))
 
 
   # -----------------------------------------------------------------------

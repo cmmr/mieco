@@ -1,10 +1,10 @@
-#test_that("ternary_plot", {
+#test_that("plot_ternary", {
 
   # Draws on a null device; returns the result, with whether it was visible.
   tp <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
-    v <- withVisible(ternary_plot(...))
+    v <- withVisible(plot_ternary(...))
     attr(v$value, 'visible') <- v$visible
     v$value
   }
@@ -14,7 +14,7 @@
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     grDevices::dev.control('enable')
-    ternary_plot(...)
+    plot_ternary(...)
     calls <- grDevices::recordPlot()[[1]]
     for (cl in calls) {
       fn <- cl[[2]][[1]]
@@ -32,7 +32,7 @@
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     grDevices::dev.control('enable')
-    ternary_plot(...)
+    plot_ternary(...)
     out <- list(sub = NULL, caption = NULL)
     for (cl in grDevices::recordPlot()[[1]]) {
       a <- cl[[2]]

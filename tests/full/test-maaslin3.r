@@ -166,7 +166,7 @@
     expect_identical(maaslin3(tb$x, fm, tb$meta, n_draws = 500L, cpus = cp), r1, info = cp)
   rm1 <- maaslin3(tb$x, ~ grp + age + (1 | id), tb$meta, n_draws = 500L, cpus = 1L)
   expect_identical(maaslin3(tb$x, ~ grp + age + (1 | id), tb$meta, n_draws = 500L, cpus = 4L), rm1)
-  expect_identical(maaslin3(t(tb$x), fm, tb$meta, margin = 2L, n_draws = 500L, cpus = 2L), r1)
+  expect_identical(no_mieco(maaslin3(t(tb$x), fm, tb$meta, margin = 2L, n_draws = 500L, cpus = 2L)), no_mieco(r1))
   xd <- tb$x; storage.mode(xd) <- 'double'
   expect_identical(maaslin3(xd, fm, tb$meta, n_draws = 500L, cpus = 1L), r1)
   if (requireNamespace('Matrix', quietly = TRUE))
@@ -268,7 +268,8 @@
   # -----------------------------------------------------------------------
 
   r <- maaslin3(x, ~ grp + age, pm, term = 'grp', n_draws = 500L, cpus = 1L)
-  expect_identical(class(r), c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r, 'kind'), c('maaslin3', 'da', 'features'))
   expect_identical(names(r), c(
     'feature', 'covariate', 'coef_abundance', 'se_abundance', 'dof_abundance',
     'null_abundance', 'p_abundance', 'q_abundance', 'coef_prevalence',
@@ -288,6 +289,7 @@
   expect_identical(attr(maaslin3(x, ~ grp, pm, norm = 'rclr', transform = 'none',
                                  warn_prevalence = FALSE, n_draws = 500L), 'log_base'), exp(1))
   expect_null(attr(r, 'display'))
+  expect_true(is.list(attr(r, '.mieco')))
   expect_true(any(grepl('MaAsLin 3', utils::capture.output(print(r)))))
   # subtract_median: the coefficients minus the median, the same p-values.
   rsub <- maaslin3(x, ~ grp + age, pm, subtract_median = TRUE, n_draws = 500L, cpus = 1L)
@@ -360,9 +362,9 @@
   grDevices::pdf(NULL)
   r3 <- maaslin3(x, ~ grp, pm, transform = 'none', warn_prevalence = FALSE, n_draws = 50L, cpus = 1L)
   expect_identical(attr(r3, 'log_base'), NA_real_)
-  expect_true(inherits(plot(r3, type = 'forest'), 'mieco_maaslin3'))
+  expect_true(is_mieco(plot(r3, type = 'forest'), 'maaslin3'))
   r4 <- maaslin3(x, ~ grp, pm, norm = 'rclr', transform = 'none', warn_prevalence = FALSE, n_draws = 50L, cpus = 1L)
-  expect_true(inherits(plot(r4, type = 'forest'), 'mieco_maaslin3'))
+  expect_true(is_mieco(plot(r4, type = 'forest'), 'maaslin3'))
   grDevices::dev.off()
 
 #})

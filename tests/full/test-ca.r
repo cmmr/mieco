@@ -80,13 +80,13 @@
   ord <- ca(x, cpus = 1)
   expect_true(is.matrix(ord) && is.double(ord))
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'loadings', 'weights', 'class') )
   expect_identical(attr(ord, 'method'), 'ca')
   expect_identical(colnames(ord), c('CA1', 'CA2', 'CA3'))
   expect_identical(rownames(ord), rownames(x))
   expect_identical(dimnames(attr(ord, 'loadings')), list(colnames(x), colnames(ord)))
-  expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
   expect_equal(attr(ord, 'prop'), attr(ord, 'eig') / attr(ord, 'trace'))
 
   # The total inertia is Pearson's chi-square over the grand total, and the
@@ -175,11 +175,11 @@
 
   d1 <- ca(counts, n_axes = 5, cpus = 1)
   tc <- t(counts)
-  expect_identical(no_display(ca(tc, margin = 2, n_axes = 5, cpus = 1)), no_display(d1))
+  expect_identical(no_mieco(ca(tc, margin = 2, n_axes = 5, cpus = 1)), no_mieco(d1))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(tc, sparse = TRUE)
     expect_true(inherits(sp, 'dgCMatrix'))
-    expect_equal(no_display(ca(sp, margin = 2, n_axes = 5, cpus = 1)), no_display(d1), tolerance = 1e-12)
+    expect_equal(no_mieco(ca(sp, margin = 2, n_axes = 5, cpus = 1)), no_mieco(d1), tolerance = 1e-12)
     expect_equal(ca(Matrix::t(sp), n_axes = 5, cpus = 1), d1, tolerance = 1e-12)
     expect_error(ca(sp[, 3, drop = FALSE] * 0, margin = 2), '1 sample with no observations')
     expect_identical(dim(ca(sp[, 3, drop = FALSE], margin = 2)), c(1L, 0L))

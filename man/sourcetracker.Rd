@@ -88,7 +88,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A numeric matrix of class \code{mieco_source}: one row per sink, and
+A numeric matrix, a mieco result of kind \code{source} (class
+\code{c("mieco", "matrix", "array")}; see \link{mieco}): one row per sink, and
 one column per source environment (in the order of \code{levels(sources)}
 for a factor, otherwise sorted by name in the C locale), then
 \code{"Unknown"}. Each row holds the sink's mean source proportions, and
@@ -110,8 +111,8 @@ the draws. Each matrix sums to the sink's (rarefied) depth.}
 }
 
 It is still a matrix: \code{x[, "Unknown"]}, \code{rowSums(x)} and
-\code{barplot(t(x))} work as for any other. \link[=plot.mieco_source]{plot()}
-draws the usual stacked bar chart.
+\code{barplot(t(x))} work as for any other. \code{plot()} draws the usual
+stacked bar chart, with \code{\link[=plot_bar]{plot_bar()}} (see \link{source_plots}).
 }
 \description{
 Estimates what share of each \strong{sink} sample's community came from each

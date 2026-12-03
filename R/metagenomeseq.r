@@ -288,8 +288,11 @@
 #'        `MRcoefs()` (`"fdr"`).
 #'
 #' @return
-#' `metagenomeseq()`: a data frame of class `mieco_metagenomeseq`, one
-#' row per feature:
+#' A mieco result (see [mieco]); its plots are described in
+#' [metagenomeseq_plots].
+#'
+#' `metagenomeseq()`: a data frame of kind `c("metagenomeseq", "da",
+#' "features")` (see [mieco_kinds]), one row per feature:
 #'
 #'   * `feature`.
 #'   * `log_fc`: the natural log fold change of the treatment group over
@@ -316,8 +319,8 @@
 #' `p_adjust`, `log_base` (`exp(1)`), and per feature `mean` (the mean log
 #' normalized positive value, for MA plots).
 #'
-#' `metagenomeseq_zig()`: a data frame of class `mieco_metagenomeseq_zig`
-#' with a row per feature and covariate (each design column but the
+#' `metagenomeseq_zig()`: a data frame of kind `c("metagenomeseq_zig",
+#' "da", "features")` with a row per feature and covariate (each design column but the
 #' intercept and `"scalingFactor"`):
 #'
 #'   * `feature`, `covariate`.
@@ -485,7 +488,7 @@
 #' \doi{10.1093/bib/bbaf130}
 #'
 #' @seealso [da_test()], [size_factors()], [limma()], [deseq2()],
-#'   [da_sensitivity()], [plot.mieco_metagenomeseq()].
+#'   [da_sensitivity()], [metagenomeseq_plots].
 #'
 #' @export
 #' @examples
@@ -508,6 +511,7 @@ metagenomeseq <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'css',
     shrink_positive = TRUE, shrink_zero = FALSE, alpha = 0.05,
     p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('metagenomeseq')
 
   if (missing(groups)) groups <- NULL
   mgs_ffm_fit(environment())
@@ -520,6 +524,7 @@ metagenomeseq_zig <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     css_offset = TRUE, df_method = 'modified', max_iters = 10L, tol = 1e-4,
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('metagenomeseq_zig')
   groups <- da_term(formula, groups, term)
 
   mgs_zig_fit(environment())
@@ -675,7 +680,7 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
   attr(out, 'log_base')     <- exp(1)
   attr(out, 'mean')         <- stats::setNames(ml, info$features)
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_metagenomeseq', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('metagenomeseq', 'da', 'features'), base = 'data.frame', norm = da_norm_record(out))
 
   if (details) return (list(result = out, fit = fit))
   out
@@ -795,7 +800,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
   attr(out, 'p_adjust')     <- env$p_adjust
   attr(out, 'log_base')     <- 2
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_metagenomeseq_zig', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('metagenomeseq_zig', 'da', 'features'), base = 'data.frame')
 
   if (details) return (list(result = out, fit = fit, eb = eb))
   out
@@ -816,41 +821,51 @@ metagenomeseq_details <- function (counts, ..., zig = FALSE, squeeze = NULL) {
 
 
 
-#' Plot a metagenomeSeq Result
+#' Plots of metagenomeSeq Results
 #'
-#' Views of a [metagenomeseq()] or [metagenomeseq_zig()] result, as for the
-#' other DA methods (see [plot.mieco_da_ttest()]).
+#' `plot()` of a [metagenomeseq()] or [metagenomeseq_zig()] result draws
+#' [plot_volcano()] by default; [plot_ma()], [plot_forest()] and
+#' [plot_rank()] are also available (see [da_plots] for what they share):
 #'
-#' * `"volcano"`: the log fold change against the adjusted p-value.
-#' * `"ma"`: the log fold change against the feature's mean: the mean log
-#'   normalized positive value for [metagenomeseq()], the mean log2 count
+#' * [plot_volcano()]: the log fold change against the adjusted p-value.
+#' * [plot_ma()]: the log fold change against the feature's mean: the mean
+#'   log normalized positive value for [metagenomeseq()], the mean log2 count
 #'   for [metagenomeseq_zig()].
-#' * `"forest"`: the log fold changes and their confidence intervals of
-#'   the `n_features` most significant features: normal intervals,
+#' * [plot_forest()]: the log fold changes and their confidence intervals
+#'   of the `n_features` most significant features: normal intervals,
 #'   \eqn{\mathrm{log\_fc} \pm z\,\mathrm{se}}, for [metagenomeseq()];
 #'   moderated t intervals for [metagenomeseq_zig()].
-#' * `"rank"`: every feature's log fold change, sorted.
+#' * [plot_rank()]: every feature's log fold change, sorted.
 #'
-#' @param x  The result of [metagenomeseq()] or [metagenomeseq_zig()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  For [metagenomeseq_zig()]: which covariate's
-#'        coefficients to plot, as named in the result's `covariate`
-#'        column. Defaults to the first column of the term of interest
-#'        (`groups`), or else to the first covariate.
+#' * `covariate`: For [metagenomeseq_zig()]: which covariate's coefficients
+#'   to plot, as named in the result's `covariate` column. Defaults to the
+#'   first column of the term of interest (`groups`), or else to the first
+#'   covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"forest"` or
-#'        `"rank"`.
-#'
-#' @param conf_level  For `"forest"`: the confidence level of the
-#'        intervals. Default `0.95`.
-#'
-#' @inheritParams plot.mieco_linda
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name metagenomeseq_plots
 #' @examples
 #'     set.seed(1)
 #'     mu  <- exp(runif(60, 1, 5))
@@ -861,7 +876,13 @@ metagenomeseq_details <- function (counts, ..., zig = FALSE, squeeze = NULL) {
 #'     plot(res)
 #'     plot(res, type = 'ma')
 #'     plot(metagenomeseq_zig(x, groups = grp, cpus = 1), type = 'forest')
-plot.mieco_metagenomeseq <- function (
+NULL
+
+
+
+# The plots of metagenomeseq() results (?metagenomeseq_plots), and below,
+# of metagenomeseq_zig() results.
+plot_mieco_metagenomeseq <- function (
     x, type = c('volcano', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
 
@@ -880,9 +901,7 @@ plot.mieco_metagenomeseq <- function (
 }
 
 
-#' @rdname plot.mieco_metagenomeseq
-#' @export
-plot.mieco_metagenomeseq_zig <- function (
+plot_mieco_metagenomeseq_zig <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {

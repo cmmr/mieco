@@ -51,7 +51,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{mieco_beta_partition_multi}:
+A list, a mieco result (see \link{mieco}) of kind
+\code{beta_partition_multi} that \code{\link[=plot_partition]{plot_partition()}} draws (see
+\link{beta_partition_plots}):
 \itemize{
 \item \code{value}: the three values of all the samples, named \code{turnover},
 \code{nestedness} and \code{total} (or \code{balanced}, \code{gradient} and \code{total} for

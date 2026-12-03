@@ -85,7 +85,7 @@
 #'        folds. Results are the same for any `cpus`. Default `0`.
 #'
 #' @return The corrected table: a dense numeric `matrix` of whole counts,
-#'   of class `mieco_batch`, in the orientation of `counts`, with its
+#'   a mieco result of kind `batch`, in the orientation of `counts`, with its
 #'   names. Attributes:
 #'   \describe{
 #'     \item{`method`}{`"conqur"`.}
@@ -197,7 +197,8 @@
 #' \doi{10.1214/07-AOS507}
 #'
 #' @seealso [conqur_tune()]; [batch_correct()]; [mmuphin()],
-#'   [combat_seq()]; [plot.mieco_batch()].
+#'   [combat_seq()]; [batch_plots] (only [plot_means()]: ConQuR
+#'   estimates no batch effects).
 #'
 #' @export
 #' @examples
@@ -223,6 +224,7 @@ conqur <- function (
     simple_match = FALSE, lambda_quantile = '2p/n', interpolate = FALSE,
     delta = 0.4999, taus = seq(0.005, 0.995, by = 0.005), libsize = FALSE,
     n_folds = 10L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('conqur')
 
   if (missing(batch)) batch <- NULL
   info <- batch_input()
@@ -327,6 +329,7 @@ conqur_tune <- function (
     prevalence = seq(0, 1, by = 0.1), delta = 0.4999,
     taus = seq(0.005, 0.995, by = 0.005), libsize = FALSE, n_folds = 10L,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('conqur_tune')
 
   if (missing(batch)) batch <- NULL
   info <- batch_input()

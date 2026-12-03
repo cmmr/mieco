@@ -118,13 +118,13 @@
   ord <- fit_case(cs)
   expect_true(is.matrix(ord) && is.double(ord))
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'inertia',
       'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids',
       'loadings', 'weights', 'class') )
   expect_identical(attr(ord, 'method'), 'cca')
   expect_identical(colnames(ord), c('CCA1', 'CCA2', 'CCA3'))
-  expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
 
   # Inertia components add up, and R-squared is the constrained share.
   expect_equal(attr(ord, 'trace'), sum(attr(ord, 'inertia')))
@@ -202,25 +202,25 @@
   counts <- x
   one    <- cca(counts, data = meta, formula = ~ Management, cpus = 1)
 
-  expect_identical(no_display(cca(counts, 'Management', meta, cpus = 1)), no_display(one))
+  expect_identical(no_mieco(cca(counts, 'Management', meta, cpus = 1)), no_mieco(one))
   expect_equal(unclass(cca(counts, meta$Management, cpus = 1))[, ], unclass(one)[, ])
 
   # vegan's style: the table on the formula's left-hand side.
-  expect_identical(cca(counts ~ Management, meta, cpus = 1), one)
-  expect_identical(cca(counts ~ Management, data = meta, cpus = 1), one)
+  expect_identical(no_mieco(cca(counts ~ Management, meta, cpus = 1)), no_mieco(one))
+  expect_identical(no_mieco(cca(counts ~ Management, data = meta, cpus = 1)), no_mieco(one))
   expect_error(cca(counts ~ A1, meta, ~ A1), 'The formula comes before the data')
   expect_error(cca(counts ~ A1, data = meta, formula = ~ A1), 'not both')
 
   # count_ord() passes the same arguments on, including `seed`.
-  expect_identical(no_display(count_ord(counts, 'cca', 'Management', meta, cpus = 1)), no_display(one))
-  expect_identical(count_ord(counts, 'canonical correspondence analysis', data = meta, formula = ~ Management, cpus = 1), one)
+  expect_identical(no_mieco(count_ord(counts, 'cca', 'Management', meta, cpus = 1)), no_mieco(one))
+  expect_identical(no_mieco(count_ord(counts, 'canonical correspondence analysis', data = meta, formula = ~ Management, cpus = 1)), no_mieco(one))
   expect_identical(
-    count_ord(counts, 'cca', 'Management', meta, seed = 3L, cpus = 1),
-    cca(counts, 'Management', meta, seed = 3L, cpus = 1) )
+    no_mieco(count_ord(counts, 'cca', 'Management', meta, seed = 3L, cpus = 1)),
+    no_mieco(cca(counts, 'Management', meta, seed = 3L, cpus = 1)) )
   expect_error(dist_ord(bray(counts), 'cca'), 'count_ord')
 
   # Rows of `data` are matched to the samples by name.
-  expect_identical(no_display(cca(counts, 'Management', meta[rev(seq_len(nrow(meta))), ], cpus = 1)), no_display(one))
+  expect_identical(no_mieco(cca(counts, 'Management', meta[rev(seq_len(nrow(meta))), ], cpus = 1)), no_mieco(one))
 
   # Errors in the model.
   expect_error(cca(counts, meta$Managment, meta),         '`groups` is NULL')
@@ -282,13 +282,13 @@
 
   d1 <- cca(counts, data = meta, formula = ~ Management + Condition(A1), n_axes = 5, cpus = 1)
   tc <- t(counts)
-  expect_identical(no_display(cca(tc, data = meta, formula = ~ Management + Condition(A1), margin = 2,
-                       n_axes = 5, cpus = 1)), no_display(d1))
+  expect_identical(no_mieco(cca(tc, data = meta, formula = ~ Management + Condition(A1), margin = 2,
+                       n_axes = 5, cpus = 1)), no_mieco(d1))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(tc, sparse = TRUE)
     expect_true(inherits(sp, 'dgCMatrix'))
-    expect_equal(no_display(cca(sp, data = meta, formula = ~ Management + Condition(A1), margin = 2,
-                     n_axes = 5, cpus = 1)), no_display(d1), tolerance = 1e-12)
+    expect_equal(no_mieco(cca(sp, data = meta, formula = ~ Management + Condition(A1), margin = 2,
+                     n_axes = 5, cpus = 1)), no_mieco(d1), tolerance = 1e-12)
   }
   if (requireNamespace('slam', quietly = TRUE)) {
     st <- slam::as.simple_triplet_matrix(counts)

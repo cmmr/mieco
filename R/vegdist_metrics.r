@@ -57,6 +57,7 @@ vd_nonneg <- function (counts) {
 #' @examples
 #'     kulczynski(ex_counts)
 kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('kulczynski')
 
   validate_args()
   vd_nonneg(counts)
@@ -113,6 +114,7 @@ kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' @examples
 #'     binomial_deviance(ex_counts)
 binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('binomial_deviance')
 
   validate_args()
   vd_nonneg(counts)
@@ -169,6 +171,7 @@ binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount =
 #' @examples
 #'     alt_gower(ex_counts)
 alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('alt_gower')
 
   validate_args()
   vd_nonneg(counts)
@@ -219,6 +222,7 @@ alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' @examples
 #'     cao(ex_counts)
 cao <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('cao')
 
   norm <- 'none'
   validate_args()
@@ -284,6 +288,7 @@ cao <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus(
 #' @examples
 #'     chao_jaccard(ex_counts)
 chao_jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('chao_jaccard')
 
   norm <- 'none'
   validate_args()
@@ -352,6 +357,7 @@ chao_jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus 
 #'     dm <- mahalanobis_distance(iris[, 1:4])
 #'     dm
 mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('mahalanobis_distance')
 
   validate_args()
   dist_result(.Call(C_beta_div, BDIV_MAHALANOBIS, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'mahalanobis_distance')
@@ -405,6 +411,7 @@ mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocoun
 #' @examples
 #'     chisq_distance(ex_counts)
 chisq_distance <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('chisq_distance')
 
   norm <- 'chisq'
   validate_args()
@@ -461,6 +468,7 @@ chisq_distance <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpu
 #' @examples
 #'     mountford(ex_counts)
 mountford <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('mountford')
 
   norm <- 'none'
   validate_args()
@@ -526,6 +534,7 @@ mountford <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n
 #' @examples
 #'     raup_crick(ex_counts)
 raup_crick <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('raup_crick')
 
   norm <- 'none'
   validate_args()

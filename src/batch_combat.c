@@ -28,7 +28,7 @@
 //   the shrinkage iteration takes its tolerance and an iteration cap from
 //   the caller (it.sol() fixes conv = 1e-4 and has no cap) and stops with
 //   an error on NaN; missing values are refused (Beta.NA() is not ported);
-//   and the prior plots are not drawn (plot.mieco_batch() draws other
+//   and the prior plots are not drawn (plot_shrinkage() and plot_means() draw other
 //   diagnostics). The user-visible differences are listed in
 //   ?batch_combat ("Differences from sva").
 //

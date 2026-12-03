@@ -35,12 +35,12 @@ presence-absence data give NODF), rather than strictly larger
 \value{
 A named numeric vector \code{c(nodf, nodf_samples, nodf_features)}
 (vegan's \code{"NODF"}, \code{"N.rows"} and \code{"N.columns"} with samples as rows),
-of class \code{mieco_nodf}, with attributes \code{method} (\code{"nodf"} or
-\code{"weighted_nodf"}), \code{order}, \code{fill} (the share of non-zero cells),
-\code{wbinary} (\code{weighted_nodf()} only), and what \link[=plot.mieco_nodf]{plot()}
-draws: \code{samples} and \code{features} (labels, in the plotted order) and
-\code{cells} (a matrix of the non-zero cells' positions in that order and
-their values). A part is \code{NA} when there are no pairs (one sample, or
+that is a mieco result (see \link{mieco}) of kind \code{nodf}, with attributes
+\code{method} (\code{"nodf"} or \code{"weighted_nodf"}), \code{order}, \code{fill} (the share
+of non-zero cells), \code{wbinary} (\code{weighted_nodf()} only), and what
+\code{\link[=plot_heatmap]{plot_heatmap()}} draws (\link{nodf_plots}): \code{samples} and \code{features}
+(labels, in the plotted order) and \code{cells} (a matrix of the non-zero
+cells' positions in that order and their values). A part is \code{NA} when there are no pairs (one sample, or
 one feature).
 }
 \description{
@@ -118,5 +118,5 @@ software package for analysis of nestedness in bipartite networks.
 \emph{F1000Research}, 3, 185. \doi{10.12688/f1000research.4831.1}
 }
 \seealso{
-\code{\link[=nodf_test]{nodf_test()}}, \code{\link[=plot.mieco_nodf]{plot.mieco_nodf()}}, \code{\link[=beta_partition]{beta_partition()}}
+\code{\link[=nodf_test]{nodf_test()}}, \link{nodf_plots}, \code{\link[=beta_partition]{beta_partition()}}
 }

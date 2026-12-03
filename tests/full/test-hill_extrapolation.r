@@ -316,8 +316,8 @@ plain_alpha_metrics()
 
   # Sparse and dense, and margin = 2.
   expect_identical(hill_extrapolation(Matrix::Matrix(x, sparse = TRUE), n_bootstraps = 5, cpus = cpus), hill_extrapolation(x, n_bootstraps = 5, cpus = cpus))
-  expect_identical(hill_extrapolation(t(x), margin = 2L, n_bootstraps = 5, cpus = cpus), hill_extrapolation(x, n_bootstraps = 5, cpus = cpus))
-  expect_identical(hill_standardize(t(x), margin = 2L, n_bootstraps = 5, cpus = cpus), hill_standardize(x, n_bootstraps = 5, cpus = cpus))
+  expect_identical(no_mieco(hill_extrapolation(t(x), margin = 2L, n_bootstraps = 5, cpus = cpus)), no_mieco(hill_extrapolation(x, n_bootstraps = 5, cpus = cpus)))
+  expect_identical(no_mieco(hill_standardize(t(x), margin = 2L, n_bootstraps = 5, cpus = cpus)), no_mieco(hill_standardize(x, n_bootstraps = 5, cpus = cpus)))
 
 
 
@@ -412,12 +412,15 @@ plain_alpha_metrics()
   # hill_standardize()'s result. ====
 
   hs <- hill_standardize(fx$tables$ex, q = c(2, 0), n_bootstraps = 10, cpus = cpus)
-  expect_true(inherits(hs, 'mieco_hill_standardize') && is.matrix(hs))
+  expect_true(is_mieco(hs, 'hill_standardize') && is.matrix(hs))
+  expect_identical(class(hs), c('mieco', 'matrix', 'array'))
+  expect_null(attr(hs, '.mieco')$plots)
+  expect_identical(attr(hs, '.mieco')$history[[1]]$args, list(q = c(2, 0), n_bootstraps = 10))
   expect_identical(colnames(hs), c('q2', 'q0'))
   expect_identical(rownames(hs), rownames(fx$tables$ex))
   expect_identical(
     names(attributes(hs)),
-    c('dim', 'dimnames', 'lower', 'upper', 'depth', 'coverage', 'method', 'level', 'base', 'conf_level', 'incidence', 'class') )
+    c('dim', 'dimnames', 'lower', 'upper', 'depth', 'coverage', 'method', 'level', 'base', 'conf_level', 'incidence', 'class', '.mieco') )
   expect_true(all(attr(hs, 'lower') <= unclass(hs) & unclass(hs) <= attr(hs, 'upper')))
   expect_true(all(abs(attr(hs, 'coverage') - attr(hs, 'level')) < 1e-12))
   hs <- hill_standardize(fx$tables$ex, depth = 500, n_bootstraps = 0, cpus = cpus)
@@ -470,13 +473,18 @@ plain_alpha_metrics()
     identical(v$value, x) && !v$visible
   }
   grDevices::pdf(NULL)
-  for (type in c('depth', 'size', 'completeness', 'coverage', 'comp'))
-    expect_true(invisibly(he, type = type), info = type)
+  for (by in c('depth', 'size', 'completeness', 'coverage', 'comp'))
+    expect_true(invisibly(he, by = by), info = by)
+  expect_true(invisibly(he, type = 'curve', by = 'coverage'))
+  expect_identical(withVisible(plot_curve(he, by = 'completeness'))$value, he)
+  expect_identical(attr(he, '.mieco')$kind, 'hill_extrapolation')
+  expect_identical(attr(he, '.mieco')$plots, 'curve')
+  expect_identical(class(he), 'mieco')
   expect_true(invisibly(he, q = 2, samples = c('Saliva', 'Stool'), legend = NULL, col = c('red', 'blue')))
   expect_true(invisibly(he, samples = 2:3, main = 'Mine', log = 'x'))
   expect_true(invisibly(hill_extrapolation(fx$tables$ex, n_bootstraps = 0, cpus = cpus), q = 1))
   expect_error(plot(he, q = 3), '`q` must be one of')
-  expect_error(plot(he, type = 'c'), '`type` must be one of')
+  expect_error(plot(he, by = 'c'), '`by` must be one of')
   expect_error(plot(he, samples = 'nope'), '`samples` must name')
   expect_error(plot(hill_extrapolation(fx$tables$ex, q = 0, n_bootstraps = 0), q = 1), '`q` must be one of')
   # Nothing to draw: no rows at all, or none for the samples asked for.
@@ -488,7 +496,7 @@ plain_alpha_metrics()
   # left out.
   hc <- he
   hc$coverage <- hc$coverage[hc$coverage$sample != hc$info$sample[[1]], ]
-  expect_true(invisibly(hc, type = 'coverage'))
+  expect_true(invisibly(hc, by = 'coverage'))
   grDevices::dev.off()
 
   lab <- mieco:::hx_plot_labels('depth', 0, 0.95, TRUE)

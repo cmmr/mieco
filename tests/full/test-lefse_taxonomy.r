@@ -90,16 +90,38 @@
   }
   if (requireNamespace('Matrix', quietly = TRUE)) {
     dg <- methods::as(t(inp$counts), 'CsparseMatrix')
-    expect_identical(lefse(dg, inp$class, subgroups = inp$subclass, taxonomy = tax, margin = 2L, cpus = 2L), r1)
+    expect_identical(no_mieco(lefse(dg, inp$class, subgroups = inp$subclass, taxonomy = tax, margin = 2L, cpus = 2L)), no_mieco(r1))
   }
 
   # Through da_test(), and the plot.
   expect_identical(da_test(inp$counts, 'lefse', inp$class, subgroups = inp$subclass, taxonomy = tax, cpus = 1L), r1)
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r1))$value, r1)
-  lay <- plot(r1, type = 'cladogram')
+  lay <- plot(r1, type = 'tree')
   grDevices::dev.off()
   expect_identical(nrow(lay), length(tr$tip.label) + tr$Nnode)
+
+  # With a taxonomy, the result has the tree too, drawn by plot_tree():
+  # LEfSe's circular cladogram by default; `layout` (not plot_tree()'s
+  # `type`) picks another of plot_tree()'s layouts.
+  expect_identical(get_mieco(r1, 'plots'), c('bar', 'tree'))
+  expect_identical(get_mieco(r1, 'fn'), 'lefse')
+  grDevices::pdf(NULL)
+  expect_identical(plot_tree(r1), lay)
+  expect_false(withVisible(plot_tree(r1))$visible)
+  expect_identical(plot_tree(r1, layout = 'circular'), lay)
+  lp <- plot_tree(r1, layout = 'phylogram')
+  expect_identical(nrow(lp), nrow(lay))
+  expect_false(identical(lp, lay))
+  expect_identical(plot(r1, 'tree', layout = 'phylogram'), lp)
+  expect_identical(plot(r1, type = 'tree', layout = 'phylogram'), lp)
+  expect_identical(plot_tree(r1, layout = 'phylogram', labels = 3, legend = FALSE, main = 'x')$x, lp$x)
+  expect_error(plot_tree(r1, layout = 'nope'), 'should be one of')
+  expect_error(plot_tree(r1, type = 'phylogram'), 'give the layout as `layout =`', fixed = TRUE)
+  expect_error(plot_tree(r1, values = c(a = 1)), "`values` can't be given with a lefse() result", fixed = TRUE)
+  expect_error(plot_bar(r1, layout = 'radial'), '`layout` is for plot_tree()', fixed = TRUE)
+  expect_identical(withVisible(plot_bar(r1))$value, r1)
+  grDevices::dev.off()
 
   # taxonomy = NULL is unchanged; a one-rank taxonomy of the feature names
   # tests the features themselves.
@@ -107,6 +129,17 @@
   g   <- fx$inputs$two$class
   r0  <- lefse(x, g, cpus = 1L)
   rf  <- lefse(x, g, taxonomy = cbind(Feature = colnames(x)), cpus = 1L)
+  # Without a taxonomy there is no clade tree: the bar chart only.
+  expect_identical(get_mieco(r0, 'plots'), 'bar')
+  expect_identical(get_mieco(rf, 'plots'), c('bar', 'tree'))
+  expect_error(
+    plot_tree(r0),
+    'plot_tree() cannot draw a result of lefse(), which has plot_bar().', fixed = TRUE )
+  expect_error(
+    plot(r0, type = 'tree'),
+    'plot_tree() cannot draw a result of lefse(), which has plot_bar().',
+    fixed = TRUE, class = 'mieco_input_error' )
+  expect_error(plot_mieco_lefse(r0, type = 'tree'), 'run lefse() with `taxonomy`', fixed = TRUE)
   i   <- match(r0$feature, rf$feature)
   expect_identical(rf$kw_stat[i], r0$kw_stat)
   expect_identical(rf$p_value[i], r0$p_value)
@@ -156,7 +189,7 @@
   expect_identical(tt$clade[7, ], c(10L, 11L, NA))
   # Rank-1 clades in the order of their first feature.
   expect_identical(cl$label[tt$rank1], c('B', 'A', 'C'))
-  # A tree tree_plot() can draw: valid and in preorder.
+  # A tree plot_tree() can draw: valid and in preorder.
   expect_identical(tree_preorder(tr), c(6L, 7L, 8L, 1L, 9L, 2L, 10L, 11L, 3L, 4L, 12L, 5L))
 
   # The divisor: rank-1 clades and the feature with no rank-1 name.
@@ -217,19 +250,19 @@
   setClass('SummarizedExperiment',
            representation(assays = 'ANY', elementMetadata = 'ANY', NAMES = 'ANY'), where = cls)
   obj <- mock('phyloseq', otu_table = mock('mock_otu', x, taxa_are_rows = FALSE), tax_table = mock('mock_tax', tn))
-  expect_identical(lefse(obj, g, taxonomy = TRUE, cpus = 1L), ref)
+  expect_identical(no_mieco(lefse(obj, g, taxonomy = TRUE, cpus = 1L)), no_mieco(ref))
   obj@tax_table <- NULL
   expect_error(lefse(obj, g, taxonomy = TRUE), 'needs a taxonomy table')
   se <- mock('SummarizedExperiment', assays = mock('mock_list', data = list(t(x))),
              elementMetadata = as.data.frame(tax), NAMES = colnames(x))
-  expect_identical(lefse(se, g, taxonomy = TRUE, cpus = 1L), ref)
+  expect_identical(no_mieco(lefse(se, g, taxonomy = TRUE, cpus = 1L)), no_mieco(ref))
   se@elementMetadata <- data.frame(row.names = colnames(x))
   expect_error(lefse(se, g, taxonomy = TRUE), 'needs a taxonomy table')
   for (k in c('SummarizedExperiment', 'phyloseq', 'mock_list', 'mock_tax', 'mock_otu'))
     removeClass(k, where = cls)
   remove('cls')
   rb <- structure(list(counts = t(x), taxonomy = df), class = 'rbiom')
-  expect_identical(lefse(rb, g, taxonomy = TRUE, cpus = 1L), ref)
+  expect_identical(no_mieco(lefse(rb, g, taxonomy = TRUE, cpus = 1L)), no_mieco(ref))
   expect_error(lefse(x, g, taxonomy = TRUE), 'needs a taxonomy table')
 
 

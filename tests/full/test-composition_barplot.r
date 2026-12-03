@@ -1,4 +1,4 @@
-#test_that("composition_plot", {
+#test_that("plot_composition", {
 
   # Threads compared for identical results.
   max_cpus <- 4L
@@ -7,7 +7,7 @@
   cb <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
-    v <- withVisible(composition_plot(...))
+    v <- withVisible(plot_composition(...))
     v$value$visible <- v$visible
     v$value
   }
@@ -269,21 +269,21 @@
   grDevices::pdf(NULL)
   op   <- graphics::par(c('mfrow', 'mai', 'cex'))
   seed <- .Random.seed
-  v <- withVisible(composition_plot(x, heatmap = TRUE, groups = grp, legend = NULL))
+  v <- withVisible(plot_composition(x, heatmap = TRUE, groups = grp, legend = NULL))
   expect_false(v$visible)
   expect_identical(graphics::par(c('mfrow', 'mai', 'cex')), op)
-  composition_plot(x, legend = 'bottom', feature_groups = fg, heatmap = TRUE, main = 'Mine', sub = 'Sub')
-  composition_plot(big)
-  composition_plot(x[1:2, ], heatmap = TRUE)
-  composition_plot(x[1, , drop = FALSE])
-  composition_plot(matrix(5, 4, 3))
-  composition_plot(x[, 1, drop = FALSE], heatmap = TRUE)
-  composition_plot(mieco::ex_counts, groups = c('a', 'a', 'b', 'b'), legend = 'bottom')
+  plot_composition(x, legend = 'bottom', feature_groups = fg, heatmap = TRUE, main = 'Mine', sub = 'Sub')
+  plot_composition(big)
+  plot_composition(x[1:2, ], heatmap = TRUE)
+  plot_composition(x[1, , drop = FALSE])
+  plot_composition(matrix(5, 4, 3))
+  plot_composition(x[, 1, drop = FALSE], heatmap = TRUE)
+  plot_composition(mieco::ex_counts, groups = c('a', 'a', 'b', 'b'), legend = 'bottom')
   expect_identical(graphics::par(c('mfrow', 'mai', 'cex')), op)
   expect_identical(.Random.seed, seed)
   # Inside the user's own panels.
   graphics::par(mfrow = c(1, 2))
-  composition_plot(x)
+  plot_composition(x)
   expect_identical(graphics::par('mfrow'), c(1L, 2L))
   graphics::par(op)
   grDevices::dev.off()
@@ -330,9 +330,9 @@
 
   # No statistics, so no subtitle; the caption, under the plot, says how
   # the samples are ordered. The user's caption replaces it.
-  tx <- texts(function () composition_plot(x, groups = rep(c('a', 'b'), each = 12)))
+  tx <- texts(function () plot_composition(x, groups = rep(c('a', 'b'), each = 12)))
   expect_true(any(startsWith(tx, 'Samples ordered by Aitchison PCoA axis 1')))
-  tx <- texts(function () composition_plot(x, caption = 'Mine', sub = 'Sub'))
+  tx <- texts(function () plot_composition(x, caption = 'Mine', sub = 'Sub'))
   expect_true(all(c('Mine', 'Sub') %in% tx))
   expect_false(any(startsWith(tx, 'Samples ordered')))
 

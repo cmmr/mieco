@@ -225,7 +225,7 @@
 #' \doi{10.1128/mSystems.00162-16}
 #'
 #' @seealso [ilr()] and [balance()] for the balances; [philr()] for a
-#'   tree's; [variation_array()] for choosing a partition; [tree_plot()] to
+#'   tree's; [variation_array()] for choosing a partition; [plot_tree()] to
 #'   draw values on a tree.
 #'
 #' @export
@@ -268,7 +268,7 @@ coda_dendrogram <- function (
   # The table, and the tree's partition (whose errors come before the
   # pseudocount's warning).
   info <- log_ratio_input(
-    'a CoDa-dendrogram',
+    'a CoDa-dendrogram', gate = 'log_ratio',
     check = function (features) {
       if (is.null(basis) && !is.null(tree) && !isFALSE(tree))
         philr_tree(tree, features) })
@@ -542,7 +542,7 @@ cd_groups <- function (info, groups, data) {
   n <- info$n
   if (is.null(groups))
     return (list(f = NULL, lev = NA_character_, idx = list(seq_len(n))))
-  g <- plot_groups(n, info$samples, groups, data, ref = '`counts`')
+  g <- draw_groups(n, info$samples, groups, data, ref = '`counts`')
   f <- if (is.null(g$f)) addNA(factor(g$values), ifany = TRUE) else g$f
   used <- which(tabulate(as.integer(f), nlevels(f)) > 0L)
   lev  <- levels(f)

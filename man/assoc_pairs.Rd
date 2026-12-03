@@ -31,8 +31,8 @@ pairs of \code{x}, not just those kept. Used only when \code{x} has
 p-values.}
 }
 \value{
-A data frame of class \code{c("mieco_assoc_pairs", "data.frame")},
-one row per pair kept, ordered from the largest \eqn{|r|} to the
+A data frame, a mieco result of kind \code{assoc_pairs} (see
+\link{mieco}; it has no plot), one row per pair kept, ordered from the largest \eqn{|r|} to the
 smallest, with columns:
 \itemize{
 \item \code{from}, \code{to}: the two features' names (their positions, as text,

@@ -48,8 +48,9 @@
 #'        alternative treatments of the zeros, so they are not crossed with
 #'        each other: each of them is crossed with each `scale_sds`.
 #'
-#' @return A data frame of class `c('mieco_da_sensitivity',
-#'   'data.frame')`, one row per feature (and covariate, for the model
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `"da_sensitivity"` (see [mieco_kinds]; its plots are described in
+#'   [da_sensitivity_plots]), one row per feature (and covariate, for the model
 #'   methods) and run, with columns:
 #'
 #'   * `feature`: the feature's name, as in the method's result.
@@ -151,10 +152,10 @@
 #' `alpha`) is `1 - prop_reject` over those runs.
 #'
 #' **Plots.** `plot(x)` draws one of two displays (see
-#' [plot.mieco_da_sensitivity()]): `"tiles"` (the default) shows each
+#' [da_sensitivity_plots]): [plot_heatmap()] (the default) shows each
 #' feature's decision (rows) in every run (columns), coloured by the sign of
 #' the effect where the run rejects it, with the features whose decision
-#' never changes in bold; `"traces"` shows each feature's effect against one
+#' never changes in bold; [plot_curve()] shows each feature's effect against one
 #' setting's values, with filled points where the run rejects it (for
 #' `scale_sds`, the display of ALDEx2's `plotGamma()`).
 #'
@@ -185,7 +186,7 @@
 #' abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #' \doi{10.1093/bib/bbaf130}
 #'
-#' @seealso [da_test()], [replace_zeros()], [plot.mieco_da_sensitivity()];
+#' @seealso [da_test()], [replace_zeros()], [da_sensitivity_plots];
 #'   [ancombc2()]'s `sensitivity`.
 #'
 #' @export
@@ -209,11 +210,12 @@
 #'     # The Dirichlet-multinomial t-test over scale uncertainties (gamma).
 #'     res <- da_sensitivity(
 #'       x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32, cpus = 1 )
-#'     plot(res, 'traces')
+#'     plot(res, 'curve')
 #'
 da_sensitivity <- function (
     counts, test, ..., pseudocounts = NULL, zeros = NULL,
     scale_sds = NULL, crossed = FALSE ) {
+  mieco_begin('da_sensitivity')
 
   method <- match_da_test(test)
   id     <- method$id
@@ -331,7 +333,10 @@ da_sensitivity <- function (
   attr(out, 'runs')        <- runs
   attr(out, 'fits')        <- fits
   attr(out, 'summary')     <- da_sens_summary(out)
-  class(out) <- c('mieco_da_sensitivity', 'data.frame')
+  # The curves are of effect sizes, which not every method has (ANCOM).
+  out <- new_mieco(
+    out, 'da_sensitivity', base = 'data.frame',
+    plots = c('heatmap', if (!is.null(eff) && !is.na(eff)) 'curve') )
 
   out
 }
@@ -577,38 +582,38 @@ da_term_covariate <- function (fit) {
 
 
 
-#' Plot a Differential Abundance Sensitivity Analysis
+#' Plots of Differential Abundance Sensitivity Analyses
 #'
-#' Two displays of a [da_sensitivity()] result: which features each run
-#' rejects (`"tiles"`), and how each feature's effect changes with one
-#' setting (`"traces"`).
+#' `plot()` of a [da_sensitivity()] result calls [plot_heatmap()] by
+#' default; [plot_curve()] is also available.
 #'
-#' @param x  A [da_sensitivity()] result.
+#' * [plot_heatmap()]: which features each run rejects, a row per feature
+#'   and a column per run (see **Heatmap**).
+#' * [plot_curve()]: how each feature's effect changes with one setting, a
+#'   line per feature (see **Curves**).
 #'
-#' @param type  `"tiles"` (the default) or `"traces"`.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  For the model methods, which covariate to show: one of
-#'        `x$covariate`. Default: the covariate of the term of interest
-#'        (`attr(x, "covariate")`).
-#'
-#' @param parameter  Which runs to show. For `"tiles"`, the base run and the
-#'        runs of one `parameter` (`"pseudocount"`, `"zeros"`, `"scale_sd"`
-#'        or `"crossed"`); default: every run. For `"traces"`, the setting
-#'        to draw the effects against (`"pseudocount"`, `"zeros"` or
-#'        `"scale_sd"`); default: the first numeric one varied. With
-#'        `crossed = TRUE`, the traces hold the other setting at its first
-#'        value, as the caption says.
-#'
-#' @param n_features  The most features to show. Default: `30`.
-#'
-#' @param ...  Further graphical parameters for [graphics::image()]
-#'        (`"tiles"`) or [graphics::plot()] (`"traces"`), such as `main`.
+#' * `covariate`: For the model methods, which covariate to show: one of
+#'   `x$covariate`. Default: the covariate of the term of interest
+#'   (`attr(x, "covariate")`).
+#' * `parameter`: Which runs to show. For [plot_heatmap()], the base run and
+#'   the runs of one `parameter` (`"pseudocount"`, `"zeros"`, `"scale_sd"`
+#'   or `"crossed"`); default: every run. For [plot_curve()], the setting
+#'   to draw the effects against (`"pseudocount"`, `"zeros"` or `"scale_sd"`);
+#'   default: the first numeric one varied. With `crossed = TRUE`, the
+#'   curves hold the other setting at its first value, as the caption says.
+#' * `n_features`: The most features to show. Default: `30`.
+#' * `...`: Further graphical parameters for [graphics::image()]
+#'   ([plot_heatmap()]) or [graphics::plot()] ([plot_curve()]), such as
+#'   `main`.
 #'
 #' @return `x`, invisibly.
 #'
 #' @details
 #'
-#' **Tiles.** A row per feature (those rejected in at least one run: the
+#' **Heatmap.** A row per feature (those rejected in at least one run: the
 #' most often rejected first, then by the size of their effect in the base
 #' run), a column per run (the base run first, then the runs of each
 #' setting, separated by vertical lines, with the setting named above).
@@ -618,16 +623,16 @@ da_term_covariate <- function (fit) {
 #' run has no result for it. A feature's name is bold when every run makes
 #' the same decision (`summary$passed`).
 #'
-#' **Traces.** For one setting, a line per feature (those rejected in the
+#' **Curves.** For one setting, a line per feature (those rejected in the
 #' base run, else in any run, the largest effects first) through its effect
 #' at each of the setting's values, with filled points where the run
 #' rejects it and hollow ones where it doesn't, and a dotted line at 0.
-#' Names are bold as in the tiles. Against `scale_sd`, this is the display of
+#' Names are bold as in the heatmap. Against `scale_sd`, this is the display of
 #' ALDEx2's `plotGamma()`. ANCOM has no effects to draw.
 #'
-#' @seealso [da_sensitivity()]
+#' @seealso [da_sensitivity()], [mieco_plots], [plot.mieco()]
 #'
-#' @export
+#' @name da_sensitivity_plots
 #' @examples
 #'     x <- rbind(
 #'       c( 20, 110, 100, 101, 100, 103, 104),
@@ -643,10 +648,14 @@ da_term_covariate <- function (fit) {
 #'       x, 'da_ttest', grp, pseudocounts = c(0.01, 0.1, 0.5, 1, 5),
 #'       zeros = TRUE, cpus = 1 )
 #'     plot(res)
-#'     plot(res, 'traces')
-#'
-plot.mieco_da_sensitivity <- function (
-    x, type = c('tiles', 'traces'), covariate = NULL, parameter = NULL,
+#'     plot_curve(res)
+NULL
+
+
+
+# The plots of da_sensitivity() results (?da_sensitivity_plots).
+plot_mieco_da_sensitivity <- function (
+    x, type = c('heatmap', 'curve'), covariate = NULL, parameter = NULL,
     n_features = 30, ...) {
 
   type <- match.arg(type)
@@ -685,8 +694,8 @@ plot.mieco_da_sensitivity <- function (
   args <- list(...)
   main <- da_sens_plot_title(x)
 
-  if (type == 'tiles') da_sens_plot_tiles(d, runs, summ, covariate, parameter, n, args, main, info)
-  else                 da_sens_plot_traces(d, runs, summ, covariate, parameter, n, args, main, info)
+  if (type == 'heatmap') da_sens_plot_tiles(d, runs, summ, covariate, parameter, n, args, main, info)
+  else                   da_sens_plot_traces(d, runs, summ, covariate, parameter, n, args, main, info)
 
   invisible(x)
 }
@@ -694,7 +703,7 @@ plot.mieco_da_sensitivity <- function (
 
 # "Sensitivity of ANCOM-BC2": the method's display name from DA_TESTS.
 da_sens_plot_title <- function (x) {
-  paste('Sensitivity of', da_method_name(attr(x, 'method', exact = TRUE)))
+  plot_title(x, paste('Sensitivity of', da_method_name(attr(x, 'method', exact = TRUE))))
 }
 
 
@@ -825,8 +834,8 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
   eff_name <- info$effect_name
   if (is.null(eff_name) || is.na(eff_name))
     stop_input(
-      'The "traces" plot draws effect sizes, and `',
-      info$method, '` gives none: use type = "tiles".' )
+      'plot_curve() draws effect sizes, and `',
+      info$method, '` gives none: use plot_heatmap().' )
 
   cols   <- c('pseudocount', 'zeros', 'scale_sd')
   varied <- cols[vapply(cols, function (p) any(!is.na(runs[[p]])), logical(1))]

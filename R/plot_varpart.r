@@ -2,23 +2,22 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-#' Plot a variation partitioning
+#' Plot of a Variation Partitioning
 #'
-#' A Venn diagram of [varpart()]'s result: a circle (or, for four sets, an
-#' ellipse) for each set of variables, with the adjusted \eqn{R^2} of each
-#' fraction in its region, and that of the residuals below.
+#' `plot()` of a [varpart()] result draws [plot_venn()]: a Venn diagram
+#' with a circle (or, for four sets, an ellipse) for each set of variables,
+#' the adjusted \eqn{R^2} of each fraction in its region, and that of the
+#' residuals below.
 #'
-#' @param x  The result of [varpart()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_venn()], after `x`:
 #'
-#' @param digits  The number of decimal places of the fractions. Default
-#'        `2`.
-#'
-#' @param col  The sets' colours, one per set. Defaults to
-#'        [grDevices::hcl.colors()]'s `"Dark 3"` palette.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub` or `cex`; and `caption`, which replaces the caption (what
-#'        the fractions are, and the number of samples).
+#' * `digits`: The number of decimal places of the fractions. Default `2`.
+#' * `col`: The sets' colours, one per set. Defaults to
+#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette.
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`
+#'   or `cex`; and `caption`, which replaces the caption (what the
+#'   fractions are, and the number of samples).
 #'
 #' @details
 #' The regions are all the same size, whatever their fractions: their values
@@ -31,7 +30,9 @@
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [varpart()], [mieco_plots]
+#'
+#' @name varpart_plots
 #' @examples
 #'     vp <- varpart(
 #'       iris[, 3:4], species = ~ Species, sepal = ~ Sepal.Length + Sepal.Width,
@@ -41,8 +42,12 @@
 #'     vp <- varpart(
 #'       iris[, 3:4], species = ~ Species, length = ~ Sepal.Length,
 #'       width = ~ Sepal.Width, data = iris, norm = 'hellinger' )
-#'     plot(vp)
-plot.mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
+#'     plot_venn(vp, digits = 3)
+NULL
+
+
+# Draws a varpart() result: plot_venn() (?varpart_plots).
+plot_mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
 
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
     stop_input('`digits` must be a number of at least 0.', arg = 'digits')
@@ -100,7 +105,7 @@ plot.mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
 
 # Draws the k sets of a Venn diagram laid out by venn_layout(): each shape
 # filled lightly in its colour, then the sets' names. Used by
-# plot.mieco_varpart() and plot.mieco_shared_features().
+# plot_mieco_varpart() and plot_mieco_shared_features().
 plot_venn_shapes <- function (lay, names, col) {
   tt <- seq(0, 2 * pi, length.out = 181)
   for (i in seq_len(nrow(lay$shapes))) {

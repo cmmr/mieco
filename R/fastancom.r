@@ -66,7 +66,9 @@
 #'        p-values are left out of the family. The decisions (`reject`)
 #'        don't use them.
 #'
-#' @return A data frame of class `c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame')` with
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("fastancom", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [fastancom_plots]) with
 #'   a row per feature and comparison, in the order of `counts`:
 #'
 #'   * `feature`: the feature's name, or its index as text.
@@ -100,7 +102,7 @@
 #'   columns: each feature's own log2 coefficients, fastANCOM's marginal
 #'   `beta`) and `mean` (each feature's mean log2 abundance). [plot()] draws
 #'   the \eqn{W} of the features, a volcano plot, an MA plot, a forest plot
-#'   or a rank plot ([plot.mieco_fastancom()]).
+#'   or a rank plot ([fastancom_plots]).
 #'
 #' @details
 #' **Log ratios from marginal models.** With \eqn{L_k = \log_2(x_k + c)}
@@ -239,6 +241,7 @@ fastancom <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     pseudocount = NULL, alpha = 0.05, detect_rate = 0.7, ref_rate = 0.05,
     p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('fastancom')
   groups <- da_term(formula, groups, term)
 
   fastancom_fit(environment())
@@ -404,7 +407,7 @@ fastancom_fit <- function (env) {
   attr(out, 'coef')        <- coef
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('fastancom', 'da', 'features'), base = 'data.frame')
 
   out
 }
@@ -495,41 +498,46 @@ fastancom_reject <- function (W, K, detect_rate) {
 
 
 
-#' Plot a fastANCOM Result
+#' Plots of fastANCOM Results
+#'
+#' `plot()` of a [fastancom()] result calls [plot_dotchart()] by default;
+#' [plot_volcano()], [plot_ma()], [plot_forest()] and [plot_rank()] are also
+#' available (see [da_plots] for what they share).
 #'
 #' Views of a [fastancom()] result for one comparison, with the features
 #' declared differentially abundant (`reject = TRUE`) highlighted:
 #'
-#' * `"w"` (the default): a dot chart of the features' \eqn{W}, those with
+#' * [plot_dotchart()]: a dot chart of the features' \eqn{W}, those with
 #'   the largest at the top, with a dashed line at the smallest \eqn{W}
 #'   that is rejected (the `cutoff` attribute).
-#' * `"volcano"`: the log2 fold change against the adjusted p-value.
-#' * `"ma"`: the log2 fold change against the mean log2 abundance.
-#' * `"forest"`: the log2 fold changes and their confidence intervals of
-#'   the `n_features` most significant features.
-#' * `"rank"`: every feature's log2 fold change, sorted.
+#' * [plot_volcano()]: the log2 fold change against the adjusted p-value.
+#' * [plot_ma()]: the log2 fold change against the mean log2 abundance.
+#' * [plot_forest()]: the log2 fold changes and their confidence intervals
+#'   of the `n_features` most significant features.
+#' * [plot_rank()]: every feature's log2 fold change, sorted.
 #'
-#' @param x  The result of [fastancom()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which comparison to plot, as named in the result's
-#'        `covariate` column. Defaults to the global test of the term of
-#'        interest when there is one, else to its first column.
+#' * `covariate`: Which comparison to plot, as named in the result's
+#'   `covariate` column. Defaults to the global test of the term of
+#'   interest when there is one, else to its first column.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_dotchart()]: how many features to show, those with the
+#'   largest \eqn{W}; for [plot_forest()], those with the smallest adjusted
+#'   p-values. Default `30`; `Inf` for all.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::dotchart()] ([plot_dotchart()]) or
+#'   [graphics::plot.default()], such as `main`, `sub`, `xlab` or `cex`.
 #'
-#' @param type  The plot: `"w"` (the default), `"volcano"`, `"ma"`,
-#'        `"forest"`, or `"rank"`. A global test has \eqn{W} but no log2
-#'        fold change, so only `"w"`.
-#'
-#' @param n_features  For `"w"`: how many features to show, those with the
-#'        largest \eqn{W}; for `"forest"`, those with the smallest adjusted
-#'        p-values. Default `30`; `Inf` for all.
-#'
-#' @inheritParams plot.mieco_linda
-#'
-#' @param ...  Passed on to [graphics::dotchart()] (`"w"`) or
-#'        [graphics::plot.default()], such as `main`, `sub`, `xlab` or
-#'        `cex`.
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @details
 #' Log fold changes are in log2, against the reference set (see
@@ -543,7 +551,9 @@ fastancom_reject <- function (W, K, detect_rate) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name fastancom_plots
 #' @examples
 #'     set.seed(1)
 #'     x <- matrix(rpois(20 * 40, 40), 20, 40)
@@ -552,12 +562,17 @@ fastancom_reject <- function (W, K, detect_rate) {
 #'     plot(res)
 #'     plot(res, type = 'volcano')
 #'     plot(res, type = 'forest', n_features = 10)
-plot.mieco_fastancom <- function (
-    x, covariate = NULL, type = c('w', 'volcano', 'ma', 'forest', 'rank'),
+NULL
+
+
+
+# The plots of fastancom() results (?fastancom_plots).
+plot_mieco_fastancom <- function (
+    x, covariate = NULL, type = c('dotchart', 'volcano', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('w', 'volcano', 'ma', 'forest', 'rank'))
+  type <- test_plot_type(type, c('dotchart', 'volcano', 'ma', 'forest', 'rank'))
 
   if (is.null(covariate)) {
     g <- attr(x, 'groups', exact = TRUE)
@@ -569,13 +584,13 @@ plot.mieco_fastancom <- function (
   r <- x[x$covariate == covariate, , drop = FALSE]
   D <- nrow(r)
 
-  if (type == 'w') {
+  if (type == 'dotchart') {
     rank_only(type, numerator, denominator)
     cut <- attr(x, 'cutoff', exact = TRUE)
     cut <- if (covariate %in% names(cut)) cut[[covariate]]
     plot_ranked(
       r$w, r$feature, r$reject, n_features, list(...),
-      main = paste('W of', da_method_name(attr(x, 'method', exact = TRUE))),
+      main = plot_title(x, paste('W of', da_method_name(attr(x, 'method', exact = TRUE)))),
       xlab = sprintf('W (of %d log ratios): %s', D - 1, covariate),
       xlim = c(0, max(D - 1, 1)),
       line = cut )
@@ -585,7 +600,7 @@ plot.mieco_fastancom <- function (
   if (!any(is.finite(r$log2_fc)))
     stop_input(
       '`covariate = "', covariate, '"` is a global test, with no log2 fold ',
-      'changes: use `type = "w"`, or a pairwise comparison.', arg = 'covariate' )
+      'changes: use plot_dotchart(), or a pairwise comparison.', arg = 'covariate' )
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))

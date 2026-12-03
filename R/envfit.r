@@ -92,8 +92,9 @@
 #'     sd(r2_perm)`, for that variable's column of `r2_perm`.
 #'
 #'   Row names are the variables' names, and for factor levels, the
-#'   variable's name pasted to the level's, as in `vegan::envfit()`. The
-#'   data frame has class `"mieco_envfit"`, only to mark what made it.
+#'   variable's name pasted to the level's, as in `vegan::envfit()`. It is
+#'   a mieco result (see [mieco]) of kind `envfit`, titled for `ord`, which
+#'   `plot()` draws with [plot_envfit()] (see [envfit_plots]).
 #'
 #'   Attributes: `r2_perm`, a matrix of the \eqn{r^2} of each permutation
 #'   (rows) for each variable (columns); and `n_perm`, the number of
@@ -185,6 +186,7 @@ envfit <- function (
     ord, data = NULL, counts = NULL, margin = 1L, norm = 'none',
     pseudocount = NULL, axes = NULL, na.rm = FALSE, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('envfit')
 
   validate_seed()
   validate_cpus()
@@ -289,11 +291,14 @@ envfit <- function (
   rownames(out) <- make.unique(as.character(rn))
   attr(out, 'r2_perm') <- r2_perm
   attr(out, 'n_perm')  <- pm$n_perm
-  class(out) <- c('mieco_envfit', 'data.frame')
 
-  # The title names the ordination (?mieco_display).
-  on_ <- display_title(ord)
-  set_display(out, title = if (is.null(on_)) 'Fitted variables' else paste('Fitted variables on', on_))
+  # The title names the ordination (?mieco); `norm` is what was done to
+  # `counts`.
+  on_ <- mieco_title(ord)
+  new_mieco(
+    out, 'envfit', base = 'data.frame',
+    title = if (is.null(on_)) 'Fitted variables' else paste('Fitted variables on', on_),
+    norm  = if (!is.null(counts) && !identical(tolower(norm), 'none')) match.arg(tolower(norm), NORM_NAMES) )
 }
 
 

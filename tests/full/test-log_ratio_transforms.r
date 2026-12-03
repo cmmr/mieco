@@ -169,8 +169,8 @@
     expect_identical(colnames(a), colnames(cm)[-k])
     expect_identical(attr(a, 'denominator'), colnames(cm)[[k]])
     expect_identical(attr(a, 'method'), 'alr')
-    expect_identical(alr(cm, colnames(cm)[[k]], pseudocount = 0.5), a)
-    expect_identical(alr(cm, seq_len(D) == k, pseudocount = 0.5), a)
+    expect_identical(no_mieco(alr(cm, colnames(cm)[[k]], pseudocount = 0.5)), no_mieco(a))
+    expect_identical(no_mieco(alr(cm, seq_len(D) == k, pseudocount = 0.5)), no_mieco(a))
     for (cpus in 2:max_cpus)
       expect_identical(alr(cm, k, pseudocount = 0.5, cpus = cpus), a)
     a2 <- alr(t(cm), k, margin = 2L, pseudocount = 0.5)
@@ -187,7 +187,7 @@
   # Zeros: the shared pseudocount rule.
   expect_warning(z <- ilr(cm), 'pseudocount = 0.5')
   expect_identical(attr(z, 'pseudocount'), 0.5)
-  expect_identical(z, ilr(cm, pseudocount = 0.5))
+  expect_identical(no_mieco(z), no_mieco(ilr(cm, pseudocount = 0.5)))
   expect_identical(attr(ilr(cm + 1), 'pseudocount'), 0)
   # A constant table is fine: every coordinate is 0.
   expect_true(all(alr(matrix(3, 2, 3), 1) == 0))

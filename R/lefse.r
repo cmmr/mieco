@@ -113,9 +113,10 @@
 #' @param seed  An integer seed for the jitter and the bootstrap subsamples.
 #'        The same `seed` gives the same scores, for any `cpus`.
 #'
-#' @return A data frame with a row per feature, in the order of `counts`
-#'   (with `taxonomy`, a row per clade: see **Clades**), of class
-#'   `c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')`, with columns:
+#' @return A mieco result (see [mieco]): a data frame with a row per
+#'   feature, in the order of `counts` (with `taxonomy`, a row per clade:
+#'   see **Clades**), of kind `c("lefse", "da", "features")` (see
+#'   [mieco_kinds]; its plots are described in [lefse_plots]), with columns:
 #'
 #'   * `feature`: the feature's name, or its index as text; with
 #'     `taxonomy`, the clade's names joined by `"|"`.
@@ -195,9 +196,10 @@
 #' nothing else is parsed (prefixes such as `"g__"` stay as written). The
 #' result has a row per clade, in the order of a walk of the clade tree
 #' (each clade before its children, children sorted by name), and
-#' `plot(x, type = 'circular')` draws LEfSe's cladogram with [tree_plot()]
-#' (or any other of its layouts). A result without `taxonomy` can be drawn
-#' on a phylogenetic tree of its features with `tree_plot(tree, values =
+#' [plot_tree()] draws LEfSe's cladogram (`plot_tree(x)`, or
+#' `plot(x, type = "tree")`; another layout with `layout =`, see
+#' [lefse_plots]). A result without `taxonomy` can be drawn
+#' on a phylogenetic tree of its features with `plot_tree(tree, values =
 #' x)`. The features themselves are not tested; to test each one
 #' too, add a last column of feature names.
 #'
@@ -305,7 +307,7 @@
 #'
 #' @seealso [da_test()], [da_wilcoxon()], [da_lm()], [da_sensitivity()],
 #'   [lda()] (a discriminant analysis of the samples, not LEfSe's score),
-#'   [plot.mieco_lefse()], [tree_plot()].
+#'   [lefse_plots], [plot_tree()].
 #'
 #' @export
 #' @examples
@@ -331,7 +333,7 @@
 #'       Genus  = paste0('G', 1:12) )
 #'     res <- lefse(x, grp, taxonomy = tax, cpus = 1)
 #'     res
-#'     plot(res, type = 'circular')
+#'     plot_tree(res)
 #'
 lefse <- function (
     counts, groups, data = NULL, subgroups = NULL, taxonomy = NULL,
@@ -340,6 +342,7 @@ lefse <- function (
     n_bootstraps = 30L, boot_fraction = 0.67, min_subgroup = 10L,
     one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'BH',
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('lefse')
 
   if (missing(groups)) groups <- NULL
   lefse_run(environment())$result
@@ -519,7 +522,9 @@ lefse_run <- function (env) {
     attr(out, 'ranks') <- attr(tax$tree, 'ranks', exact = TRUE)
   }
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(
+    out, c('lefse', 'da', 'features'), base = 'data.frame',
+    plots = if (is.null(tax)) 'bar' else c('bar', 'tree') )
 
   list(
     result   = out,
@@ -779,25 +784,38 @@ lefse_wilcoxon <- function (env, info, des, fi, total) {
 
 
 
-#' Plot a LEfSe result
+#' Plots of LEfSe Results
 #'
-#' LEfSe's bar chart of LDA scores: one horizontal bar per reported feature
-#' (`reject`), its length the feature's LDA score, coloured by the class
-#' it is enriched in.
+#' `plot()` of a [lefse()] result calls [plot_bar()] by default; a result
+#' run with `taxonomy` also has [plot_tree()], LEfSe's cladogram.
 #'
-#' @param x  The result of [lefse()].
+#' * [plot_bar()]: LEfSe's bar chart of LDA scores, one horizontal bar per
+#'   reported feature (`reject`), its length the feature's LDA score,
+#'   coloured by the class it is enriched in.
+#' * [plot_tree()]: the clade tree with LEfSe's overlays (see **LEfSe
+#'   overlays** in [plot_tree()]); the default `"circular"` layout is
+#'   LEfSe's cladogram. `plot(x, type = "tree")` and `plot_tree(x)` draw
+#'   the same.
 #'
-#' @param type  `'bar'` (the default) for the bar chart of LDA scores, or
-#'        any of [tree_plot()]'s types to draw the clade tree with LEfSe's
-#'        overlays, which needs a result run with `taxonomy`: `'circular'`
-#'        is LEfSe's cladogram (`...` goes to [tree_plot()]). To draw a
-#'        result on a phylogenetic tree, use `tree_plot(tree, values = x)`.
+#' To draw a result on a phylogenetic tree of its features, use
+#' `plot_tree(tree, values = x)`.
 #'
-#' @param n_features  How many reported features to show, those with the
-#'        largest scores. Default `Inf`: all of them.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `xlab`, `sub` or `xlim`; for a tree, to [tree_plot()].
+#' * `layout`: For [plot_tree()]: the layout of the tree, `"circular"` (the
+#'   default, LEfSe's cladogram), `"phylogram"`, `"cladogram"`,
+#'   `"slanted"`, `"dendrogram"`, `"radial"` or `"unrooted"` (see
+#'   [plot_tree()]). For a lefse() result the layout is `layout`, not
+#'   `type`: `plot()`'s `type` names the plot (`"bar"` or `"tree"`), and
+#'   [plot_tree()]'s own `type`, the layout of a plain tree, is an error
+#'   with a lefse() result.
+#' * `n_features`: For [plot_bar()]: how many reported features to show,
+#'   those with the largest scores. Default `Inf`: all of them.
+#' * `...`: For [plot_bar()], passed on to [graphics::plot.default()], such
+#'   as `main`, `xlab`, `sub` or `xlim`; for [plot_tree()], its arguments
+#'   `labels`, `node_labels`, `clade_labels`, `legend` and `col`, and
+#'   graphical parameters such as `main` or `sub`.
 #'
 #' @details
 #' As LEfSe draws it: with two classes, the first class's bars point left
@@ -809,23 +827,42 @@ lefse_wilcoxon <- function (env, info, des, fi, total) {
 #' With `taxonomy`, the bars are labelled with the clades' own names (with
 #' their full labels if two shown share a name).
 #'
-#' @return `x`, invisibly; for a tree, the layout that [tree_plot()]
-#'   returns, invisibly.
+#' @return `x`, invisibly; for [plot_tree()], the layout data frame that
+#'   [plot_tree()] returns, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()], [plot_tree()]
+#'
+#' @name lefse_plots
 #' @examples
 #'     set.seed(1)
 #'     x <- matrix(rpois(40 * 12, 50), 40, 12, dimnames = list(NULL, paste0('F', 1:12)))
 #'     x[21:40, 1:4] <- x[21:40, 1:4] * 4
 #'     x[1:20, 5:6]  <- x[1:20, 5:6] * 3
-#'     plot(lefse(x, rep(c('a', 'b'), each = 20), cpus = 1))
-plot.mieco_lefse <- function (
-    x, type = c('bar', 'phylogram', 'cladogram', 'slanted', 'dendrogram',
-                'circular', 'radial', 'unrooted'),
+#'     grp <- rep(c('a', 'b'), each = 20)
+#'     plot(lefse(x, grp, cpus = 1))
+#'
+#'     tax <- data.frame(
+#'       Phylum = rep(c('Firmicutes', 'Bacteroidetes'), each = 6),
+#'       Genus  = paste0('G', 1:12) )
+#'     res <- lefse(x, grp, taxonomy = tax, cpus = 1)
+#'     plot_tree(res)
+#'     plot(res, type = 'tree', layout = 'phylogram')
+NULL
+
+
+
+# The plots of lefse() results (?lefse_plots). The tree is drawn by
+# plot_tree()'s own drawer, tree_plot_draw(), with `layout` as its `type`.
+plot_mieco_lefse <- function (
+    x, type = c('bar', 'tree'),
+    layout = c('circular', 'phylogram', 'cladogram', 'slanted', 'dendrogram',
+               'radial', 'unrooted'),
     n_features = Inf, ... ) {
 
-  type <- match.arg(type)
-  if (type != 'bar') return (tree_plot(x, type = type, ...))
+  type <- test_plot_type(type, c('bar', 'tree'))
+  if (type == 'tree') return (tree_plot_draw(x, type = match.arg(layout), ...))
+  if (!missing(layout))
+    stop_input('`layout` is for plot_tree().', arg = 'layout')
 
   n   <- plot_count(n_features, 'n_features')
   grp <- attr(x, 'groups', exact = TRUE)
@@ -872,7 +909,7 @@ plot.mieco_lefse <- function (
     graphics::plot.default, c(list(0, 0), list(...)),
     list(
       type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(kk, 1) + 0.5),
-      main = paste('LDA scores of', da_method_name(attr(x, 'method', exact = TRUE))),
+      main = plot_title(x, paste('LDA scores of', da_method_name(attr(x, 'method', exact = TRUE)))),
       xlab = 'LDA score (log 10)', ylab = '', sub = sub, caption = cap ))
 
   if (kk) {

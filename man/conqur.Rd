@@ -106,7 +106,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 The corrected table: a dense numeric \code{matrix} of whole counts,
-of class \code{mieco_batch}, in the orientation of \code{counts}, with its
+a mieco result of kind \code{batch}, in the orientation of \code{counts}, with its
 names. Attributes:
 \describe{
 \item{\code{method}}{\code{"conqur"}.}
@@ -265,5 +265,6 @@ model selection theory. \emph{The Annals of Statistics}, 36, 1108–1126.
 }
 \seealso{
 \code{\link[=conqur_tune]{conqur_tune()}}; \code{\link[=batch_correct]{batch_correct()}}; \code{\link[=mmuphin]{mmuphin()}},
-\code{\link[=combat_seq]{combat_seq()}}; \code{\link[=plot.mieco_batch]{plot.mieco_batch()}}.
+\code{\link[=combat_seq]{combat_seq()}}; \link{batch_plots} (only \code{\link[=plot_means]{plot_means()}}: ConQuR
+estimates no batch effects).
 }

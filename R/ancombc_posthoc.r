@@ -76,7 +76,10 @@
 #'
 #' @inheritParams dirmult_ttest
 #'
-#' @return A data frame of class `c('mieco_ancombc_<test>', 'data.frame')`.
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `"ancombc_global"`, `"ancombc_pairwise"`, `"ancombc_dunnett"` or
+#'   `"ancombc_trend"` (see [mieco_kinds]), whose plots are described in
+#'   [ancombc_plots].
 #'
 #'   `ancombc_global()` and `ancombc_trend()`: one row per feature, with
 #'   `feature`, (`ancombc_trend()`: `pattern`, the pattern with the largest
@@ -190,6 +193,7 @@
 ancombc_global <- function (
     fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), cpus = n_cpus() ) {
+  mieco_begin('ancombc_global')
 
   ph  <- posthoc_setup(environment())
   st  <- posthoc_global_stats(ph)
@@ -214,6 +218,7 @@ ancombc_global <- function (
 ancombc_pairwise <- function (
     fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), cpus = n_cpus() ) {
+  mieco_begin('ancombc_pairwise')
 
   ph <- posthoc_setup(environment())
   k  <- ph$k
@@ -260,6 +265,7 @@ ancombc_dunnett <- function (
     fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), n_bootstraps = 100L, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('ancombc_dunnett')
 
   ancombc_dunnett_fit(environment(), null_draws = NULL)
 }
@@ -272,6 +278,7 @@ ancombc_trend <- function (
     fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), patterns = NULL, nodes = NULL,
     n_bootstraps = 100L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('ancombc_trend')
 
   ancombc_trend_fit(environment(), null_draws = NULL)
 }
@@ -424,7 +431,7 @@ ancombc_trend_fit <- function (env, null_draws) {
 posthoc_setup <- function (env, boot = FALSE) {
 
   fit <- env$fit
-  if (!inherits(fit, 'mieco_ancombc') || is.null(attr(fit, 'coef')) ||
+  if (!is_mieco(fit, 'ancombc') || is.null(attr(fit, 'coef')) ||
       is.null(attr(attr(fit, 'design'), 'xlevels')))
     stop_input('`fit` must be a result of ancombc() or ancombc2().', arg = 'fit')
 
@@ -611,7 +618,7 @@ posthoc_result <- function (out, ph, test) {
     attr(out, 'n_bootstraps') <- ph$n_bootstraps
     attr(out, 'seed')         <- ph$seed
   }
-  class(out) <- c(paste0('mieco_ancombc_', test), 'data.frame')
+  out <- new_mieco(out, paste0('ancombc_', test), base = 'data.frame')
   out
 }
 

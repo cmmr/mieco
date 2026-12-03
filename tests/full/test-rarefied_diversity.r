@@ -11,7 +11,7 @@
 
   # Attributes added by the rarefied functions, and the title.
   bare <- function (z) {
-    for (a in c('depth', 'dropped', 'sd', 'medoid', 'display', 'method'))
+    for (a in c('depth', 'dropped', 'sd', 'medoid', '.mieco', 'method'))
       attr(z, a) <- NULL
     z
   }
@@ -49,7 +49,11 @@
   expect_identical(attr(z, 'method'), 'bray')
   expect_identical(attr(z, 'depth'), dd)
   expect_identical(attr(z, 'dropped'), 'S13')
-  expect_identical(attr(z, 'display')$title, 'Bray-Curtis Dissimilarity (rarefied 1\u00d7)')
+  expect_identical(attr(z, '.mieco')$title, 'Bray-Curtis Dissimilarity (rarefied 1\u00d7)')
+  expect_identical(attr(z, '.mieco')$fn, 'beta_div_rarefied')
+  expect_identical(attr(z, '.mieco')$kind, 'dist')
+  expect_identical(class(z), c('mieco', 'dist'))
+  expect_identical(attr(z, '.mieco')$history[[1]]$args, list(metric = 'bray', depth = dd, times = 1, seed = 3))
 
   a   <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = 1, seed = 3))
   ref <- alpha_div(rarefy(x, dd, seed = 3, warn = FALSE), 'shannon')
@@ -57,9 +61,11 @@
   expect_identical(names(a), names(ref))
   expect_identical(attr(a, 'depth'), dd)
   expect_identical(attr(a, 'dropped'), 'S13')
-  expect_identical(attr(a, 'display')$title, 'Shannon Diversity Index (rarefied 1\u00d7)')
+  expect_identical(attr(a, '.mieco')$title, 'Shannon Diversity Index (rarefied 1\u00d7)')
   expect_identical(attr(a, 'method'), 'shannon')
-  expect_true(inherits(a, 'mieco_alpha'))
+  expect_true(is_mieco(a, 'alpha'))
+  expect_identical(attr(a, '.mieco')$fn, 'alpha_div_rarefied')
+  expect_identical(names(attributes(a)), c('names', 'depth', 'dropped', 'method', 'class', '.mieco'))
 
 
   # ----------------------------------------------------------------------
@@ -77,13 +83,13 @@
     expect_identical(attr(z, 'method'), m, info = m)
     M <- as_cols(ds)
     s <- attr(z, 'sd')
-    expect_inherits(s, 'mieco_dist')
+    expect_true(is_mieco(s, 'dist') && inherits(s, 'dist'))
     expect_true(rel_diff(as.vector(s), apply(M, 1, sd)) < 1e-12, info = m)
     expect_identical(attr(s, 'Labels'), attr(z, 'Labels'))
     expect_null(attr(s, 'method'))
     expect_identical(
-      attr(s, 'display')$title,
-      paste('SD of', attr(z, 'display')$title) )
+      attr(s, '.mieco')$title,
+      paste('SD of', attr(z, '.mieco')$title) )
   }
 
   # Weighted UniFrac, with a tree (helper.r's 4 x 5 table: depth 13).
@@ -124,6 +130,14 @@
     which.min(sums)
   }
 
+  # Without the mieco attribute (its fn and history name the function
+  # called), and the same of the sd.
+  nm <- function (d) {
+    d <- no_mieco(d)
+    if (!is.null(attr(d, 'sd'))) attr(d, 'sd') <- no_mieco(attr(d, 'sd'))
+    d
+  }
+
   fit <- function (average, budget = 256 * 2^20, metric = 'bray', ...) {
     args <- list(
       counts = x, metric = metric, depth = dd, times = k, average = average,
@@ -157,11 +171,11 @@
 
   # The exported function gives the same.
   expect_identical(
-    suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'MEDI', sd = TRUE)),
-    fit('median') )
+    nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'MEDI', sd = TRUE))),
+    nm(fit('median')) )
   expect_identical(
-    suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'medo', sd = TRUE)),
-    fit('medoid') )
+    nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'medo', sd = TRUE))),
+    nm(fit('medoid')) )
 
   # Alpha median.
   a <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = k, seed = 5L, average = 'median'))
@@ -211,13 +225,13 @@
   # ----------------------------------------------------------------------
 
   z <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = 3))
-  expect_identical(attr(z, 'display')$title, 'Bray-Curtis Dissimilarity (rarefied 3\u00d7)')
+  expect_identical(attr(z, '.mieco')$title, 'Bray-Curtis Dissimilarity (rarefied 3\u00d7)')
   expect_identical(
-    attr(pcoa(z), 'display')$title,
+    attr(pcoa(z), '.mieco')$title,
     'Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 3\u00d7)' )
   grp <- rep(c('a', 'b'), length.out = sum(ok))
   expect_identical(
-    attr(permanova(z, grp, permutations = 9), 'display')$title,
+    attr(permanova(z, grp, permutations = 9), '.mieco')$title,
     'Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity (rarefied 3\u00d7)' )
   pdf(NULL)
   expect_silent(plot(z))
@@ -257,7 +271,8 @@
   expect_identical(as.matrix(zc), as.matrix(zs)[o, o])
   expect_identical(as.matrix(attr(zc, 'sd')), as.matrix(attr(zs, 'sd'))[o, o])
   expect_identical(attr(attr(zc, 'sd'), 'order'), o)
-  expect_identical(attr(zc, 'display')$clust, 'average')
+  expect_identical(attr(zc, '.mieco')$clust, 'average')
+  expect_identical(attr(attr(zc, 'sd'), '.mieco')$clust, 'average')
 
   # norm, applied after each rarefaction.
   ds <- lapply(rarefy(x, dd, seed = 5L, times = k, warn = FALSE), beta_div, 'manhattan', norm = 'percent')
@@ -270,19 +285,19 @@
     dgT  = function (m) as(m, 'TsparseMatrix'),
     slam = slam::as.simple_triplet_matrix )
   for (avg in c('mean', 'median', 'medoid')) {
-    zb <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE))
-    ab <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = k, seed = 5L, average = if (avg == 'medoid') 'mean' else avg))
+    zb <- nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE)))
+    ab <- nm(suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = k, seed = 5L, average = if (avg == 'medoid') 'mean' else avg)))
     expect_identical(
-      suppressWarnings(beta_div_rarefied(t(x), 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE, margin = 2)),
+      nm(suppressWarnings(beta_div_rarefied(t(x), 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE, margin = 2))),
       zb, info = avg )
     for (cl in names(classes)) {
       for (margin in 1:2) {
         m <- classes[[cl]](if (margin == 1L) x else t(x))
         expect_identical(
-          suppressWarnings(beta_div_rarefied(m, 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE, margin = margin)),
+          nm(suppressWarnings(beta_div_rarefied(m, 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE, margin = margin))),
           zb, info = paste(cl, margin, avg) )
         expect_identical(
-          suppressWarnings(alpha_div_rarefied(m, 'shannon', depth = dd, times = k, seed = 5L, average = if (avg == 'medoid') 'mean' else avg, margin = margin)),
+          nm(suppressWarnings(alpha_div_rarefied(m, 'shannon', depth = dd, times = k, seed = 5L, average = if (avg == 'medoid') 'mean' else avg, margin = margin))),
           ab, info = paste(cl, margin, avg) )
       }
     }
@@ -291,11 +306,11 @@
   # An rbiom-like object with its tree embedded (samples in columns).
   rb <- structure(list(counts = as(t(counts), 'CsparseMatrix'), tree = tree), class = 'rbiom')
   expect_identical(
-    beta_div_rarefied(rb, 'unweighted_unifrac', depth = 13, times = k, seed = 1L),
-    beta_div_rarefied(counts, 'unweighted_unifrac', depth = 13, times = k, seed = 1L, tree = tree) )
+    no_mieco(beta_div_rarefied(rb, 'unweighted_unifrac', depth = 13, times = k, seed = 1L)),
+    no_mieco(beta_div_rarefied(counts, 'unweighted_unifrac', depth = 13, times = k, seed = 1L, tree = tree)) )
   expect_identical(
-    alpha_div_rarefied(rb, 'faith', depth = 13, times = k, seed = 1L),
-    alpha_div_rarefied(counts, 'faith', depth = 13, times = k, seed = 1L, tree = tree) )
+    no_mieco(alpha_div_rarefied(rb, 'faith', depth = 13, times = k, seed = 1L)),
+    no_mieco(alpha_div_rarefied(counts, 'faith', depth = 13, times = k, seed = 1L, tree = tree)) )
 
   # Unnamed samples: dropped are positions.
   xu <- unname(x)

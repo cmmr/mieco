@@ -92,8 +92,8 @@ gives the same orders for any \code{cpus}, and
 \code{\link[=species_pool_accumulation]{species_pool_accumulation()}} uses the same orders. Default: \code{0}.}
 }
 \value{
-\code{species_pool()}: a data frame of class
-\code{c("mieco_species_pool", "data.frame")}, one row per group (or one
+\code{species_pool()}: a data frame, a mieco result (see \link{mieco}) of
+kind \code{species_pool}, one row per group (or one
 row): \code{group} (only with \code{groups}), \code{n_sites} (\eqn{N}, counting
 samples with no features), \code{observed}, \code{chao2}, \code{chao2_se},
 \code{chao2_lower}, \code{chao2_upper}, \code{jack1}, \code{jack1_se}, \code{jack2}, \code{boot},
@@ -101,8 +101,8 @@ samples with no features), \code{observed}, \code{chao2}, \code{chao2_se},
 \code{NA} for a group of one sample, with a warning. Attributes:
 \code{conf_level}, \code{small_sample}, \code{bias_corrected}, \code{cutoff}.
 
-\code{species_pool_accumulation()}: a data frame of class
-\code{c("mieco_species_pool_accumulation", "data.frame")}, one row per
+\code{species_pool_accumulation()}: a data frame, a mieco result of
+kind \code{species_pool_accumulation} that \code{\link[=plot_curve]{plot_curve()}} draws, one row per
 group (if any), estimator and number of samples: \code{group} (only with
 \code{groups}), \code{estimator} (a factor: \code{observed}, \code{chao2}, \code{jack1}, \code{jack2},
 \code{boot}, \code{ice}; or with \code{abundance = TRUE}, \code{observed}, \code{chao1}, \code{ace}),
@@ -256,6 +256,6 @@ Smith, E. P., & van Belle, G. (1984). Nonparametric estimation of species
 richness. \emph{Biometrics}, 40, 119--129. \doi{10.2307/2530750}
 }
 \seealso{
-\code{\link[=species_accumulation]{species_accumulation()}}, \code{\link[=plot.mieco_species_accumulation]{plot.mieco_species_accumulation()}},
+\code{\link[=species_accumulation]{species_accumulation()}}, \link{species_accumulation_plots},
 \code{\link[=chao1]{chao1()}}, \code{\link[=ace]{ace()}}, \code{\link[=hill_extrapolation]{hill_extrapolation()}}
 }

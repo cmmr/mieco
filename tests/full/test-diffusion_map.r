@@ -140,10 +140,10 @@
   d   <- bray(m)
   x   <- diffusion_map(d, cpus = 1)
 
-  expect_identical(class(x), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(x), c('mieco', 'matrix', 'array'))
   expect_true(is.double(x))
   expect_identical(
-    names(attributes(no_display(x))),
+    names(attributes(no_mieco(x))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'kernel', 'epsilon', 'alpha',
       't', 'n_neighbors', 'components', 'membership', 'class') )
   expect_identical(dimnames(x), list(attr(d, 'Labels'), c('DC1', 'DC2', 'DC3')))
@@ -155,7 +155,7 @@
   expect_identical(attr(x, 'n_neighbors'), 15L)
   expect_identical(attr(x, 'components'), 1L)
   expect_identical(attr(x, 'membership'), setNames(rep(1L, 80), attr(d, 'Labels')))
-  expect_identical(attr(x, 'display')$title, 'Diffusion Map of Bray-Curtis Dissimilarity')
+  expect_identical(attr(x, '.mieco')$title, 'Diffusion Map of Bray-Curtis Dissimilarity')
   expect_identical(ord_flip(vals(x)), vals(x))
 
   # epsilon is a power of 2.
@@ -174,7 +174,7 @@
   expect_identical(match_dist_ord('diffusion')$id, 'diffusion_map')
 
   # A symmetric matrix gives the same result as a dist.
-  expect_identical(no_display(diffusion_map(as.matrix(d), cpus = 1)), no_display(x))
+  expect_identical(no_mieco(diffusion_map(as.matrix(d), cpus = 1)), no_mieco(x))
 
   # Plots, with the title.
   grDevices::pdf(NULL)
@@ -242,7 +242,7 @@
   expect_identical(attr(xa, 'epsilon'), NA_real_)
   xu <- diffusion_map(d, kernel = 'umap', cpus = 1)
   expect_identical(attr(xu, 'kernel'), 'umap')
-  expect_identical(diffusion_map(d, kernel = 'ad', alpha = 1, cpus = 1), xa)
+  expect_identical(no_mieco(diffusion_map(d, kernel = 'ad', alpha = 1, cpus = 1)), no_mieco(xa))
 
 
 

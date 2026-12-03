@@ -107,15 +107,15 @@
     expect_identical(lefse(x, grp, subgroups = sg, cpus = cp), r1, info = cp)
   expect_identical(lefse(Matrix::Matrix(x, sparse = TRUE), grp, subgroups = sg, cpus = 2L), r1)
   expect_identical(lefse(slam::as.simple_triplet_matrix(x), grp, subgroups = sg, cpus = 2L), r1)
-  expect_identical(lefse(t(x), grp, subgroups = sg, margin = 2L, cpus = 2L), r1)
+  expect_identical(no_mieco(lefse(t(x), grp, subgroups = sg, margin = 2L, cpus = 2L)), no_mieco(r1))
   meta <- data.frame(g = grp, s = sg)
-  expect_identical(lefse(x, 'g', meta, subgroups = 's', cpus = 2L), r1)
+  expect_identical(no_mieco(lefse(x, 'g', meta, subgroups = 's', cpus = 2L)), no_mieco(r1))
   # `data` matched by row name; `subgroups` a factor, in the rows' order.
   xr <- x; rownames(xr) <- paste0('S', seq_len(nrow(x)))
   mr <- meta[nrow(meta):1, ]; rownames(mr) <- rev(rownames(xr))
-  expect_identical(lefse(xr, 'g', mr, subgroups = factor(mr$s), cpus = 2L), r1)
-  expect_identical(da_test(x, 'lefse', 'g', meta, subgroups = 's', cpus = 2L), r1)
-  expect_identical(da_test(x, 'LEfSe', formula = ~ g, data = meta, subgroups = 's', cpus = 2L), r1)
+  expect_identical(no_mieco(lefse(xr, 'g', mr, subgroups = factor(mr$s), cpus = 2L)), no_mieco(r1))
+  expect_identical(no_mieco(da_test(x, 'lefse', 'g', meta, subgroups = 's', cpus = 2L)), no_mieco(r1))
+  expect_identical(no_mieco(da_test(x, 'LEfSe', formula = ~ g, data = meta, subgroups = 's', cpus = 2L)), no_mieco(r1))
   expect_identical(match_da_test('lefser')$id, 'lefse')
   expect_identical(match_da_test('LEfSe')$id, 'lefse')
   info <- list_da_tests()[list_da_tests()$id == 'lefse', ]
@@ -216,7 +216,7 @@
   # A class with one sample.
   g1 <- c('a', rep('b', 15))
   r <- lefse(y, g1, p_adjust = 'none', cpus = 2L)
-  expect_true(inherits(r, 'mieco_lefse') && !anyNA(r$reject))
+  expect_true(is_mieco(r, 'lefse') && !anyNA(r$reject))
 
   # A negative threshold reports every feature that passed both tests.
   r <- lefse(y, g, lda_threshold = -1, cpus = 1L)
@@ -278,7 +278,8 @@
   expect_identical(attr(r, 'log_base'), NA_real_)
   expect_identical(attr(r, 'p_adjust'), 'BH')
   expect_identical(dim(attr(r, 'means')), c(2L, ncol(x)))
-  expect_identical(class(r), c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r, 'kind'), c('lefse', 'da', 'features'))
 
   out <- utils::capture.output(print(r))
   expect_true(any(grepl('LEfSe: a vs b', out, fixed = TRUE)))

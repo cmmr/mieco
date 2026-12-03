@@ -133,7 +133,8 @@
 #'        no cross-validation, as q2's fit; the held-out samples measure the
 #'        accuracy) and `keep_forest`.
 #'
-#' @return A list of class `mieco_feature_volatility`:
+#' @return A list, a mieco result of kind `feature_volatility` (see
+#' [mieco]):
 #'
 #' \describe{
 #'   \item{`features`}{A data frame of the `n_features` most important
@@ -177,8 +178,9 @@
 #' }
 #'
 #' Attributes `conf_level` and `n_bootstraps` describe the intervals, and
-#' `test_size` the held-out samples. Its title (see [mieco_display]) is
-#' "Feature Volatility".
+#' `test_size` the held-out samples. Its title (see [mieco]) is "Feature
+#' Volatility". `plot()` draws the volatility chart of a feature
+#' ([plot_volatility()]; see [feature_volatility_plots]).
 #'
 #' @details
 #' **The pipeline**, as q2's:
@@ -243,7 +245,7 @@
 #' Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
 #' \doi{10.1023/A:1010933404324}
 #'
-#' @seealso [plot.mieco_feature_volatility()], [random_forest()],
+#' @seealso [feature_volatility_plots], [random_forest()],
 #'   [volatility()]
 #'
 #' @family longitudinal
@@ -269,6 +271,7 @@ feature_volatility <- function (
     margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
     conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ... ) {
+  mieco_begin('feature_volatility')
 
   if (missing(subjects)) subjects <- NULL
   if (missing(states))   states   <- NULL
@@ -497,13 +500,13 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
 
   res <- structure(
     res,
-    class       = 'mieco_feature_volatility',
+    class       = 'mieco', .mieco = mieco_stamp('feature_volatility', norm = norm_arg_id(rf$norm)),
     method      = 'feature_volatility',
     conf_level  = conf_level,
     n_bootstraps = n_bootstraps,
     test_size   = test_size )
 
-  set_display(
+  set_mieco(
     res, title = 'Feature Volatility', xlab = md$states_col,
     legend = if (!is.null(g)) g$col )
 }
@@ -575,30 +578,37 @@ fv_stats <- function (rel, st) {
 
 
 
-#' Plot a Feature Volatility Result
+#' Plots of a Feature Volatility Result
 #'
-#' The importances of the most important features as bars, beside the
-#' volatility chart of one of them (as [volatility()]'s `plot()`): its
-#' relative abundance over time, each group's mean with a bootstrap
-#' interval, each subject's trajectory, and the global mean and control
-#' limits.
+#' `plot()` of a [feature_volatility()] result draws [plot_volatility()]:
+#' the importances of the most important features as bars, beside the
+#' volatility chart of one of them (as for a [volatility()] result; see
+#' [longitudinal_plots]): its relative abundance over time, each group's
+#' mean with a bootstrap interval, each subject's trajectory, and the
+#' global mean and control limits.
 #'
-#' @inheritParams plot_longitudinal
+#' @section Arguments:
+#' Given to `plot()` or to [plot_volatility()], after `x`:
 #'
-#' @param x  A [feature_volatility()] result.
-#'
-#' @param feature  The feature to chart: its name, or its rank (`1`, the
-#'        default, is the most important).
-#'
-#' @param n_bars  How many of the most important features to draw as bars.
-#'        Default: `20`.
-#'
-#' @param ...  Passed to [graphics::plot.default()] for the chart, such as
-#'        `main`, `xlab`, `ylab` or `ylim`.
+#' * `feature`: the feature to chart: its name, or its rank (`1`, the
+#'   default, is the most important).
+#' * `n_bars`: how many of the most important features to draw as bars.
+#'   Default: `20`.
+#' * `spaghetti`: draw each subject's trajectory. Default: `TRUE`.
+#' * `limits`: draw the global mean and control limits. Default: `TRUE`.
+#' * `legend`: where to put the legend of groups (a keyword of
+#'   [graphics::legend()], such as `"topright"`), or `NULL` for none. Only
+#'   drawn for two or more groups.
+#' * `col`: the groups' colours. Default: [grDevices::hcl.colors()]'s
+#'   "Dark 3" palette.
+#' * `...`: passed to [graphics::plot.default()] for the chart, such as
+#'   `main`, `xlab`, `ylab` or `ylim`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [feature_volatility()], [mieco_plots]
+#'
+#' @name feature_volatility_plots
 #' @examples
 #'     meta <- data.frame(
 #'       subject = rep(sprintf('s%d', 1:8), each = 4),
@@ -611,7 +621,11 @@ fv_stats <- function (rel, st) {
 #'
 #'     plot(fv)
 #'     plot(fv, feature = fv$features$feature[[1]], spaghetti = FALSE, limits = FALSE)
-plot.mieco_feature_volatility <- function (
+NULL
+
+
+# Draws a feature_volatility() result (see ?feature_volatility_plots).
+plot_mieco_feature_volatility <- function (
     x, feature = 1L, n_bars = 20L, spaghetti = TRUE, limits = TRUE,
     legend = 'topright', col = NULL, ... ) {
 
@@ -652,12 +666,12 @@ plot.mieco_feature_volatility <- function (
   }
   vol <- structure(
     list(means = m, global = global, trajectories = tr),
-    class = 'mieco_volatility',
+    class = 'mieco', .mieco = mieco_stamp('volatility', step = list()),
     conf_level = attr(x, 'conf_level', exact = TRUE),
     n_bootstraps = attr(x, 'n_bootstraps', exact = TRUE) )
-  vol <- set_display(
+  vol <- set_mieco(
     vol, title = fname, ylab = 'Relative abundance',
-    xlab = get_display(x, 'xlab'), legend = get_display(x, 'legend') )
+    xlab = get_mieco(x, 'xlab'), legend = get_mieco(x, 'legend') )
 
   old <- graphics::par(c('mfrow', 'mai'))
   on.exit({
@@ -688,15 +702,14 @@ plot.mieco_feature_volatility <- function (
 
   # The chart.
   graphics::par(mai = old$mai)
-  plot.mieco_volatility(vol, spaghetti = spaghetti, limits = limits, legend = legend,
+  plot_mieco_volatility(vol, spaghetti = spaghetti, limits = limits, legend = legend,
                           col = col, ...)
 
   invisible(x)
 }
 
 
-#' @export
-print.mieco_feature_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_feature_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   fo   <- x$forest
   pf   <- x$performance

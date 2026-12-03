@@ -104,14 +104,14 @@
 
   res <- anosim(d, 'trt', meta, permutations = 99, cpus = 1)
 
-  expect_inherits(res, 'mieco_anosim')
-  expect_inherits(res, 'mieco_test')
+  expect_true(is_mieco(res, 'anosim'))
+  expect_true(is_mieco(res, 'test'))
   expect_identical(names(res), c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'ranks', 'pairwise', 'p_adjust', 'permutation'))
   expect_identical(names(res$statistic), 'R')
   expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
   expect_identical(length(attr(res, 'r_perm')), 99L)
-  expect_identical(attr(res, 'display')$title, 'Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity')
+  expect_identical(attr(res, '.mieco')$title, 'Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity')
   expect_identical(names(res$ranks), c('pairs', 'mean_rank'))
   expect_true(res$p_value >= 1 / 100)
   expect_equal(res$z, (res$statistic[['R']] - mean(attr(res, 'r_perm'))) / stats::sd(attr(res, 'r_perm')))
@@ -179,8 +179,8 @@
   expect_identical(res$p_value, 1)
   expect_identical(attr(res, 'r_perm'), rep(res$statistic[['R']], 99))
   expect_identical(
-    anosim(d, 'trt', meta, permutations = 19, strata = 'block', cpus = 1),
-    anosim(d, meta$trt, permutations = 19, strata = meta$block, cpus = 1) )
+    no_mieco(anosim(d, 'trt', meta, permutations = 19, strata = 'block', cpus = 1)),
+    no_mieco(anosim(d, meta$trt, permutations = 19, strata = meta$block, cpus = 1)) )
 
   expect_error(anosim(d, meta$trt, permutations = ex$perms, strata = meta$block), 'not both')
   expect_error(anosim(d, meta$trt, strata = 1:3), 'strata')
@@ -195,15 +195,15 @@
 
   # A column of `data`, matched by name ...
   shuffled <- meta[rev(seq_len(n)), ]
-  expect_identical(anosim(d, 'trt', shuffled, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(anosim(d, 'trt', shuffled, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # ... or by position, without row names.
   unnamed <- meta
   rownames(unnamed) <- NULL
-  expect_identical(anosim(d, 'trt', unnamed, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(anosim(d, 'trt', unnamed, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # A vector parallel to the rows of `data`.
-  expect_identical(anosim(d, shuffled$trt, shuffled, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(anosim(d, shuffled$trt, shuffled, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # A named vector, matched by name; character, logical and numeric groups.
   expect_identical(anosim(d, setNames(meta$trt, rownames(meta))[n:1], permutations = 19, cpus = 1), ref)
@@ -214,7 +214,7 @@
     anosim(d, meta$site, permutations = 19, cpus = 1)$statistic[['R']] )
 
   # A symmetric matrix works like a dist; a data matrix like a data frame.
-  expect_identical(no_display(anosim(as.matrix(d), meta$trt, permutations = 19, cpus = 1)), no_display(ref))
+  expect_identical(no_mieco(anosim(as.matrix(d), meta$trt, permutations = 19, cpus = 1)), no_mieco(ref))
   mm <- as.matrix(meta[c('trt', 'site')])
   expect_identical(anosim(d, 'site', mm, permutations = 19, cpus = 1)$statistic[['R']], anosim(d, meta$site, permutations = 0)$statistic[['R']])
 
@@ -227,7 +227,7 @@
   res <- anosim(d, 'trt', extra, permutations = 19, cpus = 1)
   expect_identical(rownames(res$ranks), c('Between', levels(meta$trt)))
   extra$trt[nrow(extra)] <- 'only_x'
-  expect_identical(anosim(d, 'trt', extra, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(anosim(d, 'trt', extra, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # Many groups don't make a big model matrix.
   pairs2 <- rep(seq_len(n / 2), each = 2)
@@ -271,5 +271,15 @@
   # Two samples in one group, one in another.
   tiny <- stats::dist(c(0, 1, 5))
   expect_equal(anosim(tiny, c(1, 1, 2), permutations = 0)$statistic[['R']], 1)
+
+
+  # The result as mieco records it. ====
+
+  r9  <- anosim(bray(ex$counts), 'trt', ex$meta, permutations = 9, cpus = 1)
+  inf <- attr(r9, '.mieco')
+  expect_identical(inf$fn, 'anosim')
+  expect_identical(inf$kind, c('anosim', 'test'))
+  expect_identical(inf$plots, 'null')
+  expect_identical(vapply(inf$history, `[[`, '', 'fn'), c('bray', 'anosim'))
 
 #})

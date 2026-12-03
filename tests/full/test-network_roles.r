@@ -411,7 +411,7 @@
 
   # Sparse counts and samples in columns.
   r3 <- assoc_network_robustness(net, t(cnt), margin = 2L, n_draws = 30, cpus = 1)
-  expect_identical(r3, ra)
+  expect_identical(no_mieco(r3), no_mieco(ra))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(cnt, sparse = TRUE)
     expect_identical(assoc_network_robustness(net, sp, n_draws = 30), ra)
@@ -525,7 +525,7 @@
   expect_identical(assoc_cohesion(cs$counts, n_draws = 25, null_model = 'row_shuffle', cpus = 4), c1)
   c1 <- assoc_cohesion(cs$counts, n_draws = 25, cpus = 1)
   expect_identical(assoc_cohesion(cs$counts, n_draws = 25, cpus = 4), c1)
-  expect_identical(assoc_cohesion(t(cs$counts), n_draws = 25, margin = 2L), c1)
+  expect_identical(no_mieco(assoc_cohesion(t(cs$counts), n_draws = 25, margin = 2L)), no_mieco(c1))
   expect_false(identical(assoc_cohesion(cs$counts, n_draws = 25, seed = 1L), c1))
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(assoc_cohesion(Matrix::Matrix(cs$counts, sparse = TRUE), n_draws = 25), c1)
@@ -584,7 +584,7 @@
   expect_warning(assoc_cohesion(cnt, x = cs$R[-(2:3), -(2:3)], persistence = cs$persistence),
                  '2 features of `counts` are missing from `x` and were dropped')
   se <- suppressWarnings(spiec_easi_mb(cnt, n_lambdas = 5L, n_subsamples = 4L, cpus = 1))
-  expect_true(inherits(assoc_cohesion(cnt, x = se), 'mieco_cohesion'))
+  expect_true(is_mieco(assoc_cohesion(cnt, x = se), 'cohesion'))
 
   # Arguments.
   expect_error(assoc_cohesion(cnt, x = vlr(cnt)), 'a dissimilarity')
@@ -611,9 +611,25 @@
   v   <- assoc_network_vulnerability(net)
   rob <- assoc_network_robustness(net, counts, n_draws = 10)
   coh <- assoc_cohesion(counts, n_draws = 10)
-  expect_identical(attr(v, 'display')$title, 'Vulnerability of Association Network of SparCC Correlation')
-  expect_identical(attr(rob, 'display')$title, 'Robustness of Association Network of SparCC Correlation')
-  expect_identical(attr(coh, 'display')$title, 'Cohesion')
+  expect_identical(attr(v, '.mieco')$title, 'Vulnerability of Association Network of SparCC Correlation')
+  expect_identical(attr(rob, '.mieco')$title, 'Robustness of Association Network of SparCC Correlation')
+  expect_identical(attr(coh, '.mieco')$title, 'Cohesion')
+  # Kinds, plots and history.
+  expect_identical(attr(v, '.mieco')$kind, 'network_vulnerability')
+  expect_identical(attr(v, '.mieco')$plots, 'dotchart')
+  expect_identical(attr(rob, '.mieco')$kind, 'network_robustness')
+  expect_identical(attr(rob, '.mieco')$plots, 'curve')
+  expect_identical(attr(coh, '.mieco')$kind, 'cohesion')
+  expect_identical(attr(coh, '.mieco')$plots, 'scatter')
+  expect_identical(attr(coh, '.mieco')$fn, 'assoc_cohesion')
+  expect_identical(attr(coh, '.mieco')$history[[1]]$args, list(n_draws = 10))
+  expect_identical(
+    vapply(attr(rob, '.mieco')$history, `[[`, '', 'fn'),
+    c('sparcc', 'assoc_network', 'assoc_network_robustness') )
+  expect_identical(attr(rob, '.mieco')$history[[3]]$args, list(n_draws = 10))
+  expect_identical(
+    vapply(attr(v, '.mieco')$history, `[[`, '', 'fn'),
+    c('sparcc', 'assoc_network', 'assoc_network_vulnerability') )
 
   out <- capture.output(print(net))
   expect_true(any(grepl('^Zi-Pi roles: [0-9]+ peripheral, [0-9]+ connector', out)))
@@ -644,18 +660,23 @@
     identical(vv$value, x) && !vv$visible
   }
   grDevices::pdf(NULL)
-  expect_true(drawn(net, type = 'roles'))
-  expect_true(drawn(net, type = 'roles', labels = FALSE, legend = NULL))
-  expect_true(drawn(net, 'roles', legend = 'topleft', main = 'x'))
+  expect_true(drawn(net, type = 'scatter'))
+  expect_true(drawn(net, type = 'scatter', labels = FALSE, legend = NULL))
+  expect_true(drawn(net, 'scatter', legend = 'topleft', main = 'x'))
   expect_true(drawn(net, type = 'network'))
   expect_true(drawn(graph_net(18, c(rep(1, 8), rep(10, 8), 2), c(2:9, 11:18, 11), role_cutoffs = c(0.5, 0.3)),
-                    type = 'roles'))
+                    type = 'scatter'))
   expect_true(drawn(assoc_network_robustness(net, counts, n_draws = 3, natural_connectivity = FALSE),
                     which = 'natural_connectivity'))
-  expect_true(drawn(bare(coh)))
+  # Rows subset with `[` keep the class but not what plot() needs.
+  expect_error(plot(bare(coh)), 'no plot')
   expect_true(drawn(v))
   expect_true(drawn(v, n_features = 3, main = 'x', col = 'blue'))
   expect_true(drawn(rob))
+  # The merged plot functions.
+  expect_identical(plot_curve(rob), rob)
+  expect_identical(plot_dotchart(v), v)
+  expect_identical(plot_scatter(net), net)
   expect_true(drawn(rob, which = 'surviving'))
   expect_true(drawn(rob, which = c('lcc_fraction', 'natural_connectivity'), main = 'x', col = 'blue'))
   expect_true(drawn(assoc_network_robustness(net, counts, removal = 'degree')))
@@ -693,13 +714,16 @@
   h  <- heads(coh)
   expect_true(sprintf('%d features', nrow(attr(coh, 'connectedness'))) %in% h$caption)
   expect_false(any(grepl('features', h$sub)))
-  expect_error(plot(net, type = 'x'), '`type` must be')
-  expect_error(plot(assoc_network(sparcc(counts, n_draws = 5, cpus = 1), clusters = 'none'), type = 'roles'),
-               'has no Zi-Pi roles')
+  expect_error(plot_mieco_network(net, type = 'x'), '`type` must be')
+  nn <- assoc_network(sparcc(counts, n_draws = 5, cpus = 1), clusters = 'none')
+  expect_error(plot_scatter(nn), 'cannot draw')
+  expect_error(plot_mieco_network(nn, type = 'scatter'), 'has no Zi-Pi roles')
   expect_error(plot(rob, which = 'x'), '`which` must name one or more')
   expect_error(plot(v, n_features = 0), '`n_features` must be at least 1')
-  expect_error(plot(assoc_network_vulnerability(assoc_network(eye(3)))),
-               'No feature has a vulnerability')
+  v0 <- assoc_network_vulnerability(assoc_network(eye(3)))
+  expect_null(attr(v0, '.mieco')$plots)
+  expect_error(plot(v0), 'has no plot')
+  expect_error(plot_dotchart(v0), 'cannot draw')
   expect_error(plot(coh, groups = 1:3), '`groups` must have one value per sample')
   grDevices::dev.off()
 

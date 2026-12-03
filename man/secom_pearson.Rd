@@ -110,8 +110,10 @@ Default \code{999L}. See \strong{Cost}.}
 }
 \value{
 A \code{dist} object \strong{over the features} (the packed lower
-triangle, as \code{\link[=sparcc]{sparcc()}} returns), labelled with the feature names, of
-class \code{c("mieco_dist", "dist")}. It holds every pair's correlation
+triangle, as \code{\link[=sparcc]{sparcc()}} returns), labelled with the feature names, a
+mieco result of kind \code{dist} (see \link{mieco}) that \code{plot()} draws as a
+heatmap (see \link{dist_plots}). Its title names the method, such as
+\code{"SECOM (Pearson)"}. It holds every pair's correlation
 (Pearson's \eqn{r}, Spearman's \eqn{\rho}, or the distance correlation,
 from 0 to 1), unthresholded, with the false-positive filter applied:
 ANCOMBC's \code{corr} or \code{dcorr}. Pairs with fewer than 2 samples in common
@@ -139,8 +141,6 @@ with \code{permutations = 0}). Not adjusted for testing every pair.
 \item \code{n_pairs}: each pair's number of samples in common (where neither
 is missing), parallel to the triangle (ANCOMBC's \code{mat_cooccur}).
 \code{\link[=assoc_network_diff]{assoc_network_diff()}} uses it for Fisher's \eqn{z}.
-\item \code{display}: the title for plots and printing, and the \code{clust} it was
-made with (see \link{mieco_display}).
 \item \code{order}: with \code{clust}, each feature's position in the input.
 }
 

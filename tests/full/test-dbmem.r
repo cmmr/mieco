@@ -178,16 +178,16 @@
   r_c <- dbmem(as.matrix(pts), cpus = 1)
   r_n <- dbmem(c('east', 'north'), pts, cpus = 1)
   expect_identical(unclass(r_d), unclass(r_c))
-  expect_identical(r_c, r_n)
+  expect_identical(no_mieco(r_c), no_mieco(r_n))
   expect_identical(ncol(r_d), sum(attr(res, 'values') > 0))
   expect_equal(unclass(r_d), unclass(res)[, seq_len(ncol(r_d))], check.attributes = FALSE)
   expect_identical(rownames(r_d), rownames(pts))
   expect_null(rownames(dbmem(unname(as.matrix(pts)), cpus = 1)))
   expect_identical(ncol(dbmem(d, autocor = 'pos', cpus = 1)), ncol(r_d))
   expect_identical(attr(r_d, 'method'), 'dbmem')
-  expect_identical(class(r_d), c('mieco_dbmem', 'matrix', 'array'))
+  expect_identical(class(r_d), c('mieco', 'matrix', 'array')); expect_identical(attr(r_d, '.mieco')$kind, 'dbmem')
   expect_identical(
-    names(attributes(r_d)), c('dim', 'dimnames', 'values', 'moran_i', 'threshold', 'method', 'class') )
+    names(attributes(r_d)), c('dim', 'dimnames', 'values', 'moran_i', 'threshold', 'method', 'class', '.mieco') )
   expect_identical(names(attr(r_d, 'values')), colnames(r_d))
 
   # Parts taken with `[` are plain matrices; as.data.frame() works.
@@ -273,24 +273,33 @@
   expect_identical(capture.output(r_d), out)
 
   pdf(NULL)
-  expect_identical(plot(r_d), r_d)
-  expect_identical(plot(r_d, pts), r_d)
-  expect_identical(plot(r_d, pts, mems = 'MEM2', main = 'MEM 2'), r_d)
-  expect_identical(plot(r_d, pts, mems = 1:6), r_d)
-  expect_error(plot(r_d, mems = 1), '`mems` needs `coords`')
-  expect_error(plot(r_d, pts[1:5, ]), 'one row per sample')
-  expect_error(plot(r_d, pts, mems = 99), '`mems` must be')
-  expect_error(plot(r_d, pts, mems = 'MEM99'), '`mems` names MEMs')
-  expect_error(plot(r0), 'no MEMs')
+  expect_message(plot(r_d), 'Plotting with plot_bar\\(\\). Also available for this object: plot_map\\(\\)')
+  expect_identical(suppressMessages(plot(r_d)), r_d)
+  expect_identical(plot_bar(r_d), r_d)
+  expect_identical(plot_map(r_d, pts), r_d)
+  expect_identical(plot(r_d, type = 'map', coords = pts), r_d)
+  expect_identical(plot_map(r_d, pts, mems = 'MEM2', main = 'MEM 2'), r_d)
+  expect_identical(plot_map(r_d, pts, mems = 1:6), r_d)
+  # Coordinates are for the maps only; the maps need them.
+  expect_error(plot_bar(r_d, mems = 1), '`mems` is for plot_map\\(\\)')
+  expect_error(plot_bar(r_d, pts), '`coords` is for plot_map\\(\\)')
+  expect_error(suppressMessages(plot(r_d, pts)), '`coords` is for plot_map\\(\\)')
+  expect_error(plot_map(r_d), 'plot_map\\(\\) needs `coords`')
+  expect_error(plot(r_d, type = 'map'), 'plot_map\\(\\) needs `coords`')
+  expect_error(plot_scatter(r_d), 'cannot draw')
+  expect_error(plot_map(r_d, pts[1:5, ]), 'one row per sample')
+  expect_error(plot_map(r_d, pts, mems = 99), '`mems` must be')
+  expect_error(plot_map(r_d, pts, mems = 'MEM99'), '`mems` names MEMs')
+  expect_error(suppressMessages(plot(r0)), 'no MEMs')
   x_lost <- r_d; attr(x_lost, 'moran_i') <- NULL
-  expect_error(plot(x_lost), 'lost its Moran')
-  expect_error(plot(r0, tri), 'no MEMs')
-  expect_error(plot(r_d, as.list(pts)), '`coords` must be a matrix or data frame')
+  expect_error(suppressMessages(plot(x_lost)), 'lost its Moran')
+  expect_error(plot_map(r0, tri), 'no MEMs')
+  expect_error(plot_map(r_d, as.list(pts)), '`coords` must be a matrix or data frame')
   pn <- pts; pn[1, 1] <- NA
-  expect_error(plot(r_d, pn), '`coords` must not contain NA')
+  expect_error(plot_map(r_d, pn), '`coords` must not contain NA')
   # Unnamed MEMs: numbered.
   ru <- r_d; colnames(ru) <- NULL
-  expect_identical(plot(ru), ru)
+  expect_identical(plot_bar(ru), ru)
   expect_true(any(grepl('[,1]', capture.output(print(ru)), fixed = TRUE)))
   dev.off()
 
@@ -325,5 +334,19 @@
     expect_equal(crossprod(v), diag(nrow(g), ncol(v)), tolerance = 1e-10)
     expect_true(max(abs(colSums(v))) < 1e-10)
   }
+
+
+  # The result as mieco records it; its rows are named by sample. ====
+
+  inf <- attr(r_d, '.mieco')
+  expect_identical(inf$fn, 'dbmem')
+  expect_identical(inf$plots, c('bar', 'map'))
+  expect_identical(eval(formals(plot_mieco_dbmem)$type), c('bar', 'map'))
+  expect_identical(rownames(dbmem(pts, cpus = 1)), rownames(pts))
+  r_t <- dbmem(d, threshold = 3, cpus = 1)
+  expect_identical(attr(r_t, '.mieco')$history[[1]]$args, list(threshold = 3))
+  pdf(NULL)
+  expect_identical(plot_map(r_d, pts, mems = 1:2), r_d)
+  dev.off()
 
 #})

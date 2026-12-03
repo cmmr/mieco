@@ -78,8 +78,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')}, one row
-per feature, in the order of \code{counts}, with columns:
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("ancom", "da", "features")} (see \link{mieco_kinds}; \code{\link[=plot_dotchart]{plot_dotchart()}} draws it,
+see \link{ancom_plots}), one row per feature, in the order of \code{counts}, with columns:
 \itemize{
 \item \code{feature}: the feature's name (its index, as text, when \code{counts} has
 no feature names).

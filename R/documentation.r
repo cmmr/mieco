@@ -78,9 +78,9 @@
 #'        ordinations and tests put the samples back in their input order
 #'        before analysing them, so give them metadata in its usual order.
 #'        Other packages see the reordered matrix: give them metadata
-#'        reordered by `order`, or matched by name. The matrix's `display`
-#'        list keeps `clust` (`FALSE` as `"none"`; see [mieco_display]),
-#'        which [plot.mieco_dist()] follows: with `NULL` it clusters the samples
+#'        reordered by `order`, or matched by name. The matrix's `.mieco`
+#'        list keeps `clust` (`FALSE` as `"none"`; see [mieco]),
+#'        which [plot_heatmap()] follows: with `NULL` it clusters the samples
 #'        for the heatmap (`"average"`), and with `"none"` it keeps their
 #'        order. `clust` needs every distance, so it cannot be used with
 #'        `pairs`. [rho_p()]'s similarities are clustered as \eqn{1 -
@@ -176,15 +176,15 @@ NULL
 #'     axis explains. Unlike `eig`, it is comparable between methods, so use
 #'     it to label axes. `NA` where it isn't defined.
 #'
-#'   Attributes particular to the method follow them, and last `display`,
+#'   Attributes particular to the method follow them, and last `.mieco`,
 #'   with the ordination's title for `plot()` and `print()`: the method's
 #'   name, and for the methods that take distances, the distance matrix's
 #'   title, such as "Principal Coordinates Analysis of Bray-Curtis
-#'   Dissimilarity" (see [mieco_display]). The matrix has class
-#'   `"mieco_ord"` (as well as `"matrix"`), so that `print()` lists the
+#'   Dissimilarity" (see [mieco]). The matrix has class
+#'   `"mieco"` (as well as `"matrix"`), so that `print()` lists the
 #'   other attributes by name rather than in full, and `plot()` draws the
 #'   samples on the first two axes, labelled from the attributes, with any
-#'   loadings, constraints and centroids on top (see [plot.mieco_ord()]).
+#'   loadings, constraints and centroids on top (see [ord_plots]).
 #'   `plot(ord, "Species", iris)` colours the samples by a column of
 #'   metadata. Subsetting with `[`, or `as.data.frame()`, gives a plain
 #'   matrix or data frame without the attributes.

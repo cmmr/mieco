@@ -311,10 +311,10 @@
   x  <- ref$f_counts
   m  <- ref$f_meta
   r0 <- deseq2(x, ~ g, m, cpus = 2L)
-  expect_identical(deseq2(t(x), ~ g, m, margin = 2L, cpus = 2L), r0)
+  expect_identical(no_mieco(deseq2(t(x), ~ g, m, margin = 2L, cpus = 2L)), no_mieco(r0))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     expect_identical(deseq2(Matrix::Matrix(x, sparse = TRUE), ~ g, m, cpus = 2L), r0)
-    expect_identical(deseq2(Matrix::Matrix(t(x), sparse = TRUE), ~ g, m, margin = 2L, cpus = 2L), r0)
+    expect_identical(no_mieco(deseq2(Matrix::Matrix(t(x), sparse = TRUE), ~ g, m, margin = 2L, cpus = 2L)), no_mieco(r0))
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(deseq2(slam::as.simple_triplet_matrix(x), ~ g, m, cpus = 2L), r0)
@@ -349,7 +349,7 @@
   expect_false(any(attr(rn, 'refitted')))
   expect_true(sum(attr(rn, 'cooks_outlier')[1:8]) >= 4)
   ri <- deseq2(ref$c_counts, ~ g, ref$c_meta, min_replicates = Inf, cpus = 1L)
-  expect_identical(ri, rn)
+  expect_identical(no_mieco(ri), no_mieco(rn))
 
 
   # -----------------------------------------------------------------------
@@ -370,7 +370,7 @@
   xr <- x; xr[1, ] <- 0; xr[1, 1] <- 3
   xr[2, 1] <- 0
   expect_error(deseq2(xr, ~ g, m, norm = 'rle'), 'rle_poscounts')
-  expect_true(inherits(suppressWarnings(deseq2(xr, ~ g, m, cpus = 1L)), 'mieco_deseq2'))
+  expect_true(is_mieco(suppressWarnings(deseq2(xr, ~ g, m, cpus = 1L)), 'deseq2'))
 
   # No replicates: as many samples as design columns.
   expect_error(deseq2(x[1:3, ], groups = c('a', 'b', 'c')), 'more samples than design columns')
@@ -419,8 +419,8 @@
   m3 <- data.frame(g = m$g, z = stats::rnorm(18), w = stats::rnorm(18))
   expect_error(deseq2_lrt(x, ~ g + z, m3, reduced = ~ w), 'nested')
   expect_identical(
-    deseq2_lrt(x, ~ g + z, m3, reduced = 'z', cpus = 1L),
-    deseq2_lrt(x, ~ g + z, m3, reduced = ~ z, cpus = 1L) )
+    no_mieco(deseq2_lrt(x, ~ g + z, m3, reduced = 'z', cpus = 1L)),
+    no_mieco(deseq2_lrt(x, ~ g + z, m3, reduced = ~ z, cpus = 1L)) )
   expect_identical(unique(deseq2_lrt(x, ~ g + z, m3, reduced = ~ 1, cpus = 1L)$covariate), 'g + z')
   expect_error(deseq2(x, ~ g, m, contrast = 'b'), 'contrast')
   expect_error(deseq2(x, ~ g, m, contrast = c('b', 'b')), 'contrast')
@@ -446,7 +446,7 @@
   expect_error(deseq2(x, groups = 'g', data = m, contrast = c('b', 'zz')), 'two levels of `g`')
   expect_error(deseq2(matrix(letters[1:20], 4, 5), groups = c('a', 'a', 'b', 'b')), 'numeric')
   xl <- x > 30
-  expect_true(inherits(suppressWarnings(deseq2(xl, ~ g, m, norm = rep(1, 18), fit_type = 'mean', cpus = 1L)), 'mieco_deseq2'))
+  expect_true(is_mieco(suppressWarnings(deseq2(xl, ~ g, m, norm = rep(1, 18), fit_type = 'mean', cpus = 1L)), 'deseq2'))
   xp <- matrix(rep(c(10, 20, 30, 40), each = 6), 6, 4)
   expect_error(deseq2(xp, groups = rep(c('a', 'b'), 3)), 'Poisson')
   f0 <- mieco:::deseq2_filter(rep(NA_real_, 5), 1:5, 0.1, 'BH')
@@ -465,7 +465,8 @@
   # Attributes, print and plot.
   # -----------------------------------------------------------------------
 
-  expect_identical(class(r0), c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r0), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r0, 'kind'), c('deseq2', 'da', 'features'))
   expect_identical(names(r0), c('feature', 'covariate', 'base_mean', 'log2_fc', 'lfc_se', 'stat',
                                 'p_value', 'p_adjusted', 'reject'))
   expect_identical(unique(r0$covariate), c('gb', 'gc'))
@@ -483,6 +484,7 @@
     expect_identical(names(attr(r0, a)), colnames(x), info = a)
   expect_identical(r0$reject, !is.na(r0$p_adjusted) & r0$p_adjusted < 0.05)
   expect_null(attr(r0, 'display'))
+  expect_true(is.list(attr(r0, '.mieco')))
   expect_true(any(grepl('DESeq2', utils::capture.output(print(r0)))))
   expect_identical(names(b1)[10:11], c('log2_fc_shrunk', 'lfc_se_shrunk'))
 

@@ -71,8 +71,8 @@
 #'        restricted designs, give a `permutations` matrix instead. Default:
 #'        `NULL`.
 #'
-#' @return A data frame of class `c('mieco_forward_select',
-#'   'data.frame')`, with one row per variable selected, in the order
+#' @return A mieco result (see [mieco]) of kind `forward_select`: a data
+#'   frame with one row per variable selected, in the order
 #'   selected (no rows if none was), and columns:
 #'
 #'   * `variable`: The term added.
@@ -108,6 +108,9 @@
 #'   * `n_perm`: The number of permutations per test.
 #'   * `permutation`: How samples were permuted: `'free'`, `'within
 #'     strata'`, or `'supplied matrix'`.
+#'
+#'   `plot()` draws it with [plot_curve()] (see
+#'   [forward_select_plots]).
 #'
 #' @details
 #'
@@ -203,6 +206,7 @@ forward_select <- function (
     x, formula = NULL, data, norm = 'none', pseudocount = NULL, margin = 1L,
     alpha = 0.05, max_vars = NULL, global_test = TRUE, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('forward_select')
 
   env <- parent.frame()
 
@@ -453,14 +457,14 @@ forward_select <- function (
   attr(out, 'n')           <- n
   attr(out, 'n_perm')      <- pm$n_perm
   attr(out, 'permutation') <- permutation
-  class(out) <- c('mieco_forward_select', 'data.frame')
-  out
+  new_mieco(
+    out, 'forward_select', base = 'data.frame',
+    norm = if (y$kind == 'rda' && !identical(y$norm_name, 'none')) y$norm_name )
 }
 
 
 
-#' @export
-print.mieco_forward_select <- function (x, digits = 4L, ...) {
+print_mieco_forward_select <- function (x, digits = 4L, ...) {
 
   method <- attr(x, 'method')
   how    <- switch(

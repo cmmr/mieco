@@ -53,9 +53,10 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `c("mieco_mrpp", "mieco_test")`, which prints
-#'   as a summary. `as.data.frame()` gives its first four fields as one row,
-#'   with the same columns as mieco's other permutation tests. Its fields:
+#' @return A mieco result (see [mieco]) of kind `c("mrpp", "test")`: a
+#'   list, which prints as a summary. `as.data.frame()` gives its first
+#'   four fields as one row, with the same columns as mieco's other
+#'   permutation tests. Its fields:
 #'
 #'   * `statistic`: The observed \eqn{\delta}, named `delta`: the weighted
 #'     mean of the groups' mean within-group distances.
@@ -84,7 +85,8 @@
 #'     or `'supplied matrix'`.
 #'
 #'   Attribute `delta_perm` holds the \eqn{\delta} of each permutation, as
-#'   `vegan::mrpp()`'s `boot.deltas`.
+#'   `vegan::mrpp()`'s `boot.deltas`. `plot()` draws [plot_bar()] or
+#'   [plot_null()] (see [test_plots]).
 #'
 #' @inheritSection pairwise_section Pairwise comparisons
 #'
@@ -201,6 +203,7 @@ mrpp <- function (
     dm, groups, data = NULL, weights = 'n', pairwise = FALSE,
     p_adjust = 'holm', permutations = 999L, strata = NULL, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('mrpp')
 
   validate_seed()
   validate_cpus()
@@ -289,7 +292,7 @@ mrpp <- function (
         cpus = cpus ), 'A') )
 
   new_mieco_test(
-    class          = 'mieco_mrpp',
+    kind           = 'mrpp',
     from           = dv$title,
     title          = 'Multi-response permutation procedure (MRPP)',
     statistic      = c(delta = delta),
@@ -335,8 +338,7 @@ mrpp_weights <- function (weights) {
 
 # Printed after the core results: each group's mean distance and size, and
 # the expected delta and A.
-#' @export
-test_details.mieco_mrpp <- function (x, digits) {
+test_details_mieco_mrpp <- function (x, digits) {
 
   fmt <- function (v) ifelse(is.na(v), 'NA', formatC(v, digits = digits, format = 'g'))
 

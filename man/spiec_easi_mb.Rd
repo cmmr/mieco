@@ -109,8 +109,9 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A \code{dist} object \strong{over the features} (the packed lower
-triangle, as \code{\link[=sparcc]{sparcc()}} returns), labelled with the feature names, of
-class \code{c("mieco_dist", "dist")}. It holds the edge weights of the
+triangle, as \code{\link[=sparcc]{sparcc()}} returns), labelled with the feature names, a
+mieco result of kind \code{dist} (see \link{mieco}), titled by the method (such
+as \code{"SPIEC-EASI (neighbourhood selection)"}). It holds the edge weights of the
 selected network, and 0 for pairs with no edge: for
 \code{spiec_easi_glasso()}, the partial correlations
 \eqn{-\Theta_{ij} / \sqrt{\Theta_{ii} \Theta_{jj}}} of the estimated
@@ -133,16 +134,14 @@ two regressions selects has half of that one's coefficient). Besides
 selected \eqn{\lambda}, \strong{parallel to the triangle} (same length and
 order: \code{stability[k]} belongs to \code{x[k]}), from 0 to 1. Kurtz et al.
 use it to rank the edges.
-\item \code{display}: the title for plots and printing, and the \code{clust} it was
-made with (see \link{mieco_display}).
 \item \code{order}: with \code{clust}, each feature's position in the input.
 }
 
 The weights are a \strong{similarity} in a \code{dist} container whose zeros mean
 "no edge": \code{\link[=assoc_network]{assoc_network()}} makes a network of the non-zero entries
 by default, and \code{\link[=assoc_pairs]{assoc_pairs()}} lists them. \code{plot(x)} draws them as a
-heatmap, and \code{plot(x, type = "stability")} the StARS path (see
-\code{\link[=plot.mieco_dist]{plot.mieco_dist()}}). They must not be given as \code{dm} to an
+heatmap (\code{\link[=plot_heatmap]{plot_heatmap()}}), and \code{\link[=plot_curve]{plot_curve()}} the StARS path (see
+\link{dist_plots}). They must not be given as \code{dm} to an
 ordination or test.
 }
 \description{
@@ -323,7 +322,7 @@ For large datasets, standard matrix operations may be slow. See
     assoc_network(net)
 
     # The StARS path
-    plot(net, type = 'stability')
+    plot(net, type = 'curve')
 
     net <- spiec_easi_glasso(counts, cpus = 1)
     plot(net)
@@ -353,5 +352,5 @@ Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, the network of the selected edges;
 \code{\link[=assoc_pairs]{assoc_pairs()}}; \code{\link[=sparcc]{sparcc()}}, correlations rather than conditional
-dependence; \code{\link[=feature_assoc]{feature_assoc()}}; \code{\link[=plot.mieco_dist]{plot.mieco_dist()}}.
+dependence; \code{\link[=feature_assoc]{feature_assoc()}}; \link{dist_plots}.
 }

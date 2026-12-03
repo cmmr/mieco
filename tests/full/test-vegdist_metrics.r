@@ -163,7 +163,7 @@
   expect_identical(as.vector(beta_div(e, 'raup')), as.vector(raup_crick(e)))
   expect_identical(as.vector(beta_div(e, 'kulczynski', norm = 'binary')),
                    as.vector(kulczynski(e, norm = 'binary')))
-  expect_identical(attr(chao_jaccard(e), 'display')$title, 'Chao-Jaccard Dissimilarity')
+  expect_identical(attr(chao_jaccard(e), '.mieco')$title, 'Chao-Jaccard Dissimilarity')
   expect_identical(attr(chisq_distance(e), 'method'), 'chisq_distance')
   expect_true(all(c('mountford', 'raup_crick') %in% list_metrics('beta', 'id', weighted = FALSE)))
   expect_true(all(c('mahalanobis_distance', 'chisq_distance') %in% list_metrics('beta', 'id', true_metric = TRUE)))
@@ -198,7 +198,7 @@
     d1 <- do.call(f, list(xx, cpus = 1L))
     for (cp in c(2L, 4L, 7L))
       expect_identical(do.call(f, list(xx, cpus = cp)), d1, info = paste(f, cp))
-    expect_identical(do.call(f, list(t(xx), margin = 2L, cpus = 2L)), d1, info = f)
+    expect_identical(no_mieco(do.call(f, list(t(xx), margin = 2L, cpus = 2L))), no_mieco(d1), info = f)
     pr <- c(1L, 5L, 9L)
     dp <- do.call(f, list(xx, pairs = pr, cpus = 2L))
     expect_identical(as.vector(dp)[pr], as.vector(d1)[pr], info = f)

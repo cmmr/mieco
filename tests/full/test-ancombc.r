@@ -47,7 +47,8 @@
     res <- run(cs)
     cov <- colnames(s$log_fc)        # patsy's order, R's names
 
-    expect_inherits(res, c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame'), info = cs)
+    expect_true(is_mieco(res, 'ancombc') && is.data.frame(res), info = cs)
+    expect_identical(get_mieco(res, 'kind'), c('ancombc', 'da', 'features'), info = cs)
     expect_identical(sort(unique(res$covariate)), sort(cov), info = cs)
 
     for (col in c('log_fc', 'se', 'p_value', 'p_adjusted', 'reject')) {
@@ -135,6 +136,17 @@
   sp   <- Matrix::Matrix(x, sparse = TRUE)
   sl   <- slam::as.simple_triplet_matrix(x)
 
+  # Without the records (?mieco), whose histories differ (margin = 2), of
+  # the result and of its sensitivity fits.
+  no_m <- function (r) {
+    r <- no_mieco(r)
+    sens <- attr(r, 'sensitivity')
+    if (!is.null(sens)) {
+      sens$fits <- lapply(sens$fits, no_mieco)
+      attr(r, 'sensitivity') <- sens
+    }
+    r
+  }
   for (fn in c('ancombc', 'ancombc2')) {
     f  <- get(fn)
     pc <- if (fn == 'ancombc') 0.5 else 0
@@ -143,9 +155,10 @@
       expect_identical(f(x, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = cpus), r1, info = paste(fn, cpus))
     expect_identical(f(sp, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = 4L), r1, info = fn)
     expect_identical(f(sl, ~ site + ph + smoker, meta, term = 'site', pseudocount = pc, cpus = 2L), r1, info = fn)
-    expect_identical(f(t(x), ~ site + ph + smoker, meta, term = 'site', margin = 2L, pseudocount = pc, cpus = 2L), r1, info = fn)
-    expect_identical(f(Matrix::t(sp), ~ site + ph + smoker, meta, term = 'site', margin = 2L, pseudocount = pc, cpus = 4L), r1, info = fn)
+    expect_identical(no_m(f(t(x), ~ site + ph + smoker, meta, term = 'site', margin = 2L, pseudocount = pc, cpus = 2L)), no_m(r1), info = fn)
+    expect_identical(no_m(f(Matrix::t(sp), ~ site + ph + smoker, meta, term = 'site', margin = 2L, pseudocount = pc, cpus = 4L)), no_m(r1), info = fn)
     no_f <- function (r) {   # the formula's environment differs
+      r <- no_m(r)
       attr(r, 'formula') <- NULL
       sens <- attr(r, 'sensitivity')
       if (!is.null(sens)) {
@@ -316,7 +329,8 @@
   expect_null(attr(f0, 'sensitivity'))
   expect_identical(names(fs), c(names(f0), 'passed_ss', 'reject_robust'))
   expect_identical(plain(fs)[names(f0)], plain(f0))
-  expect_inherits(fs, c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_true(is_mieco(fs, 'ancombc') && is.data.frame(fs))
+  expect_identical(get_mieco(fs, 'kind'), c('ancombc', 'da', 'features'))
 
   # scikit-bio's docstring: none of the three significant results is robust.
   expect_identical(sum(fs$reject), 3L)

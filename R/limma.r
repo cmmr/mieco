@@ -61,7 +61,9 @@
 #'        `'BH'`, as limma's `topTable()` (mieco's other DA methods
 #'        default to `'holm'`).
 #'
-#' @return A data frame of class `mieco_limma_voom` or `mieco_limma`
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("limma_voom", "da", "features")` or `c("limma", "da", "features")`
+#'   (see [mieco_kinds]; its plots are described in [limma_voom_plots])
 #'   with a row per feature and tested covariate (each design column but
 #'   the intercept; or one row per feature for a `contrast`):
 #'
@@ -239,7 +241,7 @@
 #' \doi{10.1186/s13059-024-03390-9}
 #'
 #' @seealso [da_test()], [da_lm()], [deseq2()], [da_sensitivity()],
-#'   [size_factors()], [plot.mieco_limma_voom()].
+#'   [size_factors()], [limma_voom_plots].
 #'
 #' @export
 #' @examples
@@ -262,6 +264,7 @@ limma_voom <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, span = NULL, conf_level = 0.95,
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('limma_voom')
   groups <- da_term(formula, groups, term)
 
   limma_fit(environment(), voom = TRUE)
@@ -274,6 +277,7 @@ limma <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'log', pseudocount = NULL, trend = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('limma')
   groups <- da_term(formula, groups, term)
 
   limma_fit(environment(), voom = FALSE)
@@ -519,7 +523,7 @@ limma_fit <- function (env, voom, details = FALSE) {
   attr(out, 'p_adjust')    <- env$p_adjust
   attr(out, 'log_base')    <- if (voom) 2 else info$log_base
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c(paste0('mieco_', id), 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c(id, 'da', 'features'), base = 'data.frame', norm = da_norm_record(out))
 
   if (details) return (list(result = out, fit = res, eb = eb))
   out
@@ -566,40 +570,50 @@ ebayes_squeeze <- function (var, df, covariate = NULL, method = 'legacy') {
 
 
 
-#' Plot a limma or limma-voom Result
+#' Plots of limma and limma-voom Results
 #'
-#' Views of a [limma_voom()] or [limma()] result: the volcano (default),
-#' MA, forest and rank plots of the other DA methods (see
-#' [plot.mieco_da_ttest()]), and for [limma_voom()], voom's mean-variance
-#' plot.
+#' `plot()` of a [limma_voom()] result draws [plot_volcano()] by default;
+#' [plot_ma()], [plot_forest()], [plot_rank()] and [plot_voom()] are also
+#' available; a [limma()] result has all but [plot_voom()] (see [da_plots]
+#' for what they share):
 #'
-#' * `"volcano"`: the coefficient against the adjusted p-value.
-#' * `"ma"`: the coefficient against the feature's mean (`ave_expr`: log2
-#'   counts per million for [limma_voom()]).
-#' * `"forest"`: the coefficients and their confidence intervals (the
+#' * [plot_volcano()]: the coefficient against the adjusted p-value.
+#' * [plot_ma()]: the coefficient against the feature's mean (`ave_expr`:
+#'   log2 counts per million for [limma_voom()]).
+#' * [plot_forest()]: the coefficients and their confidence intervals (the
 #'   result's `conf_level`) of the `n_features` most significant features.
-#' * `"rank"`: every feature's coefficient, sorted.
-#' * `"voom"` ([limma_voom()] only): limma's `voom(plot = TRUE)`: each
+#' * [plot_rank()]: every feature's coefficient, sorted.
+#' * [plot_voom()] ([limma_voom()] only): limma's `voom(plot = TRUE)`: each
 #'   feature's \eqn{\sqrt{\sigma}} (the square root of its residual
 #'   standard deviation before weighting) against its average log2 count,
 #'   with the lowess curve that gives the weights.
 #'
-#' @param x  The result of [limma_voom()] or [limma()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate's coefficients to plot, as named in
-#'        the result's `covariate` column. Defaults to the first column of
-#'        the term of interest (`groups`), or else to the first covariate.
+#' * `covariate`: Which covariate's coefficients to plot, as named in the
+#'   result's `covariate` column. Defaults to the first column of the term
+#'   of interest (`groups`), or else to the first covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"forest"`,
-#'        `"rank"`, or (for [limma_voom()]) `"voom"`.
-#'
-#' @inheritParams plot.mieco_da_ttest
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name limma_voom_plots
 #' @examples
 #'     set.seed(1)
 #'     mu  <- exp(runif(80, 1, 6))
@@ -609,7 +623,12 @@ ebayes_squeeze <- function (var, df, covariate = NULL, method = 'legacy') {
 #'     plot(res)
 #'     plot(res, type = 'ma')
 #'     plot(res, type = 'voom')
-plot.mieco_limma_voom <- function (
+NULL
+
+
+
+# The plots of limma_voom() and limma() results (?limma_voom_plots).
+plot_mieco_limma_voom <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank', 'voom'),
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
@@ -624,9 +643,7 @@ plot.mieco_limma_voom <- function (
 }
 
 
-#' @rdname plot.mieco_limma_voom
-#' @export
-plot.mieco_limma <- function (
+plot_mieco_limma <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
@@ -638,7 +655,7 @@ plot.mieco_limma <- function (
 
 # The shared DA plots of a limma result.
 limma_plot <- function (x, covariate, type, labels, n_features, num, den, args) {
-  voom      <- inherits(x, 'mieco_limma_voom')
+  voom      <- is_mieco(x, 'limma_voom')
   covariate <- da_rank_covariate(x, covariate)
   r   <- x[x$covariate == covariate, , drop = FALSE]
   est <- if (voom) r$log2_fc else r$estimate
@@ -665,7 +682,7 @@ limma_plot_voom <- function (x, args) {
     graphics::plot.default, c(list(xy$x, xy$y), args),
     list(
       pch = 16, cex = 0.45, col = 'black', las = 1,
-      main = paste('Mean-variance trend of', da_method_name(attr(x, 'method', exact = TRUE))),
+      main = plot_title(x, paste('Mean-variance trend of', da_method_name(attr(x, 'method', exact = TRUE)))),
       xlab = 'log2( count size + 0.5 )', ylab = 'Sqrt( standard deviation )',
       caption = sprintf('Lowess span %s', format(attr(x, 'span', exact = TRUE), digits = 3)) ))
   graphics::lines(ln$x, ln$y, col = 'red', lwd = 2)

@@ -18,7 +18,15 @@
 
   # The pairs, strongest first, matching the matrix.
   a <- assoc_pairs(r)
-  expect_identical(class(a), c('mieco_assoc_pairs', 'data.frame'))
+  expect_identical(class(a), c('mieco', 'data.frame'))
+  expect_identical(attr(a, '.mieco')$kind, 'assoc_pairs')
+  expect_identical(attr(a, '.mieco')$fn, 'assoc_pairs')
+  expect_null(attr(a, '.mieco')$plots)
+  expect_error(plot(a), 'no plot')
+  expect_identical(
+    vapply(attr(assoc_pairs(r, threshold = 0.5), '.mieco')$history, `[[`, '', 'fn'),
+    c('sparcc', 'assoc_pairs') )
+  expect_identical(attr(assoc_pairs(r, threshold = 0.5), '.mieco')$history[[2]]$args, list(threshold = 0.5))
   expect_identical(names(a), c('from', 'to', 'association'))
   expect_identical(nrow(a), sum(abs(m[upper.tri(m)]) >= 0.3))
   expect_true(all(abs(a$association) >= 0.3))
@@ -45,7 +53,7 @@
   # Clustering doesn't change the pairs, nor which one is `from`.
   rc <- sparcc(counts, n_draws = 10L, clust = 'average', cpus = 2L)
   expect_false(identical(attr(rc, 'Labels'), colnames(counts)))
-  expect_identical(assoc_pairs(rc), a)
+  expect_identical(no_mieco(assoc_pairs(rc)), no_mieco(a))
 
   # Unnamed features: their input positions.
   u <- assoc_pairs(sparcc(unname(counts), n_draws = 10L, cpus = 2L))
@@ -93,7 +101,7 @@
 
   # Clustering keeps the p-values with their pairs.
   rpc <- sparcc(counts, n_draws = 5L, permutations = 99L, clust = 'average', cpus = 2L)
-  expect_identical(assoc_pairs(rpc, threshold = 0), assoc_pairs(rp, threshold = 0))
+  expect_identical(no_mieco(assoc_pairs(rpc, threshold = 0)), no_mieco(assoc_pairs(rp, threshold = 0)))
 
 
   # -----------------------------------------------------------------------

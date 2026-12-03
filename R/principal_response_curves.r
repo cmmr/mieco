@@ -82,7 +82,8 @@
 #' @param seed  The random seed for the permutations: an integer. Default:
 #'        `0`.
 #'
-#' @return A list of class `mieco_prc`:
+#' @return A mieco result (see [mieco]) of kind `prc`, a list, which
+#'   `plot()` draws with [plot_prc()] (see [prc_plots]):
 #'
 #'   * `coefficients`: A data frame with one row per treatment and time
 #'     point, control first and in time order within each treatment:
@@ -198,7 +199,7 @@
 #'
 #' @inheritSection documentation Input Types
 #'
-#' @seealso [rda()], [permanova()], [plot.mieco_prc()]
+#' @seealso [rda()], [permanova()], [prc_plots]
 #'
 #' @export
 #' @examples
@@ -223,6 +224,7 @@ principal_response_curves <- function (
     counts, treatment, time, data = NULL, control = NULL, margin = 1L,
     norm = 'none', pseudocount = NULL, n_axes = 1L, scaling = 'symmetric',
     permutations = 999L, strata = NULL, plots = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('principal_response_curves')
 
   if (missing(treatment)) stop_input('`treatment` is required: one value per sample, or a column name of `data`.', arg = 'treatment')
   if (missing(time))      stop_input('`time` is required: one value per sample, or a column name of `data`.', arg = 'time')
@@ -417,8 +419,7 @@ principal_response_curves <- function (
     control      = control,
     rda          = ord )
 
-  class(out) <- 'mieco_prc'
-  out
+  new_mieco(out, 'prc', norm = if (norm != NORM_NONE) NORM_NAMES[[norm + 1L]])
 }
 
 
@@ -556,8 +557,7 @@ prc_plot_perms <- function (plots, tim, n_perm, seed) {
 
 
 
-#' @export
-print.mieco_prc <- function (x, digits = 4L, ...) {
+print_mieco_prc <- function (x, digits = 4L, ...) {
 
   ord  <- x$rda
   cf   <- x$coefficients
@@ -623,31 +623,29 @@ print.mieco_prc <- function (x, digits = 4L, ...) {
 
 
 
-#' Plot principal response curves
+#' Plot of Principal Response Curves
 #'
-#' The PRC diagram: each treatment's canonical coefficients over time, with
+#' `plot()` of a [principal_response_curves()] result draws [plot_prc()],
+#' the PRC diagram: each treatment's canonical coefficients over time, with
 #' the control's as the flat line at 0, and the features' weights as ticks
 #' on a scale at the right, labelled for those with the largest weights.
 #' A feature's weight times a treatment's coefficient approximates the
 #' change in its (normalized) abundance relative to the control.
 #'
-#' @param x  A result of [principal_response_curves()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_prc()], after `x`:
 #'
-#' @param axis  Which curve (axis) to draw. Default: `1`.
-#'
-#' @param species  How many features' weights to label: the ones with the
-#'        largest absolute weights. Every feature's weight is drawn as a tick
-#'        unless `species = FALSE`. `TRUE` labels them all. Default: `10`.
-#'
-#' @param legend  Where to put the legend: a position keyword for
-#'        [graphics::legend()], or `NULL` for none. Default: `'topleft'`.
-#'
-#' @param col  The treatments' colours, in the order of their levels, the
-#'        control's included. Default: `NULL`, grey for the control and a
-#'        palette for the others.
-#'
-#' @param ...  Passed to [graphics::plot.default()], such as `main`, `xlab`,
-#'        `ylab`, `sub`, `lwd` or `lty`.
+#' * `axis`: Which curve (axis) to draw. Default: `1`.
+#' * `species`: How many features' weights to label: the ones with the
+#'   largest absolute weights. Every feature's weight is drawn as a tick
+#'   unless `species = FALSE`. `TRUE` labels them all. Default: `10`.
+#' * `legend`: Where to put the legend: a position keyword for
+#'   [graphics::legend()], or `NULL` for none. Default: `'topleft'`.
+#' * `col`: The treatments' colours, in the order of their levels, the
+#'   control's included. Default: `NULL`, grey for the control and a
+#'   palette for the others.
+#' * `...`: Passed to [graphics::plot.default()], such as `main`, `xlab`,
+#'   `ylab`, `sub`, `lwd` or `lty`.
 #'
 #' @details
 #' Time points are placed at their values when every level of `time` is a
@@ -657,9 +655,9 @@ print.mieco_prc <- function (x, digits = 4L, ...) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [principal_response_curves()]
+#' @seealso [principal_response_curves()], [mieco_plots]
 #'
-#' @export
+#' @name prc_plots
 #' @examples
 #'     set.seed(1)
 #'     meta <- expand.grid(plot = 1:10, time = c(-1, 1, 2, 4, 8))
@@ -670,8 +668,11 @@ print.mieco_prc <- function (x, digits = 4L, ...) {
 #'
 #'     prc <- principal_response_curves(log1p(counts), meta$dose, meta$time, permutations = 0)
 #'     plot(prc, species = 5)
-#'
-plot.mieco_prc <- function (
+NULL
+
+
+# Draws a principal_response_curves() result: plot_prc() (?prc_plots).
+plot_mieco_prc <- function (
     x, axis = 1L, species = 10L, legend = 'topleft', col = NULL, ... ) {
 
   k <- ncol(x$weights)

@@ -158,7 +158,8 @@ expect_equal(o1, o2)
 # Samples on columns (margin = 2), and a sparse table.
 o1 <- suppressWarnings(count_ord(t(cnt), 'cca', 'g', mna, margin = 2L))
 o2 <- count_ord(cnt[keep_g, ], 'cca', 'g', meta[keep_g, ])
-expect_equal(o1, o2)
+expect_equal(no_mieco(o1), no_mieco(o2))   # the history keeps `margin`
+expect_identical(attr(o1, '.mieco')$history[[1]]$args$margin, 2L)
 sp <- slam_like <- structure(
   list(i = row(cnt)[cnt > 0], j = col(cnt)[cnt > 0], v = cnt[cnt > 0],
        nrow = nrow(cnt), ncol = ncol(cnt), dimnames = dimnames(cnt)),
@@ -170,16 +171,18 @@ expect_equal(o1, o2)
 
 
 #--------------------------------------------------
-# alpha_test(): n_samples, and the same values.
+# alpha_test(): n_samples, and the same values. (The complete samples'
+# values come from the subset counts: `a[-4]` would be plain numbers,
+# without the metric's name.)
 #--------------------------------------------------
 a <- shannon(cnt)
 r1 <- suppressWarnings(alpha_test(a, 'kruskal', 'g3', within(mna, g3[4] <- NA)))
-r2 <- alpha_test(a[-4], 'kruskal', 'g3', meta[-4, ])
+r2 <- alpha_test(shannon(cnt[-4, ]), 'kruskal', 'g3', meta[-4, ])
 expect_equal(r1, r2)
 expect_identical(attr(r1, 'n_samples'), 15L)
 
 r1 <- suppressWarnings(alpha_test(a, 'lm', 'g', mna, given = 'ph'))
-r2 <- alpha_test(a[keep_gp], 'lm', 'g', meta[keep_gp, ], given = 'ph')
+r2 <- alpha_test(shannon(cnt[keep_gp, ]), 'lm', 'g', meta[keep_gp, ], given = 'ph')
 expect_equal(r1, r2)
 expect_identical(attr(r1, 'n_samples'), 13L)
 

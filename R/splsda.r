@@ -35,10 +35,11 @@
 #'        Default: `1e-6`.
 #'
 #' @return A numeric matrix with one row per sample and one column per
-#'   component, named `"sPLSDA1"`, `"sPLSDA2"`, etc., of class
-#'   `mieco_splsda` (for [predict()][predict.mieco_splsda]) as well as
-#'   `mieco_ord` (see "Ordination result" below). The values are the X
-#'   scores (`mixOmics`' `variates$X`). Attributes, as [plsda()]'s:
+#'   component, named `"sPLSDA1"`, `"sPLSDA2"`, etc.: a mieco result of
+#'   kinds `splsda`, `model` (for `predict()`; see **Predictions**) and
+#'   `ord` (see "Ordination result" below, and [mieco_kinds]). The values
+#'   are the X scores (`mixOmics`' `variates$X`). Attributes, as
+#'   [plsda()]'s:
 #'
 #'   * `method`: `"splsda"`.
 #'   * `eig`, `prop`, `trace`: the variance of the table each component
@@ -59,8 +60,7 @@
 #'   * `center`, `scale`: each feature's mean and standard deviation in the
 #'     normalized table (`scale` only with `scale = TRUE`; 0 for constant
 #'     features), and `norm` and `pseudocount`: the normalization. These
-#'     are what [predict()][predict.mieco_splsda] needs to place new
-#'     samples.
+#'     are what `predict()` needs to place new samples.
 #'
 #' @details
 #'
@@ -138,10 +138,68 @@
 #' *PLoS Computational Biology*, 13(11), e1005752.
 #' \doi{10.1371/journal.pcbi.1005752}
 #'
+#' @section Predictions:
+#' `predict(object, counts, margin = 1L, n_axes = NULL, prediction =
+#' 'max', type = 'class', cpus = n_cpus())` places new samples on the
+#' components of the fit and assigns each to a group, by one of
+#' `mixOmics`' prediction distances (see [predict.mieco()]):
+#'
+#' * `counts`: the new samples' table, with the same features as the
+#'   fit's, in any of the types `splsda()` takes. Features are matched by
+#'   name (in any order) when both have names, else by position. Features
+#'   of the fit that are missing count as 0 (with a warning), and others
+#'   are ignored. Normalized as the fit's table was.
+#' * `margin`: the margin containing samples in `counts`: `1` if samples
+#'   are rows, `2` if they are columns. Default: `1`.
+#' * `n_axes`: how many of the fit's components to use. Default: all.
+#' * `prediction`: how to assign a group (`mixOmics`' `dist`; see below):
+#'   `"max"` (`max.dist`), `"centroids"` (`centroids.dist`) or
+#'   `"mahalanobis"` (`mahalanobis.dist`). Default: `"max"`.
+#' * `type`: what to return: `"class"` (the predicted group), `"scores"`
+#'   (the new samples' scores) or `"dummy"` (the predicted dummy matrix).
+#'   Default: `"class"`.
+#' * `cpus`: how many threads to use for normalizing `counts`.
+#'
+#' For `type = "class"`, it returns a factor with the fit's groups as
+#' levels, one value per new sample (named by sample); `NA` where two
+#' groups tie exactly under `"mahalanobis"`. For `"scores"`, a matrix with
+#' one row per new sample and one column per component. For `"dummy"`, a
+#' matrix with one row per new sample and one column per group.
+#'
+#' The new samples are normalized as the fit's table, then centred and
+#' scaled by the fit's feature means and standard deviations (attributes
+#' `center` and `scale`). Their scores are \eqn{T = X W (P^T W)^{-1}}, for
+#' the fit's weights \eqn{W} and loadings \eqn{P}, so that the fit's own
+#' samples get their own scores back. Then (Rohart et al. 2017, S1 Text):
+#'
+#' * `"max"`: the predicted dummy matrix is \eqn{T Q^T}, for Y loadings
+#'   \eqn{Q}, unscaled and uncentred back to the dummy matrix's scale; each
+#'   sample's group is its largest column.
+#' * `"centroids"`: the group whose centroid (the mean score of its samples
+#'   in the fit) is nearest, in Euclidean distance.
+#' * `"mahalanobis"`: `mixOmics`' Mahalanobis rule. With \eqn{S} the
+#'   pooled within-group covariance of the fit's scores (each sample centred
+#'   on its group's centroid, divided by the number of samples) and
+#'   \eqn{\delta_k = t - G_k} for centroids \eqn{G_k}: with one component,
+#'   the group with the smallest \eqn{\delta_k^2 / S}; with more, the group
+#'   with the smallest \eqn{\sum_j (\delta_k^T S^{-1} \delta_j)^2}{sum_j
+#'   (delta_k' S^-1 delta_j)^2}, which is not the usual Mahalanobis
+#'   distance \eqn{\delta_k^T S^{-1} \delta_k} (though with two groups it
+#'   picks the same group). An exact tie gives no group (`NA`), and a
+#'   singular \eqn{S} is an error, as in `mixOmics`.
+#'
+#' All three give the same groups (and `"max"` the same predicted values) as
+#' `mixOmics`' `predict()` with `max.dist`, `centroids.dist` and
+#' `mahalanobis.dist`.
+#'
+#' `norm` must be one that treats each sample on its own (`"none"`,
+#' `"percent"`, `"chord"`, `"hellinger"`, `"binary"`, `"clr"`, `"rclr"` or
+#' `"log"`), so that new samples are normalized as the fit's were.
+#'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
-#' @seealso [splsda_tune()], [predict.mieco_splsda()], [plsda()],
+#' @seealso [splsda_tune()], [predict.mieco()], [plsda()],
 #'   [oplsda()], [permanova()], [count_ord()]
 #'
 #' @export
@@ -153,6 +211,12 @@
 #'     plot(ord)
 #'     attr(ord, 'selected')
 #'
+#'     # Predict held-out samples.
+#'     train <- seq(1, 150, by = 2)
+#'     fit   <- splsda(counts[train, ], iris$Species[train], n_features = 2)
+#'     pred  <- predict(fit, counts[-train, ])
+#'     table(pred, iris$Species[-train])
+#'
 #'     # CLR-transformed microbiome counts, 5 features per component.
 #'     grp <- rep(c('a', 'b'), length.out = nrow(ex_counts))
 #'     ord <- splsda(ex_counts, grp, n_features = 5, norm = 'clr', pseudocount = 1)
@@ -163,6 +227,7 @@ splsda <- function (
     counts, groups, data = NULL, n_features = 10L, margin = 1L,
     norm = 'none', pseudocount = NULL, scale = TRUE, n_axes = 2L,
     max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
+  mieco_begin('splsda')
 
   if (missing(groups)) groups <- NULL
 
@@ -270,100 +335,17 @@ splsda <- function (
     center      = center,
     scale       = sds,
     norm        = NORM_NAMES[[norm + 1L]],
-    pseudocount = pseudocount )
+    pseudocount = pseudocount,
+    stamp_norm  = NORM_NAMES[[norm + 1L]] )
 
-  class(out) <- c('mieco_splsda', 'mieco_model', class(out))
-  out
+  # An ordination that is also a model: its title, plots and history stay.
+  set_mieco(out, kind = c('splsda', 'model', 'ord'))
 }
 
 
 
-#' Predict the Groups of New Samples from an sPLS-DA
-#'
-#' Places new samples on the components of an [splsda()] fit and assigns
-#' each to a group, by one of `mixOmics`' prediction distances.
-#'
-#' @param object  An [splsda()] result.
-#'
-#' @param counts  The new samples' table, with the same features as the
-#'        fit's, in any of the types [splsda()] takes. Features are matched
-#'        by name (in any order) when both have names, else by position.
-#'        Features of the fit that are missing count as 0 (with a warning),
-#'        and others are ignored. Normalized as the fit's table was.
-#'
-#' @param margin  The margin containing samples in `counts`: `1` if samples
-#'        are rows, `2` if they are columns. Default: `1`.
-#'
-#' @param n_axes  How many of the fit's components to use. Default: all.
-#'
-#' @param prediction  How to assign a group (`mixOmics`' `dist`; see
-#'        "Details"): `"max"` (`max.dist`), `"centroids"`
-#'        (`centroids.dist`) or `"mahalanobis"` (`mahalanobis.dist`).
-#'        Default: `"max"`.
-#'
-#' @param type  What to return: `"class"` (the predicted group), `"scores"`
-#'        (the new samples' scores) or `"dummy"` (the predicted dummy
-#'        matrix). Default: `"class"`.
-#'
-#' @param cpus  How many threads to use for normalizing `counts`.
-#'
-#' @param ...   Not used.
-#'
-#' @return For `type = "class"`, a factor with the fit's groups as levels,
-#'   one value per new sample (named by sample); `NA` where two groups tie
-#'   exactly under `"mahalanobis"`. For `"scores"`, a matrix
-#'   with one row per new sample and one column per component. For
-#'   `"dummy"`, a matrix with one row per new sample and one column per
-#'   group.
-#'
-#' @details
-#' The new samples are normalized as the fit's table, then centred and
-#' scaled by the fit's feature means and standard deviations (attributes
-#' `center` and `scale`). Their scores are \eqn{T = X W (P^T W)^{-1}}, for
-#' the fit's weights \eqn{W} and loadings \eqn{P}, so that the fit's own
-#' samples get their own scores back. Then (Rohart et al. 2017, S1 Text):
-#'
-#' * `"max"`: the predicted dummy matrix is \eqn{T Q^T}, for Y loadings
-#'   \eqn{Q}, unscaled and uncentred back to the dummy matrix's scale; each
-#'   sample's group is its largest column.
-#' * `"centroids"`: the group whose centroid (the mean score of its samples
-#'   in the fit) is nearest, in Euclidean distance.
-#' * `"mahalanobis"`: `mixOmics`' Mahalanobis rule. With \eqn{S} the
-#'   pooled within-group covariance of the fit's scores (each sample centred
-#'   on its group's centroid, divided by the number of samples) and
-#'   \eqn{\delta_k = t - G_k} for centroids \eqn{G_k}: with one component,
-#'   the group with the smallest \eqn{\delta_k^2 / S}; with more, the group
-#'   with the smallest \eqn{\sum_j (\delta_k^T S^{-1} \delta_j)^2}{sum_j
-#'   (delta_k' S^-1 delta_j)^2}, which is not the usual Mahalanobis
-#'   distance \eqn{\delta_k^T S^{-1} \delta_k} (though with two groups it
-#'   picks the same group). An exact tie gives no group (`NA`), and a
-#'   singular \eqn{S} is an error, as in `mixOmics`.
-#'
-#' All three give the same groups (and `"max"` the same predicted values) as
-#' `mixOmics`' `predict()` with `max.dist`, `centroids.dist` and
-#' `mahalanobis.dist`.
-#'
-#' `norm` must be one that treats each sample on its own (`"none"`,
-#' `"percent"`, `"chord"`, `"hellinger"`, `"binary"`, `"clr"`, `"rclr"` or
-#' `"log"`), so that new samples are normalized as the fit's were.
-#'
-#' @references
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
-#'
-#' @seealso [splsda()], [splsda_tune()]
-#'
-#' @export
-#' @examples
-#'     counts <- round(iris[, 1:4] * 10)
-#'     train  <- seq(1, 150, by = 2)
-#'     fit    <- splsda(counts[train, ], iris$Species[train], n_features = 2)
-#'     pred   <- predict(fit, counts[-train, ])
-#'     table(pred, iris$Species[-train])
-#'
-predict.mieco_splsda <- function (
+# predict() of an splsda() result (see ?splsda, "Predictions").
+predict_mieco_splsda <- function (
     object, counts, margin = 1L, n_axes = NULL, prediction = 'max',
     type = 'class', cpus = n_cpus(), ... ) {
 
@@ -473,8 +455,8 @@ predict.mieco_splsda <- function (
 #'        length of `n_features` when it is a list.
 #'
 #' @param prediction  How to assign each held-out sample to a group:
-#'        `"max"`, `"centroids"` or `"mahalanobis"` (see
-#'        [predict.mieco_splsda()]). Default: `"max"`.
+#'        `"max"`, `"centroids"` or `"mahalanobis"` (see [splsda()]'s
+#'        **Predictions**). Default: `"max"`.
 #'
 #' @param measure  The error to minimize: `"ber"`, the balanced error rate
 #'        (the mean over the groups of the share of each group's samples
@@ -501,7 +483,7 @@ predict.mieco_splsda <- function (
 #'
 #' @param seed  An integer seed for the folds. Default: `0`.
 #'
-#' @return A list of class `mieco_splsda_tune`:
+#' @return A list, a mieco result of kind `splsda_tune` (see [mieco]):
 #'
 #'   \item{`error`}{A data frame with one row per component and number of
 #'     features tried: `component`, `n_features`, `error` (the mean over
@@ -522,6 +504,13 @@ predict.mieco_splsda <- function (
 #'   Attributes `method` (`"splsda_tune"`), `prediction`, `measure` and
 #'   `alpha`.
 #'
+#' @section Plots:
+#' `plot()` of the result draws [plot_curve()]: the mean cross-validated
+#' error against the number of features, one line per component, with
+#' bars of one standard deviation over repeats, and the chosen number of
+#' features marked. Arguments after `x` (`...`) go to
+#' [graphics::plot.default()], such as `main`, `xlab` or `log`.
+#'
 #' @details
 #'
 #' **Cross-validation**
@@ -531,7 +520,7 @@ predict.mieco_splsda <- function (
 #' for each repeat and fold, [splsda()] with \eqn{h} components is fitted to
 #' the other folds (normalized, centred and scaled on their own), the
 #' held-out samples are assigned to groups with
-#' [predict()][predict.mieco_splsda] (`prediction`), and the error
+#' `predict()` (`prediction`; see [splsda()]), and the error
 #' (`measure`) of the repeat is measured over all samples' predictions. The
 #' number of features with the smallest mean error over repeats is chosen.
 #' This is `mixOmics::tune.splsda()`'s procedure: given the same folds, the
@@ -560,7 +549,7 @@ predict.mieco_splsda <- function (
 #' *PLoS Computational Biology*, 13(11), e1005752.
 #' \doi{10.1371/journal.pcbi.1005752}
 #'
-#' @seealso [splsda()], [predict.mieco_splsda()]
+#' @seealso [splsda()], [predict.mieco()], [mieco_plots]
 #'
 #' @export
 #' @examples
@@ -580,6 +569,7 @@ splsda_tune <- function (
     n_axes = NULL, prediction = 'max', measure = 'ber', n_folds = 5L,
     folds = NULL, n_repeats = 10L, alpha = 0.01, max_iters = 500L,
     tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('splsda_tune')
 
   if (missing(groups)) groups <- NULL
 
@@ -737,7 +727,8 @@ splsda_tune <- function (
     prediction = prediction,
     measure    = measure,
     alpha      = alpha,
-    class      = 'mieco_splsda_tune' )
+    class      = 'mieco',
+    .mieco     = mieco_stamp('splsda_tune', norm = norm_arg_id(norm)) )
 }
 
 
@@ -746,12 +737,8 @@ splsda_tune <- function (
 # print() and plot() of splsda_tune()
 #------------------------------------------------------------------------------
 
-#' @rdname splsda_tune
-#' @param x  An `mieco_splsda_tune` result.
-#' @param ...  For `plot()`, arguments for [graphics::plot.default()] (such
-#'   as `main`, `xlab`, `log`); not used by `print()`.
-#' @export
-print.mieco_splsda_tune <- function (x, ...) {
+# print() of a splsda_tune() result.
+print_mieco_splsda_tune <- function (x, ...) {
 
   R    <- nrow(x$error_repeats)
   H    <- length(x$n_features)
@@ -777,9 +764,8 @@ print.mieco_splsda_tune <- function (x, ...) {
 }
 
 
-#' @rdname splsda_tune
-#' @export
-plot.mieco_splsda_tune <- function (x, ...) {
+# Draws a splsda_tune() result (see ?splsda_tune, "Plots").
+plot_mieco_splsda_tune <- function (x, ...) {
 
   err  <- x$error
   args <- list(...)

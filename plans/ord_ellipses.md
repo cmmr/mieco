@@ -17,7 +17,7 @@ plotting only, no C. References checked 2026-11-28:
 | Existing mieco code: `tp_ellipse()`, `tp_radius2()` in `R/ternary_plot.r`; `spatial_median()` in `src/permdisp.c` | MIT (mieco) | **reuse** |
 
 Read [README.md](README.md) first, and [biplot_scaling.md](biplot_scaling.md)
-(the plot's other arguments) and [ternary_plot.md](ternary_plot.md) (its
+(the plot's other arguments) and [plot_ternary.md](plot_ternary.md) (its
 `ellipses`, whose formulas this plan shares).
 
 
@@ -59,10 +59,10 @@ No new function. New arguments of `plot.mieco_ord()`; this file is named
 after the headline argument, as [biplot_scaling.md](biplot_scaling.md) is
 named after `scaling`.
 
-- `ellipses`: the glossary's name, from `ternary_plot()` (item 54), plural
-  because there is one per group. Its kinds widen here (below); `ternary_plot()`
+- `ellipses`: the glossary's name, from `plot_ternary()` (item 54), plural
+  because there is one per group. Its kinds widen here (below); `plot_ternary()`
   keeps its two unless the user asks (open question 6).
-- `conf_level`: the glossary's name for the level, as in `ternary_plot()`.
+- `conf_level`: the glossary's name for the level, as in `plot_ternary()`.
   For the data and sd kinds it is a coverage level, not a confidence level;
   the docs say so rather than adding a second name.
 - `hulls`, `spiders`: new, plural like `ellipses`, vegan's words
@@ -105,8 +105,8 @@ plot.mieco_ord(x, groups = NULL, data = NULL, axes = c(1, 2),
   group) gets no overlay, as in vegan, which works over
   `names(table(groups))`. Unused levels get none. Without `groups` (and no
   stored `groups` attribute), one overlay for all the samples, as
-  `ternary_plot()` does. Numeric `groups` (a gradient) get none, with
-  `ternary_plot()`'s warning ("Numeric `groups` are drawn as a gradient, so
+  `plot_ternary()` does. Numeric `groups` (a gradient) get none, with
+  `plot_ternary()`'s warning ("Numeric `groups` are drawn as a gradient, so
   no ellipses are drawn. Give factor(groups) for one per value.").
 - **Colours:** each group's colour, `look$pal` from `ord_plot_look()`;
   without groups, `par('fg')` (or a single `col`).
@@ -129,8 +129,8 @@ and \eqn{\chi^2_2} that of the χ² distribution on 2 df:
 
 | `ellipses` | \eqn{r^2} | Region | Matches |
 |:-----------|:----------|:-------|:--------|
-| `'confidence'` | \eqn{\frac{2(m-1)}{m(m-2)} F_{2,m-2}} | Hotelling's \eqn{T^2} region for the group's mean | `ternary_plot(ellipses = 'confidence')` (exact, finite-sample) |
-| `'prediction'` | \eqn{\frac{2(m+1)(m-1)}{m(m-2)} F_{2,m-2}} | holds one new sample of the group with probability \eqn{\gamma} | `ternary_plot(ellipses = 'prediction')` |
+| `'confidence'` | \eqn{\frac{2(m-1)}{m(m-2)} F_{2,m-2}} | Hotelling's \eqn{T^2} region for the group's mean | `plot_ternary(ellipses = 'confidence')` (exact, finite-sample) |
+| `'prediction'` | \eqn{\frac{2(m+1)(m-1)}{m(m-2)} F_{2,m-2}} | holds one new sample of the group with probability \eqn{\gamma} | `plot_ternary(ellipses = 'prediction')` |
 | `'data'` | \eqn{2 F_{2,m-1}} ✱ | approximately \eqn{\gamma} of the group's samples | ggplot2 `stat_ellipse(type = "norm")`, `car::dataEllipse()` |
 | `'sd'` | \eqn{\chi^2_2}, or 1 with `conf_level = NULL` | the same, large-sample form | vegan `ordiellipse(kind = "sd", conf =)` |
 | `'se'` | \eqn{\chi^2_2 / m}, or \eqn{1/m} | the mean, large-sample form | vegan `ordiellipse(kind = "se", conf =)` |
@@ -152,14 +152,14 @@ m) for `'sd'` / `'se'`, are confirmed from outputs (Tests). vegan's
 **Small groups.** An ellipse needs \eqn{m \ge 3} points whose covariance is
 not singular (`tp_ellipse()`'s test: smaller eigenvalue above \eqn{10^{-10}}
 times the larger). Groups that fail get no ellipse and one warning naming
-them, `ternary_plot()`'s message ("No ellipse for 2 groups with fewer than 3
+them, `plot_ternary()`'s message ("No ellipse for 2 groups with fewer than 3
 samples or collinear points: A, B."). ggplot2 draws none below 4 points;
 mieco draws the `'data'` kind from 3 (\eqn{F_{2,2}} is finite), and the
 docs list that.
 
 **Refactor:** move `tp_ellipse()` and `tp_radius2()` from
 `R/ternary_plot.r` to `R/plot.r` as `plot_ellipse(Z, kind, conf_level)` and
-`plot_ellipse_r2(m, kind, conf_level)`, with the new kinds; `ternary_plot()`
+`plot_ellipse_r2(m, kind, conf_level)`, with the new kinds; `plot_ternary()`
 calls them unchanged (its tests must still pass bit for bit).
 
 ### Hulls
@@ -210,7 +210,7 @@ averaged in the plane), and the docs say so.
   scores, not an ordination. Community-type figures (Arumugam et al.'s
   spiders and ellipses) are `plot(pcoa(jsd(x)), et$type, spiders = TRUE,
   ellipses = 'sd')`; add that to `enterotype()`'s examples.
-- **`ternary_plot()`** shares the ellipse helper but keeps its own two kinds
+- **`plot_ternary()`** shares the ellipse helper but keeps its own two kinds
   and gets no hulls or spiders unless the user asks (open question 6).
 - `plot.mieco_envfit(add = TRUE)` and the other plot methods are not
   ordinations of samples: nothing changes.
@@ -240,7 +240,7 @@ satisfy \eqn{(p - \bar z)^\top S^{-1}(p - \bar z) = r^2} under mieco's
 avoids depending on the references' angles and segment counts.
 
 The `'confidence'` and `'prediction'` kinds have no R reference besides
-mieco's own `ternary_plot()` (Hotelling's region is in every multivariate
+mieco's own `plot_ternary()` (Hotelling's region is in every multivariate
 text); test them against a direct formula and by simulation (below).
 
 
@@ -252,7 +252,7 @@ text); test them against a direct formula and by simulation (below).
   `optim()` of the sum of distances in the test); ggplot2 / car data
   ellipses by the quadratic-form check (1e-10).
 - `plot_ellipse()` returns `tp_ellipse()`'s old output bit for bit for
-  `'confidence'` and `'prediction'` (so `ternary_plot()` is unchanged).
+  `'confidence'` and `'prediction'` (so `plot_ternary()` is unchanged).
 - Coverage, at home only: 2,000 simulated bivariate normal groups of m = 10;
   the confidence region holds the true mean, and the prediction region a new
   draw, in 95% ± 1.5% of them (data simulated in the test with
@@ -317,7 +317,7 @@ text); test them against a direct formula and by simulation (below).
    keep their row weights as an attribute (rule 1: a result).
 5. **Ask the user:** on a one-axis strip chart, draw nothing (recommended)
    or each group's interval of the same kind?
-6. **Ask the user:** give `ternary_plot()` the new kinds and `hulls` /
+6. **Ask the user:** give `plot_ternary()` the new kinds and `hulls` /
    `spiders` too, for consistency?
 
 
@@ -368,7 +368,7 @@ Asked of the user at the start, and answered:
 2. **All four extras** (open questions 2, 5 and 6, and `'ehull'` from
    "Later"): a robust `'data_t'` kind, an `'ehull'` kind, intervals on a
    one-axis strip chart, and the new kinds plus `hulls` / `spiders` in
-   `ternary_plot()`.
+   `plot_ternary()`.
 3. **Fills** (open question 3): a `fill` argument, `FALSE` (default),
    `TRUE` (opacity 0.25) or an opacity in [0, 1].
 4. **Weights, as vegan** (open question 4): `cca()` and `ca()` results gain
@@ -379,7 +379,7 @@ Made while implementing:
 5. **Signature:** `ellipses = 'none', conf_level = 0.95, hulls = FALSE,
    spiders = FALSE, fill = FALSE` after `denominator`, before `...`, in
    `plot.mieco_ord()`; `hulls`, `spiders`, `fill` after `pch` in
-   `ternary_plot()` (so no positional call changes). `ellipses` matches
+   `plot_ternary()` (so no positional call changes). `ellipses` matches
    exactly, then by unique prefix; `'s'` ("sd" or "se") and `'da'` ("data"
    or "data_t") are errors naming both; `''` is an error. `conf_level =
    NULL` is allowed for `'sd'`, `'se'` (one sd / se) and `'ehull'` (which
@@ -455,13 +455,13 @@ Made while implementing:
     `ord_plot_weights()` picks the weights. `plot_groups()`,
     `ord_plot_look()` and `plot_palette()` are unchanged.
 11. **Groups:** the `NA` group and unused levels get no overlay on
-    ordination plots (vegan's rule); `ternary_plot()` keeps its existing
+    ordination plots (vegan's rule); `plot_ternary()` keeps its existing
     behaviour, where the `NA` group gets one (named "NA"). Numeric groups
     warn ("no ellipses, hulls or spiders are drawn", naming the ones
     asked for). Without groups, one overlay "all", in `par('fg')` or a
     single `col`. Small groups: one warning, "No ellipse for 2 groups with
     fewer than 3 samples or collinear points: 'A', 'B'." ("log ratios" in
-    `ternary_plot()`, as before).
+    `plot_ternary()`, as before).
 12. **Drawing:** spiders (`lwd = 1`), then hulls, then ellipses
     (`lwd = 1.5`), after the Procrustes target arrows and before loadings,
     constraints, centroids and the legend. With `fill`, the plot is set up
@@ -473,7 +473,7 @@ Made while implementing:
     "95% robust data ellipses", "1-sd ellipses", "95% se ellipses",
     "enclosing ellipses", "convex hulls", "spiders to centroids" /
     "medians", "weighted by sample totals"; "intervals" on a strip chart
-    and "regions" in `ternary_plot()` (whose "95% confidence regions" is
+    and "regions" in `plot_ternary()` (whose "95% confidence regions" is
     unchanged).
 13. **One axis:** intervals use the same formulas with p = 1 (so the
     confidence interval is `t.test()`'s, tested), `'ehull'` is the range;
@@ -482,7 +482,7 @@ Made while implementing:
     strip + 0.25; a hull is a box from strip − 0.12 to + 0.12 (filled with
     `fill`); a spider is a line from each sample to a tick at the centre
     (strip ± 0.2). The y limits hold the intervals.
-14. **`ternary_plot()`:** every kind, hull and spider is computed in the
+14. **`plot_ternary()`:** every kind, hull and spider is computed in the
     ilr coordinates (so they commute with centring, a translation there)
     and drawn back in the triangle: hull edges and spider lines are
     straight in ilr coordinates, 50 points per edge, so curves in the
@@ -510,15 +510,15 @@ Made while implementing:
     unused, numeric, none); argument errors; subtitles and limits (from the
     recorded plot); scalings and axes; weights; every ordination class with
     all three overlays and a fill; `procrustes_test(type = 'fit')`;
-    `ternary_plot()`'s new kinds, hulls, spiders and fills. Smoke lines in
+    `plot_ternary()`'s new kinds, hulls, spiders and fills. Smoke lines in
     `tests/cran/test-smoke.r`: ellipses + hulls + spiders, `data_t` with
     median spiders and fill, a weighted `cca()` in scaling 1, a one-axis
-    `lda()`, and `ternary_plot()` with hulls and spiders.
+    `lda()`, and `plot_ternary()` with hulls and spiders.
 17. **Docs:** `@param ellipses`, `conf_level`, `hulls`, `spiders`, `fill`
     and the section "Ellipses, hulls and spiders" (table of kinds,
     `data_t`, `ehull`, weights, one axis, differences from vegan, ggplot2,
     ade4 and matplotlib) in `?plot.mieco_ord`, with references and three
-    examples; `ternary_plot()`'s params and return value; `weights` in
+    examples; `plot_ternary()`'s params and return value; `weights` in
     `?cca` and `?ca`; the spider example in `?enterotype`; NEWS; README;
     `parameter_names.md`.
 
@@ -534,7 +534,7 @@ kept), and the tick.
   `sd`, `se`, `ehull`), convex hulls, centroid and spatial-median spiders,
   translucent fills, in the plotted `scaling`; intervals on one-axis
   strip charts. `cca()` / `ca()` gain `weights`, used as vegan does.
-  `ternary_plot()` takes the same kinds, `hulls`, `spiders` and `fill` in
+  `plot_ternary()` takes the same kinds, `hulls`, `spiders` and `fill` in
   ilr coordinates. New file `R/plot_overlays.r`; `C_spatial_median()`
   (weighted) in `src/permdisp.c`.
 - Tests: CRAN suite 607 and full suite 42,788 on the merged tree (596 and
@@ -547,7 +547,7 @@ kept), and the tick.
   (vegan stops early; mieco's sums of distances are never larger);
   ggplot2 4.0.4 `stat_ellipse()` norm and t and car 3.1-5
   `dataEllipse()` plain and robust, quadratic form ~1e-15; MASS
-  `cov.trob()` on 30 simulated planes ~1e-15. `ternary_plot()`'s old
+  `cov.trob()` on 30 simulated planes ~1e-15. `plot_ternary()`'s old
   ellipses unchanged bit for bit.
 - No GPL code read: `cov.trob()`'s and `ellipsoidhull()`'s iterations and
   vegan's weighting were settled from documentation and outputs.

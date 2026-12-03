@@ -99,7 +99,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')} with a
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("linda", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{linda_plots}) with a
 row per feature and covariate (every design column but the intercept),
 in the order of \code{counts}:
 \itemize{
@@ -135,7 +137,7 @@ its fit). With a random intercept, also \code{random} (its grouping
 variable) and per feature \code{random_sd} (the random intercepts' standard
 deviation; \code{vcov} and \code{resid_sd} are then the mixed model's). \code{\link[=plot]{plot()}}
 draws volcano, effect, MA and forest plots of them
-(\code{\link[=plot.mieco_linda]{plot.mieco_linda()}}).
+(\link{linda_plots}).
 }
 \description{
 Tests each feature for differential abundance with LinDA (Zhou et al.

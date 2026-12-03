@@ -66,8 +66,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c("mieco_anosim", "mieco_test")}, the same
-shape as the results of mieco's other permutation tests, with:
+A mieco result (see \link{mieco}) of kind \code{c("anosim", "test")}: a
+list of the same shape as the results of mieco's other permutation
+tests, with:
 \itemize{
 \item \code{statistic}: The ANOSIM statistic, \code{c(R = ...)}: \code{vegan::anosim()}'s
 \code{statistic}.
@@ -94,7 +95,8 @@ or \code{"supplied matrix"}.
 }
 
 Attribute \code{r_perm} is a vector of the \eqn{R} statistics of each
-permutation, \code{anosim()}'s \code{perm}.
+permutation, \code{anosim()}'s \code{perm}, which \code{plot()} draws with
+\code{\link[=plot_null]{plot_null()}} (see \link{test_plots}).
 }
 \description{
 Tests whether samples in the same group are more similar to each other

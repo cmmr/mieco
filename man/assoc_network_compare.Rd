@@ -69,7 +69,7 @@ gives the same results, for any number of \code{cpus}.}
 networks' shortest paths. Results are the same for any number.}
 }
 \value{
-A list of class \code{mieco_network_compare}:
+A list, a mieco result of kind \code{network_compare} (see \link{mieco}):
 \itemize{
 \item \code{nodes}: a data frame, one row per feature and centrality, with
 \code{feature}, \code{centrality} (\code{"degree"}, \code{"betweenness"}, \code{"closeness"}
@@ -91,12 +91,13 @@ its permutation \code{p_value}.
 \code{cluster_x}, \code{cluster_y}, \code{hub_x} and \code{hub_y}: each network's
 clusters and hubs.
 \item \code{edges_x}, \code{edges_y}: the two networks' \code{edges}, which \code{plot()}
-draws (\code{\link[=plot.mieco_network_compare]{plot.mieco_network_compare()}}).
+draws with \code{\link[=plot_network]{plot_network()}} (see \link{network_plots}).
 }
 
-Attributes: \code{method}, \code{quantile}, \code{permutations}, \code{groups} (the two
-group names, when given), and \code{display} (the title; see
-\link{mieco_display}).
+Attributes: \code{method}, \code{quantile}, \code{permutations}, and \code{groups} (the
+two group names, when given). Its title is "Comparison of" the title
+of \code{x}. Its history (see \link{mieco}) continues that of \code{x}, with that of
+\code{y} under the step's \code{inputs}.
 }
 \description{
 Compares two groups' association networks made by \code{\link[=assoc_network]{assoc_network()}}:

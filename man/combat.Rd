@@ -82,8 +82,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-The corrected table: a dense numeric \code{matrix} of class
-\code{mieco_batch} in the orientation of \code{counts}, with its names, on the
+The corrected table: a dense numeric \code{matrix}, a mieco result
+of kind \code{batch}, in the orientation of \code{counts}, with its names, on the
 scale of the values corrected (after \code{norm}). Attributes:
 \describe{
 \item{\code{method}}{\code{"combat"}.}
@@ -107,7 +107,9 @@ after.}
 \item{\code{overall_means}}{Each feature's mean value over all samples,
 before.}
 }
-See \code{\link[=mmuphin]{mmuphin()}} for how the class behaves.
+See \code{\link[=mmuphin]{mmuphin()}} for how the class behaves. Its record (see
+\link{mieco_norm}) adds \code{norm} (unless \code{"none"}), then \code{"batch"}, to what
+\code{counts} recorded.
 }
 \description{
 Removes batch effects from a table of continuous values (log-scale
@@ -238,5 +240,5 @@ data. \emph{Briefings in Bioinformatics}, 21, 1954–1970.
 \doi{10.1093/bib/bbz105}
 }
 \seealso{
-\code{\link[=mmuphin]{mmuphin()}}; \code{\link[=plot.mieco_batch]{plot.mieco_batch()}}; \code{\link[=normalize]{normalize()}}.
+\code{\link[=mmuphin]{mmuphin()}}; \link{batch_plots}; \code{\link[=normalize]{normalize()}}.
 }

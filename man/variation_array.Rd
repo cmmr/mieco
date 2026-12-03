@@ -45,8 +45,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A \eqn{D \times D}{D x D} numeric matrix of class
-\code{c("mieco_variation_array", "matrix", "array")}, with the features as
+A \eqn{D \times D}{D x D} numeric matrix, a mieco result of kind
+\code{variation_array} (class \code{c("mieco", "matrix", "array")}; see
+\link{mieco}), with the features as
 its row and column names (their positions when \code{counts} has no feature
 names). Element \verb{[i, j]} is
 \itemize{
@@ -66,13 +67,13 @@ Attributes:
 none);
 \item \code{n}: the number of samples;
 \item \code{order} (with \code{clust}): each feature's position in the input;
-\item \code{method}: \code{"variation_array"};
-\item \code{display}: its title, \code{"Variation Array"}, and \code{clust} (see
-\link{mieco_display}).
+\item \code{method}: \code{"variation_array"}.
 }
 
-\code{print()} shows the first 10 features and the total variance;
-\code{plot()} draws the array (see \code{\link[=plot.mieco_variation_array]{plot.mieco_variation_array()}}).
+Its \code{.mieco} attribute holds its title, \code{"Variation Array"}, and
+\code{clust} (see \link{mieco}). \code{print()} shows the first 10 features and the
+total variance; \code{plot()} draws the array with \code{\link[=plot_heatmap]{plot_heatmap()}} (see
+\link{variation_array_plots}).
 Arithmetic, and subsetting with \code{[}, give a plain matrix.
 }
 \description{

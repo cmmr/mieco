@@ -1,4 +1,4 @@
-# `ternary_plot()`: three-part subcompositions in the simplex
+# `plot_ternary()`: three-part subcompositions in the simplex
 
 **Priority:** 54. **Tier:** clean room (ggtern GPL-2, Ternary GPL ≥ 2,
 robCompositions and compositions GPL ≥ 2: none of their code is read; work
@@ -40,7 +40,7 @@ effort.
 
 ## Names
 
-- `ternary_plot()`. It **draws immediately** and returns the drawn
+- `plot_ternary()`. It **draws immediately** and returns the drawn
   coordinates invisibly, like `graphics::barplot()` / `boxplot()`; the
   `_plot` suffix says so. (mieco's other results are computed first and
   plotted by a `plot()` method; that pattern doesn't fit here, because the
@@ -61,7 +61,7 @@ effort.
 ### Signature
 
 ```r
-ternary_plot(counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
+plot_ternary(counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
              pseudocount = NULL, center = FALSE, ellipses = 'none',
              conf_level = 0.95, grid = TRUE, labels = 10, legend = 'topright',
              col = NULL, pch = NULL, ...)
@@ -198,7 +198,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
 ## Docs
 
 - Rd in the reference group **"Plotting"**, new subtitle **"Compositional
-  displays"** (with `composition_plot`, `coda_dendrogram`, `tree_plot`).
+  displays"** (with `plot_composition`, `coda_dendrogram`, `plot_tree`).
 - Explain the two modes, why to centre (and that centred gridlines are
   curves), confidence vs prediction regions, amalgamation, and the colour
   convention of features mode. "Same names in other packages" as above. NEWS.
@@ -290,14 +290,14 @@ Follows [README.md](README.md) § "Result attributes and plots".
   (`main`, `xlim`, ...) goes to `plot.default()`, which sets up the frame.
 - `plot_groups()` (R/plot_ord.r) gained a `ref` argument, so its messages
   name `counts` rather than `x`.
-- `?ternary_plot` inherits the "Input Types" section.
-  `composition_plot()`'s docs now link to it.
+- `?plot_ternary` inherits the "Input Types" section.
+  `plot_composition()`'s docs now link to it.
 
 
 ## Outcome (from the implementing session's final report)
 
 - **Commit:** `468d309` (`R/ternary_plot.r`, `src/ternary_plot.c`,
-  `tests/full/test-ternary_plot.r`, `man/ternary_plot.Rd`, and the
+  `tests/full/test-ternary_plot.r`, `man/plot_ternary.Rd`, and the
   shared files).
 - **Tests:** 160 new in `test-ternary_plot.r`, plus 1 smoke line. Full
   suite on an `-O2` install (R 4.3.3): 33,020 at home (baseline 32,859)

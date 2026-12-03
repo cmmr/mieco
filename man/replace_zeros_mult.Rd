@@ -33,6 +33,9 @@ Attributes:
 after the samples).
 \item \code{n_replaced}: the number of zeros replaced.
 }
+
+Its class is \code{c("mieco", "matrix", "array")}, and it records \code{"zeros"}
+(see \link{mieco_norm}).
 }
 \description{
 Replaces every zero with a small proportion \eqn{\delta}, and scales each

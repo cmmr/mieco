@@ -103,6 +103,11 @@
   expect_identical(count_ord(x, 'rda'), rda(x))
   expect_identical(count_ord(x, 'plsda', 'trt', meta), plsda(x, 'trt', meta))
   expect_identical(dist_ord(dm, 'pcoa', data = meta), pcoa(dm))
+  # The history names the method that ran, not the wrapper.
+  steps <- function (r) vapply(attr(r, '.mieco')$history, function (s) s$fn, '')
+  expect_identical(steps(dist_ord(dm, 'pcoa')), c('bray', 'pcoa'))
+  expect_identical(attr(dist_ord(dm, 'pcoa'), '.mieco')$fn, 'pcoa')
+  expect_identical(steps(count_ord(x, 'rda')), 'rda')
 
   expect_error(dist_ord(dm, 'pcoa', 'trt', meta), 'takes no `groups`')
   expect_error(dist_ord(dm, 'pcoa', data = meta, given = 'age'), 'takes no `groups`')
@@ -181,7 +186,8 @@
   # Every model method, with a term of interest whose name isn't syntactic.
   for (id in list_da_tests('id')[list_da_tests('design') == 'model']) {
     res <- suppressWarnings(da_test(x, id, 'my site', meta, given = 'age', cpus = 1))
-    expect_inherits(res, 'mieco_da')
+    expect_true(is_mieco(res, 'da'), info = id)
+    expect_identical(attr(res, '.mieco')$fn, id, info = id)
     expect_identical(attr(res, 'method'), id)
     if (!is.null(attr(res, 'groups'))) expect_identical(attr(res, 'groups'), 'my site')
   }

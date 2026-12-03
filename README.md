@@ -66,7 +66,7 @@ with large datasets. `mieco` addresses this by providing:
 | Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()`                                                              |
 | Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()`                                                        |
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`                                                                                                |
-| Plotting                 |                   | `plot()` of distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results; `composition_plot()`, `abundance_plot()`, `ternary_plot()`, `tree_plot()` |
+| Plotting                 |                   | `plot()` of distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results; `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()` |
 | Data preparation         |                   | `rarefy()`, `rarefaction_curve()`, `normalize()` (also CSS, TMM, RLE and GMPR), `size_factors()`, `read_tree()`, `root_midpoint()`                         |
 
 Each wrapper runs its functions by name, such as `beta_div(counts, 'bray')`

@@ -60,9 +60,10 @@ abundance is at least this. Default \code{0}: no abundance filter.}
 number.}
 }
 \value{
-A data frame of class \code{c("mieco_cohesion", "data.frame")}, one
-row per sample (in the order of \code{counts}), with \code{sample}, \code{positive}
-and \code{negative} (\code{NA} for a sample without counts). Attributes:
+A data frame, a mieco result of kind \code{cohesion} (see \link{mieco}),
+one row per sample (in the order of \code{counts}), with \code{sample},
+\code{positive} and \code{negative} (\code{NA} for a sample without counts). Its
+title is "Cohesion". Attributes:
 \itemize{
 \item \code{method}: \code{"assoc_cohesion"}.
 \item \code{connectedness}: a data frame of the kept features, with \code{feature},
@@ -71,10 +72,10 @@ and \code{negative} (\code{NA} for a sample without counts). Attributes:
 \code{x} was given; and \code{n_draws} (with the null model).
 \item \code{dropped}: the features left out, by the filters or (with \code{x}) for
 missing from \code{x}.
-\item \code{display}: the title (see \link{mieco_display}).
 }
 
-\code{plot()} draws negative against positive cohesion.
+\code{plot()} draws negative against positive cohesion (see
+\link{cohesion_plots}).
 }
 \description{
 Two numbers per sample that summarise how connected its community is

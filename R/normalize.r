@@ -79,6 +79,12 @@
 #'   you can. `normalize()` warns when the result would have more than
 #'   \eqn{10^8} values (800 MB).
 #'
+#'   The result records `norm` in `attr(x, ".mieco")$norm` (nothing for
+#'   `'none'`), after what `counts` recorded, and mieco refuses to transform
+#'   it again in a way that would distort it: see [mieco_norm]. A base
+#'   `matrix` result has the class `c("mieco", "matrix", "array")`, and
+#'   prints as a plain matrix.
+#'
 #' @inheritSection pseudocount_section Pseudocount
 #' @inheritSection ml_section Machine learning
 #'
@@ -122,7 +128,8 @@
 #' learning applications. *Microbiome*, 12, 45.
 #' \doi{10.1186/s40168-023-01747-z}
 #'
-#' @seealso [size_factors()], [beta_div()], [pca()], [envfit()], [rarefy()], [qmp_scale()]
+#' @seealso [size_factors()], [beta_div()], [pca()], [envfit()], [rarefy()],
+#'   [qmp_scale()], [mieco_norm]
 #'
 #' @export
 #' @examples
@@ -136,10 +143,14 @@
 #'     # The same values as pca()'s own normalization
 #'     a <- pca(ex_counts, norm = 'clr', pseudocount = 1, n_axes = 2)
 #'     b <- pca(clr, n_axes = 2)
-#'     all.equal(a, b)
+#'     all.equal(as.matrix(a), as.matrix(b))
+#'
+#'     # The table records what was done to it (see ?mieco_norm).
+#'     attr(clr, '.mieco')$norm
 #'
 normalize <- function (
     counts, norm, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
+  mieco_begin('normalize')
 
   if (missing(norm))
     stop_input("`norm` is required: 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log', 'chisq', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', or 'none'.", arg = 'norm')
@@ -181,7 +192,10 @@ normalize <- function (
   res <- .Call(
     C_normalize, counts, margin, norm, as.double(pseudocount), dense, cpus )
 
-  table_output(res, counts, dims, dense, keep_class = !clr)
+  res <- table_output(res, counts, dims, dense, keep_class = !clr)
+
+  # The record (?mieco_norm): 'none' adds no step.
+  mieco_table(res, if (norm != NORM_NONE) NORM_NAMES[[norm + 1L]])
 }
 
 

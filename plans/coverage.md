@@ -82,7 +82,7 @@ suite is unchanged (596 results). The full suite grew from 41,090 to
 - Those NaN coefficients made `ancombc_trend()` report w = 0, p = 0 and
   reject; non-finite coefficients are now non-estimable (p = 1)
   (42ca115).
-- `frequency_plot()` stopped with "need finite 'xlim' values" on
+- `plot_frequency()` stopped with "need finite 'xlim' values" on
   log axes for a feature with no counts; it now draws empty axes
   (629ff25).
 - `ord_method_name(NULL)` failed before reaching its NULL branch

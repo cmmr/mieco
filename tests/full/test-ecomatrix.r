@@ -146,9 +146,10 @@ plain_alpha_metrics()
   }
   alpha_ids <- list_metrics('alpha', val = 'id')
   beta_ids  <- list_metrics('beta',  val = 'id')
+  # Without `.mieco`: its history records the `margin` argument.
   all_divs  <- function (x, margin, tree) list(
-    alpha = lapply(alpha_ids, function (id) alpha_div(x, id, tree = tree, margin = margin, cpus = 1L)),
-    beta  = lapply(beta_ids,  function (id) beta_div( x, id, tree = tree, margin = margin, cpus = 1L, pseudocount = 0.5)) )
+    alpha = lapply(alpha_ids, function (id) no_mieco(alpha_div(x, id, tree = tree, margin = margin, cpus = 1L))),
+    beta  = lapply(beta_ids,  function (id) no_mieco(beta_div( x, id, tree = tree, margin = margin, cpus = 1L, pseudocount = 0.5))) )
 
   set.seed(3)
   for (dims in list(c(12, 30, 0.3), c(25, 8, 0.7))) {
@@ -237,7 +238,7 @@ plain_alpha_metrics()
     x <- if (mg == 1) m_na else t(m_na)
     s <- slam::as.simple_triplet_matrix(x)
     expect_true(is.integer(s$v))
-    expect_identical(bray(s, margin = mg), bray(m_na_dbl))
+    expect_identical(no_mieco(bray(s, margin = mg)), no_mieco(bray(m_na_dbl)))
   }
 
 
@@ -251,11 +252,11 @@ plain_alpha_metrics()
   dz  <- as.matrix(dgc)
   for (mg in 1:2) {
     x <- if (mg == 1) dgc else Matrix::t(dgc)
-    expect_identical(bray(x, margin = mg), bray(dz))
-    expect_identical(observed(x, margin = mg), observed(dz))
+    expect_identical(no_mieco(bray(x, margin = mg)), no_mieco(bray(dz)))
+    expect_identical(no_mieco(observed(x, margin = mg)), no_mieco(observed(dz)))
     expect_identical(
-      pca(x, margin = mg, norm = 'binary', n_axes = 2, cpus = 1),
-      pca(dz, norm = 'binary', n_axes = 2, cpus = 1) )
+      no_mieco(pca(x, margin = mg, norm = 'binary', n_axes = 2, cpus = 1)),
+      no_mieco(pca(dz, norm = 'binary', n_axes = 2, cpus = 1)) )
   }
 
   dgt <- as(as(dn, COMPRESSED), TRIPLET)

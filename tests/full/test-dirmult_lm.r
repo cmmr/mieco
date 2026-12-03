@@ -201,7 +201,7 @@
   r1 <- dirmult_lm(x, ~ grp + age, meta, n_draws = 40L, cpus = 1L)
   for (cpus in c(2L, 4L))
     expect_identical(dirmult_lm(x, ~ grp + age, meta, n_draws = 40L, cpus = cpus), r1, info = cpus)
-  expect_identical(dirmult_lm(t(x), ~ grp + age, meta, margin = 2L, n_draws = 40L, cpus = 1L), r1)
+  expect_identical(no_mieco(dirmult_lm(t(x), ~ grp + age, meta, margin = 2L, n_draws = 40L, cpus = 1L)), no_mieco(r1))
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(dirmult_lm(Matrix::Matrix(x, sparse = TRUE), ~ grp + age, meta, n_draws = 40L, cpus = 1L), r1)
   if (requireNamespace('slam', quietly = TRUE))
@@ -236,7 +236,8 @@
   expect_identical(nrow(r1), D * 4L)
   expect_identical(unique(r1$covariate), c('(Intercept)', 'grpb', 'grpc', 'age'))
   expect_identical(r1$feature[1:5], rep(colnames(x)[1:2], c(4, 1)))
-  expect_identical(class(r1), c('mieco_dirmult_lm', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r1), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r1, 'kind'), c('dirmult_lm', 'da', 'features'))
   expect_identical(attr(r1, 'method'), 'dirmult_lm')
   expect_identical(attr(r1, 'scale_model'), 'clr')
   expect_identical(attr(r1, 'scale_sd'), 0.5)
@@ -310,7 +311,7 @@
   m5 <- meta; m5$lsd <- seq(0.1, 0.5, length.out = n)
   a <- dirmult_lm(x, ~ grp, m5, load = 'load', load_sd = 'lsd', n_draws = 4L)
   b <- dirmult_lm(x, ~ grp, m5, load = m5$load, load_sd = m5$lsd, n_draws = 4L)
-  expect_identical(a, b)
+  expect_identical(no_mieco(a), no_mieco(b))
   expect_identical(attr(a, 'load_sd'), m5$lsd)
   # `data` without row names: matched by position.
   m7 <- m5; rownames(m7) <- NULL

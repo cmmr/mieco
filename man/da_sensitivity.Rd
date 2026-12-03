@@ -54,7 +54,9 @@ alternative treatments of the zeros, so they are not crossed with
 each other: each of them is crossed with each \code{scale_sds}.}
 }
 \value{
-A data frame of class \code{c('mieco_da_sensitivity', 'data.frame')}, one row per feature (and covariate, for the model
+A mieco result (see \link{mieco}): a data frame of kind
+\code{"da_sensitivity"} (see \link{mieco_kinds}; its plots are described in
+\link{da_sensitivity_plots}), one row per feature (and covariate, for the model
 methods) and run, with columns:
 \itemize{
 \item \code{feature}: the feature's name, as in the method's result.
@@ -162,10 +164,10 @@ rather than fitted again. The ANCOMBC2 vignette's "sensitivity score"
 \code{alpha}) is \code{1 - prop_reject} over those runs.
 
 \strong{Plots.} \code{plot(x)} draws one of two displays (see
-\code{\link[=plot.mieco_da_sensitivity]{plot.mieco_da_sensitivity()}}): \code{"tiles"} (the default) shows each
+\link{da_sensitivity_plots}): \code{\link[=plot_heatmap]{plot_heatmap()}} (the default) shows each
 feature's decision (rows) in every run (columns), coloured by the sign of
 the effect where the run rejects it, with the features whose decision
-never changes in bold; \code{"traces"} shows each feature's effect against one
+never changes in bold; \code{\link[=plot_curve]{plot_curve()}} shows each feature's effect against one
 setting's values, with filled points where the run rejects it (for
 \code{scale_sds}, the display of ALDEx2's \code{plotGamma()}).
 }
@@ -206,7 +208,7 @@ For large datasets, standard matrix operations may be slow. See
     # The Dirichlet-multinomial t-test over scale uncertainties (gamma).
     res <- da_sensitivity(
       x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32, cpus = 1 )
-    plot(res, 'traces')
+    plot(res, 'curve')
 
 }
 \references{
@@ -235,6 +237,6 @@ abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
 \doi{10.1093/bib/bbaf130}
 }
 \seealso{
-\code{\link[=da_test]{da_test()}}, \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=plot.mieco_da_sensitivity]{plot.mieco_da_sensitivity()}};
+\code{\link[=da_test]{da_test()}}, \code{\link[=replace_zeros]{replace_zeros()}}, \link{da_sensitivity_plots};
 \code{\link[=ancombc2]{ancombc2()}}'s \code{sensitivity}.
 }

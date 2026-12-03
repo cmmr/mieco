@@ -1,5 +1,5 @@
 
-# abundance_plot(): features chosen by rank, values against direct R,
+# plot_abundance(): features chosen by rank, values against direct R,
 # orders against dist_clust_order() / hclust() and the stored references
 # (pheatmap, ComplexHeatmap, seaborn/SciPy as q2-feature-table calls it),
 # input types and threads, the drawing options, and errors. Also the shared
@@ -12,7 +12,7 @@ prop <- cts / rowSums(cts)
 
 pdf(NULL)
 
-ah <- function (...) abundance_plot(..., cpus = 1L)
+ah <- function (...) plot_abundance(..., cpus = 1L)
 
 # The rank order of direct R: largest first, ties in input order, never-
 # present features out.
@@ -61,9 +61,9 @@ expect_equal(r$values, t(100 * prop[, r$features]), tolerance = 1e-14)
 expect_identical(r$samples, seq_len(nrow(cts)))
 expect_identical(colnames(r$values), rownames(cts))
 
-# The centred clr, as composition_plot()'s heatmap.
+# The centred clr, as plot_composition()'s heatmap.
 r  <- ah(cts, n_features = 12, clust = 'none', norm = 'clr')
-cb <- composition_plot(cts, n_features = 12, heatmap = TRUE, clust = 'none', cpus = 1L)
+cb <- plot_composition(cts, n_features = 12, heatmap = TRUE, clust = 'none', cpus = 1L)
 expect_equal(r$values, cb$clr[r$features, rownames(cts)], tolerance = 1e-12)
 pc <- min(cts[cts > 0]) / 2
 lg <- log(cts + pc)
@@ -143,7 +143,7 @@ expect_identical(ah(cts, metric = 'aitchison', pseudocount = 1)$samples,
 eu <- stats::dist(log10(cts + 1))
 expect_identical(ah(cts, dm = eu)$samples, stats::hclust(eu, 'average')$order)
 uu <- unweighted_unifrac(mieco::ex_counts, mieco::ex_tree)
-expect_identical(abundance_plot(mieco::ex_counts, dm = uu)$samples, dist_clust_order(uu, 'average'))
+expect_identical(plot_abundance(mieco::ex_counts, dm = uu)$samples, dist_clust_order(uu, 'average'))
 # Matched by labels, else by position.
 rev_dm <- stats::as.dist(as.matrix(eu)[16:1, 16:1])
 expect_identical(ah(cts, dm = rev_dm)$samples, stats::hclust(eu, 'average')$order)
@@ -192,7 +192,7 @@ expect_identical(r$samples, as.integer(fx$seaborn$leaves_samples))
 # Input types, margins and threads.
 #--------------------------------------------------
 full <- function (x, ...) {
-  r <- abundance_plot(x, n_features = 15, ...)
+  r <- plot_abundance(x, n_features = 15, ...)
   r[c('values', 'features', 'samples', 'breaks', 'hclust_samples', 'hclust_features')]
 }
 ref <- full(cts, cpus = 1L)
@@ -321,7 +321,7 @@ draw <- list(
   list(big, n_features = 10),
   list(big[1:200, ], groups = rep(1:5, 40), annotations = data.frame(v = 1:200), legend = 'bottom') )
 for (i in seq_along(draw)) {
-  expect_silent(do.call(abundance_plot, c(draw[[i]], cpus = 1L)), info = i)
+  expect_silent(do.call(plot_abundance, c(draw[[i]], cpus = 1L)), info = i)
   expect_identical(graphics::par('mai'), mai, info = i)
   expect_identical(graphics::par('mfrow'), mfr, info = i)
 }
@@ -348,7 +348,7 @@ hc$height[] <- 0
 expect_null(mieco:::heatmap_tree(hc, 1:5, 1, 1))
 
 # Returned invisibly.
-expect_identical(withVisible(abundance_plot(mieco::ex_counts))$visible, FALSE)
+expect_identical(withVisible(plot_abundance(mieco::ex_counts))$visible, FALSE)
 
 
 #--------------------------------------------------
@@ -447,9 +447,32 @@ texts <- function (f) {
 
 # The caption, under the plot, says how the features were chosen and the
 # samples ordered; the title already counts them.
-tx <- texts(function () abundance_plot(cts, n_features = 5))
+tx <- texts(function () plot_abundance(cts, n_features = 5))
 expect_true(any(startsWith(tx, 'Top features by mean relative abundance, of ')))
-tx <- texts(function () abundance_plot(cts, n_features = 5, caption = 'Mine'))
+tx <- texts(function () plot_abundance(cts, n_features = 5, caption = 'Mine'))
 expect_true('Mine' %in% tx)
+
+
+# plot_heatmap() of a plain table of counts is plot_abundance()'s, with the
+# other arguments; a dist, or a square symmetric matrix, is still drawn as
+# distances.
+v <- withVisible(plot_heatmap(cts, n_features = 5, clust = 'none', cpus = 1L))
+expect_false(v$visible)
+expect_identical(v$value, ah(cts, n_features = 5, clust = 'none'))
+expect_identical(
+  plot_heatmap(as.data.frame(cts), n_features = 5, cpus = 1L)$features,
+  ah(cts, n_features = 5)$features )
+d <- bray(cts)
+v <- withVisible(plot_heatmap(d))
+expect_false(v$visible)
+expect_identical(v$value, d)
+v <- withVisible(plot_heatmap(as.matrix(d)))
+expect_false(v$visible)
+expect_identical(v$value, as.matrix(d))
+# The square matrix is drawn as distances: a mieco dist of the same values.
+pd <- plot_input('heatmap', as.matrix(d))
+expect_true(inherits(pd, 'dist') && is_mieco(pd, 'dist'))
+expect_equal(as.vector(unclass(pd)), as.vector(unclass(d)))
+expect_error(plot_heatmap(letters), 'plot_abundance')
 
 dev.off()

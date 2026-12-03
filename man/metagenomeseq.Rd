@@ -117,8 +117,10 @@ when its negative log likelihood improves by a smaller proportion
 (\code{zigControl()}'s \code{maxit} and \code{tol}).}
 }
 \value{
-\code{metagenomeseq()}: a data frame of class \code{mieco_metagenomeseq}, one
-row per feature:
+A mieco result (see \link{mieco}); its plots are described in
+\link{metagenomeseq_plots}.
+
+\code{metagenomeseq()}: a data frame of kind \code{c("metagenomeseq", "da", "features")} (see \link{mieco_kinds}), one row per feature:
 \itemize{
 \item \code{feature}.
 \item \code{log_fc}: the natural log fold change of the treatment group over
@@ -146,8 +148,7 @@ and \code{s2_prior} (\code{squeezeVar()}'s prior of the positive variances),
 \code{p_adjust}, \code{log_base} (\code{exp(1)}), and per feature \code{mean} (the mean log
 normalized positive value, for MA plots).
 
-\code{metagenomeseq_zig()}: a data frame of class \code{mieco_metagenomeseq_zig}
-with a row per feature and covariate (each design column but the
+\code{metagenomeseq_zig()}: a data frame of kind \code{c("metagenomeseq_zig", "da", "features")} with a row per feature and covariate (each design column but the
 intercept and \code{"scalingFactor"}):
 \itemize{
 \item \code{feature}, \code{covariate}.
@@ -358,5 +359,5 @@ abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130.
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=size_factors]{size_factors()}}, \code{\link[=limma]{limma()}}, \code{\link[=deseq2]{deseq2()}},
-\code{\link[=da_sensitivity]{da_sensitivity()}}, \code{\link[=plot.mieco_metagenomeseq]{plot.mieco_metagenomeseq()}}.
+\code{\link[=da_sensitivity]{da_sensitivity()}}, \link{metagenomeseq_plots}.
 }

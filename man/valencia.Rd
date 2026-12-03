@@ -39,9 +39,8 @@ ones) and VALENCIA would have counted them.}
 the same for any number. Default: all available cores.}
 }
 \value{
-A data frame of class
-\code{c("mieco_valencia", "mieco_types", "data.frame")}, one row per
-sample (see \link{mieco_types}), with columns:
+A data frame, a mieco result of kinds \code{valencia} and \code{types}
+(see \link{mieco_types}), one row per sample, with columns:
 \itemize{
 \item \code{sample}: the sample's name.
 \item \code{type}: its sub-CST, a factor whose levels are the centroids' names
@@ -68,8 +67,10 @@ similarity.
 }
 
 There is no \code{selection}: the number of types is fixed by the
-centroids. \code{plot()} draws the centroids' profiles or the scores (see
-\code{\link[=plot.mieco_types]{plot.mieco_types()}}); its title is "VALENCIA Community State Types".
+centroids. \code{plot()} draws the centroids' profiles (\code{\link[=plot_bar]{plot_bar()}});
+\code{\link[=plot_box]{plot_box()}} draws the samples' scores by sub-CST, when a sample
+has one (see \link{types_plots}). Its title is "VALENCIA Community State
+Types".
 }
 \description{
 Assigns vaginal microbiome samples to community state types (CSTs) with
@@ -172,7 +173,7 @@ None known.
     vl
     attr(vl, 'scores')
 
-    plot(vl, 'scores')
+    plot(vl, 'box')
 }
 \references{
 France, M. T., Ma, B., Gajer, P., Brown, S., Humphrys, M. S., Holm, J. B.,
@@ -189,7 +190,7 @@ reproductive-age women. \emph{Proceedings of the National Academy of
 Sciences}, 108, 4680-4687. \doi{10.1073/pnas.1002611107}
 }
 \seealso{
-\link{valencia_centroids}, \link{mieco_types}, \code{\link[=plot.mieco_types]{plot.mieco_types()}}
+\link{valencia_centroids}, \link{mieco_types}, \link{types_plots}
 
 Other community types:
 \code{\link[=dmm]{dmm()}},

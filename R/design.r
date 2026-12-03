@@ -400,8 +400,8 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'   missing value in `ord` or `data` is an error of class
 #'   `mieco_na_error`; with `na.rm = TRUE`, those samples are left out.
 #' * In [sourcetracker()], `NA` in `sources` isn't missing: it marks a sink.
-#' * Functions that only draw ([composition_plot()], [abundance_plot()],
-#'   [ternary_plot()], [coda_dendrogram()], and `plot()` of ordinations and
+#' * Functions that only draw ([plot_composition()], [plot_abundance()],
+#'   [plot_ternary()], [coda_dendrogram()], and `plot()` of ordinations and
 #'   distances) draw the
 #'   samples with a missing group as a group of their own, labelled `NA`.
 #'

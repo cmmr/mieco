@@ -92,6 +92,12 @@ becomes a (usually negative) value, which can take far more memory than
 a sparse input. \code{\link[=beta_div]{beta_div()}}, \code{\link[=pca]{pca()}}, and \code{\link[=envfit]{envfit()}} accept \code{norm = 'clr'} themselves and never make that dense copy, so prefer them where
 you can. \code{normalize()} warns when the result would have more than
 \eqn{10^8} values (800 MB).
+
+The result records \code{norm} in \code{attr(x, ".mieco")$norm} (nothing for
+\code{'none'}), after what \code{counts} recorded, and mieco refuses to transform
+it again in a way that would distort it: see \link{mieco_norm}. A base
+\code{matrix} result has the class \code{c("mieco", "matrix", "array")}, and
+prints as a plain matrix.
 }
 \description{
 Applies one of the transformations that \code{\link[=beta_div]{beta_div()}}, \code{\link[=pca]{pca()}}, and
@@ -162,7 +168,10 @@ log-ratio predictor table.
     # The same values as pca()'s own normalization
     a <- pca(ex_counts, norm = 'clr', pseudocount = 1, n_axes = 2)
     b <- pca(clr, n_axes = 2)
-    all.equal(a, b)
+    all.equal(as.matrix(a), as.matrix(b))
+
+    # The table records what was done to it (see ?mieco_norm).
+    attr(clr, '.mieco')$norm
 
 }
 \references{
@@ -189,5 +198,6 @@ learning applications. \emph{Microbiome}, 12, 45.
 \doi{10.1186/s40168-023-01747-z}
 }
 \seealso{
-\code{\link[=size_factors]{size_factors()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=pca]{pca()}}, \code{\link[=envfit]{envfit()}}, \code{\link[=rarefy]{rarefy()}}, \code{\link[=qmp_scale]{qmp_scale()}}
+\code{\link[=size_factors]{size_factors()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=pca]{pca()}}, \code{\link[=envfit]{envfit()}}, \code{\link[=rarefy]{rarefy()}},
+\code{\link[=qmp_scale]{qmp_scale()}}, \link{mieco_norm}
 }

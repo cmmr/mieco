@@ -25,9 +25,9 @@
 #'        relative abundances. The taxa must have names, to match them to
 #'        the tips of `tree` or the labels of `taxa_dm`.
 #'
-#' @return A distance matrix: a `dist` object of class
-#'   `c("mieco_dist", "dist")`, as [beta_div()] returns. A pair with an
-#'   empty sample is `NA`.
+#' @return A distance matrix: a `dist` object of class `c("mieco",
+#'   "dist")` (a mieco result of kind `dist`), as [beta_div()] returns. A
+#'   pair with an empty sample is `NA`.
 #'
 #' @details
 #'
@@ -115,6 +115,7 @@
 beta_mpd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('beta_mpd')
   bphylo_metric(counts, tree, taxa_dm, 0L, FALSE, margin, pairs, clust, cpus, 'beta_mpd')
 }
 
@@ -123,6 +124,7 @@ beta_mpd <- function (
 weighted_beta_mpd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('weighted_beta_mpd')
   bphylo_metric(counts, tree, taxa_dm, 0L, TRUE, margin, pairs, clust, cpus, 'weighted_beta_mpd')
 }
 
@@ -131,6 +133,7 @@ weighted_beta_mpd <- function (
 beta_mntd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('beta_mntd')
   bphylo_metric(counts, tree, taxa_dm, 1L, FALSE, margin, pairs, clust, cpus, 'beta_mntd')
 }
 
@@ -139,6 +142,7 @@ beta_mntd <- function (
 weighted_beta_mntd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('weighted_beta_mntd')
   bphylo_metric(counts, tree, taxa_dm, 1L, TRUE, margin, pairs, clust, cpus, 'weighted_beta_mntd')
 }
 
@@ -167,8 +171,8 @@ weighted_beta_mntd <- function (
 #'        are computed. Default: `0`
 #'
 #' @return A distance matrix of the \eqn{\beta}NTI values (class
-#'   `c("mieco_dist", "dist")`, `method` `"beta_nti"`; negative values are
-#'   normal), with attributes:
+#'   `c("mieco", "dist")`, a mieco result of kind `dist`; `method`
+#'   `"beta_nti"`; negative values are normal), with attributes:
 #'
 #'   * `beta_mntd`, `null_mean`, `null_sd`: the observed beta MNTD, and the
 #'     mean and standard deviation (divisor \eqn{n - 1}) of the null values,
@@ -259,6 +263,7 @@ weighted_beta_mntd <- function (
 beta_nti <- function (
     counts, tree = NULL, taxa_dm = NULL, weighted = TRUE, n_draws = 999L,
     margin = 1L, pairs = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('beta_nti')
   beta_nti_core(counts, tree, taxa_dm, weighted, n_draws, margin, pairs, seed, cpus)
 }
 
@@ -295,8 +300,9 @@ beta_nti <- function (
 #' @param n_draws   The number of null tables (one null community per sample).
 #'        Default: `999`
 #'
-#' @return A distance matrix (class `c("mieco_dist", "dist")`) with
-#'   `method` `"raup_crick_bray"` or `"raup_crick_null"`, and attributes:
+#' @return A distance matrix (class `c("mieco", "dist")`, a mieco result of
+#'   kind `dist`) with `method` `"raup_crick_bray"` or `"raup_crick_null"`,
+#'   and attributes:
 #'
 #'   * `raup_crick_bray()`: `bray`, the observed Bray-Curtis
 #'     dissimilarities, one per element of the distance matrix, in the same
@@ -403,6 +409,7 @@ beta_nti <- function (
 raup_crick_bray <- function (
     counts, n_draws = 999L, margin = 1L, pairs = NULL, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('raup_crick_bray')
   raup_crick_core(counts, 0L, n_draws, margin, pairs, seed, cpus)
 }
 
@@ -411,6 +418,7 @@ raup_crick_bray <- function (
 raup_crick_null <- function (
     counts, n_draws = 999L, margin = 1L, pairs = NULL, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('raup_crick_null')
   raup_crick_core(counts, 1L, n_draws, margin, pairs, seed, cpus)
 }
 
@@ -459,8 +467,8 @@ raup_crick_null <- function (
 #'        to classify, instead of computing them. Compute them once to try
 #'        other thresholds.
 #'
-#' @return A data frame with one row per classified pair, of class
-#'   `c("mieco_assembly", "data.frame")`, with columns:
+#' @return A data frame with one row per classified pair, a mieco result
+#'   (see [mieco]) of kind `assembly` (see "Plots" below), with columns:
 #'
 #'   * `sample_1`, `sample_2`: The pair's samples.
 #'   * `group`: Their group (with `groups` only).
@@ -524,10 +532,19 @@ raup_crick_null <- function (
 #' assembly in response to warming. *Nature Communications*, 11, 4717.
 #' \doi{10.1038/s41467-020-18560-z}
 #'
+#' @section Plots:
+#' `plot()` of a result draws [plot_bar()] by default: a stacked bar of the
+#' five proportions for each group (or all pairs). [plot_scatter()] is also
+#' available: \eqn{\beta}NTI against RC\eqn{_{\textrm{bray}}} for every
+#' pair, coloured by process, with the thresholds. Arguments given to
+#' `plot()` or to the `plot_*()` function, after `x`, are graphical
+#' parameters, such as `main`. The title is the result's (see [mieco]).
+#'
 #' @inheritSection documentation Input Types
 #'
 #' @family Community assembly
-#' @seealso [beta_nti()], [raup_crick_bray()], [neutral_model()].
+#' @seealso [beta_nti()], [raup_crick_bray()], [neutral_model()];
+#'   [mieco_plots].
 #'
 #' @export
 #' @examples
@@ -535,6 +552,7 @@ raup_crick_null <- function (
 #'     res
 #'     attr(res, 'proportions')
 #'     plot(res)
+#'     plot_scatter(res)
 #'
 #'     # Classify again with other thresholds, without new draws.
 #'     bnti <- beta_nti(ex_counts, ex_tree, n_draws = 99)
@@ -546,6 +564,7 @@ assembly_processes <- function (
     n_draws = 999L, nti_threshold = 2, rc_threshold = 0.95,
     beta_nti = NULL, rc_bray = NULL, margin = 1L, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('assembly_processes')
   assembly_core(
     counts, tree, taxa_dm, groups, data, n_draws, nti_threshold,
     rc_threshold, beta_nti, rc_bray, margin, seed, cpus )
@@ -578,13 +597,13 @@ ASSEMBLY_PROCESSES <- c(
   'homogenizing dispersal', 'dispersal limitation', 'undominated' )
 
 
-# A distance-matrix vector v (over the whole triangle) as an mieco_dist.
+# A distance-matrix vector v (over the whole triangle) as a mieco dist.
 assembly_dist <- function (v, n, samples) {
   attr(v, 'Size')   <- n
   attr(v, 'Labels') <- samples
   attr(v, 'Diag')   <- FALSE
   attr(v, 'Upper')  <- FALSE
-  class(v) <- c('mieco_dist', 'dist')
+  v <- new_mieco(v, 'dist', base = 'dist')
   v
 }
 
@@ -730,7 +749,7 @@ beta_nti_core <- function (
   attr(d, 'null_sd')   <- res$sd
   attr(d, 'n_draws')   <- n_draws
   attr(d, 'weighted')  <- weighted
-  set_display(d, title = ASSEMBLY_DISTS$beta_nti$title)
+  set_mieco(d, title = ASSEMBLY_DISTS$beta_nti$title)
 }
 
 
@@ -786,7 +805,7 @@ raup_crick_core <- function (
     attr(d, 'method')  <- 'raup_crick_bray'
     attr(d, 'bray')    <- res$obs
     attr(d, 'n_draws') <- n_draws
-    return (set_display(d, title = ASSEMBLY_DISTS$raup_crick_bray$title))
+    return (set_mieco(d, title = ASSEMBLY_DISTS$raup_crick_bray$title))
   }
 
   # A pair with an empty sample: NA.
@@ -801,7 +820,7 @@ raup_crick_core <- function (
   attr(d, 'method')  <- 'raup_crick_null'
   attr(d, 'shared')  <- as.integer(res$obs)
   attr(d, 'n_draws') <- n_draws
-  set_display(d, title = ASSEMBLY_DISTS$raup_crick_null$title)
+  set_mieco(d, title = ASSEMBLY_DISTS$raup_crick_null$title)
 }
 
 
@@ -932,8 +951,8 @@ assembly_core <- function (
   attr(df, 'nti_threshold') <- nti_threshold
   attr(df, 'rc_threshold')  <- rc_threshold
   attr(df, 'n_draws')       <- nd
-  class(df) <- c('mieco_assembly', 'data.frame')
-  set_display(df, title = 'Community Assembly Processes')
+  df <- new_mieco(df, 'assembly', base = 'data.frame')
+  set_mieco(df, title = 'Community Assembly Processes')
 }
 
 
@@ -942,15 +961,10 @@ assembly_core <- function (
 # plot()
 #------------------------------------------------------------------------------
 
-#' @rdname assembly_processes
-#' @param x   A result of `assembly_processes()`.
-#' @param type   For `plot()`: `"bar"` (the default), a stacked bar of the
-#'        five proportions for each group (or all pairs); or `"scatter"`,
-#'        \eqn{\beta}NTI against RC\eqn{_{\textrm{bray}}} for every pair,
-#'        coloured by process, with the thresholds.
-#' @param ...   For `plot()`: graphical parameters, such as `main`.
-#' @export
-plot.mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
+# Draws an assembly_processes() result (see "Plots" in ?assembly_processes):
+# `type` 'bar', a stacked bar of the five proportions for each group (or
+# all pairs); or 'scatter', betaNTI against RC_bray for every pair.
+plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
 
   type <- match.arg(type)
   args <- list(...)

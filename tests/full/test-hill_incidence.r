@@ -308,9 +308,9 @@
 
   # Sparse and dense; margin = 2; groups from `data`; presence only.
   expect_identical(hill_extrapolation(Matrix::Matrix(b$x, sparse = TRUE), incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
-  expect_identical(hill_extrapolation(t(b$x), margin = 2L, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
+  expect_identical(no_mieco(hill_extrapolation(t(b$x), margin = 2L, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus)), no_mieco(h1))
   md <- data.frame(site = b$groups, row.names = rownames(b$x))
-  expect_identical(hill_extrapolation(b$x, incidence = TRUE, groups = 'site', data = md, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
+  expect_identical(no_mieco(hill_extrapolation(b$x, incidence = TRUE, groups = 'site', data = md, n_bootstraps = 20, seed = 4, cpus = cpus)), no_mieco(h1))
   expect_identical(hill_extrapolation((b$x > 0) * 0.5, incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), h1)
   expect_identical(hill_standardize(Matrix::Matrix(b$x, sparse = TRUE), incidence = TRUE, groups = b$groups, n_bootstraps = 20, seed = 4, cpus = cpus), s1)
 
@@ -409,7 +409,7 @@
 
   b  <- tabs$ant
   hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 100, n_bootstraps = 10, cpus = cpus)
-  expect_true(inherits(hs, 'mieco_hill_standardize') && is.matrix(hs))
+  expect_true(is_mieco(hs, 'hill_standardize') && is.matrix(hs))
   expect_identical(rownames(hs), sort(unique(b$groups)))
   expect_identical(colnames(hs), c('q0', 'q1', 'q2'))
   expect_true(isTRUE(attr(hs, 'incidence')))
@@ -426,7 +426,8 @@
   # alpha_test() takes it, one row per group.
   elev <- c(h1070m = 1070, h1500m = 1500, h2000m = 2000, h500m = 500, h50m = 50)[rownames(hs)]
   at <- alpha_test(hs, 'cor', groups = elev)
-  expect_true(inherits(at, 'data.frame') || inherits(at, 'mieco_test') || is.list(at))
+  expect_true(is_mieco(at, 'alpha_test') && is.data.frame(at))
+  expect_identical(attr(at, '.mieco')$plots, 'scatter')
 
   he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 5, cpus = cpus)
   out <- capture.output(print(he))
@@ -435,7 +436,7 @@
   expect_identical(mieco:::hx_plot_labels('depth', 0, 0.95, TRUE, FALSE)$xlab, 'Depth')
   grDevices::pdf(NULL)
   for (ty in c('depth', 'completeness', 'coverage'))
-    expect_identical(plot(he, type = ty, q = 1, samples = c('h50m', 'h500m')), he)
+    expect_identical(plot(he, by = ty, q = 1, samples = c('h50m', 'h500m')), he)
   expect_identical(plot(he), he)
   grDevices::dev.off()
 

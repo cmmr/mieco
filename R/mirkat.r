@@ -62,7 +62,8 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `c('mieco_mirkat', 'mieco_test')`, with:
+#' @return A mieco result (see [mieco]) of kind `c("mirkat", "test")`: a
+#'   list with:
 #'
 #'   * `statistic`: For one distance matrix, the kernel score statistic
 #'     `c(Q = ...)`: \eqn{Q = r^\top K r / \hat\sigma^2} for a continuous
@@ -90,7 +91,8 @@
 #'
 #'   Attribute `q_perm` (one distance matrix) or `min_p_perm` (several)
 #'   holds the statistics of the permutations. `as.data.frame()` gives the
-#'   main results as one row.
+#'   main results as one row, and `plot()` draws [plot_bar()] or
+#'   [plot_null()] (see [test_plots]).
 #'
 #' @details
 #'
@@ -266,6 +268,7 @@ mirkat <- function (
     dm, groups, data = NULL, formula = NULL, p_method = 'davies',
     omnibus = 'permutation', permutations = 999L, strata = NULL,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mirkat')
 
   validate_seed()
   validate_cpus()
@@ -439,7 +442,7 @@ mirkat <- function (
   }
 
   new_mieco_test(
-    class        = 'mieco_mirkat',
+    kind         = 'mirkat',
     title        = title,
     from         = from,
     statistic    = stat,
@@ -454,7 +457,10 @@ mirkat <- function (
     n            = n,
     n_covariates = d - 1L,
     perm         = perm,
-    permutation  = how )
+    permutation  = how,
+    # One distance matrix tested by permutation draws its null distribution
+    # first; "null" is left out when there are no permuted statistics.
+    plots        = if (m == 1 && pm$n_perm > 0) c('null', 'bar') else c('bar', 'null') )
 }
 
 
@@ -755,8 +761,7 @@ mirkat_rank_numer <- function (x) {
 #------------------------------------------------------------------------------
 # Printing and plots.
 #------------------------------------------------------------------------------
-#' @export
-test_details.mieco_mirkat <- function (x, digits) {
+test_details_mieco_mirkat <- function (x, digits) {
 
   how <- switch(x$p_method,
     davies      = 'exact small-sample test',
@@ -787,13 +792,10 @@ test_details.mieco_mirkat <- function (x, digits) {
 }
 
 
-#' @rdname plot.mieco_test
-#' @export
-plot.mieco_mirkat <- function (x, type = NULL, ...) {
+# Draws a mirkat() result: plot_bar() or plot_null() (?test_plots).
+plot_mieco_mirkat <- function (x, type = c('bar', 'null'), ...) {
 
-  if (is.null(type))
-    type <- if (nrow(x$kernels) == 1 && x$n_perm > 0) 'null' else 'kernels'
-  type <- test_plot_type(type, c('kernels', 'null'))
+  type <- test_plot_type(type, c('bar', 'null'))
   if (type == 'null') return (test_plot_null(x, ...))
 
   p   <- x$kernels$p_value

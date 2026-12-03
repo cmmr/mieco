@@ -5,9 +5,17 @@
 \title{Community types}
 \description{
 \code{\link[=enterotype]{enterotype()}}, \code{\link[=valencia]{valencia()}} and \code{\link[=dmm]{dmm()}} assign each
-sample to one of a few community types, and return a data frame of class
-\code{c("mieco_<method>", "mieco_types", "data.frame")}, with one row per
-sample, in the input's order, and the sample names as row names.
+sample to one of a few community types, and return a data frame, a mieco
+result of kinds \verb{<method>} and \code{types} (such as \code{c("dmm", "types")}; see
+\link{mieco} and \link{mieco_kinds}), with one row per sample, in the input's
+order, and the sample names as row names. Its title is the method's
+name, such as "Dirichlet-Multinomial Mixtures".
+}
+\details{
+\code{plot()} draws \code{\link[=plot_bar]{plot_bar()}}, each type's composition; \code{\link[=plot_curve]{plot_curve()}}
+(the criterion that chose the number of types, for \code{\link[=enterotype]{enterotype()}} and
+\code{\link[=dmm]{dmm()}}) and \code{\link[=plot_box]{plot_box()}} (the samples' scores, for \code{\link[=valencia]{valencia()}}) are
+also available where they apply: see \link{types_plots}.
 }
 \section{Columns}{
 
@@ -64,5 +72,5 @@ samples by type.
     permanova(jensen(iris[, 1:4]), et$type)
 }
 \seealso{
-\code{\link[=enterotype]{enterotype()}}, \code{\link[=valencia]{valencia()}}, \code{\link[=dmm]{dmm()}}, \code{\link[=plot.mieco_types]{plot.mieco_types()}}
+\code{\link[=enterotype]{enterotype()}}, \code{\link[=valencia]{valencia()}}, \code{\link[=dmm]{dmm()}}, \link{types_plots}
 }

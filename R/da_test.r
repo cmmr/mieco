@@ -134,9 +134,13 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'
 #' @return The method's result, unchanged: `da_test(counts, 'ancombc2',
 #'   ...)` is identical to `ancombc2(counts, ...)`, attributes included.
-#'   Every result is a data frame with a row per feature (and covariate, for
-#'   the model methods), of class `mieco_da` after its own class, with a
-#'   `method` attribute, the method's id. The columns `feature` and
+#'   Every result is a mieco result (see [mieco]): a data frame with a row
+#'   per feature (and covariate, for the model methods), of kind `da` after
+#'   its own kind (such as `c("ancombc", "da", "features")`; see
+#'   [mieco_kinds]), with a `method` attribute, the method's id. Its
+#'   history (`attr(x, ".mieco")$history`) records the method's call, not
+#'   `da_test()`'s. The plots of each method's results are described on its
+#'   page, such as [da_ttest_plots]. The columns `feature` and
 #'   `reject` are always there, and `p_value` and `p_adjusted` for every
 #'   method but [ancom()]; [da_table()] gives the same columns for all.
 #'
@@ -267,6 +271,7 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'       res$reject })
 #'
 da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+  mieco_begin('da_test')
 
   method <- match_da_test(test)
 
@@ -518,6 +523,14 @@ da_test_info <- function (row) {
 }
 
 
+# What a DA method's own `norm` did to the counts, for the result's
+# `.mieco$norm` (?mieco): its `norm` attribute, or NULL for 'none'.
+da_norm_record <- function (out) {
+  norm <- attr(out, 'norm', exact = TRUE)
+  if (is.character(norm) && length(norm) == 1L && !is.na(norm) && norm != 'none') norm
+}
+
+
 # A DA method's display name, from its id (the result's `method`
 # attribute), for plots: "Welch t-test". Unknown ids are returned as given.
 da_method_name <- function (id) {
@@ -531,13 +544,13 @@ da_method_name <- function (id) {
 #' One Table from Any Differential Abundance Result
 #'
 #' Every differential-abundance method of [da_test()] returns a data frame
-#' of class `mieco_da` with its own columns: the effect is `log2_fc` for
+#' of kind `da` (see [mieco_kinds]) with its own columns: the effect is `log2_fc` for
 #' one method, `median_diff` or `lda_score` for another. `da_table()`
 #' returns the same six columns for all of them, so that code written for
 #' one method works for every method, including ones added later.
 #'
-#' @param x  A result of [da_test()] or of any of its methods (class
-#'        `mieco_da`).
+#' @param x  A result of [da_test()] or of any of its methods (of kind
+#'        `da`).
 #'
 #' @return A data frame with a row per feature (and per covariate, for the
 #'   model methods, the intercept left out), in the order of `x`:
@@ -558,6 +571,9 @@ da_method_name <- function (id) {
 #'   effect's column in `x`, or `NA`), `log_base` (the base of the effect's
 #'   logs, or `NA`), `alpha` and `p_adjust`.
 #'
+#'   It is a plain data frame, and [plot_volcano()] and [plot_rank()] draw
+#'   it (see [da_plots]).
+#'
 #' @seealso [da_test()], [list_da_tests()]
 #'
 #' @export
@@ -573,7 +589,7 @@ da_method_name <- function (id) {
 #'
 da_table <- function (x) {
 
-  if (!inherits(x, 'mieco_da'))
+  if (!is_mieco(x, 'da'))
     stop_input('`x` must be a result of da_test() or of one of its methods.', arg = 'x')
 
   id     <- attr(x, 'method', exact = TRUE)

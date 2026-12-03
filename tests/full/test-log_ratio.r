@@ -74,18 +74,18 @@
     expect_identical(attr(a, 'numerator'),   c('f2', 'f5'))
     expect_identical(attr(a, 'denominator'), c('f1', 'f3', 'f7'))   # in feature order
     expect_identical(attr(a, 'pseudocount'), 0)
-    expect_identical(fn(x, c('f5', 'f2'), c('f1', 'f3', 'f7')), a)
-    expect_identical(fn(x, lgl(c(2, 5)), lgl(c(1, 3, 7))), a)
-    expect_identical(fn(x, c('f2', 'f5'), c(1L, 3L, 7L)), a)          # mixed forms
-    expect_identical(fn(x, factor(c('f2', 'f5')), lgl(c(1, 3, 7))), a)
+    expect_identical(no_mieco(fn(x, c('f5', 'f2'), c('f1', 'f3', 'f7'))), no_mieco(a))
+    expect_identical(no_mieco(fn(x, lgl(c(2, 5)), lgl(c(1, 3, 7)))), no_mieco(a))
+    expect_identical(no_mieco(fn(x, c('f2', 'f5'), c(1L, 3L, 7L))), no_mieco(a))          # mixed forms
+    expect_identical(no_mieco(fn(x, factor(c('f2', 'f5')), lgl(c(1, 3, 7)))), no_mieco(a))
 
     # margin = 2: the same named vector.
-    expect_identical(fn(t(x), c(2, 5), c(7, 1, 3), margin = 2), a)
+    expect_identical(no_mieco(fn(t(x), c(2, 5), c(7, 1, 3), margin = 2)), no_mieco(a))
 
     # Other input types.
-    expect_identical(fn(as.data.frame(x), c(2, 5), c(1, 3, 7)), a)
-    expect_identical(fn(Matrix::Matrix(x, sparse = TRUE), c(2, 5), c(1, 3, 7)), a)
-    expect_identical(fn(slam::as.simple_triplet_matrix(x), c(2, 5), c(1, 3, 7)), a)
+    expect_identical(no_mieco(fn(as.data.frame(x), c(2, 5), c(1, 3, 7))), no_mieco(a))
+    expect_identical(no_mieco(fn(Matrix::Matrix(x, sparse = TRUE), c(2, 5), c(1, 3, 7))), no_mieco(a))
+    expect_identical(no_mieco(fn(slam::as.simple_triplet_matrix(x), c(2, 5), c(1, 3, 7))), no_mieco(a))
 
     # Unnamed: indices as attributes, no names.
     u <- fn(unname(x), c(2, 5), c(7, 1, 3))
@@ -101,8 +101,8 @@
 
     # Swapping the sides flips the sign; scale doesn't matter.
     expect_equal(plain(fn(x, c(1, 3, 7), c(2, 5))), -plain(a), tolerance = 1e-14)
-    expect_equal(fn(x * 7.5, c(2, 5), c(1, 3, 7)), a, tolerance = 1e-14)
-    expect_equal(fn(x / rowSums(x), c(2, 5), c(1, 3, 7)), a, tolerance = 1e-14)
+    expect_equal(no_mieco(fn(x * 7.5, c(2, 5), c(1, 3, 7))), no_mieco(a), tolerance = 1e-14)
+    expect_equal(no_mieco(fn(x / rowSums(x), c(2, 5), c(1, 3, 7))), no_mieco(a), tolerance = 1e-14)
   }
 
   # A balance's sign flip is exact (the same entries, negated).

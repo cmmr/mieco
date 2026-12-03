@@ -31,6 +31,11 @@ its names. Each sample sums to 1. Attributes \code{method} (the method's id),
 then the method's results, ending with \code{n_replaced}, the number of
 zeros replaced. \code{replace_zeros(counts, 'gbm', ...)} is the same as
 \code{replace_zeros_gbm(counts, ...)}.
+
+The class is \code{c("mieco", "matrix", "array")} (it prints as a plain
+matrix), and \code{attr(x, ".mieco")$norm} records \code{"zeros"} after what
+\code{counts} recorded: see \link{mieco_norm}. The values are proportions, so
+the result can't be rarefied or given size factors afterwards.
 }
 \description{
 Replaces the zeros of a count table with small positive values, so that

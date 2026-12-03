@@ -132,10 +132,10 @@
 
   fn <- function (counts, ...) linda(counts, fo, meta, term = 'g', pseudocount = 0.5, cpus = 2L, ...)
   tx <- t(x)
-  expect_identical(fn(tx, margin = 2L), base)
+  expect_identical(no_mieco(fn(tx, margin = 2L)), no_mieco(base))
   if (requireNamespace('Matrix', quietly = TRUE)) {
-    expect_identical(fn(Matrix::Matrix(x, sparse = TRUE)), base)
-    expect_identical(fn(Matrix::Matrix(tx, sparse = TRUE), margin = 2L), base)
+    expect_identical(no_mieco(fn(Matrix::Matrix(x, sparse = TRUE))), no_mieco(base))
+    expect_identical(no_mieco(fn(Matrix::Matrix(tx, sparse = TRUE), margin = 2L)), no_mieco(base))
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(fn(slam::as.simple_triplet_matrix(x)), base)
@@ -151,7 +151,7 @@
   rs <- linda(x, 'g + x + c2', meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   expect_identical(format(attr(rs, 'formula')), format(fo))
   attr(rs, 'formula') <- fo
-  expect_identical(rs, base)
+  expect_identical(no_mieco(rs), no_mieco(base))
   expect_identical(match_da_test('linda')$id, 'linda')
   expect_identical(match_da_test('LinDA')$effect, 'log2_fc')
   expect_identical(match_da_test('linear')$id, 'da_lm')
@@ -165,8 +165,8 @@
   for (cpus in c(2L, 4L))
     expect_identical(linda(xs, fm, tb$meta, term = 'g', pseudocount = 0.5, cpus = cpus), rm1, info = cpus)
   if (requireNamespace('Matrix', quietly = TRUE))
-    expect_identical(linda(Matrix::Matrix(t(xs), sparse = TRUE), fm, tb$meta, term = 'g',
-                           pseudocount = 0.5, margin = 2L, cpus = 2L), rm1)
+    expect_identical(no_mieco(linda(Matrix::Matrix(t(xs), sparse = TRUE), fm, tb$meta, term = 'g',
+                           pseudocount = 0.5, margin = 2L, cpus = 2L)), no_mieco(rm1))
   expect_identical(da_test(xs, 'linda', 'g', tb$meta, formula = fm, pseudocount = 0.5, cpus = 1L), rm1)
   rs <- linda(xs, 'g + x + (1|subj)', tb$meta, term = 'g', pseudocount = 0.5, cpus = 1L)
   expect_identical(format(attr(rs, 'formula')), '~g + x + (1 | subj)')
@@ -228,12 +228,12 @@
   # The shared rule: half the smallest non-zero count, with a warning.
   expect_warning(r0 <- linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', cpus = 1L), 'pseudocount = 0.5')
   expect_identical(attr(r0, 'pseudocount'), 0.5)
-  expect_identical(r0, linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0.5, cpus = 1L))
+  expect_identical(no_mieco(r0), no_mieco(linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0.5, cpus = 1L)))
   expect_error(linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0), 'pseudocount = 0')
   # No zeros: nothing added.
   r1 <- linda(x + 1L, ~ g, tb$meta, zero_handling = 'pseudocount', cpus = 1L)
   expect_identical(attr(r1, 'pseudocount'), 0)
-  expect_identical(r1, linda(x + 1L, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0, cpus = 1L))
+  expect_identical(no_mieco(r1), no_mieco(linda(x + 1L, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0, cpus = 1L)))
   # Imputation adds nothing.
   ri <- linda(x, ~ g, tb$meta, zero_handling = 'imputation', cpus = 1L)
   expect_identical(attr(ri, 'pseudocount'), 0)
@@ -308,7 +308,8 @@
 
   tb <- ref$tables$conf
   r  <- linda(tb$counts, ~ g + c1 + c2, tb$meta, term = 'c2', pseudocount = 0.5, cpus = 1L)
-  expect_identical(class(r), c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r, 'kind'), c('linda', 'da', 'features'))
   expect_identical(names(r), c('feature', 'covariate', 'log2_fc', 'se', 't', 'dof',
                                'p_value', 'p_adjusted', 'reject'))
   expect_identical(unique(r$covariate), c('gtrt', 'c1', 'c2north', 'c2south'))
@@ -323,6 +324,7 @@
   expect_identical(names(attr(r, 'mean')), colnames(tb$counts))
   expect_true(all(abs(attr(r, 'mean')) < 50))
   expect_null(attr(r, 'display'))
+  expect_true(is.list(attr(r, '.mieco')))
   expect_true(any(grepl('LinDA', utils::capture.output(print(r)))))
 
   expect_identical(mieco:::da_plot_title(r), 'Volcano plot of LinDA')

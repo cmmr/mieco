@@ -70,7 +70,8 @@
 #' @param cpus  How many threads to use for shortest paths (betweenness and
 #'        closeness). Results are the same for any number.
 #'
-#' @return A list of class `mieco_network`:
+#' @return A list, a mieco result of kind `network` (see [mieco] and
+#'   [mieco_kinds]):
 #'
 #'   * `edges`: a data frame, one row per edge, with `from` and `to` (the
 #'     two features, `from` first in the input table), `association`
@@ -95,12 +96,13 @@
 #'   Attributes: `method` (the method that made `x`, such as `"sparcc"`;
 #'   absent for a matrix), `n_samples` (when `x` has it), `threshold` (the
 #'   cutoff used), `alpha` and `p_adjust` (when used), `sign`, `hubs` and
-#'   `hub_quantile` (which define the `hub` column), `role_cutoffs` (which
-#'   define the `role` column), and `display` (the title; see
-#'   [mieco_display]).
+#'   `hub_quantile` (which define the `hub` column), and `role_cutoffs`
+#'   (which define the `role` column). Its title is "Association Network
+#'   of" the title of `x`.
 #'
-#'   `as.data.frame()` gives the `nodes` table; `plot()` draws the network,
-#'   or with `type = 'roles'` the Zi-Pi plot ([plot.mieco_network()]).
+#'   `as.data.frame()` gives the `nodes` table; `plot()` draws the network
+#'   ([plot_network()]), and [plot_scatter()] the Zi-Pi plot of the
+#'   nodes' roles when the network has them (see [network_plots]).
 #'   [assoc_network_robustness()] and [assoc_network_vulnerability()]
 #'   measure how well it withstands the loss of features.
 #'
@@ -304,12 +306,13 @@
 #'     net
 #'     net$global
 #'     plot(net)
-#'     plot(net, type = 'roles')
+#'     plot(net, type = 'scatter')
 #'
 assoc_network <- function (
     x, threshold = NULL, alpha = NULL, p_adjust = 'BH', sign = 'signed',
     clusters = 'greedy', hubs = 'eigenvector', hub_quantile = 0.95,
     weighted_degree = FALSE, role_cutoffs = c(2.5, 0.62), cpus = n_cpus() ) {
+  mieco_begin('assoc_network')
 
   #--------------------------------------------------------
   # Arguments.
@@ -420,7 +423,8 @@ assoc_network <- function (
 
   net <- structure(
     list(edges = edges, nodes = nodes, global = res$global),
-    class = 'mieco_network' )
+    class = 'mieco',
+    .mieco = mieco_stamp('network', plots = c('network', if (network_has_roles(nodes)) 'scatter')) )
   if (!is.null(a$method)) attr(net, 'method') <- a$method
   ns <- attr(x, 'n_samples', exact = TRUE)
   if (is.numeric(ns) && length(ns) == 1L) attr(net, 'n_samples') <- ns
@@ -434,8 +438,8 @@ assoc_network <- function (
   attr(net, 'hub_quantile') <- as.double(hub_quantile)
   attr(net, 'role_cutoffs') <- role_cutoffs
 
-  from <- if (inherits(x, 'dist')) display_title(x)
-  set_display(net, title = title_of('Association Network', from))
+  from <- if (inherits(x, 'dist')) mieco_title(x)
+  set_mieco(net, title = title_of('Association Network', from))
 }
 
 
@@ -713,13 +717,19 @@ network_choice <- function (x, choices, name) {
   x
 }
 
-#' @export
-as.data.frame.mieco_network <- function (x, ...) x$nodes
+# Whether a network's `nodes` have Zi-Pi roles to plot (not with
+# clusters = 'none').
+network_has_roles <- function (nodes) {
+  !is.null(nodes$role) && !is.null(nodes$within_module) && !all(is.na(nodes$within_module))
+}
+
+
+# as.data.frame() of a network: its `nodes` table.
+as_data_frame_mieco_network <- function (x, ...) x$nodes
 
 
 
-#' @export
-print.mieco_network <- function (x, ...) {
+print_mieco_network <- function (x, ...) {
 
   g     <- x$global
   nodes <- x$nodes

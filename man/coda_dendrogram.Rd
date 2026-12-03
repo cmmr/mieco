@@ -304,6 +304,6 @@ reveal microbial niche differentiation. \emph{mSystems}, 2, e00162-16.
 }
 \seealso{
 \code{\link[=ilr]{ilr()}} and \code{\link[=balance]{balance()}} for the balances; \code{\link[=philr]{philr()}} for a
-tree's; \code{\link[=variation_array]{variation_array()}} for choosing a partition; \code{\link[=tree_plot]{tree_plot()}} to
+tree's; \code{\link[=variation_array]{variation_array()}} for choosing a partition; \code{\link[=plot_tree]{plot_tree()}} to
 draw values on a tree.
 }

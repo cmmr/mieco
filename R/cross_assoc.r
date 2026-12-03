@@ -84,8 +84,8 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #' @param min_samples  Pairs with fewer samples (after leaving out `NA`s)
 #'        get `NA`. At least 3 (the default), more with `given`.
 #'
-#' @return A data frame of class `c("mieco_cross_assoc", "data.frame")`
-#'   with one row per pair, in `x`-major order (all of `y` for the first
+#' @return A data frame, a mieco result of kind `cross_assoc` (see
+#'   [mieco]), with one row per pair, in `x`-major order (all of `y` for the first
 #'   feature of `x`, then the next), and columns:
 #'
 #'   * `x`, `y`: the feature and the variable (their input positions, as
@@ -104,8 +104,8 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #'
 #'   `as.matrix(res)` gives the \eqn{p \times q} matrix of correlations
 #'   (features of `x` in rows), and `as.matrix(res, 'p_adjusted')` that of
-#'   any other column. `plot(res)` draws it as a heatmap: see
-#'   [plot.mieco_cross_assoc()].
+#'   any other column. `plot(res)` draws it as a heatmap
+#'   ([plot_heatmap()]): see [cross_assoc_plots].
 #'
 #' @details
 #' Pearson's \eqn{r} correlates the (transformed) values; Spearman's
@@ -216,7 +216,7 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #' W. Sendler (Eds.), *Bootstrapping and Related Techniques* (pp. 79–86).
 #' Springer.
 #'
-#' @seealso [plot.mieco_cross_assoc()]; [feature_assoc()], [rho_p()] and
+#' @seealso [cross_assoc_plots]; [feature_assoc()], [rho_p()] and
 #'   [sparcc()] for associations between the features of one table;
 #'   [envfit()] to fit variables onto an ordination.
 #'
@@ -246,6 +246,7 @@ cross_assoc <- function (
     given = NULL, permutations = 0L, strata = NULL,
     alpha = 0.05, p_adjust = 'BH', min_samples = 3L,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('cross_assoc')
 
   if (!is.character(method) || length(method) != 1 || is.na(method) ||
       !tolower(method) %in% names(CA_METHOD_CODES))
@@ -390,8 +391,7 @@ cross_assoc <- function (
   if (pm$n_perm > 0)    attr(out, 'n_perm') <- pm$n_perm
   attr(out, 'x_features') <- xt$features
   attr(out, 'y_features') <- colnames(ym)
-  class(out) <- c('mieco_cross_assoc', 'data.frame')
-  out
+  new_mieco(out, 'cross_assoc', base = 'data.frame', norm = norm_arg_id(norm))
 }
 
 
@@ -744,8 +744,9 @@ cross_assoc_name <- function (x) {
 ca_or <- function (a, b) if (is.null(a)) b else a
 
 
-#' @export
-as.matrix.mieco_cross_assoc <- function (x, what = 'association', ...) {
+# as.matrix() of a cross_assoc() result: one of its columns as a matrix,
+# features of `x` in rows and variables of `y` in columns.
+as_matrix_mieco_cross_assoc <- function (x, what = 'association', ...) {
 
   if (!is.character(what) || length(what) != 1 || !what %in% names(x))
     stop_input('`what` must be the name of a column of `x`, such as "association" ',
@@ -765,39 +766,36 @@ as.matrix.mieco_cross_assoc <- function (x, what = 'association', ...) {
 
 
 
-#' Plot Associations Between Two Tables
+#' Plots of Associations Between Two Tables
 #'
-#' The heatmap of a [cross_assoc()] result: one row per feature of `x`, one
-#' column per variable of `y`, coloured by the correlation, with stars on
-#' the cells whose adjusted p-values are small.
+#' `plot()` of a [cross_assoc()] result draws [plot_heatmap()]: one row per
+#' feature of `x`, one column per variable of `y`, coloured by the
+#' correlation, with stars on the cells whose adjusted p-values are small.
 #'
-#' @param x  A [cross_assoc()] result.
+#' @section Arguments:
+#' Given to `plot()` or to [plot_heatmap()], after `x`:
 #'
-#' @param n_x,n_y  The most features of `x` (rows) and variables of `y`
-#'        (columns) to show: those with the smallest adjusted p-value (ties
-#'        broken by the largest \eqn{|r|}). Default: `30` each.
-#'
-#' @param clust  `'average'` (the default) orders the rows and the columns by
-#'        average-linkage clustering ([stats::hclust()]) on \eqn{1 - r}
-#'        between their profiles of correlations in the shown block;
-#'        any other method of [stats::hclust()] also works. `'none'` keeps
-#'        the input order.
-#'
-#' @param stars  Thresholds of the adjusted p-values for `*`, `**`, `***`
-#'        (any number of them, largest first). Default: `c(0.05, 0.01,
-#'        0.001)`. `NULL` marks the cells with `reject` by a dot instead.
-#'
-#' @param col  Colours for the scale from -1 to 1. Default: the diverging
-#'        `hcl.colors(65, "Blue-Red 3")`.
-#'
-#' @param key  Whether to draw the colour key. Default: `TRUE`.
-#'
-#' @param ...  Passed on to [graphics::image()], such as `main`, `xlab` and
-#'        `ylab`.
+#' * `n_x`, `n_y`: the most features of `x` (rows) and variables of `y`
+#'   (columns) to show: those with the smallest adjusted p-value (ties
+#'   broken by the largest \eqn{|r|}). Default: `30` each.
+#' * `clust`: `'average'` (the default) orders the rows and the columns by
+#'   average-linkage clustering ([stats::hclust()]) on \eqn{1 - r} between
+#'   their profiles of correlations in the shown block; any other method of
+#'   [stats::hclust()] also works. `'none'` keeps the input order.
+#' * `stars`: thresholds of the adjusted p-values for `*`, `**`, `***`
+#'   (any number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.
+#'   `NULL` marks the cells with `reject` by a dot instead.
+#' * `col`: colours for the scale from -1 to 1. Default: the diverging
+#'   `hcl.colors(65, "Blue-Red 3")`.
+#' * `key`: whether to draw the colour key. Default: `TRUE`.
+#' * `...`: passed on to [graphics::image()], such as `main`, `xlab` and
+#'   `ylab`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [cross_assoc()], [mieco_plots]
+#'
+#' @name cross_assoc_plots
 #' @examples
 #'     set.seed(1)
 #'     counts <- matrix(rpois(30 * 8, 20), 30, 8,
@@ -805,7 +803,11 @@ as.matrix.mieco_cross_assoc <- function (x, what = 'association', ...) {
 #'     env <- data.frame(pH = counts[, 1] / 10 + rnorm(30), temp = rnorm(30))
 #'     plot(cross_assoc(counts, env))
 #'
-plot.mieco_cross_assoc <- function (
+NULL
+
+
+# Draws a cross_assoc() result (see ?cross_assoc_plots).
+plot_mieco_cross_assoc <- function (
     x, n_x = 30, n_y = 30, clust = 'average',
     stars = c(0.05, 0.01, 0.001), col = NULL, key = TRUE, ... ) {
 

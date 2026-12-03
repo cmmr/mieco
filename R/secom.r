@@ -88,8 +88,10 @@
 #'        correlations are clustered as the dissimilarities \eqn{1 - r}.
 #'
 #' @return A `dist` object **over the features** (the packed lower
-#'   triangle, as [sparcc()] returns), labelled with the feature names, of
-#'   class `c("mieco_dist", "dist")`. It holds every pair's correlation
+#'   triangle, as [sparcc()] returns), labelled with the feature names, a
+#'   mieco result of kind `dist` (see [mieco]) that `plot()` draws as a
+#'   heatmap (see [dist_plots]). Its title names the method, such as
+#'   `"SECOM (Pearson)"`. It holds every pair's correlation
 #'   (Pearson's \eqn{r}, Spearman's \eqn{\rho}, or the distance correlation,
 #'   from 0 to 1), unthresholded, with the false-positive filter applied:
 #'   ANCOMBC's `corr` or `dcorr`. Pairs with fewer than 2 samples in common
@@ -117,8 +119,6 @@
 #'   * `n_pairs`: each pair's number of samples in common (where neither
 #'     is missing), parallel to the triangle (ANCOMBC's `mat_cooccur`).
 #'     [assoc_network_diff()] uses it for Fisher's \eqn{z}.
-#'   * `display`: the title for plots and printing, and the `clust` it was
-#'     made with (see [mieco_display]).
 #'   * `order`: with `clust`, each feature's position in the input.
 #'
 #'   The correlations are a **similarity** in a `dist` container: they must
@@ -302,6 +302,7 @@ secom_pearson <- function (
     counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
     winsorize = c(0.05, 0.95), max_bias_corr = 0.5, n_thresholds = 100L,
     n_splits = 10L, clust = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('secom_pearson')
 
   secom_fit(environment(), 'secom_pearson')
 }
@@ -313,6 +314,7 @@ secom_spearman <- function (
     counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
     winsorize = c(0.05, 0.95), max_bias_corr = 0.5, n_thresholds = 100L,
     n_splits = 10L, clust = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('secom_spearman')
 
   secom_fit(environment(), 'secom_spearman')
 }
@@ -324,6 +326,7 @@ secom_dcor <- function (
     counts, margin = 1L, pseudocount = 0, bias_counts = NULL,
     winsorize = c(0.05, 0.95), max_bias_corr = 0.5, permutations = 999L,
     clust = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('secom_dcor')
 
   secom_fit(environment(), 'secom_dcor')
 }
@@ -511,7 +514,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
     Labels = info$features,
     Diag   = FALSE,
     Upper  = FALSE,
-    class  = c('mieco_dist', 'dist') )
+    class  = c('mieco', 'dist'), .mieco = mieco_stamp('dist') )
   attr(r, 'method')    <- id
   attr(r, 'n_samples') <- n
   attr(r, 'bias')      <- bias
@@ -522,7 +525,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
   }
   if (!is.null(p)) attr(r, 'p_value') <- p
   attr(r, 'n_pairs') <- np
-  r <- set_display(r, title = FEATURE_ASSOCS$name[match(id, FEATURE_ASSOCS$id)])
+  r <- set_mieco(r, title = FEATURE_ASSOCS$name[match(id, FEATURE_ASSOCS$id)])
   r <- dist_clust(r, env$clust, cpus)
 
   if (!isTRUE(details)) return (r)

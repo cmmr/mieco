@@ -104,7 +104,7 @@
     }
     if (requireNamespace('slam', quietly = TRUE))
       expect_equal(fit_case(cs, counts = slam::as.simple_triplet_matrix(cs$counts)), ord, tolerance = 1e-12)
-    expect_equal(no_display(fit_case(cs, counts = t(cs$counts), margin = 2L)), no_display(ord), tolerance = 1e-12)
+    expect_equal(no_mieco(fit_case(cs, counts = t(cs$counts), margin = 2L)), no_mieco(ord), tolerance = 1e-12)
 
 
     # With no orthogonal components: a one-component plsda(), up to scaling
@@ -153,11 +153,11 @@
   # Attributes, groups and centroids. ====
 
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'r2x', 'r2y',
       'loadings', 'weights', 'y_loading', 'vip', 'groups', 'centroids', 'class') )
   expect_identical(attr(ord, 'method'), 'oplsda')
-  expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
   expect_identical(names(attr(ord, 'vip')), colnames(cs$counts))
   expect_identical(dimnames(attr(ord, 'loadings')), list(colnames(cs$counts), c('p1', 'o1', 'o2')))
   expect_identical(dimnames(attr(ord, 'weights')),  list(colnames(cs$counts), c('p1', 'o1', 'o2')))
@@ -195,7 +195,7 @@
 
   # Unused factor levels are dropped.
   extra <- factor(cs$groups, levels = c(lev, 'unused'))
-  expect_identical(no_display(oplsda(cs$counts, extra, n_orthogonal = 2, cpus = 1)), no_display(ord))
+  expect_identical(no_mieco(oplsda(cs$counts, extra, n_orthogonal = 2, cpus = 1)), no_mieco(ord))
 
   # Default: one orthogonal component.
   o1 <- oplsda(cs$counts, cs$groups, cpus = 1)

@@ -66,7 +66,7 @@
 #'        differences are the distances; or the name of a numeric column of
 #'        `data`. Default: `NULL`.
 #'
-#' @return A data frame of class `c('mieco_bioenv', 'data.frame')`, with
+#' @return A mieco result (see [mieco]) of kind `bioenv`: a data frame with
 #'   one row per subset size, as `summary()` of `vegan::bioenv()` and
 #'   scikit-bio's `bioenv()`:
 #'
@@ -82,6 +82,8 @@
 #'   * `method`, `metric`: As given.
 #'   * `partial`: Whether `given` was given.
 #'   * `n_subsets`: The number of subsets searched.
+#'
+#'   `plot()` draws it with [plot_curve()] (see [bioenv_plots]).
 #'
 #' @details
 #'
@@ -178,6 +180,7 @@
 bioenv <- function (
     dm, formula = NULL, data = NULL, method = 'spearman', metric = 'euclidean',
     max_vars = NULL, given = NULL, cpus = n_cpus() ) {
+  mieco_begin('bioenv')
 
   validate_cpus()
 
@@ -338,8 +341,7 @@ bioenv <- function (
   attr(out, 'metric')    <- metric
   attr(out, 'partial')   <- !is.null(given)
   attr(out, 'n_subsets') <- sum(choose(p, seq_len(max_vars)))
-  class(out) <- c('mieco_bioenv', 'data.frame')
-  out
+  new_mieco(out, 'bioenv', base = 'data.frame')
 }
 
 

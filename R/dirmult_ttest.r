@@ -77,8 +77,9 @@
 #' @param seed  An integer seed for the random draws. The same `seed` gives
 #'        the same results, for any number of `cpus`.
 #'
-#' @return A data frame of class `c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')`,
-#'   one row per feature, in the order of `counts`, with columns:
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("dirmult_ttest", "da", "features")` (see [mieco_kinds]; its plots
+#'   are described in [dirmult_ttest_plots]), one row per feature, in the order of `counts`, with columns:
 #'
 #'   * `feature`: the feature's name (its index, as text, when `counts` has
 #'     no feature names).
@@ -215,7 +216,7 @@
 #' this function's in direction and rough size, not exactly.
 #'
 #' **Effect sizes.** `pooled_sd`, `mean` and `effect` describe each feature
-#' for the effect and MA plots ([plot.mieco_dirmult_ttest()]).
+#' for the effect and MA plots ([dirmult_ttest_plots]).
 #' `pooled_sd` and `effect` are ALDEx3's `aldex.effect()` statistics, and
 #' match them for the same draws. ALDEx2's `aldex.effect()` reports
 #' related but different quantities, from random pairs of draws and
@@ -310,12 +311,13 @@
 #'     # Which decisions hold over a range of scale uncertainties (ALDEx2's
 #'     # gamma): see da_sensitivity().
 #'     res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32)
-#'     plot(res, 'traces')
+#'     plot(res, 'curve')
 #'
 dirmult_ttest <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L,
     pseudocount = 0.5, scale_sd = 0, n_draws = 128L, alpha = 0.05,
     conf_level = 0.95, p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('dirmult_ttest')
 
   if (missing(groups)) groups <- NULL
   dirmult_ttest_fit(environment())
@@ -444,7 +446,7 @@ dirmult_ttest_fit <- function (env, details = FALSE, gamma_draws = NULL) {
   attr(out, 'seed')        <- seed
   attr(out, 'log_base')    <- 2
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('dirmult_ttest', 'da', 'features'), base = 'data.frame')
 
   if (!details) return (out)
 

@@ -150,8 +150,9 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 #'        breadths of the features present (`FALSE`).
 #'
 #' @return
-#' `niche_breadth()`: a data frame of class
-#' `c("mieco_niche_breadth", "data.frame")`, one row per feature, with
+#' `niche_breadth()`: a data frame, a mieco result (see [mieco]) of kinds
+#' `c("niche_breadth", "features")` that [plot_breadth()] draws (see
+#' [niche_breadth_plots]), one row per feature, with
 #' columns `feature`, `total` (the sum of its state values: its normalized
 #' values, averaged within groups), `occurrence` (the number of states it
 #' is present in) and one column per `index`. A feature absent from every
@@ -160,9 +161,9 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 #' (the \eqn{q_j} used, named by state) when `index` includes `"hurlbert"`
 #' or `"feinsinger"`.
 #'
-#' `niche_breadth_test()`: a data frame of class
-#' `c("mieco_niche_breadth_test", "data.frame")`, one row per feature,
-#' with columns:
+#' `niche_breadth_test()`: a data frame, a mieco result of kinds
+#' `c("niche_breadth_test", "features")` that [plot_occurrence()] and
+#' [plot_breadth()] draw, one row per feature, with columns:
 #' \describe{
 #'   \item{`feature`, `total`, `occurrence`}{As in `niche_breadth()`.}
 #'   \item{`obs`}{The feature's `index`.}
@@ -325,7 +326,7 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 #' Salazar, G. (2015). EcolUtils: utilities for community ecology
 #' analysis. R package, <https://github.com/GuillemSalazar/EcolUtils>.
 #'
-#' @seealso [plot.mieco_niche_breadth()], [neutral_model()],
+#' @seealso [niche_breadth_plots], [neutral_model()],
 #'   [assembly_processes()]
 #'
 #' @export
@@ -353,6 +354,7 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 niche_breadth <- function (
     counts, index = 'levins_std', groups = NULL, data = NULL, resources = NULL,
     norm = 'percent', margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('niche_breadth')
 
   index <- niche_match(index, names(NICHE_INDICES), '`index`', several = TRUE)
   info  <- niche_input(whole = FALSE)
@@ -367,7 +369,7 @@ niche_breadth <- function (
     stringsAsFactors = FALSE )
   for (ix in setdiff(index, 'occurrence')) res[[ix]] <- st[[ix]]
 
-  niche_attrs(res, 'niche_breadth', info, index, 'mieco_niche_breadth')
+  niche_attrs(res, 'niche_breadth', info, index, 'niche_breadth')
 }
 
 
@@ -378,6 +380,7 @@ niche_breadth_test <- function (
     counts, index = 'levins_std', groups = NULL, data = NULL, resources = NULL,
     norm = 'percent', null_model = 'quasiswap_count', n_draws = 1000L,
     conf_level = 0.95, margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('niche_breadth_test')
 
   niche_test_core(
     counts, index, groups, data, resources, norm, null_model, n_draws,
@@ -473,7 +476,7 @@ niche_test_core <- function (
     class      = factor(cls, levels = c('specialist', 'neutral', 'generalist')),
     stringsAsFactors = FALSE )
 
-  res <- niche_attrs(res, 'niche_breadth_test', info, index, 'mieco_niche_breadth_test')
+  res <- niche_attrs(res, 'niche_breadth_test', info, index, 'niche_breadth_test')
   attr(res, 'index')      <- index
   attr(res, 'null_model') <- null_model
   attr(res, 'n_draws')    <- n_draws
@@ -483,7 +486,7 @@ niche_test_core <- function (
     colnames(nul) <- info$features
     attr(res, 'null') <- nul
   }
-  res
+  set_mieco(res)  # `.mieco` last
 }
 
 
@@ -493,6 +496,7 @@ niche_test_core <- function (
 niche_breadth_community <- function (
     counts, breadth = NULL, weighted = TRUE, index = 'levins_std',
     margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('niche_breadth_community')
 
   index <- niche_match(index, names(NICHE_INDICES), '`index`')
   if (!is.logical(weighted) || length(weighted) != 1L || is.na(weighted))
@@ -508,7 +512,7 @@ niche_breadth_community <- function (
   if (is.null(breadth))
     breadth <- niche_breadth(counts, index = index, margin = margin, cpus = cpus)
 
-  if (inherits(breadth, 'mieco_niche_breadth')) {
+  if (is_mieco(breadth, 'niche_breadth')) {
     if (!index %in% names(breadth))
       stop_input(
         '`breadth` has no column ', name_list(index), ': compute it with ',
@@ -690,7 +694,7 @@ niche_resources <- function (resources, states) {
 }
 
 
-# Sets a result's attributes and class.
+# Sets a result's attributes and `.mieco`, with the `norm` it applied.
 niche_attrs <- function (res, method, info, index, cls) {
   attr(res, 'method')   <- method
   attr(res, 'n_states') <- info$K
@@ -699,8 +703,9 @@ niche_attrs <- function (res, method, info, index, cls) {
     q <- if (is.null(info$q)) rep(1 / info$K, info$K) else info$q
     attr(res, 'resources') <- stats::setNames(q, info$states)
   }
-  class(res) <- c(cls, 'mieco_features', 'data.frame')
-  res
+  new_mieco(
+    res, c(cls, 'features'), base = 'data.frame',
+    norm = if (!identical(info$norm_name, 'none')) info$norm_name )
 }
 
 
@@ -743,42 +748,46 @@ niche_breadth_test_label <- function (x) {
 
 
 
-#' Plot Niche Breadth
+#' Plots of Niche Breadth
 #'
-#' `plot()` of a [niche_breadth()] result draws each feature's breadth
-#' against its mean abundance over the states (log scale). `plot()` of a
-#' [niche_breadth_test()] result draws each feature's occurrence (the share
-#' of states it is present in) or its breadth against its mean abundance,
-#' coloured by class (generalist, neutral, specialist), as EcolUtils'
-#' `spec.gen()` example does.
+#' `plot()` of a [niche_breadth()] result draws [plot_breadth()]: each
+#' feature's breadth against its mean abundance over the states (log
+#' scale). `plot()` of a [niche_breadth_test()] result draws
+#' [plot_occurrence()] by default, each feature's occurrence (the share of
+#' states it is present in) against its mean abundance, coloured by class
+#' (generalist, neutral, specialist), as EcolUtils' `spec.gen()` example
+#' does; [plot_breadth()] draws its breadth (its `obs`) instead.
 #'
-#' @param x  A [niche_breadth()] or [niche_breadth_test()] result.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param index  For a [niche_breadth()] result with several indices,
-#'        which one to draw. Default: `NULL`, the first.
-#'
-#' @param type  For a [niche_breadth_test()] result: `"occurrence"` (the
-#'        default) or `"breadth"` (its `obs`) on the y axis.
-#'
-#' @param legend  Where the legend goes, as a [graphics::legend()] keyword
-#'        (`"topleft"`, ...), or `NULL` for none.
-#'
-#' @param ...  Passed on to [graphics::plot()], such as `main`, `pch`,
-#'        `cex` or `xlim`.
+#' * `index`: for a [niche_breadth()] result with several indices, which
+#'   one to draw. Default: `NULL`, the first.
+#' * `legend`: for a [niche_breadth_test()] result: where the legend goes,
+#'   as a [graphics::legend()] keyword (`"topleft"`, ...), or `NULL` for
+#'   none. Default: `"bottomright"`.
+#' * `...`: passed on to [graphics::plot()], such as `main`, `pch`, `cex`
+#'   or `xlim`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [niche_breadth()]
+#' @seealso [niche_breadth()], [niche_breadth_test()], [mieco_plots]
 #'
-#' @export
+#' @name niche_breadth_plots
 #' @examples
 #'     set.seed(1)
 #'     counts <- matrix(rnbinom(30 * 40, mu = 20, size = 0.3), 30, 40)
 #'
 #'     plot(niche_breadth(counts))
-#'     plot(niche_breadth_test(counts, n_draws = 99))
+#'     res <- niche_breadth_test(counts, n_draws = 99)
+#'     plot(res)
+#'     plot_breadth(res)
 #'
-plot.mieco_niche_breadth <- function (x, index = NULL, ...) {
+NULL
+
+
+# Draws a niche_breadth() result (see ?niche_breadth_plots).
+plot_mieco_niche_breadth <- function (x, index = NULL, ...) {
 
   args <- list(...)
   K    <- attr(x, 'n_states', exact = TRUE)
@@ -807,12 +816,11 @@ plot.mieco_niche_breadth <- function (x, index = NULL, ...) {
 }
 
 
-#' @rdname plot.mieco_niche_breadth
-#' @export
-plot.mieco_niche_breadth_test <- function (
+# Draws a niche_breadth_test() result (see ?niche_breadth_plots).
+plot_mieco_niche_breadth_test <- function (
     x, type = c('occurrence', 'breadth'), legend = 'bottomright', ...) {
 
-  type <- test_plot_type(type, c('occurrence', 'breadth'))
+  type <- match.arg(type)
   pos  <- plot_legend_pos(legend)
   args <- list(...)
   K    <- attr(x, 'n_states', exact = TRUE)

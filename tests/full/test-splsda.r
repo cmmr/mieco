@@ -89,7 +89,7 @@
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_equal(fit_case(cs, counts = slam::as.simple_triplet_matrix(cs$counts)), ord, tolerance = 1e-12)
-  expect_equal(no_display(fit_case(cs, counts = t(cs$counts), margin = 2L)), no_display(ord), tolerance = 1e-12)
+  expect_equal(no_mieco(fit_case(cs, counts = t(cs$counts), margin = 2L)), no_mieco(ord), tolerance = 1e-12)
 
   for (nm in c('big_site', 'dune_clr')) {
     cs  <- case(nm)
@@ -106,14 +106,18 @@
   ord <- fit_case(cs)
   lev <- levels(cs$groups)
 
-  expect_identical(class(ord), c('mieco_splsda', 'mieco_model', 'mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
+  expect_identical(attr(ord, '.mieco')$kind, c('splsda', 'model', 'ord'))
+  expect_identical(attr(ord, '.mieco')$fn, 'splsda')
+  expect_identical(attr(ord, '.mieco')$plots, c('scatter', 'rank'))
+  expect_identical(attr(ord, '.mieco')$norm, if (attr(ord, 'norm') != 'none') attr(ord, 'norm'))
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'loadings', 'weights',
       'y_loadings', 'vip', 'groups', 'centroids', 'selected', 'n_iters', 'center',
       'scale', 'norm', 'pseudocount', 'class') )
   expect_identical(attr(ord, 'method'), 'splsda')
-  expect_identical(attr(ord, 'display')$title, 'Sparse Partial Least Squares Discriminant Analysis')
+  expect_identical(attr(ord, '.mieco')$title, 'Sparse Partial Least Squares Discriminant Analysis')
   expect_identical(names(attr(ord, 'selected')), colnames(ord))
   expect_identical(dimnames(attr(ord, 'weights')), list(colnames(cs$counts), colnames(ord)))
   expect_identical(dimnames(attr(ord, 'centroids')), list(lev, colnames(ord)))
@@ -139,6 +143,7 @@
   pdf(NULL)
   expect_silent(plot(ord))
   expect_silent(plot(ord, type = 'rank', axes = 2))
+  expect_identical(plot_scatter(ord), ord)
   dev.off()
   rs <- mieco:::rank_source(ord, axes = 2)
   expect_identical(sort(rs$feature), sort(attr(ord, 'selected')[[2]]))
@@ -146,10 +151,10 @@
 
   # Groups through `data` or count_ord(); n_axes from n_features.
   meta <- data.frame(row.names = rownames(cs$counts), mgmt = cs$groups)
-  expect_identical(no_display(splsda(cs$counts, 'mgmt', meta, n_features = c(5, 8, 3), cpus = 1)), no_display(ord))
+  expect_identical(no_mieco(splsda(cs$counts, 'mgmt', meta, n_features = c(5, 8, 3), cpus = 1)), no_mieco(ord))
   expect_identical(
-    no_display(count_ord(cs$counts, 'splsda', 'mgmt', meta, n_features = c(5, 8, 3), cpus = 1)),
-    no_display(ord) )
+    no_mieco(count_ord(cs$counts, 'splsda', 'mgmt', meta, n_features = c(5, 8, 3), cpus = 1)),
+    no_mieco(ord) )
   o <- splsda(cs$counts, cs$groups, cpus = 1)
   expect_identical(colnames(o), c('sPLSDA1', 'sPLSDA2'))
   expect_identical(lengths(attr(o, 'selected'), use.names = FALSE), c(10L, 10L))
@@ -190,6 +195,9 @@
   # CLR: new samples normalized on their own, as the fit's.
   cc  <- case('dune_clr')
   fit_clr <- fit_case(cc)
+  expect_identical(attr(fit_clr, '.mieco')$norm, 'clr')
+  # predict() of a result that isn't a model.
+  expect_error(predict(pcoa(bray(cc$counts)), cc$counts), 'not a model')
   expect_equal(predict(fit_clr, cc$counts, type = 'scores'), plain(fit_clr), tolerance = 1e-10, check.attributes = FALSE)
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_equal(predict(fit_clr, Matrix::Matrix(cc$counts, sparse = TRUE), type = 'scores'),
@@ -286,7 +294,11 @@
   big <- case('big_site')
   tu1 <- splsda_tune(big$counts, big$groups, n_features = list(c(3, 10), c(2, 40, 100)),
                      n_folds = 4, n_repeats = 3, seed = 5, cpus = 1)
-  expect_identical(class(tu1), 'mieco_splsda_tune')
+  expect_identical(class(tu1), 'mieco')
+  expect_identical(attr(tu1, '.mieco')$kind, 'splsda_tune')
+  expect_identical(attr(tu1, '.mieco')$plots, 'curve')
+  expect_identical(attr(tu1, '.mieco')$history[[1]]$args[c('n_folds', 'n_repeats', 'seed')],
+                   list(n_folds = 4, n_repeats = 3, seed = 5))
   expect_identical(names(tu1), c('error', 'n_features', 'n_axes', 'error_repeats', 'error_class', 'folds'))
   expect_identical(names(tu1$error), c('component', 'n_features', 'error', 'error_sd'))
   expect_identical(tu1$error$n_features, c(3L, 10L, 2L, 40L))
@@ -356,6 +368,7 @@
   expect_true(grepl('overall error rate', out[[1]]))
   pdf(NULL)
   expect_identical(plot(tu1), tu1)
+  expect_identical(plot_curve(tu1), tu1)
   expect_silent(plot(t2, main = 'x'))
   expect_silent(plot(t4))
   dev.off()

@@ -24,7 +24,13 @@ fd <- first_differences('shannon', 'subject', 'state', meta, replicates = 'drop'
 r  <- by_sample(fd, E$fd$drop, 'difference')
 expect_true(r$same)
 expect_identical(r$diff, 0)
-expect_inherits(fd, c('mieco_first_differences', 'data.frame'))
+expect_identical(class(fd), c('mieco', 'data.frame'))
+expect_identical(attr(fd, '.mieco')$kind, 'first_differences')
+expect_identical(attr(fd, '.mieco')$fn, 'first_differences')
+expect_identical(attr(fd, '.mieco')$plots, 'box')
+expect_identical(attr(fd, '.mieco')$history[[1]]$args$replicates, 'drop')
+# A metadata column has no norm; a count table records its own.
+expect_null(attr(fd, '.mieco')$norm)
 expect_identical(names(fd), c('sample', 'subject', 'state_from', 'state', 'difference'))
 expect_null(attr(fd, 'baseline'))
 
@@ -71,9 +77,9 @@ expect_identical(fd$state[fd$subject == 'S05'], c(3, 7))   # replicates dropped
 v  <- setNames(meta$shannon, meta$sample)
 o  <- rev(seq_len(nrow(meta)))
 x  <- first_differences(v[o], meta$subject[o], meta$state[o], replicates = 'drop')
-expect_identical(x, fd)
+expect_identical(no_mieco(x), no_mieco(fd))
 x  <- first_differences(v[o], 'subject', 'state', meta, replicates = 'drop')
-expect_identical(x, fd)
+expect_identical(no_mieco(x), no_mieco(fd))
 
 # Without names: the samples' positions.
 x <- first_differences(unname(v), meta$subject, meta$state, replicates = 'drop')
@@ -81,7 +87,8 @@ expect_identical(x$sample, match(fd$sample, meta$sample))
 expect_identical(x$difference, fd$difference)
 
 # Count tables: margin, sparse types, other norms.
-expect_identical(first_differences(t(cnt), 'subject', 'state', meta, replicates = 'drop', margin = 2L, norm = 'percent'), ft)
+expect_identical(no_mieco(first_differences(t(cnt), 'subject', 'state', meta, replicates = 'drop', margin = 2L, norm = 'percent')), no_mieco(ft))
+expect_identical(attr(ft, '.mieco')$norm, 'percent')
 if (requireNamespace('Matrix', quietly = TRUE))
   expect_identical(first_differences(as(cnt * 1, 'CsparseMatrix'), 'subject', 'state', meta, replicates = 'drop', norm = 'percent'), ft)
 if (requireNamespace('slam', quietly = TRUE))
@@ -92,6 +99,7 @@ expect_equal(x$F01, cnt[x$sample, 'F01'] -
   check.attributes = FALSE)
 x <- first_differences(cnt, 'subject', 'state', meta, replicates = 'drop', norm = 'clr', pseudocount = 1)
 expect_true(all(is.finite(as.matrix(x[, colnames(cnt)]))))
+expect_identical(attr(x, '.mieco')$norm, 'clr')
 
 
 
@@ -106,7 +114,7 @@ expect_error(first_differences('shannon', 'subject', 'state', meta, replicates =
 
 reps <- meta$sample[meta$subject == 'S05' & meta$state == 14]
 x1 <- first_differences('shannon', 'subject', 'state', meta, replicates = 'random')
-expect_identical(x1, first_differences('shannon', 'subject', 'state', meta, replicates = 'r'))
+expect_identical(no_mieco(x1), no_mieco(first_differences('shannon', 'subject', 'state', meta, replicates = 'r')))
 expect_identical(nrow(x1), nrow(fd) + 2L)
 i <- x1$subject == 'S05' & x1$state == 14
 expect_true(sum(i) == 1 && x1$sample[i] %in% reps)
@@ -123,7 +131,7 @@ d1 <- vapply(0:15, function (s) {
 }, numeric(1))
 expect_identical(length(unique(d1)), 2L)
 # Otherwise the same as 'drop'.
-expect_identical(as.list(x1[x1$subject != 'S05', ]), as.list(fd[fd$subject != 'S05', ]))
+expect_identical(as.list(no_mieco(x1[x1$subject != 'S05', ])), as.list(no_mieco(fd[fd$subject != 'S05', ])))
 
 
 
@@ -135,7 +143,9 @@ fdd <- first_distances(dm, 'subject', 'state', meta, replicates = 'drop')
 r   <- by_sample(fdd, E$fdist$drop, 'distance')
 expect_true(r$same)
 expect_identical(r$diff, 0)
-expect_inherits(fdd, c('mieco_first_distances', 'data.frame'))
+expect_identical(class(fdd), c('mieco', 'data.frame'))
+expect_identical(attr(fdd, '.mieco')$kind, 'first_distances')
+expect_identical(attr(fdd, '.mieco')$plots, 'box')
 expect_identical(names(fdd), c('sample', 'subject', 'state_from', 'state', 'distance'))
 x <- first_distances(dm, 'subject', 'state', meta, replicates = 'drop', baseline = 0)
 r <- by_sample(x, E$fdist$baseline, 'distance')
@@ -159,8 +169,8 @@ expect_identical(extra$state, c(3, 7))
 # The title names the input's.
 bc <- bray(cnt)
 x  <- first_distances(bc, 'subject', 'state', meta, replicates = 'drop')
-expect_identical(attr(x, 'display')$title, 'First Distances of Bray-Curtis Dissimilarity')
-expect_identical(attr(fdd, 'display')$title, 'First Distances')
+expect_identical(attr(x, '.mieco')$title, 'First Distances of Bray-Curtis Dissimilarity')
+expect_identical(attr(fdd, '.mieco')$title, 'First Distances')
 x <- first_distances(bray(cnt, norm = 'percent'), 'subject', 'state', meta, replicates = 'drop')
 expect_true(max(abs(x$distance - fdd$distance)) < 1e-15)
 
@@ -212,9 +222,9 @@ expect_identical(setdiff(names(fu), c('sample', 'subject', 'state_from', 'state'
 
 # Two samples of one subject.
 x <- first_differences(c(1, 3), c('a', 'a'), c(5, 2))
-expect_identical(x, structure(
+expect_identical(no_mieco(x), structure(
   data.frame(sample = 1L, subject = 'a', state_from = 2, state = 5, difference = -2, stringsAsFactors = FALSE),
-  class = c('mieco_first_differences', 'data.frame') ))
+  class = c('mieco', 'data.frame') ))
 
 
 
@@ -233,9 +243,12 @@ for (mth in c('kendall', 'pearson', 'spearman')) for (mn in c('frobenius', 'nucl
 }
 
 d <- suppressWarnings(nmit(cnt, 'subject', meta))
-expect_inherits(d, c('mieco_dist', 'dist'))
+expect_identical(class(d), c('mieco', 'dist'))
+expect_identical(attr(d, '.mieco')$kind, 'dist')
+expect_identical(attr(d, '.mieco')$fn, 'nmit')
+expect_identical(attr(d, '.mieco')$norm, 'percent')
 expect_identical(attr(d, 'method'), 'nmit')
-expect_identical(attr(d, 'display')$title, 'NMIT Distance')
+expect_identical(attr(d, '.mieco')$title, 'NMIT Distance')
 expect_identical(attr(d, 'Size'), 14L)
 expect_true(any(grepl('14 subjects', capture.output(print(d)))))
 
@@ -289,13 +302,14 @@ for (cp in c(2L, 4L)) {
   expect_identical(nmit(cnt[keep, ], sub, matrix_norm = 'nuclear', method = 'pearson', cpus = cp),
                    nmit(cnt[keep, ], sub, matrix_norm = 'nuclear', method = 'pearson', cpus = 1L), info = cp)
 }
-expect_identical(nmit(t(cnt[keep, ]), sub, margin = 2L), base)
+expect_identical(no_mieco(nmit(t(cnt[keep, ]), sub, margin = 2L)), no_mieco(base))
 if (requireNamespace('Matrix', quietly = TRUE))
   expect_identical(nmit(as(cnt[keep, ] * 1, 'CsparseMatrix'), sub, cpus = 2L), base)
 if (requireNamespace('slam', quietly = TRUE))
   expect_identical(nmit(slam::as.simple_triplet_matrix(cnt[keep, ]), sub, cpus = 2L), base)
 # Relative abundances given as such, or norm = 'none' on them.
-expect_equal(nmit(rel, sub, norm = 'none'), base, tolerance = 1e-14)
+expect_equal(no_mieco(nmit(rel, sub, norm = 'none')), no_mieco(base), tolerance = 1e-14)
+expect_null(attr(nmit(cnt[keep, ], sub, norm = 'none'), '.mieco')$norm)
 
 # A factor's levels order the subjects.
 f <- factor(sub, levels = rev(sort(unique(sub))))
@@ -314,7 +328,7 @@ expect_true(!is.null(attr(dc, 'order')))
 subj <- unique(meta[keep, c('subject', 'group')])
 rownames(subj) <- subj$subject
 p <- permanova(base, 'group', subj, permutations = 99)
-expect_inherits(p, 'mieco_permanova')
+expect_true(is_mieco(p, 'test'))
 
 expect_error(nmit(cnt, 'subject', meta, method = 'x'), "`method` must be one of 'kendall', 'pearson', 'spearman'")
 expect_error(nmit(cnt, 'subject', meta, matrix_norm = 'x'), "`matrix_norm` must be one of")
@@ -329,11 +343,13 @@ expect_error(nmit(bad, 'subject', meta), 'must not contain NA')
 # volatility()
 #--------------------------------------------------
 vo <- volatility('shannon', 'subject', 'state', 'group', meta)
-expect_inherits(vo, 'mieco_volatility')
+expect_identical(class(vo), 'mieco')
+expect_identical(attr(vo, '.mieco')$kind, 'volatility')
+expect_identical(attr(vo, '.mieco')$plots, 'volatility')
 expect_identical(names(vo), c('means', 'global', 'trajectories'))
 expect_identical(attr(vo, 'conf_level'), 0.95)
 expect_identical(attr(vo, 'n_bootstraps'), 1000L)
-expect_identical(attr(vo, 'display')$title, 'Volatility')
+expect_identical(attr(vo, '.mieco')$title, 'Volatility')
 
 # Global limits: mean +/- k sd over the values.
 y <- meta$shannon[!is.na(meta$shannon)]
@@ -453,6 +469,10 @@ expect_true(drawn(volatility('shannon', NULL, 'state', data = meta)))
 expect_true(drawn(fd))
 expect_true(drawn(ft, feature = 'F03'))
 expect_true(drawn(fdd))
+# plot_box() draws both.
+expect_identical(plot_box(fd), fd)
+expect_identical(plot_box(fdd), fdd)
+expect_error(plot_box(vo), 'cannot draw')
 expect_true(drawn(fd[fd$state == fd$state[[1]], ]))  # one pair of states
 expect_true(drawn(first_differences('shannon', 'subject', 'state', meta, replicates = 'drop', baseline = 0)))
 # Only the plot's coordinates (usr, xaxp, yaxp) change, as with any plot,
@@ -464,7 +484,14 @@ expect_identical(par1[setdiff(names(par1), drop)], par0[setdiff(names(par0), dro
 expect_error(plot(ft, feature = 'nope'), '`feature` must be the name')
 expect_error(plot(fd[0, ]), 'no rows')
 expect_error(plot(vo, legend = 'middle'), '`legend`')
-expect_error(plot(fd[, c('sample', 'subject', 'state_from', 'state')]), 'no values to draw')
+fz <- fd; fz$difference <- NULL
+expect_error(plot(fz), 'no values to draw')
+# Columns subset with `[` are a plain data frame, which plot() draws as
+# base R does.
+fcol <- fd[, c('sample', 'subject', 'state_from', 'state')]
+expect_identical(class(fcol), 'data.frame')
+expect_false(is_mieco(fcol))
+expect_null(attr(fcol, '.mieco'))
 fn <- fdd; fn$distance <- NA_real_
 expect_true(suppressWarnings(drawn(fn)))
 vn <- vo; vn$means$mean[] <- NA_real_; vn$means$lower[] <- NA_real_; vn$means$upper[] <- NA_real_

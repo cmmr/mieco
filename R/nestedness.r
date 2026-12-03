@@ -97,12 +97,12 @@ NODF_TITLES <- c(
 #'
 #' @return A named numeric vector `c(nodf, nodf_samples, nodf_features)`
 #'   (vegan's `"NODF"`, `"N.rows"` and `"N.columns"` with samples as rows),
-#'   of class `mieco_nodf`, with attributes `method` (`"nodf"` or
-#'   `"weighted_nodf"`), `order`, `fill` (the share of non-zero cells),
-#'   `wbinary` (`weighted_nodf()` only), and what [plot()][plot.mieco_nodf]
-#'   draws: `samples` and `features` (labels, in the plotted order) and
-#'   `cells` (a matrix of the non-zero cells' positions in that order and
-#'   their values). A part is `NA` when there are no pairs (one sample, or
+#'   that is a mieco result (see [mieco]) of kind `nodf`, with attributes
+#'   `method` (`"nodf"` or `"weighted_nodf"`), `order`, `fill` (the share
+#'   of non-zero cells), `wbinary` (`weighted_nodf()` only), and what
+#'   [plot_heatmap()] draws ([nodf_plots]): `samples` and `features`
+#'   (labels, in the plotted order) and `cells` (a matrix of the non-zero
+#'   cells' positions in that order and their values). A part is `NA` when there are no pairs (one sample, or
 #'   one feature).
 #'
 #' @section Same names in other packages:
@@ -125,7 +125,7 @@ NODF_TITLES <- c(
 #' software package for analysis of nestedness in bipartite networks.
 #' *F1000Research*, 3, 185. \doi{10.12688/f1000research.4831.1}
 #'
-#' @seealso [nodf_test()], [plot.mieco_nodf()], [beta_partition()]
+#' @seealso [nodf_test()], [nodf_plots], [beta_partition()]
 #'
 #' @export
 #' @examples
@@ -139,6 +139,7 @@ NODF_TITLES <- c(
 #'
 #'     plot(nodf(ex_counts))
 nodf <- function (counts, order = TRUE, margin = 1L) {
+  mieco_begin('nodf')
   nodf_observed(counts, weighted = FALSE, order = order, wbinary = FALSE, margin = margin)
 }
 
@@ -146,6 +147,7 @@ nodf <- function (counts, order = TRUE, margin = 1L) {
 #' @rdname nodf
 #' @export
 weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
+  mieco_begin('weighted_nodf')
   nodf_observed(counts, weighted = TRUE, order = order, wbinary = wbinary, margin = margin)
 }
 
@@ -248,7 +250,8 @@ weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
 #' Fewer `n_draws` (e.g. 99) are quicker for exploring; large tables with
 #' many draws take time on one thread.
 #'
-#' @return A list of class `c('mieco_nodf_test', 'mieco_test')`: `statistic`
+#' @return A list, a mieco result (see [mieco]) of kinds
+#'   `c("nodf_test", "test")` that [plot_null()] draws ([test_plots]): `statistic`
 #'   (`c(nodf =)`, NODF or WNODF), `p_value`, `z`, `n_perm` (= `n_draws`),
 #'   `null_mean`, `null_sd`, and `nodf_samples` and `nodf_features`, each a
 #'   list of `statistic`, `null_mean`, `null_sd`, `z` and `p_value` for that
@@ -287,7 +290,7 @@ weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
 #' W. (1998). A comparative analysis of nested subset patterns of species
 #' composition. *Oecologia*, 113, 1–20. \doi{10.1007/s004420050348}
 #'
-#' @seealso [nodf()], [plot.mieco_test()]
+#' @seealso [nodf()], [test_plots]
 #'
 #' @export
 #' @examples
@@ -306,6 +309,7 @@ nodf_test <- function (
     counts, weighted = FALSE, order = TRUE, null_model = 'curveball',
     n_draws = 999L, n_swaps = NULL, alternative = 'greater', wbinary = FALSE,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('nodf_test')
 
   nodf_test_core(
     counts, weighted, order, null_model, n_draws, n_swaps, alternative,
@@ -378,7 +382,7 @@ nodf_observed <- function (counts, weighted, order, wbinary, margin) {
   attr(out, 'samples')  <- info$samples[so]
   attr(out, 'features') <- info$features[fo]
   attr(out, 'cells')    <- cells
-  class(out) <- 'mieco_nodf'
+  out <- new_mieco(out, 'nodf')
   out
 }
 
@@ -460,7 +464,7 @@ nodf_test_core <- function (
   colnames(parts) <- c('nodf_samples', 'nodf_features')
 
   res <- new_mieco_test(
-    class         = 'mieco_nodf_test',
+    kind          = 'nodf_test',
     title         = NODF_TITLES[[if (weighted) 'weighted_nodf' else 'nodf']],
     statistic     = c(nodf = obs[[1]]),
     p_value       = summ[[1]]$p_value,
@@ -481,7 +485,7 @@ nodf_test_core <- function (
     perm          = null[, 1],
     permutation   = paste(if (is.null(null_tables)) null_model else 'supplied', 'null tables') )
   attr(res, 'parts_perm') <- parts
-  res
+  set_mieco(res)  # `.mieco` last
 }
 
 
@@ -545,8 +549,7 @@ nodf_null_tables <- function (
 # Printing and plotting.
 #------------------------------------------------------------------------------
 
-#' @export
-print.mieco_nodf <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
+print_mieco_nodf <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
   method <- attr(x, 'method', exact = TRUE)
   title  <- if (!is.null(method) && method %in% names(NODF_TITLES)) NODF_TITLES[[method]] else 'Nestedness'
   cat(title, '\n\n', sep = '')
@@ -565,25 +568,34 @@ print.mieco_nodf <- function (x, digits = max(3L, getOption('digits') - 3L), ...
 }
 
 
-#' Plot a Nestedness Result
+#' Plots of Nestedness
 #'
-#' The table packed for nestedness: samples (rows, top to bottom) and
-#' features (columns, left to right) in the order NODF used, sorted by
-#' decreasing fill with `order = TRUE`, the non-zero cells dark (shaded by
-#' value for WNODF), as vegan's `plot.nestednodf()` draws it. A nested table
-#' fills the top-left corner.
+#' `plot()` of a [nodf()] or [weighted_nodf()] result draws [plot_heatmap()],
+#' its only plot: the table packed for nestedness, samples (rows, top to
+#' bottom) and features (columns, left to right) in the order NODF used,
+#' sorted by decreasing fill with `order = TRUE`, the non-zero cells dark
+#' (shaded by value for WNODF), as vegan's `plot.nestednodf()` draws it. A
+#' nested table fills the top-left corner.
 #'
-#' @param x   A result of [nodf()] or [weighted_nodf()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_heatmap()], after `x`:
 #'
-#' @param ...   Passed to [graphics::image()] (e.g. `main`, `col`).
+#' * `...`: passed to [graphics::image()] (e.g. `main`, `col`).
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [nodf()], [nodf_test()] (whose plot is [plot_null()]: see
+#'   [test_plots]), [mieco_plots]
+#'
+#' @name nodf_plots
 #' @examples
 #'     plot(nodf(ex_counts))
-#'     plot(weighted_nodf(ex_counts))
-plot.mieco_nodf <- function (x, ...) {
+#'     plot_heatmap(weighted_nodf(ex_counts))
+NULL
+
+
+# Draws a nodf() result (see ?nodf_plots).
+plot_mieco_nodf <- function (x, ...) {
 
   cells <- attr(x, 'cells', exact = TRUE)
   smp   <- attr(x, 'samples', exact = TRUE)
@@ -619,8 +631,7 @@ plot.mieco_nodf <- function (x, ...) {
 }
 
 
-#' @export
-test_details.mieco_nodf_test <- function (x, digits) {
+test_details_mieco_nodf_test <- function (x, digits) {
   fmt  <- function (v) if (is.null(v) || is.na(v)) 'NA' else trimws(formatC(v, digits = digits, format = 'g'))
   fmtp <- function (v) if (is.null(v) || is.na(v)) 'NA' else format.pval(v, digits = digits)
   part <- function (lab, p) paste0(
@@ -638,10 +649,8 @@ test_details.mieco_nodf_test <- function (x, digits) {
 }
 
 
-#' @rdname plot.mieco_test
-#' @export
-plot.mieco_nodf_test <- function (x, type = 'null', ...) {
-  test_plot_type(type, 'null')
+# Draws a nodf_test() result's null distribution (see ?test_plots).
+plot_mieco_nodf_test <- function (x, ...) {
   args <- list(...)
   nm   <- if (isTRUE(x$weighted)) 'WNODF' else 'NODF'
   dflt <- list(

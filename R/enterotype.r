@@ -114,9 +114,8 @@
 #'   few ties in its first BUILD step otherwise, which can lead to another,
 #'   equally good, set of medoids.
 #'
-#' @return A data frame of class
-#'   `c("mieco_enterotype", "mieco_types", "data.frame")`, one row per
-#'   sample (see [mieco_types]), with columns `sample`, `type` (a factor)
+#' @return A data frame, a mieco result of kinds `enterotype` and `types`
+#'   (see [mieco_types]), one row per sample, with columns `sample`, `type` (a factor)
 #'   and `silhouette`. Its attributes:
 #'   * `types`: a data frame, one row per type, with `type`, `n_samples`,
 #'     `top_feature` (the feature of largest mean proportion), `medoid` (the
@@ -133,9 +132,10 @@
 #'   * `ch`: how the CH index was computed, `"medoids"` or `"centroids"`.
 #'   * `method`: `"enterotype"`.
 #'
-#'   `plot()` draws the types' profiles or the selection (see
-#'   [plot.mieco_types()]); its title is "Enterotypes of" the distance's
-#'   title.
+#'   `plot()` draws the types' profiles ([plot_bar()]; not for
+#'   distances without `counts`); [plot_curve()] draws the CH index
+#'   against the number of types (see [types_plots]). Its title is
+#'   "Enterotypes of" the distance's title.
 #'
 #' @section Same names in other packages:
 #' None known.
@@ -161,7 +161,7 @@
 #' \doi{10.1016/0377-0427(87)90125-7}
 #'
 #' @family community types
-#' @seealso [mieco_types], [plot.mieco_types()], [jensen()]
+#' @seealso [mieco_types], [types_plots], [jensen()]
 #' @export
 #' @examples
 #'     # Types of iris flowers, from the proportions of their four
@@ -183,6 +183,7 @@
 enterotype <- function (
     x, n_types = 2:10, ch = c('medoids', 'centroids'), counts = NULL,
     margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('enterotype')
 
   ch <- match.arg(ch)
   validate_margin()
@@ -287,7 +288,7 @@ enterotype <- function (
     objective = c(build = fit$objective[[1]], swap = fit$objective[[2]]),
     ch        = ch )
 
-  set_display(res, title = title_of('Enterotypes', title))
+  set_mieco(res, title = title_of('Enterotypes', title))
 }
 
 

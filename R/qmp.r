@@ -105,6 +105,11 @@
 #'   sparse ones too, but subsetting or converting a \pkg{Matrix} or
 #'   \pkg{slam} object drops them, so read them first.
 #'
+#'   The result records `"qmp"` in `attr(x, ".mieco")$norm` (`qmp_rarefy()`:
+#'   `"rarefy"`, then `"qmp"`), after what `counts` recorded: see
+#'   [mieco_norm]. A base `matrix` result has the class `c("mieco",
+#'   "matrix", "array")`, and prints as a plain matrix.
+#'
 #' @section Before and after:
 #'
 #' * **Neither method makes the data less noisy.** The error of the load
@@ -221,13 +226,15 @@
 #'
 qmp_scale <- function (
     counts, load, data = NULL, margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('qmp_scale')
 
   if (missing(load)) load <- NULL
-  info <- qmp_input()
+  info <- qmp_input(steps = 'qmp')
   res  <- .Call(C_qmp_scale, counts, margin, info$load, info$dense, cpus)
   qmp_empty(attr(res, 'totals', exact = TRUE), info$labels)
 
-  table_output(res, counts, info$dims, info$dense)
+  res <- table_output(res, counts, info$dims, info$dense)
+  mieco_table(res, 'qmp')
 }
 
 
@@ -235,9 +242,10 @@ qmp_scale <- function (
 #' @export
 qmp_rarefy <- function (
     counts, load, data = NULL, margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('qmp_rarefy')
 
   if (missing(load)) load <- NULL
-  info <- qmp_input()
+  info <- qmp_input(steps = c('rarefy', 'qmp'))
   validate_seed()
   assert_integer_counts()
 
@@ -286,19 +294,21 @@ qmp_rarefy <- function (
 
   attr(res, 'sampling_depth') <- stats::setNames(depths, info$labels)
   attr(res, 'target')         <- stats::setNames(target, info$labels)
-  res
+  mieco_table(res, c('rarefy', 'qmp'))
 }
 
 
 
 #------------------------------------------------------------------------------
 # Checks qmp_scale()'s and qmp_rarefy()'s `counts`, `margin`, `cpus`, `load`
-# and `data` (in the caller's environment, as validate_*() do). Returns
+# and `data` (in the caller's environment, as validate_*() do), and that the
+# steps `steps` may follow what `counts` recorded (?mieco_norm). Returns
 # list(load (doubles in the samples' order), labels, n, dims, dense).
 #------------------------------------------------------------------------------
-qmp_input <- function (env = parent.frame()) {
+qmp_input <- function (steps, env = parent.frame()) {
 
   validate_counts(env)
+  norm_gate(norm_record(env$counts), steps)
   validate_margin(env)
   validate_cpus(env)
 

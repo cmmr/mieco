@@ -55,6 +55,10 @@ sample's \eqn{s_i}) and \code{target} (its \eqn{t_i}, the number of reads
 it was rarefied to), named by sample. They are attached to every class,
 sparse ones too, but subsetting or converting a \pkg{Matrix} or
 \pkg{slam} object drops them, so read them first.
+
+The result records \code{"qmp"} in \code{attr(x, ".mieco")$norm} (\code{qmp_rarefy()}:
+\code{"rarefy"}, then \code{"qmp"}), after what \code{counts} recorded: see
+\link{mieco_norm}. A base \code{matrix} result has the class \code{c("mieco", "matrix", "array")}, and prints as a plain matrix.
 }
 \description{
 Turn relative abundances into estimates of absolute abundance, using each

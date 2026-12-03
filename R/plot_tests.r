@@ -2,67 +2,66 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-#' Plot a permutation test
+#' Plots of a Permutation Test
 #'
-#' Plots the result of one of mieco's permutation tests. By default,
-#' [permanova()], [anosim()], [mantel()], [mantel_partial()] and [moran_i()]
-#' results show the permutation distribution of their statistic, with the
-#' observed value marked; [mrpp()] shows each group's mean within-group distance;
-#' [permdisp()] each group's dispersion; and [procrustes_test()] the
-#' Procrustes fit; [mirkat()] each distance matrix's p-value (or, for one
-#' tested by permutation, the permutation distribution). `type = "null"`
-#' shows the permutation distribution for any of them. Nothing is
-#' recomputed: the plot is made from the stored results.
+#' `plot()` of a permutation test result draws [plot_null()], the
+#' permutation distribution of its statistic with the observed value marked:
+#' for [permanova()], [anosim()], [mantel()], [mantel_partial()],
+#' [moran_i()], [dist_test()] and [nodf_test()]. Some tests have other plots:
 #'
-#' @param x  A permutation test result, of class `mieco_test`: from
-#'        [permanova()], [anosim()], [mrpp()], [mantel()],
-#'        [mantel_partial()], [permdisp()], [procrustes_test()],
-#'        [moran_i()], [mirkat()], or [dist_test()].
+#' * [mrpp()] and [permdisp()]: [plot_bar()] by default, a bar for each
+#'   group; [plot_null()] is also available.
+#' * [procrustes_test()]: [plot_scatter()] by default, the Procrustes fit
+#'   drawn as an ordination; [plot_null()] is also available.
+#' * [mirkat()]: [plot_bar()], a bar for each distance matrix, and
+#'   [plot_null()]. The default is [plot_null()] for one distance matrix
+#'   tested by permutation, else [plot_bar()].
 #'
-#' @param type  What to draw: `"null"` for the permutation distribution of
-#'        the statistic; or for [mrpp()] and [permdisp()], `"groups"` (their
-#'        default) for a bar for each group; or for [procrustes_test()],
-#'        `"fit"` (its default) for the Procrustes rotation, drawn by
-#'        [plot.mieco_ord()]; or for [mirkat()], `"kernels"` for a bar
-#'        for each distance matrix. `mirkat()`'s default is `"null"` for one
-#'        distance matrix tested by permutation, else `"kernels"`.
+#' [plot_null()] needs a test run with `permutations` above 0: a test run
+#' without lists only its other plots (in `attr(x, ".mieco")$plots`, see
+#' [mieco]). Nothing is recomputed: the plots are made from the stored
+#' results.
 #'
-#' @param ...  Passed on to the plotting function: [graphics::hist()] for
-#'        `"null"`, [graphics::barplot()] for `"groups"`, and
-#'        [plot.mieco_ord()] for `"fit"`. Such as `main`, `sub`, `xlab`,
-#'        `col` or `breaks`; they replace the defaults made from `x`.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
+#'
+#' * `...`: passed on to the plotting function: [graphics::hist()] for
+#'   [plot_null()], [graphics::barplot()] for [plot_bar()], and the
+#'   ordination plot (see [ord_plots]) for [plot_scatter()]. Such as
+#'   `main`, `sub`, `xlab`, `col` or `breaks`; they replace the defaults
+#'   made from `x`.
 #'
 #' @details
-#' The title is the test's title (see [mieco_display]): its name, and the
-#' metric of the distances it tested, as printed. The subtitle is its
-#' statistic, p-value and standardized effect size \eqn{z}, as printed;
-#' for `"null"`, the caption gives the number of permutations and how they
+#' The title is the test's title (see [mieco]): its name, and the metric of
+#' the distances it tested, as printed. The subtitle is its statistic,
+#' p-value and standardized effect size \eqn{z}, as printed; for
+#' [plot_null()], the caption gives the number of permutations and how they
 #' were made.
 #'
-#' * `"null"`: a histogram of the statistic in each permutation (the
+#' * [plot_null()]: a histogram of the statistic in each permutation (the
 #'   `f_perm`, `r_perm` or `delta_perm` attribute), with a line at the
 #'   observed statistic. The p-value is the proportion of permutations, with
-#'   the observed one, at least as extreme as the observed statistic. It
-#'   needs a test run with `permutations` above 0.
-#' * `"groups"` for [mrpp()]: the mean within-group distance of each group
-#'   (`class_delta`), with lines at the observed \eqn{\delta} (their
+#'   the observed one, at least as extreme as the observed statistic. For
+#'   [mirkat()], the permuted `Q` (one distance matrix) or the permuted
+#'   smallest p-values (the permutation omnibus test, `min_p_perm`).
+#' * [plot_bar()] for [mrpp()]: the mean within-group distance of each
+#'   group (`class_delta`), with lines at the observed \eqn{\delta} (their
 #'   weighted mean) and the \eqn{\delta} expected by chance
 #'   (`expected_delta`, the mean of all distances).
-#' * `"groups"` for [permdisp()]: each group's mean distance to its centroid
-#'   or median (`dispersions`).
-#' * `"fit"` for [procrustes_test()]: the symmetric Procrustes rotation it
-#'   tested (its `procrustes` field), with an arrow from each sample to the
-#'   target ordination.
-#' * `"kernels"` for [mirkat()]: \eqn{-\log_{10}} of each distance matrix's
-#'   p-value (its `kernels` table), with a dashed line at p = 0.05 and, for
-#'   several, a line at the omnibus p-value. `"null"` draws the permuted
-#'   `Q` (one distance matrix) or the permuted smallest p-values (the
-#'   permutation omnibus test, `min_p_perm`).
+#' * [plot_bar()] for [permdisp()]: each group's mean distance to its
+#'   centroid or median (`dispersions`).
+#' * [plot_scatter()] for [procrustes_test()]: the symmetric Procrustes
+#'   rotation it tested (its `procrustes` field), with an arrow from each
+#'   sample to the target ordination.
+#' * [plot_bar()] for [mirkat()]: \eqn{-\log_{10}} of each distance
+#'   matrix's p-value (its `kernels` table), with a dashed line at p = 0.05
+#'   and, for several, a line at the omnibus p-value.
 #'
 #' @return `x`, invisibly.
 #'
-#' @name plot.mieco_test
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name test_plots
 #' @examples
 #'     dm <- bray(iris[, 1:4])
 #'
@@ -76,22 +75,25 @@
 #'     plot(res, type = 'null')
 #'
 #'     # PERMDISP: the dispersion of each species.
-#'     plot(permdisp(dm, 'Species', iris, permutations = 199))
+#'     plot_bar(permdisp(dm, 'Species', iris, permutations = 199))
 #'
 #'     # PROTEST: the Procrustes fit of two ordinations.
 #'     res <- procrustes_test(pcoa(dm, n_axes = 2), pca(iris[, 1:4], n_axes = 2))
 #'     plot(res)
-plot.mieco_test <- function (x, type = 'null', ...) {
-  test_plot_type(type, 'null')
+NULL
+
+
+# Draws a test whose only plot is "null" (permanova(), anosim(), mantel(),
+# moran_i(), dist_test()).
+plot_mieco_test <- function (x, ...) {
   test_plot_null(x, ...)
 }
 
 
-#' @rdname plot.mieco_test
-#' @export
-plot.mieco_mrpp <- function (x, type = c('groups', 'null'), ...) {
+# Draws an mrpp() result: plot_bar() or plot_null().
+plot_mieco_mrpp <- function (x, type = c('bar', 'null'), ...) {
 
-  type <- test_plot_type(type, c('groups', 'null'))
+  type <- test_plot_type(type, c('bar', 'null'))
   if (type == 'null') return (test_plot_null(x, ...))
 
   d    <- x$class_delta
@@ -116,11 +118,10 @@ plot.mieco_mrpp <- function (x, type = c('groups', 'null'), ...) {
 }
 
 
-#' @rdname plot.mieco_test
-#' @export
-plot.mieco_permdisp <- function (x, type = c('groups', 'null'), ...) {
+# Draws a permdisp() result: plot_bar() or plot_null().
+plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) {
 
-  type <- test_plot_type(type, c('groups', 'null'))
+  type <- test_plot_type(type, c('bar', 'null'))
   if (type == 'null') return (test_plot_null(x, ...))
 
   d <- x$dispersions
@@ -136,15 +137,15 @@ plot.mieco_permdisp <- function (x, type = c('groups', 'null'), ...) {
 }
 
 
-#' @rdname plot.mieco_test
-#' @export
-plot.mieco_procrustes_test <- function (x, type = c('fit', 'null'), ...) {
+# Draws a procrustes_test() result: plot_scatter() (its rotation, drawn as
+# an ordination) or plot_null().
+plot_mieco_procrustes_test <- function (x, type = c('scatter', 'null'), ...) {
 
-  type <- test_plot_type(type, c('fit', 'null'))
+  type <- test_plot_type(type, c('scatter', 'null'))
   if (type == 'null') return (test_plot_null(x, ...))
 
   plot_do(
-    plot.mieco_ord, c(list(x$procrustes), list(...)),
+    function (...) plot_route('scatter', x$procrustes, ...), list(...),
     list(main = test_title(x), sub = test_subtitle(x)) )
 
   invisible(x)
@@ -161,14 +162,15 @@ test_plot_type <- function (type, choices) {
 }
 
 
-# The test's title (?mieco_display): "... (PERMANOVA) of Bray-Curtis
+# The test's title (?mieco): "... (PERMANOVA) of Bray-Curtis
 # Dissimilarity".
 test_title <- function (x) {
-  plot_title(x, class(x)[[1]])
+  kind <- mieco_kind(x)
+  plot_title(x, if (length(kind)) kind[[1]] else 'Permutation test')
 }
 
 
-# "F = 533, p = 0.005, z = 551", as print.mieco_test() gives it.
+# "F = 533, p = 0.005, z = 551", as print_mieco_test() gives it.
 test_subtitle <- function (x) {
   s <- sprintf('%s = %s', names(x$statistic), plot_num(x$statistic))
   if (isTRUE(x$n_perm > 0) || !is.na(x$p_value)) {

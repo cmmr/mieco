@@ -50,7 +50,7 @@ Default: \code{1000}, as q2's chart.}
 \item{seed}{An integer seed for the bootstrap resamples. Default: \code{0}.}
 }
 \value{
-A list of class \code{mieco_volatility}:
+A list, a mieco result of kind \code{volatility} (see \link{mieco}):
 \describe{
 \item{\code{means}}{A data frame, one row per group and state (in the
 groups' order, then by state): \code{group}, \code{state}, \code{mean} (of the
@@ -65,6 +65,8 @@ for a single value, as Vega's), \code{lower_3sd}, \code{lower_2sd},
 and state; else \code{NULL}.}
 }
 Attributes \code{conf_level} and \code{n_bootstraps} describe the intervals.
+\code{plot()} draws the control chart (\code{\link[=plot_volatility]{plot_volatility()}}; see
+\link{longitudinal_plots}).
 }
 \description{
 The numbers behind q2-longitudinal's volatility chart (a control chart of

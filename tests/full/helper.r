@@ -21,13 +21,14 @@ tree     <- read_tree(tree_str)
 
 
 
-# A result without its `display` list (?mieco_display): to compare
-# results made in different ways, whose titles differ (such as an
-# ordination of a distance matrix and of the same matrix as a plain matrix).
-no_display <- function (x) {
-  attr(x, 'display') <- NULL
-  if (inherits(x, 'mieco_test') && inherits(x$procrustes, 'mieco_ord'))
-    x$procrustes <- no_display(x$procrustes)
+# A result without its `.mieco` list (?mieco): to compare results made in
+# different ways, whose titles and histories differ (such as an ordination
+# of a distance matrix and of the same matrix as a plain matrix). The class
+# stays.
+no_mieco <- function (x) {
+  procrustes <- is_mieco(x, 'test') && is_mieco(x$procrustes, 'ord')
+  attr(x, '.mieco') <- NULL
+  if (procrustes) x$procrustes <- no_mieco(x$procrustes)
   x
 }
 
@@ -46,9 +47,9 @@ plain_alpha_metrics <- function (envir = parent.frame()) {
       fun <- f
       function (...) {
         v <- fun(...)
-        if (inherits(v, 'mieco_alpha')) {
+        if (is_mieco(v, 'alpha')) {
           a <- attributes(v)
-          attributes(v) <- a[setdiff(names(a), c('class', 'method', 'display'))]
+          attributes(v) <- a[setdiff(names(a), c('class', 'method', '.mieco'))]
         }
         v
       }

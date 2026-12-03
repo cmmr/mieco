@@ -97,8 +97,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c("mieco_cross_assoc", "data.frame")}
-with one row per pair, in \code{x}-major order (all of \code{y} for the first
+A data frame, a mieco result of kind \code{cross_assoc} (see
+\link{mieco}), with one row per pair, in \code{x}-major order (all of \code{y} for the first
 feature of \code{x}, then the next), and columns:
 \itemize{
 \item \code{x}, \code{y}: the feature and the variable (their input positions, as
@@ -118,8 +118,8 @@ Attributes: \code{method} (\code{"spearman"}, \code{"pearson"} or \code{"kendall
 
 \code{as.matrix(res)} gives the \eqn{p \times q} matrix of correlations
 (features of \code{x} in rows), and \code{as.matrix(res, 'p_adjusted')} that of
-any other column. \code{plot(res)} draws it as a heatmap: see
-\code{\link[=plot.mieco_cross_assoc]{plot.mieco_cross_assoc()}}.
+any other column. \code{plot(res)} draws it as a heatmap
+(\code{\link[=plot_heatmap]{plot_heatmap()}}): see \link{cross_assoc_plots}.
 }
 \description{
 Correlates every feature of one table (taxa) with every variable of
@@ -304,7 +304,7 @@ W. Sendler (Eds.), \emph{Bootstrapping and Related Techniques} (pp. 79–86).
 Springer.
 }
 \seealso{
-\code{\link[=plot.mieco_cross_assoc]{plot.mieco_cross_assoc()}}; \code{\link[=feature_assoc]{feature_assoc()}}, \code{\link[=rho_p]{rho_p()}} and
+\link{cross_assoc_plots}; \code{\link[=feature_assoc]{feature_assoc()}}, \code{\link[=rho_p]{rho_p()}} and
 \code{\link[=sparcc]{sparcc()}} for associations between the features of one table;
 \code{\link[=envfit]{envfit()}} to fit variables onto an ordination.
 }

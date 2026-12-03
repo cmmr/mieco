@@ -100,8 +100,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c("mieco_permanova", "mieco_test")}, which
-prints as a summary and the table of terms. \code{as.data.frame()} gives its
+A mieco result (see \link{mieco}) of kind \code{c("permanova", "test")}:
+a list, which prints as a summary and the table of terms. \code{as.data.frame()} gives its
 first four fields as one row, with the same columns as mieco's other
 permutation tests. The first four fields are for the model as a whole,
 whatever \code{by} is (the \code{"Model"} row of \code{by = 'overall'}):
@@ -136,7 +136,8 @@ Otherwise \code{NULL}.
 or \code{'supplied matrix'}.
 }
 
-Attribute \code{f_perm} holds the model's \eqn{F} for each permutation.
+Attribute \code{f_perm} holds the model's \eqn{F} for each permutation,
+which \code{plot()} draws with \code{\link[=plot_null]{plot_null()}} (see \link{test_plots}).
 }
 \description{
 Tests whether sample metadata, such as treatment groups, explain the

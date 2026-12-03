@@ -51,8 +51,10 @@
 
   res <- mantel_correlogram(x, xy, permutations = 99, cpus = 1)
 
-  expect_inherits(res, c('mieco_mantel_correlogram', 'data.frame'))
-  expect_identical(class(res), c('mieco_mantel_correlogram', 'data.frame'))
+  expect_identical(class(res), c('mieco', 'data.frame'))
+  expect_identical(attr(res, '.mieco')$kind, 'mantel_correlogram')
+  expect_identical(attr(res, '.mieco')$plots, 'correlogram')
+  expect_identical(attr(res, '.mieco')$fn, 'mantel_correlogram')
   expect_identical(names(res), c(
     'class_from', 'class_to', 'class_mid', 'n_pairs', 'r', 'p_value', 'p_adjusted' ))
   expect_identical(nrow(res), 13L)   # Sturges: ceiling(log2(2415) + 1)
@@ -71,7 +73,7 @@
   expect_true(all(res$p_value >= 0.01 & res$p_value <= 1, na.rm = TRUE))
   expect_true(all(res$p_adjusted >= res$p_value, na.rm = TRUE))
   expect_identical(is.na(res$p_value), is.na(res$r))
-  expect_identical(attr(res, 'display')$title, 'Mantel correlogram')
+  expect_identical(attr(res, '.mieco')$title, 'Mantel correlogram')
 
   out <- capture.output(print(res))
   expect_true(any(grepl('Mantel correlogram', out, fixed = TRUE)))
@@ -88,10 +90,10 @@
   dm     <- bray(counts)
 
   expect_identical(
-    attr(mantel_correlogram(dm, euclidean(geo), permutations = 9), 'display')$title,
+    attr(mantel_correlogram(dm, euclidean(geo), permutations = 9), '.mieco')$title,
     'Mantel correlogram of Bray-Curtis Dissimilarity and Euclidean Distance' )
   expect_identical(
-    attr(mantel_correlogram(dm, geo, permutations = 9), 'display')$title,
+    attr(mantel_correlogram(dm, geo, permutations = 9), '.mieco')$title,
     'Mantel correlogram of Bray-Curtis Dissimilarity' )
 
   titles <- function (x, ...) {
@@ -109,7 +111,7 @@
   expect_true('Mantel correlogram of Bray-Curtis Dissimilarity' %in% titles(r2))
   expect_true('Mantel r (Pearson)' %in% titles(r2))
   expect_true('x' %in% titles(r2, main = 'x'))
-  r3 <- r2; attr(r3, 'display') <- NULL
+  r3 <- r2; attr(r3, '.mieco')$title <- NULL
   expect_true('Mantel correlogram' %in% titles(r3))
 
 
@@ -223,7 +225,7 @@
   # The forms of y, and matching samples by name. ====
 
   ref <- mantel_correlogram(dm, dist(geo), permutations = 19, cpus = 1)
-  same <- function (a, b) expect_identical(no_display(a), no_display(b))
+  same <- function (a, b) expect_identical(no_mieco(a), no_mieco(b))
   same(mantel_correlogram(dm, geo, permutations = 19, cpus = 1), ref)
   same(mantel_correlogram(dm, meta, permutations = 19, cpus = 1), ref)
   same(mantel_correlogram(dm, as.matrix(dist(geo)), permutations = 19, cpus = 1), ref)
@@ -325,7 +327,7 @@
   # plot() of something that isn't a correlogram.
   grDevices::pdf(NULL)
   expect_error(
-    plot.mieco_mantel_correlogram(data.frame(a = 1)),
+    plot_mieco_mantel_correlogram(data.frame(a = 1)),
     '`x` must be a mantel_correlogram\\(\\) result' )
   grDevices::dev.off()
 

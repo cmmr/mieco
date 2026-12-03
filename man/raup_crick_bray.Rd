@@ -51,8 +51,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A distance matrix (class \code{c("mieco_dist", "dist")}) with
-\code{method} \code{"raup_crick_bray"} or \code{"raup_crick_null"}, and attributes:
+A distance matrix (class \code{c("mieco", "dist")}, a mieco result of
+kind \code{dist}) with \code{method} \code{"raup_crick_bray"} or \code{"raup_crick_null"},
+and attributes:
 \itemize{
 \item \code{raup_crick_bray()}: \code{bray}, the observed Bray-Curtis
 dissimilarities, one per element of the distance matrix, in the same

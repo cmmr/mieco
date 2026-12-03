@@ -205,7 +205,7 @@ slam_x <- structure(
   class = 'simple_triplet_matrix' )
 fd <- coda_lasso(xz, y, pseudocount = 0.5, n_folds = 5, cpus = 1)
 expect_identical(coda_lasso(slam_x, y, pseudocount = 0.5, n_folds = 5, cpus = 1), fd)
-expect_identical(coda_lasso(t(xz), y, margin = 2, pseudocount = 0.5, n_folds = 5, cpus = 1), fd)
+expect_identical(no_mieco(coda_lasso(t(xz), y, margin = 2, pseudocount = 0.5, n_folds = 5, cpus = 1)), no_mieco(fd))
 if (requireNamespace('Matrix', quietly = TRUE)) {
   mx <- Matrix::Matrix(xz, sparse = TRUE)
   expect_identical(coda_lasso_pairwise(mx, y, pseudocount = 0.5, n_folds = 5, cpus = 1),
@@ -225,7 +225,15 @@ expect_true(all(abs(table(fo, yb)[, 1] - 5) <= 1))
 # --- Results -------------------------------------------------------------------
 
 fit <- coda_lasso(x, yb, n_folds = 5, cpus = 1)
-expect_identical(class(fit), c('mieco_coda_lasso', 'mieco_model', 'mieco_features', 'data.frame'))
+expect_identical(class(fit), c('mieco', 'data.frame'))
+expect_identical(attr(fit, '.mieco')$kind, c('coda_lasso', 'model', 'features'))
+expect_identical(attr(fit, '.mieco')$fn, 'coda_lasso')
+expect_identical(attr(fit, '.mieco')$plots, c('signature', 'path', 'cv'))
+expect_identical(attr(fit, '.mieco')$history[[1]]$args, list(n_folds = 5))
+expect_identical(attr(coda_lasso_pairwise(x, yb, n_folds = 5, n_lambdas = 5, cpus = 1), '.mieco')$kind,
+                 c('coda_lasso_pairwise', 'model', 'features'))
+# predict() of a result that isn't a model.
+expect_error(predict(bray(x), x), 'not a model')
 expect_identical(names(fit), c('feature', 'coefficient', 'selected'))
 expect_identical(fit$feature, colnames(x))
 expect_identical(fit$selected, fit$coefficient != 0)
@@ -324,7 +332,9 @@ expect_error(coda_lasso(x, yb, folds = ifelse(yb == 'case', 1, rep(2:3, 20)), cp
              'training samples of fold 1 all have one class')
 # n_folds = 1 means no cross-validation: then a single lambda.
 f0 <- coda_lasso(x, y, lambda = 0.1, n_folds = 1, cpus = 1)
-expect_identical(f0, coda_lasso(x, y, lambda = 0.1, n_folds = 0, cpus = 1))
+expect_identical(no_mieco(f0), no_mieco(coda_lasso(x, y, lambda = 0.1, n_folds = 0, cpus = 1)))
+# Without cross-validation, no CV plot; with a single lambda, no path.
+expect_identical(attr(f0, '.mieco')$plots, 'signature')
 # A character y is binomial, its classes sorted.
 fch <- coda_lasso(x, as.character(yb), n_folds = 5, n_lambdas = 5, cpus = 1)
 expect_identical(levels(attr(fch, 'y')), c('case', 'control'))
@@ -344,7 +354,7 @@ expect_error(coda_lasso(x, y, data = z, given = ~ 1, cpus = 1), '`given` has no 
 # (Results compared without given_model, whose terms keep their environment.)
 nogm <- function (f) { attr(f, 'given_model') <- NULL; f }
 fgm <- nogm(coda_lasso(x, y, given = as.matrix(z['age']), lambda = 0.1, n_folds = 0, cpus = 1))
-expect_identical(fgm, nogm(coda_lasso(x, y, data = z, given = 'age', lambda = 0.1, n_folds = 0, cpus = 1)))
+expect_identical(no_mieco(fgm), no_mieco(nogm(coda_lasso(x, y, data = z, given = 'age', lambda = 0.1, n_folds = 0, cpus = 1))))
 # Duplicated row names are ignored: rows are then matched by position.
 zd <- z['age']; attr(zd, 'row.names') <- rep('s', 40)
 expect_identical(nogm(coda_lasso(x, y, given = zd, lambda = 0.1, n_folds = 0, cpus = 1)), fgm)
@@ -470,8 +480,10 @@ expect_identical(plot(fg), fg)
 fn <- coda_lasso(x, y, lambda = 100, n_folds = 0, cpus = 1)
 expect_true(all(fn$coefficient == 0))
 expect_identical(plot(fn), fn)
-expect_error(plot(fn, type = 'cv'), 'no cross-validation')
-expect_error(plot(fn, type = 'path'), 'single lambda')
+expect_error(plot_cv(fn), 'cannot draw')
+expect_error(plot_path(fn), 'cannot draw')
+expect_error(plot_mieco_coda_lasso(fn, type = 'cv'), 'no cross-validation')
+expect_error(plot_mieco_coda_lasso(fn, type = 'path'), 'single lambda')
 expect_error(plot(fa, n_features = 0), 'n_features')
 expect_identical(par('mfrow'), mfrow)
 expect_identical(if (exists('.Random.seed', globalenv())) get('.Random.seed', globalenv()) else NULL, seed)

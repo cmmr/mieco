@@ -87,7 +87,8 @@ source_tracker_name <- function (method) {
 #'        integer. The same `seed` gives the same result for any `cpus`.
 #'        Default: `0`.
 #'
-#' @return A numeric matrix of class `mieco_source`: one row per sink, and
+#' @return A numeric matrix, a mieco result of kind `source` (class
+#'   `c("mieco", "matrix", "array")`; see [mieco]): one row per sink, and
 #'   one column per source environment (in the order of `levels(sources)`
 #'   for a factor, otherwise sorted by name in the C locale), then
 #'   `"Unknown"`. Each row holds the sink's mean source proportions, and
@@ -109,8 +110,8 @@ source_tracker_name <- function (method) {
 #'   }
 #'
 #'   It is still a matrix: `x[, "Unknown"]`, `rowSums(x)` and
-#'   `barplot(t(x))` work as for any other. [plot()][plot.mieco_source]
-#'   draws the usual stacked bar chart.
+#'   `barplot(t(x))` work as for any other. `plot()` draws the usual
+#'   stacked bar chart, with [plot_bar()] (see [source_plots]).
 #'
 #' @details
 #' **Sinks, sources and the unknown source.** A *sink* is a community whose
@@ -251,6 +252,7 @@ sourcetracker <- function (
     alpha1 = 1e-3, alpha2 = 0.1, beta = 10,
     n_restarts = 10L, n_draws = 1L, n_burnin = 100L, thin = 1L,
     loo = FALSE, features = FALSE, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('sourcetracker')
 
   force(sink_depth)
   if (missing(sources)) sources <- NULL
@@ -502,7 +504,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
   }
 
   attr(out, 'method') <- 'sourcetracker'
-  class(out) <- c('mieco_source', 'matrix', 'array')
+  out <- new_mieco(out, 'source', base = c('matrix', 'array'))
 
   if (!details) return (list(result = out))
 
@@ -525,9 +527,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
 # `sourcetracker`, and later `feast`).
 #------------------------------------------------------------------------------
 
-#' @rdname print_mieco
-#' @export
-print.mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   att <- attributes(x)
   sym <- print_sym()
@@ -554,26 +554,28 @@ print.mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 }
 
 
-#' Plot source contributions
+#' Plots of Source Contributions
 #'
-#' The usual stacked bar chart of a source-tracking result: one bar per
-#' sink, divided into its estimated proportions from each source, with the
-#' unknown source last, in grey.
+#' `plot()` of a [sourcetracker()] result draws [plot_bar()], its only
+#' plot: the usual stacked bar chart of a source-tracking result, one bar
+#' per sink, divided into its estimated proportions from each source, with
+#' the unknown source last, in grey.
 #'
-#' @param x  The result of [sourcetracker()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_bar()], after `x`:
 #'
-#' @param horiz  Draw the bars horizontally. Default: `FALSE`.
-#'
-#' @param legend  Where to put the legend of sources: a position keyword for
-#'        [graphics::legend()] (such as `"topright"`), or `NULL` for none.
-#'        Default: `"right"`, outside the plot.
-#'
-#' @param ...  Passed on to [graphics::barplot()], such as `main`, `col`,
-#'        `names.arg`, `las` or `border`.
+#' * `horiz`: Draw the bars horizontally. Default: `FALSE`.
+#' * `legend`: Where to put the legend of sources: a position keyword for
+#'   [graphics::legend()] (such as `"topright"`), or `NULL` for none.
+#'   Default: `"right"`, outside the plot.
+#' * `...`: Passed on to [graphics::barplot()], such as `main`, `col`,
+#'   `names.arg`, `las` or `border`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [sourcetracker()], [mieco_plots]
+#'
+#' @name source_plots
 #' @examples
 #'     counts <- rbind(
 #'       a1 = c(90, 10, 0, 0), a2 = c(80, 20, 0, 0),
@@ -582,7 +584,12 @@ print.mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'     st <- sourcetracker(
 #'       counts, c('a', 'a', 'b', 'b', NA, NA), depth = NULL, n_burnin = 10 )
 #'     plot(st)
-plot.mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
+#'     plot_bar(st, horiz = TRUE)
+NULL
+
+
+# Draws a source-tracking result (see ?source_plots).
+plot_mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
 
   args <- list(...)
   pos  <- plot_legend_pos(legend)
@@ -596,7 +603,7 @@ plot.mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
   col  <- plot_arg(args, 'col', col)
 
   nm   <- source_tracker_name(attr(x, 'method', exact = TRUE))
-  main <- if (is.null(nm)) 'Source contributions' else sprintf('Source contributions (%s)', nm)
+  main <- plot_title(x, if (is.null(nm)) 'Source contributions' else sprintf('Source contributions (%s)', nm))
 
   # Room for the legend outside the plot, on the right.
   outside <- identical(pos, 'right')

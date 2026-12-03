@@ -71,6 +71,11 @@ ZERO_REPLACEMENTS <- local({
 #'   zeros replaced. `replace_zeros(counts, 'gbm', ...)` is the same as
 #'   `replace_zeros_gbm(counts, ...)`.
 #'
+#'   The class is `c("mieco", "matrix", "array")` (it prints as a plain
+#'   matrix), and `attr(x, ".mieco")$norm` records `"zeros"` after what
+#'   `counts` recorded: see [mieco_norm]. The values are proportions, so
+#'   the result can't be rarefied or given size factors afterwards.
+#'
 #' @details
 #'
 #' Logs of zero are undefined, so every log-ratio method, such as
@@ -162,6 +167,7 @@ ZERO_REPLACEMENTS <- local({
 #'     })
 #'
 replace_zeros <- function (counts, method, ...) {
+  mieco_begin('replace_zeros')
 
   if (missing(method))
     stop_input(
@@ -344,6 +350,9 @@ zero_replacement_info <- function (row) {
 #'     after the samples).
 #'   * `n_replaced`: the number of zeros replaced.
 #'
+#'   Its class is `c("mieco", "matrix", "array")`, and it records `"zeros"`
+#'   (see [mieco_norm]).
+#'
 #' @details
 #' For a sample with proportions \eqn{x_j = c_j / \sum_k c_k} and
 #' \eqn{Z} zeros,
@@ -395,6 +404,7 @@ zero_replacement_info <- function (row) {
 #'     attr(x, 'delta')
 #'
 replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
+  mieco_begin('replace_zeros_mult')
 
   info <- zero_replacement_input()
 
@@ -479,6 +489,9 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
 #'   * `method`: `'gbm'`, `'sq'`, `'bl'` or `'czm'`.
 #'   * `n_adjusted`: the number of imputed values that `adjust` lowered.
 #'   * `n_replaced`: the number of zeros replaced.
+#'
+#'   Its class is `c("mieco", "matrix", "array")`, and it records `"zeros"`
+#'   (see [mieco_norm]).
 #'
 #' @details
 #' For sample \eqn{i} with counts \eqn{c_{ij}}, depth
@@ -577,6 +590,7 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
 #'     attr(replace_zeros_czm(ex_counts, adjust = FALSE), 'n_adjusted')
 #'
 replace_zeros_gbm <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
+  mieco_begin('replace_zeros_gbm')
   cmult_replace('gbm', frac, adjust = adjust)
 }
 
@@ -584,6 +598,7 @@ replace_zeros_gbm <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) 
 #' @rdname replace_zeros_cmult
 #' @export
 replace_zeros_sq <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
+  mieco_begin('replace_zeros_sq')
   cmult_replace('sq', frac, adjust = adjust)
 }
 
@@ -591,6 +606,7 @@ replace_zeros_sq <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
 #' @rdname replace_zeros_cmult
 #' @export
 replace_zeros_bl <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
+  mieco_begin('replace_zeros_bl')
   cmult_replace('bl', frac, adjust = adjust)
 }
 
@@ -599,6 +615,7 @@ replace_zeros_bl <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
 #' @export
 replace_zeros_czm <- function (
     counts, margin = 1L, frac = 0.65, threshold = 0.5, adjust = TRUE ) {
+  mieco_begin('replace_zeros_czm')
   cmult_replace('czm', frac, threshold, adjust)
 }
 
@@ -688,6 +705,7 @@ zero_replacement_input <- function (
     min_samples = 1L, env = parent.frame() ) {
 
   validate_counts(env)
+  norm_gate(norm_record(env$counts), 'zeros')
   validate_margin(env)
 
   counts <- env$counts
@@ -802,5 +820,5 @@ zero_replacement_result <- function (res, info, margin, method, params) {
   attr(res, 'method') <- method
   for (p in names(params)) attr(res, p) <- params[[p]]
   attr(res, 'n_replaced') <- sum(as.double(info$sample_zeros))
-  res
+  mieco_table(res, 'zeros')
 }

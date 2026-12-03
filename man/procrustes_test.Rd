@@ -54,8 +54,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c('mieco_procrustes_test', 'mieco_test')},
-with:
+A list, a mieco result of kind \code{c("procrustes_test", "test")}
+(see \link{mieco_kinds}), with:
 \itemize{
 \item \code{statistic}: The symmetric Procrustes correlation, \code{c(r = ...)}:
 \eqn{\sqrt{1 - m^2}}. \code{vegan::protest()}'s \code{t0}.
@@ -67,7 +67,8 @@ counting the observed one, with \eqn{r} at least as large.
 \code{vegan::protest()}'s \code{ss}.
 \item \code{n}: The number of samples.
 \item \code{n_axes}: The number of axes compared (after any zero-padding).
-\item \code{procrustes}: The fit: \code{\link[=procrustes]{procrustes()}}'s result, with \code{symmetric = TRUE}.
+\item \code{procrustes}: The fit: \code{\link[=procrustes]{procrustes()}}'s result (an ordination), with
+\code{symmetric = TRUE}, which \code{\link[=plot_scatter]{plot_scatter()}} draws.
 \item \code{permutation}: How samples were permuted: \code{'free'}, \code{'within strata'},
 or \code{'supplied matrix'}.
 }

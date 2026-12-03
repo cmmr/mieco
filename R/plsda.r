@@ -213,6 +213,7 @@
 plsda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
     pseudocount = NULL, scale = TRUE, n_axes = 2L, cpus = n_cpus() ) {
+  mieco_begin('plsda')
 
   if (missing(groups)) groups <- NULL
 
@@ -304,5 +305,6 @@ plsda <- function (
     y_loadings = res$y_loadings,
     vip        = vip,
     groups     = grp,
-    centroids  = centroids )
+    centroids  = centroids,
+    stamp_norm = NORM_NAMES[[norm + 1L]] )
 }

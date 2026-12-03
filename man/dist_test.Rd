@@ -58,10 +58,13 @@ as \code{~ treatment * site}; or instead of \code{given}, \code{\link[=mirkat]{m
 covariates. Give it by name. Default: \code{NULL}.}
 }
 \value{
-The method's result: a list of class \code{"mieco_test"} whose first
-fields are \code{statistic}, \code{p_value}, \code{z}, and \code{n_perm}.
+The method's result: a mieco result (see \link{mieco}) of kind \code{test}
+after its own kind (such as \code{c("mrpp", "test")}; see \link{mieco_kinds}), a
+list whose first fields are \code{statistic}, \code{p_value}, \code{z}, and \code{n_perm}.
 \code{as.data.frame()} turns it into one row with the same columns for every
-method, so results can be \code{rbind()}-ed. \code{dist_test(dm, 'mrpp', groups, data, ...)} is the same as \code{mrpp(dm, groups, data, ...)}.
+method, so results can be \code{rbind()}-ed. \code{dist_test(dm, 'mrpp', groups, data, ...)} is the same as \code{mrpp(dm, groups, data, ...)}: its
+history (\code{attr(x, ".mieco")$history}) records the method's call, not
+\code{dist_test()}'s. Its plots are described on \link{test_plots}.
 }
 \description{
 Runs any of mieco's statistical tests of a distance matrix by name, as

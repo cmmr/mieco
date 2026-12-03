@@ -164,7 +164,7 @@
   expect_true(rel(attr(d1, 'taxa'), attr(o1, 'taxa')) < 1e-10)
   expect_true(relv(attr(d1, 'rao'), attr(o1, 'rao')) < 1e-12)
 
-  expect_identical(no_display(dpcoa(t(big), tr, margin = 2, n_axes = 5, cpus = 1)), no_display(o1))
+  expect_identical(no_mieco(dpcoa(t(big), tr, margin = 2, n_axes = 5, cpus = 1)), no_mieco(o1))
 
   sp <- slam::as.simple_triplet_matrix(big)
   expect_true(rel(dpcoa(sp, tr, n_axes = 5, cpus = 1), o1) < 1e-12)
@@ -185,9 +185,13 @@
 
   o <- dpcoa(m, et, n_axes = 2, cpus = 1)
   expect_identical(names(attributes(o)),
-    c('dim', 'dimnames', 'method', 'eig', 'prop', 'taxa', 'rao', 'trace', 'class', 'display'))
+    c('dim', 'dimnames', 'method', 'eig', 'prop', 'taxa', 'rao', 'trace', 'class', '.mieco'))
   expect_identical(attr(o, 'method'), 'dpcoa')
-  expect_identical(attr(o, 'display'), list(title = 'Double Principal Coordinate Analysis'))
+  expect_identical(attr(o, '.mieco')[c('fn', 'kind', 'title', 'plots')], list(
+    fn = 'dpcoa', kind = 'ord', title = 'Double Principal Coordinate Analysis', plots = 'scatter'))
+  expect_identical(rownames(o), rownames(m))
+  expect_identical(names(attr(o, 'rao')), rownames(m))
+  expect_identical(rownames(attr(o, 'taxa')), colnames(m))
   expect_identical(dim(attr(o, 'taxa')), c(ncol(m), 2L))
   expect_identical(colnames(attr(o, 'taxa')), c('DPCoA1', 'DPCoA2'))
   expect_true(all(diff(attr(o, 'eig')) <= 0))
@@ -214,7 +218,7 @@
 
   # An embedded tree; an embedded tree is ignored with taxa_dm.
   m2 <- m; attr(m2, 'tree') <- et
-  expect_identical(dpcoa(m2, cpus = 1), dpcoa(m, et, cpus = 1))
+  expect_identical(no_mieco(dpcoa(m2, cpus = 1)), no_mieco(dpcoa(m, et, cpus = 1)))
   expect_identical(dpcoa(m2, taxa_dm = sqrt(pd), cpus = 1), dpcoa(m, taxa_dm = sqrt(pd), cpus = 1))
 
 

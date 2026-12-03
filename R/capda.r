@@ -194,7 +194,7 @@
 #'
 #'     # The number of PCoA axes chosen, and the classification success.
 #'     attr(ord, 'n_pcoa_axes')
-#'     head(attr(ord, 'success'))
+#'     attr(ord, 'success')
 #'     attr(ord, 'loo_table')
 #'
 #'     # The squared canonical correlations, and the permutation test.
@@ -205,6 +205,7 @@ capda <- function (
     dm, groups, data = NULL, n_pcoa_axes = NULL, max_pcoa_axes = NULL,
     n_axes = NULL, permutations = 999L, strata = NULL, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('capda')
 
   if (missing(groups)) groups <- NULL
 

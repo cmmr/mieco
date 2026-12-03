@@ -167,12 +167,12 @@
       list(quantile_type = 'lasso', lambda_quantile = '2p/logn', interpolate = TRUE),
       list(libsize = TRUE, logistic_lasso = TRUE, interpolate = TRUE) )) {
     z <- do.call(conqur, c(list(x, fx$batch, ~ sex + age, cov, taus = tq, cpus = 2L), args))
-    expect_true(inherits(z, 'mieco_batch') && all(plain(z) == round(plain(z))) && all(plain(z) >= 0),
+    expect_true(is_mieco(z, 'batch') && all(plain(z) == round(plain(z))) && all(plain(z) >= 0),
                 info = paste(names(args), collapse = ' '))
   }
   expect_identical(attr(conqur(x, fx$batch, ref_batch = '2', taus = tq), 'ref_batch'), '2')
   # The default reference: the first batch.
-  expect_identical(conqur(x, fx$batch, ~ sex + age, cov, ref_batch = '0', taus = tq, cpus = 1L), a1)
+  expect_identical(no_mieco(conqur(x, fx$batch, ~ sex + age, cov, ref_batch = '0', taus = tq, cpus = 1L)), no_mieco(a1))
 
   # Without covariates, and a covariate constant among a taxon's non-zero
   # samples (dropped from its regressions).
@@ -238,7 +238,10 @@
   expect_true(any(grepl('Batch-corrected (ConQuR)', out, fixed = TRUE)))
   grDevices::pdf(NULL)
   expect_silent(plot(a1))
-  expect_error(plot(a1, type = 'shrinkage'), 'estimates no batch effects')
+  expect_identical(attr(a1, '.mieco')$plots, 'means')
+  expect_error(plot(a1, type = 'shrinkage'))
+  expect_error(plot_shrinkage(a1), 'cannot draw a result of conqur')
+  expect_error(plot_mieco_batch(a1, type = 'shrinkage'), 'estimates no batch effects')
   grDevices::dev.off()
 
 

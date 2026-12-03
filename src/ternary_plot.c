@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The sums behind ternary_plot(): each sample's three part sums (samples
+// The sums behind plot_ternary(): each sample's three part sums (samples
 // mode), or each feature's mean relative abundance in each of three sample
 // groups (features mode). Read sparsely, through new_ecomatrix().
 // Single-threaded, with every sum in the samples' and the stored values'

@@ -25,8 +25,7 @@ A data.frame with a row per wrapper.
 \code{"metric"}, or \code{"norm"}
 \item \code{design} : Whether it takes \code{groups}, \code{data} and \code{given}, as described
 below
-\item \code{result} : The class every method's result has (\code{"numeric"}: a plain
-vector or matrix of numbers)
+\item \code{result} : The kind every method's result has (see \link{mieco_kinds})
 \item \code{lister}, \code{matcher} : The functions that list its methods and find one
 by name
 }
@@ -87,8 +86,8 @@ the covariates to keep.
 A method's \code{id} is not renamed or removed without a deprecation cycle,
 and neither are the columns above or the wrappers' arguments. Methods
 and columns may be added, and \code{name} may change: use \code{id} in code and
-\code{name} for display. Every result of a wrapper has the class in
-\code{list_wrappers()$result}.
+\code{name} for display. Every result of a wrapper is of the kind in
+\code{list_wrappers()$result}: \code{is_mieco(x, "test")}.
 }
 \examples{
 

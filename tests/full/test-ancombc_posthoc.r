@@ -43,7 +43,8 @@
 
     # Global test.
     g <- ancombc_global(fit, cpus = 1L)
-    expect_inherits(g, c('mieco_ancombc_global', 'data.frame'), info = cs)
+    expect_true(is_mieco(g, 'ancombc_global') && is.data.frame(g), info = cs)
+    expect_identical(get_mieco(g, 'kind'), c('ancombc_global'), info = cs)
     expect_true(same_na(g$w, s$global$w), info = cs)
     expect_true(maxrel(g$w, s$global$w) < 1e-7, info = cs)
     expect_true(maxrel(g$p_value, s$global$p) < 1e-6, info = cs)
@@ -235,8 +236,8 @@
   tb  <- ref$tables$sim
   fnog <- ancombc2(tb$counts, ~ site + ph + smoker, tb$data, sensitivity = FALSE, p_adjust = attr(fit, 'p_adjust'), cpus = 1L)
   expect_error(ancombc_global(fnog), '`groups` is required')
-  expect_identical(ancombc_global(fnog, groups = 'site'), ancombc_global(fit))
-  expect_identical(ancombc_pairwise(fnog, groups = 'site'), ancombc_pairwise(fit))
+  expect_identical(no_mieco(ancombc_global(fnog, groups = 'site')), no_mieco(ancombc_global(fit)))
+  expect_identical(no_mieco(ancombc_pairwise(fnog, groups = 'site')), no_mieco(ancombc_pairwise(fit)))
 
   # alpha and p_adjust: the fit's by default, or given.
   g  <- ancombc_global(fit, alpha = 0.2, p_adjust = 'BH')
@@ -362,10 +363,27 @@
 
   # A grouping given at post-hoc time works on the stored fits too.
   fn <- ancombc2(tb$counts, ~ status + age, tb$data, cpus = 1L)
-  expect_identical(ancombc_global(fn, groups = 'status'), ancombc_global(fs))
+  expect_identical(no_mieco(ancombc_global(fn, groups = 'status')), no_mieco(ancombc_global(fs)))
 
   grDevices::pdf(NULL)
   for (r in list(g, tr, ancombc_pairwise(fs), ancombc_dunnett(fs))) expect_silent(plot(r))
+  # The kinds and their one plot each: a dot chart of W for the global and trend tests, a
+  # heatmap of the comparisons for the pairwise and Dunnett's tests.
+  pw <- ancombc_pairwise(fs)
+  du <- ancombc_dunnett(fs)
+  expect_identical(get_mieco(g, 'plots'), 'dotchart')
+  expect_identical(get_mieco(tr, 'plots'), 'dotchart')
+  expect_identical(get_mieco(pw, 'plots'), 'heatmap')
+  expect_identical(get_mieco(du, 'plots'), 'heatmap')
+  expect_identical(get_mieco(tr, 'kind'), 'ancombc_trend')
+  expect_identical(get_mieco(pw, 'kind'), 'ancombc_pairwise')
+  expect_identical(get_mieco(du, 'kind'), 'ancombc_dunnett')
+  expect_identical(get_mieco(pw, 'fn'), 'ancombc_pairwise')
+  expect_identical(withVisible(plot_dotchart(g))$value, g)
+  expect_identical(withVisible(plot_heatmap(pw))$value, pw)
+  expect_silent(plot_dotchart(tr))
+  expect_silent(plot_heatmap(du))
+  expect_error(plot_volcano(g), 'plot_volcano() cannot draw a result of ancombc_global(), which has plot_dotchart().', fixed = TRUE)
   grDevices::dev.off()
 
 

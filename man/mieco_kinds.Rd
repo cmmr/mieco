@@ -12,23 +12,26 @@ each other.
 }
 \details{
 \strong{The kinds}\tabular{llll}{
-   Kind \tab What it is \tab Class \tab Made by \cr
-   Count table \tab Samples by features: a matrix or any of the \strong{Input Types} \tab none \tab you; \code{\link[=rarefy]{rarefy()}}, \code{\link[=normalize]{normalize()}}, \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=batch_correct]{batch_correct()}} return one \cr
-   Sample values \tab One number per sample (per metric) \tab none (numeric) \tab \code{\link[=alpha_div]{alpha_div()}} and the metrics' functions, such as \code{\link[=shannon]{shannon()}} \cr
-   Distances \tab A value for each pair of samples, or of features \tab \code{mieco_dist} (a \code{dist}) \tab \code{\link[=beta_div]{beta_div()}} and the metrics' functions; \code{\link[=feature_assoc]{feature_assoc()}}; \code{\link[=nmit]{nmit()}} \cr
-   Ordination \tab Coordinates of the samples on a few axes \tab \code{mieco_ord} (a matrix) \tab \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}} and their methods \cr
-   Test \tab One hypothesis, tested by permutation \tab \code{mieco_test} (a list) \tab \code{\link[=dist_test]{dist_test()}} and its methods; \code{\link[=moran_i]{moran_i()}}, \code{\link[=nodf_test]{nodf_test()}}, \code{\link[=procrustes_test]{procrustes_test()}} \cr
-   Alpha test \tab A row per metric (and comparison) \tab \code{mieco_alpha_test} (a data frame) \tab \code{\link[=alpha_test]{alpha_test()}} and its tests \cr
-   Feature table \tab A row per feature, with a \code{feature} column \tab \code{mieco_features} (a data frame) \tab \code{\link[=da_test]{da_test()}} and its methods (also \code{mieco_da}); \code{\link[=simper]{simper()}}, \code{\link[=core_features]{core_features()}}, \code{\link[=decontam]{decontam()}}, \code{\link[=niche_breadth]{niche_breadth()}}, \code{\link[=neutral_model]{neutral_model()}}, \code{\link[=coda_lasso]{coda_lasso()}} \cr
-   Types \tab A community type for each sample \tab \code{mieco_types} (a data frame) \tab \code{\link[=dmm]{dmm()}}, \code{\link[=enterotype]{enterotype()}} \cr
-   Network \tab Features joined by their associations \tab \code{mieco_network} \tab \code{\link[=assoc_network]{assoc_network()}} \cr
-   Model \tab A fitted predictor, with a \code{predict()} method \tab \code{mieco_model} \tab \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=diablo]{diablo()}} \cr
+   Kind \tab What it is \tab \code{kind} \tab Made by \cr
+   Count table \tab Samples by features: a matrix or any of the \strong{Input Types} \tab none, or \code{table} \tab you; \code{\link[=rarefy]{rarefy()}}, \code{\link[=normalize]{normalize()}}, \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=batch_correct]{batch_correct()}} return one \cr
+   Sample values \tab One number per sample (per metric) \tab \code{alpha} (a numeric vector) \tab \code{\link[=alpha_div]{alpha_div()}} and the metrics' functions, such as \code{\link[=shannon]{shannon()}} \cr
+   Distances \tab A value for each pair of samples, or of features \tab \code{dist} (a \code{dist}) \tab \code{\link[=beta_div]{beta_div()}} and the metrics' functions; \code{\link[=feature_assoc]{feature_assoc()}}; \code{\link[=nmit]{nmit()}} \cr
+   Ordination \tab Coordinates of the samples on a few axes \tab \code{ord} (a matrix) \tab \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}} and their methods \cr
+   Test \tab One hypothesis, tested by permutation \tab \code{test} (a list) \tab \code{\link[=dist_test]{dist_test()}} and its methods; \code{\link[=moran_i]{moran_i()}}, \code{\link[=nodf_test]{nodf_test()}}, \code{\link[=procrustes_test]{procrustes_test()}} \cr
+   Alpha test \tab A row per metric (and comparison) \tab \code{alpha_test} (a data frame) \tab \code{\link[=alpha_test]{alpha_test()}} and its tests \cr
+   Feature table \tab A row per feature, with a \code{feature} column \tab \code{features} (a data frame) \tab \code{\link[=da_test]{da_test()}} and its methods (also \code{da}); \code{\link[=simper]{simper()}}, \code{\link[=core_features]{core_features()}}, \code{\link[=decontam]{decontam()}}, \code{\link[=niche_breadth]{niche_breadth()}}, \code{\link[=neutral_model]{neutral_model()}}, \code{\link[=coda_lasso]{coda_lasso()}} \cr
+   Types \tab A community type for each sample \tab \code{types} (a data frame) \tab \code{\link[=dmm]{dmm()}}, \code{\link[=enterotype]{enterotype()}} \cr
+   Network \tab Features joined by their associations \tab \code{network} (a list) \tab \code{\link[=assoc_network]{assoc_network()}} \cr
+   Model \tab A fitted predictor, for \code{predict()} \tab \code{model} \tab \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=diablo]{diablo()}} \cr
 }
 
 
-Each result also has its own class first, such as \code{mieco_permanova},
-for its \code{print()} and \code{plot()} methods. Test for the kind with
-\code{inherits(x, 'mieco_test')}.
+Every result has the one class \code{mieco}, ahead of the class of what it
+is (\code{matrix}, \code{dist}, \code{data.frame}). Its kinds are in its \code{.mieco}
+attribute (see \link{mieco}), the most specific first: the function or
+method that made it, such as \code{permanova}, then the kinds above. Test
+for a kind with \code{is_mieco(x, "test")}. The same attribute lists the
+plots that draw the result (see \code{\link[=plot.mieco]{plot.mieco()}} and \link{mieco_plots}).
 
 \strong{What follows what}
 
@@ -85,9 +88,11 @@ mislead: \code{\link[=philr_distance]{philr_distance()}} (\code{\link[=philr]{ph
 \code{\link[=mahalanobis_distance]{mahalanobis_distance()}} (\code{stats::mahalanobis()} is in R), and
 \code{\link[=chisq_distance]{chisq_distance()}} (which is not the square root of
 \code{\link[=squared_chisq]{squared_chisq()}}).
-\item Functions that only draw end in \verb{_plot}: \code{\link[=tree_plot]{tree_plot()}},
-\code{\link[=ternary_plot]{ternary_plot()}}, \code{\link[=composition_plot]{composition_plot()}}, \code{\link[=abundance_plot]{abundance_plot()}},
-\code{\link[=frequency_plot]{frequency_plot()}}.
+\item Functions that draw start with \code{plot_} and name the figure:
+\code{\link[=plot_heatmap]{plot_heatmap()}}, \code{\link[=plot_scatter]{plot_scatter()}}, \code{\link[=plot_volcano]{plot_volcano()}} (see
+\link{mieco_plots}); likewise those that draw a table of counts or a tree,
+\code{\link[=plot_abundance]{plot_abundance()}}, \code{\link[=plot_composition]{plot_composition()}}, \code{\link[=plot_ternary]{plot_ternary()}},
+\code{\link[=plot_tree]{plot_tree()}}.
 \item No name is one that R itself exports (base, stats, graphics, utils
 and the other packages that come with R). Names shared with other
 packages, such as vegan's \code{rda()} and \code{mantel()}, are kept: they are

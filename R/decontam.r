@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# decontam(), decontam_not() and frequency_plot(): an R and C port
+# decontam(), decontam_not() and plot_frequency(): an R and C port
 # (with src/decontam.c) of isContaminant(), isNotContaminant(),
 # isContaminantFrequency(), isContaminantPrevalence() and fish.combine()
 # (R/decontam.R) and of plot_frequency()'s fitted lines (R/plotting.R) from
@@ -324,10 +324,9 @@
 #'        need non-negative relative abundances, so no other norm is
 #'        allowed.
 #'
-#' @return A data frame with one row per feature, of class
-#'   `c("mieco_decontam", "data.frame")` (`decontam()`) or
-#'   `c("mieco_decontam_not", "data.frame")` (`decontam_not()`), with
-#'   columns:
+#' @return A data frame with one row per feature, a mieco result of kind
+#'   `decontam` (`decontam()`) or `decontam_not` (`decontam_not()`), of
+#'   class `c("mieco", "data.frame")` (see [mieco]), with columns:
 #'   \describe{
 #'     \item{`feature`}{The feature's name (its index if it has none).}
 #'     \item{`freq`}{Its mean relative abundance over all the samples,
@@ -426,9 +425,10 @@
 #'   `NA` frequency scores, where decontam stops.
 #' * One `threshold` for `'either'` or `'both'` is used for both tests
 #'   without a message.
-#' * decontam's `plot_frequency()` is [frequency_plot()], drawn
-#'   with base graphics, and the score histogram and the prevalence plot
-#'   are `plot()` methods.
+#' * decontam's `plot_frequency()` has the same name here, [plot_frequency()],
+#'   and is drawn with base graphics; the score histogram and the
+#'   prevalence plot are the result's plots, [plot_histogram()] and
+#'   [plot_scatter()] ([decontam_plots]).
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -450,9 +450,8 @@
 #' microbiome studies: issues and recommendations. *Trends in
 #' Microbiology*, 27, 105–117. \doi{10.1016/j.tim.2018.11.003}
 #'
-#' @seealso [plot.mieco_decontam()] for the score histogram and the
-#'   prevalence plot, and [frequency_plot()] for a feature's
-#'   frequency against `conc`.
+#' @seealso [decontam_plots] for the score histogram and the prevalence
+#'   plot, and [plot_frequency()] for a feature's frequency against `conc`.
 #'
 #' @export
 #' @examples
@@ -487,14 +486,15 @@
 #'
 #'     # Plots
 #'     plot(res)
-#'     plot(res, 'prevalence')
-#'     frequency_plot(counts, c('F1', 'F5'), conc, neg)
+#'     plot(res, 'scatter')
+#'     plot_frequency(counts, c('F1', 'F5'), conc, neg)
 #'
 decontam <- function (
     counts, conc = NULL, neg = NULL, data = NULL, margin = 1L,
     method = c('auto', 'frequency', 'prevalence', 'combined', 'minimum', 'either', 'both'),
     batch = NULL, batch_combine = c('minimum', 'product', 'fisher'),
     threshold = 0.1, norm = 'percent', cpus = n_cpus() ) {
+  mieco_begin('decontam')
 
   method <- decontam_choice(
     method, c('auto', 'frequency', 'prevalence', 'combined', 'minimum', 'either', 'both'),
@@ -556,8 +556,7 @@ decontam <- function (
     if (do_freq) attr(res, 'p_freq_batch') <- core$p_freq_batch
     if (do_prev) attr(res, 'p_prev_batch') <- core$p_prev_batch
   }
-  class(res) <- c('mieco_decontam', 'mieco_features', 'data.frame')
-  res
+  decontam_result(res, 'decontam', info, core)
 }
 
 
@@ -566,6 +565,7 @@ decontam <- function (
 decontam_not <- function (
     counts, neg, data = NULL, margin = 1L, threshold = 0.5, norm = 'percent',
     cpus = n_cpus() ) {
+  mieco_begin('decontam_not')
 
   if (missing(neg)) neg <- NULL
   info <- decontam_input()
@@ -590,8 +590,20 @@ decontam_not <- function (
   attr(res, 'threshold') <- threshold
   attr(res, 'n_neg')     <- core$n_neg
   attr(res, 'n_pos')     <- core$n_pos
-  class(res) <- c('mieco_decontam_not', 'mieco_features', 'data.frame')
-  res
+  decontam_result(res, 'decontam_not', info, core)
+}
+
+
+# The result of decontam() or decontam_not(), of kind `kind`: its plots are
+# the scores, and the prevalences when there are negative controls and true
+# samples to compare; its record (?mieco_norm) adds 'percent' when `norm`
+# was.
+decontam_result <- function (res, kind, info, core) {
+  prev <- isTRUE(core$n_neg > 0) && isTRUE(core$n_pos > 0) && !all(is.na(res$prev_neg))
+  new_mieco(
+    res, c(kind, 'features'), base = 'data.frame',
+    plots = c('histogram', if (prev) 'scatter'),
+    norm  = if (info$norm == NORM_PERCENT) 'percent' )
 }
 
 
@@ -630,6 +642,7 @@ decontam_input <- function (env = parent.frame()) {
       '`norm` must be "percent" or "none": both tests need non-negative ',
       'relative abundances.', arg = 'norm' )
   norm <- if (tolower(norm) == 'percent') NORM_PERCENT else NORM_NONE
+  if (norm == NORM_PERCENT) norm_gate(norm_record(counts), 'percent', norm_arg = TRUE)
 
   margin <- env$margin
   smp    <- count_samples(counts, margin)
@@ -904,35 +917,37 @@ decontam_combine <- function (m, how) {
 
 
 
-#' Plot decontam() results
+#' Plots of decontam() Results
 #'
-#' * `type = 'scores'` (the default): a histogram of the scores, with the
-#'   `threshold` as a dashed line. Davis et al. (2018) choose the threshold
-#'   in the trough between the low scores of the contaminants and the high
-#'   scores of the rest. With `method = 'either'` or `'both'`, the
-#'   frequency and prevalence scores are drawn over each other, each with
-#'   its threshold.
-#' * `type = 'prevalence'`: each feature's prevalence in the negative
-#'   controls against its prevalence in the true samples (the share of each
-#'   it is present in), with the features called highlighted. Contaminants
-#'   sit above the diagonal. Needs a result made with `neg`.
+#' `plot()` of a [decontam()] or [decontam_not()] result draws
+#' [plot_histogram()] by default; [plot_scatter()] is also available when
+#' the result was made with negative controls (`neg`) and has true samples
+#' to compare them with.
 #'
-#' @param x  A [decontam()] or [decontam_not()] result.
+#' * [plot_histogram()]: a histogram of the scores, with the `threshold` as
+#'   a dashed line. Davis et al. (2018) choose the threshold in the trough
+#'   between the low scores of the contaminants and the high scores of the
+#'   rest. With `method = 'either'` or `'both'`, the frequency and
+#'   prevalence scores are drawn over each other, each with its threshold.
+#' * [plot_scatter()]: each feature's prevalence in the negative controls
+#'   against its prevalence in the true samples (the share of each it is
+#'   present in), with the features called highlighted. Contaminants sit
+#'   above the diagonal.
 #'
-#' @param type  `'scores'` or `'prevalence'`.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param legend  Where the legend goes, as a [graphics::legend()] keyword
-#'        (`"topleft"`, ...), or `NULL` for none.
-#'
-#' @param ...  Passed on to [graphics::hist()] (`'scores'`; such as
-#'        `breaks`, `main` or `col`) or [graphics::plot()] (`'prevalence'`;
-#'        such as `main`, `pch` or `cex`).
+#' * `legend`: Where the legend goes, as a [graphics::legend()] keyword
+#'   (`"topleft"`, ...), or `NULL` for none.
+#' * `...`: Passed on to [graphics::hist()] ([plot_histogram()]; such as
+#'   `breaks`, `main` or `col`) or [graphics::plot()]
+#'   ([plot_scatter()]; such as `main`, `pch` or `cex`).
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [frequency_plot()]
+#' @seealso [decontam()], [plot_frequency()], [mieco_plots]
 #'
-#' @export
+#' @name decontam_plots
 #' @examples
 #'     set.seed(1)
 #'     conc   <- c(exp(seq(1, 4, length.out = 10)), 0.5, 0.6)
@@ -943,25 +958,28 @@ decontam_combine <- function (m, how) {
 #'
 #'     res <- decontam(counts, conc, neg)
 #'     plot(res)
-#'     plot(res, 'prevalence')
+#'     plot(res, 'scatter')
 #'     plot(decontam(counts, conc, neg, method = 'either'))
-plot.mieco_decontam <- function (x, type = c('scores', 'prevalence'), legend = 'topleft', ...) {
-  type <- test_plot_type(type, c('scores', 'prevalence'))
-  if (type == 'scores') decontam_plot_scores(x, legend, ...)
-  else                  decontam_plot_prevalence(x, legend, ...)
+#'     plot_histogram(decontam_not(counts, neg))
+NULL
+
+
+# Draws a decontam() or decontam_not() result (see ?decontam_plots).
+plot_mieco_decontam <- function (x, type = c('histogram', 'scatter'), legend = 'topleft', ...) {
+  type <- test_plot_type(type, c('histogram', 'scatter'))
+  if (type == 'histogram') decontam_plot_scores(x, legend, ...)
+  else                     decontam_plot_prevalence(x, legend, ...)
   invisible(x)
 }
 
 
-#' @rdname plot.mieco_decontam
-#' @export
-plot.mieco_decontam_not <- plot.mieco_decontam
+plot_mieco_decontam_not <- plot_mieco_decontam
 
 
 # Whether x is a decontam_not() result, the name of its call column, and
 # what its title calls it.
 decontam_plot_info <- function (x) {
-  not  <- inherits(x, 'mieco_decontam_not')
+  not  <- is_mieco(x, 'decontam_not')
   test <- attr(x, 'test', exact = TRUE)
   if (is.null(test)) test <- 'prevalence'
   list(
@@ -997,8 +1015,8 @@ decontam_plot_scores <- function (x, legend, ...) {
             'Score' )
   sub <- sprintf('%d of %d features called %s', sum(info$call), nrow(x), info$what)
   cap <- sprintf('Threshold %s', paste(format(unique(thr)), collapse = ' and '))
-  main <- sprintf(
-    '%s scores (%s)', if (info$not) 'Non-contaminant' else 'Contaminant', info$name )
+  main <- plot_title(x, sprintf(
+    '%s scores (%s)', if (info$not) 'Non-contaminant' else 'Contaminant', info$name ))
 
   brk <- plot_arg(args, 'breaks', seq(0, 1, length.out = 51))
   args <- plot_drop(args, 'breaks')
@@ -1046,7 +1064,7 @@ decontam_plot_prevalence <- function (x, legend, ...) {
   plot_do(
     graphics::plot, c(list(x$prev_pos / n_pos, x$prev_neg / n_neg), args),
     list(
-      main = sprintf('Prevalence in controls and samples (%s)', info$name),
+      main = plot_title(x, sprintf('Prevalence in controls and samples (%s)', info$name)),
       xlab = sprintf('Prevalence in true samples (of %d)', n_pos),
       ylab = sprintf('Prevalence in negative controls (of %d)', n_neg),
       xlim = c(0, 1), ylim = c(0, 1), col = col, pch = 16, las = 1 ))
@@ -1062,7 +1080,8 @@ decontam_plot_prevalence <- function (x, legend, ...) {
 
 #' Plot Feature Frequency against DNA Concentration (decontam)
 #'
-#' decontam's frequency test in pictures (its `plot_frequency()`): each
+#' decontam's frequency test in pictures (decontam's own function of the
+#' same name, drawn with base graphics): each
 #' sample's relative abundance of a feature against its DNA concentration,
 #' on log scales, with the two models that [decontam()]'s frequency score
 #' compares. A contaminant falls along the line of slope \eqn{-1}
@@ -1120,7 +1139,7 @@ decontam_plot_prevalence <- function (x, legend, ...) {
 #'   (the sample's name, or index), `conc`, `neg` and `abundance` (after
 #'   `norm`), one row per feature and sample.
 #'
-#' @seealso [decontam()], [plot.mieco_decontam()]
+#' @seealso [decontam()], [decontam_plots], [mieco_plots]
 #'
 #' @export
 #' @examples
@@ -1132,9 +1151,9 @@ decontam_plot_prevalence <- function (x, legend, ...) {
 #'     counts[, 1:2] <- round(counts[, 1:2] * 5 / conc)
 #'
 #'     # F1 is a contaminant, F5 is not.
-#'     frequency_plot(counts, c('F1', 'F5'), conc, neg)
+#'     plot_frequency(counts, c('F1', 'F5'), conc, neg)
 #'
-frequency_plot <- function (
+plot_frequency <- function (
     counts, features, conc, neg = NULL, data = NULL, margin = 1L,
     norm = 'percent', models = TRUE, log = TRUE, legend = 'topright', ... ) {
 

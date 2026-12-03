@@ -133,11 +133,11 @@
   ord <- capda(dm, 'trt', meta, permutations = 99)
   m   <- attr(ord, 'n_pcoa_axes')
   suc <- attr(ord, 'success')
-  expect_identical(names(attributes(no_display(ord))), attrs)
+  expect_identical(names(attributes(no_mieco(ord))), attrs)
   expect_identical(attr(ord, 'method'), 'capda')
   expect_identical(colnames(ord), c('CAP1', 'CAP2'))
   expect_identical(rownames(ord), rownames(cts))
-  expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
   expect_identical(names(suc), c('n_pcoa_axes', 'overall', 'z', 'x', 'y'))
   expect_identical(suc$n_pcoa_axes, seq_len(min(50L, n - 3L - 1L, n_pos)))
   expect_identical(m, which.max(suc$overall))
@@ -156,7 +156,7 @@
   expect_identical(unname(apply(unclass(ord)[, ], 2, function (v) sign(v[which.max(abs(v))]))), c(1, 1))
 
   # The same from a symmetric matrix, and through dist_ord().
-  expect_identical(no_display(capda(as.matrix(dm), 'trt', meta, permutations = 99)), no_display(ord))
+  expect_identical(no_mieco(capda(as.matrix(dm), 'trt', meta, permutations = 99)), no_mieco(ord))
   expect_identical(dist_ord(dm, 'capda', 'trt', meta, permutations = 99), ord)
   expect_identical(dist_ord(dm, 'capda', grp, n_pcoa_axes = 3, permutations = 0),
                    capda(dm, grp, n_pcoa_axes = 3, permutations = 0))
@@ -197,8 +197,8 @@
   o <- capda(dm, grp, n_pcoa_axes = 3, strata = grp, permutations = 19)
   expect_identical(attr(o, 'p_value'), 1)
   expect_equal(attr(o, 'trace_perm'), rep(attr(o, 'trace_stat'), 19), tolerance = 1e-12)
-  expect_identical(no_display(capda(dm, 'trt', meta, n_pcoa_axes = 3, strata = 'blk', permutations = 19)),
-                   no_display(capda(dm, grp, n_pcoa_axes = 3, strata = rev(meta$blk), permutations = 19)))
+  expect_identical(no_mieco(capda(dm, 'trt', meta, n_pcoa_axes = 3, strata = 'blk', permutations = 19)),
+                   no_mieco(capda(dm, grp, n_pcoa_axes = 3, strata = rev(meta$blk), permutations = 19)))
 
   a <- capda(dm, grp, n_pcoa_axes = 3, permutations = 99, seed = 1)
   b <- capda(dm, grp, n_pcoa_axes = 3, permutations = 99, seed = 2)

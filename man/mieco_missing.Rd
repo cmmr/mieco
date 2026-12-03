@@ -67,8 +67,8 @@ And three that are not errors:
 missing value in \code{ord} or \code{data} is an error of class
 \code{mieco_na_error}; with \code{na.rm = TRUE}, those samples are left out.
 \item In \code{\link[=sourcetracker]{sourcetracker()}}, \code{NA} in \code{sources} isn't missing: it marks a sink.
-\item Functions that only draw (\code{\link[=composition_plot]{composition_plot()}}, \code{\link[=abundance_plot]{abundance_plot()}},
-\code{\link[=ternary_plot]{ternary_plot()}}, \code{\link[=coda_dendrogram]{coda_dendrogram()}}, and \code{plot()} of ordinations and
+\item Functions that only draw (\code{\link[=plot_composition]{plot_composition()}}, \code{\link[=plot_abundance]{plot_abundance()}},
+\code{\link[=plot_ternary]{plot_ternary()}}, \code{\link[=coda_dendrogram]{coda_dendrogram()}}, and \code{plot()} of ordinations and
 distances) draw the
 samples with a missing group as a group of their own, labelled \code{NA}.
 }

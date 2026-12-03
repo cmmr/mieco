@@ -51,12 +51,13 @@ state) or \code{'random'} (one of them is picked at random, with
 \item{seed}{An integer seed for \code{replicates = 'random'}. Default: \code{0}.}
 }
 \value{
-A data frame of class \code{c("mieco_first_distances", "data.frame")}, one row per pair of samples, ordered by pair of states
+A data frame, a mieco result of kind \code{first_distances} (see
+\link{mieco}), one row per pair of samples, ordered by pair of states
 and then by subject, with columns \code{sample} (the later sample), \code{subject},
 \code{state_from}, \code{state} and \code{distance}. With \code{baseline}, attribute
-\code{baseline} holds it. Its title (see \link{mieco_display}) is "First
-Distances of" and the title of \code{dm}. \code{plot()} draws the distances
-against the state.
+\code{baseline} holds it. Its title (see \link{mieco}) is "First Distances of"
+and the title of \code{dm}. \code{plot()} draws the distances against the state
+(\code{\link[=plot_box]{plot_box()}}; see \link{longitudinal_plots}).
 }
 \description{
 For repeated measures: how far each subject's community moves from one

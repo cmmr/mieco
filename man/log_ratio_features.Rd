@@ -25,7 +25,7 @@ with \code{2 * n} no more than the number of ranked features. Default
 \item{covariate}{For a model result (\code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc2]{ancombc2()}},
 \code{\link[=da_lm]{da_lm()}}, \code{\link[=linda]{linda()}}): which covariate's effects rank the
 features, as named in the result's \code{covariate} column. Defaults to
-the one their plots show (see \code{\link[=plot.mieco_ancombc]{plot.mieco_ancombc()}}).}
+the one their plots show (see \link{ancombc_plots}).}
 
 \item{axes}{For an ordination: which axis's loadings rank the features,
 one axis number. Default \code{1}.}
@@ -104,6 +104,6 @@ Bioinformatics}, 2, lqaa023. \doi{10.1093/nargab/lqaa023}
 }
 \seealso{
 \code{\link[=log_ratio]{log_ratio()}}, \code{\link[=balance]{balance()}}, and their plot
-(\code{\link[=plot.mieco_log_ratio]{plot.mieco_log_ratio()}}); the rank plots of DA results and
-ordinations (\code{type = "rank"}, see \code{\link[=plot.mieco_ancombc]{plot.mieco_ancombc()}}).
+(\link{log_ratio_plots}); the rank plots of DA results and
+ordinations (\code{\link[=plot_rank]{plot_rank()}}).
 }

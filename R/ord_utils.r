@@ -11,14 +11,14 @@
 #   ord_arg()        checks a numeric scalar argument.
 #   ord_k()          checks `n_axes`, the number of axes.
 #   ord_keep()       which eigenvalues are positive, with a warning if not all.
-#   ord_result()     the shared result: a matrix of class "mieco_ord".
+#   ord_result()     the shared result: a mieco matrix of kind 'ord'.
 
 
 
 # The packed lower triangle of a dist object or symmetric matrix, as a
 # double vector `dm`, with the number of samples `n`, their `labels`, the
 # dist object's `maxdist` attribute (from vegan::vegdist()), if any, and its
-# `title` (see ?mieco_display), if any. A matrix that `clust` reordered
+# `title` (see ?mieco), if any. A matrix that `clust` reordered
 # (by its `order` attribute) is put back in its samples' input order first.
 #
 # Every method rejects NA, NaN, infinite, and negative distances. Negative
@@ -28,7 +28,7 @@
 dist_vector <- function (dm) {
 
   maxdist <- NULL
-  title   <- display_title(dm)
+  title   <- mieco_title(dm)
 
   # A matrix that `clust` reordered goes back to its samples' input order, so
   # that metadata lines up with them whether matched by name or by position.
@@ -112,6 +112,7 @@ formula_dm <- function (dm, formula) {
 
   env <- environment(dm)
   lhs <- eval(dm[[2]], envir = if (is.null(env)) globalenv() else env)
+  mieco_adopt(lhs)
   rhs <- dm[-2]
   environment(rhs) <- if (is.null(env)) globalenv() else env
 
@@ -222,15 +223,19 @@ ord_flip <- function (x) {
 
 # The shared ordination result: `points`, an n x k numeric matrix, with one
 # row per sample (named `labels`) and one column per axis, named `prefix`
-# followed by 1, 2, ..., or else `cols`. Of class "mieco_ord". Attributes
-# `method`, `eig` and `prop` come first (NA_real_ for each axis by default),
-# then those in `...`, and last `display`, with the title (see
-# ?mieco_display): the method's display name, then " of " and `from`, the
-# title of the distance matrix it was computed from (dist_vector()'s
-# `title`), if any.
+# followed by 1, 2, ..., or else `cols`. A mieco result of kind 'ord'.
+# Attributes `method`, `eig` and `prop` come first (NA_real_ for each axis
+# by default), then those in `...`, and last `.mieco` (see ?mieco), with the
+# title: the method's display name, then " of " and `from`, the title of
+# the distance matrix it was computed from (dist_vector()'s `title`), if
+# any. Its plots are 'scatter', and 'rank' when it has feature loadings.
+# `stamp_norm` is the transform that the method itself applied to the
+# counts (its `norm` argument's name), for `.mieco$norm`; 'none' or NULL
+# records nothing. (Not `norm`: methods keep `norm` among `...` as an
+# attribute of their own.)
 ord_result <- function (
     points, method, labels, prefix = NULL, cols = NULL,
-    eig = NULL, prop = NULL, ..., from = NULL ) {
+    eig = NULL, prop = NULL, ..., from = NULL, stamp_norm = NULL ) {
 
   points <- matrix(as.double(points), nrow = NROW(points), ncol = NCOL(points))
   k      <- ncol(points)
@@ -243,15 +248,20 @@ ord_result <- function (
   if (is.null(eig))  eig  <- rep(NA_real_, k)
   if (is.null(prop)) prop <- rep(NA_real_, k)
 
-  res <- structure(
+  load  <- list(...)[['loadings', exact = TRUE]]
+  plots <- c('scatter', if (is.matrix(load) && nrow(load) > 0 && ncol(load) > 0) 'rank')
+  if (identical(stamp_norm, 'none')) stamp_norm <- NULL
+
+  structure(
     .Data  = points,
     method = method,
     eig    = as.double(eig),
     prop   = as.double(prop),
     ...,
-    class  = c('mieco_ord', 'matrix', 'array') )
-
-  set_display(res, title = title_of(ord_method_name(method), from))
+    class  = c('mieco', 'matrix', 'array'),
+    .mieco = mieco_stamp(
+      'ord', title = title_of(ord_method_name(method), from),
+      plots = plots, norm = stamp_norm ) )
 }
 
 
@@ -260,9 +270,7 @@ ord_result <- function (
 # under a header: its size, title and the axes' % of variance; and in the
 # footer, the names of its other attributes, rather than every attribute in
 # full (such as pca()'s loadings).
-#' @rdname print_mieco
-#' @export
-print.mieco_ord <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_ord <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   att  <- attributes(x)
   sym  <- print_sym()
@@ -272,7 +280,7 @@ print.mieco_ord <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   head <- c(
     sprintf('A matrix: %d sample%s %s %d ax%s', nrow(x), if (nrow(x) == 1) '' else 's',
             sym$times, k, if (k == 1) 'is' else 'es'),
-    display_title(x),
+    mieco_title(x),
     if (k > 0 && !anyNA(prop)) sprintf('%% of variance: %s',
       paste(format(round(100 * prop, 1), nsmall = 1, trim = TRUE), collapse = ', ')) )
 

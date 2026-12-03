@@ -19,6 +19,8 @@
   }
 
   plain <- function (x) { x <- unclass(x); attributes(x) <- list(dim = dim(x)); x }
+  # A fit without its and its blocks' records of how they were made.
+  no_mieco_fit <- function (x) { x <- no_mieco(x); x$scores <- lapply(x$scores, no_mieco); x }
   # Each component's sign, from the first block (every block flips with it).
   signs <- function (res, mx) sign(colSums(plain(res$scores[[1]]) * mx$scores[[1]]))
   flip  <- function (x, s) sweep(plain(x), 2, s, '*')
@@ -35,7 +37,7 @@
     k   <- cs$k
     s   <- signs(res, mx)
 
-    expect_inherits(res, 'mieco_diablo', info = lbl)
+    expect_true(is_mieco(res, 'diablo') && is_mieco(res, 'model'), info = lbl)
     expect_identical(names(res$scores), cs$use, info = lbl)
     # The same iterations when mixOmics' (LAPACK's) starting vectors have
     # diablo()'s signs; otherwise the same fixed point (tol = 1e-24).
@@ -44,7 +46,8 @@
 
     for (b in cs$use) {
       ord <- res$scores[[b]]
-      expect_inherits(ord, 'mieco_ord', info = lbl)
+      expect_true(is_mieco(ord, 'ord'), info = lbl)
+      expect_identical(attr(ord, '.mieco')$fn, 'diablo', info = lbl)
       expect_identical(dim(ord), c(48L, as.integer(k)), info = lbl)
       expect_identical(colnames(ord), paste0('DIABLO', seq_len(k)), info = lbl)
       expect_equal(flip(ord, s), mx$scores[[b]], tolerance = 1e-10, info = paste(lbl, b))
@@ -107,8 +110,8 @@
   # Result layout and attributes.
   expect_identical(names(res), c('scores', 'design', 'y_weights', 'y_scores', 'block_weights', 'correlation', 'n_iters'))
   expect_identical(attr(res, 'method'), 'diablo')
-  expect_identical(attr(res, 'display')$title, 'DIABLO (Block Sparse PLS-DA)')
-  expect_identical(attr(res$scores$micro, 'display')$title, 'DIABLO: micro')
+  expect_identical(attr(res, '.mieco')$title, 'DIABLO (Block Sparse PLS-DA)')
+  expect_identical(attr(res$scores$micro, '.mieco')$title, 'DIABLO: micro')
   expect_identical(attr(res$scores$micro, 'method'), 'diablo')
   expect_identical(dimnames(res$design), list(c(cs$use, 'Y'), c(cs$use, 'Y')))
   expect_identical(attr(res$scores$micro, 'norm'), 'clr')
@@ -148,17 +151,17 @@
     host  = t(bl$host)[, rev(seq_len(48))] )
   res <- diablo(alt, grp, n_features = cs$keep, norm = cs$norm, pseudocount = cs$pseudocount,
                 margin = list(micro = 1, metab = 1, host = 2), tol = cs$tol, max_iters = cs$max_iters)
-  expect_equal(res, ref_fit, tolerance = 1e-12)
+  expect_equal(no_mieco_fit(res), no_mieco_fit(ref_fit), tolerance = 1e-12)
   alt$micro <- slam::as.simple_triplet_matrix(bl$micro)
   res <- diablo(alt, grp, n_features = cs$keep, norm = cs$norm, pseudocount = cs$pseudocount,
                 margin = c(1, 1, 2), tol = cs$tol, max_iters = cs$max_iters)
-  expect_equal(res, ref_fit, tolerance = 1e-12)
+  expect_equal(no_mieco_fit(res), no_mieco_fit(ref_fit), tolerance = 1e-12)
 
   # Groups from `data`.
   meta <- data.frame(state = grp, row.names = rownames(bl$micro))
   res <- diablo(bl, 'state', meta[48:1, , drop = FALSE], n_features = cs$keep, norm = cs$norm,
                 pseudocount = cs$pseudocount, tol = cs$tol, max_iters = cs$max_iters)
-  expect_equal(res, ref_fit, tolerance = 1e-12)
+  expect_equal(no_mieco_fit(res), no_mieco_fit(ref_fit), tolerance = 1e-12)
 
   # Settings by position, and one n_features for every block.
   r1 <- diablo(bl, grp, n_features = list(8, 5, 6), norm = c('clr', 'none', 'none'),
@@ -166,7 +169,19 @@
   r2 <- diablo(bl, grp, n_features = list(micro = 8, metab = 5, host = 6),
                norm = list(host = 'none', micro = 'clr', metab = 'none'),
                pseudocount = list(micro = 1, metab = NULL, host = NULL))
-  expect_identical(r1, r2)
+  expect_identical(no_mieco_fit(r1), no_mieco_fit(r2))
+  # Each block's ordination records its own norm.
+  expect_identical(attr(r1$scores$micro, '.mieco')$norm, 'clr')
+  expect_null(attr(r1$scores$metab, '.mieco')$norm)
+  # The whole fit records a norm only when every block had it.
+  expect_null(attr(r1, '.mieco')$norm)
+  rc <- diablo(list(a = bl$micro, b = bl$micro[, 1:10]), grp, n_features = 3, norm = 'clr', pseudocount = 1)
+  expect_identical(attr(rc, '.mieco')$norm, 'clr')
+  expect_identical(attr(r1, '.mieco')$kind, c('diablo', 'model'))
+  expect_identical(attr(r1, '.mieco')$fn, 'diablo')
+  expect_identical(attr(r1, '.mieco')$title, 'DIABLO (Block Sparse PLS-DA)')
+  expect_identical(attr(r1, '.mieco')$plots, c('scatter', 'diablo', 'variables', 'bar', 'circos'))
+  expect_identical(attr(r1$scores$micro, '.mieco')$title, 'DIABLO: micro')
   r3 <- diablo(bl[2:3], grp, n_features = 5)
   expect_identical(vapply(attr(r3$scores$metab, 'selected'), length, integer(1)), c(DIABLO1 = 5L, DIABLO2 = 5L))
   expect_identical(vapply(attr(r3$scores$host, 'selected'), length, integer(1)), c(DIABLO1 = 5L, DIABLO2 = 5L))
@@ -174,7 +189,7 @@
   # NULL n_features keeps everything; values above p too.
   r4 <- diablo(bl[2:3], grp, n_features = NULL)
   r5 <- diablo(bl[2:3], grp, n_features = 1000)
-  expect_identical(r4, r5)
+  expect_identical(no_mieco_fit(r4), no_mieco_fit(r5))
   expect_identical(length(attr(r4$scores$metab, 'selected')[[1]]), 25L)
 
   # n_axes from n_features' length.
@@ -239,7 +254,9 @@
   expect_identical(dim(r16$scores$a), c(48L, 0L))
   expect_identical(dim(as.data.frame(r16)), c(0L, 4L))
   expect_error(predict(r16, cst2), '`object` has no components')
-  expect_error(plot(r16), '`x` has no components to plot')
+  expect_null(attr(r16, '.mieco')$plots)
+  expect_error(plot(r16), 'has no plot')
+  expect_error(plot_mieco_diablo(r16), '`x` has no components to plot')
   expect_warning(diablo(rev(cst2), grp, n_axes = 1), 'only 0 of the first 1 components')
   r17 <- suppressWarnings(diablo(rev(cst2), grp, n_axes = 1))
   expect_identical(ncol(r17$scores$a), 0L)
@@ -247,7 +264,7 @@
   # NULL settings in lists take the defaults.
   r18 <- diablo(bl[2:3], grp, norm = list(NULL, 'none'), margin = list(NULL, 1), scale = list(NULL, TRUE),
                 n_features = list(metab = NULL, host = 30))
-  expect_identical(r18, diablo(bl[2:3], grp, n_features = NULL))
+  expect_identical(no_mieco_fit(r18), no_mieco_fit(diablo(bl[2:3], grp, n_features = NULL)))
   expect_error(diablo(bl), 'groups')
 
 
@@ -357,7 +374,7 @@
   expect_identical(length(predict(fn, lapply(new[2:3], unname))), 20L)
   df_n <- as.data.frame(fn)
   expect_identical(df_n$feature[1:3], as.character(attr(fn$scores$metab, 'selected')$DIABLO1))
-  pdf(NULL); expect_identical(plot(fn, type = 'loadings'), fn); dev.off()
+  pdf(NULL); expect_identical(plot(fn, type = 'bar'), fn); dev.off()
 
   # Errors.
   expect_error(predict(fit), '`counts` \\(the new samples\\) is required')
@@ -366,7 +383,9 @@
   expect_error(predict(fit, list(bl$micro)), 'named list of tables')
   expect_error(predict(fit, list(other = bl$micro)), 'blocks the fit doesn\'t: \'other\'')
   expect_error(predict(fit, new, n_axes = 4), '`n_axes` \\(4\\) is more than the fit\'s 3 components')
-  expect_error(predict(structure(list(), class = 'mieco_diablo'), new), 'must be a diablo\\(\\) result')
+  expect_error(predict(structure(list(), class = 'mieco', .mieco = list(kind = c('diablo', 'model'))), new),
+               'must be a diablo\\(\\) result')
+  expect_error(predict(bray(bl$micro), new), 'not a model')
   bad <- new; bad$host <- bad$host[1:5, ]
   expect_error(predict(fit, bad), 'different samples')
   bad <- lapply(new, unname); bad$host <- bad$host[1:5, ]
@@ -437,7 +456,9 @@
 
   # Tuning: layout, reproducibility, threads.
   tu1 <- tune(n_repeats = 3, n_folds = 3, cpus = 1)
-  expect_inherits(tu1, 'mieco_diablo_tune')
+  expect_identical(class(tu1), 'mieco')
+  expect_identical(attr(tu1, '.mieco')$kind, 'diablo_tune')
+  expect_identical(attr(tu1, '.mieco')$plots, 'curve')
   expect_identical(names(tu1), c('error', 'n_features', 'n_axes', 'error_repeats', 'error_class', 'performance', 'folds'))
   expect_identical(names(tu1$error), c('component', 'micro', 'metab', 'error', 'error_sd'))
   expect_identical(nrow(tu1$error), 12L)
@@ -559,23 +580,28 @@
   expect_identical(plot(res, type = 'diablo', axis = 2, legend = NULL), res)
   expect_identical(plot(res, type = 'diablo'), res)
   expect_identical(plot(res, type = 'variables', blocks = 1:2), res)
-  expect_identical(plot(res, type = 'loadings', axis = 2, col = c('red', 'blue', 'green')), res)
+  expect_identical(plot(res, type = 'bar', axis = 2, col = c('red', 'blue', 'green')), res)
   expect_identical(plot(res, type = 'circos', cutoff = 0.3), res)
   expect_identical(plot(res, type = 'circos', axis = 1, blocks = c('host', 'micro'), col = 1:3), res)
-  expect_identical(plot(res, type = 'samples', axes = c(2, 1), blocks = 'metab', main = 'x', col = 2:4), res)
+  expect_identical(plot(res, type = 'scatter', axes = c(2, 1), blocks = 'metab', main = 'x', col = 2:4), res)
+  expect_identical(plot_scatter(res, blocks = 'metab'), res)
+  expect_identical(plot_bar(res, blocks = 'micro'), res)
   r1 <- diablo(bl[2:3], grp, n_features = 3, n_axes = 1)
   expect_identical(plot(r1), r1)
   expect_identical(plot(r1, type = 'circos', cutoff = 1), r1)
-  expect_error(plot(r1, type = 'variables'), 'needs at least two components')
+  expect_false('variables' %in% attr(r1, '.mieco')$plots)
+  expect_error(plot_variables(r1), 'cannot draw')
+  expect_error(plot_mieco_diablo(r1, type = 'variables'), 'needs at least two components')
   expect_error(plot(res, type = 'diablo', blocks = 'micro'), 'needs at least two blocks')
-  expect_error(plot(res, type = 'x'), '`type` must be one of')
+  expect_error(plot_mieco_diablo(res, type = 'x'), '`type` must be one of')
   expect_error(plot(res, blocks = 'x'), '`blocks` must name blocks')
   expect_error(plot(res, axes = c(1, 5)), '`axes` must be two component numbers from 1 to 2')
   expect_error(plot(res, type = 'variables', axes = 3), '`axes` must be two component numbers')
-  expect_error(plot(res, type = 'loadings', axis = 3), '`axis` must be a component number from 1 to 2')
+  expect_error(plot(res, type = 'bar', axis = 3), '`axis` must be a component number from 1 to 2')
   expect_error(plot(res, type = 'circos', axis = 3), '`axis` must be component numbers')
   expect_error(plot(res, type = 'circos', cutoff = 2), '`cutoff` must be a number between 0 and 1')
   expect_identical(plot(tu1), tu1)
+  expect_identical(plot_curve(tu1), tu1)
   tpc <- diablo_tune(cvx, grp, n_features = list(micro = list(c(2, 5), 3), metab = list(4, c(2, 6))),
                      norm = c('clr', 'none'), pseudocount = list(1, NULL), n_folds = 4, n_repeats = 1)
   expect_identical(nrow(tpc$error), 4L)

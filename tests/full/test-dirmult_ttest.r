@@ -249,7 +249,7 @@
   r1 <- dirmult_ttest(big, bg, n_draws = 10L, seed = 1L, cpus = 2L)
   expect_false(identical(r1$log2_fc, r0$log2_fc))
   expect_identical(attr(r1, 'seed'), 1L)
-  expect_identical(dirmult_ttest(big, bg, n_draws = 10L, seed = 1, cpus = 2L), r1)
+  expect_identical(no_mieco(dirmult_ttest(big, bg, n_draws = 10L, seed = 1, cpus = 2L)), no_mieco(r1))
 
   # More draws extend the same sequence: draw d doesn't depend on n_draws.
   a <- dirmult_ttest_details(big, bg, n_draws = 5L, cpus = 1L)$draws
@@ -269,7 +269,7 @@
   # -----------------------------------------------------------------------
 
   res <- dirmult_ttest(big, bg, contrast = c('w', 'u'), n_draws = 10L, cpus = 2L)
-  expect_true(inherits(res, 'mieco_dirmult_ttest') && is.data.frame(res))
+  expect_true(is_mieco(res, 'dirmult_ttest') && is.data.frame(res))
   expect_identical(names(res), c(
     'feature', 't', 'log2_fc', 'ci_lower', 'ci_upper', 'pooled_sd', 'mean',
     'effect', 'p_value', 'p_adjusted', 'reject' ))
@@ -320,12 +320,12 @@
   x  <- dirmult_ttest(big, fg, n_draws = 3L)
   expect_identical(attr(x, 'contrast'), c(treatment = 'w', reference = NA))
   expect_identical(attr(x, 'n'), c(treatment = 12L, reference = 28L))
-  expect_identical(unclass(x), unclass(dirmult_ttest(big, bg, contrast = c('w', NA), n_draws = 3L)))
+  expect_identical(unclass(no_mieco(x)), unclass(no_mieco(dirmult_ttest(big, bg, contrast = c('w', NA), n_draws = 3L))))
   expect_identical(
-    unclass(dirmult_ttest(big, match(bg, c('w', 'u', 'v')) * 10, contrast = c(30, 10), n_draws = 3L)),
-    { y <- unclass(dirmult_ttest(big, bg, contrast = c('v', 'w'), n_draws = 3L)); attr(y, 'contrast')[] <- c('30', '10'); y } )
+    unclass(no_mieco(dirmult_ttest(big, match(bg, c('w', 'u', 'v')) * 10, contrast = c(30, 10), n_draws = 3L))),
+    { y <- unclass(no_mieco(dirmult_ttest(big, bg, contrast = c('v', 'w'), n_draws = 3L))); attr(y, 'contrast')[] <- c('30', '10'); y } )
   meta <- data.frame(row.names = rev(rownames(big)), grp = rev(bg))
-  expect_identical(dirmult_ttest(big, 'grp', meta, n_draws = 3L), dirmult_ttest(big, bg, n_draws = 3L))
+  expect_identical(no_mieco(dirmult_ttest(big, 'grp', meta, n_draws = 3L)), no_mieco(dirmult_ttest(big, bg, n_draws = 3L)))
   expect_identical(
     dirmult_ttest(big, setNames(rev(bg), rev(rownames(big))), n_draws = 3L),
     dirmult_ttest(big, bg, n_draws = 3L) )

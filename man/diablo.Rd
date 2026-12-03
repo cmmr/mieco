@@ -74,7 +74,8 @@ change in any block's (unit-length) weights is below \code{tol}
 number.}
 }
 \value{
-A list of class \code{mieco_diablo}:
+A list, a mieco result of kinds \code{diablo} and \code{model} (see
+\link{mieco} and \link{mieco_kinds}):
 \itemize{
 \item \code{scores}: a named list with one ordination per block (see
 "Ordination result" below), columns \code{"DIABLO1"}, \code{"DIABLO2"}, etc.:
@@ -95,14 +96,18 @@ dummy matrix (\code{mixOmics}' \code{loadings$Y}, \code{variates$Y}).
 \item \code{block_weights}: a matrix with one row per block and one column per
 component: the correlation of each block's component with the
 groups' (\code{mixOmics}' \code{weights}). Their means over the components
-weight the blocks' votes in \link[=predict.mieco_diablo]{predict()}.
+weight the blocks' votes in \code{predict()} (see \strong{Predictions}).
 \item \code{correlation}: an array, blocks \eqn{\times} blocks \eqn{\times}
 components, of the correlations between the blocks' components.
 \item \code{n_iters}: the iterations run for each component.
 }
 
-The list's attributes are \code{method} (\code{"diablo"}) and \code{display} (its
-title).
+The list's attribute \code{method} is \code{"diablo"}, and its title is "DIABLO
+(Block Sparse PLS-DA)". \code{plot()} draws each block's samples
+(\code{\link[=plot_scatter]{plot_scatter()}}); \code{\link[=plot_diablo]{plot_diablo()}}, \code{\link[=plot_variables]{plot_variables()}},
+\code{\link[=plot_bar]{plot_bar()}} (the weights) and \code{\link[=plot_circos]{plot_circos()}} are also available (see
+\link{diablo_plots}). \code{as.data.frame()} gives the selected features: a data
+frame with \code{block}, \code{component}, \code{feature} and \code{weight}.
 }
 \description{
 Supervised integration of several tables measured on the same samples
@@ -156,8 +161,8 @@ transformed values) are used as they are with \code{norm = "none"}.
 Supervised components separate the groups whether or not the groups
 differ, so judge the model by cross-validation: \code{\link[=diablo_tune]{diablo_tune()}} chooses
 \code{n_features} and \code{n_axes} and estimates how well the model classifies
-new samples, and \link[=predict.mieco_diablo]{predict()} classifies new
-ones.
+new samples, and \code{predict()} classifies new ones (see
+\strong{Predictions}).
 
 \strong{Matching mixOmics}
 
@@ -197,6 +202,57 @@ do so together.
 
 Results are identical from run to run and for any number of \code{cpus}.
 }
+\section{Predictions}{
+
+\code{predict(object, counts, margin = 1L, n_axes = NULL, prediction = 'max', vote = 'weighted', type = 'class', cpus = n_cpus())} places new
+samples on each block's components of the fit, assigns them to a group
+in each block by one of \code{mixOmics}' prediction distances, and combines
+the blocks' groups by a (weighted) vote (see \code{\link[=predict.mieco]{predict.mieco()}}):
+\itemize{
+\item \code{counts}: the new samples: a named list of tables, a subset of the
+fit's blocks (matched by name), each with the fit's features (matched
+by name; extra features are ignored, missing ones taken as 0 with a
+warning). Blocks of the fit that are missing are left out of the vote,
+with a warning.
+\item \code{margin}: the margin containing samples in each table: one value, or
+one per block. Default: \code{1}.
+\item \code{n_axes}: how many of the fit's components to use. Default: all.
+\item \code{prediction}: how each block assigns a group (\code{mixOmics}' \code{dist}):
+\code{"max"} (the largest predicted dummy variable), \code{"centroids"} (the
+nearest group centroid of the block's components) or \code{"mahalanobis"}
+(the nearest in Mahalanobis distance), as for \code{\link[=splsda]{splsda()}} (see its
+\strong{Predictions}). Default: \code{"max"}.
+\item \code{vote}: how the blocks' groups are combined: \code{"weighted"} (each
+block's vote weighted by its \code{block_weights}, averaged over all the
+fit's components; \code{mixOmics}' \code{WeightedVote}) or \code{"majority"}
+(\code{MajorityVote}). Default: \code{"weighted"}.
+\item \code{type}: what to return: \code{"class"} (the voted group), \code{"blocks"} (each
+block's group: a data frame with one factor column per block),
+\code{"scores"} (a list of each block's components) or \code{"dummy"} (a list of
+each block's predicted dummy matrix). Default: \code{"class"}.
+\item \code{cpus}: how many threads to use for normalizing \code{counts}.
+}
+
+For \code{type = "class"}, it returns a factor with the fit's groups as
+levels, named by sample; \code{NA} where the majority vote is tied (or a
+block's Mahalanobis distances tie). Otherwise as \code{type} describes.
+
+Each block predicts on its own, exactly as an \code{\link[=splsda]{splsda()}} fit of that
+block would (its own components, Y loadings and centroids). The majority
+vote takes the group that most blocks predict, or \code{NA} when two or more
+groups tie for most. The weighted vote sums each group's block weights
+and takes the largest; a tie goes to the group whose label sorts last
+(as \code{mixOmics}'s does; sorted by bytes, as in the C locale), so it is
+never \code{NA} unless every block is. A block whose Mahalanobis distances tie
+exactly gives \code{NA} and doesn't vote (\code{mixOmics} labels it \code{"a/b"}, a label
+of its own in the majority vote).
+
+New samples are normalized as the fit's were (\code{norm}, \code{pseudocount}),
+then centred and scaled by the fit's feature means and standard
+deviations. Only normalizations that treat each sample on its own can be
+used (see \code{\link[=splsda]{splsda()}}).
+}
+
 \section{Ordination result}{
 
 Every ordination function (\code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capda]{capda()}},
@@ -227,15 +283,15 @@ axis explains. Unlike \code{eig}, it is comparable between methods, so use
 it to label axes. \code{NA} where it isn't defined.
 }
 
-Attributes particular to the method follow them, and last \code{display},
+Attributes particular to the method follow them, and last \code{.mieco},
 with the ordination's title for \code{plot()} and \code{print()}: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see \link{mieco_display}). The matrix has class
-\code{"mieco_ord"} (as well as \code{"matrix"}), so that \code{print()} lists the
+Dissimilarity" (see \link{mieco}). The matrix has class
+\code{"mieco"} (as well as \code{"matrix"}), so that \code{print()} lists the
 other attributes by name rather than in full, and \code{plot()} draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}).
+loadings, constraints and centroids on top (see \link{ord_plots}).
 \code{plot(ord, "Species", iris)} colours the samples by a column of
 metadata. Subsetting with \code{[}, or \code{as.data.frame()}, gives a plain
 matrix or data frame without the attributes.
@@ -301,6 +357,15 @@ See \code{\link{aitchison}} for references.
     res$scores$micro
     plot(res)
     plot(res, type = 'diablo')
+    as.data.frame(res)
+
+    # Classify new samples.
+    train <- c(1:15, 21:35)
+    fit   <- diablo(list(micro = micro[train, ], metab = metab[train, ]),
+                    grp[train], n_features = 5)
+    predict(fit, list(micro = micro[-train, ], metab = metab[-train, ]))
+    predict(fit, list(micro = micro[-train, ], metab = metab[-train, ]),
+            type = 'blocks', prediction = 'centroids')
 }
 \references{
 Singh, A., Shannon, C. P., Gautier, B., Rohart, F., Vacher, M., Tebbutt,
@@ -328,6 +393,6 @@ R package for 'omics feature selection and multiple data integration.
 \doi{10.1371/journal.pcbi.1005752}
 }
 \seealso{
-\code{\link[=diablo_tune]{diablo_tune()}}, \code{\link[=predict.mieco_diablo]{predict.mieco_diablo()}},
-\code{\link[=plot.mieco_diablo]{plot.mieco_diablo()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=plsda]{plsda()}}
+\code{\link[=diablo_tune]{diablo_tune()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \link{diablo_plots},
+\code{\link[=splsda]{splsda()}}, \code{\link[=plsda]{plsda()}}
 }

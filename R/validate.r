@@ -508,8 +508,15 @@ validate_norm <- function (env = parent.frame()) {
       'rle'       = NORM_RLE,
       'rle_poscounts' = NORM_RLE_POSCOUNTS,
       'gmpr'      = NORM_GMPR )
-    
+
   })
+
+  # The gate (?mieco_norm): refuse a norm that would distort a table that
+  # mieco already transformed.
+  if (env$norm != NORM_NONE && exists('counts', envir = env, inherits = FALSE))
+    norm_gate(
+      norm_record(env$counts), NORM_NAMES[[env$norm + 1L]],
+      norm_arg = !identical(mieco_step()$fn, 'normalize') )
 }
 
 

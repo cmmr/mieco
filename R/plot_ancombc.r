@@ -2,25 +2,28 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-#' Plot an ANCOM-BC result
+#' Plots of ANCOM-BC Results
 #'
-#' Plots the results of [ancombc()] and [ancombc2()] and of their post-hoc
-#' tests, from what each holds:
+#' `plot()` of an [ancombc()] or [ancombc2()] result draws [plot_volcano()]
+#' by default; [plot_effect()], [plot_ma()], [plot_forest()] and
+#' [plot_rank()] are also available (see [da_plots] for what they share).
+#' `plot()` of an [ancombc_pairwise()] or [ancombc_dunnett()] result draws
+#' [plot_heatmap()], and of an [ancombc_global()] or [ancombc_trend()]
+#' result [plot_dotchart()]:
 #'
 #' * [ancombc()], [ancombc2()]: one covariate's bias-corrected log fold
-#'   changes, as one of four plots (`type`): `"volcano"` (the default),
-#'   against their adjusted p-values; `"effect"`, against each feature's
-#'   residual standard deviation (Gloor et al. 2016; ALDEx2's `"MW"`
-#'   plot), for a two-level comparison; `"ma"`, against each feature's mean
-#'   clr abundance (ALDEx2's `"MA"` plot); or `"forest"`, with their
-#'   confidence intervals, for the `n_features` most significant features;
-#'   or `"rank"`, all of them sorted by their log fold change (see **Rank
-#'   plots**).
+#'   changes, against their adjusted p-values ([plot_volcano()]); against
+#'   each feature's residual standard deviation ([plot_effect()], Gloor et
+#'   al. 2016; ALDEx2's `"MW"` plot), for a two-level comparison; against
+#'   each feature's mean clr abundance ([plot_ma()], ALDEx2's `"MA"` plot);
+#'   with their confidence intervals, for the `n_features` most significant
+#'   features ([plot_forest()]); or all of them sorted by their log fold
+#'   change ([plot_rank()], see **Rank plots**).
 #' * [ancombc_pairwise()], [ancombc_dunnett()]: a heatmap of the log fold
 #'   change of each feature (rows) in each comparison (columns), with the
 #'   significant ones in bold.
 #' * [ancombc_global()], [ancombc_trend()]: a dot chart of each feature's
-#'   test statistic, largest first.
+#'   test statistic \eqn{W}, largest first.
 #'
 #' Features declared differentially abundant (`reject = TRUE`) are
 #' highlighted in all of them. When the fit was made with a sensitivity
@@ -28,66 +31,37 @@
 #' (`reject_robust`) are drawn filled (in bold in the heatmap) and named,
 #' and the others that are significant hollow (in italics).
 #'
-#' @param x  The result of [ancombc()], [ancombc2()], [ancombc_global()],
-#'        [ancombc_pairwise()], [ancombc_dunnett()], or [ancombc_trend()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  For [ancombc()] and [ancombc2()]: which covariate's log
-#'        fold changes to plot, as named in the result's `covariate` column
-#'        (such as `"statusmoderate"` or `"age"`). Defaults to the first
-#'        covariate that isn't the intercept.
+#' * `covariate`: For [ancombc()] and [ancombc2()]: which covariate's log
+#'   fold changes to plot, as named in the result's `covariate` column (such
+#'   as `"statusmoderate"` or `"age"`). Defaults to the first covariate that
+#'   isn't the intercept.
+#' * `labels`: For [ancombc()] and [ancombc2()]: how many of the
+#'   differentially abundant features to name (in the volcano, effect and MA
+#'   plots), those with the smallest adjusted p-values. In the rank plot,
+#'   the highlighted features with the largest effects. Default `10`; `0`
+#'   for none.
+#' * `n_features`: How many features to show: for the forest plot, those
+#'   with the smallest adjusted p-value (ties in the table's order); for the
+#'   heatmap, those with the smallest adjusted p-value in any comparison;
+#'   for the dot chart, those with the largest statistic. Default `30`;
+#'   `Inf` for all.
+#' * `conf_level`: For the forest plot: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For the rank plot: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `digits`: For the heatmap: the number of decimal places of the log fold
+#'   changes written in its cells. Default `2`.
+#' * `...`: Passed on to [graphics::plot.default()] for the volcano, effect,
+#'   MA and forest plots, [graphics::image()] for the heatmap (where `col`
+#'   is the colour scale, from most negative to most positive), and
+#'   [graphics::dotchart()] for the dot chart (`col` as its `color`), such
+#'   as `main`, `sub`, `xlab` or `cex`.
 #'
-#' @param type  For [ancombc()] and [ancombc2()]: the plot, `"volcano"`
-#'        (the default), `"effect"`, `"ma"`, `"forest"`, or `"rank"`.
-#'
-#' @param labels  For [ancombc()] and [ancombc2()]: how many of the
-#'        differentially abundant features to name (in the volcano, effect
-#'        and MA plots), those with the smallest adjusted p-values. In the
-#'        rank plot, the highlighted features with the largest effects.
-#'        Default `10`; `0` for none.
-#'
-#' @param n_features  How many features to show: for the forest plot, those
-#'        with the smallest adjusted p-value (ties in the table's order);
-#'        for the heatmap, those with the smallest adjusted p-value in any
-#'        comparison; for the dot chart, those with the largest statistic.
-#'        Default `30`; `Inf` for all.
-#'
-#' @param conf_level  For the forest plot: the confidence level of the
-#'        intervals. Default `0.95`.
-#'
-#' @param numerator,denominator  For `"rank"`: the features to highlight
-#'        as the numerator (red) and denominator (blue) of a log ratio, such
-#'        as those that [log_ratio_features()] picks: their names, their
-#'        indices among the result's features, or a logical vector with one
-#'        value per feature, as for [log_ratio()]. They must not overlap.
-#'
-#' @section Rank plots:
-#' A rank plot (`type = "rank"`) draws every feature as a bar from 0 to its
-#' effect, sorted from the smallest at the left to the largest at the right
-#' (ties in the result's order), as Qurro's rank plot does (Fedarko et al.
-#' 2020, \doi{10.1093/nargab/lqaa023}). With relative abundances, every
-#' feature's effect is known only up to a shift shared by all of them, the
-#' unknown change in the total (Morton et al. 2019,
-#' \doi{10.1038/s41467-019-10656-5}): the ranking is what the data show, and
-#' the log ratio of features from its two ends can be read without knowing
-#' the total. Pick them with [log_ratio_features()], show where they sit
-#' with `numerator` and `denominator`, and plot their log ratio sample by
-#' sample with [plot.mieco_log_ratio()].
-#'
-#' Without `numerator` or `denominator`, the differentially abundant
-#' features (`reject = TRUE`) are drawn dark and the others light; with
-#' them, the numerator's bars are red and the denominator's blue, with a
-#' legend. The `labels` highlighted features with the largest effects are
-#' named. Features with no estimate (`NaN`) are left out and counted in
-#' the caption; for a model result, the bars are `covariate`'s effects.
-#'
-#' @param digits  For the heatmap: the number of decimal places of the log
-#'        fold changes written in its cells. Default `2`.
-#'
-#' @param ...  Passed on to [graphics::plot.default()] for the volcano,
-#'        effect, MA and forest plots, [graphics::image()] for the heatmap (where `col` is the colour
-#'        scale, from most negative to most positive), and
-#'        [graphics::dotchart()] for the dot chart (`col` as its `color`),
-#'        such as `main`, `sub`, `xlab` or `cex`.
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @details
 #' Log fold changes are natural logs, as ANCOM-BC estimates them; the axis
@@ -121,7 +95,15 @@
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @references
+#' Gloor, G. B., Macklaim, J. M., & Fernandes, A. D. (2016). Displaying
+#' variation in large datasets: plotting a visual summary of effect sizes.
+#' *Journal of Computational and Graphical Statistics*, 25, 971-979.
+#' \doi{10.1080/10618600.2015.1131161}
+#'
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name ancombc_plots
 #' @examples
 #'     x <- rbind(
 #'       c(1, 10, 16, 0, 0, 12, 0, 7), c(0, 10, 45, 2, 1, 25, 1, 9),
@@ -146,20 +128,25 @@
 #'     # Each feature's difference against its spread, its abundance, and
 #'     # with its interval.
 #'     plot(fit, type = 'effect')
-#'     plot(fit, type = 'ma')
-#'     plot(fit, 'age', type = 'forest')
+#'     plot_ma(fit)
+#'     plot_forest(fit, 'age')
 #'
 #'     # The features ranked, with the two at each end as a log ratio.
 #'     sel <- log_ratio_features(fit, n = 2)
-#'     plot(fit, type = 'rank', numerator = sel$numerator, denominator = sel$denominator)
+#'     plot_rank(fit, numerator = sel$numerator, denominator = sel$denominator)
 #'     plot(do.call(log_ratio, c(list(x), sel)), 'status', meta)
 #'
 #'     # Every pair of groups.
 #'     plot(ancombc_pairwise(fit))
 #'
 #'     # Any difference between the groups.
-#'     plot(ancombc_global(fit))
-plot.mieco_ancombc <- function (
+#'     plot_dotchart(ancombc_global(fit))
+NULL
+
+
+
+# The plots of ancombc() and ancombc2() results (?ancombc_plots).
+plot_mieco_ancombc <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
@@ -201,40 +188,35 @@ plot.mieco_ancombc <- function (
 }
 
 
-#' @rdname plot.mieco_ancombc
-#' @export
-plot.mieco_ancombc_pairwise <- function (x, n_features = 30, digits = 2L, ...) {
+# The heatmaps of ancombc_pairwise() and ancombc_dunnett() results, and
+# the W statistics of ancombc_global() and ancombc_trend() results
+# (?ancombc_plots).
+plot_mieco_ancombc_pairwise <- function (x, n_features = 30, digits = 2L, ...) {
   ancombc_plot_heatmap(x, n_features, digits, list(...), 'pairwise comparisons')
   invisible(x)
 }
 
 
-#' @rdname plot.mieco_ancombc
-#' @export
-plot.mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, ...) {
+plot_mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, ...) {
   ancombc_plot_heatmap(x, n_features, digits, list(...), "Dunnett's comparisons")
   invisible(x)
 }
 
 
-#' @rdname plot.mieco_ancombc
-#' @export
-plot.mieco_ancombc_global <- function (x, n_features = 30, ...) {
+plot_mieco_ancombc_global <- function (x, n_features = 30, ...) {
   plot_ranked(
     x$w, x$feature, x$reject, n_features, list(...), robust = x$reject_robust,
-    main = sprintf('%s global test', ancombc_plot_name(x)),
+    main = plot_title(x, sprintf('%s global test', ancombc_plot_name(x))),
     xlab = sprintf('W, any difference between the levels of %s', ancombc_plot_groups(x)) )
   invisible(x)
 }
 
 
-#' @rdname plot.mieco_ancombc
-#' @export
-plot.mieco_ancombc_trend <- function (x, n_features = 30, ...) {
+plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) {
   plot_ranked(
     x$w, sprintf('%s (%s)', x$feature, x$pattern), x$reject, n_features, list(...),
     robust = x$reject_robust,
-    main = sprintf('%s trend test', ancombc_plot_name(x)),
+    main = plot_title(x, sprintf('%s trend test', ancombc_plot_name(x))),
     xlab = sprintf('W, a trend over the levels of %s', ancombc_plot_groups(x)) )
   invisible(x)
 }
@@ -321,7 +303,7 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
     list(
       col = pal, breaks = seq(-top, top, length.out = length(pal) + 1L),
       axes = FALSE, xlab = '', ylab = '', sub = sub, caption = cap,
-      main = sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x)) ))
+      main = plot_title(x, sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x))) ))
 
   plot_axis(1, at = seq_along(comps), labels = comps, tick = FALSE, cex.axis = 0.8)
   plot_axis(2, at = seq_along(keep), labels = keep[rows], tick = FALSE, las = 1, cex.axis = 0.8)

@@ -78,8 +78,8 @@ observed values, after OptSpace's initialization and after each
 iteration (on OptSpace's rescaled data, as gemelli measures it).
 \item \code{n_iters}: The number of OptSpace iterations run.
 \item \code{dm}: Only with \code{distances = TRUE}. A \code{dist} object of distances
-between the kept samples, of class \code{c("mieco_dist", "dist")}, as
-\code{\link[=beta_div]{beta_div()}} returns.
+between the kept samples, a mieco result of kind \code{dist} (class
+\code{c("mieco", "dist")}, see \link{mieco}), as \code{\link[=beta_div]{beta_div()}} returns.
 }
 }
 \description{
@@ -169,11 +169,11 @@ samples are preserved and each feature's arrow shows the direction in
 which its robust clr increases. (gemelli, and QIIME 2's Emperor, plot
 \eqn{u} and \eqn{v}.) The loadings are much shorter than the scores;
 \code{plot(ord)} scales them to fit among the samples and draws them as
-arrows (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}). \code{plot(ord, scaling = 'covariance')}
+arrows (see \link{ord_plots}). \code{plot(ord, scaling = 'covariance')}
 draws the compositional (covariance) biplot instead, in which rays and
 \code{links} read as standard deviations of the completed rclr values and of
 their log ratios, and \code{scaling = 'contribution'} marks the features that
-contribute most; see "Compositional biplots" in \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}:
+contribute most; see "Compositional biplots" in \link{ord_plots}:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{ord <- rpca(ex_counts, n_axes = 2)
 plot(ord)
@@ -314,15 +314,15 @@ axis explains. Unlike \code{eig}, it is comparable between methods, so use
 it to label axes. \code{NA} where it isn't defined.
 }
 
-Attributes particular to the method follow them, and last \code{display},
+Attributes particular to the method follow them, and last \code{.mieco},
 with the ordination's title for \code{plot()} and \code{print()}: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see \link{mieco_display}). The matrix has class
-\code{"mieco_ord"} (as well as \code{"matrix"}), so that \code{print()} lists the
+Dissimilarity" (see \link{mieco}). The matrix has class
+\code{"mieco"} (as well as \code{"matrix"}), so that \code{print()} lists the
 other attributes by name rather than in full, and \code{plot()} draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}).
+loadings, constraints and centroids on top (see \link{ord_plots}).
 \code{plot(ord, "Species", iris)} colours the samples by a column of
 metadata. Subsetting with \code{[}, or \code{as.data.frame()}, gives a plain
 matrix or data frame without the attributes.

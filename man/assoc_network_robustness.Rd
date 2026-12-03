@@ -60,8 +60,8 @@ with \code{FALSE}, its columns are \code{NA}.}
 number.}
 }
 \value{
-A data frame of class
-\code{c("mieco_network_robustness", "data.frame")}, one row per value of
+A data frame, a mieco result of kind \code{network_robustness} (see
+\link{mieco}), one row per value of
 \code{fractions} (in increasing order), with \code{fraction}, \code{n_removed}, and
 the mean and standard deviation over the draws of each measure:
 \code{surviving}, \code{surviving_sd}, \code{lcc_fraction}, \code{lcc_fraction_sd},
@@ -74,10 +74,11 @@ area under the surviving fraction's curve, see \strong{Details});
 \code{robustness_half} (the surviving fraction with half the features
 removed, Yuan et al.'s robustness, when \code{fractions} has 0.5); \code{draws}
 (a matrix of each draw's surviving fraction: one row per fraction,
-one column per draw); and \code{display} (the title; see
-\link{mieco_display}).
+one column per draw). Its title is "Robustness of" the network's
+title.
 
-\code{plot()} draws the three curves.
+\code{plot()} draws the three curves (\code{\link[=plot_curve]{plot_curve()}}; see
+\link{network_robustness_plots}).
 }
 \description{
 How well an association network withstands the loss of its features:

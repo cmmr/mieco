@@ -113,9 +113,10 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame with a row per feature, in the order of \code{counts}
-(with \code{taxonomy}, a row per clade: see \strong{Clades}), of class
-\code{c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')}, with columns:
+A mieco result (see \link{mieco}): a data frame with a row per
+feature, in the order of \code{counts} (with \code{taxonomy}, a row per clade:
+see \strong{Clades}), of kind \code{c("lefse", "da", "features")} (see
+\link{mieco_kinds}; its plots are described in \link{lefse_plots}), with columns:
 \itemize{
 \item \code{feature}: the feature's name, or its index as text; with
 \code{taxonomy}, the clade's names joined by \code{"|"}.
@@ -206,9 +207,10 @@ level. Lineage strings are split on \code{";"}, each name trimmed of spaces;
 nothing else is parsed (prefixes such as \code{"g__"} stay as written). The
 result has a row per clade, in the order of a walk of the clade tree
 (each clade before its children, children sorted by name), and
-\code{plot(x, type = 'circular')} draws LEfSe's cladogram with \code{\link[=tree_plot]{tree_plot()}}
-(or any other of its layouts). A result without \code{taxonomy} can be drawn
-on a phylogenetic tree of its features with \code{tree_plot(tree, values = x)}. The features themselves are not tested; to test each one
+\code{\link[=plot_tree]{plot_tree()}} draws LEfSe's cladogram (\code{plot_tree(x)}, or
+\code{plot(x, type = "tree")}; another layout with \verb{layout =}, see
+\link{lefse_plots}). A result without \code{taxonomy} can be drawn
+on a phylogenetic tree of its features with \code{plot_tree(tree, values = x)}. The features themselves are not tested; to test each one
 too, add a last column of feature names.
 
 The LDA score is LEfSe's effect size, not one of \code{\link[=lda]{lda()}}'s discriminant
@@ -332,7 +334,7 @@ For large datasets, standard matrix operations may be slow. See
       Genus  = paste0('G', 1:12) )
     res <- lefse(x, grp, taxonomy = tax, cpus = 1)
     res
-    plot(res, type = 'circular')
+    plot_tree(res)
 
 }
 \references{
@@ -358,5 +360,5 @@ problems. \emph{Annals of Eugenics}, 7, 179-188.
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_sensitivity]{da_sensitivity()}},
 \code{\link[=lda]{lda()}} (a discriminant analysis of the samples, not LEfSe's score),
-\code{\link[=plot.mieco_lefse]{plot.mieco_lefse()}}, \code{\link[=tree_plot]{tree_plot()}}.
+\link{lefse_plots}, \code{\link[=plot_tree]{plot_tree()}}.
 }

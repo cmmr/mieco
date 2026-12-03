@@ -86,8 +86,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-\code{core_features()}: a data frame of class
-\code{c("mieco_core_features", "data.frame")}, with one row per feature
+\code{core_features()}: a data frame, a mieco result (see \link{mieco}) of
+kinds \code{c("core_features", "features")} (its plots:
+\link{core_features_plots}), with one row per feature
 that has a non-zero value in at least one sample (with \code{groups}, per
 group and feature: in one of the group's samples). Rows are ordered by
 group, then core features first, then by prevalence and by mean
@@ -145,7 +146,7 @@ samples. A sample \strong{has} a feature when its relative abundance is above
 \code{prevalence} of the samples. \code{core_features()} reports every feature's
 prevalence and abundance with the core at one (\code{detection},
 \code{prevalence}) pair, and keeps how the core changes over a grid of both,
-which its \link[=plot.mieco_core_features]{plot()} draws. \code{core_abundance()}
+which its \link[=core_features_plots]{plot()} draws. \code{core_abundance()}
 returns only the core's share of each sample.
 }
 \details{
@@ -261,5 +262,5 @@ Lahti, L., & Shetty, S. (2017–). \emph{microbiome R package}.
 \url{https://github.com/microbiome/microbiome}
 }
 \seealso{
-\code{\link[=plot.mieco_core_features]{plot.mieco_core_features()}}, \code{\link[=rarefy]{rarefy()}}
+\link{core_features_plots}, \code{\link[=rarefy]{rarefy()}}
 }

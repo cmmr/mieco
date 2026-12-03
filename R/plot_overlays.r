@@ -2,9 +2,9 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-# Group overlays for plot.mieco_ord() and ternary_plot(): ellipses (or,
+# Group overlays for plot_mieco_ord() and plot_ternary(): ellipses (or,
 # on one axis, intervals), convex hulls and spiders, one per group. See
-# "Ellipses, hulls and spiders" in ?plot.mieco_ord and plans/ord_ellipses.md.
+# "Ellipses, hulls and spiders" in ?ord_plots and plans/ord_ellipses.md.
 #
 # No reference code was read. The normal-theory regions are textbook
 # (Hotelling 1931; Friendly, Monette & Fox 2013). The data ellipse's radius
@@ -298,11 +298,11 @@ plot_median_1d <- function (z, w = NULL) {
 #--------------------------------------------------
 
 # The overlays of the points `Z` (n x p, p = 1 or 2) in the groups `g`
-# (plot_groups()'s list) coloured by `look` (ord_plot_look()'s), with the
+# (draw_groups()'s list) coloured by `look` (ord_plot_look()'s), with the
 # user's `col`: one per group with samples (the NA group has none), or one
 # for all the samples ("all") without groups; none for numeric groups (with
 # a warning). `w` are the samples' weights, or NULL. With `na_group`, the NA
-# group (named "NA") gets overlays too, as in ternary_plot(); `what` names
+# group (named "NA") gets overlays too, as in plot_ternary(); `what` names
 # the points in the warning. Returns a list with
 # one element per group, list(col, idx, ellipse, hull, center), and the
 # attribute `none`, the groups too small for an ellipse.
@@ -381,7 +381,7 @@ plot_overlay_names <- function (kind, hulls, spiders) {
 
 # The caption's notes for the overlays: "95% confidence ellipses", "1-sd
 # ellipses", "convex hulls", "spiders to medians", ... `word` is
-# "ellipses", "regions" (ternary_plot()) or "intervals" (one axis).
+# "ellipses", "regions" (plot_ternary()) or "intervals" (one axis).
 plot_overlay_caption <- function (kind, conf_level, hulls, spiders, weighted = FALSE, word = 'ellipses') {
   pct <- if (!is.null(conf_level)) plot_pct(conf_level)
   e <- switch(

@@ -555,7 +555,7 @@ Made while implementing:
 ## Outcome (from the implementing session's final report)
 
 - **Commits:** `1385e1e1` (the implementation), merged with origin/main
-  (splsda, limma_voom/limma, tree_plot, edger, metagenomeseq and CI fixes)
+  (splsda, limma_voom/limma, plot_tree, edger, metagenomeseq and CI fixes)
   in `67e13978` without conflicts, then this bookkeeping commit.
 - **Exports:** `hill_phylo()`, `shannon_phylo()`, `bwpd()` (METRICS rows;
   91 metrics, 32 alpha); Rao's Q as `weighted_mpd()`'s aliases `raoq`,

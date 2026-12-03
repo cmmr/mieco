@@ -1,4 +1,4 @@
-#test_that("results have a kind: a shared class, and a shared table", {
+#test_that("results have a kind: the mieco class, and a shared table", {
 
   set.seed(1)
   x <- matrix(rpois(40 * 12, 20), 40, dimnames = list(paste0('s', 1:40), paste0('f', 1:12)))
@@ -10,22 +10,29 @@
   adiv <- sapply(c('shannon', 'observed'), alpha_div, counts = x)
 
 
-  # Every wrapper's results have the class list_wrappers() names.
+  # Every wrapper's results are of the kind list_wrappers() names.
   w   <- list_wrappers()
   res <- function (id) w$result[w$wrapper == id]
-  expect_inherits(beta_div(x, 'bray'), res('beta_div'))
-  expect_inherits(suppressWarnings(feature_assoc(x, 'sparcc', cpus = 1)), res('feature_assoc'))
-  expect_inherits(batch_correct(x, 'combat', 'trt', data = meta), res('batch_correct'))
-  expect_inherits(dist_ord(bray(x), 'pcoa'), res('dist_ord'))
-  expect_inherits(count_ord(x, 'pca'), res('count_ord'))
-  expect_inherits(dist_test(bray(x), 'anosim', 'trt', meta, permutations = 19, cpus = 1), res('dist_test'))
-  expect_inherits(da_test(x, 'da_ttest', 'trt', meta, pseudocount = 1, cpus = 1), res('da_test'))
-  expect_identical(res('alpha_test'), 'mieco_alpha_test')
+  expect_true(is_mieco(beta_div(x, 'bray'), res('beta_div')))
+  expect_true(is_mieco(suppressWarnings(feature_assoc(x, 'sparcc', cpus = 1)), res('feature_assoc')))
+  expect_true(is_mieco(batch_correct(x, 'combat', 'trt', data = meta), res('batch_correct')))
+  expect_true(is_mieco(dist_ord(bray(x), 'pcoa'), res('dist_ord')))
+  expect_true(is_mieco(count_ord(x, 'pca'), res('count_ord')))
+  expect_true(is_mieco(dist_test(bray(x), 'anosim', 'trt', meta, permutations = 19, cpus = 1), res('dist_test')))
+  expect_true(is_mieco(da_test(x, 'da_ttest', 'trt', meta, pseudocount = 1, cpus = 1), res('da_test')))
+  expect_identical(res('alpha_test'), 'alpha_test')
   expect_true(is.matrix(normalize(x, 'clr', pseudocount = 1)) && is.matrix(replace_zeros(x, 'mult')))
+  expect_true(is_mieco(normalize(x, 'clr', pseudocount = 1), 'table'))
   expect_true(is.numeric(alpha_div(x, 'shannon')))
+  expect_true(is_mieco(alpha_div(x, 'shannon'), 'alpha'))
+  # Every result of every wrapper is of class mieco, ahead of its base class.
+  expect_identical(class(beta_div(x, 'bray')), c('mieco', 'dist'))
+  expect_identical(class(count_ord(x, 'pca')), c('mieco', 'matrix', 'array'))
+  expect_identical(class(dist_test(bray(x), 'anosim', 'trt', meta, permutations = 19, cpus = 1)), 'mieco')
+  expect_identical(class(da_test(x, 'da_ttest', 'trt', meta, pseudocount = 1, cpus = 1)), c('mieco', 'data.frame'))
 
 
-  # Alpha tests: mieco_alpha_test, and alpha_table()'s columns.
+  # Alpha tests: kind alpha_test, and alpha_table()'s columns.
   cols  <- c('metric', 'comparison', 'effect', 'statistic', 'p_value', 'p_adjusted')
   tests <- list(
     alpha_wilcoxon = alpha_wilcoxon(adiv, 'g3', meta, pairwise = TRUE, cpus = 1),
@@ -37,7 +44,8 @@
 
   for (id in names(tests)) {
     r <- tests[[id]]
-    expect_identical(class(r), c(paste0('mieco_', id), 'mieco_alpha_test', 'data.frame'), info = id)
+    expect_identical(class(r), c('mieco', 'data.frame'), info = id)
+    expect_identical(attr(r, '.mieco')$kind, c(id, 'alpha_test'), info = id)
     t <- alpha_table(r)
     expect_identical(names(t), cols, info = id)
     expect_identical(nrow(t), nrow(r), info = id)
@@ -80,33 +88,37 @@
     coda_lasso    = coda_lasso(x + 1, 'age', meta) ))
   for (id in names(feats)) {
     r <- feats[[id]]
-    expect_inherits(r, 'mieco_features', info = id)
+    expect_true(is_mieco(r, 'features'), info = id)
     expect_inherits(r, 'data.frame', info = id)
+    expect_identical(attr(r, '.mieco')$kind[[1]], id, info = id)
+    expect_identical(attr(r, '.mieco')$fn, id, info = id)
     expect_true('feature' %in% names(r), info = id)
     expect_true(all(r$feature %in% colnames(x)), info = id)
   }
-  expect_inherits(feats$da_ttest, 'mieco_da')
-  expect_false(inherits(feats$simper, 'mieco_da'))
+  expect_true(is_mieco(feats$da_ttest, 'da'))
+  expect_false(is_mieco(feats$simper, 'da'))
+  expect_identical(attr(feats$da_ttest, '.mieco')$kind, c('da_ttest', 'da', 'features'))
 
 
-  # Models: mieco_model, and a predict() method.
+  # Models: kind model, and a predict() method.
   models <- suppressWarnings(list(
     random_forest = random_forest(x, 'trt', meta, n_trees = 20, seed = 1, cpus = 1),
     coda_lasso    = feats$coda_lasso,
     splsda        = splsda(x, 'trt', meta, n_features = 4, cpus = 1) ))
   for (id in names(models)) {
     m <- models[[id]]
-    expect_inherits(m, 'mieco_model', info = id)
-    expect_identical(class(m)[[1]], paste0('mieco_', id), info = id)
-    expect_true(is.function(utils::getS3method('predict', class(m)[[1]], optional = TRUE)), info = id)
+    expect_true(is_mieco(m, 'model'), info = id)
+    expect_identical(attr(m, '.mieco')$kind[[1]], id, info = id)
+    expect_true(is.function(mieco_method('predict', m)), info = id)
   }
-  expect_inherits(models$splsda, 'mieco_ord')
+  expect_true(is_mieco(models$splsda, 'ord'))
+  expect_error(predict(feats$simper), 'not a model', class = 'mieco_input_error')
 
 
   # The renamed functions, and no trace of the old names.
   ns <- getNamespaceExports('mieco')
   expect_true(all(c('combat', 'combat_seq', 'conqur', 'conqur_tune', 'mmuphin', 'secom_dcor',
-                    'composition_plot', 'abundance_plot') %in% ns))
+                    'plot_composition', 'plot_abundance') %in% ns))
   expect_false(any(c('batch_combat', 'batch_combat_seq', 'batch_conqur', 'batch_conqur_tune', 'batch_mmuphin',
                      'secom_distance', 'composition_barplot', 'abundance_heatmap') %in% ns))
   expect_identical(list_batch_corrections('id'), c('mmuphin', 'combat', 'combat_seq', 'conqur'))

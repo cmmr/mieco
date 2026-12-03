@@ -51,7 +51,8 @@
 #'        because `scale` means "standardise each feature" elsewhere in
 #'        mieco. Default: `TRUE`.
 #'
-#' @return The rotated `ord`: a numeric matrix of class `mieco_ord`, with
+#' @return The rotated `ord`: a numeric matrix, a mieco result of kind `ord`
+#'   (see [mieco]), with
 #'   one row per sample and one column per axis (named for `target`'s axes),
 #'   as `vegan::procrustes()`'s `Yrot`. It is centred, and in `target`'s
 #'   frame: `target`'s centred coordinates (scaled to unit sum of squares, if
@@ -118,7 +119,7 @@
 #'   matched by name.
 #' * The result is the rotated ordination itself, with the rest as
 #'   attributes. `plot()` draws it with an arrow from each sample to its
-#'   place in `target` (see [plot.mieco_ord()]); there is no `fitted()`
+#'   place in `target` (see [ord_plots]); there is no `fitted()`
 #'   method.
 #'
 #'
@@ -172,6 +173,7 @@
 procrustes <- function (
     ord, target, axes = NULL, symmetric = FALSE, dilate = TRUE,
     n_axes = 3L, cpus = n_cpus() ) {
+  mieco_begin('procrustes')
 
   validate_cpus()
 
@@ -205,8 +207,8 @@ procrustes <- function (
 #'        sample, matched to `ord`'s samples by name when it has names,
 #'        otherwise in the same order. Default: `NULL` (free permutation).
 #'
-#' @return A list of class `c('mieco_procrustes_test', 'mieco_test')`,
-#'   with:
+#' @return A list, a mieco result of kind `c("procrustes_test", "test")`
+#'   (see [mieco_kinds]), with:
 #'
 #'   * `statistic`: The symmetric Procrustes correlation, `c(r = ...)`:
 #'     \eqn{\sqrt{1 - m^2}}. `vegan::protest()`'s `t0`.
@@ -218,8 +220,8 @@ procrustes <- function (
 #'     `vegan::protest()`'s `ss`.
 #'   * `n`: The number of samples.
 #'   * `n_axes`: The number of axes compared (after any zero-padding).
-#'   * `procrustes`: The fit: [procrustes()]'s result, with `symmetric =
-#'     TRUE`.
+#'   * `procrustes`: The fit: [procrustes()]'s result (an ordination), with
+#'     `symmetric = TRUE`, which [plot_scatter()] draws.
 #'   * `permutation`: How samples were permuted: `'free'`, `'within strata'`,
 #'     or `'supplied matrix'`.
 #'
@@ -295,6 +297,7 @@ procrustes <- function (
 procrustes_test <- function (
     ord, target, axes = NULL, n_axes = 3L, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('procrustes_test')
 
   validate_seed()
   validate_cpus()
@@ -324,7 +327,7 @@ procrustes_test <- function (
   r_perm <- r_all[-1]
 
   new_mieco_test(
-    class       = 'mieco_procrustes_test',
+    kind        = 'procrustes_test',
     title       = 'Procrustes randomization test (PROTEST)',
     statistic   = c(r = r),
     p_value     = perm_p(r, r_perm, 'greater'),
@@ -344,10 +347,9 @@ procrustes_test <- function (
 
 
 #------------------------------------------------------------------------------
-# Lines added to print.mieco_test()'s printout.
+# Lines added to print_mieco_test()'s printout.
 #------------------------------------------------------------------------------
-#' @export
-test_details.mieco_procrustes_test <- function (x, digits) {
+test_details_mieco_procrustes_test <- function (x, digits) {
   c(
     paste0('Symmetric Procrustes sum of squares (m^2): ',
            formatC(x$ss, digits = digits, format = 'g')),

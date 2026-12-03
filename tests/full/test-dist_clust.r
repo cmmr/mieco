@@ -19,14 +19,14 @@
   }
 
   # NULL, the default, changes nothing.
-  expect_null(attr(d0, 'display')$clust)
+  expect_null(attr(d0, '.mieco')$clust)
   expect_null(attr(d0, 'order'))
   expect_identical(bray(x, clust = NULL, cpus = cpus), d0)
 
   # FALSE and 'none' keep the order, and record 'none'.
   for (cl in list(FALSE, 'none')) {
     d <- bray(x, clust = cl, cpus = cpus)
-    expect_identical(attr(d, 'display')$clust, 'none')
+    expect_identical(attr(d, '.mieco')$clust, 'none')
     expect_null(attr(d, 'order'))
     expect_identical(as.vector(d), as.vector(d0))
     expect_identical(labels(d), labels(d0))
@@ -37,8 +37,8 @@
     d <- bray(x, clust = cl, cpus = cpus)
     o <- attr(d, 'order')
     expect_identical(o, stats::hclust(stats::as.dist(m0), method = cl)$order, info = cl)
-    expect_identical(attr(d, 'display')$clust, cl, info = cl)
-    expect_identical(class(d), c('mieco_dist', 'dist'), info = cl)
+    expect_identical(attr(d, '.mieco')$clust, cl, info = cl)
+    expect_identical(class(d), c('mieco', 'dist'), info = cl)
     expect_identical(labels(d), labels(d0)[o], info = cl)
     expect_equal(unname(as.matrix(d)), unname(m0[o, o]), info = cl)
     expect_identical(attr(d, 'Size'), 150L, info = cl)
@@ -73,13 +73,13 @@
   for (cs in cases) {
     dd  <- cs$dd
     ref <- cs$ref
-    expect_equal(unclass(no_display(pcoa(dd, cpus = cpus)))[, ], unclass(no_display(pcoa(ref, cpus = cpus)))[, ])
+    expect_equal(unclass(no_mieco(pcoa(dd, cpus = cpus)))[, ], unclass(no_mieco(pcoa(ref, cpus = cpus)))[, ])
     expect_identical(rownames(pcoa(dd, cpus = cpus)), labels(ref))
     expect_identical(
       permanova(dd, iris$Species, permutations = 0, cpus = cpus)$statistic,
       permanova(ref, iris$Species, permutations = 0, cpus = cpus)$statistic )
   }
-  expect_identical(attr(pcoa(d, cpus = cpus), 'display')$title, 'Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
+  expect_identical(attr(pcoa(d, cpus = cpus), '.mieco')$title, 'Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
 
   # The heatmap finds the groups of a clustered matrix's samples by their
   # input positions.
@@ -96,18 +96,18 @@
 
   # The wrapper and the other functions pass it on.
   d <- beta_div(x, 'jaccard', clust = 'complete', cpus = cpus)
-  expect_identical(attr(d, 'display')$clust, 'complete')
+  expect_identical(attr(d, '.mieco')$clust, 'complete')
   expect_identical(attr(d, 'order'), stats::hclust(stats::as.dist(as.matrix(jaccard(x, cpus = cpus))), 'complete')$order)
   ex <- mieco::ex_counts
   for (f in list(unweighted_unifrac, weighted_unifrac, normalized_unifrac, generalized_unifrac, variance_adjusted_unifrac)) {
     d <- f(ex, tree = mieco::ex_tree, clust = 'average', cpus = cpus)
-    expect_identical(attr(d, 'display')$clust, 'average')
+    expect_identical(attr(d, '.mieco')$clust, 'average')
     expect_identical(sort(attr(d, 'order')), 1:4)
   }
   for (f in list(hellinger, jensen, matusita, psym_chisq, squared_euclidean, topsoe)) {
     d <- f(x, clust = 'single', cpus = cpus)
-    expect_identical(attr(d, 'display')$clust, 'single')
-    expect_identical(class(d), c('mieco_dist', 'dist'))
+    expect_identical(attr(d, '.mieco')$clust, 'single')
+    expect_identical(class(d), c('mieco', 'dist'))
   }
 
   # Proportionality: over the features; rho_p as the dissimilarity 1 - rho.
@@ -138,7 +138,8 @@
 
 
   # Each matrix's metric: its ID as `method`, and its display name as its
-  # title (?mieco_display). ====
+  # title (?mieco). Each is a mieco result of kind 'dist', made by the
+  # metric's function, with a heatmap. ====
 
   for (f in list_metrics('beta', 'func')) {
     id <- names(which(vapply(list_metrics('beta', 'func'), identical, TRUE, f)))
@@ -148,22 +149,81 @@
       f(x, cpus = cpus)  # needs more samples than features
     else f(ex + 1, cpus = cpus)
     expect_identical(attr(d, 'method'), id, info = id)
-    expect_identical(attr(d, 'display')$title, match_metric(id)$name, info = id)
+    expect_identical(attr(d, '.mieco')$title, match_metric(id)$name, info = id)
+    expect_identical(class(d), c('mieco', 'dist'), info = id)
+    expect_true(is_mieco(d, 'dist'), info = id)
+    expect_identical(attr(d, '.mieco')$fn, id, info = id)
+    expect_identical(attr(d, '.mieco')$plots, 'heatmap', info = id)
+    expect_identical(attr(d, '.mieco')$history[[1]]$fn, id, info = id)
+    expect_identical(labels(d), if (id == 'mahalanobis_distance') rownames(x) else rownames(ex), info = id)
   }
   d <- bray(x, norm = 'percent', cpus = cpus)
-  expect_identical(names(attributes(d)), c('class', 'Size', 'Diag', 'Upper', 'Labels', 'method', 'display'))
+  expect_identical(names(attributes(d)), c('class', 'Size', 'Diag', 'Upper', 'Labels', 'method', '.mieco'))
+  expect_identical(names(attr(d, '.mieco')), c('fn', 'kind', 'title', 'plots', 'norm', 'history'))
+
+  # A metric function's own `norm`, when not 'none', is recorded; a metric
+  # that transforms the counts by definition (aitchison()) records nothing.
+  expect_identical(attr(d, '.mieco')$norm, 'percent')
+  expect_identical(attr(d, '.mieco')$history[[1]]$args, list(norm = 'percent'))
+  expect_identical(attr(bray(x, norm = 'Hell', cpus = cpus), '.mieco')$norm, 'hellinger')
+  expect_identical(attr(beta_div(x, 'bray', norm = 'percent', cpus = cpus), '.mieco')$norm, 'percent')
+  expect_identical(attr(kulczynski(x, norm = 'binary', cpus = cpus), '.mieco')$norm, 'binary')
+  expect_null(attr(d0, '.mieco')$norm)
+  expect_null(attr(bray(x, norm = 'none', cpus = cpus), '.mieco')$norm)
+  expect_null(attr(aitchison(x, pseudocount = 1, cpus = cpus), '.mieco')$norm)
+  expect_null(attr(hellinger(x, cpus = cpus), '.mieco')$norm)
+
+  # A metric that transforms the counts itself gives dist_result() its id.
+  f <- function (clust = NULL, cpus = 1L)
+    dist_result(stats::dist(x[1:5, ]), 'euclidean', norm = 'philr')
+  expect_identical(attr(f(), '.mieco')$norm, 'philr')
+  expect_identical(labels(f()), rownames(x)[1:5])
+
+  # beta_div() runs the metric's own function, which makes the result.
+  d <- beta_div(x, 'bray', clust = 'average', cpus = cpus)
+  expect_identical(attr(d, '.mieco')$fn, 'bray')
+  expect_identical(attr(d, '.mieco')$history[[1]]$args$clust, 'average')
+  expect_identical(names(attr(d, '.mieco')), c('fn', 'kind', 'title', 'plots', 'history', 'clust'))
+
+  # `pairs`: the same kind of result, with NAs.
+  d <- bray(x, pairs = 1:10, cpus = cpus)
+  expect_true(is_mieco(d, 'dist'))
+  expect_identical(attr(d, '.mieco')$title, 'Bray-Curtis Dissimilarity')
+  expect_identical(labels(d), rownames(x))
+
+  # Arithmetic: new values, so no title or `method`; `clust` and `order`
+  # stay.
+  d <- bray(x, clust = 'average', cpus = cpus)
+  s <- sqrt(d)
+  expect_true(is_mieco(s, 'dist'))
+  expect_null(attr(s, '.mieco')$title)
+  expect_null(attr(s, 'method'))
+  expect_identical(attr(s, '.mieco')$clust, 'average')
+  expect_identical(attr(s, 'order'), attr(d, 'order'))
+  expect_identical(labels(s), labels(d))
+
+  # An ordination of it carries the history on.
+  h <- attr(pcoa(bray(x, norm = 'percent', cpus = cpus), n_axes = 2, cpus = cpus), '.mieco')
+  expect_identical(vapply(h$history, function (s) s$fn, ''), c('bray', 'pcoa'))
+  expect_identical(h$norm, 'percent')
+  expect_identical(h$history[[2]]$args, list(n_axes = 2))
   expect_identical(attr(beta_div(x, 'Bray-Curtis', cpus = cpus), 'method'), 'bray')
   # Clustering keeps them.
   d <- bray(x, clust = 'average', cpus = cpus)
-  expect_identical(attr(d, 'display')$title, 'Bray-Curtis Dissimilarity')
+  expect_identical(attr(d, '.mieco')$title, 'Bray-Curtis Dissimilarity')
   for (f in c('vlr', 'rho_p', 'phi_s')) {
     d <- get(f)(ex + 1, cpus = cpus)
     expect_identical(attr(d, 'method'), f)
-    expect_true(is.character(attr(d, 'display')$title) && nzchar(attr(d, 'display')$title))
+    expect_true(is.character(attr(d, '.mieco')$title) && nzchar(attr(d, '.mieco')$title))
   }
   d <- attr(rpca(cnt <- round(x * 10), distances = TRUE, cpus = cpus), 'dm')
   expect_identical(attr(d, 'method'), 'rpca')
-  expect_identical(attr(d, 'display')$title, 'Robust Aitchison Distance (RPCA)')
+  expect_identical(attr(d, '.mieco')$title, 'Robust Aitchison Distance (RPCA)')
+  expect_identical(class(d), c('mieco', 'dist'))
+  expect_identical(attr(d, '.mieco')$kind, 'dist')
+  expect_identical(attr(d, '.mieco')$fn, 'rpca')
+  expect_identical(names(attributes(d))[length(attributes(d))], '.mieco')
+  expect_identical(labels(d), rownames(cnt))
 
 
 
@@ -182,6 +242,14 @@
     expect_false(v$visible)
     expect_identical(v$value, d)
   }
+  expect_identical(plot_heatmap(d0, 'Species', meta), d0)
+  expect_identical(plot(d0, type = 'heatmap'), d0)
+  expect_identical(formals(plot_mieco_dist)$type, quote(c('heatmap', 'curve')))
+  expect_error(plot_scatter(d0), 'cannot draw')
+  expect_error(plot_curve(d0), 'cannot draw')
+  expect_error(plot(d0, type = 'curve'), 'cannot draw')
+  # A plain dist is drawn as one.
+  expect_silent(plot_heatmap(stats::dist(x[1:10, ])))
   grDevices::dev.off()
 
 #})

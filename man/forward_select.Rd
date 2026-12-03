@@ -109,7 +109,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_forward_select', 'data.frame')}, with one row per variable selected, in the order
+A mieco result (see \link{mieco}) of kind \code{forward_select}: a data
+frame with one row per variable selected, in the order
 selected (no rows if none was), and columns:
 \itemize{
 \item \code{variable}: The term added.
@@ -145,6 +146,9 @@ is \code{NA} if it was not tested), or \code{NULL}.
 \item \code{n_perm}: The number of permutations per test.
 \item \code{permutation}: How samples were permuted: \code{'free'}, \code{'within strata'}, or \code{'supplied matrix'}.
 }
+
+\code{plot()} draws it with \code{\link[=plot_curve]{plot_curve()}} (see
+\link{forward_select_plots}).
 }
 \description{
 Picks, one at a time, the explanatory variables that best explain a

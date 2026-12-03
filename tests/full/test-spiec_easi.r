@@ -180,11 +180,13 @@
 
     r <- fn(counts, cpus = 1L)
     m <- attr(r, 'method')
-    expect_true(inherits(r, 'mieco_dist') && inherits(r, 'dist'), info = m)
+    expect_true(is_mieco(r, 'dist') && inherits(r, 'dist'), info = m)
+    expect_identical(attr(r, '.mieco')$fn, m, info = m)
+    expect_identical(attr(r, '.mieco')$plots, c('heatmap', 'curve'), info = m)
     expect_identical(
       setdiff(names(attributes(r)), c('Size', 'Labels', 'Diag', 'Upper', 'class')),
       c('method', 'n_samples', 'lambda_selected', 'max_instability', 'lambda',
-        'instability', 'stability', 'display'), info = m )
+        'instability', 'stability', '.mieco'), info = m )
     expect_identical(attr(r, 'Labels'), colnames(counts), info = m)
     expect_identical(attr(r, 'n_samples'), 60L, info = m)
     expect_identical(attr(r, 'max_instability'), 0.05, info = m)
@@ -204,7 +206,7 @@
 
     # Titles.
     expect_identical(
-      display_title(r),
+      mieco_title(r),
       if (m == 'spiec_easi_mb') 'SPIEC-EASI (neighbourhood selection)'
       else 'SPIEC-EASI (graphical lasso)', info = m )
 
@@ -218,7 +220,7 @@
     # Sparse and dense input, and margin = 2.
     expect_identical(fn(Matrix::Matrix(counts, sparse = TRUE), cpus = 2L), r, info = m)
     expect_identical(fn(slam::as.simple_triplet_matrix(counts), cpus = 2L), r, info = m)
-    expect_identical(fn(t(counts), margin = 2L, cpus = 2L), r, info = m)
+    expect_identical(no_mieco(fn(t(counts), margin = 2L, cpus = 2L)), no_mieco(r), info = m)
 
     # feature_assoc().
     expect_identical(feature_assoc(counts, m, cpus = 1L), r, info = m)
@@ -244,8 +246,9 @@
     # Plots.
     pdf(NULL)
     expect_identical(plot(r), r, info = m)
-    expect_identical(plot(r, type = 'stability'), r, info = m)
-    expect_identical(plot(r, type = 'stability', main = 'x'), r, info = m)
+    expect_identical(plot(r, type = 'curve'), r, info = m)
+    expect_identical(plot(r, type = 'curve', main = 'x'), r, info = m)
+    expect_identical(plot_curve(r), r, info = m)
     dev.off()
   }
 
@@ -254,7 +257,7 @@
   expect_identical(match_feature_assoc('spiec_easi_mb')$sparse, TRUE)
   expect_error(match_feature_assoc('spiec_easi'), 'matches multiple')
   pdf(NULL)
-  expect_error(plot(bray(counts), type = 'stability'), 'StARS path')
+  expect_error(plot_curve(bray(counts)), 'cannot draw')
   dev.off()
 
   # rule = 'and' keeps a subset of 'or''s edges, given the same subsamples.
@@ -290,7 +293,7 @@
     bytes <- 20 * 12^2 * 8
     for (sb in c(bytes, 0)) {
       d <- spiec_easi_details(counts, m, cpus = 2L, details = FALSE, state_bytes = sb)
-      expect_identical(d, r, info = paste(m, sb))
+      expect_identical(no_mieco(d), no_mieco(r), info = paste(m, sb))
       d <- spiec_easi_details(counts, m, cpus = 2L, state_bytes = sb)
       expect_identical(d$frequencies, full$frequencies, info = paste(m, sb))
       expect_identical(d$subsamples, full$subsamples, info = paste(m, sb))
@@ -350,7 +353,7 @@
   expect_true(all(is.na(d$instability[-seq_len(d$n_fit)])))
   expect_true(d$selected <= d$n_fit)
   pdf(NULL)
-  expect_true(inherits(plot(d$result, type = 'stability'), 'mieco_dist'))
+  expect_true(is_mieco(plot(d$result, type = 'curve'), 'dist'))
   dev.off()
 
   # Non-convergence at or above the selected lambda.
@@ -418,15 +421,16 @@
   expect_true(any(grepl('failed at lambda = 0 and below', w)))
   expect_identical(attr(r, 'lambda_selected'), 0.5)
 
-  # plot(type = 'stability') takes logs, and a title-less result.
+  # plot(type = 'curve') takes logs, and a title-less result.
   grDevices::pdf(NULL)
-  expect_error(plot(r0, type = 'stability'), 'needs positive lambdas')
+  expect_error(plot(r0, type = 'curve'), 'needs positive lambdas')
   r1 <- suppressWarnings(spiec_easi_mb(d20, n_subsamples = 3L, n_lambdas = 3L, cpus = 1L))
-  attr(r1, 'display') <- NULL
-  expect_true(inherits(plot(r1, type = 'stability'), 'mieco_dist'))
+  attr(r1, '.mieco')$title <- NULL
+  expect_true(is_mieco(plot(r1, type = 'curve'), 'dist'))
   # A single lambda; and its pairs, strictly non-zero.
   r2 <- suppressWarnings(spiec_easi_mb(counts, lambda = 0.1, n_subsamples = 3L, cpus = 1L))
-  expect_true(inherits(plot(r2, type = 'stability'), 'mieco_dist'))
+  expect_true(is_mieco(plot(r2, type = 'curve'), 'dist'))
+  expect_identical(attr(r2, '.mieco')$history[[1]]$args, list(lambda = 0.1, n_subsamples = 3L))
   grDevices::dev.off()
   expect_stdout(print(assoc_pairs(r2)), 'pairs with |r| > 0', fixed = TRUE)
 

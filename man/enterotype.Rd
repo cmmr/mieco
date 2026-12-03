@@ -41,9 +41,8 @@ computed. Without it, a \code{dist} gives no profiles.}
 the same for any number. Default: all available cores.}
 }
 \value{
-A data frame of class
-\code{c("mieco_enterotype", "mieco_types", "data.frame")}, one row per
-sample (see \link{mieco_types}), with columns \code{sample}, \code{type} (a factor)
+A data frame, a mieco result of kinds \code{enterotype} and \code{types}
+(see \link{mieco_types}), one row per sample, with columns \code{sample}, \code{type} (a factor)
 and \code{silhouette}. Its attributes:
 \itemize{
 \item \code{types}: a data frame, one row per type, with \code{type}, \code{n_samples},
@@ -62,9 +61,10 @@ as \code{cluster::pam()} reports it.
 \item \code{method}: \code{"enterotype"}.
 }
 
-\code{plot()} draws the types' profiles or the selection (see
-\code{\link[=plot.mieco_types]{plot.mieco_types()}}); its title is "Enterotypes of" the distance's
-title.
+\code{plot()} draws the types' profiles (\code{\link[=plot_bar]{plot_bar()}}; not for
+distances without \code{counts}); \code{\link[=plot_curve]{plot_curve()}} draws the CH index
+against the number of types (see \link{types_plots}). Its title is
+"Enterotypes of" the distance's title.
 }
 \description{
 Clusters samples into community types as Arumugam et al. (2011) did for
@@ -193,7 +193,7 @@ Computational and Applied Mathematics}, 20, 53-65.
 \doi{10.1016/0377-0427(87)90125-7}
 }
 \seealso{
-\link{mieco_types}, \code{\link[=plot.mieco_types]{plot.mieco_types()}}, \code{\link[=jensen]{jensen()}}
+\link{mieco_types}, \link{types_plots}, \code{\link[=jensen]{jensen()}}
 
 Other community types:
 \code{\link[=dmm]{dmm()}},

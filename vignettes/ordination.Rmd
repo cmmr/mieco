@@ -114,7 +114,7 @@ str(ord)
 ```
 
 `plot()` draws the first two axes, and takes its labels from the
-attributes: the title from `display` (see `?mieco_display`), and each
+attributes: the title from `.mieco` (see `?mieco`), and each
 axis's share of the variance from `prop`. Give `groups` (and `data`) as for
 the tests to colour the samples, with a legend. The axes share one scale (`asp = 1`), to keep
 distances true.
@@ -124,7 +124,7 @@ plot(ord, 'Species', iris)
 ```
 
 Any argument of `plot()`, such as `main`, `xlim` or `cex`, replaces the
-default, and `axes = c(1, 3)` plots other axes. See `?plot.mieco_ord`.
+default, and `axes = c(1, 3)` plots other axes. See `?ord_plots`.
 
 
 ## Running methods by name

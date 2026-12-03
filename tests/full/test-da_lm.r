@@ -228,8 +228,14 @@
   expect_true(drawn(plot(r3)))
   expect_true(drawn(plot(r4, type = 'ma')))
   expect_true(drawn(plot(m)))
-  for (type in c('forest', 'effect', 'rank'))
-    expect_error(plot(r2, type = type), "Fit it again with `by = 'onedf'`", info = type)
+  expect_identical(get_mieco(r2, 'plots'), c('volcano', 'ma'))
+  for (type in c('forest', 'effect', 'rank')) {
+    expect_error(
+      plot(r2, type = type),
+      paste0('plot_', type, '() cannot draw a result of da_lm(), which has plot_volcano(), plot_ma().'),
+      fixed = TRUE, class = 'mieco_input_error', info = type )
+    expect_error(plot_mieco_da_lm(r2, type = type), "Fit it again with `by = 'onedf'`", info = type)
+  }
   expect_error(plot(r2, covariate = 'group'), "must name a term: one of 'day', 'group:diet'")
   expect_error(plot(r4, covariate = 'group'), "tests none")
   grDevices::dev.off()

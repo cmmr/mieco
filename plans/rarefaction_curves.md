@@ -44,7 +44,7 @@ than the expected richness.
   (vegan's name; its result is a plot and a list of vectors, and it would
   mask vegan's), `alpha_rarefaction` (QIIME 2's name; too close to
   `alpha_div_rarefied()`, which averages at one depth), `rarefaction_curves`
-  (function names are singular, as `ternary_plot()`).
+  (function names are singular, as `plot_ternary()`).
 - Arguments reuse `alpha_div_rarefied()`'s: `metric`, `times`, `average`,
   `cutoff`, `digits`, `tree`, `q` ([alpha_metrics.md](alpha_metrics.md)),
   `margin`, `seed`, `cpus`; and `depth` → `depths` (several). New:

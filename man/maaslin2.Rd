@@ -110,7 +110,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame')} with
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("maaslin2", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{maaslin2_plots}) with
 a row per feature and covariate (every design column but the
 intercept), in the order of \code{counts}:
 \itemize{
@@ -146,7 +148,7 @@ out) \code{mean} (its mean transformed abundance), \code{prevalence} (the
 proportion of samples where its value is above 0), \code{resid_sd} (the
 model's residual standard deviation) and, with a random intercept,
 \code{random_sd} (the random intercepts' standard deviation). \code{\link[=plot]{plot()}}
-draws volcano, MA, forest and rank plots (\code{\link[=plot.mieco_maaslin2]{plot.mieco_maaslin2()}}).
+draws volcano, MA, forest and rank plots (\link{maaslin2_plots}).
 }
 \description{
 Fits, for each feature, a linear model of its normalized and transformed

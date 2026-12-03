@@ -94,10 +94,10 @@
   d <- bray(m)
   x <- isomap(d, n_neighbors = 10, cpus = 1)
 
-  expect_identical(class(x), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(x), c('mieco', 'matrix', 'array'))
   expect_true(is.double(x))
   expect_identical(
-    names(attributes(no_display(x))),
+    names(attributes(no_mieco(x))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace',
       'n_neighbors', 'radius', 'components', 'membership', 'class') )
   expect_identical(dimnames(x), list(attr(d, 'Labels'), c('Isomap1', 'Isomap2', 'Isomap3')))
@@ -114,11 +114,11 @@
   expect_identical(dist_ord(d, 'isometric mapping', n_neighbors = 10, seed = 1, cpus = 1), x)
 
   # A symmetric matrix gives the same result as a dist.
-  expect_identical(no_display(isomap(as.matrix(d), n_neighbors = 10, cpus = 1)), no_display(x))
+  expect_identical(no_mieco(isomap(as.matrix(d), n_neighbors = 10, cpus = 1)), no_mieco(x))
 
   # Radius neighbors.
   r <- isomap(d, radius = 0.6, cpus = 1)
-  expect_identical(class(r), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(r), c('mieco', 'matrix', 'array'))
   expect_identical(attr(r, 'n_neighbors'), NA_integer_)
   expect_identical(attr(r, 'radius'), 0.6)
 
@@ -279,7 +279,7 @@
   # No samples, one sample.
   ord <- isomap(as.dist(matrix(numeric(0), 0, 0)))
   expect_identical(dim(ord), c(0L, 0L))
-  expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
   expect_identical(attr(ord, 'components'), 0L)
 
   ord <- isomap(dist(matrix(1:3, 1, dimnames = list('A', NULL))))
@@ -308,14 +308,14 @@
   # n_neighbors larger than n - 1.
   d <- bray(counts[1:10, ])
   expect_warning(ord <- isomap(d, n_neighbors = 10),  'more than the 9 other samples')
-  expect_identical(ord, isomap(d, n_neighbors = 9))
+  expect_identical(no_mieco(ord), no_mieco(isomap(d, n_neighbors = 9)))
   expect_warning(ord <- isomap(d, n_neighbors = 1e10), '1e\\+10 is more than')
   expect_identical(attr(ord, 'n_neighbors'), 9L)
 
   # k larger than n - 1.
   expect_identical(
-    no_display(suppressWarnings(isomap(d, n_axes = 1e10, n_neighbors = 9))),
-    no_display(suppressWarnings(isomap(d, n_axes = 9,    n_neighbors = 9))) )
+    no_mieco(suppressWarnings(isomap(d, n_axes = 1e10, n_neighbors = 9))),
+    no_mieco(suppressWarnings(isomap(d, n_axes = 9,    n_neighbors = 9))) )
 
   # All distances zero: no axes.
   expect_warning(ord <- isomap(as.dist(matrix(0, 5, 5))), 'only 0 of the first 3')
@@ -334,7 +334,7 @@
 
   # Integer storage.
   d <- as.dist(matrix(c(0L, 3L, 4L, 3L, 0L, 5L, 4L, 5L, 0L), 3))
-  expect_identical(isomap(d, n_neighbors = 2), isomap(d / 1, n_neighbors = 2))
+  expect_identical(no_mieco(isomap(d, n_neighbors = 2)), no_mieco(isomap(d / 1, n_neighbors = 2)))
 
 
 
@@ -388,7 +388,7 @@
   expect_error(isomap(d, n_neighbors = 3, radius = 0.5), 'not both')
 
   # n_neighbors = NULL means "not given", as in scikit-learn.
-  expect_identical(isomap(d, n_neighbors = NULL, radius = 0.5), isomap(d, radius = 0.5))
+  expect_identical(no_mieco(isomap(d, n_neighbors = NULL, radius = 0.5)), no_mieco(isomap(d, radius = 0.5)))
 
   # Huge whole numbers are reduced without stray warnings (such as R's
   # "probable complete loss of accuracy in modulus").
@@ -401,7 +401,7 @@
   }
   w <- warnings_of(ord <- isomap(d, n_axes = 1e300, n_neighbors = 9))
   expect_identical(w, warnings_of(isomap(d, n_axes = 9, n_neighbors = 9)))
-  expect_identical(no_display(ord), no_display(suppressWarnings(isomap(d, n_axes = 9, n_neighbors = 9))))
+  expect_identical(no_mieco(ord), no_mieco(suppressWarnings(isomap(d, n_axes = 9, n_neighbors = 9))))
   w <- warnings_of(ord <- isomap(d, n_neighbors = 1e300))
   expect_identical(length(w), 1L)
   expect_true(grepl('more than the 9 other samples', w[1]))

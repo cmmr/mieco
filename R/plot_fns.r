@@ -1,0 +1,303 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+# Generated once from the table of plots; edit by hand from here on.
+
+
+#' mieco's Plots
+#'
+#' One function per kind of figure. Each draws every mieco result that has
+#' such a figure, with that result's own title, labels, legend and
+#' overlays: [plot_scatter()] of an ordination is the ordination plot, with
+#' its axes' shares of variance, loadings and centroids. A result lists its
+#' plots in `attr(x, ".mieco")$plots` (see [mieco]), and `plot(x)` calls
+#' the first (see [plot.mieco()]). The functions use only base graphics,
+#' and draw only what the result holds.
+#'
+#' Some also draw plain data of the right shape: [plot_heatmap()] a `dist`,
+#' a square symmetric matrix, or a table of counts; [plot_scatter()] a
+#' numeric matrix with a row per sample and two or more columns; and
+#' [plot_volcano()] and [plot_rank()] a data frame with a row per feature
+#' and the columns `feature`, `effect` and `p_value` (see [da_table()]).
+#' The other plots need what only a mieco result holds, and say so when
+#' given anything else.
+#'
+#' | Function | Draws | For |
+#' | :------- | :---- | :-- |
+#' | `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots]), [diablo()], [procrustes_test()]; alpha diversity tests against a number ([alpha_test_plots]); [assoc_cohesion()], [assembly_processes()], [beta_partition()], [core_features()], [decontam()], network roles ([network_plots]), [random_forest()] predictions |
+#' | `plot_heatmap()` | A grid of coloured cells | distance matrices ([dist_plots]); [cross_assoc()], [variation_array()], [zero_pattern()], [nodf()], [indicator_species()], [ancombc_pairwise()], [ancombc_dunnett()], [da_sensitivity()], a [random_forest()] confusion matrix; a table of counts (as [plot_abundance()]) |
+#' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [diablo()] weights, community types ([types_plots]) |
+#' | `plot_dotchart()` | A dot per feature, sample or term, in order | [ancom()], [fastancom()], [ancombc_global()], [ancombc_trend()], [simper()], [mpd_ses()], [mntd_ses()], [assoc_network_vulnerability()], [mantel_regression()] |
+#' | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots]); [species_accumulation()], [first_differences()], [first_distances()], community types ([types_plots]) |
+#' | `plot_curve()` | Lines against depth, size, a setting or a step | [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], community types ([types_plots]) |
+#' | `plot_histogram()` | The distribution of a score | [decontam()], [decontam_not()] |
+#' | `plot_null()` | The permutation distribution of a statistic, with the observed value | permutation tests ([test_plots]) |
+#' | `plot_volcano()` | Each feature's significance against its effect | differential abundance results ([da_plots]) |
+#' | `plot_ma()` | Each feature's effect against its mean abundance | differential abundance results ([da_plots]) |
+#' | `plot_effect()` | Each feature's effect against its standard error | differential abundance results ([da_plots]) |
+#' | `plot_forest()` | Effects with their confidence intervals | differential abundance results ([da_plots]); alpha diversity tests ([alpha_test_plots]) |
+#' | `plot_rank()` | The features ranked by their effect, or by their loading on an axis | differential abundance results ([da_plots]); ordinations with loadings ([ord_plots]) |
+#' | `plot_dispersion()` | Each feature's dispersion against its mean | [deseq2()], [edger()], [edger_lrt()], [edger_exact()] |
+#' | `plot_voom()` | voom's mean-variance trend | [limma_voom()] |
+#' | `plot_log_ratio()` | Log ratios by group, or against a variable | [log_ratio()], [balance()] |
+#' | `plot_partition()` | The components of multiple-site beta diversity | [beta_partition_multi()] |
+#' | `plot_detection()` | Prevalence at each detection limit | [core_features()] |
+#' | `plot_groups()` | The core features' prevalence in each group | [core_features()] |
+#' | `plot_venn()` | A Venn diagram | [shared_features()], [varpart()] |
+#' | `plot_upset()` | An UpSet plot | [shared_features()] |
+#' | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [neutral_model()] |
+#' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |
+#' | `plot_breadth()` | Niche breadth against mean abundance | [niche_breadth()], [niche_breadth_test()] |
+#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()] |
+#' | `plot_signature()` | The selected features' coefficients, and the signature score | [coda_lasso()], [coda_lasso_pairwise()] |
+#' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()] |
+#' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()] |
+#' | `plot_roc()` | ROC curves | [random_forest()] |
+#' | `plot_network()` | A network on a circular layout | [assoc_network()], [assoc_network_compare()], [assoc_network_diff()] |
+#' | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [envfit()] |
+#' | `plot_correlogram()` | The Mantel statistic by distance class | [mantel_correlogram()] |
+#' | `plot_map()` | Moran's eigenvector maps over the samples' coordinates | [dbmem()] |
+#' | `plot_prc()` | Principal response curves | [principal_response_curves()] |
+#' | `plot_shrinkage()` | How far each batch effect was shrunk | [batch_correct()] and its methods |
+#' | `plot_means()` | Batch means before and after correction | [batch_correct()] and its methods |
+#' | `plot_volatility()` | A volatility control chart | [volatility()], [feature_volatility()] |
+#' | `plot_diablo()` | The blocks' components against each other | [diablo()] |
+#' | `plot_variables()` | The selected features' correlations with the components | [diablo()] |
+#' | `plot_circos()` | The links between blocks | [diablo()] |
+#'
+#' These have pages of their own: [plot_tree()] (a tree, or a [lefse()]
+#' result on its taxonomy), and the plots of a table of counts,
+#' [plot_abundance()], [plot_composition()], [plot_frequency()] and
+#' [plot_ternary()].
+#'
+#' @param x  A mieco result that lists the plot in
+#'        `attr(x, ".mieco")$plots`; or, for the functions named above,
+#'        data of the right shape.
+#'
+#' @param ...  Arguments for the figure of this kind of result, which the
+#'        page linked in the table describes; and graphical parameters,
+#'        such as `main`, `xlab`, `col` and `cex`, which replace mieco's
+#'        own.
+#'
+#' @return `x`, or what the page linked in the table says, invisibly.
+#'
+#' @seealso [plot.mieco()]
+#'
+#' @name mieco_plots
+#' @examples
+#'     d <- bray(iris[, 1:4])
+#'     plot_heatmap(d)
+#'
+#'     ord <- pcoa(d)
+#'     plot_scatter(ord, 'Species', iris)
+#'
+#'     # A matrix from anywhere.
+#'     plot_scatter(stats::cmdscale(d))
+NULL
+
+
+# Every plot name: the routers below, and plot_tree(), which also draws
+# trees that are not results.
+PLOT_NAMES <- c(
+  'scatter',
+  'heatmap',
+  'bar',
+  'dotchart',
+  'box',
+  'curve',
+  'histogram',
+  'null',
+  'volcano',
+  'ma',
+  'effect',
+  'forest',
+  'rank',
+  'dispersion',
+  'voom',
+  'log_ratio',
+  'partition',
+  'detection',
+  'groups',
+  'venn',
+  'upset',
+  'neutral',
+  'binomial',
+  'breadth',
+  'occurrence',
+  'signature',
+  'path',
+  'cv',
+  'roc',
+  'network',
+  'envfit',
+  'correlogram',
+  'map',
+  'prc',
+  'shrinkage',
+  'means',
+  'volatility',
+  'diablo',
+  'variables',
+  'circos',
+  'tree' )
+
+
+#' @rdname mieco_plots
+#' @export
+plot_scatter <- function (x, ...) plot_route('scatter', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_heatmap <- function (x, ...) plot_route('heatmap', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_bar <- function (x, ...) plot_route('bar', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_dotchart <- function (x, ...) plot_route('dotchart', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_box <- function (x, ...) plot_route('box', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_curve <- function (x, ...) plot_route('curve', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_histogram <- function (x, ...) plot_route('histogram', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_null <- function (x, ...) plot_route('null', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_volcano <- function (x, ...) plot_route('volcano', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_ma <- function (x, ...) plot_route('ma', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_effect <- function (x, ...) plot_route('effect', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_forest <- function (x, ...) plot_route('forest', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_rank <- function (x, ...) plot_route('rank', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_dispersion <- function (x, ...) plot_route('dispersion', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_voom <- function (x, ...) plot_route('voom', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_log_ratio <- function (x, ...) plot_route('log_ratio', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_partition <- function (x, ...) plot_route('partition', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_detection <- function (x, ...) plot_route('detection', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_groups <- function (x, ...) plot_route('groups', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_venn <- function (x, ...) plot_route('venn', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_upset <- function (x, ...) plot_route('upset', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_neutral <- function (x, ...) plot_route('neutral', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_binomial <- function (x, ...) plot_route('binomial', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_breadth <- function (x, ...) plot_route('breadth', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_occurrence <- function (x, ...) plot_route('occurrence', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_signature <- function (x, ...) plot_route('signature', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_path <- function (x, ...) plot_route('path', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_cv <- function (x, ...) plot_route('cv', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_roc <- function (x, ...) plot_route('roc', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_network <- function (x, ...) plot_route('network', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_envfit <- function (x, ...) plot_route('envfit', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_correlogram <- function (x, ...) plot_route('correlogram', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_map <- function (x, ...) plot_route('map', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_prc <- function (x, ...) plot_route('prc', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_shrinkage <- function (x, ...) plot_route('shrinkage', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_means <- function (x, ...) plot_route('means', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_volatility <- function (x, ...) plot_route('volatility', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_diablo <- function (x, ...) plot_route('diablo', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_variables <- function (x, ...) plot_route('variables', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_circos <- function (x, ...) plot_route('circos', x, ...)

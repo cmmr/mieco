@@ -16,18 +16,18 @@
 
     # A column of `data`, with strata.
     expect_identical(
-      dist_test(d, m, 'trt', meta, permutations = 19, strata = 'block', cpus = 1),
-      f(d, 'trt', meta, permutations = 19, strata = 'block', cpus = 1),
+      no_mieco(dist_test(d, m, 'trt', meta, permutations = 19, strata = 'block', cpus = 1)),
+      no_mieco(f(d, 'trt', meta, permutations = 19, strata = 'block', cpus = 1)),
       info = m )
 
     # A vector, unnamed or named.
     expect_identical(
-      dist_test(d, m, meta$trt, permutations = 19, seed = 3, cpus = 1),
-      f(d, meta$trt, permutations = 19, seed = 3, cpus = 1),
+      no_mieco(dist_test(d, m, meta$trt, permutations = 19, seed = 3, cpus = 1)),
+      no_mieco(f(d, meta$trt, permutations = 19, seed = 3, cpus = 1)),
       info = m )
     expect_identical(
-      dist_test(d, m, setNames(meta$trt, rownames(meta)), permutations = 9, cpus = 1),
-      f(d, setNames(meta$trt, rownames(meta)), permutations = 9, cpus = 1),
+      no_mieco(dist_test(d, m, setNames(meta$trt, rownames(meta)), permutations = 9, cpus = 1)),
+      no_mieco(f(d, setNames(meta$trt, rownames(meta)), permutations = 9, cpus = 1)),
       info = m )
 
     # Errors come from the method.
@@ -39,8 +39,8 @@
     dist_test(d, 'mrpp', 'trt', meta, weights = 'n-1', permutations = 9, cpus = 1),
     mrpp(d, 'trt', meta, weights = 'n-1', permutations = 9, cpus = 1) )
   expect_identical(
-    dist_test(d, 'permanova', 'trt', meta, by = 'onedf', permutations = 9, cpus = 1),
-    permanova(d, 'trt', meta, by = 'onedf', permutations = 9, cpus = 1) )
+    no_mieco(dist_test(d, 'permanova', 'trt', meta, by = 'onedf', permutations = 9, cpus = 1)),
+    no_mieco(permanova(d, 'trt', meta, by = 'onedf', permutations = 9, cpus = 1)) )
   expect_identical(
     dist_test(d, 'permdisp', 'trt', meta, type = 'median', permutations = 9, cpus = 1),
     permdisp(d, 'trt', meta, type = 'median', permutations = 9, cpus = 1) )
@@ -53,8 +53,8 @@
 
   # A symmetric matrix, as for the methods.
   expect_identical(
-    no_display(dist_test(as.matrix(d), 'anosim', 'trt', meta, permutations = 9, cpus = 1)),
-    no_display(anosim(d, 'trt', meta, permutations = 9, cpus = 1)) )
+    no_mieco(dist_test(as.matrix(d), 'anosim', 'trt', meta, permutations = 9, cpus = 1)),
+    no_mieco(anosim(d, 'trt', meta, permutations = 9, cpus = 1)) )
 
   # Results bind into one table. (mirkat tests two groups, not three.)
   tbl <- do.call(rbind, lapply(setdiff(list_dist_tests(val = 'id', groups = 'categorical'), 'mirkat'), function (m)
@@ -68,8 +68,8 @@
 
   # Numeric values: permanova only.
   expect_identical(
-    dist_test(d, 'permanova', 'ph', meta, permutations = 9, cpus = 1),
-    permanova(d, 'ph', meta, permutations = 9, cpus = 1) )
+    no_mieco(dist_test(d, 'permanova', 'ph', meta, permutations = 9, cpus = 1)),
+    no_mieco(permanova(d, 'ph', meta, permutations = 9, cpus = 1)) )
   for (m in c('anosim', 'mrpp', 'permdisp')) {
     expect_error(dist_test(d, m, 'ph', meta), "column 'ph' is numeric", info = m)
     expect_error(dist_test(d, m, meta$ph), '`groups` is numeric', info = m)
@@ -206,5 +206,16 @@
   expect_identical(e_na$r2, e_zz$r2)
   expect_identical(e_na$p_value, e_zz$p_value)
   expect_identical(nrow(e_na), 3L)  # a centroid for each level, NA's too
+
+
+  # The result is the method's, and so is its history. ====
+
+  dt  <- dist_test(d, 'mrpp', 'trt', meta, permutations = 9, cpus = 1)
+  inf <- attr(dt, '.mieco')
+  expect_identical(inf$fn, 'mrpp')
+  expect_identical(inf$kind, c('mrpp', 'test'))
+  expect_identical(inf$plots, c('bar', 'null'))
+  expect_identical(inf$history[[length(inf$history)]]$fn, 'mrpp')
+  expect_identical(inf$history[-length(inf$history)], attr(d, '.mieco')$history)
 
 #})

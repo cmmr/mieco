@@ -95,7 +95,9 @@
 #' @param seed  An integer seed for the random draws. The same `seed` gives
 #'        the same results, for any number of `cpus`.
 #'
-#' @return A data frame of class `c('mieco_dirmult_lm', 'mieco_da', 'mieco_features', 'data.frame')`
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("dirmult_lm", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [dirmult_lm_plots])
 #'   with a row per feature and design column (the intercept included), in
 #'   the order of `counts`:
 #'
@@ -296,7 +298,7 @@
 #'
 #'     # Which decisions hold over a range of scale uncertainties.
 #'     sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sds = TRUE, n_draws = 100)
-#'     plot(sens, 'traces')
+#'     plot(sens, 'curve')
 #'
 dirmult_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
@@ -304,6 +306,7 @@ dirmult_lm <- function (
     load = NULL, load_sd = NULL, n_draws = 1000L,
     se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'BH',
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('dirmult_lm')
   groups <- da_term(formula, groups, term)
 
   dirmult_lm_fit(environment(), given = c(
@@ -551,7 +554,7 @@ dirmult_lm_fit <- function (
   attr(out, 'mean')        <- stats::setNames(res$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_dirmult_lm', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('dirmult_lm', 'da', 'features'), base = 'data.frame')
 
   if (!details) return (out)
 
@@ -562,34 +565,47 @@ dirmult_lm_fit <- function (
 }
 
 
-#' Plot a Dirichlet-multinomial Linear Model
+#' Plots of Dirichlet-multinomial Linear Models
+#'
+#' `plot()` of a [dirmult_lm()] result draws [plot_volcano()] by default;
+#' [plot_effect()], [plot_ma()], [plot_forest()] and [plot_rank()] are also
+#' available (see [da_plots] for what they share).
 #'
 #' Views of a [dirmult_lm()] result for one covariate, each feature a point
 #' (or a row), with the features declared differentially abundant (`reject
 #' = TRUE`) highlighted and the most significant of them named:
 #'
-#' * `"volcano"` (the default): the estimate against the adjusted p-value.
-#' * `"effect"`: the estimate against the residual standard deviation (for
-#'   a two-level comparison).
-#' * `"ma"`: the estimate against the mean clr abundance.
-#' * `"forest"`: the estimates and approximate confidence intervals of the
-#'   `n_features` most significant features.
-#' * `"rank"`: every feature's estimate, sorted (see **Rank plots**).
+#' * [plot_volcano()]: the estimate against the adjusted p-value.
+#' * [plot_effect()]: the estimate against the residual standard deviation
+#'   (for a two-level comparison).
+#' * [plot_ma()]: the estimate against the mean clr abundance.
+#' * [plot_forest()]: the estimates and approximate confidence intervals of
+#'   the `n_features` most significant features.
+#' * [plot_rank()]: every feature's estimate, sorted (see **Rank plots**).
 #'
-#' @param x  The result of [dirmult_lm()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate's estimates to plot, as named in the
-#'        result's `covariate` column (such as `"statusmoderate"` or
-#'        `"age"`). Defaults to the first column of the term of interest
-#'        (`groups`), or else to the first covariate that isn't the
-#'        intercept.
+#' * `covariate`: Which covariate's estimates to plot, as named in the
+#'   result's `covariate` column (such as `"statusmoderate"` or `"age"`).
+#'   Defaults to the first column of the term of interest (`groups`), or
+#'   else to the first covariate that isn't the intercept.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param conf_level  For `"forest"`: the confidence level of the
-#'        intervals. Default `0.95`.
-#'
-#' @inheritParams plot.mieco_linda
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @details
 #' Estimates are in log2 units (the result's `log_base`). The subtitle names
@@ -616,7 +632,9 @@ dirmult_lm_fit <- function (
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name dirmult_lm_plots
 #' @examples
 #'     set.seed(1)
 #'     x <- matrix(rpois(16 * 20, 50), 16, 20)
@@ -624,8 +642,13 @@ dirmult_lm_fit <- function (
 #'     res <- dirmult_lm(x, groups = rep(c('a', 'b'), each = 8), n_draws = 200)
 #'     plot(res)
 #'     plot(res, type = 'effect')
-#'     plot(res, type = 'forest', n_features = 10)
-plot.mieco_dirmult_lm <- function (
+#'     plot_forest(res, n_features = 10)
+NULL
+
+
+
+# The plots of dirmult_lm() results (?dirmult_lm_plots).
+plot_mieco_dirmult_lm <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {

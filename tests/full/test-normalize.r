@@ -5,41 +5,46 @@
   x[, 1] <- x[, 1] + 1L  # no empty samples
   dimnames(x) <- list(paste0('S', 1:12), paste0('F', 1:9))
 
+  # The values of a table, without the class and the record (?mieco_norm)
+  # that normalize() adds.
+  plain <- function (m) table_plain(m)
+  nrm <- function (...) plain(normalize(...))
+
 
 
   # Values, against their definitions. ====
 
   pct <- x / rowSums(x)
-  expect_equal(normalize(x, 'percent', cpus = 1), pct)
-  expect_equal(normalize(x, 'chord',   cpus = 1), x / sqrt(rowSums(x^2)))
-  expect_equal(normalize(x, 'hellinger', cpus = 1), sqrt(pct))
-  expect_equal(normalize(x, 'Hell',    cpus = 1), sqrt(pct))
-  expect_equal(normalize(x, 'binary',  cpus = 1), (x > 0) * 1)
-  expect_equal(normalize(x, 'none',    cpus = 1), x * 1)
+  expect_equal(nrm(x, 'percent', cpus = 1), pct)
+  expect_equal(nrm(x, 'chord',   cpus = 1), x / sqrt(rowSums(x^2)))
+  expect_equal(nrm(x, 'hellinger', cpus = 1), sqrt(pct))
+  expect_equal(nrm(x, 'Hell',    cpus = 1), sqrt(pct))
+  expect_equal(nrm(x, 'binary',  cpus = 1), (x > 0) * 1)
+  expect_equal(nrm(x, 'none',    cpus = 1), x * 1)
 
   clr <- log(x + 1)
   clr <- clr - rowMeans(clr)
-  expect_equal(normalize(x, 'clr', pseudocount = 1, cpus = 1), clr)
-  expect_equal(normalize(x, 'CLR', pseudocount = 1, cpus = 1), clr)
+  expect_equal(nrm(x, 'clr', pseudocount = 1, cpus = 1), clr)
+  expect_equal(nrm(x, 'CLR', pseudocount = 1, cpus = 1), clr)
 
   rclr <- t(apply(x, 1, function (r) {
     nz <- r > 0
     r[nz] <- log(r[nz]) - mean(log(r[nz]))
     r }))
-  expect_equal(normalize(x, 'rclr', cpus = 1), rclr)
+  expect_equal(nrm(x, 'rclr', cpus = 1), rclr)
 
   # 'log': the log of each sample's proportions after the pseudocount, which
   # is the clr shifted by a constant per sample.
   lg <- log((x + 1) / rowSums(x + 1))
-  expect_equal(normalize(x, 'log', pseudocount = 1, cpus = 1), lg, tolerance = 1e-14)
+  expect_equal(nrm(x, 'log', pseudocount = 1, cpus = 1), lg, tolerance = 1e-14)
   expect_equal(lg - rowMeans(lg), clr, tolerance = 1e-14)
-  expect_warning(lw <- normalize(x, 'log', cpus = 1), 'pseudocount = 0.5')
+  expect_warning(lw <- nrm(x, 'log', cpus = 1), 'pseudocount = 0.5')
   expect_equal(lw, log((x + 0.5) / rowSums(x + 0.5)), tolerance = 1e-14)
-  expect_equal(normalize(x + 1, 'log', cpus = 1), log((x + 1) / rowSums(x + 1)), tolerance = 1e-14)
+  expect_equal(nrm(x + 1, 'log', cpus = 1), log((x + 1) / rowSums(x + 1)), tolerance = 1e-14)
 
   # Every function with `norm` takes it, with the same values. (pca()'s
   # `norm` attribute names the transform it applied, so it differs.)
-  no_norm <- function (o) { attr(o, 'norm') <- NULL; o }
+  no_norm <- function (o) { attr(o, 'norm') <- NULL; no_mieco(o) }
   expect_equal(
     no_norm(pca(x, norm = 'log', pseudocount = 1, n_axes = 2, cpus = 1)),
     no_norm(pca(lg, n_axes = 2, cpus = 1)), tolerance = 1e-12 )
@@ -49,13 +54,13 @@
   expect_error(simper(x, rep(1:2, 6), norm = 'log'), 'negative values')
 
   # Already proportions: left as they are, as in the norm = paths.
-  expect_identical(normalize(pct, 'percent', cpus = 1), pct)
+  expect_identical(nrm(pct, 'percent', cpus = 1), pct)
 
   # Integer and logical input.
   xi <- x
   storage.mode(xi) <- 'integer'
-  expect_equal(normalize(xi, 'percent', cpus = 1), pct)
-  expect_equal(normalize(x > 0, 'percent', cpus = 1), (x > 0) / rowSums(x > 0))
+  expect_equal(nrm(xi, 'percent', cpus = 1), pct)
+  expect_equal(nrm(x > 0, 'percent', cpus = 1), (x > 0) / rowSums(x > 0))
 
 
 
@@ -70,12 +75,11 @@
   expect_identical(
     no_norm(pca(x, norm = 'percent', n_axes = 2, cpus = 1)),
     no_norm(pca(normalize(x, 'percent', cpus = 1), n_axes = 2, cpus = 1)) )
-  # Distances made two ways may have different metrics (?mieco_display);
-  # their values and samples must be the same.
+  # Distances made two ways may have different metrics and histories
+  # (?mieco); their values and samples must be the same.
   dvals <- function (d) {
-    attr(d, 'method')  <- NULL
-    attr(d, 'display') <- NULL
-    d
+    attr(d, 'method') <- NULL
+    no_mieco(d)
   }
   expect_identical(
     dvals(bray(x, norm = 'percent', cpus = 1)),
@@ -107,12 +111,12 @@
   ord <- pcoa(bray(x, cpus = 1), n_axes = 2, cpus = 1)
   for (nm in c('percent', 'chord', 'hellinger', 'rclr'))
     expect_equal(
-      envfit(ord, counts = x, norm = nm, permutations = 19, cpus = 1),
-      envfit(ord, counts = normalize(x, nm, cpus = 1), permutations = 19, cpus = 1),
+      no_mieco(envfit(ord, counts = x, norm = nm, permutations = 19, cpus = 1)),
+      no_mieco(envfit(ord, counts = normalize(x, nm, cpus = 1), permutations = 19, cpus = 1)),
       tolerance = 1e-12, info = nm )
   expect_equal(
-    envfit(ord, counts = x, norm = 'clr', pseudocount = 1, permutations = 19, cpus = 1),
-    envfit(ord, counts = normalize(x, 'clr', pseudocount = 1, cpus = 1), permutations = 19, cpus = 1),
+    no_mieco(envfit(ord, counts = x, norm = 'clr', pseudocount = 1, permutations = 19, cpus = 1)),
+    no_mieco(envfit(ord, counts = normalize(x, 'clr', pseudocount = 1, cpus = 1), permutations = 19, cpus = 1)),
     tolerance = 1e-10 )
 
 
@@ -120,11 +124,11 @@
   # Output form: orientation, dimnames, and class kept. ====
 
   # Samples in columns.
-  expect_equal(normalize(t(x), 'percent', margin = 2, cpus = 1), t(pct))
-  expect_equal(normalize(t(x), 'clr', margin = 2, pseudocount = 1, cpus = 1), t(clr))
+  expect_equal(nrm(t(x), 'percent', margin = 2, cpus = 1), t(pct))
+  expect_equal(nrm(t(x), 'clr', margin = 2, pseudocount = 1, cpus = 1), t(clr))
 
   # No dimnames.
-  expect_null(dimnames(normalize(unname(x), 'percent', cpus = 1)))
+  expect_null(dimnames(nrm(unname(x), 'percent', cpus = 1)))
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
 
@@ -151,10 +155,10 @@
     expect_equal(as.matrix(de), (x > 0) * 1)
 
     # CLR is dense.
-    cl <- normalize(sp, 'clr', pseudocount = 1, cpus = 1)
+    cl <- nrm(sp, 'clr', pseudocount = 1, cpus = 1)
     expect_true(is.matrix(cl) && is.double(cl))
     expect_equal(cl, clr)
-    lgs <- normalize(sp, 'log', pseudocount = 1, cpus = 1)
+    lgs <- nrm(sp, 'log', pseudocount = 1, cpus = 1)
     expect_true(is.matrix(lgs) && is.double(lgs))
     expect_equal(lgs, lg, tolerance = 1e-14)
 
@@ -168,7 +172,7 @@
     expect_inherits(r, 'simple_triplet_matrix')
     expect_identical(dimnames(r), dimnames(x))
     expect_equal(as.matrix(r), pct)
-    expect_equal(normalize(st, 'clr', pseudocount = 1, cpus = 1), clr)
+    expect_equal(nrm(st, 'clr', pseudocount = 1, cpus = 1), clr)
   }
 
   # The same for any number of cpus.
@@ -201,12 +205,12 @@
 
   # chord of very small or large values: no underflow to Inf or NaN.
   m4 <- matrix(c(1, 3, 0, 2), 2)
-  ch <- normalize(m4, 'chord', cpus = 1)
-  expect_equal(normalize(m4 * 1e300,  'chord', cpus = 1), ch, tolerance = 1e-12)
-  expect_equal(normalize(m4 * 1e-320, 'chord', cpus = 1), ch, tolerance = 1e-2)  # subnormal inputs
+  ch <- nrm(m4, 'chord', cpus = 1)
+  expect_equal(nrm(m4 * 1e300,  'chord', cpus = 1), ch, tolerance = 1e-12)
+  expect_equal(nrm(m4 * 1e-320, 'chord', cpus = 1), ch, tolerance = 1e-2)  # subnormal inputs
 
   # An all-zero table has no stored values to look at.
-  expect_identical(normalize(matrix(0, 2, 3), 'percent', cpus = 1), matrix(0, 2, 3))
+  expect_identical(nrm(matrix(0, 2, 3), 'percent', cpus = 1), matrix(0, 2, 3))
 
 
   # A dense result from a huge sparse table is warned about. (Stopped at the

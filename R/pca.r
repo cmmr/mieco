@@ -57,9 +57,10 @@
 #'   * `loadings`: A matrix with one row per feature and one column per axis:
 #'     the unit-length principal axes, `prcomp()`'s `rotation`.
 #'   * `norm`, `scale`: The transform the loadings are in (`norm`'s name and
-#'     `scale`), which qualifies them: [plot()][plot.mieco_ord()] reads
+#'     `scale`), which qualifies them: [plot()][ord_plots] reads
 #'     them to say whether the links of a compositional biplot are log
-#'     ratios.
+#'     ratios. A `norm` other than `'none'` is also recorded in the
+#'     result's `.mieco$norm` (see [mieco]).
 #'
 #' @details
 #'
@@ -101,7 +102,7 @@
 #' biplot, in which the rays' lengths and the `links` between their tips
 #' read as standard deviations of clr values and log ratios; `scaling =
 #' 'contribution'` marks the features that contribute most to the plane.
-#' See "Compositional biplots" in [plot.mieco_ord()].
+#' See "Compositional biplots" in [ord_plots].
 #'
 #'
 #' **Robust Aitchison PCA**
@@ -156,6 +157,7 @@ pca <- function (
     n_axes      = 3L,
     scale       = FALSE,
     cpus        = n_cpus() ) {
+  mieco_begin('pca')
 
   validate_counts()
   validate_norm()
@@ -221,5 +223,6 @@ pca <- function (
     trace    = total / denom,
     loadings = loadings,
     norm     = norm_name,
-    scale    = scale )
+    scale    = scale,
+    stamp_norm = norm_name )
 }

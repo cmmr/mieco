@@ -192,7 +192,8 @@
   gg <- rep(c('u', 'v'), each = 6)
   r  <- alpha_wilcoxon(hs, gg, cpus = 1)
   expect_identical(r$metric, c('q0', 'q1', 'q2'))
-  expect_identical(r, alpha_wilcoxon(unclass(hs)[, 1:3], gg, cpus = 1))
+  expect_identical(no_mieco(r), no_mieco(alpha_wilcoxon(unclass(hs)[, 1:3], gg, cpus = 1)))
+  expect_identical(vapply(attr(r, '.mieco')$history, `[[`, '', 'fn'), c('hill_standardize', 'alpha_wilcoxon'))
   ar <- alpha_div_rarefied(counts, 'shannon', depth = 50, times = 5, seed = 1, cpus = 1)
   expect_true(is.finite(alpha_ttest(ar, gg, cpus = 1)$t))
 
@@ -717,6 +718,27 @@
   expect_true(any(grepl("Spearman's rank correlation", capture.output(print(alpha_cor(x, 'age', meta, cpus = 1))))))
   expect_identical(mieco:::alpha_print_label(alpha_ttest(x, 'g', meta, contrast = c('a', 'b'), var_equal = TRUE, cpus = 1)), "Student's t-test")
   expect_identical(withVisible(print(r))$visible, FALSE)
+  expect_false(any(grepl('.mieco', out, fixed = TRUE)))
+
+  # The result: its kinds, and the plots that apply to it, default first.
+  mi <- function (x) attr(x, '.mieco')
+  expect_true(is_mieco(r, 'alpha_test') && is.data.frame(r))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(mi(r)$kind, c('alpha_kruskal', 'alpha_test'))
+  expect_identical(mi(r)$fn, 'alpha_kruskal')
+  expect_identical(mi(r)$plots, c('box', 'forest'))
+  expect_identical(mi(alpha_kruskal(x, 'g', meta, cpus = 1))$plots, 'box')
+  expect_identical(mi(alpha_wilcoxon(x, 'g', meta, contrast = c('a', 'c'), cpus = 1))$plots, c('box', 'forest'))
+  expect_identical(mi(alpha_ttest(x, 'g', meta, pairwise = TRUE, cpus = 1))$kind, c('alpha_ttest', 'alpha_test'))
+  expect_identical(mi(alpha_cor(x, 'age', meta, cpus = 1))$plots, 'scatter')
+  expect_identical(mi(alpha_lm(x, ~ age, meta, cpus = 1))$plots, 'scatter')
+  expect_identical(mi(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1))$plots, c('box', 'forest'))
+  expect_identical(mi(alpha_lm(x, ~ g + age, meta, cpus = 1))$plots, 'box')
+  # A history step with the arguments given.
+  h <- mi(alpha_kruskal(x, 'g', meta, pairwise = TRUE, p_adjust = 'BH', cpus = 1))$history
+  expect_identical(h[[length(h)]]$fn, 'alpha_kruskal')
+  expect_identical(h[[length(h)]]$args, list(groups = 'g', pairwise = TRUE, p_adjust = 'BH'))
+  expect_identical(h[[length(h)]]$omitted, c('x', 'data'))
 
   drawn <- function (x, ...) {
     v <- withVisible(plot(x, ...))
@@ -732,9 +754,15 @@
   expect_true(drawn(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1)))
   expect_true(drawn(alpha_lm(x, ~ age, meta, cpus = 1)))
   expect_true(drawn(alpha_cor(x, 'age', meta, cpus = 1)))
+  expect_true(drawn(r, type = 'box'))
+  expect_identical(withVisible(plot_forest(r, metric = 2))$value, r)
+  expect_identical(withVisible(plot_box(r, metric = 2))$value, r)
   expect_error(plot(r, metric = 'zzz'), '`metric` must be')
-  expect_error(plot(r, type = 'scatter'), '`type` must be')
-  expect_error(plot(alpha_kruskal(x, 'g', meta, cpus = 1), type = 'forest'), '`type` must be')
+  expect_error(plot(r, type = 'scatter'))
+  expect_error(plot_scatter(r), 'cannot draw')
+  expect_error(plot_forest(alpha_kruskal(x, 'g', meta, cpus = 1)), 'cannot draw')
+  expect_error(mieco:::plot_mieco_alpha_test(r, type = 'scatter'), '`type` must be')
+  expect_error(mieco:::plot_mieco_alpha_test(alpha_kruskal(x, 'g', meta, cpus = 1), type = 'forest'), '`type` must be')
   r0 <- r
   attr(r0, 'values') <- NULL
   expect_error(plot(r0), 'no `values` attribute')

@@ -129,7 +129,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame')} with
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("maaslin3", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{maaslin3_plots}) with
 a row per feature and covariate (every design column but the
 intercept), in the order of \code{counts}:
 \itemize{
@@ -171,7 +173,7 @@ present), \code{resid_sd} (the abundance model's residual standard
 deviation) and, with a random intercept, \code{random_sd} (the abundance
 model's random intercepts' standard deviation). \code{\link[=plot]{plot()}} draws volcano,
 MA, forest and rank plots of either model
-(\code{\link[=plot.mieco_maaslin3]{plot.mieco_maaslin3()}}).
+(\link{maaslin3_plots}).
 }
 \description{
 Tests each feature for association with the covariates of a model, twice

@@ -221,7 +221,8 @@
   expect_identical(runs$setting[[5]], 'zeros = mult')
   expect_identical(names(res), c('feature', 'covariate', 'run', 'parameter', 'setting', 'effect', 'p_adjusted', 'reject'))
   expect_identical(nrow(res), D * (4L + nz))
-  expect_identical(class(res), c('mieco_da_sensitivity', 'data.frame'))
+  expect_identical(class(res), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(res, 'kind'), c('da_sensitivity'))
   expect_identical(attr(res, 'method'), 'da_ttest')
   expect_identical(attr(res, 'effect_name'), 'diff')
 
@@ -328,9 +329,14 @@
   expect_identical(da_sens_plot_title(res), 'Sensitivity of Welch t-test')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(res)), list(value = res, visible = FALSE))
-  expect_silent(plot(res, 'traces'))
-  expect_silent(plot(res, 'traces', parameter = 'zeros'))
-  expect_silent(plot(res, 'tiles', parameter = 'zeros', n_features = 2))
+  expect_silent(plot(res, 'curve'))
+  expect_silent(plot(res, 'curve', parameter = 'zeros'))
+  expect_silent(plot(res, 'heatmap', parameter = 'zeros', n_features = 2))
+  # The two plots, by their functions.
+  expect_identical(get_mieco(res, 'plots'), c('heatmap', 'curve'))
+  expect_identical(withVisible(plot_heatmap(res)), list(value = res, visible = FALSE))
+  expect_identical(withVisible(plot_curve(res, parameter = 'zeros')), list(value = res, visible = FALSE))
+  expect_error(plot_volcano(res), 'which has plot_heatmap(), plot_curve().', fixed = TRUE)
   # Statistics in the subtitle, notes in the caption (grey): the texts the
   # plot draws with text() or mtext(), sorted by colour.
   heads <- function (x, ...) {
@@ -350,32 +356,39 @@
     }
     out
   }
-  # Tiles: the features with one decision counted in the subtitle; the
-  # colours and what is left out in the caption. Traces: notes only.
+  # Heatmap: the features with one decision counted in the subtitle; the
+  # colours and what is left out in the caption. Curves: notes only.
   h <- heads(res, n_features = 1)
   expect_true(any(grepl('^[0-9]+ of the [0-9]+ rejected in any run: the same decision in every run$', h$sub)))
   expect_true(any(grepl('^Red / blue: rejected, .*; top 1 of [0-9]+ shown; alpha = 0.05$', h$caption)))
   expect_true('Mine' %in% heads(res, sub = 'Mine')$sub)
-  h <- heads(res, 'traces')
+  h <- heads(res, 'curve')
   expect_true(any(grepl('^Filled: rejected; bold: the same decision in every run', h$caption)))
   expect_false(any(grepl('^Filled', h$sub)))
-  expect_error(plot(res, 'traces', parameter = 'scale_sd'), '`parameter` must be one of')
+  expect_error(plot(res, 'curve', parameter = 'scale_sd'), '`parameter` must be one of')
   expect_error(plot(res, parameter = 'nonesuch'), '`parameter` must be one of')
   expect_error(plot(res, n_features = 0), 'at least 1')
 
   r2 <- suppressWarnings(da_sensitivity(x, 'ancombc2', 'grp', meta, formula = ~ grp + age, pseudocounts = TRUE, cpus = 1))
   expect_silent(plot(r2))
-  expect_silent(plot(r2, 'traces', covariate = 'age'))
+  expect_silent(plot(r2, 'curve', covariate = 'age'))
   expect_error(plot(r2, covariate = '(Intercept)'), '`covariate` must be one of')
 
   r3 <- da_sensitivity(x, 'dirmult_ttest', 'grp', meta, n_draws = 8L, pseudocounts = c(0.2, 0.7), scale_sds = c(0, 1), crossed = TRUE, cpus = 1)
   expect_silent(plot(r3))
-  expect_silent(plot(r3, 'traces'))
-  expect_silent(plot(r3, 'traces', parameter = 'scale_sd'))
+  expect_silent(plot(r3, 'curve'))
+  expect_silent(plot(r3, 'curve', parameter = 'scale_sd'))
 
   r4 <- suppressWarnings(da_sensitivity(x, 'ancom', 'grp', meta, pseudocounts = TRUE, cpus = 1))
   expect_silent(plot(r4))
-  expect_error(plot(r4, 'traces'), 'gives none')
+  # ANCOM gives no effect sizes: the heatmap only.
+  expect_identical(get_mieco(r4, 'plots'), 'heatmap')
+  expect_error(
+    plot(r4, 'curve'),
+    'plot_curve() cannot draw a result of da_sensitivity(), which has plot_heatmap().',
+    fixed = TRUE, class = 'mieco_input_error' )
+  expect_error(plot_curve(r4), 'plot_curve() cannot draw', fixed = TRUE, class = 'mieco_input_error')
+  expect_error(plot_mieco_da_sensitivity(r4, type = 'curve'), 'gives none')
   expect_identical(da_sens_plot_title(r4), 'Sensitivity of Analysis of Composition of Microbiomes')
 
   # Results that lost their attributes: no runs; no covariate or effect
@@ -387,21 +400,21 @@
   attr(r5, 'covariate')   <- NULL
   attr(r5, 'effect_name') <- NULL
   expect_silent(plot(r5))
-  # No feature rejected in any run: the traces of the largest effects.
+  # No feature rejected in any run: the curves of the largest effects.
   r6 <- da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = 1, pseudocounts = 2, alpha = 1e-9, cpus = 1)
   expect_false(any(r6$reject))
   expect_silent(plot(r6))
-  expect_silent(plot(r6, 'traces'))
-  # Rejected in other runs but not the base: their traces.
+  expect_silent(plot(r6, 'curve'))
+  # Rejected in other runs but not the base: their curves.
   r7 <- da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = 100, pseudocounts = 0.5, alpha = 1e-3, cpus = 1)
   expect_true(!any(r7$reject[r7$run == 0L]) && any(r7$reject))
-  expect_silent(plot(r7, 'traces'))
+  expect_silent(plot(r7, 'curve'))
   # Fewer features shown than rejected; only zero replacements varied; no
   # log base (LEfSe's LDA scores).
   expect_silent(plot(res, n_features = 1))
-  expect_silent(plot(res, 'traces', n_features = 1))
-  expect_silent(plot(da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = 1, zeros = c('mult', 'czm'), cpus = 1), 'traces'))
-  expect_silent(plot(da_sensitivity(x, 'lefse', 'grp', meta, n_bootstraps = 5L, seed = 4L, zeros = 'mult', cpus = 1), 'traces'))
+  expect_silent(plot(res, 'curve', n_features = 1))
+  expect_silent(plot(da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = 1, zeros = c('mult', 'czm'), cpus = 1), 'curve'))
+  expect_silent(plot(da_sensitivity(x, 'lefse', 'grp', meta, n_bootstraps = 5L, seed = 4L, zeros = 'mult', cpus = 1), 'curve'))
   grDevices::dev.off()
 
   # Warnings of the other runs are collected and given once, after the

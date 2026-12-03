@@ -174,6 +174,7 @@
 lda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
     pseudocount = NULL, prior = NULL, n_axes = NULL, cpus = n_cpus() ) {
+  mieco_begin('lda')
 
   if (missing(groups)) groups <- NULL
 
@@ -257,7 +258,8 @@ lda <- function (
     scaling = scaling,
     means   = fit$means,
     prior   = prior,
-    groups  = grp )
+    groups  = grp,
+    stamp_norm = NORM_NAMES[[norm + 1L]] )
 }
 
 

@@ -3,8 +3,6 @@
 \name{mpd_ses}
 \alias{mpd_ses}
 \alias{mntd_ses}
-\alias{plot.mieco_mpd_ses}
-\alias{plot.mieco_mntd_ses}
 \title{Net Relatedness and Nearest Taxon Indices (SES of MPD and MNTD)}
 \usage{
 mpd_ses(
@@ -32,10 +30,6 @@ mntd_ses(
   seed = 0L,
   cpus = n_cpus()
 )
-
-\method{plot}{mieco_mpd_ses}(x, groups = NULL, ...)
-
-\method{plot}{mieco_mntd_ses}(x, groups = NULL, ...)
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
@@ -89,18 +83,11 @@ gives identical results, for any number of \code{cpus}. Default: \code{0}}
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
-
-\item{x}{A result of \code{mpd_ses()} or \code{mntd_ses()}.}
-
-\item{groups}{For \code{plot()}: optional groups of the samples (one value
-per row of \code{x}), which split and colour the dot chart.}
-
-\item{...}{For \code{plot()}: graphical parameters for
-\code{\link[graphics:dotchart]{graphics::dotchart()}}, such as \code{main}, \code{xlab} or \code{cex}.}
 }
 \value{
-A data frame with one row per sample, of class
-\code{"mieco_mpd_ses"} (\code{"mieco_mntd_ses"}), with columns:
+A data frame with one row per sample, a mieco result (see
+\link{mieco}) of kind \code{mpd_ses} (\code{mntd_ses}) that \code{\link[=plot_dotchart]{plot_dotchart()}} draws (see
+"Plots" below), with columns:
 \itemize{
 \item \code{sample}: The sample's name.
 \item \code{n_taxa}: Its number of taxa (non-zero values).
@@ -223,6 +210,21 @@ never ends; mieco warns and uses the observed table.
 picante calls these \code{ses.mpd()} and \code{ses.mntd()}; there are no
 functions named \code{nri()} or \code{nti()}.
 }
+\section{Plots}{
+
+\code{plot()} of a result draws \code{\link[=plot_dotchart]{plot_dotchart()}}: a dot chart of each sample's
+NRI (NTI), sorted, with dashed lines at \eqn{\pm 1.96}; samples with a
+\code{p_value} below 0.05 or above 0.95 are filled and highlighted. The title
+is the result's (see \link{mieco}); the caption names the null model. Given
+to \code{plot()} or to \code{\link[=plot_dotchart]{plot_dotchart()}}, after \code{x}:
+\itemize{
+\item \code{groups}: optional groups of the samples (one value per row of \code{x}),
+which split and colour the dot chart.
+\item \code{...}: graphical parameters for \code{\link[graphics:dotchart]{graphics::dotchart()}}, such as
+\code{main}, \code{xlab} or \code{cex}.
+}
+}
+
 \section{Input Types}{
 
 
@@ -289,7 +291,7 @@ Bioinformatics} (WABI 2012), LNCS 7534, 30-43.
 \doi{10.1007/978-3-642-33122-0_3}
 }
 \seealso{
-\code{\link[=mpd]{mpd()}}, \code{\link[=mntd]{mntd()}}; \code{\link[=faith]{faith()}}.
+\code{\link[=mpd]{mpd()}}, \code{\link[=mntd]{mntd()}}; \code{\link[=faith]{faith()}}; \link{mieco_plots}.
 
 Other Phylogenetic metrics:
 \code{\link[=beta_mpd]{beta_mpd()}},

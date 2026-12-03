@@ -83,18 +83,18 @@ exception: it is historical and uses the survey's own numbering.
 | 40 | [x] `decontam()`, `decontam_not()` (5f01091) | [decontam.md](decontam.md) | port (decontam, Artistic-2.0: keep its notices) | Rising demand (3,160 citations, 478 → 751 a year; 1,617 mentions) and the Fierer et al. (2025) low-biomass guidelines; a small port of per-feature two-sample scores. |
 | 41 | [x] `lefse()` (joins `da_test()`) (18c8d9d) | [lefse.md](lefse.md) | port (LEfSe, MIT; lefser Artistic-2.0) | By far the most used DA method (19,755 mentions, 8.9× MaAsLin2); its rank tests and LDA exist in mieco; medium effort. Its weak FDR (Nearing 2022) is documented, pointing to `da_sensitivity()`. |
 | 42 | [x] `dirmult_lm()` (6fd2b9e) | [dirmult_lm.md](dirmult_lm.md) | port (ALDEx3, MIT) | Extends `dirmult_ttest()` beyond two groups with covariates and load-informed scale priors; low-to-moderate effort; ALDEx2 is widely used (1,178 mentions), ALDEx3 is new. |
-| 43 | [x] `abundance_plot()` (5c9a25f) | [abundance_heatmap.md](abundance_heatmap.md) | formula + mieco's own code (pheatmap, phyloseq, microViz output-only) | The second most common microbiome figure (23,251 microbiome papers 2022–26 mention heatmaps of relative abundance); reuses mieco's distances, clustering, barplot kernels and heatmap code. Its median, max and prevalence ranks use item 61's kernel (whichever lands first writes it; this item wrote `C_feature_prevalence()`, src/feature_prevalence.c). |
+| 43 | [x] `plot_abundance()` (5c9a25f) | [abundance_heatmap.md](abundance_heatmap.md) | formula + mieco's own code (pheatmap, phyloseq, microViz output-only) | The second most common microbiome figure (23,251 microbiome papers 2022–26 mention heatmaps of relative abundance); reuses mieco's distances, clustering, barplot kernels and heatmap code. Its median, max and prevalence ranks use item 61's kernel (whichever lands first writes it; this item wrote `C_feature_prevalence()`, src/feature_prevalence.c). |
 | 44 | [x] Biplot scalings (`plot(ord, scaling = )`) with links (811adb2) | [biplot_scaling.md](biplot_scaling.md) | formula | Low effort; the compositional biplot Gloor (2017) recommends; Aitchison & Greenacre 2002 has 830 citations. |
 | 45 | [x] `valencia()` (582e456) | [community_typing.md](community_typing.md) | port (VALENCIA, MIT) | Low effort; the standard vaginal community-state-type classifier, rising (499 citations, 121 in 2026). |
 | 46 | [x] Rank plots and `plot()` of `log_ratio()` / `balance()` results (Qurro-style), `log_ratio_features()` (32f2e17) | [log_ratio_plots.md](log_ratio_plots.md) | port (Qurro, BSD) | Low effort on ported code; turns DA effects and loadings into interpretable log ratios (reference frames: 668 citations). Uses item 44's `scaling` and `links`. |
-| 47 | [x] `composition_plot()` (68b12bd) | [composition_barplot.md](composition_barplot.md) | port (microshades idea, MIT) | Low effort; stacked bars are in nearly every paper (though not a compositional analysis); a better-ordered version of a ubiquitous figure. |
+| 47 | [x] `plot_composition()` (68b12bd) | [composition_barplot.md](composition_barplot.md) | port (microshades idea, MIT) | Low effort; stacked bars are in nearly every paper (though not a compositional analysis); a better-ordered version of a ubiquitous figure. |
 | 48 | [x] `alpha_test()` wrapper (+ `ALPHA_TESTS`, `list_alpha_tests()`, `match_alpha_test()`); `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()` (with `(1 \| subject)`), `alpha_cor()` (810c57a) | [alpha_test.md](alpha_test.md) | formula + derived (on the `da_*` kernels and `linda()`'s mixed model) | The most common statistics in microbiome papers (alpha diversity with Wilcoxon 15,920, Kruskal-Wallis 12,841, mixed models 2,852 mentions); medium-to-high effort for the mixed-model contrasts; lets rbiom drop emmeans and lme4 for alpha diversity. |
 | 49 | [x] `maaslin3()` (7bd94a3) (scope approved by the user, 2026-11-20) | [maaslin3.md](maaslin3.md) | port (maaslin3, MIT) | The highest-uptake DA family (MaAsLin2 2,850 citations; MaAsLin3 rising steeply); moderate effort; widens mieco into general per-feature regression, as a one-stop shop needs. |
 | 50 | [x] `indicator_species()` (9737ada) (IndVal.g, r.g; multilevel pattern analysis) | [indicator_species.md](indicator_species.md) | **clean room** (indicspecies GPL) | Solid demand (Dufrêne & Legendre 2,642 and De Cáceres & Legendre 2,494 citations; 1,487 mentions); reuses mieco's permutation machinery and `strata`; the formulas and permutation statistic are pinned down from outputs. |
 | 51 | [x] `neutral_model()` (0490b63) (Sloan's neutral community model) | [neutral_model.md](neutral_model.md) | port (neufit, BSD-2) + formula | Widely used (Sloan 2006: 1,470 citations; 531 mentions) with no standard documented package; a 1-D least-squares fit in base R plus one small C pass; low-to-medium effort. |
 | 52 | [x] `beta_partition()`, `beta_partition_multi()` and turnover / nestedness beta metrics (8d5eb46) | [beta_partition.md](beta_partition.md) | formula + port (abdiv, MIT); clean room (betapart GPL) for multiple-site | Heavily cited (Baselga 2010: 2,447; betapart 1,623); short published formulas on the existing beta kernels; low-to-medium effort. |
 | 53 | [x] `mmuphin()`, `combat()` (442ed7c) (phase 1 of batch correction) | [batch_correction.md](batch_correction.md) | port (MMUPHin, MIT; sva, Artistic-2.0) | Multi-study pooling needs batch correction (490 mentions; MMUPHin 192 citations, rising); a deterministic MIT port with ComBat's empirical-Bayes core; low-to-medium effort. Its DA meta-analysis waits for item 49. |
-| 54 | [x] `ternary_plot()` (`468d309`) | [ternary_plot.md](ternary_plot.md) | clean room (ggtern, Ternary GPL) | The most used classic CoDa display (331 microbiome papers 2022–26); low-to-medium effort. |
+| 54 | [x] `plot_ternary()` (`468d309`) | [plot_ternary.md](plot_ternary.md) | clean room (ggtern, Ternary GPL) | The most used classic CoDa display (331 microbiome papers 2022–26); low-to-medium effort. |
 | 55 | [x] `replace_zeros_czm()`, `replace_zeros_gbm()`, `replace_zeros_sq()`, `replace_zeros_bl()` (54fb100) | [zero_replacement.md](zero_replacement.md) | **clean room** (zCompositions GPL; the defining paper is closed access, so formulas are confirmed from outputs) | Simple once the formulas are pinned down; `cmultRepl()`'s GBM is the field's default. |
 | 56 | [x] `first_differences()`, `first_distances()`, `volatility()`, then `nmit()` (phases 1 and 2) (b701ec5) | [longitudinal.md](longitudinal.md) | port (q2-longitudinal, BSD-3) | q2-longitudinal (244 citations) has no R equivalent; phase 1 is pair bookkeeping on existing inputs, low effort; `nmit()` reuses item 39's correlation kernels and `permanova()`. |
 | 57 | [x] `principal_response_curves()` (`e4ce79a`) | [principal_response_curves.md](principal_response_curves.md) | derived (partial `rda()`) | Experiments over time; low effort. |
@@ -108,7 +108,7 @@ exception: it is historical and uses the survey's own numbering.
 | 65 | [x] `spiec_easi_mb()`, `spiec_easi_glasso()` (32506b5) | [spiec_easi.md](spiec_easi.md) | clean room (SpiecEasi GPL) | High demand (1,335 citations 2022–26) but medium-to-high effort: graphical lasso and StARS selection. |
 | 66 | [x] `dmm()` (`54bb93c`) | [community_typing.md](community_typing.md) | clean room (DirichletMultinomial LGPL; mothur GPL) | Medium effort (EM with model selection); steady use (506 citations 2022–26). |
 | 67 | [x] `shared_features()`, with Venn and UpSet plots (0128a6d) | [shared_features.md](shared_features.md) | formula (layout ideas from UpSetR and ComplexUpset, MIT, and UpSetPlot, BSD-3) | Venn diagrams of shared features are in 20,134 microbiome papers 2022–26 and UpSet plots in 1,936; the counting is a by-product of item 61's kernel, and the Venn layout exists (`varpart()`'s). |
-| 68 | [x] Ellipses, hulls and spiders on ordination plots (`plot(ord, ellipses =, hulls =, spiders =)`) (557cb71) | [ord_ellipses.md](ord_ellipses.md) | formula (vegan and car GPL, output-only; ggplot2's ellipse says it was adapted from car) | On most published ordinations (5,760 microbiome papers mention ellipses with PCoA, NMDS or PCA); R only, over `ternary_plot()`'s ellipse helper (item 54). |
+| 68 | [x] Ellipses, hulls and spiders on ordination plots (`plot(ord, ellipses =, hulls =, spiders =)`) (557cb71) | [ord_ellipses.md](ord_ellipses.md) | formula (vegan and car GPL, output-only; ggplot2's ellipse says it was adapted from car) | On most published ordinations (5,760 microbiome papers mention ellipses with PCoA, NMDS or PCA); R only, over `plot_ternary()`'s ellipse helper (item 54). |
 | 69 | [x] `mantel_regression()` (MRM) (d496ac7) | [mantel_regression.md](mantel_regression.md) | clean room | Simple algebra; biogeography. |
 | 70 | [x] `diffusion_map()` (e652583) | [diffusion_map.md](diffusion_map.md) | port (pydiffmap MIT / scanpy BSD-3) | Growing use; uses neighbour and eigensolver code mieco already has. |
 | 71 | [x] `maaslin2()` (joins `da_test()`; phase 1: the linear model) (47e4c17; `'css'`/`'tmm'` wired to item 76's code afterwards) | [maaslin2.md](maaslin2.md) | port (Maaslin2, MIT) on `maaslin3()`'s code | The most cited DA paper (2,656 citations, 2,327 mentions); cheap on item 49's code. Not compositional, which the docs say, as `lefse()`'s do. CSS and TMM wait for item 76. |
@@ -132,7 +132,7 @@ exception: it is historical and uses the survey's own numbering.
 | 89 | [x] `hill_extrapolation(incidence = TRUE)`, `hill_standardize(incidence = TRUE)` (ee897dd) | [hill_incidence.md](hill_incidence.md) | clean room (iNEXT GPL) | Item 64's code with two constants changed: gamma diversity of a site or arm at equal sample counts or coverage. Modest uptake (iNEXT with incidence data: 43 mentions). |
 | 90 | [x] `nodf()`, `weighted_nodf()`, `nodf_test()` (d7c7cdb9) | [nestedness.md](nestedness.md) | port (FALCON and nestedness_calculator, MIT) + clean room null models | How microbiome papers, the EMP among them, test nestedness; only co-occurring pairs, on threaded null draws. Low uptake (279 mentions). Moves item 72's swaps into `src/null_models.c`. |
 | 91 | [x] `hill_phylo()`, `shannon_phylo()`, `bwpd()`; Rao's Q as aliases of `weighted_mpd()` (1385e1e1) | [phylo_hill.md](phylo_hill.md) | formula + port (scikit-bio's `phydiv`, BSD-3) | The abundance-weighted generalisations of Faith's PD; short formulas in the alpha C switch; modest uptake (47 mentions). After item 81, because two of them depend on the root. |
-| 92 | [x] `tree_plot()`, with the LEfSe cladogram (phased: `lefse(taxonomy =)`, then the rectangular drawer, then the circular cladogram) (c729828c; all three phases, plus slanted, dendrogram, radial and unrooted types) | [tree_plot.md](tree_plot.md) | first principles (ape GPL) + port (LEfSe's cladogram, MIT) | High effort (a base-R tree drawer); shows `rpca_phylo()` clade loadings and `philr()` balances on the tree. Rescored 2026-11-28 for the LEfSe cladogram, which is in 5,115 microbiome papers 2022–26 (about a quarter of LEfSe papers); phase 1 alone lets `lefse()` run over every rank at once. Item 102 reuses its tree walk. |
+| 92 | [x] `plot_tree()`, with the LEfSe cladogram (phased: `lefse(taxonomy =)`, then the rectangular drawer, then the circular cladogram) (c729828c; all three phases, plus slanted, dendrogram, radial and unrooted types) | [plot_tree.md](plot_tree.md) | first principles (ape GPL) + port (LEfSe's cladogram, MIT) | High effort (a base-R tree drawer); shows `rpca_phylo()` clade loadings and `philr()` balances on the tree. Rescored 2026-11-28 for the LEfSe cladogram, which is in 5,115 microbiome papers 2022–26 (about a quarter of LEfSe papers); phase 1 alone lets `lefse()` run over every rank at once. Item 102 reuses its tree walk. |
 | 93 | [x] `edger()` (quasi-likelihood F-test; joins `da_test()`) (c44d7432) | [edger.md](edger.md) | clean room (edgeR GPL) | The second most mentioned count model after DESeq2 (2,790 mentions), but its FDR is inflated in benchmarks; two pieces have no published spec and must be matched from outputs. After items 76, 84 and 87; shares edgeR's dispersion code with item 99 (whichever lands first writes it). |
 | 94 | [x] `metagenomeseq()` (fitFeatureModel), `metagenomeseq_zig()` (fitZig) (cc5aec07) | [metagenomeseq.md](metagenomeseq.md) | port (metagenomeSeq, Artistic-2.0) + clean room (limma's empirical Bayes) | Moderate demand (816 mentions; Paulson 2013: 1,104 citations); the docs must warn on fitZig's FDR. After items 76 (CSS) and 101 (`src/ebayes.c`). |
 | 95 | [x] `diablo()`, `diablo_tune()`, `predict()` (DIABLO; planned as `block_splsda()`) (2551eb20) | [diablo.md](diablo.md) | clean room (mixOmics AGPL-3; no permissive SGCCA exists) | The standard supervised multi-omics integration (Singh 2019: 1,003 citations, rising); its tuning refits over every keepX, fold and repeat. Needs item 85. |
@@ -183,18 +183,18 @@ changes.
 | 40 | `decontam()` | 4 | 1 | 3 | |
 | 41 | `lefse()` | 5 | 3 | 2 | |
 | 42 | `dirmult_lm()` | 4 | 2 | 2 | |
-| 43 | `abundance_plot()` | 5 | 2 | 3 | |
+| 43 | `plot_abundance()` | 5 | 2 | 3 | |
 | 44 | biplot scalings | 3 | 1 | 2 | |
 | 45 | `valencia()` | 3 | 1 | 2 | |
 | 46 | log-ratio plots | 3 | 1 | 2 | 44 |
-| 47 | `composition_plot()` | 3 | 1 | 2 | |
+| 47 | `plot_composition()` | 3 | 1 | 2 | |
 | 48 | `alpha_test()` | 5 | 4 | 1 | 37 |
 | 49 | `maaslin3()` | 4 | 3 | 1 | |
 | 50 | `indicator_species()` | 4 | 3 | 1 | |
 | 51 | `neutral_model()` | 3 | 2 | 1 | |
 | 52 | `beta_partition()` | 3 | 2 | 1 | |
 | 53 | batch correction, phase 1 | 3 | 2 | 1 | |
-| 54 | `ternary_plot()` | 3 | 2 | 1 | |
+| 54 | `plot_ternary()` | 3 | 2 | 1 | |
 | 55 | Bayesian zero replacements | 3 | 2 | 1 | |
 | 56 | longitudinal, phases 1–2 | 2 | 1 | 1 | 39 |
 | 57 | `principal_response_curves()` | 2 | 1 | 1 | |
@@ -232,7 +232,7 @@ changes.
 | 89 | `hill_extrapolation(incidence =)` | 2 | 2 | 0 | 64 (done) |
 | 90 | `nodf()` and its test | 2 | 2 | 0 | 72 (done) |
 | 91 | `hill_phylo()`, `shannon_phylo()`, `bwpd()` | 2 | 2 | 0 | 81 |
-| 92 | `tree_plot()` | 4 | 5 | −1 | (rescored 2026-11-28: LEfSe cladogram added; was 2 / 4) |
+| 92 | `plot_tree()` | 4 | 5 | −1 | (rescored 2026-11-28: LEfSe cladogram added; was 2 / 4) |
 | 93 | `edger()` | 4 | 5 | −1 | 76, 84, 87 (shares code with 99; effort 4 if 99 lands first) |
 | 94 | `metagenomeseq()`, `metagenomeseq_zig()` | 3 | 4 | −1 | 76, 87 |
 | 95 | `block_splsda()` | 3 | 4 | −1 | 85 |
@@ -366,7 +366,7 @@ open items were renumbered the same day (see "Renumbering map
 - power analysis;
 - DIABLO (`block_splsda()`).
 
-`tree_plot()` (item 92) gained the LEfSe cladogram and was rescored.
+`plot_tree()` (item 92) gained the LEfSe cladogram and was rescored.
 Demand and effort were scored as above, with numbers retrieved
 2026-11-28 (each plan gives its queries). DECIPHER's tools (alignment,
 IDTAXA, chimeras, clustering) fall under the exclusions below (sequence

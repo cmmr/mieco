@@ -182,7 +182,7 @@
   rm1 <- maaslin2(tb$x, ~ grp + age + (1 | id), tb$meta, cpus = 1L)
   for (cp in c(2L, 4L))
     expect_identical(maaslin2(tb$x, ~ grp + age + (1 | id), tb$meta, cpus = cp), rm1, info = cp)
-  expect_identical(maaslin2(t(tb$x), fm, tb$meta, margin = 2L, cpus = 2L), r1)
+  expect_identical(no_mieco(maaslin2(t(tb$x), fm, tb$meta, margin = 2L, cpus = 2L)), no_mieco(r1))
   xd <- tb$x; storage.mode(xd) <- 'double'
   expect_identical(maaslin2(xd, fm, tb$meta, cpus = 1L), r1)
   if (requireNamespace('Matrix', quietly = TRUE))
@@ -231,7 +231,8 @@
   x  <- tb$x
   pm <- tb$meta
   r  <- maaslin2(x, ~ trt + age, pm, term = 'trt', cpus = 1L)
-  expect_identical(class(r), c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r, 'kind'), c('maaslin2', 'da', 'features'))
   expect_identical(names(r), c(
     'feature', 'covariate', 'coef', 'se', 'dof', 'n', 'n_nonzero', 'p_value',
     'p_adjusted', 'reject', 'flag' ))
@@ -252,6 +253,7 @@
   expect_true(all(r$reject == (!is.na(r$p_adjusted) & r$p_adjusted <= 0.05)))
   expect_equal(r$p_value, 2 * stats::pt(-abs(r$coef / r$se), r$dof))
   expect_null(attr(r, 'display'))
+  expect_true(is.list(attr(r, '.mieco')))
   expect_true(any(grepl('MaAsLin 2', utils::capture.output(print(r)))))
   expect_identical(attr(rm1, 'random'), 'id')
   expect_identical(deparse(attr(rm1, 'formula')), '~grp + age + (1 | id)')

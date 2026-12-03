@@ -129,9 +129,8 @@
 #'   as \eqn{\sum pq / (\sum p^2 + \sum q^2 - \sum pq)}, which equals
 #'   Valencia.py's form to rounding.
 #'
-#' @return A data frame of class
-#'   `c("mieco_valencia", "mieco_types", "data.frame")`, one row per
-#'   sample (see [mieco_types]), with columns:
+#' @return A data frame, a mieco result of kinds `valencia` and `types`
+#'   (see [mieco_types]), one row per sample, with columns:
 #'   * `sample`: the sample's name.
 #'   * `type`: its sub-CST, a factor whose levels are the centroids' names
 #'     (`"I-A"` to `"V"`), in the centroids' order.
@@ -154,8 +153,10 @@
 #'   * `method`: `"valencia"`.
 #'
 #'   There is no `selection`: the number of types is fixed by the
-#'   centroids. `plot()` draws the centroids' profiles or the scores (see
-#'   [plot.mieco_types()]); its title is "VALENCIA Community State Types".
+#'   centroids. `plot()` draws the centroids' profiles ([plot_bar()]);
+#'   [plot_box()] draws the samples' scores by sub-CST, when a sample
+#'   has one (see [types_plots]). Its title is "VALENCIA Community State
+#'   Types".
 #'
 #' @section Same names in other packages:
 #' None known.
@@ -175,7 +176,7 @@
 #' Sciences*, 108, 4680-4687. \doi{10.1073/pnas.1002611107}
 #'
 #' @family community types
-#' @seealso [valencia_centroids], [mieco_types], [plot.mieco_types()]
+#' @seealso [valencia_centroids], [mieco_types], [types_plots]
 #' @export
 #' @examples
 #'     # Read counts of four samples, with VALENCIA's taxon names.
@@ -191,10 +192,11 @@
 #'     vl
 #'     attr(vl, 'scores')
 #'
-#'     plot(vl, 'scores')
+#'     plot(vl, 'box')
 valencia <- function (
     counts, centroids = valencia_centroids, totals = NULL, margin = 1L,
     cpus = n_cpus() ) {
+  mieco_begin('valencia')
 
   if (missing(centroids))
     centroids <- getExportedValue('mieco', 'valencia_centroids')

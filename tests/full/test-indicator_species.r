@@ -160,7 +160,7 @@
     for (cpus in 2:max_cpus)
       expect_identical(indicator_species(y, yg, index = index, permutations = 299, seed = 3, cpus = cpus), r1, info = index)
     expect_identical(indicator_species(y, yg, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
-    expect_identical(indicator_species(t(y), yg, margin = 2L, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
+    expect_identical(no_mieco(indicator_species(t(y), yg, margin = 2L, index = index, permutations = 299, seed = 3, cpus = 1L)), no_mieco(r1))
     expect_identical(indicator_species(Matrix::Matrix(y, sparse = TRUE), yg, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
     expect_identical(indicator_species(slam::as.simple_triplet_matrix(y), yg, index = index, permutations = 299, seed = 3, cpus = 1L), r1)
   }
@@ -187,7 +187,7 @@
 
   meta <- data.frame(g = yg, b = rep(1:3, 20), row.names = rownames(y))
   r4   <- indicator_species(y, 'g', meta, strata = 'b', permutations = 99, cpus = 1L)
-  expect_identical(r4, indicator_species(y, yg, strata = rep(1:3, 20), permutations = 99, cpus = 1L))
+  expect_identical(no_mieco(r4), no_mieco(indicator_species(y, yg, strata = rep(1:3, 20), permutations = 99, cpus = 1L)))
   expect_identical(attr(r4, 'permutation'), 'within strata')
   expect_identical(r4, indicator_species(y, 'g', meta[60:1, ], strata = 'b', permutations = 99, cpus = 1L))
 
@@ -208,7 +208,7 @@
   cb <- c('q+p', 'r', 's+r+q')
   r5 <- indicator_species(y, yg, combinations = cb, permutations = 0, cpus = 1L)
   expect_identical(attr(r5, 'combinations'), c(r = 3L, 'p+q' = 5L, 'q+r+s' = 14L))
-  expect_identical(r5, indicator_species(y, yg, combinations = c(14, 5, 3, 5), permutations = 0, cpus = 1L))
+  expect_identical(no_mieco(r5), no_mieco(indicator_species(y, yg, combinations = c(14, 5, 3, 5), permutations = 0, cpus = 1L)))
   expect_identical(
     attr(indicator_species(y, yg, combinations = cb, max_order = 2, permutations = 0, cpus = 1L), 'combinations'),
     c(r = 3L, 'p+q' = 5L) )
@@ -315,13 +315,14 @@
 
   # Attributes, printing, the plot. ====
 
-  expect_inherits(r1, c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_true(is_mieco(r1, 'indicator_species') && is.data.frame(r1))
+  expect_identical(get_mieco(r1, 'kind'), c('indicator_species', 'da', 'features'))
   expect_identical(names(r1), c('feature', 'combination', 'combination_id', 'n_groups', 'stat',
                                 'a', 'b', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(
     names(attributes(r1)),
     c('names', 'row.names', 'class', 'method', 'index', 'groups', 'combinations',
-      'alpha', 'p_adjust', 'n_perm', 'permutation', 'means', 'n_samples') )
+      'alpha', 'p_adjust', 'n_perm', 'permutation', 'means', 'n_samples', '.mieco') )
   expect_identical(attr(r1, 'method'), 'indicator_species')
   expect_identical(attr(r1, 'p_adjust'), 'BH')
   expect_identical(attr(r1, 'permutation'), 'free')

@@ -122,7 +122,9 @@ errors from looking significant (ANCOMBC's \code{s0_perc}). Between 0
 and 1; \code{0} turns it off. Default: \code{0.05}.}
 }
 \value{
-A data frame of class \code{c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')}, one
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("ancombc", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{ancombc_plots}), one
 row per feature and covariate (the covariates of the first feature,
 then those of the second, and so on), with columns:
 \itemize{
@@ -177,7 +179,7 @@ of each factor).
 squares estimate (\code{delta_wls}) and that estimate's variance
 (\code{var_delta}); \code{n_iters}: the EM iterations run per covariate.
 \item Per feature (named by feature), for the effect and MA plots
-(\code{\link[=plot.mieco_ancombc]{plot.mieco_ancombc()}}): \code{resid_sd}, the residual standard
+(\link{ancombc_plots}): \code{resid_sd}, the residual standard
 deviation of the fit behind the variances, \eqn{\sqrt{\mathrm{RSS}
     / (n_{obs} - \mathrm{rank})}} over the feature's observed samples
 (ANCOM-BC: the initial fit, about each sample's estimated sampling

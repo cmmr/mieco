@@ -46,6 +46,10 @@ Attributes:
 features have no names.
 \item \code{pseudocount}: the pseudocount used (\code{0} for none).
 }
+
+Its class is \code{c("mieco", "matrix", "array")} (it prints as a plain
+matrix), and \code{attr(x, ".mieco")$norm} records \code{"alr"} after what
+\code{counts} recorded: see \link{mieco_norm}.
 }
 \description{
 The log of every feature's abundance relative to one chosen feature, the

@@ -106,7 +106,12 @@ expect_true(all(names(which(E$cases[['rfe-rs3']]$rfe$ranking == 1L)) %in% fv3$fe
 #--------------------------------------------------
 fv <- feature_volatility(cnt, 'subject', 'state', 'group', data = meta, n_features = 8,
                          rfe = FALSE, cpus = 1L)
-expect_inherits(fv, 'mieco_feature_volatility')
+expect_identical(class(fv), 'mieco')
+expect_identical(attr(fv, '.mieco')$kind, 'feature_volatility')
+expect_identical(attr(fv, '.mieco')$fn, 'feature_volatility')
+expect_identical(attr(fv, '.mieco')$plots, 'volatility')
+expect_identical(attr(fv, '.mieco')$history[[1]]$args$n_features, 8)
+expect_identical(attr(fv, '.mieco')$norm, 'percent')
 expect_identical(names(fv), c('features', 'means', 'abundances', 'samples', 'predictions', 'performance', 'rfe', 'forest'))
 expect_null(fv$rfe)
 expect_identical(names(fv$features), c(
@@ -117,7 +122,7 @@ expect_identical(attr(fv, 'method'), 'feature_volatility')
 expect_identical(attr(fv, 'conf_level'), 0.95)
 expect_identical(attr(fv, 'n_bootstraps'), 1000L)
 expect_identical(attr(fv, 'test_size'), 0.2)
-expect_inherits(fv$forest, 'mieco_random_forest')
+expect_true(is_mieco(fv$forest, 'random_forest') && is_mieco(fv$forest, 'model'))
 expect_identical(attr(fv$forest, 'n_trees'), 100L)
 expect_identical(attr(fv$forest, 'n_folds'), 0L)
 expect_null(fv$forest$holdout)
@@ -201,9 +206,9 @@ for (row in c(1L, 7L, 34L, 80L)) {
 }
 
 # Display.
-expect_identical(attr(fv, 'display')$title, 'Feature Volatility')
-expect_identical(attr(fv, 'display')$xlab, 'state')
-expect_identical(attr(fv, 'display')$legend, 'group')
+expect_identical(attr(fv, '.mieco')$title, 'Feature Volatility')
+expect_identical(attr(fv, '.mieco')$xlab, 'state')
+expect_identical(attr(fv, '.mieco')$legend, 'group')
 
 
 
@@ -226,7 +231,9 @@ expect_false(is.unsorted(-fp$forest$importance$permutation))
 # give identical results.
 ft <- feature_volatility(t(cnt), 'subject', 'state', 'group', data = meta, margin = 2L,
                          n_features = 8, rfe = FALSE, cpus = 1L)
-expect_identical(ft, fv)
+# Without the results' (and their forests') records of how they were made.
+no_mieco2 <- function (x) { x <- no_mieco(x); x$forest <- no_mieco(x$forest); x }
+expect_identical(no_mieco2(ft), no_mieco2(fv))
 st <- structure(
   list(i = row(cnt)[cnt > 0], j = col(cnt)[cnt > 0], v = as.double(cnt[cnt > 0]),
        nrow = nrow(cnt), ncol = ncol(cnt), dimnames = dimnames(cnt)),
@@ -245,7 +252,7 @@ o <- match(fd$features$feature, fm$features$feature)
 expect_equal(fm$abundances[, o], fd$abundances, tolerance = 1e-15)
 fm2 <- feature_volatility(Matrix::Matrix(t(cnt), sparse = TRUE), 'subject', 'state', 'group', data = meta,
                           margin = 2L, n_features = 25, rfe = FALSE, cpus = 2L)
-expect_identical(fm2, fm)
+expect_identical(no_mieco2(fm2), no_mieco2(fm))
 
 # Another seed: another split.
 f7 <- feature_volatility(cnt, 'subject', 'state', 'group', data = meta, n_features = 8, seed = 7L, rfe = FALSE, cpus = 1L)
@@ -268,14 +275,14 @@ expect_identical(f0$forest$predictions$sample, rownames(cnt))
 expect_identical(names(f0$samples), c('sample', 'subject', 'group', 'state', 'set'))
 expect_identical(levels(f0$samples$group), 'all')
 expect_identical(levels(f0$means$group), 'all')
-expect_null(attr(f0, 'display')$legend)
+expect_null(attr(f0, '.mieco')$legend)
 
 # n_features larger than the table; no subjects; states and groups as vectors.
 f1 <- feature_volatility(cnt, states = meta$state, groups = meta$group, n_features = 1000,
                          n_trees = 20, rfe = FALSE, cpus = 1L)
 expect_identical(nrow(f1$features), 25L)
 expect_identical(names(f1$samples), c('sample', 'group', 'state', 'set'))
-expect_null(attr(f1, 'display')$xlab)
+expect_null(attr(f1, '.mieco')$xlab)
 
 # Unnamed samples and features.
 cu <- unname(cnt)

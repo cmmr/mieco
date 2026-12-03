@@ -3,8 +3,8 @@
 
 
 # The shared result of mieco's permutation tests on a distance matrix
-# (mrpp(), anosim(), mantel(), permdisp()): a list of class
-# c(<method>, "mieco_test").
+# (mrpp(), anosim(), mantel(), permdisp()): a mieco list of
+# kinds c(<method>, "test").
 #
 # Core fields, first and in this order:
 #   statistic  Named numeric, e.g. c(delta = 0.412).
@@ -23,37 +23,41 @@
 #   <name>_perm  The permuted statistics, named after `statistic`, in
 #                lower case (delta_perm, r_perm, f_perm), as permanova()'s
 #                f_perm.
-#   title        The test's name, printed as the heading.
+#   .mieco       kind c(<method>, 'test'); `title`, the test's name, printed
+#                as the heading; `plots`, without "null" when there are no
+#                permutations to draw.
 #
-# The class names start with "mieco_": vegan registers S3 methods for
-# classes "mrpp", "anosim", and "mantel".
-#
-# Each method can add lines to the printout with a test_details() method,
-# which returns a character vector (one element per line).
+# Each method can add lines to the printout with a function
+# test_details_mieco_<method>(x, digits), which returns a character vector
+# (one element per line).
 
 
 
 #------------------------------------------------------------------------------
 # Builds a test result.
 #
-#   class        The method's class, e.g. 'mieco_mrpp'.
+#   kind         The method's kind, e.g. 'mrpp' (`class`, this argument's
+#                old name, still works).
 #   title        The test's name. With `from`, the title of the distances
 #                tested (dist_vector()'s `title`), it makes the result's
-#                title, "<title> of <from>" (?mieco_display), which
-#                print() shows as the heading.
+#                title, "<title> of <from>" (?mieco), which print() shows
+#                as the heading.
 #   statistic    Named numeric scalar, e.g. c(delta = 0.412).
 #   p_value, z, n_perm, n_samples   The core fields.
 #   ...          The method's own fields, named, in order.
 #   perm         The permuted statistics (numeric vector, length n_perm).
 #                Stored as attribute <tolower(names(statistic))>_perm.
 #   permutation  'free', 'within strata', or 'supplied matrix'.
+#   plots        The plots, default first, or NULL for MIECO_PLOTS'. "null"
+#                is left out when `perm` has no finite value.
 #------------------------------------------------------------------------------
 new_mieco_test <- function (
-    class, title, statistic, p_value, z, n_perm, n_samples, ..., perm,
-    permutation = 'free', from = NULL ) {
+    kind, title, statistic, p_value, z, n_perm, n_samples, ..., perm,
+    permutation = 'free', from = NULL, plots = NULL, class = NULL ) {
 
+  if (missing(kind)) kind <- class
   stopifnot(
-    is.character(class), length(class) >= 1,
+    is.character(kind), length(kind) >= 1,
     is.numeric(statistic), length(statistic) == 1, !is.null(names(statistic)) )
 
   res <- list(
@@ -66,9 +70,12 @@ new_mieco_test <- function (
     permutation = permutation )
 
   attr(res, paste0(tolower(names(statistic)), '_perm')) <- as.double(perm)
-  class(res) <- c(class, 'mieco_test')
 
-  set_display(res, title = title_of(title, from))
+  kind  <- c(kind, 'test')
+  if (is.null(plots)) plots <- plots_of(kind)
+  if (!any(is.finite(perm))) plots <- setdiff(plots, 'null')
+
+  new_mieco(res, kind, title = title_of(title, from), plots = plots)
 }
 
 
@@ -229,20 +236,19 @@ perm_z <- function (stat, perm) {
 #------------------------------------------------------------------------------
 # Lines a method adds to the printout, after the core results.
 #------------------------------------------------------------------------------
-test_details <- function (x, digits) UseMethod('test_details')
+test_details <- function (x, digits) {
+  f <- mieco_method('test_details', x)
+  if (is.null(f)) character(0) else f(x, digits)
+}
 
-#' @export
-test_details.default <- function (x, digits) character(0)
 
 
-
-#' @export
-print.mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
+print_mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
 
   fmt <- function (v) if (is.na(v)) 'NA' else trimws(formatC(v, digits = digits, format = 'g'))
 
-  title <- display_title(x)
-  if (is.null(title)) title <- class(x)[[1]]
+  title <- mieco_title(x)
+  if (is.null(title)) title <- mieco_kind(x)[[1]]
   cat(title, '\n\n', sep = '')
 
   # A p-value from permutations, or (mirkat()) from a null distribution.
@@ -269,10 +275,9 @@ print.mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...
 
 # One row of the core fields, with the same columns for every test, so that
 # results from different tests can be rbind()-ed.
-#' @export
-as.data.frame.mieco_test <- function (x, row.names = NULL, optional = FALSE, ...) {
+as_data_frame_mieco_test <- function (x, row.names = NULL, optional = FALSE, ...) {
   data.frame(
-    test        = sub('^mieco_', '', class(x)[[1]]),
+    test        = mieco_kind(x)[[1]],
     stat_name   = names(x$statistic),
     statistic   = unname(x$statistic),
     p_value     = x$p_value,

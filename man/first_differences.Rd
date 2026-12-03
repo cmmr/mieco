@@ -70,7 +70,8 @@ q2's relative frequencies), \code{'clr'}, or any other \code{norm} of
 \item{seed}{An integer seed for \code{replicates = 'random'}. Default: \code{0}.}
 }
 \value{
-A data frame of class \code{c("mieco_first_differences", "data.frame")}, one row per pair of samples, ordered by pair of states
+A data frame, a mieco result of kind \code{first_differences} (see
+\link{mieco}), one row per pair of samples, ordered by pair of states
 and then by subject (in the order of their factor levels, or sorted),
 with columns:
 \describe{
@@ -85,7 +86,8 @@ named by feature.}
 }
 Pairs whose difference is \code{NA} are left out, as q2 does. With
 \code{baseline}, attribute \code{baseline} holds it. \code{plot()} draws the
-differences against the state.
+differences against the state (\code{\link[=plot_box]{plot_box()}}; see
+\link{longitudinal_plots}).
 }
 \description{
 For repeated measures: how much a value changes within each subject from

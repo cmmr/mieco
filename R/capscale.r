@@ -149,6 +149,7 @@
 #'
 capscale <- function (
     dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+  mieco_begin('capscale')
 
   # The second argument takes a formula or, as shorthand, one variable
   # (the same as `groups`).

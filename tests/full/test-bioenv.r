@@ -107,11 +107,11 @@
   env2 <- cbind(ref$env, depth = seq_len(24))
   gd   <- dist(env2$depth)
   exp  <- bioenv(ref$dm, ref$env, given = gd, max_vars = 3, cpus = 1)
-  expect_identical(bioenv(ref$dm, env2, given = 'depth', max_vars = 3, cpus = 1), exp)
+  expect_identical(no_mieco(bioenv(ref$dm, env2, given = 'depth', max_vars = 3, cpus = 1)), no_mieco(exp))
   expect_identical(bioenv(ref$dm, ref$env, given = env2$depth, max_vars = 3, cpus = 1), exp)
   expect_identical(bioenv(as.matrix(ref$dm), ref$env, given = unname(as.matrix(gd)), max_vars = 3, cpus = 1), exp)
   o <- rev(seq_len(24))
-  expect_identical(bioenv(ref$dm, env2[o, ], given = 'depth', max_vars = 3, cpus = 1), exp)
+  expect_identical(no_mieco(bioenv(ref$dm, env2[o, ], given = 'depth', max_vars = 3, cpus = 1)), no_mieco(exp))
 
 
 
@@ -187,15 +187,15 @@
   r <- bioenv_ref(dm, data.frame(`log(c)` = log(env$c), a = env$a, check.names = FALSE))
   expect_identical(b$variables, r$variables)
   expect_equal(b$correlation, r$correlation, tolerance = 1e-12)
-  expect_identical(bioenv(dm, env, '~ log(c) + a', cpus = 1), b)
-  expect_identical(bioenv(dm, env, x ~ log(c) + a, cpus = 1), b)
-  expect_identical(bioenv(dm, env, ~ . - d, cpus = 1), bioenv(dm, env[c('a', 'b', 'c')], cpus = 1))
+  expect_identical(no_mieco(bioenv(dm, env, '~ log(c) + a', cpus = 1)), no_mieco(b))
+  expect_identical(no_mieco(bioenv(dm, env, x ~ log(c) + a, cpus = 1)), no_mieco(b))
+  expect_identical(no_mieco(bioenv(dm, env, ~ . - d, cpus = 1)), no_mieco(bioenv(dm, env[c('a', 'b', 'c')], cpus = 1)))
 
   # Non-numeric columns are skipped by default, and the given column too.
   mixed <- cbind(env, f = rep(c('x', 'y'), n / 2), l = rep(c(TRUE, FALSE), n / 2),
                  g = as.double(1:n))
-  expect_identical(bioenv(dm, mixed, given = 'g', cpus = 1),
-                   bioenv(dm, env, given = dist(1:n), cpus = 1))
+  expect_identical(no_mieco(bioenv(dm, mixed, given = 'g', cpus = 1)),
+                   no_mieco(bioenv(dm, env, given = dist(1:n), cpus = 1)))
   expect_identical(bioenv(dm, mixed[c('a', 'b', 'c', 'd', 'f')], cpus = 1), bioenv(dm, env, cpus = 1))
 
   # max_vars.
@@ -203,7 +203,7 @@
   expect_identical(nrow(b), 2L)
   expect_identical(plain(b), plain(bioenv(dm, env, cpus = 1))[1:2, ])
   expect_identical(attr(b, 'n_subsets'), 10)
-  expect_identical(bioenv(dm, env, max_vars = 10, cpus = 1), bioenv(dm, env, cpus = 1))
+  expect_identical(no_mieco(bioenv(dm, env, max_vars = 10, cpus = 1)), no_mieco(bioenv(dm, env, cpus = 1)))
 
   # Unnamed samples and rows, matched by position.
   expect_identical(plain(bioenv(unname(as.matrix(dm)), unname(as.matrix(env)), cpus = 1))$correlation,
@@ -287,3 +287,18 @@
   # Distances scaled by 1e-200 (whose squares underflow) give the same correlations.
   expect_equal(bioenv(dm * 1e-200, env, method = 'pearson')$correlation,
                bioenv(dm, env, method = 'pearson')$correlation, tolerance = 1e-12)
+
+
+  # The result as mieco records it. ====
+
+  b1  <- bioenv(dm, env, cpus = 1)
+  inf <- attr(b1, '.mieco')
+  expect_identical(class(b1), c('mieco', 'data.frame'))
+  expect_identical(inf$fn, 'bioenv')
+  expect_identical(inf$kind, 'bioenv')
+  expect_identical(inf$plots, 'curve')
+  grDevices::pdf(NULL)
+  expect_identical(plot_curve(b1), b1)
+  expect_error(plot_bar(b1), 'cannot draw')
+  grDevices::dev.off()
+  expect_identical(vapply(inf$history, `[[`, '', 'fn'), c('bray', 'bioenv'))

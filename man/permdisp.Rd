@@ -84,8 +84,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c("mieco_permdisp", "mieco_test")}, with
-these fields:
+A mieco result (see \link{mieco}) of kind \code{c("permdisp", "test")}:
+a list with these fields:
 \itemize{
 \item \code{statistic}: The \eqn{F} statistic, named \code{F}.
 \item \code{p_value}: The permutation p-value (\code{NA} without permutations).
@@ -121,7 +121,8 @@ Otherwise \code{NULL}.
 Attribute \code{f_perm} holds the \eqn{F} statistic of each permutation, as
 \code{permutest()$perm}, and, with \code{pairwise = TRUE}, attribute \code{t_perm} is a
 matrix of the \eqn{t} statistics of each permutation (rows) for each
-pair (columns).
+pair (columns). \code{plot()} draws \code{\link[=plot_bar]{plot_bar()}} or \code{\link[=plot_null]{plot_null()}} (see
+\link{test_plots}).
 }
 \description{
 Tests whether groups of samples differ in how spread out they are: their

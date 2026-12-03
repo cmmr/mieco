@@ -210,6 +210,7 @@ umap <- function (
     n_epochs = NULL, learning_rate = 1, negative_sample_rate = 5,
     repulsion_strength = 1, set_op_mix_ratio = 1, local_connectivity = 1,
     bandwidth = 1, init = 'spectral', seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('umap')
 
   validate_cpus()
   validate_seed()

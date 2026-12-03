@@ -93,7 +93,9 @@
 #'        changes shrunk with apeglm's adaptive Cauchy prior (see
 #'        **Shrinkage**). The tests are unchanged.
 #'
-#' @return A data frame of class `c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')` with a
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("deseq2", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [deseq2_plots]) with a
 #'   row per feature and covariate (every design column but the intercept;
 #'   one per feature with `contrast` or from `deseq2_lrt()`), in the order of
 #'   `counts`:
@@ -131,7 +133,7 @@
 #'   (kept its gene-wise dispersion), `cooks_outlier` (p-value set to `NA`),
 #'   `refitted` (outliers replaced), `converged` and `mean` (the log2 base
 #'   mean). [plot()] draws volcano, MA, forest, rank and dispersion plots of
-#'   them ([plot.mieco_deseq2()]).
+#'   them ([deseq2_plots]).
 #'
 #' @details
 #' **The model.** The counts \eqn{K_{ij}} of feature \eqn{i} in sample
@@ -310,7 +312,7 @@
 #' \doi{10.1093/bib/bbaf130}
 #'
 #' @seealso [da_test()], [size_factors()], [linda()], [da_sensitivity()],
-#'   [plot.mieco_deseq2()].
+#'   [deseq2_plots].
 #'
 #' @export
 #' @examples
@@ -335,6 +337,7 @@ deseq2 <- function (
     independent_filter = TRUE, alpha = 0.05, p_adjust = 'BH',
     lfc_threshold = 0, alternative = 'two.sided',
     shrink = 'none', cpus = n_cpus() ) {
+  mieco_begin('deseq2')
   groups <- da_term(formula, groups, term)
 
   test    <- 'wald'
@@ -352,6 +355,7 @@ deseq2_lrt <- function (
     fit_type = 'parametric', cooks = TRUE, refit_outliers = TRUE,
     min_replicates = 7L, independent_filter = TRUE, alpha = 0.05,
     p_adjust = 'BH', shrink = 'none', cpus = n_cpus() ) {
+  mieco_begin('deseq2_lrt')
 
   groups <- da_term(formula, groups, term)
 
@@ -696,7 +700,7 @@ deseq2_fit <- function (env, inject = NULL) {
   attr(out, 'converged')      <- by_feat(B$converged)
   attr(out, 'mean')           <- by_feat(log2(A$base_mean))
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('deseq2', 'da', 'features'), base = 'data.frame', norm = da_norm_record(out))
 
   list(
     result = out, sf = sf, A = A, B = B, trend = trend, prior = prior,
@@ -1110,50 +1114,60 @@ deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 
 
 
-#' Plot a DESeq2 Result
+#' Plots of DESeq2 Results
 #'
-#' Volcano, MA, forest, rank and dispersion plots of a [deseq2()] result.
+#' `plot()` of a [deseq2()] or [deseq2_lrt()] result draws [plot_volcano()]
+#' by default; [plot_ma()], [plot_forest()], [plot_rank()] and
+#' [plot_dispersion()] are also available (see [da_plots] for what they
+#' share):
 #'
-#' * `"volcano"` (the default): the log2 fold change against
-#'   \eqn{-\log_{10}} of the adjusted p-value.
-#' * `"ma"`: the log2 fold change against the log2 mean normalized count
-#'   (DESeq2's `plotMA()`).
-#' * `"forest"`: the log2 fold changes and their Wald confidence intervals
-#'   of the `n_features` most significant features.
-#' * `"rank"`: every feature's log2 fold change, sorted (see **Rank
+#' * [plot_volcano()]: the log2 fold change against \eqn{-\log_{10}} of
+#'   the adjusted p-value.
+#' * [plot_ma()]: the log2 fold change against the log2 mean normalized
+#'   count (DESeq2's `plotMA()`).
+#' * [plot_forest()]: the log2 fold changes and their Wald confidence
+#'   intervals of the `n_features` most significant features.
+#' * [plot_rank()]: every feature's log2 fold change, sorted (see **Rank
 #'   plots**).
-#' * `"dispersion"`: the gene-wise dispersions (black), their trend (red
-#'   line) and the final dispersions (blue) against the mean normalized
+#' * [plot_dispersion()]: the gene-wise dispersions (black), their trend
+#'   (red line) and the final dispersions (blue) against the mean normalized
 #'   count, both on log scales, with the dispersion outliers (which kept
 #'   their gene-wise value) circled (DESeq2's `plotDispEsts()`).
 #'
-#' @param x  The result of [deseq2()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate's log2 fold changes to plot, as named
-#'        in the result's `covariate` column. Defaults to the first column
-#'        of the term of interest (`groups`), or else to the first
-#'        covariate.
+#' * `covariate`: Which covariate's log2 fold changes to plot, as named in
+#'   the result's `covariate` column. Defaults to the first column of the
+#'   term of interest (`groups`), or else to the first covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `shrunk`: For a result with shrunk log fold changes (`shrink =
+#'   'apeglm'`): `TRUE` (the default) to plot those (and, in the forest
+#'   plot, their posterior standard deviations) instead of the maximum
+#'   likelihood estimates.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals, \eqn{\mathrm{log2\_fc} \pm z\,\mathrm{lfc\_se}} with
+#'   \eqn{z} the \eqn{(1 + }`conf_level`\eqn{)/2} normal quantile.
+#'   Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"forest"`,
-#'        `"rank"`, or `"dispersion"`.
-#'
-#' @param shrunk  For a result with shrunk log fold changes (`shrink =
-#'        'apeglm'`): `TRUE` (the default) to plot those (and, in the forest
-#'        plot, their posterior standard deviations) instead of the maximum
-#'        likelihood estimates.
-#'
-#' @param conf_level  For `"forest"`: the confidence level of the
-#'        intervals, \eqn{\mathrm{log2\_fc} \pm z\,\mathrm{lfc\_se}} with
-#'        \eqn{z} the \eqn{(1 + }`conf_level`\eqn{)/2} normal quantile.
-#'        Default `0.95`.
-#'
-#' @inheritParams plot.mieco_linda
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name deseq2_plots
 #' @examples
 #'     set.seed(1)
 #'     mu  <- exp(runif(60, 2, 7))
@@ -1163,8 +1177,13 @@ deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 #'     res <- deseq2(x, groups = rep(c('a', 'b'), each = 6), cpus = 1)
 #'     plot(res)
 #'     plot(res, type = 'ma')
-#'     plot(res, type = 'dispersion')
-plot.mieco_deseq2 <- function (
+#'     plot_dispersion(res)
+NULL
+
+
+
+# The plots of deseq2() results (?deseq2_plots).
+plot_mieco_deseq2 <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank', 'dispersion'),
     labels = 10, n_features = 30, shrunk = TRUE, conf_level = 0.95,
     numerator = NULL, denominator = NULL, ... ) {

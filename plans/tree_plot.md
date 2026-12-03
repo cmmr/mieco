@@ -1,4 +1,4 @@
-# `tree_plot()`: a base-R phylogenetic tree with values on nodes and tips
+# `plot_tree()`: a base-R phylogenetic tree with values on nodes and tips
 
 **Priority:** 92 (rescored 2026-11-28 for the LEfSe cladogram:
 demand 4, effort 5). **Tier:** first principles (ape, ggtree, phytools,
@@ -24,7 +24,7 @@ cannot draw a tree:
   node label) and its tree (`attr(x, 'tree')`), the PhILR / gneiss
   "balance tree" (Silverman et al. 2017; Morton et al. 2017).
 
-`tree_plot()` draws a rooted tree as a rectangular **phylogram** (x =
+`plot_tree()` draws a rooted tree as a rectangular **phylogram** (x =
 distance from the root) or **cladogram** (tips aligned), and puts values on
 nodes and tips as coloured, sized points. That is the figure PhILR and gneiss
 papers show (balances, or their group differences, on the tree), and the
@@ -39,8 +39,8 @@ is the largest of the compositional displays, hence last.
 
 ## Names
 
-- `tree_plot()`: draws immediately and returns the layout invisibly (the
-  `_plot` rule in [ternary_plot.md](ternary_plot.md)). Not `plot.phylo()`:
+- `plot_tree()`: draws immediately and returns the layout invisibly (the
+  `_plot` rule in [plot_ternary.md](plot_ternary.md)). Not `plot.phylo()`:
   that is ape's S3 method, and registering mieco's would mask ape's for
   every user who has both. Not `plot_tree()` (phyloseq's, GPL;
   `ggtree`-style) nor `treePlot()` (phylobase). No collisions in
@@ -58,7 +58,7 @@ is the largest of the compositional displays, hence last.
 ### Signature
 
 ```r
-tree_plot(tree, values = NULL, type = c('phylogram', 'cladogram'),
+plot_tree(tree, values = NULL, type = c('phylogram', 'cladogram'),
           groups = NULL, data = NULL, axes = 1L, labels = NULL,
           node_labels = 5L, legend = TRUE, col = NULL, ...)
 ```
@@ -257,7 +257,7 @@ legends. D − E = −1 (was −2).
    Low-to-medium effort (about 2) and useful without any drawing: running
    LEfSe over every rank at once is how LEfSe is usually run. It could be
    its own TODO item ahead of 92 (**Ask the user**).
-2. The rectangular `tree_plot()` as planned above.
+2. The rectangular `plot_tree()` as planned above.
 3. The circular layout, categorical values, shading and clade labels ((c));
    needs 1 and 2.
 
@@ -283,7 +283,7 @@ frame.
   table's rows by row names, or, for a data frame whose first column is
   named `.otu` (rbiom's), by that column; by position only when the table
   has neither and as many rows as there are features (the
-  `feature_groups` rule of `composition_plot()`). Values are character
+  `feature_groups` rule of `plot_composition()`). Values are character
   or factor; `NA` and `""` are missing; nothing is parsed or stripped
   (`"g__"` prefixes stay as written).
 - **Clades:** a clade is a lineage prefix, the tuple of a feature's names
@@ -310,7 +310,7 @@ frame.
   want an exception (a `strsplit()` on `";"` with prefixes kept), or
   whether users should parse with rbiom first (recommended).
 - **Internal**, not exported (recommended; **Ask the user**): `lefse()`
-  and `tree_plot()` call it, and `tree_plot()` accepts a taxonomy table
+  and `plot_tree()` call it, and `plot_tree()` accepts a taxonomy table
   wherever it accepts a tree. Exporting it would put a taxonomy utility in
   mieco that rbiom is the natural home for.
 
@@ -417,7 +417,7 @@ clade" quirk is documented, not reproduced.
 in [parameter_names.md](parameter_names.md) §1):
 
 ```r
-tree_plot(tree, values = NULL, type = c('phylogram', 'cladogram'),
+plot_tree(tree, values = NULL, type = c('phylogram', 'cladogram'),
           layout = c('rectangular', 'circular'), groups = NULL,
           data = NULL, axes = 1L, labels = NULL, node_labels = 5L,
           clade_labels = NULL, legend = TRUE, col = NULL, ...)
@@ -439,7 +439,7 @@ tree_plot(tree, values = NULL, type = c('phylogram', 'cladogram'),
   a legend of the levels, `NA` = not highlighted. Numeric values keep the
   diverging scale.
 - `plot.mieco_lefse(x, type = c('bar', 'cladogram'), ...)`: `type =
-  'cladogram'` calls `tree_plot(x, ...)`; the bar chart stays the default.
+  'cladogram'` calls `plot_tree(x, ...)`; the bar chart stays the default.
   Both use `plot_palette()` in the order of `attr(x, 'groups')`, so a
   group has the same colour in both figures.
 
@@ -525,11 +525,11 @@ shared):
   hand-made taxonomy; `pdf(NULL)` runs for a `lefse()` result (and through
   `plot(x, type = 'cladogram')`), a taxonomy table, numeric and
   categorical values in both layouts; the flat-`lefse()` error.
-- Smoke line: `tree_plot(ex_tree, layout = 'circular')` under `pdf(NULL)`.
+- Smoke line: `plot_tree(ex_tree, layout = 'circular')` under `pdf(NULL)`.
 
 ### Docs (additions)
 
-- `tree_plot()`: a "LEfSe cladogram" section (what is drawn, how values,
+- `plot_tree()`: a "LEfSe cladogram" section (what is drawn, how values,
   sizes, wedges and codes are chosen, the differences from LEfSe's
   script: arcs at every rank, no clade gaps, white rather than yellow
   points, mieco's palette); the taxonomy-table input.
@@ -606,7 +606,7 @@ Asked of the user at the start:
    A lineage **stops at its first missing rank** (`NA` or `""`), and
    `taxonomy_tree()` **stays internal** (both recommended).
 3. **Unreported clades white, no clade gaps** (recommended); both are
-   listed as differences from LEfSe's script in `?tree_plot`.
+   listed as differences from LEfSe's script in `?plot_tree`.
 4. **`type`, with more layouts, and LEfSe's overlays on every one** (the
    user's choice, revised). First answer: `align_tips = TRUE/FALSE` plus
    `layout = c('rectangular', 'circular')`, so that "cladogram" meant only
@@ -757,7 +757,7 @@ Made while implementing:
 
 **Item 92, done 2026-12-01.** Commit `c729828c` (work), merged with
 item 87's `origin/main` in `0b3d35f6`; this tick. All three phases
-landed, and `tree_plot()` gained the slanted, dendrogram, radial and
+landed, and `plot_tree()` gained the slanted, dendrogram, radial and
 unrooted types at the user's request.
 
 - **Phase 1, `lefse(taxonomy =)`**, against LEfSe 1.1.2 on three 94-clade

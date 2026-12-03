@@ -86,7 +86,7 @@ tips, named by their labels, and the internal nodes, named
 \code{"n<id>"} as gemelli names them (see "Method"). In a covariance
 biplot, \code{plot(ord, scaling = 'covariance', links = )}, links between
 nodes are log ratios of their branch-length-weighted counts (see
-"Compositional biplots" in \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}).
+"Compositional biplots" in \link{ord_plots}).
 \item \code{tree}: the tree that was used, as a \code{phylo} object: \code{tree} cut down
 to the tips with counts, with nodes merged and removed as described in
 "Method", and with internal nodes labelled with the names used in
@@ -244,15 +244,15 @@ axis explains. Unlike \code{eig}, it is comparable between methods, so use
 it to label axes. \code{NA} where it isn't defined.
 }
 
-Attributes particular to the method follow them, and last \code{display},
+Attributes particular to the method follow them, and last \code{.mieco},
 with the ordination's title for \code{plot()} and \code{print()}: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see \link{mieco_display}). The matrix has class
-\code{"mieco_ord"} (as well as \code{"matrix"}), so that \code{print()} lists the
+Dissimilarity" (see \link{mieco}). The matrix has class
+\code{"mieco"} (as well as \code{"matrix"}), so that \code{print()} lists the
 other attributes by name rather than in full, and \code{plot()} draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}).
+loadings, constraints and centroids on top (see \link{ord_plots}).
 \code{plot(ord, "Species", iris)} colours the samples by a column of
 metadata. Subsetting with \code{[}, or \code{as.data.frame()}, gives a plain
 matrix or data frame without the attributes.
@@ -282,7 +282,7 @@ For large datasets, standard matrix operations may be slow. See
     str(ord)
 
     # Loadings for clades as well as tips.
-    head(attr(ord, 'loadings'))
+    attr(ord, 'loadings')
 
 }
 \references{
@@ -314,5 +314,5 @@ control for uneven sequencing effort in amplicon sequence analyses.
 \code{\link[=rpca]{rpca()}}, the same without a tree; \code{\link[=count_ord]{count_ord()}}; the UniFrac
 family (\code{\link[=unweighted_unifrac]{unweighted_unifrac()}}, \code{\link[=weighted_unifrac]{weighted_unifrac()}}, ...), the
 phylogenetic distances whose compositional counterpart this is;
-\code{\link[=read_tree]{read_tree()}}; \code{\link[=tree_plot]{tree_plot()}}, to draw the clade loadings on the tree.
+\code{\link[=read_tree]{read_tree()}}; \code{\link[=plot_tree]{plot_tree()}}, to draw the clade loadings on the tree.
 }

@@ -89,7 +89,8 @@
 #'        any `cpus`. Default: `0`.
 #'
 #' @return
-#' A data frame of class `c("mieco_rarefaction_curve", "data.frame")`,
+#' A data frame, a mieco result (see [mieco]) of kind `rarefaction_curve`
+#' (see [mieco_kinds]) that [plot_curve()] draws ([rarefaction_curve_plots]),
 #' with one row per sample, metric and depth, ordered by sample, then
 #' metric (in the order given), then depth. Columns:
 #' * `sample`: the sample's name, or its position (as text) in an unnamed
@@ -143,7 +144,7 @@
 #' samples you need: `plot(x, depth = 1000)` draws a line at that depth,
 #' labelled with how many samples have at least that many observations
 #' (from the `totals` attribute). To compare samples at equal completeness
-#' instead, see the `coverage` column (`plot(x, type = "completeness")`) and
+#' instead, see the `coverage` column (`plot(x, by = "completeness")`) and
 #' `rarefy(counts, coverage = )`.
 #'
 #' @section Same names in other packages:
@@ -173,7 +174,7 @@
 #' extensible microbiome data science using QIIME 2. *Nature
 #' Biotechnology*, 37, 852--857. \doi{10.1038/s41587-019-0209-9}
 #'
-#' @seealso [plot.mieco_rarefaction_curve()], [rarefy()],
+#' @seealso [rarefaction_curve_plots], [rarefy()],
 #'   [alpha_div_rarefied()], [alpha_div()]
 #'
 #' @export
@@ -190,7 +191,7 @@
 #'     plot(rc, 'shannon', groups = area)
 #'
 #'     # Sample completeness: how coverage grows with depth.
-#'     plot(rc, type = 'completeness')
+#'     plot(rc, by = 'completeness')
 #'
 rarefaction_curve <- function (
     counts,
@@ -210,6 +211,7 @@ rarefaction_curve <- function (
     seed      = 0L,
     cpus      = n_cpus(),
     theta     = 0.5 ) {
+  mieco_begin('rarefaction_curve')
 
   # The metrics first, so that a misspelt metric is the error reported.
   metrics <- rc_match_metrics(metric)
@@ -382,7 +384,7 @@ rarefaction_curve <- function (
   attr(out, 'analytic') <- analytic
   attr(out, 'times')    <- times
   attr(out, 'average')  <- average
-  class(out) <- c('mieco_rarefaction_curve', 'data.frame')
+  out <- new_mieco(out, 'rarefaction_curve', base = 'data.frame')
   out
 }
 
@@ -475,51 +477,45 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 
 
 
-#' Plot rarefaction curves
+#' Plots of Rarefaction Curves
 #'
-#' Draws the curves from [rarefaction_curve()]: one line per sample, of a
-#' metric against depth (or coverage), or of coverage against depth.
+#' `plot()` of a [rarefaction_curve()] result draws [plot_curve()]: one
+#' line per sample, of a metric against depth (or coverage), or of coverage
+#' against depth.
 #'
-#' @param x  The result of [rarefaction_curve()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_curve()], after `x`:
 #'
-#' @param metric  Which of `x`'s metrics to draw, by ID or name (matched as
-#'        [alpha_div()] matches them). Default: the first in `x`.
-#'
-#' @param groups  Colours the samples by group, with a legend, and draws
-#'        each group's median curve as a thicker line: the name of a column
-#'        of `data`, or a vector with one value per sample (all the samples
-#'        in the `totals` attribute, matched by name when both are named, as
-#'        for [permanova()]).
-#'
-#' @param data  A data frame of sample metadata, with one row per sample
-#'        (matched by row name, else in order), when `groups` names one of
-#'        its columns.
-#'        Samples with a missing group (`NA`) are drawn as a group of their
-#'        own: see [mieco_missing].
-#'
-#' @param type  What to draw: `"depth"` (the default), the metric against
-#'        depth; `"coverage"`, the metric against expected coverage
-#'        (coverage-based rarefaction curves); or `"completeness"`, expected
-#'        coverage against depth (sample completeness curves, Chao et al.
-#'        2014, Fig. 4). A prefix is enough.
-#'
-#' @param depth  A depth to mark with a vertical line (for `type = "depth"`
-#'        or `"completeness"`), such as one you plan to rarefy to. It is
-#'        labelled with how many of the samples have at least that many
-#'        observations. Default: `NULL` (none).
-#'
-#' @param legend  Where to put the legend of `groups`: a keyword for
-#'        [graphics::legend()], such as `"bottomright"` (the default), or
-#'        `NULL` for none.
-#'
-#' @param col  The lines' colours: one colour for every sample, or with
-#'        `groups`, one per group (in order, or named by group). Defaults to
-#'        grey without groups, and to [grDevices::hcl.colors()]'s `"Dark 3"`
-#'        palette with them.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `ylab`, `xlim`, `ylim` or `log`. They replace the
-#'        defaults made from `x`.
+#' * `metric`: which of `x`'s metrics to draw, by ID or name (matched as
+#'   [alpha_div()] matches them). Default: the first in `x`.
+#' * `groups`: colours the samples by group, with a legend, and draws each
+#'   group's median curve as a thicker line: the name of a column of
+#'   `data`, or a vector with one value per sample (all the samples in the
+#'   `totals` attribute, matched by name when both are named, as for
+#'   [permanova()]).
+#' * `data`: a data frame of sample metadata, with one row per sample
+#'   (matched by row name, else in order), when `groups` names one of its
+#'   columns. Samples with a missing group (`NA`) are drawn as a group of
+#'   their own: see [mieco_missing].
+#' * `by`: what to draw: `"depth"` (the default), the metric against
+#'   depth; `"coverage"`, the metric against expected coverage
+#'   (coverage-based rarefaction curves); or `"completeness"`, expected
+#'   coverage against depth (sample completeness curves, Chao et al. 2014,
+#'   Fig. 4). A prefix is enough.
+#' * `depth`: a depth to mark with a vertical line (for `by = "depth"` or
+#'   `"completeness"`), such as one you plan to rarefy to. It is labelled
+#'   with how many of the samples have at least that many observations.
+#'   Default: `NULL` (none).
+#' * `legend`: where to put the legend of `groups`: a keyword for
+#'   [graphics::legend()], such as `"bottomright"` (the default), or
+#'   `NULL` for none.
+#' * `col`: the lines' colours: one colour for every sample, or with
+#'   `groups`, one per group (in order, or named by group). Defaults to
+#'   grey without groups, and to [grDevices::hcl.colors()]'s `"Dark 3"`
+#'   palette with them.
+#' * `...`: passed on to [graphics::plot.default()], such as `main`,
+#'   `sub`, `xlab`, `ylab`, `xlim`, `ylim` or `log`. They replace the
+#'   defaults made from `x`.
 #'
 #' @details
 #' The title is "Rarefaction Curves of" and the metric's name (see
@@ -539,20 +535,26 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 #' numbers: a framework for sampling and estimation in species diversity
 #' studies. *Ecological Monographs*, 84, 45--67. \doi{10.1890/13-0133.1}
 #'
-#' @export
+#' @seealso [rarefaction_curve()], [mieco_plots]
+#'
+#' @name rarefaction_curve_plots
 #' @examples
 #'     rc <- rarefaction_curve(ex_counts, c('observed', 'shannon'), times = 5)
 #'
 #'     plot(rc, depth = 1000)
 #'     plot(rc, 'shannon', groups = c('A', 'A', 'B', 'C'))
-#'     plot(rc, type = 'coverage')
-#'     plot(rc, type = 'completeness', main = 'How complete is each sample?')
-plot.mieco_rarefaction_curve <- function (
-    x, metric = NULL, groups = NULL, data = NULL, type = 'depth',
+#'     plot_curve(rc, by = 'coverage')
+#'     plot(rc, by = 'completeness', main = 'How complete is each sample?')
+NULL
+
+
+# Draws a rarefaction_curve() result (see ?rarefaction_curve_plots).
+plot_mieco_rarefaction_curve <- function (
+    x, metric = NULL, groups = NULL, data = NULL, by = 'depth',
     depth = NULL, legend = 'bottomright', col = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
-  type <- rc_plot_type(type)
+  type <- rc_plot_type(by)
 
   have <- unique(x$metric)
   if (length(have) == 0)
@@ -572,7 +574,7 @@ plot.mieco_rarefaction_curve <- function (
     if (type == 'coverage')
       stop_input(
         '`depth` marks a depth on the x axis, which is coverage here; ',
-        'use type = "depth" or "completeness".', arg = 'depth' )
+        'use by = "depth" or "completeness".', arg = 'depth' )
     if (!is.numeric(depth) || length(depth) != 1 || is.na(depth) || depth < 0)
       stop_input('`depth` must be a single number of at least 0, or NULL.', arg = 'depth')
   }
@@ -589,7 +591,7 @@ plot.mieco_rarefaction_curve <- function (
 
   lab <- rc_plot_labels(x, id, type)
 
-  g    <- plot_groups(n, if (unnamed) NULL else labs, groups, data)
+  g    <- draw_groups(n, if (unnamed) NULL else labs, groups, data)
   if (!is.null(g$values)) g <- list(f = factor(g$values), values = NULL, title = g$title)
   look <- ord_plot_look(g, col, NULL)
   lcol <- if (is.null(g$f)) {
@@ -645,7 +647,7 @@ plot.mieco_rarefaction_curve <- function (
 }
 
 
-# The default title, caption and axis labels of plot(x, metric = id, type =
+# The default title, caption and axis labels of plot(x, metric = id, by =
 # type): from the metric's display name (METRICS) and x's attributes.
 rc_plot_labels <- function (x, id, type) {
   name <- METRICS$name[match(id, METRICS$id)]
@@ -665,7 +667,7 @@ rc_plot_labels <- function (x, id, type) {
 }
 
 
-# `type`, matched (exactly, else by a unique prefix, ignoring case).
+# `by`, matched (exactly, else by a unique prefix, ignoring case).
 rc_plot_type <- function (type) {
   choices <- c('depth', 'coverage', 'completeness')
   if (is.character(type) && length(type) == 1 && !is.na(type) && nzchar(type)) {
@@ -673,5 +675,5 @@ rc_plot_type <- function (type) {
     hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
     if (length(hit) == 1) return (hit)
   }
-  stop_input('`type` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = 'type')
+  stop_input('`by` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = 'by')
 }

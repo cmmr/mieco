@@ -106,7 +106,8 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `c('mieco_moran_i', 'mieco_test')`, with:
+#' @return A mieco result (see [mieco]) of kind `c("moran_i", "test")`: a
+#'   list with:
 #'
 #'   * `statistic`: Moran's I, `c(I = ...)`.
 #'   * `p_value`: The permutation p-value.
@@ -128,7 +129,8 @@
 #'   * `permutation`: `'free'` or `'supplied matrix'`.
 #'
 #'   Attribute `i_perm` is a vector of the statistics of the permutations,
-#'   as esda's `sim`. `as.data.frame()` gives the main results as one row.
+#'   as esda's `sim`. `as.data.frame()` gives the main results as one row,
+#'   and `plot()` draws [plot_null()] (see [test_plots]).
 #'
 #' @details
 #'
@@ -241,6 +243,7 @@
 moran_i <- function (
     x, space, data = NULL, style = 'row', alternative = 'greater',
     permutations = 999L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('moran_i')
 
   validate_seed()
   validate_cpus()
@@ -279,7 +282,7 @@ moran_i <- function (
   }
 
   new_mieco_test(
-    class        = 'mieco_moran_i',
+    kind         = 'moran_i',
     title        = "Moran's I",
     statistic    = c(I = i_obs),
     p_value      = perm_p(i_obs, i_perm, alternative),
@@ -302,10 +305,9 @@ moran_i <- function (
 
 
 #------------------------------------------------------------------------------
-# Lines added to print.mieco_test()'s printout.
+# Lines added to print_mieco_test()'s printout.
 #------------------------------------------------------------------------------
-#' @export
-test_details.mieco_moran_i <- function (x, digits) {
+test_details_mieco_moran_i <- function (x, digits) {
 
   fmt <- function (v) if (is.na(v)) 'NA' else formatC(v, digits = digits, format = 'g')
   pv  <- function (v) if (is.na(v)) 'NA' else format.pval(v, digits = digits)

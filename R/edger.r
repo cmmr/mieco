@@ -51,7 +51,9 @@
 #'        `'BH'`, as edgeR's `topTags()` (mieco's other DA methods
 #'        default to `'holm'`).
 #'
-#' @return A data frame of class `mieco_edger` with a row per feature and
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("edger", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [edger_plots]) with a row per feature and
 #'   tested covariate (each design column but the intercept; or one row per
 #'   feature for a `contrast`):
 #'
@@ -219,7 +221,7 @@
 #'
 #' @seealso [edger_lrt()], [edger_exact()], [da_test()], [limma_voom()],
 #'   [deseq2()], [da_sensitivity()], [size_factors()],
-#'   [plot.mieco_edger()].
+#'   [edger_plots].
 #'
 #' @export
 #' @examples
@@ -233,12 +235,13 @@
 #'     res <- edger(x, groups = grp, cpus = 1)
 #'     res
 #'     plot(res)
-#'     plot(res, type = 'ql_disp')
+#'     plot_dispersion(res)
 #'
 edger <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, abundance_trend = TRUE,
     robust = FALSE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('edger')
   groups <- da_term(formula, groups, term)
 
   edger_fit(environment())
@@ -407,7 +410,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   attr(out, 'p_adjust')        <- env$p_adjust
   attr(out, 'log_base')        <- 2
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_edger', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('edger', 'da', 'features'), base = 'data.frame', norm = da_norm_record(out))
 
   if (details) return (list(result = out, fit = res, eb = eb))
   out
@@ -463,37 +466,43 @@ edger_tests <- function (des, dX, contrast) {
 
 
 
-#' Plot an edgeR Result
+#' Plots of edgeR Results
 #'
-#' Views of an [edger()] result: the volcano (default), MA and rank plots
-#' of the other DA methods (see [plot.mieco_da_ttest()]), and edgeR's
-#' quasi-dispersion plot.
+#' `plot()` of an [edger()] result draws [plot_volcano()] by default;
+#' [plot_ma()], [plot_rank()] and [plot_dispersion()] are also available
+#' (see [da_plots] for what they share):
 #'
-#' * `"volcano"`: the log2 fold change against the adjusted p-value.
-#' * `"ma"`: the log2 fold change against the feature's average log2
+#' * [plot_volcano()]: the log2 fold change against the adjusted p-value.
+#' * [plot_ma()]: the log2 fold change against the feature's average log2
 #'   counts per million (edgeR's `plotMD()`).
-#' * `"rank"`: every feature's log2 fold change, sorted.
-#' * `"ql_disp"`: edgeR's `plotQLDisp()`: the quarter-root of each
+#' * [plot_rank()]: every feature's log2 fold change, sorted.
+#' * [plot_dispersion()]: edgeR's `plotQLDisp()`: the quarter-root of each
 #'   feature's raw and moderated quasi-dispersions against its average log
 #'   CPM, with the prior (trend).
 #'
-#' @param x  The result of [edger()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate's log fold changes to plot, as named
-#'        in the result's `covariate` column. Defaults to the first column
-#'        of the term of interest (`groups`), or else to the first
-#'        covariate.
+#' * `covariate`: Which covariate's log fold changes to plot, as named in
+#'   the result's `covariate` column. Defaults to the first column of the
+#'   term of interest (`groups`), or else to the first covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"rank"` or
-#'        `"ql_disp"`.
-#'
-#' @inheritParams plot.mieco_da_ttest
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name edger_plots
 #' @examples
 #'     set.seed(1)
 #'     mu  <- exp(runif(80, 1, 6))
@@ -502,13 +511,18 @@ edger_tests <- function (des, dX, contrast) {
 #'     res <- edger(x, groups = rep(c('a', 'b'), each = 6), cpus = 1)
 #'     plot(res)
 #'     plot(res, type = 'ma')
-#'     plot(res, type = 'ql_disp')
-plot.mieco_edger <- function (
-    x, covariate = NULL, type = c('volcano', 'ma', 'rank', 'ql_disp'),
+#'     plot_dispersion(res)
+NULL
+
+
+
+# The plots of edger() results (?edger_plots).
+plot_mieco_edger <- function (
+    x, covariate = NULL, type = c('volcano', 'ma', 'rank', 'dispersion'),
     labels = 10, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'ma', 'rank', 'ql_disp'))
-  if (type == 'ql_disp') {
+  type <- test_plot_type(type, c('volcano', 'ma', 'rank', 'dispersion'))
+  if (type == 'dispersion') {
     rank_only(type, numerator, denominator)
     edger_plot_ql(x, list(...))
     return (invisible(x))
@@ -541,7 +555,7 @@ edger_plot_ql <- function (x, args) {
     list(
       pch = 16, cex = 0.45, col = 'black', las = 1,
       ylim = range(qr(c(s2[i], sp[i])), na.rm = TRUE),
-      main = paste('Quasi-dispersions of', da_method_name(attr(x, 'method', exact = TRUE))),
+      main = plot_title(x, paste('Quasi-dispersions of', da_method_name(attr(x, 'method', exact = TRUE)))),
       xlab = 'Average log2 counts per million', ylab = 'Quarter-root mean deviance',
       sub  = sprintf(
         'NB dispersion %s; prior df %s',

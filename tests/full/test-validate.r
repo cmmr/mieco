@@ -163,16 +163,16 @@
   # works like the matrix in every function that takes counts.
   rb_m <- matrix((1:200 * 7) %% 11, 10, dimnames = list(paste0('F', 1:10), paste0('S', 1:20)))
   rb   <- structure(list(counts = as.data.frame(rb_m)), class = 'rbiom')
-  expect_identical(pca(rb, cpus = 1), pca(rb_m, margin = 2, cpus = 1))
-  expect_identical(normalize(rb, 'percent', cpus = 1), normalize(rb_m, 'percent', margin = 2, cpus = 1))
-  expect_identical(rarefy(rb, depth = 30, cpus = 1), rarefy(rb_m, depth = 30, margin = 2, cpus = 1))
-  expect_identical(bray(rb, cpus = 1), bray(rb_m, margin = 2, cpus = 1))
-  expect_identical(shannon(rb, cpus = 1), shannon(rb_m, margin = 2, cpus = 1))
+  expect_identical(no_mieco(pca(rb, cpus = 1)), no_mieco(pca(rb_m, margin = 2, cpus = 1)))
+  expect_identical(no_mieco(normalize(rb, 'percent', cpus = 1)), no_mieco(normalize(rb_m, 'percent', margin = 2, cpus = 1)))
+  expect_identical(no_mieco(rarefy(rb, depth = 30, cpus = 1)), no_mieco(rarefy(rb_m, depth = 30, margin = 2, cpus = 1)))
+  expect_identical(no_mieco(bray(rb, cpus = 1)), no_mieco(bray(rb_m, margin = 2, cpus = 1)))
+  expect_identical(no_mieco(shannon(rb, cpus = 1)), no_mieco(shannon(rb_m, margin = 2, cpus = 1)))
   rb_o <- pcoa(bray(rb_m, margin = 2, cpus = 1), cpus = 1)
   expect_identical(pcoa_biplot(rb_o, rb, cpus = 1), pcoa_biplot(rb_o, rb_m, margin = 2, cpus = 1))
   expect_identical(
-    envfit(rb_o, counts = rb, permutations = 9, cpus = 1),
-    envfit(rb_o, counts = rb_m, margin = 2, permutations = 9, cpus = 1) )
+    no_mieco(envfit(rb_o, counts = rb, permutations = 9, cpus = 1)),
+    no_mieco(envfit(rb_o, counts = rb_m, margin = 2, permutations = 9, cpus = 1)) )
 
 
 
@@ -337,15 +337,15 @@
   ref_s <- shannon(mc)
   ps_rows <- mock('phyloseq', otu_table = mock('mock_otu', t(mc), taxa_are_rows = TRUE),  phy_tree = mt)
   ps_cols <- mock('phyloseq', otu_table = mock('mock_otu', mc,    taxa_are_rows = FALSE), phy_tree = mt)
-  expect_identical(faith(ps_rows), ref_f)    # the tree from the object
-  expect_identical(faith(ps_cols), ref_f)
+  expect_identical(no_mieco(faith(ps_rows)), no_mieco(ref_f))    # the tree from the object
+  expect_identical(no_mieco(faith(ps_cols)), no_mieco(ref_f))
   se  <- mock('SummarizedExperiment', assays = mock('mock_list', data = list(t(mc))))
   tse <- mock('TreeSummarizedExperiment', assays = mock('mock_list', data = list(t(mc))), rowTree = list(mt))
   expect_identical(shannon(se), ref_s)
-  expect_identical(faith(tse), ref_f)
+  expect_identical(no_mieco(faith(tse)), no_mieco(ref_f))
   rb  <- structure(list(counts = t(mc), tree = mt), class = 'rbiom')
-  expect_identical(faith(rb), ref_f)
-  expect_identical(faith(structure(mc, tree = mt)), ref_f)  # a `tree` attribute
+  expect_identical(no_mieco(faith(rb)), no_mieco(ref_f))
+  expect_identical(no_mieco(faith(structure(mc, tree = mt))), no_mieco(ref_f))  # a `tree` attribute
   # An rbiom object holding a data frame.
   rb$counts <- as.data.frame(t(mc))
   expect_identical(shannon(rb), ref_s)

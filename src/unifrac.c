@@ -530,7 +530,7 @@ SEXP C_unifrac(
   dist_vec              = REAL(sexp_result_dist);
   
   SEXP sexp_dist_class = PROTECT(allocVector(STRSXP, 2));
-  SET_STRING_ELT(sexp_dist_class, 0, mkChar("mieco_dist"));
+  SET_STRING_ELT(sexp_dist_class, 0, mkChar("mieco"));
   SET_STRING_ELT(sexp_dist_class, 1, mkChar("dist"));
   SEXP sexp_size_val   = PROTECT(ScalarInteger(n_samples));
   SEXP sexp_diag_val   = PROTECT(ScalarLogical(0));

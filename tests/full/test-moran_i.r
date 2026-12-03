@@ -159,7 +159,7 @@
 
   res <- moran_i(x, d, permutations = 99, cpus = 1)
 
-  expect_identical(class(res), c('mieco_moran_i', 'mieco_test'))
+  expect_identical(class(res), 'mieco'); expect_identical(attr(res, '.mieco')$kind, c('moran_i', 'test'))
   expect_identical(names(res), c(
     'statistic', 'p_value', 'z', 'n_perm', 'n_samples',
     'expected', 'sd_norm', 'p_value_norm', 'sd_rand', 'p_value_rand',
@@ -171,7 +171,7 @@
   expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
   expect_identical(res$expected, -1 / 29)
-  expect_identical(attr(res, 'display')$title, "Moran's I")
+  expect_identical(attr(res, '.mieco')$title, "Moran's I")
   expect_identical(length(attr(res, 'i_perm')), 99L)
   expect_identical(res$p_value, mieco:::perm_p(res$statistic[[1]], attr(res, 'i_perm')))
   expect_identical(res$z, mieco:::perm_z(res$statistic[[1]], attr(res, 'i_perm')))
@@ -379,5 +379,15 @@
   expect_true(any(grepl('Weights: as given inverse distances between coordinates', out, fixed = TRUE)))
   out <- pr(c(1, 3, 2), dist(c(0, 1, 3)))   # no variance under randomisation
   expect_true(any(grepl('Under randomisation: sd = NA, p = NA', out, fixed = TRUE)))
+
+
+  # The result as mieco records it. ====
+
+  inf <- attr(moran_i(x, d, permutations = 9, cpus = 1), '.mieco')
+  expect_identical(inf$fn, 'moran_i')
+  expect_identical(inf$kind, c('moran_i', 'test'))
+  expect_identical(inf$plots, 'null')
+  expect_identical(inf$history[[1]]$args, list(permutations = 9))
+  expect_null(attr(moran_i(x, d, permutations = 0), '.mieco')$plots)
 
 #})

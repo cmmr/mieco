@@ -50,8 +50,9 @@
 #'   * `'non-null'`: either;
 #'   * `'all'`: all \eqn{n - 1}, including any whose eigenvalue is 0.
 #'
-#' @return A numeric matrix of class `mieco_dbmem`, with one row per
-#'   sample and one column per MEM, named `MEM1`, `MEM2`, ..., in order of
+#' @return A mieco result (see [mieco]) of kind `dbmem`: a numeric matrix
+#'   with one row per sample (named as the samples of `space`) and one
+#'   column per MEM, named `MEM1`, `MEM2`, ..., in order of
 #'   decreasing eigenvalue (from broad-scale positive autocorrelation to
 #'   fine-scale negative). Each column has mean 0 and sum of squares
 #'   \eqn{n}, and the columns are orthogonal. Its attributes are:
@@ -67,7 +68,9 @@
 #'
 #'   The matrix can be given as is wherever a table of explanatory variables
 #'   is taken (or converted with `as.data.frame()`). Columns taken with `[`
-#'   are a plain matrix, without the attributes.
+#'   are a plain matrix, without the attributes. `plot()` draws each MEM's
+#'   Moran's I with [plot_bar()], and [plot_map()] maps MEMs over the
+#'   samples' coordinates (see [dbmem_plots]).
 #'
 #' @details
 #'
@@ -148,7 +151,7 @@
 #'
 #' @seealso [moran_i()], which tests a variable for spatial
 #'   autocorrelation; [forward_select()] and [varpart()], which use MEMs as
-#'   explanatory variables; [plot.mieco_dbmem()].
+#'   explanatory variables; [dbmem_plots].
 #'
 #' @export
 #' @examples
@@ -178,6 +181,7 @@
 #'
 dbmem <- function (
     space, data = NULL, threshold = NULL, autocor = 'positive', cpus = n_cpus() ) {
+  mieco_begin('dbmem')
 
   validate_cpus()
 
@@ -245,7 +249,7 @@ dbmem <- function (
   attr(out, 'moran_i')   <- stats::setNames(res$moran, nm)
   attr(out, 'threshold') <- res$threshold
   attr(out, 'method')    <- 'dbmem'
-  class(out) <- c('mieco_dbmem', 'matrix', 'array')
+  out <- new_mieco(out, 'dbmem', plots = c('bar', 'map'), base = c('matrix', 'array'))
   out
 }
 
@@ -255,9 +259,7 @@ dbmem <- function (
 # Printing and plotting.
 #------------------------------------------------------------------------------
 
-#' @rdname print_mieco
-#' @export
-print.mieco_dbmem <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_dbmem <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   att <- attributes(x)
   sym <- print_sym()
@@ -282,52 +284,65 @@ print.mieco_dbmem <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 }
 
 
-#' Plot Moran's eigenvector maps
+#' Plots of Moran's Eigenvector Maps
 #'
-#' Each MEM's Moran's I, or maps of the MEMs over the samples' coordinates.
+#' `plot()` of a [dbmem()] result calls [plot_bar()]: a bar for each MEM's
+#' Moran's I. [plot_map()] (`plot(x, type = "map")`) maps MEMs over the
+#' samples' coordinates, which it needs as `coords`.
 #'
-#' @param x  The result of [dbmem()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param coords  `NULL` (the default) for a bar chart of each MEM's Moran's
-#'        I (attribute `moran_i`). Or the samples' coordinates, in the order
-#'        of `x`'s rows: a matrix or data frame whose first two numeric
-#'        columns are drawn as x and y, to map MEMs `mems`. Each sample is
-#'        a square, filled for positive values and open for negative ones,
-#'        sized by its absolute value.
-#'
-#' @param mems  Which MEMs to map with `coords`: column numbers or names of
-#'        `x`. Default: the first four (or fewer).
-#'
-#' @param ...  Passed on to [graphics::barplot()] (for the bar chart) or
-#'        [graphics::plot()] (for each map), such as `main`, `col` or `cex`.
+#' * `coords`: For [plot_map()], which needs it: the samples' coordinates,
+#'   in the order of `x`'s rows, a matrix or data frame whose first two
+#'   numeric columns are drawn as x and y. Each sample is a square, filled
+#'   for positive values and open for negative ones, sized by its absolute
+#'   value.
+#' * `mems`: For [plot_map()]: which MEMs to map, column numbers or names
+#'   of `x`. Default: the first four (or fewer).
+#' * `...`: Passed on to [graphics::barplot()] (for [plot_bar()]) or
+#'   [graphics::plot()] (for each map of [plot_map()]), such as `main`,
+#'   `col` or `cex`.
 #'
 #' @return `x`, invisibly.
 #'
 #' @details
-#' The bar chart reads only attribute `moran_i`, so columns taken with `[`
-#' can't be drawn as one. Maps of several MEMs share the device, in a grid
-#' of panels (restored afterwards).
+#' [plot_bar()] reads only attribute `moran_i` (bars are dark for positive
+#' values and light for negative ones), so columns taken with `[` can't be
+#' drawn by it. Maps of several MEMs share the device, in a grid of panels
+#' (restored afterwards).
 #'
-#' @seealso [dbmem()]
+#' @seealso [dbmem()], [mieco_plots]
 #'
-#' @export
+#' @name dbmem_plots
 #' @examples
 #'     g   <- expand.grid(x = 1:10, y = 1:6)
 #'     mem <- dbmem(g)
 #'     plot(mem)
-#'     plot(mem, g, mems = 1:6)
-plot.mieco_dbmem <- function (x, coords = NULL, mems = NULL, ...) {
+#'     plot_map(mem, g, mems = 1:6)
+NULL
 
+
+# Draws a dbmem() result: plot_bar() (each MEM's Moran's I) or plot_map()
+# (MEMs over the samples' coordinates, `coords`) (?dbmem_plots).
+plot_mieco_dbmem <- function (x, coords = NULL, mems = NULL, type = c('bar', 'map'), ...) {
+
+  type <- match.arg(type)
   args <- list(...)
   main <- "Moran's Eigenvector Maps"
   k    <- ncol(x)
   nms  <- colnames(x)
   if (is.null(nms) && k > 0) nms <- paste0('MEM', seq_len(k))
 
-  if (is.null(coords)) {
+  if (type == 'bar') {
 
-    if (!is.null(mems))
-      stop_input('`mems` needs `coords`: give the samples\' coordinates to map MEMs.', arg = 'mems')
+    if (!is.null(coords) || !is.null(mems)) {
+      arg <- if (!is.null(coords)) 'coords' else 'mems'
+      stop_input(
+        '`', arg, '` is for plot_map(), which maps MEMs over the samples\' ',
+        'coordinates: plot_map(x, coords), or plot(x, type = "map", coords = coords).',
+        arg = arg )
+    }
 
     mi <- attr(x, 'moran_i', exact = TRUE)
     if (is.null(mi))
@@ -352,6 +367,10 @@ plot.mieco_dbmem <- function (x, coords = NULL, mems = NULL, ...) {
   #--------------------------------------------------------
   # Maps over the coordinates.
   #--------------------------------------------------------
+  if (is.null(coords))
+    stop_input(
+      'plot_map() needs `coords`: the samples\' coordinates, one row per ',
+      'sample of `x`, such as plot_map(x, coords).', arg = 'coords' )
   if (k == 0)
     stop_input('`x` has no MEMs to plot.', arg = 'x')
 

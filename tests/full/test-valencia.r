@@ -93,13 +93,13 @@
   v <- suppressWarnings(valencia(r$counts, totals = r$totals, cpus = 1L))
   for (cpus in 2:max_cpus)
     expect_identical(suppressWarnings(valencia(r$counts, totals = r$totals, cpus = cpus)), v, info = cpus)
-  expect_identical(suppressWarnings(valencia(t(r$counts), totals = r$totals, margin = 2L)), v)
+  expect_identical(no_mieco(suppressWarnings(valencia(t(r$counts), totals = r$totals, margin = 2L))), no_mieco(v))
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(r$counts, sparse = TRUE)
     expect_inherits(sp, 'dgCMatrix')
     expect_identical(suppressWarnings(valencia(sp, totals = r$totals, cpus = 2L)), v)
-    expect_identical(suppressWarnings(valencia(Matrix::t(sp), totals = r$totals, margin = 2L)), v)
+    expect_identical(no_mieco(suppressWarnings(valencia(Matrix::t(sp), totals = r$totals, margin = 2L))), no_mieco(v))
     expect_identical(suppressWarnings(valencia(methods::as(sp, 'TsparseMatrix'), totals = r$totals)), v)
   }
   if (requireNamespace('slam', quietly = TRUE)) {
@@ -113,7 +113,11 @@
 
   v <- valencia(counts)
 
-  expect_inherits(v, c('mieco_valencia', 'mieco_types', 'data.frame'))
+  expect_identical(class(v), c('mieco', 'data.frame'))
+  expect_identical(attr(v, '.mieco')$kind, c('valencia', 'types'))
+  expect_identical(attr(v, '.mieco')$fn, 'valencia')
+  expect_identical(attr(v, '.mieco')$title, 'VALENCIA Community State Types')
+  expect_identical(attr(v, '.mieco')$plots, c('bar', 'box'))
   expect_identical(names(v), c('sample', 'type', 'cst', 'score', 'matched'))
   expect_identical(rownames(v), rownames(counts))
   expect_identical(v$sample, rownames(counts))
@@ -207,7 +211,7 @@
   expect_identical(valencia(counts, totals = tt[sample(length(tt))]), vt)
   expect_identical(valencia(counts, totals = unname(tt)), vt)
   expect_equal(vt$matched, unname(v$matched * rowSums(counts) / tt), tolerance = 1e-14)
-  expect_identical(valencia(counts, totals = rowSums(counts)), v)
+  expect_identical(no_mieco(valencia(counts, totals = rowSums(counts))), no_mieco(v))
 
   # Ties: two identical centroids; the first wins.
   tc <- cents[c('III-B', 'III-A', 'I-A'), ]
@@ -305,11 +309,14 @@
 
   grDevices::pdf(NULL)
   expect_identical(plot(v), v)
-  expect_identical(plot(v, 'scores'), v)
-  expect_identical(plot(v, 'scores', main = 'Mine', ylim = c(0.5, 1)), v)
-  expect_identical(plot(vt, 'scores'), vt)
-  expect_identical(plot(vz, 'scores'), vz)
-  expect_error(plot(v, 'selection'), 'no criterion')
+  expect_identical(plot(v, 'box'), v)
+  expect_identical(plot(v, 'box', main = 'Mine', ylim = c(0.5, 1)), v)
+  expect_identical(plot(vt, 'box'), vt)
+  expect_identical(plot(vz, 'box'), vz)
+  expect_identical(plot_bar(v), v)
+  expect_identical(plot_box(v), v)
+  expect_error(plot_curve(v), 'cannot draw')
+  expect_error(plot_mieco_types(v, 'curve'), 'no criterion')
   grDevices::dev.off()
 
 

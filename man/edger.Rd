@@ -100,7 +100,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{mieco_edger} with a row per feature and
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("edger", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{edger_plots}) with a row per feature and
 tested covariate (each design column but the intercept; or one row per
 feature for a \code{contrast}):
 \itemize{
@@ -249,7 +251,7 @@ For large datasets, standard matrix operations may be slow. See
     res <- edger(x, groups = grp, cpus = 1)
     res
     plot(res)
-    plot(res, type = 'ql_disp')
+    plot_dispersion(res)
 
 }
 \references{
@@ -306,5 +308,5 @@ abundance analysis. \emph{Briefings in Bioinformatics}, 26(2), bbaf130.
 \seealso{
 \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=da_test]{da_test()}}, \code{\link[=limma_voom]{limma_voom()}},
 \code{\link[=deseq2]{deseq2()}}, \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{\link[=size_factors]{size_factors()}},
-\code{\link[=plot.mieco_edger]{plot.mieco_edger()}}.
+\link{edger_plots}.
 }

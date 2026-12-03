@@ -79,8 +79,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_varpart', 'data.frame')}, with
-one row per fraction of the Venn diagram, named as vegan names them:
+A mieco result (see \link{mieco}) of kind \code{varpart}: a data frame
+with one row per fraction of the Venn diagram, named as vegan names them:
 \verb{[a]} to \verb{[d]} for two sets, \verb{[a]} to \verb{[h]} for three, and \verb{[a]} to
 \verb{[p]} for four, the last being the residuals. The first rows are the
 fractions unique to each set (\verb{[a]} for the first set, \verb{[b]} for the
@@ -124,6 +124,9 @@ total chi-square inertia.
 \item \code{n_perm}: For CCA, the number of permutations per adjusted
 \eqn{R^2}.
 }
+
+\code{plot()} draws its Venn diagram with \code{\link[=plot_venn]{plot_venn()}} (see
+\link{varpart_plots}).
 }
 \description{
 Splits the variation in a community among two to four sets of explanatory

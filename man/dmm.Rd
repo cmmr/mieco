@@ -55,9 +55,8 @@ Default \code{0}.}
 the same for any number. Default: all available cores.}
 }
 \value{
-A data frame of class
-\code{c("mieco_dmm", "mieco_types", "data.frame")}, one row per sample
-(see \link{mieco_types}), with columns \code{sample}, \code{type} (a factor, levels
+A data frame, a mieco result of kinds \code{dmm} and \code{types} (see
+\link{mieco_types}), one row per sample, with columns \code{sample}, \code{type} (a factor, levels
 \code{"1"}, \code{"2"}, ... in decreasing weight) and \code{probability} (the posterior
 probability of the assigned type). Its attributes:
 \itemize{
@@ -77,8 +76,10 @@ parameters.
 \item \code{method}: \code{"dmm"}.
 }
 
-\code{plot()} draws the types' profiles or the selection (see
-\code{\link[=plot.mieco_types]{plot.mieco_types()}}); its title is "Dirichlet-Multinomial Mixtures".
+\code{plot()} draws the types' profiles (\code{\link[=plot_bar]{plot_bar()}});
+\code{\link[=plot_curve]{plot_curve()}} draws the criterion against the number of types
+(see \link{types_plots}). Its title is
+"Dirichlet-Multinomial Mixtures".
 }
 \description{
 Clusters samples into community types with the Dirichlet-multinomial
@@ -193,7 +194,7 @@ DirichletMultinomial calls this model \code{dmn()}.
     table(dm$type, rep(1:3, each = 20))
 
     plot(dm)
-    plot(dm, 'selection')
+    plot(dm, 'curve')
 
     # The types as groups in a test.
     permanova(bray(counts), dm$type)
@@ -212,7 +213,7 @@ careful seeding. \emph{Proceedings of the 18th ACM-SIAM Symposium on Discrete
 Algorithms}, 1027-1035.
 }
 \seealso{
-\link{mieco_types}, \code{\link[=plot.mieco_types]{plot.mieco_types()}}, \code{\link[=enterotype]{enterotype()}}
+\link{mieco_types}, \link{types_plots}, \code{\link[=enterotype]{enterotype()}}
 
 Other community types:
 \code{\link[=enterotype]{enterotype()}},

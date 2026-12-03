@@ -107,8 +107,9 @@ factors).
 }
 
 Row names are the variables' names, and for factor levels, the
-variable's name pasted to the level's, as in \code{vegan::envfit()}. The
-data frame has class \code{"mieco_envfit"}, only to mark what made it.
+variable's name pasted to the level's, as in \code{vegan::envfit()}. It is
+a mieco result (see \link{mieco}) of kind \code{envfit}, titled for \code{ord}, which
+\code{plot()} draws with \code{\link[=plot_envfit]{plot_envfit()}} (see \link{envfit_plots}).
 
 Attributes: \code{r2_perm}, a matrix of the \eqn{r^2} of each permutation
 (rows) for each variable (columns); and \code{n_perm}, the number of

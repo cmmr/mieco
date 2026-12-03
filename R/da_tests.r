@@ -101,11 +101,12 @@
 #'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`). `NaN`
 #'        p-values are left out of the family.
 #'
-#' @return A data frame with a row per feature (`da_lm()`: per feature and
-#'   covariate, or term), in the order of `counts`, of class
-#'   `c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')`,
-#'   `c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')`, or
-#'   `c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')`. Every result starts with `feature`
+#' @return A mieco result (see [mieco]): a data frame with a row per
+#'   feature (`da_lm()`: per feature and covariate, or term), in the order
+#'   of `counts`, of kind `c("da_wilcoxon", "da", "features")`,
+#'   `c("da_ttest", "da", "features")` or `c("da_lm", "da", "features")`
+#'   (see [mieco_kinds]), whose plots are described in [da_ttest_plots].
+#'   Every result starts with `feature`
 #'   (the feature's name, or its index as text) and ends with `p_value`,
 #'   `p_adjusted` (adjusted with `p_adjust`), and `reject` (`p_adjusted <=
 #'   alpha`; `FALSE` where `NaN`). In between:
@@ -290,6 +291,7 @@
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
     pseudocount = NULL, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('da_wilcoxon')
 
   if (missing(groups)) groups <- NULL
   da_two_sample(environment(), 'da_wilcoxon')
@@ -302,6 +304,7 @@ da_ttest <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
     pseudocount = NULL, var_equal = FALSE, conf_level = 0.95, alpha = 0.05,
     p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('da_ttest')
 
   if (missing(groups)) groups <- NULL
   da_two_sample(environment(), 'da_ttest')
@@ -314,6 +317,7 @@ da_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
     by = 'onedf', margin = 1L, norm = 'clr', pseudocount = NULL,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('da_lm')
   groups <- da_term(formula, groups, term)
 
   da_lm_fit(environment())
@@ -592,7 +596,8 @@ da_two_sample <- function (env, id) {
   attr(out, 'p_adjust')    <- env$p_adjust
   attr(out, 'log_base')    <- info$log_base
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c(paste0('mieco_', id), 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(
+    out, c(id, 'da', 'features'), base = 'data.frame', norm = da_norm_record(out) )
 
   out
 }
@@ -675,7 +680,10 @@ da_lm_fit <- function (env) {
     else attr(out, 'random_effects') <- random_effects_table(fit, features, 'feature')
   }
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(
+    out, c('da_lm', 'da', 'features'), base = 'data.frame',
+    norm  = da_norm_record(out),
+    plots = if (by != 'onedf') c('volcano', 'ma') )
 
   out
 }

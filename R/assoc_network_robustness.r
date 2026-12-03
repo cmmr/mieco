@@ -27,16 +27,16 @@
 #' @param cpus  How many threads to use. Results are the same for any
 #'        number.
 #'
-#' @return A data frame of class
-#'   `c("mieco_network_vulnerability", "data.frame")`, one row per feature
-#'   of `net` (in its order), with `feature` and `vulnerability` (`NA` for a
-#'   feature without edges). Attributes: `method`
-#'   (`"assoc_network_vulnerability"`), `efficiency` (\eqn{E}, the global
-#'   efficiency of the network), `vulnerability` (the network's: the
-#'   largest of the features'), `lengths`, and `display` (the title; see
-#'   [mieco_display]).
+#' @return A data frame, a mieco result of kind `network_vulnerability`
+#'   (see [mieco]), one row per feature of `net` (in its order), with
+#'   `feature` and `vulnerability` (`NA` for a feature without edges).
+#'   Attributes: `method` (`"assoc_network_vulnerability"`), `efficiency`
+#'   (\eqn{E}, the global efficiency of the network), `vulnerability` (the
+#'   network's: the largest of the features'), and `lengths`. Its title is
+#'   "Vulnerability of" the network's title.
 #'
-#'   `plot()` draws the most vulnerable features as a dot chart.
+#'   `plot()` draws the most vulnerable features as a dot chart
+#'   ([plot_dotchart()]; see [network_robustness_plots]).
 #'
 #' @details
 #' Only the features with at least one edge are taken as the network, as in
@@ -96,6 +96,7 @@
 #'     plot(v)
 #'
 assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus()) {
+  mieco_begin('assoc_network_vulnerability')
 
   network_check(net)
   lengths <- network_choice(lengths, c('hops', 'distance'), 'lengths')
@@ -119,12 +120,15 @@ assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus())
   }
 
   res <- data.frame(feature = feats, vulnerability = vul, stringsAsFactors = FALSE)
-  class(res) <- c('mieco_network_vulnerability', 'data.frame')
+  # A network without edges has no vulnerability to plot.
+  res <- new_mieco(
+    res, 'network_vulnerability', base = 'data.frame',
+    plots = if (all(is.na(vul))) character(0) else 'dotchart' )
   attr(res, 'method')        <- 'assoc_network_vulnerability'
   attr(res, 'efficiency')    <- eff
   attr(res, 'vulnerability') <- if (all(is.na(vul))) NA_real_ else max(vul, na.rm = TRUE)
   attr(res, 'lengths')       <- lengths
-  set_display(res, title = title_of('Vulnerability', display_title(net)))
+  set_mieco(res, title = title_of('Vulnerability', mieco_title(net)))
 }
 
 
@@ -176,8 +180,8 @@ assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus())
 #' @param cpus  How many threads to use. Results are the same for any
 #'        number.
 #'
-#' @return A data frame of class
-#'   `c("mieco_network_robustness", "data.frame")`, one row per value of
+#' @return A data frame, a mieco result of kind `network_robustness` (see
+#'   [mieco]), one row per value of
 #'   `fractions` (in increasing order), with `fraction`, `n_removed`, and
 #'   the mean and standard deviation over the draws of each measure:
 #'   `surviving`, `surviving_sd`, `lcc_fraction`, `lcc_fraction_sd`,
@@ -190,10 +194,11 @@ assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus())
 #'   `robustness_half` (the surviving fraction with half the features
 #'   removed, Yuan et al.'s robustness, when `fractions` has 0.5); `draws`
 #'   (a matrix of each draw's surviving fraction: one row per fraction,
-#'   one column per draw); and `display` (the title; see
-#'   [mieco_display]).
+#'   one column per draw). Its title is "Robustness of" the network's
+#'   title.
 #'
-#'   `plot()` draws the three curves.
+#'   `plot()` draws the three curves ([plot_curve()]; see
+#'   [network_robustness_plots]).
 #'
 #' @details
 #' Only the features with at least one edge are taken as the network, as in
@@ -282,6 +287,7 @@ assoc_network_robustness <- function (
     net, counts = NULL, removal = 'random', fractions = seq(0.05, 1, by = 0.05),
     n_draws = 100L, weighted = TRUE, margin = 1L, natural_connectivity = TRUE,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('assoc_network_robustness')
 
   network_robustness_core(
     net = net, counts = counts, removal = removal, fractions = fractions,
@@ -414,7 +420,7 @@ network_robustness_core <- function (
 
   half <- which(abs(fractions - 0.5) < 1e-12)
 
-  class(out) <- c('mieco_network_robustness', 'data.frame')
+  out <- new_mieco(out, 'network_robustness', base = 'data.frame')
   attr(out, 'method')     <- 'assoc_network_robustness'
   attr(out, 'removal')    <- removal
   attr(out, 'weighted')   <- weighted
@@ -422,14 +428,14 @@ network_robustness_core <- function (
   attr(out, 'robustness') <- area
   if (length(half)) attr(out, 'robustness_half') <- out$surviving[[half[[1]]]]
   attr(out, 'draws') <- unname(surv)
-  set_display(out, title = title_of('Robustness', display_title(net)))
+  set_mieco(out, title = title_of('Robustness', mieco_title(net)))
 }
 
 
 
 # Stops unless `net` is a network from assoc_network().
 network_check <- function (net) {
-  if (!inherits(net, 'mieco_network') || !is.list(net) ||
+  if (!is_mieco(net, 'network') || !is.list(net) ||
       !is.data.frame(net$nodes) || !is.data.frame(net$edges))
     stop_input('`net` must be a network from assoc_network().', arg = 'net')
   invisible(net)
@@ -503,23 +509,24 @@ network_robustness_label <- function (x) {
 
 
 
-#' Plot network robustness or vulnerability
+#' Plots of Network Robustness and Vulnerability
 #'
-#' Draws a result of [assoc_network_robustness()] or
-#' [assoc_network_vulnerability()].
+#' `plot()` of an [assoc_network_robustness()] result draws
+#' [plot_curve()]: what survives as features are removed. `plot()` of
+#' an [assoc_network_vulnerability()] result draws [plot_dotchart()]:
+#' the most vulnerable features, when any feature has a vulnerability (a
+#' network without edges has none, and no plot).
 #'
-#' @param x  A result of [assoc_network_robustness()] or
-#'        [assoc_network_vulnerability()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param which  For robustness: which curves to draw, one or more of
-#'        `'surviving'`, `'lcc_fraction'` and `'natural_connectivity'`
-#'        (default all three, side by side).
-#'
-#' @param n_features  For vulnerability: how many of the most vulnerable
-#'        features to draw. Default `30`.
-#'
-#' @param ...  Passed on to [graphics::plot()] or [graphics::dotchart()],
-#'        such as `main` or `col`.
+#' * `which`: for robustness, which curves to draw, one or more of
+#'   `'surviving'`, `'lcc_fraction'` and `'natural_connectivity'` (default
+#'   all three, side by side).
+#' * `n_features`: for vulnerability, how many of the most vulnerable
+#'   features to draw. Default `30`.
+#' * `...`: passed on to [graphics::plot()] or [graphics::dotchart()],
+#'   such as `main` or `col`.
 #'
 #' @details
 #' **Robustness**: each measure's mean over the draws against the fraction
@@ -529,11 +536,14 @@ network_robustness_label <- function (x) {
 #' **Vulnerability**: the features' vulnerabilities, largest first, as a
 #' dot chart. The subtitle gives the network's global efficiency.
 #'
-#' Titles are the results' (see [mieco_display]).
+#' Titles are the results' (see [mieco]).
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [assoc_network_robustness()], [assoc_network_vulnerability()],
+#'   [mieco_plots]
+#'
+#' @name network_robustness_plots
 #' @examples
 #'     set.seed(1)
 #'     basis <- matrix(rnorm(60 * 20), 60, 20)
@@ -544,7 +554,11 @@ network_robustness_label <- function (x) {
 #'     plot(assoc_network_robustness(net, counts, n_draws = 20))
 #'     plot(assoc_network_vulnerability(net))
 #'
-plot.mieco_network_robustness <- function (
+NULL
+
+
+# Draws an assoc_network_robustness() result (see ?network_robustness_plots).
+plot_mieco_network_robustness <- function (
     x, which = c('surviving', 'lcc_fraction', 'natural_connectivity'), ... ) {
 
   args  <- list(...)
@@ -609,9 +623,9 @@ plot.mieco_network_robustness <- function (
 
 
 
-#' @rdname plot.mieco_network_robustness
-#' @export
-plot.mieco_network_vulnerability <- function (x, n_features = 30, ...) {
+# Draws an assoc_network_vulnerability() result (see
+# ?network_robustness_plots).
+plot_mieco_network_vulnerability <- function (x, n_features = 30, ...) {
 
   args <- list(...)
   if (!is.numeric(n_features) || length(n_features) != 1L || is.na(n_features) || n_features < 1)

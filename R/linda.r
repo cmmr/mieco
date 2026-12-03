@@ -75,7 +75,9 @@
 #'        LinDA; `'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
 #'        `'none'`). `NaN` p-values are left out of the family.
 #'
-#' @return A data frame of class `c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')` with a
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("linda", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [linda_plots]) with a
 #'   row per feature and covariate (every design column but the intercept),
 #'   in the order of `counts`:
 #'
@@ -110,7 +112,7 @@
 #'   variable) and per feature `random_sd` (the random intercepts' standard
 #'   deviation; `vcov` and `resid_sd` are then the mixed model's). [plot()]
 #'   draws volcano, effect, MA and forest plots of them
-#'   ([plot.mieco_linda()]).
+#'   ([linda_plots]).
 #'
 #' @details
 #' **The model.** For each feature \eqn{i}, the centred log2 ratios
@@ -255,6 +257,7 @@ linda <- function (
     zero_handling = 'adaptive', pseudocount = NULL, corr_cut = 0.1,
     outlier_pct = 0.03, standardize = TRUE, alpha = 0.05, p_adjust = 'BH',
     cpus = n_cpus() ) {
+  mieco_begin('linda')
   groups <- da_term(formula, groups, term)
 
   linda_fit(environment())
@@ -506,7 +509,7 @@ linda_fit <- function (env) {
     attr(out, 'random_sd') <- stats::setNames(random_sd, features)
   }
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('linda', 'da', 'features'), base = 'data.frame')
 
   out
 }
@@ -548,50 +551,49 @@ linda_lm_p <- function (fit) {
 
 
 
-#' Plot a LinDA Result
+#' Plots of LinDA Results
+#'
+#' `plot()` of a [linda()] result draws [plot_volcano()] by default;
+#' [plot_effect()], [plot_ma()], [plot_forest()] and [plot_rank()] are also
+#' available (see [da_plots] for what they share).
 #'
 #' Views of a [linda()] result for one covariate, each feature a point (or
 #' a row), with the features declared differentially abundant (`reject =
 #' TRUE`) highlighted and the most significant of them named:
 #'
-#' * `"volcano"` (the default): the log2 fold change against the adjusted
+#' * [plot_volcano()]: the log2 fold change against the adjusted
 #'   p-value.
-#' * `"effect"`: the log2 fold change against the residual standard
+#' * [plot_effect()]: the log2 fold change against the residual standard
 #'   deviation (for a two-level comparison).
-#' * `"ma"`: the log2 fold change against the mean clr abundance.
-#' * `"forest"`: the log2 fold changes and their confidence intervals of
-#'   the `n_features` most significant features.
-#' * `"rank"`: every feature's log2 fold change, sorted (see **Rank
+#' * [plot_ma()]: the log2 fold change against the mean clr abundance.
+#' * [plot_forest()]: the log2 fold changes and their confidence intervals
+#'   of the `n_features` most significant features.
+#' * [plot_rank()]: every feature's log2 fold change, sorted (see **Rank
 #'   plots**).
 #'
-#' @param x  The result of [linda()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate's log2 fold changes to plot, as named
-#'        in the result's `covariate` column (such as `"statusmoderate"` or
-#'        `"age"`). Defaults to the first column of the term of interest
-#'        (`groups`), or else to the first covariate.
+#' * `covariate`: Which covariate's log2 fold changes to plot, as named in
+#'   the result's `covariate` column (such as `"statusmoderate"` or
+#'   `"age"`). Defaults to the first column of the term of interest
+#'   (`groups`), or else to the first covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"effect"`, `"ma"`,
-#'        `"forest"`, or `"rank"`.
-#'
-#' @param labels  How many of the differentially abundant features to name
-#'        (in the volcano, effect and MA plots), those with the smallest
-#'        adjusted p-values. In the rank plot, the highlighted features with
-#'        the largest effects. Default `10`; `0` for none.
-#'
-#' @param n_features  For `"forest"`: how many features to show, those with
-#'        the smallest adjusted p-values (ties in the table's order).
-#'        Default `30`; `Inf` for all.
-#'
-#' @param conf_level  For `"forest"`: the confidence level of the
-#'        intervals. Default `0.95`.
-#'
-#' @inheritParams plot.mieco_ancombc
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `xlim` or `cex`.
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @details
 #' Log fold changes are in log2, as LinDA estimates them (the result's
@@ -616,7 +618,9 @@ linda_lm_p <- function (fit) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name linda_plots
 #' @examples
 #'     set.seed(1)
 #'     x <- matrix(rpois(20 * 30, 40), 20, 30)
@@ -626,7 +630,12 @@ linda_lm_p <- function (fit) {
 #'     plot(res, type = 'effect')
 #'     plot(res, type = 'forest', n_features = 10)
 #'     plot(res, type = 'rank', numerator = 1:3)
-plot.mieco_linda <- function (
+NULL
+
+
+
+# The plots of linda() results (?linda_plots).
+plot_mieco_linda <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {

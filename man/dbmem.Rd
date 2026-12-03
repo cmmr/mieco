@@ -53,8 +53,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A numeric matrix of class \code{mieco_dbmem}, with one row per
-sample and one column per MEM, named \code{MEM1}, \code{MEM2}, ..., in order of
+A mieco result (see \link{mieco}) of kind \code{dbmem}: a numeric matrix
+with one row per sample (named as the samples of \code{space}) and one
+column per MEM, named \code{MEM1}, \code{MEM2}, ..., in order of
 decreasing eigenvalue (from broad-scale positive autocorrelation to
 fine-scale negative). Each column has mean 0 and sum of squares
 \eqn{n}, and the columns are orthogonal. Its attributes are:
@@ -71,7 +72,9 @@ weights.
 
 The matrix can be given as is wherever a table of explanatory variables
 is taken (or converted with \code{as.data.frame()}). Columns taken with \code{[}
-are a plain matrix, without the attributes.
+are a plain matrix, without the attributes. \code{plot()} draws each MEM's
+Moran's I with \code{\link[=plot_bar]{plot_bar()}}, and \code{\link[=plot_map]{plot_map()}} maps MEMs over the
+samples' coordinates (see \link{dbmem_plots}).
 }
 \description{
 Turns the samples' positions into a set of uncorrelated spatial
@@ -184,5 +187,5 @@ matrices (PCNM). \emph{Ecological Modelling}, 196(3-4), 483-493.
 \seealso{
 \code{\link[=moran_i]{moran_i()}}, which tests a variable for spatial
 autocorrelation; \code{\link[=forward_select]{forward_select()}} and \code{\link[=varpart]{varpart()}}, which use MEMs as
-explanatory variables; \code{\link[=plot.mieco_dbmem]{plot.mieco_dbmem()}}.
+explanatory variables; \link{dbmem_plots}.
 }

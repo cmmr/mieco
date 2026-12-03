@@ -13,22 +13,25 @@
 #'
 #' **The kinds**
 #'
-#' | Kind | What it is | Class | Made by |
-#' | :--- | :--------- | :---- | :------ |
-#' | Count table | Samples by features: a matrix or any of the **Input Types** | none | you; [rarefy()], [normalize()], [replace_zeros()], [batch_correct()] return one |
-#' | Sample values | One number per sample (per metric) | none (numeric) | [alpha_div()] and the metrics' functions, such as [shannon()] |
-#' | Distances | A value for each pair of samples, or of features | `mieco_dist` (a `dist`) | [beta_div()] and the metrics' functions; [feature_assoc()]; [nmit()] |
-#' | Ordination | Coordinates of the samples on a few axes | `mieco_ord` (a matrix) | [dist_ord()], [count_ord()] and their methods |
-#' | Test | One hypothesis, tested by permutation | `mieco_test` (a list) | [dist_test()] and its methods; [moran_i()], [nodf_test()], [procrustes_test()] |
-#' | Alpha test | A row per metric (and comparison) | `mieco_alpha_test` (a data frame) | [alpha_test()] and its tests |
-#' | Feature table | A row per feature, with a `feature` column | `mieco_features` (a data frame) | [da_test()] and its methods (also `mieco_da`); [simper()], [core_features()], [decontam()], [niche_breadth()], [neutral_model()], [coda_lasso()] |
-#' | Types | A community type for each sample | `mieco_types` (a data frame) | [dmm()], [enterotype()] |
-#' | Network | Features joined by their associations | `mieco_network` | [assoc_network()] |
-#' | Model | A fitted predictor, with a `predict()` method | `mieco_model` | [random_forest()], [coda_lasso()], [splsda()], [diablo()] |
+#' | Kind | What it is | `kind` | Made by |
+#' | :--- | :--------- | :----- | :------ |
+#' | Count table | Samples by features: a matrix or any of the **Input Types** | none, or `table` | you; [rarefy()], [normalize()], [replace_zeros()], [batch_correct()] return one |
+#' | Sample values | One number per sample (per metric) | `alpha` (a numeric vector) | [alpha_div()] and the metrics' functions, such as [shannon()] |
+#' | Distances | A value for each pair of samples, or of features | `dist` (a `dist`) | [beta_div()] and the metrics' functions; [feature_assoc()]; [nmit()] |
+#' | Ordination | Coordinates of the samples on a few axes | `ord` (a matrix) | [dist_ord()], [count_ord()] and their methods |
+#' | Test | One hypothesis, tested by permutation | `test` (a list) | [dist_test()] and its methods; [moran_i()], [nodf_test()], [procrustes_test()] |
+#' | Alpha test | A row per metric (and comparison) | `alpha_test` (a data frame) | [alpha_test()] and its tests |
+#' | Feature table | A row per feature, with a `feature` column | `features` (a data frame) | [da_test()] and its methods (also `da`); [simper()], [core_features()], [decontam()], [niche_breadth()], [neutral_model()], [coda_lasso()] |
+#' | Types | A community type for each sample | `types` (a data frame) | [dmm()], [enterotype()] |
+#' | Network | Features joined by their associations | `network` (a list) | [assoc_network()] |
+#' | Model | A fitted predictor, for `predict()` | `model` | [random_forest()], [coda_lasso()], [splsda()], [diablo()] |
 #'
-#' Each result also has its own class first, such as `mieco_permanova`,
-#' for its `print()` and `plot()` methods. Test for the kind with
-#' `inherits(x, 'mieco_test')`.
+#' Every result has the one class `mieco`, ahead of the class of what it
+#' is (`matrix`, `dist`, `data.frame`). Its kinds are in its `.mieco`
+#' attribute (see [mieco]), the most specific first: the function or
+#' method that made it, such as `permanova`, then the kinds above. Test
+#' for a kind with `is_mieco(x, "test")`. The same attribute lists the
+#' plots that draw the result (see [plot.mieco()] and [mieco_plots]).
 #'
 #' **What follows what**
 #'
@@ -85,9 +88,11 @@
 #'   [mahalanobis_distance()] (`stats::mahalanobis()` is in R), and
 #'   [chisq_distance()] (which is not the square root of
 #'   [squared_chisq()]).
-#' * Functions that only draw end in `_plot`: [tree_plot()],
-#'   [ternary_plot()], [composition_plot()], [abundance_plot()],
-#'   [frequency_plot()].
+#' * Functions that draw start with `plot_` and name the figure:
+#'   [plot_heatmap()], [plot_scatter()], [plot_volcano()] (see
+#'   [mieco_plots]); likewise those that draw a table of counts or a tree,
+#'   [plot_abundance()], [plot_composition()], [plot_ternary()],
+#'   [plot_tree()].
 #' * No name is one that R itself exports (base, stats, graphics, utils
 #'   and the other packages that come with R). Names shared with other
 #'   packages, such as vegan's `rda()` and `mantel()`, are kept: they are

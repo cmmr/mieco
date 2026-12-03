@@ -119,7 +119,8 @@ no cross-validation, as q2's fit; the held-out samples measure the
 accuracy) and \code{keep_forest}.}
 }
 \value{
-A list of class \code{mieco_feature_volatility}:
+A list, a mieco result of kind \code{feature_volatility} (see
+\link{mieco}):
 
 \describe{
 \item{\code{features}}{A data frame of the \code{n_features} most important
@@ -163,8 +164,9 @@ predictions, and (with \code{keep_forest}, the default) the forest for
 }
 
 Attributes \code{conf_level} and \code{n_bootstraps} describe the intervals, and
-\code{test_size} the held-out samples. Its title (see \link{mieco_display}) is
-"Feature Volatility".
+\code{test_size} the held-out samples. Its title (see \link{mieco}) is "Feature
+Volatility". \code{plot()} draws the volatility chart of a feature
+(\code{\link[=plot_volatility]{plot_volatility()}}; see \link{feature_volatility_plots}).
 }
 \description{
 Which features change most predictably over time, and how: q2-longitudinal's
@@ -298,7 +300,7 @@ Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45, 5-32.
 \doi{10.1023/A:1010933404324}
 }
 \seealso{
-\code{\link[=plot.mieco_feature_volatility]{plot.mieco_feature_volatility()}}, \code{\link[=random_forest]{random_forest()}},
+\link{feature_volatility_plots}, \code{\link[=random_forest]{random_forest()}},
 \code{\link[=volatility]{volatility()}}
 
 Other longitudinal:

@@ -62,8 +62,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c("mieco_shared_features", "data.frame")}
-with one row for each \strong{exclusive} intersection that is not empty: each
+A data frame, a mieco result (see \link{mieco}) of kind
+\code{shared_features} (its plots: \link{shared_features_plots}), with one row for each \strong{exclusive} intersection that is not empty: each
 combination of groups that some features are in, and in no other group.
 These are the regions of a Venn diagram and the bars of an UpSet plot.
 Rows are ordered by \code{n_features} (descending), then by \code{degree}, then by
@@ -114,7 +114,7 @@ group when its value is above \code{detection} in at least a fraction
 \code{prevalence} of the group's samples (and in at least one), the rule of
 \code{\link[=core_features]{core_features()}}. The result has one row for each combination of groups
 that some features are in exactly, which its
-\link[=plot.mieco_shared_features]{plot()} draws.
+\link[=shared_features_plots]{plot()} draws.
 }
 \details{
 \strong{What "in a group" means.} Most papers, and MicEco's \code{ps_venn()} by
@@ -218,7 +218,7 @@ for a core microbiome. \emph{Environmental Microbiology}, 14, 4–12.
 \doi{10.1111/j.1462-2920.2011.02585.x}
 }
 \seealso{
-\code{\link[=plot.mieco_shared_features]{plot.mieco_shared_features()}}; \code{\link[=core_features]{core_features()}} for the
+\link{shared_features_plots}; \code{\link[=core_features]{core_features()}} for the
 features most samples share; \code{\link[=indicator_species]{indicator_species()}} for features
 associated with a group; \code{\link[=da_test]{da_test()}} for differences in abundance.
 }

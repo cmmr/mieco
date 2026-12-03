@@ -44,10 +44,14 @@
 #' 
 #' @seealso [qmp_rarefy()], which rarefies each sample to a depth set by
 #'   its measured microbial load; [rarefaction_curve()], to choose a depth
-#'   or a coverage.
+#'   or a coverage; [mieco_norm], for why a normalized table can't be
+#'   rarefied.
 #' 
-#' @return A rarefied matrix. The output class (`matrix`, `dgCMatrix`, etc.) 
-#'         matches the input class.
+#' @return A rarefied matrix. The output class (`matrix`, `dgCMatrix`, etc.)
+#'         matches the input class. It records `"rarefy"` in
+#'         `attr(x, ".mieco")$norm` (see [mieco_norm]); a base `matrix` has
+#'         the class `c("mieco", "matrix", "array")`, and prints as a plain
+#'         matrix. With `times`, a list of such matrices.
 #' 
 #' @section Auto-Depth Selection:
 #'   If `depth` is `NULL`, the depth is the smallest library size at which
@@ -149,8 +153,10 @@ rarefy <- function (
     cpus     = n_cpus(),
     warn     = interactive(),
     coverage = NULL ) {
+  mieco_begin('rarefy')
   
   validate_args()
+  norm_gate(norm_record(counts), 'rarefy')
   assert_integer_counts()
   
   if (!is.null(coverage) && !is.null(depth))
@@ -264,7 +270,11 @@ rarefy <- function (
     if (is.null(times)) result <- dropper(result)
     else                result <- lapply(result, dropper)
   }
-  
+
+  # The record (?mieco_norm), on each table.
+  if (is.null(times)) result <- mieco_table(result, 'rarefy')
+  else                result <- lapply(result, mieco_table, 'rarefy')
+
   return (result)
 }
 

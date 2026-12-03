@@ -1,7 +1,7 @@
 #test_that("ord_ellipses", {
 
-  # Group overlays of plot.mieco_ord() and ternary_plot(): ellipses,
-  # intervals, hulls and spiders. The references (vegan, ggplot2, car,
+  # Group overlays of plot_scatter() (ordinations) and plot_ternary():
+  # ellipses, intervals, hulls and spiders. The references (vegan, ggplot2, car,
   # MASS) were run by data-raw/expected/ord_ellipses.r.
 
   ref <- readRDS(file.path('expected', 'ord_ellipses.rds'))
@@ -167,11 +167,11 @@
 
 
   #--------------------------------------------------
-  # Confidence and prediction regions: formulas, ternary_plot()'s old
+  # Confidence and prediction regions: formulas, plot_ternary()'s old
   # helper bit for bit, and coverage.
   #--------------------------------------------------
 
-  # ternary_plot()'s ellipse before the helpers moved (mieco's own code).
+  # plot_ternary()'s ellipse before the helpers moved (mieco's own code).
   old_ellipse <- function (Z, kind, conf_level) {
     m <- nrow(Z)
     if (m < 3L) return (NULL)
@@ -305,7 +305,8 @@
     cbind(c(0, 1, 0.3, 1.4, 3, 3.5, 3.1, -1, -1.6, 5, 6, 7, 8),
           c(0, 0.2, 1.1, 1.3, 2, 2.6, 3.2, 3, 2.5, 5, 6, 7, 0)),
     dimnames = list(paste0('S', 1:13), c('Axis.1', 'Axis.2')),
-    method = 'pcoa', eig = c(2, 1), prop = c(0.6, 0.3), class = c('mieco_ord', 'matrix', 'array') )
+    method = 'pcoa', eig = c(2, 1), prop = c(0.6, 0.3), class = c('mieco', 'matrix', 'array'),
+    .mieco = list(fn = 'pcoa', kind = 'ord', plots = 'scatter') )
   g <- factor(c('A', 'A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'D', 'D', 'D', NA),
               levels = c('A', 'B', 'C', 'D', 'E'))
   expect_warning(
@@ -495,18 +496,18 @@
   pt <- procrustes_test(pcoa(bray(iris[, 1:4])), pca(iris[, 1:4]), permutations = 9)
   expect_silent({
     grDevices::pdf(NULL)
-    plot(pt, type = 'fit', groups = iris$Species, ellipses = 'sd', hulls = TRUE)
+    plot(pt, type = 'scatter', groups = iris$Species, ellipses = 'sd', hulls = TRUE)
     grDevices::dev.off()
   })
 
 
   #--------------------------------------------------
-  # ternary_plot(): the new kinds, hulls and spiders, in ilr coordinates.
+  # plot_ternary(): the new kinds, hulls and spiders, in ilr coordinates.
   #--------------------------------------------------
   tp <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
-    ternary_plot(...)
+    plot_ternary(...)
   }
   V   <- rbind(c(1, -1, 0) / sqrt(2), c(1, 1, -2) / sqrt(6))
   ilr <- function (P) log(as.matrix(P)) %*% t(V)

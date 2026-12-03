@@ -49,7 +49,7 @@
   # Data frames: a header, the column types, 10 of 30 rows, and a footer.
   x <- data.frame(a = 1:30, b = rep(letters, length.out = 30), c = seq(0.5, 15, 0.5),
                   stringsAsFactors = FALSE)   # R < 4.0 makes factors
-  class(x) <- c('mieco_simper', 'data.frame')
+  x <- new_mieco(x, c('simper', 'features'))
   attr(x, 'n_perm') <- 0L
   out <- capture.output(v <- withVisible(print(x)))
   expect_false(v$visible)
@@ -75,8 +75,7 @@
   expect_true(startsWith(capture.output(print(x))[[5]], 'row1 '))
 
   # Columns that don't fit are named in the footer, which wraps.
-  w <- as.data.frame(matrix(1:60, 2, 30))
-  class(w) <- c('mieco_simper', 'data.frame')
+  w <- new_mieco(as.data.frame(matrix(1:60, 2, 30)), c('simper', 'features'))
   out <- capture.output(print(w, width = 30))
   expect_true(all(nchar(out) <= 30))
   expect_true(any(grepl(paste0('^# ', ell, ' 26 more columns:'), out)))
@@ -87,44 +86,63 @@
   out <- capture.output(print(x[0, ]))
   expect_identical(length(out), 2L + 2L + 1L)
 
-  # Each data frame result has a header line naming it.
-  expect_identical(print_df_label(structure(list(), class = c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame'))), 'Dirichlet-multinomial t-test')
-  expect_identical(print_df_label(structure(list(), groups = c('a', 'b'), class = c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame'))), 'ANCOM: a vs b')
-  expect_identical(print_df_label(structure(list(), method = 'ancombc2', class = c('mieco_ancombc_pairwise', 'data.frame'))), 'ANCOM-BC2 pairwise tests')
-  expect_identical(print_df_label(structure(list(), method = 'ancombc', class = c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame'))), 'ANCOM-BC')
-  # Rows taken with `[` keep the class but not the attributes: no label line.
-  sub_ <- structure(data.frame(a = 1:3), class = c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame'))[2:3, , drop = FALSE]
+  # Each data frame result has a header line naming it, by its kind (?mieco).
+  lbl <- function (kind, ...)
+    print_df_label(structure(data.frame(), ..., class = c('mieco', 'data.frame'), .mieco = list(kind = kind)))
+  expect_identical(lbl(c('dirmult_ttest', 'da', 'features')), 'Dirichlet-multinomial t-test')
+  expect_identical(lbl(c('ancom', 'da', 'features'), groups = c('a', 'b')), 'ANCOM: a vs b')
+  expect_identical(lbl('ancombc_pairwise', method = 'ancombc2'), 'ANCOM-BC2 pairwise tests')
+  expect_identical(lbl(c('ancombc', 'da', 'features'), method = 'ancombc'), 'ANCOM-BC')
+  # A title in `.mieco` names it instead.
+  expect_identical(
+    print_df_label(structure(data.frame(), class = c('mieco', 'data.frame'), .mieco = list(kind = 'ancom', title = 'Mine'))),
+    'Mine' )
+  # Rows taken with `[` keep every attribute, so the label too. Columns
+  # taken with `[` are a plain data frame (no class mieco, `.mieco` or
+  # `method`), printed as base R prints one.
+  full <- structure(
+    data.frame(a = 1:3, b = 4:6), method = 'ancombc', class = c('mieco', 'data.frame'),
+    .mieco = list(kind = c('ancombc', 'da', 'features')) )
+  rows <- full[2:3, , drop = FALSE]
+  expect_identical(attr(rows, '.mieco'), attr(full, '.mieco'))
+  expect_identical(print_df_label(rows), 'ANCOM-BC')
+  expect_identical(capture.output(print(rows))[[2]], '# ANCOM-BC')
+  sub_ <- full[2:3, 'a', drop = FALSE]
+  expect_identical(class(sub_), 'data.frame')
+  expect_null(attr(sub_, '.mieco'))
+  expect_false(is_mieco(sub_))
   expect_null(print_df_label(sub_))
   out <- capture.output(print(sub_))
-  expect_true(startsWith(out[[1]], '# A data.frame: 2 '))
+  expect_identical(out, capture.output(print(data.frame(a = 2:3, row.names = 2:3))))
   expect_false(any(out == '#'))
-  expect_identical(print_df_label(structure(list(), partial = TRUE, class = c('mieco_bioenv', 'data.frame'))), 'BIO-ENV (partial)')
-  lbl <- function (cls, ...) print_df_label(structure(list(), ..., class = c(cls, 'data.frame')))
-  expect_identical(lbl('mieco_ancom'), 'ANCOM')
-  expect_identical(lbl('mieco_ancombc_global', method = 'ancombc2'), 'ANCOM-BC2 global test')
-  expect_identical(lbl('mieco_ancombc_dunnett', method = 'ancombc2'), "ANCOM-BC2 Dunnett's tests")
-  expect_identical(lbl('mieco_ancombc_trend', method = 'ancombc'), 'ANCOM-BC trend test')
-  expect_identical(lbl('mieco_da_wilcoxon', method = 'da_wilcoxon'), 'Wilcoxon Rank-Sum Test')
-  expect_identical(lbl('mieco_linda', method = 'other'), 'other')
-  expect_null(lbl('mieco_maaslin3'))
-  expect_identical(lbl('mieco_lefse'), 'LEfSe')
-  expect_identical(lbl('mieco_lefse', groups = c('a', 'b')), 'LEfSe: a vs b')
-  expect_identical(lbl('mieco_da_sensitivity', method = 'linda'), 'Sensitivity of LinDA')
-  expect_null(lbl('mieco_da_sensitivity'))
-  expect_null(lbl('mieco_cross_assoc'))
-  expect_identical(lbl('mieco_network_diff'), 'Differential Associations')
-  expect_identical(lbl('mieco_indicator_species'), 'Indicator species')
-  expect_identical(lbl('mieco_rarefaction_curve'), 'Rarefaction curves')
-  expect_identical(lbl('mieco_neutral_model'), 'Neutral Community Model')
-  expect_identical(lbl('mieco_mpd_ses'), 'Net Relatedness Index (NRI)')
-  expect_identical(lbl('mieco_mntd_ses'), 'Nearest Taxon Index (NTI)')
-  expect_identical(lbl('mieco_first_differences'), 'First Differences')
-  expect_identical(lbl('mieco_first_distances'), 'First Distances')
-  expect_identical(lbl('mieco_mantel_correlogram'), 'Mantel correlogram')
-  expect_identical(lbl('mieco_bioenv'), 'BIO-ENV')
-  expect_identical(lbl('mieco_decontam'), 'decontam')
-  expect_identical(lbl('mieco_decontam_not', test = 'prevalence'), 'decontam_not (prevalence)')
-  expect_null(lbl('mieco_other'))
+  expect_false(any(grepl('.mieco', out, fixed = TRUE)))
+  expect_false(any(grepl('.mieco', capture.output(print(full)), fixed = TRUE)))
+  expect_identical(lbl('bioenv', partial = TRUE), 'BIO-ENV (partial)')
+  expect_identical(lbl('ancom'), 'ANCOM')
+  expect_identical(lbl('ancombc_global', method = 'ancombc2'), 'ANCOM-BC2 global test')
+  expect_identical(lbl('ancombc_dunnett', method = 'ancombc2'), "ANCOM-BC2 Dunnett's tests")
+  expect_identical(lbl('ancombc_trend', method = 'ancombc'), 'ANCOM-BC trend test')
+  expect_identical(lbl('da_wilcoxon', method = 'da_wilcoxon'), 'Wilcoxon Rank-Sum Test')
+  expect_identical(lbl('linda', method = 'other'), 'other')
+  expect_null(lbl('maaslin3'))
+  expect_identical(lbl('lefse'), 'LEfSe')
+  expect_identical(lbl('lefse', groups = c('a', 'b')), 'LEfSe: a vs b')
+  expect_identical(lbl('da_sensitivity', method = 'linda'), 'Sensitivity of LinDA')
+  expect_null(lbl('da_sensitivity'))
+  expect_null(lbl('cross_assoc'))
+  expect_identical(lbl('network_diff'), 'Differential Associations')
+  expect_identical(lbl('indicator_species'), 'Indicator species')
+  expect_identical(lbl('rarefaction_curve'), 'Rarefaction curves')
+  expect_identical(lbl('neutral_model'), 'Neutral Community Model')
+  expect_identical(lbl('mpd_ses'), 'Net Relatedness Index (NRI)')
+  expect_identical(lbl('mntd_ses'), 'Nearest Taxon Index (NTI)')
+  expect_identical(lbl('first_differences'), 'First Differences')
+  expect_identical(lbl('first_distances'), 'First Distances')
+  expect_identical(lbl('mantel_correlogram'), 'Mantel correlogram')
+  expect_identical(lbl('bioenv'), 'BIO-ENV')
+  expect_identical(lbl('decontam'), 'decontam')
+  expect_identical(lbl('decontam_not', test = 'prevalence'), 'decontam_not (prevalence)')
+  expect_null(lbl('other'))
   meta <- data.frame(Species = iris$Species)
   fit  <- envfit(pcoa(bray(iris[, 1:4], cpus = cpus), cpus = cpus), meta, permutations = 9, cpus = cpus)
   out  <- capture.output(print(fit))
@@ -169,16 +187,16 @@
   expect_true(any(grepl(paste0('^# ', ell, ' 19 more samples$'), out)))
   expect_identical(length(capture.output(print(d30, n = Inf, width = 1000))), 2L + 1L + 29L + 1L)
   # Tiny matrices.
-  one <- structure(numeric(0), Size = 1L, class = c('mieco_dist', 'dist'))
+  one <- structure(numeric(0), Size = 1L, class = c('mieco', 'dist'), .mieco = list(kind = 'dist'))
   expect_identical(capture.output(print(one)), '# A dist: 1 sample (lower triangle)')
-  expect_identical(capture.output(print(structure(numeric(0), Size = 0L, class = c('mieco_dist', 'dist')))), '# A dist: 0 samples (lower triangle)')
+  expect_identical(capture.output(print(structure(numeric(0), Size = 0L, class = c('mieco', 'dist'), .mieco = list(kind = 'dist')))), '# A dist: 0 samples (lower triangle)')
 
-  # A test result of a class with no title and no details of its own: its
-  # class names it.
+  # A test result of a kind with no title and no details of its own: its
+  # kind names it.
   bare <- structure(
     list(statistic = c(F = 2), p_value = 0.5, z = 0.1, n_perm = 9L),
-    class = c('mieco_mytest', 'mieco_test') )
+    class = 'mieco', .mieco = list(kind = c('mytest', 'test')) )
   out <- capture.output(print(bare))
-  expect_identical(out, c('mieco_mytest', '', 'F = 2, p = 0.5, z = 0.1', 'Permutations: 9'))
+  expect_identical(out, c('mytest', '', 'F = 2, p = 0.5, z = 0.1', 'Permutations: 9'))
 
 #})

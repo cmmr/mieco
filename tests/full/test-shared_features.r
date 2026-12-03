@@ -208,11 +208,11 @@ expect_identical(A(shared_features(counts, grp3, norm = 'NONE'), 'norm'), 'none'
 ref <- shared_features(counts, grp5, detection = 0.01, prevalence = 0.3, cpus = 1L)
 expect_identical(shared_features(counts, grp5, detection = 0.01, prevalence = 0.3, cpus = 2L), ref)
 expect_identical(shared_features(counts, grp5, detection = 0.01, prevalence = 0.3, cpus = 4L), ref)
-expect_identical(shared_features(t(counts), grp5, detection = 0.01, prevalence = 0.3, margin = 2L), ref)
+expect_identical(no_mieco(shared_features(t(counts), grp5, detection = 0.01, prevalence = 0.3, margin = 2L)), no_mieco(ref))
 dg <- Matrix::Matrix(counts * 1, sparse = TRUE)
 expect_identical(shared_features(dg, grp5, detection = 0.01, prevalence = 0.3, cpus = 3L), ref)
 expect_identical(shared_features(methods::as(dg, 'TsparseMatrix'), grp5, detection = 0.01, prevalence = 0.3), ref)
-expect_identical(shared_features(Matrix::t(dg), grp5, detection = 0.01, prevalence = 0.3, margin = 2L), ref)
+expect_identical(no_mieco(shared_features(Matrix::t(dg), grp5, detection = 0.01, prevalence = 0.3, margin = 2L)), no_mieco(ref))
 if (requireNamespace('slam', quietly = TRUE))
   expect_identical(shared_features(slam::as.simple_triplet_matrix(counts), grp5, detection = 0.01, prevalence = 0.3), ref)
 expect_identical(shared_features(counts / rowSums(counts), grp5, detection = 0.01, prevalence = 0.3)$n_features, ref$n_features)
@@ -221,9 +221,17 @@ expect_identical(shared_features(counts / rowSums(counts), grp5, detection = 0.0
 #--------------------------------------------------
 # Attributes, groups and data.
 #--------------------------------------------------
-expect_identical(class(res3), c('mieco_shared_features', 'data.frame'))
+expect_identical(class(res3), c('mieco', 'data.frame'))
+expect_identical(A(res3, '.mieco')$kind, 'shared_features')
+expect_identical(A(res3, '.mieco')$fn, 'shared_features')
+expect_identical(A(res3, '.mieco')$plots, c('venn', 'upset'))
+expect_identical(A(res3, '.mieco')$norm, 'percent')
+expect_identical(A(shared_features(counts, grp5), '.mieco')$plots, c('upset', 'venn'))
+expect_identical(A(shared_features(counts, rep(sprintf('G%02d', 1:6), length.out = 30)), '.mieco')$plots, 'upset')
+expect_null(A(shared_features(counts, grp3, norm = 'none'), '.mieco')$norm)
+expect_identical(A(shared_features(counts, grp3, prevalence = 0.5), '.mieco')$history[[1]]$args, list(prevalence = 0.5))
 expect_identical(A(res3, 'method'), 'shared_features')
-expect_identical(A(res3, 'display')$title, 'Shared features')
+expect_identical(A(res3, '.mieco')$title, 'Shared features')
 expect_identical(A(res3, 'detection'), 0)
 expect_identical(A(res3, 'prevalence'), 0)
 expect_identical(A(res3, 'norm'), 'percent')
@@ -234,7 +242,7 @@ expect_identical(names(res3), c(
 
 # Groups from data, by name; a factor's levels set the order.
 meta <- data.frame(site = grp3, row.names = rownames(counts))
-expect_identical(shared_features(counts, 'site', meta), res3)
+expect_identical(no_mieco(shared_features(counts, 'site', meta)), no_mieco(res3))
 fct  <- factor(grp3, levels = c('C', 'A', 'B'))
 rf   <- shared_features(counts, fct)
 expect_identical(colnames(A(rf, 'presence')), c('C', 'A', 'B'))
@@ -349,7 +357,7 @@ expect_true(any(grepl('Present: in any sample of the group', out, fixed = TRUE))
 out <- utils::capture.output(print(shared_features(counts, grp3, detection = 0.01, prevalence = 0.5)))
 expect_true(any(grepl("Present: above 1% in at least 50% of the group's samples", out, fixed = TRUE)))
 r0 <- res3
-attr(r0, 'display') <- list(title = 'My sets')
+attr(r0, '.mieco')$title <- 'My sets'
 expect_identical(shared_features_label(r0)[[1]], sprintf(
   'My sets of 3 groups: %d features in any group, %d in all',
   sum(res3$n_features), sum(res3$n_features[res3$degree == 3])))
@@ -403,6 +411,8 @@ expect_true('My sets' %in% titles(r0))
 expect_true('x' %in% titles(res3, main = 'x', col = 'red'))
 
 tt <- titles(res4)
+expect_identical(titles(res4), titles(res4, 'upset'))
+expect_identical(titles(res3), titles(res3, 'venn'))
 expect_true(all(c('Shared features', 'Set size', 'Features in exactly these groups') %in% tt))
 expect_true(all(c('A', 'B', 'C', 'D') %in% tt))
 expect_true('Share of mean abundance (%)' %in% titles(res5, 'upset', weighted = TRUE, order_by = 'degree'))
@@ -432,8 +442,10 @@ r00 <- res3
 attr(r00, 'set_sizes') <- NULL
 expect_error(plot(r00), 'must be a whole')
 expect_error(plot(re), 'no features in any group to plot')
-expect_error(plot(res12, 'venn'), 'A Venn diagram draws 2 to 5 groups, and `x` has 12')
-expect_error(plot(res3, 'bars'), '`type` must be')
+expect_error(plot_venn(res12), 'cannot draw')
+expect_error(mieco:::plot_mieco_shared_features(res12, 'venn'), 'A Venn diagram draws 2 to 5 groups, and `x` has 12')
+expect_error(plot(res3, 'bars'))
+expect_error(mieco:::plot_mieco_shared_features(res3, 'bars'), "'arg' should be one of")
 expect_error(plot(res3, weighted = NA), '`weighted` must be TRUE or FALSE')
 expect_error(plot(res3, order_by = 'name'), '`order_by` must be "size" or "degree"')
 expect_error(plot(res3, n_intersections = 0), '`n_intersections` must be at least 1')

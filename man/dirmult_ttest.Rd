@@ -95,8 +95,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')},
-one row per feature, in the order of \code{counts}, with columns:
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("dirmult_ttest", "da", "features")} (see \link{mieco_kinds}; its plots
+are described in \link{dirmult_ttest_plots}), one row per feature, in the order of \code{counts}, with columns:
 \itemize{
 \item \code{feature}: the feature's name (its index, as text, when \code{counts} has
 no feature names).
@@ -246,7 +247,7 @@ them, from the same draws. Their results agree with
 this function's in direction and rough size, not exactly.
 
 \strong{Effect sizes.} \code{pooled_sd}, \code{mean} and \code{effect} describe each feature
-for the effect and MA plots (\code{\link[=plot.mieco_dirmult_ttest]{plot.mieco_dirmult_ttest()}}).
+for the effect and MA plots (\link{dirmult_ttest_plots}).
 \code{pooled_sd} and \code{effect} are ALDEx3's \code{aldex.effect()} statistics, and
 match them for the same draws. ALDEx2's \code{aldex.effect()} reports
 related but different quantities, from random pairs of draws and
@@ -324,7 +325,7 @@ For large datasets, standard matrix operations may be slow. See
     # Which decisions hold over a range of scale uncertainties (ALDEx2's
     # gamma): see da_sensitivity().
     res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32)
-    plot(res, 'traces')
+    plot(res, 'curve')
 
 }
 \references{

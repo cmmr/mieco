@@ -217,7 +217,7 @@ ENV <- environment()
 #' @examples
 #' 
 #'     # A data.frame of all available metrics.
-#'     head(list_metrics())
+#'     list_metrics()
 #'     
 #'     # All alpha diversity function names.
 #'     list_metrics('alpha', val = 'id')

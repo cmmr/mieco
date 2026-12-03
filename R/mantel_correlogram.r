@@ -73,9 +73,8 @@
 #'        permutation shuffles the samples of `y` (the distance classes),
 #'        with `dm` held fixed, as in `vegan::mantel.correlog()`.
 #'
-#' @return A data frame of class
-#'   `c('mieco_mantel_correlogram', 'data.frame')`, with one row per
-#'   distance class, in order of distance:
+#' @return A mieco result (see [mieco]) of kind `mantel_correlogram`: a
+#'   data frame with one row per distance class, in order of distance:
 #'
 #'   * `class_from`, `class_to`: The class's boundaries. A class holds the
 #'     pairs whose distance in `y` is greater than `class_from` and at most
@@ -103,7 +102,8 @@
 #'   `alternative`, `p_adjust`, `progressive`, `n_perm`, `permutation`
 #'   (`'free'`, `'within strata'`, or `'supplied matrix'`), and `r_perm`, a
 #'   matrix of the permutations' statistics, one row per class (`NA` for
-#'   classes that aren't tested). `plot()` draws the correlogram.
+#'   classes that aren't tested). `plot()` draws the correlogram with
+#'   [plot_correlogram()] (see [mantel_correlogram_plots]).
 #'
 #' @details
 #'
@@ -190,7 +190,7 @@
 #' American Statistical Association*, 21(153), 65-66.
 #' \doi{10.1080/01621459.1926.10502161}
 #'
-#' @seealso [mantel()], [mantel_partial()], [mantel_regression()], [plot.mieco_mantel_correlogram()]
+#' @seealso [mantel()], [mantel_partial()], [mantel_regression()], [mantel_correlogram_plots]
 #'
 #' @export
 #' @examples
@@ -220,6 +220,7 @@ mantel_correlogram <- function (
     method = 'pearson', permutations = 999L, p_adjust = 'holm',
     progressive = TRUE, strata = NULL, alternative = 'sign', seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('mantel_correlogram')
 
   validate_seed()
   validate_cpus()
@@ -374,9 +375,9 @@ mantel_correlogram <- function (
                               else if (!is.null(strata)) 'within strata'
                               else 'free'
   attr(out, 'r_perm')      <- r_perm
-  class(out) <- c('mieco_mantel_correlogram', 'data.frame')
-
-  set_display(out, title = title_of('Mantel correlogram', inp$from))
+  new_mieco(
+    out, 'mantel_correlogram', base = 'data.frame',
+    title = title_of('Mantel correlogram', inp$from) )
 }
 
 
@@ -431,26 +432,28 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
 
 
 
-#------------------------------------------------------------------------------
-#' Plot a Mantel correlogram
+#' Plot of a Mantel Correlogram
 #'
-#' Draws the Mantel statistic of each tested distance class against the
-#' class's midpoint, as `plot()` of `vegan::mantel.correlog()` does: filled
+#' `plot()` of a [mantel_correlogram()] result draws [plot_correlogram()]:
+#' the Mantel statistic of each tested distance class against the class's
+#' midpoint, as `plot()` of `vegan::mantel.correlog()` does, with filled
 #' squares for the classes whose adjusted p-value is at most `alpha`, and
 #' open squares for the others.
 #'
-#' @param x  A [mantel_correlogram()] result.
+#' @section Arguments:
+#' Given to `plot()` or to [plot_correlogram()], after `x`:
 #'
-#' @param alpha  The significance level of the filled squares, compared with
-#'        `p_adjusted` (with `p_value` when there are no adjusted p-values).
-#'        Default: `0.05`.
-#'
-#' @param ...  Passed on to [graphics::plot()]: `main`, `xlab`, `ylab`,
-#'        `col`, `xlim`, `ylim`, and so on.
+#' * `alpha`: The significance level of the filled squares, compared with
+#'   `p_adjusted` (with `p_value` when there are no adjusted p-values).
+#'   Default: `0.05`.
+#' * `...`: Passed on to [graphics::plot()]: `main`, `xlab`, `ylab`, `col`,
+#'   `xlim`, `ylim`, and so on.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mantel_correlogram()], [mieco_plots]
+#'
+#' @name mantel_correlogram_plots
 #' @examples
 #'     set.seed(1)
 #'     xy <- matrix(runif(60, 0, 10), 30, 2)
@@ -459,9 +462,13 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
 #'
 #'     res <- mantel_correlogram(bray(counts), xy)
 #'     plot(res)
-#'     plot(res, alpha = 0.01, main = 'Distance decay')
-#'
-plot.mieco_mantel_correlogram <- function (x, alpha = 0.05, ...) {
+#'     plot_correlogram(res, alpha = 0.01, main = 'Distance decay')
+NULL
+
+
+# Draws a mantel_correlogram() result: plot_correlogram()
+# (?mantel_correlogram_plots).
+plot_mieco_mantel_correlogram <- function (x, alpha = 0.05, ...) {
 
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
     stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')

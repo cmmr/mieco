@@ -18,8 +18,8 @@
 #' and draw them with [graphics::barplot()]; for compositional readings of
 #' the same samples, see the heatmap (`heatmap = TRUE`), [aitchison()]
 #' distances with [pcoa()], the covariance biplot of [pca()] with `norm =
-#' "clr"` (`plot(..., scaling = "covariance")`), [ternary_plot()] for three
-#' parts at a time, and the planned `variation_array()`.
+#' "clr"` (`plot(..., scaling = "covariance")`), [plot_ternary()] for three
+#' parts at a time, and [variation_array()].
 #'
 #' @inheritParams documentation
 #'
@@ -158,7 +158,7 @@
 #' | "Other" hides rare taxa, and many taxa make colour hard (Dahl et al. 2022; Peeters et al. 2024) | Hierarchical shading: one hue per group, shades for its top members, the group's own "Other" lightest; the subtitle says how much "Other" holds |
 #' | Averaging samples into one bar per group distorts (tutorials and forum threads, not peer reviewed) | Never averaged: one bar per sample, and groups are panels |
 #' | Closure hides absolute load (Gloor et al. 2017) | The bars are proportions only; for loads, use [qmp_scale()] and a plain [graphics::barplot()] |
-#' | Stacked bars ignore phylogeny and differential abundance (Cuisiniere & Santos 2024) | Out of scope: see [plot.mieco_ord()] and the plots of [da_test()]'s results |
+#' | Stacked bars ignore phylogeny and differential abundance (Cuisiniere & Santos 2024) | Out of scope: see [ord_plots] and the plots of [da_test()]'s results |
 #'
 #' @return Invisibly, a list of what was drawn:
 #'
@@ -192,12 +192,13 @@
 #' (2017). Microbiome datasets are compositional: and this is not optional.
 #' *Frontiers in Microbiology*, 8, 2224. \doi{10.3389/fmicb.2017.02224}
 #'
-#' @seealso [aitchison()], [pcoa()], [normalize()], [qmp_scale()]
+#' @seealso [plot_abundance()], [plot_ternary()], [aitchison()], [pcoa()],
+#'   [normalize()], [qmp_scale()], [mieco_plots]
 #'
 #' @export
 #' @examples
 #'     # Four body sites (ex_counts has samples in rows).
-#'     composition_plot(ex_counts)
+#'     plot_composition(ex_counts)
 #'
 #'     # A larger table: 30 samples along a gradient, 40 features in 5 phyla.
 #'     n <- 30; p <- 40
@@ -209,13 +210,13 @@
 #'     phylum <- rep(c('Firmicutes', 'Bacteroidota', 'Proteobacteria',
 #'                     'Actinobacteriota', 'Verrucomicrobiota'), each = 8)
 #'
-#'     composition_plot(counts, feature_groups = phylum, n_feature_groups = 3)
+#'     plot_composition(counts, feature_groups = phylum, n_feature_groups = 3)
 #'
 #'     # With panels by group, and the clr heatmap below.
 #'     site <- ifelse(as.integer(sub('S', '', rownames(counts))) <= n / 2, 'A', 'B')
-#'     res  <- composition_plot(counts, groups = site, heatmap = TRUE, n_features = 8)
+#'     res  <- plot_composition(counts, groups = site, heatmap = TRUE, n_features = 8)
 #'     res$proportions[, 1:4]
-composition_plot <- function (
+plot_composition <- function (
     counts, groups = NULL, data = NULL, feature_groups = NULL,
     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
     heatmap = FALSE, margin = 1L, pseudocount = NULL,
@@ -391,7 +392,7 @@ cb_dist_subset <- function (d, keep) {
   structure(
     as.vector(d)[k], Size = m, Labels = if (!is.null(lab)) lab[keep],
     Diag = FALSE, Upper = FALSE, method = attr(d, 'method', exact = TRUE),
-    class = class(d) )
+    class = 'dist' )
 }
 
 

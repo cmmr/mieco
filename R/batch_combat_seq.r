@@ -263,7 +263,7 @@
 #'        results are the same for any `cpus`). Default `0`.
 #'
 #' @return The corrected table: a dense numeric `matrix` of whole counts,
-#'   of class `mieco_batch`, in the orientation of `counts`, with its
+#'   a mieco result of kind `batch`, in the orientation of `counts`, with its
 #'   names. Attributes:
 #'   \describe{
 #'     \item{`method`}{`"combat_seq"`.}
@@ -368,7 +368,7 @@
 #' 1–39. \doi{10.1111/j.2517-6161.1987.tb01422.x}
 #'
 #' @seealso [batch_correct()]; [mmuphin()], [conqur()];
-#'   [plot.mieco_batch()].
+#'   [batch_plots].
 #'
 #' @export
 #' @examples
@@ -392,6 +392,7 @@ combat_seq <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L, shrink = FALSE,
     shrink_disp = FALSE, n_shrink_features = NULL, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('combat_seq')
 
   if (missing(batch)) batch <- NULL
 

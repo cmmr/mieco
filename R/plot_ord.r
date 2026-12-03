@@ -2,161 +2,142 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-#' Plot an ordination
+#' Plots of an Ordination
 #'
-#' Draws the samples on two axes of an ordination from [pcoa()], [pca()],
-#' [dbrda()], [procrustes()] or any other of mieco's ordination methods,
+#' `plot()` of an ordination calls [plot_scatter()]: the samples on two axes,
 #' with the title, axis labels, subtitle and caption taken from the
-#' result's attributes. The overlays the result holds are drawn on top of
-#' the samples: feature loadings, the arrows of numeric constraints, factor
-#' or group centroids, and the target of a Procrustes rotation. Groups of
-#' samples can be outlined with ellipses, convex hulls or spiders. Nothing
-#' else is recomputed: this is a quick look at results already in hand.
+#' result's attributes. An ordination with feature loadings (those of
+#' [pca()], [rpca()], [rpca_phylo()], [rda()], [cca()], [ca()], [plsda()],
+#' [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
+#' loadings on one axis (see **Rank plots** below); the plots a result has
+#' are listed in `attr(x, ".mieco")$plots` (see [mieco]). That is the plot
+#' of every ordination: from [dist_ord()], [count_ord()], [pcoa()], [mds()],
+#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()],
+#' [diffusion_map()], [dbrda()], [capscale()], [capda()], [rda()], [cca()],
+#' [ca()], [pca()], [rpca()], [rpca_phylo()], [dpcoa()], [lda()],
+#' [plsda()], [oplsda()], or [procrustes()].
 #'
-#' @param x  An ordination result: a matrix of class `mieco_ord`, from
-#'        [dist_ord()], [count_ord()], [pcoa()], [mds()], [nmds()],
-#'        [isomap()], [tsne()], [umap()], [pacmap()], [dbrda()], [capscale()],
-#'        [rda()], [cca()], [ca()], [pca()], [rpca()], [rpca_phylo()], [lda()],
-#'        [plsda()], [oplsda()], or [procrustes()].
+#' The overlays the result holds are drawn on top of the samples: feature
+#' loadings, the arrows of numeric constraints, factor or group centroids,
+#' and the target of a Procrustes rotation. Groups of samples can be
+#' outlined with ellipses, convex hulls or spiders. Nothing else is
+#' recomputed: this is a quick look at results already in hand.
+#' [plot_scatter()] also draws a numeric matrix from anywhere, with a row
+#' per sample and two or more columns, as an ordination.
 #'
-#' @param groups  Colours the samples by group, with a legend: the name of a
-#'        column of `data`, or a vector with one value per sample (matched to
-#'        the samples by name when both are named, as for [permanova()]). A
-#'        factor, character or logical vector gives each value its own
-#'        colour, in the order of a factor's levels; a numeric vector gives a
-#'        colour gradient (convert it with `factor()` for one colour per
-#'        value). A factor's unused levels keep their colours, so that
-#'        plots of subsets match, but are left out of the legend. By
-#'        default, the groups that [lda()], [plsda()] and [oplsda()] store in
-#'        their `groups` attribute, if any.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param data  A data frame of sample metadata, with one row per sample
-#'        (matched by row name, else in order), when `groups` names one of
-#'        its columns.
-#'        Samples with a missing group (`NA`) are drawn as a group of their
-#'        own: see [mieco_missing].
-#'
-#' @param axes  Which two axes to plot, by number, as in [envfit()]. Default
-#'        `c(1, 2)`. A result with only one axis (such as [lda()] of two
-#'        groups) is drawn as a strip chart, with one strip per group (in
-#'        which case `axes` is not used).
-#'
-#' @param loadings  How many of the features in the `loadings` attribute to
-#'        draw, those furthest from the origin on the plotted axes first: a
-#'        number, `Inf` (or `TRUE`) for all, or `0` (or `FALSE`) for none.
-#'        Default `10`. In a rank plot, how many features to name, those
-#'        with the largest loadings (among `numerator` and `denominator`,
-#'        when given). Drawn as arrows for [pca()], [rpca()],
-#'        [rpca_phylo()], [rda()], [plsda()] and [oplsda()], and as labelled
-#'        points for the species scores of [ca()] and [cca()]. With
-#'        `scaling = 'contribution'`, those contributing most to the plane
-#'        first.
-#'
-#' @param biplot  Whether to draw the arrows of the constraints in the
-#'        `biplot` attribute of [dbrda()], [capscale()], [rda()] and [cca()].
-#'        Those of factor levels are left out when `centroids` are drawn.
-#'        Default `TRUE`.
-#'
-#' @param centroids  Whether to label the points in the `centroids`
-#'        attribute: the centroid of each factor level of a constrained
-#'        ordination, or of each group of [plsda()] and [oplsda()]. Default
-#'        `TRUE`. Those of the plotted `groups` are labelled with the group
-#'        and drawn in its colour.
-#'
-#' @param target  For [procrustes()], whether to draw an arrow from each
-#'        sample to its place in the `target` attribute, the ordination it was
-#'        fitted to. Default `TRUE`.
-#'
-#' @param legend  Where to put the legend of `groups`: a keyword for
-#'        [graphics::legend()], such as `"topright"` (the default) or
-#'        `"bottomleft"`, or `NULL` for none.
-#'
-#' @param col  The points' colours. Without `groups`, passed to `plot()` as
-#'        given, so that `col = iris$Species` works as for any matrix. With
-#'        `groups`, one colour per group (in order, or named by group); for
-#'        numeric `groups`, the colours of the gradient, from low to high.
-#'        Defaults to [grDevices::hcl.colors()]'s `"Dark 3"` palette for
-#'        groups and its `"Viridis"` palette for a gradient.
-#'
-#' @param pch  The points' symbols, as for `plot()`. Default `1` (open
-#'        circles), or `16` (filled circles) with `groups`.
-#'
-#' @param scaling  How the samples and features of a biplot are scaled
-#'        against each other (see "Compositional biplots" and "Scalings of
-#'        rda(), cca() and ca()" below):
-#'   * For [pca()], [rpca()] and [rpca_phylo()]: `'form'` (or `1`), the
-#'     default; `'covariance'` (or `2`); or `'contribution'`.
-#'   * For [rda()], [cca()] and [ca()]: `vegan`'s scaling `1` (or
-#'     `'sites'`), `2` (or `'species'`), the default, as the result is
-#'     stored, or `3` (or `'symmetric'`).
-#'
-#'   Default `NULL`: the default of the method, which draws the result as it
-#'   is stored. Other ordinations take no `scaling`. Names may be
-#'   abbreviated (`'cov'`), and `'form'` and `'covariance'` also stand for 1
-#'   and 2 with [rda()], [cca()] and [ca()].
-#'
-#' @param links  Features to join with dashed links in a covariance biplot
-#'        (`scaling = 'covariance'`) of [pca()], [rpca()] or [rpca_phylo()]:
-#'        a vector of at least two features (names or positions in the
-#'        `loadings`), every pair of which is linked, or a two-column matrix
-#'        of pairs of them. Each link is labelled with its length, which
-#'        approximates the standard deviation of the log ratio of its two
-#'        features (see "Compositional biplots"). The linked features are
-#'        drawn whatever `loadings` is. Default `NULL`, for none.
-#'
-#' @param type  `"samples"` (the default): the samples on two axes, with
-#'        the overlays below. `"rank"`: a rank plot of the feature loadings
-#'        on axis `axes[1]` (see **Rank plots**), for ordinations of a count
-#'        table with a `loadings` attribute. Any other value is passed on to
-#'        [graphics::plot.default()], so `type = "n"` sets up the plot
-#'        without drawing the samples, as for any matrix.
-#'
-#' @param numerator,denominator  For `type = "rank"`: the features to
-#'        highlight as the numerator (red) and denominator (blue) of a log
-#'        ratio, such as those that [log_ratio_features()] picks: names
-#'        (rows of `loadings`), indices, or a logical vector, as for
-#'        [log_ratio()]. They must not overlap.
-#'
-#' @param ellipses  An ellipse around each group of samples (see "Ellipses,
-#'        hulls and spiders" below): `"none"` (the default), `"confidence"`
-#'        (a region for the group's mean), `"prediction"` (for one new
-#'        sample), `"data"` (most of the group's samples: what most papers
-#'        call "95% confidence ellipses"), `"data_t"` (the same, robust),
-#'        `"sd"` or `"se"` (`vegan`'s standard deviation and standard error
-#'        ellipses), or `"ehull"` (the smallest ellipse holding them all).
-#'        Names may be abbreviated (`"conf"`, `"pred"`). On a strip chart
-#'        (one axis), an interval of the same kind beside each strip.
-#'
-#' @param conf_level  The level of `ellipses`, strictly between 0 and 1:
-#'        the confidence level of `"confidence"` and `"prediction"`
-#'        regions, the share of the samples within a `"data"`, `"data_t"`
-#'        or `"sd"` ellipse (a coverage level, under normality), and of the
-#'        means within an `"se"` one. `NULL` with `"sd"` or `"se"` draws one
-#'        standard deviation or error, as `vegan` does without `conf`.
-#'        Not used by `"ehull"`. Default `0.95`.
-#'
-#' @param hulls  Whether to draw each group's convex hull, the smallest
-#'        convex polygon holding its samples. Default `FALSE`.
-#'
-#' @param spiders  Whether to join each sample to its group's centre:
-#'        `FALSE` (the default), `TRUE` or `"centroid"` for the mean, or
-#'        `"median"` for the spatial median.
-#'
-#' @param fill  Whether to fill the ellipses and hulls with their group's
-#'        colour, under the samples: `FALSE` (the default), `TRUE` (opacity
-#'        0.25), or an opacity from 0 to 1.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `xlim`, `asp` or `cex`; and `caption`, the notes
-#'        under the plot. They replace the defaults made from `x`
-#'        (`caption = ""` leaves the caption out). To leave out the axes,
-#'        use `xaxt = "n"` and `yaxt = "n"`, since `axes` chooses which axes
-#'        to plot.
+#' * `groups`: Colours the samples by group, with a legend: the name of a
+#'   column of `data`, or a vector with one value per sample (matched to the
+#'   samples by name when both are named, as for [permanova()]). A factor,
+#'   character or logical vector gives each value its own colour, in the
+#'   order of a factor's levels; a numeric vector gives a colour gradient
+#'   (convert it with `factor()` for one colour per value). A factor's
+#'   unused levels keep their colours, so that plots of subsets match, but
+#'   are left out of the legend. By default, the groups that [lda()],
+#'   [plsda()] and [oplsda()] store in their `groups` attribute, if any.
+#'   `plot(ord, "Species", iris)` gives it as the first argument after `x`.
+#' * `data`: A data frame of sample metadata, with one row per sample
+#'   (matched by row name, else in order), when `groups` names one of its
+#'   columns. Samples with a missing group (`NA`) are drawn as a group of
+#'   their own: see [mieco_missing].
+#' * `axes`: Which two axes to plot, by number, as in [envfit()]. Default
+#'   `c(1, 2)`. A result with only one axis (such as [lda()] of two groups)
+#'   is drawn as a strip chart, with one strip per group (in which case
+#'   `axes` is not used). For [plot_rank()], the axis whose loadings are
+#'   ranked: `axes[1]`.
+#' * `loadings`: How many of the features in the `loadings` attribute to
+#'   draw, those furthest from the origin on the plotted axes first: a
+#'   number, `Inf` (or `TRUE`) for all, or `0` (or `FALSE`) for none.
+#'   Default `10`. In a rank plot, how many features to name, those with the
+#'   largest loadings (among `numerator` and `denominator`, when given).
+#'   Drawn as arrows for [pca()], [rpca()], [rpca_phylo()], [rda()],
+#'   [plsda()] and [oplsda()], and as labelled points for the species scores
+#'   of [ca()] and [cca()]. With `scaling = 'contribution'`, those
+#'   contributing most to the plane first.
+#' * `biplot`: Whether to draw the arrows of the constraints in the `biplot`
+#'   attribute of [dbrda()], [capscale()], [rda()] and [cca()]. Those of
+#'   factor levels are left out when `centroids` are drawn. Default `TRUE`.
+#' * `centroids`: Whether to label the points in the `centroids` attribute:
+#'   the centroid of each factor level of a constrained ordination, or of
+#'   each group of [plsda()] and [oplsda()]. Default `TRUE`. Those of the
+#'   plotted `groups` are labelled with the group and drawn in its colour.
+#' * `target`: For [procrustes()], whether to draw an arrow from each sample
+#'   to its place in the `target` attribute, the ordination it was fitted
+#'   to. Default `TRUE`.
+#' * `legend`: Where to put the legend of `groups`: a keyword for
+#'   [graphics::legend()], such as `"topright"` (the default) or
+#'   `"bottomleft"`, or `NULL` for none. In a rank plot, the legend of
+#'   `numerator` and `denominator`, by default `"topleft"`.
+#' * `col`: The points' colours. Without `groups`, passed to `plot()` as
+#'   given, so that `col = iris$Species` works as for any matrix. With
+#'   `groups`, one colour per group (in order, or named by group); for
+#'   numeric `groups`, the colours of the gradient, from low to high.
+#'   Defaults to [grDevices::hcl.colors()]'s `"Dark 3"` palette for groups
+#'   and its `"Viridis"` palette for a gradient.
+#' * `pch`: The points' symbols, as for `plot()`. Default `1` (open
+#'   circles), or `16` (filled circles) with `groups`.
+#' * `scaling`: How the samples and features of a biplot are scaled against
+#'   each other (see "Compositional biplots" and "Scalings of rda(), cca()
+#'   and ca()" below). For [pca()], [rpca()] and [rpca_phylo()]: `'form'`
+#'   (or `1`), the default; `'covariance'` (or `2`); or `'contribution'`.
+#'   For [rda()], [cca()] and [ca()]: `vegan`'s scaling `1` (or `'sites'`),
+#'   `2` (or `'species'`), the default, as the result is stored, or `3` (or
+#'   `'symmetric'`). Default `NULL`: the default of the method, which draws
+#'   the result as it is stored. Other ordinations take no `scaling`. Names
+#'   may be abbreviated (`'cov'`), and `'form'` and `'covariance'` also
+#'   stand for 1 and 2 with [rda()], [cca()] and [ca()].
+#' * `links`: Features to join with dashed links in a covariance biplot
+#'   (`scaling = 'covariance'`) of [pca()], [rpca()] or [rpca_phylo()]: a
+#'   vector of at least two features (names or positions in the
+#'   `loadings`), every pair of which is linked, or a two-column matrix of
+#'   pairs of them. Each link is labelled with its length, which
+#'   approximates the standard deviation of the log ratio of its two
+#'   features (see "Compositional biplots"). The linked features are drawn
+#'   whatever `loadings` is. Default `NULL`, for none.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio,
+#'   such as those that [log_ratio_features()] picks: names (rows of
+#'   `loadings`), indices, or a logical vector, as for [log_ratio()]. They
+#'   must not overlap.
+#' * `ellipses`: An ellipse around each group of samples (see "Ellipses,
+#'   hulls and spiders" below): `"none"` (the default), `"confidence"` (a
+#'   region for the group's mean), `"prediction"` (for one new sample),
+#'   `"data"` (most of the group's samples: what most papers call "95%
+#'   confidence ellipses"), `"data_t"` (the same, robust), `"sd"` or `"se"`
+#'   (`vegan`'s standard deviation and standard error ellipses), or
+#'   `"ehull"` (the smallest ellipse holding them all). Names may be
+#'   abbreviated (`"conf"`, `"pred"`). On a strip chart (one axis), an
+#'   interval of the same kind beside each strip.
+#' * `conf_level`: The level of `ellipses`, strictly between 0 and 1: the
+#'   confidence level of `"confidence"` and `"prediction"` regions, the
+#'   share of the samples within a `"data"`, `"data_t"` or `"sd"` ellipse (a
+#'   coverage level, under normality), and of the means within an `"se"`
+#'   one. `NULL` with `"sd"` or `"se"` draws one standard deviation or
+#'   error, as `vegan` does without `conf`. Not used by `"ehull"`. Default
+#'   `0.95`.
+#' * `hulls`: Whether to draw each group's convex hull, the smallest convex
+#'   polygon holding its samples. Default `FALSE`.
+#' * `spiders`: Whether to join each sample to its group's centre: `FALSE`
+#'   (the default), `TRUE` or `"centroid"` for the mean, or `"median"` for
+#'   the spatial median.
+#' * `fill`: Whether to fill the ellipses and hulls with their group's
+#'   colour, under the samples: `FALSE` (the default), `TRUE` (opacity
+#'   0.25), or an opacity from 0 to 1.
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim`, `asp` or `cex`; and `caption`, the notes under the
+#'   plot. They replace the defaults made from `x` (`caption = ""` leaves
+#'   the caption out). To leave out the axes, use `xaxt = "n"` and
+#'   `yaxt = "n"`, since `axes` chooses which axes to plot. A `type` that
+#'   isn't one of the plots, such as `plot(ord, type = "n")`, is
+#'   `plot.default()`'s: it sets up the plot without drawing the samples,
+#'   as for any matrix.
 #'
 #' @details
 #' The plot is made of what `x` holds:
 #'
-#' * **Title**: the ordination's title (see [mieco_display]): the
+#' * **Title**: the ordination's title (see [mieco]): the
 #'   method's name, as [list_dist_ords()] and [list_count_ords()] give it,
 #'   and for an ordination of distances, the distances' metric, such as
 #'   "Principal Coordinates Analysis of Bray-Curtis Dissimilarity".
@@ -281,8 +262,8 @@
 #'
 #' | `ellipses` | \eqn{r^2} | The region | As |
 #' |:-----------|:-----------|:-----------|:---|
-#' | `"confidence"` | \eqn{\frac{2(m-1)}{m(m-2)} F_{2,m-2}} | Hotelling's \eqn{T^2} region for the group's mean | [ternary_plot()] |
-#' | `"prediction"` | \eqn{\frac{2(m+1)(m-1)}{m(m-2)} F_{2,m-2}} | holds a new sample of the group with probability \eqn{\gamma} | [ternary_plot()] |
+#' | `"confidence"` | \eqn{\frac{2(m-1)}{m(m-2)} F_{2,m-2}} | Hotelling's \eqn{T^2} region for the group's mean | [plot_ternary()] |
+#' | `"prediction"` | \eqn{\frac{2(m+1)(m-1)}{m(m-2)} F_{2,m-2}} | holds a new sample of the group with probability \eqn{\gamma} | [plot_ternary()] |
 #' | `"data"` | \eqn{2 F_{2,m-1}} | holds about \eqn{\gamma} of the group's samples | `ggplot2::stat_ellipse(type = "norm")`, `car::dataEllipse()` |
 #' | `"data_t"` | \eqn{2 F_{2,m-1}} | the same, about a robust centre and scatter | `ggplot2::stat_ellipse()` (its default, `type = "t"`), `car::dataEllipse(robust = TRUE)` |
 #' | `"sd"` | \eqn{\chi^2_2}, or 1 with `conf_level = NULL` | the large-sample form of `"data"` | `vegan::ordiellipse(kind = "sd")` |
@@ -349,7 +330,7 @@
 #'
 #' **Rank plots**
 #'
-#' With `type = "rank"`, each feature is a bar from 0 to
+#' In [plot_rank()] (`plot(x, type = "rank")`), each feature is a bar from 0 to
 #' its loading on axis `axes[1]`, sorted from the smallest at the left to
 #' the largest at the right (ties in the order of `loadings`), as Qurro's
 #' rank plot of feature loadings (Fedarko et al. 2020,
@@ -358,7 +339,7 @@
 #' axis, and their log ratio (Morton et al. 2019,
 #' \doi{10.1038/s41467-019-10656-5}) follows the axis without depending on
 #' the samples' totals: pick them with [log_ratio_features()] and plot it
-#' with [plot.mieco_log_ratio()]. The bars are grey; `numerator` and
+#' with [plot_log_ratio()]. The bars are grey; `numerator` and
 #' `denominator` colour theirs, with a legend in the top-left corner
 #' (`legend` moves it, and `NULL` leaves it out). The title is "Rank plot
 #' of" the ordination's title. The loadings of [rpca_phylo()] include the
@@ -402,10 +383,10 @@
 #' (2017). Microbiome datasets are compositional: and this is not optional.
 #' *Frontiers in Microbiology*, 8, 2224. \doi{10.3389/fmicb.2017.02224}
 #'
-#' @seealso [envfit()] and its plot method, `plot(fit, add = TRUE)`, to add
-#'   fitted variables to an ordination plot.
+#' @seealso [envfit()] and its plot, `plot(fit, add = TRUE)`, to add
+#'   fitted variables to an ordination plot; [mieco_plots], [plot.mieco()].
 #'
-#' @export
+#' @name ord_plots
 #' @examples
 #'     # Colour by a column of metadata, with a legend.
 #'     ord <- pcoa(bray(iris[, 1:4]))
@@ -445,17 +426,30 @@
 #'     plot(ord, 'Species', iris, spiders = 'median', ellipses = 'data')
 #'
 #'     # The features ranked by their loadings on the first axis.
-#'     plot(pca(iris[, 1:4], scale = TRUE), type = 'rank')
+#'     ord <- pca(iris[, 1:4], scale = TRUE)
+#'     attr(ord, '.mieco')$plots
+#'     plot(ord, type = 'rank')
+#'     plot_rank(ord, axes = 2)
 #'
 #'     # Any argument of plot() still works.
 #'     plot(nmds(bray(iris[, 1:4]), seed = 1), col = 'grey40', main = 'NMDS')
-plot.mieco_ord <- function (
+#'
+#'     # A matrix from anywhere.
+#'     plot_scatter(stats::cmdscale(dist(iris[, 1:4])), iris$Species)
+NULL
+
+
+# Draws an ordination: plot_scatter() (the samples, with the overlays), or
+# plot_rank() (the loadings on axes[[1]], for an ordination that has them).
+# Any other `type`, such as "n", is plot.default()'s.
+plot_mieco_ord <- function (
     x, groups = NULL, data = NULL, axes = c(1, 2), loadings = 10,
     biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'topright',
-    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = 'samples',
+    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = FALSE, ... ) {
 
+  if (identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
   att      <- attributes(x)
   pos      <- plot_legend_pos(legend)
@@ -479,7 +473,7 @@ plot.mieco_ord <- function (
     return (invisible(x))
   }
   rank_only(type, numerator, denominator)
-  if (!identical(type, 'samples')) args$type <- type
+  if (!identical(type, 'scatter')) args$type <- type
   for (arg in c('biplot', 'centroids', 'target'))
     if (!isTRUE(get(arg)) && !isFALSE(get(arg)))
       stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
@@ -786,13 +780,13 @@ ord_caption <- function (x) {
 # level, if any), or NULL; values = numeric values, for a gradient, or NULL;
 # numeric; title = the legend's title, or NULL).
 ord_plot_groups <- function (x, groups, data) {
-  plot_groups(nrow(x), rownames(x), groups, data, attr(x, 'groups', exact = TRUE))
+  draw_groups(nrow(x), rownames(x), groups, data, attr(x, 'groups', exact = TRUE))
 }
 
 
 # The groups of `n` samples named `labels` (or NULL), from `groups` and
 # `data` (by per_sample()'s rule), or else `stored`. As ord_plot_groups().
-plot_groups <- function (n, labels, groups, data, stored = NULL, ref = '`x`') {
+draw_groups <- function (n, labels, groups, data, stored = NULL, ref = '`x`') {
 
   title <- NULL
 
@@ -910,7 +904,7 @@ ord_plot_target <- function (pts, tgt) {
 
 #--------------------------------------------------
 # Biplot scalings and links (see "Compositional biplots" in
-# ?plot.mieco_ord).
+# ?ord_plots).
 #--------------------------------------------------
 
 # The methods whose results take each kind of `scaling`: unweighted PCAs

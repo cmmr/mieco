@@ -53,7 +53,8 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `c('mieco_mantel', 'mieco_test')`, with:
+#' @return A mieco result (see [mieco]) of kind `c("mantel", "test")`: a
+#'   list with:
 #'
 #'   * `statistic`: The Mantel statistic, `c(r = ...)`: the correlation of
 #'     `dm` and `y`. `vegan::mantel()`'s `statistic`.
@@ -70,7 +71,7 @@
 #'
 #'   Attribute `r_perm` is a vector of the statistics of the permutations, as
 #'   `vegan::mantel()`'s `perm`. `as.data.frame()` gives the main results as
-#'   one row.
+#'   one row, and `plot()` draws [plot_null()] (see [test_plots]).
 #'
 #' @details
 #'
@@ -164,6 +165,7 @@ mantel <- function (
     dm, y, data = NULL, method = 'pearson',
     permutations = 999L, strata = NULL, alternative = 'greater',
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mantel')
 
   mantel_core(
     dm, y, data = data, given = NULL, method = method,
@@ -198,8 +200,8 @@ mantel <- function (
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @return A list of class `c('mieco_mantel', 'mieco_test')`, as from
-#'   [mantel()], with:
+#' @return A mieco result (see [mieco]) of kind `c("mantel", "test")`, as
+#'   from [mantel()]: a list with:
 #'
 #'   * `statistic`: The partial Mantel statistic, `c(r = ...)`: the partial
 #'     correlation of `dm` and `y` given `given`.
@@ -313,6 +315,7 @@ mantel_partial <- function (
     dm, y, given, data = NULL, method = 'pearson',
     permutations = 999L, strata = NULL, alternative = 'greater',
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mantel_partial')
 
   if (missing(given) || is.null(given))
     stop_input(
@@ -472,7 +475,7 @@ mantel_inputs <- function (dm, y, data, given, strata, coords = FALSE) {
   g <- if (is.null(given)) NULL else mantel_align(mantel_dist(given, 'given'), 'given', x$labels, n)
 
   # The title names both matrices when both have titles, else `dm`'s
-  # (?mieco_display).
+  # (?mieco).
   from <- if (!is.null(x$title) && !is.null(y$title)) paste(x$title, 'and', y$title) else x$title
 
   y <- mantel_align(y, 'y', x$labels, n)
@@ -542,10 +545,9 @@ coord_dist <- function (m) {
 
 
 #------------------------------------------------------------------------------
-# Lines added to print.mieco_test()'s printout.
+# Lines added to print_mieco_test()'s printout.
 #------------------------------------------------------------------------------
-#' @export
-test_details.mieco_mantel <- function (x, digits) {
+test_details_mieco_mantel <- function (x, digits) {
   c(
     paste0('Correlation: ', switch(x$method,
       pearson  = "Pearson's product-moment correlation",
@@ -564,9 +566,8 @@ test_details.mieco_mantel <- function (x, digits) {
 # One row, as for every test, named for the function that ran it (and its
 # dist_test() id): 'mantel' or 'mantel_partial'.
 #------------------------------------------------------------------------------
-#' @export
-as.data.frame.mieco_mantel <- function (x, row.names = NULL, optional = FALSE, ...) {
-  df <- NextMethod()
+as_data_frame_mieco_mantel <- function (x, row.names = NULL, optional = FALSE, ...) {
+  df <- as_data_frame_mieco_test(x, row.names = row.names, optional = optional, ...)
   if (isTRUE(x$partial)) df$test <- 'mantel_partial'
   df
 }
@@ -754,7 +755,7 @@ mantel_result <- function (r_all, method, alternative, partial, n, permutation, 
   p      <- perm_p(r, r_perm, alternative)
 
   new_mieco_test(
-    class       = 'mieco_mantel',
+    kind        = 'mantel',
     from        = from,
     title       = paste0(
       if (partial) 'Partial Mantel test (' else 'Mantel test (',

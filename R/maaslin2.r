@@ -73,7 +73,9 @@
 #'        `'none'`). Every feature's and covariate's p-value is adjusted
 #'        together, as one family.
 #'
-#' @return A data frame of class `c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame')` with
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("maaslin2", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [maaslin2_plots]) with
 #'   a row per feature and covariate (every design column but the
 #'   intercept), in the order of `counts`:
 #'
@@ -109,7 +111,7 @@
 #'   proportion of samples where its value is above 0), `resid_sd` (the
 #'   model's residual standard deviation) and, with a random intercept,
 #'   `random_sd` (the random intercepts' standard deviation). [plot()]
-#'   draws volcano, MA, forest and rank plots ([plot.mieco_maaslin2()]).
+#'   draws volcano, MA, forest and rank plots ([maaslin2_plots]).
 #'
 #' @details
 #' **The steps**, as MaAsLin 2's:
@@ -263,6 +265,7 @@ maaslin2 <- function (
     norm = 'percent', transform = 'log', analysis_method = 'lm',
     min_abundance = 0, min_prevalence = 0.1, min_variance = 0,
     standardize = TRUE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('maaslin2')
   groups <- da_term(formula, groups, term)
 
   env <- environment()
@@ -459,7 +462,7 @@ maaslin2 <- function (
   attr(out, 'resid_sd')        <- nan(fit$resid_sd)
   if (mixed) attr(out, 'random_sd') <- nan(fit$theta * fit$resid_sd)
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_maaslin2', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('maaslin2', 'da', 'features'), base = 'data.frame', norm = da_norm_record(out))
   out
 }
 
@@ -479,33 +482,48 @@ m2_choice <- function (x, what, opts) {
 
 
 
-#' Plot a MaAsLin 2 Result
+#' Plots of MaAsLin 2 Results
+#'
+#' `plot()` of a [maaslin2()] result draws [plot_volcano()] by default;
+#' [plot_ma()], [plot_forest()] and [plot_rank()] are also available (see
+#' [da_plots] for what they share).
 #'
 #' Views of a [maaslin2()] result for one covariate, each feature a point
 #' (or a row), with the features rejected highlighted and the most
 #' significant of them named:
 #'
-#' * `"volcano"` (the default): the coefficient against its adjusted
+#' * [plot_volcano()]: the coefficient against its adjusted
 #'   p-value.
-#' * `"ma"`: the coefficient against the feature's mean transformed
+#' * [plot_ma()]: the coefficient against the feature's mean transformed
 #'   abundance.
-#' * `"forest"`: the coefficients and their confidence intervals of the
-#'   `n_features` most significant features.
-#' * `"rank"`: every feature's coefficient, sorted (see **Rank plots**).
+#' * [plot_forest()]: the coefficients and their confidence intervals of
+#'   the `n_features` most significant features.
+#' * [plot_rank()]: every feature's coefficient, sorted (see **Rank
+#'   plots**).
 #'
-#' @param x  The result of [maaslin2()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate to plot, as named in the result's
-#'        `covariate` column (such as `"statusmoderate"` or `"age"`).
-#'        Defaults to the first column of the term of interest (`groups`),
-#'        or else to the first covariate.
+#' * `covariate`: Which covariate to plot, as named in the result's
+#'   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
+#'   to the first column of the term of interest (`groups`), or else to the
+#'   first covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"forest"`,
-#'        or `"rank"`.
-#'
-#' @inheritParams plot.mieco_linda
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @details
 #' Coefficients are in the units of the result's `norm` and `transform`
@@ -527,7 +545,9 @@ m2_choice <- function (x, what, opts) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name maaslin2_plots
 #' @examples
 #'     set.seed(1)
 #'     x <- matrix(rpois(30 * 25, 10) * rbinom(30 * 25, 1, 0.7), 30, 25)
@@ -537,7 +557,12 @@ m2_choice <- function (x, what, opts) {
 #'     plot(res, type = 'ma')
 #'     plot(res, type = 'forest', n_features = 10)
 #'     plot(res, type = 'rank', numerator = 1:3)
-plot.mieco_maaslin2 <- function (
+NULL
+
+
+
+# The plots of maaslin2() results (?maaslin2_plots).
+plot_mieco_maaslin2 <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
 

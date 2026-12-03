@@ -107,8 +107,9 @@ from both groups, or with the same abundance in every sample).
 \code{p_adjust}, over the taxa of the pair.
 }
 
-The data frame has class \code{"mieco_simper"}, only to mark what made it.
-Attributes: \code{overall}, each pair's mean between-group Bray-Curtis
+It is a mieco result (see \link{mieco}) of kind \code{c("simper", "features")}
+(see \link{mieco_kinds}), which \code{\link[=plot_dotchart]{plot_dotchart()}} draws (see
+\link{simper_plots}). Attributes: \code{overall}, each pair's mean between-group Bray-Curtis
 dissimilarity (named by pair); \code{n_perm}, the number of permutations;
 \code{p_adjust}, the adjustment method; and \code{permutation}, \code{"free"},
 \code{"within strata"} or \code{"supplied matrix"}.

@@ -189,9 +189,10 @@ correlation) or \code{'pearson'}.}
 A data frame, with a row per metric (and pair, term or
 coefficient), in the order of \code{x}'s columns, then of the pairs (in the
 groups' order: \code{"a"} with \code{"b"}, \code{"a"} with \code{"c"}, ..., \code{"b"} with
-\code{"c"}, ...) or of the terms. Its class is
-\code{c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')} (and \verb{_ttest}, \verb{_kruskal},
-\verb{_lm} or \verb{_cor}). Every result starts with \code{metric} (the column name
+\code{"c"}, ...) or of the terms. It is a mieco result (see \link{mieco}) of
+kinds \code{c("alpha_wilcoxon", "alpha_test")} (and \code{alpha_ttest},
+\code{alpha_kruskal}, \code{alpha_lm} or \code{alpha_cor}; see \link{mieco_kinds}), whose
+plots are those of \link{alpha_test_plots}. Every result starts with \code{metric} (the column name
 of \code{x}, or for a vector, its variable name) and has a \code{p_value}
 column; pairwise results also \code{p_adjusted}. Missing results (a group
 without values, a constant metric) are \code{NaN}.
@@ -240,7 +241,7 @@ z; \code{NaN} for Spearman's), \code{p_value}.
 
 Attributes: \code{method} (the function's name); \code{values} (a list of \code{x},
 the samples' values as tested, a matrix with a column per metric, and
-\code{groups}, their groups or variable, for \code{\link[=plot]{plot()}}); and as they apply,
+\code{groups}, their groups or variable, for \link[=alpha_test_plots]{plot()}); and as they apply,
 \code{contrast} (the two groups compared, when not pairwise), \code{conf_level},
 \code{var_equal}, \code{p_adjust} and \code{posthoc} (with \code{pairwise = TRUE}),
 \code{pairwise} (the pairs' table, \code{alpha_kruskal()} and \code{alpha_lm()}),
@@ -619,6 +620,6 @@ Tomczak, M., & Tomczak, E. (2014). The need to report effect size
 estimates revisited. \emph{Trends in Sport Sciences}, 21, 19-25.
 }
 \seealso{
-\code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_div]{alpha_div()}}, \code{\link[=plot.mieco_alpha_test]{plot.mieco_alpha_test()}},
+\code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_div]{alpha_div()}}, \link{alpha_test_plots},
 \code{\link[=da_wilcoxon]{da_wilcoxon()}} for the same tests of each feature of a count table.
 }

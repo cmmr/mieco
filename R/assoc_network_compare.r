@@ -66,7 +66,7 @@
 #'        for testing every feature: one of [stats::p.adjust.methods].
 #'        Default `'BH'`.
 #'
-#' @return A list of class `mieco_network_compare`:
+#' @return A list, a mieco result of kind `network_compare` (see [mieco]):
 #'
 #'   * `nodes`: a data frame, one row per feature and centrality, with
 #'     `feature`, `centrality` (`"degree"`, `"betweenness"`, `"closeness"`
@@ -88,11 +88,12 @@
 #'     `cluster_x`, `cluster_y`, `hub_x` and `hub_y`: each network's
 #'     clusters and hubs.
 #'   * `edges_x`, `edges_y`: the two networks' `edges`, which `plot()`
-#'     draws ([plot.mieco_network_compare()]).
+#'     draws with [plot_network()] (see [network_plots]).
 #'
-#'   Attributes: `method`, `quantile`, `permutations`, `groups` (the two
-#'   group names, when given), and `display` (the title; see
-#'   [mieco_display]).
+#'   Attributes: `method`, `quantile`, `permutations`, and `groups` (the
+#'   two group names, when given). Its title is "Comparison of" the title
+#'   of `x`. Its history (see [mieco]) continues that of `x`, with that of
+#'   `y` under the step's `inputs`.
 #'
 #' @details
 #'
@@ -186,6 +187,7 @@ assoc_network_compare <- function (
     counts = NULL, groups = NULL, data = NULL,
     assoc_args = list(), network_args = list(),
     p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('assoc_network_compare')
 
   network_compare_core(
     x, y, quantile, permutations, counts, groups, data, assoc_args,
@@ -208,7 +210,7 @@ network_compare_core <- function (
   #--------------------------------------------------------
   # Arguments.
   #--------------------------------------------------------
-  if (!inherits(x, 'mieco_network') || !inherits(y, 'mieco_network'))
+  if (!is_mieco(x, 'network') || !is_mieco(y, 'network'))
     stop_input('`x` and `y` must be networks from assoc_network().', arg = 'x')
 
   if (!is.numeric(quantile) || length(quantile) != 1L || is.na(quantile) || quantile < 0 || quantile > 1)
@@ -351,12 +353,12 @@ network_compare_core <- function (
         stringsAsFactors = FALSE ),
       edges_x = x$edges,
       edges_y = y$edges ),
-    class = 'mieco_network_compare' )
+    class = 'mieco', .mieco = mieco_stamp('network_compare') )
   if (!is.null(mx)) attr(res, 'method') <- mx
   attr(res, 'quantile')     <- as.double(quantile)
   attr(res, 'permutations') <- if (is.null(pm)) 0L else ncol(pm)
   if (!is.null(grp_names)) attr(res, 'groups') <- grp_names
-  set_display(res, title = title_of('Comparison', display_title(x)))
+  set_mieco(res, title = title_of('Comparison', mieco_title(x)))
 }
 
 
@@ -466,8 +468,7 @@ network_group_test <- function (
 
 
 
-#' @export
-print.mieco_network_compare <- function (x, ...) {
+print_mieco_network_compare <- function (x, ...) {
 
   cat(plot_title(x, 'Comparison of Association Networks'), '\n', sep = '')
   grp <- attr(x, 'groups', exact = TRUE)

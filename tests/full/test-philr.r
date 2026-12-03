@@ -127,7 +127,10 @@
   d <- philr_distance(cs$counts, cs$tree, pseudocount = 0.5)
   expect_identical(as.vector(d), as.vector(euclidean(x)))
   expect_identical(attr(d, 'method'), 'philr_distance')
-  expect_identical(attr(d, 'display')$title, 'PhILR Distance')
+  expect_identical(attr(d, '.mieco')$title, 'PhILR Distance')
+  expect_identical(attr(d, '.mieco')$norm, 'philr')
+  expect_identical(attr(d, '.mieco')$fn, 'philr_distance')
+  expect_identical(attr(x, '.mieco')$norm, 'philr')
   expect_true('philr_distance' %in% list_metrics('beta', 'id', phylo = TRUE))
   expect_identical(match_metric('philr')$id, 'philr_distance')
   expect_identical(match_metric('Phylogenetic ILR')$id, 'philr_distance')
@@ -252,7 +255,7 @@
   expect_true(all(is.na(as.vector(d)[-c(1, 5, 9)])))
   expect_error(philr_distance(cs$counts, cs$tree, pseudocount = pc, pairs = 1:3, clust = 'average'), 'pairs')
   dc <- philr_distance(cs$counts, cs$tree, pseudocount = pc, clust = 'average')
-  expect_identical(attr(dc, 'display')$clust, 'average')
+  expect_identical(attr(dc, '.mieco')$clust, 'average')
 
   # Zeros: the shared rule.
   expect_warning(x <- philr(cs$counts, cs$tree), 'Zeros detected')

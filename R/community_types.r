@@ -3,16 +3,24 @@
 
 
 # Community types: the result that enterotype(), valencia() and dmm()
-# return, with its print() and plot() methods. See ?mieco_types.
+# return, with its print() and plot() methods. See ?mieco_types and
+# ?types_plots.
 
 
 
 #' Community types
 #'
 #' [enterotype()], [valencia()] and [dmm()] assign each
-#' sample to one of a few community types, and return a data frame of class
-#' `c("mieco_<method>", "mieco_types", "data.frame")`, with one row per
-#' sample, in the input's order, and the sample names as row names.
+#' sample to one of a few community types, and return a data frame, a mieco
+#' result of kinds `<method>` and `types` (such as `c("dmm", "types")`; see
+#' [mieco] and [mieco_kinds]), with one row per sample, in the input's
+#' order, and the sample names as row names. Its title is the method's
+#' name, such as "Dirichlet-Multinomial Mixtures".
+#'
+#' `plot()` draws [plot_bar()], each type's composition; [plot_curve()]
+#' (the criterion that chose the number of types, for [enterotype()] and
+#' [dmm()]) and [plot_box()] (the samples' scores, for [valencia()]) are
+#' also available where they apply: see [types_plots].
 #'
 #' @section Columns:
 #' * `sample`: the sample's name (or its position, for unnamed samples).
@@ -49,7 +57,7 @@
 #' samples by type.
 #'
 #' @name mieco_types
-#' @seealso [enterotype()], [valencia()], [dmm()], [plot.mieco_types()]
+#' @seealso [enterotype()], [valencia()], [dmm()], [types_plots]
 #' @examples
 #'     et <- enterotype(iris[, 1:4], n_types = 2:5)
 #'     et
@@ -86,6 +94,8 @@ TYPES_CRITERIA <- c(
   bic     = 'BIC' )
 
 
+# The registry row of result `x`'s method, with its criterion; NULL for
+# another method.
 community_types_row <- function (x) {
   method <- attr(x, 'method', exact = TRUE)
   if (!is.character(method) || length(method) != 1L) return (NULL)
@@ -103,7 +113,8 @@ community_types_row <- function (x) {
 
 
 # The result: `df` (sample, type, method columns) with its attributes, in
-# the order listed in ?mieco_types, and its classes.
+# the order listed in ?mieco_types, titled with the method's name, and
+# listing the plots it can draw (see types_plots_of()).
 new_mieco_types <- function (df, method, types, profiles, selection, ...) {
   rownames(df) <- df$sample
   extra <- list(...)
@@ -112,8 +123,27 @@ new_mieco_types <- function (df, method, types, profiles, selection, ...) {
   attr(df, 'selection') <- selection
   for (nm in names(extra)) attr(df, nm) <- extra[[nm]]
   attr(df, 'method')    <- method
-  class(df) <- c(paste0('mieco_', method), 'mieco_types', 'data.frame')
-  df
+  reg <- community_types_row(df)
+  new_mieco(
+    df, c(method, 'types'), base = 'data.frame',
+    title = if (!is.null(reg)) reg$name,
+    plots = types_plots_of(df) )
+}
+
+
+# The plots a community types result `x` can draw: `bar` (the profiles)
+# when it has profiles, `curve` when it has the criterion that chose the
+# number of types, `box` (the scores) for valencia() when a sample has a
+# type.
+types_plots_of <- function (x) {
+  reg <- community_types_row(x)
+  sel <- attr(x, 'selection', exact = TRUE)
+  tps <- attr(x, 'types', exact = TRUE)
+  c(
+    if (!is.null(attr(x, 'profiles', exact = TRUE))) 'bar',
+    if (!is.null(reg) && is.data.frame(sel) && isTRUE(reg$criterion %in% names(sel))) 'curve',
+    if (!is.null(attr(x, 'scores', exact = TRUE)) && is.data.frame(tps) &&
+        'score' %in% names(x) && any(tps$n_samples > 0)) 'box' )
 }
 
 
@@ -146,15 +176,14 @@ types_top_feature <- function (profiles, k) {
 # print()
 #------------------------------------------------------------------------------
 
-#' @rdname print_mieco
-#' @export
-print.mieco_types <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+# print() of a community types result.
+print_mieco_types <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   sym   <- print_sym()
   types <- attr(x, 'types', exact = TRUE)
   sel   <- attr(x, 'selection', exact = TRUE)
   reg   <- community_types_row(x)
-  title <- display_title(x)
+  title <- mieco_title(x)
   if (is.null(title) && !is.null(reg)) title <- reg$name
 
   k    <- if (is.data.frame(types)) nrow(types) else nlevels(x$type)
@@ -205,64 +234,72 @@ print_range <- function (v) {
 # plot()
 #------------------------------------------------------------------------------
 
-#' Plot community types
+#' Plots of Community Types
 #'
-#' Draws a result of [enterotype()], [valencia()] or [dmm()] with base
-#' graphics.
+#' `plot()` of a result of [enterotype()], [valencia()] or [dmm()] (see
+#' [mieco_types]) draws [plot_bar()] of the types' profiles; [plot_curve()]
+#' of the criterion that chose the number of types, and [plot_box()] of
+#' the samples' scores, are also available where they apply. A result
+#' lists the ones it can draw.
 #'
-#' * `"profiles"` (the default): stacked bars of each type's composition
-#'   (for [enterotype()], its samples' mean proportions; for [valencia()],
-#'   the centroids; for [dmm()], the Dirichlet means), with the `n_features` features that reach the largest
-#'   proportion in any type, and the rest pooled as "Other". The bars are
-#'   labelled with the type and its number of samples.
-#' * `"selection"`: the criterion that chose the number of types (for
+#' * [plot_bar()]: stacked bars of each type's composition (for
+#'   [enterotype()], its samples' mean proportions; for [valencia()], the
+#'   centroids; for [dmm()], the Dirichlet means), with the `n_features`
+#'   features that reach the largest proportion in any type, and the rest
+#'   pooled as "Other". The bars are labelled with the type and its number
+#'   of samples.
+#' * [plot_curve()]: the criterion that chose the number of types (for
 #'   [enterotype()], the Calinski-Harabasz index; for [dmm()], the Laplace
 #'   approximation, or the AIC or BIC that chose) against the number of
 #'   types, with the one chosen circled. Not for [valencia()], whose
 #'   centroids fix the types.
-#' * `"scores"` ([valencia()] only): boxplots of the samples' scores (their
-#'   similarity to their sub-CST's centroid), one per sub-CST with samples,
-#'   in VALENCIA's colours, each beside a diamond and bar for the mean
-#'   \eqn{\pm} standard deviation of VALENCIA's reference samples, as
+#' * [plot_box()] ([valencia()] only): boxplots of the samples' scores
+#'   (their similarity to their sub-CST's centroid), one per sub-CST with
+#'   samples, in VALENCIA's colours, each beside a diamond and bar for the
+#'   mean \eqn{\pm} standard deviation of VALENCIA's reference samples, as
 #'   VALENCIA's own plot shows them.
 #'
 #' The types keep the order of `levels(x$type)` in every plot.
 #'
-#' @param x  A result of [enterotype()], [valencia()] or [dmm()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param type  `"profiles"`, `"selection"` or `"scores"`.
-#'
-#' @param n_features  The number of features to show in `"profiles"`.
-#'        Default `10`.
-#'
-#' @param ...  Passed on to [graphics::barplot()],
-#'        [graphics::plot.default()] or [graphics::boxplot()], such as
-#'        `main`, `ylab` or `col`.
+#' * `n_features`: for [plot_bar()], the number of features to show.
+#'   Default `10`.
+#' * `...`: passed on to [graphics::barplot()],
+#'   [graphics::plot.default()] or [graphics::boxplot()], such as `main`,
+#'   `ylab` or `col`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_types], [mieco_plots]
+#'
+#' @name types_plots
 #' @examples
 #'     et <- enterotype(iris[, 1:4], n_types = 2:5)
 #'     plot(et)
-#'     plot(et, 'selection')
+#'     plot(et, 'curve')
 #'
 #'     # VALENCIA on thirteen samples made from its centroids.
 #'     counts <- round(valencia_centroids * 10000)
 #'     rownames(counts) <- paste0('S', 1:13)
 #'     vl <- valencia(counts)
 #'     plot(vl)
-#'     plot(vl, 'scores')
-plot.mieco_types <- function (x, type = c('profiles', 'selection', 'scores'), n_features = 10, ...) {
+#'     plot_box(vl)
+NULL
+
+
+# Draws a community types result (see ?types_plots).
+plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 10, ...) {
 
   type <- match.arg(type)
   args <- list(...)
   reg  <- community_types_row(x)
   main <- plot_title(x, if (!is.null(reg)) reg$name else 'Community types')
 
-  if (type == 'scores') return (invisible(plot_types_scores(x, args, main)))
+  if (type == 'box') return (invisible(plot_types_scores(x, args, main)))
 
-  if (type == 'selection') {
+  if (type == 'curve') {
 
     sel <- attr(x, 'selection', exact = TRUE)
     if (is.null(reg) || !is.data.frame(sel) || !reg$criterion %in% names(sel))
@@ -337,7 +374,7 @@ plot.mieco_types <- function (x, type = c('profiles', 'selection', 'scores'), n_
 
 
 
-# plot(type = 'scores'), for valencia(): each sub-CST's scores (boxes, in
+# plot(type = 'box'), for valencia(): each sub-CST's scores (boxes, in
 # VALENCIA's colours), beside VALENCIA's reference mean +/- sd (diamond and
 # bar), for the sub-CSTs with samples, as Valencia.py's plot draws them.
 plot_types_scores <- function (x, args, main) {

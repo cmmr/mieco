@@ -31,8 +31,8 @@
 #'        attribute, as [secom_pearson()] gives) uses those instead, and
 #'        its pairs with 3 or fewer samples get no \eqn{z} (`NA`).
 #'
-#' @return A data frame of class `c("mieco_network_diff", "data.frame")`,
-#'   one row per pair of features, with columns:
+#' @return A data frame, a mieco result of kind `network_diff` (see
+#'   [mieco]), one row per pair of features, with columns:
 #'
 #'   * `feature1`, `feature2`: the pair, `feature1` first in `x`'s input
 #'     table.
@@ -43,9 +43,11 @@
 #'   * `reject`: whether `p_adjusted` is at most `alpha`.
 #'
 #'   Attributes: `method` (the method that made `x` and `y`, when they are
-#'   results), `alpha`, `p_adjust`, and `display` (the title; see
-#'   [mieco_display]). `plot()` draws the pairs with `reject` as a
-#'   network ([plot.mieco_network_diff()]).
+#'   results), `alpha` and `p_adjust`. Its title is "Differential
+#'   Associations of" the title of `x`; its history (see [mieco]) continues
+#'   that of `x`, with that of `y` under the step's `inputs`. `plot()` draws
+#'   the pairs with `reject` as a network ([plot_network()]; see
+#'   [network_plots]).
 #'
 #' @details
 #' Each correlation is transformed with Fisher's \eqn{z = \mathrm{atanh}(r)},
@@ -89,6 +91,7 @@
 #'     d[d$reject, ]
 #'
 assoc_network_diff <- function (x, y, alpha = 0.05, p_adjust = 'BH', n_samples = NULL) {
+  mieco_begin('assoc_network_diff')
 
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1)
     stop_input('`alpha` must be a single number above 0 and at most 1.', arg = 'alpha')
@@ -150,12 +153,12 @@ assoc_network_diff <- function (x, y, alpha = 0.05, p_adjust = 'BH', n_samples =
     reject        = !is.na(pa) & pa <= alpha,
     stringsAsFactors = FALSE )
 
-  class(res) <- c('mieco_network_diff', 'data.frame')
+  res <- new_mieco(res, 'network_diff', base = 'data.frame')
   if (!is.null(ax$method)) attr(res, 'method') <- ax$method
   attr(res, 'alpha')    <- as.double(alpha)
   attr(res, 'p_adjust') <- p_adjust
-  from <- if (inherits(x, 'dist')) display_title(x)
-  set_display(res, title = title_of('Differential Associations', from))
+  from <- if (inherits(x, 'dist')) mieco_title(x)
+  set_mieco(res, title = title_of('Differential Associations', from))
 }
 
 

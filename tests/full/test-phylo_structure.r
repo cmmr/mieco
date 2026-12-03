@@ -191,7 +191,11 @@ models <- c('taxa_labels', 'richness', 'frequency', 'sample_pool',
             'phylogeny_pool', 'independent_swap', 'trial_swap')
 
 r <- mpd_ses(samp, tree, n_draws = 99L)
-expect_true(inherits(r, 'mieco_mpd_ses') && is.data.frame(r))
+expect_true(is_mieco(r, 'mpd_ses') && is.data.frame(r))
+expect_identical(class(r), c('mieco', 'data.frame'))
+expect_identical(attr(r, '.mieco')$plots, 'dotchart')
+expect_identical(attr(r, '.mieco')$fn, 'mpd_ses')
+expect_identical(attr(r, '.mieco')$history[[1]]$args, list(n_draws = 99L))
 expect_identical(names(r), c('sample', 'n_taxa', 'obs', 'null_mean', 'null_sd', 'z', 'nri', 'rank', 'p_value', 'n_draws'))
 expect_identical(r$sample, rownames(samp))
 expect_identical(r$nri, -r$z)
@@ -201,13 +205,15 @@ expect_identical(attr(r, 'null_model'), 'taxa_labels')
 expect_identical(attr(r, 'n_draws'), 99L)
 expect_identical(attr(r, 'weighted'), FALSE)
 expect_null(attr(r, 'n_swaps'))
-expect_identical(attr(r, 'display')$title, 'Net Relatedness Index (NRI)')
+expect_identical(attr(r, '.mieco')$title, 'Net Relatedness Index (NRI)')
 r2 <- mntd_ses(samp, tree, weighted = TRUE, null_model = 'independentswap', n_draws = 9L, n_swaps = 50L)
 expect_identical(names(r2)[[7]], 'nti')
 expect_identical(attr(r2, 'null_model'), 'independent_swap')
 expect_identical(attr(r2, 'n_swaps'), 50L)
 expect_identical(attr(r2, 'weighted'), TRUE)
-expect_identical(attr(r2, 'display')$title, 'Nearest Taxon Index (NTI)')
+expect_identical(attr(r2, '.mieco')$title, 'Nearest Taxon Index (NTI)')
+expect_identical(attr(r2, '.mieco')$kind, 'mntd_ses')
+expect_identical(attr(r2, '.mieco')$plots, 'dotchart')
 expect_identical(attr(mpd_ses(samp, tree, null_model = 'taxa.labels', n_draws = 5L), 'null_model'), 'taxa_labels')
 expect_identical(attr(mpd_ses(samp, tree, null_model = 'Phylogeny.Pool', n_draws = 5L), 'null_model'), 'phylogeny_pool')
 
@@ -220,7 +226,7 @@ for (model in models) for (st in c('mpd', 'mntd')) {
     expect_identical(f(x, big$tree, weighted = TRUE, null_model = model, n_draws = 25L, n_swaps = 200L, seed = 3L, cpus = cpus), a, info = paste(model, st, cpus))
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(f(Matrix::Matrix(x, sparse = TRUE), big$tree, weighted = TRUE, null_model = model, n_draws = 25L, n_swaps = 200L, seed = 3L, cpus = 2L), a, info = paste(model, st, 'sparse'))
-  expect_identical(f(t(x), big$tree, weighted = TRUE, null_model = model, n_draws = 25L, n_swaps = 200L, seed = 3L, margin = 2L), a, info = paste(model, st, 'margin'))
+  expect_identical(no_mieco(f(t(x), big$tree, weighted = TRUE, null_model = model, n_draws = 25L, n_swaps = 200L, seed = 3L, margin = 2L)), no_mieco(a), info = paste(model, st, 'margin'))
   b <- f(x, big$tree, weighted = TRUE, null_model = model, n_draws = 25L, n_swaps = 200L, seed = 4L, cpus = 2L)
   expect_false(identical(a$null_mean, b$null_mean), info = paste(model, st, 'seed'))
 }
@@ -413,6 +419,9 @@ expect_true(drawn(rt, groups = c('a', 'a', 'b', 'b', 'c', 'c'), main = 'x', cex 
 expect_true(drawn(mpd_ses(samp, tree, null_model = 'exact')))
 expect_error(plot(r, groups = 1:2), 'one value per row')
 expect_error(plot(r[0, ]), 'no `nri` values')
+expect_true(identical(withVisible(plot_dotchart(rt))$value, rt))
+expect_true(identical(withVisible(plot_dotchart(r2))$value, r2))
+expect_error(plot_box(rt), 'cannot draw')
 grDevices::dev.off()
 
 titles <- function (x, ...) {
@@ -429,7 +438,7 @@ titles <- function (x, ...) {
 expect_true('Net Relatedness Index (NRI)' %in% titles(r))
 expect_true('Nearest Taxon Index (NTI)' %in% titles(rt))
 expect_true('Null model: taxa_labels, 99 draws' %in% titles(r))
-y <- r; attr(y, 'display')$title <- 'Mine'
+y <- r; attr(y, '.mieco')$title <- 'Mine'
 expect_true('Mine' %in% titles(y))
 
 

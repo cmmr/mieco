@@ -6,8 +6,9 @@
 \description{
 \code{\link[=alpha_div]{alpha_div()}} and the metric functions (\code{\link[=shannon]{shannon()}}, \code{\link[=observed]{observed()}},
 \code{\link[=faith]{faith()}}, ...) return one value per sample: a numeric vector, named by
-sample, of class \code{mieco_alpha}. The class only carries the metric's name,
-so that the tests and plots made from the values can name it: a test of
+sample, that is a mieco result (see \link{mieco}) of kind \code{alpha} (see
+\link{mieco_kinds}). Being a result only carries the metric's name, so that
+the tests and plots made from the values can name it: a test of
 \code{adiv <- shannon(counts)} is titled "Kruskal-Wallis Test of Shannon
 Diversity Index", and its \code{metric} column is \code{"shannon"}, whatever the
 variable holding the values is called.
@@ -15,21 +16,24 @@ variable holding the values is called.
 \details{
 The values print as a plain named vector, and work wherever a numeric
 vector does. They keep the metric's name only while they are the
-metric's values: arithmetic (\code{adiv * 2}, \code{log(adiv)}), subsetting
-(\code{adiv[1:5]}), \code{\link[=c]{c()}} and \code{\link[=as.numeric]{as.numeric()}} give a plain vector. To test a
-subset and keep the name, subset the counts, or the samples through the
-test's \code{data}. A data frame or matrix of values names its metrics by its
-column names, as \code{sapply(c("shannon", "observed"), alpha_div, counts = counts)} does.
+metric's values: arithmetic (\code{adiv * 2}, \code{log(adiv)}), comparisons
+(\code{adiv > 2}), subsetting (\code{adiv[1:5]}), \code{\link[=c]{c()}} and \code{\link[=as.numeric]{as.numeric()}} give a
+plain vector. To test a subset and keep the name, subset the counts, or
+the samples through the test's \code{data}. A data frame or matrix of values
+names its metrics by its column names, as \code{sapply(c("shannon", "observed"), alpha_div, counts = counts)} does.
 
 \strong{Attributes:} \code{method}, the metric's ID (as in \code{\link[=list_metrics]{list_metrics()}}), and
-\code{display}, a list holding \code{title}, the metric's name (with its order
-\code{q} for \code{\link[=hill]{hill()}}, \code{\link[=renyi]{renyi()}}, \code{\link[=tsallis]{tsallis()}} and \code{\link[=hill_phylo]{hill_phylo()}}); see
-\link{mieco_display}.
+\code{.mieco} (see \link{mieco}), whose \code{title} is the metric's name (with its
+order \code{q} for \code{\link[=hill]{hill()}}, \code{\link[=renyi]{renyi()}}, \code{\link[=tsallis]{tsallis()}} and \code{\link[=hill_phylo]{hill_phylo()}}).
+The values have no plot of their own: test them with \code{\link[=alpha_test]{alpha_test()}},
+whose results do (see \link{alpha_test_plots}).
 }
 \examples{
     adiv <- shannon(ex_counts)
     adiv
     attr(adiv, 'method')
+    attr(adiv, '.mieco')$title
+    is_mieco(adiv, 'alpha')
 
     # Arithmetic gives a plain vector.
     exp(adiv)

@@ -11,6 +11,10 @@
 #' drawn values, and colour bars for sample metadata above the columns: the
 #' second most common microbiome figure, after stacked bars.
 #'
+#' [plot_heatmap()] given a table of counts (not a `dist` or a square
+#' symmetric matrix, which it draws as distances) calls `plot_abundance()`
+#' with it, and the other arguments.
+#'
 #' @inheritParams documentation
 #'
 #' @param counts  A count table (samples \eqn{\times} features), or
@@ -76,7 +80,7 @@
 #'
 #' @param norm  What the colours show: `"percent"` (the default), each
 #'        sample's relative abundances in percent; or `"clr"`, the centred
-#'        log ratios of [composition_plot()]'s heatmap.
+#'        log ratios of [plot_composition()]'s heatmap.
 #'
 #' @param col_scale  How percentages map to colours: `"log"` (the default,
 #'        log10), `"sqrt"` or `"linear"`. Only for `norm = "percent"`.
@@ -102,7 +106,7 @@
 #'        `"aitchison"`. Default: `NULL`, by the rule every log-ratio method
 #'        in mieco shares: none when `counts` has no zeros, else half its
 #'        smallest non-zero value. For `norm = "clr"` no warning is given,
-#'        as in [composition_plot()].
+#'        as in [plot_composition()].
 #'
 #' @param legend  Where to draw the annotation bars' legends: `"right"` (the
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none. The colour
@@ -144,7 +148,7 @@
 #' sample's clr (\eqn{\log(x + c)} minus the sample's mean of those logs
 #' over **every** feature, with \eqn{c} the pseudocount), minus the
 #' feature's mean clr over the drawn samples: exactly
-#' [composition_plot()]'s heatmap. Red is above the feature's average,
+#' [plot_composition()]'s heatmap. Red is above the feature's average,
 #' blue below. Relative abundances are compositional (each sample is closed
 #' to 100%), so a feature can look more abundant only because others
 #' dropped; the clr compares each feature with the sample's geometric mean
@@ -226,12 +230,12 @@
 #' alternatives in R. *BMC Bioinformatics*, 11, 45.
 #' \doi{10.1186/1471-2105-11-45}
 #'
-#' @seealso [composition_plot()], [beta_div()], [plot.mieco_dist()]
+#' @seealso [plot_composition()], [beta_div()], [dist_plots], [mieco_plots]
 #'
 #' @export
 #' @examples
 #'     # Four body sites (ex_counts has samples in rows).
-#'     abundance_plot(ex_counts)
+#'     plot_abundance(ex_counts)
 #'
 #'     # A larger table: 30 samples along a gradient, 40 features.
 #'     n <- 30; p <- 40
@@ -247,19 +251,19 @@
 #'     phylum <- rep(c('Firmicutes', 'Bacteroidota', 'Proteobacteria',
 #'                     'Actinobacteriota'), each = 10)
 #'
-#'     abundance_plot(counts, annotations = 'pH', data = meta,
+#'     plot_abundance(counts, annotations = 'pH', data = meta,
 #'                       feature_groups = phylum, n_features = 20)
 #'
 #'     # Panels by group, and group means with their values.
-#'     abundance_plot(counts, groups = 'site', data = meta, n_features = 15)
-#'     abundance_plot(counts, groups = 'site', data = meta, n_features = 15,
+#'     plot_abundance(counts, groups = 'site', data = meta, n_features = 15)
+#'     plot_abundance(counts, groups = 'site', data = meta, n_features = 15,
 #'                       group_means = TRUE, cell_values = TRUE, other = TRUE)
 #'
 #'     # Samples ordered by UniFrac distances; the compositional reading.
-#'     abundance_plot(ex_counts, dm = unweighted_unifrac(ex_counts, ex_tree))
-#'     res <- abundance_plot(ex_counts, norm = 'clr')
+#'     plot_abundance(ex_counts, dm = unweighted_unifrac(ex_counts, ex_tree))
+#'     res <- plot_abundance(ex_counts, norm = 'clr')
 #'     round(res$values, 2)
-abundance_plot <- function (
+plot_abundance <- function (
     counts, groups = NULL, data = NULL, annotations = NULL,
     feature_groups = NULL, n_features = 30, rank = 'mean',
     metric = 'bray', dm = NULL, clust = 'average', norm = 'percent',
@@ -538,7 +542,7 @@ ah_zlim <- function (zlim, col_scale) {
 
 
 # The clr's pseudocount, by the shared rule, without its warning about
-# zeros (as composition_plot()).
+# zeros (as plot_composition()).
 ah_pseudocount <- function (counts, pseudocount) {
   what <- 'the clr'
   if (is.null(pseudocount))
@@ -631,7 +635,7 @@ ah_dist_subset <- function (d, idx) {
   structure(
     as.vector(d)[k], Size = m, Labels = if (!is.null(lab)) lab[idx],
     Diag = FALSE, Upper = FALSE, method = attr(d, 'method', exact = TRUE),
-    class = class(d) )
+    class = 'dist' )
 }
 
 

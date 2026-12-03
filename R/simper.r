@@ -91,8 +91,9 @@
 #'   * `p_adjusted`: `p_value` adjusted for multiple testing with
 #'     `p_adjust`, over the taxa of the pair.
 #'
-#'   The data frame has class `"mieco_simper"`, only to mark what made it.
-#'   Attributes: `overall`, each pair's mean between-group Bray-Curtis
+#'   It is a mieco result (see [mieco]) of kind `c("simper", "features")`
+#'   (see [mieco_kinds]), which [plot_dotchart()] draws (see
+#'   [simper_plots]). Attributes: `overall`, each pair's mean between-group Bray-Curtis
 #'   dissimilarity (named by pair); `n_perm`, the number of permutations;
 #'   `p_adjust`, the adjustment method; and `permutation`, `"free"`,
 #'   `"within strata"` or `"supplied matrix"`.
@@ -215,6 +216,7 @@ simper <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
     p_adjust = 'BH', permutations = 999L, strata = NULL, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('simper')
 
   if (missing(groups)) groups <- NULL
 
@@ -337,6 +339,8 @@ simper <- function (
   attr(out, 'permutation') <- if (!is.null(pm$perms)) 'supplied matrix'
                               else if (!is.null(des$strata)) 'within strata'
                               else 'free'
-  class(out) <- c('mieco_simper', 'mieco_features', 'data.frame')
+  out <- new_mieco(
+    out, c('simper', 'features'), base = 'data.frame',
+    norm = if (norm != NORM_NONE) NORM_NAMES[[norm + 1L]] )
   out
 }

@@ -11,7 +11,7 @@
 #             diversity values).
 #   selector  The argument that names the method.
 #   design    Whether it takes `groups`, `data` and `given`.
-#   result    The class every method's result has ('numeric': no class).
+#   result    The kind every method's result has.
 #   lister    The function that lists its methods.
 #   matcher   The function that finds one by name.
 #------------------------------------------------------------------------------
@@ -21,17 +21,17 @@ WRAPPERS <- utils::read.csv(
   stringsAsFactors = FALSE,
   text             = "
     wrapper,       input,  selector, design, result,      lister,                 matcher
-    alpha_div,     counts, metric,   FALSE,  numeric,     list_metrics,           match_metric
-    beta_div,      counts, metric,   FALSE,  mieco_dist,  list_metrics,           match_metric
-    normalize,     counts, norm,     FALSE,  matrix,      list_norms,             match_norm
-    replace_zeros, counts, method,   FALSE,  matrix,      list_zero_replacements, match_zero_replacement
-    batch_correct, counts, method,   FALSE,  mieco_batch, list_batch_corrections, match_batch_correction
-    feature_assoc, counts, method,   FALSE,  mieco_dist,  list_feature_assocs,    match_feature_assoc
-    dist_ord,      dm,     method,   TRUE,   mieco_ord,   list_dist_ords,         match_dist_ord
-    count_ord,     counts, method,   TRUE,   mieco_ord,   list_count_ords,        match_count_ord
-    dist_test,     dm,     test,     TRUE,   mieco_test,  list_dist_tests,        match_dist_test
-    alpha_test,    x,      test,     TRUE,   mieco_alpha_test, list_alpha_tests,      match_alpha_test
-    da_test,       counts, test,     TRUE,   mieco_da,    list_da_tests,          match_da_test
+    alpha_div,     counts, metric,   FALSE,  alpha,        list_metrics,           match_metric
+    beta_div,      counts, metric,   FALSE,  dist,        list_metrics,           match_metric
+    normalize,     counts, norm,     FALSE,  table,        list_norms,             match_norm
+    replace_zeros, counts, method,   FALSE,  table,        list_zero_replacements, match_zero_replacement
+    batch_correct, counts, method,   FALSE,  batch,       list_batch_corrections, match_batch_correction
+    feature_assoc, counts, method,   FALSE,  dist,        list_feature_assocs,    match_feature_assoc
+    dist_ord,      dm,     method,   TRUE,   ord,         list_dist_ords,         match_dist_ord
+    count_ord,     counts, method,   TRUE,   ord,         list_count_ords,        match_count_ord
+    dist_test,     dm,     test,     TRUE,   test,        list_dist_tests,        match_dist_test
+    alpha_test,    x,      test,     TRUE,   alpha_test,  list_alpha_tests,       match_alpha_test
+    da_test,       counts, test,     TRUE,   da,          list_da_tests,          match_da_test
   " )
 
 
@@ -218,8 +218,7 @@ wrapper_design <- function (id, design, groups, given, data, formula = NULL, sty
 #'   `"metric"`, or `"norm"`
 #' * `design` : Whether it takes `groups`, `data` and `given`, as described
 #'   below
-#' * `result` : The class every method's result has (`"numeric"`: a plain
-#'   vector or matrix of numbers)
+#' * `result` : The kind every method's result has (see [mieco_kinds])
 #' * `lister`, `matcher` : The functions that list its methods and find one
 #'   by name
 #'
@@ -271,8 +270,8 @@ wrapper_design <- function (id, design, groups, given, data, formula = NULL, sty
 #' A method's `id` is not renamed or removed without a deprecation cycle,
 #' and neither are the columns above or the wrappers' arguments. Methods
 #' and columns may be added, and `name` may change: use `id` in code and
-#' `name` for display. Every result of a wrapper has the class in
-#' `list_wrappers()$result`.
+#' `name` for display. Every result of a wrapper is of the kind in
+#' `list_wrappers()$result`: `is_mieco(x, "test")`.
 #'
 #' @seealso [list_dist_ords()], [list_count_ords()], [list_dist_tests()],
 #'   [list_alpha_tests()], [list_da_tests()], [list_feature_assocs()],

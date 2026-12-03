@@ -74,7 +74,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c('mieco_nodf_test', 'mieco_test')}: \code{statistic}
+A list, a mieco result (see \link{mieco}) of kinds
+\code{c("nodf_test", "test")} that \code{\link[=plot_null]{plot_null()}} draws (\link{test_plots}): \code{statistic}
 (\code{c(nodf =)}, NODF or WNODF), \code{p_value}, \code{z}, \code{n_perm} (= \code{n_draws}),
 \code{null_mean}, \code{null_sd}, and \code{nodf_samples} and \code{nodf_features}, each a
 list of \code{statistic}, \code{null_mean}, \code{null_sd}, \code{z} and \code{p_value} for that
@@ -191,5 +192,5 @@ W. (1998). A comparative analysis of nested subset patterns of species
 composition. \emph{Oecologia}, 113, 1–20. \doi{10.1007/s004420050348}
 }
 \seealso{
-\code{\link[=nodf]{nodf()}}, \code{\link[=plot.mieco_test]{plot.mieco_test()}}
+\code{\link[=nodf]{nodf()}}, \link{test_plots}
 }

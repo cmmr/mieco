@@ -204,6 +204,7 @@
 #'     str(ord)
 #'
 pcoa <- function (dm, n_axes = 3L, correction = 'none', cpus = n_cpus()) {
+  mieco_begin('pcoa')
 
   validate_cpus()
   k <- ord_k(n_axes)

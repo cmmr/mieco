@@ -2,7 +2,6 @@
 % Please edit documentation in R/assembly_processes.r
 \name{assembly_processes}
 \alias{assembly_processes}
-\alias{plot.mieco_assembly}
 \title{Community Assembly Processes (QPEN)}
 \usage{
 assembly_processes(
@@ -20,8 +19,6 @@ assembly_processes(
   seed = 0L,
   cpus = n_cpus()
 )
-
-\method{plot}{mieco_assembly}(x, type = c("bar", "scatter"), ...)
 }
 \arguments{
 \item{counts}{A numeric matrix of counts (samples \eqn{\times} taxa),
@@ -82,19 +79,10 @@ are computed. Default: \code{0}}
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
-
-\item{x}{A result of \code{assembly_processes()}.}
-
-\item{type}{For \code{plot()}: \code{"bar"} (the default), a stacked bar of the
-five proportions for each group (or all pairs); or \code{"scatter"},
-\eqn{\beta}NTI against RC\eqn{_{\textrm{bray}}} for every pair,
-coloured by process, with the thresholds.}
-
-\item{...}{For \code{plot()}: graphical parameters, such as \code{main}.}
 }
 \value{
-A data frame with one row per classified pair, of class
-\code{c("mieco_assembly", "data.frame")}, with columns:
+A data frame with one row per classified pair, a mieco result
+(see \link{mieco}) of kind \code{assembly} (see "Plots" below), with columns:
 \itemize{
 \item \code{sample_1}, \code{sample_2}: The pair's samples.
 \item \code{group}: Their group (with \code{groups} only).
@@ -146,6 +134,16 @@ fewer draws, for exploration) saves time: every pair needs
 both observed dissimilarities; mieco's \code{\link[=beta_nti]{beta_nti()}} and
 \code{\link[=raup_crick_bray]{raup_crick_bray()}} results hold them as attributes.
 }
+\section{Plots}{
+
+\code{plot()} of a result draws \code{\link[=plot_bar]{plot_bar()}} by default: a stacked bar of the
+five proportions for each group (or all pairs). \code{\link[=plot_scatter]{plot_scatter()}} is also
+available: \eqn{\beta}NTI against RC\eqn{_{\textrm{bray}}} for every
+pair, coloured by process, with the thresholds. Arguments given to
+\code{plot()} or to the \verb{plot_*()} function, after \code{x}, are graphical
+parameters, such as \code{main}. The title is the result's (see \link{mieco}).
+}
+
 \section{Input Types}{
 
 
@@ -168,6 +166,7 @@ For large datasets, standard matrix operations may be slow. See
     res
     attr(res, 'proportions')
     plot(res)
+    plot_scatter(res)
 
     # Classify again with other thresholds, without new draws.
     bnti <- beta_nti(ex_counts, ex_tree, n_draws = 99)
@@ -197,7 +196,8 @@ assembly in response to warming. \emph{Nature Communications}, 11, 4717.
 \doi{10.1038/s41467-020-18560-z}
 }
 \seealso{
-\code{\link[=beta_nti]{beta_nti()}}, \code{\link[=raup_crick_bray]{raup_crick_bray()}}, \code{\link[=neutral_model]{neutral_model()}}.
+\code{\link[=beta_nti]{beta_nti()}}, \code{\link[=raup_crick_bray]{raup_crick_bray()}}, \code{\link[=neutral_model]{neutral_model()}};
+\link{mieco_plots}.
 
 Other Community assembly:
 \code{\link[=beta_nti]{beta_nti()}},

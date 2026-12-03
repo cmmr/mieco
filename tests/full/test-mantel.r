@@ -27,7 +27,7 @@
 
   res <- mantel(x, ex$y, permutations = 99, cpus = 1)
 
-  expect_identical(class(res), c('mieco_mantel', 'mieco_test'))
+  expect_identical(class(res), 'mieco'); expect_identical(attr(res, '.mieco')$kind, c('mantel', 'test'))
   expect_identical(names(res), c(
     'statistic', 'p_value', 'z', 'n_perm', 'n_samples',
     'method', 'alternative', 'partial', 'n', 'permutation' ))
@@ -38,7 +38,7 @@
   expect_identical(res$n, n)
   expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
-  expect_identical(attr(res, 'display')$title, 'Mantel test (Pearson)')
+  expect_identical(attr(res, '.mieco')$title, 'Mantel test (Pearson)')
   expect_identical(length(attr(res, 'r_perm')), 99L)
   expect_true(res$p_value >= 1 / 100 && res$p_value <= 1)
 
@@ -55,12 +55,12 @@
                 strata = rep(1:2, n / 2), alternative = 'less')
   expect_identical(res$permutation, 'within strata')
   expect_identical(res$alternative, 'less')
-  expect_identical(attr(res, 'display')$title, 'Mantel test (Kendall)')
+  expect_identical(attr(res, '.mieco')$title, 'Mantel test (Kendall)')
   expect_identical(
     mantel(x, ex$y, permutations = ex$perms[1:3, ])$permutation,
     'supplied matrix' )
 
-  details <- test_details.mieco_mantel(res, 4)
+  details <- test_details_mieco_mantel(res, 4)
   expect_true(is.character(details) && length(details) == 3)
   expect_true(any(grepl("Kendall's", details)))
 
@@ -216,21 +216,21 @@
   v <- function (col) stats::setNames(meta[[col]], labs)
 
   ref <- mantel(x, v('age'), permutations = 19)
-  expect_identical(mantel(x, 'age', meta, permutations = 19), ref)
+  expect_identical(no_mieco(mantel(x, 'age', meta, permutations = 19)), no_mieco(ref))
 
   extra <- data.frame(row.names = 'X', age = 99, ph = 0, blk = 1, grp = 'a')
   shuffled <- rbind(meta[rev(seq_len(n)), ], extra)
-  expect_identical(mantel(x, 'age', data = shuffled, permutations = 19), ref)
+  expect_identical(no_mieco(mantel(x, 'age', data = shuffled, permutations = 19)), no_mieco(ref))
 
   expect_identical(
-    mantel(x, 'age', meta, strata = 'blk', permutations = 19),
-    mantel(x, v('age'), strata = v('blk'), permutations = 19) )
+    no_mieco(mantel(x, 'age', meta, strata = 'blk', permutations = 19)),
+    no_mieco(mantel(x, v('age'), strata = v('blk'), permutations = 19)) )
   expect_identical(
-    mantel(x, ex$y, meta, strata = meta$blk, permutations = 19),
-    mantel(x, ex$y, strata = v('blk'), permutations = 19) )
+    no_mieco(mantel(x, ex$y, meta, strata = meta$blk, permutations = 19)),
+    no_mieco(mantel(x, ex$y, strata = v('blk'), permutations = 19)) )
 
   # Without row names, rows are in dm's order.
-  expect_identical(mantel(x, 'age', data = `rownames<-`(meta, NULL), permutations = 19), ref)
+  expect_identical(no_mieco(mantel(x, 'age', data = `rownames<-`(meta, NULL), permutations = 19)), no_mieco(ref))
 
   na_meta <- meta
   na_meta$age[[3]] <- NA
@@ -305,5 +305,34 @@
   kb  <- mantel(big, yb, method = 'kendall', permutations = 3, cpus = 1)
   expect_equal(kb$statistic[[1]], stats::cor(as.vector(big), as.vector(yb), method = 'kendall'), tolerance = 1e-12)
   expect_identical(mantel(big, yb, method = 'kendall', permutations = 3, cpus = 2), kb)
+
+
+  # The result as mieco records it. The second matrix's history goes under
+  # the step's `inputs`; without permutations, there is nothing to plot. ====
+
+  set.seed(1)
+  cnt <- matrix(rpois(12 * 6, 1), 12, 6, dimnames = list(paste0('S', 1:12), NULL))
+  d1  <- bray(cnt)
+  d2  <- jaccard(cnt)
+  res <- mantel(d1, d2, permutations = 9)
+  inf <- attr(res, '.mieco')
+  expect_identical(inf$fn, 'mantel')
+  expect_identical(inf$kind, c('mantel', 'test'))
+  expect_identical(inf$plots, 'null')
+  expect_identical(inf$title, 'Mantel test (Pearson) of Bray-Curtis Dissimilarity and Jaccard Distance')
+  expect_identical(vapply(inf$history, `[[`, '', 'fn'), c('bray', 'mantel'))
+  step <- inf$history[[2]]
+  expect_identical(step$args, list(permutations = 9))
+  expect_identical(step$inputs, list(y = attr(d2, '.mieco')$history))
+  expect_identical(attr(d2, '.mieco')$history[[1]]$fn, 'jaccard')
+
+  r0 <- mantel(d1, d2, permutations = 0)
+  expect_null(attr(r0, '.mieco')$plots)
+  grDevices::pdf(NULL)
+  expect_identical(plot(res), res)
+  expect_identical(plot_null(res), res)
+  expect_error(plot(r0), 'no plot')
+  expect_error(plot_null(r0), 'cannot draw')
+  grDevices::dev.off()
 
 #})

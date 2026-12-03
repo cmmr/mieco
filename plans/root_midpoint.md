@@ -120,7 +120,7 @@ root_midpoint(tree)
   rbiom), e.g. `tree <- root_midpoint(read_tree(file))`.
 
 Validation (an internal `tree_check()`, shared with
-[tree_plot.md](tree_plot.md), whichever is built first; `validate_tree()`
+[plot_tree.md](plot_tree.md), whichever is built first; `validate_tree()`
 can't be reused because it also matches `counts`):
 
 - `inherits(tree, 'phylo')`; `edge` an integer two-column matrix;
@@ -464,7 +464,7 @@ Made while implementing:
   `edge.length`, one per edge (an all-zero tree from `read_tree()` has
   none: "needs branch lengths"); `node.label` NULL or one per internal
   node. A cycle (only possible off the root's component) is caught in C.
-  `tree_plot()`, when built, can reuse `tree_check()`.
+  `plot_tree()`, when built, can reuse `tree_check()`.
 - **`read_tree()`'s class and `print()` are unchanged:** it returns a
   plain `phylo` (ape's `print.phylo()` applies when ape is loaded), and
   `root_midpoint()` returns one too. A "rooted" class would be lost by any

@@ -31,7 +31,17 @@
 
   # The table itself.
   res <- q(cross_assoc(cnt, env))
-  expect_identical(class(res), c('mieco_cross_assoc', 'data.frame'))
+  expect_identical(class(res), c('mieco', 'data.frame'))
+  expect_identical(attr(res, '.mieco')$kind, 'cross_assoc')
+  expect_identical(attr(res, '.mieco')$fn, 'cross_assoc')
+  expect_identical(attr(res, '.mieco')$plots, 'heatmap')
+  # Its own `norm` is recorded (the default, percent; none for 'none').
+  expect_identical(attr(res, '.mieco')$norm, 'percent')
+  expect_null(attr(q(cross_assoc(cnt, env, norm = 'none')), '.mieco')$norm)
+  expect_identical(attr(q(cross_assoc(cnt, env, norm = 'clr', pseudocount = 1)), '.mieco')$norm, 'clr')
+  expect_identical(
+    attr(q(cross_assoc(cnt, env, method = 'pearson')), '.mieco')$history[[1]]$args,
+    list(method = 'pearson') )
   expect_identical(names(res),
     c('x', 'y', 'association', 'statistic', 'p_value', 'p_adjusted', 'reject', 'n'))
   expect_identical(nrow(res), 25L * 6L)
@@ -111,8 +121,8 @@
   a <- q(cross_assoc(cnt, vars, data = dat, given = ~ age + sex))
   b <- q(cross_assoc(cnt, vars, data = dat, given = c('age', 'sex')))
   d <- q(cross_assoc(cnt, env[vars], given = f$z))
-  expect_identical(a, b)
-  expect_identical(a, d)
+  expect_identical(no_mieco(a), no_mieco(b))
+  expect_identical(no_mieco(a), no_mieco(d))
 
   # With NAs in `y` and a factor covariate, against base R.
   z <- data.frame(age = f$z$age, site = factor(rep(c('a', 'b', 'c'), length.out = 40)))
@@ -143,11 +153,11 @@
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(cnt, sparse = TRUE)
     expect_equal(q(cross_assoc(sp, env)), base, tolerance = 1e-14)
-    expect_equal(q(cross_assoc(Matrix::t(sp), env, margin = 2L)), base, tolerance = 1e-14)
+    expect_equal(no_mieco(q(cross_assoc(Matrix::t(sp), env, margin = 2L))), no_mieco(base), tolerance = 1e-14)
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_equal(q(cross_assoc(slam::as.simple_triplet_matrix(cnt), env)), base, tolerance = 1e-14)
-  expect_identical(q(cross_assoc(t(cnt), env, margin = 2L)), base)
+  expect_identical(no_mieco(q(cross_assoc(t(cnt), env, margin = 2L))), no_mieco(base))
   expect_identical(q(cross_assoc(as.data.frame(cnt), env)), base)
 
   for (m in c('spearman', 'pearson', 'kendall')) {

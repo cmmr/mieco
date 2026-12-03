@@ -95,9 +95,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by \code{order}, or matched by name. The matrix's \code{display}
-list keeps \code{clust} (\code{FALSE} as \code{"none"}; see \link{mieco_display}),
-which \code{\link[=plot.mieco_dist]{plot.mieco_dist()}} follows: with \code{NULL} it clusters the samples
+reordered by \code{order}, or matched by name. The matrix's \code{.mieco}
+list keeps \code{clust} (\code{FALSE} as \code{"none"}; see \link{mieco}),
+which \code{\link[=plot_heatmap]{plot_heatmap()}} follows: with \code{NULL} it clusters the samples
 for the heatmap (\code{"average"}), and with \code{"none"} it keeps their
 order. \code{clust} needs every distance, so it cannot be used with
 \code{pairs}. \code{\link[=rho_p]{rho_p()}}'s similarities are clustered as \eqn{1 -
@@ -108,9 +108,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A distance matrix: a \code{dist} object of class
-\code{c("mieco_dist", "dist")}, as \code{\link[=beta_div]{beta_div()}} returns. A pair with an
-empty sample is \code{NA}.
+A distance matrix: a \code{dist} object of class \code{c("mieco", "dist")} (a mieco result of kind \code{dist}), as \code{\link[=beta_div]{beta_div()}} returns. A
+pair with an empty sample is \code{NA}.
 }
 \description{
 Phylogenetic dissimilarity between samples: how far apart, along a

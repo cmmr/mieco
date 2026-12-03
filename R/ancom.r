@@ -51,8 +51,9 @@
 #'        the Kruskal-Wallis rank sum test, which the original ANCOM paper
 #'        used.
 #'
-#' @return A data frame of class `c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')`, one row
-#'   per feature, in the order of `counts`, with columns:
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("ancom", "da", "features")` (see [mieco_kinds]; [plot_dotchart()] draws it,
+#'   see [ancom_plots]), one row per feature, in the order of `counts`, with columns:
 #'
 #'   * `feature`: the feature's name (its index, as text, when `counts` has
 #'     no feature names).
@@ -184,6 +185,7 @@ ancom <- function (
     counts, groups, data = NULL, margin = 1L, pseudocount = NULL,
     alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
     sig_test = 'anova', cpus = n_cpus() ) {
+  mieco_begin('ancom')
 
   if (missing(groups)) groups <- NULL
   ancom_fit(environment(), details = FALSE)
@@ -277,7 +279,7 @@ ancom_fit <- function (env, details) {
   attr(out, 'cutoff')      <- nu
   attr(out, 'pseudocount') <- pseudocount
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('ancom', 'da', 'features'), base = 'data.frame')
 
   if (!details) return (out)
 

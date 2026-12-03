@@ -102,8 +102,9 @@
 #'
 #' @param cpus  The number of CPU threads to use. Default: [n_cpus()].
 #'
-#' @return A data frame of class `c("mieco_species_accumulation",
-#'   "data.frame")`, one row per group (if any) and number of samples:
+#' @return A data frame, a mieco result (see [mieco]) of kind
+#'   `species_accumulation` (see [species_accumulation_plots] for its
+#'   plots), one row per group (if any) and number of samples:
 #'   * `group`: the group (a factor; only with `groups`).
 #'   * `sites`: the number of samples \eqn{m}, from 1 to the group's.
 #'   * `richness`: the expected or mean number of features (for
@@ -183,7 +184,7 @@
 #' species-accumulation curve and estimation of species richness. *Journal
 #' of Animal Ecology*, 72, 888--897. \doi{10.1046/j.1365-2656.2003.00748.x}
 #'
-#' @seealso [plot.mieco_species_accumulation()], [species_pool()],
+#' @seealso [species_accumulation_plots], [species_pool()],
 #'   [species_pool_accumulation()], [rarefaction_curve()],
 #'   [hill_extrapolation()]
 #'
@@ -201,12 +202,13 @@
 #'     grp <- rep(c('A', 'B'), each = 15)
 #'     sac <- species_accumulation(x, 'random', groups = grp, permutations = 50)
 #'     plot(sac)
-#'     plot(sac, type = 'boxplot', group = 'B')
+#'     plot(sac, type = 'box', group = 'B')
 #'
 species_accumulation <- function (
     counts, method = 'exact', groups = NULL, data = NULL,
     permutations = 100L, conditioned = TRUE, gamma = 'jack1',
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('species_accumulation')
 
   method <- sa_choice(method, SA_METHODS, 'method')
   inp    <- sa_input(environment(), integer = method == 'rarefaction')
@@ -301,8 +303,9 @@ species_accumulation <- function (
   attr(out, 'accumulator') <- method
   attr(out, 'n_sites')     <- inp$n_sites_attr
   for (a in names(out_extra)) attr(out, a) <- out_extra[[a]]
-  class(out) <- c('mieco_species_accumulation', 'data.frame')
-  out
+  new_mieco(
+    out, 'species_accumulation', base = 'data.frame',
+    plots = if (method == 'random') c('curve', 'box') else 'curve' )
 }
 
 
@@ -391,8 +394,8 @@ species_accumulation <- function (
 #' @param conf_level  The confidence level of the intervals (and of the
 #'        envelopes of `species_pool_accumulation()`). Default: `0.95`.
 #'
-#' @return `species_pool()`: a data frame of class
-#'   `c("mieco_species_pool", "data.frame")`, one row per group (or one
+#' @return `species_pool()`: a data frame, a mieco result (see [mieco]) of
+#'   kind `species_pool`, one row per group (or one
 #'   row): `group` (only with `groups`), `n_sites` (\eqn{N}, counting
 #'   samples with no features), `observed`, `chao2`, `chao2_se`,
 #'   `chao2_lower`, `chao2_upper`, `jack1`, `jack1_se`, `jack2`, `boot`,
@@ -462,7 +465,7 @@ species_accumulation <- function (
 #' Smith, E. P., & van Belle, G. (1984). Nonparametric estimation of species
 #' richness. *Biometrics*, 40, 119--129. \doi{10.2307/2530750}
 #'
-#' @seealso [species_accumulation()], [plot.mieco_species_accumulation()],
+#' @seealso [species_accumulation()], [species_accumulation_plots],
 #'   [chao1()], [ace()], [hill_extrapolation()]
 #'
 #' @export
@@ -486,6 +489,7 @@ species_pool <- function (
     counts, groups = NULL, data = NULL, small_sample = TRUE,
     bias_corrected = FALSE, cutoff = 10L, conf_level = 0.95,
     margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('species_pool')
 
   inp <- sa_input(environment())
   small_sample   <- sa_flag(small_sample, 'small_sample')
@@ -534,7 +538,7 @@ species_pool <- function (
   attr(out, 'small_sample')   <- small_sample
   attr(out, 'bias_corrected') <- bias_corrected
   attr(out, 'cutoff')         <- cutoff
-  class(out) <- c('mieco_species_pool', 'data.frame')
+  out <- new_mieco(out, 'species_pool', base = 'data.frame')
   out
 }
 
@@ -557,8 +561,8 @@ species_pool <- function (
 #'        samples per row (only with `groups = NULL`). See
 #'        [species_accumulation()] for the streams `seed` sets.
 #'
-#' @return `species_pool_accumulation()`: a data frame of class
-#'   `c("mieco_species_pool_accumulation", "data.frame")`, one row per
+#' @return `species_pool_accumulation()`: a data frame, a mieco result of
+#'   kind `species_pool_accumulation` that [plot_curve()] draws, one row per
 #'   group (if any), estimator and number of samples: `group` (only with
 #'   `groups`), `estimator` (a factor: `observed`, `chao2`, `jack1`, `jack2`,
 #'   `boot`, `ice`; or with `abundance = TRUE`, `observed`, `chao1`, `ace`),
@@ -575,6 +579,7 @@ species_pool_accumulation <- function (
     abundance = FALSE, min_sites = NULL, small_sample = TRUE,
     bias_corrected = NULL, cutoff = 10L, conf_level = 0.95,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('species_pool_accumulation')
 
   abundance <- sa_flag(abundance, 'abundance')
   inp <- sa_input(environment(), integer = abundance)
@@ -641,7 +646,7 @@ species_pool_accumulation <- function (
   attr(out, 'n_perm')     <- pm$n_perm
   attr(out, 'conf_level') <- conf_level
   attr(out, 'n_sites')    <- inp$n_sites_attr
-  class(out) <- c('mieco_species_pool_accumulation', 'data.frame')
+  out <- new_mieco(out, 'species_pool_accumulation', base = 'data.frame')
   out
 }
 
@@ -791,41 +796,34 @@ sa_interval <- function (obs, est, se, z) {
 # Plots.
 #------------------------------------------------------------------------------
 
-#' Plot species accumulation curves and pool estimates
+#' Plots of Species Accumulation Curves and Pool Estimates
 #'
-#' Draws the curves of [species_accumulation()]: richness against the number
-#' of samples, one line per group, with a band of \eqn{\pm} `ci` standard
-#' deviations (as vegan's `plot.specaccum()`); or, for `method = "random"`,
-#' boxplots of the orders' richness at each number of samples. For
-#' [species_pool_accumulation()], one line per estimator (its mean over the
-#' orders) with its envelope.
+#' `plot()` of a [species_accumulation()] result draws [plot_curve()] by
+#' default: richness against the number of samples, one line per group,
+#' with a band of \eqn{\pm} `ci` standard deviations (as vegan's
+#' `plot.specaccum()`). For `method = "random"`, [plot_box()] is also
+#' available: boxplots of the orders' richness at each number of samples.
+#' `plot()` of a [species_pool_accumulation()] result draws [plot_curve()]:
+#' one line per estimator (its mean over the orders) with its envelope.
 #'
-#' @param x  The result of [species_accumulation()] or
-#'        [species_pool_accumulation()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param type  For [species_accumulation()]: `"curve"` (the default) or
-#'        `"boxplot"` (only for `method = "random"`). A prefix is enough.
-#'
-#' @param ci  The band's half-width, in standard deviations. Default: `2`;
-#'        `0` draws no band.
-#'
-#' @param group  With groups: which group to draw (by name or position), for
-#'        `type = "boxplot"` and for [species_pool_accumulation()]. Default:
-#'        the first.
-#'
-#' @param estimators  For [species_pool_accumulation()]: which estimators to
-#'        draw. Default: all.
-#'
-#' @param legend  Where to put the legend: a keyword for
-#'        [graphics::legend()], such as `"bottomright"` (the default), or
-#'        `NULL` for none.
-#'
-#' @param col  The lines' colours, one per group (or estimator). Defaults to
-#'        [grDevices::hcl.colors()]'s `"Dark 3"` palette.
-#'
-#' @param ...  Passed on to [graphics::plot.default()] (or
-#'        [graphics::boxplot()]), such as `main`, `sub`, `caption`, `xlab`,
-#'        `ylab`, `xlim` or `ylim`. They replace the defaults made from `x`.
+#' * `ci`: [species_accumulation()]'s [plot_curve()]: the band's
+#'   half-width, in standard deviations. Default: `2`; `0` draws no band.
+#' * `group`: with groups: which group to draw (by name or position), for
+#'   [plot_box()] and for [species_pool_accumulation()]. Default: the
+#'   first.
+#' * `estimators`: for [species_pool_accumulation()]: which estimators to
+#'   draw. Default: all.
+#' * `legend`: where to put the legend: a keyword for
+#'   [graphics::legend()], such as `"bottomright"` (the default), or `NULL`
+#'   for none.
+#' * `col`: the lines' colours, one per group (or estimator). Defaults to
+#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette.
+#' * `...`: passed on to [graphics::plot.default()] (or
+#'   [graphics::boxplot()]), such as `main`, `sub`, `caption`, `xlab`,
+#'   `ylab`, `xlim` or `ylim`. They replace the defaults made from `x`.
 #'
 #' @details
 #' The title is "Species Accumulation Curve" (or "Accumulated Species Pool
@@ -835,7 +833,10 @@ sa_interval <- function (obs, est, se, z) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [species_accumulation()], [species_pool_accumulation()],
+#'   [mieco_plots]
+#'
+#' @name species_accumulation_plots
 #' @examples
 #'     set.seed(1)
 #'     x   <- matrix(rpois(30 * 40, rep(rexp(40, 1/2), each = 30)), 30, 40)
@@ -843,13 +844,17 @@ sa_interval <- function (obs, est, se, z) {
 #'
 #'     plot(species_accumulation(x, groups = grp))
 #'     plot(species_accumulation(x, 'random', permutations = 30), type = 'box')
-#'     plot(species_pool_accumulation(x, permutations = 30))
-plot.mieco_species_accumulation <- function (
-    x, type = 'curve', ci = 2, group = NULL, legend = 'bottomright',
+#'     plot_curve(species_pool_accumulation(x, permutations = 30))
+NULL
+
+
+# Draws a species_accumulation() result (see ?species_accumulation_plots).
+plot_mieco_species_accumulation <- function (
+    x, type = c('curve', 'box'), ci = 2, group = NULL, legend = 'bottomright',
     col = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
-  type <- sa_choice(type, c('curve', 'boxplot'), 'type')
+  type <- if (missing(type)) 'curve' else sa_choice(type, c('curve', 'box'), 'type')
   if (!is.numeric(ci) || length(ci) != 1 || is.na(ci) || ci < 0)
     stop_input('`ci` must be a single number of at least 0.', arg = 'ci')
   if (nrow(x) == 0)
@@ -861,9 +866,9 @@ plot.mieco_species_accumulation <- function (
   grouped <- 'group' %in% names(x)
   lev  <- if (grouped) levels(x$group) else 'all'
 
-  if (type == 'boxplot') {
+  if (type == 'box') {
     if (!identical(acc, 'random'))
-      stop_input('`type = "boxplot"` needs `method = "random"`.', arg = 'type')
+      stop_input('`type = "box"` needs `method = "random"`.', arg = 'type')
     perm <- attr(x, 'richness_perm', exact = TRUE)
     g    <- sa_plot_group(group, lev)
     if (is.list(perm)) perm <- perm[[g]]
@@ -907,9 +912,8 @@ plot.mieco_species_accumulation <- function (
 }
 
 
-#' @rdname plot.mieco_species_accumulation
-#' @export
-plot.mieco_species_pool_accumulation <- function (
+# Draws a species_pool_accumulation() result (see ?species_accumulation_plots).
+plot_mieco_species_pool_accumulation <- function (
     x, group = NULL, estimators = NULL, legend = 'bottomright',
     col = NULL, ... ) {
 

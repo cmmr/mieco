@@ -129,9 +129,8 @@
 #'   DirichletMultinomial's `fitted()` is features \eqn{\times} types.
 #'   Types are ordered by decreasing weight.
 #'
-#' @return A data frame of class
-#'   `c("mieco_dmm", "mieco_types", "data.frame")`, one row per sample
-#'   (see [mieco_types]), with columns `sample`, `type` (a factor, levels
+#' @return A data frame, a mieco result of kinds `dmm` and `types` (see
+#'   [mieco_types]), one row per sample, with columns `sample`, `type` (a factor, levels
 #'   `"1"`, `"2"`, ... in decreasing weight) and `probability` (the posterior
 #'   probability of the assigned type). Its attributes:
 #'   * `types`: a data frame, one row per type, with `type`, `n_samples`,
@@ -149,8 +148,10 @@
 #'   * `criterion`: the criterion that chose the number of types.
 #'   * `method`: `"dmm"`.
 #'
-#'   `plot()` draws the types' profiles or the selection (see
-#'   [plot.mieco_types()]); its title is "Dirichlet-Multinomial Mixtures".
+#'   `plot()` draws the types' profiles ([plot_bar()]);
+#'   [plot_curve()] draws the criterion against the number of types
+#'   (see [types_plots]). Its title is
+#'   "Dirichlet-Multinomial Mixtures".
 #'
 #' @section Same names in other packages:
 #' `dmm::dmm()` (CRAN) fits dyadic mixed models, which are unrelated.
@@ -170,7 +171,7 @@
 #' Algorithms*, 1027-1035.
 #'
 #' @family community types
-#' @seealso [mieco_types], [plot.mieco_types()], [enterotype()]
+#' @seealso [mieco_types], [types_plots], [enterotype()]
 #' @export
 #' @examples
 #'     # Counts of 60 samples from three community types.
@@ -186,7 +187,7 @@
 #'     table(dm$type, rep(1:3, each = 20))
 #'
 #'     plot(dm)
-#'     plot(dm, 'selection')
+#'     plot(dm, 'curve')
 #'
 #'     # The types as groups in a test.
 #'     permanova(bray(counts), dm$type)
@@ -194,6 +195,7 @@ dmm <- function (
     counts, n_types = 1:7, criterion = c('laplace', 'aic', 'bic'),
     n_starts = 1L, max_iters = 1000L, tol = 1e-10, eta = 0.1, nu = 0.1,
     seed = 0L, margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('dmm')
 
   dmm_core(
     counts, n_types, criterion, n_starts, max_iters, tol, eta, nu, seed,

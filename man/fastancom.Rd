@@ -82,7 +82,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame')} with
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("fastancom", "da", "features")} (see \link{mieco_kinds}; its plots are
+described in \link{fastancom_plots}) with
 a row per feature and comparison, in the order of \code{counts}:
 \itemize{
 \item \code{feature}: the feature's name, or its index as text.
@@ -117,7 +119,7 @@ features of the reference set), \code{coef} (features \eqn{\times} design
 columns: each feature's own log2 coefficients, fastANCOM's marginal
 \code{beta}) and \code{mean} (each feature's mean log2 abundance). \code{\link[=plot]{plot()}} draws
 the \eqn{W} of the features, a volcano plot, an MA plot, a forest plot
-or a rank plot (\code{\link[=plot.mieco_fastancom]{plot.mieco_fastancom()}}).
+or a rank plot (\link{fastancom_plots}).
 }
 \description{
 Tests each feature for differential abundance as ANCOM does, by testing

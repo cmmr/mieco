@@ -67,7 +67,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c('mieco_mantel', 'mieco_test')}, with:
+A mieco result (see \link{mieco}) of kind \code{c("mantel", "test")}: a
+list with:
 \itemize{
 \item \code{statistic}: The Mantel statistic, \code{c(r = ...)}: the correlation of
 \code{dm} and \code{y}. \code{vegan::mantel()}'s \code{statistic}.
@@ -85,7 +86,7 @@ or \code{'supplied matrix'}.
 
 Attribute \code{r_perm} is a vector of the statistics of the permutations, as
 \code{vegan::mantel()}'s \code{perm}. \code{as.data.frame()} gives the main results as
-one row.
+one row, and \code{plot()} draws \code{\link[=plot_null]{plot_null()}} (see \link{test_plots}).
 }
 \description{
 Tests whether two distance matrices are correlated: for instance, whether

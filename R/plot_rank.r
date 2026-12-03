@@ -25,7 +25,7 @@
 rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(covariate), has_axes = FALSE) {
 
   # Ordinations: a column of the loadings.
-  if (inherits(x, 'mieco_ord')) {
+  if (is_mieco(x, 'ord')) {
     if (has_cov)
       stop_input('`covariate` is for differential abundance results; give `axes` for an ordination.', arg = 'covariate')
     load <- attr(x, 'loadings', exact = TRUE)

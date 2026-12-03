@@ -135,7 +135,7 @@
 
   # The default pseudocount, with its warning, as aitchison() has.
   expect_warning(ord <- pca(m30, norm = 'clr'), 'pseudocount = 0.5')
-  expect_equal(ord, pca(m30, norm = 'clr', pseudocount = 0.5))
+  expect_equal(no_mieco(ord), no_mieco(pca(m30, norm = 'clr', pseudocount = 0.5)))
 
 
 
@@ -152,13 +152,13 @@
   # Every input format gives the same result. ====
 
   x <- pca(m150, norm = 'clr', pseudocount = 1)
-  expect_identical(no_display(pca(t(m150), margin = 2, norm = 'clr', pseudocount = 1)), no_display(x))
+  expect_identical(no_mieco(pca(t(m150), margin = 2, norm = 'clr', pseudocount = 1)), no_mieco(x))
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(m150, sparse = TRUE)
     expect_identical(pca(sp, norm = 'clr', pseudocount = 1), x)
     expect_identical(pca(methods::as(sp, 'TsparseMatrix'), norm = 'clr', pseudocount = 1), x)
-    expect_identical(no_display(pca(Matrix::t(sp), margin = 2, norm = 'clr', pseudocount = 1)), no_display(x))
+    expect_identical(no_mieco(pca(Matrix::t(sp), margin = 2, norm = 'clr', pseudocount = 1)), no_mieco(x))
   }
 
   if (requireNamespace('slam', quietly = TRUE)) {
@@ -167,10 +167,10 @@
   }
 
   # Binary is presence/absence.
-  b1 <- no_display(pca(m30, norm = 'binary'))
+  b1 <- no_mieco(pca(m30, norm = 'binary'))
   expect_identical(attr(b1, 'norm'), 'binary')
   attr(b1, 'norm') <- 'none'
-  expect_equal(b1, no_display(pca((m30 > 0) + 0)))
+  expect_equal(b1, no_mieco(pca((m30 > 0) + 0)))
 
 
 
@@ -185,9 +185,21 @@
 
   # The shared ordination result format.
   expect_identical(
-    names(attributes(no_display(x))),
+    names(attributes(no_mieco(x))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'loadings', 'norm', 'scale', 'class') )
-  expect_identical(class(x), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(x), c('mieco', 'matrix', 'array'))
+  # `.mieco`: its norm, and both plots (it has loadings).
+  expect_identical(
+    attr(x, '.mieco')[c('fn', 'kind', 'title', 'plots', 'norm')],
+    list(fn = 'pca', kind = 'ord', title = 'Principal Component Analysis', plots = c('scatter', 'rank'), norm = 'clr') )
+  expect_identical(attr(x, '.mieco')$history[[1]]$args, list(norm = 'clr', pseudocount = 1, n_axes = 5))
+  expect_null(attr(pca(m30), '.mieco')$norm)
+  expect_identical(attr(pca(m30, norm = 'Hell'), '.mieco')$norm, 'hellinger')
+  # Samples and features keep their names.
+  expect_identical(rownames(x), rownames(m))
+  expect_identical(rownames(attr(x, 'loadings')), colnames(m))
+  # One sample: no axes, no loadings, so no rank plot.
+  expect_identical(attr(pca(m30[1, , drop = FALSE]), '.mieco')$plots, 'scatter')
   # print() lists the loadings by name instead of printing them, and shows
   # only the first rows.
   expect_true(length(capture.output(print(x))) < 20)
@@ -282,7 +294,7 @@
     d   <- beta_div(cs$counts, cs$metric, pseudocount = 1)
     ord <- unclass(pcoa(d, n_axes = cs$k, cpus = 2))
     attr(ord, 'correction') <- attr(ord, 'constant') <- NULL  # added since
-    expect_equal(no_display(ord), no_display(cs$expected), tolerance = 1e-12)
+    expect_equal(no_mieco(ord), no_mieco(cs$expected), tolerance = 1e-12)
   }
 
 
@@ -292,5 +304,51 @@
   expect_error(pca(cna), '`counts` must not contain NA, NaN, or infinite values')
   # Values whose sums of squares overflow.
   expect_error(pca(matrix(c(1:29, 30) * 1e200, 6)), '`counts` must not contain NA, NaN, or infinite values')
+
+
+
+  # Plots: plot_scatter() by default, plot_rank() for the loadings. ====
+
+  grDevices::pdf(NULL)
+  x <- pca(iris[, 1:4], scale = TRUE)
+  expect_message(v <- withVisible(plot(x, 'Species', iris)), 'plot_rank')
+  expect_message(plot(x), 'Plotting with plot_scatter')
+  expect_false(v$visible)
+  expect_identical(v$value, x)
+  expect_identical(plot_scatter(x, iris$Species), x)
+  expect_identical(plot(x, type = 'scatter', groups = iris$Species), x)
+  expect_identical(plot(x, type = 'rank'), x)
+  expect_identical(plot_rank(x, axes = 2, numerator = 1, denominator = 2), x)
+  # The drawer: `type` is the plot, 'scatter' by default; another value is
+  # plot.default()'s.
+  expect_identical(eval(formals(plot_mieco_ord)$type), c('scatter', 'rank'))
+  expect_silent(plot_mieco_ord(x, type = 'n'))
+  expect_silent(plot_mieco_ord(x, type = 'scatter'))
+  expect_identical(plot(x, type = 'n'), x)
+  expect_error(plot_mieco_ord(x, numerator = 1), 'are for `type = "rank"`')
+  expect_error(plot_heatmap(x), 'cannot draw a result of pca\\(\\), which has plot_scatter\\(\\), plot_rank\\(\\)')
+  # An ordination without loadings has no rank plot.
+  p <- pcoa(bray(iris[, 1:4]))
+  expect_silent(plot(p, 'Species', iris))
+  expect_error(plot_rank(p), 'plot_rank\\(\\) cannot draw a result of pcoa\\(\\), which has plot_scatter\\(\\)')
+  # A plain matrix is drawn as an ordination: with or without names, or a
+  # numeric data frame.
+  cmd <- stats::cmdscale(dist(iris[, 1:4]))
+  expect_silent(plot_scatter(cmd, iris$Species))
+  v <- withVisible(plot_scatter(cmd))
+  expect_false(v$visible)
+  expect_identical(v$value, cmd)
+  # What is drawn: the matrix as an ordination.
+  po <- plot_input('scatter', cmd)
+  expect_true(is_mieco(po, 'ord'))
+  expect_identical(rownames(po), rownames(cmd))
+  expect_identical(colnames(po), c('Axis1', 'Axis2'))
+  expect_equal(unname(unclass(po)[, ]), unname(cmd))
+  expect_silent(plot_scatter(unname(cmd), ellipses = 'data', groups = iris$Species))
+  expect_silent(plot_scatter(as.data.frame(cmd)))
+  expect_silent(plot_scatter(stats::cmdscale(bray(iris[, 1:4]))))
+  expect_error(plot_scatter(cmd[, 1, drop = FALSE]), 'two or more columns')
+  expect_error(plot_scatter(letters), 'numeric matrix')
+  grDevices::dev.off()
 
 #})

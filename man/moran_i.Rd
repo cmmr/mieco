@@ -82,7 +82,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c('mieco_moran_i', 'mieco_test')}, with:
+A mieco result (see \link{mieco}) of kind \code{c("moran_i", "test")}: a
+list with:
 \itemize{
 \item \code{statistic}: Moran's I, \code{c(I = ...)}.
 \item \code{p_value}: The permutation p-value.
@@ -105,7 +106,8 @@ assumption (esda's \code{seI_rand} and \code{p_rand}; spdep's default; and
 }
 
 Attribute \code{i_perm} is a vector of the statistics of the permutations,
-as esda's \code{sim}. \code{as.data.frame()} gives the main results as one row.
+as esda's \code{sim}. \code{as.data.frame()} gives the main results as one row,
+and \code{plot()} draws \code{\link[=plot_null]{plot_null()}} (see \link{test_plots}).
 }
 \description{
 Tests whether a numeric variable, such as a taxon's abundance or a

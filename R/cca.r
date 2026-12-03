@@ -104,7 +104,7 @@
 #'     `3`) draws `vegan`'s other scalings.
 #'   * `weights`: Each sample's weight, its share of the table's grand
 #'     total (summing to 1), named by sample: `vegan::weights(x, display =
-#'     "sites")`. [plot()][plot.mieco_ord] uses them for the centres and
+#'     "sites")`. [plot()][ord_plots] uses them for the centres and
 #'     covariances of its group `ellipses` and `spiders`, as `vegan`'s
 #'     `ordiellipse()` and `ordispider()` do.
 #'
@@ -239,6 +239,7 @@
 cca <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, n_axes = 3L,
     permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('cca')
 
   # The second argument takes a formula or, as shorthand, one variable
   # (the same as `groups`).
@@ -380,7 +381,7 @@ cca_row_weights <- function (w, labels) {
 #'     `3`) draws `vegan`'s other scalings.
 #'   * `weights`: Each sample's weight, its share of the table's grand
 #'     total (summing to 1), named by sample: `vegan::weights(x, display =
-#'     "sites")`. [plot()][plot.mieco_ord] uses them for the centres and
+#'     "sites")`. [plot()][ord_plots] uses them for the centres and
 #'     covariances of its group `ellipses` and `spiders`, as `vegan`'s
 #'     `ordiellipse()` and `ordispider()` do.
 #'
@@ -467,12 +468,13 @@ cca_row_weights <- function (w, labels) {
 #'     ord
 #'     plot(ord)
 #'     attr(ord, 'prop')
-#'     head(attr(ord, 'loadings'))
+#'     attr(ord, 'loadings')
 #'
 #'     # The same as cca() without constraints.
 #'     all.equal(unclass(ord), unclass(cca(ex_counts)), check.attributes = FALSE)
 #'
 ca <- function (counts, margin = 1L, n_axes = 3L, cpus = n_cpus()) {
+  mieco_begin('ca')
 
   validate_counts()
   validate_margin()

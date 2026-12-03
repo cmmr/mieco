@@ -99,7 +99,7 @@
 #'   the samples like `y`. Default: `NULL`
 #'
 #' @param keep_forest   Keep the full-data forest in the result, for
-#'   [predict()][predict.mieco_random_forest()]. Default: `TRUE`
+#'   [predict()][predict.mieco()]. Default: `TRUE`
 #'
 #' @param seed   An integer seed for the bootstraps, the trees' feature
 #'   draws, the folds and the permutations. The same `seed` gives the same
@@ -141,7 +141,7 @@
 #' estimates of how well the forest predicts new samples; cross-validation
 #' also gives ROC curves, a confusion matrix and fold-to-fold variation. A
 #' full-data forest is also grown: it gives the OOB results, the reported
-#' importances and [predict()][predict.mieco_random_forest()].
+#' importances and [predict()][predict.mieco()].
 #'
 #' ## Choosing settings
 #'
@@ -182,7 +182,7 @@
 #'   `permutation / (permutation_sd / sqrt(n_trees))`.
 #' * **A microbiota maturity index** (Subramanian et al. 2014): a
 #'   regression forest of age on healthy children's samples, then
-#'   [predict()][predict.mieco_random_forest()] for the others; their
+#'   [predict()][predict.mieco()] for the others; their
 #'   relative maturity is the predicted minus a spline of predicted age on
 #'   age in the healthy children.
 #'
@@ -219,7 +219,31 @@
 #'   `min_impurity_decrease`, `min_weight_fraction_leaf`, `ccp_alpha`,
 #'   `monotonic_cst` and missing values (`NA` in `counts` is an error).
 #'
-#' @return A list of class `mieco_random_forest`:
+#' @section Predictions:
+#' `predict(object, counts, type = 'class', margin = 1L, cpus = n_cpus())`
+#' predicts the class (or class probabilities), or the value, of new
+#' samples from the full-data forest of a result grown with `keep_forest =
+#' TRUE` (see [predict.mieco()]):
+#'
+#' * `counts`: the new samples' feature table, of any type
+#'   `random_forest()` takes.
+#' * `type`: for classification, `'class'` (the predicted classes, a
+#'   factor) or `'prob'` (a samples x classes matrix of probabilities).
+#'   Ignored for regression, which returns numbers. Default: `'class'`.
+#' * `margin`: as for `random_forest()`: `1` if samples are rows of
+#'   `counts`, `2` if columns. Default: `1`.
+#' * `cpus`: the number of CPU threads. Default: `n_cpus()`.
+#'
+#' It returns a factor of classes, a matrix of class probabilities, or a
+#' numeric vector, named by sample. Features are matched by name. Features
+#' of the forest missing from `counts` are taken as 0, with a warning
+#' saying how many (count tables often lack rare features); features the
+#' forest doesn't know are dropped. The table is then normalized as the
+#' forest's was (same `norm` and `pseudocount`), over the forest's features
+#' only.
+#'
+#' @return A list, a mieco result of kinds `random_forest` and `model` (see
+#' [mieco] and [mieco_kinds]):
 #'
 #' \describe{
 #'   \item{`importance`}{A data frame, one row per feature, sorted by the
@@ -255,13 +279,18 @@
 #'     or `'fold <k>'`), `max_features`, `min_samples_leaf`, `oob_error`
 #'     and `chosen`.}
 #'   \item{`forest`}{With `keep_forest`: the full-data forest, for
-#'     [predict()][predict.mieco_random_forest()].}
+#'     [predict()][predict.mieco()].}
 #' }
 #'
 #' Attributes: `method` (`'random_forest'`), `type` (`'classification'` or
 #' `'regression'`), `n_trees`, `max_features` and `min_samples_leaf` (of
 #' the full-data forest: as chosen, with a grid), `criterion`,
 #' `class_weight` and `n_folds`.
+#'
+#' `plot()` draws the importances ([plot_bar()]); [plot_roc()] and
+#' [plot_heatmap()] of the confusion matrix (classification),
+#' [plot_scatter()] of the predictions (regression) and [plot_curve()] of
+#' the tuning (with a grid) are also available: see [random_forest_plots].
 #'
 #' @references
 #'
@@ -295,8 +324,7 @@
 #' Fawcett, T. (2006). An introduction to ROC analysis. *Pattern
 #' Recognition Letters*, 27, 861-874. \doi{10.1016/j.patrec.2005.10.010}
 #'
-#' @seealso [predict.mieco_random_forest()], [plot.mieco_random_forest()],
-#'   [plsda()], [lda()]
+#' @seealso [predict.mieco()], [random_forest_plots], [plsda()], [lda()]
 #'
 #' @export
 #' @examples
@@ -308,6 +336,7 @@
 #'
 #'     # Predict new samples.
 #'     predict(fit, ex_counts, cpus = 1)
+#'     predict(fit, ex_counts, type = 'prob', cpus = 1)
 random_forest <- function (
     counts, y, data = NULL, margin = 1L, norm = 'percent',
     pseudocount = NULL, n_trees = 500L, max_features = NULL,
@@ -315,6 +344,7 @@ random_forest <- function (
     criterion = NULL, class_weight = NULL, max_samples = NULL,
     importance = 'impurity', n_folds = 5L, folds = NULL,
     keep_forest = TRUE, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('random_forest')
 
   if (missing(y)) y <- NULL
   rf_run(environment())
@@ -638,10 +668,16 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
     res$oob_value <- oob$value
   }
 
+  # The plots this forest can draw.
+  plots <- c(
+    'bar', if (cls) c('roc', 'heatmap') else 'scatter',
+    if (!is.null(tuning)) 'curve' )
+
   g1 <- grid[chosen[[1]], ]
   structure(
     res,
-    class            = c('mieco_random_forest', 'mieco_model'),
+    class            = 'mieco',
+    .mieco           = mieco_stamp(c('random_forest', 'model'), plots = plots, norm = norm_arg_id(nm_norm)),
     method           = 'random_forest',
     type             = type,
     n_trees          = set$n_trees,
@@ -1217,41 +1253,8 @@ rf_roc <- function (ycode, probs, classes) {
 
 
 
-#' Predict with a random forest
-#'
-#' Predicts the class (or class probabilities), or the value, of new
-#' samples from the full-data forest of [random_forest()].
-#'
-#' Features are matched by name. Features of the forest missing from
-#' `counts` are taken as 0, with a warning saying how many (count tables
-#' often lack rare features); features the forest doesn't know are
-#' dropped. The table is then normalized as the forest's was (same `norm`
-#' and `pseudocount`), over the forest's features only.
-#'
-#' @param object   A [random_forest()] result, grown with `keep_forest =
-#'   TRUE`.
-#' @param counts   The new samples' feature table, of any type
-#'   [random_forest()] takes.
-#' @param type   For classification: `'class'` (the predicted classes, a
-#'   factor) or `'prob'` (a samples x classes matrix of probabilities).
-#'   Ignored for regression, which returns numbers. Default: `'class'`
-#' @param margin   As for [random_forest()]: `1` if samples are rows of
-#'   `counts`, `2` if columns. Default: `1`
-#' @param cpus   The number of CPU threads. Default: `n_cpus()`
-#' @param ...   Not used.
-#'
-#' @return A factor of classes, a matrix of class probabilities, or a
-#'   numeric vector, named by sample.
-#'
-#' @seealso [random_forest()]
-#'
-#' @export
-#' @examples
-#'     counts <- ex_counts[rep(1:4, each = 5), ] + outer(1:20, 1:6) %% 7
-#'     site   <- rep(rownames(ex_counts), each = 5)
-#'     fit    <- random_forest(counts, site, n_trees = 50, n_folds = 0, cpus = 1)
-#'     predict(fit, ex_counts, type = 'prob', cpus = 1)
-predict.mieco_random_forest <- function (
+# predict() of a random_forest() result (see ?random_forest, "Predictions").
+predict_mieco_random_forest <- function (
     object, counts, type = c('class', 'prob'), margin = 1L, cpus = n_cpus(), ... ) {
 
   if (is.null(object$forest))
@@ -1331,8 +1334,7 @@ predict.mieco_random_forest <- function (
 
 
 
-#' @export
-print.mieco_random_forest <- function (x, n = 10L, ...) {
+print_mieco_random_forest <- function (x, n = 10L, ...) {
 
   type <- attr(x, 'type', exact = TRUE)
   cls  <- type == 'classification'
@@ -1385,51 +1387,60 @@ print.mieco_random_forest <- function (x, n = 10L, ...) {
 
 
 
-#' Plot a random forest
+#' Plots of a Random Forest
 #'
-#' Five views of a [random_forest()] result, drawn from the result alone:
+#' `plot()` of a [random_forest()] result draws [plot_bar()] of the
+#' importances; the result lists the others it can draw: [plot_roc()] and
+#' [plot_heatmap()] of the confusion matrix for classification,
+#' [plot_scatter()] of the predictions for regression, and [plot_curve()]
+#' of the tuning with a grid of settings. All are drawn from the result
+#' alone:
 #'
-#' * `'importance'` (the default): horizontal bars of the `n_features`
-#'   most important features, largest at the top. With impurity importance,
-#'   the full-data forest's values, with whiskers of the cross-validation
+#' * [plot_bar()]: horizontal bars of the `n_features` most
+#'   important features, largest at the top. With impurity importance, the
+#'   full-data forest's values, with whiskers of the cross-validation
 #'   folds' standard deviation; with permutation importance, the mean over
 #'   trees, with whiskers of its standard error (SD / sqrt(trees)).
-#' * `'roc'` (classification): the ROC curve of each class against the
-#'   rest (one curve for two classes), and for more classes the micro and
-#'   macro averages, with AUCs in the legend, as q2-sample-classifier draws
-#'   them. Cross-validated (out of bag without cross-validation).
-#' * `'confusion'` (classification): a heatmap of the confusion matrix,
-#'   each observed class's row as proportions (shading) and counts
-#'   (written).
-#' * `'predictions'` (regression): cross-validated (or out-of-bag)
-#'   predictions against the observed values, with the 1:1 line.
-#' * `'tuning'` (with a grid): each grid point's out-of-bag error, one line
-#'   per training set.
+#' * [plot_roc()]: the ROC curve of each class against the rest (one curve
+#'   for two classes), and for more classes the micro and macro averages,
+#'   with AUCs in the legend, as q2-sample-classifier draws them.
+#'   Cross-validated (out of bag without cross-validation).
+#' * [plot_heatmap()]: a heatmap of the confusion matrix, each observed
+#'   class's row as proportions (shading) and counts (written).
+#' * [plot_scatter()]: cross-validated (or out-of-bag) predictions
+#'   against the observed values, with the 1:1 line.
+#' * [plot_curve()]: each grid point's out-of-bag error, one line per
+#'   training set.
 #'
-#' @param x   A [random_forest()] result.
-#' @param type   Which view: `'importance'`, `'roc'`, `'confusion'`,
-#'   `'predictions'` or `'tuning'`. Default: `'importance'`
-#' @param n_features   For `'importance'`: how many features to show.
-#'   Default: `20`
-#' @param importance   For `'importance'`: `'impurity'` or `'permutation'`;
-#'   `NULL` for the one the result was sorted by. Default: `NULL`
-#' @param ...   Passed on to the base plotting function (e.g. `main`,
-#'   `xlab`, `col`).
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
+#'
+#' * `n_features`: for [plot_bar()], how many features to show.
+#'   Default: `20`.
+#' * `importance`: for [plot_bar()], `'impurity'` or
+#'   `'permutation'`; `NULL` for the one the result was sorted by. Default:
+#'   `NULL`.
+#' * `...`: passed on to the base plotting function (e.g. `main`, `xlab`,
+#'   `col`).
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [random_forest()]
+#' @seealso [random_forest()], [mieco_plots]
 #'
-#' @export
+#' @name random_forest_plots
 #' @examples
 #'     counts <- ex_counts[rep(1:4, each = 5), ] + outer(1:20, 1:6) %% 7
 #'     site   <- rep(rownames(ex_counts), each = 5)
 #'     fit    <- random_forest(counts, site, n_trees = 50, cpus = 1)
 #'     plot(fit)
 #'     plot(fit, 'roc')
-#'     plot(fit, 'confusion')
-plot.mieco_random_forest <- function (
-    x, type = c('importance', 'roc', 'confusion', 'predictions', 'tuning'),
+#'     plot_heatmap(fit)
+NULL
+
+
+# Draws a random_forest() result (see ?random_forest_plots).
+plot_mieco_random_forest <- function (
+    x, type = c('bar', 'roc', 'heatmap', 'scatter', 'curve'),
     n_features = 20, importance = NULL, ... ) {
 
   type <- match.arg(type)
@@ -1438,19 +1449,19 @@ plot.mieco_random_forest <- function (
   cv   <- attr(x, 'n_folds', exact = TRUE) >= 2
   how  <- if (cv) 'cross-validated' else 'out of bag'
 
-  if (type %in% c('roc', 'confusion') && !cls)
-    stop_input("`type = '", type, "'` is for classification forests.", arg = 'type')
-  if (type == 'predictions' && cls)
-    stop_input("`type = 'predictions'` is for regression forests; use 'confusion' or 'roc'.", arg = 'type')
-  if (type == 'tuning' && is.null(x$tuning))
-    stop_input("`type = 'tuning'` needs a grid of `max_features` or `min_samples_leaf` values.", arg = 'type')
+  if (type %in% c('roc', 'heatmap') && !cls)
+    stop_input('plot_', type, '() is for classification forests.', arg = 'type')
+  if (type == 'scatter' && cls)
+    stop_input('plot_scatter() is for regression forests; use plot_heatmap() or plot_roc().', arg = 'type')
+  if (type == 'curve' && is.null(x$tuning))
+    stop_input('plot_curve() needs a grid of `max_features` or `min_samples_leaf` values.', arg = 'type')
 
   switch(type,
-    importance  = rf_plot_importance(x, n_features, importance, args),
-    roc         = rf_plot_roc(x, how, args),
-    confusion   = rf_plot_confusion(x, how, args),
-    predictions = rf_plot_predictions(x, cv, how, args),
-    tuning      = rf_plot_tuning(x, args) )
+    bar     = rf_plot_importance(x, n_features, importance, args),
+    roc     = rf_plot_roc(x, how, args),
+    heatmap = rf_plot_confusion(x, how, args),
+    scatter = rf_plot_predictions(x, cv, how, args),
+    curve   = rf_plot_tuning(x, args) )
 
   invisible(x)
 }

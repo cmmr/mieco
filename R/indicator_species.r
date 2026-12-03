@@ -92,7 +92,9 @@
 #'        gives the same p-values. Default: `0`.
 #'
 #' @return A data frame with one row per feature, in the order of `counts`,
-#'   of class `c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')`, with columns:
+#'   a mieco result (see [mieco]) of kind `c("indicator_species", "da",
+#'   "features")` (see [mieco_kinds]; its plots are described in
+#'   [indicator_species_plots]), with columns:
 #'
 #'   * `feature`: The feature's name (its column number, as text, when
 #'     `counts` has no feature names).
@@ -277,7 +279,7 @@
 #' Science*, 17, 809-818. \doi{10.1111/j.1654-1103.2006.tb02504.x}
 #'
 #' @seealso [da_test()], [simper()], [lefse()],
-#'   [plot.mieco_indicator_species()]
+#'   [indicator_species_plots]
 #'
 #' @export
 #' @examples
@@ -304,6 +306,7 @@ indicator_species <- function (
     min_order = 1L, max_order = NULL, combinations = NULL,
     negative = FALSE, alpha = 0.05, p_adjust = 'BH',
     permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('indicator_species')
 
   if (missing(groups)) groups <- NULL
   indsp_run(environment())$result
@@ -440,7 +443,7 @@ indsp_run <- function (env, keep_str = FALSE) {
                                else 'free'
   attr(out, 'means')        <- means
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('indicator_species', 'da', 'features'), base = 'data.frame')
 
   strength <- NULL
   if (keep_str) {
@@ -642,29 +645,34 @@ indsp_label <- function (x) {
 
 
 
-#' Plot an Indicator Species Analysis
+#' Plots of Indicator Species Analyses
 #'
-#' The features found by [indicator_species()] (`reject`): their index as
-#' bars, or their groups' mean abundances as a heatmap.
+#' `plot()` of an [indicator_species()] result draws [plot_bar()] by
+#' default; [plot_heatmap()] is also available.
 #'
-#' @param x  The result of [indicator_species()].
+#' Both show the features found by [indicator_species()] (`reject`):
 #'
-#' @param type  `'bar'` (the default): one horizontal bar per feature, its
-#'        length the index (`stat`), grouped and coloured by `combination`,
-#'        the largest first within each. `'heatmap'`: the features (rows)
-#'        by the groups (columns), each tile shaded by the group's mean
-#'        abundance as a proportion of the feature's largest group mean,
-#'        with the groups of the feature's `combination` outlined.
+#' * [plot_bar()]: one horizontal bar per feature, its length the index
+#'   (`stat`), grouped and coloured by `combination`, the largest first
+#'   within each.
+#' * [plot_heatmap()]: the features (rows) by the groups (columns), each
+#'   tile shaded by the group's mean abundance as a proportion of the
+#'   feature's largest group mean, with the groups of the feature's
+#'   `combination` outlined.
 #'
-#' @param n_features  How many features to show, those with the largest
-#'        (absolute) index. Default: `30`.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `xlab` or `sub`.
+#' * `n_features`: How many features to show, those with the largest
+#'   (absolute) index. Default: `30`.
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `xlab`
+#'   or `sub`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name indicator_species_plots
 #' @examples
 #'     set.seed(1)
 #'     grp <- rep(c('a', 'b', 'c'), c(6, 8, 10))
@@ -674,7 +682,12 @@ indsp_label <- function (x) {
 #'     res <- indicator_species(x, grp, p_adjust = 'none', cpus = 1)
 #'     plot(res)
 #'     plot(res, 'heatmap')
-plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_features = 30, ...) {
+NULL
+
+
+
+# The plots of indicator_species() results (?indicator_species_plots).
+plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_features = 30, ...) {
 
   type  <- match.arg(type)
   n     <- plot_count(n_features, 'n_features')
@@ -696,7 +709,7 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
   sub <- sprintf('%d of %d features', n_rep, nrow(x))
   cap <- sprintf('Alpha = %s', format(alpha))
   if (kk < n_rep) cap <- sprintf('%s; top %d shown', cap, kk)
-  main <- indsp_label(x)
+  main <- plot_title(x, indsp_label(x))
 
   opar <- graphics::par('mai')
   on.exit(graphics::par(mai = opar))
@@ -716,7 +729,7 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
       graphics::plot.default, c(list(0, 0), list(...)),
       list(
         type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(kk, 1) + 0.5),
-        main = main, xlab = base::sub('^Indicator species \\((.*)\\)$', '\\1', main),
+        main = main, xlab = base::sub('^Indicator species \\((.*)\\)$', '\\1', indsp_label(x)),
         ylab = '', sub = sub, caption = cap ))
 
     if (kk) {

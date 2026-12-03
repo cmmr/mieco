@@ -101,7 +101,7 @@
     r0 <- f(d, g, permutations = 49, seed = 3, cpus = 1)
     r1 <- f(d, g, pairwise = TRUE, permutations = 49, seed = 3, cpus = 1)
     r1$pairwise <- r1$p_adjust <- r0$pairwise <- r0$p_adjust <- NULL
-    expect_identical(r0, r1, info = nm)
+    expect_identical(no_mieco(r0), no_mieco(r1), info = nm)
 
     # Pairs have their own permutations: equal-sized pairs don't share them.
     expect_true(mieco:::pair_seed(3L, 1L) != mieco:::pair_seed(3L, 2L))
@@ -201,7 +201,7 @@
   # Through dist_test().
   r1 <- dist_test(d, 'adonis2', g, pairwise = TRUE, p_adjust = 'BY', permutations = 19, cpus = 1)
   r2 <- permanova(d, g, pairwise = TRUE, p_adjust = 'BY', permutations = 19, cpus = 1)
-  expect_identical(r1, r2)
+  expect_identical(no_mieco(r1), no_mieco(r2))
   expect_identical(
     dist_test(d, 'anosim', 'grp', meta, pairwise = TRUE, permutations = 19, cpus = 1),
     anosim(d, 'grp', meta, pairwise = TRUE, permutations = 19, cpus = 1) )

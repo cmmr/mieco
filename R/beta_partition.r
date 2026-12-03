@@ -181,8 +181,8 @@ part_metric <- function (code, metric, env = parent.frame()) {
 #' give the same values. betapart's `beta.pair()` returns all three
 #' matrices of a family, as [beta_partition()] does.
 #'
-#' @return A distance matrix: a `dist` object of class
-#'   `c("mieco_dist", "dist")`, as [beta_div()] returns.
+#' @return A distance matrix: a `dist` object of class `c("mieco",
+#'   "dist")` (a mieco result of kind `dist`), as [beta_div()] returns.
 #'
 #' @references
 #' Baselga, A. (2010). Partitioning the turnover and nestedness components
@@ -221,6 +221,7 @@ part_metric <- function (code, metric, env = parent.frame()) {
 #'       as.vector(jaccard_turnover(ex_counts) + jaccard_nestedness(ex_counts)),
 #'       as.vector(jaccard(ex_counts)) )
 sorensen_turnover <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('sorensen_turnover')
   norm <- 'none'
   validate_args()
   part_metric(BDIV_SORENSEN_TURNOVER, 'sorensen_turnover')
@@ -229,6 +230,7 @@ sorensen_turnover <- function (counts, margin = 1L, pairs = NULL, clust = NULL, 
 #' @rdname sorensen_turnover
 #' @export
 sorensen_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('sorensen_nestedness')
   norm <- 'none'
   validate_args()
   part_metric(BDIV_SORENSEN_NESTEDNESS, 'sorensen_nestedness')
@@ -237,6 +239,7 @@ sorensen_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL
 #' @rdname sorensen_turnover
 #' @export
 jaccard_turnover <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('jaccard_turnover')
   norm <- 'none'
   validate_args()
   part_metric(BDIV_JACCARD_TURNOVER, 'jaccard_turnover')
@@ -245,6 +248,7 @@ jaccard_turnover <- function (counts, margin = 1L, pairs = NULL, clust = NULL, c
 #' @rdname sorensen_turnover
 #' @export
 jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('jaccard_nestedness')
   norm <- 'none'
   validate_args()
   part_metric(BDIV_JACCARD_NESTEDNESS, 'jaccard_nestedness')
@@ -307,8 +311,8 @@ jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL,
 #' betapart's `beta.pair.abund()` returns all three matrices of a family,
 #' as [beta_partition()] does.
 #'
-#' @return A distance matrix: a `dist` object of class
-#'   `c("mieco_dist", "dist")`, as [beta_div()] returns.
+#' @return A distance matrix: a `dist` object of class `c("mieco",
+#'   "dist")` (a mieco result of kind `dist`), as [beta_div()] returns.
 #'
 #' @references
 #' Baselga, A. (2013). Separating the two components of abundance-based
@@ -329,6 +333,7 @@ jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL,
 #'     # Of relative abundances.
 #'     soergel_balanced(ex_counts, norm = 'percent')
 bray_balanced <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('bray_balanced')
   part_norm(norm, FALSE)
   validate_args()
   part_metric(BDIV_BRAY_BALANCED, 'bray_balanced')
@@ -337,6 +342,7 @@ bray_balanced <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clu
 #' @rdname bray_balanced
 #' @export
 bray_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('bray_gradient')
   part_norm(norm, FALSE)
   validate_args()
   part_metric(BDIV_BRAY_GRADIENT, 'bray_gradient')
@@ -345,6 +351,7 @@ bray_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clu
 #' @rdname bray_balanced
 #' @export
 soergel_balanced <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('soergel_balanced')
   part_norm(norm, FALSE)
   validate_args()
   part_metric(BDIV_SOERGEL_BALANCED, 'soergel_balanced')
@@ -353,6 +360,7 @@ soergel_balanced <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 #' @rdname bray_balanced
 #' @export
 soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
+  mieco_begin('soergel_gradient')
   part_norm(norm, FALSE)
   validate_args()
   part_metric(BDIV_SOERGEL_GRADIENT, 'soergel_gradient')
@@ -411,12 +419,13 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 #' than `beta.sim`, `beta.sne`, `beta.sor`, ...; and `pairs` computes only
 #' some of the distances.
 #'
-#' @return A list of class `mieco_beta_partition`, with three distance
-#'   matrices (`mieco_dist` objects): `turnover`, `nestedness` and `total`
-#'   for the presence/absence indices, or `balanced`, `gradient` and
-#'   `total` for the abundance indices. Attribute `index` is the family.
-#'   `plot()` draws each pair's two components against each other (see
-#'   [plot.mieco_beta_partition()]).
+#' @return A list, a mieco result (see [mieco]) of kind `beta_partition`,
+#'   with three distance matrices (mieco results of kind `dist`):
+#'   `turnover`, `nestedness` and `total` for the presence/absence indices,
+#'   or `balanced`, `gradient` and `total` for the abundance indices.
+#'   Attribute `index` is the family. `plot()` draws each pair's two
+#'   components against each other with [plot_scatter()] (see
+#'   [beta_partition_plots]).
 #'
 #' @family Partitioned metrics
 #' @seealso [beta_partition_multi()] for whole sets of samples.
@@ -447,6 +456,7 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 beta_partition <- function (
     counts, index = 'sorensen', margin = 1L, norm = 'none',
     pairs = NULL, clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('beta_partition')
 
   fam <- part_index(index)
   part_norm(norm, fam$incidence)
@@ -462,10 +472,11 @@ beta_partition <- function (
   res <- .Call(C_beta_partition, fam$code, counts, margin, norm, pairs, cpus)
 
   ids <- c(fam$metric1, fam$metric2, fam$metric3)
+  nrm <- dist_norm_of(environment())
   res <- lapply(1:3, function (i) {
     d <- res[[i]]
     attr(d, 'method') <- ids[[i]]
-    set_display(d, title = METRICS$name[match(ids[[i]], METRICS$id)])
+    new_mieco(d, 'dist', title = METRICS$name[match(ids[[i]], METRICS$id)], norm = nrm, base = 'dist')
   })
 
   # Cluster by the total, and put the other two in the same order.
@@ -477,13 +488,13 @@ beta_partition <- function (
         d <- dist_reorder(d, ord)
         attr(d, 'order') <- ord
       }
-      set_display(d, clust = clust)
+      set_mieco(d, clust = clust)
     })
     res[[3]] <- total
   }
 
   names(res) <- c(fam$part1, fam$part2, 'total')
-  structure(res, class = 'mieco_beta_partition', index = fam$index)
+  new_mieco(structure(res, index = fam$index), 'beta_partition', norm = nrm)
 }
 
 
@@ -544,7 +555,9 @@ beta_partition <- function (
 #' `sd.values`; and the abundance indices can use relative abundances
 #' (`norm`).
 #'
-#' @return A list of class `mieco_beta_partition_multi`:
+#' @return A list, a mieco result (see [mieco]) of kind
+#'   `beta_partition_multi` that [plot_partition()] draws (see
+#'   [beta_partition_plots]):
 #'   * `value`: the three values of all the samples, named `turnover`,
 #'     `nestedness` and `total` (or `balanced`, `gradient` and `total` for
 #'     the abundance indices).
@@ -583,6 +596,7 @@ beta_partition <- function (
 beta_partition_multi <- function (
     counts, index = 'sorensen', margin = 1L, norm = 'none',
     n_sites = NULL, n_draws = 100L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('beta_partition_multi')
 
   fam <- part_index(index)
   part_norm(norm, fam$incidence)
@@ -624,18 +638,18 @@ beta_partition_multi <- function (
     res$sd    <- apply(draws, 2L, stats::sd)
   }
 
-  structure(
-    res, class = 'mieco_beta_partition_multi', index = fam$index,
+  res <- structure(
+    res, index = fam$index,
     n_samples = n,
     n_sites   = if (!is.null(n_sites)) n_sites,
     n_draws   = if (!is.null(n_sites)) n_draws )
+  new_mieco(res, 'beta_partition_multi', norm = dist_norm_of(environment()))
 }
 
 
 
 
-#' @export
-print.mieco_beta_partition <- function (x, digits = 3L, ...) {
+print_mieco_beta_partition <- function (x, digits = 3L, ...) {
   fam  <- part_index(attr(x, 'index', exact = TRUE))
   size <- attr(x[[3]], 'Size', exact = TRUE)
   cat(sprintf(
@@ -655,8 +669,7 @@ print.mieco_beta_partition <- function (x, digits = 3L, ...) {
 }
 
 
-#' @export
-print.mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
+print_mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
   fam <- part_index(attr(x, 'index', exact = TRUE))
   fmt <- function (v) formatC(v, digits = digits, format = 'g')
   cat(sprintf(
@@ -683,41 +696,47 @@ print.mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
 
 
 
-#' Plot a partition of beta diversity
+#' Plots of Partitions of Beta Diversity
 #'
-#' For [beta_partition()]: each pair of samples as a point, its turnover
-#' (or balanced variation) against its nestedness (or abundance gradient),
-#' with dashed lines where the total dissimilarity is 0.25, 0.5, 0.75 and
-#' 1. For [beta_partition_multi()]: with draws, the density of each
-#' component's values over the draws, as betapart's vignette plots them;
-#' without, one stacked bar of the two components of all the samples.
+#' `plot()` of a [beta_partition()] result draws [plot_scatter()]: each
+#' pair of samples as a point, its turnover (or balanced variation) against
+#' its nestedness (or abundance gradient), with dashed lines where the
+#' total dissimilarity is 0.25, 0.5, 0.75 and 1. `plot()` of a
+#' [beta_partition_multi()] result draws [plot_partition()]: with draws,
+#' the density of each component's values over the draws, as betapart's
+#' vignette plots them; without, one stacked bar of the two components of
+#' all the samples.
 #'
-#' @param x  The result of [beta_partition()] or [beta_partition_multi()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_scatter()] or [plot_partition()], after
+#' `x`:
 #'
-#' @param groups  Optional, for [beta_partition()]: a vector or factor
-#'        with each sample's group, in the input order of the samples.
-#'        Pairs within a group are coloured by group; pairs between groups
-#'        are grey.
-#'
-#' @param col  Colours: of the groups, or of the three components (for
-#'        [beta_partition_multi()]). Defaults to [grDevices::hcl.colors()]'s
-#'        `"Dark 3"` palette.
-#'
-#' @param legend  Where to put the legend: a position keyword for
-#'        [graphics::legend()] (`"topright"`, ...), or `NULL` for none.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `xlab`, `pch` or `cex`.
+#' * `groups`: optional, for [beta_partition()]: a vector or factor with
+#'   each sample's group, in the input order of the samples. Pairs within a
+#'   group are coloured by group; pairs between groups are grey.
+#' * `col`: colours: of the groups, or of the three components (for
+#'   [beta_partition_multi()]). Defaults to [grDevices::hcl.colors()]'s
+#'   `"Dark 3"` palette.
+#' * `legend`: where to put the legend: a position keyword for
+#'   [graphics::legend()] (`"topright"`, ...), or `NULL` for none.
+#' * `...`: passed on to [graphics::plot.default()], such as `main`,
+#'   `xlab`, `pch` or `cex`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [beta_partition()], [beta_partition_multi()], [mieco_plots]
+#'
+#' @name beta_partition_plots
 #' @examples
 #'     bp <- beta_partition(ex_counts)
 #'     plot(bp, groups = c('a', 'a', 'b', 'b'))
 #'
-#'     plot(beta_partition_multi(ex_counts, n_sites = 3, n_draws = 50))
-plot.mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 'topright', ...) {
+#'     plot_partition(beta_partition_multi(ex_counts, n_sites = 3, n_draws = 50))
+NULL
+
+
+# Draws a beta_partition() result (see ?beta_partition_plots).
+plot_mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 'topright', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)
@@ -775,9 +794,8 @@ plot.mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 't
 }
 
 
-#' @rdname plot.mieco_beta_partition
-#' @export
-plot.mieco_beta_partition_multi <- function (x, col = NULL, legend = 'topright', ...) {
+# Draws a beta_partition_multi() result (see ?beta_partition_plots).
+plot_mieco_beta_partition_multi <- function (x, col = NULL, legend = 'topright', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)

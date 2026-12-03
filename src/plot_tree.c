@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The rectangular layout of a rooted tree, for tree_plot() (R/plot_tree.r).
+// The rectangular layout of a rooted tree, for plot_tree() (R/plot_tree.r).
 // Written from first principles (the textbook construction: tips evenly
 // spaced in traversal order, each internal node at the midpoint of its
 // first and last child, x by summed branch lengths or by height); no other

@@ -64,7 +64,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 The corrected table: a dense numeric \code{matrix} of whole counts,
-of class \code{mieco_batch}, in the orientation of \code{counts}, with its
+a mieco result of kind \code{batch}, in the orientation of \code{counts}, with its
 names. Attributes:
 \describe{
 \item{\code{method}}{\code{"combat_seq"}.}
@@ -211,5 +211,5 @@ conditional inference. \emph{Journal of the Royal Statistical Society B}, 49,
 }
 \seealso{
 \code{\link[=batch_correct]{batch_correct()}}; \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=conqur]{conqur()}};
-\code{\link[=plot.mieco_batch]{plot.mieco_batch()}}.
+\link{batch_plots}.
 }

@@ -93,8 +93,10 @@
 #'        of the Wilson band around the fit: a number strictly between 0
 #'        and 1. Default: `0.95`, as Burns et al. and neufit.
 #'
-#' @return A data frame of class `c("mieco_neutral_model", "data.frame")`,
-#'   one row per feature fitted (with `groups`, per group and feature),
+#' @return A data frame, a mieco result (see [mieco]) of kinds
+#'   `c("neutral_model", "features")` that [plot_neutral()] and
+#'   [plot_binomial()] draw (see [neutral_model_plots]), one row per
+#'   feature fitted (with `groups`, per group and feature),
 #'   ordered by mean abundance (within each group), with columns:
 #'   \describe{
 #'     \item{`group`}{The group (a factor; only with `groups`).}
@@ -252,8 +254,7 @@
 #' statistical inference. *Journal of the American Statistical
 #' Association*, 22, 209–212. \doi{10.1080/01621459.1927.10502953}
 #'
-#' @seealso [plot.mieco_neutral_model()] for the fitted curve, and
-#'   [rarefy()].
+#' @seealso [neutral_model_plots] for the fitted curve, and [rarefy()].
 #'
 #' @export
 #' @examples
@@ -281,6 +282,7 @@
 neutral_model <- function (
     counts, groups = NULL, data = NULL, pool = NULL, margin = 1L,
     conf_level = 0.95, cpus = n_cpus() ) {
+  mieco_begin('neutral_model')
 
   info <- neutral_input()
 
@@ -406,7 +408,7 @@ neutral_model <- function (
   attr(res, 'conf_level')    <- conf_level
   attr(res, 'dropped')       <- if (grouped) stats::setNames(lapply(fits, `[[`, 'dropped'), lev)
                                 else fits[[1]]$dropped
-  class(res) <- c('mieco_neutral_model', 'mieco_features', 'data.frame')
+  res <- new_mieco(res, c('neutral_model', 'features'), base = 'data.frame')
   res
 }
 
@@ -776,37 +778,35 @@ neutral_model_label <- function (x) {
 
 
 
-#' Plot a Neutral Community Model Fit
+#' Plots of a Neutral Community Model Fit
 #'
-#' The occurrence frequency of each feature against its mean relative
-#' abundance (log scale), with the neutral model's fitted curve and its
-#' Wilson band, as Burns et al. (2016) and neufit draw it. Points are
-#' coloured by partition: above the band, within it, or below it.
+#' `plot()` of a [neutral_model()] result draws [plot_neutral()] by
+#' default: the occurrence frequency of each feature against its mean
+#' relative abundance (log scale), with the neutral model's fitted curve
+#' and its Wilson band, as Burns et al. (2016) and neufit draw it. Points
+#' are coloured by partition: above the band, within it, or below it.
+#' [plot_binomial()] draws the same with the binomial (random sampling)
+#' model's curve too, \eqn{1 - (1 - p)^N}, dashed.
 #'
 #' The curve and the band are drawn from the result's attributes
 #' (`n_individuals`, `m`, `n_samples` and `conf_level`) over a grid of
 #' abundances from a tenth of the smallest to 1, as neufit does.
 #'
-#' @param x  A [neutral_model()] result.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param type  `'neutral'` (the default): the neutral model's curve and
-#'        band. `'binomial'`: the binomial (random sampling) model's curve
-#'        too, \eqn{1 - (1 - p)^N}, dashed.
-#'
-#' @param group  With `groups`, which groups to draw (names or positions),
-#'        one panel each. Default: `NULL`, all of them.
-#'
-#' @param legend  Where the legend goes, as a [graphics::legend()] keyword
-#'        (`"topleft"`, ...), or `NULL` for none.
-#'
-#' @param ...  Passed on to [graphics::plot()], such as `main`, `pch`,
-#'        `cex` or `xlim`.
+#' * `group`: with `groups`, which groups to draw (names or positions), one
+#'   panel each. Default: `NULL`, all of them.
+#' * `legend`: where the legend goes, as a [graphics::legend()] keyword
+#'   (`"topleft"`, ...), or `NULL` for none. Default: `"bottomright"`.
+#' * `...`: passed on to [graphics::plot()], such as `main`, `pch`, `cex`
+#'   or `xlim`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [neutral_model()]
+#' @seealso [neutral_model()], [mieco_plots]
 #'
-#' @export
+#' @name neutral_model_plots
 #' @examples
 #'     set.seed(1)
 #'     p <- rgamma(60, 0.3); p <- p / sum(p)
@@ -817,12 +817,17 @@ neutral_model_label <- function (x) {
 #'
 #'     res <- neutral_model(counts)
 #'     plot(res)
-#'     plot(res, 'binomial', legend = 'topleft')
+#'     plot(res, type = 'binomial', legend = 'topleft')
+#'     plot_binomial(res)
 #'
-plot.mieco_neutral_model <- function (
+NULL
+
+
+# Draws a neutral_model() result (see ?neutral_model_plots).
+plot_mieco_neutral_model <- function (
     x, type = c('neutral', 'binomial'), group = NULL, legend = 'bottomright', ...) {
 
-  type <- test_plot_type(type, c('neutral', 'binomial'))
+  type <- match.arg(type)
   pos  <- plot_legend_pos(legend)
 
   m <- attr(x, 'm', exact = TRUE)

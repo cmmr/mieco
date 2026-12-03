@@ -112,10 +112,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame with one row per feature, of class
-\code{c("mieco_decontam", "data.frame")} (\code{decontam()}) or
-\code{c("mieco_decontam_not", "data.frame")} (\code{decontam_not()}), with
-columns:
+A data frame with one row per feature, a mieco result of kind
+\code{decontam} (\code{decontam()}) or \code{decontam_not} (\code{decontam_not()}), of
+class \code{c("mieco", "data.frame")} (see \link{mieco}), with columns:
 \describe{
 \item{\code{feature}}{The feature's name (its index if it has none).}
 \item{\code{freq}}{Its mean relative abundance over all the samples,
@@ -237,9 +236,10 @@ batch is an error. A batch with fewer than two true samples gives
 \code{NA} frequency scores, where decontam stops.
 \item One \code{threshold} for \code{'either'} or \code{'both'} is used for both tests
 without a message.
-\item decontam's \code{plot_frequency()} is \code{\link[=frequency_plot]{frequency_plot()}}, drawn
-with base graphics, and the score histogram and the prevalence plot
-are \code{plot()} methods.
+\item decontam's \code{plot_frequency()} has the same name here, \code{\link[=plot_frequency]{plot_frequency()}},
+and is drawn with base graphics; the score histogram and the
+prevalence plot are the result's plots, \code{\link[=plot_histogram]{plot_histogram()}} and
+\code{\link[=plot_scatter]{plot_scatter()}} (\link{decontam_plots}).
 }
 }
 
@@ -292,8 +292,8 @@ For large datasets, standard matrix operations may be slow. See
 
     # Plots
     plot(res)
-    plot(res, 'prevalence')
-    frequency_plot(counts, c('F1', 'F5'), conc, neg)
+    plot(res, 'scatter')
+    plot_frequency(counts, c('F1', 'F5'), conc, neg)
 
 }
 \references{
@@ -315,7 +315,6 @@ microbiome studies: issues and recommendations. \emph{Trends in
 Microbiology}, 27, 105–117. \doi{10.1016/j.tim.2018.11.003}
 }
 \seealso{
-\code{\link[=plot.mieco_decontam]{plot.mieco_decontam()}} for the score histogram and the
-prevalence plot, and \code{\link[=frequency_plot]{frequency_plot()}} for a feature's
-frequency against \code{conc}.
+\link{decontam_plots} for the score histogram and the prevalence
+plot, and \code{\link[=plot_frequency]{plot_frequency()}} for a feature's frequency against \code{conc}.
 }

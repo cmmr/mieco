@@ -46,7 +46,7 @@ Pawlowsky-Glahn & Egozcue (2011) 110; but only 3 Europe PMC microbiome
 papers use a CoDa-dendrogram (2019–21), none since. Its microbiome
 descendants are the balance trees of gneiss (274) and PhILR (359), both
 declining. Medium effort; distinctive; low demand. Honest ranking: last
-among the compositional displays except `tree_plot()`.
+among the compositional displays except `plot_tree()`.
 
 
 ## Names
@@ -55,7 +55,7 @@ among the compositional displays except `tree_plot()`.
   with "coda" as in `coda_lasso()`; compositions' `CoDaDendrogram()` has
   a different spelling, so no masking. No collisions in `NAMESPACE`.
 - Draws immediately and returns the node summaries invisibly (the
-  `_plot` / display rule in [ternary_plot.md](ternary_plot.md); "dendrogram"
+  `_plot` / display rule in [plot_ternary.md](plot_ternary.md); "dendrogram"
   already names a picture).
 - Arguments: `counts`, `basis` (the glossary's "ILR basis or SBP", as
   `ilr()`), `tree` (as `philr()`), `groups`, `data`, `margin`,
@@ -211,7 +211,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
   variance, how to read group differences (means apart, variances similar →
   a discriminating balance; 2011, §5), the pooled-layout simplification and
   the default Ward partition. Link `variation_array()`, `ilr()`, `philr()`,
-  `balance()`, `tree_plot()`. NEWS.
+  `balance()`, `plot_tree()`. NEWS.
 
 
 ## References

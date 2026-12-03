@@ -146,8 +146,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{mieco_coda_lasso} (or
-\code{mieco_coda_lasso_pairwise}), one row per feature in table order:
+A data frame, a mieco result of kinds \code{coda_lasso} (or
+\code{coda_lasso_pairwise}), \code{model} and \code{features} (see \link{mieco} and
+\link{mieco_kinds}), one row per feature in table order:
 \code{feature}, \code{coefficient} (\eqn{\beta_j} at the chosen \eqn{\lambda}) and
 \code{selected} (\code{coefficient != 0}). Its attributes:
 
@@ -178,6 +179,10 @@ as glmnet does, at the chosen \eqn{\lambda}).}
 \eqn{\theta_{jk}}, a data frame of \code{numerator}, \code{denominator} and
 \code{coefficient}.}
 }
+
+\code{plot()} draws the signature (\code{\link[=plot_signature]{plot_signature()}}); \code{\link[=plot_path]{plot_path()}} (with
+more than one \eqn{\lambda}) and \code{\link[=plot_cv]{plot_cv()}} (when cross-validated) are
+also available: see \link{coda_lasso_plots}.
 }
 \description{
 Predicts an outcome (a measurement, or one of two classes) from a
@@ -279,6 +284,32 @@ tolerance, not its iterations.
 None known.
 }
 
+\section{Predictions}{
+
+\code{predict(object, counts, data = NULL, given = NULL, margin = 1L, type = 'link')} gives the fitted model's linear predictor (the signature
+score) or probabilities for new samples (see \code{\link[=predict.mieco]{predict.mieco()}}), a
+numeric vector with one value per new sample:
+\itemize{
+\item \code{counts}: a feature table of the new samples, with (at least) the
+fit's selected features, matched by name (by position when the table
+has no feature names and as many features as the fit).
+\item \code{data}: metadata of the new samples, for a fit with a \code{given} formula
+or column names. Default: \code{NULL}.
+\item \code{given}: for a fit whose \code{given} was a data frame, the new samples'
+covariates, as a data frame with the same columns. Default: \code{NULL}.
+\item \code{margin}: \code{1} if the new samples are rows, \code{2} if columns. Default:
+\code{1}.
+\item \code{type}: \code{'link'}, the linear predictor (the log odds for a binomial
+fit), or \code{'response'} (the probability of the second class for a
+binomial fit; the same as \code{'link'} for gaussian). Default: \code{'link'}.
+}
+
+The fit's \code{pseudocount} is added before taking logs (with none, zeros in
+the selected features are an error). Only the selected features enter,
+so the others needn't be in \code{counts}; because the coefficients sum to
+zero, each sample's total doesn't matter.
+}
+
 \section{Machine learning}{
 
 Log-ratio transforms (clr, rclr, alr, ilr, PhILR) serve interpretation
@@ -342,6 +373,9 @@ See \code{\link{aitchison}} for references.
 
     # The same with all pairwise log ratios.
     coda_lasso_pairwise(counts, y, n_folds = 5, cpus = 1)
+
+    # Signature scores of new samples.
+    predict(fit, counts[1:3, ])
 }
 \references{
 Aitchison, J., & Bacon-Shone, J. (1984). Log contrast models for
@@ -375,6 +409,6 @@ Statistical Society B}, 74, 245-266.
 \doi{10.1111/j.1467-9868.2011.01004.x}
 }
 \seealso{
-\code{\link[=predict.mieco_coda_lasso]{predict.mieco_coda_lasso()}}, \code{\link[=plot.mieco_coda_lasso]{plot.mieco_coda_lasso()}},
-\code{\link[=log_ratio]{log_ratio()}}, \code{\link[=random_forest]{random_forest()}}
+\code{\link[=predict.mieco]{predict.mieco()}}, \link{coda_lasso_plots}, \code{\link[=log_ratio]{log_ratio()}},
+\code{\link[=random_forest]{random_forest()}}
 }

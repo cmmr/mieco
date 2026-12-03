@@ -114,14 +114,14 @@
   o  <- suppressMessages(rda(dat$pyrifos, data = d, formula = ~ treatment:time + Condition(time), n_axes = 2))
   fl <- sign(colSums(unclass(pr$rda) * unclass(o)))
   expect_identical(abs(fl), c(RDA1 = 1, RDA2 = 1))
-  expect_inherits(pr$rda, 'mieco_ord')
+  expect_true(is_mieco(pr$rda, 'ord'))
   expect_equal(unclass(pr$rda) * rep(fl, each = nrow(o)), unclass(o), tolerance = 1e-12, check.attributes = FALSE)
   expect_equal(attr(pr$rda, 'loadings') * rep(fl, each = ncol(dat$pyrifos)), attr(o, 'loadings'), tolerance = 1e-12)
   expect_equal(attr(pr$rda, 'biplot') * rep(fl, each = nrow(attr(o, 'biplot'))), attr(o, 'biplot'), tolerance = 1e-12)
   expect_equal(attr(pr$rda, 'centroids') * rep(fl, each = nrow(attr(o, 'centroids'))), attr(o, 'centroids'), tolerance = 1e-12)
   for (nm in c('eig', 'prop', 'trace', 'inertia', 'constrained_eig', 'r_squared', 'adj_r_squared', 'method'))
     expect_identical(attr(pr$rda, nm), attr(o, nm), info = nm)
-  expect_identical(attr(pr$rda, 'display')$title, attr(o, 'display')$title)
+  expect_identical(attr(pr$rda, '.mieco')$title, attr(o, '.mieco')$title)
   expect_identical(unname(pr$eig), attr(o, 'eig')[1:2])
   expect_identical(unname(pr$prop), attr(o, 'prop')[1:2])
 
@@ -137,16 +137,16 @@
   p2 <- fit_case(cs, 2)
   expect_equal(outer(p1$coefficients$PRC1, p1$weights[, 1]), outer(pr$coefficients$PRC1, pr$weights[, 1]), tolerance = 1e-12)
   expect_equal(outer(p2$coefficients$PRC2, p2$weights[, 2]), outer(pr$coefficients$PRC2, pr$weights[, 2]), tolerance = 1e-12)
-  expect_identical(fit_case(cs, 'sites'), p1)
-  expect_identical(fit_case(cs, 'form'), p1)
-  expect_identical(fit_case(cs, 'covariance'), p2)
-  expect_identical(fit_case(cs, 3), pr)
+  expect_identical(no_mieco(fit_case(cs, 'sites')), no_mieco(p1))
+  expect_identical(no_mieco(fit_case(cs, 'form')), no_mieco(p1))
+  expect_identical(no_mieco(fit_case(cs, 'covariance')), no_mieco(p2))
+  expect_identical(no_mieco(fit_case(cs, 3)), no_mieco(pr))
 
 
 
   # Layout of the result. ====
 
-  expect_inherits(pr, 'mieco_prc')
+  expect_true(is_mieco(pr, 'prc'))
   expect_identical(
     names(pr),
     c('coefficients', 'weights', 'eig', 'prop', 'test', 'df_residual', 'residual',
@@ -236,16 +236,19 @@
                      row.names = rownames(dat$pyrifos))
   shuf <- meta[rev(seq_len(nrow(meta))), ]
   a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 0)
-  expect_identical(a, pr)
+  expect_identical(no_mieco(a), no_mieco(pr))
   a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 19, plots = 'ditch')
   b <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, n_axes = 2, permutations = 19, plots = dat$ditch)
-  expect_identical(a, b)
+  expect_identical(no_mieco(a), no_mieco(b))
   a <- principal_response_curves(
     t(dat$pyrifos), stats::setNames(dat$dose, rownames(dat$pyrifos)), dat$week,
     margin = 2L, n_axes = 2, permutations = 0 )
-  expect_identical(a, pr)
+  # The history of its rda() records `margin`.
+  a$rda <- no_mieco(a$rda)
+  p0 <- pr; p0$rda <- no_mieco(p0$rda)
+  expect_identical(no_mieco(a), no_mieco(p0))
   a <- principal_response_curves(as.data.frame(dat$pyrifos), dat$dose, dat$week, n_axes = 2, permutations = 0)
-  expect_identical(a, pr)
+  expect_identical(no_mieco(a), no_mieco(pr))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(dat$pyrifos, sparse = TRUE)
     sa <- principal_response_curves(sp, dat$dose, dat$week, n_axes = 2, permutations = 19)
@@ -409,5 +412,21 @@
   expect_identical(
     principal_response_curves(dat$pyrifos, 'dose', 'week', meta[c('dose', 'week')], n_axes = 2, permutations = 0),
     principal_response_curves(dat$pyrifos, 'dose', 'week', `rownames<-`(meta, NULL), n_axes = 2, permutations = 0) )
+
+
+  # The result as mieco records it, with its `norm`. ====
+
+  ph  <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, norm = 'hellinger', permutations = 0)
+  inf <- attr(ph, '.mieco')
+  expect_identical(class(ph), 'mieco')
+  expect_identical(inf$fn, 'principal_response_curves')
+  expect_identical(inf$kind, 'prc')
+  expect_identical(inf$plots, 'prc')
+  expect_identical(inf$norm, 'hellinger')
+  expect_null(attr(principal_response_curves(dat$pyrifos, dat$dose, dat$week, permutations = 0), '.mieco')$norm)
+  expect_identical(rownames(ph$weights), colnames(dat$pyrifos))
+  pdf(NULL)
+  expect_identical(plot_prc(ph), ph)
+  dev.off()
 
 #})

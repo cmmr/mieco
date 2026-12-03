@@ -11,7 +11,7 @@
 # intersections' sizes above a matrix of dots, the groups' set sizes as bars
 # to the left, the 40 largest intersections ordered by size or by degree, and
 # empty ones not drawn. Those are layout ideas restated, not code: no code was
-# copied from them. The Venn shapes are those of plot.mieco_varpart()
+# copied from them. The Venn shapes are those of plot_mieco_varpart()
 # (R/plot_varpart.r), with a new five-set layout.
 
 
@@ -25,7 +25,7 @@
 #' `prevalence` of the group's samples (and in at least one), the rule of
 #' [core_features()]. The result has one row for each combination of groups
 #' that some features are in exactly, which its
-#' [plot()][plot.mieco_shared_features] draws.
+#' [plot()][shared_features_plots] draws.
 #'
 #' @inheritParams core_features
 #' @inheritParams documentation
@@ -42,8 +42,8 @@
 #'        one. A number from 0 to 1. Default: `0`, in any one of the group's
 #'        samples (see **Details**).
 #'
-#' @return A data frame of class `c("mieco_shared_features", "data.frame")`
-#'   with one row for each **exclusive** intersection that is not empty: each
+#' @return A data frame, a mieco result (see [mieco]) of kind
+#'   `shared_features` (its plots: [shared_features_plots]), with one row for each **exclusive** intersection that is not empty: each
 #'   combination of groups that some features are in, and in no other group.
 #'   These are the regions of a Venn diagram and the bars of an UpSet plot.
 #'   Rows are ordered by `n_features` (descending), then by `degree`, then by
@@ -156,7 +156,7 @@
 #' for a core microbiome. *Environmental Microbiology*, 14, 4–12.
 #' \doi{10.1111/j.1462-2920.2011.02585.x}
 #'
-#' @seealso [plot.mieco_shared_features()]; [core_features()] for the
+#' @seealso [shared_features_plots]; [core_features()] for the
 #'   features most samples share; [indicator_species()] for features
 #'   associated with a group; [da_test()] for differences in abundance.
 #'
@@ -177,6 +177,7 @@
 shared_features <- function (
     counts, groups, data = NULL, detection = 0, prevalence = 0,
     norm = 'percent', margin = 1L, cpus = n_cpus() ) {
+  mieco_begin('shared_features')
 
   if (missing(groups) || is.null(groups))
     stop_input('`groups` is required: the group of each sample.', arg = 'groups')
@@ -276,9 +277,12 @@ shared_compute <- function (info) {
   attr(res, 'presence')   <- presence
   attr(res, 'n_absent')   <- sum(!in_any)
   attr(res, 'n_left_out') <- sum(info$code < 0L) + info$n_na
-  res <- set_display(res, title = 'Shared features')
-  class(res) <- c('mieco_shared_features', 'data.frame')
-  res
+  # A Venn diagram first for up to 3 groups, else the UpSet plot; no Venn
+  # diagram for more than 5.
+  new_mieco(
+    res, 'shared_features', base = 'data.frame', title = 'Shared features',
+    plots = if (G <= 3L) c('venn', 'upset') else if (G <= 5L) c('upset', 'venn') else 'upset',
+    norm  = if (!identical(info$norm, 'none')) info$norm )
 }
 
 
@@ -354,67 +358,75 @@ shared_features_label <- function (x) {
 
 
 
-#' Plot shared features
+#' Plots of Shared Features
 #'
-#' Draws a [shared_features()] result as a Venn diagram or an UpSet plot: the
-#' number of features in each exclusive combination of groups.
+#' `plot()` of a [shared_features()] result draws, by default, a Venn
+#' diagram ([plot_venn()]) for 2 or 3 groups, or an UpSet plot
+#' ([plot_upset()]) for 4 or more: the number of features in each exclusive
+#' combination of groups. Both are available for up to 5 groups, and the
+#' UpSet plot alone for more.
 #'
-#' @param x  A [shared_features()] result.
+#' * [plot_venn()]: a Venn diagram, for 2 to 5 groups: circles for 2 and
+#'   3, ellipses for 4 and 5. Each region shows its number of features,
+#'   with its share of all the features in any group below (for 5 groups,
+#'   the number only). The regions are all drawn about the same size,
+#'   whatever their counts: the diagram is not to scale. The features in no
+#'   group are counted in the corner.
+#' * [plot_upset()]: an UpSet plot (Lex et al. 2014), for any number of
+#'   groups. A bar for each intersection (its number of features above it),
+#'   and below it a matrix with a row per group, a dark dot where the
+#'   intersection includes the group, joined by a line; to the left, each
+#'   group's number of features. Groups are in their order in `x`.
 #'
-#' @param type  What to draw:
-#'   * `"auto"` (the default): a Venn diagram for 2 or 3 groups, an UpSet
-#'     plot for 4 or more.
-#'   * `"venn"`: a Venn diagram, for 2 to 5 groups: circles for 2 and 3,
-#'     ellipses for 4 and 5. Each region shows its number of features, with
-#'     its share of all the features in any group below (for 5 groups, the
-#'     number only). The regions are all drawn about the same size, whatever
-#'     their counts: the diagram is not to scale. The features in no group
-#'     are counted in the corner.
-#'   * `"upset"`: an UpSet plot (Lex et al. 2014), for any number of groups.
-#'     A bar for each intersection (its number of features above it), and
-#'     below it a matrix with a row per group, a dark dot where the
-#'     intersection includes the group, joined by a line; to the left, each
-#'     group's number of features. Groups are in their order in `x`.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param weighted  `TRUE` to weight the intersections by abundance (as
-#'        MicEco's `weight`): a Venn region's percentage, and an UpSet bar's
-#'        height, are then its `share_abundance`, the share of the features'
-#'        mean relative abundance. Default: `FALSE`, shares of the number of
-#'        features.
-#'
-#' @param n_intersections  For `type = "upset"`: the most intersections to
-#'        draw, the largest first. Default: `40`, as UpSetR's `nintersects`.
-#'
-#' @param order_by  For `type = "upset"`: the order of the bars. `"size"`
-#'        (the default, as UpSetR's `order.by = "freq"` and ComplexUpset's
-#'        `"cardinality"`): largest first, ties by degree; `"degree"` (as
-#'        UpSetPlot's default): intersections of fewer groups first, then the
-#'        largest. Remaining ties go by the groups' order.
-#'
-#' @param col  The groups' colours, one per group: the Venn diagram's
-#'        shapes, or the UpSet plot's set-size bars. Default: `NULL`,
-#'        [grDevices::hcl.colors()]'s `"Dark 3"` palette for the Venn diagram
-#'        and dark grey for the UpSet plot.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub` (a subtitle; none by default), `caption` (replaces the
-#'        caption under the plot: the rule for presence, what the
-#'        percentages are of, what was left out) or `cex`.
+#' * `weighted`: `TRUE` to weight the intersections by abundance (as
+#'   MicEco's `weight`): a Venn region's percentage, and an UpSet bar's
+#'   height, are then its `share_abundance`, the share of the features'
+#'   mean relative abundance. Default: `FALSE`, shares of the number of
+#'   features.
+#' * `n_intersections`: for [plot_upset()]: the most intersections to draw,
+#'   the largest first. Default: `40`, as UpSetR's `nintersects`.
+#' * `order_by`: for [plot_upset()]: the order of the bars. `"size"` (the
+#'   default, as UpSetR's `order.by = "freq"` and ComplexUpset's
+#'   `"cardinality"`): largest first, ties by degree; `"degree"` (as
+#'   UpSetPlot's default): intersections of fewer groups first, then the
+#'   largest. Remaining ties go by the groups' order.
+#' * `col`: the groups' colours, one per group: the Venn diagram's shapes,
+#'   or the UpSet plot's set-size bars. Default: `NULL`,
+#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette for the Venn diagram
+#'   and dark grey for the UpSet plot.
+#' * `...`: passed on to [graphics::plot.default()], such as `main`, `sub`
+#'   (a subtitle; none by default), `caption` (replaces the caption under
+#'   the plot: the rule for presence, what the percentages are of, what was
+#'   left out) or `cex`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [shared_features()]
+#' @references
+#' Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., & Pfister, H.
+#' (2014). UpSet: visualization of intersecting sets. *IEEE Transactions on
+#' Visualization and Computer Graphics*, 20, 1983-1992.
+#' \doi{10.1109/TVCG.2014.2346248}
 #'
-#' @export
+#' @seealso [shared_features()], [mieco_plots]
+#'
+#' @name shared_features_plots
 #' @examples
 #'     groups <- c('oral', 'oral', 'skin', 'gut')
 #'     res <- shared_features(ex_counts, groups)
 #'     plot(res)
 #'     plot(res, weighted = TRUE)
 #'     plot(res, 'upset')
+#'     plot_upset(res, order_by = 'degree')
 #'
-plot.mieco_shared_features <- function (
-    x, type = c('auto', 'venn', 'upset'), weighted = FALSE,
+NULL
+
+
+# Draws a shared_features() result (see ?shared_features_plots).
+plot_mieco_shared_features <- function (
+    x, type = c('venn', 'upset'), weighted = FALSE,
     n_intersections = 40L, order_by = c('size', 'degree'), col = NULL, ...) {
 
   args <- list(...)
@@ -430,7 +442,8 @@ plot.mieco_shared_features <- function (
       '`x` has no features in any group to plot: lower `detection` or ',
       '`prevalence` in shared_features().', arg = 'x' )
 
-  type <- test_plot_type(type, c('auto', 'venn', 'upset'))
+  G    <- length(ss)
+  type <- if (missing(type)) { if (G <= 3L) 'venn' else 'upset' } else match.arg(type)
   if (!isTRUE(weighted) && !isFALSE(weighted))
     stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
   if (identical(order_by, c('size', 'degree'))) order_by <- 'size'
@@ -439,8 +452,6 @@ plot.mieco_shared_features <- function (
   n_intersections <- plot_count(n_intersections, 'n_intersections')
   if (n_intersections < 1) stop_input('`n_intersections` must be at least 1.', arg = 'n_intersections')
 
-  G <- length(ss)
-  if (type == 'auto') type <- if (G <= 3L) 'venn' else 'upset'
   if (type == 'venn' && G > 5L)
     stop_input(
       'A Venn diagram draws 2 to 5 groups, and `x` has ', G,

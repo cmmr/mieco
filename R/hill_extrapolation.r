@@ -221,8 +221,9 @@
 #' @param seed  An integer seed for the bootstrap. Default: `0`.
 #'
 #' @return
-#' `hill_extrapolation()`: a list of class `mieco_hill_extrapolation`, of
-#' four data frames, with attributes `conf_level`, `n_bootstraps` and `incidence`
+#' `hill_extrapolation()`: a list, a mieco result (see [mieco]) of kind
+#' `hill_extrapolation` that [plot_curve()] draws
+#' ([hill_extrapolation_plots]), of four data frames, with attributes `conf_level`, `n_bootstraps` and `incidence`
 #' (`TRUE` or `FALSE`):
 #' * `size`: the curves by depth (iNEXT's `size_based`), with columns
 #'   `sample`, `q`, `depth`, `method` (`"rarefaction"`, `"observed"` or
@@ -298,7 +299,7 @@
 #' comparison of assemblages. *Journal of Plant Ecology*, 5, 3--21.
 #' \doi{10.1093/jpe/rtr044}
 #'
-#' @seealso [plot.mieco_hill_extrapolation()], [rarefaction_curve()],
+#' @seealso [hill_extrapolation_plots], [rarefaction_curve()],
 #'   [species_accumulation()], [species_pool()], [hill()], [rarefy()]
 #'
 #' @export
@@ -308,7 +309,7 @@
 #'     he
 #'     head(he$asymptotic)
 #'     plot(he, q = 1)
-#'     plot(he, type = 'coverage')
+#'     plot(he, by = 'coverage')
 #'
 #'     # Every sample at an equal coverage, then at an equal depth.
 #'     hill_standardize(ex_counts, n_bootstraps = 10)
@@ -337,6 +338,7 @@ hill_extrapolation <- function (
     margin     = 1L,
     seed       = 0L,
     cpus       = n_cpus() ) {
+  mieco_begin('hill_extrapolation')
 
   asm        <- hx_assemblages(environment())
   counts     <- asm$counts
@@ -442,7 +444,7 @@ hill_extrapolation <- function (
   attr(out, 'conf_level') <- conf_level
   attr(out, 'n_bootstraps')     <- n_bootstraps
   attr(out, 'incidence')  <- incidence
-  class(out) <- 'mieco_hill_extrapolation'
+  out <- new_mieco(out, 'hill_extrapolation')
   out
 }
 
@@ -462,8 +464,9 @@ hill_extrapolation <- function (
 #'
 #' @return
 #' `hill_standardize()`: a numeric matrix with one row per sample and one
-#' column per order (`q0`, `q1`, `q2`), of class `mieco_hill_standardize`
-#' (it prints a preview; `unclass()` gives the plain matrix), with
+#' column per order (`q0`, `q1`, `q2`), a mieco result of kind
+#' `hill_standardize` (it prints a preview; `unclass()` gives the plain
+#' matrix), with
 #' attributes:
 #' * `lower`, `upper`: matrices of the interval limits (only with
 #'   `n_bootstraps > 1`).
@@ -492,6 +495,7 @@ hill_standardize <- function (
     margin     = 1L,
     seed       = 0L,
     cpus       = n_cpus() ) {
+  mieco_begin('hill_standardize')
 
   asm        <- hx_assemblages(environment())
   counts     <- asm$counts
@@ -578,7 +582,7 @@ hill_standardize <- function (
   attr(out, 'base')       <- if (incidence && base == 'depth') 'units' else base
   attr(out, 'conf_level') <- conf_level
   attr(out, 'incidence')  <- incidence
-  class(out) <- c('mieco_hill_standardize', 'matrix', 'array')
+  out <- new_mieco(out, 'hill_standardize', base = c('matrix', 'array'))
   out
 }
 
@@ -847,8 +851,7 @@ hx_check_conf <- function (conf_level) {
 # Printing.
 #------------------------------------------------------------------------------
 
-#' @export
-print.mieco_hill_extrapolation <- function (x, ...) {
+print_mieco_hill_extrapolation <- function (x, ...) {
   inc  <- isTRUE(attr(x, 'incidence', exact = TRUE))
   info <- x$info
   ns   <- nrow(info)
@@ -876,9 +879,7 @@ print.mieco_hill_extrapolation <- function (x, ...) {
 }
 
 
-#' @rdname print_mieco
-#' @export
-print.mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   att <- attributes(x)
   sym <- print_sym()
   lv  <- att$level
@@ -910,33 +911,30 @@ print.mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 # Plotting.
 #------------------------------------------------------------------------------
 
-#' Plot interpolated and extrapolated Hill numbers
+#' Plots of Interpolated and Extrapolated Hill Numbers
 #'
-#' Draws the curves of [hill_extrapolation()]: one per sample (or group, for
-#' incidence data), rarefaction as a solid line, extrapolation dashed, each
-#' sample's own size as a point, with interval bands when `x` has them.
+#' `plot()` of a [hill_extrapolation()] result draws [plot_curve()]: one
+#' curve per sample (or group, for incidence data), rarefaction as a solid
+#' line, extrapolation dashed, each sample's own size as a point, with
+#' interval bands when `x` has them.
 #'
-#' @param x  The result of [hill_extrapolation()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_curve()], after `x`:
 #'
-#' @param type  What to draw: `"depth"` (the default; `"size"` too), the
-#'        Hill number against depth (iNEXT's type 1); `"completeness"`,
-#'        sample coverage against depth (type 2); or `"coverage"`, the Hill
-#'        number against coverage (type 3). A prefix is enough.
-#'
-#' @param q  Which order to draw, one of `x`'s. Default: the first.
-#'
-#' @param samples  Which samples (or groups) to draw, by name or position.
-#'        Default: all.
-#'
-#' @param legend  Where to put the legend of samples (drawn for up to 10): a
-#'        keyword for [graphics::legend()], or `NULL` for none. Default:
-#'        `"bottomright"`.
-#'
-#' @param col  The samples' colours, one per sample drawn. Default:
-#'        [grDevices::hcl.colors()]'s `"Dark 3"` palette.
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `xlab`, `ylab`, `xlim`, `ylim` or `log`.
+#' * `by`: what to draw: `"depth"` (the default; `"size"` too), the Hill
+#'   number against depth (iNEXT's type 1); `"completeness"`, sample
+#'   coverage against depth (type 2); or `"coverage"`, the Hill number
+#'   against coverage (type 3). A prefix is enough.
+#' * `q`: which order to draw, one of `x`'s. Default: the first.
+#' * `samples`: which samples (or groups) to draw, by name or position.
+#'   Default: all.
+#' * `legend`: where to put the legend of samples (drawn for up to 10): a
+#'   keyword for [graphics::legend()], or `NULL` for none. Default:
+#'   `"bottomright"`.
+#' * `col`: the samples' colours, one per sample drawn. Default:
+#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette.
+#' * `...`: passed on to [graphics::plot.default()], such as `main`,
+#'   `xlab`, `ylab`, `xlim`, `ylim` or `log`.
 #'
 #' @details
 #' The titles are "Sample-size-based Rarefaction and Extrapolation", "Sample
@@ -954,18 +952,24 @@ print.mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 #' numbers: a framework for sampling and estimation in species diversity
 #' studies. *Ecological Monographs*, 84, 45--67. \doi{10.1890/13-0133.1}
 #'
-#' @export
+#' @seealso [hill_extrapolation()], [mieco_plots]
+#'
+#' @name hill_extrapolation_plots
 #' @examples
 #'     he <- hill_extrapolation(ex_counts, n_bootstraps = 10)
 #'     plot(he)
-#'     plot(he, q = 2, type = 'coverage')
-#'     plot(he, type = 'completeness', samples = c('Saliva', 'Stool'))
-plot.mieco_hill_extrapolation <- function (
-    x, type = 'depth', q = NULL, samples = NULL, legend = 'bottomright',
+#'     plot(he, q = 2, by = 'coverage')
+#'     plot_curve(he, by = 'completeness', samples = c('Saliva', 'Stool'))
+NULL
+
+
+# Draws a hill_extrapolation() result (see ?hill_extrapolation_plots).
+plot_mieco_hill_extrapolation <- function (
+    x, by = 'depth', q = NULL, samples = NULL, legend = 'bottomright',
     col = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
-  type <- hx_plot_type(type)
+  type <- hx_plot_type(by)
   inc  <- isTRUE(attr(x, 'incidence', exact = TRUE))
   x0   <- x
   if (inc) {
@@ -1054,7 +1058,7 @@ plot.mieco_hill_extrapolation <- function (
 }
 
 
-# The default title, caption and axis labels of plot(x, type, q).
+# The default title, caption and axis labels of plot(x, by = type, q = q).
 hx_plot_labels <- function (type, q, conf, bands, inc = FALSE) {
   list(
     main = switch(
@@ -1070,7 +1074,7 @@ hx_plot_labels <- function (type, q, conf, bands, inc = FALSE) {
 }
 
 
-# `type`, matched (exactly, else by a unique prefix, ignoring case); "size"
+# `by`, matched (exactly, else by a unique prefix, ignoring case); "size"
 # is "depth".
 hx_plot_type <- function (type) {
   choices <- c('depth', 'size', 'completeness', 'coverage')
@@ -1079,5 +1083,5 @@ hx_plot_type <- function (type) {
     hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
     if (length(hit) == 1) return (if (hit == 'size') 'depth' else hit)
   }
-  stop_input('`type` must be one of "depth" (or "size"), "completeness", "coverage".', arg = 'type')
+  stop_input('`by` must be one of "depth" (or "size"), "completeness", "coverage".', arg = 'by')
 }

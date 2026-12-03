@@ -50,12 +50,13 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{mieco_beta_partition}, with three distance
-matrices (\code{mieco_dist} objects): \code{turnover}, \code{nestedness} and \code{total}
-for the presence/absence indices, or \code{balanced}, \code{gradient} and
-\code{total} for the abundance indices. Attribute \code{index} is the family.
-\code{plot()} draws each pair's two components against each other (see
-\code{\link[=plot.mieco_beta_partition]{plot.mieco_beta_partition()}}).
+A list, a mieco result (see \link{mieco}) of kind \code{beta_partition},
+with three distance matrices (mieco results of kind \code{dist}):
+\code{turnover}, \code{nestedness} and \code{total} for the presence/absence indices,
+or \code{balanced}, \code{gradient} and \code{total} for the abundance indices.
+Attribute \code{index} is the family. \code{plot()} draws each pair's two
+components against each other with \code{\link[=plot_scatter]{plot_scatter()}} (see
+\link{beta_partition_plots}).
 }
 \description{
 Baselga's partition of the dissimilarity between every pair of samples

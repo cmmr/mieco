@@ -174,7 +174,7 @@ COUNT_ORDS <- local({
 #' @export
 #' @examples
 #'     ord <- count_ord(ex_counts, 'pca', norm = 'clr', pseudocount = 1)
-#'     head(ord)
+#'     ord
 #'     str(ord)
 #'
 #'     # The same arguments for every method (but lda, plsda, oplsda and
@@ -189,6 +189,7 @@ COUNT_ORDS <- local({
 #'     count_ord(ex_counts, 'plsda', c('a', 'a', 'b', 'b'), n_axes = 1)
 #'
 count_ord <- function (counts, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+  mieco_begin('count_ord')
 
   method <- match_count_ord(method)
 

@@ -1327,11 +1327,11 @@ Comment: lefse() and its plot are a C and R port of LEfSe 1.1.2
  (lefse/lefse.py, lefse_run.py, lefse_format_input.py and
  lefse_plot_res.py); lefse(taxonomy =)'s clade sums and rescaling follow
  lefse_format_input.py's add_missing_levels() and numerical_values(), and
- tree_plot()'s LEfSe cladogram (its rings, wedge radii and label bands,
+ plot_tree()'s LEfSe cladogram (its rings, wedge radii and label bands,
  label codes and point sizes) is ported from lefse_plot_cladogram.py. The
  statistics LEfSe gets from R's kruskal.test(), coin's wilcox_test() and
  MASS's lda() (GPL) are reproduced from their documentation and outputs,
- not their code. tree_plot()'s tree layouts are written from first
+ not their code. plot_tree()'s tree layouts are written from first
  principles. The rest of these files is Copyright 2026 mieco authors,
  under the MIT license above.
 License:
@@ -1360,7 +1360,7 @@ License:
 
 Files: src/decontam.c R/decontam.r
 Copyright: Benjamin Callahan and Nicole Marie Davis
-Comment: decontam(), decontam_not() and frequency_plot() are a C and
+Comment: decontam(), decontam_not() and plot_frequency() are a C and
  R port of isContaminant(), isNotContaminant(), isContaminantFrequency(),
  isContaminantPrevalence() and fish.combine() (R/decontam.R) and of
  plot_frequency()'s fitted lines (R/plotting.R) from decontam 1.32.0

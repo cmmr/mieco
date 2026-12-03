@@ -55,7 +55,7 @@
 
   # A symmetric matrix gives the same result as a dist.
   m <- as.matrix(d)
-  expect_identical(no_display(pcoa(m)), no_display(pcoa(d)))
+  expect_identical(no_mieco(pcoa(m)), no_mieco(pcoa(d)))
   
   # Labels come from row names, else column names.
   rownames(m) <- NULL
@@ -133,13 +133,35 @@
 
   # The shared ordination result format.
   expect_identical(
-    names(attributes(no_display(x))),
+    names(attributes(no_mieco(x))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'correction', 'constant', 'class') )
   expect_identical(attr(x, 'correction'), 'none')
   expect_identical(attr(x, 'constant'), 0)
   expect_identical(attr(x, 'method'), 'pcoa')
-  expect_identical(class(x), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(x), c('mieco', 'matrix', 'array'))
   expect_true(is.matrix(x) && is.numeric(x))
+
+  # `.mieco`, last: made by pcoa() from bray(), titled with both, and drawn
+  # by plot_scatter() alone (no loadings, so no rank plot).
+  expect_identical(names(attributes(x))[length(attributes(x))], '.mieco')
+  expect_true(is_mieco(x, 'ord'))
+  expect_identical(
+    attr(x, '.mieco')[c('fn', 'kind', 'title', 'plots')],
+    list(fn = 'pcoa', kind = 'ord', title = 'Principal Coordinates Analysis of Bray-Curtis Dissimilarity', plots = 'scatter') )
+  expect_identical(vapply(attr(x, '.mieco')$history, function (s) s$fn, ''), c('bray', 'pcoa'))
+  expect_null(attr(x, '.mieco')$history[[2]]$args)
+  expect_identical(attr(x12, '.mieco')$history[[2]]$args, list(n_axes = 12))
+  expect_identical(
+    attr(pcoa(d, correction = 'lingoes', cpus = 1), '.mieco')$history[[2]]$args,
+    list(correction = 'lingoes') )
+  expect_identical(rownames(x), labels(d))
+  # Through dist_ord(): the same result, made by pcoa().
+  expect_identical(dist_ord(d, 'pcoa', cpus = 1), x)
+  # A plain matrix of distances: no title from it, and its names carried.
+  xm <- pcoa(as.matrix(d), cpus = 1)
+  expect_identical(attr(xm, '.mieco')$title, 'Principal Coordinates Analysis')
+  expect_identical(rownames(xm), labels(d))
+  expect_null(attr(xm, '.mieco')$history[[1]]$args)
 
   # Subsetting and data frames give plain objects; print() names the
   # attributes instead of showing them.
@@ -223,7 +245,7 @@
 
   # k larger than n - 1, and integer storage.
   d <- as.dist(matrix(c(0L, 3L, 4L, 3L, 0L, 5L, 4L, 5L, 0L), 3))
-  expect_identical(no_display(pcoa(d, n_axes = 10)), no_display(pcoa(d, n_axes = 2)))
+  expect_identical(no_mieco(pcoa(d, n_axes = 10)), no_mieco(pcoa(d, n_axes = 2)))
   expect_equal(attr(pcoa(d), 'eig'), cmdscale(d, k = 2, eig = TRUE)$eig[1:2])
 
 

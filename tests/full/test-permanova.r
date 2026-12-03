@@ -74,7 +74,7 @@
   obj <- permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 99, cpus = 1)
   res <- obj$table
 
-  expect_identical(class(obj), c('mieco_permanova', 'mieco_test'))
+  expect_identical(class(obj), 'mieco'); expect_identical(attr(obj, '.mieco')$kind, c('permanova', 'test'))
   expect_identical(
     names(obj),
     c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'r2', 'table', 'by', 'pairwise', 'p_adjust', 'permutation') )
@@ -242,9 +242,9 @@
   for (by in c('overall', 'terms', 'margin', 'onedf')) {
     for (v in c('trt', 'ph')) {
       expect_identical(
-        permanova(d, v, meta, by = by, permutations = 19, cpus = 1),
-        permanova(d, data = meta, formula = stats::as.formula(paste('~', v)),
-                  by = by, permutations = 19, cpus = 1),
+        no_mieco(permanova(d, v, meta, by = by, permutations = 19, cpus = 1)),
+        no_mieco(permanova(d, data = meta, formula = stats::as.formula(paste('~', v)),
+                  by = by, permutations = 19, cpus = 1)),
         info = paste(v, by) )
     }
   }
@@ -254,9 +254,9 @@
   gref <- permanova(
     d, data = data.frame(group = meta$trt, row.names = rownames(meta)),
     formula = ~ group, by = 'terms', permutations = 19, cpus = 1 )
-  expect_identical(permanova(d, meta$trt, by = 'terms', permutations = 19, cpus = 1), gref)
+  expect_identical(no_mieco(permanova(d, meta$trt, by = 'terms', permutations = 19, cpus = 1)), no_mieco(gref))
   named <- setNames(meta$trt, rownames(meta))
-  expect_identical(permanova(d, rev(named), by = 'terms', permutations = 19, cpus = 1), gref)
+  expect_identical(no_mieco(permanova(d, rev(named), by = 'terms', permutations = 19, cpus = 1)), no_mieco(gref))
   expect_identical(
     permanova(d, as.character(meta$trt), permutations = 19, cpus = 1)$statistic,
     gref$statistic )
@@ -268,8 +268,8 @@
 
   # With strata, as a column or a vector.
   expect_identical(
-    permanova(d, 'ph', meta, strata = 'block', permutations = 19, cpus = 1),
-    permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 19, cpus = 1) )
+    no_mieco(permanova(d, 'ph', meta, strata = 'block', permutations = 19, cpus = 1)),
+    no_mieco(permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 19, cpus = 1)) )
   expect_identical(
     permanova(d, meta$ph, strata = meta$block, permutations = 19, cpus = 1)$p_value,
     permanova(d, data = meta, formula = ~ ph, strata = 'block', permutations = 19, cpus = 1)$p_value )
@@ -280,7 +280,7 @@
   expect_error(permanova(d), '`groups` is required')
   expect_error(permanova(d, data = NULL, formula = ~ trt), '`data` is required with `formula`')
   expect_error(permanova(d, meta, ~ trt), 'The formula comes before the data')
-  expect_identical(permanova(d, ~ trt, meta), permanova(d, 'trt', meta))
+  expect_identical(no_mieco(permanova(d, ~ trt, meta)), no_mieco(permanova(d, 'trt', meta)))
   expect_error(permanova(d, meta), '`groups` must be a vector')
   expect_error(permanova(d, 'trt'), '`data` is not given')
 
@@ -295,8 +295,8 @@
                paste0('`data` has ', nrow(meta) - 1, ' rows, but `dm` has ', nrow(meta), ' samples.'), fixed = TRUE)
   expect_error(permanova(d, 'nothere', meta), "'nothere' is not one")
   expect_identical(
-    permanova(d, meta$trt, meta, strata = 'block', permutations = 19, cpus = 1),
-    permanova(d, meta$trt, strata = meta$block, permutations = 19, cpus = 1) )
+    no_mieco(permanova(d, meta$trt, meta, strata = 'block', permutations = 19, cpus = 1)),
+    no_mieco(permanova(d, meta$trt, strata = meta$block, permutations = 19, cpus = 1)) )
   expect_error(permanova(d, meta$trt[-1], meta), 'one value per row')
   expect_warning(permanova(d, c(NA, meta$ph[-1])), class = 'mieco_na_dropped')
   expect_error(permanova(d, meta$ph[-1]), 'has 35 values')
@@ -304,8 +304,8 @@
 
   # adonis2()'s style, with the metadata second or named.
   expect_identical(
-    permanova(d ~ trt, meta, permutations = 19, cpus = 1),
-    permanova(d, 'trt', meta, permutations = 19, cpus = 1) )
+    no_mieco(permanova(d ~ trt, meta, permutations = 19, cpus = 1)),
+    no_mieco(permanova(d, 'trt', meta, permutations = 19, cpus = 1)) )
 
 
 
@@ -323,10 +323,10 @@
   expect_identical(permanova(d, data = unnamed, formula = ~ trt + ph, permutations = 19, cpus = 1), ref)
 
   # A symmetric matrix works like a dist.
-  expect_identical(no_display(permanova(as.matrix(d), data = meta, formula = ~ trt + ph, permutations = 19, cpus = 1)), no_display(ref))
+  expect_identical(no_mieco(permanova(as.matrix(d), data = meta, formula = ~ trt + ph, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # A left-hand side is ignored; character columns are factors.
-  expect_identical(permanova(d, data = meta, formula = dm ~ trt + ph, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(permanova(d, data = meta, formula = dm ~ trt + ph, permutations = 19, cpus = 1)), no_mieco(ref))
   chr <- meta
   chr$trt <- as.character(chr$trt)
   expect_equal(
@@ -341,8 +341,8 @@
 
   # All columns with `formula = ~ .`, as in a model formula.
   expect_identical(
-    permanova(d, data = meta[c('trt', 'ph')], formula = ~ ., by = 'terms', permutations = 19, cpus = 1),
-    permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 19, cpus = 1) )
+    no_mieco(permanova(d, data = meta[c('trt', 'ph')], formula = ~ ., by = 'terms', permutations = 19, cpus = 1)),
+    no_mieco(permanova(d, data = meta, formula = ~ trt + ph, by = 'terms', permutations = 19, cpus = 1)) )
 
   expect_error(permanova(d, data = meta[-1, ], formula = ~ trt), "1 sample in `dm` has no row in `data`: 'S01'")
   expect_error(permanova(d, data = meta[-(1:2), ], formula = ~ trt), '2 samples')
@@ -367,7 +367,7 @@
   extra$block[nrow(extra)] <- NA
   sref <- permanova(d, data = meta, formula = ~ ph, permutations = 19, strata = 'block', cpus = 1)
   expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = 'block', cpus = 1), sref)
-  expect_identical(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = extra$block, cpus = 1), sref)
+  expect_identical(no_mieco(permanova(d, data = extra, formula = ~ ph, permutations = 19, strata = extra$block, cpus = 1)), no_mieco(sref))
   expect_warning(permanova(d, data = extra[c(2:36, 1, 37), ], formula = ~ ph, strata = c(NA, extra$block[-1])), class = 'mieco_na_dropped')
   expect_error(permanova(d, data = unnamed[-1, ], formula = ~ trt), 'has 35 rows')
   expect_error(permanova(d, data = meta, formula = ~ nothere), "Not found in `data`: 'nothere'")
@@ -412,8 +412,8 @@
   expect_error(permanova(d, data = meta, formula = ~ trt, permutations = matrix(0:(nd - 1), 1, nd)), 'one permutation of 1 to')
 
   # adonis2()'s style: the distances on the formula's left-hand side.
-  expect_identical(permanova(d ~ trt + ph, meta, permutations = 19, cpus = 1), ref)
-  expect_identical(permanova(d ~ trt + ph, data = meta, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(permanova(d ~ trt + ph, meta, permutations = 19, cpus = 1)), no_mieco(ref))
+  expect_identical(no_mieco(permanova(d ~ trt + ph, data = meta, permutations = 19, cpus = 1)), no_mieco(ref))
   expect_error(permanova(d ~ trt, meta, formula = ~ ph), 'not both')
 
   # Degenerate tables.
@@ -456,8 +456,8 @@
   # A character formula is parsed, not evaluated (R 3.6 evaluated it).
   expect_error(permanova(d, data = meta, formula = c('~ a', '~ b')), '`groups`')
   expect_identical(
-    permanova(d, data = meta, formula = '~ trt + ph', permutations = 19, cpus = 1),
-    permanova(d, data = meta,  formula = ~ trt + ph,  permutations = 19, cpus = 1) )
+    no_mieco(permanova(d, data = meta, formula = '~ trt + ph', permutations = 19, cpus = 1)),
+    no_mieco(permanova(d, data = meta,  formula = ~ trt + ph,  permutations = 19, cpus = 1)) )
 
 
 
@@ -466,5 +466,30 @@
   mneg <- as.matrix(stats::dist(1:6))
   mneg[1, 2] <- mneg[2, 1] <- -1
   expect_error(permanova(mneg, rep(c('a', 'b', 'c'), 2), permutations = 9), 'negative distances')
+
+
+  # The result as mieco records it. ====
+
+  r9  <- permanova(d, 'trt', meta, by = 'terms', permutations = 9, cpus = 1)
+  inf <- attr(r9, '.mieco')
+  expect_identical(class(r9), 'mieco')
+  expect_identical(inf$fn, 'permanova')
+  expect_identical(inf$kind, c('permanova', 'test'))
+  expect_identical(inf$plots, 'null')
+  expect_identical(inf$history[-length(inf$history)], attr(d, '.mieco')$history)
+  last <- inf$history[[length(inf$history)]]
+  expect_identical(last$fn, 'permanova')
+  expect_identical(last$args, list(formula = 'trt', by = 'terms', permutations = 9))  # as given
+  expect_identical(last$omitted, 'data')
+
+  # No permutations: nothing to plot.
+  r0 <- permanova(d, 'trt', meta, permutations = 0, cpus = 1)
+  expect_null(attr(r0, '.mieco')$plots)
+  grDevices::pdf(NULL)
+  expect_identical(plot(r9), r9)
+  expect_identical(plot_null(r9, main = 'F'), r9)
+  expect_error(plot(r0), 'no plot')
+  expect_error(plot_null(r0), 'cannot draw')
+  grDevices::dev.off()
 
 #})

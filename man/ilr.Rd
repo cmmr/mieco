@@ -66,6 +66,10 @@ of more than 1000 features, whose matrix would take more than 8 MB,
 it is the string \code{'helmert'} instead.
 \item \code{pseudocount}: the pseudocount used (\code{0} for none).
 }
+
+Its class is \code{c("mieco", "matrix", "array")} (it prints as a plain
+matrix), and \code{attr(x, ".mieco")$norm} records \code{"ilr"} after what
+\code{counts} recorded: see \link{mieco_norm}.
 }
 \description{
 Coordinates of each sample in an orthonormal basis of the Aitchison

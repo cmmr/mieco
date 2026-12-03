@@ -3,7 +3,7 @@
 
 
 # A tree of clades from a taxonomy table, for lefse(taxonomy =) and
-# tree_plot(). mieco doesn't parse taxonomy: it takes the table a caller
+# plot_tree(). mieco doesn't parse taxonomy: it takes the table a caller
 # already has (phyloseq's tax_table(), rbiom's taxonomy, any matrix or data
 # frame with one column per rank, highest rank first), or lineage strings
 # split on ";" and nothing else.

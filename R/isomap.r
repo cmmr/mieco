@@ -252,6 +252,7 @@
 #'     str(ord)
 #'
 isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_cpus()) {
+  mieco_begin('isomap')
 
   validate_cpus()
   k <- ord_k(n_axes)

@@ -210,8 +210,15 @@ expect_identical(A(r, 'prevalence'), 0.5)
 expect_identical(A(r, 'norm'), 'percent')
 expect_identical(r$core, r$n_present >= 13)
 expect_identical(A(r, 'method'), 'core_features')
-expect_identical(A(r, 'display')$title, 'Core features')
-expect_identical(class(r), c('mieco_core_features', 'mieco_features', 'data.frame'))
+expect_identical(A(r, '.mieco')$title, 'Core features')
+expect_identical(class(r), c('mieco', 'data.frame'))
+expect_identical(A(r, '.mieco')$kind, c('core_features', 'features'))
+expect_identical(A(r, '.mieco')$fn, 'core_features')
+expect_identical(A(r, '.mieco')$plots, c('detection', 'curve', 'scatter'))
+expect_identical(A(r, '.mieco')$norm, 'percent')
+expect_identical(A(core_features(x, rep(c('a', 'b'), length.out = nrow(x))), '.mieco')$plots, c('groups', 'detection', 'curve', 'scatter'))
+expect_null(A(core_features(x, norm = 'none'), '.mieco')$norm)
+expect_identical(A(core_features(x, prevalence = 0.25), '.mieco')$history[[1]]$args, list(prevalence = 0.25))
 expect_identical(names(r), c('feature', 'n_present', 'prevalence', 'mean_abundance', 'median_abundance', 'core'))
 # The default grid: 0, then 19 values log-spaced from 0.001 to the
 # largest relative abundance.
@@ -228,8 +235,8 @@ expect_identical(rp$feature, r5$feature)
 expect_identical(rp$n_present, r5$n_present)
 expect_equal(rp$mean_abundance, r5$mean_abundance, tolerance = 1e-14)
 # Prefixes and case of `norm`.
-expect_identical(core_features(x, norm = 'NONE'), rn)
-expect_identical(core_features(x, norm = 'perc'), r)
+expect_identical(no_mieco(core_features(x, norm = 'NONE')), no_mieco(rn))
+expect_identical(no_mieco(core_features(x, norm = 'perc')), no_mieco(r))
 
 
 #--------------------------------------------------
@@ -279,7 +286,7 @@ for (cpus in c(2L, 4L))
 kref <- fp(big, 1L, 1L, rep(0:2, 100), 3L, c(0, 0.01, 0.1), PROBS, 1L)
 for (cpus in c(2L, 4L))
   expect_identical(fp(big, 1L, 1L, rep(0:2, 100), 3L, c(0, 0.01, 0.1), PROBS, cpus), kref, info = cpus)
-expect_identical(core_features(t(big), bg, detection = 0.01, margin = 2L, cpus = 2L), ref)
+expect_identical(no_mieco(core_features(t(big), bg, detection = 0.01, margin = 2L, cpus = 2L)), no_mieco(ref))
 expect_identical(fp(t(big), 2L, 1L, rep(0:2, 100), 3L, c(0, 0.01, 0.1), PROBS, 2L), kref)
 
 if (requireNamespace('Matrix', quietly = TRUE)) {
@@ -288,7 +295,7 @@ if (requireNamespace('Matrix', quietly = TRUE)) {
       methods::as(Matrix::Matrix(big, sparse = TRUE), 'TsparseMatrix'),
       Matrix::t(Matrix::Matrix(big, sparse = TRUE)) )) {
     mg <- if (nrow(sp) == 300) 1L else 2L
-    expect_identical(core_features(sp, bg, detection = 0.01, margin = mg, cpus = 2L), ref, info = class(sp)[[1]])
+    expect_identical(no_mieco(core_features(sp, bg, detection = 0.01, margin = mg, cpus = 2L)), no_mieco(ref), info = class(sp)[[1]])
     expect_identical(fp(sp, mg, 1L, rep(0:2, 100), 3L, c(0, 0.01, 0.1), PROBS, 2L), kref, info = class(sp)[[1]])
   }
 }
@@ -325,7 +332,7 @@ expect_equal(cab$nose[[1]], 1, tolerance = 1e-15)
 expect_identical(names(A(r, 'core_sizes')), levels(r$group))
 # The same groups given as a vector, by name, in another order.
 v <- stats::setNames(meta$site, rownames(meta))
-expect_identical(core_features(x, rev(v)), r)
+expect_identical(no_mieco(core_features(x, rev(v))), no_mieco(r))
 ca <- core_abundance(x, 'site', meta)
 expect_identical(names(ca), rownames(x)[!is.na(meta$site)])
 expect_warning(core_abundance(x, 'site', meta), class = 'mieco_na_dropped')
@@ -435,14 +442,14 @@ out <- capture.output(print(core_features(x, 'site', meta, prevalence = 0.25, no
 expect_true(any(grepl('Core features in at least 25% of samples above 2:', out, fixed = TRUE)))
 expect_true(any(grepl('  nose: [0-9]+ of [0-9]+ \\(1 sample\\)', out)))
 expect_true(any(grepl('  gut: [0-9]+ of [0-9]+ \\(10 samples\\)', out)))
-attr(r, 'display') <- list(title = 'My core')
+attr(r, '.mieco')$title <- 'My core'
 expect_true(any(grepl('My core: ', capture.output(print(r)), fixed = TRUE)))
 # Without its attributes: the title alone.
 expect_identical(mieco:::core_features_label(r[1:3, ]), 'My core: 1 of 3 features in at least 50% of samples above 1%')
 r0 <- r
 attr(r0, 'prevalence') <- NULL
 expect_identical(mieco:::core_features_label(r0), 'My core')
-attr(r0, 'display') <- NULL
+attr(r0, '.mieco') <- NULL
 expect_identical(mieco:::core_features_label(r0), 'Core features')
 expect_identical(mieco:::core_pct(0.125), '12.5%')
 expect_identical(mieco:::core_det(0, 'percent'), '0')
@@ -471,26 +478,26 @@ titles <- function (x, ...) {
 r  <- core_features(x, detection = 0.01)
 rg <- core_features(x, 'site', meta)
 expect_true('Core features' %in% titles(r))
-expect_true('Core features' %in% titles(r, 'size'))
-expect_true('Core features' %in% titles(r, 'abundance'))
+expect_true('Core features' %in% titles(r, 'curve'))
+expect_true('Core features' %in% titles(r, 'scatter'))
 expect_true('Core features' %in% titles(rg))
 expect_true('Core features' %in% titles(rg, 'detection', group = 'oral'))
 expect_true('Core features' %in% titles(rg, 'detection', group = 2))
-expect_true('Core features' %in% titles(rg, 'size'))
-expect_true('Core features' %in% titles(rg, 'abundance'))
-expect_true(any(grepl('4 samples left out', titles(rg, 'abundance'))))
-expect_true(any(grepl('1 sample left out', titles(suppressWarnings(core_features(xz1)), 'abundance'))))
+expect_true('Core features' %in% titles(rg, 'curve'))
+expect_true('Core features' %in% titles(rg, 'scatter'))
+expect_true(any(grepl('4 samples left out', titles(rg, 'scatter'))))
+expect_true(any(grepl('1 sample left out', titles(suppressWarnings(core_features(xz1)), 'scatter'))))
 expect_true(any(grepl('group oral', titles(rg, 'detection', group = 'oral'))))
 expect_true(any(grepl('core \\(bold\\): at least 50% above 1%', titles(r))))
 expect_identical(sum(colnames(mieco::ex_counts) %in% titles(core_features(mieco::ex_counts), n_features = 2)), 2L)
 expect_true('x' %in% titles(r, main = 'x'))
 expect_true('Detection limit' %in% titles(rn))
-expect_true('Above 0' %in% titles(rg, 'size'))
-expect_true(any(grepl('above 1%', titles(r, 'size'))))
+expect_true('Above 0' %in% titles(rg, 'curve'))
+expect_true(any(grepl('above 1%', titles(r, 'curve'))))
 expect_true(any(grepl('Core \\(dots\\)', titles(rg))))
-expect_true(length(titles(core_features(x, detections = 0.5), 'size')) > 0)
+expect_true(length(titles(core_features(x, detections = 0.5), 'curve')) > 0)
 expect_true(length(titles(r, col = grDevices::gray.colors(10))) > 0)
-attr(r, 'display') <- list(title = 'My core')
+attr(r, '.mieco')$title <- 'My core'
 expect_true('My core' %in% titles(r))
 
 # Statistics in the subtitle, notes in the caption (grey): the texts the
@@ -517,14 +524,20 @@ heads <- function (x, ...) {
 h <- heads(rg, 'detection', group = 'oral')
 expect_true(any(grepl('^[0-9]+ samples; group oral; .*core [(]bold[)]: at least', h$caption)))
 expect_true(any(grepl('^Core [(]dots[)]: at least', heads(rg)$caption)))
-expect_true(any(grepl('4 samples left out', heads(rg, 'abundance')$caption)))
-expect_true(any(grepl('4 samples left out', heads(rg, 'size')$caption)))
+expect_true(any(grepl('4 samples left out', heads(rg, 'scatter')$caption)))
+expect_true(any(grepl('4 samples left out', heads(rg, 'curve')$caption)))
 expect_true('Mine' %in% heads(rg, caption = 'Mine')$caption)
 
 grDevices::pdf(NULL)
 expect_error(plot(r[1:3, ]), 'lost the attributes')
-expect_error(plot(r, 'groups'), 'only for a result made with `groups`')
-expect_error(plot(r, 'bars'), '`type` must be')
+expect_error(plot_groups(r), 'cannot draw')
+expect_error(mieco:::plot_mieco_core_features(r, 'groups'), 'only for a result made with `groups`')
+expect_identical(plot_groups(rg), rg)
+expect_identical(plot_detection(rg, group = 'oral'), rg)
+expect_identical(plot_curve(r), r)
+expect_identical(plot_scatter(r), r)
+expect_error(plot(r, 'bars'))
+expect_error(mieco:::plot_mieco_core_features(r, 'bars'), "'arg' should be one of")
 expect_error(plot(r, group = 'a'), 'only for a result made with `groups`')
 expect_error(plot(rg, group = 'mouth'), '`group` must name one group')
 expect_error(plot(rg, group = 1:2), '`group` must name one group')

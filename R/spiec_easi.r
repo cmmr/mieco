@@ -81,8 +81,9 @@
 #'        weights are clustered as the dissimilarities \eqn{1 - w}.
 #'
 #' @return A `dist` object **over the features** (the packed lower
-#'   triangle, as [sparcc()] returns), labelled with the feature names, of
-#'   class `c("mieco_dist", "dist")`. It holds the edge weights of the
+#'   triangle, as [sparcc()] returns), labelled with the feature names, a
+#'   mieco result of kind `dist` (see [mieco]), titled by the method (such
+#'   as `"SPIEC-EASI (neighbourhood selection)"`). It holds the edge weights of the
 #'   selected network, and 0 for pairs with no edge: for
 #'   `spiec_easi_glasso()`, the partial correlations
 #'   \eqn{-\Theta_{ij} / \sqrt{\Theta_{ii} \Theta_{jj}}} of the estimated
@@ -105,15 +106,13 @@
 #'     selected \eqn{\lambda}, **parallel to the triangle** (same length and
 #'     order: `stability[k]` belongs to `x[k]`), from 0 to 1. Kurtz et al.
 #'     use it to rank the edges.
-#'   * `display`: the title for plots and printing, and the `clust` it was
-#'     made with (see [mieco_display]).
 #'   * `order`: with `clust`, each feature's position in the input.
 #'
 #'   The weights are a **similarity** in a `dist` container whose zeros mean
 #'   "no edge": [assoc_network()] makes a network of the non-zero entries
 #'   by default, and [assoc_pairs()] lists them. `plot(x)` draws them as a
-#'   heatmap, and `plot(x, type = "stability")` the StARS path (see
-#'   [plot.mieco_dist()]). They must not be given as `dm` to an
+#'   heatmap ([plot_heatmap()]), and [plot_curve()] the StARS path (see
+#'   [dist_plots]). They must not be given as `dm` to an
 #'   ordination or test.
 #'
 #' @details
@@ -264,7 +263,7 @@
 #'
 #' @seealso [assoc_network()], the network of the selected edges;
 #'   [assoc_pairs()]; [sparcc()], correlations rather than conditional
-#'   dependence; [feature_assoc()]; [plot.mieco_dist()].
+#'   dependence; [feature_assoc()]; [dist_plots].
 #'
 #' @export
 #' @examples
@@ -287,7 +286,7 @@
 #'     assoc_network(net)
 #'
 #'     # The StARS path
-#'     plot(net, type = 'stability')
+#'     plot(net, type = 'curve')
 #'
 #'     net <- spiec_easi_glasso(counts, cpus = 1)
 #'     plot(net)
@@ -298,6 +297,7 @@ spiec_easi_mb <- function (
     n_subsamples = 20L, subsample_size = NULL,
     max_instability = 0.05, max_iters = 100L, tol = 1e-6,
     clust = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('spiec_easi_mb')
 
   spiec_easi_run(environment(), 'spiec_easi_mb')
 }
@@ -311,6 +311,7 @@ spiec_easi_glasso <- function (
     n_subsamples = 20L, subsample_size = NULL,
     max_instability = 0.05, max_iters = 100L, tol = 1e-6,
     clust = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('spiec_easi_glasso')
 
   spiec_easi_run(environment(), 'spiec_easi_glasso')
 }
@@ -502,7 +503,7 @@ spiec_easi_run <- function (
     Labels = info$features,
     Diag   = FALSE,
     Upper  = FALSE,
-    class  = c('mieco_dist', 'dist') )
+    class  = c('mieco', 'dist'), .mieco = mieco_stamp('dist', plots = c('heatmap', 'curve')) )
   attr(r, 'method')          <- method
   attr(r, 'n_samples')       <- n
   attr(r, 'lambda_selected') <- lambda[k]
@@ -510,7 +511,7 @@ spiec_easi_run <- function (
   attr(r, 'lambda')          <- lambda
   attr(r, 'instability')     <- inst$monotone
   attr(r, 'stability')       <- st$counts[, k] / B
-  r <- set_display(r, title = FEATURE_ASSOCS$name[match(method, FEATURE_ASSOCS$id)])
+  r <- set_mieco(r, title = FEATURE_ASSOCS$name[match(method, FEATURE_ASSOCS$id)])
 
 
   #--------------------------------------------------------
@@ -598,7 +599,7 @@ spiec_easi_fail <- function (lambda) {
 
 
 #------------------------------------------------------------------------------
-# plot(type = 'stability')
+# plot(type = 'curve'): the StARS path
 #------------------------------------------------------------------------------
 
 # The StARS path of a spiec_easi_*() result: instability against lambda,
@@ -611,12 +612,12 @@ spiec_easi_plot_stability <- function (x, args) {
   cap  <- attr(x, 'max_instability', exact = TRUE)
   if (is.null(lam) || is.null(inst) || is.null(sel) || is.null(cap))
     stop_input(
-      '`type = "stability"` needs the StARS path of a spiec_easi_mb() or ',
-      'spiec_easi_glasso() result.', arg = 'type' )
+      'plot_curve() needs the StARS path of a spiec_easi_mb() or ',
+      'spiec_easi_glasso() result.', arg = 'x' )
   if (any(lam <= 0))
-    stop_input('`type = "stability"` needs positive lambdas (a log scale).', arg = 'type')
+    stop_input('plot_curve() needs positive lambdas (a log scale).', arg = 'x')
 
-  main <- display_title(x)
+  main <- mieco_title(x)
   if (is.null(main)) main <- 'SPIEC-EASI'
   ll <- log(lam)
 

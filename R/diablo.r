@@ -69,7 +69,57 @@
 #' @param cpus  How many threads to use. Results are the same for any
 #'        number.
 #'
-#' @return A list of class `mieco_diablo`:
+#' @section Predictions:
+#' `predict(object, counts, margin = 1L, n_axes = NULL, prediction =
+#' 'max', vote = 'weighted', type = 'class', cpus = n_cpus())` places new
+#' samples on each block's components of the fit, assigns them to a group
+#' in each block by one of `mixOmics`' prediction distances, and combines
+#' the blocks' groups by a (weighted) vote (see [predict.mieco()]):
+#'
+#' * `counts`: the new samples: a named list of tables, a subset of the
+#'   fit's blocks (matched by name), each with the fit's features (matched
+#'   by name; extra features are ignored, missing ones taken as 0 with a
+#'   warning). Blocks of the fit that are missing are left out of the vote,
+#'   with a warning.
+#' * `margin`: the margin containing samples in each table: one value, or
+#'   one per block. Default: `1`.
+#' * `n_axes`: how many of the fit's components to use. Default: all.
+#' * `prediction`: how each block assigns a group (`mixOmics`' `dist`):
+#'   `"max"` (the largest predicted dummy variable), `"centroids"` (the
+#'   nearest group centroid of the block's components) or `"mahalanobis"`
+#'   (the nearest in Mahalanobis distance), as for [splsda()] (see its
+#'   **Predictions**). Default: `"max"`.
+#' * `vote`: how the blocks' groups are combined: `"weighted"` (each
+#'   block's vote weighted by its `block_weights`, averaged over all the
+#'   fit's components; `mixOmics`' `WeightedVote`) or `"majority"`
+#'   (`MajorityVote`). Default: `"weighted"`.
+#' * `type`: what to return: `"class"` (the voted group), `"blocks"` (each
+#'   block's group: a data frame with one factor column per block),
+#'   `"scores"` (a list of each block's components) or `"dummy"` (a list of
+#'   each block's predicted dummy matrix). Default: `"class"`.
+#' * `cpus`: how many threads to use for normalizing `counts`.
+#'
+#' For `type = "class"`, it returns a factor with the fit's groups as
+#' levels, named by sample; `NA` where the majority vote is tied (or a
+#' block's Mahalanobis distances tie). Otherwise as `type` describes.
+#'
+#' Each block predicts on its own, exactly as an [splsda()] fit of that
+#' block would (its own components, Y loadings and centroids). The majority
+#' vote takes the group that most blocks predict, or `NA` when two or more
+#' groups tie for most. The weighted vote sums each group's block weights
+#' and takes the largest; a tie goes to the group whose label sorts last
+#' (as `mixOmics`'s does; sorted by bytes, as in the C locale), so it is
+#' never `NA` unless every block is. A block whose Mahalanobis distances tie
+#' exactly gives `NA` and doesn't vote (`mixOmics` labels it `"a/b"`, a label
+#' of its own in the majority vote).
+#'
+#' New samples are normalized as the fit's were (`norm`, `pseudocount`),
+#' then centred and scaled by the fit's feature means and standard
+#' deviations. Only normalizations that treat each sample on its own can be
+#' used (see [splsda()]).
+#'
+#' @return A list, a mieco result of kinds `diablo` and `model` (see
+#'   [mieco] and [mieco_kinds]):
 #'
 #'   * `scores`: a named list with one ordination per block (see
 #'     "Ordination result" below), columns `"DIABLO1"`, `"DIABLO2"`, etc.:
@@ -90,13 +140,17 @@
 #'   * `block_weights`: a matrix with one row per block and one column per
 #'     component: the correlation of each block's component with the
 #'     groups' (`mixOmics`' `weights`). Their means over the components
-#'     weight the blocks' votes in [predict()][predict.mieco_diablo].
+#'     weight the blocks' votes in `predict()` (see **Predictions**).
 #'   * `correlation`: an array, blocks \eqn{\times} blocks \eqn{\times}
 #'     components, of the correlations between the blocks' components.
 #'   * `n_iters`: the iterations run for each component.
 #'
-#'   The list's attributes are `method` (`"diablo"`) and `display` (its
-#'   title).
+#'   The list's attribute `method` is `"diablo"`, and its title is "DIABLO
+#'   (Block Sparse PLS-DA)". `plot()` draws each block's samples
+#'   ([plot_scatter()]); [plot_diablo()], [plot_variables()],
+#'   [plot_bar()] (the weights) and [plot_circos()] are also available (see
+#'   [diablo_plots]). `as.data.frame()` gives the selected features: a data
+#'   frame with `block`, `component`, `feature` and `weight`.
 #'
 #' @details
 #'
@@ -141,8 +195,8 @@
 #' Supervised components separate the groups whether or not the groups
 #' differ, so judge the model by cross-validation: [diablo_tune()] chooses
 #' `n_features` and `n_axes` and estimates how well the model classifies
-#' new samples, and [predict()][predict.mieco_diablo] classifies new
-#' ones.
+#' new samples, and `predict()` classifies new ones (see
+#' **Predictions**).
 #'
 #' **Matching mixOmics**
 #'
@@ -208,8 +262,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
-#' @seealso [diablo_tune()], [predict.mieco_diablo()],
-#'   [plot.mieco_diablo()], [splsda()], [plsda()]
+#' @seealso [diablo_tune()], [predict.mieco()], [diablo_plots],
+#'   [splsda()], [plsda()]
 #'
 #' @export
 #' @examples
@@ -231,10 +285,20 @@
 #'     res$scores$micro
 #'     plot(res)
 #'     plot(res, type = 'diablo')
+#'     as.data.frame(res)
+#'
+#'     # Classify new samples.
+#'     train <- c(1:15, 21:35)
+#'     fit   <- diablo(list(micro = micro[train, ], metab = metab[train, ]),
+#'                     grp[train], n_features = 5)
+#'     predict(fit, list(micro = micro[-train, ], metab = metab[-train, ]))
+#'     predict(fit, list(micro = micro[-train, ], metab = metab[-train, ]),
+#'             type = 'blocks', prediction = 'centroids')
 diablo <- function (
     counts, groups, data = NULL, n_features = NULL, design = 0.1,
     margin = 1L, norm = 'none', pseudocount = NULL, scale = TRUE,
     n_axes = 2L, max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
+  mieco_begin('diablo')
 
   if (missing(groups)) groups <- NULL
   validate_cpus()
@@ -304,6 +368,12 @@ diablo <- function (
   dimnames(u)             <- list(bl$samples, axes)
   names(res$n_iters)      <- axes
 
+  # The plots this fit can draw: none without components; the blocks
+  # against each other needs two blocks, the correlation circle two
+  # components.
+  plots <- if (kk > 0)
+    c('scatter', if (Q > 1) 'diablo', if (kk > 1) 'variables', 'bar', 'circos')
+
   out <- structure(
     list(
       scores        = scores,
@@ -314,8 +384,11 @@ diablo <- function (
       correlation   = cr,
       n_iters       = res$n_iters ),
     method = 'diablo',
-    class  = c('mieco_diablo', 'mieco_model') )
-  set_display(out, title = 'DIABLO (Block Sparse PLS-DA)')
+    class  = 'mieco',
+    .mieco = mieco_stamp(
+      c('diablo', 'model'), plots = if (is.null(plots)) character(0) else plots,
+      norm = diablo_norm_id(bl$norms) ) )
+  set_mieco(out, title = 'DIABLO (Block Sparse PLS-DA)')
 }
 
 
@@ -399,8 +472,9 @@ diablo_block_result <- function (r, b, name, grp, ys, n, axes, samples) {
     center      = center,
     scale       = sdv,
     norm        = NORM_NAMES[[b$norm + 1L]],
-    pseudocount = b$pseudocount )
-  set_display(out, title = paste0('DIABLO: ', name))
+    pseudocount = b$pseudocount,
+    stamp_norm  = NORM_NAMES[[b$norm + 1L]] )
+  set_mieco(out, title = paste0('DIABLO: ', name))
 }
 
 # Correlations of each column of `x` with `y` (0 where either is constant).
@@ -591,93 +665,8 @@ diablo_n_features <- function (x, bn, p) {
 
 
 
-#' Predict the Groups of New Samples from a DIABLO Model
-#'
-#' Places new samples on each block's components of a [diablo()] fit,
-#' assigns them to a group in each block by one of `mixOmics`' prediction
-#' distances, and combines the blocks' groups by a (weighted) vote.
-#'
-#' @param object  A [diablo()] result.
-#'
-#' @param counts  The new samples: a named list of tables, a subset of the
-#'        fit's blocks (matched by name), each with the fit's features
-#'        (matched by name; extra features are ignored, missing ones taken
-#'        as 0 with a warning). Blocks of the fit that are missing are left
-#'        out of the vote, with a warning.
-#'
-#' @param margin  The margin containing samples in each table: one value,
-#'        or one per block. Default: `1`.
-#'
-#' @param n_axes  How many of the fit's components to use. Default: all.
-#'
-#' @param prediction  How each block assigns a group (`mixOmics`' `dist`):
-#'        `"max"` (the largest predicted dummy variable), `"centroids"` (the
-#'        nearest group centroid of the block's components) or
-#'        `"mahalanobis"` (the nearest in Mahalanobis distance), as
-#'        [predict()][predict.mieco_splsda] for [splsda()]. Default:
-#'        `"max"`.
-#'
-#' @param vote  How the blocks' groups are combined: `"weighted"` (each
-#'        block's vote weighted by its `block_weights`, averaged over all the
-#'        fit's components; `mixOmics`' `WeightedVote`) or `"majority"`
-#'        (`MajorityVote`). Default: `"weighted"`.
-#'
-#' @param type  What to return: `"class"` (the voted group), `"blocks"`
-#'        (each block's group: a data frame with one factor column per
-#'        block), `"scores"` (a list of each block's components) or
-#'        `"dummy"` (a list of each block's predicted dummy matrix).
-#'        Default: `"class"`.
-#'
-#' @param cpus  How many threads to use for normalizing `counts`.
-#'
-#' @param ...   Not used.
-#'
-#' @return For `type = "class"`, a factor with the fit's groups as levels,
-#'   named by sample; `NA` where the majority vote is tied (or a block's
-#'   Mahalanobis distances tie). Otherwise as `type` describes.
-#'
-#' @details
-#' Each block predicts on its own, exactly as an [splsda()] fit of that
-#' block would (its own components, Y loadings and centroids). The majority
-#' vote takes the group that most blocks predict, or `NA` when two or more
-#' groups tie for most. The weighted vote sums each group's block weights
-#' and takes the largest; a tie goes to the group whose label sorts last
-#' (as `mixOmics`'s does; sorted by bytes, as in the C locale), so it is
-#' never `NA` unless every block is. A block whose Mahalanobis distances tie
-#' exactly gives `NA` and doesn't vote (`mixOmics` labels it `"a/b"`, a label
-#' of its own in the majority vote).
-#'
-#' New samples are normalized as the fit's were (`norm`, `pseudocount`),
-#' then centred and scaled by the fit's feature means and standard
-#' deviations. Only normalizations that treat each sample on its own can be
-#' used (see [predict()][predict.mieco_splsda]).
-#'
-#' @references
-#' Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
-#' R package for 'omics feature selection and multiple data integration.
-#' *PLoS Computational Biology*, 13(11), e1005752.
-#' \doi{10.1371/journal.pcbi.1005752}
-#'
-#' @seealso [diablo()], [diablo_tune()]
-#'
-#' @export
-#' @examples
-#'     set.seed(1)
-#'     grp   <- rep(c('a', 'b'), each = 20)
-#'     micro <- matrix(rpois(40 * 30, 5), 40, 30,
-#'                     dimnames = list(paste0('s', 1:40), paste0('taxon', 1:30)))
-#'     micro[grp == 'b', 1:3] <- micro[grp == 'b', 1:3] + 10
-#'     metab <- matrix(rnorm(40 * 20), 40, 20,
-#'                     dimnames = list(paste0('s', 1:40), paste0('m', 1:20)))
-#'     metab[grp == 'b', 1:2] <- metab[grp == 'b', 1:2] + 2
-#'     train <- c(1:15, 21:35)
-#'
-#'     res <- diablo(list(micro = micro[train, ], metab = metab[train, ]),
-#'                   grp[train], n_features = 5)
-#'     predict(res, list(micro = micro[-train, ], metab = metab[-train, ]))
-#'     predict(res, list(micro = micro[-train, ], metab = metab[-train, ]),
-#'             type = 'blocks', prediction = 'centroids')
-predict.mieco_diablo <- function (
+# predict() of a diablo() result (see ?diablo, "Predictions").
+predict_mieco_diablo <- function (
     object, counts, margin = 1L, n_axes = NULL, prediction = 'max',
     vote = 'weighted', type = 'class', cpus = n_cpus(), ... ) {
 
@@ -687,7 +676,7 @@ predict.mieco_diablo <- function (
   type       <- splsda_match(type, 'type', c('class', 'blocks', 'scores', 'dummy'))
   validate_cpus()
 
-  if (!inherits(object, 'mieco_diablo') || !is.list(object$scores))
+  if (!is_mieco(object, 'diablo') || !is.list(object$scores))
     stop_input('`object` must be a diablo() result.', arg = 'object')
   bn <- names(object$scores)
   if (!is.list(counts) || is.data.frame(counts) || is.null(names(counts)))
@@ -886,8 +875,8 @@ diablo_vote <- function (cls, w, vote, lev) {
 #'        length of `n_features`' per-component lists.
 #'
 #' @param prediction  How each block assigns a held-out sample to a group:
-#'        `"max"`, `"centroids"` or `"mahalanobis"`, as for
-#'        [predict()][predict.mieco_diablo]. Default: `"max"` (`mixOmics`'
+#'        `"max"`, `"centroids"` or `"mahalanobis"`, as for `predict()`
+#'        of a [diablo()] result. Default: `"max"` (`mixOmics`'
 #'        default).
 #'
 #' @param vote  How the blocks' groups are combined: `"weighted"` (the
@@ -897,7 +886,7 @@ diablo_vote <- function (cls, w, vote, lev) {
 #'        (the mean of the groups' error rates; the default), or
 #'        `"overall"`, the proportion of samples misclassified.
 #'
-#' @return A list of class `mieco_diablo_tune`:
+#' @return A list, a mieco result of kind `diablo_tune` (see [mieco]):
 #'
 #'   * `error`: a data frame with one row per component and combination
 #'     tried: `component`, one column per block (its number of features),
@@ -922,6 +911,13 @@ diablo_vote <- function (cls, w, vote, lev) {
 #'
 #'   Attributes `method` (`"diablo_tune"`), `prediction`, `vote`, `measure`
 #'   and `alpha`.
+#'
+#' @section Plots:
+#' `plot()` of the result draws [plot_curve()]: the mean cross-validated
+#' error of each combination of the blocks' numbers of features, one line
+#' per component, with bars of one standard deviation over repeats, and
+#' the chosen combination marked. Arguments after `x` (`...`) go to
+#' [graphics::plot.default()], such as `main`.
 #'
 #' @details
 #' For component \eqn{h}, with the numbers of features already chosen for
@@ -971,7 +967,7 @@ diablo_vote <- function (cls, w, vote, lev) {
 #' identifying key molecular drivers from multi-omics assays.
 #' *Bioinformatics*, 35, 3055–3062. \doi{10.1093/bioinformatics/bty1054}
 #'
-#' @seealso [diablo()], [predict.mieco_diablo()], [splsda_tune()]
+#' @seealso [diablo()], [predict.mieco()], [splsda_tune()], [mieco_plots]
 #'
 #' @export
 #' @examples
@@ -996,6 +992,7 @@ diablo_tune <- function (
     n_axes = 2L, prediction = 'max', vote = 'weighted', measure = 'ber',
     n_folds = 5L, folds = NULL, n_repeats = 10L, alpha = 0.01,
     max_iters = 500L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('diablo_tune')
 
   if (missing(groups)) groups <- NULL
   validate_cpus()
@@ -1130,7 +1127,7 @@ diablo_tune <- function (
     vote       = vote,
     measure    = measure,
     alpha      = alpha,
-    class      = 'mieco_diablo_tune' )
+    class      = 'mieco', .mieco = mieco_stamp('diablo_tune', norm = diablo_norm_id(bl$norms)) )
 }
 
 
@@ -1230,9 +1227,16 @@ diablo_performance <- function (fits, best, n, R, grp, lev, h, measure, bn) {
 # print(), as.data.frame() and plot() of diablo()
 #------------------------------------------------------------------------------
 
-#' @rdname plot.mieco_diablo
-#' @export
-print.mieco_diablo <- function (x, ...) {
+# The normalization that every block had (an id such as "clr"), for the
+# result's `.mieco` norm; NULL when the blocks differ or had none.
+diablo_norm_id <- function (codes) {
+  codes <- unique(as.integer(codes))
+  if (length(codes) == 1 && !is.na(codes) && codes != 0L) NORM_NAMES[[codes + 1L]]
+}
+
+
+# print() of a diablo() result.
+print_mieco_diablo <- function (x, ...) {
 
   sc <- x$scores
   Q  <- length(sc)
@@ -1242,7 +1246,7 @@ print.mieco_diablo <- function (x, ...) {
 
   cat(sprintf(
     '%s: %d block%s, %d samples, %d groups, %d component%s\n',
-    display_title(x), Q, if (Q == 1) '' else 's', n, nlevels(g), k,
+    mieco_title(x), Q, if (Q == 1) '' else 's', n, nlevels(g), k,
     if (k == 1) '' else 's' ))
 
   tab <- data.frame(
@@ -1266,10 +1270,9 @@ print.mieco_diablo <- function (x, ...) {
 }
 
 
-#' @rdname plot.mieco_diablo
-#' @param row.names,optional  Not used.
-#' @export
-as.data.frame.mieco_diablo <- function (x, row.names = NULL, optional = FALSE, ...) {
+# as.data.frame() of a diablo() result: its selected features, a row per
+# block, component and feature.
+as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, ...) {
   rows <- lapply(names(x$scores), function (b) {
     s <- x$scores[[b]]
     w <- attr(s, 'weights')
@@ -1290,67 +1293,61 @@ as.data.frame.mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 }
 
 
-#' Plot a DIABLO Model
+#' Plots of a DIABLO Model
 #'
-#' Plots of a [diablo()] fit: each block's samples, the blocks' components
-#' against each other, the selected features' correlations, their weights,
-#' and a circos plot of the links between blocks.
+#' `plot()` of a [diablo()] result draws [plot_scatter()], each block's
+#' samples; [plot_diablo()] (with two or more blocks), [plot_variables()]
+#' (with two or more components), [plot_bar()] (the weights) and
+#' [plot_circos()] are also available:
 #'
-#' @param x  A [diablo()] result.
+#' * [plot_scatter()]: each block's samples on two components, coloured by
+#'   group, one panel per block (each block's ordination drawn as in
+#'   [ord_plots]; `mixOmics::plotIndiv()`).
+#' * [plot_diablo()]: the blocks' components on component `axis` against
+#'   each other, coloured by group, with their correlations
+#'   (`mixOmics::plotDiablo()`).
+#' * [plot_variables()]: the correlation circle of every block's selected
+#'   features on two components, coloured by block
+#'   (`mixOmics::plotVar()`).
+#' * [plot_bar()]: each block's non-zero weights on component `axis`,
+#'   coloured by the group in which the feature's mean is largest
+#'   (`mixOmics::plotLoadings(contrib = "max")`).
+#' * [plot_circos()]: the blocks as arcs of a circle and their selected
+#'   features as ticks, with a link between features of different blocks
+#'   whose similarity is at least `cutoff` in absolute value, red when
+#'   positive and blue when negative (`mixOmics::circosPlot()`). The
+#'   similarity of two features is \eqn{\sum_h r_{1h} r_{2h}}, where
+#'   \eqn{r_{ih}} is feature \eqn{i}'s correlation with its own block's
+#'   component \eqn{h} (González et al. 2012, as generalized by
+#'   `mixOmics`), over the components `axis` (default: all).
 #'
-#' @param type  What to plot:
-#'   * `"samples"` (the default): each block's samples on two components,
-#'     coloured by group, one panel per block ([plot()][plot.mieco_ord]
-#'     of each block's ordination; `mixOmics::plotIndiv()`).
-#'   * `"diablo"`: the blocks' components on component `axis` against each
-#'     other, coloured by group, with their correlations
-#'     (`mixOmics::plotDiablo()`).
-#'   * `"variables"`: the correlation circle of every block's selected
-#'     features on two components, coloured by block
-#'     (`mixOmics::plotVar()`).
-#'   * `"loadings"`: each block's non-zero weights on component `axis`,
-#'     coloured by the group in which the feature's mean is largest
-#'     (`mixOmics::plotLoadings(contrib = "max")`).
-#'   * `"circos"`: the blocks as arcs of a circle and their selected
-#'     features as ticks, with a link between features of different blocks
-#'     whose similarity is at least `cutoff` in absolute value, red when
-#'     positive and blue when negative (`mixOmics::circosPlot()`). The
-#'     similarity of two features is \eqn{\sum_h r_{1h} r_{2h}}, where
-#'     \eqn{r_{ih}} is feature \eqn{i}'s correlation with its own block's
-#'     component \eqn{h} (González et al. 2012, as generalized by
-#'     `mixOmics`), over the components `axis` (default: all).
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param axes  For `"samples"` and `"variables"`: which two components to
-#'        plot. Default: `c(1, 2)` (or `1` twice with one component).
+#' * `axes`: for [plot_scatter()] and [plot_variables()], which two
+#'   components to plot. Default: `c(1, 2)` (or `1` twice with one
+#'   component).
+#' * `axis`: for [plot_diablo()] and [plot_bar()], the component. For
+#'   [plot_circos()], the components, default all.
+#' * `blocks`: which blocks to plot (names or numbers). Default: all.
+#' * `cutoff`: for [plot_circos()], the smallest absolute similarity to
+#'   link. Default: `0.7`.
+#' * `legend`: where to put the legend, as for an ordination (see
+#'   [ord_plots]), or `NULL` for none.
+#' * `col`: colours of the groups (or, for [plot_variables()] and
+#'   [plot_circos()], of the blocks).
+#' * `...`: graphical parameters such as `main`.
 #'
-#' @param axis  For `"diablo"` and `"loadings"`: the component. For
-#'        `"circos"`: the components, default all.
-#'
-#' @param blocks  Which blocks to plot (names or numbers). Default: all.
-#'
-#' @param cutoff  For `"circos"`: the smallest absolute similarity to link.
-#'        Default: `0.7`.
-#'
-#' @param legend  Where to put the legend, as for [plot()][plot.mieco_ord],
-#'        or `NULL` for none.
-#'
-#' @param col  Colours of the groups (or, for `"variables"` and
-#'        `"circos"`, of the blocks).
-#'
-#' @param ...  For `plot()`, graphical parameters such as `main`; not used
-#'        by `print()` and `as.data.frame()`.
-#'
-#' @return `x`, invisibly; `as.data.frame()` gives the selected features: a
-#'   data frame with `block`, `component`, `feature` and `weight`.
+#' @return `x`, invisibly.
 #'
 #' @references
 #' González, I., Lê Cao, K.-A., Davis, M. J., & Déjean, S. (2012).
 #' Visualising associations between paired 'omics' data sets. *BioData
 #' Mining*, 5, 19. \doi{10.1186/1756-0381-5-19}
 #'
-#' @seealso [diablo()]
+#' @seealso [diablo()], [mieco_plots]
 #'
-#' @export
+#' @name diablo_plots
 #' @examples
 #'     set.seed(1)
 #'     grp   <- rep(c('a', 'b', 'c'), each = 15)
@@ -1366,15 +1363,20 @@ as.data.frame.mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 #'                   n_features = list(micro = 6, metab = 4))
 #'     plot(res)
 #'     plot(res, type = 'diablo')
-#'     plot(res, type = 'variables')
-#'     plot(res, type = 'loadings')
-#'     plot(res, type = 'circos', cutoff = 0.5)
-#'     as.data.frame(res)
-plot.mieco_diablo <- function (
-    x, type = 'samples', axes = c(1, 2), axis = NULL, blocks = NULL,
+#'     plot_variables(res)
+#'     plot(res, type = 'bar')
+#'     plot_circos(res, cutoff = 0.5)
+NULL
+
+
+# Draws a diablo() result (see ?diablo_plots).
+plot_mieco_diablo <- function (
+    x, type = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
+    axes = c(1, 2), axis = NULL, blocks = NULL,
     cutoff = 0.7, legend = 'topright', col = NULL, ... ) {
 
-  type <- splsda_match(type, 'type', c('samples', 'diablo', 'variables', 'loadings', 'circos'))
+  if (missing(type)) type <- type[[1]]
+  type <- splsda_match(type, 'type', c('scatter', 'diablo', 'variables', 'bar', 'circos'))
   pos  <- plot_legend_pos(legend)
   sc   <- x$scores
   bn   <- names(sc)
@@ -1390,11 +1392,11 @@ plot.mieco_diablo <- function (
   }
 
   args  <- list(...)
-  title <- if (is.null(args$main)) display_title(x) else args$main
+  title <- if (is.null(args$main)) mieco_title(x) else args$main
   args$main <- NULL
   grp   <- attr(sc[[1]], 'groups')
   lev   <- levels(grp)
-  gcol  <- if (!is.null(col) && type %in% c('samples', 'diablo', 'loadings')) rep_len(col, length(lev))
+  gcol  <- if (!is.null(col) && type %in% c('scatter', 'diablo', 'bar')) rep_len(col, length(lev))
            else grDevices::hcl.colors(max(length(lev), 2L), 'Dark 3')[seq_along(lev)]
   bcol  <- if (!is.null(col) && type %in% c('variables', 'circos')) rep_len(col, length(bn))
            else grDevices::hcl.colors(max(length(bn), 3L), 'Set 2')[seq_along(bn)]
@@ -1407,15 +1409,15 @@ plot.mieco_diablo <- function (
     as.integer(a)
   }
 
-  if (type == 'samples') {
+  if (type == 'scatter') {
     if (k > 1 && (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k))))
       stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
     op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0))
     on.exit(graphics::par(op))
     for (b in use) {
       s <- sc[[b]]
-      do.call(graphics::plot, c(list(
-        s, axes = axes, legend = if (b == use[[1]]) legend else NULL,
+      do.call(plot_route, c(list(
+        'scatter', s, axes = axes, legend = if (b == use[[1]]) legend else NULL,
         col = if (is.null(col)) NULL else gcol, main = b ), args))
     }
     graphics::mtext(title, outer = TRUE, font = 2, cex = 1.2)
@@ -1425,7 +1427,7 @@ plot.mieco_diablo <- function (
   if (type == 'diablo') {
     a  <- ax1(axis)
     Q  <- length(use)
-    if (Q < 2) stop_input('`type = "diablo"` needs at least two blocks.', arg = 'type')
+    if (Q < 2) stop_input('plot_diablo() needs at least two blocks.', arg = 'type')
     op <- graphics::par(mfrow = c(Q, Q), mar = c(1.5, 1.5, 0.5, 0.5), oma = c(1, 1, 3, 1))
     on.exit(graphics::par(op))
     pc <- gcol[as.integer(grp)]
@@ -1455,7 +1457,7 @@ plot.mieco_diablo <- function (
   }
 
   if (type == 'variables') {
-    if (k < 2) stop_input('`type = "variables"` needs at least two components.', arg = 'type')
+    if (k < 2) stop_input('plot_variables() needs at least two components.', arg = 'type')
     if (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k)))
       stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
     th <- seq(0, 2 * pi, length.out = 200)
@@ -1474,7 +1476,7 @@ plot.mieco_diablo <- function (
     return (invisible(x))
   }
 
-  if (type == 'loadings') {
+  if (type == 'bar') {
     a  <- ax1(axis)
     op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0),
                         mar = c(3, 7, 2, 1))
@@ -1573,12 +1575,8 @@ diablo_similarity <- function (x, use, comps) {
 # print() and plot() of diablo_tune()
 #------------------------------------------------------------------------------
 
-#' @rdname diablo_tune
-#' @param x  An `mieco_diablo_tune` result.
-#' @param ...  For `plot()`, arguments for [graphics::plot.default()] (such
-#'   as `main`); not used by `print()`.
-#' @export
-print.mieco_diablo_tune <- function (x, ...) {
+# print() of a diablo_tune() result.
+print_mieco_diablo_tune <- function (x, ...) {
 
   R    <- nrow(x$error_repeats)
   H    <- ncol(x$error_repeats)
@@ -1608,9 +1606,8 @@ print.mieco_diablo_tune <- function (x, ...) {
 }
 
 
-#' @rdname diablo_tune
-#' @export
-plot.mieco_diablo_tune <- function (x, ...) {
+# Draws a diablo_tune() result (see ?diablo_tune, "Plots").
+plot_mieco_diablo_tune <- function (x, ...) {
 
   err  <- x$error
   bn   <- names(x$n_features)

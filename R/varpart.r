@@ -68,8 +68,8 @@
 #' @param seed  With `chisquare = TRUE` and a number of `permutations`: the
 #'        random seed for the permutations. Not used otherwise. Default: `0`.
 #'
-#' @return A data frame of class `c('mieco_varpart', 'data.frame')`, with
-#'   one row per fraction of the Venn diagram, named as vegan names them:
+#' @return A mieco result (see [mieco]) of kind `varpart`: a data frame
+#'   with one row per fraction of the Venn diagram, named as vegan names them:
 #'   `[a]` to `[d]` for two sets, `[a]` to `[h]` for three, and `[a]` to
 #'   `[p]` for four, the last being the residuals. The first rows are the
 #'   fractions unique to each set (`[a]` for the first set, `[b]` for the
@@ -111,6 +111,9 @@
 #'   * `set_labels`: The sets as given, named by their names.
 #'   * `n_perm`: For CCA, the number of permutations per adjusted
 #'     \eqn{R^2}.
+#'
+#'   `plot()` draws its Venn diagram with [plot_venn()] (see
+#'   [varpart_plots]).
 #'
 #' @details
 #'
@@ -206,6 +209,7 @@
 varpart <- function (
     x, ..., data = NULL, norm = 'none', pseudocount = NULL, margin = 1L,
     chisquare = FALSE, permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('varpart')
 
   env <- parent.frame()
 
@@ -327,8 +331,9 @@ varpart <- function (
   attr(out, 'n')          <- n
   attr(out, 'set_labels') <- set_labels
   if (y$kind == 'cca') attr(out, 'n_perm') <- fits[[1]]$n_perm
-  class(out) <- c('mieco_varpart', 'data.frame')
-  out
+  new_mieco(
+    out, 'varpart', base = 'data.frame',
+    norm = if (y$kind == 'rda' && !identical(y$norm_name, 'none')) y$norm_name )
 }
 
 
@@ -653,8 +658,7 @@ varpart_fractions <- function (k, nms, r2, adj, rank) {
 
 
 
-#' @export
-print.mieco_varpart <- function (x, digits = 4L, ...) {
+print_mieco_varpart <- function (x, digits = 4L, ...) {
 
   method <- attr(x, 'method')
   n      <- attr(x, 'n')

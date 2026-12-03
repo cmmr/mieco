@@ -71,7 +71,7 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c('mieco_bioenv', 'data.frame')}, with
+A mieco result (see \link{mieco}) of kind \code{bioenv}: a data frame with
 one row per subset size, as \code{summary()} of \code{vegan::bioenv()} and
 scikit-bio's \code{bioenv()}:
 \itemize{
@@ -89,6 +89,8 @@ ones): a character vector of the variables' names.
 \item \code{partial}: Whether \code{given} was given.
 \item \code{n_subsets}: The number of subsets searched.
 }
+
+\code{plot()} draws it with \code{\link[=plot_curve]{plot_curve()}} (see \link{bioenv_plots}).
 }
 \description{
 Finds the subset of environmental variables whose distances among the

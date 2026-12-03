@@ -133,7 +133,8 @@
   expect_identical(names(attr(o, 'size_factors')), rownames(B$x))
   expect_identical(names(attr(o, 'tau')), c('positive', 'zero'))
   expect_true(is.nan(attr(o, 'tau')[['zero']]))
-  expect_identical(class(o), c('mieco_metagenomeseq', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(o), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(o, 'kind'), c('metagenomeseq', 'da', 'features'))
   expect_true(maxrel(attr(o, 'mean'), unname(apply(B$x, 2, function (v) {
     m <- v / (attr(o, 'norm_factors') / stats::median(attr(o, 'norm_factors')))
     if (any(m > 0)) mean(log(m[m > 0])) else NaN }))) < 1e-12)
@@ -204,7 +205,8 @@
   expect_identical(names(attr(oz, 'zero_coef')), c('(Intercept)', 'log(lib_size)'))
   expect_identical(unname(attr(oz, 'lib_size')), as.double(rowSums(B$x)))
   expect_identical(attr(oz, 'log_base'), 2)
-  expect_identical(class(oz), c('mieco_metagenomeseq_zig', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(oz), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(oz, 'kind'), c('metagenomeseq_zig', 'da', 'features'))
   expect_null(attr(suppressWarnings(metagenomeseq_zig(B$x, groups = B$groups, css_offset = FALSE, cpus = 1L)), 'norm_factors'))
 
   # A feature with no zeros is an ordinary least squares fit (z = 0).
@@ -237,7 +239,7 @@
     r1 <- run(xt, 1L)
     expect_identical(run(xt, 2L), r1)
     expect_identical(run(xt, 4L), r1)
-    expect_identical(run(t(xt), 2L, margin = 2L), r1)
+    expect_identical(no_mieco(run(t(xt), 2L, margin = 2L)), no_mieco(r1))
     if (requireNamespace('Matrix', quietly = TRUE))
       expect_identical(run(Matrix::Matrix(xt, sparse = TRUE), 2L), r1)
     if (requireNamespace('slam', quietly = TRUE))

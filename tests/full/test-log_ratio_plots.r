@@ -147,16 +147,20 @@
 
 
   # -----------------------------------------------------------------------
-  # The mieco_log_ratio class
+  # The log_ratio kind
   # -----------------------------------------------------------------------
 
   lr <- log_ratio(iris[, 1:4], 'Petal.Width', c('Sepal.Length', 'Sepal.Width'))
   bl <- balance(iris[, 1:4], 3:4, 1:2)
-  expect_identical(class(lr), 'mieco_log_ratio')
-  expect_identical(class(bl), 'mieco_log_ratio')
+  expect_identical(class(lr), 'mieco')
+  expect_identical(class(bl), 'mieco')
+  expect_true(is_mieco(lr, 'log_ratio') && is_mieco(bl, 'log_ratio'))
+  expect_identical(attr(lr, '.mieco')$fn, 'log_ratio')
+  expect_identical(attr(bl, '.mieco')$fn, 'balance')
+  expect_identical(attr(lr, '.mieco')$plots, 'log_ratio')
   expect_true(is.numeric(lr))
   expect_identical(
-    names(attributes(lr)), c('method', 'numerator', 'denominator', 'pseudocount', 'class'))
+    names(attributes(lr)), c('method', 'numerator', 'denominator', 'pseudocount', 'class', '.mieco'))
 
   # Subsetting, sorting and arithmetic give plain (named) numbers.
   v <- setNames(plain(lr), names(lr))
@@ -248,7 +252,7 @@
   expect_true(invisibly(fit_dm, type = 'rank', numerator = sel$numerator, denominator = sel$denominator))
   expect_true(invisibly(fit_dm, type = 'rank', labels = 0, main = 'x', ylim = c(-5, 5)))
   expect_true(invisibly(fit_bc, type = 'rank'))
-  expect_true(invisibly(fit_bc, 'age', 'rank', numerator = 'f1', denominator = 2:3))
+  expect_true(invisibly(fit_bc, 'rank', 'age', numerator = 'f1', denominator = 2:3))
   expect_true(invisibly(fit_nan, type = 'rank'))
   expect_true(invisibly(ancombc(x, ~ grp, meta, pseudocount = 0.5), type = 'rank'))
   expect_true(invisibly(da_ttest(x, meta$grp, pseudocount = 0.5), 'rank'))
@@ -264,8 +268,12 @@
   expect_true(invisibly(rda(iris[, 1:4], data = iris, formula = ~ Species), type = 'rank'))
 
   # Other types of an ordination are still plot.default()'s.
-  expect_true(invisibly(ord, type = 'n'))
-  expect_true(invisibly(ord, type = 'p', axes = c(2, 1)))
+  # (plot() called directly: a named `type` passed on through `...` reads
+  # as positional.)
+  v <- withVisible(plot(ord, type = 'n'))
+  expect_true(identical(v$value, ord) && !v$visible)
+  v <- withVisible(plot(ord, type = 'p', axes = c(2, 1)))
+  expect_true(identical(v$value, ord) && !v$visible)
   expect_true(invisibly(ord))
 
   # Titles and labels.
@@ -273,7 +281,11 @@
   expect_identical(da_plot_title(fit_bc, 'rank'), 'Rank plot of ANCOM-BC2')
 
   # Errors.
-  expect_error(plot(pcoa(bray(x)), type = 'rank'), 'no feature loadings')
+  expect_error(
+    plot(pcoa(bray(x)), type = 'rank'),
+    'plot_rank() cannot draw a result of pcoa(), which has plot_scatter().',
+    fixed = TRUE, class = 'mieco_input_error' )
+  expect_error(plot_mieco_ord(pcoa(bray(x)), type = 'rank'), 'no feature loadings')
   expect_error(plot(fit_dm, 'rank', numerator = 'f1', denominator = c('f2', 'f1')),
     "must not share features, but they share 1 feature: 'f1'")
   expect_error(plot(fit_dm, 'rank', numerator = c('f1', 'f2'), denominator = c('f2', 'f1')),

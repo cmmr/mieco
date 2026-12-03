@@ -3,37 +3,34 @@
 
 
 
-#' Plot an association network
+#' Plots of Association Networks
 #'
-#' Draws a network from [assoc_network()], the two networks compared by
-#' [assoc_network_compare()] side by side, or the significant differential
-#' associations from [assoc_network_diff()], on a circular layout.
+#' `plot()` of an [assoc_network()] result draws [plot_network()], the
+#' network on a circular layout. When the network has roles (it was made
+#' with `clusters = "greedy"`), [plot_scatter()] is also available: the
+#' Zi-Pi plot of the nodes' roles, each feature at its participation
+#' coefficient and within-module degree z-score. `plot()` of an
+#' [assoc_network_compare()] result draws [plot_network()] of the two
+#' networks side by side, and of an [assoc_network_diff()] result
+#' [plot_network()] of the significant differential associations.
 #'
-#' @param x  A result of [assoc_network()], [assoc_network_compare()] or
-#'        [assoc_network_diff()].
+#' @section Arguments:
+#' Given to `plot()` or to [plot_network()] or [plot_scatter()], after `x`:
 #'
-#' @param type  For a result of [assoc_network()]: `'network'` (the
-#'        default) draws the network; `'roles'` draws the Zi-Pi plot of the
-#'        nodes' roles (see **Roles**).
-#'
-#' @param layout  Where to put the nodes: `NULL` (the default) for the
-#'        circular layout described below, or a matrix with two columns (x
-#'        and y) and one row per feature, with the features' names as row
-#'        names.
-#'
-#' @param isolated  Whether to draw the features that have no edges.
-#'        Default `TRUE`.
-#'
-#' @param curved  Whether to draw edges as curves bowed toward the centre,
-#'        rather than straight lines. Default `FALSE`.
-#'
-#' @param labels  Whether to label the nodes with the features' names.
-#'        Default `TRUE`.
-#'
-#' @param legend  Where to put the legend of edge colours: a keyword such as
-#'        `"bottomright"` (the default), or `NULL` for none.
-#'
-#' @param ...  Passed on to [graphics::plot()], such as `main` or `sub`.
+#' * `layout`: where to put the nodes: `NULL` (the default) for the
+#'   circular layout described below, or a matrix with two columns (x and
+#'   y) and one row per feature, with the features' names as row names.
+#'   Not used by [plot_scatter()].
+#' * `isolated`: whether to draw the features that have no edges. Default
+#'   `TRUE`. Not used by [plot_scatter()].
+#' * `curved`: whether to draw edges as curves bowed toward the centre,
+#'   rather than straight lines. Default `FALSE`. Not used by
+#'   [plot_scatter()].
+#' * `labels`: whether to label the nodes with the features' names.
+#'   Default `TRUE`.
+#' * `legend`: where to put the legend: a keyword such as `"bottomright"`
+#'   (the default; `"right"` for [plot_scatter()]), or `NULL` for none.
+#' * `...`: passed on to [graphics::plot()], such as `main` or `sub`.
 #'
 #' @details
 #' **Layout.** The nodes go clockwise from 12 o'clock, grouped by cluster
@@ -51,23 +48,26 @@
 #' red when the association is larger in `x` and blue when it is larger in
 #' `y`, and its width is proportional to \eqn{|z|}.
 #'
-#' **Roles** (`type = 'roles'`). Each feature with edges is a point at its
+#' **Roles** ([plot_scatter()]). Each feature with edges is a point at its
 #' participation coefficient (Pi, on x) and within-module degree z-score
 #' (Zi, on y), coloured by its role, with dashed lines at the network's
 #' `role_cutoffs` dividing the four roles (Olesen et al. 2007), as in
 #' MENAP's and ggClusterNet's Zi-Pi plots. Every feature that isn't a
 #' peripheral is labelled. The title is the network's with " (Zi-Pi
 #' roles)" added; the subtitle counts each role. A network made with
-#' `clusters = 'none'` has no roles, and is an error.
+#' `clusters = 'none'` has no roles, and doesn't list this plot.
 #'
-#' The title is the result's (see [mieco_display]); the subtitle gives
-#' the number of edges, and the caption the cutoff. The two panels of a comparison are
-#' titled with the `groups` it was given (or "x" and "y"), under the
+#' The title is the result's (see [mieco]); the subtitle gives the number
+#' of edges, and the caption the cutoff. The two panels of a comparison
+#' are titled with the `groups` it was given (or "x" and "y"), under the
 #' comparison's title.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [assoc_network()], [assoc_network_compare()],
+#'   [assoc_network_diff()], [mieco_plots]
+#'
+#' @name network_plots
 #' @examples
 #'     set.seed(1)
 #'     basis <- matrix(rnorm(60 * 20), 60, 20)
@@ -77,14 +77,19 @@
 #'     net <- assoc_network(sparcc(counts, n_draws = 10))
 #'     plot(net)
 #'     plot(net, curved = TRUE, isolated = FALSE)
-#'     plot(net, type = 'roles')
+#'     plot_scatter(net)
 #'
-plot.mieco_network <- function (
-    x, type = c('network', 'roles'), layout = NULL, isolated = TRUE,
+NULL
+
+
+# Draws an assoc_network() result (see ?network_plots): the network, or
+# its Zi-Pi roles.
+plot_mieco_network <- function (
+    x, type = c('network', 'scatter'), layout = NULL, isolated = TRUE,
     curved = FALSE, labels = TRUE, legend = 'bottomright', ... ) {
 
-  type <- test_plot_type(type, c('network', 'roles'))
-  if (type == 'roles')
+  type <- test_plot_type(type, c('network', 'scatter'))
+  if (type == 'scatter')
     return (network_plot_roles(x, labels, if (missing(legend)) 'right' else legend, list(...)))
 
   args  <- list(...)
@@ -119,9 +124,8 @@ plot.mieco_network <- function (
 
 
 
-#' @rdname plot.mieco_network
-#' @export
-plot.mieco_network_compare <- function (
+# Draws an assoc_network_compare() result: the two networks side by side.
+plot_mieco_network_compare <- function (
     x, layout = NULL, isolated = TRUE, curved = FALSE, labels = TRUE,
     legend = 'bottomright', ... ) {
 
@@ -168,9 +172,8 @@ plot.mieco_network_compare <- function (
 
 
 
-#' @rdname plot.mieco_network
-#' @export
-plot.mieco_network_diff <- function (
+# Draws an assoc_network_diff() result: its significant pairs as a network.
+plot_mieco_network_diff <- function (
     x, layout = NULL, isolated = TRUE, curved = FALSE, labels = TRUE,
     legend = 'bottomright', ... ) {
 
@@ -212,7 +215,7 @@ network_plot_roles <- function (x, labels, legend, args) {
   nodes  <- x$nodes
   cut    <- attr(x, 'role_cutoffs', exact = TRUE)
   legend <- plot_legend_pos(legend)
-  if (is.null(nodes$role) || is.null(cut) || all(is.na(nodes$within_module)))
+  if (is.null(cut) || !network_has_roles(nodes))
     stop_input(
       'The network has no Zi-Pi roles: make it with assoc_network() and ',
       '`clusters = "greedy"`.' )

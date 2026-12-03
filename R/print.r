@@ -2,44 +2,34 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-#' Print mieco's results
+#' Print mieco's Results
 #'
-#' mieco's tables, ordinations and distance matrices print a preview, in
-#' the manner of the tibble package, rather than every value: a header
-#' saying what the object is (a data frame, matrix or `dist`) and how big,
-#' and its title (see [mieco_display]); the first rows, with each
+#' A mieco result prints as what it is. Tables, ordinations and distance
+#' matrices print a preview, in the manner of the tibble package, rather
+#' than every value: a header saying what the object is (a data frame,
+#' matrix or `dist`) and how big, and its title; the first rows, with each
 #' column's type under its name; as many columns as fit the console; and a
 #' footer counting the rows and columns left out and naming the object's
-#' other attributes. The object itself is unchanged: `as.data.frame(x)`,
-#' `as.matrix(x)` or `unclass(x)` print it in full.
+#' other attributes. Tests and models print a summary, and vectors and
+#' other matrices print as themselves. The `.mieco` attribute (see
+#' [mieco]) is never shown. The object itself is unchanged:
+#' `as.data.frame(x)`, `as.matrix(x)` or `unclass(x)` print it in full.
 #'
-#' @param x  A result of class `mieco_ord` (an ordination), `mieco_dist`
-#'        (a distance matrix), or one of mieco's data frames: from
-#'        [ancom()], [ancombc()], [ancombc2()], [ancombc_global()],
-#'        [ancombc_pairwise()], [ancombc_dunnett()], [ancombc_trend()],
-#'        [dirmult_ttest()], [da_sensitivity()], [simper()], [bioenv()],
-#'        [envfit()], [assoc_pairs()], [assoc_network_diff()], [first_differences()],
-#'        [first_distances()], [enterotype()] or [valencia()], or a source-tracking
-#'        matrix of class `mieco_source` (from [sourcetracker()]), or a
-#'        batch-corrected table of class `mieco_batch` (from
-#'        [mmuphin()] or [combat()]), or Moran's eigenvector maps
-#'        of class `mieco_dbmem` (from [dbmem()]), or Hill numbers at a
-#'        common coverage or depth, of class `mieco_hill_standardize`
-#'        (from [hill_standardize()]). A community-types result (see
-#'        [mieco_types]) prints its types and how their number was chosen
-#'        before its first samples.
+#' @param x  A mieco result.
 #'
-#' @param n  The number of rows to print (samples, for a distance matrix).
-#'        `NULL`, the default, prints every row of up to 20, and the first
-#'        10 of more; `Inf` prints them all.
+#' @param ...  Arguments for the result's printout. For the previews:
 #'
-#' @param width  The width of the output, in characters: columns that don't
-#'        fit are left out and named in the footer. Default
-#'        `getOption("width")`.
+#'   * `n`: the number of rows to print (samples, for a distance matrix).
+#'     `NULL`, the default, prints every row of up to 20, and the first 10
+#'     of more; `Inf` prints them all.
+#'   * `width`: the width of the output, in characters: columns that don't
+#'     fit are left out and named in the footer. Default
+#'     `getOption("width")`.
+#'   * `digits`: the significant digits of each number. Default `3`.
 #'
-#' @param digits  The significant digits of each number. Default `3`.
-#'
-#' @param ...  Not used.
+#'   For a test, `digits`. A community-types result (see [mieco_types])
+#'   prints its types and how their number was chosen before its first
+#'   samples.
 #'
 #' @return `x`, invisibly.
 #'
@@ -48,9 +38,13 @@
 #'     # An ordination: the first rows of its coordinates.
 #'     ord <- pcoa(bray(iris[, 1:4]))
 #'     ord
+#'     print(ord, n = 3, digits = 2)
 #'
 #'     # A distance matrix: the top-left corner of its lower triangle.
 #'     bray(iris[, 1:4])
+#'
+#'     # A test: a summary.
+#'     permanova(bray(iris[, 1:4]), ~ Species, iris, permutations = 99)
 #'
 #'     # The values as a plain matrix.
 #'     head(unclass(ord))
@@ -253,7 +247,7 @@ print_wrap <- function (s, width) {
 
 # The names of the attributes of `x` besides `skip` (and `display`).
 print_attrs <- function (x, skip) {
-  setdiff(names(attributes(x)), c(skip, 'display'))
+  setdiff(names(attributes(x)), c(skip, '.mieco'))
 }
 
 
@@ -267,22 +261,22 @@ print_attrs <- function (x, skip) {
 print_df_label <- function (x) {
 
   # Its header line counts the core, under its title.
-  if (inherits(x, 'mieco_core_features')) return (core_features_label(x))
-  if (inherits(x, 'mieco_shared_features')) return (shared_features_label(x))
-  if (inherits(x, 'mieco_network_vulnerability')) return (network_vulnerability_label(x))
-  if (inherits(x, 'mieco_network_robustness')) return (network_robustness_label(x))
-  if (inherits(x, 'mieco_cohesion')) return (cohesion_label(x))
-  if (inherits(x, 'mieco_power')) return (power_label(x))
+  if (is_mieco(x, 'core_features')) return (core_features_label(x))
+  if (is_mieco(x, 'shared_features')) return (shared_features_label(x))
+  if (is_mieco(x, 'network_vulnerability')) return (network_vulnerability_label(x))
+  if (is_mieco(x, 'network_robustness')) return (network_robustness_label(x))
+  if (is_mieco(x, 'cohesion')) return (cohesion_label(x))
+  if (is_mieco(x, 'power')) return (power_label(x))
 
-  title <- display_title(x)
+  title <- mieco_title(x)
   if (!is.null(title)) return (title)
 
-  cls <- class(x)[[1]]
-  if (startsWith(cls, 'mieco_ancombc')) {
+  cls <- c(mieco_kind(x), '')[[1]]
+  if (startsWith(cls, 'ancombc')) {
     # Subsetting rows with `[` drops the `method` attribute.
     if (is.null(attr(x, 'method', exact = TRUE))) return (NULL)
     nm   <- ancombc_plot_name(x)
-    test <- sub('^mieco_ancombc_?', '', cls)
+    test <- sub('^ancombc_?', '', cls)
     return (switch(
       test,
       global   = paste(nm, 'global test'),
@@ -294,62 +288,62 @@ print_df_label <- function (x) {
 
   switch(
     cls,
-    mieco_ancom = {
+    ancom = {
       g <- attr(x, 'groups', exact = TRUE)
       if (is.character(g) && length(g)) paste('ANCOM:', paste(g, collapse = ' vs ')) else 'ANCOM'
     },
-    mieco_dirmult_ttest = 'Dirichlet-multinomial t-test',
-    mieco_da_wilcoxon   = ,
-    mieco_da_ttest      = ,
-    mieco_da_lm         = ,
-    mieco_dirmult_lm    = ,
-    mieco_deseq2        = ,
-    mieco_edger         = ,
-    mieco_edger_lrt     = ,
-    mieco_edger_exact   = ,
-    mieco_limma         = ,
-    mieco_limma_voom    = ,
-    mieco_metagenomeseq = ,
-    mieco_metagenomeseq_zig = ,
-    mieco_fastancom     = ,
-    mieco_linda         = ,
-    mieco_maaslin2      = ,
-    mieco_maaslin3      = {
+    dirmult_ttest = 'Dirichlet-multinomial t-test',
+    da_wilcoxon   = ,
+    da_ttest      = ,
+    da_lm         = ,
+    dirmult_lm    = ,
+    deseq2        = ,
+    edger         = ,
+    edger_lrt     = ,
+    edger_exact   = ,
+    limma         = ,
+    limma_voom    = ,
+    metagenomeseq = ,
+    metagenomeseq_zig = ,
+    fastancom     = ,
+    linda         = ,
+    maaslin2      = ,
+    maaslin3      = {
       # Subsetting rows with `[` drops the `method` attribute.
       m <- attr(x, 'method', exact = TRUE)
       if (is.null(m)) NULL else da_method_name(m)
     },
-    mieco_lefse = {
+    lefse = {
       g <- attr(x, 'groups', exact = TRUE)
       if (is.character(g) && length(g)) paste('LEfSe:', paste(g, collapse = ' vs ')) else 'LEfSe'
     },
-    mieco_da_sensitivity = {
+    da_sensitivity = {
       m <- attr(x, 'method', exact = TRUE)
       if (is.null(m)) NULL else paste('Sensitivity of', da_method_name(m))
     },
-    mieco_assoc_pairs   = assoc_pairs_label(x),
-    mieco_cross_assoc   = cross_assoc_label(x),
-    mieco_network_diff  = 'Differential Associations',
-    mieco_simper        = 'SIMPER',
-    mieco_indicator_species = indsp_label(x),
-    mieco_rarefaction_curve = 'Rarefaction curves',
-    mieco_species_accumulation      = 'Species accumulation',
-    mieco_species_pool              = 'Species pool estimates',
-    mieco_species_pool_accumulation = 'Accumulated species pool estimates',
-    mieco_neutral_model = neutral_model_label(x),
-    mieco_niche_breadth      = niche_breadth_label(x),
-    mieco_niche_breadth_test = niche_breadth_test_label(x),
-    mieco_mpd_ses       = 'Net Relatedness Index (NRI)',
-    mieco_mntd_ses      = 'Nearest Taxon Index (NTI)',
-    mieco_first_differences = 'First Differences',
-    mieco_first_distances   = 'First Distances',
-    mieco_mantel_correlogram = 'Mantel correlogram',
-    mieco_bioenv        = if (isTRUE(attr(x, 'partial', exact = TRUE))) 'BIO-ENV (partial)' else 'BIO-ENV',
-    mieco_decontam      = ,
-    mieco_decontam_not  = {
+    assoc_pairs   = assoc_pairs_label(x),
+    cross_assoc   = cross_assoc_label(x),
+    network_diff  = 'Differential Associations',
+    simper        = 'SIMPER',
+    indicator_species = indsp_label(x),
+    rarefaction_curve = 'Rarefaction curves',
+    species_accumulation      = 'Species accumulation',
+    species_pool              = 'Species pool estimates',
+    species_pool_accumulation = 'Accumulated species pool estimates',
+    neutral_model = neutral_model_label(x),
+    niche_breadth      = niche_breadth_label(x),
+    niche_breadth_test = niche_breadth_test_label(x),
+    mpd_ses       = 'Net Relatedness Index (NRI)',
+    mntd_ses      = 'Nearest Taxon Index (NTI)',
+    first_differences = 'First Differences',
+    first_distances   = 'First Distances',
+    mantel_correlogram = 'Mantel correlogram',
+    bioenv        = if (isTRUE(attr(x, 'partial', exact = TRUE))) 'BIO-ENV (partial)' else 'BIO-ENV',
+    decontam      = ,
+    decontam_not  = {
       # Subsetting rows with `[` drops the `test` attribute.
       t <- attr(x, 'test', exact = TRUE)
-      nm <- if (cls == 'mieco_decontam') 'decontam' else 'decontam_not'
+      nm <- if (cls == 'decontam') 'decontam' else 'decontam_not'
       if (is.null(t)) nm else sprintf('%s (%s)', nm, t)
     },
     NULL )
@@ -372,103 +366,58 @@ print_table_result <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   invisible(x)
 }
 
-#' @export
-print.mieco_ancom            <- print_table_result
-#' @export
-print.mieco_assoc_pairs      <- print_table_result
-#' @export
-print.mieco_cross_assoc      <- print_table_result
-#' @export
-print.mieco_network_diff     <- print_table_result
-#' @export
-print.mieco_network_robustness    <- print_table_result
-#' @export
-print.mieco_network_vulnerability <- print_table_result
-#' @export
-print.mieco_cohesion         <- print_table_result
-#' @export
-print.mieco_ancombc          <- print_table_result
-#' @export
-print.mieco_ancombc_global   <- print_table_result
-#' @export
-print.mieco_ancombc_pairwise <- print_table_result
-#' @export
-print.mieco_ancombc_dunnett  <- print_table_result
-#' @export
-print.mieco_ancombc_trend    <- print_table_result
-#' @export
-print.mieco_dirmult_ttest    <- print_table_result
-#' @export
-print.mieco_dirmult_lm       <- print_table_result
-#' @export
-print.mieco_da_wilcoxon      <- print_table_result
-#' @export
-print.mieco_da_ttest         <- print_table_result
-#' @export
-print.mieco_da_lm            <- print_table_result
-#' @export
-print.mieco_lefse            <- print_table_result
-#' @export
-print.mieco_indicator_species <- print_table_result
-#' @export
-print.mieco_fastancom        <- print_table_result
-#' @export
-print.mieco_linda            <- print_table_result
-#' @export
-print.mieco_deseq2           <- print_table_result
-print.mieco_edger            <- print_table_result
-print.mieco_edger_lrt        <- print_table_result
-print.mieco_edger_exact      <- print_table_result
-print.mieco_limma            <- print_table_result
-print.mieco_limma_voom       <- print_table_result
-print.mieco_metagenomeseq    <- print_table_result
-print.mieco_metagenomeseq_zig <- print_table_result
-#' @export
-print.mieco_maaslin2         <- print_table_result
-#' @export
-print.mieco_maaslin3         <- print_table_result
-#' @export
-print.mieco_da_sensitivity   <- print_table_result
-#' @export
-print.mieco_simper           <- print_table_result
-#' @export
-print.mieco_bioenv           <- print_table_result
-#' @export
-print.mieco_envfit           <- print_table_result
-#' @export
-print.mieco_decontam         <- print_table_result
-#' @export
-print.mieco_core_features    <- print_table_result
-#' @export
-print.mieco_shared_features  <- print_table_result
-#' @export
-print.mieco_decontam_not     <- print_table_result
-#' @export
-print.mieco_rarefaction_curve <- print_table_result
-#' @export
-print.mieco_species_accumulation      <- print_table_result
-#' @export
-print.mieco_species_pool              <- print_table_result
-#' @export
-print.mieco_species_pool_accumulation <- print_table_result
-#' @export
-print.mieco_neutral_model   <- print_table_result
-#' @export
-print.mieco_niche_breadth   <- print_table_result
-#' @export
-print.mieco_niche_breadth_test <- print_table_result
-#' @export
-print.mieco_mpd_ses         <- print_table_result
-#' @export
-print.mieco_mntd_ses        <- print_table_result
-#' @export
-print.mieco_assembly        <- print_table_result
-#' @export
-print.mieco_first_differences <- print_table_result
-#' @export
-print.mieco_first_distances <- print_table_result
-#' @export
-print.mieco_mantel_correlogram <- print_table_result
+print_mieco_ancom            <- print_table_result
+print_mieco_assoc_pairs      <- print_table_result
+print_mieco_cross_assoc      <- print_table_result
+print_mieco_network_diff     <- print_table_result
+print_mieco_network_robustness    <- print_table_result
+print_mieco_network_vulnerability <- print_table_result
+print_mieco_cohesion         <- print_table_result
+print_mieco_ancombc          <- print_table_result
+print_mieco_ancombc_global   <- print_table_result
+print_mieco_ancombc_pairwise <- print_table_result
+print_mieco_ancombc_dunnett  <- print_table_result
+print_mieco_ancombc_trend    <- print_table_result
+print_mieco_dirmult_ttest    <- print_table_result
+print_mieco_dirmult_lm       <- print_table_result
+print_mieco_da_wilcoxon      <- print_table_result
+print_mieco_da_ttest         <- print_table_result
+print_mieco_da_lm            <- print_table_result
+print_mieco_lefse            <- print_table_result
+print_mieco_indicator_species <- print_table_result
+print_mieco_fastancom        <- print_table_result
+print_mieco_linda            <- print_table_result
+print_mieco_deseq2           <- print_table_result
+print_mieco_edger            <- print_table_result
+print_mieco_edger_lrt        <- print_table_result
+print_mieco_edger_exact      <- print_table_result
+print_mieco_limma            <- print_table_result
+print_mieco_limma_voom       <- print_table_result
+print_mieco_metagenomeseq    <- print_table_result
+print_mieco_metagenomeseq_zig <- print_table_result
+print_mieco_maaslin2         <- print_table_result
+print_mieco_maaslin3         <- print_table_result
+print_mieco_da_sensitivity   <- print_table_result
+print_mieco_simper           <- print_table_result
+print_mieco_bioenv           <- print_table_result
+print_mieco_envfit           <- print_table_result
+print_mieco_decontam         <- print_table_result
+print_mieco_core_features    <- print_table_result
+print_mieco_shared_features  <- print_table_result
+print_mieco_decontam_not     <- print_table_result
+print_mieco_rarefaction_curve <- print_table_result
+print_mieco_species_accumulation      <- print_table_result
+print_mieco_species_pool              <- print_table_result
+print_mieco_species_pool_accumulation <- print_table_result
+print_mieco_neutral_model   <- print_table_result
+print_mieco_niche_breadth   <- print_table_result
+print_mieco_niche_breadth_test <- print_table_result
+print_mieco_mpd_ses         <- print_table_result
+print_mieco_mntd_ses        <- print_table_result
+print_mieco_assembly        <- print_table_result
+print_mieco_first_differences <- print_table_result
+print_mieco_first_distances <- print_table_result
+print_mieco_mantel_correlogram <- print_table_result
 
 
 
@@ -476,16 +425,14 @@ print.mieco_mantel_correlogram <- print_table_result
 # Distance matrices: the top-left corner of the lower triangle.
 #------------------------------------------------------------------------------
 
-#' @rdname print_mieco
-#' @export
-print.mieco_dist <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_dist <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   size <- attr(x, 'Size', exact = TRUE)
   unit <- dist_plot_name(x)$unit
   how  <- dist_plot_order_name(dist_clust_of(x))
   head <- c(
     sprintf('A dist: %d %s (lower triangle)', size, if (size == 1) sub('s$', '', unit) else unit),
-    display_title(x),
+    mieco_title(x),
     if (!is.null(how)) paste0(toupper(substr(how, 1, 1)), substring(how, 2)) )
 
   # Rows 2 to k + 1 and columns 1 to k, as print.dist() shows the triangle,

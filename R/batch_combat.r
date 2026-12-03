@@ -27,7 +27,7 @@
 #   `adjusted` attribute; missing values are refused; `tol` and `max_iters`
 #   are arguments; nothing is printed while it runs; the result is the
 #   corrected table with the estimates as attributes, and the prior plots
-#   are replaced by plot.mieco_batch(). The user-visible differences are
+#   are replaced by plot_shrinkage() and plot_means(). The user-visible differences are
 #   listed in ?combat ("Differences from sva").
 #
 #   Artistic License 2.0
@@ -281,8 +281,8 @@
 #' @param max_iters  The most iterations of the parametric shrinkage; more
 #'        is an error. Default `1000` (sva has no cap).
 #'
-#' @return The corrected table: a dense numeric `matrix` of class
-#'   `mieco_batch` in the orientation of `counts`, with its names, on the
+#' @return The corrected table: a dense numeric `matrix`, a mieco result
+#'   of kind `batch`, in the orientation of `counts`, with its names, on the
 #'   scale of the values corrected (after `norm`). Attributes:
 #'   \describe{
 #'     \item{`method`}{`"combat"`.}
@@ -306,7 +306,9 @@
 #'     \item{`overall_means`}{Each feature's mean value over all samples,
 #'       before.}
 #'   }
-#'   See [mmuphin()] for how the class behaves.
+#'   See [mmuphin()] for how the class behaves. Its record (see
+#'   [mieco_norm]) adds `norm` (unless `"none"`), then `"batch"`, to what
+#'   `counts` recorded.
 #'
 #' @details
 #' **The model.** Each feature \eqn{y} is fitted by least squares on the
@@ -388,7 +390,7 @@
 #' data. *Briefings in Bioinformatics*, 21, 1954–1970.
 #' \doi{10.1093/bib/bbz105}
 #'
-#' @seealso [mmuphin()]; [plot.mieco_batch()]; [normalize()].
+#' @seealso [mmuphin()]; [batch_plots]; [normalize()].
 #'
 #' @export
 #' @examples
@@ -417,6 +419,7 @@ combat <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L, norm = 'none',
     pseudocount = NULL, parametric = TRUE, mean_only = FALSE,
     ref_batch = NULL, tol = 1e-4, max_iters = 1000L, cpus = n_cpus() ) {
+  mieco_begin('combat')
 
   if (missing(batch)) batch <- NULL
 
@@ -425,7 +428,8 @@ combat <- function (
     stop_input('`norm` must be "none", "clr" or "log".', arg = 'norm')
   norm <- tolower(norm)
 
-  info <- batch_input(nonneg = norm != 'none')
+  info <- batch_input(
+    nonneg = norm != 'none', steps = c(if (norm != 'none') norm, 'batch') )
 
   parametric <- batch_flag(parametric, 'parametric')
   mean_only  <- batch_flag(mean_only, 'mean_only')
@@ -499,5 +503,6 @@ combat <- function (
     attrs = c(
       list(mean_only = mean_only),
       if (chosen) list(pseudocount = pc),
-      if (parametric && !mean_only) list(n_iters = n_iters) ))
+      if (parametric && !mean_only) list(n_iters = n_iters) ),
+    norm = if (norm != 'none') norm )
 }

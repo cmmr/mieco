@@ -47,7 +47,10 @@
   mu  <- colMeans(L)
   clr <- L - rowMeans(L)
 
-  expect_identical(class(va), c('mieco_variation_array', 'matrix', 'array'))
+  expect_identical(class(va), c('mieco', 'matrix', 'array'))
+  expect_true(is_mieco(va, 'variation_array'))
+  expect_identical(attr(va, '.mieco')$fn, 'variation_array')
+  expect_identical(attr(va, '.mieco')$plots, 'heatmap')
   expect_identical(dim(va), c(D, D))
   expect_identical(dimnames(va), list(colnames(x), colnames(x)))
   expect_identical(up(pm(va)), up(tau))                               # vlr()'s worker
@@ -60,9 +63,9 @@
   expect_identical(attr(va, 'n'), n)
   expect_identical(attr(va, 'pseudocount'), 0)
   expect_identical(attr(va, 'method'), 'variation_array')
-  expect_identical(attr(va, 'display')$title, 'Variation Array')
+  expect_identical(attr(va, '.mieco')$title, 'Variation Array')
   expect_null(attr(va, 'order'))
-  expect_null(attr(va, 'display')$clust)
+  expect_null(attr(va, '.mieco')$clust)
 
   # The lower triangle is log(row / column): positive for a more abundant row.
   expect_true(pm(va)['F9', 'F1'] < 0)
@@ -107,11 +110,11 @@
   # Dense, sparse, margin = 2 and cpus agree exactly. ====
 
   vz <- suppressWarnings(variation_array(xz))
-  expect_identical(variation_array(t(x), margin = 2L), va)
+  expect_identical(no_mieco(variation_array(t(x), margin = 2L)), no_mieco(va))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(xz, sparse = TRUE)
     expect_identical(suppressWarnings(variation_array(sp)), vz)
-    expect_identical(suppressWarnings(variation_array(Matrix::t(sp), margin = 2L)), vz)
+    expect_identical(no_mieco(suppressWarnings(variation_array(Matrix::t(sp), margin = 2L))), no_mieco(vz))
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(suppressWarnings(variation_array(slam::as.simple_triplet_matrix(xz))), vz)
@@ -128,7 +131,7 @@
     ref <- if (cl == 'pcoa') order(pcoa(sqrt(vlr(x)), n_axes = 1L)[, 1])
            else stats::hclust(stats::as.dist(sqrt(tau)), method = cl)$order
     expect_identical(o, ref, info = cl)
-    expect_identical(attr(v, 'display')$clust, cl, info = cl)
+    expect_identical(attr(v, '.mieco')$clust, cl, info = cl)
     expect_identical(rownames(v), colnames(x)[o], info = cl)
     expect_identical(up(pm(v)), up(tau[o, o]), info = cl)
     expect_true(max(abs(lo(pm(v)) - lo(outer(mu[o], mu[o], '-')))) < 1e-14, info = cl)
@@ -136,7 +139,7 @@
   }
   for (cl in list(FALSE, 'none')) {
     v <- variation_array(x, clust = cl)
-    expect_identical(attr(v, 'display')$clust, 'none')
+    expect_identical(attr(v, '.mieco')$clust, 'none')
     expect_null(attr(v, 'order'))
     expect_identical(pm(v), pm(va))
   }
@@ -199,7 +202,7 @@
   expect_true(formatC(round(tau['F1', 'F2'], 2), format = 'f', digits = 2) %in% txt)
   expect_true(formatC(round(mu[['F2']] - mu[['F1']], 2), format = 'f', digits = 2) %in% txt)
   v <- va
-  attr(v, 'display')$title <- 'My array'
+  attr(v, '.mieco')$title <- 'My array'
   calls <- recorded(v)
   nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
   expect_identical(mains(calls, nm)[[1]], 'My array')
@@ -234,7 +237,9 @@
     c(5, 1, 0, 1), c(0, 0, 1, 1), c(1, 0, 4, 9) )
   dimnames(hand) <- list(paste0('s', 1:6), paste0('f', 1:4))
   zp <- zero_pattern(hand)
-  expect_identical(class(zp), 'mieco_zero_pattern')
+  expect_identical(class(zp), 'mieco')
+  expect_true(is_mieco(zp, 'zero_pattern'))
+  expect_identical(attr(zp, '.mieco')$plots, 'heatmap')
   expect_identical(as.vector(unclass(zp)), c(1L, 2L, 1L, 3L, 2L, 1L))
   expect_identical(names(zp), rownames(hand))
   expect_identical(attr(zp, 'n_samples'), c(3L, 2L, 1L))
@@ -256,7 +261,7 @@
   expect_identical(as.vector(unclass(zt)), c(2L, 1L, 3L, 1L))
 
   # Sparse = dense (with stored zeros too), margin = 2.
-  expect_identical(zero_pattern(t(hand), margin = 2L), zp)
+  expect_identical(no_mieco(zero_pattern(t(hand), margin = 2L)), no_mieco(zp))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(hand, sparse = TRUE)
     expect_identical(zero_pattern(sp), zp)
@@ -265,7 +270,7 @@
     h2 <- hand
     h2[sp@i[1] + 1L, 1] <- 0
     expect_identical(zero_pattern(sp2), zero_pattern(h2))
-    expect_identical(zero_pattern(Matrix::t(sp), margin = 2L), zp)
+    expect_identical(no_mieco(zero_pattern(Matrix::t(sp), margin = 2L)), no_mieco(zp))
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(zero_pattern(slam::as.simple_triplet_matrix(hand)), zp)
@@ -320,6 +325,10 @@
   expect_false(attr(drawn(zp, n_patterns = Inf, n_features = TRUE, main = 'Z', sub = 'S'), 'visible'))
   expect_error(drawn(zp, n_patterns = 0), 'n_patterns')
   expect_error(drawn(zp, n_features = -1), 'n_features')
+  grDevices::pdf(NULL)
+  expect_identical(plot_heatmap(zp), zp)
+  expect_error(plot_bar(zp), 'cannot draw')
+  grDevices::dev.off()
 
   calls <- recorded(zp)
   nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
@@ -352,7 +361,7 @@
   expect_false(attr(drawn(zu), 'visible'))
   expect_stdout(print(zu), "zeros in '2'")
   expect_error(drawn(zp, n_features = 0), '`n_features` must be at least 1')
-  expect_error(drawn(structure(1L, class = 'mieco_zero_pattern')), 'must be a result of zero_pattern')
+  expect_error(drawn(new_mieco(1L, 'zero_pattern')), 'must be a result of zero_pattern')
 
 
 
@@ -365,7 +374,7 @@
   expect_false(attr(drawn(v0), 'visible'))
   same <- matrix(rep(1:5, 3), 5, 3)
   expect_false(attr(drawn(variation_array(same)), 'visible'))
-  expect_error(plot(structure(matrix(0, 1, 1), class = 'mieco_variation_array')),
+  expect_error(plot(new_mieco(matrix(0, 1, 1), 'variation_array')),
                'variation array of at least 2 features')
   # Over 2000 features: a warning about the dense result's size.
   wide <- matrix(rep(1:2, 2001) + rep(c(0, 1), each = 2001), 2, 2001)
@@ -381,7 +390,7 @@
   v <- variation_array(x)
   attr(v, 'n') <- NULL
   expect_stdout(print(v), '9 features (? samples)', fixed = TRUE)
-  na <- structure(matrix(NA_real_, 2, 2), class = c('mieco_variation_array', 'matrix', 'array'))
+  na <- new_mieco(matrix(NA_real_, 2, 2), 'variation_array')
   expect_false(attr(drawn(na), 'visible'))
 
   # zero_pattern(): a most frequent pattern with no zeros, or more than 5;

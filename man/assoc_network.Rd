@@ -73,7 +73,8 @@ above the second. Default \code{c(2.5, 0.62)}, Olesen et al.'s (2007).}
 closeness). Results are the same for any number.}
 }
 \value{
-A list of class \code{mieco_network}:
+A list, a mieco result of kind \code{network} (see \link{mieco} and
+\link{mieco_kinds}):
 \itemize{
 \item \code{edges}: a data frame, one row per edge, with \code{from} and \code{to} (the
 two features, \code{from} first in the input table), \code{association}
@@ -99,12 +100,13 @@ connected component).
 Attributes: \code{method} (the method that made \code{x}, such as \code{"sparcc"};
 absent for a matrix), \code{n_samples} (when \code{x} has it), \code{threshold} (the
 cutoff used), \code{alpha} and \code{p_adjust} (when used), \code{sign}, \code{hubs} and
-\code{hub_quantile} (which define the \code{hub} column), \code{role_cutoffs} (which
-define the \code{role} column), and \code{display} (the title; see
-\link{mieco_display}).
+\code{hub_quantile} (which define the \code{hub} column), and \code{role_cutoffs}
+(which define the \code{role} column). Its title is "Association Network
+of" the title of \code{x}.
 
-\code{as.data.frame()} gives the \code{nodes} table; \code{plot()} draws the network,
-or with \code{type = 'roles'} the Zi-Pi plot (\code{\link[=plot.mieco_network]{plot.mieco_network()}}).
+\code{as.data.frame()} gives the \code{nodes} table; \code{plot()} draws the network
+(\code{\link[=plot_network]{plot_network()}}), and \code{\link[=plot_scatter]{plot_scatter()}} the Zi-Pi plot of the
+nodes' roles when the network has them (see \link{network_plots}).
 \code{\link[=assoc_network_robustness]{assoc_network_robustness()}} and \code{\link[=assoc_network_vulnerability]{assoc_network_vulnerability()}}
 measure how well it withstands the loss of features.
 }
@@ -281,7 +283,7 @@ colours.
     net
     net$global
     plot(net)
-    plot(net, type = 'roles')
+    plot(net, type = 'scatter')
 
 }
 \references{

@@ -239,11 +239,11 @@ expect_true(abs(mean(ms) / 0.05 - 1) < 0.05)
 #--------------------------------------------------
 x    <- E$tables$dm
 base <- neutral_model(x, cpus = 1L)
-expect_identical(neutral_model(t(x), margin = 2L, cpus = 1L), base)
+expect_identical(no_mieco(neutral_model(t(x), margin = 2L, cpus = 1L)), no_mieco(base))
 expect_identical(neutral_model(x * 1.0, cpus = 1L), base)
 if (requireNamespace('Matrix', quietly = TRUE)) {
   expect_identical(neutral_model(as(as(x * 1.0, 'CsparseMatrix'), COMPRESSED), cpus = 2L), base)
-  expect_identical(neutral_model(Matrix::t(as(as(x * 1.0, 'CsparseMatrix'), COMPRESSED)), margin = 2L, cpus = 3L), base)
+  expect_identical(no_mieco(neutral_model(Matrix::t(as(as(x * 1.0, 'CsparseMatrix'), COMPRESSED)), margin = 2L, cpus = 3L)), no_mieco(base))
 }
 if (requireNamespace('slam', quietly = TRUE))
   expect_identical(neutral_model(slam::as.simple_triplet_matrix(x), cpus = 2L), base)
@@ -269,7 +269,12 @@ expect_identical(unname(st1$occ), unname(rowsum((big > 0) * 1L, grp)))
 # The result.
 #--------------------------------------------------
 r <- neutral_model(E$tables$sim)
-expect_true(inherits(r, c('mieco_neutral_model', 'data.frame')))
+expect_true(is_mieco(r, 'neutral_model') && is.data.frame(r))
+expect_identical(class(r), c('mieco', 'data.frame'))
+expect_identical(A(r, '.mieco')$kind, c('neutral_model', 'features'))
+expect_identical(A(r, '.mieco')$plots, c('neutral', 'binomial'))
+expect_identical(A(r, '.mieco')$fn, 'neutral_model')
+expect_identical(A(neutral_model(E$tables$sim, conf_level = 0.9), '.mieco')$history[[1]]$args, list(conf_level = 0.9))
 expect_identical(
   names(r),
   c('feature', 'mean_abundance', 'occurrence', 'predicted', 'lower', 'upper',
@@ -311,7 +316,7 @@ rp <- neutral_model(x, pool = pl)
 expect_identical(rp$mean_abundance, unname((colSums(pl) / sum(pl))[rp$feature]))
 # Matched by name, in any order; the pool's other features count in its total.
 expect_identical(neutral_model(x, pool = pl[, rev(seq_len(ncol(pl)))]), rp)
-expect_identical(neutral_model(t(x), pool = t(pl), margin = 2L), rp)
+expect_identical(no_mieco(neutral_model(t(x), pool = t(pl), margin = 2L)), no_mieco(rp))
 expect_error(neutral_model(x, pool = pl[, !colnames(pl) %in% c('F1', 'F2')]), "2 features in `counts` are not in `pool`: 'F1', 'F2'")
 # A feature absent from counts may be missing from the pool.
 x2 <- x; x2[, 'F2'] <- x2[, 'F2'] + x2[, 'F1']; x2[, 'F1'] <- 0L
@@ -352,7 +357,7 @@ meta <- data.frame(hab = factor(grp, levels = c('b', 'a')), row.names = rownames
 rf   <- neutral_model(x, 'hab', meta)
 expect_identical(levels(rf$group), c('b', 'a'))
 expect_identical(unname(A(rf, 'm')), unname(A(rg, 'm')[c('b', 'a')]))
-expect_identical(neutral_model(x, meta$hab), rf)
+expect_identical(no_mieco(neutral_model(x, meta$hab)), no_mieco(rf))
 expect_identical(neutral_model(x[50:1, ], 'hab', meta), rf)
 gna <- grp; gna[1:2] <- NA
 rn  <- neutral_model(x, groups = gna)
@@ -443,7 +448,11 @@ expect_true(drawn(r, legend = NULL, main = 'x', pch = 1))
 expect_true(drawn(rg))
 expect_true(drawn(rg, group = 'b'))
 expect_true(drawn(rg, group = 2:1, type = 'binomial'))
-expect_error(plot(r, 'nope'), '`type`')
+expect_error(plot(r, 'nope'))
+expect_error(mieco:::plot_mieco_neutral_model(r, 'nope'), "'arg' should be one of")
+expect_true(identical(withVisible(plot_binomial(r))$value, r))
+expect_true(identical(withVisible(plot_neutral(rg, group = 'a'))$value, rg))
+expect_error(plot_breadth(r), 'cannot draw')
 expect_error(plot(r, group = 'a'), 'only for a result made with `groups`')
 expect_error(plot(rg, group = 'z'), "`group` must name groups of `x`: 'a', 'b'")
 if (!is.null(attr(r[1:2, ], 'm'))) {   # where `[` keeps the attributes
@@ -516,7 +525,7 @@ expect_identical(mieco:::neutral_model_label(r)[[1]], 'Neutral Community Model')
     neutral_model(x, 'hab', data.frame(hab = rep(NA, 50), row.names = rownames(x))),
     "missing value (NA) in `data` column 'hab'", fixed = TRUE )
   # `data` without row names: matched by position.
-  expect_identical(neutral_model(x, 'hab', data.frame(hab = grp)), neutral_model(x, groups = grp))
+  expect_identical(no_mieco(neutral_model(x, 'hab', data.frame(hab = grp))), no_mieco(neutral_model(x, groups = grp)))
 
   # Two empty samples, unnamed; a group left with none.
   y <- unname(x); y[1:2, ] <- 0L

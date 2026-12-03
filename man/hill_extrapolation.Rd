@@ -101,8 +101,9 @@ of samples) to compare the samples at instead, a whole number of at
 least 1.}
 }
 \value{
-\code{hill_extrapolation()}: a list of class \code{mieco_hill_extrapolation}, of
-four data frames, with attributes \code{conf_level}, \code{n_bootstraps} and \code{incidence}
+\code{hill_extrapolation()}: a list, a mieco result (see \link{mieco}) of kind
+\code{hill_extrapolation} that \code{\link[=plot_curve]{plot_curve()}} draws
+(\link{hill_extrapolation_plots}), of four data frames, with attributes \code{conf_level}, \code{n_bootstraps} and \code{incidence}
 (\code{TRUE} or \code{FALSE}):
 \itemize{
 \item \code{size}: the curves by depth (iNEXT's \code{size_based}), with columns
@@ -134,8 +135,9 @@ columns \code{group}, \code{units} (\eqn{T}), \code{incidences} (\eqn{U}), \code
 ten samples (iNEXT's \code{DataInfo} for incidence data).
 
 \code{hill_standardize()}: a numeric matrix with one row per sample and one
-column per order (\code{q0}, \code{q1}, \code{q2}), of class \code{mieco_hill_standardize}
-(it prints a preview; \code{unclass()} gives the plain matrix), with
+column per order (\code{q0}, \code{q1}, \code{q2}), a mieco result of kind
+\code{hill_standardize} (it prints a preview; \code{unclass()} gives the plain
+matrix), with
 attributes:
 \itemize{
 \item \code{lower}, \code{upper}: matrices of the interval limits (only with
@@ -344,7 +346,7 @@ duplicates dropped.
     he
     head(he$asymptotic)
     plot(he, q = 1)
-    plot(he, type = 'coverage')
+    plot(he, by = 'coverage')
 
     # Every sample at an equal coverage, then at an equal depth.
     hill_standardize(ex_counts, n_bootstraps = 10)
@@ -400,6 +402,6 @@ comparison of assemblages. \emph{Journal of Plant Ecology}, 5, 3--21.
 \doi{10.1093/jpe/rtr044}
 }
 \seealso{
-\code{\link[=plot.mieco_hill_extrapolation]{plot.mieco_hill_extrapolation()}}, \code{\link[=rarefaction_curve]{rarefaction_curve()}},
+\link{hill_extrapolation_plots}, \code{\link[=rarefaction_curve]{rarefaction_curve()}},
 \code{\link[=species_accumulation]{species_accumulation()}}, \code{\link[=species_pool]{species_pool()}}, \code{\link[=hill]{hill()}}, \code{\link[=rarefy]{rarefy()}}
 }

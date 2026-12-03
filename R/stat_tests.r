@@ -79,11 +79,14 @@ DIST_TESTS <- local({
 #'        own defaults. For `mantel` and `mantel_partial`, `groups` is
 #'        passed as the function's `y`.
 #'
-#' @return The method's result: a list of class `"mieco_test"` whose first
-#'   fields are `statistic`, `p_value`, `z`, and `n_perm`.
+#' @return The method's result: a mieco result (see [mieco]) of kind `test`
+#'   after its own kind (such as `c("mrpp", "test")`; see [mieco_kinds]), a
+#'   list whose first fields are `statistic`, `p_value`, `z`, and `n_perm`.
 #'   `as.data.frame()` turns it into one row with the same columns for every
 #'   method, so results can be `rbind()`-ed. `dist_test(dm, 'mrpp',
-#'   groups, data, ...)` is the same as `mrpp(dm, groups, data, ...)`.
+#'   groups, data, ...)` is the same as `mrpp(dm, groups, data, ...)`: its
+#'   history (`attr(x, ".mieco")$history`) records the method's call, not
+#'   `dist_test()`'s. Its plots are described on [test_plots].
 #'
 #' @details
 #'
@@ -179,6 +182,7 @@ DIST_TESTS <- local({
 #'     dist_test(dm, 'permanova', 'treatment', meta, given = 'ph')
 #'
 dist_test <- function (dm, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+  mieco_begin('dist_test')
 
   test <- match_dist_test(test)
   args <- list(...)

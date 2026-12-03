@@ -36,9 +36,39 @@
     expect_identical(rownames(ord), rownames(m), info = id)
     expect_identical(names(attributes(ord))[1:5], c('dim', 'dimnames', 'method', 'eig', 'prop'), info = id)
     expect_identical(attr(ord, 'method'), id, info = id)
-    expect_identical(class(ord), c(if (id == 'splsda') c('mieco_splsda', 'mieco_model'), 'mieco_ord', 'matrix', 'array'), info = id)
+    expect_identical(class(ord), c('mieco', 'matrix', 'array'), info = id)
+    expect_true(is_mieco(ord, 'ord'), info = id)
+    if (id == 'splsda') expect_true(is_mieco(ord, 'model'), info = id)
+    expect_identical(attr(ord, '.mieco')$fn, id, info = id)
+    expect_identical(names(attributes(ord))[length(attributes(ord))], '.mieco', info = id)
     expect_identical(ncol(ord), 2L, info = id)
+    # A rank plot only for an ordination with loadings.
+    load <- attr(ord, 'loadings')
+    expect_identical(
+      attr(ord, '.mieco')$plots,
+      c('scatter', if (is.matrix(load) && nrow(load) && ncol(load)) 'rank'), info = id )
   }
+  expect_identical(attr(count_ord(m, 'pca', n_axes = 2, cpus = 1), '.mieco')$plots, c('scatter', 'rank'))
+  expect_identical(attr(count_ord(m, 'dpcoa', tree = tr, n_axes = 2, cpus = 1), '.mieco')$plots, 'scatter')
+
+
+  # A method's own `norm` is recorded in `.mieco$norm`, and history keeps
+  # the arguments given. ====
+
+  for (id in c('pca', 'rda')) {
+    ord <- count_ord(m, id, norm = 'hellinger', n_axes = 2, cpus = 1)
+    expect_identical(attr(ord, '.mieco')$norm, 'hellinger', info = id)
+    h <- attr(ord, '.mieco')$history
+    expect_identical(h[[length(h)]]$fn, id, info = id)
+    expect_identical(h[[length(h)]]$args$norm, 'hellinger', info = id)
+    expect_null(attr(count_ord(m, id, n_axes = 2, cpus = 1), '.mieco')$norm, info = id)
+  }
+  expect_identical(attr(count_ord(m, 'lda', grp, norm = 'hellinger', n_axes = 2, cpus = 1), '.mieco')$norm, 'hellinger')
+  expect_identical(attr(count_ord(m, 'plsda', grp, norm = 'clr', pseudocount = 1, n_axes = 2, cpus = 1), '.mieco')$norm, 'clr')
+  expect_identical(
+    attr(count_ord(m, 'oplsda', rep(c('a', 'b'), 15), norm = 'percent', n_orthogonal = 1, cpus = 1), '.mieco')$norm,
+    'percent' )
+  expect_null(attr(count_ord(m, 'ca', n_axes = 2, cpus = 1), '.mieco')$norm)
 
 
   # Flexible matching. ====

@@ -27,8 +27,8 @@ attribute, as \code{\link[=secom_pearson]{secom_pearson()}} gives) uses those in
 its pairs with 3 or fewer samples get no \eqn{z} (\code{NA}).}
 }
 \value{
-A data frame of class \code{c("mieco_network_diff", "data.frame")},
-one row per pair of features, with columns:
+A data frame, a mieco result of kind \code{network_diff} (see
+\link{mieco}), one row per pair of features, with columns:
 \itemize{
 \item \code{feature1}, \code{feature2}: the pair, \code{feature1} first in \code{x}'s input
 table.
@@ -40,9 +40,11 @@ by \code{p_adjust} over all pairs.
 }
 
 Attributes: \code{method} (the method that made \code{x} and \code{y}, when they are
-results), \code{alpha}, \code{p_adjust}, and \code{display} (the title; see
-\link{mieco_display}). \code{plot()} draws the pairs with \code{reject} as a
-network (\code{\link[=plot.mieco_network_diff]{plot.mieco_network_diff()}}).
+results), \code{alpha} and \code{p_adjust}. Its title is "Differential
+Associations of" the title of \code{x}; its history (see \link{mieco}) continues
+that of \code{x}, with that of \code{y} under the step's \code{inputs}. \code{plot()} draws
+the pairs with \code{reject} as a network (\code{\link[=plot_network]{plot_network()}}; see
+\link{network_plots}).
 }
 \description{
 Tests, for every pair of features, whether their correlation differs

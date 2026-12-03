@@ -51,7 +51,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-The rotated \code{ord}: a numeric matrix of class \code{mieco_ord}, with
+The rotated \code{ord}: a numeric matrix, a mieco result of kind \code{ord}
+(see \link{mieco}), with
 one row per sample and one column per axis (named for \code{target}'s axes),
 as \code{vegan::procrustes()}'s \code{Yrot}. It is centred, and in \code{target}'s
 frame: \code{target}'s centred coordinates (scaled to unit sum of squares, if
@@ -125,7 +126,7 @@ with fewer axes with zeros. Give \code{axes} to do the same.
 matched by name.
 \item The result is the rotated ordination itself, with the rest as
 attributes. \code{plot()} draws it with an arrow from each sample to its
-place in \code{target} (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}); there is no \code{fitted()}
+place in \code{target} (see \link{ord_plots}); there is no \code{fitted()}
 method.
 }
 

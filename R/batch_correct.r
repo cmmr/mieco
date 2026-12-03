@@ -13,7 +13,8 @@
 #   batch_design()      `batch`, `formula` and `data`: the batch codes and
 #                       the design (batch indicators, then covariates).
 #   batch_result()      The corrected table, with its attributes.
-#   print() and plot() methods for class `mieco_batch`.
+#   print_mieco_batch() and plot_mieco_batch(): the printout and plots of
+#                       a result of kind 'batch'.
 BATCH_CORRECTIONS <- local({
 
   df <- read.table(
@@ -71,8 +72,8 @@ BATCH_CORRECTIONS <- local({
 #'        `margin`, `cpus`, [combat()]'s `norm`, or [conqur()]'s
 #'        `ref_batch`. Each method keeps its own defaults.
 #'
-#' @return The method's result: the corrected table, of class
-#'   `mieco_batch`, with the method's attributes.
+#' @return The method's result: the corrected table, a mieco result of
+#'   kind `batch` (see [mieco]), with the method's attributes.
 #'   `batch_correct(counts, 'conqur', batch, ...)` is the same as
 #'   `conqur(counts, batch, ...)`.
 #'
@@ -111,7 +112,7 @@ BATCH_CORRECTIONS <- local({
 #' @inheritSection documentation Input Types
 #'
 #' @seealso [mmuphin()], [combat()], [combat_seq()],
-#'   [conqur()], [list_batch_corrections()]; [plot.mieco_batch()].
+#'   [conqur()], [list_batch_corrections()]; [batch_plots].
 #'
 #' @export
 #' @examples
@@ -131,6 +132,7 @@ BATCH_CORRECTIONS <- local({
 #'       permanova(bray(y), batch)$r2[[1]]
 #'     })
 batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = NULL, ...) {
+  mieco_begin('batch_correct')
 
   if (missing(method))
     stop_input(
@@ -169,7 +171,7 @@ batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = 
 #' A `list` with the following elements.
 #' * `name` : Method name, e.g. `"ComBat-seq"`
 #' * `id` : Method ID, e.g. `"combat_seq"`
-#' * `means` : What the "means" plot of [plot.mieco_batch()] shows.
+#' * `means` : What [plot_means()] shows (see [batch_plots]).
 #' * `func` : The function for this method, e.g. `mieco::combat_seq`
 #' * `params` : Formal args for `func`.
 #' * `design`, `seed`, `tree`, `added` : As in [list_methods()]
@@ -286,13 +288,16 @@ batch_method_name <- function (method) {
 
 #------------------------------------------------------------------------------
 # Checks the caller's `counts`, `margin` and `cpus` (as validate_*() do, in
-# the caller's environment). `nonneg`: refuse negative values. Returns
+# the caller's environment), and that the steps `steps` may follow what
+# `counts` recorded (?mieco_norm; 'batch' may follow anything, but combat()'s
+# `norm` may not). `nonneg`: refuse negative values. Returns
 # list(counts, margin, n, D, labels (samples' names or NULL), features
 # (names or NULL), dn (counts' dimnames), vals (the stored values)).
 #------------------------------------------------------------------------------
-batch_input <- function (env = parent.frame(), nonneg = TRUE) {
+batch_input <- function (env = parent.frame(), nonneg = TRUE, steps = 'batch') {
 
   validate_counts(env)
+  norm_gate(norm_record(env$counts), steps)
   validate_margin(env)
   validate_cpus(env)
 
@@ -515,8 +520,10 @@ batch_covariates <- function (formula, data, idx, n) {
 
 #------------------------------------------------------------------------------
 # The corrected table, from the C code's list `res`: dense, in the
-# orientation of `counts` with its dimnames, of class `mieco_batch`, with
-# its attributes (see ?mmuphin, "Value").
+# orientation of `counts` with its dimnames, a mieco result of kind 'batch',
+# with its attributes (see ?mmuphin, "Value"). Its plots are both batch
+# plots, or only "means" when there are no batch effects (ConQuR); its
+# record (?mieco_norm) adds `norm` (combat()'s own), then 'batch'.
 #
 #   res     adjusted (n x D), gamma_hat, gamma_star, delta_hat, delta_star
 #           (D x B), means_before, means_after (D x B), overall (D).
@@ -527,7 +534,8 @@ batch_covariates <- function (formula, data, idx, n) {
 #   attrs   Further attributes (named list), after batch_effects and
 #           adjusted, and before the means.
 #------------------------------------------------------------------------------
-batch_result <- function (res, info, design, method, adjusted, attrs = list()) {
+batch_result <- function (
+    res, info, design, method, adjusted, attrs = list(), norm = NULL ) {
 
   out <- res$adjusted
   if (info$margin == 2L) out <- t(out)
@@ -565,8 +573,10 @@ batch_result <- function (res, info, design, method, adjusted, attrs = list()) {
   attr(out, 'batch_means')          <- m0
   attr(out, 'batch_means_adjusted') <- m1
   attr(out, 'overall_means')        <- ov
-  class(out) <- c('mieco_batch', 'matrix', 'array')
-  out
+  new_mieco(
+    out, 'batch', base = c('matrix', 'array'),
+    plots = if (is.null(effects)) 'means' else c('shrinkage', 'means'),
+    norm  = c(norm, 'batch') )
 }
 
 
@@ -594,9 +604,11 @@ batch_flag <- function (v, arg) {
 # Printing and plotting.
 #------------------------------------------------------------------------------
 
-#' @rdname print_mieco
-#' @export
-print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+# Arithmetic gives plain values; as.matrix() the corrected table alone.
+after_math_mieco_batch <- function (res) math_plain(res)
+as_matrix_mieco_batch  <- function (x, ...) math_plain(x)
+
+print_mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   att <- attributes(x)
   sym <- print_sym()
@@ -631,40 +643,38 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 }
 
 
-#' Plot a batch correction
+#' Plots of a Batch Correction
 #'
-#' MMUPHin's diagnostic figure for a corrected table, in base graphics:
-#' how far the empirical Bayes step shrank each batch effect, and each
-#' feature's batch means before and after the correction.
+#' `plot()` of a [batch_correct()], [mmuphin()], [combat()] or
+#' [combat_seq()] result draws [plot_shrinkage()] by default;
+#' [plot_means()] is also available. A [conqur()] result has only
+#' [plot_means()]: ConQuR estimates no batch effects. Together they are
+#' MMUPHin's diagnostic figure for a corrected table, in base graphics.
 #'
-#' @param x  The result of [batch_correct()], [mmuphin()],
-#'        [combat()], [combat_seq()] or [conqur()].
+#' * [plot_shrinkage()]: each feature's location effect in each batch,
+#'   \eqn{\hat\gamma} (x), against its shrunken value \eqn{\gamma^*} (y),
+#'   coloured by batch, with the 1:1 line. Points below the line in the
+#'   upper right (and above it in the lower left) were pulled towards the
+#'   batch's average effect. [combat_seq()]'s effects are on the log scale
+#'   of the mean counts, and are shrunk only with `shrink = TRUE` (the
+#'   caption says when they are not).
+#' * [plot_means()]: for each feature (one vertical line of points per
+#'   feature), its mean in each batch (y) against its mean over all samples
+#'   (x), before the correction (black) and after (red, just to the right),
+#'   with the 1:1 line. A batch effect spreads a feature's batch means away
+#'   from the line; the correction draws them together. [mmuphin()]'s
+#'   means are of relative abundances; [combat()]'s are of the values it
+#'   corrected; [combat_seq()]'s and [conqur()]'s are of counts.
 #'
-#' @param type  `"shrinkage"` (the default): each feature's location
-#'        effect in each batch, \eqn{\hat\gamma} (x), against its shrunken
-#'        value \eqn{\gamma^*} (y), coloured by batch, with the 1:1 line.
-#'        Points below the line in the upper right (and above it in the
-#'        lower left) were pulled towards the batch's average effect.
-#'        [combat_seq()]'s effects are on the log scale of the mean
-#'        counts, and are shrunk only with `shrink = TRUE` (the caption
-#'        says when they are not). [conqur()] estimates no batch
-#'        effects, so its default is `"means"`.
-#'        `"means"`: for each feature (one vertical line of points per
-#'        feature), its mean in each batch (y) against its mean over all
-#'        samples (x), before the correction (black) and after (red, just to
-#'        the right), with the 1:1 line. A batch effect spreads a feature's
-#'        batch means away from the line; the correction draws them
-#'        together. [mmuphin()]'s means are of relative abundances;
-#'        [combat()]'s are of the values it corrected;
-#'        [combat_seq()]'s and [conqur()]'s are of counts.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param legend  Where to put the legend: a position keyword for
-#'        [graphics::legend()] (such as `"topleft"`), or `NULL` for none.
-#'        Default: `"topleft"`.
-#'
-#' @param ...  Passed on to [graphics::plot()], such as `main`, `xlab`,
-#'        `ylab`, `log`, `pch`, `cex`, `col` (`"shrinkage"`: one colour per
-#'        batch; `"means"`: before and after).
+#' * `legend`: Where to put the legend: a position keyword for
+#'   [graphics::legend()] (such as `"topleft"`), or `NULL` for none.
+#'   Default: `"topleft"`.
+#' * `...`: Passed on to [graphics::plot()], such as `main`, `xlab`, `ylab`,
+#'   `log`, `pch`, `cex`, `col` ([plot_shrinkage()]: one colour per batch;
+#'   [plot_means()]: before and after).
 #'
 #' @return `x`, invisibly.
 #'
@@ -675,9 +685,9 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' before and after (see the examples of [mmuphin()]).
 #'
 #' @seealso [batch_correct()], [mmuphin()], [combat()],
-#'   [combat_seq()], [conqur()]
+#'   [combat_seq()], [conqur()]; [mieco_plots].
 #'
-#' @export
+#' @name batch_plots
 #' @examples
 #'     set.seed(1)
 #'     counts <- matrix(rpois(20 * 30, 20), 20, 30)
@@ -687,7 +697,12 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'     x <- mmuphin(counts, batch)
 #'     plot(x)
 #'     plot(x, type = 'means')
-plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'topleft', ...) {
+#'     plot_means(x, legend = NULL)
+NULL
+
+
+# Draws a batch correction (see ?batch_plots).
+plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'topleft', ...) {
 
   eff <- attr(x, 'batch_effects', exact = TRUE)
   m0  <- attr(x, 'batch_means', exact = TRUE)
@@ -709,7 +724,7 @@ plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
       'so there is nothing to shrink: use type = "means".' )
 
   method <- attr(x, 'method', exact = TRUE)
-  main   <- batch_method_name(method)
+  main   <- plot_title(x, batch_method_name(method))
   if (is.null(main)) main <- 'Batch Correction'
 
   if (type == 'shrinkage') {

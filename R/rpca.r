@@ -98,8 +98,8 @@
 #'     iteration (on OptSpace's rescaled data, as gemelli measures it).
 #'   * `n_iters`: The number of OptSpace iterations run.
 #'   * `dm`: Only with `distances = TRUE`. A `dist` object of distances
-#'     between the kept samples, of class `c("mieco_dist", "dist")`, as
-#'     [beta_div()] returns.
+#'     between the kept samples, a mieco result of kind `dist` (class
+#'     `c("mieco", "dist")`, see [mieco]), as [beta_div()] returns.
 #'
 #' @details
 #'
@@ -185,11 +185,11 @@
 #' which its robust clr increases. (gemelli, and QIIME 2's Emperor, plot
 #' \eqn{u} and \eqn{v}.) The loadings are much shorter than the scores;
 #' `plot(ord)` scales them to fit among the samples and draws them as
-#' arrows (see [plot.mieco_ord()]). `plot(ord, scaling = 'covariance')`
+#' arrows (see [ord_plots]). `plot(ord, scaling = 'covariance')`
 #' draws the compositional (covariance) biplot instead, in which rays and
 #' `links` read as standard deviations of the completed rclr values and of
 #' their log ratios, and `scaling = 'contribution'` marks the features that
-#' contribute most; see "Compositional biplots" in [plot.mieco_ord()]:
+#' contribute most; see "Compositional biplots" in [ord_plots]:
 #'
 #' ```r
 #' ord <- rpca(ex_counts, n_axes = 2)
@@ -352,6 +352,7 @@ rpca <- function (
     min_feature_frequency = 0,
     distances             = FALSE,
     cpus                  = n_cpus() ) {
+  mieco_begin('rpca')
 
   validate_counts()
   validate_margin()
@@ -450,10 +451,10 @@ rpca_finish <- function (res, k, method, samples, features, what, distances, ...
       Diag    = FALSE,
       Upper   = FALSE,
       method  = method,
-      display = list(title =
+      class   = c('mieco', 'dist'),
+      .mieco  = mieco_stamp('dist', title =
         if (method == 'rpca_phylo') 'Phylogenetic Robust Aitchison Distance'
-        else 'Robust Aitchison Distance (RPCA)' ),
-      class   = c('mieco_dist', 'dist') )
+        else 'Robust Aitchison Distance (RPCA)' ) )
 
   denom <- n - 1L
 

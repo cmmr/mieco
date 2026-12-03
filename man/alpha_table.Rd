@@ -7,8 +7,8 @@
 alpha_table(x)
 }
 \arguments{
-\item{x}{A result of \code{\link[=alpha_test]{alpha_test()}} or of any of its tests (class
-\code{mieco_alpha_test}).}
+\item{x}{A result of \code{\link[=alpha_test]{alpha_test()}} or of any of its tests (a mieco
+result of kind \code{alpha_test}).}
 }
 \value{
 A data frame with a row per row of \code{x}, in the same order:

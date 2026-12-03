@@ -109,7 +109,7 @@
   ng <- as.vector(table(g))[as.integer(g)]
   expect_equal(r1$distances, r0$distances * sqrt(ng / (ng - 1)), tolerance = 1e-14)
   expect_true(r1$bias_adjust)
-  expect_true(any(grepl('small groups', test_details.mieco_permdisp(r1, 4))))
+  expect_true(any(grepl('small groups', test_details_mieco_permdisp(r1, 4))))
 
 
 
@@ -119,7 +119,7 @@
   res <- permdisp(d, g, permutations = 99, cpus = 1)
   expect_identical(res, permdisp(d, g, type = 'centroid', permutations = 99, cpus = 1))
 
-  expect_identical(class(res), c('mieco_permdisp', 'mieco_test'))
+  expect_identical(class(res), 'mieco'); expect_identical(attr(res, '.mieco')$kind, c('permdisp', 'test'))
   expect_identical(names(res), c(
     'statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'table', 'distances',
     'dispersions', 'type', 'bias_adjust', 'pairwise', 'p_adjust', 'permutation' ))
@@ -131,7 +131,7 @@
   f <- attr(res, 'f_perm')
   expect_true(is.double(f) && is.null(dim(f)) && length(f) == 99)
   expect_equal(res$z, (res$statistic[['F']] - mean(f)) / stats::sd(f), tolerance = 1e-14)
-  expect_identical(attr(res, 'display')$title, 'Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity')
+  expect_identical(attr(res, '.mieco')$title, 'Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity')
 
   tbl <- res$table
   expect_inherits(tbl, 'anova')
@@ -147,7 +147,7 @@
   expect_null(res$p_adjust)
   expect_null(attr(res, 't_perm'))
   expect_true(res$p_value >= 1 / 100)
-  expect_true(any(grepl('centroids', test_details.mieco_permdisp(res, 4))))
+  expect_true(any(grepl('centroids', test_details_mieco_permdisp(res, 4))))
   out <- utils::capture.output(print(res))
   expect_true(any(grepl('Homogeneity of multivariate dispersions', out, fixed = TRUE)))
   expect_true(any(grepl('Permutations: 99 (free)', out, fixed = TRUE)))
@@ -168,7 +168,7 @@
   expect_equal(pw$z, mieco:::perm_z(pw$t, attr(res, 't_perm')))
   expect_identical(dim(attr(res, 't_perm')), c(19L, 3L))
   expect_identical(colnames(attr(res, 't_perm')), rownames(pw))
-  out <- test_details.mieco_permdisp(res, 4)
+  out <- test_details_mieco_permdisp(res, 4)
   expect_true(any(grepl('spatial medians', out)) && any(grepl('ctrl-high', out)))
 
   out <- utils::capture.output(print(res))
@@ -277,8 +277,8 @@
   ref <- permdisp(d, g, permutations = 19, cpus = 1)
 
   # A column of `data`, matched by row name.
-  expect_identical(permdisp(d, 'trt', meta, permutations = 19, cpus = 1), ref)
-  expect_identical(permdisp(d, 'trt', meta[36:1, ], permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(permdisp(d, 'trt', meta, permutations = 19, cpus = 1)), no_mieco(ref))
+  expect_identical(no_mieco(permdisp(d, 'trt', meta[36:1, ], permutations = 19, cpus = 1)), no_mieco(ref))
 
   # Named groups are matched by name; strings and factors are the same.
   sh <- setNames(as.character(g), rownames(meta))[36:1]
@@ -294,22 +294,22 @@
   }
 
   # A symmetric matrix works like a dist.
-  expect_identical(no_display(permdisp(as.matrix(d), g, permutations = 19, cpus = 1)), no_display(ref))
+  expect_identical(no_mieco(permdisp(as.matrix(d), g, permutations = 19, cpus = 1)), no_mieco(ref))
   expect_identical(
-    no_display(permdisp(as.matrix(d), g, type = 'median', permutations = 19, cpus = 1)),
-    no_display(permdisp(d, 'trt', meta[36:1, ], type = 'median', permutations = 19, cpus = 1)) )
+    no_mieco(permdisp(as.matrix(d), g, type = 'median', permutations = 19, cpus = 1)),
+    no_mieco(permdisp(d, 'trt', meta[36:1, ], type = 'median', permutations = 19, cpus = 1)) )
 
   # Rows for other samples are ignored, with their levels.
   extra <- rbind(meta, meta[1, ])
   rownames(extra)[37] <- 'X'
   extra$trt <- factor(extra$trt, c(levels(g), 'only_x'))
   extra$trt[37] <- 'only_x'
-  expect_identical(permdisp(d, 'trt', extra, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(permdisp(d, 'trt', extra, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # Strata as a column.
   expect_identical(
-    permdisp(d, 'trt', meta, strata = 'block', permutations = 19, cpus = 1),
-    permdisp(d, g, strata = meta$block, permutations = 19, cpus = 1) )
+    no_mieco(permdisp(d, 'trt', meta, strata = 'block', permutations = 19, cpus = 1)),
+    no_mieco(permdisp(d, g, strata = meta$block, permutations = 19, cpus = 1)) )
 
 
 
@@ -348,7 +348,7 @@
   expect_error(permdisp(d, g[-1]), 'has 35 values')
   expect_warning(permdisp(d, c(NA, as.character(g[-1]))), class = 'mieco_na_dropped')
   expect_error(permdisp(d, 'nothere', meta), 'name of a column')
-  expect_identical(permdisp(d, g, meta, permutations = 9, cpus = 1), permdisp(d, g, permutations = 9, cpus = 1))
+  expect_identical(no_mieco(permdisp(d, g, meta, permutations = 9, cpus = 1)), no_mieco(permdisp(d, g, permutations = 9, cpus = 1)))
   expect_error(permdisp(d, g[-1], meta), 'one value per row')
   expect_error(permdisp(d, matrix(1, 36, 2)), 'vector or factor')
   expect_error(permdisp(d, g, type = 'mean'), "'arg' should be one of")
@@ -388,5 +388,27 @@
   expect_warning(
     permdisp(stats::dist(rbind(cross, sq4)), rep(c('a', 'b'), c(4, 5)), type = 'median', permutations = 9),
     'did not converge in 1000 iterations' )
+
+
+  # The result as mieco records it, and its plots; the distances are named
+  # by sample. ====
+
+  r9  <- permdisp(d, g, permutations = 9, cpus = 1)
+  inf <- attr(r9, '.mieco')
+  expect_identical(inf$fn, 'permdisp')
+  expect_identical(inf$kind, c('permdisp', 'test'))
+  expect_identical(inf$plots, c('bar', 'null'))
+  expect_identical(names(r9$distances), attr(d, 'Labels'))
+  r0 <- permdisp(d, g, type = 'median', permutations = 0, cpus = 1)
+  expect_identical(attr(r0, '.mieco')$plots, 'bar')
+  expect_identical(attr(r0, '.mieco')$history[[length(attr(r0, '.mieco')$history)]]$args$type, 'median')
+  grDevices::pdf(NULL)
+  expect_message(plot(r9), 'plot_bar')
+  expect_identical(plot(r9, type = 'null'), r9)
+  expect_identical(plot_bar(r0), r0)
+  expect_error(plot_null(r0), 'cannot draw')
+  expect_identical(plot(r9, type = 'bar'), r9)
+  expect_error(plot_groups(r9), 'cannot draw')
+  grDevices::dev.off()
 
 #})

@@ -118,7 +118,7 @@
 
     expect_identical(attr(ord, 'correction'), corr)
     expect_identical(
-      names(attributes(no_display(ord))),
+      names(attributes(no_mieco(ord))),
       c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'correction', 'constant', 'class') )
   }
 
@@ -205,7 +205,7 @@
       o <- suppressWarnings(pcoa(d, correction = corr, cpus = 1))
       expect_identical(attr(o, 'constant'), 0)
       expect_identical(attr(o, 'correction'), corr)
-      expect_identical(no_display(strip(o)), no_display(strip(o0)))
+      expect_identical(no_mieco(strip(o)), no_mieco(strip(o0)))
     }
   }
 
@@ -270,7 +270,7 @@
   expect_error(pcoa(d, correction = NULL),                     '`correction` must be')
   expect_error(pcoa(d, correction = ''),                       '`correction` must be')
   expect_error(pcoa(d, correction = c('lingoes', 'cailliez')), '`correction` must be')
-  expect_identical(pcoa(d, correction = 'ling'), pcoa(d, correction = 'lingoes'))
+  expect_identical(no_mieco(pcoa(d, correction = 'ling')), no_mieco(pcoa(d, correction = 'lingoes')))
 
   d_neg <- d; d_neg[2] <- -0.1
   expect_error(pcoa(d_neg, correction = 'lingoes'),  'negative distances')

@@ -50,7 +50,8 @@
       m <- if (margin == 1L) x else t(x)
       for (cpus in c(1L, 2L, 4L)) {
         q <- qmp_scale(classes[[cl]](m), L, margin = margin, cpus = cpus)
-        expect_identical(class(q), class(classes[[cl]](m)), info = cl)
+        expect_identical(class(table_plain(q)), class(classes[[cl]](m)), info = cl)
+        expect_identical(attr(q, '.mieco')$norm, 'qmp', info = cl)
         qm <- as.matrix(q)
         if (margin == 2L) qm <- t(qm)
         expect_identical(dimnames(qm), dimnames(x), info = cl)
@@ -72,24 +73,24 @@
   xi <- x; storage.mode(xi) <- 'integer'
   expect_identical(qmp_scale(xi, L), qmp_scale(x, L))
   xl <- x > 0
-  expect_equal(qmp_scale(xl, L), ref_scale(xl * 1, L), tolerance = 1e-15)
+  expect_equal(table_plain(qmp_scale(xl, L)), ref_scale(xl * 1, L), tolerance = 1e-15)
 
   # Proportions or any non-negative values: the same formula.
   xp <- x / rowSums(x) * 0.3
-  expect_equal(qmp_scale(xp, L), expected, tolerance = 1e-14)
+  expect_equal(table_plain(qmp_scale(xp, L)), expected, tolerance = 1e-14)
 
   # load by name, by position, and as a data column all agree.
   o <- rev(seq_along(L))
   expect_identical(qmp_scale(x, L[o]), qmp_scale(x, L))
   expect_identical(qmp_scale(x, unname(L)), qmp_scale(x, L))
   meta <- data.frame(cells = L[o], grp = 'a', row.names = names(L)[o])
-  expect_identical(qmp_scale(x, 'cells', data = meta), qmp_scale(x, L))
-  expect_identical(qmp_scale(x, L[o], data = meta), qmp_scale(x, L))
+  expect_identical(no_mieco(qmp_scale(x, 'cells', data = meta)), no_mieco(qmp_scale(x, L)))
+  expect_identical(no_mieco(qmp_scale(x, L[o], data = meta)), no_mieco(qmp_scale(x, L)))
   meta2 <- data.frame(cells = unname(L))
-  expect_identical(qmp_scale(x, 'cells', data = meta2), qmp_scale(x, L))
+  expect_identical(no_mieco(qmp_scale(x, 'cells', data = meta2)), no_mieco(qmp_scale(x, L)))
   # Extra rows in data are ignored.
   meta3 <- rbind(meta, data.frame(cells = 1, grp = 'b', row.names = 'other'))
-  expect_identical(qmp_scale(x, 'cells', data = meta3), qmp_scale(x, L))
+  expect_identical(no_mieco(qmp_scale(x, 'cells', data = meta3)), no_mieco(qmp_scale(x, L)))
   # Unnamed samples: by position.
   expect_identical(qmp_scale(unname(x), L), unname(qmp_scale(x, L)))
 
@@ -312,6 +313,6 @@
 
   # n = 1 and 2 samples.
   expect_equal(unclass(qmp_rarefy(x[1, , drop = FALSE], L[1]))[, ], expected[1, ], tolerance = 1e-15)
-  expect_equal(qmp_scale(x[1:2, ], L[1:2]), expected[1:2, ], tolerance = 1e-15)
+  expect_equal(table_plain(qmp_scale(x[1:2, ], L[1:2])), expected[1:2, ], tolerance = 1e-15)
 
 #})

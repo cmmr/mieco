@@ -128,7 +128,9 @@ half the smallest non-zero value, with a warning (see
 each feature's mean value (\emph{limma-trend}: limma's \code{eBayes(trend = TRUE)}), \code{FALSE} (the default) for one prior variance.}
 }
 \value{
-A data frame of class \code{mieco_limma_voom} or \code{mieco_limma}
+A mieco result (see \link{mieco}): a data frame of kind
+\code{c("limma_voom", "da", "features")} or \code{c("limma", "da", "features")}
+(see \link{mieco_kinds}; its plots are described in \link{limma_voom_plots})
 with a row per feature and tested covariate (each design column but
 the intercept; or one row per feature for a \code{contrast}):
 \itemize{
@@ -367,5 +369,5 @@ human microbiome studies. \emph{Genome Biology}, 25, 247.
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=da_sensitivity]{da_sensitivity()}},
-\code{\link[=size_factors]{size_factors()}}, \code{\link[=plot.mieco_limma_voom]{plot.mieco_limma_voom()}}.
+\code{\link[=size_factors]{size_factors()}}, \link{limma_voom_plots}.
 }

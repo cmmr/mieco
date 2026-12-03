@@ -1459,7 +1459,7 @@ SEXP C_beta_div(
   dist_vec              = REAL(sexp_result_dist);
   
   SEXP sexp_dist_class = PROTECT(allocVector(STRSXP, 2));
-  SET_STRING_ELT(sexp_dist_class, 0, mkChar("mieco_dist"));
+  SET_STRING_ELT(sexp_dist_class, 0, mkChar("mieco"));
   SET_STRING_ELT(sexp_dist_class, 1, mkChar("dist"));
   SEXP sexp_size_val   = PROTECT(ScalarInteger(n_samples));
   SEXP sexp_diag_val   = PROTECT(ScalarLogical(0));
@@ -1513,7 +1513,7 @@ static SEXP part_dist(ecomatrix_t *em, int na) {
   if (na) for (int i = 0; i < n_dist; i++) REAL(d)[i] = NA_REAL;
 
   SEXP cls = PROTECT(allocVector(STRSXP, 2));
-  SET_STRING_ELT(cls, 0, mkChar("mieco_dist"));
+  SET_STRING_ELT(cls, 0, mkChar("mieco"));
   SET_STRING_ELT(cls, 1, mkChar("dist"));
   setAttrib(d, R_ClassSymbol,     cls);
   setAttrib(d, install("Size"),   PROTECT(ScalarInteger(n_samples)));

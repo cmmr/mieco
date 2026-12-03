@@ -58,7 +58,10 @@ reaches it (see "Coverage-Based Rarefaction"). Give \code{depth} or
 }
 \value{
 A rarefied matrix. The output class (\code{matrix}, \code{dgCMatrix}, etc.)
-matches the input class.
+matches the input class. It records \code{"rarefy"} in
+\code{attr(x, ".mieco")$norm} (see \link{mieco_norm}); a base \code{matrix} has
+the class \code{c("mieco", "matrix", "array")}, and prints as a plain
+matrix. With \code{times}, a list of such matrices.
 }
 \description{
 Sub-sample observations from a feature table such that all samples have the
@@ -185,5 +188,6 @@ studies. \emph{Ecological Monographs}, 84, 45--67. \doi{10.1890/13-0133.1}
 \seealso{
 \code{\link[=qmp_rarefy]{qmp_rarefy()}}, which rarefies each sample to a depth set by
 its measured microbial load; \code{\link[=rarefaction_curve]{rarefaction_curve()}}, to choose a depth
-or a coverage.
+or a coverage; \link{mieco_norm}, for why a normalized table can't be
+rarefied.
 }

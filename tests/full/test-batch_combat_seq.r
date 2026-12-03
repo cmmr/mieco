@@ -106,7 +106,7 @@
   # The wrapper.
   expect_identical(batch_correct(x, 'combat_seq', fx$batch, ~ g, dat, cpus = 1L),
                    combat_seq(x, fx$batch, ~ g, dat, cpus = 1L))
-  expect_identical(batch_correct(x, 'ComBat-seq', 'b', data = data.frame(b = fx$batch), cpus = 1L), r0)
+  expect_identical(no_mieco(batch_correct(x, 'ComBat-seq', 'b', data = data.frame(b = fx$batch), cpus = 1L)), no_mieco(r0))
 
 
   #--------------------------------------------------

@@ -108,7 +108,9 @@
 #' @param seed  An integer seed for the median comparison's Monte Carlo
 #'        draws. Default `0`.
 #'
-#' @return A data frame of class `c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame')` with
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("maaslin3", "da", "features")` (see [mieco_kinds]; its plots are
+#'   described in [maaslin3_plots]) with
 #'   a row per feature and covariate (every design column but the
 #'   intercept), in the order of `counts`:
 #'
@@ -149,7 +151,7 @@
 #'   deviation) and, with a random intercept, `random_sd` (the abundance
 #'   model's random intercepts' standard deviation). [plot()] draws volcano,
 #'   MA, forest and rank plots of either model
-#'   ([plot.mieco_maaslin3()]).
+#'   ([maaslin3_plots]).
 #'
 #' @details
 #' **The abundance model.** For each feature, its values are normalized
@@ -341,6 +343,7 @@ maaslin3 <- function (
     median_comparison_prevalence_threshold = 0, subtract_median = FALSE,
     warn_prevalence = TRUE, small_random_effects = FALSE, n_draws = 10000L,
     alpha = 0.05, p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('maaslin3')
   groups <- da_term(formula, groups, term)
 
   maaslin3_fit(environment())$result
@@ -640,7 +643,7 @@ maaslin3_fit <- function (env, sims = NULL) {
   attr(out, 'resid_sd')    <- nan(ab$resid_sd)
   if (mixed) attr(out, 'random_sd') <- nan(ab$theta * ab$resid_sd)
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(out, c('maaslin3', 'da', 'features'), base = 'data.frame', norm = da_norm_record(out))
 
   list(
     result     = out,
@@ -768,36 +771,50 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
 
 
 
-#' Plot a MaAsLin 3 Result
+#' Plots of MaAsLin 3 Results
+#'
+#' `plot()` of a [maaslin3()] result draws [plot_volcano()] by default;
+#' [plot_ma()], [plot_forest()] and [plot_rank()] are also available (see
+#' [da_plots] for what they share).
 #'
 #' Views of a [maaslin3()] result for one covariate and one of its two
 #' models, each feature a point (or a row), with the features that the
 #' model declares associated (`reject_abundance` or `reject_prevalence`)
 #' highlighted and the most significant of them named:
 #'
-#' * `"volcano"` (the default): the coefficient against its adjusted
+#' * [plot_volcano()]: the coefficient against its adjusted
 #'   p-value.
-#' * `"ma"`: the coefficient against the feature's mean transformed
+#' * [plot_ma()]: the coefficient against the feature's mean transformed
 #'   abundance where present.
-#' * `"forest"`: the coefficients and their confidence intervals of the
-#'   `n_features` most significant features.
-#' * `"rank"`: every feature's coefficient, sorted (see **Rank plots**).
+#' * [plot_forest()]: the coefficients and their confidence intervals of
+#'   the `n_features` most significant features.
+#' * [plot_rank()]: every feature's coefficient, sorted (see **Rank
+#'   plots**).
 #'
-#' @param x  The result of [maaslin3()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate to plot, as named in the result's
-#'        `covariate` column (such as `"statusmoderate"` or `"age"`).
-#'        Defaults to the first column of the term of interest (`groups`),
-#'        or else to the first covariate.
+#' * `covariate`: Which covariate to plot, as named in the result's
+#'   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
+#'   to the first column of the term of interest (`groups`), or else to the
+#'   first covariate.
+#' * `model`: `"abundance"` (the default) or `"prevalence"`.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `conf_level`: For [plot_forest()]: the confidence level of the
+#'   intervals. Default `0.95`.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param model  `"abundance"` (the default) or `"prevalence"`.
-#'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"forest"`,
-#'        or `"rank"`.
-#'
-#' @inheritParams plot.mieco_linda
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @details
 #' Abundance coefficients are in the units of the result's `norm` and
@@ -821,7 +838,9 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name maaslin3_plots
 #' @examples
 #'     set.seed(1)
 #'     x <- matrix(rpois(30 * 25, 10) * rbinom(30 * 25, 1, 0.7), 30, 25)
@@ -831,7 +850,12 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
 #'     plot(res, model = 'prevalence')
 #'     plot(res, type = 'forest', n_features = 10)
 #'     plot(res, type = 'rank', numerator = 1:3)
-plot.mieco_maaslin3 <- function (
+NULL
+
+
+
+# The plots of maaslin3() results (?maaslin3_plots).
+plot_mieco_maaslin3 <- function (
     x, covariate = NULL, model = c('abundance', 'prevalence'),
     type = c('volcano', 'ma', 'forest', 'rank'), labels = 10, n_features = 30,
     conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {

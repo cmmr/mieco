@@ -4,7 +4,7 @@
 
 # Clustering the samples of a distance matrix: the `clust` argument of
 # beta_div(), its metric functions, vlr(), rho_p(), phi_s() and sparcc(), and the
-# default order of plot.mieco_dist().
+# default order of plot_mieco_dist().
 #
 #   dist_result()        labels a distance matrix with its metric, then
 #                        applies `clust`: the end of every metric function.
@@ -16,13 +16,35 @@
 
 # The distance matrix `d` from metric `metric` (its ID, such as 'bray'),
 # with the ID as its `method` attribute, as stats::dist() and
-# vegan::vegdist() set it, and the metric's display name as its title (see
-# ?mieco_display). Then clustered by `clust`, from the metric function's
-# frame `env`.
-dist_result <- function (d, metric, env = parent.frame()) {
+# vegan::vegdist() set it: a mieco result of kind 'dist', titled with the
+# metric's display name (see ?mieco), and with `norm` in `.mieco$norm`: by
+# default the metric function's own `norm` (when it has that argument, and
+# it isn't 'none'); a metric that transforms the counts itself passes its
+# id, such as 'philr'. Then clustered by `clust`, from the metric
+# function's frame `env`.
+dist_result <- function (d, metric, env = parent.frame(), norm = dist_norm_of(env)) {
   attr(d, 'method') <- metric
-  d <- set_display(d, title = METRICS$name[match(metric, METRICS$id)])
+  d <- new_mieco(
+    d, 'dist', title = METRICS$name[match(metric, METRICS$id)],
+    norm = norm, base = 'dist' )
   dist_clust(d, get('clust', envir = env), get('cpus', envir = env))
+}
+
+
+# The name of the `norm` that the function running in frame `env` applied
+# (validate_norm() leaves its code there), when `norm` is one of that
+# function's arguments and not 'none'; else NULL. Metrics that normalize as
+# part of their definition (aitchison(), with no `norm` argument) record
+# nothing.
+dist_norm_of <- function (env) {
+  fun <- NULL
+  for (i in rev(seq_len(sys.nframe())))
+    if (identical(sys.frame(i), env)) { fun <- sys.function(i); break }
+  if (is.null(fun) || !'norm' %in% names(formals(fun))) return (NULL)
+  norm <- get0('norm', envir = env, inherits = FALSE)
+  if (is.numeric(norm) && length(norm) == 1 && !is.na(norm)) norm <- NORM_NAMES[norm + 1L]
+  if (!is.character(norm) || length(norm) != 1 || is.na(norm) || norm == 'none') return (NULL)
+  norm
 }
 
 
@@ -53,11 +75,13 @@ validate_clust <- function (env = parent.frame()) {
 
 # `d`, with its samples reordered by the clustering `clust` (checked by
 # validate_clust()): attribute `order` gives the input position of each
-# sample, now in order, and `clust` in its `display` list names the method,
+# sample, now in order, and `clust` in its `.mieco` list names the method,
 # for plot(). NULL leaves `d` unchanged; 'none' keeps the order and sets
-# `clust`, so that plot() keeps it too.
+# `clust`, so that plot() keeps it too. A `d` that isn't yet a mieco result
+# (from C code, or from another package) is made one of kind 'dist'.
 dist_clust <- function (d, clust, cpus = 1L) {
 
+  d <- mieco_ensure(d, 'dist', base = 'dist')
   if (is.null(clust)) return (d)
 
   if (!identical(clust, 'none')) {
@@ -70,13 +94,13 @@ dist_clust <- function (d, clust, cpus = 1L) {
     attr(d, 'order') <- ord
   }
 
-  set_display(d, clust = clust)
+  set_mieco(d, clust = clust)
 }
 
 
-# The `clust` that `d` was made with (from its `display` list), or NULL.
+# The `clust` that `d` was made with (from its `.mieco` list), or NULL.
 dist_clust_of <- function (d) {
-  cl <- get_display(d, 'clust')
+  cl <- get_mieco(d, 'clust')
   if (is.character(cl) && length(cl) == 1 && !is.na(cl)) cl
 }
 
@@ -160,4 +184,13 @@ dist_reorder <- function (d, ord) {
   for (p in par) att[[p]] <- pout[[p]]
   attributes(out) <- att
   out
+}
+
+
+
+# Arithmetic on a distance matrix gives new values, which the metric's title
+# and ID no longer describe; `clust` and `order` still hold (see ?mieco).
+after_math_mieco_dist <- function (res) {
+  attr(res, 'method') <- NULL
+  set_mieco(res, title = NULL)
 }

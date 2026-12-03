@@ -1,4 +1,4 @@
-# `composition_plot()`: ordered, hierarchically shaded stacked bars
+# `plot_composition()`: ordered, hierarchically shaded stacked bars
 
 **Priority:** 47. **Tier:** port of an idea (microshades 1.13, MIT; its
 colour logic was read, nothing is copied). Read [README.md](README.md)
@@ -17,7 +17,7 @@ the criticisms, plus a CoDa-consistent companion:
 | "Other" hides rare taxa; colour is hard with many taxa (microshades, Dahl et al. 2022; Snowflake) | **Hierarchical shading** (microshades' idea): one hue per higher-level group, shades for its top members, the group's own "other" lightest; the subtitle says how much of the total "Other" holds |
 | Averaging samples into group bars distorts (practitioner critiques: a MiSeq tutorial, a Biostars thread; not peer reviewed) | **Never averaged:** one bar per sample; groups are panels separated by a gap |
 | Closure hides absolute load (Gloor et al. 2017, Fig. 1) | Docs say bars show proportions only; for loads use `qmp_scale()` and a plain `barplot()` |
-| Stacked bars ignore phylogeny / DA (StackbarExtended, Cuisiniere & Santos 2024) | Out of scope; `tree_plot()` and the DA plots cover those |
+| Stacked bars ignore phylogeny / DA (StackbarExtended, Cuisiniere & Santos 2024) | Out of scope; `plot_tree()` and the DA plots cover those |
 
 No peer-reviewed paper critiques microbiome stacked bars on its own; the
 critiques come from tool papers' motivations and tutorials (research note
@@ -30,9 +30,9 @@ make anyway. Not a compositional analysis, and the docs say so.
 
 ## Names
 
-- `composition_plot()`: draws immediately and returns the plotted values
+- `plot_composition()`: draws immediately and returns the plotted values
   invisibly, as `graphics::barplot()` does (see
-  [ternary_plot.md](ternary_plot.md) for the `_plot` rule); "composition"
+  [plot_ternary.md](plot_ternary.md) for the `_plot` rule); "composition"
   says what is stacked. No collisions in `NAMESPACE`; microbiome packages
   use `plot_bar()` (phyloseq), `plot_microshades()`, `comp_barplot()`
   (microViz, GPL): different names, no masking.
@@ -49,7 +49,7 @@ make anyway. Not a compositional analysis, and the docs say so.
 ### Signature
 
 ```r
-composition_plot(counts, groups = NULL, data = NULL, feature_groups = NULL,
+plot_composition(counts, groups = NULL, data = NULL, feature_groups = NULL,
                     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
                     heatmap = FALSE, margin = 1L, pseudocount = NULL,
                     legend = 'right', col = NULL, cpus = n_cpus(), ...)
@@ -164,7 +164,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
   bars mislead, and what this one does" with the table above (citations as
   given, and the note that the critiques are from tool papers and
   tutorials). Point to `variation_array()`, the covariance biplot and
-  `ternary_plot()` for compositional readings. NEWS.
+  `plot_ternary()` for compositional readings. NEWS.
 
 
 ## References
@@ -261,7 +261,7 @@ Made while implementing:
   "Other", say).
 - **Zero-total samples** are left out with a warning naming them; `order`
   gives positions in the input, counting them.
-- **Docs:** the Rd names `variation_array()` and `ternary_plot()` as planned
+- **Docs:** the Rd names `variation_array()` and `plot_ternary()` as planned
   functions without links (they don't exist yet); pkgdown has a new
   "Compositional displays" subtitle under "Plotting and Printing".
 - **par():** `mai` and `cex` are restored on exit, and `mfrow` too after the
@@ -289,7 +289,7 @@ Made while implementing:
   and the centred clr of the heatmap (1e-12).
 - `cpus` 1, 2, 4, dense vs `dgCMatrix` / `dgTMatrix` / slam, and either
   `margin`: identical results.
-- New: `composition_plot()`; C entry points `C_comp_bar_means` and
+- New: `plot_composition()`; C entry points `C_comp_bar_means` and
   `C_comp_bar_segments` (`src/composition_barplot.c`). Nothing copied from
   microshades (the colours are re-derived in HCL; the docs cite the paper),
   so no notice, `Files:` stanza or `Authors@R` entry.

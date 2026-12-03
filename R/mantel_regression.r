@@ -73,7 +73,8 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `mieco_mantel_regression`, with:
+#' @return A mieco result (see [mieco]) of kind `mantel_regression`: a
+#'   list with:
 #'
 #'   * `coefficients`: A data frame with one row for the intercept and one
 #'     per term, and columns:
@@ -113,8 +114,9 @@
 #'   Attribute `f_perm` is a vector of the \eqn{F} statistics of the
 #'   permutations, and attribute `t_perm` a matrix of their pseudo-t
 #'   statistics, one row per permutation and one column per coefficient.
-#'   `as.data.frame()` gives `coefficients`, and [plot()][plot.mieco_mantel_regression()]
-#'   draws the standardized coefficients.
+#'   `as.data.frame()` gives `coefficients`, and `plot()` draws the
+#'   standardized coefficients with [plot_dotchart()] (see
+#'   [mantel_regression_plots]).
 #'
 #' @details
 #'
@@ -252,6 +254,7 @@ mantel_regression <- function (
     dm, ..., data = NULL, formula = NULL, method = 'pearson',
     permutations = 999L, backward = FALSE, alpha = 0.05, strata = NULL,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mantel_regression')
 
   validate_seed()
   validate_cpus()
@@ -460,9 +463,9 @@ mantel_regression <- function (
 
   attr(out, 'f_perm') <- res$f_perm
   attr(out, 't_perm') <- res$t_perm
-  class(out) <- 'mieco_mantel_regression'
-
-  set_display(out, title = title_of('Multiple Regression on Distance Matrices', x$title))
+  new_mieco(
+    out, 'mantel_regression',
+    title = title_of('Multiple Regression on Distance Matrices', x$title) )
 }
 
 
@@ -678,12 +681,11 @@ mrm_dot_dist <- function (v, arg, des, data, labels, n) {
 
 
 #------------------------------------------------------------------------------
-#' @export
-print.mieco_mantel_regression <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
+print_mieco_mantel_regression <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
 
   fmt <- function (v) if (is.na(v)) 'NA' else trimws(formatC(v, digits = digits, format = 'g'))
 
-  title <- display_title(x)
+  title <- mieco_title(x)
   if (is.null(title)) title <- 'Multiple Regression on Distance Matrices'
   cat(title, '\n\n', sep = '')
 
@@ -725,8 +727,7 @@ print.mieco_mantel_regression <- function (x, digits = max(3L, getOption('digits
 
 
 #------------------------------------------------------------------------------
-#' @export
-as.data.frame.mieco_mantel_regression <- function (x, row.names = NULL, optional = FALSE, ...) {
+as_data_frame_mieco_mantel_regression <- function (x, row.names = NULL, optional = FALSE, ...) {
   df <- x$coefficients
   if (!is.null(row.names)) rownames(df) <- row.names
   df
@@ -734,25 +735,27 @@ as.data.frame.mieco_mantel_regression <- function (x, row.names = NULL, optional
 
 
 
-#------------------------------------------------------------------------------
-#' Plot a multiple regression on distance matrices
+#' Plot of a Multiple Regression on Distance Matrices
 #'
-#' Draws each term's standardized coefficient (`std_estimate`), which can be
-#' compared between terms in different units: filled for the terms whose
-#' p-value is at most `alpha`, open for the others, with a dashed line at 0.
-#' The subtitle gives the model's \eqn{R^2} and p-value.
+#' `plot()` of a [mantel_regression()] result calls [plot_dotchart()]:
+#' each term's standardized coefficient (`std_estimate`), which can be
+#' compared between terms in different units, filled for the terms whose
+#' p-value is at most `alpha` and open for the others, with a dashed line
+#' at 0. The subtitle gives the model's \eqn{R^2} and p-value.
 #'
-#' @param x  A [mantel_regression()] result.
+#' @section Arguments:
+#' Given to `plot()` or to [plot_dotchart()], after `x`:
 #'
-#' @param alpha  The significance level of the filled points, compared with
-#'        each term's `p_value`. Default: `0.05`.
-#'
-#' @param ...  Passed on to [graphics::dotchart()], such as `main`, `xlab`,
-#'        `col`, `xlim`, or `sub`.
+#' * `alpha`: The significance level of the filled points, compared with
+#'   each term's `p_value`. Default: `0.05`.
+#' * `...`: Passed on to [graphics::dotchart()], such as `main`, `xlab`,
+#'   `col`, `xlim`, or `sub`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mantel_regression()], [mieco_plots]
+#'
+#' @name mantel_regression_plots
 #' @examples
 #'     set.seed(1)
 #'     meta <- data.frame(ph = runif(20, 6, 8), temp = runif(20, 10, 20))
@@ -761,8 +764,12 @@ as.data.frame.mieco_mantel_regression <- function (x, row.names = NULL, optional
 #'
 #'     res <- mantel_regression(bray(counts), data = meta, formula = ~ ph + temp)
 #'     plot(res)
-#'
-plot.mieco_mantel_regression <- function (x, alpha = 0.05, ...) {
+NULL
+
+
+# Draws a mantel_regression() result: plot_dotchart()
+# (?mantel_regression_plots).
+plot_mieco_mantel_regression <- function (x, alpha = 0.05, ...) {
 
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
     stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')

@@ -137,6 +137,7 @@
 #'
 subject_summary <- function (
     x, subjects, states = NULL, data = NULL, measure = 'mean', baseline = NULL ) {
+  mieco_begin('subject_summary')
 
   xname   <- alpha_label(substitute(x))
   measure <- long_choice(measure, 'measure', c('mean', 'slope', 'auc', 'change'))

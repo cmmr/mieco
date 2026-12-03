@@ -136,9 +136,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by \code{order}, or matched by name. The matrix's \code{display}
-list keeps \code{clust} (\code{FALSE} as \code{"none"}; see \link{mieco_display}),
-which \code{\link[=plot.mieco_dist]{plot.mieco_dist()}} follows: with \code{NULL} it clusters the samples
+reordered by \code{order}, or matched by name. The matrix's \code{.mieco}
+list keeps \code{clust} (\code{FALSE} as \code{"none"}; see \link{mieco}),
+which \code{\link[=plot_heatmap]{plot_heatmap()}} follows: with \code{NULL} it clusters the samples
 for the heatmap (\code{"average"}), and with \code{"none"} it keeps their
 order. \code{clust} needs every distance, so it cannot be used with
 \code{pairs}. \code{\link[=rho_p]{rho_p()}}'s similarities are clustered as \eqn{1 -
@@ -172,9 +172,11 @@ a sample has both singletons and doubletons (\code{FALSE}). See
 number between 0 and 1. Only used by \code{\link[=bwpd]{bwpd()}}. Default: \code{0.5}.}
 }
 \value{
-\code{beta_div_rarefied()}: a distance matrix of class \code{c("mieco_dist", "dist")} over the kept samples, as \code{\link[=beta_div]{beta_div()}} returns, with attribute
-\code{method} (the metric's ID). Its title (in its \code{display} attribute; see
-\link{mieco_display}) names the metric and the rarefactions, such as
+\code{beta_div_rarefied()}: a distance matrix (a mieco result of kind
+\code{dist}, of class \code{c("mieco", "dist")}) over the kept samples, as
+\code{\link[=beta_div]{beta_div()}} returns, with attribute \code{method} (the metric's ID). Its
+title (in its \code{.mieco} attribute; see \link{mieco}) names the metric and the
+rarefactions, such as
 \code{"Bray-Curtis Dissimilarity (rarefied 100×)"}, so ordinations and tests
 of it are titled after it. Further attributes:
 \itemize{
@@ -188,8 +190,9 @@ distance matrix was returned.
 \item \code{order} (with \code{clust}): see \code{\link[=beta_div]{beta_div()}}.
 }
 
-\code{alpha_div_rarefied()}: a named numeric vector over the kept samples, of
-class \code{mieco_alpha}, as \code{\link[=alpha_div]{alpha_div()}} returns (see \link{mieco_alpha}). Its
+\code{alpha_div_rarefied()}: a named numeric vector over the kept samples, a
+mieco result of kind \code{alpha}, as \code{\link[=alpha_div]{alpha_div()}} returns (see
+\link{mieco_alpha}). Its
 title names the metric and the rarefactions, such as \code{"Shannon Diversity Index (rarefied 100×)"}, so tests of it are titled after it. Further
 attributes: \code{depth}, \code{dropped}, and with \code{sd = TRUE}, \code{sd} (a named
 numeric vector).

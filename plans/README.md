@@ -98,11 +98,11 @@ particular), **the per-method plans and this README win.**
 
 - **Result attributes and titles:** see "Result attributes and plots"
   below. `ord_result(from =)`, `new_mieco_test(from =)` and
-  `dist_result()` set `display$title` for every ordination, test and
+  `dist_result()` set `.mieco$title` for every ordination, test and
   distance matrix; pass the input distance matrix's title
   (`dist_vector()`'s `title`) as `from`.
 - **Ordination results:** `ord_result()` in `R/ord_utils.r` builds the
-  sample × axis matrix of class `mieco_ord`. Its attributes start with
+  sample × axis matrix of kind `ord`. Its attributes start with
   `method`, `eig` and `prop` (`NA` where undefined); method-specific
   attributes follow. `ord_flip()` fixes axis signs; `ord_k()` and
   `ord_keep()` check `n_axes` and drop non-positive axes.
@@ -110,8 +110,8 @@ particular), **the per-method plans and this README win.**
   object.
   - Core fields come first: `statistic` (named), `p_value`, `z`, `n_perm`.
   - Permuted statistics go in attribute `<stat>_perm`.
-  - Classes are `c('mieco_<name>', 'mieco_test')`, with a
-    `test_details()` method for printing.
+  - Kinds are `c('<name>', 'test')`, with a
+    `test_details_mieco_<name>()` function for printing.
   - `test_groups()` and `test_group_values()` handle `groups` and `data`
     the same way for every test.
   - `perm_p()` and `perm_z()` compute p-values and z-scores.
@@ -142,97 +142,77 @@ particular), **the per-method plans and this README win.**
   headers.
 
 
-## Result attributes and plots (set 2026-11-20)
+## Result attributes and plots (set 2026-12-03; replaces the 2026-11-20 rules)
 
-mieco results **describe themselves; they don't record how they were
-made.** The `mieco_step` records (`dist`, `ord`, and the planned
-`transform`, `da`, `log_ratio`, `network`, ... kinds) were removed on
-2026-11-20, before any release; don't bring them back. A result has only
-these attributes:
+Every result has the class `mieco`, ahead of its base class (`matrix`,
+`dist`, `data.frame`, or none), and one attribute for mieco's own use,
+`.mieco`. There are no `mieco_<kind>` classes (only condition classes
+keep that prefix). `R/mieco.r` has the constructors and accessors;
+users read about it at `?mieco`.
 
-1. **Results**, at the top level: what the function computed or chose
-   from the data (`eig`, `prop`, `loadings`, `stress`, `n_iters`,
-   `constant`, a `p_value` parallel to a distance triangle, `n_samples`);
-   the settings that qualify those results, as reference packages return
-   them (`pcoa()`'s `correction`, `tsne()`'s `perplexity`, a DA method's
-   `alpha` behind its `reject` column, a network's `threshold`); and the
-   units needed to read a column (`log_base`).
-2. **Identity and layout**, at the top level: `method`, the ID of the
-   function or metric that made the result (distance matrices set it as
-   `stats::dist()` and `vegan::vegdist()` do, so `hclust()` reports it);
-   R's own conventions (`Size`, `Labels`, `dim`); and `order` on a
-   clustered distance matrix (each sample's input position).
-3. **`display`**: one plain named list (no class, no `str()` method) of
-   what exists only for mieco's own `plot()` and `print()`:
-   - `title`: the default title. The method's display name, then " of "
-     and the `display$title` of its **direct** input when that has one:
-     "Principal Coordinates Analysis of Bray-Curtis Dissimilarity",
-     "Permutational multivariate analysis of variance (PERMANOVA) of
-     Bray-Curtis Dissimilarity", "Fitted variables on Principal
-     Coordinates Analysis of ...". `title_of()` composes it. The input's
-     title is the only thing ever copied from an input.
-   - `clust` on a distance matrix: how the heatmap orders it.
-   - A setting that only a subtitle or legend shows, and that isn't a
-     result under rule 1. This is rare; most plots read results.
-
-   `R/display.r` has `set_display()`, `get_display()`, `display_title()`
-   and `title_of()`; users read about it at `?mieco_display`.
-
-Nothing else is recorded: not the other arguments the caller passed (the
-caller has them), not the inputs' attributes, and not earlier steps
-(normalization, rarefaction, zero replacement, log-ratio transforms).
-Count tables are plain matrices, and `[`, `validate_counts()` and
-phyloseq conversion drop attributes, so a record of those steps would be
-missing in some results and wrong in others. A title must be right or
-absent. Users relabel with `main =` or `attr(x, "display")$title <- ...`.
+1. **Results**, at the top level, as before: what the function computed
+   or chose from the data (`eig`, `prop`, `loadings`, `stress`), the
+   settings that qualify those results as reference packages return them
+   (`correction`, `perplexity`, `alpha`, `threshold`), units (`log_base`),
+   `method`, and R's own conventions (`Size`, `Labels`, `dim`, `order`).
+2. **`.mieco`**, a plain named list, set by `new_mieco()` or
+   `mieco_stamp()`:
+   - `fn`: the exported function that made the result.
+   - `kind`: the kinds, most specific first: `c('permanova', 'test')`,
+     `c('deseq2', 'da', 'features')`, `'dist'`, `'ord'`. Internal
+     dispatch goes by kind: `mieco_method('print', x)` finds
+     `print_mieco_<kind>()`; likewise `plot_mieco_`, `format_mieco_`,
+     `predict_mieco_`, `as_data_frame_mieco_`, `as_matrix_mieco_`,
+     `test_details_mieco_` and `after_math_mieco_`. Test for a kind with
+     `is_mieco(x, 'test')`, never `inherits()`.
+   - `title`: the default title, "<method> of <direct input's title>"
+     (`title_of()`). A title must be right or absent.
+   - `plots`: the suffixes of the exported `plot_*()` functions that can
+     draw this object, default first. `MIECO_PLOTS` in `R/plot_types.r`
+     has each kind's; a constructor passes `plots =` when they depend on
+     what the object holds.
+   - `norm`: what mieco did to the counts, in order (`?mieco_norm`).
+     `norm_gate()` reads it to refuse a distorting second transformation.
+   - `history`: one step per exported function, each
+     `list(fn, args, omitted, inputs)`: the arguments given a non-default
+     small value, the names of the other arguments given, and the
+     histories of further mieco inputs. Never tables, trees or metadata.
+     It exists for a methods paragraph (a `methods_text()` to come).
+   - plot-only extras, such as `clust` on a distance matrix.
 
 Rules:
 
+- **Every exported function that returns a result starts with
+  `mieco_begin('<name>')`.** It records the call, and inherits the
+  history and `norm` of the first argument that carries `.mieco`.
+  Constructors pick the record up from the call stack; nothing is passed
+  around.
+- **Functions that return a transformed count table end with
+  `mieco_table(x, '<norm id>')`.**
+- **One `plot_<type>()` per kind of figure, shared by every result that
+  has one** (the user's rule, 2026-12-03): scatter, heatmap, bar,
+  dotchart, box, curve, ... Give a new result's plot an existing name
+  when it is that kind of figure; add a function only when sharing one
+  would make it hard to get at an aspect of the data (two scatters of one
+  result need two names). Better too many than too few. A new one is an
+  exported `plot_<type>()` in `R/plot_fns.r` (one line,
+  `plot_route('<type>', x, ...)`), a row in the table on `?mieco_plots`,
+  an entry in `PLOT_NAMES`, and an entry in `MIECO_PLOTS`. The drawing code is the
+  kind's `plot_mieco_<kind>(x, type = , ...)`, whose `type` values are
+  exactly the kind's plots. Its arguments are documented on a page named
+  `<kind>_plots`, which has no usage. Plot functions cater to mieco
+  results first; `plot_input()` turns plain data of the right shape into
+  a result where that is cheap.
+- **`print()` never shows `.mieco`.** `print_attrs()` skips it; anything
+  printed by a base printer goes through `mieco_plain()`.
 - **Facts about a method live in a registry keyed by `method`**, never as
-  flags on the result: display names (`METRICS`, `list_dist_ords()`,
-  `DA_TESTS`), similarity versus dissimilarity, over features versus over
-  samples, sparse, Fisher-z-able (the planned `FEATURE_ASSOCS`). Today
-  `dist_clust.r` and `plot_dist.r` test `method %in% c('vlr', 'rho_p',
-  'phi_s')`; registry columns replace those tests when the registry lands.
-- **Computations never read `display`.** Only `plot()` and `print()` do.
-  Anything a computation needs is a top-level attribute (rule 1 or 2).
-- **Constructors set titles:** `dist_result()` (and `dist_clust()`),
-  `ord_result()` and `new_mieco_test()`. A new distance, ordination or
-  test gets its title from them; other results set `display` with
-  `set_display()` only when their `plot()` title names their input.
-- **Arithmetic drops the label.** `Ops` and `Math` on an `mieco_dist`
-  remove `method` and `display$title` but keep `clust` and `order`, so
-  `sqrt(d)` plots as "Distances" and `1 - rho_p(x)` isn't clustered as a
-  similarity.
-- **Attributes parallel to a distance triangle** (`p_value`,
-  `stability`, `n_pairs`) are listed in an internal constant that
-  `dist_reorder()` reorders with the triangle. They aren't listed on the
-  object, and aren't found by length: at n = 3, the triangle and `order`
-  both have length 3.
-- **What plots read:** the title from `display$title` (falling back on the
-  registry's display name); subtitles from results (stress, R², fit) and
-  from `display`; guides, cutoffs and units from top-level attributes
-  (`alpha`, `threshold`, `cutoff`, `conf_level`, `log_base`); highlights
-  from columns (`reject`, `reject_robust`, `passed_ss`); and per-feature
-  quantities (mean abundance, dispersion, per-sample log ratios) stored
-  when the result is made. `plot()` never recomputes from the data.
-- **Tests** check `display$title` for one call of each new function, and
-  that `plot()` uses it. Don't test echoed settings.
-- **Printing (set 2026-11-20):** results never print every value.
-  Ordinations and distance matrices get `print.mieco_ord()` and
-  `print.mieco_dist()` for free; a new class built on a data frame
-  registers `print.mieco_<name> <- print_table_result` (R/print.r,
-  `?print_mieco`: a tibble-style preview with a header, the first rows,
-  the columns that fit, and a footer) and adds a header label to
-  `print_df_label()`. A list result writes its own short `print()`, as
-  `print.mieco_test()` does.
-- **Examples** print the function's result by leaving it bare on a line
-  (`ord`, or the call itself), never with `print()` and never through
-  `head()`, which drops the class.
-
-Each plan's "Plotting" section names its title and the attributes its
-plots read.
-
+  flags on the result.
+- **Computations never read `title` or the plot-only extras.**
+- **Arithmetic drops the label.** `Ops` and `Math` on a distance matrix
+  remove `method` and the title but keep `clust` and `order`; on other
+  results they give plain values.
+- **Names are carried forward**: row names, column names and a distance
+  matrix's `Labels` reach the result whenever the input had them.
 
 ## Plot layout (set 2026-12-02)
 
@@ -376,26 +356,27 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   `batch_correct()` is not part of this: its methods take `batch` and a
   `formula` of covariates to keep (`design` is `batch`).
 - **Every result has a kind** (2026-12-01; `?mieco_kinds` is the public
-  map). A new function returns one of these, with the parent class after
-  its own class, or says in its brief why it cannot:
+  map). A new function returns one of these, with the parent kind after
+  its own in `.mieco$kind`, or says in its brief why it cannot:
 
-  | Kind | Parent class | Promise |
+  | Kind | Parent kind | Promise |
   |:-----|:-------------|:--------|
-  | Distances | `mieco_dist` | a `dist`, with `method` |
-  | Ordination | `mieco_ord` | a samples x axes matrix |
-  | Test | `mieco_test` | a list starting `statistic`, `p_value`, `z`, `n_perm`; `as.data.frame()` gives one row |
-  | Alpha values | `mieco_alpha` | a named numeric vector, with `method` and `display` (`?mieco_alpha`) |
-  | Alpha test | `mieco_alpha_test` | a data frame starting `metric`, with `p_value`; read by `alpha_table()` |
-  | Feature table | `mieco_features` | a data frame with a `feature` column (never `taxon`, `otu`, ...) |
-  | Differential abundance | `mieco_da`, then `mieco_features` | as registered in `DA_TESTS`; read by `da_table()` |
-  | Types | `mieco_types` | a data frame with a type per sample |
-  | Model | `mieco_model` | has a `predict()` method |
+  | Distances | `dist` | a `dist`, with `method` |
+  | Ordination | `ord` | a samples x axes matrix |
+  | Test | `test` | a list starting `statistic`, `p_value`, `z`, `n_perm`; `as.data.frame()` gives one row |
+  | Alpha values | `alpha` | a named numeric vector, with `method` and a title (`?mieco_alpha`) |
+  | Alpha test | `alpha_test` | a data frame starting `metric`, with `p_value`; read by `alpha_table()` |
+  | Feature table | `features` | a data frame with a `feature` column (never `taxon`, `otu`, ...) |
+  | Differential abundance | `da`, then `features` | as registered in `DA_TESTS`; read by `da_table()` |
+  | Types | `types` | a data frame with a type per sample |
+  | Model | `model` | `predict()` works on it (`predict_mieco_<name>()`) |
 
-  Count tables stay plain matrices. Not done, on purpose: a class or a
-  `norm` record on transformed tables. Alpha diversity values were plain
-  vectors too, until the user's decision of 2026-12-02: `alpha_div()`,
-  `alpha_div_rarefied()` and every metric function return class
-  `mieco_alpha`, with `method` (the metric's ID) and `display$title` (its
+  Count tables that mieco transformed carry `.mieco` with a `norm` record
+  (the user's decision of 2026-12-03; `mieco_table()`), and a base matrix
+  among them has the class `mieco`. Alpha diversity values were plain
+  vectors until the user's decision of 2026-12-02: `alpha_div()`,
+  `alpha_div_rarefied()` and every metric function return kind
+  `alpha`, with `method` (the metric's ID) and a title (its
   name, with its order `q` and the rarefactions), so tests and plots of
   `adv <- shannon(counts)` say "Shannon Diversity Index", not "adv". The
   class is as light as it can be: it prints as the plain vector, and
@@ -405,7 +386,7 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   (`combat()`, not `batch_combat()`); a general procedure applied to one
   kind is `<kind>_<procedure>` (`alpha_kruskal()`, `da_ttest()`,
   `replace_zeros_czm()`); functions that only draw end in `_plot`
-  (`frequency_plot()`, renamed from `frequency_plot()` on
+  (`plot_frequency()`, renamed from `plot_frequency()` on
   2026-12-02; `coda_dendrogram()` keeps its published name); a `_distance` suffix
   is only for a distance whose bare name is taken
   (`mahalanobis_distance()`).
@@ -500,14 +481,10 @@ can't be mistaken for one another:
 | Absolute abundance | ✓ `qmp_scale`, ✓ `qmp_rarefy` |
 | Rarefied diversity | ✓ `beta_div_rarefied`, ✓ `alpha_div_rarefied` |
 | Normalization | ✓ `normalize`, ✓ `size_factors` (✓ `norm` choices `css`, `tmm`, `rle`, `rle_poscounts`, `gmpr`: see [normalization_factors.md](normalization_factors.md)) |
-The names added on 2026-12-03 (the workflow review's items 108–124) are
-proposals too; their plans list the alternatives to ask the user about
-(`elastic_net`, `abundance_classes`, `varpart_hierarchical`,
-`assoc_rmt`, `phylo_signal`, `percentile_norm`).
 | Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion`, `assoc_spearman`, `assoc_pearson` (item 108), `assoc_rmt` (item 117), `assoc_network_random` (item 120) |
 | Associations between two tables | ✓ `cross_assoc`, `halla` |
 | Community types | ✓ `enterotype`, ✓ `valencia`, ✓ `dmm` |
-| Compositional plots | ✓ `ternary_plot`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `composition_plot`, ✓ `coda_dendrogram` (item 102), ✓ `tree_plot` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
+| Compositional plots | ✓ `plot_ternary`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `plot_composition`, ✓ `coda_dendrogram` (item 102), ✓ `plot_tree` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
 | Spatial | ✓ `moran_i`, ✓ `dbmem` |
 | Compositional regression | ✓ `coda_lasso`, ✓ `coda_lasso_pairwise` |
 | Source tracking | ✓ `sourcetracker`, `feast` |
@@ -515,7 +492,7 @@ proposals too; their plans list the alternatives to ask the user about
 | Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune`, `percentile_norm` (item 122) |
 | Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility`, ✓ `subject_summary` |
 | Prediction | ✓ `random_forest`, `elastic_net` (item 110) |
-| Summaries and figures | ✓ `core_features` (and `core_abundance`), `core_occupancy` (item 121), `abundance_classes` (item 112), ✓ `shared_features`, ✓ `abundance_plot` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
+| Summaries and figures | ✓ `core_features` (and `core_abundance`), `core_occupancy` (item 121), `abundance_classes` (item 112), ✓ `shared_features`, ✓ `plot_abundance` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |
 | Power analysis | ✓ `permanova_power`, ✓ `alpha_power`, ✓ `composition_power` (item 83) |
 | Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81) |
@@ -523,6 +500,10 @@ proposals too; their plans list the alternatives to ask the user about
 The names added on 2026-11-28 (the second gap review's items) are proposals: several are
 open questions in their plans (`hill_phylo` or `phylo_hill`,
 `assoc_cohesion`, `block_splsda` or `diablo` (the user chose `diablo`, item 95), `metagenomeseq`).
+The names added on 2026-12-03 (the workflow review's items 108–124) are
+proposals too; their plans list the alternatives to ask the user about
+(`elastic_net`, `abundance_classes`, `varpart_hierarchical`,
+`assoc_rmt`, `phylo_signal`, `percentile_norm`).
 
 Names still worth a word of warning in the docs:
 - `lda` also means latent Dirichlet allocation (topic models) and LEfSe's

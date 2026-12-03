@@ -28,8 +28,10 @@
 #'        groups `c(treatment, reference)`. Every group's samples enter the
 #'        dispersions, as edgeR's `exactTest(pair = )`.
 #'
-#' @return A data frame of class `mieco_edger_lrt` or
-#'   `mieco_edger_exact` with a row per feature and tested covariate
+#' @return A mieco result (see [mieco]): a data frame of kind
+#'   `c("edger_lrt", "da", "features")` or `c("edger_exact", "da",
+#'   "features")` (see [mieco_kinds]; its plots are described in
+#'   [edger_lrt_plots]) with a row per feature and tested covariate
 #'   (`edger_lrt()`: each design column but the intercept, or the
 #'   contrast; `edger_exact()`: the two groups):
 #'
@@ -143,7 +145,7 @@
 #' characteristics. *Microbiome*, 5, 27. \doi{10.1186/s40168-017-0237-y}
 #'
 #' @seealso [edger()], [da_test()], [limma_voom()], [deseq2()],
-#'   [plot.mieco_edger_lrt()].
+#'   [edger_lrt_plots].
 #'
 #' @export
 #' @examples
@@ -156,7 +158,7 @@
 #'
 #'     res <- edger_lrt(x, groups = grp, cpus = 1)
 #'     res
-#'     plot(res, type = 'bcv')
+#'     plot_dispersion(res)
 #'
 #'     ex <- edger_exact(x, groups = grp, cpus = 1)
 #'     head(ex)
@@ -165,6 +167,7 @@ edger_lrt <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, alpha = 0.05, p_adjust = 'BH',
     cpus = n_cpus() ) {
+  mieco_begin('edger_lrt')
   groups <- da_term(formula, groups, term)
 
   edger_disp_fit(environment(), 'lrt')
@@ -176,6 +179,7 @@ edger_lrt <- function (
 edger_exact <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'tmm',
     filter = TRUE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+  mieco_begin('edger_exact')
 
   if (missing(groups)) groups <- NULL
   edger_disp_fit(environment(), 'exact')
@@ -375,7 +379,9 @@ edger_disp_fit <- function (env, test, details = FALSE) {
   attr(out, 'p_adjust')     <- env$p_adjust
   attr(out, 'log_base')     <- 2
   attr(out, 'n_samples') <- env_n_samples(env)
-  class(out) <- c(paste0('mieco_edger_', test), 'mieco_da', 'mieco_features', 'data.frame')
+  out <- new_mieco(
+    out, c(paste0('edger_', test), 'da', 'features'), base = 'data.frame',
+    norm = da_norm_record(out) )
 
   if (details) return (list(result = out, fit = res))
   out
@@ -395,37 +401,45 @@ edger_disp_details <- function (counts, ..., test = 'lrt') {
 
 
 
-#' Plot an edgeR Likelihood-Ratio or Exact Test Result
+#' Plots of edgeR Likelihood-Ratio and Exact Test Results
 #'
-#' Views of an [edger_lrt()] or [edger_exact()] result: the volcano
-#' (default), MA and rank plots of the other DA methods (see
-#' [plot.mieco_da_ttest()]), and edgeR's `plotBCV()`.
+#' `plot()` of an [edger_lrt()] or [edger_exact()] result draws
+#' [plot_volcano()] by default; [plot_ma()], [plot_rank()] and
+#' [plot_dispersion()] are also available (see [da_plots] for what they
+#' share):
 #'
-#' * `"volcano"`: the log2 fold change against the adjusted p-value.
-#' * `"ma"`: the log2 fold change against the feature's average log2
+#' * [plot_volcano()]: the log2 fold change against the adjusted p-value.
+#' * [plot_ma()]: the log2 fold change against the feature's average log2
 #'   counts per million (edgeR's `plotMD()`).
-#' * `"rank"`: every feature's log2 fold change, sorted.
-#' * `"bcv"`: edgeR's `plotBCV()`: the biological coefficient of variation
-#'   (the square root of the dispersion) of each feature (tagwise), the
-#'   trend and the common value, against the average log CPM.
+#' * [plot_rank()]: every feature's log2 fold change, sorted.
+#' * [plot_dispersion()]: edgeR's `plotBCV()`: the biological coefficient
+#'   of variation (the square root of the dispersion) of each feature
+#'   (tagwise), the trend and the common value, against the average log
+#'   CPM.
 #'
-#' @param x  The result of [edger_lrt()] or [edger_exact()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  Which covariate's log fold changes to plot, as named
-#'        in the result's `covariate` column. Defaults to the first column
-#'        of the term of interest (`groups`), or else to the first
-#'        covariate.
+#' * `covariate`: Which covariate's log fold changes to plot, as named in
+#'   the result's `covariate` column. Defaults to the first column of the
+#'   term of interest (`groups`), or else to the first covariate.
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio
+#'   (see [da_plots]).
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"ma"`, `"rank"` or
-#'        `"bcv"`.
-#'
-#' @inheritParams plot.mieco_da_ttest
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' @inheritSection da_ttest_plots Rank plots
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name edger_lrt_plots
 #' @examples
 #'     set.seed(1)
 #'     mu  <- exp(runif(80, 1, 6))
@@ -433,13 +447,18 @@ edger_disp_details <- function (counts, ..., test = 'lrt') {
 #'     x[7:12, 1:6] <- x[7:12, 1:6] * 4
 #'     res <- edger_exact(x, groups = rep(c('a', 'b'), each = 6), cpus = 1)
 #'     plot(res)
-#'     plot(res, type = 'bcv')
-plot.mieco_edger_lrt <- function (
-    x, covariate = NULL, type = c('volcano', 'ma', 'rank', 'bcv'),
+#'     plot_dispersion(res)
+NULL
+
+
+
+# The plots of edger_lrt() and edger_exact() results (?edger_lrt_plots).
+plot_mieco_edger_lrt <- function (
+    x, covariate = NULL, type = c('volcano', 'ma', 'rank', 'dispersion'),
     labels = 10, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'ma', 'rank', 'bcv'))
-  if (type == 'bcv') {
+  type <- test_plot_type(type, c('volcano', 'ma', 'rank', 'dispersion'))
+  if (type == 'dispersion') {
     rank_only(type, numerator, denominator)
     edger_plot_bcv(x, list(...))
     return (invisible(x))
@@ -456,9 +475,7 @@ plot.mieco_edger_lrt <- function (
 }
 
 
-#' @rdname plot.mieco_edger_lrt
-#' @export
-plot.mieco_edger_exact <- plot.mieco_edger_lrt
+plot_mieco_edger_exact <- plot_mieco_edger_lrt
 
 
 # edgeR's plotBCV(): the square roots of the tagwise, trended and common
@@ -476,7 +493,7 @@ edger_plot_bcv <- function (x, args) {
     list(
       pch = 16, cex = 0.45, col = 'black', las = 1,
       ylim = range(c(0, sqrt(c(tg[i], tr[i], cm))), na.rm = TRUE),
-      main = paste('Dispersions of', da_method_name(attr(x, 'method', exact = TRUE))),
+      main = plot_title(x, paste('Dispersions of', da_method_name(attr(x, 'method', exact = TRUE)))),
       xlab = 'Average log2 counts per million',
       ylab = 'Biological coefficient of variation',
       sub  = sprintf(

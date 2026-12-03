@@ -17,7 +17,8 @@ class (e.g. \code{phyloseq}). Default: \code{1}}
 }
 \value{
 An integer vector with one value per sample, its pattern's id,
-named by the samples, of class \code{mieco_zero_pattern}. Pattern 1 is
+named by the samples, a mieco result of kind \code{zero_pattern} (see
+\link{mieco}). Pattern 1 is
 the most frequent; patterns as frequent as each other are numbered by
 their first sample. Attributes:
 \itemize{
@@ -29,8 +30,8 @@ named;
 \item \code{n}, \code{D}: the numbers of samples and features.
 }
 
-\code{print()} summarizes it, and \code{plot()} draws the patterns (see
-\code{\link[=plot.mieco_zero_pattern]{plot.mieco_zero_pattern()}}).
+\code{print()} summarizes it, and \code{plot()} draws the patterns with
+\code{\link[=plot_heatmap]{plot_heatmap()}} (see \link{zero_pattern_plots}).
 }
 \description{
 Which combinations of zero features occur among the samples, how often

@@ -201,6 +201,7 @@
 #'
 dbrda <- function (
     dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+  mieco_begin('dbrda')
 
   # The second argument takes a formula or, as shorthand, one variable
   # (the same as `groups`).
@@ -383,7 +384,7 @@ dbrda_core <- function (
 
 
 
-# The mieco_ord result of a constrained ordination, from C_dbrda()'s,
+# The ordination result (kind 'ord') of a constrained ordination, from C_dbrda()'s,
 # C_rda()'s or C_cca()'s list `res`, the design `d` (cord_design()), and
 # `mf`. Columns are named `prefix` (constrained) and `prefix_u`
 # (unconstrained); `...` adds attributes at the end. `scale` is vegan's

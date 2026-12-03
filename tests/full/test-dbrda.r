@@ -86,7 +86,7 @@
   ord <- fit_case(cs)
   expect_true(is.matrix(ord) && is.double(ord))
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'inertia',
       'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'class') )
   expect_identical(attr(ord, 'method'), 'dbrda')
@@ -112,7 +112,7 @@
 
   # `groups`: a column of `data`, a vector parallel to its rows, or a vector
   # with one value per sample.
-  expect_identical(no_display(dbrda(d, 'Management', meta, cpus = 1)), no_display(one))
+  expect_identical(no_mieco(dbrda(d, 'Management', meta, cpus = 1)), no_mieco(one))
   expect_equal(unclass(dbrda(d, meta$Management, meta, cpus = 1))[, ], unclass(one)[, ])
   expect_equal(unclass(dbrda(d, setNames(meta$Management, rownames(meta)), cpus = 1))[, ], unclass(one)[, ])
   expect_equal(unclass(dbrda(d, meta$Management, cpus = 1))[, ], unclass(one)[, ])
@@ -120,9 +120,9 @@
   # vegan's style: the distances on the formula's left-hand side, with the
   # metadata second or named.
   dmx <- d
-  expect_identical(no_display(dbrda(dmx ~ Management, meta, cpus = 1)), no_display(one))
-  expect_identical(no_display(dbrda(dmx ~ Management, data = meta, cpus = 1)), no_display(one))
-  expect_identical(no_display(dbrda(dmx ~ Management + A1, meta, cpus = 1)), no_display(ord))
+  expect_identical(no_mieco(dbrda(dmx ~ Management, meta, cpus = 1)), no_mieco(one))
+  expect_identical(no_mieco(dbrda(dmx ~ Management, data = meta, cpus = 1)), no_mieco(one))
+  expect_identical(no_mieco(dbrda(dmx ~ Management + A1, meta, cpus = 1)), no_mieco(ord))
   expect_error(dbrda(dmx ~ A1, meta, ~ A1), 'The formula comes before the data')
   expect_error(dbrda(dmx ~ A1, data = meta, formula = ~ A1), 'not both')
   # A formula without an environment (its left-hand side here the distances
@@ -130,21 +130,21 @@
   fn <- dmx ~ Management
   fn[[2]] <- d
   environment(fn) <- NULL
-  expect_identical(no_display(dbrda(fn, meta, cpus = 1)), no_display(one))
+  expect_identical(no_mieco(dbrda(fn, meta, cpus = 1)), no_mieco(one))
 
   # dist_ord() passes the same arguments on.
-  expect_identical(no_display(dist_ord(d, 'dbrda', 'Management', meta, cpus = 1)), no_display(one))
+  expect_identical(no_mieco(dist_ord(d, 'dbrda', 'Management', meta, cpus = 1)), no_mieco(one))
   expect_identical(dist_ord(d, 'dbrda', data = meta, formula = ~ Management, cpus = 1), one)
   expect_identical(match_dist_ord('distance-based RDA')$id, 'dbrda')
 
   # dist_ord() drops `seed` for dbrda, which has no random parts.
-  expect_identical(no_display(dist_ord(d, 'dbrda', 'Management', meta, seed = 1, cpus = 1)), no_display(one))
+  expect_identical(no_mieco(dist_ord(d, 'dbrda', 'Management', meta, seed = 1, cpus = 1)), no_mieco(one))
 
   # A symmetric matrix gives the same result as a dist.
-  expect_identical(no_display(dbrda(as.matrix(d), 'Management', meta, cpus = 1)), no_display(one))
+  expect_identical(no_mieco(dbrda(as.matrix(d), 'Management', meta, cpus = 1)), no_mieco(one))
 
   # Rows of `data` are matched to the samples by name.
-  expect_identical(no_display(dbrda(d, 'Management', meta[rev(seq_len(nrow(meta))), ], cpus = 1)), no_display(one))
+  expect_identical(no_mieco(dbrda(d, 'Management', meta[rev(seq_len(nrow(meta))), ], cpus = 1)), no_mieco(one))
 
   # A model is required: no default formula, and an explicit (misspelled)
   # NULL `groups` is an error.

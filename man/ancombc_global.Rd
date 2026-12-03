@@ -87,7 +87,10 @@ reference and with the last level gives the test statistic.
 Default: the last, for every pattern.}
 }
 \value{
-A data frame of class \code{c('mieco_ancombc_<test>', 'data.frame')}.
+A mieco result (see \link{mieco}): a data frame of kind
+\code{"ancombc_global"}, \code{"ancombc_pairwise"}, \code{"ancombc_dunnett"} or
+\code{"ancombc_trend"} (see \link{mieco_kinds}), whose plots are described in
+\link{ancombc_plots}.
 
 \code{ancombc_global()} and \code{ancombc_trend()}: one row per feature, with
 \code{feature}, (\code{ancombc_trend()}: \code{pattern}, the pattern with the largest

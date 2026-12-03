@@ -3,52 +3,81 @@
 
 
 
-#' Plot a Per-feature Test Result
+#' Plots of Per-feature Test Results
 #'
-#' Views of the results of [da_wilcoxon()], [da_ttest()] or [da_lm()], each
-#' feature a point (or a row), with the features declared differentially
-#' abundant (`reject = TRUE`) highlighted and the most significant of them
-#' named:
+#' `plot()` of a [da_ttest()] or [da_lm()] result draws [plot_volcano()] by
+#' default; [plot_effect()], [plot_ma()], [plot_forest()] and [plot_rank()]
+#' are also available. A [da_wilcoxon()] result has [plot_volcano()],
+#' [plot_ma()] and [plot_rank()]. Each feature is a point (or a row), with
+#' the features declared differentially abundant (`reject = TRUE`)
+#' highlighted and the most significant of them named:
 #'
-#' * `"volcano"` (the default): the effect against the adjusted p-value.
-#' * `"effect"` ([da_ttest()], [da_lm()]): the effect against the
+#' * [plot_volcano()]: the effect against the adjusted p-value.
+#' * [plot_effect()] ([da_ttest()], [da_lm()]): the effect against the
 #'   within-group standard deviation (Gloor et al. 2016; ALDEx2's `"MW"`
 #'   plot).
-#' * `"ma"`: the effect against the mean abundance (ALDEx2's `"MA"` plot).
-#' * `"forest"` ([da_ttest()], [da_lm()]): the effects and their confidence
-#'   intervals of the `n_features` most significant features, largest at
-#'   the top.
-#' * `"rank"`: every feature's effect, sorted (see **Rank plots**).
+#' * [plot_ma()]: the effect against the mean abundance (ALDEx2's `"MA"`
+#'   plot).
+#' * [plot_forest()] ([da_ttest()], [da_lm()]): the effects and their
+#'   confidence intervals of the `n_features` most significant features,
+#'   largest at the top.
+#' * [plot_rank()]: every feature's effect, sorted (see **Rank plots**).
 #'
-#' @param x  The result of [da_wilcoxon()], [da_ttest()], or [da_lm()].
+#' These are the plots of every differential abundance result (see
+#' [da_test()]); each method's page (such as [linda_plots] or
+#' [deseq2_plots]) says which of them it has, and what its effect is. A
+#' data frame with a row per feature and the columns `feature`, `effect`
+#' and `p_value`, such as [da_table()] returns, can be drawn with
+#' [plot_volcano()] and [plot_rank()] too (titled "Differential
+#' abundance"): `p_adjusted` is then the Benjamini-Hochberg adjustment of
+#' `p_value` and `reject` is `p_adjusted <= 0.05`, unless the data frame has
+#' those columns.
 #'
-#' @param type  The plot: `"volcano"` (the default), `"effect"`, `"ma"`,
-#'        `"forest"`, or `"rank"` (for [da_wilcoxon()], `"volcano"`, `"ma"`
-#'        or `"rank"`).
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param covariate  For [da_lm()]: which covariate's coefficients to plot,
-#'        as named in the result's `covariate` column (such as
-#'        `"statusmoderate"` or `"age"`). Defaults to the first column of the
-#'        term of interest (`groups`), or else to the first covariate that
-#'        isn't the intercept. For its F-tests (`by` other than `"onedf"`),
-#'        the term, as named in the `term` column; defaults to the term of
-#'        interest, or else to the first term.
+#' * `covariate`: For [da_lm()]: which covariate's coefficients to plot,
+#'   as named in the result's `covariate` column (such as
+#'   `"statusmoderate"` or `"age"`). Defaults to the first column of the
+#'   term of interest (`groups`), or else to the first covariate that isn't
+#'   the intercept. For its F-tests (`by` other than `"onedf"`), the term,
+#'   as named in the `term` column; defaults to the term of interest, or
+#'   else to the first term. For a data frame from [da_table()] with more
+#'   than one covariate: one of them (default: the first).
+#' * `labels`: How many of the differentially abundant features to name (in
+#'   the volcano, effect and MA plots), those with the smallest adjusted
+#'   p-values. In the rank plot, the highlighted features with the largest
+#'   effects. Default `10`; `0` for none.
+#' * `n_features`: For [plot_forest()]: how many features to show, those
+#'   with the smallest adjusted p-values (ties in the table's order).
+#'   Default `30`; `Inf` for all.
+#' * `numerator`, `denominator`: For [plot_rank()]: the features to
+#'   highlight as the numerator (red) and denominator (blue) of a log ratio,
+#'   such as those that [log_ratio_features()] picks: their names, their
+#'   indices among the result's features, or a logical vector with one value
+#'   per feature, as for [log_ratio()]. They must not overlap.
+#' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
+#'   `xlab`, `xlim` or `cex`.
 #'
-#' @param labels  How many of the differentially abundant features to name
-#'        (in the volcano, effect and MA plots), those with the smallest
-#'        adjusted p-values. In the rank plot, the highlighted features with
-#'        the largest effects. Default `10`; `0` for none.
+#' @section Rank plots:
+#' A rank plot ([plot_rank()]) draws every feature as a bar from 0 to its
+#' effect, sorted from the smallest at the left to the largest at the right
+#' (ties in the result's order), as Qurro's rank plot does (Fedarko et al.
+#' 2020, \doi{10.1093/nargab/lqaa023}). With relative abundances, every
+#' feature's effect is known only up to a shift shared by all of them, the
+#' unknown change in the total (Morton et al. 2019,
+#' \doi{10.1038/s41467-019-10656-5}): the ranking is what the data show, and
+#' the log ratio of features from its two ends can be read without knowing
+#' the total. Pick them with [log_ratio_features()], show where they sit
+#' with `numerator` and `denominator`, and plot their log ratio sample by
+#' sample with [plot_log_ratio()].
 #'
-#' @param n_features  For `"forest"`: how many features to show, those with
-#'        the smallest adjusted p-values (ties in the table's order).
-#'        Default `30`; `Inf` for all.
-#'
-#' @inheritParams plot.mieco_ancombc
-#'
-#' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `xlim` or `cex`.
-#'
-#' @inheritSection plot.mieco_ancombc Rank plots
+#' Without `numerator` or `denominator`, the differentially abundant
+#' features (`reject = TRUE`) are drawn dark and the others light; with
+#' them, the numerator's bars are red and the denominator's blue, with a
+#' legend. The `labels` highlighted features with the largest effects are
+#' named. Features with no estimate (`NaN`) are left out and counted in
+#' the caption; for a model result, the bars are `covariate`'s effects.
 #'
 #' @details
 #' The effect is the difference in medians ([da_wilcoxon()]), in means
@@ -67,7 +96,7 @@
 #'   \eqn{y = \pm x}: features beyond them differ between the groups by
 #'   more than they vary within them. For [da_lm()], only a covariate whose
 #'   design column is 0 or 1 (a factor's level against its reference) has
-#'   one; use `"ma"` or `"forest"` for others.
+#'   one; use [plot_ma()] or [plot_forest()] for others.
 #' * **MA plot.** The x axis is the feature's mean transformed abundance:
 #'   the `mean` column ([da_wilcoxon()], [da_ttest()]) or attribute
 #'   ([da_lm()]).
@@ -91,17 +120,28 @@
 #' *Journal of Computational and Graphical Statistics*, 25, 971-979.
 #' \doi{10.1080/10618600.2015.1131161}
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name da_ttest_plots
+#' @aliases da_plots
 #' @examples
 #'     x   <- ex_counts + 1
 #'     grp <- c('oral', 'oral', 'other', 'other')
 #'     res <- da_ttest(x, grp)
 #'     plot(res)
 #'     plot(res, 'effect')
-#'     plot(res, 'forest', n_features = 10)
+#'     plot_forest(res, n_features = 10)
 #'     plot(da_lm(x, groups = grp), type = 'ma')
-#'     plot(res, 'rank', numerator = 'Staphylococcus', denominator = 'Bacteroides')
-plot.mieco_da_ttest <- function (
+#'     plot_rank(res, numerator = 'Staphylococcus', denominator = 'Bacteroides')
+#'
+#'     # Any table with a row per feature.
+#'     plot_volcano(da_table(res))
+NULL
+
+
+
+# The plots of da_ttest() results (?da_ttest_plots).
+plot_mieco_da_ttest <- function (
     x, type = c('volcano', 'effect', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
@@ -124,9 +164,8 @@ plot.mieco_da_ttest <- function (
 }
 
 
-#' @rdname plot.mieco_da_ttest
-#' @export
-plot.mieco_da_wilcoxon <- function (
+# The plots of da_wilcoxon() results (?da_ttest_plots).
+plot_mieco_da_wilcoxon <- function (
     x, type = c('volcano', 'ma', 'rank'), labels = 10, numerator = NULL,
     denominator = NULL, ... ) {
 
@@ -146,9 +185,8 @@ plot.mieco_da_wilcoxon <- function (
 }
 
 
-#' @rdname plot.mieco_da_ttest
-#' @export
-plot.mieco_da_lm <- function (
+# The plots of da_lm() results (?da_ttest_plots).
+plot_mieco_da_lm <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
@@ -174,6 +212,55 @@ plot.mieco_da_lm <- function (
     num = numerator, den = denominator )
 
   invisible(x)
+}
+
+
+# The volcano and rank plots of a data frame with a row per feature and the
+# columns `feature`, `effect` and `p_value`, such as da_table() returns,
+# which plot_input() makes a result of kind 'da_table' (?da_ttest_plots).
+# With several covariates (da_table() of a model result), those of one:
+# `covariate`, else the first.
+plot_mieco_da_table <- function (
+    x, type = c('volcano', 'rank'), labels = 10, covariate = NULL,
+    numerator = NULL, denominator = NULL, ... ) {
+
+  type <- test_plot_type(type, c('volcano', 'rank'))
+
+  covs <- if (!is.null(x[['covariate']])) unique(as.character(x[['covariate']]))
+  covs <- covs[!is.na(covs)]
+  r    <- x
+  if (length(covs)) {
+    if (is.null(covariate)) covariate <- covs[[1]]
+    if (!is.character(covariate) || length(covariate) != 1 || !covariate %in% covs)
+      stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
+    r <- x[x[['covariate']] %in% covariate, , drop = FALSE]
+  }
+  else if (!is.null(covariate))
+    stop_input('`covariate` is for a table with a `covariate` column.', arg = 'covariate')
+
+  est <- suppressWarnings(as.double(r[['effect']]))
+  if (!any(is.finite(est)))
+    stop_input('`x` has no finite `effect` to plot.', arg = 'x')
+
+  da_plot(
+    x, type, labels, 30, list(...),
+    est = est, p = as.double(r[['p_adjusted']]), reject = r[['reject']] %in% TRUE,
+    feature = as.character(r[['feature']]), what = covariate,
+    est_lab = da_table_effect_label(x), num = numerator, den = denominator )
+
+  invisible(x)
+}
+
+
+# The effect's axis label for a da_table(): "Log2 fold change" from its
+# `log_base`, else "Effect (lda_score)" from its `effect_name`, else
+# "Effect".
+da_table_effect_label <- function (x) {
+  b  <- attr(x, 'log_base', exact = TRUE)
+  nm <- attr(x, 'effect_name', exact = TRUE)
+  if (is.numeric(b) && length(b) == 1L && is.finite(b)) lfc_label(x)
+  else if (is.character(nm) && length(nm) == 1L && !is.na(nm)) sprintf('Effect (%s)', nm)
+  else 'Effect'
 }
 
 
@@ -246,13 +333,13 @@ da_plot <- function (
 
   if (type == 'volcano') {
     i <- which(is.finite(est))
-    plot_volcano(
+    draw_volcano(
       est[i], p[i], reject[i], feature[i], attr(x, 'alpha', exact = TRUE),
       labels, args, main = main, xlab = est_lab, sub = sub, robust = rob(i),
       caption = cap )
   }
   else if (type == 'forest') {
-    plot_forest(
+    draw_forest(
       est, lo, hi, p, reject, feature, n_features, args, main = main,
       xlab = est_lab, sub = sub, robust = robust, bars = interval,
       caption = c(if (!is.null(robust)) 'filled: robust to the pseudocount', extra) )
@@ -271,12 +358,19 @@ da_plot <- function (
 
 
 # "Volcano plot of Welch t-test", from the plot's type and the result's
-# `method`.
+# `method`; the result's own title (?mieco) when it has one. A table of
+# kind 'da_table' (plot_input()) from no known method: "Differential
+# abundance".
 da_plot_title <- function (x, type = 'volcano') {
+  title <- mieco_title(x)
+  if (!is.null(title)) return (title)
+  id <- attr(x, 'method', exact = TRUE)
+  if (is_mieco(x, 'da_table') && !isTRUE(paste0('', id) %in% DA_TESTS$id))
+    return ('Differential abundance')
   lab <- c(
     volcano = 'Volcano plot', effect = 'Effect plot', ma = 'MA plot',
     forest = 'Forest plot', rank = 'Rank plot', dispersion = 'Dispersion plot' )
-  paste(lab[[type]], 'of', da_method_name(attr(x, 'method', exact = TRUE)))
+  paste(lab[[type]], 'of', da_method_name(id))
 }
 
 

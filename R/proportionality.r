@@ -31,12 +31,11 @@
 #'
 #' @return A `dist` object **over the features** (the packed lower triangle,
 #'   as [beta_div()] returns over samples), labelled with the feature names,
-#'   of class `c("mieco_dist", "dist")`, so that `plot()` draws it as a
-#'   heatmap (see [plot.mieco_dist()]). Besides `dist`'s `Size`, `Labels`,
-#'   `Diag` and `Upper`, it has attributes `method` (`"vlr"`) and
-#'   `display`, with its title (`"Variance of Log Ratios"`; see
-#'   [mieco_display]), as [beta_div()]'s results do, and with `clust`,
-#'   `order`.
+#'   a mieco result of kind `dist` (see [mieco]), so that `plot()` draws it
+#'   as a heatmap (see [dist_plots]). Besides `dist`'s `Size`, `Labels`,
+#'   `Diag` and `Upper`, it has the attribute `method` (`"vlr"`), and with
+#'   `clust`, `order`. Its title is `"Variance of Log Ratios"`, as
+#'   [beta_div()]'s results have the metric's.
 #'
 #'   It is a dissimilarity, so it can be given as `dm` to [pcoa()],
 #'   [dist_ord()] or [stats::hclust()] to ordinate or cluster the features.
@@ -124,6 +123,7 @@
 #'
 vlr <- function (
     counts, margin = 1L, pseudocount = NULL, clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('vlr')
 
   proportionality('vlr', 'the variance of log ratios', denominator = NULL)
 }
@@ -222,6 +222,7 @@ vlr <- function (
 rho_p <- function (
     counts, margin = 1L, denominator = NULL, pseudocount = NULL,
     clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('rho_p')
 
   proportionality('rho_p', 'proportionality', denominator)
 }
@@ -288,6 +289,7 @@ rho_p <- function (
 phi_s <- function (
     counts, margin = 1L, denominator = NULL, pseudocount = NULL,
     clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('phi_s')
 
   proportionality('phi_s', 'proportionality', denominator)
 }
@@ -332,6 +334,6 @@ proportionality <- function (method, what, denominator, env = parent.frame()) {
     if (!is.null(ref)) ref - 1L, keep - 1L, labels, pseudocount, cpus )
 
   attr(res, 'method') <- method
-  res <- set_display(res, title = FEATURE_ASSOCS$name[match(method, FEATURE_ASSOCS$id)])
+  res <- set_mieco(res, title = FEATURE_ASSOCS$name[match(method, FEATURE_ASSOCS$id)])
   dist_clust(res, env$clust, cpus)
 }

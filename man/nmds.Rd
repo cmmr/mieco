@@ -297,15 +297,15 @@ axis explains. Unlike \code{eig}, it is comparable between methods, so use
 it to label axes. \code{NA} where it isn't defined.
 }
 
-Attributes particular to the method follow them, and last \code{display},
+Attributes particular to the method follow them, and last \code{.mieco},
 with the ordination's title for \code{plot()} and \code{print()}: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see \link{mieco_display}). The matrix has class
-\code{"mieco_ord"} (as well as \code{"matrix"}), so that \code{print()} lists the
+Dissimilarity" (see \link{mieco}). The matrix has class
+\code{"mieco"} (as well as \code{"matrix"}), so that \code{print()} lists the
 other attributes by name rather than in full, and \code{plot()} draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}).
+loadings, constraints and centroids on top (see \link{ord_plots}).
 \code{plot(ord, "Species", iris)} colours the samples by a column of
 metadata. Subsetting with \code{[}, or \code{as.data.frame()}, gives a plain
 matrix or data frame without the attributes.

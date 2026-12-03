@@ -101,10 +101,11 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A numeric matrix with one row per sample and one column per
-component, named \code{"sPLSDA1"}, \code{"sPLSDA2"}, etc., of class
-\code{mieco_splsda} (for \link[=predict.mieco_splsda]{predict()}) as well as
-\code{mieco_ord} (see "Ordination result" below). The values are the X
-scores (\code{mixOmics}' \code{variates$X}). Attributes, as \code{\link[=plsda]{plsda()}}'s:
+component, named \code{"sPLSDA1"}, \code{"sPLSDA2"}, etc.: a mieco result of
+kinds \code{splsda}, \code{model} (for \code{predict()}; see \strong{Predictions}) and
+\code{ord} (see "Ordination result" below, and \link{mieco_kinds}). The values
+are the X scores (\code{mixOmics}' \code{variates$X}). Attributes, as
+\code{\link[=plsda]{plsda()}}'s:
 \itemize{
 \item \code{method}: \code{"splsda"}.
 \item \code{eig}, \code{prop}, \code{trace}: the variance of the table each component
@@ -126,8 +127,7 @@ by decreasing absolute weight (\code{mixOmics::selectVar()}).
 \item \code{center}, \code{scale}: each feature's mean and standard deviation in the
 normalized table (\code{scale} only with \code{scale = TRUE}; 0 for constant
 features), and \code{norm} and \code{pseudocount}: the normalization. These
-are what \link[=predict.mieco_splsda]{predict()} needs to place new
-samples.
+are what \code{predict()} needs to place new samples.
 }
 }
 \description{
@@ -199,6 +199,67 @@ As for \code{\link[=plsda]{plsda()}}: each component is flipped so that its larg
 absolute value is positive. Results are identical from run to run and
 for any number of \code{cpus}.
 }
+\section{Predictions}{
+
+\code{predict(object, counts, margin = 1L, n_axes = NULL, prediction = 'max', type = 'class', cpus = n_cpus())} places new samples on the
+components of the fit and assigns each to a group, by one of
+\code{mixOmics}' prediction distances (see \code{\link[=predict.mieco]{predict.mieco()}}):
+\itemize{
+\item \code{counts}: the new samples' table, with the same features as the
+fit's, in any of the types \code{splsda()} takes. Features are matched by
+name (in any order) when both have names, else by position. Features
+of the fit that are missing count as 0 (with a warning), and others
+are ignored. Normalized as the fit's table was.
+\item \code{margin}: the margin containing samples in \code{counts}: \code{1} if samples
+are rows, \code{2} if they are columns. Default: \code{1}.
+\item \code{n_axes}: how many of the fit's components to use. Default: all.
+\item \code{prediction}: how to assign a group (\code{mixOmics}' \code{dist}; see below):
+\code{"max"} (\code{max.dist}), \code{"centroids"} (\code{centroids.dist}) or
+\code{"mahalanobis"} (\code{mahalanobis.dist}). Default: \code{"max"}.
+\item \code{type}: what to return: \code{"class"} (the predicted group), \code{"scores"}
+(the new samples' scores) or \code{"dummy"} (the predicted dummy matrix).
+Default: \code{"class"}.
+\item \code{cpus}: how many threads to use for normalizing \code{counts}.
+}
+
+For \code{type = "class"}, it returns a factor with the fit's groups as
+levels, one value per new sample (named by sample); \code{NA} where two
+groups tie exactly under \code{"mahalanobis"}. For \code{"scores"}, a matrix with
+one row per new sample and one column per component. For \code{"dummy"}, a
+matrix with one row per new sample and one column per group.
+
+The new samples are normalized as the fit's table, then centred and
+scaled by the fit's feature means and standard deviations (attributes
+\code{center} and \code{scale}). Their scores are \eqn{T = X W (P^T W)^{-1}}, for
+the fit's weights \eqn{W} and loadings \eqn{P}, so that the fit's own
+samples get their own scores back. Then (Rohart et al. 2017, S1 Text):
+\itemize{
+\item \code{"max"}: the predicted dummy matrix is \eqn{T Q^T}, for Y loadings
+\eqn{Q}, unscaled and uncentred back to the dummy matrix's scale; each
+sample's group is its largest column.
+\item \code{"centroids"}: the group whose centroid (the mean score of its samples
+in the fit) is nearest, in Euclidean distance.
+\item \code{"mahalanobis"}: \code{mixOmics}' Mahalanobis rule. With \eqn{S} the
+pooled within-group covariance of the fit's scores (each sample centred
+on its group's centroid, divided by the number of samples) and
+\eqn{\delta_k = t - G_k} for centroids \eqn{G_k}: with one component,
+the group with the smallest \eqn{\delta_k^2 / S}; with more, the group
+with the smallest \eqn{\sum_j (\delta_k^T S^{-1} \delta_j)^2}{sum_j
+  (delta_k' S^-1 delta_j)^2}, which is not the usual Mahalanobis
+distance \eqn{\delta_k^T S^{-1} \delta_k} (though with two groups it
+picks the same group). An exact tie gives no group (\code{NA}), and a
+singular \eqn{S} is an error, as in \code{mixOmics}.
+}
+
+All three give the same groups (and \code{"max"} the same predicted values) as
+\code{mixOmics}' \code{predict()} with \code{max.dist}, \code{centroids.dist} and
+\code{mahalanobis.dist}.
+
+\code{norm} must be one that treats each sample on its own (\code{"none"},
+\code{"percent"}, \code{"chord"}, \code{"hellinger"}, \code{"binary"}, \code{"clr"}, \code{"rclr"} or
+\code{"log"}), so that new samples are normalized as the fit's were.
+}
+
 \section{Ordination result}{
 
 Every ordination function (\code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capda]{capda()}},
@@ -229,15 +290,15 @@ axis explains. Unlike \code{eig}, it is comparable between methods, so use
 it to label axes. \code{NA} where it isn't defined.
 }
 
-Attributes particular to the method follow them, and last \code{display},
+Attributes particular to the method follow them, and last \code{.mieco},
 with the ordination's title for \code{plot()} and \code{print()}: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see \link{mieco_display}). The matrix has class
-\code{"mieco_ord"} (as well as \code{"matrix"}), so that \code{print()} lists the
+Dissimilarity" (see \link{mieco}). The matrix has class
+\code{"mieco"} (as well as \code{"matrix"}), so that \code{print()} lists the
 other attributes by name rather than in full, and \code{plot()} draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see \code{\link[=plot.mieco_ord]{plot.mieco_ord()}}).
+loadings, constraints and centroids on top (see \link{ord_plots}).
 \code{plot(ord, "Species", iris)} colours the samples by a column of
 metadata. Subsetting with \code{[}, or \code{as.data.frame()}, gives a plain
 matrix or data frame without the attributes.
@@ -292,6 +353,12 @@ See \code{\link{aitchison}} for references.
     plot(ord)
     attr(ord, 'selected')
 
+    # Predict held-out samples.
+    train <- seq(1, 150, by = 2)
+    fit   <- splsda(counts[train, ], iris$Species[train], n_features = 2)
+    pred  <- predict(fit, counts[-train, ])
+    table(pred, iris$Species[-train])
+
     # CLR-transformed microbiome counts, 5 features per component.
     grp <- rep(c('a', 'b'), length.out = nrow(ex_counts))
     ord <- splsda(ex_counts, grp, n_features = 5, norm = 'clr', pseudocount = 1)
@@ -316,6 +383,6 @@ R package for 'omics feature selection and multiple data integration.
 \doi{10.1371/journal.pcbi.1005752}
 }
 \seealso{
-\code{\link[=splsda_tune]{splsda_tune()}}, \code{\link[=predict.mieco_splsda]{predict.mieco_splsda()}}, \code{\link[=plsda]{plsda()}},
+\code{\link[=splsda_tune]{splsda_tune()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \code{\link[=plsda]{plsda()}},
 \code{\link[=oplsda]{oplsda()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=count_ord]{count_ord()}}
 }

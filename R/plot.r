@@ -119,14 +119,14 @@ plot_arg <- function (args, nm, default) {
 
 
 # A number for a title or label: `digits` significant digits, as
-# print.mieco_test() shows them.
+# print_mieco_test() shows them.
 plot_num <- function (v, digits = 3L) {
   if (length(v) == 0 || is.na(v[[1]])) return ('NA')
   trimws(formatC(v[[1]], digits = digits, format = 'g'))
 }
 
 
-# A p-value for a title or label, as print.mieco_test() shows it.
+# A p-value for a title or label, as print_mieco_test() shows it.
 plot_p <- function (p, digits = 3L) {
   if (length(p) == 0 || is.na(p[[1]])) return ('NA')
   trimws(format.pval(p[[1]], digits = digits))

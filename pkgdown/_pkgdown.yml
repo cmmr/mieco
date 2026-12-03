@@ -45,8 +45,8 @@ reference:
   desc: Find the features that come from contaminating DNA, by their frequency against each sample's DNA concentration and their prevalence in negative controls (decontam).
   contents:
   - decontam
-  - plot.mieco_decontam
-  - frequency_plot
+  - decontam_plots
+  - plot_frequency
 - subtitle: Batch correction
   desc: Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR).
   contents:
@@ -56,7 +56,7 @@ reference:
   - combat_seq
   - conqur
   - conqur_tune
-  - plot.mieco_batch
+  - batch_plots
   - list_batch_corrections
 - subtitle: Trees
   desc: Read a phylogenetic tree and root it.
@@ -101,11 +101,11 @@ reference:
   desc: Diversity against sequencing depth and sample coverage. Rarefaction and extrapolation of Hill numbers (iNEXT), and every sample's Hill numbers at one common depth or coverage, to compare or test. Species accumulation curves over samples, and estimates of the richness of the habitat the samples came from.
   contents:
   - hill_extrapolation
-  - plot.mieco_hill_extrapolation
+  - hill_extrapolation_plots
   - rarefaction_curve
   - species_accumulation
   - species_pool
-  - plot.mieco_species_accumulation
+  - species_accumulation_plots
 
 - title: Beta Diversity
   desc: Calculate between-sample similarity or distance.
@@ -124,7 +124,7 @@ reference:
   desc: Baselga's partition of beta diversity into turnover and nestedness, or balanced variation and abundance gradients.
   contents:
   - has_concept('Partitioned metrics')
-  - plot.mieco_beta_partition
+  - beta_partition_plots
 - subtitle: Phylogenetic metrics
   desc: Distance measures based on phylogenetic branch lengths (the UniFrac family, and the compositional PhILR distance).
   contents:
@@ -183,7 +183,7 @@ reference:
   - diablo
   - diablo_tune
   - predict.mieco_diablo
-  - plot.mieco_diablo
+  - diablo_plots
 
 - title: Hypothesis Tests
   desc: Test whether sample metadata explain beta diversity distances, or alpha diversity values. dist_test() runs any test of a distance matrix by name, and alpha_test() any test of alpha diversity.
@@ -209,7 +209,7 @@ reference:
   - permanova_power
   - alpha_power
   - composition_power
-  - plot.mieco_power
+  - power_plots
 
 - title: Differential Abundance
   desc: Which features' abundances differ between groups. da_test() runs any method by name; the classical per-feature tests compare normalized values, the others log ratios or clr values, so that the samples' totals don't matter.
@@ -280,7 +280,7 @@ reference:
   desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.
   contents:
   - cross_assoc
-  - plot.mieco_cross_assoc
+  - cross_assoc_plots
 
 - title: Community Ecology
   desc: What structures a community, from its types, and the processes that assembled it to how widely its taxa range and where its members came from.
@@ -296,7 +296,7 @@ reference:
   desc: How far drift and dispersal alone explain a community's composition (Sloan's neutral community model).
   contents:
   - neutral_model
-  - plot.mieco_neutral_model
+  - neutral_model_plots
 - subtitle: Phylogenetic community structure
   desc: How closely related the taxa in each sample are along a phylogeny (mean pairwise and nearest taxon distances), and whether more or less than in random communities (NRI and NTI). See also Faith's PD, faith().
   contents:
@@ -313,26 +313,26 @@ reference:
   desc: How evenly each taxon spreads over samples or habitats (Levins' niche breadth and relatives), habitat generalists and specialists against null tables, and each sample's community-level breadth.
   contents:
   - niche_breadth
-  - plot.mieco_niche_breadth
+  - niche_breadth_plots
 - subtitle: Nestedness
   desc: Whether poorer samples hold subsets of richer samples' features (NODF and weighted NODF), and whether more than in null tables. See also Baselga's partition of beta diversity, beta_partition().
   contents:
   - nodf
   - nodf_test
-  - plot.mieco_nodf
+  - nodf_plots
 - subtitle: Shared and core features
   desc: Which features most samples, or each group of samples, have in common.
   contents:
   - core_features
-  - plot.mieco_core_features
+  - core_features_plots
   - shared_features
-  - plot.mieco_shared_features
+  - shared_features_plots
 - subtitle: Spatial structure
   desc: Spatial structure among samples from their positions (coordinates, geographic distances or spatial weights). Moran's I tests whether a variable is more alike at nearby sites; Moran's eigenvector maps turn positions into spatial variables for constrained ordination and variation partitioning.
   contents:
   - moran_i
   - dbmem
-  - plot.mieco_dbmem
+  - dbmem_plots
 - subtitle: Source tracking
   desc: What share of each sink sample's community came from each of several source environments, and from an unknown source.
   contents:
@@ -345,9 +345,9 @@ reference:
   - first_distances
   - volatility
   - nmit
-  - plot_longitudinal
+  - longitudinal_plots
   - feature_volatility
-  - plot.mieco_feature_volatility
+  - feature_volatility_plots
   - subject_summary
 
 - title: Prediction
@@ -355,61 +355,64 @@ reference:
   contents:
   - random_forest
   - predict.mieco_random_forest
-  - plot.mieco_random_forest
+  - random_forest_plots
   - coda_lasso
   - predict.mieco_coda_lasso
-  - plot.mieco_coda_lasso
+  - coda_lasso_plots
 
 - title: Plotting and Printing
-  desc: plot() and print() methods for mieco's results. They show what a result already holds, with titles, labels and legends taken from its attributes; plots use base graphics, and printing shows a preview rather than every value.
+  desc: plot() and print() for mieco's results, the plot_*() functions, and the .mieco attribute that every result carries. They show what a result already holds, with titles, labels and legends taken from its attributes; plots use base graphics, and printing shows a preview rather than every value.
   contents:
-  - plot.mieco_ord
-  - plot.mieco_dist
-  - plot.mieco_network
-  - plot.mieco_network_robustness
-  - plot.mieco_cohesion
-  - plot.mieco_envfit
-  - plot.mieco_test
-  - plot.mieco_alpha_test
-  - plot.mieco_simper
-  - plot.mieco_dirmult_ttest
-  - plot.mieco_dirmult_lm
-  - plot.mieco_ancom
-  - plot.mieco_ancombc
-  - plot.mieco_fastancom
-  - plot.mieco_da_ttest
-  - plot.mieco_linda
-  - plot.mieco_deseq2
-  - plot.mieco_limma_voom
-  - plot.mieco_edger
-  - plot.mieco_edger_lrt
-  - plot.mieco_metagenomeseq
-  - plot.mieco_maaslin2
-  - plot.mieco_maaslin3
-  - plot.mieco_lefse
-  - plot.mieco_indicator_species
-  - plot.mieco_da_sensitivity
-  - plot.mieco_varpart
-  - plot.mieco_forward_select
-  - plot.mieco_prc
-  - plot.mieco_bioenv
-  - plot.mieco_types
-  - plot.mieco_source
-  - plot.mieco_rarefaction_curve
-  - plot.mieco_mantel_correlogram
-  - plot.mieco_mantel_regression
-  - plot.mieco_log_ratio
-  - plot.mieco_variation_array
-  - plot.mieco_zero_pattern
-  - mieco_display
+  - ord_plots
+  - dist_plots
+  - network_plots
+  - network_robustness_plots
+  - cohesion_plots
+  - envfit_plots
+  - test_plots
+  - alpha_test_plots
+  - simper_plots
+  - dirmult_ttest_plots
+  - dirmult_lm_plots
+  - ancom_plots
+  - ancombc_plots
+  - fastancom_plots
+  - da_ttest_plots
+  - linda_plots
+  - deseq2_plots
+  - limma_voom_plots
+  - edger_plots
+  - edger_lrt_plots
+  - metagenomeseq_plots
+  - maaslin2_plots
+  - maaslin3_plots
+  - lefse_plots
+  - indicator_species_plots
+  - da_sensitivity_plots
+  - varpart_plots
+  - forward_select_plots
+  - prc_plots
+  - bioenv_plots
+  - types_plots
+  - source_plots
+  - rarefaction_curve_plots
+  - mantel_correlogram_plots
+  - mantel_regression_plots
+  - log_ratio_plots
+  - variation_array_plots
+  - zero_pattern_plots
+  - mieco
+  - plot.mieco
+  - mieco_plots
+  - mieco_norm
   - print_mieco
 - subtitle: Compositional displays
   desc: Plots drawn straight from a count table, ordered and coloured to be read; not compositional analyses themselves.
   contents:
-  - composition_plot
-  - abundance_plot
-  - ternary_plot
-  - tree_plot
+  - plot_composition
+  - plot_abundance
+  - plot_ternary
+  - plot_tree
   - coda_dendrogram
 
 - title: Utilities & Helpers

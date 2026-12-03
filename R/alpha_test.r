@@ -193,6 +193,7 @@ ALPHA_TESTS <- local({
 #'     alpha_test(adiv, 'spearman', 'age', meta)
 #'
 alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+  mieco_begin('alpha_test')
 
   test <- match_alpha_test(test)
   args <- list(...)
@@ -425,8 +426,8 @@ alpha_method_name <- function (id) {
 #' under the same names, so that code can read a result without knowing
 #' which test made it, as [da_table()] does for differential abundance.
 #'
-#' @param x  A result of [alpha_test()] or of any of its tests (class
-#'        `mieco_alpha_test`).
+#' @param x  A result of [alpha_test()] or of any of its tests (a mieco
+#'        result of kind `alpha_test`).
 #'
 #' @return A data frame with a row per row of `x`, in the same order:
 #'
@@ -459,7 +460,7 @@ alpha_method_name <- function (id) {
 #'
 alpha_table <- function (x) {
 
-  if (!inherits(x, 'mieco_alpha_test'))
+  if (!is_mieco(x, 'alpha_test'))
     stop_input('`x` must be a result of alpha_test() or of one of its tests.', arg = 'x')
 
   n     <- nrow(x)

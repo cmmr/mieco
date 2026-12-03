@@ -9,7 +9,7 @@
 # each method live here, keyed by the result's `method` attribute, never as
 # flags on the result (plans/README.md, "Result attributes and plots"):
 #
-#   name      Display name: the result's title (see ?mieco_display).
+#   name      Display name: the result's title (see ?mieco).
 #   id        The `method` attribute of its results.
 #   alt_ids   Other names, space-separated, for match_feature_assoc().
 #   kind      'similarity' (larger is closer: rho_p, sparcc, spiec_easi_*) or
@@ -24,7 +24,7 @@
 #             cross-validated threshold).
 #
 # A row here means "over features": dist_clust_order() clusters a
-# similarity as 1 - x, and plot.mieco_dist() labels the axes "features"
+# similarity as 1 - x, and plot_mieco_dist() labels the axes "features"
 # and draws a similarity on a diverging scale.
 FEATURE_ASSOCS <- local({
 
@@ -95,9 +95,9 @@ is_similarity <- function (d) {
 #'        `spiec_easi_*()` pair and the `secom_*()` trio). [sparcc()] takes
 #'        no `pseudocount`: it handles zeros itself.
 #'
-#' @return The method's result: a `dist` over the features, of class
-#'   `c("mieco_dist", "dist")`, with attribute `method` set to the
-#'   method's ID. `feature_assoc(counts, 'sparcc', ...)` is the same as
+#' @return The method's result: a `dist` over the features, a mieco
+#'   result of kind `dist` (see [mieco]), with attribute `method` set to
+#'   the method's ID. `feature_assoc(counts, 'sparcc', ...)` is the same as
 #'   `sparcc(counts, ...)`.
 #'
 #' @details
@@ -154,6 +154,7 @@ is_similarity <- function (d) {
 #'       range(feature_assoc(ex_counts, m, pseudocount = 1)) )
 #'
 feature_assoc <- function (counts, method, ...) {
+  mieco_begin('feature_assoc')
 
   method <- match_feature_assoc(method)
 

@@ -109,7 +109,8 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A data frame with one row per feature, in the order of \code{counts},
-of class \code{c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')}, with columns:
+a mieco result (see \link{mieco}) of kind \code{c("indicator_species", "da", "features")} (see \link{mieco_kinds}; its plots are described in
+\link{indicator_species_plots}), with columns:
 \itemize{
 \item \code{feature}: The feature's name (its column number, as text, when
 \code{counts} has no feature names).
@@ -323,5 +324,5 @@ Science}, 17, 809-818. \doi{10.1111/j.1654-1103.2006.tb02504.x}
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=simper]{simper()}}, \code{\link[=lefse]{lefse()}},
-\code{\link[=plot.mieco_indicator_species]{plot.mieco_indicator_species()}}
+\link{indicator_species_plots}
 }

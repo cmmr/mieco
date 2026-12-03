@@ -36,8 +36,8 @@ left out: see \link{mieco_missing}.}
 \code{ref_batch}. Each method keeps its own defaults.}
 }
 \value{
-The method's result: the corrected table, of class
-\code{mieco_batch}, with the method's attributes.
+The method's result: the corrected table, a mieco result of
+kind \code{batch} (see \link{mieco}), with the method's attributes.
 \code{batch_correct(counts, 'conqur', batch, ...)} is the same as
 \code{conqur(counts, batch, ...)}.
 }
@@ -115,5 +115,5 @@ For large datasets, standard matrix operations may be slow. See
 }
 \seealso{
 \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}},
-\code{\link[=conqur]{conqur()}}, \code{\link[=list_batch_corrections]{list_batch_corrections()}}; \code{\link[=plot.mieco_batch]{plot.mieco_batch()}}.
+\code{\link[=conqur]{conqur()}}, \code{\link[=list_batch_corrections]{list_batch_corrections()}}; \link{batch_plots}.
 }

@@ -180,10 +180,10 @@
   fn <- function (counts, ...) fastancom(counts, groups = 'group', data = r$meta, pseudocount = 0.5, ...)
   base <- fn(r$counts, cpus = 1L)
   for (cp in 2:4) expect_identical(fn(r$counts, cpus = cp), base, info = cp)
-  expect_identical(fn(t(r$counts), margin = 2L), base)
+  expect_identical(no_mieco(fn(t(r$counts), margin = 2L)), no_mieco(base))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     expect_identical(fn(Matrix::Matrix(r$counts, sparse = TRUE)), base)
-    expect_identical(fn(Matrix::Matrix(t(r$counts), sparse = TRUE), margin = 2L), base)
+    expect_identical(no_mieco(fn(Matrix::Matrix(t(r$counts), sparse = TRUE), margin = 2L)), no_mieco(base))
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(fn(slam::as.simple_triplet_matrix(r$counts)), base)
@@ -201,7 +201,7 @@
   # A zero-free table without a pseudocount: scaling a sample cancels out.
   z  <- ref$cases$nopseudo
   e0 <- fastancom(z$counts, groups = 'grp', data = z$meta, pseudocount = 0)
-  expect_identical(fastancom(z$counts, groups = 'grp', data = z$meta), e0)
+  expect_identical(no_mieco(fastancom(z$counts, groups = 'grp', data = z$meta)), no_mieco(e0))
   zs <- z$counts
   zs[3, ] <- zs[3, ] * 7.5
   zs[9, ] <- zs[9, ] / 3
@@ -223,7 +223,7 @@
   half <- min(zz$counts[zz$counts > 0]) / 2
   expect_warning(ez <- fastancom(zz$counts, groups = 'grp', data = zz$meta), 'Zeros detected')
   expect_identical(attr(ez, 'pseudocount'), half)
-  expect_identical(ez, fastancom(zz$counts, groups = 'grp', data = zz$meta, pseudocount = half))
+  expect_identical(no_mieco(ez), no_mieco(fastancom(zz$counts, groups = 'grp', data = zz$meta, pseudocount = half)))
 
 
   # -----------------------------------------------------------------------
@@ -307,7 +307,8 @@
   # Attributes, print and plot
   # -----------------------------------------------------------------------
 
-  expect_identical(class(e), c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(e), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(e, 'kind'), c('fastancom', 'da', 'features'))
   expect_identical(names(e), c('feature', 'covariate', 'log2_fc', 'se', 'statistic',
                                'w', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(e, 'method'), 'fastancom')
@@ -325,6 +326,7 @@
   expect_identical(names(attr(e, 'mean')), colnames(x))
   expect_true(maxrel(attr(e, 'mean'), colMeans(L)) < 1e-12)
   expect_null(attr(e, 'display'))
+  expect_true(is.list(attr(e, '.mieco')))
   expect_true(any(grepl('fastANCOM', utils::capture.output(print(e)))))
   expect_identical(match_da_test('fastancom')$name, 'fastANCOM')
 
@@ -340,6 +342,12 @@
   expect_error(plot(e, 'nope'), '`covariate`')
   expect_error(plot(base, type = 'forest', conf_level = 1), 'conf_level')
   expect_error(plot(base, type = 'nope'))
+  # W is a dot chart: plot_dotchart(), and plot()'s default.
+  expect_identical(get_mieco(base, 'plots'), c('dotchart', 'volcano', 'ma', 'forest', 'rank'))
+  expect_identical(withVisible(plot_dotchart(base))$value, base)
+  expect_silent(plot_dotchart(e, n_features = 5))
+  expect_silent(plot(base, type = 'dotchart'))
+  expect_error(plot_volcano(e), 'use plot_dotchart()', fixed = TRUE)
   grDevices::dev.off()
 
 #})

@@ -90,7 +90,8 @@
 #' @param margin  When `counts` is a matrix: `1` if samples are rows
 #'        (the default), `2` if samples are columns.
 #'
-#' @return A data frame of class `c("mieco_power", "data.frame")`, with
+#' @return A data frame, a mieco result (see [mieco]) of kind `power`
+#'   (its plot: [power_plots]), with
 #'   one row per study size: `size` (or one `n_<group>` column per group,
 #'   for unequal sizes), `n_total`, `power` (the share of studies whose
 #'   statistic exceeds the critical value), and Wilson's interval `lower`,
@@ -166,7 +167,7 @@
 #' Review of Genetics*, 36, 721-750.
 #' \doi{10.1146/annurev.genet.36.050802.090940}
 #'
-#' @seealso [permanova_power()], [alpha_power()], [plot.mieco_power()]
+#' @seealso [permanova_power()], [alpha_power()], [power_plots]
 #'
 #' @export
 #' @examples
@@ -190,6 +191,7 @@ composition_power <- function (
     depths = NULL, sizes = NULL, n_draws = 1000L, alpha = 0.05,
     df = 'hmp', margin = 1L, conf_level = 0.95, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('composition_power')
 
   validate_seed()
   validate_cpus()

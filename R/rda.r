@@ -243,6 +243,7 @@
 rda <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, norm = 'none',
     pseudocount = NULL, scale = FALSE, n_axes = 3L, cpus = n_cpus() ) {
+  mieco_begin('rda')
 
   # The second argument takes a formula or, as shorthand, one variable
   # (the same as `groups`).
@@ -336,7 +337,7 @@ rda <- function (
   ord <- cord_result(
     res, d, model$mf, k, n, dn[[1]],
     method = 'rda', prefix = 'RDA', prefix_u = 'PC',
-    loadings = loadings )
+    loadings = loadings, stamp_norm = NORM_NAMES[[norm + 1L]] )
 
   dimnames(attr(ord, 'loadings')) <- list(dn[[2]], colnames(ord))
 

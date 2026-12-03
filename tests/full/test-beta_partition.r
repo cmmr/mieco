@@ -97,10 +97,10 @@
   base <- list(sorensen = sorensen, jaccard = jaccard, bray = bray, ruzicka = soergel)
   for (fam in fams) {
     bp <- beta_partition(x, fam)
-    expect_identical(bp$total, base[[fam]](x), info = fam)
+    expect_identical(no_mieco(bp$total), no_mieco(base[[fam]](x)), info = fam)
     expect_identical(as.vector(bp[[2]]), as.vector(bp$total) - as.vector(bp[[1]]), info = fam)
-    expect_identical(bp[[1]], beta_div(x, attr(bp[[1]], 'method')), info = fam)
-    expect_identical(bp[[2]], beta_div(x, attr(bp[[2]], 'method')), info = fam)
+    expect_identical(no_mieco(bp[[1]]), no_mieco(beta_div(x, attr(bp[[1]], 'method'))), info = fam)
+    expect_identical(no_mieco(bp[[2]]), no_mieco(beta_div(x, attr(bp[[2]], 'method'))), info = fam)
   }
   expect_identical(names(beta_partition(x, 'jaccard')), c('turnover', 'nestedness', 'total'))
   expect_identical(names(beta_partition(x, 'bray')),    c('balanced', 'gradient', 'total'))
@@ -164,23 +164,30 @@
   expect_error(beta_partition_multi(x, n_sites = 3, seed = 'a'), '`seed`')
   expect_silent(beta_partition_multi(x, n_sites = 2, n_draws = 5))
 
+  # Without the mieco attributes, of the result and of its distances.
+  nm <- function (r) {
+    r <- no_mieco(r)
+    if (is.list(r)) for (i in seq_along(r)) r[[i]] <- no_mieco(r[[i]])
+    r
+  }
+
   # norm = 'percent' is the partition of relative abundances.
   xp <- x[-2, ] / rowSums(x[-2, ])
-  expect_equal(beta_partition(x[-2, ], 'bray', norm = 'percent'), beta_partition(xp, 'bray'))
-  expect_equal(bray_balanced(x[-2, ], norm = 'percent'), bray_balanced(xp))
+  expect_equal(nm(beta_partition(x[-2, ], 'bray', norm = 'percent')), nm(beta_partition(xp, 'bray')))
+  expect_equal(no_mieco(bray_balanced(x[-2, ], norm = 'percent')), no_mieco(bray_balanced(xp)))
   expect_equal(
-    beta_partition_multi(x[-2, ], 'ruzicka', norm = 'percent'),
-    beta_partition_multi(xp, 'ruzicka') )
+    nm(beta_partition_multi(x[-2, ], 'ruzicka', norm = 'percent')),
+    nm(beta_partition_multi(xp, 'ruzicka')) )
 
   # Binary abundances are the incidence partition.
   expect_equal(
     as.vector(bray_balanced(x, norm = 'binary')), as.vector(sorensen_turnover(x)) )
 
   # Samples as columns.
-  expect_identical(beta_partition(t(x), 'jaccard', margin = 2L), beta_partition(x, 'jaccard'))
+  expect_identical(nm(beta_partition(t(x), 'jaccard', margin = 2L)), nm(beta_partition(x, 'jaccard')))
   expect_identical(
-    beta_partition_multi(t(x), 'bray', margin = 2L, n_sites = 5, n_draws = 20),
-    beta_partition_multi(x, 'bray', n_sites = 5, n_draws = 20) )
+    nm(beta_partition_multi(t(x), 'bray', margin = 2L, n_sites = 5, n_draws = 20)),
+    nm(beta_partition_multi(x, 'bray', n_sites = 5, n_draws = 20)) )
 
 
 
@@ -202,18 +209,19 @@
   # clust: all three in the order of the total's clustering ====
 
   bc <- beta_partition(x[-2, ], 'jaccard', clust = 'average')
-  expect_identical(bc$total, jaccard(x[-2, ], clust = 'average'))
+  expect_identical(no_mieco(bc$total), no_mieco(jaccard(x[-2, ], clust = 'average')))
+  expect_identical(get_mieco(bc$total, 'clust'), 'average')
   ord <- attr(bc$total, 'order')
   for (k in 1:2) {
     expect_identical(attr(bc[[k]], 'order'), ord)
     expect_identical(attr(bc[[k]], 'Labels'), attr(bc$total, 'Labels'))
-    expect_identical(get_display(bc[[k]], 'clust'), 'average')
+    expect_identical(get_mieco(bc[[k]], 'clust'), 'average')
   }
   unclustered <- beta_partition(x[-2, ], 'jaccard')
   expect_equal(
     as.matrix(bc$turnover)[order(ord), order(ord)],
     as.matrix(unclustered$turnover), check.attributes = FALSE )
-  expect_identical(get_display(beta_partition(x, clust = FALSE)$turnover, 'clust'), 'none')
+  expect_identical(get_mieco(beta_partition(x, clust = FALSE)$turnover, 'clust'), 'none')
   expect_error(beta_partition(x, clust = 'average', pairs = 1:3), 'cannot be used with `pairs`')
   expect_error(beta_partition(x, clust = 'nope'), '`clust` must be')
 
@@ -309,10 +317,33 @@
 
   # Titles, print and plot ====
 
-  expect_identical(display_title(sorensen_turnover(x)), 'Simpson Dissimilarity (Sorensen Turnover)')
+  expect_identical(mieco_title(sorensen_turnover(x)), 'Simpson Dissimilarity (Sorensen Turnover)')
   bp <- beta_partition(x, 'bray')
-  expect_identical(display_title(bp$balanced), 'Bray-Curtis Balanced Variation')
-  expect_identical(display_title(bp$total),    'Bray-Curtis Dissimilarity')
+  expect_identical(mieco_title(bp$balanced), 'Bray-Curtis Balanced Variation')
+  expect_identical(mieco_title(bp$total),    'Bray-Curtis Dissimilarity')
+
+  # The result and its parts.
+  expect_identical(class(bp), 'mieco')
+  expect_identical(get_mieco(bp, 'kind'), 'beta_partition')
+  expect_identical(get_mieco(bp, 'fn'), 'beta_partition')
+  expect_identical(get_mieco(bp, 'plots'), 'scatter')
+  expect_identical(get_mieco(bp, 'history')[[1]]$args, list(index = 'bray'))
+  expect_identical(names(attributes(bp)), c('names', 'index', 'class', '.mieco'))
+  for (k in 1:3) {
+    expect_identical(class(bp[[k]]), c('mieco', 'dist'), info = k)
+    expect_identical(get_mieco(bp[[k]], 'kind'), 'dist', info = k)
+    expect_identical(get_mieco(bp[[k]], 'fn'), 'beta_partition', info = k)
+    expect_identical(attr(bp[[k]], 'Labels'), rownames(x), info = k)
+  }
+  bn <- beta_partition(x, 'bray', norm = 'percent')
+  expect_identical(get_mieco(bn, 'norm'), 'percent')
+  expect_identical(get_mieco(bn$total, 'norm'), 'percent')
+  expect_null(get_mieco(bp$total, 'norm'))
+  bm0 <- beta_partition_multi(x, 'jaccard')
+  expect_identical(get_mieco(bm0, 'kind'), 'beta_partition_multi')
+  expect_identical(get_mieco(bm0, 'plots'), 'partition')
+  expect_identical(attr(sorensen_turnover(x), 'Labels'), rownames(x))
+  expect_identical(get_mieco(sorensen_turnover(x), 'fn'), 'sorensen_turnover')
 
   out <- capture.output(bp)
   expect_true(grepl('Partition of Bray-Curtis Dissimilarity: 40 samples, 780 pairs', out[[1]]))
@@ -352,6 +383,13 @@
   expect_error(plot(beta_partition(x), groups = 1:3), '`groups` must have one value per sample')
   p <- plot_text(plot(bp, col = 'red'))
   expect_true('Partition of Bray-Curtis Dissimilarity' %in% p$txt)
+  p <- plot_text(plot_scatter(bp))
+  expect_identical(p$res$value, bp)
+  expect_true('Partition of Bray-Curtis Dissimilarity' %in% p$txt)
+  expect_error(plot_partition(bp), 'cannot draw')
+  p <- plot_text(plot_partition(bm0))
+  expect_identical(p$res$value, bm0)
+  expect_error(plot_scatter(bm0), 'cannot draw')
 
   bm <- beta_partition_multi(x, 'ruzicka', n_sites = 5, n_draws = 30)
   p  <- plot_text(plot(bm))

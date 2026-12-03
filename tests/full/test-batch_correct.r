@@ -158,17 +158,17 @@
   expect_true(r2e(combat(eb, b2, norm = 'clr', pseudocount = 1), b2) < 0.05)
 
   # The result passes through mieco's functions as a count table.
-  expect_identical(bray(base), bray(plain(base)))
+  expect_identical(no_mieco(bray(base)), no_mieco(bray(plain(base))))
   expect_identical(
-    unclass(pcoa(bray(base), n_axes = 2)),
-    unclass(pcoa(bray(plain(base)), n_axes = 2)) )
+    no_mieco(unclass(pcoa(bray(base), n_axes = 2))),
+    no_mieco(unclass(pcoa(bray(plain(base)), n_axes = 2))) )
   expect_identical(
     permanova(bray(base), b, seed = 1)$p_value,
     permanova(bray(plain(base)), b, seed = 1)$p_value )
   expect_identical(
     da_test(base, "da_wilcoxon", groups = b == "b1", pseudocount = 0.5)$p_value,
     da_test(plain(base), "da_wilcoxon", groups = b == "b1", pseudocount = 0.5)$p_value )
-  expect_identical(normalize(base, 'percent'), normalize(plain(base), 'percent'))
+  expect_identical(no_mieco(normalize(base, 'percent')), no_mieco(normalize(plain(base), 'percent')))
 
   # `[` drops the class and attributes.
   expect_identical(class(base[1:3, ]), class(matrix(0)))
@@ -226,18 +226,18 @@
   #--------------------------------------------------
   # `batch` as values, a column name, or named values in another order.
   r_col <- mmuphin(x, 'batch', data = md)
-  expect_identical(r_col, base)
+  expect_identical(no_mieco(r_col), no_mieco(base))
   nb_ <- stats::setNames(as.character(b), rownames(x))
   expect_identical(plain(mmuphin(x, rev(nb_))), plain(base))
   expect_identical(plain(mmuphin(x, 'batch', data = md[rev(rownames(md)), ])), plain(base))
 
   # A character formula; a two-sided one's response is ignored.
   r_f <- mmuphin(x, 'batch', ~ cond + age, md)
-  expect_identical(mmuphin(x, 'batch', 'cond + age', md), r_f)
-  expect_identical(mmuphin(x, 'batch', y ~ cond + age, md), r_f)
-  expect_identical(mmuphin(x, 'batch', '~ cond + age', md), r_f)
+  expect_identical(no_mieco(mmuphin(x, 'batch', 'cond + age', md)), no_mieco(r_f))
+  expect_identical(no_mieco(mmuphin(x, 'batch', y ~ cond + age, md)), no_mieco(r_f))
+  expect_identical(no_mieco(mmuphin(x, 'batch', '~ cond + age', md)), no_mieco(r_f))
   # A two-sided formula without an environment.
-  expect_identical(mmuphin(x, 'batch', structure(quote(y ~ cond + age), class = 'formula'), md), r_f)
+  expect_identical(no_mieco(mmuphin(x, 'batch', structure(quote(y ~ cond + age), class = 'formula'), md)), no_mieco(r_f))
 
   expect_error(mmuphin(x), '`batch` is required')
   expect_error(mmuphin(x, rep('a', 48)), 'at least two batches')
@@ -290,8 +290,8 @@
   expect_error(combat(lx, lxb, max_iters = 1), 'did not converge')
   expect_error(combat(lx[, 24:25], lxb), 'Fewer than two features')
   expect_identical(
-    combat(lx, as.integer(lxb), ref_batch = 2),
-    combat(lx, as.integer(lxb), ref_batch = '2') )
+    no_mieco(combat(lx, as.integer(lxb), ref_batch = 2)),
+    no_mieco(combat(lx, as.integer(lxb), ref_batch = '2')) )
   expect_warning(combat(cb$counts, lxb, norm = 'clr'), 'pseudocount')
   r_clr <- suppressWarnings(combat(cb$counts, lxb, norm = 'clr'))
   expect_equal(attr(r_clr, 'pseudocount'), 0.5)
@@ -305,12 +305,16 @@
   #--------------------------------------------------
   # Attributes, printing, plotting.
   #--------------------------------------------------
-  expect_identical(class(base), c('mieco_batch', 'matrix', 'array'))
+  expect_identical(class(base), c('mieco', 'matrix', 'array'))
+  expect_true(is_mieco(base, 'batch'))
+  expect_identical(attr(base, '.mieco')$fn, 'mmuphin')
+  expect_identical(attr(base, '.mieco')$plots, c('shrinkage', 'means'))
+  expect_identical(attr(base, '.mieco')$norm, 'batch')
   expect_identical(attr(base, 'method'), 'mmuphin')
   expect_identical(
     names(attributes(base)),
     c('dim', 'dimnames', 'method', 'batch_effects', 'adjusted', 'pseudocount',
-      'n_iters', 'batch_means', 'batch_means_adjusted', 'overall_means', 'class') )
+      'n_iters', 'batch_means', 'batch_means_adjusted', 'overall_means', 'class', '.mieco') )
   expect_identical(dim(attr(base, 'batch_means')), c(30L, 3L))
   expect_equal(
     unname(attr(base, 'batch_means')[, 'b2']),
@@ -409,7 +413,7 @@
   expect_error(mmuphin(x, 'batch', ~ age + cond, md3), "Missing values \\(NA\\) in `data` columns")
 
   # `~ 1`: no covariates.
-  expect_identical(mmuphin(x, 'batch', ~ 1, md), r_col)
+  expect_identical(no_mieco(mmuphin(x, 'batch', ~ 1, md)), no_mieco(r_col))
 
   # A logical covariate: as a factor of FALSE and TRUE.
   md3 <- md; md3$flag <- md3$cond == md3$cond[[1]]

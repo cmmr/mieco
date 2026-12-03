@@ -127,6 +127,8 @@
   meta <- data.frame(row.names = rownames(x), grp = rep(c('a', 'b', 'c'), 8),
                      v = seq(0, 1, length.out = 24), w = sin(1:24))
   norms <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
+  # normalize()'s table without its record (?mieco), as a plain matrix.
+  plain <- function (z) unclass(mieco_plain(z))
 
   s <- size_factors(x, 'tmm')
   expect_identical(names(attributes(s)), c('names', 'norm', 'norm_factors', 'lib_size', 'reference'))
@@ -151,14 +153,17 @@
   # 'percent' and 'none'.
   expect_identical(as.vector(size_factors(x, 'percent')), as.vector(rowSums(x)) + 0)
   expect_identical(as.vector(size_factors(x, 'none')), rep(1, 24))
-  expect_identical(normalize(x, 'percent'), x / size_factors(x, 'percent'))
+  expect_identical(plain(normalize(x, 'percent')), x / size_factors(x, 'percent'))
 
   # normalize() is dividing by the factors, for every class and margin.
   for (nm in norms) {
     sf <- size_factors(x, nm, cpus = 1)
     z  <- normalize(x, nm, cpus = 1)
+    expect_true(is_mieco(z, 'table'), info = nm)
+    expect_identical(get_mieco(z, 'norm'), nm, info = nm)
+    z  <- plain(z)
     expect_identical(z, x / sf, info = nm)
-    expect_identical(normalize(t(x), nm, margin = 2, cpus = 1), t(x / sf), info = nm)
+    expect_identical(plain(normalize(t(x), nm, margin = 2, cpus = 1)), t(x / sf), info = nm)
     expect_identical(size_factors(t(x), nm, margin = 2), sf, info = nm)
     if (requireNamespace('Matrix', quietly = TRUE)) {
       sp <- Matrix::Matrix(x, sparse = TRUE)
@@ -199,26 +204,26 @@
 
   for (nm in norms) {
     xn <- normalize(x, nm)
-    expect_equal(bray(x, norm = nm), bray(xn), info = nm)
-    expect_equal(euclidean(x, norm = nm, pairs = 1:5), euclidean(xn, pairs = 1:5), info = nm)
-    expect_equal(no_display(pca(x, norm = nm, n_axes = 2)), no_display(pca(xn, n_axes = 2)),
+    expect_equal(no_mieco(bray(x, norm = nm)), no_mieco(bray(xn)), info = nm)
+    expect_equal(no_mieco(euclidean(x, norm = nm, pairs = 1:5)), no_mieco(euclidean(xn, pairs = 1:5)), info = nm)
+    expect_equal(no_mieco(pca(x, norm = nm, n_axes = 2)), no_mieco(pca(xn, n_axes = 2)),
                  check.attributes = FALSE, info = nm)
     expect_identical(attr(pca(x, norm = nm, n_axes = 2), 'norm'), nm)
-    expect_equal(no_display(rda(x, data = meta, formula = ~ v, norm = nm)), no_display(rda(xn, data = meta, formula = ~ v)),
+    expect_equal(no_mieco(rda(x, data = meta, formula = ~ v, norm = nm)), no_mieco(rda(xn, data = meta, formula = ~ v)),
                  check.attributes = FALSE, info = nm)
     x12 <- x[, 1:12]
     n12 <- normalize(x12, nm)
-    expect_equal(no_display(lda(x12, 'grp', meta, norm = nm)), no_display(lda(n12, 'grp', meta)),
+    expect_equal(no_mieco(lda(x12, 'grp', meta, norm = nm)), no_mieco(lda(n12, 'grp', meta)),
                  check.attributes = FALSE, info = nm)
-    expect_equal(no_display(plsda(x, 'grp', meta, norm = nm)), no_display(plsda(xn, 'grp', meta)),
+    expect_equal(no_mieco(plsda(x, 'grp', meta, norm = nm)), no_mieco(plsda(xn, 'grp', meta)),
                  check.attributes = FALSE, info = nm)
-    expect_equal(no_display(oplsda(x, rep(c('a', 'b'), 12), norm = nm)),
-                 no_display(oplsda(xn, rep(c('a', 'b'), 12))), check.attributes = FALSE, info = nm)
+    expect_equal(no_mieco(oplsda(x, rep(c('a', 'b'), 12), norm = nm)),
+                 no_mieco(oplsda(xn, rep(c('a', 'b'), 12))), check.attributes = FALSE, info = nm)
     expect_equal(simper(x, 'grp', meta, norm = nm, permutations = 0)$table,
                  simper(xn, 'grp', meta, permutations = 0)$table, info = nm)
     expect_equal(varpart(x, ~ v, ~ w, data = meta, norm = nm)$fractions,
                  varpart(xn, ~ v, ~ w, data = meta)$fractions, info = nm)
-    expect_equal(bray_balanced(x, norm = nm), bray_balanced(xn), info = nm)
+    expect_equal(no_mieco(bray_balanced(x, norm = nm)), no_mieco(bray_balanced(xn)), info = nm)
     expect_equal(da_wilcoxon(x, 'grp', meta, norm = nm)$p_value,
                  da_wilcoxon(xn, 'grp', meta, norm = 'none')$p_value, info = nm)
     expect_identical(attr(da_wilcoxon(x, 'grp', meta, norm = nm), 'norm'), nm)
@@ -232,7 +237,7 @@
   extra <- rbind(x, other = c(NA, 1:29))
   for (nm in norms) {
     r1 <- envfit(ord, counts = x, norm = nm, permutations = 9, cpus = 1)
-    expect_equal(r1, envfit(ord, counts = normalize(x, nm), permutations = 9, cpus = 1), info = nm)
+    expect_equal(no_mieco(r1), no_mieco(envfit(ord, counts = normalize(x, nm), permutations = 9, cpus = 1)), info = nm)
     expect_identical(envfit(ord, counts = extra, norm = nm, permutations = 9, cpus = 1), r1, info = nm)
     b1 <- pcoa_biplot(ord, x, norm = nm)
     expect_equal(unclass(b1), unclass(pcoa_biplot(ord, normalize(x, nm))), info = nm)
@@ -273,7 +278,7 @@
   expect_error(size_factors(x, 'clr'), "`norm = 'clr'` is not a size-factor normalization")
   expect_error(size_factors(x, 'chisq'), 'not a size-factor normalization')
   expect_error(normalize(x, 'r'), "should be one of")      # 'rclr', 'rle', 'rle_poscounts'
-  expect_identical(normalize(x, 'rle'), x / size_factors(x, 'rle'))   # exact match wins
+  expect_identical(plain(normalize(x, 'rle')), x / size_factors(x, 'rle'))   # exact match wins
 
   expect_error(random_forest(x, meta$v, norm = 'tmm'), "`norm = 'tmm'` computes each sample's size factor")
   expect_error(simper(x, 'grp', meta, norm = 'log'), 'negative values')

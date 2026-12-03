@@ -27,9 +27,9 @@ by the methods that have no random parts (all but \code{\link[=sparcc]{sparcc()}
 no \code{pseudocount}: it handles zeros itself.}
 }
 \value{
-The method's result: a \code{dist} over the features, of class
-\code{c("mieco_dist", "dist")}, with attribute \code{method} set to the
-method's ID. \code{feature_assoc(counts, 'sparcc', ...)} is the same as
+The method's result: a \code{dist} over the features, a mieco
+result of kind \code{dist} (see \link{mieco}), with attribute \code{method} set to
+the method's ID. \code{feature_assoc(counts, 'sparcc', ...)} is the same as
 \code{sparcc(counts, ...)}.
 }
 \description{

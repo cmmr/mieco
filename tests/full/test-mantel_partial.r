@@ -31,7 +31,7 @@
 
   res <- mantel_partial(x, ex$y, ex$z, permutations = 99, cpus = 1)
 
-  expect_identical(class(res), c('mieco_mantel', 'mieco_test'))
+  expect_identical(class(res), 'mieco'); expect_identical(attr(res, '.mieco')$kind, c('mantel', 'test'))
   expect_identical(names(res), c(
     'statistic', 'p_value', 'z', 'n_perm', 'n_samples',
     'method', 'alternative', 'partial', 'n', 'permutation' ))
@@ -42,7 +42,7 @@
   expect_identical(res$n, n)
   expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
-  expect_identical(attr(res, 'display')$title, 'Partial Mantel test (Pearson)')
+  expect_identical(attr(res, '.mieco')$title, 'Partial Mantel test (Pearson)')
   expect_identical(length(attr(res, 'r_perm')), 99L)
   expect_true(res$p_value >= 1 / 100 && res$p_value <= 1)
 
@@ -60,12 +60,12 @@
   expect_true(res$partial)
   expect_identical(res$permutation, 'within strata')
   expect_identical(res$alternative, 'less')
-  expect_identical(attr(res, 'display')$title, 'Partial Mantel test (Kendall)')
+  expect_identical(attr(res, '.mieco')$title, 'Partial Mantel test (Kendall)')
   expect_identical(
     mantel_partial(x, ex$y, ex$z, permutations = ex$perms[1:3, ])$permutation,
     'supplied matrix' )
 
-  details <- test_details.mieco_mantel(res, 4)
+  details <- test_details_mieco_mantel(res, 4)
   expect_true(is.character(details) && length(details) == 3)
   expect_true(any(grepl("Kendall's", details)))
 
@@ -208,20 +208,20 @@
   v <- function (col) stats::setNames(meta[[col]], labs)
 
   ref <- mantel_partial(x, v('age'), v('ph'), permutations = 19)
-  expect_identical(mantel_partial(x, 'age', 'ph', meta, permutations = 19), ref)
-  expect_identical(mantel_partial(x, 'age', given = 'ph', data = meta, permutations = 19), ref)
-  expect_identical(mantel_partial(x, 'age', meta$ph, meta, permutations = 19), ref)
+  expect_identical(no_mieco(mantel_partial(x, 'age', 'ph', meta, permutations = 19)), no_mieco(ref))
+  expect_identical(no_mieco(mantel_partial(x, 'age', given = 'ph', data = meta, permutations = 19)), no_mieco(ref))
+  expect_identical(no_mieco(mantel_partial(x, 'age', meta$ph, meta, permutations = 19)), no_mieco(ref))
 
   extra <- data.frame(row.names = 'X', age = 99, ph = 0, blk = 1, grp = 'a')
   shuffled <- rbind(meta[rev(seq_len(n)), ], extra)
-  expect_identical(mantel_partial(x, 'age', 'ph', data = shuffled, permutations = 19), ref)
+  expect_identical(no_mieco(mantel_partial(x, 'age', 'ph', data = shuffled, permutations = 19)), no_mieco(ref))
 
   expect_identical(
-    mantel_partial(x, ex$y, 'ph', meta, strata = 'blk', permutations = 19),
-    mantel_partial(x, ex$y, v('ph'), strata = v('blk'), permutations = 19) )
+    no_mieco(mantel_partial(x, ex$y, 'ph', meta, strata = 'blk', permutations = 19)),
+    no_mieco(mantel_partial(x, ex$y, v('ph'), strata = v('blk'), permutations = 19)) )
   expect_identical(
-    mantel_partial(x, 'age', ex$z, meta, strata = meta$blk, permutations = 19),
-    mantel_partial(x, v('age'), ex$z, strata = v('blk'), permutations = 19) )
+    no_mieco(mantel_partial(x, 'age', ex$z, meta, strata = meta$blk, permutations = 19)),
+    no_mieco(mantel_partial(x, v('age'), ex$z, strata = v('blk'), permutations = 19)) )
 
   na_meta <- meta
   na_meta$ph[[3]] <- NA
@@ -271,5 +271,24 @@
   expect_error(mantel_partial(x, y, ex$z, permutations = perms, strata = strata), 'not both')
   expect_error(mantel_partial(x, y, ex$z, seed = 1.5), '`seed`')
   expect_error(mantel_partial(x, y, ex$z, cpus = 0), '`cpus`')
+
+
+  # The result as mieco records it: `given`'s history goes under the step's
+  # `inputs`. ====
+
+  set.seed(1)
+  cnt <- matrix(rpois(12 * 6, 1), 12, 6, dimnames = list(paste0('S', 1:12), NULL))
+  pm   <- data.frame(row.names = rownames(cnt), ph = seq(6, 8, length.out = 12))
+  d1   <- bray(cnt)
+  d2   <- jaccard(cnt)
+  res  <- mantel_partial(d1, 'ph', given = d2, data = pm, permutations = 9)
+  inf  <- attr(res, '.mieco')
+  expect_identical(inf$fn, 'mantel_partial')
+  expect_identical(inf$kind, c('mantel', 'test'))
+  expect_identical(vapply(inf$history, `[[`, '', 'fn'), c('bray', 'mantel_partial'))
+  step <- inf$history[[2]]
+  expect_identical(step$args, list(y = 'ph', permutations = 9))
+  expect_identical(step$omitted, 'data')
+  expect_identical(step$inputs, list(given = attr(d2, '.mieco')$history))
 
 #})

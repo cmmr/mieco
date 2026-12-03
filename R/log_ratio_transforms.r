@@ -47,6 +47,10 @@
 #'     features have no names.
 #'   * `pseudocount`: the pseudocount used (`0` for none).
 #'
+#'   Its class is `c("mieco", "matrix", "array")` (it prints as a plain
+#'   matrix), and `attr(x, ".mieco")$norm` records `"alr"` after what
+#'   `counts` recorded: see [mieco_norm].
+#'
 #' @details
 #' For a sample \eqn{x} of \eqn{D} features and denominator \eqn{x_d},
 #' \deqn{\mathrm{alr}(x) = \left[\log\frac{x_j + c}{x_d + c}\right]_{j \neq d}}
@@ -100,6 +104,7 @@
 #'
 alr <- function (
     counts, denominator, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
+  mieco_begin('alr')
 
   if (missing(denominator))
     stop_input(
@@ -108,7 +113,7 @@ alr <- function (
       'relative to it: choose a feature that is present in every sample, abundant ',
       'and stable.', arg = 'denominator' )
 
-  info <- log_ratio_input('the additive log-ratio transform')
+  info <- log_ratio_input('the additive log-ratio transform', gate = 'alr')
   den  <- feature_index(denominator, info$features, info$D, 'denominator')
 
   res <- .Call(
@@ -122,7 +127,7 @@ alr <- function (
   attr(res, 'method')      <- 'alr'
   attr(res, 'denominator') <- if (is.null(info$features)) den else info$features[[den]]
   attr(res, 'pseudocount') <- pseudocount
-  res
+  mieco_table(res, 'alr')
 }
 
 
@@ -173,6 +178,10 @@ alr <- function (
 #'     of more than 1000 features, whose matrix would take more than 8 MB,
 #'     it is the string `'helmert'` instead.
 #'   * `pseudocount`: the pseudocount used (`0` for none).
+#'
+#'   Its class is `c("mieco", "matrix", "array")` (it prints as a plain
+#'   matrix), and `attr(x, ".mieco")$norm` records `"ilr"` after what
+#'   `counts` recorded: see [mieco_norm].
 #'
 #' @details
 #' For a sample \eqn{x} with clr coordinates \eqn{\mathrm{clr}(x) = \log(x +
@@ -238,8 +247,9 @@ alr <- function (
 #'
 ilr <- function (
     counts, basis = NULL, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
+  mieco_begin('ilr')
 
-  info <- log_ratio_input('the isometric log-ratio transform')
+  info <- log_ratio_input('the isometric log-ratio transform', gate = 'ilr')
   b    <- ilr_basis(basis, info$D, info$features)
 
   res <- .Call(
@@ -251,7 +261,7 @@ ilr <- function (
   attr(res, 'method')      <- 'ilr'
   attr(res, 'basis')       <- b$basis
   attr(res, 'pseudocount') <- pseudocount
-  res
+  mieco_table(res, 'ilr')
 }
 
 
@@ -283,11 +293,14 @@ NULL
 # warning about a large dense result. `check`, if given, is called with the
 # feature names (or NULL) before the pseudocount is resolved, so that its
 # errors come before the warning about zeros; its value is returned as
-# element `check`.
+# element `check`. `gate`, if given, is the step that norm_gate() checks
+# against what `counts` recorded (?mieco_norm).
 log_ratio_input <- function (
-    what, env = parent.frame(), zero_ok = FALSE, dense_out = TRUE, check = NULL ) {
+    what, env = parent.frame(), zero_ok = FALSE, dense_out = TRUE, check = NULL,
+    gate = NULL ) {
 
   validate_counts(env)
+  if (!is.null(gate)) norm_gate(norm_record(env$counts), gate)
   validate_margin(env)
   if (exists('cpus', envir = env, inherits = FALSE)) validate_cpus(env)
 

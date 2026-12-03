@@ -53,10 +53,11 @@
 #'        correlations are clustered as the dissimilarities \eqn{1 - r}.
 #'
 #' @return A `dist` object **over the features** (the packed lower
-#'   triangle, as [rho_p()] returns), labelled with the feature names, of
-#'   class `c("mieco_dist", "dist")`, so that `plot()` draws it as a
-#'   heatmap ([plot.mieco_dist()]). Besides `dist`'s `Size`, `Labels`,
-#'   `Diag` and `Upper`, its attributes are:
+#'   triangle, as [rho_p()] returns), labelled with the feature names, a
+#'   mieco result of kind `dist` (see [mieco]), so that `plot()` draws it
+#'   as a heatmap (see [dist_plots]). Its title is `"SparCC Correlation"`.
+#'   Besides `dist`'s `Size`, `Labels`, `Diag` and `Upper`, its attributes
+#'   are:
 #'
 #'   * `method`: `"sparcc"`.
 #'   * `n_samples`: the number of samples.
@@ -67,9 +68,6 @@
 #'     p-value per pair, **parallel to the triangle** (same length and
 #'     order: `p_value[k]` belongs to `x[k]`). Not adjusted for testing
 #'     every pair: see [stats::p.adjust()].
-#'   * `display`: the title for plots and printing, `"SparCC
-#'     Correlation"`, and the `clust` it was made with (see
-#'     [mieco_display]).
 #'   * `order`: with `clust`, each feature's position in the input.
 #'
 #'   The correlations are a **similarity** in a `dist` container:
@@ -208,7 +206,7 @@
 #'
 #' @seealso [assoc_pairs()], the pairs above a cutoff; [rho_p()],
 #'   proportionality of features; [vlr()], the variation matrix;
-#'   [plot.mieco_dist()]; [cross_assoc()] for correlations between the
+#'   [dist_plots]; [cross_assoc()] for correlations between the
 #'   features of two tables.
 #'
 #' @export
@@ -241,6 +239,7 @@ sparcc <- function (
     counts, margin = 1L, n_draws = 100L, max_exclusions = 20L,
     exclusion_threshold = 0.1, permutations = 0L, clust = NULL,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('sparcc')
 
   sparcc_fit(environment())
 }
@@ -313,12 +312,12 @@ sparcc_fit <- function (env, details = FALSE, log_fractions = NULL, block_pairs 
     Labels = info$features,
     Diag   = FALSE,
     Upper  = FALSE,
-    class  = c('mieco_dist', 'dist') )
+    class  = c('mieco', 'dist'), .mieco = mieco_stamp('dist') )
   attr(r, 'method')    <- 'sparcc'
   attr(r, 'n_samples') <- n
   attr(r, 'variances') <- stats::setNames(res$variances, info$features)
   if (permutations > 0L) attr(r, 'p_value') <- res$p_value
-  r <- set_display(r, title = FEATURE_ASSOCS$name[match('sparcc', FEATURE_ASSOCS$id)])
+  r <- set_mieco(r, title = FEATURE_ASSOCS$name[match('sparcc', FEATURE_ASSOCS$id)])
 
 
   #--------------------------------------------------------

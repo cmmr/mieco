@@ -201,6 +201,7 @@
 mds <- function (
     dm, n_axes = 2L, n_starts = 4L, max_iters = 1000L, tol = 1e-7,
     seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('mds')
 
   validate_cpus()
   validate_seed()

@@ -82,7 +82,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c("mieco_power", "data.frame")}, with
+A data frame, a mieco result (see \link{mieco}) of kind \code{power}
+(its plot: \link{power_plots}), with
 one row per study size: \code{size} (or one \verb{n_<group>} column per group,
 for unequal sizes), \code{n_total}, \code{power} (the share of studies whose
 statistic exceeds the critical value), and Wilson's interval \code{lower},
@@ -183,5 +184,5 @@ Review of Genetics}, 36, 721-750.
 \doi{10.1146/annurev.genet.36.050802.090940}
 }
 \seealso{
-\code{\link[=permanova_power]{permanova_power()}}, \code{\link[=alpha_power]{alpha_power()}}, \code{\link[=plot.mieco_power]{plot.mieco_power()}}
+\code{\link[=permanova_power]{permanova_power()}}, \code{\link[=alpha_power]{alpha_power()}}, \link{power_plots}
 }

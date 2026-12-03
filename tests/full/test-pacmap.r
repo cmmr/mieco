@@ -132,7 +132,7 @@
   expect_identical(dim(p), c(150L, 2L))
   expect_identical(colnames(p), c('PaCMAP1', 'PaCMAP2'))
   expect_identical(
-    names(attributes(no_display(p))),
+    names(attributes(no_mieco(p))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'init', 'n_iters', 'n_neighbors',
       'n_mid_near', 'n_further', 'mn_ratio', 'fp_ratio', 'class') )
   expect_identical(attr(p, 'method'), 'pacmap')
@@ -143,16 +143,16 @@
   expect_identical(c(attr(p, 'n_neighbors'), attr(p, 'n_mid_near'), attr(p, 'n_further')), c(10L, 5L, 20L))
   expect_equal(unname(colMeans(p)), c(0, 0))
   expect_identical(
-    attr(p, 'display')$title,
+    attr(p, '.mieco')$title,
     'Pairwise Controlled Manifold Approximation of Bray-Curtis Dissimilarity' )
-  expect_identical(dist_ord(dm, 'pacmap'), p)
+  expect_identical(no_mieco(dist_ord(dm, 'pacmap')), no_mieco(p))
   expect_identical(dist_ord(dm, 'PaCMAP', seed = 1), pacmap(dm, seed = 1))
 
   # The plot: its title, and its settings in the caption.
   grDevices::pdf(NULL)
   expect_silent(plot(p, 'Species', iris))
   grDevices::dev.off()
-  expect_identical(display_title(p), attr(p, 'display')$title)
+  expect_identical(mieco_title(p), attr(p, '.mieco')$title)
   expect_null(ord_subtitle(p))
   expect_identical(ord_caption(p), '10 nearest neighbours, 5 mid-near and 20 further pairs')
 
@@ -214,7 +214,7 @@
   expect_identical(pacmap_phases(450), c(100L, 100L, 250L, 450L))
   expect_identical(pacmap_phases(150), c(100L, 100L, 0L, 150L))
   expect_identical(pacmap_phases(c(10, 0, 5)), c(10L, 0L, 5L, 15L))
-  expect_identical(pacmap(dm, n_iters = c(100, 100, 250)), p)
+  expect_identical(no_mieco(pacmap(dm, n_iters = c(100, 100, 250))), no_mieco(p))
   p0 <- pacmap(dm, n_iters = 0)
   expect_identical(attr(p0, 'n_iters'), 0L)
   P  <- pcoa_start(as.vector(dm), 150L, 2L, 1L)
@@ -236,7 +236,7 @@
   m  <- 0.01 * P
   pmx <- pacmap(dm, init = m)
   expect_identical(attr(pmx, 'init'), 'matrix')
-  expect_identical(unclass(no_display(pmx))[, ], unclass(no_display(p))[, ])
+  expect_identical(unclass(no_mieco(pmx))[, ], unclass(no_mieco(p))[, ])
   expect_identical(pacmap(dm, init = as.data.frame(m)), pmx)
   expect_error(pacmap(dm, init = matrix(0, 150, 2)), 'all the same')
 

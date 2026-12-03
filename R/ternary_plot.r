@@ -71,14 +71,14 @@
 #' @param ellipses  Samples mode: `"none"` (the default), `"confidence"`
 #'        for a confidence region of each group's mean, or `"prediction"`
 #'        for a region that holds a new sample of the group, at
-#'        `conf_level` (see **Ellipses**); or any other kind that
-#'        [plot.mieco_ord()] draws: `"data"`, `"data_t"`, `"sd"`, `"se"`
+#'        `conf_level` (see **Ellipses**); or any other kind that an
+#'        ordination's plots draw ([ord_plots]): `"data"`, `"data_t"`, `"sd"`, `"se"`
 #'        or `"ehull"`. Names may be abbreviated. Without `groups`, one for
 #'        all the samples.
 #'
 #' @param conf_level  The confidence level of `ellipses`, strictly between
 #'        0 and 1, or `NULL` with `"sd"` and `"se"` for one standard
-#'        deviation or error (see [plot.mieco_ord()]). Default `0.95`.
+#'        deviation or error (see [ord_plots]). Default `0.95`.
 #'
 #' @param grid  Whether to draw gridlines at proportions 0.2, 0.4, 0.6 and
 #'        0.8 of each part, labelled on the edge they meet. Default `TRUE`.
@@ -91,8 +91,8 @@
 #'        [graphics::legend()], such as `"topright"` (the default) or
 #'        `"topleft"`, or `NULL` for none.
 #'
-#' @param col  The points' colours. Samples mode: as for
-#'        [plot.mieco_ord()]; without `groups`, one colour or one per
+#' @param col  The points' colours. Samples mode: as for an
+#'        ordination's plots ([ord_plots]); without `groups`, one colour or one per
 #'        sample; with them, one per group (in order, or named by group),
 #'        or the colours of a numeric gradient. Features mode: one colour
 #'        for all, one per feature of `counts`, or colours named by feature
@@ -174,7 +174,7 @@
 #' than 3 samples, or whose log ratios are collinear, gets none, with one
 #' warning naming them.
 #'
-#' The other kinds of `ellipses` are those of [plot.mieco_ord()], drawn
+#' The other kinds of `ellipses` are those of [ord_plots], drawn
 #' in the same ilr coordinates. So are `hulls` (the convex hull of each
 #' group's ilr points) and `spiders` (lines from each point to the group's
 #' centre); their edges are straight lines in ilr coordinates, which are
@@ -207,7 +207,7 @@
 #' `vcd::ternaryplot()`, `Ternary::TernaryPlot()`,
 #' `robCompositions::ternaryDiag()`, `compositions::plot.acomp()` and the
 #' ggtern package draw ternary diagrams too. None of them is called
-#' `ternary_plot()`, so none is masked.
+#' `plot_ternary()`, so none is masked.
 #'
 #' @return Invisibly, a data frame with one row per point (sample or
 #'   feature): the three closed proportions as drawn (centred, with `center
@@ -246,12 +246,13 @@
 #' ggplot2. *Journal of Statistical Software*, 87(3).
 #' \doi{10.18637/jss.v087.c03}
 #'
-#' @seealso [composition_plot()], [ilr()], [balance()], [log_ratio()]
+#' @seealso [plot_composition()], [ilr()], [balance()], [log_ratio()],
+#'   [mieco_plots]
 #'
 #' @export
 #' @examples
 #'     # Three genera of ex_counts (samples in rows).
-#'     ternary_plot(ex_counts, parts = c('Streptococcus', 'Bacteroides', 'Corynebacterium'))
+#'     plot_ternary(ex_counts, parts = c('Streptococcus', 'Bacteroides', 'Corynebacterium'))
 #'
 #'     # Two genera against everything else, in 30 samples of two groups,
 #'     # centred, with 95% confidence regions of each group's mean.
@@ -261,15 +262,15 @@
 #'       round(1000 * exp(-j / 3) * ifelse(grp == 'A', 1, j / 4) *
 #'             exp(sin(seq_len(n) * j) / 2)))
 #'     dimnames(counts) <- list(paste0('S', 1:n), paste0('Genus', 1:p))
-#'     res <- ternary_plot(
+#'     res <- plot_ternary(
 #'       counts, parts = list(G1 = 'Genus1', G2 = 'Genus2', Rest = NA),
 #'       groups = grp, center = TRUE, ellipses = 'confidence' )
 #'     head(res)
 #'
 #'     # Features mode: where each genus is most abundant, among 3 groups.
 #'     site <- rep(c('Gut', 'Skin', 'Oral'), each = n / 3)
-#'     ternary_plot(counts, groups = site)
-ternary_plot <- function (
+#'     plot_ternary(counts, groups = site)
+plot_ternary <- function (
     counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
     pseudocount = NULL, center = FALSE, ellipses = 'none',
     conf_level = 0.95, grid = TRUE, labels = 10, legend = 'topright',
@@ -443,7 +444,7 @@ tp_samples <- function (
   part <- rep(-1L, D)
   for (k in 1:3) part[pp$idx[[k]]] <- k - 1L
 
-  g <- plot_groups(n, snames, groups, data, ref = '`counts`')
+  g <- draw_groups(n, snames, groups, data, ref = '`counts`')
 
   Y    <- .Call(C_ternary_sums, counts, margin, part)
   keep <- which(rowSums(Y) > 0)
@@ -582,7 +583,7 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
     stop_input('Give `parts` (3 features, or 3 sets of them) for samples mode, ',
          'or `groups` with exactly 3 levels for features mode.')
 
-  g <- plot_groups(n, snames, groups, data, ref = '`counts`')
+  g <- draw_groups(n, snames, groups, data, ref = '`counts`')
   v <- if (!is.null(g$values)) g$values else g$f
   f <- if (is.factor(v)) v else factor(v)
   f <- factor(f, levels = levels(f)[!is.na(levels(f))])

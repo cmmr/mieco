@@ -53,7 +53,8 @@
                     permutations = cs$perms, cpus = 1)
       ex  <- cs$expected
 
-      expect_inherits(res, c('mieco_simper', 'data.frame'), info = lbl)
+      expect_true(is_mieco(res, 'simper') && is.data.frame(res), info = lbl)
+      expect_identical(get_mieco(res, 'kind'), c('simper', 'features'), info = lbl)
       expect_identical(names(res), cols, info = lbl)
       expect_identical(unique(res$pair), unique(ex$pair), info = lbl)
       expect_identical(attr(res, 'permutation'), 'supplied matrix', info = lbl)
@@ -220,20 +221,20 @@
 
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(cnt, sparse = TRUE)
-    expect_equal(simper(sp, grp, permutations = 99, cpus = 1), res, tolerance = 1e-12)
-    expect_equal(simper(Matrix::t(sp), grp, margin = 2, permutations = 99, cpus = 1), res, tolerance = 1e-12)
+    expect_equal(no_mieco(simper(sp, grp, permutations = 99, cpus = 1)), no_mieco(res), tolerance = 1e-12)
+    expect_equal(no_mieco(simper(Matrix::t(sp), grp, margin = 2, permutations = 99, cpus = 1)), no_mieco(res), tolerance = 1e-12)
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_equal(simper(slam::as.simple_triplet_matrix(cnt), grp, permutations = 99, cpus = 1), res, tolerance = 1e-12)
 
-  expect_equal(simper(t(cnt), grp, margin = 2, permutations = 99, cpus = 1), res)
+  expect_equal(no_mieco(simper(t(cnt), grp, margin = 2, permutations = 99, cpus = 1)), no_mieco(res))
   storage.mode(cnt) <- 'double'
   expect_equal(simper(cnt, grp, permutations = 99, cpus = 1), res)
 
   meta <- data.frame(row.names = rev(rownames(cnt)), g = rev(grp), s = rev(st))
-  expect_identical(simper(cnt, 'g', meta, permutations = 99, cpus = 1), res)
-  expect_identical(simper(cnt, 'g', meta, strata = 's', permutations = 99, cpus = 1),
-                   simper(cnt, grp, strata = st, permutations = 99, cpus = 1))
+  expect_identical(no_mieco(simper(cnt, 'g', meta, permutations = 99, cpus = 1)), no_mieco(res))
+  expect_identical(no_mieco(simper(cnt, 'g', meta, strata = 's', permutations = 99, cpus = 1)),
+                   no_mieco(simper(cnt, grp, strata = st, permutations = 99, cpus = 1)))
   expect_identical(simper(cnt, factor(grp, levels = c('b', 'a', 'c', 'd')), permutations = 0, cpus = 1)$pair[[1]], 'b-a')
 
   un <- cnt
@@ -243,14 +244,14 @@
 
   # norm: the same as normalizing first.
   pc <- cnt / rowSums(cnt)
-  expect_equal(simper(cnt, grp, norm = 'percent', permutations = 99, cpus = 1),
-               simper(pc, grp, permutations = 99, cpus = 1), tolerance = 1e-12)
+  expect_equal(no_mieco(simper(cnt, grp, norm = 'percent', permutations = 99, cpus = 1)),
+               no_mieco(simper(pc, grp, permutations = 99, cpus = 1)), tolerance = 1e-12)
   hc <- sqrt(pc)
-  expect_equal(simper(cnt, grp, norm = 'hellinger', permutations = 99, cpus = 1),
-               simper(hc, grp, permutations = 99, cpus = 1), tolerance = 1e-12)
+  expect_equal(no_mieco(simper(cnt, grp, norm = 'hellinger', permutations = 99, cpus = 1)),
+               no_mieco(simper(hc, grp, permutations = 99, cpus = 1)), tolerance = 1e-12)
   bc <- (cnt > 0) + 0
-  expect_equal(simper(cnt, grp, norm = 'binary', permutations = 99, cpus = 1),
-               simper(bc, grp, permutations = 99, cpus = 1), tolerance = 1e-12)
+  expect_equal(no_mieco(simper(cnt, grp, norm = 'binary', permutations = 99, cpus = 1)),
+               no_mieco(simper(bc, grp, permutations = 99, cpus = 1)), tolerance = 1e-12)
 
 
 
@@ -334,3 +335,33 @@
   expect_error(simper(emp, grp, cpus = 1), 'S9, S10, and 1 more. Bray-Curtis', fixed = TRUE)
 
 #})
+
+
+# The plot, and the record (?mieco). ====
+
+local({
+  set.seed(4)
+  cnt <- matrix(rpois(18 * 15, 3) + 1L, 18, 15, dimnames = list(paste0('S', 1:18), paste0('T', 1:15)))
+  grp <- rep(c('a', 'b', 'c'), c(7, 6, 5))
+  res <- simper(cnt, grp, permutations = 9, cpus = 1)
+  expect_identical(get_mieco(res, 'plots'), 'dotchart')
+  expect_identical(get_mieco(res, 'fn'), 'simper')
+  expect_null(get_mieco(res, 'norm'))
+  expect_identical(get_mieco(simper(cnt, grp, norm = 'percent', permutations = 0), 'norm'), 'percent')
+  grDevices::pdf(NULL)
+  v <- withVisible(plot_dotchart(res))
+  expect_identical(v$value, res)
+  expect_false(v$visible)
+  expect_identical(plot(res, n_taxa = 3), res)
+  expect_error(plot_volcano(res), 'plot_volcano() cannot draw a result of simper()', fixed = TRUE)
+
+  # envfit(): drawn alone, or added to an ordination's plot.
+  ord <- pcoa(bray(cnt), n_axes = 3)
+  fit <- envfit(ord, data.frame(v = seq_len(18), g = grp), permutations = 0, cpus = 1)
+  expect_identical(withVisible(plot_envfit(fit))$value, fit)
+  plot(ord)
+  expect_identical(withVisible(plot_envfit(fit, add = TRUE))$value, fit)
+  expect_identical(withVisible(plot(fit, add = TRUE))$value, fit)
+  expect_error(plot_envfit(fit, add = NA), '`add` must be TRUE or FALSE')
+  grDevices::dev.off()
+})

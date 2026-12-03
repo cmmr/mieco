@@ -2,8 +2,6 @@
 % Please edit documentation in R/splsda.r
 \name{splsda_tune}
 \alias{splsda_tune}
-\alias{print.mieco_splsda_tune}
-\alias{plot.mieco_splsda_tune}
 \title{Choose sPLS-DA's Number of Features and Components by Cross-Validation}
 \usage{
 splsda_tune(
@@ -27,10 +25,6 @@ splsda_tune(
   seed = 0L,
   cpus = n_cpus()
 )
-
-\method{print}{mieco_splsda_tune}(x, ...)
-
-\method{plot}{mieco_splsda_tune}(x, ...)
 }
 \arguments{
 \item{counts}{A numeric matrix of feature abundances (samples
@@ -102,8 +96,8 @@ groups (Rohart et al. found one fewer usually enough), or the
 length of \code{n_features} when it is a list.}
 
 \item{prediction}{How to assign each held-out sample to a group:
-\code{"max"}, \code{"centroids"} or \code{"mahalanobis"} (see
-\code{\link[=predict.mieco_splsda]{predict.mieco_splsda()}}). Default: \code{"max"}.}
+\code{"max"}, \code{"centroids"} or \code{"mahalanobis"} (see \code{\link[=splsda]{splsda()}}'s
+\strong{Predictions}). Default: \code{"max"}.}
 
 \item{measure}{The error to minimize: \code{"ber"}, the balanced error rate
 (the mean over the groups of the share of each group's samples
@@ -140,14 +134,9 @@ Default: \code{1e-6}.}
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
-
-\item{x}{An \code{mieco_splsda_tune} result.}
-
-\item{...}{For \code{plot()}, arguments for \code{\link[graphics:plot.default]{graphics::plot.default()}} (such
-as \code{main}, \code{xlab}, \code{log}); not used by \code{print()}.}
 }
 \value{
-A list of class \code{mieco_splsda_tune}:
+A list, a mieco result of kind \code{splsda_tune} (see \link{mieco}):
 
 \item{\code{error}}{A data frame with one row per component and number of
 features tried: \code{component}, \code{n_features}, \code{error} (the mean over
@@ -183,7 +172,7 @@ with the numbers already chosen for components \eqn{1, \ldots, h - 1}:
 for each repeat and fold, \code{\link[=splsda]{splsda()}} with \eqn{h} components is fitted to
 the other folds (normalized, centred and scaled on their own), the
 held-out samples are assigned to groups with
-\link[=predict.mieco_splsda]{predict()} (\code{prediction}), and the error
+\code{predict()} (\code{prediction}; see \code{\link[=splsda]{splsda()}}), and the error
 (\code{measure}) of the repeat is measured over all samples' predictions. The
 number of features with the smallest mean error over repeats is chosen.
 This is \code{mixOmics::tune.splsda()}'s procedure: given the same folds, the
@@ -206,6 +195,15 @@ Each component costs one fit per number of features, fold and repeat.
 Each fit's products are threaded; results are identical for any number
 of \code{cpus}, and for a given \code{seed}.
 }
+\section{Plots}{
+
+\code{plot()} of the result draws \code{\link[=plot_curve]{plot_curve()}}: the mean cross-validated
+error against the number of features, one line per component, with
+bars of one standard deviation over repeats, and the chosen number of
+features marked. Arguments after \code{x} (\code{...}) go to
+\code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{xlab} or \code{log}.
+}
+
 \examples{
     counts <- round(iris[, 1:4] * 10)
     tune   <- splsda_tune(
@@ -225,5 +223,5 @@ R package for 'omics feature selection and multiple data integration.
 \doi{10.1371/journal.pcbi.1005752}
 }
 \seealso{
-\code{\link[=splsda]{splsda()}}, \code{\link[=predict.mieco_splsda]{predict.mieco_splsda()}}
+\code{\link[=splsda]{splsda()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \link{mieco_plots}
 }

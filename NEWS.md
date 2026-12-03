@@ -7,6 +7,47 @@
   for ecodive runs with `library(mieco)` in place of `library(ecodive)`,
   apart from the argument changes noted here.
 
+* Results have one class and one attribute:
+  * Every result has the class `mieco`, ahead of `matrix`, `dist` or
+    `data.frame`. The `mieco_*` classes are gone, apart from those of
+    conditions (`mieco_error`, ...). `is_mieco(x)` tests for a result, and
+    `is_mieco(x, 'test')` for a kind of result (`?mieco_kinds`).
+  * What mieco itself needs is in one attribute, `.mieco`, a list
+    (`?mieco`): `fn`, the function that made the result; `kind`; `title`
+    (in place of the `display` attribute); `plots`; `norm`; and `history`.
+    `print()` never shows it.
+  * `plots` names the `plot_*()` functions that draw the result. There is
+    one function per kind of figure, and each draws every result that has
+    such a figure, with that result's own titles, labels and overlays:
+    `plot_scatter()` (ordinations and every other plot of points on two
+    axes), `plot_heatmap()`, `plot_bar()`, `plot_dotchart()`, `plot_box()`,
+    `plot_curve()`, `plot_volcano()`, `plot_ma()`, `plot_null()` and the
+    rest (`?mieco_plots`). `plot(x)` calls the first, and says which
+    others there are; `plot(x, type = 'ma')` calls `plot_ma(x)`.
+    `plot_heatmap()`, `plot_scatter()`, `plot_volcano()` and `plot_rank()`
+    also draw plain data of the right shape.
+  * `type` values follow the functions' names. Among the changes: an
+    ordination's `'samples'` is `'scatter'`; edgeR's `'ql_disp'` and
+    `'bcv'` are `'dispersion'`; ANCOM's and fastANCOM's `'w'` is
+    `'dotchart'`; a random forest's `'importance'`, `'confusion'`,
+    `'predictions'` and `'tuning'` are `'bar'`, `'heatmap'`, `'scatter'`
+    and `'curve'`; LEfSe's tree is `type = 'tree'` with `layout =`; the x
+    axis of rarefaction and extrapolation curves is `by =`. Each result's
+    `<name>_plots` help page lists its plots.
+  * The functions that draw a table of counts or a tree are named the same
+    way: `abundance_plot()`, `composition_plot()`, `frequency_plot()`,
+    `ternary_plot()` and `tree_plot()` are now `plot_abundance()`,
+    `plot_composition()`, `plot_frequency()`, `plot_ternary()` and
+    `plot_tree()`.
+  * `history` lists the mieco functions that built a result, in order,
+    with the arguments given a value other than the default (never the
+    tables, trees or metadata): the material for a methods paragraph.
+  * `norm` records the normalizations and transformations mieco applied
+    to the counts behind a result. `rarefy()`, `normalize()`,
+    `replace_zeros()`, the log-ratio transforms and batch correction now
+    return tables that carry it, and a second transformation that would
+    distort the data is refused with a `mieco_norm_error` (`?mieco_norm`).
+
 * Arguments follow one scheme across the package:
   * Functions that fit a model take `formula` second and `data` third:
     `permanova(dm, ~ treatment + site, meta)`. One variable is still
@@ -64,7 +105,7 @@
     `conqur_tune()` and `mmuphin()` (were `batch_*()`);
     `secom_distance()` is `secom_dcor()` (a distance correlation, not a
     distance); `composition_barplot()` and `abundance_heatmap()` are
-    `composition_plot()` and `abundance_plot()`, as the other functions
+    `plot_composition()` and `plot_abundance()`, as the other functions
     that only draw end in `_plot`. `simper()`'s `taxon` column is
     `feature`.
   * Every differential-abundance result has the class `mieco_da` after its
@@ -159,7 +200,7 @@
   `metric` `"shannon"` (and so the column of `subject_summary()`). The
   values print, and compute, as the plain named vector they were;
   arithmetic, subsets and data frames of them are plain.
-  `composition_plot()` and `abundance_plot()` are titled for what they
+  `plot_composition()` and `plot_abundance()` are titled for what they
   draw: "Composition of 49 Samples by site", "Top 20 Features in 49
   Samples by site".
 
@@ -1560,7 +1601,7 @@
   rounding. `conc`, `neg` and `batch` can be columns of `data`. Threaded C
   over a sparse table, the same for any `cpus`. `plot()` draws the score
   histogram (for choosing `threshold`) or each feature's prevalence in the
-  controls against the samples, and `frequency_plot()` a feature's
+  controls against the samples, and `plot_frequency()` a feature's
   frequency against `conc` with both fitted models.
 
 * New `neutral_model()` fits Sloan et al.'s (2006) neutral community model
@@ -1594,7 +1635,7 @@
   members and core abundances to rounding (microbiome requires more than
   `prevalence`, q2 and mieco at least). One threaded pass over a sparse
   table, the same for any `cpus`, by a kernel that `shared_features()` and
-  `abundance_plot()` will share.
+  `plot_abundance()` will share.
 
 * New `shared_features()` counts the features that groups of samples share:
   which groups each feature is in (by `core_features()`'s rule per group:
@@ -1666,7 +1707,7 @@
   tree looks unrooted: its root (node `Ntip + 1`) has three or more
   children and isn't at the midpoint.
 
-* New `tree_plot()` draws a rooted tree as a phylogram, cladogram, slanted
+* New `plot_tree()` draws a rooted tree as a phylogram, cladogram, slanted
   tree, dendrogram, circular or radial tree, or unrooted (equal-angle)
   (`type`), with values on its tips and internal nodes: numeric values on a
   diverging colour scale (the clade loadings of an `rpca_phylo()`
@@ -1704,10 +1745,10 @@
   with each sample rescaled by its first-rank clades. The clades' tests and
   scores match LEfSe 1.1.2's (the rescaled table bit for bit, the scores
   to about 1e-15 given LEfSe's draws). `plot(x, type = "circular")` then
-  draws LEfSe's cladogram with `tree_plot()`: one ring per rank, the
+  draws LEfSe's cladogram with `plot_tree()`: one ring per rank, the
   reported clades in the colour of their class and shaded as labelled
-  wedges, as LEfSe's `lefse_plot_cladogram.py` draws it; `type` takes any
-  of `tree_plot()`'s layouts. The bar chart labels clades by their own
+  wedges, as LEfSe's `lefse_plot_cladogram.py` draws it; `layout` takes any
+  of `plot_tree()`'s layouts. The bar chart labels clades by their own
   names.
 
 * Stegen et al.'s community-assembly framework (2012, 2013, 2015):
@@ -2138,7 +2179,7 @@
   simulated power agrees with scikit-bio's, micropower's and HMP's within
   Monte Carlo error.
 
-* New `composition_plot()` draws stacked bars of relative abundance, one
+* New `plot_composition()` draws stacked bars of relative abundance, one
   per sample and never averaged, ordered so they can be read: samples by
   their Aitchison PCoA axis 1 (or a clustering, `clust` as in `beta_div()`),
   within panels by `groups`; the most abundant features on the baseline.
@@ -2150,7 +2191,7 @@
   drawn proportions, colours and sample order invisibly; sparse tables stay
   sparse.
 
-* New `abundance_plot()` draws the most abundant features (rows) across
+* New `plot_abundance()` draws the most abundant features (rows) across
   samples (columns), the second most common microbiome figure: percentages
   on a log10 scale by default, with zeros left blank (or `col_scale =
   "sqrt"` or `"linear"`), or the centred clr values (`norm = "clr"`). The
@@ -2168,7 +2209,7 @@
   orders equal pheatmap's on the same distances and linkage, and
   ComplexHeatmap's without dendrogram reordering.
 
-* New `ternary_plot()` draws three-part compositions in a ternary diagram,
+* New `plot_ternary()` draws three-part compositions in a ternary diagram,
   and returns the drawn coordinates invisibly. In samples mode (`parts`),
   each sample is a point at three features, or three sums of features
   ("phyla"; one part may be `NA`, for the rest). With `center = TRUE` the
@@ -2226,7 +2267,7 @@
   match the references' centres, covariances, areas and vertices to
   rounding, and on a one-axis strip chart become intervals beside each
   strip. `cca()` and `ca()` results gain the sites' `weights`, which, as in
-  `vegan`, weight the groups' centres and covariances. `ternary_plot()`
+  `vegan`, weight the groups' centres and covariances. `plot_ternary()`
   takes the same kinds, `hulls`, `spiders` and `fill`, in ilr coordinates.
 
 * `rarefy()` takes a new last argument, `coverage`, to rarefy each sample

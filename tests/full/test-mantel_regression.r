@@ -96,7 +96,7 @@
       permutations = 99, cpus = 1 )
     cf <- res$coefficients
 
-    expect_inherits(res, 'mieco_mantel_regression', info = info)
+    expect_true(is_mieco(res, 'mantel_regression'), info = info)
     expect_equal(cf$estimate, unname(stats::coef(fit)[, 1]), tolerance = 1e-12, info = info)
     expect_equal(cf$t, unname(stats::coef(fit)[, 3]), tolerance = 1e-12, info = info)
     expect_equal(res$r_squared, fit$r.squared, tolerance = 1e-12, info = info)
@@ -254,9 +254,9 @@
   # Results: title, print, as.data.frame, plot. ====
 
   res <- mantel_regression(dm, ph = dph, temp = dtmp, geo = dgeo, permutations = 99)
-  expect_identical(attr(res, 'display')$title, 'Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity')
+  expect_identical(attr(res, '.mieco')$title, 'Multiple Regression on Distance Matrices of Bray-Curtis Dissimilarity')
   expect_identical(
-    attr(mantel_regression(dist(meta$temp), ph = dph, permutations = 9), 'display')$title,
+    attr(mantel_regression(dist(meta$temp), ph = dph, permutations = 9), '.mieco')$title,
     'Multiple Regression on Distance Matrices' )
 
   out <- capture.output(res)
@@ -282,7 +282,7 @@
   expect_true(drawn(res, alpha = 0.5, main = 'Mine', col = 'blue', sub = 'S'))
   expect_true(drawn(mantel_regression(dm, ph = dph, method = 'spearman', permutations = 0)))
   expect_error(plot(res, alpha = 2), '`alpha` must be a single number')
-  expect_error(plot(structure(list(), class = 'mieco_mantel_regression')), 'mantel_regression\\(\\) result')
+  expect_error(plot_mieco_mantel_regression(list()), 'mantel_regression\\(\\) result')
   grDevices::dev.off()
 
   # plot() takes its title from the result, and R^2 for its subtitle.
@@ -302,7 +302,7 @@
   expect_true(any(grepl('^R2 = .*, p = ', tt)))
   expect_true(all(c('ph', 'temp', 'geo') %in% tt))
   expect_false('(Intercept)' %in% tt)
-  attr(res, 'display')$title <- 'Custom'
+  attr(res, '.mieco')$title <- 'Custom'
   expect_true('Custom' %in% titles(res))
   expect_true('Mine' %in% titles(res, main = 'Mine'))
   expect_true('S' %in% titles(res, sub = 'S') && !any(grepl('^R2 = ', titles(res, sub = 'S'))))
@@ -485,8 +485,20 @@
     'The differences between values of term .* are too large' )
 
   r6 <- mantel_regression(dm6, data = md6, formula = ~ ph, permutations = 9)
-  attr(r6, 'display') <- NULL
+  attr(r6, '.mieco')$title <- NULL
   expect_identical(utils::capture.output(print(r6))[1], 'Multiple Regression on Distance Matrices')
   expect_identical(rownames(as.data.frame(r6, row.names = c('i', 'p'))), c('i', 'p'))
+
+
+  # The result as mieco records it. ====
+
+  inf <- attr(r6, '.mieco')
+  expect_identical(inf$fn, 'mantel_regression')
+  expect_identical(inf$kind, 'mantel_regression')
+  expect_identical(inf$plots, 'dotchart')
+  grDevices::pdf(NULL)
+  expect_identical(plot_dotchart(r6), r6)
+  expect_error(plot_null(r6), 'cannot draw')
+  grDevices::dev.off()
 
 #})

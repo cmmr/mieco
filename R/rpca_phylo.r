@@ -97,7 +97,7 @@
 #'     `"n<id>"` as gemelli names them (see "Method"). In a covariance
 #'     biplot, `plot(ord, scaling = 'covariance', links = )`, links between
 #'     nodes are log ratios of their branch-length-weighted counts (see
-#'     "Compositional biplots" in [plot.mieco_ord()]).
+#'     "Compositional biplots" in [ord_plots]).
 #'   * `tree`: the tree that was used, as a `phylo` object: `tree` cut down
 #'     to the tips with counts, with nodes merged and removed as described in
 #'     "Method", and with internal nodes labelled with the names used in
@@ -223,7 +223,7 @@
 #' @seealso [rpca()], the same without a tree; [count_ord()]; the UniFrac
 #'   family ([unweighted_unifrac()], [weighted_unifrac()], ...), the
 #'   phylogenetic distances whose compositional counterpart this is;
-#'   [read_tree()]; [tree_plot()], to draw the clade loadings on the tree.
+#'   [read_tree()]; [plot_tree()], to draw the clade loadings on the tree.
 #'
 #' @export
 #' @examples
@@ -233,7 +233,7 @@
 #'     str(ord)
 #'
 #'     # Loadings for clades as well as tips.
-#'     head(attr(ord, 'loadings'))
+#'     attr(ord, 'loadings')
 #'
 rpca_phylo <- function (
     counts,
@@ -249,6 +249,7 @@ rpca_phylo <- function (
     distances             = FALSE,
     node_counts           = FALSE,
     cpus                  = n_cpus() ) {
+  mieco_begin('rpca_phylo')
 
   validate_counts()
   validate_margin()

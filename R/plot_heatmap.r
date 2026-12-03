@@ -2,9 +2,9 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-# Helpers for heatmaps drawn with graphics::image(): abundance_plot()
-# uses them; plot.mieco_dist(), plot.mieco_cross_assoc() and
-# composition_plot() may adopt them later, without changing their output.
+# Helpers for heatmaps drawn with graphics::image(): plot_abundance()
+# uses them; plot_mieco_dist(), plot_mieco_cross_assoc() and
+# plot_composition() may adopt them later, without changing their output.
 
 
 # Draws the matrix `z` into the current plot, in user coordinates where

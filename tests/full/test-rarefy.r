@@ -17,8 +17,8 @@
   # Default auto-selection (depth=13) retains all samples in this dataset 
   # (A=13, B=18, C=21, D=15), so NO warning is issued.
   expect_identical(
-    current = rarefy(counts, depth = NULL, warn = TRUE), 
-    target  = rarefy(counts, depth = 13, warn = TRUE) 
+    current = no_mieco(rarefy(counts, depth = NULL, warn = TRUE)), 
+    target  = no_mieco(rarefy(counts, depth = 13, warn = TRUE)) 
   )
   
   # Test Auto-Depth Fallback (Branch coverage for validate_depth fallback)
@@ -306,10 +306,10 @@
     for (cl in c('dgC', 'dgT', 'dge', 'slam')) {
       expect_identical(
         as.matrix(rarefy(fx_classes[[cl]](x), depth = d, seed = 3, drop = FALSE, warn = FALSE, cpus = cpus)),
-        rd, info = cl )
+        as.matrix(rd), info = cl )
       expect_identical(
         as.matrix(rarefy(fx_classes[[cl]](t(x)), depth = d, seed = 3, margin = 2L, drop = FALSE, warn = FALSE, cpus = cpus)),
-        t(rd), info = cl )
+        t(as.matrix(rd)), info = cl )
     }
     rs <- rarefy(fx_classes$slam(x), depth = d, seed = 3, drop = FALSE, warn = FALSE, cpus = cpus)
     expect_inherits(rs, 'simple_triplet_matrix')

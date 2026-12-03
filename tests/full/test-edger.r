@@ -48,7 +48,8 @@
   # edgeR stops its one-group Newton steps at 1e-10.
   expect_true(maxrel(ea$fit$fitted, ref$a$fitted) < 1e-8)
   ra <- ea$result
-  expect_identical(class(ra), c('mieco_edger', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(ra), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(ra, 'kind'), c('edger', 'da', 'features'))
   expect_identical(names(ra), c('feature', 'covariate', 'log2_fc', 'log_cpm', 'f', 'df_total', 'p_value', 'p_adjusted', 'reject'))
   t1 <- ref$a$coef$gb
   x1 <- rows(ra, 'groupb')
@@ -186,7 +187,7 @@
   r1 <- edger(x, ~ g + x, m, cpus = 1L)
   expect_identical(edger(x, ~ g + x, m, cpus = 2L), r1)
   expect_identical(edger(x, ~ g + x, m, cpus = 4L), r1)
-  expect_identical(edger(t(x), ~ g + x, m, margin = 2L, cpus = 3L), r1)
+  expect_identical(no_mieco(edger(t(x), ~ g + x, m, margin = 2L, cpus = 3L)), no_mieco(r1))
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(edger(Matrix::Matrix(x, sparse = TRUE), ~ g + x, m, cpus = 2L), r1)
   if (requireNamespace('slam', quietly = TRUE))
@@ -267,11 +268,14 @@
   expect_silent(plot(ra))
   expect_silent(plot(ra, type = 'ma'))
   expect_silent(plot(ra, type = 'rank'))
-  expect_silent(plot(ra, type = 'ql_disp'))
-  expect_silent(plot(en$result, type = 'ql_disp'))
+  expect_silent(plot(ra, type = 'dispersion'))
+  expect_silent(plot_dispersion(ra))
+  expect_silent(plot(en$result, type = 'dispersion'))
+  expect_identical(get_mieco(ra, 'plots'), c('volcano', 'ma', 'rank', 'dispersion'))
   expect_silent(plot(rb, covariate = 'x'))
   expect_error(plot(ra, type = 'forest'))
-  expect_error(plot(ra, type = 'ql_disp', numerator = 'f1'))
+  expect_error(plot(ra, type = 'dispersion', numerator = 'f1'))
+  expect_error(plot_forest(ra), 'plot_forest() cannot draw a result of edger()', fixed = TRUE)
   grDevices::dev.off()
   expect_identical(mieco:::da_plot_title(ra, 'volcano'), 'Volcano plot of edgeR')
 

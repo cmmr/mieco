@@ -72,10 +72,11 @@
 #'        `SummarizedExperiment` objects. Default: `1`.
 #'
 #' @return
-#' `beta_div_rarefied()`: a distance matrix of class `c("mieco_dist",
-#' "dist")` over the kept samples, as [beta_div()] returns, with attribute
-#' `method` (the metric's ID). Its title (in its `display` attribute; see
-#' [mieco_display]) names the metric and the rarefactions, such as
+#' `beta_div_rarefied()`: a distance matrix (a mieco result of kind
+#' `dist`, of class `c("mieco", "dist")`) over the kept samples, as
+#' [beta_div()] returns, with attribute `method` (the metric's ID). Its
+#' title (in its `.mieco` attribute; see [mieco]) names the metric and the
+#' rarefactions, such as
 #' `"Bray-Curtis Dissimilarity (rarefied 100×)"`, so ordinations and tests
 #' of it are titled after it. Further attributes:
 #' * `depth`: the depth every sample was rarefied to.
@@ -87,8 +88,9 @@
 #'   distance matrix was returned.
 #' * `order` (with `clust`): see [beta_div()].
 #'
-#' `alpha_div_rarefied()`: a named numeric vector over the kept samples, of
-#' class `mieco_alpha`, as [alpha_div()] returns (see [mieco_alpha]). Its
+#' `alpha_div_rarefied()`: a named numeric vector over the kept samples, a
+#' mieco result of kind `alpha`, as [alpha_div()] returns (see
+#' [mieco_alpha]). Its
 #' title names the metric and the rarefactions, such as `"Shannon Diversity
 #' Index (rarefied 100×)"`, so tests of it are titled after it. Further
 #' attributes: `depth`, `dropped`, and with `sd = TRUE`, `sd` (a named
@@ -231,6 +233,7 @@ beta_div_rarefied <- function (
     clust       = NULL,
     seed        = 0L,
     cpus        = n_cpus() ) {
+  mieco_begin('beta_div_rarefied')
 
   rarefied_beta_fit(
     counts = counts, metric = metric, depth = depth, times = times,
@@ -259,6 +262,7 @@ alpha_div_rarefied <- function (
     seed    = 0L,
     cpus    = n_cpus(),
     theta   = 0.5 ) {
+  mieco_begin('alpha_div_rarefied')
 
   s <- rarefied_setup('alpha')
 
@@ -318,10 +322,7 @@ alpha_div_rarefied <- function (
 # The rarefied values, as alpha_values_result() gives a metric's (keeping their
 # `depth`, `dropped` and `sd`); `notes` go in the title's parentheses.
 alpha_rarefied_result <- function (val, id, notes) {
-  keep <- attributes(val)[c('depth', 'dropped', 'sd')]
-  val  <- alpha_values_result(val, id, paste(notes, collapse = ', '))
-  for (nm in names(keep)) if (!is.null(keep[[nm]])) attr(val, nm) <- keep[[nm]]
-  val
+  alpha_values_result(val, id, paste(notes, collapse = ', '))
 }
 
 
@@ -461,13 +462,14 @@ rarefied_beta_fit <- function (
       sdd <- dist_reorder(sdd, ord)
       attr(sdd, 'order') <- ord
     }
-    sdd <- set_display(sdd, title = title_of('SD', title), clust = get_display(out, 'clust'))
+    sdd <- new_mieco(sdd, 'dist', title = title_of('SD', title), clust = get_mieco(out, 'clust'))
     attr(out, 'sd') <- sdd
   }
 
   if (!is.null(medoid)) attr(out, 'medoid') <- medoid
 
-  out <- set_display(out, title = title)
+  # A dist of this call (the template's `.mieco` is the beta_div() call's).
+  out <- new_mieco(out, 'dist', title = title)
 
   rarefied_rewarn(warns)
   out

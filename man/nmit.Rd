@@ -65,11 +65,12 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A \code{dist} object over the \strong{subjects} (class
-\code{c("mieco_dist", "dist")}), labelled by subject and in their order
-(a factor's levels, or sorted), with \code{method} \code{"nmit"} and title "NMIT
+A \code{dist} object over the \strong{subjects}, a mieco result of kind
+\code{dist} (see \link{mieco}), labelled by subject and in their order (a
+factor's levels, or sorted), with \code{method} \code{"nmit"} and title "NMIT
 Distance". It can be given as \code{dm} to \code{\link[=permanova]{permanova()}}, \code{\link[=pcoa]{pcoa()}} or
-\code{\link[stats:hclust]{stats::hclust()}}.
+\code{\link[stats:hclust]{stats::hclust()}}, and \code{plot()} draws it as a heatmap (see
+\link{dist_plots}).
 }
 \description{
 Distances between subjects in how their features vary together over

@@ -182,7 +182,7 @@
     expect_identical(sparcc(x, n_draws = 20L, cpus = cpus), r1, info = cpus)
   expect_identical(sparcc(Matrix::Matrix(x, sparse = TRUE), n_draws = 20L, cpus = 4L), r1)
   expect_identical(sparcc(slam::as.simple_triplet_matrix(x), n_draws = 20L, cpus = 2L), r1)
-  expect_identical(sparcc(t(x), margin = 2L, n_draws = 20L, cpus = 2L), r1)
+  expect_identical(no_mieco(sparcc(t(x), margin = 2L, n_draws = 20L, cpus = 2L)), no_mieco(r1))
   expect_identical(sparcc(x * 1.0, n_draws = 20L), r1)
   expect_identical(sparcc(as.data.frame(x), n_draws = 20L), r1)
   expect_identical(sparcc(x, n_draws = 20L, seed = 0L), r1)
@@ -211,10 +211,12 @@
   # Pairs stored in blocks (draws made again for each) give the same.
   for (bp in c(1, 7, 100, 299))
     expect_identical(
-      sparcc_details(x, n_draws = 20L, block_pairs = bp, details = FALSE, cpus = 3L), r1, info = bp )
+      no_mieco(sparcc_details(x, n_draws = 20L, block_pairs = bp, details = FALSE, cpus = 3L)),
+      no_mieco(r1), info = bp )
   rp <- sparcc(x, n_draws = 6L, permutations = 9L, cpus = 2L)
   expect_identical(
-    sparcc_details(x, n_draws = 6L, permutations = 9L, block_pairs = 13, details = FALSE, cpus = 4L), rp )
+    no_mieco(sparcc_details(x, n_draws = 6L, permutations = 9L, block_pairs = 13, details = FALSE, cpus = 4L)),
+    no_mieco(rp) )
 
   # The correlated pairs are found; the others are near 0.
   m <- as.matrix(r1)
@@ -322,7 +324,7 @@
   expect_true(p[[1]] == 1 / (B + 1))   # f1 ~ f2
   for (cpus in c(1L, 4L))
     expect_identical(
-      sparcc(y[, 1:10], n_draws = 8L, permutations = B, cpus = cpus), dp$rho, info = cpus )
+      no_mieco(sparcc(y[, 1:10], n_draws = 8L, permutations = B, cpus = cpus)), no_mieco(dp$rho), info = cpus )
   # Each null dataset resamples each feature's counts: its own tables and
   # draws.
   expect_false(isTRUE(all.equal(dp$null_rho[, 1], dp$null_rho[, 2])))
@@ -347,19 +349,23 @@
   # The result: class, attributes, title, registry, printing and plots.
   # -----------------------------------------------------------------------
 
-  expect_identical(class(r1), c('mieco_dist', 'dist'))
+  expect_identical(class(r1), c('mieco', 'dist'))
+  expect_identical(attr(r1, '.mieco')$kind, 'dist')
+  expect_identical(attr(r1, '.mieco')$fn, 'sparcc')
+  expect_identical(attr(r1, '.mieco')$plots, plots_of('dist'))
+  expect_identical(attr(r1, '.mieco')$history[[1]]$args, list(n_draws = 20L))
   expect_identical(attr(r1, 'method'), 'sparcc')
   expect_identical(attr(r1, 'n_samples'), 40L)
   expect_identical(attr(r1, 'Labels'), colnames(x))
   expect_identical(names(attr(r1, 'variances')), colnames(x))
   expect_true(all(attr(r1, 'variances') > 0))
   expect_null(attr(r1, 'p_value'))
-  expect_identical(attr(r1, 'display')$title, 'SparCC Correlation')
+  expect_identical(attr(r1, '.mieco')$title, 'SparCC Correlation')
   expect_true(is_similarity(r1))
   expect_identical(dist_plot_name(r1)$unit, 'features')
   expect_false(is_similarity(vlr(x + 1L)))
   expect_true(is_similarity(rho_p(x + 1L)))
-  expect_identical(attr(rho_p(x + 1L), 'display')$title, 'Proportionality (rho_p)')
+  expect_identical(attr(rho_p(x + 1L), '.mieco')$title, 'Proportionality (rho_p)')
   expect_identical(FEATURE_ASSOCS$id, c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor'))
   expect_true(any(grepl('SparCC Correlation', utils::capture.output(print(r1)))))
   expect_true(any(grepl('25 features', utils::capture.output(print(r1)))))
@@ -422,8 +428,8 @@
   expect_identical(sparcc_details(x, n_draws = 3L, max_exclusions = 0L)$n_exclusions, rep(0L, 3))
   expect_identical(sparcc_details(x, n_draws = 3L, exclusion_threshold = Inf)$n_exclusions, rep(0L, 3))
   expect_identical(
-    suppressWarnings(sparcc(x[, 1:5], n_draws = 3L, max_exclusions = .Machine$integer.max)),
-    suppressWarnings(sparcc(x[, 1:5], n_draws = 3L, max_exclusions = 10L)) )
+    no_mieco(suppressWarnings(sparcc(x[, 1:5], n_draws = 3L, max_exclusions = .Machine$integer.max))),
+    no_mieco(suppressWarnings(sparcc(x[, 1:5], n_draws = 3L, max_exclusions = 10L))) )
 
 
 

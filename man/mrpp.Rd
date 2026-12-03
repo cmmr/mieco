@@ -80,9 +80,10 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c("mieco_mrpp", "mieco_test")}, which prints
-as a summary. \code{as.data.frame()} gives its first four fields as one row,
-with the same columns as mieco's other permutation tests. Its fields:
+A mieco result (see \link{mieco}) of kind \code{c("mrpp", "test")}: a
+list, which prints as a summary. \code{as.data.frame()} gives its first
+four fields as one row, with the same columns as mieco's other
+permutation tests. Its fields:
 \itemize{
 \item \code{statistic}: The observed \eqn{\delta}, named \code{delta}: the weighted
 mean of the groups' mean within-group distances.
@@ -112,7 +113,8 @@ or \code{'supplied matrix'}.
 }
 
 Attribute \code{delta_perm} holds the \eqn{\delta} of each permutation, as
-\code{vegan::mrpp()}'s \code{boot.deltas}.
+\code{vegan::mrpp()}'s \code{boot.deltas}. \code{plot()} draws \code{\link[=plot_bar]{plot_bar()}} or
+\code{\link[=plot_null]{plot_null()}} (see \link{test_plots}).
 }
 \description{
 Tests whether samples are more similar to the other samples in their group

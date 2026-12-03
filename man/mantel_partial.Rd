@@ -73,8 +73,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c('mieco_mantel', 'mieco_test')}, as from
-\code{\link[=mantel]{mantel()}}, with:
+A mieco result (see \link{mieco}) of kind \code{c("mantel", "test")}, as
+from \code{\link[=mantel]{mantel()}}: a list with:
 \itemize{
 \item \code{statistic}: The partial Mantel statistic, \code{c(r = ...)}: the partial
 correlation of \code{dm} and \code{y} given \code{given}.

@@ -142,12 +142,12 @@
       expect_identical(fn(big, pseudocount = 0.5, cpus = cpus), d1, info = paste(f, cpus))
     expect_identical(fn(sp, pseudocount = 0.5, cpus = 4L), d1, info = f)
     expect_identical(fn(sl, pseudocount = 0.5, cpus = 2L), d1, info = f)
-    expect_identical(fn(t(big), margin = 2L, pseudocount = 0.5, cpus = 2L), d1, info = f)
-    expect_identical(fn(Matrix::t(sp), margin = 2L, pseudocount = 0.5, cpus = 4L), d1, info = f)
+    expect_identical(no_mieco(fn(t(big), margin = 2L, pseudocount = 0.5, cpus = 2L)), no_mieco(d1), info = f)
+    expect_identical(no_mieco(fn(Matrix::t(sp), margin = 2L, pseudocount = 0.5, cpus = 4L)), no_mieco(d1), info = f)
   }
   d1 <- rho_p(big, denominator = 1, pseudocount = 0.5, cpus = 1L)
   for (cpus in c(2L, 4L))
-    expect_identical(rho_p(sp, denominator = 'f1', pseudocount = 0.5, cpus = cpus), d1)
+    expect_identical(no_mieco(rho_p(sp, denominator = 'f1', pseudocount = 0.5, cpus = cpus)), no_mieco(d1))
 
   # Integer, logical and data-frame tables.
   x <- ref$small$counts
@@ -171,7 +171,7 @@
   # replace_zeros() output goes straight in, with no pseudocount.
   z <- replace_zeros(x, 'mult')
   expect_silent(r <- rho_p(z))
-  expect_identical(r, rho_p(z, pseudocount = 0))
+  expect_identical(no_mieco(r), no_mieco(rho_p(z, pseudocount = 0)))
   expect_equal(plain(r), base_rho(log(z) - rowMeans(log(z))), tolerance = 1e-12)
   expect_equal(plain(vlr(z)), base_vlr(log(z)), tolerance = 1e-12)
 
@@ -192,8 +192,15 @@
   expect_identical(attr(r, 'Size'), 5L)
   expect_identical(attr(r, 'method'), 'rho_p')
   expect_inherits(r, 'dist')
-  expect_identical(rho_p(x, denominator = c(TRUE, FALSE, TRUE, FALSE, FALSE, FALSE)), rho_p(x, denominator = c('F1', 'F3')))
-  expect_identical(phi_s(x, denominator = c('F4', 'F2')), phi_s(x, denominator = c(2, 4)))
+  expect_identical(no_mieco(rho_p(x, denominator = c(TRUE, FALSE, TRUE, FALSE, FALSE, FALSE))), no_mieco(rho_p(x, denominator = c('F1', 'F3'))))
+  expect_identical(no_mieco(phi_s(x, denominator = c('F4', 'F2'))), no_mieco(phi_s(x, denominator = c(2, 4))))
+  # A mieco dist, with its plots, and the call in its history.
+  expect_identical(class(r), c('mieco', 'dist'))
+  expect_identical(attr(r, '.mieco')$kind, 'dist')
+  expect_identical(attr(r, '.mieco')$fn, 'rho_p')
+  expect_identical(attr(r, '.mieco')$plots, plots_of('dist'))
+  expect_identical(attr(r, '.mieco')$history[[1]]$args, list(denominator = 'F3'))
+  expect_identical(attr(vlr(x), '.mieco')$title, 'Variance of Log Ratios')
   expect_identical(attr(vlr(x), 'method'), 'vlr')
   expect_identical(attr(phi_s(x), 'method'), 'phi_s')
   expect_identical(attr(vlr(x), 'Labels'), colnames(x))
@@ -202,8 +209,8 @@
   x <- unname(ref$small$counts)
   expect_null(attr(vlr(x), 'Labels'))
   expect_identical(attr(rho_p(x, denominator = 2), 'Labels'), as.character(c(1, 3:6)))
-  expect_identical(rho_p(x, denominator = 2), rho_p(x, denominator = c(FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)))
-  expect_identical(rho_p(x, denominator = c(5, 1)), rho_p(x, denominator = c(1, 5)))
+  expect_identical(no_mieco(rho_p(x, denominator = 2)), no_mieco(rho_p(x, denominator = c(FALSE, TRUE, FALSE, FALSE, FALSE, FALSE))))
+  expect_identical(no_mieco(rho_p(x, denominator = c(5, 1))), no_mieco(rho_p(x, denominator = c(1, 5))))
 
   # Usable as a dissimilarity.
   x <- ref$wide$counts

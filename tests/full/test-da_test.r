@@ -328,10 +328,10 @@
       function (m, ...) da_ttest(m, meta$grp, norm = 'rclr', cpus = 1L, ...),
       function (m, ...) da_lm(m, fa, meta, norm = 'log', pseudocount = pc, cpus = 1L, ...) )) {
     r <- fn(x)
-    expect_identical(fn(tx, margin = 2L), r)
+    expect_identical(no_mieco(fn(tx, margin = 2L)), no_mieco(r))
     if (requireNamespace('Matrix', quietly = TRUE)) {
       expect_identical(fn(Matrix::Matrix(x, sparse = TRUE)), r)
-      expect_identical(fn(Matrix::Matrix(tx, sparse = TRUE), margin = 2L), r)
+      expect_identical(no_mieco(fn(Matrix::Matrix(tx, sparse = TRUE), margin = 2L)), no_mieco(r))
     }
     if (requireNamespace('slam', quietly = TRUE))
       expect_identical(fn(slam::as.simple_triplet_matrix(x)), r)
@@ -410,7 +410,8 @@
   # -----------------------------------------------------------------------
 
   r <- da_ttest(x, 'grp', meta, pseudocount = pc, cpus = 1L)
-  expect_identical(class(r), c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r, 'kind'), c('da_ttest', 'da', 'features'))
   expect_identical(names(r), c('feature', 'diff', 'ci_lower', 'ci_upper', 't', 'dof',
                                'pooled_sd', 'mean', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(r, 'method'), 'da_ttest')
@@ -421,11 +422,13 @@
   expect_identical(attr(r, 'pseudocount'), pc)
   expect_true(is.na(attr(da_ttest(x, 'grp', meta, norm = 'percent'), 'log_base')))
   expect_null(attr(r, 'display'))
+  expect_true(is.list(attr(r, '.mieco')))
   expect_true(any(grepl('Welch t-test', utils::capture.output(print(r)))))
 
   r <- da_wilcoxon(x, 'grp', meta, pseudocount = pc, cpus = 1L)
   expect_identical(names(r), c('feature', 'w', 'auc', 'median_diff', 'mean', 'p_value', 'p_adjusted', 'reject'))
-  expect_identical(class(r), c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame'))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r, 'kind'), c('da_wilcoxon', 'da', 'features'))
   expect_true(any(grepl('Wilcoxon Rank-Sum Test', utils::capture.output(print(r)))))
 
   rl <- da_lm(x, ~ grp + g3, meta, term = 'g3', pseudocount = pc, cpus = 1L)
@@ -578,8 +581,16 @@ local({
   cols <- c('feature', 'covariate', 'effect', 'p_value', 'p_adjusted', 'reject')
   for (id in list_da_tests('id')) {
     r <- suppressWarnings(da_test(x, id, g, cpus = 1))
-    expect_inherits(r, 'mieco_da', info = id)
-    expect_identical(class(r)[length(class(r)) - 2:0], c('mieco_da', 'mieco_features', 'data.frame'), info = id)
+    expect_true(is_mieco(r, 'da') && is.data.frame(r), info = id)
+    expect_identical(class(r), c('mieco', 'data.frame'), info = id)
+    k <- get_mieco(r, 'kind')
+    expect_identical(k[-1], c('da', 'features'), info = id)
+    expect_true(k[[1]] %in% names(MIECO_PLOTS), info = id)
+    # da_test() records the method's own call.
+    expect_identical(get_mieco(r, 'fn'), id, info = id)
+    expect_identical(get_mieco(r, 'history')[[1]]$fn, id, info = id)
+    # LEfSe without a taxonomy has no cladogram.
+    expect_identical(get_mieco(r, 'plots'), if (id == 'lefse') 'bar' else MIECO_PLOTS[[k[[1]]]], info = id)
     t <- da_table(r)
     m <- match_da_test(id)
     expect_identical(class(t), 'data.frame', info = id)
@@ -595,4 +606,48 @@ local({
   }
   expect_true(all(is.na(da_table(ancom(x, g, cpus = 1))$p_value)))
   expect_error(da_table(data.frame(a = 1)), 'result of da_test')
+})
+
+
+# The record (?mieco): kinds, plots, the call's non-default arguments, and
+# the normalization each method did to the counts itself.
+local({
+  set.seed(11)
+  x <- matrix(rpois(12 * 30, 20) + 1, 12, 30, dimnames = list(paste0('s', 1:12), paste0('f', 1:30)))
+  g <- rep(c('a', 'b'), each = 6)
+  mi <- function (r) attr(r, '.mieco')
+
+  r <- da_ttest(x, g, norm = 'percent', cpus = 1)
+  expect_identical(mi(r)$fn, 'da_ttest')
+  expect_identical(mi(r)$norm, 'percent')
+  expect_identical(mi(r)$history[[1]]$args, list(norm = 'percent'))
+  expect_identical(mi(r)$plots, c('volcano', 'effect', 'ma', 'forest', 'rank'))
+  expect_identical(mi(da_wilcoxon(x, g, cpus = 1))$norm, 'clr')
+  expect_null(mi(da_ttest(x, g, norm = 'none', cpus = 1))$norm)
+
+  # A normalized table keeps its record: the history goes on from it.
+  r <- da_ttest(normalize(x, 'percent'), g, norm = 'none', cpus = 1)
+  expect_identical(vapply(mi(r)$history, `[[`, '', 'fn'), c('normalize', 'da_ttest'))
+  expect_identical(mi(r)$norm, 'percent')
+
+  # da_test() records the method's call, not its own.
+  r <- da_test(x, 'edger', g, cpus = 1)
+  expect_identical(mi(r)$fn, 'edger')
+  expect_identical(mi(r)$norm, 'tmm')
+  expect_identical(vapply(mi(r)$history, `[[`, '', 'fn'), 'edger')
+  expect_identical(no_mieco(r), no_mieco(edger(x, groups = g, cpus = 1)))
+
+  expect_identical(mi(suppressWarnings(deseq2(x, groups = g, cpus = 1)))$norm, 'rle_poscounts')
+  expect_identical(mi(limma_voom(x, groups = g, cpus = 1))$norm, 'tmm')
+  expect_identical(mi(maaslin2(x, groups = g, cpus = 1))$norm, 'percent')
+  expect_identical(mi(suppressWarnings(metagenomeseq(x, g, cpus = 1)))$norm, 'css')
+  expect_null(mi(linda(x, groups = g, cpus = 1))$norm)
+
+  # da_table() is a plain data frame (no record), from a result of kind
+  # 'da' only.
+  t <- da_table(da_ttest(x, g, cpus = 1))
+  expect_null(attr(t, '.mieco'))
+  expect_identical(class(t), 'data.frame')
+  expect_error(da_table(simper(x, g, permutations = 0)), 'result of da_test')
+  expect_error(da_table(mieco_plain(da_ttest(x, g, cpus = 1))), 'result of da_test')
 })

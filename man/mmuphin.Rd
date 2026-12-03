@@ -62,8 +62,9 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-The corrected table: a dense numeric \code{matrix} of class
-\code{mieco_batch} in the orientation of \code{counts}, with its names. Each
+The corrected table: a dense numeric \code{matrix}, a mieco result
+of kind \code{batch} (class \code{c("mieco", "matrix", "array")}; see \link{mieco}),
+in the orientation of \code{counts}, with its names. Each
 sample keeps its total, zeros stay zero, and a table of whole numbers
 (that is not all \eqn{\le 1}) gives whole numbers (rounded) back.
 Attributes:
@@ -84,10 +85,11 @@ batch matrices of mean relative abundances, before and after.}
 \item{\code{overall_means}}{Each feature's mean relative abundance over all
 samples, before.}
 }
-The class keeps \link[=print_mieco]{print()} and
-\link[=plot.mieco_batch]{plot()} short; the result is otherwise an
-ordinary matrix, accepted by every function that takes \code{counts}, and
-\code{x[i, j]} or \code{unclass(x)} drop the class and attributes. A sparse
+The class keeps \link[=print_mieco]{print()} short, and gives it its
+plots (\link{batch_plots}); the result is otherwise an ordinary matrix,
+accepted by every function that takes \code{counts}, and \code{x[i, j]} drops
+the class and attributes. Its \code{.mieco} attribute records \code{"batch"}
+after what \code{counts} recorded (see \link{mieco_norm}). A sparse
 input gives a dense result; \code{Matrix::Matrix(x, sparse = TRUE)} makes it
 sparse again.
 }
@@ -239,6 +241,6 @@ data. \emph{Briefings in Bioinformatics}, 21, 1954–1970.
 \doi{10.1093/bib/bbz105}
 }
 \seealso{
-\code{\link[=combat]{combat()}}; \code{\link[=plot.mieco_batch]{plot.mieco_batch()}}; \code{\link[=permanova]{permanova()}} and
+\code{\link[=combat]{combat()}}; \link{batch_plots}; \code{\link[=permanova]{permanova()}} and
 \code{\link[=pcoa]{pcoa()}} to check a correction.
 }

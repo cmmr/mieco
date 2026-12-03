@@ -1,0 +1,299 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+
+# The plot_*() functions: one per kind of figure. Each draws every kind of
+# result that has such a figure, with the drawing function of the result's
+# kind, plot_mieco_<kind>(x, type = , ...).
+
+
+#------------------------------------------------------------------------------
+# The plots of each kind of result (the suffixes of the plot_*() functions),
+# the default first. new_mieco() copies them to `.mieco$plots`; a result
+# whose plots depend on what it holds is given them by its constructor.
+#------------------------------------------------------------------------------
+DA_PLOTS <- c('volcano', 'effect', 'ma', 'forest', 'rank')
+
+MIECO_PLOTS <- list(
+
+  # Distances, ordinations, tests.
+  dist                = 'heatmap',
+  ord                 = c('scatter', 'rank'),
+  test                = 'null',
+  mrpp                = c('bar', 'null'),
+  permdisp            = c('bar', 'null'),
+  procrustes_test     = c('scatter', 'null'),
+  mirkat              = c('bar', 'null'),
+  alpha_test          = c('box', 'forest', 'scatter'),
+
+  # Differential abundance.
+  ancom               = 'dotchart',
+  ancombc             = DA_PLOTS,
+  ancombc_pairwise    = 'heatmap',
+  ancombc_dunnett     = 'heatmap',
+  ancombc_global      = 'dotchart',
+  ancombc_trend       = 'dotchart',
+  da_ttest            = DA_PLOTS,
+  da_wilcoxon         = c('volcano', 'ma', 'rank'),
+  da_lm               = DA_PLOTS,
+  dirmult_ttest       = DA_PLOTS,
+  dirmult_lm          = DA_PLOTS,
+  linda               = DA_PLOTS,
+  fastancom           = c('dotchart', 'volcano', 'ma', 'forest', 'rank'),
+  deseq2              = c('volcano', 'ma', 'forest', 'rank', 'dispersion'),
+  edger               = c('volcano', 'ma', 'rank', 'dispersion'),
+  edger_lrt           = c('volcano', 'ma', 'rank', 'dispersion'),
+  edger_exact         = c('volcano', 'ma', 'rank', 'dispersion'),
+  limma               = c('volcano', 'ma', 'forest', 'rank'),
+  limma_voom          = c('volcano', 'ma', 'forest', 'rank', 'voom'),
+  metagenomeseq       = c('volcano', 'ma', 'forest', 'rank'),
+  metagenomeseq_zig   = c('volcano', 'ma', 'forest', 'rank'),
+  maaslin2            = c('volcano', 'ma', 'forest', 'rank'),
+  maaslin3            = c('volcano', 'ma', 'forest', 'rank'),
+  lefse               = c('bar', 'tree'),
+  indicator_species   = c('bar', 'heatmap'),
+  da_sensitivity      = c('heatmap', 'curve'),
+
+  # Feature tables.
+  simper              = 'dotchart',
+  core_features       = c('detection', 'groups', 'curve', 'scatter'),
+  shared_features     = c('venn', 'upset'),
+  decontam            = c('histogram', 'scatter'),
+  decontam_not        = c('histogram', 'scatter'),
+  neutral_model       = c('neutral', 'binomial'),
+  niche_breadth       = 'breadth',
+  niche_breadth_test  = c('occurrence', 'breadth'),
+  coda_lasso          = c('signature', 'path', 'cv'),
+  coda_lasso_pairwise = c('signature', 'path', 'cv'),
+
+  # Associations and networks.
+  cross_assoc         = 'heatmap',
+  network             = c('network', 'scatter'),
+  network_compare     = 'network',
+  network_diff        = 'network',
+  network_robustness  = 'curve',
+  network_vulnerability = 'dotchart',
+  cohesion            = 'scatter',
+
+  # Environment and space.
+  envfit              = 'envfit',
+  bioenv              = 'curve',
+  forward_select      = 'curve',
+  varpart             = 'venn',
+  mantel_correlogram  = 'correlogram',
+  mantel_regression   = 'dotchart',
+  dbmem               = c('bar', 'map'),
+  prc                 = 'prc',
+
+  # Diversity, curves and composition.
+  log_ratio           = 'log_ratio',
+  variation_array     = 'heatmap',
+  zero_pattern        = 'heatmap',
+  rarefaction_curve   = 'curve',
+  hill_extrapolation  = 'curve',
+  species_accumulation      = c('curve', 'box'),
+  species_pool_accumulation = 'curve',
+  beta_partition      = 'scatter',
+  beta_partition_multi = 'partition',
+  nodf                = 'heatmap',
+  nodf_test           = 'null',
+  mpd_ses             = 'dotchart',
+  mntd_ses            = 'dotchart',
+  assembly            = c('bar', 'scatter'),
+  source              = 'bar',
+  types               = c('bar', 'curve', 'box'),
+  batch               = c('shrinkage', 'means'),
+  power               = 'curve',
+
+  # Time.
+  first_differences   = 'box',
+  first_distances     = 'box',
+  volatility          = 'volatility',
+  feature_volatility  = 'volatility',
+
+  # Models.
+  random_forest       = c('bar', 'roc', 'heatmap', 'scatter', 'curve'),
+  splsda_tune         = 'curve',
+  diablo              = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
+  diablo_tune         = 'curve' )
+
+
+# The plots of a result of kinds `kind`: those of the first kind that has
+# any, or NULL.
+plots_of <- function (kind) {
+  for (k in kind) if (!is.null(MIECO_PLOTS[[k]])) return (MIECO_PLOTS[[k]])
+  NULL
+}
+
+
+# The plots that can draw `x`: its `.mieco$plots`.
+mieco_plots <- function (x) {
+  plots <- get_mieco(x, 'plots')
+  if (is.character(plots)) plots else character(0)
+}
+
+
+# "plot_volcano(), plot_ma()" from c('volcano', 'ma').
+plot_fn_names <- function (types) {
+  paste0('plot_', types, '()', collapse = ', ')
+}
+
+
+
+#' Plot a mieco Result
+#'
+#' `plot()` draws a mieco result with one of mieco's `plot_*()` functions:
+#' the one that `type` names, or else the result's default. The plots that
+#' can draw a result are listed in its `.mieco` attribute (see [mieco]), as
+#' the functions' suffixes, the default first: for
+#' `c("volcano", "ma", "rank")`, `plot(x)` calls [plot_volcano()], and
+#' `plot(x, type = "ma")` calls [plot_ma()]. When there are others, a
+#' message names the one used and the rest.
+#'
+#' @param x  A mieco result.
+#'
+#' @param type  The plot: one of `attr(x, ".mieco")$plots`. `NULL`, the
+#'        default, draws the first. A value that isn't one of the
+#'        result's plots, given without its name (`plot(ord, "Species",
+#'        iris)`), is passed on to the default plot as its first argument.
+#'
+#' @param ...  Arguments for the `plot_*()` function.
+#'
+#' @return What the `plot_*()` function returns, invisibly.
+#'
+#' @seealso [mieco_plots] for the `plot_*()` functions.
+#'
+#' @export
+#' @examples
+#'     d <- bray(iris[, 1:4])
+#'     attr(d, '.mieco')$plots
+#'     plot(d)
+#'
+#'     ord <- pcoa(d)
+#'     attr(ord, '.mieco')$plots
+#'     plot(ord, 'Species', iris)
+#'     plot(ord, type = 'scatter', groups = 'Species', data = iris)
+plot.mieco <- function (x, type = NULL, ...) {
+
+  plots <- mieco_plots(x)
+  if (!length(plots))
+    stop_input(
+      'This result has no plot',
+      if (!length(mieco_kind(x))) ': its `.mieco` attribute is missing (see ?mieco)', '.',
+      arg = 'x' )
+
+  named <- 'type' %in% names(match.call(function (...) NULL, sys.call(), envir = parent.frame()))
+  args  <- list(...)
+
+  is_type <- is.character(type) && length(type) == 1 && !is.na(type) && type %in% plots
+  if (!is_type && is.character(type) && length(type) == 1 && !is.na(type) &&
+      type %in% PLOT_NAMES)
+    stop_input(
+      'plot_', type, '() cannot draw a result of ', get_mieco(x, 'fn'), '(), which has ',
+      plot_fn_names(plots), '.', arg = 'type' )
+
+  if (!is.null(type) && !is_type) {
+    # A named `type` goes to the default plot when that takes one of its
+    # own (plot.default()'s type = "n" for an ordination).
+    if (named) args <- c(args, list(type = type))
+    else       args <- c(list(type), args)
+    type <- NULL
+  }
+
+  if (is.null(type)) {
+    type <- plots[[1]]
+    if (length(plots) > 1)
+      message(
+        'Plotting with plot_', type, '(). Also available for this object: ',
+        plot_fn_names(plots[-1]), '.' )
+  }
+
+  invisible(do.call(plot_route, c(list(type, x), args)))
+}
+
+
+
+# Draws `x` as plot `type`: with the drawing function of its kind,
+# plot_mieco_<kind>(), which is given `type` when it has more than one
+# plot. An `x` that isn't a mieco result is made one first, when it has the
+# shape of one that `type` draws (plot_input()).
+plot_route <- function (.plot, x, ...) {
+
+  # Named `.plot` so that a `type` in `...` (the user's own) is not taken
+  # for it.
+  type <- .plot
+
+  # Plain data is made a result to draw it, and returned as it was given.
+  given <- x
+  plain <- !length(mieco_kind(x))
+  if (plain) x <- plot_input(type, x)
+
+  # A plain table of counts for plot_heatmap(): plot_abundance() draws it.
+  if (inherits(x, 'mieco_plot_table')) return (invisible(plot_abundance(x$table, ...)))
+
+  fn    <- paste0('plot_', type, '()')
+  plots <- mieco_plots(x)
+  f     <- mieco_method('plot', x)
+
+  if (is.null(f) || !type %in% plots)
+    stop_input(
+      fn, ' cannot draw a result of ', get_mieco(x, 'fn'), '()',
+      if (length(plots)) paste0(', which has ', plot_fn_names(plots)) else ', which has no plot',
+      '.', arg = 'x' )
+
+  args <- list(...)
+  if ('type' %in% names(formals(f)) && !'type' %in% names(args)) args$type <- type
+  res <- do.call(f, c(list(x), args))
+  invisible(if (plain && identical(res, x)) given else res)
+}
+
+
+# `x`, which is not a mieco result, as one that plot `type` draws; an error
+# when it hasn't the shape of one.
+plot_input <- function (type, x) {
+
+  fn <- paste0('plot_', type, '()')
+
+  # A dist, or a square symmetric matrix: distances.
+  if (type == 'heatmap') {
+    if ((is.matrix(x) || is.data.frame(x) || isS4(x) || inherits(x, 'simple_triplet_matrix')) &&
+        !inherits(x, 'dist') && !(is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x) && isSymmetric(unname(x))))
+      return (structure(list(table = x), class = 'mieco_plot_table'))
+    if (is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x) && isSymmetric(unname(x)))
+      x <- stats::as.dist(x)
+    if (inherits(x, 'dist'))
+      return (new_mieco(x, 'dist', step = list()))
+    stop_input(
+      fn, ' draws a `dist`, a square symmetric matrix, or a mieco result that has a ',
+      'heatmap, or a table of counts (drawn by plot_abundance()).', arg = 'x' )
+  }
+
+  # A numeric matrix with a row per sample and two or more axes.
+  if (type == 'scatter') {
+    if (is.data.frame(x) && all(vapply(x, is.numeric, logical(1)))) x <- as.matrix(x)
+    if (is.matrix(x) && is.numeric(x) && ncol(x) >= 2 && nrow(x) >= 1) {
+      cols <- colnames(x)
+      return (ord_result(x, method = NULL, labels = rownames(x), cols = cols, prefix = if (is.null(cols)) 'Axis'))
+    }
+    stop_input(
+      fn, ' draws a mieco result that has a scatter plot, such as an ordination, ',
+      'or a numeric matrix with a row per sample and two or more columns.', arg = 'x' )
+  }
+
+  # A table with a row per feature: da_table()'s columns.
+  if (type %in% c('volcano', 'rank')) {
+    if (is.data.frame(x) && all(c('feature', 'effect', 'p_value') %in% names(x))) {
+      if (!'p_adjusted' %in% names(x)) x$p_adjusted <- stats::p.adjust(x$p_value, 'BH')
+      if (!'reject' %in% names(x))     x$reject     <- !is.na(x$p_adjusted) & x$p_adjusted <= 0.05
+      return (new_mieco(x, c('da_table', 'da', 'features'), plots = c('volcano', 'rank'), step = list()))
+    }
+    stop_input(
+      fn, ' draws a differential abundance result, or a data frame with a row ',
+      'per feature and columns `feature`, `effect` and `p_value` (and, if you ',
+      'have them, `p_adjusted` and `reject`), as da_table() returns.', arg = 'x' )
+  }
+
+  stop_input(
+    fn, ' draws a mieco result that lists "', type, '" in its plots ',
+    '(attr(x, ".mieco")$plots); `x` is not a mieco result.', arg = 'x' )
+}

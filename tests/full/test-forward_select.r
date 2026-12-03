@@ -158,7 +158,7 @@
   counts[, 5:8] <- counts[, 5:8] + round(2 * (meta$temp - 10))
 
   fs <- forward_select(counts, ~ ph + temp + z1 + z2 + site, meta, norm = 'hellinger', permutations = 99L)
-  expect_inherits(fs, c('mieco_forward_select', 'data.frame'))
+  expect_inherits(fs, 'data.frame'); expect_true(is_mieco(fs, 'forward_select'))
   expect_identical(names(fs), c('variable', 'df', 'r_squared', 'r_squared_cum',
                                 'adj_r_squared', 'adj_r_squared_cum', 'F', 'p_value'))
   expect_true(all(c('ph', 'temp') %in% fs$variable))
@@ -173,15 +173,15 @@
   fs1 <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L)
   fs2 <- forward_select(counts, data = meta[rev(rownames(meta)), ], strata = 'blk',
                         norm = 'hellinger', permutations = 99L)
-  expect_identical(fs1, forward_select(counts, ~ ph + temp + z1 + z2 + site, meta,
-                                       norm = 'hellinger', permutations = 99L))
+  expect_identical(no_mieco(fs1), no_mieco(forward_select(counts, ~ ph + temp + z1 + z2 + site, meta,
+                                       norm = 'hellinger', permutations = 99L)))
   expect_identical(attr(fs2, 'permutation'), 'within strata')
   expect_identical(fs2$variable, fs1$variable)
   expect_equal(fs2$adj_r_squared_cum, fs1$adj_r_squared_cum, tolerance = 1e-12)
   expect_false(identical(attr(fs2, 'next_best')$p_value, attr(fs1, 'next_best')$p_value))
   expect_identical(
-    forward_select(counts, data = meta[, 1:5], strata = meta$blk, norm = 'hellinger', permutations = 99L),
-    fs2 )
+    no_mieco(forward_select(counts, data = meta[, 1:5], strata = meta$blk, norm = 'hellinger', permutations = 99L)),
+    no_mieco(fs2) )
 
   # max_vars.
   fm <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L, max_vars = 1)
@@ -288,5 +288,23 @@
                'no variation')
   expect_error(forward_select(counts, ~ Condition(ph), meta), 'no terms to test')
   expect_error(forward_select(counts, ~ ph, meta, cpus = 0), '`cpus`')
+
+
+  # The result as mieco records it, with its `norm`. ====
+
+  inf <- attr(fs, '.mieco')
+  expect_identical(class(fs), c('mieco', 'data.frame'))
+  expect_identical(inf$fn, 'forward_select')
+  expect_identical(inf$kind, 'forward_select')
+  expect_identical(inf$plots, 'curve')
+  grDevices::pdf(NULL)
+  expect_identical(plot_curve(fs), fs)
+  expect_error(plot_bar(fs), 'cannot draw')
+  grDevices::dev.off()
+  expect_identical(inf$norm, 'hellinger')
+  expect_identical(inf$history[[1]]$args$norm, 'hellinger')
+  fd <- forward_select(bray(counts), ~ ph + temp, meta, global_test = FALSE, permutations = 9L)
+  expect_null(attr(fd, '.mieco')$norm)
+  expect_identical(vapply(attr(fd, '.mieco')$history, `[[`, '', 'fn'), c('bray', 'forward_select'))
 
 #})

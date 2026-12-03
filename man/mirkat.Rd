@@ -77,7 +77,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{c('mieco_mirkat', 'mieco_test')}, with:
+A mieco result (see \link{mieco}) of kind \code{c("mirkat", "test")}: a
+list with:
 \itemize{
 \item \code{statistic}: For one distance matrix, the kernel score statistic
 \code{c(Q = ...)}: \eqn{Q = r^\top K r / \hat\sigma^2} for a continuous
@@ -106,7 +107,8 @@ or \code{'supplied matrix'}; \code{NULL} when there were no permutations.
 
 Attribute \code{q_perm} (one distance matrix) or \code{min_p_perm} (several)
 holds the statistics of the permutations. \code{as.data.frame()} gives the
-main results as one row.
+main results as one row, and \code{plot()} draws \code{\link[=plot_bar]{plot_bar()}} or
+\code{\link[=plot_null]{plot_null()}} (see \link{test_plots}).
 }
 \description{
 Tests whether overall community composition is associated with an

@@ -70,8 +70,8 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
-#' @return A list of class `c("mieco_permanova", "mieco_test")`, which
-#'   prints as a summary and the table of terms. `as.data.frame()` gives its
+#' @return A mieco result (see [mieco]) of kind `c("permanova", "test")`:
+#'   a list, which prints as a summary and the table of terms. `as.data.frame()` gives its
 #'   first four fields as one row, with the same columns as mieco's other
 #'   permutation tests. The first four fields are for the model as a whole,
 #'   whatever `by` is (the `"Model"` row of `by = 'overall'`):
@@ -105,7 +105,8 @@
 #'   * `permutation`: How samples were permuted: `'free'`, `'within strata'`,
 #'     or `'supplied matrix'`.
 #'
-#'   Attribute `f_perm` holds the model's \eqn{F} for each permutation.
+#'   Attribute `f_perm` holds the model's \eqn{F} for each permutation,
+#'   which `plot()` draws with [plot_null()] (see [test_plots]).
 #'
 #' @inheritSection pairwise_section Pairwise comparisons
 #'
@@ -248,6 +249,7 @@ permanova <- function (
     dm, formula = NULL, data = NULL, groups = NULL, by = 'overall',
     pairwise = FALSE, p_adjust = 'holm', permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
+  mieco_begin('permanova')
 
   # The second argument takes a formula or, as shorthand, one variable
   # (the same as `groups`).
@@ -556,7 +558,7 @@ permanova <- function (
         dm, g, permutations = p, strata = s, seed = sd, cpus = cpus ), 'r2', 'R2') )
 
   new_mieco_test(
-    class       = 'mieco_permanova',
+    kind        = 'permanova',
     from        = dv$title,
     title       = 'Permutational multivariate analysis of variance (PERMANOVA)',
     statistic   = c(F = f0),
@@ -576,8 +578,7 @@ permanova <- function (
 
 
 # Printed after the core results: the table of terms, as adonis2() prints it.
-#' @export
-test_details.mieco_permanova <- function (x, digits) {
+test_details_mieco_permanova <- function (x, digits) {
 
   tbl <- x$table
   attr(tbl, 'f_perm')  <- NULL

@@ -37,7 +37,7 @@
     expect_identical(rownames(ord), attr(d, 'Labels'))
     expect_identical(names(attributes(ord))[1:5], c('dim', 'dimnames', 'method', 'eig', 'prop'))
     expect_identical(attr(ord, 'method'), id)
-    expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+    expect_identical(class(ord), c('mieco', 'matrix', 'array'))
     expect_identical(ncol(ord), 2L)
     expect_identical(length(attr(ord, 'eig')),  ncol(ord))
     expect_identical(length(attr(ord, 'prop')), ncol(ord))

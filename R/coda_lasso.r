@@ -195,8 +195,33 @@
 #' @section Same names in other packages:
 #' None known.
 #'
-#' @return A data frame of class `mieco_coda_lasso` (or
-#' `mieco_coda_lasso_pairwise`), one row per feature in table order:
+#' @section Predictions:
+#' `predict(object, counts, data = NULL, given = NULL, margin = 1L, type =
+#' 'link')` gives the fitted model's linear predictor (the signature
+#' score) or probabilities for new samples (see [predict.mieco()]), a
+#' numeric vector with one value per new sample:
+#'
+#' * `counts`: a feature table of the new samples, with (at least) the
+#'   fit's selected features, matched by name (by position when the table
+#'   has no feature names and as many features as the fit).
+#' * `data`: metadata of the new samples, for a fit with a `given` formula
+#'   or column names. Default: `NULL`.
+#' * `given`: for a fit whose `given` was a data frame, the new samples'
+#'   covariates, as a data frame with the same columns. Default: `NULL`.
+#' * `margin`: `1` if the new samples are rows, `2` if columns. Default:
+#'   `1`.
+#' * `type`: `'link'`, the linear predictor (the log odds for a binomial
+#'   fit), or `'response'` (the probability of the second class for a
+#'   binomial fit; the same as `'link'` for gaussian). Default: `'link'`.
+#'
+#' The fit's `pseudocount` is added before taking logs (with none, zeros in
+#' the selected features are an error). Only the selected features enter,
+#' so the others needn't be in `counts`; because the coefficients sum to
+#' zero, each sample's total doesn't matter.
+#'
+#' @return A data frame, a mieco result of kinds `coda_lasso` (or
+#' `coda_lasso_pairwise`), `model` and `features` (see [mieco] and
+#' [mieco_kinds]), one row per feature in table order:
 #' `feature`, `coefficient` (\eqn{\beta_j} at the chosen \eqn{\lambda}) and
 #' `selected` (`coefficient != 0`). Its attributes:
 #'
@@ -227,6 +252,10 @@
 #'     \eqn{\theta_{jk}}, a data frame of `numerator`, `denominator` and
 #'     `coefficient`.}
 #' }
+#'
+#' `plot()` draws the signature ([plot_signature()]); [plot_path()] (with
+#' more than one \eqn{\lambda}) and [plot_cv()] (when cross-validated) are
+#' also available: see [coda_lasso_plots].
 #'
 #' @references
 #'
@@ -260,8 +289,8 @@
 #' Statistical Society B*, 74, 245-266.
 #' \doi{10.1111/j.1467-9868.2011.01004.x}
 #'
-#' @seealso [predict.mieco_coda_lasso()], [plot.mieco_coda_lasso()],
-#'   [log_ratio()], [random_forest()]
+#' @seealso [predict.mieco()], [coda_lasso_plots], [log_ratio()],
+#'   [random_forest()]
 #'
 #' @export
 #' @examples
@@ -274,12 +303,16 @@
 #'
 #'     # The same with all pairwise log ratios.
 #'     coda_lasso_pairwise(counts, y, n_folds = 5, cpus = 1)
+#'
+#'     # Signature scores of new samples.
+#'     predict(fit, counts[1:3, ])
 coda_lasso <- function (
     counts, y, data = NULL, given = NULL, family = NULL, margin = 1L,
     pseudocount = NULL, l1_ratio = 1, lambda = NULL, n_lambdas = 100L,
     lambda_min_ratio = NULL, standardize = FALSE, n_folds = 10L, folds = NULL,
     select = c('min', '1se'), tol = 1e-8, max_iters = 100L, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('coda_lasso')
 
   if (missing(y)) y <- NULL
   cl_run(environment(), pairwise = FALSE)
@@ -294,6 +327,7 @@ coda_lasso_pairwise <- function (
     lambda_min_ratio = NULL, standardize = TRUE, n_folds = 10L, folds = NULL,
     select = c('1se', 'min'), tol = 1e-7, max_iters = 1e5L, seed = 0L,
     cpus = n_cpus() ) {
+  mieco_begin('coda_lasso_pairwise')
 
   if (missing(y)) y <- NULL
   cl_run(environment(), pairwise = TRUE)
@@ -545,8 +579,11 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
       stringsAsFactors = FALSE )
   }
   if (!is.null(gm)) attr(res, 'given_model') <- gm[c('terms', 'xlevels', 'cols')]
-  class(res) <- c(paste0('mieco_', method), 'mieco_model', 'mieco_features', 'data.frame')
-  res
+  # The plots: the path needs more than one lambda, the CV curve folds.
+  plots <- c(
+    'signature', if (length(fit$lambda) >= 2) 'path',
+    if (K >= 2 && !all(is.na(fit$cv_error))) 'cv' )
+  new_mieco(res, c(method, 'model', 'features'), base = 'data.frame', plots = plots)
 }
 
 
@@ -907,49 +944,9 @@ cl_pw_lambda_max <- function (L, y, off, binom, alpha, standardize) {
 # predict()
 #------------------------------------------------------------------------------
 
-#' Predictions from a compositional lasso
-#'
-#' The fitted model's linear predictor (the signature score) or
-#' probabilities for new samples.
-#'
-#' @param object   The result of [coda_lasso()] or [coda_lasso_pairwise()].
-#'
-#' @param counts   A feature table of the new samples, with (at least) the
-#'   fit's selected features, matched by name (by position when the table
-#'   has no feature names and as many features as the fit).
-#'
-#' @param data   Metadata of the new samples, for a fit with a `given`
-#'   formula or column names. Default: `NULL`
-#'
-#' @param given   For a fit whose `given` was a data frame: the new
-#'   samples' covariates, as a data frame with the same columns. Default:
-#'   `NULL`
-#'
-#' @param margin   `1` if the new samples are rows, `2` if columns.
-#'   Default: `1`
-#'
-#' @param type   `'link'`, the linear predictor (the log odds for a
-#'   binomial fit), or `'response'` (the probability of the second class
-#'   for a binomial fit; the same as `'link'` for gaussian). Default:
-#'   `'link'`
-#'
-#' @param ...   Not used.
-#'
-#' @return A numeric vector, one value per new sample.
-#'
-#' @details The fit's `pseudocount` is added before taking logs (with
-#'   none, zeros in the selected features are an error). Only the selected
-#'   features enter, so the others needn't be in `counts`; because the
-#'   coefficients sum to zero, each sample's total doesn't matter.
-#'
-#' @export
-#' @examples
-#'     set.seed(1)
-#'     counts <- matrix(rpois(240, 50), 30, 8, dimnames = list(NULL, LETTERS[1:8]))
-#'     y      <- log(counts[, 'A'] / counts[, 'B']) + rnorm(30, sd = 0.1)
-#'     fit    <- coda_lasso(counts, y, n_folds = 5, cpus = 1)
-#'     predict(fit, counts[1:3, ])
-predict.mieco_coda_lasso <- function (
+# predict() of a coda_lasso() or coda_lasso_pairwise() result (see
+# ?coda_lasso, "Predictions").
+predict_mieco_coda_lasso <- function (
     object, counts, data = NULL, given = NULL, margin = 1L,
     type = c('link', 'response'), ... ) {
 
@@ -1012,9 +1009,7 @@ predict.mieco_coda_lasso <- function (
   eta
 }
 
-#' @rdname predict.mieco_coda_lasso
-#' @export
-predict.mieco_coda_lasso_pairwise <- predict.mieco_coda_lasso
+predict_mieco_coda_lasso_pairwise <- predict_mieco_coda_lasso
 
 
 
@@ -1034,8 +1029,7 @@ cl_name <- function (x) {
 }
 
 
-#' @export
-print.mieco_coda_lasso <- function (x, n = 10L, ...) {
+print_mieco_coda_lasso <- function (x, n = 10L, ...) {
   nm <- cl_name(x)
   if (is.null(nm)) return (print_table_result(x, ...))  # rows subset with `[`
   sym <- print_sym()
@@ -1069,8 +1063,7 @@ print.mieco_coda_lasso <- function (x, n = 10L, ...) {
   invisible(x)
 }
 
-#' @export
-print.mieco_coda_lasso_pairwise <- print.mieco_coda_lasso
+print_mieco_coda_lasso_pairwise <- print_mieco_coda_lasso
 
 
 cl_perf_text <- function (perf, fam) {
@@ -1090,30 +1083,34 @@ cl_perf_text <- function (perf, fam) {
 # plot()
 #------------------------------------------------------------------------------
 
-#' Plot a compositional lasso
+#' Plots of a Compositional Lasso
 #'
-#' `type = 'signature'` draws coda4microbiome's two standard figures side
-#' by side: the selected features' coefficients as bars (numerator,
-#' positive, in red; denominator, negative, in blue), and the signature
-#' score (the linear predictor) by outcome: a box per class for binomial
-#' `y`, against the observed value for gaussian `y`. `type = 'path'` draws
-#' the coefficients along the \eqn{\lambda} path, and `type = 'cv'` the
-#' cross-validated error with its standard errors; both mark the chosen
+#' `plot()` of a [coda_lasso()] or [coda_lasso_pairwise()] result draws
+#' [plot_signature()]: coda4microbiome's two standard figures side by
+#' side, the selected features' coefficients as bars (numerator, positive,
+#' in red; denominator, negative, in blue), and the signature score (the
+#' linear predictor) by outcome: a box per class for binomial `y`, against
+#' the observed value for gaussian `y`. [plot_path()] draws the
+#' coefficients along the \eqn{\lambda} path (for a fit with more than one
+#' \eqn{\lambda}), and [plot_cv()] the cross-validated error with its
+#' standard errors (for a cross-validated fit); both mark the chosen
 #' \eqn{\lambda}.
 #'
 #' coda4microbiome rescales the coefficients to \eqn{\sum|\beta| = 2}
 #' before drawing them; that changes neither their signs nor their order.
 #'
-#' @param x   The result of [coda_lasso()] or [coda_lasso_pairwise()].
-#' @param type   `'signature'`, `'path'` or `'cv'`. Default: `'signature'`
-#' @param n_features   The most features to show in the signature's bars
-#'   (the largest \eqn{|\beta|}). Default: `30`
-#' @param ...   Passed to the plotting functions (`main`, `xlab`, `col`,
-#'   ...).
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
+#'
+#' * `n_features`: the most features to show in the signature's bars (the
+#'   largest \eqn{|\beta|}). Default: `30`.
+#' * `...`: passed to the plotting functions (`main`, `xlab`, `col`, ...).
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [coda_lasso()], [mieco_plots]
+#'
+#' @name coda_lasso_plots
 #' @examples
 #'     set.seed(1)
 #'     counts <- matrix(rpois(240, 50), 30, 8, dimnames = list(NULL, LETTERS[1:8]))
@@ -1121,8 +1118,13 @@ cl_perf_text <- function (perf, fam) {
 #'     fit    <- coda_lasso(counts, y, n_folds = 5, cpus = 1)
 #'     plot(fit)
 #'     plot(fit, type = 'path')
-#'     plot(fit, type = 'cv')
-plot.mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
+#'     plot_cv(fit)
+NULL
+
+
+# Draws a coda_lasso() or coda_lasso_pairwise() result (see
+# ?coda_lasso_plots).
+plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
                                      n_features = 30, ...) {
   type <- match.arg(type)
   args <- list(...)
@@ -1138,9 +1140,7 @@ plot.mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
   invisible(x)
 }
 
-#' @rdname plot.mieco_coda_lasso
-#' @export
-plot.mieco_coda_lasso_pairwise <- plot.mieco_coda_lasso
+plot_mieco_coda_lasso_pairwise <- plot_mieco_coda_lasso
 
 
 cl_plot_signature <- function (x, n_features, main, args) {

@@ -62,10 +62,11 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A \code{dist} object \strong{over the features} (the packed lower
-triangle, as \code{\link[=rho_p]{rho_p()}} returns), labelled with the feature names, of
-class \code{c("mieco_dist", "dist")}, so that \code{plot()} draws it as a
-heatmap (\code{\link[=plot.mieco_dist]{plot.mieco_dist()}}). Besides \code{dist}'s \code{Size}, \code{Labels},
-\code{Diag} and \code{Upper}, its attributes are:
+triangle, as \code{\link[=rho_p]{rho_p()}} returns), labelled with the feature names, a
+mieco result of kind \code{dist} (see \link{mieco}), so that \code{plot()} draws it
+as a heatmap (see \link{dist_plots}). Its title is \code{"SparCC Correlation"}.
+Besides \code{dist}'s \code{Size}, \code{Labels}, \code{Diag} and \code{Upper}, its attributes
+are:
 \itemize{
 \item \code{method}: \code{"sparcc"}.
 \item \code{n_samples}: the number of samples.
@@ -76,8 +77,6 @@ feature and in the order of the result's labels.
 p-value per pair, \strong{parallel to the triangle} (same length and
 order: \code{p_value[k]} belongs to \code{x[k]}). Not adjusted for testing
 every pair: see \code{\link[stats:p.adjust]{stats::p.adjust()}}.
-\item \code{display}: the title for plots and printing, \code{"SparCC Correlation"}, and the \code{clust} it was made with (see
-\link{mieco_display}).
 \item \code{order}: with \code{clust}, each feature's position in the input.
 }
 
@@ -276,6 +275,6 @@ rapid and scalable correlation estimation for compositional data.
 \seealso{
 \code{\link[=assoc_pairs]{assoc_pairs()}}, the pairs above a cutoff; \code{\link[=rho_p]{rho_p()}},
 proportionality of features; \code{\link[=vlr]{vlr()}}, the variation matrix;
-\code{\link[=plot.mieco_dist]{plot.mieco_dist()}}; \code{\link[=cross_assoc]{cross_assoc()}} for correlations between the
+\link{dist_plots}; \code{\link[=cross_assoc]{cross_assoc()}} for correlations between the
 features of two tables.
 }

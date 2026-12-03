@@ -58,8 +58,10 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A data frame of class \code{c("mieco_neutral_model", "data.frame")},
-one row per feature fitted (with \code{groups}, per group and feature),
+A data frame, a mieco result (see \link{mieco}) of kinds
+\code{c("neutral_model", "features")} that \code{\link[=plot_neutral]{plot_neutral()}} and
+\code{\link[=plot_binomial]{plot_binomial()}} draw (see \link{neutral_model_plots}), one row per
+feature fitted (with \code{groups}, per group and feature),
 ordered by mean abundance (within each group), with columns:
 \describe{
 \item{\code{group}}{The group (a factor; only with \code{groups}).}
@@ -272,6 +274,5 @@ statistical inference. \emph{Journal of the American Statistical
 Association}, 22, 209–212. \doi{10.1080/01621459.1927.10502953}
 }
 \seealso{
-\code{\link[=plot.mieco_neutral_model]{plot.mieco_neutral_model()}} for the fitted curve, and
-\code{\link[=rarefy]{rarefy()}}.
+\link{neutral_model_plots} for the fitted curve, and \code{\link[=rarefy]{rarefy()}}.
 }

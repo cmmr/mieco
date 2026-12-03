@@ -184,9 +184,9 @@
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(run(slam::as.simple_triplet_matrix(xb)), a)
-  expect_identical(sourcetracker(
+  expect_identical(no_mieco(sourcetracker(
     t(xb), lb, margin = 2L, depth = 1000L, sink_depth = 200L, n_restarts = 3L,
-    n_burnin = 10L, features = TRUE, cpus = 1L ), a)
+    n_burnin = 10L, features = TRUE, cpus = 1L )), no_mieco(a))
   xi <- xb; storage.mode(xi) <- 'integer'
   expect_identical(run(xi), a)
 
@@ -195,7 +195,10 @@
   # The result.
   # -----------------------------------------------------------------------
 
-  expect_true(inherits(a, 'mieco_source') && is.matrix(a) && is.numeric(a))
+  expect_true(is_mieco(a, 'source') && is.matrix(a) && is.numeric(a))
+  expect_identical(attr(a, '.mieco')$fn, 'sourcetracker')
+  expect_identical(attr(a, '.mieco')$plots, 'bar')
+  expect_identical(attr(a, '.mieco')$history[[1]]$args$sink_depth, 200L)
   expect_identical(dimnames(a), list(rownames(big), c(envs, 'Unknown')))
   expect_equal(unname(rowSums(a)), rep(1, nrow(big)))
   expect_identical(dim(attr(a, 'sd')), dim(a))
@@ -259,24 +262,24 @@
 
   # A sample named in data; a factor's levels set the order.
   meta <- data.frame(env = sl, row.names = rownames(small))
-  expect_identical(sourcetracker(small, 'env', meta, depth = NULL, n_burnin = 20L, n_restarts = 4L), f)
+  expect_identical(no_mieco(sourcetracker(small, 'env', meta, depth = NULL, n_burnin = 20L, n_restarts = 4L)), no_mieco(f))
   ff <- fit(); expect_identical(colnames(ff), c('a', 'b', 'Unknown'))
   fr <- sourcetracker(small, factor(sl, levels = c('b', 'a')), depth = NULL, n_burnin = 20L, n_restarts = 4L)
   expect_identical(colnames(fr), c('b', 'a', 'Unknown'))
   expect_equal(unclass(fr)[, c('a', 'b', 'Unknown')], unclass(f)[, ], tolerance = 0.2, check.attributes = FALSE)
   # Names: matched by name when both are named.
-  expect_identical(sourcetracker(small, setNames(rev(sl), rev(rownames(small))), depth = NULL, n_burnin = 20L, n_restarts = 4L), f)
+  expect_identical(no_mieco(sourcetracker(small, setNames(rev(sl), rev(rownames(small))), depth = NULL, n_burnin = 20L, n_restarts = 4L)), no_mieco(f))
   # Unnamed tables: rows named by position.
   fu <- sourcetracker(unname(small), sl, depth = NULL, n_burnin = 20L, n_restarts = 4L)
   expect_identical(rownames(fu), c('5', '6'))
   # Logical input.
   expect_silent(sourcetracker(small > 10, sl, depth = NULL, n_burnin = 2L))
   # loo ignores the sinks; with no sinks, loo still works.
-  expect_identical(fit(loo = TRUE), sourcetracker(small[1:4, ], sl[1:4], depth = NULL, n_burnin = 20L, n_restarts = 4L, loo = TRUE))
+  expect_identical(no_mieco(fit(loo = TRUE)), no_mieco(sourcetracker(small[1:4, ], sl[1:4], depth = NULL, n_burnin = 20L, n_restarts = 4L, loo = TRUE)))
   # alpha1 = 0 works while every environment has reads.
-  expect_true(inherits(fit(alpha1 = 0), 'mieco_source'))
+  expect_true(is_mieco(fit(alpha1 = 0), 'source'))
   # Rarefied sources: depth equal to an environment's depth is fine.
-  expect_true(inherits(sourcetracker(small, sl, depth = 100L, sink_depth = 100L, n_burnin = 2L), 'mieco_source'))
+  expect_true(is_mieco(sourcetracker(small, sl, depth = 100L, sink_depth = 100L, n_burnin = 2L), 'source'))
 
 
   # -----------------------------------------------------------------------
@@ -299,7 +302,7 @@
   zero_env <- rbind(small, z1 = 0)
   expect_error(sourcetracker(zero_env, c(sl, 'z'), depth = NULL, alpha1 = 0), "'z' has no reads")
   expect_error(sourcetracker(zero_env, c(sl, 'z'), depth = NULL, loo = TRUE), "'z' has no reads")
-  expect_true(inherits(sourcetracker(zero_env, c(sl, 'z'), depth = NULL, n_burnin = 2L), 'mieco_source'))
+  expect_true(is_mieco(sourcetracker(zero_env, c(sl, 'z'), depth = NULL, n_burnin = 2L), 'source'))
   expect_error(
     sourcetracker(rbind(zero_env, y1 = 0), c(sl, 'z', 'y'), depth = NULL, alpha1 = 0),
     "Source environments '.', '.' have no reads after pooling, so `alpha1` must be positive" )
@@ -352,16 +355,16 @@
   dimnames(a) <- NULL
   expect_true(any(grepl('[,1]', utils::capture.output(print(a)), fixed = TRUE)))
   grDevices::pdf(NULL)
-  expect_true(inherits(plot(a), 'mieco_source'))
+  expect_true(is_mieco(plot(a), 'source'))
   # Without a known method, the plain title.
   attr(a, 'method') <- NULL
-  expect_true(inherits(plot(a), 'mieco_source'))
+  expect_true(is_mieco(plot(a), 'source'))
   grDevices::dev.off()
 
   # `sources` from `data`, with and without row names.
   df <- data.frame(env = sl)
   f1 <- sourcetracker(small, 'env', data = df, depth = NULL, n_burnin = 2L, n_restarts = 2L)
-  expect_identical(f1, sourcetracker(small, sl, depth = NULL, n_burnin = 2L, n_restarts = 2L))
+  expect_identical(no_mieco(f1), no_mieco(sourcetracker(small, sl, depth = NULL, n_burnin = 2L, n_restarts = 2L)))
   rownames(df) <- rownames(small)
   expect_identical(sourcetracker(small, 'env', data = df[6:1, , drop = FALSE], depth = NULL, n_burnin = 2L, n_restarts = 2L), f1)
 
@@ -371,7 +374,7 @@
   out <- utils::capture.output(print(a1))
   expect_true(any(grepl('1 sink .+ 3 sources', out)))
   expect_true(any(grepl('Mean of 1 draw$', out)))
-  a1 <- structure(matrix(1, 1, 1), class = class(a1))
+  a1 <- new_mieco(matrix(1, 1, 1), 'source')
   expect_true(any(grepl('1 sink .+ 1 source$', utils::capture.output(print(a1)))))
 
 #})

@@ -143,11 +143,12 @@ every term that contains it, such as \code{group} with
 \code{'onedf'}, \code{'margin'} or \code{'joint'}.}
 }
 \value{
-A data frame with a row per feature (\code{da_lm()}: per feature and
-covariate, or term), in the order of \code{counts}, of class
-\code{c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')},
-\code{c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')}, or
-\code{c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')}. Every result starts with \code{feature}
+A mieco result (see \link{mieco}): a data frame with a row per
+feature (\code{da_lm()}: per feature and covariate, or term), in the order
+of \code{counts}, of kind \code{c("da_wilcoxon", "da", "features")},
+\code{c("da_ttest", "da", "features")} or \code{c("da_lm", "da", "features")}
+(see \link{mieco_kinds}), whose plots are described in \link{da_ttest_plots}.
+Every result starts with \code{feature}
 (the feature's name, or its index as text) and ends with \code{p_value},
 \code{p_adjusted} (adjusted with \code{p_adjust}), and \code{reject} (\code{p_adjusted <= alpha}; \code{FALSE} where \code{NaN}). In between:
 \itemize{

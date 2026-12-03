@@ -2,56 +2,55 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-#' Plot a distance matrix
+#' Plots of a Distance Matrix
 #'
-#' A heatmap of a distance matrix from [beta_div()] or any of its metric
-#' functions (such as [bray()] or [unweighted_unifrac()]), or of the
-#' associations of features from [vlr()], [rho_p()], [phi_s()],
-#' [sparcc()] or [spiec_easi_mb()]: one row and one column per sample (or feature), each cell
-#' coloured by the distance between its row's and its column's, with the
-#' samples ordered as the `clust` it was made with says.
+#' `plot()` of a distance matrix draws [plot_heatmap()]: one row and one
+#' column per sample (or feature), each cell coloured by the distance
+#' between its row's and its column's, with the samples ordered as the
+#' `clust` it was made with says. That is the plot of every distance matrix
+#' from [beta_div()] or any of its metric functions (such as [bray()] or
+#' [unweighted_unifrac()]), and of the associations of features from
+#' [vlr()], [rho_p()], [phi_s()], [sparcc()], [spiec_easi_mb()] and
+#' [spiec_easi_glasso()]. A network from [spiec_easi_mb()] or
+#' [spiec_easi_glasso()] that kept its StARS path also has
+#' [plot_curve()], the path of its instability.
 #'
-#' @param x  A distance matrix of class `mieco_dist`, as mieco's
-#'        distance functions return. (`plot(as.dist(m))` of another matrix
-#'        would draw base R's plot of the distances as numbers; give it the
-#'        class with `class(d) <- c("mieco_dist", "dist")`.)
+#' [plot_heatmap()] also draws a `dist` object or a square symmetric matrix
+#' from anywhere, such as `stats::dist()`'s.
 #'
-#' @param groups  Sorts the samples by group: the name of a column of
-#'        `data`, or a vector with one value per sample (matched by name when
-#'        both are named, as for [permanova()]). Factor, character or logical
-#'        groups are drawn as blocks, in the order of a factor's levels,
-#'        separated by white lines and labelled with the group; numeric ones
-#'        sort the samples from smallest to largest.
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param data  A data frame of sample metadata, with one row per sample, when
-#'        `groups` names one of its columns.
-#'        Samples with a missing group (`NA`) are drawn as a group of their
-#'        own: see [mieco_missing].
+#' * `groups`: Sorts the samples by group: the name of a column of `data`,
+#'   or a vector with one value per sample (matched by name when both are
+#'   named, as for [permanova()]). Factor, character or logical groups are
+#'   drawn as blocks, in the order of a factor's levels, separated by white
+#'   lines and labelled with the group; numeric ones sort the samples from
+#'   smallest to largest.
+#' * `data`: A data frame of sample metadata, with one row per sample, when
+#'   `groups` names one of its columns. Samples with a missing group (`NA`)
+#'   are drawn as a group of their own: see [mieco_missing].
+#' * `col`: The colour scale, from the smallest value to the largest.
+#'   Defaults to [grDevices::hcl.colors()]'s `"YlOrRd"` palette, light for
+#'   near and dark for far; or, for correlations such as [rho_p()] and
+#'   [sparcc()] (at least from -1 to 1, with the diagonal at 1), and when
+#'   some values are negative, its `"Blue-Red 3"` palette, symmetric about
+#'   0.
+#' * `key`: Whether to draw the colour key on the right. Default `TRUE`.
+#' * `...`: Passed on to [graphics::image()], such as `main`, `sub`, or
+#'   `useRaster`; and `caption`, which replaces the caption (the number of
+#'   samples, and how they are sorted).
 #'
-#' @param col  The colour scale, from the smallest value to the largest.
-#'        Defaults to [grDevices::hcl.colors()]'s `"YlOrRd"` palette, light
-#'        for near and dark for far; or, for correlations such as [rho_p()]
-#'        and [sparcc()] (at least from -1 to 1, with the diagonal at 1), and
-#'        when some values are negative, its `"Blue-Red 3"` palette,
-#'        symmetric about 0.
-#'
-#' @param key  Whether to draw the colour key on the right. Default `TRUE`.
-#'
-#' @param type  `'heatmap'` (the default), or `'stability'` for a network
-#'        from [spiec_easi_mb()] or [spiec_easi_glasso()]: its StARS path,
-#'        the instability at each \eqn{\lambda} fitted (from the largest, at
-#'        the left), with the cap `max_instability` as a dashed line and the
-#'        selected \eqn{\lambda} marked. `groups`, `data`, `col` and `key`
-#'        are then ignored.
-#'
-#' @param ...  Passed on to [graphics::image()], such as `main`, `sub`, or
-#'        `useRaster`; and `caption`, which replaces the caption (the
-#'        number of samples, and how they are sorted).
+#' [plot_curve()] draws the StARS path of a network from
+#' [spiec_easi_mb()] or [spiec_easi_glasso()]: the instability at each
+#' \eqn{\lambda} fitted (from the largest, at the left), with the cap
+#' `max_instability` as a dashed line and the selected \eqn{\lambda}
+#' marked. It takes only `...`.
 #'
 #' @details
 #' **Order.** The samples are ordered by the `clust` argument of the
-#' function that made `x`, kept in its `display` list
-#' (`attr(x, "display")$clust`; see [mieco_display]):
+#' function that made `x`, kept in its `.mieco` attribute
+#' (`attr(x, ".mieco")$clust`; see [mieco]):
 #'
 #' * Not set (`clust = NULL`, the default): the plot clusters them itself,
 #'   by average linkage (UPGMA, [stats::hclust()]), so that similar samples
@@ -61,10 +60,10 @@
 #'
 #' To plot a matrix in its own order, make it with `clust = FALSE`.
 #'
-#' **Title.** The matrix's title (see [mieco_display]), the metric's
-#' display name, such as `"Bray-Curtis Dissimilarity"`; or else the
-#' `method` attribute that [stats::dist()] sets; `"Distances"` without
-#' either, as after arithmetic on `x`.
+#' **Title.** The matrix's title (see [mieco]), the metric's display name,
+#' such as `"Bray-Curtis Dissimilarity"`; or else the `method` attribute
+#' that [stats::dist()] sets; `"Distances"` without either, as after
+#' arithmetic on `x`.
 #' With `groups`, the samples are sorted by group, keeping that order within
 #' each group.
 #'
@@ -78,13 +77,15 @@
 #' \eqn{n \times n}{n x n} matrix: subset or summarize thousands of samples
 #' first. Large heatmaps are drawn as raster images, where the device can.
 #'
-#' The class `mieco_dist` marks distances that mieco computed. It comes
-#' before `"dist"`, so every function for `dist` objects works on them
-#' as before.
+#' A distance matrix from mieco has the class `c("mieco", "dist")` (see
+#' [mieco]): `"dist"` comes after `"mieco"`, so every function for `dist`
+#' objects works on it as before.
 #'
 #' @return `x`, invisibly.
 #'
-#' @export
+#' @seealso [mieco_plots], [plot.mieco()]
+#'
+#' @name dist_plots
 #' @examples
 #'     dm <- bray(iris[, 1:4])
 #'     plot(dm)
@@ -97,18 +98,31 @@
 #'
 #'     # Clustered by Ward's method when computed: the result is reordered.
 #'     dm <- bray(iris[, 1:4], clust = 'ward.D2')
-#'     head(attr(dm, 'order'))
-#'     plot(dm, 'Species', iris)
+#'     attr(dm, 'order')[1:6]
+#'     plot_heatmap(dm, 'Species', iris)
 #'
 #'     # Proportionality, with negative values.
 #'     plot(rho_p(ex_counts + 1))
-plot.mieco_dist <- function (
+#'
+#'     # A distance matrix from anywhere.
+#'     plot_heatmap(dist(iris[1:20, 1:4]))
+NULL
+
+
+# Draws a distance matrix: plot_heatmap(), or for a spiec_easi_*() network
+# that kept its StARS path, plot_curve() (the path).
+plot_mieco_dist <- function (
     x, groups = NULL, data = NULL, col = NULL, key = TRUE,
-    type = c('heatmap', 'stability'), ... ) {
+    type = c('heatmap', 'curve'), ... ) {
 
   type <- match.arg(type)
   args <- list(...)
-  if (type == 'stability') {
+  if (type == 'curve') {
+    if (!'curve' %in% mieco_plots(x))
+      stop_input(
+        'plot_curve() cannot draw a result of ', get_mieco(x, 'fn'), '(), which has ',
+        plot_fn_names(mieco_plots(x)), ': only a network from spiec_easi_mb() or ',
+        'spiec_easi_glasso() that kept its StARS path has one.', arg = 'type' )
     spiec_easi_plot_stability(x, args)
     return (invisible(x))
   }
@@ -226,17 +240,17 @@ plot.mieco_dist <- function (
 
 
 
-# The groups of the samples of `x`, for `groups` and `data` as plot_groups()
+# The groups of the samples of `x`, for `groups` and `data` as draw_groups()
 # takes them. When `clust` reordered `x`, metadata is in the input's order,
 # so the groups are found for the samples in that order (by their labels, or
 # by position for samples that had none) and then put in `x`'s.
 dist_plot_groups <- function (x, n, labels, groups, data) {
   o <- attr(x, 'order', exact = TRUE)
   if (!is.numeric(o) || length(o) != n || anyDuplicated(o) || !all(o %in% seq_len(n)))
-    return (plot_groups(n, labels, groups, data))
+    return (draw_groups(n, labels, groups, data))
   input <- if (is.null(labels) || identical(as.character(labels), as.character(o))) NULL
            else labels[order(o)]
-  g <- plot_groups(n, input, groups, data)
+  g <- draw_groups(n, input, groups, data)
   if (!is.null(g$f))      g$f      <- g$f[o]
   if (!is.null(g$values)) g$values <- g$values[o]
   g

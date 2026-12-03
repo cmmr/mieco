@@ -108,15 +108,18 @@
   # Result layout. ====
 
   rc <- rarefaction_curve(ex_counts, c('shannon', 'observed'), n_depths = 5, times = 2, cpus = cpus)
-  expect_true(inherits(rc, 'mieco_rarefaction_curve'))
-  expect_true(inherits(rc, 'data.frame'))
+  expect_true(is_mieco(rc, 'rarefaction_curve'))
+  expect_identical(class(rc), c('mieco', 'data.frame'))
+  expect_identical(attr(rc, '.mieco')$fn, 'rarefaction_curve')
+  expect_identical(attr(rc, '.mieco')$plots, 'curve')
+  expect_identical(attr(rc, '.mieco')$history[[1]]$args, list(metric = c('shannon', 'observed'), n_depths = 5, times = 2))
   expect_identical(names(rc), c('sample', 'metric', 'depth', 'value', 'sd', 'coverage'))
   expect_identical(class(rc$depth), 'integer')
   expect_identical(attr(rc, 'totals'), rowSums(ex_counts))
   expect_identical(attr(rc, 'analytic'), 'observed')
   expect_identical(attr(rc, 'times'), 2L)
   expect_identical(attr(rc, 'average'), 'mean')
-  expect_null(attr(rc, 'display'))
+  expect_null(attr(rc, '.mieco')$title)
   # Ordered by sample (input order), metric (as given), depth.
   expect_identical(unique(rc$sample), rownames(ex_counts))
   expect_identical(unique(rc$metric), c('shannon', 'observed'))
@@ -126,6 +129,7 @@
   # Duplicate metrics (by ID) are dropped; aliases match.
   rc2 <- rarefaction_curve(ex_counts, c('Shannon', 'obs', 'shannon'), n_depths = 5, times = 2, cpus = cpus)
   expect_identical(unclass(rc2)[names(rc2)], unclass(rc)[names(rc)])
+  expect_false(any(grepl('.mieco', capture.output(print(rc)), fixed = TRUE)))
   # Printing.
   expect_true(any(grepl('Rarefaction curves', capture.output(print(rc)))))
   # Unnamed samples are labelled by position.
@@ -250,7 +254,7 @@
   # Nested draws: with the same seed, a smaller depth keeps a subset.
   x  <- matrix(rpois(30 * 40, rep(rexp(40, 1 / 8), each = 30)), 30, 40)
   x[, 1] <- x[, 1] + 50L
-  tm <- function (m) as.matrix(m)
+  tm <- function (m) unclass(no_mieco(as.matrix(m)))
   for (cls in c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'slam')) {
     for (margin in 1:2) {
       xx <- if (margin == 1) x else t(x)
@@ -344,7 +348,7 @@
   expect_error(rarefaction_curve(ex_counts, average = 'medoid'), 'only for beta diversity')
   expect_error(rarefaction_curve(ex_counts, times = 0), '`times` must be a whole number of at least 1')
   expect_error(rarefaction_curve(ex_counts, 'faith', n_depths = 3, times = 1))
-  expect_identical(rarefaction_curve(ex_counts, analytic = TRUE), rarefaction_curve(ex_counts))
+  expect_identical(no_mieco(rarefaction_curve(ex_counts, analytic = TRUE)), no_mieco(rarefaction_curve(ex_counts)))
 
 
 
@@ -369,7 +373,7 @@
   got  <- rarefy(ex_counts, coverage = cv, seed = 4, cpus = cpus)
   dfull <- rowSums(ex_counts) + 1
   dfull[rownames(got)] <- rowSums(got)
-  expect_identical(got, rarefy(ex_counts, depth = dfull, seed = 4, cpus = cpus))
+  expect_identical(no_mieco(got), no_mieco(rarefy(ex_counts, depth = dfull, seed = 4, cpus = cpus)))
 
   # Samples that can't reach it: dropped, or returned unrarefied.
   cv <- 0.9968
@@ -385,10 +389,11 @@
   ref <- rarefy(big, coverage = 0.8, seed = 1, cpus = 1L)
   expect_true(nrow(ref) < 120)
   for (cp in c(2L, 4L)) expect_identical(rarefy(big, coverage = 0.8, seed = 1, cpus = cp), ref)
-  expect_identical(t(rarefy(t(big), coverage = 0.8, seed = 1, margin = 2L, cpus = cpus)), ref)
-  expect_identical(as.matrix(rarefy(Matrix::Matrix(big, sparse = TRUE), coverage = 0.8, seed = 1, cpus = cpus)), ref)
-  expect_identical(as.matrix(rarefy(slam::as.simple_triplet_matrix(big), coverage = 0.8, seed = 1, cpus = cpus)), ref)
-  expect_identical(rarefy(big, coverage = 0.8, seed = 1, times = 2, cpus = cpus)[[1]], ref)
+  expect_identical(no_mieco(t(rarefy(t(big), coverage = 0.8, seed = 1, margin = 2L, cpus = cpus))), no_mieco(ref))
+  refp <- unclass(no_mieco(ref))
+  expect_identical(unclass(no_mieco(as.matrix(rarefy(Matrix::Matrix(big, sparse = TRUE), coverage = 0.8, seed = 1, cpus = cpus)))), refp)
+  expect_identical(unclass(no_mieco(as.matrix(rarefy(slam::as.simple_triplet_matrix(big), coverage = 0.8, seed = 1, cpus = cpus)))), refp)
+  expect_identical(no_mieco(rarefy(big, coverage = 0.8, seed = 1, times = 2, cpus = cpus)[[1]]), no_mieco(ref))
 
   # Errors.
   expect_error(rarefy(ex_counts, depth = 100, coverage = 0.9), 'not both')
@@ -412,19 +417,22 @@
   meta <- data.frame(site = grp, row.names = names(grp))
   expect_true(invisibly(rc))
   expect_true(invisibly(rc, 'shannon'))
-  expect_true(invisibly(rc, 'Shannon Diversity Index', type = 'cov'))
-  expect_true(invisibly(rc, type = 'completeness', depth = 500))
+  expect_true(invisibly(rc, 'Shannon Diversity Index', by = 'cov'))
+  expect_true(invisibly(rc, by = 'completeness', depth = 500))
+  expect_true(invisibly(rc, type = 'curve', by = 'completeness'))
+  expect_identical(withVisible(plot_curve(rc, 'shannon', by = 'coverage'))$value, rc)
   expect_true(invisibly(rc, depth = 500, col = 'blue', lwd = 2))
   expect_true(invisibly(rc, groups = grp))
   expect_true(invisibly(rc, groups = unname(grp), legend = NULL))
-  expect_true(invisibly(rc, 'shannon', groups = 'site', data = meta, type = 'coverage'))
+  expect_true(invisibly(rc, 'shannon', groups = 'site', data = meta, by = 'coverage'))
   expect_true(invisibly(rc, groups = 'site', data = meta, col = c(oral = 'red', skin = 'blue', gut = 'green')))
   expect_true(invisibly(rc, groups = c(1, 1, 2, 3)))
   expect_true(invisibly(rc, main = 'Mine', xlab = 'Reads', log = 'x'))
   expect_true(invisibly(ru, groups = c('a', 'a', 'b', 'b')))
   expect_error(plot(rc, 'simpson'), 'is not in `x`')
-  expect_error(plot(rc, type = 'co'), '`type` must be one of')
-  expect_error(plot(rc, type = 'coverage', depth = 10), 'use type = "depth" or "completeness"')
+  expect_error(plot(rc, by = 'co'), '`by` must be one of')
+  expect_error(plot(rc, by = 'coverage', depth = 10), 'use by = "depth" or "completeness"')
+  expect_error(plot_box(rc), 'cannot draw')
   expect_error(plot(rc, depth = -1), '`depth` must be a single number')
   expect_error(plot(rc, groups = c('a', 'b')))
   expect_error(plot(rc[0, ]), 'nothing to draw')

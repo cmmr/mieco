@@ -88,7 +88,8 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
-A list of class \code{mieco_mantel_regression}, with:
+A mieco result (see \link{mieco}) of kind \code{mantel_regression}: a
+list with:
 \itemize{
 \item \code{coefficients}: A data frame with one row for the intercept and one
 per term, and columns:
@@ -132,8 +133,9 @@ model it was removed from, and that model's \eqn{R^2}
 Attribute \code{f_perm} is a vector of the \eqn{F} statistics of the
 permutations, and attribute \code{t_perm} a matrix of their pseudo-t
 statistics, one row per permutation and one column per coefficient.
-\code{as.data.frame()} gives \code{coefficients}, and \link[=plot.mieco_mantel_regression]{plot()}
-draws the standardized coefficients.
+\code{as.data.frame()} gives \code{coefficients}, and \code{plot()} draws the
+standardized coefficients with \code{\link[=plot_dotchart]{plot_dotchart()}} (see
+\link{mantel_regression_plots}).
 }
 \description{
 Regresses one distance matrix on several others: for instance, how much

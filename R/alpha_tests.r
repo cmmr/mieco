@@ -142,9 +142,10 @@
 #' @return A data frame, with a row per metric (and pair, term or
 #'   coefficient), in the order of `x`'s columns, then of the pairs (in the
 #'   groups' order: `"a"` with `"b"`, `"a"` with `"c"`, ..., `"b"` with
-#'   `"c"`, ...) or of the terms. Its class is
-#'   `c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')` (and `_ttest`, `_kruskal`,
-#'   `_lm` or `_cor`). Every result starts with `metric` (the column name
+#'   `"c"`, ...) or of the terms. It is a mieco result (see [mieco]) of
+#'   kinds `c("alpha_wilcoxon", "alpha_test")` (and `alpha_ttest`,
+#'   `alpha_kruskal`, `alpha_lm` or `alpha_cor`; see [mieco_kinds]), whose
+#'   plots are those of [alpha_test_plots]. Every result starts with `metric` (the column name
 #'   of `x`, or for a vector, its variable name) and has a `p_value`
 #'   column; pairwise results also `p_adjusted`. Missing results (a group
 #'   without values, a constant metric) are `NaN`.
@@ -194,7 +195,7 @@
 #'
 #'   Attributes: `method` (the function's name); `values` (a list of `x`,
 #'   the samples' values as tested, a matrix with a column per metric, and
-#'   `groups`, their groups or variable, for [plot()]); and as they apply,
+#'   `groups`, their groups or variable, for [plot()][alpha_test_plots]); and as they apply,
 #'   `contrast` (the two groups compared, when not pairwise), `conf_level`,
 #'   `var_equal`, `p_adjust` and `posthoc` (with `pairwise = TRUE`),
 #'   `pairwise` (the pairs' table, `alpha_kruskal()` and `alpha_lm()`),
@@ -495,7 +496,7 @@
 #' Tomczak, M., & Tomczak, E. (2014). The need to report effect size
 #' estimates revisited. *Trends in Sport Sciences*, 21, 19-25.
 #'
-#' @seealso [alpha_test()], [alpha_div()], [plot.mieco_alpha_test()],
+#' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
 #'   [da_wilcoxon()] for the same tests of each feature of a count table.
 #'
 #' @export
@@ -561,6 +562,7 @@
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,
     p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
+  mieco_begin('alpha_wilcoxon')
 
   if (missing(groups)) groups <- NULL
   p_given <- !missing(p_adjust)
@@ -573,6 +575,7 @@ alpha_wilcoxon <- function (
 alpha_ttest <- function (
     x, groups, data = NULL, contrast = NULL, var_equal = FALSE,
     pairwise = FALSE, p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
+  mieco_begin('alpha_ttest')
 
   if (missing(groups)) groups <- NULL
   p_given <- !missing(p_adjust)
@@ -585,6 +588,7 @@ alpha_ttest <- function (
 alpha_kruskal <- function (
     x, groups, data = NULL, pairwise = FALSE, posthoc = 'dunn',
     p_adjust = 'holm', cpus = n_cpus() ) {
+  mieco_begin('alpha_kruskal')
 
   if (missing(groups)) groups <- NULL
   p_given  <- !missing(p_adjust)
@@ -599,6 +603,7 @@ alpha_lm <- function (
     x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'terms',
     pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
     alternative = 'two.sided', conf_level = 0.95, cpus = n_cpus() ) {
+  mieco_begin('alpha_lm')
   groups <- da_term(formula, groups, term)
 
   p_given  <- !missing(p_adjust)
@@ -612,6 +617,7 @@ alpha_lm <- function (
 alpha_cor <- function (
     x, groups, data = NULL, method = 'spearman', conf_level = 0.95,
     cpus = n_cpus() ) {
+  mieco_begin('alpha_cor')
 
   if (missing(groups)) groups <- NULL
   alpha_cor_fit(environment(), alpha_label(substitute(x)))
@@ -653,7 +659,7 @@ alpha_values <- function (x, xname) {
     # The values of alpha_div() and the metric functions name their metric
     # (?mieco_alpha); other vectors are named for their variable.
     samples <- names(x)
-    metrics <- if (inherits(x, 'mieco_alpha')) attr(x, 'method', exact = TRUE) else xname
+    metrics <- if (is_mieco(x, 'alpha')) attr(x, 'method', exact = TRUE) else xname
     X <- matrix(as.double(x), ncol = 1L)
   }
   else bad()
@@ -801,14 +807,17 @@ alpha_nan <- function (df) {
 }
 
 
-# The result: class, `method`, then the given attributes in order.
+# The result: `method`, then the given attributes in order, then `.mieco`,
+# with the plots that its first metric has (alpha_plot_choices()).
 alpha_result <- function (out, id, ...) {
   out   <- alpha_nan(out)
   attrs <- list(...)
   attr(out, 'method') <- id
   for (a in names(attrs)) if (!is.null(attrs[[a]])) attr(out, a) <- attrs[[a]]
-  class(out) <- c(paste0('mieco_', id), 'mieco_alpha_test', 'data.frame')
-  out
+  vals  <- attr(out, 'values', exact = TRUE)
+  first <- colnames(vals$x)[1]
+  plots <- if (is.null(vals) || is.null(first)) character(0) else alpha_plot_choices(out, id, first)
+  new_mieco(out, c(id, 'alpha_test'), plots = plots, base = 'data.frame')
 }
 
 
@@ -1736,24 +1745,14 @@ alpha_cor_fit <- function (env, xname) {
 # Printing: the table (print_mieco), then a kruskal or lm result's pairs.
 #------------------------------------------------------------------------------
 
-#' @export
-print.mieco_alpha_wilcoxon <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   print_alpha_test(x, n = n, width = width, digits = digits)
 }
-#' @export
-print.mieco_alpha_ttest   <- print.mieco_alpha_wilcoxon
-#' @export
-print.mieco_alpha_kruskal <- print.mieco_alpha_wilcoxon
-#' @export
-print.mieco_alpha_lm      <- print.mieco_alpha_wilcoxon
-#' @export
-print.mieco_alpha_cor     <- print.mieco_alpha_wilcoxon
 
 
 print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
 
-  df  <- x
-  class(df) <- 'data.frame'
+  df  <- mieco_plain(x)
   sym <- print_sym()
   cat(
     print_table_lines(

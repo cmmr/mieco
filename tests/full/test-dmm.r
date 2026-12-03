@@ -140,7 +140,12 @@
   g2 <- rep(1:2, c(70, 40))
 
   d2 <- dmm(X2, 1:4, cpus = 1L)
-  expect_inherits(d2, c('mieco_dmm', 'mieco_types', 'data.frame'))
+  expect_identical(class(d2), c('mieco', 'data.frame'))
+  expect_identical(attr(d2, '.mieco')$kind, c('dmm', 'types'))
+  expect_identical(attr(d2, '.mieco')$fn, 'dmm')
+  expect_identical(attr(d2, '.mieco')$title, 'Dirichlet-Multinomial Mixtures')
+  expect_identical(attr(d2, '.mieco')$plots, c('bar', 'curve'))
+  expect_identical(attr(d2, '.mieco')$history[[1]]$args, list(n_types = 1:4))
   expect_identical(names(d2), c('sample', 'type', 'probability'))
   expect_identical(rownames(d2), rownames(X2))
   expect_identical(d2$sample, rownames(X2))
@@ -225,7 +230,7 @@
   # Sparse tables, and samples in columns.
   expect_identical(dmm(Matrix::Matrix(X3, sparse = TRUE), 1:4, n_starts = 2L, cpus = 1L), d3)
   expect_identical(dmm(slam::as.simple_triplet_matrix(X3), 1:4, n_starts = 2L, cpus = 1L), d3)
-  expect_identical(dmm(t(X3), 1:4, n_starts = 2L, margin = 2L, cpus = max_cpus), d3)
+  expect_identical(no_mieco(dmm(t(X3), 1:4, n_starts = 2L, margin = 2L, cpus = max_cpus)), no_mieco(d3))
   X3d <- X3
   storage.mode(X3d) <- 'double'
   expect_identical(dmm(X3d, 1:4, n_starts = 2L, cpus = 1L), d3)
@@ -332,10 +337,13 @@
 
   grDevices::pdf(NULL)
   expect_identical(plot(d2), d2)
-  expect_identical(plot(d2, 'selection'), d2)
-  expect_identical(plot(db, 'selection', main = 'Mine'), db)
+  expect_identical(plot(d2, 'curve'), d2)
+  expect_identical(plot(db, 'curve', main = 'Mine'), db)
   expect_identical(plot(d2, n_features = 3), d2)
-  expect_error(plot(d2, 'scores'), 'Only valencia')
+  expect_identical(plot_bar(d2), d2)
+  expect_identical(plot_curve(d2), d2)
+  expect_error(plot_box(d2), 'cannot draw')
+  expect_error(plot_mieco_types(d2, 'box'), 'Only valencia')
   grDevices::dev.off()
 
 #})

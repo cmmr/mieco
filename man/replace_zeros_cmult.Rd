@@ -55,6 +55,9 @@ Attributes:
 \item \code{n_adjusted}: the number of imputed values that \code{adjust} lowered.
 \item \code{n_replaced}: the number of zeros replaced.
 }
+
+Its class is \code{c("mieco", "matrix", "array")}, and it records \code{"zeros"}
+(see \link{mieco_norm}).
 }
 \description{
 Replaces the zeros of a count table with small proportions that depend on

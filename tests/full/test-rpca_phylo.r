@@ -207,9 +207,9 @@
 
   ord <- rpca_phylo(m, tree, n_axes = 2, distances = TRUE, node_counts = TRUE, cpus = 1)
 
-  expect_true(inherits(ord, 'mieco_ord') && is.matrix(ord) && is.double(ord))
+  expect_true(is_mieco(ord, 'ord') && is.matrix(ord) && is.double(ord))
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'loadings',
       'cost', 'n_iters', 'dm', 'tree', 'node_counts', 'class') )
   expect_identical(dimnames(ord), list(rownames(m), c('RPCA1', 'RPCA2')))
@@ -248,14 +248,14 @@
   # Without node_counts and distances.
   o2 <- rpca_phylo(m, tree, n_axes = 2, cpus = 1)
   expect_identical(
-    names(attributes(no_display(o2))),
+    names(attributes(no_mieco(o2))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'loadings',
       'cost', 'n_iters', 'tree', 'class') )
   expect_identical(c(o2), c(ord))
   expect_identical(attr(o2, 'loadings'), attr(ord, 'loadings'))
 
   # The tree from the counts' attribute.
-  expect_identical(rpca_phylo(structure(m, tree = tree), n_axes = 2, cpus = 1), o2)
+  expect_identical(no_mieco(rpca_phylo(structure(m, tree = tree), n_axes = 2, cpus = 1)), no_mieco(o2))
 
 
 
@@ -272,8 +272,9 @@
 
   # validate_tree() pads tips missing from a table with samples as columns
   # (it gave the padding the wrong dimnames before rpca_phylo()).
-  expect_identical(faith(t(m), tree, margin = 2, cpus = 1), faith(m, tree, cpus = 1))
-  expect_identical(no_display(rpca_phylo(t(big), btr, margin = 2, min_depth = 2, distances = TRUE, node_counts = TRUE, cpus = 1)), no_display(ref))
+  expect_identical(no_mieco(faith(t(m), tree, margin = 2, cpus = 1)), no_mieco(faith(m, tree, cpus = 1)))
+  no_dm_mieco <- function (o) { attr(o, 'dm') <- no_mieco(attr(o, 'dm')); no_mieco(o) }
+  expect_identical(no_dm_mieco(rpca_phylo(t(big), btr, margin = 2, min_depth = 2, distances = TRUE, node_counts = TRUE, cpus = 1)), no_dm_mieco(ref))
   if (requireNamespace('Matrix', quietly = TRUE))
     expect_identical(
       rpca_phylo(Matrix::Matrix(big, sparse = TRUE), btr, min_depth = 2,

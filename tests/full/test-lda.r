@@ -85,7 +85,7 @@
   }
   if (requireNamespace('slam', quietly = TRUE))
     expect_equal(fit_case(cs, counts = slam::as.simple_triplet_matrix(cs$counts)), ord, tolerance = 1e-12)
-  expect_equal(no_display(fit_case(cs, counts = t(cs$counts), margin = 2L)), no_display(ord), tolerance = 1e-12)
+  expect_equal(no_mieco(fit_case(cs, counts = t(cs$counts), margin = 2L)), no_mieco(ord), tolerance = 1e-12)
 
 
 
@@ -117,9 +117,9 @@
   ord <- fit_case(cs)
   lev <- levels(cs$groups)
 
-  expect_identical(class(ord), c('mieco_ord', 'matrix', 'array'))
+  expect_identical(class(ord), c('mieco', 'matrix', 'array'))
   expect_identical(
-    names(attributes(no_display(ord))),
+    names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'scaling', 'means', 'prior',
       'groups', 'class') )
   expect_identical(attr(ord, 'method'), 'lda')
@@ -149,11 +149,11 @@
   # Groups given as a column of `data`, a factor, characters, numbers, or
   # through count_ord(): all the same. A data frame is a table too.
   meta <- data.frame(row.names = rownames(cs$counts), sp = cs$groups, num = as.integer(cs$groups))
-  expect_identical(no_display(lda(cs$counts, 'sp', meta, cpus = 1)), no_display(ord))
+  expect_identical(no_mieco(lda(cs$counts, 'sp', meta, cpus = 1)), no_mieco(ord))
   expect_identical(lda(cs$counts, meta$sp, cpus = 1), ord)
   expect_identical(lda(as.data.frame(cs$counts), meta$sp, cpus = 1), ord)
-  expect_identical(no_display(count_ord(cs$counts, 'lda', 'sp', meta, cpus = 1)), no_display(ord))
-  expect_identical(no_display(count_ord(cs$counts, 'Linear Discriminant Analysis', 'sp', meta, cpus = 1)), no_display(ord))
+  expect_identical(no_mieco(count_ord(cs$counts, 'lda', 'sp', meta, cpus = 1)), no_mieco(ord))
+  expect_identical(no_mieco(count_ord(cs$counts, 'Linear Discriminant Analysis', 'sp', meta, cpus = 1)), no_mieco(ord))
   by_chr <- lda(cs$counts, as.character(cs$groups), cpus = 1)
   expect_equal(unclass(by_chr)[, ], unclass(ord)[, ])
   by_num <- lda(cs$counts, 'num', meta, cpus = 1)
@@ -162,7 +162,7 @@
 
   # Metadata rows are matched by name; unused levels are dropped.
   shuffled <- meta[rev(seq_len(nrow(meta))), , drop = FALSE]
-  expect_identical(no_display(lda(cs$counts, 'sp', shuffled, cpus = 1)), no_display(ord))
+  expect_identical(no_mieco(lda(cs$counts, 'sp', shuffled, cpus = 1)), no_mieco(ord))
   expect_identical(lda(cs$counts, factor(cs$groups, levels = c(lev, 'x')), cpus = 1), ord)
 
   # n_axes: fewer axes, the same values; more than there are, capped.
@@ -175,8 +175,8 @@
   # Priors: named in any order, or unnamed in level order.
   pri <- case('iris_prior')$prior
   op  <- lda(cs$counts, cs$groups, prior = pri, cpus = 1)
-  expect_identical(lda(cs$counts, cs$groups, prior = rev(pri), cpus = 1), op)
-  expect_identical(lda(cs$counts, cs$groups, prior = unname(pri), cpus = 1), op)
+  expect_identical(no_mieco(lda(cs$counts, cs$groups, prior = rev(pri), cpus = 1)), no_mieco(op))
+  expect_identical(no_mieco(lda(cs$counts, cs$groups, prior = unname(pri), cpus = 1)), no_mieco(op))
   expect_identical(attr(op, 'prior'), pri)
   expect_false(isTRUE(all.equal(unclass(op)[, ], unclass(ord)[, ])))
 

@@ -98,8 +98,8 @@
 #'
 #' @param seed  An integer seed for `replicates = 'random'`. Default: `0`.
 #'
-#' @return A data frame of class `c("mieco_first_differences",
-#'   "data.frame")`, one row per pair of samples, ordered by pair of states
+#' @return A data frame, a mieco result of kind `first_differences` (see
+#'   [mieco]), one row per pair of samples, ordered by pair of states
 #'   and then by subject (in the order of their factor levels, or sorted),
 #'   with columns:
 #'   \describe{
@@ -114,7 +114,8 @@
 #'   }
 #'   Pairs whose difference is `NA` are left out, as q2 does. With
 #'   `baseline`, attribute `baseline` holds it. `plot()` draws the
-#'   differences against the state.
+#'   differences against the state ([plot_box()]; see
+#'   [longitudinal_plots]).
 #'
 #' @details
 #' **Pairs of samples**: the states are the distinct values of `states`
@@ -185,6 +186,7 @@
 first_differences <- function (
     x, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
     margin = 1L, norm = 'none', pseudocount = NULL, seed = 0L ) {
+  mieco_begin('first_differences')
 
   validate_seed()
   replicates <- long_choice(replicates, 'replicates', c('error', 'drop', 'random'))
@@ -207,8 +209,7 @@ first_differences <- function (
   }
 
   if (!is.null(baseline)) attr(res, 'baseline') <- pr$baseline
-  class(res) <- c('mieco_first_differences', 'data.frame')
-  res
+  new_mieco(res, 'first_differences', base = 'data.frame', norm = if (inp$table) norm_arg_id(norm))
 }
 
 
@@ -238,13 +239,13 @@ first_differences <- function (
 #'        A missing value (`NA`) in a variable the call uses is an error, not
 #'        left out: see [mieco_missing].
 #'
-#' @return A data frame of class `c("mieco_first_distances",
-#'   "data.frame")`, one row per pair of samples, ordered by pair of states
+#' @return A data frame, a mieco result of kind `first_distances` (see
+#'   [mieco]), one row per pair of samples, ordered by pair of states
 #'   and then by subject, with columns `sample` (the later sample), `subject`,
 #'   `state_from`, `state` and `distance`. With `baseline`, attribute
-#'   `baseline` holds it. Its title (see [mieco_display]) is "First
-#'   Distances of" and the title of `dm`. `plot()` draws the distances
-#'   against the state.
+#'   `baseline` holds it. Its title (see [mieco]) is "First Distances of"
+#'   and the title of `dm`. `plot()` draws the distances against the state
+#'   ([plot_box()]; see [longitudinal_plots]).
 #'
 #' @details
 #' The pairs of samples are those of [first_differences()] (see its
@@ -281,6 +282,7 @@ first_differences <- function (
 first_distances <- function (
     dm, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
     seed = 0L ) {
+  mieco_begin('first_distances')
 
   validate_seed()
   replicates <- long_choice(replicates, 'replicates', c('error', 'drop', 'random'))
@@ -303,8 +305,8 @@ first_distances <- function (
   res$distance <- as.vector(dv$dm[pos])
 
   if (!is.null(baseline)) attr(res, 'baseline') <- pr$baseline
-  class(res) <- c('mieco_first_distances', 'data.frame')
-  set_display(res, title = title_of('First Distances', dv$title))
+  res <- new_mieco(res, 'first_distances', base = 'data.frame')
+  set_mieco(res, title = title_of('First Distances', dv$title))
 }
 
 
@@ -348,7 +350,7 @@ first_distances <- function (
 #'
 #' @param seed  An integer seed for the bootstrap resamples. Default: `0`.
 #'
-#' @return A list of class `mieco_volatility`:
+#' @return A list, a mieco result of kind `volatility` (see [mieco]):
 #'   \describe{
 #'     \item{`means`}{A data frame, one row per group and state (in the
 #'       groups' order, then by state): `group`, `state`, `mean` (of the
@@ -363,6 +365,8 @@ first_distances <- function (
 #'       and state; else `NULL`.}
 #'   }
 #'   Attributes `conf_level` and `n_bootstraps` describe the intervals.
+#'   `plot()` draws the control chart ([plot_volatility()]; see
+#'   [longitudinal_plots]).
 #'
 #' @details
 #' **The interval** is Vega's `ci0` and `ci1` aggregates, which q2's chart
@@ -415,6 +419,7 @@ first_distances <- function (
 volatility <- function (
     x, subjects, states, groups = NULL, data = NULL, conf_level = 0.95,
     n_bootstraps = 1000L, seed = 0L ) {
+  mieco_begin('volatility')
 
   validate_seed()
 
@@ -466,11 +471,11 @@ volatility <- function (
 
   res <- structure(
     list(means = means, global = global, trajectories = traj),
-    class = 'mieco_volatility',
+    class = 'mieco', .mieco = mieco_stamp('volatility'),
     conf_level  = conf_level,
     n_bootstraps = n_bootstraps )
 
-  set_display(
+  set_mieco(
     res, title = 'Volatility', ylab = inp$name, xlab = md$states_col,
     legend = if (!is.null(g)) g$col )
 }
@@ -523,11 +528,12 @@ volatility <- function (
 #'        `"average"`), or `"pcoa"`. The `order` attribute then gives each
 #'        subject's position before clustering.
 #'
-#' @return A `dist` object over the **subjects** (class
-#'   `c("mieco_dist", "dist")`), labelled by subject and in their order
-#'   (a factor's levels, or sorted), with `method` `"nmit"` and title "NMIT
+#' @return A `dist` object over the **subjects**, a mieco result of kind
+#'   `dist` (see [mieco]), labelled by subject and in their order (a
+#'   factor's levels, or sorted), with `method` `"nmit"` and title "NMIT
 #'   Distance". It can be given as `dm` to [permanova()], [pcoa()] or
-#'   [stats::hclust()].
+#'   [stats::hclust()], and `plot()` draws it as a heatmap (see
+#'   [dist_plots]).
 #'
 #' @details
 #' **Correlations** are computed as pandas' `DataFrame.corr()` (which q2
@@ -606,6 +612,7 @@ nmit <- function (
     counts, subjects, data = NULL, method = 'kendall',
     matrix_norm = 'frobenius', margin = 1L, norm = 'percent',
     pseudocount = NULL, clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('nmit')
 
   method      <- long_choice(method, 'method', c('kendall', 'pearson', 'spearman'))
   matrix_norm <- long_choice(matrix_norm, 'matrix_norm', c('frobenius', 'nuclear'))
@@ -663,8 +670,9 @@ nmit <- function (
 
   attributes(res) <- list(
     Size = S, Labels = lev, Diag = FALSE, Upper = FALSE,
-    class = c('mieco_dist', 'dist'), method = 'nmit' )
-  res <- set_display(res, title = 'NMIT Distance')
+    class = c('mieco', 'dist'), .mieco = mieco_stamp('dist', norm = norm_arg_id(norm)),
+    method = 'nmit' )
+  res <- set_mieco(res, title = 'NMIT Distance')
   dist_clust(res, clust, cpus)
 }
 
@@ -674,46 +682,45 @@ nmit <- function (
 # Plots
 #------------------------------------------------------------------------------
 
-#' Plot Longitudinal Results
+#' Plots of Longitudinal Results
 #'
-#' Charts of [first_differences()], [first_distances()] and
-#' [volatility()] results.
+#' `plot()` of a [first_differences()] or a [first_distances()] result
+#' draws [plot_box()], and of a [volatility()] result [plot_volatility()].
 #'
-#' `plot()` of a [first_differences()] or [first_distances()] result draws
-#' the values against the (later) state: a box of them at each state, and
-#' each subject's values joined by a faint line; a dashed line at 0 for
-#' differences.
+#' [plot_box()] draws the differences or distances against the (later)
+#' state: a box of them at each state, and each subject's values joined by
+#' a faint line; a dashed line at 0 for differences.
 #'
-#' `plot()` of a [volatility()] result draws q2-longitudinal's control
-#' chart: the state on the x axis; each group's means, joined by a line,
-#' with their confidence intervals as error bars, one colour per group; each
-#' subject's trajectory as a thin, faint line in its group's colour (the
-#' "spaghetti"); the global mean as a dashed line and the \eqn{\pm} 2 and 3
-#' SD control limits as dotted lines.
+#' [plot_volatility()] draws q2-longitudinal's control chart: the state on
+#' the x axis; each group's means, joined by a line, with their confidence
+#' intervals as error bars, one colour per group; each subject's trajectory
+#' as a thin, faint line in its group's colour (the "spaghetti"); the global
+#' mean as a dashed line and the \eqn{\pm} 2 and 3 SD control limits as
+#' dotted lines.
 #'
-#' @param x  A result of [first_differences()], [first_distances()] or
-#'        [volatility()].
+#' @section Arguments:
+#' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' @param feature  For a [first_differences()] result of a count table: the
-#'        feature to draw (a column name). Default: the first.
-#'
-#' @param spaghetti  Draw each subject's trajectory. Default: `TRUE`.
-#'
-#' @param limits  Draw the global mean and control limits. Default: `TRUE`.
-#'
-#' @param legend  Where to put the legend of groups (a keyword of
-#'        [graphics::legend()], such as `"topright"`), or `NULL` for none.
-#'        Only drawn for two or more groups.
-#'
-#' @param col  The groups' colours. Default: [grDevices::hcl.colors()]'s
-#'        "Dark 3" palette.
-#'
-#' @param ...  Passed to [graphics::plot.default()], such as `main`, `xlab`,
-#'        `ylab` or `ylim`.
+#' * `feature`: for a [first_differences()] result of a count table, the
+#'   feature to draw (a column name). Default: the first.
+#' * `spaghetti`: for volatility, draw each subject's trajectory. Default:
+#'   `TRUE`.
+#' * `limits`: for volatility, draw the global mean and control limits.
+#'   Default: `TRUE`.
+#' * `legend`: for volatility, where to put the legend of groups (a keyword
+#'   of [graphics::legend()], such as `"topright"`), or `NULL` for none.
+#'   Only drawn for two or more groups.
+#' * `col`: for volatility, the groups' colours. Default:
+#'   [grDevices::hcl.colors()]'s "Dark 3" palette.
+#' * `...`: passed to [graphics::plot.default()], such as `main`, `xlab`,
+#'   `ylab` or `ylim`.
 #'
 #' @return `x`, invisibly.
 #'
-#' @name plot_longitudinal
+#' @seealso [first_differences()], [first_distances()], [volatility()],
+#'   [feature_volatility_plots], [mieco_plots]
+#'
+#' @name longitudinal_plots
 #' @examples
 #'     meta <- data.frame(
 #'       subject = rep(c('a', 'b', 'c', 'd'), each = 3),
@@ -722,13 +729,12 @@ nmit <- function (
 #'       shannon = c(2.1, 2.4, 2.2, 1.8, 2.0, 2.3, 2.5, 2.2, 2.6, 1.9, 2.1, 2.0) )
 #'
 #'     plot(volatility('shannon', 'subject', 'day', 'diet', data = meta))
-#'     plot(first_differences('shannon', 'subject', 'day', meta))
+#'     plot_box(first_differences('shannon', 'subject', 'day', meta))
 NULL
 
 
-#' @rdname plot_longitudinal
-#' @export
-plot.mieco_first_differences <- function (x, feature = NULL, ...) {
+# Draws a first_differences() result (see ?longitudinal_plots).
+plot_mieco_first_differences <- function (x, feature = NULL, ...) {
 
   keys <- c('sample', 'subject', 'state_from', 'state')
   vcol <- setdiff(names(x), keys)
@@ -754,9 +760,8 @@ plot.mieco_first_differences <- function (x, feature = NULL, ...) {
 }
 
 
-#' @rdname plot_longitudinal
-#' @export
-plot.mieco_first_distances <- function (x, ...) {
+# Draws a first_distances() result (see ?longitudinal_plots).
+plot_mieco_first_distances <- function (x, ...) {
   b <- attr(x, 'baseline', exact = TRUE)
   long_plot_pairs(
     x, x$distance, zero = FALSE,
@@ -806,9 +811,8 @@ long_plot_pairs <- function (x, v, zero, main, note, ylab, ...) {
 }
 
 
-#' @rdname plot_longitudinal
-#' @export
-plot.mieco_volatility <- function (
+# Draws a volatility() result (see ?longitudinal_plots): its control chart.
+plot_mieco_volatility <- function (
     x, spaghetti = TRUE, limits = TRUE, legend = 'topright', col = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
@@ -825,8 +829,8 @@ plot.mieco_volatility <- function (
   if (!all(is.finite(yl))) yl <- c(-1, 1)
   xs <- c(m$state, if (!is.null(tr)) tr$state)
 
-  xlab <- get_display(x, 'xlab')
-  ylab <- get_display(x, 'ylab')
+  xlab <- get_mieco(x, 'xlab')
+  ylab <- get_mieco(x, 'ylab')
 
   args <- list(...)
   plot_do(
@@ -869,14 +873,13 @@ plot.mieco_volatility <- function (
   }
 
   if (k > 1)
-    plot_legend(pos, lev, pal, 19, get_display(x, 'legend'), lty = 1)
+    plot_legend(pos, lev, pal, 19, get_mieco(x, 'legend'), lty = 1)
 
   invisible(x)
 }
 
 
-#' @export
-print.mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
+print_mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   gl <- x$global
   cat(plot_title(x, 'Volatility'), '\n', sep = '')
   cat(sprintf(
@@ -901,6 +904,19 @@ print.mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...)
 #------------------------------------------------------------------------------
 # Helpers
 #------------------------------------------------------------------------------
+
+# The normalize() id of a function's `norm` argument, for the `norm` of
+# its result (see ?mieco): NULL for 'none'. `norm` is the name given (or a
+# prefix of it, any case), or the code validate_norm() makes of it.
+norm_arg_id <- function (norm) {
+  if (is.numeric(norm) && length(norm) == 1 && !is.na(norm))
+    norm <- NORM_NAMES[[norm + 1L]]
+  if (!is.character(norm) || length(norm) != 1 || is.na(norm)) return (NULL)
+  id <- NORM_NAMES[pmatch(tolower(norm), NORM_NAMES)]
+  if (is.na(id)) id <- tolower(norm)
+  if (!identical(id, 'none')) id
+}
+
 
 # `v` (a string) matched to `choices`: exactly, or by a unique prefix,
 # ignoring case.

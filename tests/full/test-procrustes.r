@@ -78,12 +78,15 @@
   Y   <- cf$Y
   res <- procrustes(Y, X, cpus = 1)
 
-  expect_inherits(res, 'mieco_ord')
+  expect_true(is_mieco(res, 'ord'))
+  expect_identical(class(res), c('mieco', 'matrix', 'array'))
+  expect_identical(attr(res, '.mieco')[c('fn', 'kind', 'title', 'plots')], list(
+    fn = 'procrustes', kind = 'ord', title = 'Procrustes Rotation', plots = 'scatter'))
   expect_identical(dim(res), c(n, 2L))
   expect_identical(rownames(res), rownames(X))
   expect_identical(colnames(res), c('Dim1', 'Dim2'))
   expect_identical(attr(res, 'method'), 'procrustes')
-  expect_identical(names(attributes(no_display(res))), c(
+  expect_identical(names(attributes(no_mieco(res))), c(
     'dim', 'dimnames', 'method', 'eig', 'prop', 'ss', 'rotation', 'translation',
     'dilation', 'residuals', 'symmetric', 'target', 'class' ))
   expect_identical(attr(res, 'eig'), c(NA_real_, NA_real_))
@@ -154,12 +157,12 @@
 
   d1 <- dist(X)
   d2 <- dist(cf$N)
-  expect_equal(no_display(procrustes(d1, d1)), no_display(procrustes(pcoa(d1), pcoa(d1))))
-  expect_equal(no_display(procrustes(d1, d2, n_axes = 2)), no_display(procrustes(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2))))
-  expect_equal(no_display(procrustes(d1, X)), no_display(procrustes(pcoa(d1), X)))
+  expect_equal(no_mieco(procrustes(d1, d1)), no_mieco(procrustes(pcoa(d1), pcoa(d1))))
+  expect_equal(no_mieco(procrustes(d1, d2, n_axes = 2)), no_mieco(procrustes(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2))))
+  expect_equal(no_mieco(procrustes(d1, X)), no_mieco(procrustes(pcoa(d1), X)))
   expect_equal(
-    no_display(procrustes_test(d1, d2, n_axes = 2, permutations = 19)),
-    no_display(procrustes_test(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2), permutations = 19)) )
+    no_mieco(procrustes_test(d1, d2, n_axes = 2, permutations = 19)),
+    no_mieco(procrustes_test(pcoa(d1, n_axes = 2), pcoa(d2, n_axes = 2), permutations = 19)) )
 
 
 
@@ -167,7 +170,21 @@
 
   pt <- procrustes_test(Y, X, permutations = 99, cpus = 1)
 
-  expect_identical(class(pt), c('mieco_procrustes_test', 'mieco_test'))
+  expect_identical(class(pt), 'mieco')
+  expect_identical(attr(pt, '.mieco')$kind, c('procrustes_test', 'test'))
+  expect_identical(attr(pt, '.mieco')$plots, c('scatter', 'null'))
+  expect_identical(attr(procrustes_test(Y, X, permutations = 0, cpus = 1), '.mieco')$plots, 'scatter')
+  grDevices::pdf(NULL)
+  expect_identical(plot_scatter(pt), pt)
+  expect_identical(plot_null(pt), pt)
+  expect_identical(plot_scatter(res), res)
+  expect_message(plot(pt), 'plot_scatter')
+  expect_error(plot_bar(pt), 'cannot draw')
+  grDevices::dev.off()
+  expect_true(is_mieco(pt$procrustes, 'ord'))
+  expect_identical(attr(pt$procrustes, '.mieco')$fn, 'procrustes_test')
+  expect_identical(rownames(pt$procrustes), rownames(X))
+  expect_identical(names(attr(pt$procrustes, 'residuals')), rownames(X))
   expect_identical(names(pt), c(
     'statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'ss', 'n', 'n_axes', 'procrustes', 'permutation' ))
   expect_identical(names(pt$statistic), 'r')
@@ -177,7 +194,7 @@
   expect_identical(pt$permutation, 'free')
   expect_identical(length(attr(pt, 'r_perm')), 99L)
   expect_equal(pt$statistic[['r']], sqrt(1 - pt$ss))
-  expect_identical(no_display(pt$procrustes), no_display(procrustes(Y, X, symmetric = TRUE)))
+  expect_identical(no_mieco(pt$procrustes), no_mieco(procrustes(Y, X, symmetric = TRUE)))
   expect_equal(pt$z, (pt$statistic[['r']] - mean(attr(pt, 'r_perm'))) / sd(attr(pt, 'r_perm')))
   expect_identical(pt$p_value, 0.01)
   expect_stdout(print(pt), 'PROTEST')

@@ -70,11 +70,11 @@
   # Group weights by name.
   expect_identical(mrpp(d, meta$uneven, weights = 'n-1', permutations = 9, cpus = 1)$weights, 'n-1')
   expect_identical(
-    mrpp(d, meta$uneven, weights = 'n(n-1)', permutations = 9, cpus = 1),
-    mrpp(d, meta$uneven, weights = 3, permutations = 9, cpus = 1) )
+    no_mieco(mrpp(d, meta$uneven, weights = 'n(n-1)', permutations = 9, cpus = 1)),
+    no_mieco(mrpp(d, meta$uneven, weights = 3, permutations = 9, cpus = 1)) )
   expect_identical(
-    mrpp(d, meta$uneven, weights = 'n(n-1)/2', permutations = 9, cpus = 1),
-    mrpp(d, meta$uneven, weights = 3, permutations = 9, cpus = 1) )
+    no_mieco(mrpp(d, meta$uneven, weights = 'n(n-1)/2', permutations = 9, cpus = 1)),
+    no_mieco(mrpp(d, meta$uneven, weights = 3, permutations = 9, cpus = 1)) )
   expect_error(mrpp(d, meta$trt, weights = 'n^2'), 'weights')
   expect_error(mrpp(d, meta$trt, weights = 4), 'weights')
 
@@ -84,15 +84,15 @@
 
   res <- mrpp(d, 'trt', meta, permutations = 99, cpus = 1)
 
-  expect_inherits(res, 'mieco_mrpp')
-  expect_inherits(res, 'mieco_test')
+  expect_true(is_mieco(res, 'mrpp'))
+  expect_true(is_mieco(res, 'test'))
   expect_identical(
     names(res),
     c('statistic', 'p_value', 'z', 'n_perm', 'n_samples', 'expected_delta', 'A',
       'class_delta', 'class_n', 'weights', 'pairwise', 'p_adjust', 'permutation') )
-  expect_identical(class(res), c('mieco_mrpp', 'mieco_test'))
+  expect_identical(class(res), 'mieco'); expect_identical(attr(res, '.mieco')$kind, c('mrpp', 'test'))
   expect_identical(names(res$statistic), 'delta')
-  expect_identical(attr(res, 'display')$title, 'Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity')
+  expect_identical(attr(res, '.mieco')$title, 'Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity')
 
   # One row of the shared core fields.
   df <- as.data.frame(res)
@@ -175,7 +175,7 @@
 
   # Permutations stay within strata.
   res <- mrpp(d, meta$trt, permutations = 19, strata = meta$block, seed = 1, cpus = 1)
-  expect_identical(res, mrpp(d, 'trt', meta, permutations = 19, strata = 'block', seed = 1, cpus = 1))
+  expect_identical(no_mieco(res), no_mieco(mrpp(d, 'trt', meta, permutations = 19, strata = 'block', seed = 1, cpus = 1)))
 
   expect_error(mrpp(d, 'trt', meta, permutations = ex$perms, strata = 'block'), 'not both')
   expect_error(mrpp(d, 'trt', meta, strata = 1:3), 'strata')
@@ -198,15 +198,15 @@
   expect_identical(mrpp(d, 'trt', unnamed, permutations = 19, cpus = 1), ref)
 
   # A vector, unnamed or named (in any order), factor or character.
-  expect_identical(mrpp(d, meta$trt, permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(mrpp(d, meta$trt, permutations = 19, cpus = 1)), no_mieco(ref))
   named <- setNames(meta$trt, rownames(meta))
-  expect_identical(mrpp(d, rev(named), permutations = 19, cpus = 1), ref)
+  expect_identical(no_mieco(mrpp(d, rev(named), permutations = 19, cpus = 1)), no_mieco(ref))
   chr <- mrpp(d, as.character(meta$trt), permutations = 19, cpus = 1)
   expect_identical(chr$statistic[['delta']], ref$statistic[['delta']])  # Levels sort differently.
   expect_identical(sort(chr$class_delta), sort(ref$class_delta))
 
   # A symmetric matrix works like a dist.
-  expect_identical(no_display(mrpp(as.matrix(d), 'trt', meta, permutations = 19, cpus = 1)), no_display(ref))
+  expect_identical(no_mieco(mrpp(as.matrix(d), 'trt', meta, permutations = 19, cpus = 1)), no_mieco(ref))
 
   # Rows for other samples are ignored, even with NAs, and so are their
   # factor levels.
@@ -220,7 +220,7 @@
 
   expect_error(mrpp(d, 'trt', meta[-1, ]), "1 sample in `dm` has no row in `data`: 'S01'")
   expect_error(mrpp(d, 'nothere', meta), "'nothere' is not one")
-  expect_identical(mrpp(d, meta$trt, meta, permutations = 19, cpus = 1), mrpp(d, meta$trt, permutations = 19, cpus = 1))
+  expect_identical(no_mieco(mrpp(d, meta$trt, meta, permutations = 19, cpus = 1)), no_mieco(mrpp(d, meta$trt, permutations = 19, cpus = 1)))
   expect_error(mrpp(d, meta$trt[-1], meta), 'one value per row')
   expect_error(mrpp(d, 'trt'), '`data` is not given')
   expect_error(mrpp(d, meta$trt[-1]), 'has 29 values')
@@ -268,5 +268,28 @@
   expect_identical(res$statistic[['delta']], 1)
   expect_warning(res <- mrpp(d2, c('a', 'b'), permutations = 3, cpus = 1), 'No group')
   expect_true(is.na(res$statistic[['delta']]))
+
+
+  # The result as mieco records it, and its plots. ====
+
+  r9  <- mrpp(d, 'trt', meta, permutations = 9, cpus = 1)
+  inf <- attr(r9, '.mieco')
+  expect_identical(inf$fn, 'mrpp')
+  expect_identical(inf$kind, c('mrpp', 'test'))
+  expect_identical(inf$plots, c('bar', 'null'))
+  expect_identical(inf$history[[length(inf$history)]]$args, list(groups = 'trt', permutations = 9))
+  r0 <- mrpp(d, 'trt', meta, permutations = 0, cpus = 1)
+  expect_identical(attr(r0, '.mieco')$plots, 'bar')
+  grDevices::pdf(NULL)
+  expect_message(plot(r9), 'plot_bar')
+  expect_identical(suppressMessages(plot(r9)), r9)
+  expect_identical(plot(r9, type = 'null'), r9)
+  expect_identical(plot_bar(r9), r9)
+  expect_identical(plot_null(r9), r9)
+  expect_identical(plot(r0), r0)
+  expect_error(plot_null(r0), 'cannot draw')
+  expect_identical(plot(r9, type = 'bar'), r9)
+  expect_error(plot_groups(r9), 'cannot draw')
+  grDevices::dev.off()
 
 #})

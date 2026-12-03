@@ -74,11 +74,11 @@ Visualizations:
 |:-----|:----------|:-----|
 | [biplot_scaling.md](biplot_scaling.md) | `plot(ord, scaling = )` for `pca()` / `rpca()` results, with links | formula |
 | [log_ratio_plots.md](log_ratio_plots.md) | rank plots of DA effects and loadings (`plot(type = 'rank')`); `plot()` of `log_ratio()` / `balance()` results; `log_ratio_features()` | port (Qurro, BSD) |
-| [ternary_plot.md](ternary_plot.md) | `ternary_plot()` | clean room |
+| [plot_ternary.md](plot_ternary.md) | `plot_ternary()` | clean room |
 | [coda_diagnostic_plots.md](coda_diagnostic_plots.md) | `variation_array()`, `zero_pattern()` | clean room |
-| [composition_barplot.md](composition_barplot.md) | `composition_plot()` | port (microshades idea, MIT) |
+| [composition_barplot.md](composition_barplot.md) | `plot_composition()` | port (microshades idea, MIT) |
 | [coda_dendrogram.md](coda_dendrogram.md) | `coda_dendrogram()` | clean room |
-| [tree_plot.md](tree_plot.md) | `tree_plot()` | first principles |
+| [plot_tree.md](plot_tree.md) | `plot_tree()` | first principles |
 
 The coda4microbiome-style signature plot is part of
 [coda_lasso.md](coda_lasso.md) (its `plot()` method).
@@ -145,8 +145,8 @@ The coda4microbiome-style signature plot is part of
     they differ from the other;
   - association networks are `assoc_network*()`, not `network()`, which
     would mask the network package's function;
-  - plotting-only functions are `<thing>_plot()` (`ternary_plot()`,
-    `tree_plot()`), or a noun with a `plot()` method when the object is
+  - plotting-only functions are `<thing>_plot()` (`plot_ternary()`,
+    `plot_tree()`), or a noun with a `plot()` method when the object is
     worth keeping (`variation_array()`, `zero_pattern()`).
 - **Zero replacements keep zCompositions' method codes** (`gbm`, `sq`,
   `bl`, `czm`) because that's what users will have typed in `cmultRepl()`,
@@ -319,8 +319,8 @@ Nothing needs splitting.
   - *Associations and networks* (planned): `sparcc`, `spiec_easi_*`,
     `secom_*`, `assoc_network*`;
   - *Community types* (planned): `enterotype`, `valencia`, `dmm`;
-  - *Plots* (planned): `ternary_plot`, `variation_array`, `zero_pattern`,
-    `composition_plot`, `coda_dendrogram`, `tree_plot`.
+  - *Plots* (planned): `plot_ternary`, `variation_array`, `zero_pattern`,
+    `plot_composition`, `coda_dendrogram`, `plot_tree`.
   `philr_distance` goes under Beta Diversity → Phylogenetic metrics; the
   `rpca_*` and `ctf` under Ordination; `beta_div_rarefied` and
   `alpha_div_rarefied` beside `rarefy`; `da_test` and the `da_*` helpers

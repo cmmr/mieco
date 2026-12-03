@@ -98,6 +98,10 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #'   and (through the tree) `sbp`. Its contrast matrix `V` is not kept: it
 #'   has \eqn{D (D - 1)} entries.
 #'
+#'   Its class is `c("mieco", "matrix", "array")` (it prints as a plain
+#'   matrix), and `attr(x, ".mieco")$norm` records `"philr"` after what
+#'   `counts` recorded: see [mieco_norm].
+#'
 #' @details
 #' For a sample \eqn{x} (with the pseudocount added) and part weights
 #' \eqn{p}, write \eqn{y_j = x_j / p_j}. At an internal node with clades
@@ -173,7 +177,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #' learning applications. *Microbiome*, 12, 45.
 #' \doi{10.1186/s40168-023-01747-z}
 #'
-#' @seealso [philr_distance()], [ilr()], [aitchison()], [tree_plot()] (the
+#' @seealso [philr_distance()], [ilr()], [aitchison()], [plot_tree()] (the
 #'   balances on the tree)
 #'
 #' @export
@@ -196,8 +200,9 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 philr <- function (
     counts, tree = NULL, margin = 1L, pseudocount = NULL,
     part_weights = 'uniform', ilr_weights = 'uniform', cpus = n_cpus() ) {
+  mieco_begin('philr')
 
-  philr_run(part_weights, ilr_weights)
+  mieco_table(philr_run(part_weights, ilr_weights), 'philr')
 }
 
 
@@ -225,8 +230,10 @@ philr <- function (
 #'        uses half the smallest non-zero value, with a warning. See
 #'        **Pseudocount**.
 #'
-#' @return A distance matrix: a `dist` object of class `c("mieco_dist",
-#'   "dist")`, as every metric function returns (see [beta_div()]).
+#' @return A distance matrix: a mieco result of kind `dist`, of class
+#'   `c("mieco", "dist")`, as every metric function returns (see
+#'   [beta_div()] and [dist_plots]). Its `attr(d, ".mieco")$norm` records
+#'   `"philr"` after what `counts` recorded: see [mieco_norm].
 #'
 #' @family Phylogenetic metrics
 #' @seealso [philr()], `beta_div()`, [aitchison()], [weighted_unifrac()]
@@ -271,6 +278,7 @@ philr <- function (
 philr_distance <- function (
     counts, tree = NULL, margin = 1L, pseudocount = NULL,
     pairs = NULL, clust = NULL, cpus = n_cpus() ) {
+  mieco_begin('philr_distance')
 
   x <- philr_run('enorm.x.gm.counts', 'blw.sqrt')
 
@@ -280,7 +288,8 @@ philr_distance <- function (
   validate_clust()
 
   d <- .Call(C_beta_div, BDIV_EUCLIDEAN, counts, margin, NORM_NONE, pairs, cpus, 0, NULL)
-  dist_result(d, 'philr_distance')
+  # The distances are of PhILR coordinates: recorded as a 'philr' step.
+  dist_result(d, 'philr_distance', norm = 'philr')
 }
 
 
@@ -294,7 +303,7 @@ philr_run <- function (part_weights, ilr_weights, env = parent.frame()) {
   iw <- philr_weight_arg(ilr_weights,  PHILR_ILR_WEIGHTS,  'ilr_weights')
 
   info   <- log_ratio_input(
-    'the PhILR transform', env = env,
+    'the PhILR transform', env = env, gate = 'philr',
     check = function (features) philr_tree(env$tree, features) )
   counts <- env$counts
   margin <- env$margin

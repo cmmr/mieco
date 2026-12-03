@@ -111,7 +111,7 @@
     r <- fns[[id]](m)
     expect_true(is.matrix(r) && is.double(r), info = id)
     expect_identical(dimnames(r), dimnames(m), info = id)
-    expect_identical(names(attributes(r)), c('dim', 'dimnames', 'method', 'n_adjusted', 'n_replaced'), info = id)
+    expect_identical(names(attributes(r)), c('dim', 'dimnames', 'method', 'n_adjusted', 'n_replaced', 'class', '.mieco'), info = id)
     expect_identical(attr(r, 'method'), id, info = id)
     expect_identical(attr(r, 'n_replaced'), as.double(sum(m == 0)), info = id)
     expect_true(attr(r, 'n_adjusted') >= 0 && attr(r, 'n_adjusted') <= sum(m == 0), info = id)

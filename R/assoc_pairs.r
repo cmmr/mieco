@@ -33,8 +33,8 @@
 #'        pairs of `x`, not just those kept. Used only when `x` has
 #'        p-values.
 #'
-#' @return A data frame of class `c("mieco_assoc_pairs", "data.frame")`,
-#'   one row per pair kept, ordered from the largest \eqn{|r|} to the
+#' @return A data frame, a mieco result of kind `assoc_pairs` (see
+#'   [mieco]; it has no plot), one row per pair kept, ordered from the largest \eqn{|r|} to the
 #'   smallest, with columns:
 #'
 #'   * `from`, `to`: the two features' names (their positions, as text,
@@ -100,6 +100,7 @@
 #'     assoc_pairs(cor(log(counts + 1)), threshold = 0.5)
 #'
 assoc_pairs <- function (x, threshold = NULL, alpha = NULL, p_adjust = 'BH') {
+  mieco_begin('assoc_pairs')
 
   #--------------------------------------------------------
   # Arguments.
@@ -130,7 +131,7 @@ assoc_pairs <- function (x, threshold = NULL, alpha = NULL, p_adjust = 'BH') {
   res <- sel$pairs
   res$pos_from <- res$pos_to <- NULL
 
-  class(res) <- c('mieco_assoc_pairs', 'data.frame')
+  res <- new_mieco(res, 'assoc_pairs', base = 'data.frame')
   if (!is.null(a$method))   attr(res, 'method')    <- a$method
   attr(res, 'threshold') <- threshold
   if (cut$strict)           attr(res, 'strict')    <- TRUE

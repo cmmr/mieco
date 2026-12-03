@@ -55,8 +55,9 @@
 #' @param max_iters  The most iterations of the shrinkage (MMUPHin's
 #'        `maxit`); more is an error. Default `1000`.
 #'
-#' @return The corrected table: a dense numeric `matrix` of class
-#'   `mieco_batch` in the orientation of `counts`, with its names. Each
+#' @return The corrected table: a dense numeric `matrix`, a mieco result
+#'   of kind `batch` (class `c("mieco", "matrix", "array")`; see [mieco]),
+#'   in the orientation of `counts`, with its names. Each
 #'   sample keeps its total, zeros stay zero, and a table of whole numbers
 #'   (that is not all \eqn{\le 1}) gives whole numbers (rounded) back.
 #'   Attributes:
@@ -77,10 +78,11 @@
 #'     \item{`overall_means`}{Each feature's mean relative abundance over all
 #'       samples, before.}
 #'   }
-#'   The class keeps [print()][print_mieco] and
-#'   [plot()][plot.mieco_batch] short; the result is otherwise an
-#'   ordinary matrix, accepted by every function that takes `counts`, and
-#'   `x[i, j]` or `unclass(x)` drop the class and attributes. A sparse
+#'   The class keeps [print()][print_mieco] short, and gives it its
+#'   plots ([batch_plots]); the result is otherwise an ordinary matrix,
+#'   accepted by every function that takes `counts`, and `x[i, j]` drops
+#'   the class and attributes. Its `.mieco` attribute records `"batch"`
+#'   after what `counts` recorded (see [mieco_norm]). A sparse
 #'   input gives a dense result; `Matrix::Matrix(x, sparse = TRUE)` makes it
 #'   sparse again.
 #'
@@ -181,7 +183,7 @@
 #' data. *Briefings in Bioinformatics*, 21, 1954–1970.
 #' \doi{10.1093/bib/bbz105}
 #'
-#' @seealso [combat()]; [plot.mieco_batch()]; [permanova()] and
+#' @seealso [combat()]; [batch_plots]; [permanova()] and
 #'   [pcoa()] to check a correction.
 #'
 #' @export
@@ -210,6 +212,7 @@ mmuphin <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L,
     zero_inflation = TRUE, pseudocount = NULL, tol = 1e-4, max_iters = 1000L,
     cpus = n_cpus() ) {
+  mieco_begin('mmuphin')
 
   if (missing(batch)) batch <- NULL
   info <- batch_input()

@@ -201,10 +201,12 @@
     scatter    = function () plot(alpha_cor(adv, 'age', md, cpus = 1L)),
     strip      = function () plot(lda(counts[1:12, 1:3], site[1:12])),
     ord        = function () plot(ord, 'site', md),
+    ord_fn     = function () plot_scatter(ord, 'site', md),
+    forest_fn  = function () plot_forest(kw),
     dist       = function () plot(bray(counts, cpus = 1L), 'site', md),
-    comp       = function () composition_plot(counts, md$site, cpus = 1L),
-    abund      = function () abundance_plot(counts, md$site, cpus = 1L),
-    rf         = function () plot(random_forest(counts, site, n_trees = 20L, seed = 1L, cpus = 1L), type = 'confusion') )
+    comp       = function () plot_composition(counts, md$site, cpus = 1L),
+    abund      = function () plot_abundance(counts, md$site, cpus = 1L),
+    rf         = function () plot(random_forest(counts, site, n_trees = 20L, seed = 1L, cpus = 1L), type = 'heatmap') )
 
   # (The heatmaps' fixed parts don't fit panels of 2 x 1.5 inches.)
   heat <- c('dist', 'comp', 'abund')

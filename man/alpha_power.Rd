@@ -76,7 +76,8 @@ size. Default: \code{1000}.}
 number. Default: all available CPU cores (\code{\link[=n_cpus]{n_cpus()}}).}
 }
 \value{
-A data frame of class \code{c("mieco_power", "data.frame")}, with
+A data frame, a mieco result (see \link{mieco}) of kind \code{power}
+(its plot: \link{power_plots}), with
 one row per study size (and metric, when \code{x} has several: a leading
 \code{metric} column): \code{size} (or one \verb{n_<group>} column per group, for
 unequal sizes), \code{n_total}, \code{power}, and Wilson's interval \code{lower},
@@ -188,5 +189,5 @@ microbiome studies using large microbiome databases. \emph{Genes}, 14, 1239.
 \doi{10.3390/genes14061239}
 }
 \seealso{
-\code{\link[=alpha_test]{alpha_test()}}, \code{\link[=permanova_power]{permanova_power()}}, \code{\link[=plot.mieco_power]{plot.mieco_power()}}
+\code{\link[=alpha_test]{alpha_test()}}, \code{\link[=permanova_power]{permanova_power()}}, \link{power_plots}
 }

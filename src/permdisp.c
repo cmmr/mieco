@@ -634,7 +634,7 @@ SEXP C_permdisp_perm(
 
 //======================================================
 // The spatial median of one group's points, for the
-// spiders of plot.mieco_ord() and ternary_plot().
+// spiders of plot_scatter() and plot_ternary().
 //
 // Y:  an m x r matrix (double, column-major), r >= 2.
 // wt: NULL, or the m points' weights (double, > 0).

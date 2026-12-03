@@ -100,6 +100,10 @@ child in \code{tree$edge} is the numerator ("+") clade.
 These are what philr's \code{return.all = TRUE} gives as \code{p}, \code{ilr.weights}
 and (through the tree) \code{sbp}. Its contrast matrix \code{V} is not kept: it
 has \eqn{D (D - 1)} entries.
+
+Its class is \code{c("mieco", "matrix", "array")} (it prints as a plain
+matrix), and \code{attr(x, ".mieco")$norm} records \code{"philr"} after what
+\code{counts} recorded: see \link{mieco_norm}.
 }
 \description{
 Silverman et al.'s PhILR coordinates: an isometric log-ratio transform
@@ -241,6 +245,6 @@ learning applications. \emph{Microbiome}, 12, 45.
 \doi{10.1186/s40168-023-01747-z}
 }
 \seealso{
-\code{\link[=philr_distance]{philr_distance()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=aitchison]{aitchison()}}, \code{\link[=tree_plot]{tree_plot()}} (the
+\code{\link[=philr_distance]{philr_distance()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=aitchison]{aitchison()}}, \code{\link[=plot_tree]{plot_tree()}} (the
 balances on the tree)
 }

@@ -64,7 +64,7 @@
     k   <- length(cs$sets)
 
     vp <- fit_case(cs)
-    expect_inherits(vp, c('mieco_varpart', 'data.frame'), info = lbl)
+    expect_inherits(vp, 'data.frame', info = lbl); expect_true(is_mieco(vp, 'varpart'), info = lbl)
 
     # The Venn fractions, in vegan's order.
     expect_equal(vp$adj_r_squared, unname(exp$indfract), tolerance = 1e-10, info = lbl)
@@ -328,5 +328,23 @@
   v5 <- varpart(vare[1:5, ], ~ N + P + K, ~ Ca, data = chem[1:5, ], permutations = 0)
   expect_true(is.na(v5$adj_r_squared[[1]]))
   expect_true(any(grepl('NA', utils::capture.output(print(v5)))))
+
+
+  # The result as mieco records it, with its `norm`. ====
+
+  vh  <- varpart(vare, ~ N + P, ~ K + Ca, data = chem, norm = 'hellinger')
+  inf <- attr(vh, '.mieco')
+  expect_identical(class(vh), c('mieco', 'data.frame'))
+  expect_identical(inf$fn, 'varpart')
+  expect_identical(inf$kind, 'varpart')
+  expect_identical(inf$plots, 'venn')
+  expect_identical(inf$norm, 'hellinger')
+  vd <- varpart(bray(vare), ~ N + P, ~ K + Ca, data = chem)
+  expect_null(attr(vd, '.mieco')$norm)
+  expect_identical(vapply(attr(vd, '.mieco')$history, `[[`, '', 'fn'), c('bray', 'varpart'))
+  grDevices::pdf(NULL)
+  expect_identical(plot(vh), vh)
+  expect_identical(plot_venn(vh, digits = 3), vh)
+  grDevices::dev.off()
 
 #})

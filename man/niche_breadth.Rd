@@ -121,8 +121,9 @@ default, as EcoNiche's \code{levins_calc_group()}) or average the
 breadths of the features present (\code{FALSE}).}
 }
 \value{
-\code{niche_breadth()}: a data frame of class
-\code{c("mieco_niche_breadth", "data.frame")}, one row per feature, with
+\code{niche_breadth()}: a data frame, a mieco result (see \link{mieco}) of kinds
+\code{c("niche_breadth", "features")} that \code{\link[=plot_breadth]{plot_breadth()}} draws (see
+\link{niche_breadth_plots}), one row per feature, with
 columns \code{feature}, \code{total} (the sum of its state values: its normalized
 values, averaged within groups), \code{occurrence} (the number of states it
 is present in) and one column per \code{index}. A feature absent from every
@@ -131,9 +132,9 @@ state has \code{NA} indices. Attributes: \code{method} (\code{"niche_breadth"}),
 (the \eqn{q_j} used, named by state) when \code{index} includes \code{"hurlbert"}
 or \code{"feinsinger"}.
 
-\code{niche_breadth_test()}: a data frame of class
-\code{c("mieco_niche_breadth_test", "data.frame")}, one row per feature,
-with columns:
+\code{niche_breadth_test()}: a data frame, a mieco result of kinds
+\code{c("niche_breadth_test", "features")} that \code{\link[=plot_occurrence]{plot_occurrence()}} and
+\code{\link[=plot_breadth]{plot_breadth()}} draw, one row per feature, with columns:
 \describe{
 \item{\code{feature}, \code{total}, \code{occurrence}}{As in \code{niche_breadth()}.}
 \item{\code{obs}}{The feature's \code{index}.}
@@ -352,6 +353,6 @@ Salazar, G. (2015). EcolUtils: utilities for community ecology
 analysis. R package, \url{https://github.com/GuillemSalazar/EcolUtils}.
 }
 \seealso{
-\code{\link[=plot.mieco_niche_breadth]{plot.mieco_niche_breadth()}}, \code{\link[=neutral_model]{neutral_model()}},
+\link{niche_breadth_plots}, \code{\link[=neutral_model]{neutral_model()}},
 \code{\link[=assembly_processes]{assembly_processes()}}
 }

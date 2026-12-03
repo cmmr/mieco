@@ -173,7 +173,12 @@
 
   et <- enterotype(counts, n_types = 2:5, cpus = 1L)
 
-  expect_inherits(et, c('mieco_enterotype', 'mieco_types', 'data.frame'))
+  expect_identical(class(et), c('mieco', 'data.frame'))
+  expect_identical(attr(et, '.mieco')$kind, c('enterotype', 'types'))
+  expect_identical(attr(et, '.mieco')$fn, 'enterotype')
+  expect_identical(attr(et, '.mieco')$plots, c('bar', 'curve'))
+  # History: jensen()'s step (made from the counts), then enterotype()'s.
+  expect_identical(attr(et, '.mieco')$history[[length(attr(et, '.mieco')$history)]]$args, list(n_types = 2:5))
   expect_identical(names(et), c('sample', 'type', 'silhouette'))
   expect_identical(et$sample, rownames(counts))
   expect_identical(rownames(et), rownames(counts))
@@ -182,7 +187,7 @@
   expect_true(same_partition(et$type, grp))
   expect_identical(attr(et, 'method'), 'enterotype')
   expect_identical(attr(et, 'ch'), 'medoids')
-  expect_identical(attr(et, 'display')$title, 'Enterotypes of Jensen-Shannon Distance')
+  expect_identical(attr(et, '.mieco')$title, 'Enterotypes of Jensen-Shannon Distance')
   expect_identical(plot_title(et), 'Enterotypes of Jensen-Shannon Distance')
   expect_identical(names(attr(et, 'objective')), c('build', 'swap'))
 
@@ -219,8 +224,12 @@
   et2 <- enterotype(d, n_types = 2:5)
   expect_identical(et2$type, et$type)
   expect_null(attr(et2, 'profiles'))
+  # Without profiles, only the selection can be drawn.
+  expect_identical(attr(et2, '.mieco')$plots, 'curve')
+  expect_identical(
+    vapply(attr(et2, '.mieco')$history, `[[`, '', 'fn'), c('jensen', 'enterotype') )
   expect_true(all(is.na(attr(et2, 'types')$top_feature)))
-  expect_identical(attr(et2, 'display')$title, 'Enterotypes of Jensen-Shannon Distance')
+  expect_identical(attr(et2, '.mieco')$title, 'Enterotypes of Jensen-Shannon Distance')
   et3 <- enterotype(d, n_types = 2:5, counts = counts)
   expect_identical(attr(et3, 'profiles'), attr(et, 'profiles'))
   expect_identical(attr(et3, 'selection'), attr(et, 'selection'))
@@ -230,12 +239,12 @@
   expect_identical(attr(enterotype(d, n_types = 3, counts = rev_counts), 'profiles'), pr)
 
   # Another distance's title, and an untitled one.
-  expect_identical(attr(enterotype(bray(counts), n_types = 3), 'display')$title, 'Enterotypes of Bray-Curtis Dissimilarity')
-  expect_identical(attr(enterotype(dist(pts), n_types = 3), 'display')$title, 'Enterotypes')
+  expect_identical(attr(enterotype(bray(counts), n_types = 3), '.mieco')$title, 'Enterotypes of Bray-Curtis Dissimilarity')
+  expect_identical(attr(enterotype(dist(pts), n_types = 3), '.mieco')$title, 'Enterotypes')
 
   # margin = 2.
   et_t <- enterotype(t(counts), n_types = 2:5, margin = 2L)
-  expect_identical(no_display(et_t), no_display(et))
+  expect_identical(no_mieco(et_t), no_mieco(et))
 
   # The default n_types is 2:10, cut to 2:(n - 1).
   expect_identical(attr(enterotype(counts[1:6, ]), 'selection')$n_types, 2:5)
@@ -379,28 +388,33 @@
 
   grDevices::pdf(NULL)
   expect_identical(plot(et), et)
-  expect_identical(plot(et, 'selection'), et)
+  expect_identical(plot(et, 'curve'), et)
   et_nm <- et
   attr(et_nm, 'method') <- NULL
   expect_identical(plot(et_nm), et_nm)
-  expect_error(plot(et_nm, 'selection'), 'no criterion to plot')
+  expect_error(plot(et_nm, 'curve'), 'no criterion to plot')
   expect_identical(plot(et, n_features = 2, main = 'Mine'), et)
   expect_identical(plot(et, n_features = Inf), et)
-  expect_identical(plot(et4, 'selection'), et4)
-  expect_error(plot(et2), 'no profiles')
-  expect_identical(plot(et2, 'selection'), et2)
-  expect_error(plot(et, 'scores'))
+  expect_identical(plot(et4, 'curve'), et4)
+  expect_identical(plot(et2), et2)
+  expect_identical(plot_bar(et), et)
+  expect_identical(plot_curve(et), et)
+  expect_error(plot_bar(et2), 'cannot draw')
+  expect_error(plot_mieco_types(et2, 'bar'), 'no profiles')
+  expect_identical(plot(et2, 'curve'), et2)
+  expect_error(plot(et, 'box'), 'cannot draw')
   # Unnamed features are numbered.
   pu <- et; pr <- attr(pu, 'profiles'); colnames(pr) <- NULL; attr(pu, 'profiles') <- pr
   expect_identical(plot(pu), pu)
-  attr(bare, 'display') <- NULL   # and no title: a generic one
+  attr(bare, '.mieco')$title <- NULL   # and no title: a generic one
   expect_identical(plot(bare), bare)
   # Scores with no sample assigned a type.
   sc <- structure(
     data.frame(type = NA_character_, score = NA_real_),
-    class = c('mieco_types', 'data.frame'), method = 'valencia', scores = matrix(0),
+    class = c('mieco', 'data.frame'), method = 'valencia', scores = matrix(0),
     types = data.frame(type = 'I-A', n_samples = 0L) )
-  expect_error(plot(sc, 'scores'), 'No sample was assigned a type')
+  expect_false('box' %in% types_plots_of(sc))
+  expect_error(plot_mieco_types(sc, 'box'), 'No sample was assigned a type')
   grDevices::dev.off()
 
 #})

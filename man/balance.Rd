@@ -42,9 +42,10 @@ indices when the features have no names), in the order of \code{counts}.
 \item \code{pseudocount}: the pseudocount used (\code{0} for none).
 }
 
-Its class, \code{mieco_log_ratio}, gives it a short \code{print()} (a header
-naming the features, then the values) and a \code{plot()} by group or
-against a numeric variable (\code{\link[=plot.mieco_log_ratio]{plot.mieco_log_ratio()}}). Everything
+It is a mieco result of kind \code{log_ratio} (class \code{"mieco"}; see
+\link{mieco}), which gives it a short \code{print()} (a header naming the
+features, then the values) and a \code{plot()} by group or against a
+numeric variable (\link{log_ratio_plots}). Everything
 else treats it as a plain numeric vector (\code{is.numeric()} is \code{TRUE});
 subsetting (\code{x[1:5]}), \code{sort()}, and arithmetic or maths (\code{-x}, \code{x - mean(x)}, \code{abs(x)}) return a plain named vector without the
 attributes, which no longer describe the values.
