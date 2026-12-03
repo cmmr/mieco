@@ -258,6 +258,14 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   width), then lets the high-level function draw with those turned off;
   `plot_annotate()` draws them. Text stays inside the figure (centred on
   the plot, moved in when it would run off an edge).
+- **Titles and subtitles are left-aligned** (the user's decision,
+  2026-12-02): they start at the plot region's left edge, as ggplot2's do,
+  wrap to the figure's right edge (`plot_title_w()`), and move left only
+  when a wide left margin leaves them too little room (`plot_left_x()`).
+  Plots that leave their titles to the high-level function get them from
+  `plot_do()`, which blanks `main` and `sub` in the call and draws them
+  after with `plot_title_left()`; a direct `graphics::title()` or outer
+  `mtext()` title in new code passes `adj = 0`. Axis titles stay centred.
 - Plots drawn this way **leave their margins set**, so that `abline()`,
   `points()` and the like added afterwards land where they should; the
   heatmaps, which change `layout()` and draw keys outside the plot, still

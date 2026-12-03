@@ -1158,7 +1158,7 @@ cl_plot_signature <- function (x, n_features, main, args) {
 
   if (!length(sel)) {
     graphics::plot.new()
-    graphics::title(main = main)
+    graphics::title(main = main, adj = 0)
     graphics::text(0.5, 0.5, 'No features are selected\nat the chosen lambda.')
     graphics::plot.new()
     return (invisible())

@@ -609,6 +609,6 @@ shared_plot_upset <- function (x, ss, weighted, n_int, order_by, col, args) {
   if (max(ss) > 0)
     graphics::text(ss, y, ss, pos = 2, offset = 0.2, cex = min(0.7, ncx), xpd = NA)
 
-  if (!is.null(main)) graphics::title(main = main, outer = TRUE, line = 0.5)
+  if (!is.null(main)) graphics::title(main = main, outer = TRUE, line = 0.5, adj = 0)
   if (!is.null(sub)) graphics::mtext(sub, side = 1, outer = TRUE, line = 0.3, cex = 0.8)
 }

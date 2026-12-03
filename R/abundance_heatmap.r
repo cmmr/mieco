@@ -866,16 +866,12 @@ ah_draw <- function (
   #--------------------------------------------------
   # Sizes, in inches.
   #--------------------------------------------------
-  # The title and subtitle, wrapped to the figure's width.
-  ttl <- plot_top_text(main, sub, fin[[1]] - 0.2, args)
-
   nS      <- length(strips)
   stripsH <- nS * (sh + sgap)
   treeS   <- if (!is.null(hc_s)) 0.6 else 0
   treeF   <- if (!is.null(hc_f)) 0.6 else 0
   fsw     <- if (!is.null(fstrip)) sh + sgap else 0
 
-  top  <- 0.1 + ttl$height + 0.1 + treeS + stripsH + 0.05
   ncex <- lcex
   namew <- if (names_on) max(graphics::strwidth(colnames(Z), 'inch', cex = ncex), 0) + 0.1 else 0.05
   # The groups' names under the samples', fitted to their groups' widths:
@@ -890,6 +886,11 @@ ah_draw <- function (
   grph  <- if (is.null(gfit)) 0 else gfit$height + 0.1
   alw   <- if (nS) max(graphics::strwidth(vapply(strips, `[[`, '', 'title'), 'inch', cex = lcex)) + 0.1 else 0
   left  <- max(treeF + fsw + 0.05, alw, 0.1) + 0.1
+
+  # The title and subtitle, from the plot's left edge, wrapped to the
+  # figure's right edge.
+  ttl <- plot_top_text(main, sub, plot_title_w(left), args)
+  top <- 0.1 + ttl$height + 0.1 + treeS + stripsH + 0.05
 
   blocks <- list()
   if (!is.null(legend)) {

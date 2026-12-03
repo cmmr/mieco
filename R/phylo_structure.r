@@ -755,6 +755,6 @@ phylo_ses_plot <- function (x, groups, col, fallback, ...) {
       xlab   = paste0(toupper(col), ' (positive: clustered)') ))
 
   graphics::abline(v = c(-1.96, 0, 1.96), lty = c(2, 3, 2), col = PLOT_MUTED)
-  graphics::title(sub = plot_arg(args, 'sub', sub))
+  graphics::title(sub = plot_arg(args, 'sub', sub), adj = 0)
   invisible(x)
 }

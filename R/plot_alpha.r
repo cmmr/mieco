@@ -303,10 +303,11 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
     old   <- if (is.null(fr$sub)) 0 else plot_n_lines(fr$sub)
     fr$sub <- plot_fit_text(
       paste(c(if (plot_has_text(sub)) sub, note), collapse = '; '),
-      graphics::par('fin')[[1]] - 0.16, fr$ts$cex, fr$ts$font )
+      plot_title_w(), fr$ts$cex, fr$ts$font )
     mai    <- graphics::par('mai')
     mai[[1]] <- mai[[1]] + (plot_n_lines(fr$sub) - old) * plot_line_h(fr$ts$cex) +
       (if (old == 0) 0.3 * fr$lu else 0)
+    mai[[1]] <- min(mai[[1]], 0.85 * graphics::par('fin')[[2]] - mai[[3]])
     graphics::par(mai = mai)
     rg <- plot_region()
     br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
@@ -437,5 +438,5 @@ alpha_plot_scatter <- function (y, v, title, mname, vname, sub, ...) {
   defs <- list(
     main = title, sub = sub, xlab = if (is.null(vname)) 'groups' else vname,
     ylab = mname, pch = 16, las = 1 )
-  do.call(graphics::plot.default, c(list(v, y), utils::modifyList(defs, args)))
+  plot_do(graphics::plot.default, c(list(v, y), args), defs)
 }

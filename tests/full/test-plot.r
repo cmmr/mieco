@@ -802,9 +802,16 @@
   expect_identical(plot_legend_pos('topleft'), 'topleft')
 
   # Defaults give way to the user's arguments.
+  # The title and subtitle are blanked for `fun`, and drawn after it at the
+  # plot's left edge (plot_title_left()).
   f <- function (...) list(...)
-  expect_identical(plot_do(f, list(main = 'u'), list(main = 'd', xlab = 'x')), list(main = 'u', xlab = 'x'))
+  grDevices::pdf(NULL)
+  graphics::plot.new()
+  expect_identical(
+    plot_do(f, list(main = 'u', xlab = 'y'), list(main = 'd', sub = 's', xlab = 'x', ylab = 'z')),
+    list(main = '', xlab = 'y', sub = '', ylab = 'z') )
   expect_identical(plot_do(f, list(main = NULL), list(main = 'd')), list(main = NULL))
+  grDevices::dev.off()
   expect_identical(plot_arg(list(sub = 's'), 'sub', 'd'), 's')
   expect_identical(plot_arg(list(), 'sub', 'd'), 'd')
   expect_true(plot_x_axis(list()))

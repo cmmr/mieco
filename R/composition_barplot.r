@@ -678,7 +678,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   # (level, so half a line of it stands above the plot).
   main <- plot_arg(args, 'main', 'Composition Barplot')
   args <- plot_drop(args, 'main')
-  top  <- plot_top_text(main, sub, fin[[1]] - 0.2, args)
+  top  <- plot_top_text(main, sub, plot_title_w(mai[[2]]), args)
   topg <- 0.5 * plot_line_h(plot_arg(args, 'cex.axis', 1)) + 0.08
   mai[[3]] <- top$height + topg + 0.15
 

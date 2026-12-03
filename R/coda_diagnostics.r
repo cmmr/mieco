@@ -762,7 +762,7 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
   graphics::mtext('% samples', side = 1, line = 1.6, cex = 0.7)
 
   for (i in seq_along(main))
-    graphics::mtext(main[[i]], side = 3, outer = TRUE, line = 0.4 + 1.4 * (length(main) - i), font = 2, cex = 1.1)
+    graphics::mtext(main[[i]], side = 3, outer = TRUE, line = 0.4 + 1.4 * (length(main) - i), font = 2, cex = 1.1, adj = 0)
   for (i in seq_along(sub))
     graphics::mtext(sub[[i]], side = 1, outer = TRUE, line = 0.1 + 0.9 * (i - 1), cex = 0.75)
 

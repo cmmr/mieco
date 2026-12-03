@@ -162,7 +162,7 @@ plot.mieco_network_compare <- function (
     if (k == 2L && !is.null(legend))
       plot_legend(legend, c('positive', 'negative'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1)
   }
-  graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2)
+  graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2, adj = 0)
 
   invisible(x)
 }

@@ -19,11 +19,19 @@
     grDevices::dev.control('enable')
     tree_plot(...)
     calls <- grDevices::recordPlot()[[1]]
+    # (The titles' records: the plot's own, empty, then the left-aligned
+    # ones drawn after it.)
+    ttl <- NULL
     for (cl in calls) {
       fn <- cl[[2]][[1]]
-      if (identical(fn$name, 'C_title')) return (list(main = cl[[2]][[2]], sub = cl[[2]][[3]]))
+      if (!identical(fn$name, 'C_title')) next
+      if (is.null(ttl)) ttl <- list(main = NULL, sub = NULL)
+      for (i in 1:2) {
+        v <- cl[[2]][[i + 1L]]
+        if (is.character(v) && any(nzchar(v))) ttl[i] <- list(v)
+      }
     }
-    NULL   # nocov
+    ttl
   }
 
 

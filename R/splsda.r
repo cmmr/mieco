@@ -794,7 +794,7 @@ plot.mieco_splsda_tune <- function (x, ...) {
     xlab = 'Number of features',
     ylab = if (attr(x, 'measure') == 'ber') 'Balanced error rate' else 'Error rate',
     main = 'sPLS-DA tuning' )
-  do.call(graphics::plot, utils::modifyList(defaults, args))
+  plot_do(graphics::plot, args, defaults)
 
   for (h in seq_len(H)) {
     e <- err[err$component == h, , drop = FALSE]

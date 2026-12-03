@@ -400,9 +400,9 @@ plot_frame <- function (
   }
   pw <- max(fin[[1]] - left - right, 0.2)
 
-  # Top: the title, wrapped to the plot's width and a little of the
-  # margins.
-  tw   <- min(fin[[1]] - 2 * pad, pw + 2 * min(left, right))
+  # Top: the title, from the plot's left edge, wrapped to the figure's
+  # right edge.
+  tw   <- plot_title_w(left)
   main <- if (plot_has_text(main)) plot_fit_text(main, tw, tm$cex, tm$font)
   top  <- pad + top_extra +
     (if (!is.null(main)) plot_n_lines(main) * plot_line_h(tm$cex) * 1.05 + 0.5 * lu else 0.1)
@@ -413,7 +413,7 @@ plot_frame <- function (
                               else plot_line_h(cax))
              else 0
   xlab_on <- plot_has_text(xlab)
-  sub     <- if (plot_has_text(sub)) plot_fit_text(sub, fin[[1]] - 2 * pad, ts$cex, ts$font)
+  sub     <- if (plot_has_text(sub)) plot_fit_text(sub, tw, ts$cex, ts$font)
   bottom  <- pad + bottom_extra +
     (if (xaxis || !is.null(xfit)) tick_gap + xtick_h else 0) +
     (if (xlab_on) 0.3 * lu + plot_n_lines(xlab) * plot_line_h(tl$cex) else 0) +
@@ -455,13 +455,42 @@ plot_frame_args <- function (args, frame) {
 }
 
 
-# Where to centre text `s` (inches from the figure's left edge): over the
-# plot region, but moved in as far as it takes to keep it in the figure.
-plot_centre <- function (s, cex = 1, font = 1) {
+# The width, in inches, a title or subtitle has: from the plot's left edge
+# (`left` inches into the figure) to the figure's right edge, or more of
+# the figure when the left margin is wide (plot_left_x() then moves the
+# text left).
+plot_title_w <- function (left = graphics::par('mai')[[2]]) {
+  fw <- graphics::par('fin')[[1]]
+  max(fw - left - 0.08, 0.6 * fw, 0.1)
+}
+
+
+# Where to start text `s` (inches from the figure's left edge): at the
+# plot region's left edge, as titles and subtitles are, but moved left as
+# far as it takes to keep it in the figure.
+plot_left_x <- function (s, cex = 1, font = 1) {
   rg <- plot_region()
   fw <- graphics::par('fin')[[1]]
   w  <- max(plot_text_w(s, cex, font))
-  min(max((rg[[1]] + rg[[2]]) / 2, w / 2 + 0.05), fw - w / 2 - 0.05)
+  max(min(rg[[1]], fw - w - 0.05), 0.05)
+}
+
+
+# Draws `main` and `sub` as graphics::title() would, but starting at the
+# plot region's left edge, for plots whose titles are left to the
+# high-level function (plot_do() without a frame). `args` gives their
+# cex, font and colour (cex.main, font.main, ...) and `ann`.
+plot_title_left <- function (main = NULL, sub = NULL, args = list()) {
+  if (isFALSE(args[['ann']])) return (invisible())
+  if (plot_has_text(main)) {
+    tm <- plot_text_par(args, 'main')
+    graphics::title(main = main, adj = 0, cex.main = tm$cex, font.main = tm$font, col.main = tm$col)
+  }
+  if (plot_has_text(sub)) {
+    ts <- plot_text_par(args, 'sub')
+    graphics::title(sub = sub, adj = 0, cex.sub = ts$cex, font.sub = ts$font, col.sub = ts$col)
+  }
+  invisible()
 }
 
 
@@ -488,14 +517,14 @@ plot_draw_top <- function (top, gap = 0.1) {
   y  <- rg[[4]] + gap
   if (!is.null(top$sub)) {
     graphics::text(
-      plot_fx(plot_centre(top$sub, top$sub_cex)), plot_fy(y), top$sub,
-      adj = c(0.5, 0), cex = top$sub_cex, xpd = NA )
+      plot_fx(plot_left_x(top$sub, top$sub_cex)), plot_fy(y), top$sub,
+      adj = c(0, 0), cex = top$sub_cex, xpd = NA )
     y <- y + plot_n_lines(top$sub) * plot_line_h(top$sub_cex) + 0.2 * lu
   }
   if (!is.null(top$main))
     graphics::text(
-      plot_fx(plot_centre(top$main, top$tm$cex, top$tm$font)), plot_fy(y), top$main,
-      adj = c(0.5, 0), cex = top$tm$cex, font = top$tm$font, col = top$tm$col, xpd = NA )
+      plot_fx(plot_left_x(top$main, top$tm$cex, top$tm$font)), plot_fy(y), top$main,
+      adj = c(0, 0), cex = top$tm$cex, font = top$tm$font, col = top$tm$col, xpd = NA )
   invisible()
 }
 
@@ -506,7 +535,6 @@ plot_annotate <- function (frame) {
 
   rg <- plot_region()
   cx <- (rg[[1]] + rg[[2]]) / 2
-  centre <- plot_centre
 
   if (!is.null(frame$xcat)) {
     graphics::axis(1, at = frame$xcat$at, labels = FALSE)
@@ -530,8 +558,8 @@ plot_annotate <- function (frame) {
   if (!is.null(frame$sub)) {
     below <- below - 0.3 * frame$lu
     graphics::text(
-      plot_fx(centre(frame$sub, frame$ts$cex, frame$ts$font)), plot_fy(below), frame$sub,
-      adj = c(0.5, 1), xpd = NA, cex = frame$ts$cex, font = frame$ts$font, col = frame$ts$col )
+      plot_fx(plot_left_x(frame$sub, frame$ts$cex, frame$ts$font)), plot_fy(below), frame$sub,
+      adj = c(0, 1), xpd = NA, cex = frame$ts$cex, font = frame$ts$font, col = frame$ts$col )
   }
 
   if (!is.null(frame$ylab)) {
@@ -545,8 +573,8 @@ plot_annotate <- function (frame) {
 
   if (!is.null(frame$main))
     graphics::text(
-      plot_fx(centre(frame$main, frame$tm$cex, frame$tm$font)), plot_fy(rg[[4]] + 0.35 * frame$lu),
-      frame$main, adj = c(0.5, 0), xpd = NA,
+      plot_fx(plot_left_x(frame$main, frame$tm$cex, frame$tm$font)), plot_fy(rg[[4]] + 0.35 * frame$lu),
+      frame$main, adj = c(0, 0), xpd = NA,
       cex = frame$tm$cex, font = frame$tm$font, col = frame$tm$col )
 
   invisible()

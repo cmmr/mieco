@@ -1515,7 +1515,7 @@ plot.mieco_diablo <- function (
 
   graphics::plot.new()
   do.call(graphics::plot.window, list(xlim = c(-1.3, 1.3), ylim = c(-1.3, 1.3), asp = 1))
-  graphics::title(main = title)
+  graphics::title(main = title, adj = 0)
 
   # Feature angles: blocks in order, with a gap between blocks.
   gap  <- 0.15
@@ -1630,7 +1630,7 @@ plot.mieco_diablo_tune <- function (x, ...) {
     xlab = paste0('Features (', paste(bn, collapse = '_'), ')'),
     ylab = if (attr(x, 'measure') == 'ber') 'Balanced error rate' else 'Error rate',
     main = 'DIABLO tuning' )
-  do.call(graphics::plot, utils::modifyList(defaults, args))
+  plot_do(graphics::plot, args, defaults)
   if (same)
     plot_axis(1, at = seq_len(m), labels = lab[err$component == 1], las = 2, cex.axis = 0.7)
 

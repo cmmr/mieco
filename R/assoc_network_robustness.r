@@ -586,7 +586,7 @@ plot.mieco_network_robustness <- function (
     graphics::lines(df$fraction[ok], m[ok], lwd = 2, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
     graphics::points(df$fraction[ok], m[ok], pch = 19, cex = 0.6, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
   }
-  if (multi) graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2)
+  if (multi) graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2, adj = 0)
 
   invisible(x)
 }
@@ -613,6 +613,6 @@ plot.mieco_network_vulnerability <- function (x, n_features = 30, ...) {
     x = v, pch = 19, color = PLOT_HIGHLIGHT, xlab = 'Vulnerability',
     main = plot_title(x, 'Vulnerability') ))
   graphics::title(sub = plot_arg(args, 'sub', sprintf(
-    'Global efficiency %s', plot_num(attr(x, 'efficiency', exact = TRUE)) )))
+    'Global efficiency %s', plot_num(attr(x, 'efficiency', exact = TRUE)) )), adj = 0)
   invisible(x)
 }

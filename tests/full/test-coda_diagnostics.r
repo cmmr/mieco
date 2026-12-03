@@ -183,8 +183,11 @@
   # The title from `display`, and the cells' values written for D <= 15.
   calls <- recorded(va)
   nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  ttl   <- calls[nm == 'C_title']
-  expect_identical(ttl[[1]]$args[[1]], 'Variation Array')
+  # (The left-aligned title, drawn after the plot's own empty one.)
+  mains <- function (calls, nm) unlist(lapply(calls[nm == 'C_title'], function (cl) {
+    v <- cl$args[[1]]
+    if (is.character(v) && any(nzchar(v))) v }))
+  expect_identical(mains(calls, nm)[[1]], 'Variation Array')
   txt   <- unlist(lapply(calls[nm == 'C_text'], function (cl) cl$args[[2]]))
   expect_true(formatC(round(tau['F1', 'F2'], 2), format = 'f', digits = 2) %in% txt)
   expect_true(formatC(round(mu[['F2']] - mu[['F1']], 2), format = 'f', digits = 2) %in% txt)
@@ -192,7 +195,7 @@
   attr(v, 'display')$title <- 'My array'
   calls <- recorded(v)
   nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  expect_identical(calls[nm == 'C_title'][[1]]$args[[1]], 'My array')
+  expect_identical(mains(calls, nm)[[1]], 'My array')
 
   # More than 15 features: no values written.
   wide <- matrix(stats::rpois(12 * 16, 20) + 1L, 12, 16)

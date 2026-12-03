@@ -135,7 +135,8 @@
   out or drawn over another: names that don't fit side by side are wrapped
   onto two lines, then turned 45 degrees, then 90 degrees, and made smaller
   only when none of those fits; the margins grow to hold them. Titles and
-  subtitles wrap to the figure's width, and stay inside it, in
+  subtitles start at the plot's left edge (as in ggplot2), not centred;
+  they wrap to the figure's width, and stay inside it, in
   `par(mfrow = ...)` and `layout()` as on a page of their own. The box
   plots of the alpha diversity tests stack their brackets in as few levels
   as fit, each a line of text above the last.

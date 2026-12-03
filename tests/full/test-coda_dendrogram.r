@@ -27,8 +27,14 @@
       a  <- cl[[2]]
       if (identical(fn, 'C_segments'))
         seg <- rbind(seg, cbind(x0 = a[[2]], y0 = a[[3]], x1 = a[[4]], y1 = a[[5]]))
-      if (identical(fn, 'C_title'))
-        ttl <- list(main = a[[2]], sub = a[[3]], xlab = a[[4]], ylab = a[[5]])
+      # (The plot's own titles, then the left-aligned ones drawn after it.)
+      if (identical(fn, 'C_title')) {
+        if (is.null(ttl)) ttl <- list(main = NULL, sub = NULL, xlab = NULL, ylab = NULL)
+        for (i in 1:4) {
+          v <- a[[i + 1L]]
+          if (is.character(v) && (any(nzchar(v)) || is.null(ttl[[i]]))) ttl[i] <- list(v)
+        }
+      }
     }
     list(segments = seg, title = ttl)
   }

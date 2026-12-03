@@ -18,7 +18,10 @@
     calls <- grDevices::recordPlot()[[1]]
     for (cl in calls) {
       fn <- cl[[2]][[1]]
-      if (identical(fn$name, 'C_title')) return (cl[[2]][[2]])
+      # (The plot's own, empty, title comes first.)
+      if (!identical(fn$name, 'C_title')) next
+      v <- cl[[2]][[2]]
+      if (is.character(v) && any(nzchar(v))) return (v)
     }
     NULL
   }

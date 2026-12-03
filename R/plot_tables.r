@@ -178,7 +178,7 @@ plot.mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
       xlim = c(0, max(x$average[idx], na.rm = TRUE)),
       main = 'SIMPER', xlab = 'Average contribution to Bray-Curtis dissimilarity' ))
 
-  graphics::title(sub = plot_arg(args, 'sub', sub))
+  graphics::title(sub = plot_arg(args, 'sub', sub), adj = 0)
 
   invisible(x)
 }
@@ -562,7 +562,7 @@ plot_ranked <- function (
       color  = ifelse(rej, PLOT_HIGHLIGHT, PLOT_MUTED),
       xlim   = xlim, main = main, xlab = xlab ))
 
-  graphics::title(sub = plot_arg(args, 'sub', sub))
+  graphics::title(sub = plot_arg(args, 'sub', sub), adj = 0)
   if (length(line) && is.finite(line))
     graphics::abline(v = line, lty = 2, col = 'grey40')
 

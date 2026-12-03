@@ -29,7 +29,15 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
   if (!frame) {
     if (!'main' %in% given && !is.null(defaults$main))
       defaults$main <- plot_fit_title(defaults$main)
-    return (do.call(fun, c(args, defaults[setdiff(names(defaults), given)])))
+    all <- c(args, defaults[setdiff(names(defaults), given)])
+    # The title and subtitle start at the plot's left edge: drawn after,
+    # by plot_title_left(), not by `fun` (which centres them).
+    tt  <- all[intersect(c('main', 'sub'), names(all))]
+    tt  <- tt[vapply(tt, plot_has_text, TRUE)]
+    all[names(tt)] <- ''
+    val <- do.call(fun, all)
+    plot_title_left(tt$main, tt$sub, all)
+    return (val)
   }
 
   all <- c(args, defaults[setdiff(names(defaults), given)])
@@ -60,7 +68,8 @@ plot_lim <- function (all, xy) {
 
 
 # `main`, wrapped at spaces onto as many lines as it takes to fit the width
-# of the current figure's plot region (and a little of its margins).
+# from the current figure's plot region's left edge to the figure's right
+# edge.
 plot_fit_title <- function (main) {
   if (!is.character(main) || length(main) != 1 || is.na(main)) return (main)
   w <- tryCatch(
@@ -68,7 +77,7 @@ plot_fit_title <- function (main) {
       main, units = 'inches',
       cex = graphics::par('cex.main'), font = graphics::par('font.main') ),
     error = function (e) NA_real_ )
-  avail <- 1.1 * graphics::par('pin')[[1]]
+  avail <- plot_title_w()
   if (!isTRUE(w > avail) || !(avail > 0)) return (main)
   n <- ceiling(w / avail)
   paste(strwrap(main, width = ceiling(nchar(main) / n) + 1L), collapse = '\n')
