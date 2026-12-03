@@ -78,7 +78,7 @@
 #' them, the numerator's bars are red and the denominator's blue, with a
 #' legend. The `labels` highlighted features with the largest effects are
 #' named. Features with no estimate (`NaN`) are left out and counted in
-#' the subtitle; for a model result, the bars are `covariate`'s effects.
+#' the caption; for a model result, the bars are `covariate`'s effects.
 #'
 #' @param digits  For the heatmap: the number of decimal places of the log
 #'        fold changes written in its cells. Default `2`.
@@ -91,7 +91,7 @@
 #'
 #' @details
 #' Log fold changes are natural logs, as ANCOM-BC estimates them; the axis
-#' label and the heatmap's subtitle say so from the result's `log_base`
+#' label and the heatmap's caption say so from the result's `log_base`
 #' attribute. Coefficients that couldn't be estimated (`NaN`) are left out.
 #'
 #' * **Volcano plot.** The y axis is \eqn{-\log_{10}} of `p_adjusted`,
@@ -310,17 +310,17 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
   graphics::par(mai = mai)
 
   n_rej <- length(unique(x$feature[x$reject %in% TRUE]))
-  sub   <- sprintf(
-    '%ss; bold: differentially abundant (%d of %d features)%s%s',
-    lfc_label(x), n_rej, length(feats),
-    if (sens) '; italic: not robust to the pseudocount' else '',
-    if (length(keep) < length(feats)) sprintf('; top %d shown', length(keep)) else '' )
+  sub   <- sprintf('%d of %d features differentially abundant', n_rej, length(feats))
+  cap   <- plot_join_notes(c(
+    paste0(lfc_label(x), 's'), 'bold: differentially abundant',
+    if (sens) 'italic: not robust to the pseudocount',
+    if (length(keep) < length(feats)) sprintf('top %d shown', length(keep)) ))
 
   plot_do(
     graphics::image, c(list(seq_along(comps), seq_along(keep), t(lfc[rows, , drop = FALSE])), args),
     list(
       col = pal, breaks = seq(-top, top, length.out = length(pal) + 1L),
-      axes = FALSE, xlab = '', ylab = '', sub = sub,
+      axes = FALSE, xlab = '', ylab = '', sub = sub, caption = cap,
       main = sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x)) ))
 
   plot_axis(1, at = seq_along(comps), labels = comps, tick = FALSE, cex.axis = 0.8)

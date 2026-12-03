@@ -39,7 +39,8 @@ is numeric). Default: \code{"scatter"} for a numeric variable,
 \item{...}{Passed on to \code{\link[graphics:boxplot]{graphics::boxplot()}} (\code{"box"}) or
 \code{\link[graphics:plot.default]{graphics::plot.default()}} (\code{"forest"}, \code{"scatter"}), such as
 \code{main}, \code{sub}, \code{xlab}, \code{ylab}, \code{col} or \code{ylim}; they replace the
-defaults made from \code{x}.}
+defaults made from \code{x}. \code{sub} is the subtitle, under the title;
+\code{caption} adds a note under the plot.}
 }
 \value{
 \code{x}, invisibly.
@@ -64,11 +65,12 @@ compared, labelled with their p-values (adjusted, when the result has
 pairwise result. With more than 10 pairs, only those with a p-value of
 0.05 or less are drawn. Brackets that don't overlap share a level;
 when the levels need more than 60\% of the plot's height, only the
-pairs with a p-value of 0.05 or less are drawn, and the subtitle says
+pairs with a p-value of 0.05 or less are drawn, and the caption says
 so. The groups' names are drawn level, wrapped onto two lines, or
 turned 45 or 90 degrees, whichever fits first. \code{\link[=alpha_lm]{alpha_lm()}}'s pairs at chosen days (\code{at}) or
 of slopes (\code{trend}) aren't differences between the boxes, and have no
-brackets: see them with \code{"forest"}. The subtitle gives the overall
+brackets: see them with \code{"forest"}. The subtitle, under the title,
+gives the overall
 test, for \code{\link[=alpha_kruskal]{alpha_kruskal()}} (\eqn{H} and its p-value) and
 \code{\link[=alpha_lm]{alpha_lm()}} (the term of interest's F-test, by \code{'terms'} or
 \code{'margin'}; the joint F-test, by \code{'joint'}).

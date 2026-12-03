@@ -17,7 +17,8 @@
 #'        [grDevices::hcl.colors()]'s `"Dark 3"` palette.
 #'
 #' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub` or `cex`.
+#'        `sub` or `cex`; and `caption`, which replaces the caption (what
+#'        the fractions are, and the number of samples).
 #'
 #' @details
 #' The regions are all the same size, whatever their fractions: their values
@@ -68,8 +69,9 @@ plot.mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
       type = 'n', asp = 1, xlim = lay$xlim, ylim = lay$ylim, axes = FALSE,
       xlab = '', ylab = '',
       main = sprintf('Variation partitioning by %s', how),
-      sub  = as.expression(bquote(
-        'Adjusted' ~ R^2 ~ 'of each fraction,' ~ .(attr(x, 'n', exact = TRUE)) ~ 'samples' )) ))
+      caption = sprintf(
+        'Adjusted R-squared of each fraction, %d samples',
+        as.integer(attr(x, 'n', exact = TRUE)) ) ))
 
   # The sets' shapes, then their names.
   plot_venn_shapes(lay, names(labs), col)

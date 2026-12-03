@@ -205,6 +205,24 @@
     identical(v$value, x) && !v$visible
   }
 
+  # The subtitle and caption that plot(...) draws: graphics::text()'s, the
+  # subtitle in plain type over its baseline, the caption grey, hanging.
+  heads <- function (...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(...)
+    out <- list(sub = NULL, caption = NULL)
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a <- cl[[2]]
+      if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
+      adj <- as.numeric(a[[4]])
+      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) out$caption <- a[[3]]
+      else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) out$sub <- a[[3]]
+    }
+    out
+  }
+
   dt <- dirmult_ttest(x, grp, contrast = c('a', 'b'), n_draws = 16L, cpus = 1L)
   rl <- da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1L)
   res <- list(dirmult_ttest = dt, ancombc = f, ancombc2 = fs, da_ttest = tt, da_lm = rl)
@@ -256,9 +274,24 @@
   expect_identical(da_plot_contrast(dt), 'a (n = 6) vs b (n = 6)')
   expect_identical(da_plot_contrast(da_ttest(x, grp, pseudocount = 1, cpus = 1L)), 'a (n = 6) vs all others (n = 12)')
   expect_identical(plot_pct(0.95), '95%')
+  # Counts in the subtitle; what filled points mean, and what is left out,
+  # in the caption.
   expect_identical(
-    da_plot_sub('grpb', c(TRUE, FALSE, NA), robust = c(TRUE, FALSE, FALSE), extra = 'top 2 shown'),
-    'grpb: 1 of 3 features differentially abundant, 1 robust to the pseudocount (filled); top 2 shown' )
+    da_plot_sub('grpb', c(TRUE, FALSE, NA), robust = c(TRUE, FALSE, FALSE)),
+    'grpb: 1 of 3 features differentially abundant, 1 robust to the pseudocount' )
+  expect_identical(
+    da_plot_caption(robust = c(TRUE, FALSE, FALSE), extra = 'top 2 shown'),
+    'Filled: robust to the pseudocount; top 2 shown' )
+  expect_identical(da_plot_caption(extra = 'top 2 shown'), 'Top 2 shown')
+  expect_null(da_plot_caption())
+  h <- heads(tt, type = 'forest', n_features = 3)
+  expect_identical(h$sub, da_plot_sub(da_plot_contrast(tt), tt$reject))
+  expect_identical(h$caption, 'Bars: 95% confidence intervals; top 3 shown')
+  h <- heads(tt)
+  expect_identical(h$sub, da_plot_sub(da_plot_contrast(tt), tt$reject[is.finite(tt$diff)]))
+  expect_null(h$caption)
+  h <- heads(tt, sub = 'mine', caption = 'note')
+  expect_identical(h, list(sub = 'mine', caption = 'note'))
 
   # A result made before these columns existed.
   old <- dt

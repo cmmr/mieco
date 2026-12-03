@@ -875,9 +875,8 @@ plot.mieco_cross_assoc <- function (
   mai[2L] <- max(mai[2L], max(graphics::strwidth(rownames(r), 'inch', cex = 0.7), 0, na.rm = TRUE) + 0.25)
   mai[1L] <- max(mai[1L], max(graphics::strwidth(colnames(r), 'inch', cex = 0.7), 0, na.rm = TRUE) + 0.6)
   if (key) mai[4L] <- max(mai[4L], 1)
-  graphics::par(mai = mai)
 
-  sub <- c(
+  cap <- c(
     if (P > p) sprintf('%d of %d features shown', p, P),
     if (Q > q) sprintf('%d of %d variables shown', q, Q),
     if (!is.null(stars))
@@ -886,6 +885,15 @@ plot.mieco_cross_assoc <- function (
     else
       sprintf('dots: %s-adjusted p <= %s', ca_or(attr(x, 'p_adjust', exact = TRUE), 'adjusted'),
               format(ca_or(attr(x, 'alpha', exact = TRUE), 0.05))) )
+
+  # The caption, under the column labels (they take the room plot_do()
+  # would give it).
+  cap  <- plot_caption_text(
+    plot_arg(args, 'caption', plot_capitalise(paste(cap, collapse = '; '))), plot_title_w(mai[2L]), args )
+  args <- plot_drop(args, 'caption')
+  cap_y <- mai[1L] - 0.25
+  mai[1L] <- mai[1L] + cap$height
+  graphics::par(mai = mai)
 
   # image() draws its first row at the bottom: rows reversed, to put the
   # first feature at the top.
@@ -897,11 +905,12 @@ plot.mieco_cross_assoc <- function (
     graphics::image, c(list(seq_len(q), seq_len(p), z), args),
     list(
       col = pal, breaks = brk, axes = FALSE, xlab = '', ylab = '',
-      main = cross_assoc_name(x), sub = paste(sub, collapse = '; ') ))
+      main = cross_assoc_name(x) ))
 
   plot_axis(2, at = p - seq_len(p) + 1, labels = rownames(r), las = 1, tick = FALSE, cex.axis = 0.7)
   plot_axis(1, at = seq_len(q), labels = colnames(r), las = 2, tick = FALSE, cex.axis = 0.7)
   graphics::box()
+  plot_draw_caption(cap$caption, cap$tc, plot_region()[[3L]] - cap_y)
 
 
   #--------------------------------------------------

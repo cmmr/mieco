@@ -125,8 +125,9 @@ their group's colour, under the points: \code{FALSE} (the default),
 \code{TRUE} (opacity 0.25), or an opacity from 0 to 1.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, which sets up the
-plot, such as \code{main} or \code{sub}; \code{cex}, \code{lwd} and \code{bg} are passed to
-\code{\link[graphics:points]{graphics::points()}} instead. They replace the defaults.}
+plot, such as \code{main}, \code{sub} or \code{caption} (the notes under the
+plot); \code{cex}, \code{lwd} and \code{bg} are passed to \code{\link[graphics:points]{graphics::points()}}
+instead. They replace the defaults.}
 }
 \value{
 Invisibly, a data frame with one row per point (sample or
@@ -197,7 +198,7 @@ triangle, and spreads the points, without changing any difference
 between two samples' log ratios: in Aitchison's geometry, perturbation is
 a translation. The gridlines are perturbed by the same \eqn{g^{-1}}, so
 they become curves, which keep their ends on the edges and still mark
-the \strong{original} proportions. The subtitle gives \eqn{g}.
+the \strong{original} proportions. The caption gives \eqn{g}.
 
 \strong{Ellipses.} In the isometric log-ratio (ilr) coordinates
 \deqn{z_i = V \log p_i, \quad
@@ -241,7 +242,7 @@ with a radius the caller gives.
 (relative abundances). For feature \eqn{j}, \eqn{m_{jg}} is its mean
 relative abundance over the samples of group \eqn{g}, and its point is
 \eqn{C(m_{j1}, m_{j2}, m_{j3})}: its share of the three groups' means.
-Features absent from all three groups are left out (the subtitle counts
+Features absent from all three groups are left out (the caption counts
 them), as are samples with no counts, and those whose group is \code{NA}.
 Each point's size is proportional to the square root of the feature's
 mean relative abundance over the three groups' samples (\code{cex} from 0.4

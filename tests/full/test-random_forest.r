@@ -505,11 +505,34 @@ expect_true(drawn(rg, 'predictions'))
 expect_true(drawn(random_forest(xr, yr, n_trees = 10, n_folds = 0, cpus = 1), 'predictions'))
 expect_true(drawn(gr, 'tuning'))
 par1 <- graphics::par(no.readonly = TRUE)
-drop <- c('usr', 'xaxp', 'yaxp')
+# Only the plot's coordinates change, and the margins a caption grew (kept,
+# so that what is drawn on the plot afterwards lines up).
+drop <- c('usr', 'xaxp', 'yaxp', 'mai', 'mar', 'pin', 'plt')
 expect_identical(par1[setdiff(names(par1), drop)], par0[setdiff(names(par0), drop)])
 grDevices::dev.off()
 expect_identical(exists('.Random.seed', globalenv()), had_seed)
 if (had_seed) expect_identical(get('.Random.seed', globalenv()), seed0)
+
+# Statistics in the subtitle; notes on the method in the caption; nothing
+# the title or an axis title says.
+texts <- function (x, ...) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  plot(x, ...)
+  unlist(lapply(grDevices::recordPlot()[[1]], function (cl) {
+    a <- unlist(cl[[2]], recursive = TRUE)
+    a[vapply(a, is.character, logical(1))]
+  }))
+}
+tt <- texts(res, 'confusion')
+expect_true(any(grepl('^Accuracy [^(]*; baseline [^(]*; ratio [^(]*$', tt)))
+expect_true('Out of bag predictions' %in% tt || 'Cross-validated predictions' %in% tt)
+tt <- texts(rg, importance = 'impurity')
+expect_true(all(c('Mean decrease in impurity', 'Whiskers: SD over CV folds') %in% tt))
+tt <- texts(rg, 'predictions')
+expect_true(any(startsWith(tt, 'R^2 = ') & !grepl('(', tt, fixed = TRUE)))
+expect_true(any(startsWith(texts(gr, 'tuning'), 'Red: the full data;')))
 expect_error(plot(rg, 'roc'), 'classification forests')
 expect_error(plot(res, 'predictions'), 'regression forests')
 expect_error(plot(res, 'tuning'), 'grid')

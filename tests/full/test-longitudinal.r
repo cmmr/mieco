@@ -455,9 +455,12 @@ expect_true(drawn(ft, feature = 'F03'))
 expect_true(drawn(fdd))
 expect_true(drawn(fd[fd$state == fd$state[[1]], ]))  # one pair of states
 expect_true(drawn(first_differences('shannon', 'subject', 'state', meta, replicates = 'drop', baseline = 0)))
-# Only the plot's coordinates (usr, xaxp, yaxp) change, as with any plot.
+# Only the plot's coordinates (usr, xaxp, yaxp) change, as with any plot,
+# and the margins a caption grew (kept, so that what is drawn on the plot
+# afterwards lines up).
 par1 <- graphics::par(no.readonly = TRUE)
-expect_identical(par1[setdiff(names(par1), c('usr', 'xaxp', 'yaxp'))], par0[setdiff(names(par0), c('usr', 'xaxp', 'yaxp'))])
+drop <- c('usr', 'xaxp', 'yaxp', 'mai', 'mar', 'pin', 'plt')
+expect_identical(par1[setdiff(names(par1), drop)], par0[setdiff(names(par0), drop)])
 expect_error(plot(ft, feature = 'nope'), '`feature` must be the name')
 expect_error(plot(fd[0, ]), 'no rows')
 expect_error(plot(vo, legend = 'middle'), '`legend`')
@@ -473,6 +476,10 @@ if (had_seed) expect_identical(get('.Random.seed', envir = globalenv()), seed0)
 expect_true('Volatility' %in% titles(vo))
 expect_true(all(c('state', 'shannon', 'group') %in% titles(vo)))
 expect_true('First Differences' %in% titles(fd))
+# The pairing (consecutive states, or a baseline) is a caption.
+expect_true('Consecutive states' %in% titles(fd))
+expect_false('Consecutive states' %in% titles(fd, caption = NULL))
+expect_true('y' %in% titles(fd, sub = 'y'))
 expect_true('Differences from state 0' %in% titles(first_differences('shannon', 'subject', 'state', meta, replicates = 'drop', baseline = 0)))
 expect_true('First Distances of Bray-Curtis Dissimilarity' %in% titles(first_distances(bc, 'subject', 'state', meta, replicates = 'drop')))
 expect_true('x' %in% titles(vo, main = 'x'))

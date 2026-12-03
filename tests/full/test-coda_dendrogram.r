@@ -22,6 +22,7 @@
     calls <- grDevices::recordPlot()[[1]]
     seg <- NULL
     ttl <- NULL
+    cap <- NULL
     for (cl in calls) {
       fn <- cl[[2]][[1]]$name
       a  <- cl[[2]]
@@ -35,8 +36,10 @@
           if (is.character(v) && (any(nzchar(v)) || is.null(ttl[[i]]))) ttl[i] <- list(v)
         }
       }
+      # (The caption: grey text, under the plot.)
+      if (identical(fn, 'C_text') && identical(a[[9]], 'grey30')) cap <- c(cap, a[[3]])
     }
-    list(segments = seg, title = ttl)
+    list(segments = seg, title = ttl, caption = cap)
   }
 
   # Segments as a set: ends ordered, zero-length ones dropped, rows sorted.
@@ -190,18 +193,18 @@
   expect_identical(draw(xt, pseudocount = 1)$balance, r$balance)
   axes_of <- function (r) sprintf('; axes (%s, %s)', plot_num(attr(r, 'limits')[[1]]), plot_num(attr(r, 'limits')[[2]]))
   expect_identical(
-    recorded(xt, pseudocount = 1)$title$sub,
+    recorded(xt, pseudocount = 1)$caption,
     paste0('Partition: from the tree', axes_of(r)) )
   rw <- draw(xt, tree = FALSE, pseudocount = 1)
   expect_identical(rw$balance, paste0('b', 1:5))
   expect_identical(
-    recorded(xt, tree = FALSE, pseudocount = 1)$title$sub,
+    recorded(xt, tree = FALSE, pseudocount = 1)$caption,
     paste0('Partition: Ward clustering of log-ratio variances', axes_of(rw)) )
   # A given basis wins over the tree inside `counts`.
   hel <- sign(helmert_basis(6L))
   rb  <- draw(xt, hel, pseudocount = 1)
   expect_identical(rb$balance, paste0('b', 5:1))
-  expect_identical(recorded(xt, hel, pseudocount = 1)$title$sub, paste0('Partition: given', axes_of(rb)))
+  expect_identical(recorded(xt, hel, pseudocount = 1)$caption, paste0('Partition: given', axes_of(rb)))
 
   # A polytomy is resolved, with a warning; tips that aren't features are
   # dropped.
@@ -379,7 +382,10 @@
   expect_false(attr(r, 'visible'))
   rec <- recorded(x, groups = grp, main = 'Mine', type = 'mean', labels = 2, legend = 'bottomleft')
   expect_identical(rec$title$main, 'Mine')
-  expect_identical(rec$title$sub, sprintf('Partition: Ward clustering of log-ratio variances; axes (-%s, %s)', attr(r, 'limits')[2], attr(r, 'limits')[2]))
+  # No statistics, so no subtitle; the partition and the axes' limits in
+  # the caption.
+  expect_false(any(nzchar(rec$title$sub)))
+  expect_identical(rec$caption, sprintf('Partition: Ward clustering of log-ratio variances; axes (-%s, %s)', attr(r, 'limits')[2], attr(r, 'limits')[2]))
   expect_identical(recorded(x)$title$main, 'CoDa-dendrogram')
   expect_true(is.data.frame(draw(x, labels = FALSE, legend = NULL, horiz = FALSE, axes = FALSE)))
   expect_true(is.data.frame(draw(x, groups = grp, limits = c(-0.2, 0.2), horiz = FALSE, yaxt = 'n')))

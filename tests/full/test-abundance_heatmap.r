@@ -433,4 +433,23 @@ if (requireNamespace('Matrix', quietly = TRUE))
 if (requireNamespace('slam', quietly = TRUE))
   expect_identical(kp(slam::as.simple_triplet_matrix(big2), gb, 4, det, cpus = 2L), kb)
 
+# The texts a call draws with graphics::text().
+texts <- function (f) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  f()
+  out <- character(0)
+  for (cl in grDevices::recordPlot()[[1]])
+    if (identical(cl[[2]][[1]]$name, 'C_text')) out <- c(out, cl[[2]][[3]])
+  out
+}
+
+# The caption, under the plot, says how the features were chosen and the
+# samples ordered; the title already counts them.
+tx <- texts(function () abundance_plot(cts, n_features = 5))
+expect_true(any(startsWith(tx, 'Top features by mean relative abundance, of ')))
+tx <- texts(function () abundance_plot(cts, n_features = 5, caption = 'Mine'))
+expect_true('Mine' %in% tx)
+
 dev.off()

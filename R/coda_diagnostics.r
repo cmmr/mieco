@@ -370,18 +370,19 @@ plot.mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 
   n   <- attr(x, 'n', exact = TRUE)
   tv  <- attr(x, 'total_var', exact = TRUE)
-  sub <- paste0(
+  sub <- if (length(tv) == 1) paste0('Total variance ', plot_num(tv))
+  cap <- paste0(
     D, ' features',
     if (length(n) == 1) paste0(', ', n, ' samples'),
-    if (length(tv) == 1) paste0(', total variance ', plot_num(tv)),
     if (!is.null(how)) paste0(', ', how),
-    '\nupper: var(log ratio); lower: mean log(row / column)' )
+    '; upper: var(log ratio); lower: mean log(row / column)' )
 
   plot_do(
     graphics::image, c(list(seq_len(D), seq_len(D), t(zu[rows, , drop = FALSE])), args),
     list(
       col = pal_u, breaks = brk_u, axes = FALSE, xlab = '', ylab = '',
-      useRaster = rast, main = plot_title(x, 'Variation Array'), sub = sub ))
+      useRaster = rast, main = plot_title(x, 'Variation Array'), sub = sub,
+      caption = plot_capitalise(cap) ))
   graphics::image(
     seq_len(D), seq_len(D), t(zl[rows, , drop = FALSE]),
     col = pal_l, breaks = brk_l, add = TRUE, useRaster = rast )
@@ -622,20 +623,21 @@ print.mieco_zero_pattern <- function (x, ...) {
 #' @param n_features  The largest number of features to draw. Default `50`.
 #'        `Inf` or `TRUE` for all.
 #'
-#' @param ...  Passed on to [graphics::image()]; `main` and `sub` replace
-#'        the title and subtitle.
+#' @param ...  Passed on to [graphics::image()]; `main`, `sub` and
+#'        `caption` replace the title, the subtitle (none by default) and
+#'        the caption.
 #'
 #' @details
 #' **Features drawn.** Only features that are zero in some samples but not
 #' all: those never zero and those always zero say nothing about patterns,
-#' and are counted in the subtitle instead. When more than `n_features`
+#' and are counted in the caption instead. When more than `n_features`
 #' remain, those whose proportion of zeros is closest to one half are
 #' drawn, as the most informative. Columns are sorted by their proportion
 #' of zeros, the fewest on the left.
 #'
 #' **Patterns drawn.** The `n_patterns` most frequent, top to bottom.
 #' Patterns are defined on all the features, so two rows can look the same
-#' when they differ only in features that aren't drawn; the subtitle says
+#' when they differ only in features that aren't drawn; the caption says
 #' how many are hidden.
 #'
 #' When nearly every sample has its own pattern, as in most microbiome
@@ -688,28 +690,35 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
     if (never)  paste(never, 'never zero'),
     if (always) paste(always, 'always zero'),
     if (beyond) paste(beyond, 'beyond `n_features`') )
-  sub <- sprintf(
-    '%d of %d patterns shown (%s%% of samples); %d feature%s hidden%s',
-    np, P, plot_num(100 * sum(ns[pp]) / n), hidden, if (hidden == 1) '' else 's',
-    if (hidden && length(parts)) paste0(' (', paste(parts, collapse = ', '), ')') else '' )
-  main <- if (!is.null(args$main)) args$main else 'Zero patterns'
-  if (!is.null(args$sub)) sub <- args$sub
-  args$main <- NULL
-  args$sub  <- NULL
+  cap <- sprintf(
+    '%d of %d patterns shown (%s%% of samples)%s',
+    np, P, plot_num(100 * sum(ns[pp]) / n),
+    if (hidden == 0) ''
+    else sprintf('; %d feature%s hidden%s', hidden, if (hidden == 1) '' else 's',
+                 if (length(parts)) paste0(' (', paste(parts, collapse = ', '), ')') else '') )
+  main <- plot_arg(args, 'main', 'Zero patterns')
+  sub  <- plot_arg(args, 'sub', NULL)
+  cap  <- plot_arg(args, 'caption', cap)
+  args <- plot_drop(args, c('main', 'sub', 'caption'))
 
 
   #--------------------------------------------------
-  # Layout: the main panel, bars above and to the right; title and
-  # subtitle in the outer margins.
+  # Layout: the main panel, bars above and to the right; the title (with a
+  # subtitle under it, when one is given) and the caption in the outer
+  # margins.
   #--------------------------------------------------
   opar <- graphics::par(c('mfrow', 'mai', 'oma', 'cex', 'mgp'))
   on.exit(graphics::par(opar))
 
   graphics::layout(matrix(c(2, 0, 1, 3), 2, byrow = TRUE), widths = c(4, 1), heights = c(1, 4))
   graphics::par(cex = 0.9 * opar$cex, mgp = c(2, 0.5, 0))
+  tc   <- plot_caption_par()
+  outer_lines <- function (s, cex, font)
+    if (plot_has_text(s)) strsplit(plot_fit_outer(s, cex, font), '\n', fixed = TRUE)[[1]] else character(0)
   main <- strsplit(plot_fit_outer(main, 1.1, 2), '\n', fixed = TRUE)[[1]]
-  sub  <- strsplit(plot_fit_outer(sub, 0.75, 1), '\n', fixed = TRUE)[[1]]
-  graphics::par(oma = c(0.5 + 0.9 * length(sub), 0, 0.8 + 1.4 * length(main), 0))
+  sub  <- outer_lines(sub, 0.9, 1)
+  cap  <- outer_lines(cap, tc$cex, tc$font)
+  graphics::par(oma = c(0.5 + 0.9 * length(cap), 0, 0.8 + 1.4 * length(main) + 1.1 * length(sub), 0))
 
   flab <- fn[feats]
   plab <- as.character(pp)
@@ -762,9 +771,13 @@ plot.mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
   graphics::mtext('% samples', side = 1, line = 1.6, cex = 0.7)
 
   for (i in seq_along(main))
-    graphics::mtext(main[[i]], side = 3, outer = TRUE, line = 0.4 + 1.4 * (length(main) - i), font = 2, cex = 1.1, adj = 0)
+    graphics::mtext(main[[i]], side = 3, outer = TRUE, line = 0.4 + 1.1 * length(sub) + 1.4 * (length(main) - i),
+                    font = 2, cex = 1.1, adj = 0)
   for (i in seq_along(sub))
-    graphics::mtext(sub[[i]], side = 1, outer = TRUE, line = 0.1 + 0.9 * (i - 1), cex = 0.75)
+    graphics::mtext(sub[[i]], side = 3, outer = TRUE, line = 0.4 + 1.1 * (length(sub) - i), cex = 0.9, adj = 0)
+  for (i in seq_along(cap))
+    graphics::mtext(cap[[i]], side = 1, outer = TRUE, line = 0.1 + 0.9 * (i - 1),
+                    cex = tc$cex, font = tc$font, col = tc$col, adj = 0)
 
   invisible(x)
 }

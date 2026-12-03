@@ -49,7 +49,8 @@ selected \eqn{\lambda} marked. \code{groups}, \code{data}, \code{col} and \code{
 are then ignored.}
 
 \item{...}{Passed on to \code{\link[graphics:image]{graphics::image()}}, such as \code{main}, \code{sub}, or
-\code{useRaster}.}
+\code{useRaster}; and \code{caption}, which replaces the caption (the
+number of samples, and how they are sorted).}
 }
 \value{
 \code{x}, invisibly.

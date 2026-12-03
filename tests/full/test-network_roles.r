@@ -662,6 +662,37 @@
   expect_true(drawn(coh))
   expect_true(drawn(coh, groups = rep(c('a', 'b'), 20), labels = TRUE))
   expect_true(drawn(coh, groups = rep(c('a', 'b'), 20), legend = NULL))
+  # Statistics in the subtitle, notes in the caption (grey): the texts the
+  # plot draws with text() or mtext(), sorted by colour.
+  heads <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    out <- list(sub = character(0), caption = character(0))
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a  <- cl[[2]]
+      nm <- a[[1]]$name
+      if (!nm %in% c('C_text', 'C_mtext')) next
+      lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+      col <- if (nm == 'C_text') a[[9]] else a[[10]]
+      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      if (is.character(lab)) out[[k]] <- c(out[[k]], lab)
+    }
+    out
+  }
+  ri <- sprintf('Robustness index %s', plot_num(attr(rob, 'robustness')))
+  h  <- heads(rob)
+  expect_true(ri %in% h$sub)
+  expect_length(h$caption, 0)
+  h  <- heads(rob, caption = 'Mine')
+  expect_true('Mine' %in% h$caption)
+  expect_true(ri %in% heads(rob, which = 'surviving')$sub)
+  expect_true(sprintf('Global efficiency %s', plot_num(attr(v, 'efficiency'))) %in% heads(v)$sub)
+  expect_true('Mine' %in% heads(v, sub = 'Mine')$sub)
+  h  <- heads(coh)
+  expect_true(sprintf('%d features', nrow(attr(coh, 'connectedness'))) %in% h$caption)
+  expect_false(any(grepl('features', h$sub)))
   expect_error(plot(net, type = 'x'), '`type` must be')
   expect_error(plot(assoc_network(sparcc(counts, n_draws = 5, cpus = 1), clusters = 'none'), type = 'roles'),
                'has no Zi-Pi roles')

@@ -850,7 +850,7 @@ plot.mieco_lefse <- function (
   sub <- sprintf(
     '%s: %d of %d %s reported', paste(grp, collapse = ' vs '), n_rep, nrow(x),
     if (is.null(x$clade)) 'features' else 'clades' )
-  if (kk < n_rep) sub <- sprintf('%s; top %d shown', sub, kk)
+  cap <- if (kk < n_rep) sprintf('Top %d shown', kk)
 
   # Clades (lefse(taxonomy =)) by their own names, unless two shown share
   # one.
@@ -873,7 +873,7 @@ plot.mieco_lefse <- function (
     list(
       type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(kk, 1) + 0.5),
       main = paste('LDA scores of', da_method_name(attr(x, 'method', exact = TRUE))),
-      xlab = 'LDA score (log 10)', ylab = '', sub = sub ))
+      xlab = 'LDA score (log 10)', ylab = '', sub = sub, caption = cap ))
 
   if (kk) {
     graphics::rect(0, y - 0.4, val, y + 0.4, col = col[cls], border = NA)

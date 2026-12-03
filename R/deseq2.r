@@ -1230,7 +1230,8 @@ deseq2_plot_dispersion <- function (x, args) {
       log = 'xy', pch = 16, cex = 0.45, col = 'black', las = 1, ylim = ylim,
       main = da_plot_title(x, 'dispersion'), xlab = 'Mean of normalized counts',
       ylab = 'Dispersion',
-      sub = sprintf('fit: %s; %d dispersion outliers', attr(x, 'fit_type', exact = TRUE), sum(out[ok] %in% TRUE)) ))
+      sub     = sprintf('%d dispersion outliers', sum(out[ok] %in% TRUE)),
+      caption = sprintf('Fit: %s', attr(x, 'fit_type', exact = TRUE)) ))
   graphics::points(m[ok], df[ok], pch = 16, cex = 0.45, col = 'dodgerblue')
   o <- ok & out %in% TRUE
   if (any(o)) graphics::points(m[o], df[o], pch = 1, cex = 1.6, col = 'dodgerblue')

@@ -693,8 +693,9 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
   cmbs <- unique(x$combination[rows])
   col  <- plot_palette(length(cmbs))[match(x$combination[rows], cmbs)]
 
-  sub <- sprintf('%d of %d features at alpha = %s', n_rep, nrow(x), format(alpha))
-  if (kk < n_rep) sub <- sprintf('%s; top %d shown', sub, kk)
+  sub <- sprintf('%d of %d features', n_rep, nrow(x))
+  cap <- sprintf('Alpha = %s', format(alpha))
+  if (kk < n_rep) cap <- sprintf('%s; top %d shown', cap, kk)
   main <- indsp_label(x)
 
   opar <- graphics::par('mai')
@@ -716,7 +717,7 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
       list(
         type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(kk, 1) + 0.5),
         main = main, xlab = base::sub('^Indicator species \\((.*)\\)$', '\\1', main),
-        ylab = '', sub = sub ))
+        ylab = '', sub = sub, caption = cap ))
 
     if (kk) {
       graphics::rect(0, y - 0.4, val, y + 0.4, col = col, border = NA)
@@ -742,7 +743,7 @@ plot.mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
     list(
       type = 'n', xaxt = 'n', yaxt = 'n', xlim = c(0.5, k + 0.5),
       ylim = c(0.5, max(kk, 1) + 0.5), main = main, xlab = '', ylab = '',
-      sub = sub, bty = 'n' ))
+      sub = sub, caption = cap, bty = 'n' ))
 
   if (kk) {
     m   <- means[, x$feature[rows], drop = FALSE]

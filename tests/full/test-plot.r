@@ -17,6 +17,26 @@
     identical(v$value, x) && !v$visible
   }
 
+  # The subtitle and caption that plot(...) draws, from the recorded
+  # display list: graphics::text() draws both, the subtitle left-aligned
+  # over its baseline in plain type (the title, in a frame, is bold), the
+  # caption hanging from its top, in grey.
+  heads <- function (...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(...)
+    out <- list(sub = NULL, caption = NULL)
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a <- cl[[2]]
+      if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
+      adj <- as.numeric(a[[4]])
+      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) out$caption <- a[[3]]
+      else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) out$sub <- a[[3]]
+    }
+    out
+  }
+
 
 
   # Ordinations. ====
@@ -82,12 +102,20 @@
   expect_identical(ord_axis_labels(ord)[1:2], c('PCoA1 (89.0%)', 'PCoA2 (9.3%)'))
   expect_identical(ord_axis_labels(ords$nmds), c('NMDS1', 'NMDS2'))
 
+  # Fit statistics in the subtitle, settings in the caption.
   expect_null(ord_subtitle(ord))
-  expect_true(grepl('^Cailliez correction, constant [0-9.]+$', ord_subtitle(ords$pcoa)))
+  expect_null(ord_caption(ord))
+  expect_null(ord_subtitle(ords$pcoa))
+  expect_true(grepl('^Cailliez correction, constant [0-9.]+$', ord_caption(ords$pcoa)))
   expect_true(grepl('^Stress = [0-9.]+$', ord_subtitle(ords$nmds)))
-  expect_identical(ord_subtitle(ords$isomap), '50 nearest neighbours')
-  expect_true(grepl('^KL divergence = [0-9.]+, perplexity = 30$', ord_subtitle(ords$tsne)))
-  expect_identical(ord_subtitle(ords$umap), '15 nearest neighbours')
+  expect_null(ord_caption(ords$nmds))
+  expect_null(ord_subtitle(ords$isomap))
+  expect_identical(ord_caption(ords$isomap), '50 nearest neighbours')
+  expect_true(grepl('^KL divergence = [0-9.]+$', ord_subtitle(ords$tsne)))
+  expect_identical(ord_caption(ords$tsne), 'Perplexity = 30')
+  expect_null(ord_subtitle(ords$umap))
+  expect_identical(ord_caption(ords$umap), '15 nearest neighbours')
+  expect_null(ord_caption(ords$dbrda))
   expect_identical(
     ord_subtitle(ords$dbrda),
     sprintf('R-squared = %s, adj. R-squared = %s',
@@ -95,6 +123,15 @@
   expect_null(ord_subtitle(ords$rda_u))   # no constraints
   expect_true(grepl('^R2X = [0-9.]+, R2Y = [0-9.]+$', ord_subtitle(ords$oplsda)))
   expect_true(grepl('^Procrustes sum of squares = [0-9.e+-]+$', ord_subtitle(ords$procr)))
+  h <- heads(ords$nmds)
+  expect_identical(h$sub, ord_subtitle(ords$nmds))
+  expect_null(h$caption)
+  h <- heads(ords$pcoa, 'Species', iris, hulls = TRUE)
+  expect_null(h$sub)
+  expect_identical(h$caption, paste0(ord_caption(ords$pcoa), '; convex hulls'))
+  h <- heads(ords$tsne, caption = 'Mine', sub = '')
+  expect_null(h$sub)
+  expect_identical(h$caption, 'Mine')
 
   # Groups: by column name (which titles the legend), or by vector, matched
   # by name when both are named.
@@ -316,18 +353,28 @@
     expect_equal(sign_to(in_order(ct$cols, colnames(bx)) / ct$mult, cc), cc, tolerance = 1e-10, check.attributes = FALSE, info = info)
   }
 
-  # The default is the form biplot, without a subtitle.
+  # The default is the form biplot, without a subtitle or caption. The
+  # scaling goes in the caption; the plane's share of the variance, in a
+  # covariance biplot, in the subtitle.
   d0 <- sc_fn(bo, 1:2, NULL, 10)
   expect_identical(d0[c('rows', 'cols', 'mult')], sc_fn(bo, 1:2, 'form', 10)[c('rows', 'cols', 'mult')])
   expect_null(d0$sub)
+  expect_null(d0$caption)
   expect_identical(sc_fn(bo, 1:2, 1, 10)$rows, d0$rows)
   expect_identical(sc_fn(bo, 1:2, 2, 10)$rows, cvr <- sc_fn(bo, 1:2, 'covariance', 10)$rows)
-  expect_identical(sc_fn(bo, 1:2, 'form', 10)$sub, 'form biplot')
+  expect_identical(sc_fn(bo, 1:2, 'form', 10)$caption, 'form biplot')
+  expect_null(sc_fn(bo, 1:2, 'form', 10)$sub)
+  sc_cv <- sc_fn(bo, 1:2, 'covariance', 10)
+  expect_identical(sc_cv$caption, 'covariance biplot')
   expect_identical(
-    sc_fn(bo, 1:2, 'covariance', 10)$sub,
-    sprintf('covariance biplot, plane explains %s%% of the variance', round(100 * sum(attr(bo, 'prop')[1:2]))) )
+    sc_cv$sub,
+    sprintf('plane explains %s%% of the variance', round(100 * sum(attr(bo, 'prop')[1:2]))) )
+  h <- heads(bo, scaling = 'covariance')
+  expect_identical(h$sub, plot_capitalise(sc_cv$sub))
+  expect_identical(h$caption, 'Covariance biplot')
   ct <- sc_fn(bo, 1:2, 'contribution', 10)
-  expect_identical(ct$sub, paste('contribution biplot, feature coordinates', print_sym()$times, format(ct$mult)))
+  expect_null(ct$sub)
+  expect_identical(ct$caption, paste('contribution biplot, feature coordinates', print_sym()$times, format(ct$mult)))
 
   # Which features: the longest, or (contribution) those contributing most
   # to the plane, highlighted and labelled when above average on an axis.
@@ -418,14 +465,16 @@
           cnr <- sweep(attr(o, 'centroids')[rownames(vs$centroids), ax, drop = FALSE], 2, r$row_mul, '*')
           expect_equal(flip(cnr), vs$centroids[, ax], tolerance = 1e-10, check.attributes = FALSE, info = info)
         }
-        expect_identical(r$sub, sprintf('scaling %d', s), info = info)
+        expect_identical(r$caption, sprintf('scaling %d', s), info = info)
+        expect_null(r$sub, info = info)
         expect_identical(r$style, if (startsWith(nm, 'rda')) 'arrows' else 'points', info = info)
       }
     }
-    # The default is what is stored, scaling 2, without a subtitle.
+    # The default is what is stored, scaling 2, without a caption.
     r <- sc_fn(o, 1:2, NULL, Inf)
     expect_equal(r$rows, unclass(o)[, 1:2], check.attributes = FALSE, info = nm)
     expect_null(r$sub, info = nm)
+    expect_null(r$caption, info = nm)
     expect_identical(sc_fn(o, 1:2, 'sites', 5)$rows, sc_fn(o, 1:2, 1, 5)$rows, info = nm)
     expect_identical(sc_fn(o, 1:2, 'symmetric', 5)$rows, sc_fn(o, 1:2, 3, 5)$rows, info = nm)
   }
@@ -475,10 +524,11 @@
   expect_true(grepl('may not show', ord_links_norm_msg(NULL, NULL)))
   expect_true(grepl('of relative abundances, not', ord_links_norm_msg('percent', FALSE)))
   expect_true(grepl('of rclr values, whose zeros stay 0', ord_links_norm_msg('rclr', FALSE)))
-  # Without a method: no subtitle, and no scaling.
+  # Without a method: no subtitle or caption, and no scaling.
   o_nm <- ord
   attr(o_nm, 'method') <- NULL
   expect_null(ord_subtitle(o_nm))
+  expect_null(ord_caption(o_nm))
   expect_identical(plot(o_nm), o_nm)
   expect_error(plot(o_nm, scaling = 1), 'not this one\\.')
   expect_silent(plot(bo, scaling = 'covariance', links = lx[1:3]))   # 95% on the plane
@@ -521,6 +571,13 @@
   expect_identical(
     test_subtitle(mrpp(dm, 'Species', iris, permutations = 0, cpus = cpus)),
     sprintf('delta = %s', plot_num(res$mrpp$statistic)) )
+  # The statistic in the subtitle; the permutations in the caption.
+  h <- heads(res$permanova)
+  expect_identical(h$sub, test_subtitle(res$permanova))
+  expect_identical(h$caption, '19 permutations, free')
+  h <- heads(res$mrpp)
+  expect_identical(h$sub, test_subtitle(res$mrpp))
+  expect_null(h$caption)
 
   expect_error(plot(res$permanova, 'groups'), '`type` must be "null"')
   expect_error(plot(res$mrpp, 'fit'), '`type` must be "groups" or "null"')
@@ -547,6 +604,9 @@
 
   fit <- envfit(ord, iris, permutations = 19, cpus = cpus)
   expect_true(invisibly(fit))
+  h <- heads(fit)
+  expect_null(h$sub)
+  expect_identical(h$caption, '19 permutations')
   plot(ord, 'Species', iris)
   expect_true(invisibly(fit, add = TRUE))
   expect_true(invisibly(fit, add = TRUE, p_max = 0.01))  # nothing left
@@ -566,6 +626,12 @@
   sp <- simper(cnt, 'Species', iris, permutations = 19, cpus = cpus)
   expect_true(invisibly(sp))
   expect_true(invisibly(sp, n_taxa = 2, pairs = 'setosa-virginica', sub = 'x'))
+  h <- heads(sp)
+  expect_null(h$sub)
+  expect_identical(h$caption, 'Filled: adjusted p <= 0.05')
+  h <- heads(sp, sub = 'x', caption = 'y')
+  expect_identical(h[c('sub', 'caption')], list(sub = 'x', caption = 'y'))
+  expect_null(heads(simper(cnt, 'Species', iris, permutations = 0, cpus = cpus))$caption)
   expect_true(invisibly(simper(cnt, 'Species', iris, permutations = 0, cpus = cpus)))
   expect_silent(plot(sp, col = 'grey40'))
   expect_error(plot(sp, pairs = 'a-b'), '`pairs` must be among')
@@ -586,6 +652,10 @@
   dt <- dirmult_ttest(cnt, 'Species', iris, cpus = cpus)
   expect_true(invisibly(dt))
   expect_true(invisibly(dt, labels = 0, main = 'x'))
+  h <- heads(dt, 'forest', n_features = 2)
+  expect_identical(h$sub, da_plot_sub(da_plot_contrast(dt), dt$reject))
+  expect_identical(h$caption, "Bars: envelope of the draws' 95% intervals; top 2 shown")
+  expect_null(heads(dt)$caption)
   expect_true(invisibly(dirmult_ttest(cnt, 'Species', iris, contrast = c('setosa', 'virginica'), cpus = cpus)))
 
   # Log fold changes are labelled from the result's `log_base`.
@@ -603,6 +673,10 @@
   an <- ancom(x, rep(c('a', 'b'), each = 5), cpus = cpus)
   expect_true(invisibly(an))
   expect_true(invisibly(an, n_features = 5, sub = 'x'))
+  h <- heads(an, n_features = 5)
+  expect_identical(h$sub, sprintf('%d of 20 features differentially abundant', sum(an$reject)))
+  expect_identical(h$caption, 'Top 5 shown')
+  expect_null(heads(an, n_features = Inf)$caption)
   expect_silent(plot(an, col = 'red'))
   expect_error(plot(an, n_features = 0), '`n_features` must be at least 1')
   an0 <- an
@@ -637,6 +711,11 @@
   expect_true(invisibly(dm, iris$Sepal.Length, key = FALSE, main = 'x'))
   expect_true(invisibly(dm, 'Species', iris, col = grDevices::gray.colors(10)))
   expect_true(invisibly(dm, useRaster = FALSE))
+  # The samples and their order in the caption; no subtitle.
+  h <- heads(dm, 'Species', iris)
+  expect_null(h$sub)
+  expect_identical(h$caption, '150 samples, by Species, clustered (average linkage)')
+  expect_identical(heads(bray(iris[1:5, 1:4], clust = FALSE))$caption, '5 samples')
 
   # Titles from the method, if any.
   expect_identical(dist_plot_name(dm)$title, 'Bray-Curtis Dissimilarity')
@@ -701,6 +780,16 @@
   expect_identical(attr(ad, 'log_base'), exp(1))
   expect_null(attr(ag, 'log_base'))   # no log fold changes
   expect_null(attr(at, 'log_base'))
+  h <- heads(ap, n_features = 3)
+  expect_identical(
+    h$sub,
+    sprintf('%d of 8 features differentially abundant', length(unique(ap$feature[ap$reject %in% TRUE]))) )
+  expect_identical(
+    h$caption,
+    'Log fold changes; bold: differentially abundant; italic: not robust to the pseudocount; top 3 shown' )
+  h <- heads(ag)
+  expect_true(grepl('^[0-9]+ of 8 features differentially abundant, [0-9]+ robust to the pseudocount$', h$sub))
+  expect_identical(h$caption, 'Filled: robust to the pseudocount')
   for (r in list(ap, ad, ag, at)) {
     expect_true(invisibly(r), info = class(r)[[1]])
     expect_true(invisibly(r, n_features = 3, main = 'x', sub = 'y'), info = class(r)[[1]])
@@ -729,6 +818,7 @@
 
   be <- bioenv(dm, iris[, 1:4], cpus = cpus)
   expect_true(invisibly(be))
+  expect_identical(heads(be)$sub, paste('Best:', paste(attr(be, 'best'), collapse = ', ')))
   expect_true(invisibly(be, xaxt = 'n'))
   expect_true(invisibly(bioenv(dm, iris[, 1:4], given = 'Sepal.Width', cpus = cpus)))
 
@@ -752,6 +842,9 @@
     expect_true(invisibly(vp), info = k)
   }
   expect_true(invisibly(vp, digits = 3, col = 'grey', main = 'x'))
+  h <- heads(vp)
+  expect_null(h$sub)
+  expect_identical(h$caption, 'Adjusted R-squared of each fraction, 150 samples')
   expect_error(plot(vp, digits = -1), '`digits` must be a number')
   # Untransformed RDA, db-RDA and CCA.
   expect_true(invisibly(varpart(iris[, 3:4], ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
@@ -883,7 +976,7 @@
   look <- ord_plot_look(list(f = NULL, values = c(1, 1 + 1e-15)), NULL, NULL)
   expect_identical(length(look$legend), 2L)
   iso <- isomap(dm, radius = 0.5, cpus = cpus)
-  expect_identical(ord_subtitle(iso), 'Neighbours within a radius of 0.5')
+  expect_identical(ord_caption(iso), 'Neighbours within a radius of 0.5')
   pcn <- pca(iris[, 1:4], cpus = cpus)
   dimnames(attr(pcn, 'loadings')) <- NULL
   expect_true(invisibly(pcn))

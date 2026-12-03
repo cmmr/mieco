@@ -436,6 +436,32 @@ fa <- coda_lasso(x, y, n_folds = 5, cpus = 1)
 expect_identical(withVisible(plot(fa))$visible, FALSE)
 expect_identical(plot(fa), fa)
 expect_identical(plot(fit, n_features = 2), fit)
+# Statistics in the subtitle, notes in the caption (grey): the texts the
+# plot draws with text() or mtext(), sorted by colour.
+heads <- function (x, ...) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  plot(x, ...)
+  out <- list(sub = character(0), caption = character(0))
+  for (cl in grDevices::recordPlot()[[1]]) {
+    a  <- cl[[2]]
+    nm <- a[[1]]$name
+    if (!nm %in% c('C_text', 'C_mtext')) next
+    lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+    col <- if (nm == 'C_text') a[[9]] else a[[10]]
+    k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+    if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
+  }
+  out
+}
+# The signature's fit in the subtitle of its panel; what is left out in the
+# caption of the bars.
+h <- heads(fit, n_features = 1)
+expect_true(any(grepl('^Apparent ', h$sub)))
+n_sel <- sum(fit$coefficient != 0)
+if (n_sel > 1) expect_true(sprintf('1 of %d selected features shown', n_sel) %in% h$caption)
+expect_false(any(grepl('^Apparent ', h$caption)))
 expect_identical(plot(fa, type = 'path'), fa)
 expect_identical(plot(fit, type = 'cv'), fit)
 expect_identical(plot(fa, type = 'cv'), fa)       # mse

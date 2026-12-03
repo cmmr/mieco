@@ -46,8 +46,8 @@ the first.}
 \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"} palette.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}} (or
-\code{\link[graphics:boxplot]{graphics::boxplot()}}), such as \code{main}, \code{sub}, \code{xlab}, \code{ylab},
-\code{xlim} or \code{ylim}. They replace the defaults made from \code{x}.}
+\code{\link[graphics:boxplot]{graphics::boxplot()}}), such as \code{main}, \code{sub}, \code{caption}, \code{xlab},
+\code{ylab}, \code{xlim} or \code{ylim}. They replace the defaults made from \code{x}.}
 
 \item{estimators}{For \code{\link[=species_pool_accumulation]{species_pool_accumulation()}}: which estimators to
 draw. Default: all.}
@@ -65,7 +65,7 @@ orders) with its envelope.
 }
 \details{
 The title is "Species Accumulation Curve" (or "Accumulated Species Pool
-Estimates"); the subtitle names the accumulator, such as "Exact (expected
+Estimates"); the caption names the accumulator, such as "Exact (expected
 over all orders)" or "Random (100 orders)" (or the orders and the
 envelopes' level). The axes are "Samples" and "Features".
 }

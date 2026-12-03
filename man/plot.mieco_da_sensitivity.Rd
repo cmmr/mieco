@@ -28,7 +28,7 @@ or \code{"crossed"}); default: every run. For \code{"traces"}, the setting
 to draw the effects against (\code{"pseudocount"}, \code{"zeros"} or
 \code{"scale_sd"}); default: the first numeric one varied. With
 \code{crossed = TRUE}, the traces hold the other setting at its first
-value, as the subtitle says.}
+value, as the caption says.}
 
 \item{n_features}{The most features to show. Default: \code{30}.}
 

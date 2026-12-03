@@ -290,8 +290,10 @@ tree_plot <- function (
     depths = tree_clade_depths(clade_labels),
     name = src$name, key = src$key )
 
-  sub <- c(src$sub, tree_note(lay, type))
-  defaults <- list(main = src$title, sub = if (length(sub)) paste(sub, collapse = '; '))
+  defaults <- list(
+    main    = src$title,
+    sub     = if (length(src$sub)) paste(src$sub, collapse = '; '),
+    caption = plot_join_notes(c(src$caption, tree_note(lay, type))) )
 
   invisible(tree_draw(d, list(...), defaults))
 }
@@ -302,7 +304,7 @@ TREE_ALIGNED  <- c('cladogram', 'radial')
 TREE_CIRCULAR <- c('circular', 'radial')
 
 
-# The subtitle's note when the tree had no branch lengths to draw.
+# The caption's note when the tree had no branch lengths to draw.
 tree_note <- function (lay, type) {
   if (!isTRUE(attr(lay, 'no_lengths'))) return (NULL)
   if (type == 'unrooted') 'no branch lengths: all of length 1' else 'no branch lengths: tips aligned'
@@ -391,15 +393,15 @@ tree_layout <- function (tree, aligned = FALSE) {
 
 
 #------------------------------------------------------------------------------
-# What `tree` is: returns list(tree, values, kind, title, sub, key (the
-# colour key's title), size (per node, or NULL), name (each node's short
-# name, for clade labels)).
+# What `tree` is: returns list(tree, values, kind, title, sub, caption,
+# key (the colour key's title), size (per node, or NULL), name (each node's
+# short name, for clade labels)).
 #------------------------------------------------------------------------------
 tree_plot_source <- function (tree, values, groups, data, axes) {
 
   out <- list(
     tree = tree, values = values, kind = 'phylo', title = NULL, sub = NULL,
-    key = 'Value', size = NULL, name = NULL )
+    caption = NULL, key = 'Value', size = NULL, name = NULL )
 
   only <- function (what) {
     if (!is.null(groups) || !is.null(data))
@@ -462,7 +464,7 @@ tree_plot_source <- function (tree, values, groups, data, axes) {
       a <- g == lev[[1]]
       out$values <- colMeans(x[!a, , drop = FALSE]) - colMeans(x[a, , drop = FALSE])
       out$key    <- sprintf('Balance: %s - %s', lev[[2]], lev[[1]])
-      out$sub    <- sprintf('Mean balance in %s minus in %s', lev[[2]], lev[[1]])
+      out$caption <- sprintf('Mean balance in %s minus in %s', lev[[2]], lev[[1]])
     }
     return (out)
   }

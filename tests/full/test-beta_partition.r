@@ -363,4 +363,18 @@
   p  <- plot_text(plot(beta_partition_multi(x, n_sites = nrow(x), n_draws = 3)))
   expect_true('Multiple-site partition of Sorensen Dissimilarity' %in% p$txt)
 
+  # No statistics: the data's sizes in the caption.
+  # The caption's texts: grey, under the plot.
+  captions <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    unlist(lapply(grDevices::recordPlot()[[1]], function (cl)
+      if (identical(cl[[2]][[1]]$name, 'C_text') && identical(cl[[2]][[9]], 'grey30')) cl[[2]][[3]] ))
+  }
+  expect_identical(captions(bp), '741 pairs of samples (39 undefined left out)')
+  expect_identical(captions(bm), '30 draws of 5 samples')
+  expect_identical(captions(beta_partition_multi(x, 'jaccard')), '40 samples')
+
 #})

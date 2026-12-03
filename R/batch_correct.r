@@ -646,7 +646,7 @@ print.mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'        Points below the line in the upper right (and above it in the
 #'        lower left) were pulled towards the batch's average effect.
 #'        [combat_seq()]'s effects are on the log scale of the mean
-#'        counts, and are shrunk only with `shrink = TRUE` (the subtitle
+#'        counts, and are shrunk only with `shrink = TRUE` (the caption
 #'        says when they are not). [conqur()] estimates no batch
 #'        effects, so its default is `"means"`.
 #'        `"means"`: for each feature (one vertical line of points per
@@ -718,7 +718,7 @@ plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
     lev <- levels(eff$batch)
     col <- plot_arg(args, 'col', plot_palette(length(lev)))
     col <- rep_len(col, length(lev))
-    sub <- if (isTRUE(attr(x, 'mean_only', exact = TRUE))) 'Locations only (mean_only)'
+    cap <- if (isTRUE(attr(x, 'mean_only', exact = TRUE))) 'Locations only (mean_only)'
            else if (any(ok) && identical(eff$gamma_hat[ok], eff$gamma_star[ok])) 'Not shrunk (shrink = FALSE)'
            else NULL
     rng <- range(c(eff$gamma_hat[ok], eff$gamma_star[ok]), finite = TRUE)
@@ -727,7 +727,7 @@ plot.mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
     plot_do(
       graphics::plot, c(list(eff$gamma_hat[ok], eff$gamma_star[ok]), plot_drop(args, 'col')),
       list(
-        main = main, sub = sub, type = 'p', las = 1, pch = 16,
+        main = main, caption = cap, type = 'p', las = 1, pch = 16,
         col  = col[as.integer(eff$batch[ok])],
         xlim = rng, ylim = rng,
         xlab = 'Batch location effect (gamma hat)',

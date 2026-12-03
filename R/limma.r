@@ -667,7 +667,7 @@ limma_plot_voom <- function (x, args) {
       pch = 16, cex = 0.45, col = 'black', las = 1,
       main = paste('Mean-variance trend of', da_method_name(attr(x, 'method', exact = TRUE))),
       xlab = 'log2( count size + 0.5 )', ylab = 'Sqrt( standard deviation )',
-      sub  = sprintf('voom: lowess span %s', format(attr(x, 'span', exact = TRUE), digits = 3)) ))
+      caption = sprintf('Lowess span %s', format(attr(x, 'span', exact = TRUE), digits = 3)) ))
   graphics::lines(ln$x, ln$y, col = 'red', lwd = 2)
   invisible()
 }

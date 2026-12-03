@@ -106,19 +106,20 @@ log_ratio_what <- function (x) {
 #'        groups, else `1`.
 #'
 #' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `ylab`, `ylim` or `cex`.
+#'        `sub`, `xlab`, `ylab`, `ylim` or `cex`; and `caption`, which
+#'        replaces the caption.
 #'
 #' @details
 #' The title is "Log ratio" or "Balance", from the result's `method`
 #' attribute; the y axis label names the numerator's and the
 #' denominator's features (up to three on each side, else their number),
-#' as \eqn{\log(N / D)} for a log ratio; and the subtitle lists them (up to
-#' five on each side).
+#' as \eqn{\log(N / D)} for a log ratio; and when either side has more
+#' than three, the caption lists them (up to five on each side).
 #'
 #' Samples whose value is undefined (`NA`: a numerator or denominator that
 #' sums to 0 in [log_ratio()], a zero in a selected feature in [balance()]
 #' with `pseudocount = 0`) are left out, as Qurro leaves them out, and
-#' counted in the subtitle.
+#' counted in the caption.
 #'
 #' Within a box, the samples are spread sideways so that ties stay visible:
 #' the \eqn{i}th smallest of a group sits at \eqn{0.6\,((0.618034\,i) \bmod
@@ -167,7 +168,7 @@ plot.mieco_log_ratio <- function (
   ok   <- is.finite(v)
   main <- log_ratio_what(x)
   ylab <- log_ratio_ylab(x)
-  sub  <- log_ratio_plot_sub(x)
+  cap  <- log_ratio_plot_caption(x)
 
   if (!any(ok)) stop_input('`x` has no defined values to plot.', arg = 'x')
 
@@ -181,7 +182,7 @@ plot.mieco_log_ratio <- function (
       list(
         col = if (length(pc) == n) pc[ok] else pc,
         pch = if (length(pp) == n) pp[ok] else pp, las = 1,
-        main = main, sub = sub, ylab = ylab,
+        main = main, caption = cap, ylab = ylab,
         xlab = if (is.null(g$title)) '' else g$title ))
     return (invisible(x))
   }
@@ -209,7 +210,7 @@ plot.mieco_log_ratio <- function (
     graphics::plot.default, c(list(NA_real_, NA_real_), args),
     list(
       xlim = c(0.5, length(labs) + 0.5), ylim = range(v[ok]), xaxt = 'n',
-      las = 1, main = main, sub = sub, ylab = ylab,
+      las = 1, main = main, caption = cap, ylab = ylab,
       xlab = if (is.null(g$title)) '' else g$title ))
 
   graphics::boxplot(
@@ -262,17 +263,19 @@ log_ratio_ylab <- function (x) {
 }
 
 
-# The subtitle: "Numerator: 'a', 'b'; denominator: 'c'" (up to five on
-# each side), then the number of samples with no value.
-log_ratio_plot_sub <- function (x) {
-  na <- sum(!is.finite(log_ratio_plain(x)))
-  s  <- sprintf(
-    'Numerator: %s; denominator: %s',
-    name_list(attr(x, 'numerator', exact = TRUE)),
-    name_list(attr(x, 'denominator', exact = TRUE)) )
-  if (na > 0)
-    s <- sprintf(
-      '%s; %d %s with an undefined %s not shown', s, na,
-      if (na == 1L) 'sample' else 'samples', tolower(log_ratio_what(x)) )
-  s
+# The caption: "Numerator: 'a', 'b', ...; denominator: 'c'" (up to five
+# on each side) when the y axis label (log_ratio_ylab()) doesn't name them
+# all (more than three on a side), then the number of samples with no
+# value; NULL when there is neither.
+log_ratio_plot_caption <- function (x) {
+  num <- attr(x, 'numerator',   exact = TRUE)
+  den <- attr(x, 'denominator', exact = TRUE)
+  na  <- sum(!is.finite(log_ratio_plain(x)))
+  plot_join_notes(c(
+    if (length(num) > 3L || length(den) > 3L)
+      sprintf('Numerator: %s; denominator: %s', name_list(num), name_list(den)),
+    if (na > 0)
+      sprintf(
+        '%d %s with an undefined %s not shown', na,
+        if (na == 1L) 'sample' else 'samples', tolower(log_ratio_what(x)) ) ))
 }

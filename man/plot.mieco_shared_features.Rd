@@ -55,7 +55,9 @@ shapes, or the UpSet plot's set-size bars. Default: \code{NULL},
 and dark grey for the UpSet plot.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
-\code{sub} or \code{cex}.}
+\code{sub} (a subtitle; none by default), \code{caption} (replaces the
+caption under the plot: the rule for presence, what the
+percentages are of, what was left out) or \code{cex}.}
 }
 \value{
 \code{x}, invisibly.

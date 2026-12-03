@@ -354,6 +354,16 @@
   expect_true('Batch mean value' %in% titles(r0, type = 'means'))
   expect_true('x' %in% titles(r0, main = 'x'))
   expect_true('Locations only (mean_only)' %in% titles(combat(lx, lxb, mean_only = TRUE)))
+  # The caption's texts: grey, under the plot.
+  captions <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    unlist(lapply(grDevices::recordPlot()[[1]], function (cl)
+      if (identical(cl[[2]][[1]]$name, 'C_text') && identical(cl[[2]][[9]], 'grey30')) cl[[2]][[3]] ))
+  }
+  expect_identical(captions(combat(lx, lxb, mean_only = TRUE)), 'Locations only (mean_only)')
 
   grDevices::pdf(NULL)
   expect_silent(plot(base, type = 'means', log = 'xy'))

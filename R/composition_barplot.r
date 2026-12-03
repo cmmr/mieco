@@ -85,8 +85,9 @@
 #' @param ...  Passed on to [graphics::barplot()], such as `ylab` or
 #'        `cex.names`. `main` replaces the title (by default, such as
 #'        "Composition of 49 Samples by site": the number of samples drawn,
-#'        and `groups` when it names a column of `data`); `sub` replaces the
-#'        subtitle.
+#'        and `groups` when it names a column of `data`); `sub` adds a
+#'        subtitle under it, and `caption` replaces the caption under the
+#'        plot (`caption = ""` drops it).
 #'
 #' @details
 #' **Which features.** Each sample's counts are divided by their sum, and
@@ -127,8 +128,8 @@
 #' (with `pseudocount`), as [beta_div()] orders them (`clust = "pcoa"` is
 #' `order(pcoa(aitchison(counts))[, 1])`). With `groups`, the samples are
 #' then sorted by group, keeping that order within each group. The
-#' subtitle says how the samples are ordered, and how much of the total
-#' `"Other"` holds (its mean proportion over the samples).
+#' caption, under the plot, says how the samples are ordered, and how much
+#' of the total `"Other"` holds (its mean proportion over the samples).
 #'
 #' **Heatmap.** With `heatmap = TRUE`, the drawn features' centred log
 #' ratios: each sample's clr (\eqn{\log(x + c)} minus the sample's mean of
@@ -581,9 +582,9 @@ cb_colours <- function (seg, col) {
 # How the samples were ordered, for the subtitle.
 cb_order_name <- function (clust, grouped) {
   how <- if (identical(clust, 'pcoa')) 'Samples ordered by Aitchison PCoA axis 1'
-         else if (identical(clust, 'none')) 'Samples in input order'
+         else if (identical(clust, 'none')) return (NULL)
          else sprintf('Samples clustered by Aitchison distance (%s linkage)', clust)
-  if (grouped && !identical(clust, 'none')) how <- paste(how, 'within groups')
+  if (grouped) how <- paste(how, 'within groups')
   how
 }
 
@@ -626,14 +627,16 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   names_on <- m <= 60
   lcex     <- 0.7
 
-  sub <- if ('sub' %in% names(args)) args[['sub']] else {
+  # No statistics for a subtitle; the caption says how the samples are
+  # ordered, and how much 'Other' holds.
+  sub     <- args[['sub']]
+  caption <- if ('caption' %in% names(args)) args[['caption']] else {
     s <- cb_order_name(clust, grouped)
     if (any(seg$kind == 'other'))
-      s <- paste0(s, "; 'Other' holds ",
-                  plot_num(100 * mean(P[seg$kind == 'other', ]), 2), '% of the total')
-    s
+      s <- c(s, paste0("'Other' holds ", plot_num(100 * mean(P[seg$kind == 'other', ]), 2), '% of the total'))
+    if (length(s)) paste(s, collapse = '; ')
   }
-  args <- plot_drop(args, 'sub')
+  args <- plot_drop(args, c('sub', 'caption'))
 
 
   #--------------------------------------------------
@@ -696,12 +699,13 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   }
   legh <- if (lrows) lrows * csi * lcex * 1.2 + 0.2 else 0
   bot  <- namew + grph + 0.25
+  cap  <- plot_caption_text(caption, plot_title_w(mai[[2]]), args)
 
   # The bars' panel: names, group labels and the legend below it unless the
   # heatmap is.
   mai1 <- mai
-  mai1[[1]] <- if (heatmap) 0.15 else max(mai[[1]], bot + legh)
-  graphics::par(mai = mai1)
+  mai1[[1]] <- if (heatmap) 0.15 else max(mai[[1]], bot + legh + cap$height)
+  graphics::par(mai = plot_squash_mai(mai1))
 
   plot_do(
     graphics::barplot, c(list(height = P), args),
@@ -723,6 +727,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
     }
     if (identical(legend, 'bottom'))
       cb_draw_legend(ent, lcex, 'bottom', namew + grph + 0.15, lcols)
+    plot_draw_caption(cap$caption, cap$tc, plot_region()[[3]] - (bot - 0.15) - legh)
   }
 
   if (!heatmap) {
@@ -735,9 +740,9 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   # The heatmap: one cell per bar, NA in the gaps.
   #--------------------------------------------------
   mai2 <- mai
-  mai2[[1]] <- max(0.3, bot + legh)
+  mai2[[1]] <- max(0.3, bot + legh + cap$height)
   mai2[[3]] <- 0.1
-  graphics::par(mai = mai2)
+  graphics::par(mai = plot_squash_mai(mai2))
 
   # Cells: each bar's own [left, right], and an NA cell for each gap.
   R    <- nrow(clr)

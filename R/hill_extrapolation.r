@@ -944,7 +944,7 @@ print.mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 #' the y axis is "Species richness" (\eqn{q = 0}), "Shannon diversity"
 #' (\eqn{q = 1}) or "Simpson diversity" (\eqn{q = 2}), as in Chao et al.
 #' (2014). The x axis is "Depth", or for incidence data "Number of sampling
-#' units". The subtitle names the bands' confidence level.
+#' units". The caption names the bands' confidence level.
 #'
 #' @return `x`, invisibly.
 #'
@@ -1026,7 +1026,7 @@ plot.mieco_hill_extrapolation <- function (
       type = 'n',
       xlim = range(xv, finite = TRUE),
       ylim = yr,
-      main = lab$main, sub = lab$sub, xlab = lab$xlab, ylab = lab$ylab ))
+      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ))
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
@@ -1054,7 +1054,7 @@ plot.mieco_hill_extrapolation <- function (
 }
 
 
-# The default title, subtitle and axis labels of plot(x, type, q).
+# The default title, caption and axis labels of plot(x, type, q).
 hx_plot_labels <- function (type, q, conf, bands, inc = FALSE) {
   list(
     main = switch(
@@ -1062,7 +1062,7 @@ hx_plot_labels <- function (type, q, conf, bands, inc = FALSE) {
       depth        = 'Sample-size-based Rarefaction and Extrapolation',
       completeness = 'Sample Completeness Curves',
       coverage     = 'Coverage-based Rarefaction and Extrapolation' ),
-    sub  = if (bands) sprintf('Bands: %g%% confidence intervals', 100 * conf),
+    caption = if (bands) sprintf('Bands: %g%% confidence intervals', 100 * conf),
     xlab = if (type == 'coverage') 'Sample Coverage'
            else if (inc) 'Number of sampling units' else 'Depth',
     ylab = if (type == 'completeness') 'Sample Coverage'

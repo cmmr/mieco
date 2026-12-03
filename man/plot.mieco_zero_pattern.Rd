@@ -15,8 +15,9 @@ first. Default \code{30}. \code{Inf} or \code{TRUE} for all.}
 \item{n_features}{The largest number of features to draw. Default \code{50}.
 \code{Inf} or \code{TRUE} for all.}
 
-\item{...}{Passed on to \code{\link[graphics:image]{graphics::image()}}; \code{main} and \code{sub} replace
-the title and subtitle.}
+\item{...}{Passed on to \code{\link[graphics:image]{graphics::image()}}; \code{main}, \code{sub} and
+\code{caption} replace the title, the subtitle (none by default) and
+the caption.}
 }
 \value{
 \code{x}, invisibly.
@@ -30,14 +31,14 @@ the samples on the right.
 \details{
 \strong{Features drawn.} Only features that are zero in some samples but not
 all: those never zero and those always zero say nothing about patterns,
-and are counted in the subtitle instead. When more than \code{n_features}
+and are counted in the caption instead. When more than \code{n_features}
 remain, those whose proportion of zeros is closest to one half are
 drawn, as the most informative. Columns are sorted by their proportion
 of zeros, the fewest on the left.
 
 \strong{Patterns drawn.} The \code{n_patterns} most frequent, top to bottom.
 Patterns are defined on all the features, so two rows can look the same
-when they differ only in features that aren't drawn; the subtitle says
+when they differ only in features that aren't drawn; the caption says
 how many are hidden.
 
 When nearly every sample has its own pattern, as in most microbiome

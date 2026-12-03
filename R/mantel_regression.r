@@ -790,10 +790,10 @@ plot.mieco_mantel_regression <- function (x, alpha = 0.05, ...) {
       labels = cf$term[idx], pch = ifelse(sig, 19, 1), color = col,
       xlim   = range(0, est, finite = TRUE),
       main   = plot_title(x, 'Multiple Regression on Distance Matrices'),
+      sub    = plot_arg(args, 'sub', sub),
       xlab   = if (identical(x$method, 'spearman'))
                  'Standardized coefficient (ranks)' else 'Standardized coefficient' ))
 
-  graphics::title(sub = plot_arg(args, 'sub', sub), adj = 0)
   graphics::abline(v = 0, lty = 2, col = PLOT_MUTED)
 
   invisible(x)

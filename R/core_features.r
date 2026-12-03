@@ -650,7 +650,7 @@ core_det <- function (d, norm) {
 #'        `30`.
 #'
 #' @param ...  Passed on to [graphics::image()] (heatmaps) or
-#'        [graphics::plot()], such as `main` or `sub`.
+#'        [graphics::plot()], such as `main`, `sub` or `caption`.
 #'
 #' @return `x`, invisibly.
 #'
@@ -723,7 +723,7 @@ core_det_labels <- function (d, norm) {
 }
 
 
-# A subtitle's note of the samples left out (no group, or all zeros).
+# A caption's note of the samples left out (no group, or all zeros).
 core_left_out <- function (x) {
   m <- attr(x, 'n_left_out', exact = TRUE)
   if (is.null(m) || m == 0) NULL else sprintf('%d sample%s left out', m, if (m == 1) '' else 's')
@@ -732,8 +732,8 @@ core_left_out <- function (x) {
 
 # A heatmap of `z` (rows x columns, the first row at the top), coloured by
 # prevalence from 0 to 1, with row labels `rlab` (bold where `bold`), column
-# labels `clab` and the colour key.
-core_heatmap <- function (z, rlab, bold, clab, main, sub, xlab, args) {
+# labels `clab` and the colour key; the caption under the x axis title.
+core_heatmap <- function (z, rlab, bold, clab, main, caption, xlab, args) {
 
   R   <- nrow(z)
   C   <- ncol(z)
@@ -746,18 +746,25 @@ core_heatmap <- function (z, rlab, bold, clab, main, sub, xlab, args) {
   mai[2L] <- max(mai[2L], max(graphics::strwidth(rlab, 'inch', cex = 0.7, font = 2), 0) + 0.25)
   mai[1L] <- max(mai[1L], max(graphics::strwidth(clab, 'inch', cex = 0.7), 0) + 0.6)
   mai[4L] <- max(mai[4L], 1)
+  # The x axis title, and the caption under it (the column labels take
+  # the room plot_do() would give it).
+  csi <- graphics::par('csi')
+  xl  <- max(mai[1L] / csi - 1.5, 2)
+  cap <- plot_caption_text(plot_arg(args, 'caption', caption), plot_title_w(mai[2L]), args)
+  if (!is.null(cap$caption)) mai[1L] <- max(mai[1L], (xl + 1) * csi) + cap$height
   graphics::par(mai = mai)
 
   plot_do(
-    graphics::image, c(list(seq_len(C), seq_len(R), t(z[rev(seq_len(R)), , drop = FALSE])), plot_drop(args, 'col')),
+    graphics::image, c(list(seq_len(C), seq_len(R), t(z[rev(seq_len(R)), , drop = FALSE])), plot_drop(args, c('col', 'caption'))),
     list(
       col = pal, breaks = brk, axes = FALSE, xlab = '', ylab = '',
-      main = main, sub = sub ))
+      main = main ))
   graphics::mtext(
     rev(rlab), side = 2, at = seq_len(R), las = 1, line = 0.3, cex = 0.7,
     font = ifelse(rev(bold), 2, 1) )
   plot_axis(1, at = seq_len(C), labels = clab, las = 2, tick = FALSE, cex.axis = 0.7)
-  graphics::mtext(xlab, side = 1, line = max(mai[1L] / graphics::par('csi') - 1.5, 2), cex = 0.8)
+  graphics::mtext(xlab, side = 1, line = xl, cex = 0.8)
+  plot_draw_caption(cap$caption, cap$tc, plot_region()[[3L]] - (xl + 1) * csi - 0.3 * csi * graphics::par('mex'))
   graphics::box()
   dist_plot_key(pal, brk, 'Prevalence')
   invisible(NULL)
@@ -787,17 +794,17 @@ core_plot_detection <- function (x, k, lev, n_features, args) {
   feat <- x$feature[rows][o]
   core <- x$core[rows][o]
 
-  sub <- paste(c(
+  cap <- paste(c(
     sprintf('%d sample%s', ng, if (ng == 1) '' else 's'),
     if (!is.null(lev)) paste('group', lev[[k]]),
     core_left_out(x),
     sprintf('core (bold): at least %s above %s',
       core_pct(attr(x, 'prevalence', exact = TRUE)), core_det(attr(x, 'detection', exact = TRUE), norm)) ),
-    collapse = ', ' )
+    collapse = '; ' )
 
   core_heatmap(
     z, feat, core, core_det_labels(det, norm),
-    main = plot_title(x, 'Core features'), sub = sub,
+    main = plot_title(x, 'Core features'), caption = plot_capitalise(cap),
     xlab = if (identical(norm, 'percent')) 'Detection limit (relative abundance)' else 'Detection limit',
     args = args )
 
@@ -830,15 +837,15 @@ core_plot_groups <- function (x, lev, n_features, args) {
   C <- C[o, , drop = FALSE]
 
   norm <- attr(x, 'norm', exact = TRUE)
-  sub  <- paste(c(
+  cap  <- paste(c(
     sprintf('core (dots): at least %s of samples above %s',
       core_pct(attr(x, 'prevalence', exact = TRUE)), core_det(attr(x, 'detection', exact = TRUE), norm)),
     core_left_out(x) ),
-    collapse = ', ' )
+    collapse = '; ' )
 
   core_heatmap(
     P, feats[o], rep(FALSE, length(o)), lev,
-    main = plot_title(x, 'Core features'), sub = sub, xlab = 'Group', args = args )
+    main = plot_title(x, 'Core features'), caption = plot_capitalise(cap), xlab = 'Group', args = args )
 
   R  <- nrow(P)
   ij <- which(C, arr.ind = TRUE)
@@ -876,7 +883,7 @@ core_plot_size <- function (x, lev, args) {
     graphics::plot.default, c(list(range(prev), c(0, max(Y, 1))), args),
     list(
       type = 'n', las = 1, main = plot_title(x, 'Core features'),
-      sub = core_left_out(x),
+      caption = core_left_out(x),
       xlab = 'Prevalence threshold (fraction of samples)', ylab = 'Number of core features' ))
   for (i in seq_len(ncol(Y)))
     graphics::lines(prev, Y[, i], type = 'o', pch = 16, col = cols[[i]], lwd = 1.5)
@@ -902,7 +909,7 @@ core_plot_abundance <- function (x, lev, args) {
     list(
       col = cols[strip], pch = 16, xaxt = 'n', las = 1,
       xlim = c(0.5, length(cab) + 0.5), ylim = c(0, max(y, 0.01)),
-      main = plot_title(x, 'Core features'), sub = core_left_out(x),
+      main = plot_title(x, 'Core features'), caption = core_left_out(x),
       xlab = '', ylab = 'Core abundance (share of each sample)' ))
   if (!is.null(lev)) plot_axis(1, at = seq_along(lev), labels = lev)
 }

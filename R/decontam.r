@@ -995,9 +995,8 @@ decontam_plot_scores <- function (x, legend, ...) {
             combined   = "Combined score (Fisher's method)",
             minimum    = 'Lower of the frequency and prevalence scores',
             'Score' )
-  sub <- sprintf(
-    '%d of %d features called %s (threshold %s)', sum(info$call), nrow(x), info$what,
-    paste(format(unique(thr)), collapse = ' and ') )
+  sub <- sprintf('%d of %d features called %s', sum(info$call), nrow(x), info$what)
+  cap <- sprintf('Threshold %s', paste(format(unique(thr)), collapse = ' and '))
   main <- sprintf(
     '%s scores (%s)', if (info$not) 'Non-contaminant' else 'Contaminant', info$name )
 
@@ -1007,7 +1006,7 @@ decontam_plot_scores <- function (x, legend, ...) {
   if (!two) {
     plot_do(
       graphics::hist, c(list(vals[[1]], breaks = brk), args),
-      list(main = main, sub = sub, xlab = xlab, col = 'grey85', border = 'grey45', las = 1) )
+      list(main = main, sub = sub, caption = cap, xlab = xlab, col = 'grey85', border = 'grey45', las = 1) )
     graphics::abline(v = thr, col = PLOT_HIGHLIGHT, lwd = 2, lty = 2)
     return (invisible(NULL))
   }
@@ -1018,7 +1017,7 @@ decontam_plot_scores <- function (x, legend, ...) {
   plot_do(
     graphics::hist, c(list(vals[[1]], breaks = brk), args),
     list(
-      main = main, sub = sub, xlab = xlab, ylim = c(0, ymax), las = 1,
+      main = main, sub = sub, caption = cap, xlab = xlab, ylim = c(0, ymax), las = 1,
       col = grDevices::adjustcolor(cols[[1]], 0.5), border = cols[[1]] ))
   graphics::hist(
     vals[[2]], breaks = brk, add = TRUE,

@@ -15,6 +15,8 @@
 # col =, ... replace mieco's defaults, as with any base plot().
 #
 # A default `main` that is too wide for the plot is wrapped onto more lines.
+# The subtitle `sub` goes under the title, and a `caption` (in `args` or
+# `defaults`; never passed to `fun`) under the plot: see plot_heads_h().
 #
 # With `xcat` or `ycat` (category axes: list(at, labels, cex, font); see
 # plot_frame()), or `frame = TRUE`, the figure's margins are sized to the
@@ -30,13 +32,15 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
     if (!'main' %in% given && !is.null(defaults$main))
       defaults$main <- plot_fit_title(defaults$main)
     all <- c(args, defaults[setdiff(names(defaults), given)])
-    # The title and subtitle start at the plot's left edge: drawn after,
-    # by plot_title_left(), not by `fun` (which centres them).
-    tt  <- all[intersect(c('main', 'sub'), names(all))]
+    # The title, subtitle and caption start at the plot's left edge: drawn
+    # after, by plot_title_left(), not by `fun` (which centres them).
+    tt  <- all[intersect(c('main', 'sub', 'caption'), names(all))]
     tt  <- tt[vapply(tt, plot_has_text, TRUE)]
-    all[names(tt)] <- ''
+    all[intersect(names(tt), c('main', 'sub'))] <- ''
+    all$caption <- NULL
+    tt  <- plot_title_room(tt, all)
     val <- do.call(fun, all)
-    plot_title_left(tt$main, tt$sub, all)
+    plot_title_left(tt, all)
     return (val)
   }
 
@@ -44,6 +48,7 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
   txt <- function (nm) if (nm %in% names(all)) all[[nm]]
   fr  <- plot_frame(
     main = txt('main'), sub = txt('sub'), xlab = txt('xlab'), ylab = txt('ylab'),
+    caption = txt('caption'),
     args = all, xlim = plot_lim(all, 'x'), ylim = plot_lim(all, 'y'),
     xcat = xcat, ycat = ycat, right = right,
     log = if (is.character(all$log)) all$log else '' )
@@ -125,6 +130,13 @@ plot_num <- function (v, digits = 3L) {
 plot_p <- function (p, digits = 3L) {
   if (length(p) == 0 || is.na(p[[1]])) return ('NA')
   trimws(format.pval(p[[1]], digits = digits))
+}
+
+
+# `s` with its first letter in upper case: for a caption made of notes.
+plot_capitalise <- function (s) {
+  if (!plot_has_text(s)) return (s)
+  paste0(toupper(substr(s, 1, 1)), substring(s, 2))
 }
 
 

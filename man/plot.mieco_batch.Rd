@@ -16,7 +16,7 @@ value \eqn{\gamma^*} (y), coloured by batch, with the 1:1 line.
 Points below the line in the upper right (and above it in the
 lower left) were pulled towards the batch's average effect.
 \code{\link[=combat_seq]{combat_seq()}}'s effects are on the log scale of the mean
-counts, and are shrunk only with \code{shrink = TRUE} (the subtitle
+counts, and are shrunk only with \code{shrink = TRUE} (the caption
 says when they are not). \code{\link[=conqur]{conqur()}} estimates no batch
 effects, so its default is \code{"means"}.
 \code{"means"}: for each feature (one vertical line of points per

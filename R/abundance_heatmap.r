@@ -116,10 +116,11 @@
 #' @param key  Draw the colour key on the right. Default: `TRUE`.
 #'
 #' @param ...  Passed on to [graphics::image()], such as `useRaster`. `main`
-#'        and `sub` replace the title and subtitle (by default, such as
-#'        "Top 20 Features in 49 Samples by site": the features drawn, the
-#'        samples with counts, and `groups` when it names a column of
-#'        `data`); `zlim`, two values in the
+#'        replaces the title (by default, such as "Top 20 Features in 49
+#'        Samples by site": the features drawn, the samples with counts,
+#'        and `groups` when it names a column of `data`); `sub` adds a
+#'        subtitle under it, and `caption` replaces the caption under the
+#'        plot (`caption = ""` drops it); `zlim`, two values in the
 #'        units drawn (percent, or clr), sets the colour scale's range:
 #'        values outside it take the end colours (with `col_scale = "log"`,
 #'        values below `zlim[1]` take the lowest colour, as ampvis2's
@@ -170,8 +171,8 @@
 #' columns' width allows; more samples, or columns too narrow for names
 #' that can be read, are drawn without names. The groups' names are fitted
 #' to their groups' widths: level, wrapped onto two lines, or turned 45 or
-#' 90 degrees. The subtitle says how the features were chosen and how the
-#' samples were ordered.
+#' 90 degrees. The caption, under the plot, says how the features were
+#' chosen and how the samples were ordered.
 #'
 #' @section Differences from pheatmap, phyloseq, ampvis2 and others:
 #' * pheatmap and ComplexHeatmap cluster both axes by complete linkage on
@@ -353,7 +354,7 @@ abundance_plot <- function (
     if (anyNA(feat))
       stop_input('`n_features` names features that are not in `counts`: ',
            name_list(n_features[is.na(feat)]), '.', arg = 'n_features')
-    chosen <- sprintf('%d named feature%s of %d', length(feat), if (length(feat) == 1) '' else 's', p)
+    chosen <- sprintf('Features as named, of %d in all', p)
     what   <- plot_count_of(length(feat), 'Feature')
   }
   else {
@@ -361,10 +362,10 @@ abundance_plot <- function (
     pos  <- if (rank == 'prevalence') order(-stat, -means, seq_len(p)) else order(-stat, seq_len(p))
     pos  <- pos[means[pos] > 0]
     feat <- utils::head(pos, n_features)
-    chosen <- sprintf(
-      '%d of %d features, by %s', length(feat), p,
+    chosen <- if (length(feat) < p) sprintf(
+      'Top features by %s, of %d in all',
       switch(rank, mean = 'mean relative abundance', median = 'median relative abundance',
-             max = 'maximum relative abundance', prevalence = 'prevalence') )
+             max = 'maximum relative abundance', prevalence = 'prevalence'), p )
     what   <- paste(if (length(feat) == p) 'All' else 'Top', plot_count_of(length(feat), 'Feature'))
   }
   R        <- length(feat)
@@ -502,7 +503,8 @@ abundance_plot <- function (
     hc_s = if (dendrogram && is.null(panels)) hc_s,
     s_leaf = if (!is.null(hc_s)) match(seq_len(m), base),
     hc_f = if (dendrogram) hc_f, f_leaf = if (!is.null(hc_f)) match(seq_len(R), base_f),
-    sub = paste0(chosen, '; ', how), legend = legend, key = key, args = args )
+    caption = plot_capitalise(paste(c(chosen, how), collapse = '; ')),
+    legend = legend, key = key, args = args )
 
   invisible(list(
     values = V, features = fdrawn, samples = samples, breaks = sc$breaks,
@@ -659,9 +661,9 @@ ah_order <- function (d, clust, cpus) {
 }
 
 
-# How the samples were ordered, for the subtitle.
+# How the samples were ordered, for the caption (NULL: in input order).
 ah_order_name <- function (clust, d_name, grouped, m) {
-  if (clust == 'none' || m < 3) return ('samples in input order')
+  if (clust == 'none' || m < 3) return (NULL)
   nm  <- sub(' (Dissimilarity|Distance)$', '', d_name)
   how <- if (clust == 'pcoa') sprintf('samples ordered by %s PCoA axis 1', nm)
          else sprintf('samples clustered by %s (%s linkage)', nm, clust)
@@ -845,7 +847,7 @@ ah_annotations <- function (annotations, data, n, snames, samples, panels) {
 #                 row (counted from the top).
 ah_draw <- function (
     Z, V, sc, panels, group_labels, strips, fstrip, hc_s, s_leaf, hc_f,
-    f_leaf, sub, legend, key, args ) {
+    f_leaf, caption, legend, key, args ) {
 
   R  <- nrow(Z)
   m  <- ncol(Z)
@@ -854,9 +856,10 @@ ah_draw <- function (
   W  <- max(xs)
   names_on <- m <= 60
 
-  main <- args$main
-  sub  <- plot_arg(args, 'sub', sub)
-  args <- plot_drop(args, c('main', 'sub', 'zlim'))
+  main    <- args$main
+  sub     <- args$sub
+  caption <- plot_arg(args, 'caption', caption)
+  args    <- plot_drop(args, c('main', 'sub', 'caption', 'zlim'))
 
   old <- graphics::par('mai')
   on.exit(graphics::par(mai = old))
@@ -927,8 +930,11 @@ ah_draw <- function (
     legh <- sum(vapply(split(blocks, brow), function (bb) max(vapply(bb, `[[`, 0, 'h')), 0)) + 0.1
   }
   bottom <- namew + grph + legh + 0.15
+  cap    <- plot_caption_text(caption, plot_title_w(left), args)
+  bottom <- bottom + cap$height
 
-  pinH <- fin[[2]] - top - bottom
+  # (At least 15% of the figure: a small figure has its margins shrunk.)
+  pinH <- max(fin[[2]] - top - bottom, 0.15 * fin[[2]])
   rcex <- min(lcex, 0.9 * pinH / R / csi)
   rlw  <- max(graphics::strwidth(rownames(Z), 'inch', cex = rcex), 0) + 0.15
 
@@ -974,7 +980,15 @@ ah_draw <- function (
     bottom <- bottom + grph
   }
 
-  graphics::par(mai = c(bottom, left, top, right))
+  # The caption, rewrapped to the heatmap and its row labels' width: clear
+  # of the key and legends at the right, which may reach below the plot.
+  if (!is.null(cap$caption)) {
+    bottom <- bottom - cap$height
+    cap    <- plot_caption_text(caption, pw + rlw - 0.05, args)
+    bottom <- bottom + cap$height
+  }
+
+  graphics::par(mai = plot_squash_mai(c(bottom, left, top, right), fin))
   graphics::plot.new()
   graphics::plot.window(xlim = c(0.5, W + 0.5), ylim = c(0.5, R + 0.5), xaxs = 'i', yaxs = 'i')
 
@@ -1048,6 +1062,7 @@ ah_draw <- function (
   # Title, key and legends.
   #--------------------------------------------------
   plot_draw_top(ttl, 0.05 + stripsH + treeS + 0.1)
+  plot_draw_caption(cap$caption, cap$tc, py0 - namew - grph - legh - 0.05)
 
   if (length(rblocks)) {
     xcol <- px1 + rlw + c(0, cumsum(colw))

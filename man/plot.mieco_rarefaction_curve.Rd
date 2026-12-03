@@ -67,7 +67,7 @@ metric against depth (or coverage), or of coverage against depth.
 }
 \details{
 The title is "Rarefaction Curves of" and the metric's name (see
-\code{\link[=list_metrics]{list_metrics()}}), or "Sample Completeness Curves"; the subtitle says
+\code{\link[=list_metrics]{list_metrics()}}), or "Sample Completeness Curves"; the caption says
 how the values were made: "Expected values" for a closed form, or, for
 instance, "Mean of 10 rarefactions". A group's median curve is the
 median of its samples' values at each depth that at least two of them

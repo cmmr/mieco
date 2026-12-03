@@ -28,7 +28,7 @@ Draws a result of \code{\link[=assoc_cohesion]{assoc_cohesion()}}: each sample's
 against its positive cohesion.
 }
 \details{
-The title is the result's (see \link{mieco_display}); the subtitle
+The title is the result's (see \link{mieco_display}); the caption
 gives the number of features.
 }
 \examples{

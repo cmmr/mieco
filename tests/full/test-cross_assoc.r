@@ -334,6 +334,31 @@
   expect_identical(plot(rp, main = 'Mine', xlab = 'Variables'), rp)
   expect_identical(plot(res[res$y == 'ph', ]), res[res$y == 'ph', ])
   expect_identical(plot(res, n_x = 2, n_y = 2), res)          # too few to cluster
+  # Statistics in the subtitle, notes in the caption (grey): the texts the
+  # plot draws with text() or mtext(), sorted by colour.
+  heads <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    out <- list(sub = character(0), caption = character(0))
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a  <- cl[[2]]
+      nm <- a[[1]]$name
+      if (!nm %in% c('C_text', 'C_mtext')) next
+      lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+      col <- if (nm == 'C_text') a[[9]] else a[[10]]
+      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
+    }
+    out
+  }
+  # No statistics: what is shown and what the marks mean in the caption.
+  h <- heads(res, n_x = 5)
+  expect_true(any(grepl('^5 of [0-9]+ features shown; ', h$caption)))
+  expect_true(any(grepl('stars: .*-adjusted p <', h$caption)))
+  expect_true(any(grepl('^Dots: .*-adjusted p <=', heads(res, stars = NULL)$caption)))
+  expect_true('Mine' %in% heads(res, caption = 'Mine')$caption)
   expect_error(plot(res, key = 'x'), '`key` must be TRUE or FALSE')
   expect_error(plot(res, n_x = 0), '`n_x` must be a number of at least 1')
   expect_error(plot(res, clust = NA), '`clust` must be')

@@ -12,24 +12,25 @@
     v$value
   }
 
-  # The title and subtitle that a call draws, from the recorded display list.
+  # The title, subtitle and caption that a call draws, from the recorded
+  # display list: the title is graphics::title()'s (the plot's own, empty,
+  # then the left-aligned one drawn after it); the subtitle and caption
+  # are graphics::text()'s, the subtitle in plain type over its baseline,
+  # the caption grey, hanging from its top.
   titles <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     grDevices::dev.control('enable')
     tree_plot(...)
-    calls <- grDevices::recordPlot()[[1]]
-    # (The titles' records: the plot's own, empty, then the left-aligned
-    # ones drawn after it.)
-    ttl <- NULL
-    for (cl in calls) {
-      fn <- cl[[2]][[1]]
-      if (!identical(fn$name, 'C_title')) next
-      if (is.null(ttl)) ttl <- list(main = NULL, sub = NULL)
-      for (i in 1:2) {
-        v <- cl[[2]][[i + 1L]]
-        if (is.character(v) && any(nzchar(v))) ttl[i] <- list(v)
-      }
+    ttl <- list(main = NULL, sub = NULL, caption = NULL)
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a <- cl[[2]]
+      if (identical(a[[1]]$name, 'C_title') && is.character(a[[2]]) && any(nzchar(a[[2]])))
+        ttl$main <- a[[2]]
+      if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
+      adj <- as.numeric(a[[4]])
+      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) ttl$caption <- a[[3]]
+      else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) ttl$sub <- a[[3]]
     }
     ttl
   }
@@ -163,7 +164,8 @@
   z  <- draw(p, groups = g)
   dd <- colMeans(p[3:4, ]) - colMeans(p[1:2, ])
   expect_equal(z$value[-(1:6)], unname(dd[tp$node.label]), tolerance = 1e-15)
-  expect_identical(titles(p, groups = g)$sub, 'Mean balance in b minus in a')
+  expect_identical(titles(p, groups = g)$caption, 'Mean balance in b minus in a')
+  expect_null(titles(p, groups = g)$sub)
   meta <- data.frame(grp = factor(g, levels = c('b', 'a')), row.names = rownames(mieco::ex_counts))
   z2 <- draw(p, groups = 'grp', data = meta)
   expect_equal(z2$value, -z$value, tolerance = 1e-15)
@@ -183,7 +185,8 @@
 
   z <- draw(tr, type = 'cladogram', labels = FALSE, legend = FALSE)
   expect_identical(z$x, la$x)
-  expect_identical(titles(t0)$sub, 'no branch lengths: tips aligned')
+  expect_identical(titles(t0)$caption, 'No branch lengths: tips aligned')
+  expect_null(titles(t0)$sub)
   expect_identical(draw(t0)$x, l0$x)
   # labels as counts; node labels by largest absolute value.
   expect_identical(tree_count_labels(NULL, 60L), Inf)
@@ -316,6 +319,7 @@
   expect_identical(as.character(z$value), ifelse(r$reject, r$enriched, NA)[match(lab, r$feature)])
   expect_identical(titles(r)$main, 'LEfSe cladogram')
   expect_identical(titles(r)$sub, sprintf('a vs b: %d of 10 clades reported', sum(r$reject)))
+  expect_null(titles(r)$caption)
   expect_true(any(z$shaded))
   expect_true(all(r$reject[match(z$label[z$shaded], r$feature)]))
   z <- draw(r, type = 'phylogram', labels = TRUE)
@@ -381,8 +385,8 @@
   expect_identical(c(u$x[[6]], u$y[[6]]), c(0, 0))
   expect_equal(max(u$r), 1)
   # Without branch lengths: aligned, or of length 1 when unrooted.
-  expect_identical(titles(t0, type = 'unrooted')$sub, 'no branch lengths: all of length 1')
-  expect_identical(titles(t0, type = 'cladogram')$sub, NULL)
+  expect_identical(titles(t0, type = 'unrooted')$caption, 'No branch lengths: all of length 1')
+  expect_identical(titles(t0, type = 'cladogram')$caption, NULL)
   z0 <- draw(t0, type = 'unrooted')
   expect_equal(sqrt((z0$x[1:3] - z0$x[z0$parent[1:3]]) ^ 2 + (z0$y[1:3] - z0$y[z0$parent[1:3]]) ^ 2), rep(1, 3), tolerance = 1e-14)
   expect_identical(draw(t0, type = 'circular')$r, draw(t0, type = 'radial')$r)

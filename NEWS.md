@@ -155,6 +155,16 @@
   plots of the alpha diversity tests stack their brackets in as few levels
   as fit, each a line of text above the last.
 
+* Every plot puts its text in the same three places. The title says what
+  the plot shows. The subtitle, now directly under the title rather than
+  under the plot, holds only statistics: a test's statistic and p-value,
+  a model's fit, a stress. A new caption, in smaller grey type under the
+  plot, holds notes on the method: how samples are ordered or clustered,
+  what bands, whiskers, ellipses or filled points mean, thresholds,
+  permutations, and what was left out. Neither is drawn when it would add
+  nothing, and neither repeats the title or an axis title. Every plot
+  method takes `sub =` and `caption =` to replace them (`""` drops one).
+
 * `alpha_div()`, `alpha_div_rarefied()` and the metric functions
   (`shannon()`, `observed()`, `faith()`, ...) return their values with the
   metric's ID and name (class `mieco_alpha`; see `?mieco_alpha`), so the

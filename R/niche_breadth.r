@@ -831,13 +831,15 @@ plot.mieco_niche_breadth_test <- function (
   cl  <- as.character(x$class)
   col <- ifelse(is.na(cl), 'grey80', cols[cl])
 
-  sub <- sprintf(
-    '%s; %s null model, %d draws', NICHE_INDICES[[ix]],
+  # The index (unless the y axis names it) and the null model: a caption.
+  cap <- sprintf(
+    '%s null model, %d draws',
     attr(x, 'null_model', exact = TRUE), attr(x, 'n_draws', exact = TRUE) )
+  if (type == 'occurrence') cap <- paste0(NICHE_INDICES[[ix]], '; ', cap)
   plot_do(
     graphics::plot, c(list(x$total / K, y), args),
     list(
-      main = 'Generalists and Specialists', sub = sub, log = 'x', las = 1,
+      main = 'Generalists and Specialists', caption = plot_capitalise(cap), log = 'x', las = 1,
       pch = 16, col = col, xlab = niche_abundance_label(x),
       ylab = if (type == 'occurrence') 'Occurrence (share of states)' else NICHE_INDICES[[ix]] ))
 

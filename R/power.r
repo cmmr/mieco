@@ -961,10 +961,8 @@ plot.mieco_power <- function (x, legend = 'bottomright', col = NULL, ...) {
   tgt   <- attr(x, 'power_target', exact = TRUE)
   req   <- attr(x, 'size_required', exact = TRUE)
 
-  w2  <- attr(x, 'omega_squared', exact = TRUE)
-  sub <- if (is.numeric(w2) && length(w2) == 1)
-    bquote('pilot' ~ omega^2 == .(plot_num(w2)))
-  else power_effect_label(x)
+  # A plain string (an expression would be drawn under the plot).
+  sub <- power_effect_label(x)
   if (is.null(sub) && !is.null(attr(x, 'effect_size', exact = TRUE)) && k > 1)
     sub <- paste0(
       if (identical(attr(x, 'effect_type', exact = TRUE), 'cohen_d')) 'd' else 'f', ': ',

@@ -16,7 +16,8 @@
 \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"} palette.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
-\code{sub} or \code{cex}.}
+\code{sub} or \code{cex}; and \code{caption}, which replaces the caption (what
+the fractions are, and the number of samples).}
 }
 \value{
 \code{x}, invisibly.
