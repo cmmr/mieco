@@ -7,8 +7,8 @@ gives, feature by feature, the results of base R's stats::wilcox.test(),
 stats::t.test() or stats::lm(), computed in parallel C from a sparse
 table without a dense copy. They are alpha_wilcoxon(), alpha_ttest()
 and alpha_lm() run on every feature's transformed values: the same
-code, so da_lm() also takes a random intercept, (1 | subject), and
-F-tests of whole terms (by)."><meta property="og:description" content="Tests each feature of a normalized count table for differential
+code, so da_lm() also takes a random intercept, (1 | subject), or
+random slopes, (day | subject), and F-tests of whole terms (by)."><meta property="og:description" content="Tests each feature of a normalized count table for differential
 abundance with a classical test: Wilcoxon's rank-sum test
 (da_wilcoxon()), Welch's t-test (da_ttest()), or a linear model
 (da_lm()), with the p-values adjusted for testing every feature. Each
@@ -16,8 +16,8 @@ gives, feature by feature, the results of base R's stats::wilcox.test(),
 stats::t.test() or stats::lm(), computed in parallel C from a sparse
 table without a dense copy. They are alpha_wilcoxon(), alpha_ttest()
 and alpha_lm() run on every feature's transformed values: the same
-code, so da_lm() also takes a random intercept, (1 | subject), and
-F-tests of whole terms (by)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
+code, so da_lm() also takes a random intercept, (1 | subject), or
+random slopes, (day | subject), and F-tests of whole terms (by)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -72,8 +72,8 @@ gives, feature by feature, the results of base R's <code><a href="https://rdrr.i
 <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code> or <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code>, computed in parallel C from a sparse
 table without a dense copy. They are <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>
 and <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> run on every feature's transformed values: the same
-code, so <code>da_lm()</code> also takes a random intercept, <code>(1 | subject)</code>, and
-F-tests of whole terms (<code>by</code>).</p>
+code, so <code>da_lm()</code> also takes a random intercept, <code>(1 | subject)</code>, or
+random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>by</code>).</p>
     </div>
 
     <div class="section level2">
@@ -270,7 +270,8 @@ the mean of both groups' values.</p></li>
 <li><p><code>da_lm()</code>: by <code>'onedf'</code>, <code>covariate</code>, the design column
 (<code>'(Intercept)'</code> first, then as <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> names them);
 <code>estimate</code>, its coefficient; <code>se</code>; <code>t</code>; for mixed models <code>dof</code>
-(Satterthwaite's degrees of freedom, which differ by coefficient);
+(Satterthwaite's degrees of freedom, or with random slopes
+Kenward-Roger's, which differ by coefficient);
 and <code>ci_lower</code>, <code>ci_upper</code>. Coefficients that can't be estimated (an
 aliased column, as <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>'s <code>NA</code>) are <code>NaN</code>. By <code>'margin'</code>,
 <code>'terms'</code> or <code>'joint'</code>, <code>term</code> (for <code>'joint'</code>, the terms tested,
@@ -295,8 +296,10 @@ samples were pooled) and <code>n</code> (the number of samples on each side);
 <code>dof</code> (the residual degrees of freedom; linear models), <code>mean</code> (the
 mean of its transformed values) and <code>resid_sd</code> (the residual standard
 deviation, <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code>); for mixed models also
-<code>random</code> (the random intercept's variable) and per feature
-<code>random_sd</code> (the random intercept's standard deviation).</p>
+<code>random</code> (the subjects' variable) and per feature <code>random_sd</code> (the
+random intercept's standard deviation), or with random slopes
+<code>random_effects</code> (a data frame as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s, with a <code>feature</code>
+column).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -323,11 +326,13 @@ has none of them, its aliased coefficients) are its own.</p></li>
 <li><p><code>da_lm()</code> with one random intercept in <code>formula</code>, such as <code>~ group + day + (1 | subject)</code>, for repeated samples of the same subjects:
 <code>lmerTest::lmer(y ~ ...)</code> per feature, fitted by REML, with
 Satterthwaite's degrees of freedom, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (see there for
-the F-tests and singular fits). A feature whose model can't be fitted
-(too few values or subjects left, with <code>'rclr'</code>) gets <code>NaN</code> results,
-with a warning. A natural spline term, such as <code>splines::ns(day, 3)</code>,
-fits a curve over time instead of a straight line (see "Curves over
-time" in <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>).</p></li>
+the F-tests and singular fits). Random slopes, such as <code>(day | subject)</code>, give each subject a line (or curve) of its own, with
+Kenward-Roger's degrees of freedom (see "Random slopes" in
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>). A feature whose model can't be fitted (too few values or
+subjects left, with <code>'rclr'</code>) gets <code>NaN</code> results, with a warning. A
+natural spline term, such as <code>splines::ns(day, 3)</code>, fits a curve over
+time instead of a straight line (see "Curves over time" in
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>).</p></li>
 </ul><p>Where base R stops with an error, these give <code>NaN</code> statistics and
 p-values (never rejected) for that feature: a side with no values (with
 <code>'rclr'</code>) or a single value (Welch's t-test, with a warning when a whole
@@ -520,6 +525,41 @@ abundance analysis. <em>Briefings in Bioinformatics</em>, 26, bbaf130.
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, mean, resid_sd, random, random_sd, n_samples</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Each mouse its own slope over the days, too.</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">da_lm</span><span class="op">(</span><span class="va">y</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">day</span> <span class="op">+</span> <span class="op">(</span><span class="va">day</span> <span class="op">|</span> <span class="va">mouse</span><span class="op">)</span>, <span class="va">mice</span>, by <span class="op">=</span> <span class="st">'margin'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'random_effects'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature        var1 var2       sd_cor singular</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       f1 (Intercept) &lt;NA&gt;  0.074565953     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       f1         day &lt;NA&gt;  0.012877261     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       f1 (Intercept)  day -1.000000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       f2 (Intercept) &lt;NA&gt;  0.094056377    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       f2         day &lt;NA&gt;  0.014581306    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       f2 (Intercept)  day -0.901609787    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       f3 (Intercept) &lt;NA&gt;  0.080119127     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8       f3         day &lt;NA&gt;  0.008084341     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9       f3 (Intercept)  day -1.000000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      f4 (Intercept) &lt;NA&gt;  0.065116484    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11      f4         day &lt;NA&gt;  0.010259030    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12      f4 (Intercept)  day -0.964695440    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13      f5 (Intercept) &lt;NA&gt;  0.020191391     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14      f5         day &lt;NA&gt;  0.001799516     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15      f5 (Intercept)  day  1.000000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16      f6 (Intercept) &lt;NA&gt;  0.138323619     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17      f6         day &lt;NA&gt;  0.013823856     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18      f6 (Intercept)  day -1.000000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19      f7 (Intercept) &lt;NA&gt;  0.106178802    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20      f7         day &lt;NA&gt;  0.007747294    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21      f7 (Intercept)  day -0.814721545    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22      f8 (Intercept) &lt;NA&gt;  0.077727719     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23      f8         day &lt;NA&gt;  0.009305668     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24      f8 (Intercept)  day -1.000000000     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25      f9 (Intercept) &lt;NA&gt;  0.103123226    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26      f9         day &lt;NA&gt;  0.008238635    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27      f9 (Intercept)  day -0.676459711    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28     f10 (Intercept) &lt;NA&gt;  0.113556668     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29     f10         day &lt;NA&gt;  0.016115771     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30     f10 (Intercept)  day -1.000000000     TRUE</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

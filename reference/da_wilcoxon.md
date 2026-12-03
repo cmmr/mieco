@@ -14,8 +14,8 @@ from a sparse table without a dense copy. They are
 and
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
 run on every feature's transformed values: the same code, so `da_lm()`
-also takes a random intercept, `(1 | subject)`, and F-tests of whole
-terms (`by`).
+also takes a random intercept, `(1 | subject)`, or random slopes,
+`(day | subject)`, and F-tests of whole terms (`by`).
 
 ## Usage
 
@@ -221,10 +221,10 @@ and ends with `p_value`, `p_adjusted` (adjusted with `p_adjust`), and
   (`'(Intercept)'` first, then as
   [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
   names them); `estimate`, its coefficient; `se`; `t`; for mixed models
-  `dof` (Satterthwaite's degrees of freedom, which differ by
-  coefficient); and `ci_lower`, `ci_upper`. Coefficients that can't be
-  estimated (an aliased column, as
-  [`lm()`](https://rdrr.io/r/stats/lm.html)'s `NA`) are `NaN`. By
+  `dof` (Satterthwaite's degrees of freedom, or with random slopes
+  Kenward-Roger's, which differ by coefficient); and `ci_lower`,
+  `ci_upper`. Coefficients that can't be estimated (an aliased column,
+  as [`lm()`](https://rdrr.io/r/stats/lm.html)'s `NA`) are `NaN`. By
   `'margin'`, `'terms'` or `'joint'`, `term` (for `'joint'`, the terms
   tested, such as `"group + group:splines::ns(day, 3)"`), `df`,
   `sum_sq`, `mean_sq`, `f` (the F statistic), `den_df` (its denominator
@@ -250,8 +250,11 @@ samples were pooled) and `n` (the number of samples on each side);
 its transformed values) and `resid_sd` (the residual standard deviation,
 [`sigma()`](https://rdrr.io/r/stats/sigma.html) of its
 [`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`); for mixed models
-also `random` (the random intercept's variable) and per feature
-`random_sd` (the random intercept's standard deviation).
+also `random` (the subjects' variable) and per feature `random_sd` (the
+random intercept's standard deviation), or with random slopes
+`random_effects` (a data frame as
+[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s,
+with a `feature` column).
 
 ## Details
 
@@ -292,11 +295,14 @@ and reference samples are compared:
   subjects: `lmerTest::lmer(y ~ ...)` per feature, fitted by REML, with
   Satterthwaite's degrees of freedom, as
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-  (see there for the F-tests and singular fits). A feature whose model
-  can't be fitted (too few values or subjects left, with `'rclr'`) gets
-  `NaN` results, with a warning. A natural spline term, such as
-  `splines::ns(day, 3)`, fits a curve over time instead of a straight
-  line (see "Curves over time" in
+  (see there for the F-tests and singular fits). Random slopes, such as
+  `(day | subject)`, give each subject a line (or curve) of its own,
+  with Kenward-Roger's degrees of freedom (see "Random slopes" in
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
+  A feature whose model can't be fitted (too few values or subjects
+  left, with `'rclr'`) gets `NaN` results, with a warning. A natural
+  spline term, such as `splines::ns(day, 3)`, fits a curve over time
+  instead of a straight line (see "Curves over time" in
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
 
 Where base R stops with an error, these give `NaN` statistics and
@@ -512,4 +518,39 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,
 #> #   p_adjust, log_base, design, mean, resid_sd, random, random_sd, n_samples
+
+    # Each mouse its own slope over the days, too.
+    res <- da_lm(y, ~ diet + day + (day | mouse), mice, by = 'margin')
+    attr(res, 'random_effects')
+#>    feature        var1 var2       sd_cor singular
+#> 1       f1 (Intercept) <NA>  0.074565953     TRUE
+#> 2       f1         day <NA>  0.012877261     TRUE
+#> 3       f1 (Intercept)  day -1.000000000     TRUE
+#> 4       f2 (Intercept) <NA>  0.094056377    FALSE
+#> 5       f2         day <NA>  0.014581306    FALSE
+#> 6       f2 (Intercept)  day -0.901609787    FALSE
+#> 7       f3 (Intercept) <NA>  0.080119127     TRUE
+#> 8       f3         day <NA>  0.008084341     TRUE
+#> 9       f3 (Intercept)  day -1.000000000     TRUE
+#> 10      f4 (Intercept) <NA>  0.065116484    FALSE
+#> 11      f4         day <NA>  0.010259030    FALSE
+#> 12      f4 (Intercept)  day -0.964695440    FALSE
+#> 13      f5 (Intercept) <NA>  0.020191391     TRUE
+#> 14      f5         day <NA>  0.001799516     TRUE
+#> 15      f5 (Intercept)  day  1.000000000     TRUE
+#> 16      f6 (Intercept) <NA>  0.138323619     TRUE
+#> 17      f6         day <NA>  0.013823856     TRUE
+#> 18      f6 (Intercept)  day -1.000000000     TRUE
+#> 19      f7 (Intercept) <NA>  0.106178802    FALSE
+#> 20      f7         day <NA>  0.007747294    FALSE
+#> 21      f7 (Intercept)  day -0.814721545    FALSE
+#> 22      f8 (Intercept) <NA>  0.077727719     TRUE
+#> 23      f8         day <NA>  0.009305668     TRUE
+#> 24      f8 (Intercept)  day -1.000000000     TRUE
+#> 25      f9 (Intercept) <NA>  0.103123226    FALSE
+#> 26      f9         day <NA>  0.008238635    FALSE
+#> 27      f9 (Intercept)  day -0.676459711    FALSE
+#> 28     f10 (Intercept) <NA>  0.113556668     TRUE
+#> 29     f10         day <NA>  0.016115771     TRUE
+#> 30     f10 (Intercept)  day -1.000000000     TRUE
 ```

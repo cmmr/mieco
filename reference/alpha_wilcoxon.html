@@ -3,8 +3,8 @@
 samples, or changes with a numeric variable: Wilcoxon's rank-sum test
 (alpha_wilcoxon()), Welch's t-test (alpha_ttest()), the
 Kruskal-Wallis test with Dunn's post-hoc tests (alpha_kruskal()),
-linear models, ANOVA and mixed models with a random intercept
-(alpha_lm()), and Spearman's or Pearson's correlation test
+linear models, ANOVA and mixed models with a random intercept or random
+slopes (alpha_lm()), and Spearman's or Pearson's correlation test
 (alpha_cor()). Each tests every metric (column) of x separately, and
 gives the results of base R's stats::wilcox.test(), stats::t.test(),
 stats::kruskal.test(), stats::lm() (with stats::anova(),
@@ -14,8 +14,8 @@ alpha_test() runs any of them by name."><meta property="og:description" content=
 samples, or changes with a numeric variable: Wilcoxon's rank-sum test
 (alpha_wilcoxon()), Welch's t-test (alpha_ttest()), the
 Kruskal-Wallis test with Dunn's post-hoc tests (alpha_kruskal()),
-linear models, ANOVA and mixed models with a random intercept
-(alpha_lm()), and Spearman's or Pearson's correlation test
+linear models, ANOVA and mixed models with a random intercept or random
+slopes (alpha_lm()), and Spearman's or Pearson's correlation test
 (alpha_cor()). Each tests every metric (column) of x separately, and
 gives the results of base R's stats::wilcox.test(), stats::t.test(),
 stats::kruskal.test(), stats::lm() (with stats::anova(),
@@ -72,8 +72,8 @@ alpha_test() runs any of them by name."><meta property="og:image" content="https
 samples, or changes with a numeric variable: Wilcoxon's rank-sum test
 (<code>alpha_wilcoxon()</code>), Welch's t-test (<code>alpha_ttest()</code>), the
 Kruskal-Wallis test with Dunn's post-hoc tests (<code>alpha_kruskal()</code>),
-linear models, ANOVA and mixed models with a random intercept
-(<code>alpha_lm()</code>), and Spearman's or Pearson's correlation test
+linear models, ANOVA and mixed models with a random intercept or random
+slopes (<code>alpha_lm()</code>), and Spearman's or Pearson's correlation test
 (<code>alpha_cor()</code>). Each tests every metric (column) of <code>x</code> separately, and
 gives the results of base R's <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">stats::wilcox.test()</a></code>, <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code>,
 <code><a href="https://rdrr.io/r/stats/kruskal.test.html" class="external-link">stats::kruskal.test()</a></code>, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code> (with <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">stats::anova()</a></code>,
@@ -235,7 +235,8 @@ string. Factors (and character or logical columns) are coded with
 treatment contrasts, their first level (in sorted order, or a
 factor's own order) the reference. One random intercept, such as
 <code>(1 | subject)</code>, makes it a linear mixed model, for repeated
-measures of the same subjects. A natural spline term, such as
+measures of the same subjects; random slopes, such as <code>(day | subject)</code>, also give each subject a line of its own over a numeric
+variable (see "Random slopes" below). A natural spline term, such as
 <code>splines::ns(day, 3)</code>, fits a smooth curve over a numeric variable
 instead of a straight line (see "Curves over time" below). <code>NULL</code>
 (the default) is <code>~ groups</code>.</p></dd>
@@ -360,9 +361,15 @@ and for <code>alpha_lm()</code>: <code>formula</code>, <code>groups</code> (the 
 <code>NULL</code>), <code>by</code>, <code>mu</code> and <code>alternative</code> (when not <code>0</code> and
 <code>'two.sided'</code>), <code>trend</code>, <code>means</code>, and per metric (named by metric)
 <code>r_squared</code> and
-<code>adj_r_squared</code> (linear models) or <code>random</code> (the random intercept's
-variable), <code>random_sd</code> and <code>resid_sd</code> (the random intercept's and the
-residuals' standard deviations; mixed models).</p>
+<code>adj_r_squared</code> (linear models) or <code>random</code> (the subjects' variable),
+<code>random_sd</code> and <code>resid_sd</code> (the random intercept's and the residuals'
+standard deviations; mixed models). With random slopes, <code>random_sd</code> is
+replaced by <code>random_effects</code>, a data frame with a row per metric and
+standard deviation or correlation, as <code>as.data.frame(lme4::VarCorr())</code>:
+<code>metric</code>, <code>var1</code>, <code>var2</code> (<code>NA</code> for a standard deviation), <code>sd_cor</code> (the
+standard deviation of <code>var1</code>'s random effects, or the correlation of
+<code>var1</code>'s and <code>var2</code>'s) and <code>singular</code> (<code>TRUE</code> for a fit on the
+boundary; see "Random slopes").</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -418,6 +425,12 @@ effects (as when each has a group of its own), or the random
 intercept's variance can't be estimated: that is an error. A fit whose
 random intercept has no variance (a singular fit) is the linear
 model's, with its standard errors.</p></li>
+<li><p><code>alpha_lm()</code> with random slopes, such as <code>(day | subject)</code>: the same
+REML fit as <code>lme4::lmer()</code>, with Kenward &amp; Roger's (1997) standard
+errors and degrees of freedom (as lmerTest's <code>ddf = 'Kenward-Roger'</code>,
+pbkrtest's <code>vcovAdj()</code> and emmeans' default for <code>lmer()</code>): F-tests by
+<code>'margin'</code> and <code>'joint'</code> as lmerTest's <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code>contest()</code> with
+<code>ddf = 'Kenward-Roger'</code>.</p></li>
 <li><p><code>alpha_cor()</code>: <code>cor.test(values, groups, method, exact = FALSE)</code>:
 Pearson's t-test, with Fisher's z interval (for at least 4 samples);
 or Spearman's \(\rho\) of the average ranks, with the p-value of
@@ -462,7 +475,9 @@ likelihood-ratio test of the same question, which <code><a href="https://rdrr.io
 and the same F-test without <code>(1 | subject)</code>, treating every sample as
 a different subject, 21% and 18%. When each subject's curve also
 tilted its own way, which a random intercept doesn't describe,
-<code>by = 'joint'</code> reported a difference about 9% of the time.</p></li>
+<code>by = 'joint'</code> reported a difference about 9% of the time.
+With <code>(day | subject)</code> (see "Random slopes" below), it reported one
+3.9% of the time with 6 subjects and 5.3% with 12.</p></li>
 <li><p>Each degree of freedom is one more coefficient for every group, so
 with few subjects keep it small: 2 to 4.</p></li>
 <li><p><code>splines</code> comes with R. Write <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code>, or call
@@ -501,7 +516,47 @@ to 5.7% of the time (a correct test: 5%), and the pairs of slopes 4.8% to
 subject, the pairs reported one 10% to 13% of the time, and the slopes
 under 1% (a test that rarely finds anything, even when it is there).
 When each subject's curve also tilted its own way, which a random
-intercept doesn't describe, the rates ranged from 3.5% to 7.4%.</p>
+intercept doesn't describe, the rates ranged from 3.5% to 7.4%; with
+<code>(day | subject)</code>, from 5.2% to 5.4% for the pairs on a day and 4.8% to
+5.4% for the slopes.</p>
+<p><strong>Random slopes</strong> (<code>alpha_lm()</code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>). A random intercept lets each
+subject sit higher or lower than the rest, but every subject still
+follows its group's curve. Often each subject also changes at a rate of
+its own: one recovers faster than another. <code>(day | subject)</code> lets each
+subject's line tilt as well (its <em>random slope</em>), and estimates how much
+the subjects' intercepts and slopes vary, and how the two go together
+(their correlation). The forms:</p><ul><li><p><code>(day | subject)</code>, the same as <code>(1 + day | subject)</code>: an intercept and a
+slope per subject, correlated.</p></li>
+<li><p><code>(day || subject)</code>: the same, uncorrelated (one parameter fewer).</p></li>
+<li><p><code>(splines::ns(day, 2) | subject)</code>: a curve per subject, rather than a
+line. Each degree of freedom adds a random column per subject, and
+with it more variances and correlations to estimate: at most 4 columns
+with the intercept.</p></li>
+</ul><p>The variable must be numeric, the intercept is always included (<code>0 +</code> is
+an error), and there must be more samples than random effects (subjects
+times columns), as lme4 requires.</p>
+<p><em>Degrees of freedom.</em> With random slopes, Satterthwaite's degrees of
+freedom (used for <code>(1 | subject)</code>) make the F-tests of several
+coefficients too generous: in the simulated studies above, the test of
+whole curves reported a difference 8% to 9% of the time. Kenward and
+Roger's correct it, also widening the standard errors a little for the
+uncertainty in the estimated variances. With them, the test of whole
+curves reported a difference 3.9% of the time with 6 subjects and 5.3%
+with 12 (<code>(day || subject)</code>: 4.7% and 5.2%); when the subjects had no
+slopes of their own, 2.5% and 3.7% (a little cautious, and closer to 5%
+with <code>(1 | subject)</code>).
+Models with only <code>(1 | subject)</code> keep Satterthwaite's, so their results
+don't change.</p>
+<p><em>Boundary (singular) fits.</em> With few subjects, the best fit often puts a
+variance at zero or a correlation at -1 or 1: the data can't tell the
+subjects' slopes apart from noise. In the simulations above, 38% of the
+fits of <code>(day | subject)</code> with 6 subjects were on the boundary and 11%
+with 12 (<code>(day || subject)</code>: 20% and 4%); when the subjects had no slopes
+of their own, about two thirds.
+Such a fit is lme4's estimate too, and its tests are still valid; it is
+flagged in <code>random_effects</code>' <code>singular</code> column (as <code>lme4::isSingular()</code>),
+without a warning. Consider <code>(day || subject)</code>, or <code>(1 | subject)</code>, when
+most metrics are singular.</p>
 <p>The fits are those of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code>lme4::lmer()</code> with the same formula,
 with one difference: the knots (by default at quantiles of <code>day</code>) are
 placed once, on the samples tested, and every metric shares them. So a
@@ -514,7 +569,18 @@ places them first.</p>
 <li><p>QIIME 2's <code>alpha-group-significance</code> adjusts the pairs' p-values with
 Benjamini-Hochberg (<code>p_adjust = 'BH'</code>); the default here is Holm's.</p></li>
 <li><p>emmeans' default degrees of freedom for mixed models are
-Kenward-Roger's; these are Satterthwaite's (<code>lmer.df = 'satterthwaite'</code>).</p></li>
+Kenward-Roger's; with <code>(1 | subject)</code> these are Satterthwaite's
+(<code>lmer.df = 'satterthwaite'</code>), and with random slopes Kenward-Roger's.</p></li>
+<li><p>lme4 fits random slopes with a derivative-free optimizer, which stops
+when the deviance changes by less than about \(10^{-6}\), and on the
+boundary sometimes short of the best fit (with a warning that it
+failed to converge). These fits use the deviance's exact gradient and
+two starting points, and reach lme4's deviance or a lower one; so
+their estimates differ from lme4's by about \(10^{-6}\), and by more
+where lme4 stopped short (in the simulations above, a sixth to a third
+of the studies, by more than \(10^{-6}\) in the deviance).</p></li>
+<li><p>lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
+the <code>singular</code> column of <code>random_effects</code>.</p></li>
 <li><p>emmeans holds a numeric variable that <code>groups</code> interacts with at its
 mean, and averages over a categorical one (with a note that the
 results may mislead); here the first is at its median, and the second
@@ -545,6 +611,9 @@ unbalanced split-plot experiments. <em>Journal of Statistical Computation
 and Simulation</em>, 54, 363-378. <a href="https://doi.org/10.1080/00949659608811740" class="external-link">doi:10.1080/00949659608811740</a></p>
 <p>Hollander, M., Wolfe, D. A., &amp; Chicken, E. (2014). <em>Nonparametric
 Statistical Methods</em> (3rd ed.). Wiley.</p>
+<p>Kenward, M. G., &amp; Roger, J. H. (1997). Small sample inference for fixed
+effects from restricted maximum likelihood. <em>Biometrics</em>, 53, 983-997.
+<a href="https://doi.org/10.2307/2533558" class="external-link">doi:10.2307/2533558</a></p>
 <p>Kruskal, W. H., &amp; Wallis, W. A. (1952). Use of ranks in one-criterion
 variance analysis. <em>Journal of the American Statistical Association</em>,
 47, 583-621. <a href="https://doi.org/10.1080/01621459.1952.10483441" class="external-link">doi:10.1080/01621459.1952.10483441</a></p>
@@ -721,6 +790,24 @@ estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       ci_upper   p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.029260470 0.5490126</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.006389466 0.0130536</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Each subject its own slope as well: Kenward-Roger's degrees of</span></span></span>
+<span class="r-in"><span>    <span class="co"># freedom, and the subjects' standard deviations and correlation.</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="op">~</span> <span class="va">group</span> <span class="op">*</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">day</span>, <span class="fl">3</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="va">day</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">long</span>, term <span class="op">=</span> <span class="st">'group'</span>, by <span class="op">=</span> <span class="st">'joint'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 1 × 8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model: joint F-test of a term and its interactions</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric  term                                 df sum_sq mean_sq     f den_df</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;                             &lt;int&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon group + group:splines::ns(day, 3)     4   3.04    0.76  10.5   17.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: p_value &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, random,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_effects, resid_sd, values</span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'random_effects'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    metric        var1 var2       sd_cor singular</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon (Intercept) &lt;NA&gt;  0.205072339     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon         day &lt;NA&gt;  0.001426514     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon (Intercept)  day -1.000000000     TRUE</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

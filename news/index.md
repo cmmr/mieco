@@ -241,8 +241,9 @@
   out or drawn over another: names that don’t fit side by side are
   wrapped onto two lines, then turned 45 degrees, then 90 degrees, and
   made smaller only when none of those fits; the margins grow to hold
-  them. Titles and subtitles wrap to the figure’s width, and stay inside
-  it, in `par(mfrow = ...)` and
+  them. Titles and subtitles start at the plot’s left edge (as in
+  ggplot2), not centred; they wrap to the figure’s width, and stay
+  inside it, in `par(mfrow = ...)` and
   [`layout()`](https://rdrr.io/r/graphics/layout.html) as on a page of
   their own. The box plots of the alpha diversity tests stack their
   brackets in as few levels as fit, each a line of text above the last.
@@ -1892,10 +1893,11 @@
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
   also takes a random intercept, `~ group + day + (1 | subject)` (as
   lmerTest, with a `dof` column of Satterthwaite’s degrees of freedom),
-  natural splines, and `by`: the default `'onedf'` gives a row per
-  coefficient, while `'margin'`, `'terms'`, `'joint'` and `'overall'`
-  give one F-test per feature and term (“does diet matter for this
-  feature?”), adjusted over the features for each term.
+  random slopes (`(day | subject)`, with Kenward-Roger’s), natural
+  splines, and `by`: the default `'onedf'` gives a row per coefficient,
+  while `'margin'`, `'terms'`, `'joint'` and `'overall'` give one F-test
+  per feature and term (“does diet matter for this feature?”), adjusted
+  over the features for each term.
   [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
   shows those F statistics as the effect, and
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws their
@@ -2964,7 +2966,17 @@
     groups), the pairs gain a `cohen_d` column (the difference over the
     residual standard deviation), and `mu` and `alternative` test the
     coefficients, means and pairs against a value other than zero, one-
-    or two-sided;
+    or two-sided. Random slopes give each subject a line
+    (`(day | subject)`, `(day || subject)` uncorrelated) or a curve
+    (`(splines::ns(day, 2) | subject)`) of its own: lme4’s REML fit,
+    with Kenward-Roger’s standard errors and degrees of freedom (as
+    lmerTest’s `ddf = 'Kenward-Roger'`, pbkrtest and emmeans’ default),
+    which keep the whole-curve test near 5% where Satterthwaite’s give
+    8% to 9%; the subjects’ standard deviations and correlations are the
+    `random_effects` attribute, with boundary (singular) fits flagged
+    there rather than warned about. Fitted in C with the deviance’s
+    exact gradient, in about half a millisecond per metric, they reach
+    lme4’s deviance or a lower one (where lme4’s optimizer stops short);
   - [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md):
     Spearman’s or Pearson’s correlation test, as QIIME 2’s
     `alpha-correlation`. The two-group tests take `contrast` or

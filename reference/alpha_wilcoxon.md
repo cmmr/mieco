@@ -4,8 +4,8 @@ Classical tests of whether alpha diversity differs between groups of
 samples, or changes with a numeric variable: Wilcoxon's rank-sum test
 (`alpha_wilcoxon()`), Welch's t-test (`alpha_ttest()`), the
 Kruskal-Wallis test with Dunn's post-hoc tests (`alpha_kruskal()`),
-linear models, ANOVA and mixed models with a random intercept
-(`alpha_lm()`), and Spearman's or Pearson's correlation test
+linear models, ANOVA and mixed models with a random intercept or random
+slopes (`alpha_lm()`), and Spearman's or Pearson's correlation test
 (`alpha_cor()`). Each tests every metric (column) of `x` separately, and
 gives the results of base R's
 [`stats::wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html),
@@ -177,10 +177,12 @@ alpha_cor(
   (and character or logical columns) are coded with treatment contrasts,
   their first level (in sorted order, or a factor's own order) the
   reference. One random intercept, such as `(1 | subject)`, makes it a
-  linear mixed model, for repeated measures of the same subjects. A
-  natural spline term, such as `splines::ns(day, 3)`, fits a smooth
-  curve over a numeric variable instead of a straight line (see "Curves
-  over time" below). `NULL` (the default) is `~ groups`.
+  linear mixed model, for repeated measures of the same subjects; random
+  slopes, such as `(day | subject)`, also give each subject a line of
+  its own over a numeric variable (see "Random slopes" below). A natural
+  spline term, such as `splines::ns(day, 3)`, fits a smooth curve over a
+  numeric variable instead of a straight line (see "Curves over time"
+  below). `NULL` (the default) is `~ groups`.
 
 - term:
 
@@ -315,9 +317,15 @@ apply, `contrast` (the two groups compared, when not pairwise),
 `alpha_lm()`), and for `alpha_lm()`: `formula`, `groups` (the term of
 interest, or `NULL`), `by`, `mu` and `alternative` (when not `0` and
 `'two.sided'`), `trend`, `means`, and per metric (named by metric)
-`r_squared` and `adj_r_squared` (linear models) or `random` (the random
-intercept's variable), `random_sd` and `resid_sd` (the random
-intercept's and the residuals' standard deviations; mixed models).
+`r_squared` and `adj_r_squared` (linear models) or `random` (the
+subjects' variable), `random_sd` and `resid_sd` (the random intercept's
+and the residuals' standard deviations; mixed models). With random
+slopes, `random_sd` is replaced by `random_effects`, a data frame with a
+row per metric and standard deviation or correlation, as
+`as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a
+standard deviation), `sd_cor` (the standard deviation of `var1`'s random
+effects, or the correlation of `var1`'s and `var2`'s) and `singular`
+(`TRUE` for a fit on the boundary; see "Random slopes").
 
 ## Details
 
@@ -392,6 +400,14 @@ intercept's and the residuals' standard deviations; mixed models).
   that is an error. A fit whose random intercept has no variance (a
   singular fit) is the linear model's, with its standard errors.
 
+- `alpha_lm()` with random slopes, such as `(day | subject)`: the same
+  REML fit as `lme4::lmer()`, with Kenward & Roger's (1997) standard
+  errors and degrees of freedom (as lmerTest's `ddf = 'Kenward-Roger'`,
+  pbkrtest's `vcovAdj()` and emmeans' default for `lmer()`): F-tests by
+  `'margin'` and `'joint'` as lmerTest's
+  [`anova()`](https://rdrr.io/r/stats/anova.html) and `contest()` with
+  `ddf = 'Kenward-Roger'`.
+
 - `alpha_cor()`: `cor.test(values, groups, method, exact = FALSE)`:
   Pearson's t-test, with Fisher's z interval (for at least 4 samples);
   or Spearman's \\\rho\\ of the average ranks, with the p-value of \\t =
@@ -449,7 +465,9 @@ trace the curve.
   F-test without `(1 | subject)`, treating every sample as a different
   subject, 21% and 18%. When each subject's curve also tilted its own
   way, which a random intercept doesn't describe, `by = 'joint'`
-  reported a difference about 9% of the time.
+  reported a difference about 9% of the time. With `(day | subject)`
+  (see "Random slopes" below), it reported one 3.9% of the time with 6
+  subjects and 5.3% with 12.
 
 - Each degree of freedom is one more coefficient for every group, so
   with few subjects keep it small: 2 to 4.
@@ -500,7 +518,54 @@ to 5.2%. Without `(1 | subject)`, treating every sample as a different
 subject, the pairs reported one 10% to 13% of the time, and the slopes
 under 1% (a test that rarely finds anything, even when it is there).
 When each subject's curve also tilted its own way, which a random
-intercept doesn't describe, the rates ranged from 3.5% to 7.4%.
+intercept doesn't describe, the rates ranged from 3.5% to 7.4%; with
+`(day | subject)`, from 5.2% to 5.4% for the pairs on a day and 4.8% to
+5.4% for the slopes.
+
+**Random slopes** (`alpha_lm()`,
+[`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)). A
+random intercept lets each subject sit higher or lower than the rest,
+but every subject still follows its group's curve. Often each subject
+also changes at a rate of its own: one recovers faster than another.
+`(day | subject)` lets each subject's line tilt as well (its *random
+slope*), and estimates how much the subjects' intercepts and slopes
+vary, and how the two go together (their correlation). The forms:
+
+- `(day | subject)`, the same as `(1 + day | subject)`: an intercept and
+  a slope per subject, correlated.
+
+- `(day || subject)`: the same, uncorrelated (one parameter fewer).
+
+- `(splines::ns(day, 2) | subject)`: a curve per subject, rather than a
+  line. Each degree of freedom adds a random column per subject, and
+  with it more variances and correlations to estimate: at most 4 columns
+  with the intercept.
+
+The variable must be numeric, the intercept is always included (`0 +` is
+an error), and there must be more samples than random effects (subjects
+times columns), as lme4 requires.
+
+*Degrees of freedom.* With random slopes, Satterthwaite's degrees of
+freedom (used for `(1 | subject)`) make the F-tests of several
+coefficients too generous: in the simulated studies above, the test of
+whole curves reported a difference 8% to 9% of the time. Kenward and
+Roger's correct it, also widening the standard errors a little for the
+uncertainty in the estimated variances. With them, the test of whole
+curves reported a difference 3.9% of the time with 6 subjects and 5.3%
+with 12 (`(day || subject)`: 4.7% and 5.2%); when the subjects had no
+slopes of their own, 2.5% and 3.7% (a little cautious, and closer to 5%
+with `(1 | subject)`). Models with only `(1 | subject)` keep
+Satterthwaite's, so their results don't change.
+
+*Boundary (singular) fits.* With few subjects, the best fit often puts a
+variance at zero or a correlation at -1 or 1: the data can't tell the
+subjects' slopes apart from noise. In the simulations above, 38% of the
+fits of `(day | subject)` with 6 subjects were on the boundary and 11%
+with 12 (`(day || subject)`: 20% and 4%); when the subjects had no
+slopes of their own, about two thirds. Such a fit is lme4's estimate
+too, and its tests are still valid; it is flagged in `random_effects`'
+`singular` column (as `lme4::isSingular()`), without a warning. Consider
+`(day || subject)`, or `(1 | subject)`, when most metrics are singular.
 
 The fits are those of [`lm()`](https://rdrr.io/r/stats/lm.html) and
 `lme4::lmer()` with the same formula, with one difference: the knots (by
@@ -520,8 +585,20 @@ for missing metadata are left out before the knots are placed, where
   Benjamini-Hochberg (`p_adjust = 'BH'`); the default here is Holm's.
 
 - emmeans' default degrees of freedom for mixed models are
-  Kenward-Roger's; these are Satterthwaite's
-  (`lmer.df = 'satterthwaite'`).
+  Kenward-Roger's; with `(1 | subject)` these are Satterthwaite's
+  (`lmer.df = 'satterthwaite'`), and with random slopes Kenward-Roger's.
+
+- lme4 fits random slopes with a derivative-free optimizer, which stops
+  when the deviance changes by less than about \\10^{-6}\\, and on the
+  boundary sometimes short of the best fit (with a warning that it
+  failed to converge). These fits use the deviance's exact gradient and
+  two starting points, and reach lme4's deviance or a lower one; so
+  their estimates differ from lme4's by about \\10^{-6}\\, and by more
+  where lme4 stopped short (in the simulations above, a sixth to a third
+  of the studies, by more than \\10^{-6}\\ in the deviance).
+
+- lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
+  the `singular` column of `random_effects`.
 
 - emmeans holds a numeric variable that `groups` interacts with at its
   mean, and averages over a categorical one (with a note that the
@@ -561,6 +638,10 @@ Computation and Simulation*, 54, 363-378.
 
 Hollander, M., Wolfe, D. A., & Chicken, E. (2014). *Nonparametric
 Statistical Methods* (3rd ed.). Wiley.
+
+Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed
+effects from restricted maximum likelihood. *Biometrics*, 53, 983-997.
+[doi:10.2307/2533558](https://doi.org/10.2307/2533558)
 
 Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion
 variance analysis. *Journal of the American Statistical Association*,
@@ -745,4 +826,22 @@ for the same tests of each feature of a count table.
 #>       ci_upper   p_value
 #> 1  0.029260470 0.5490126
 #> 2 -0.006389466 0.0130536
+
+    # Each subject its own slope as well: Kenward-Roger's degrees of
+    # freedom, and the subjects' standard deviations and correlation.
+    res <- alpha_lm(shannon, ~ group * splines::ns(day, 3) + (day | subject), long, term = 'group', by = 'joint')
+    res
+#> # A data.frame: 1 × 8
+#> # Linear Mixed Model: joint F-test of a term and its interactions
+#>   metric  term                                 df sum_sq mean_sq     f den_df
+#>   <chr>   <chr>                             <int>  <dbl>   <dbl> <dbl>  <dbl>
+#> 1 shannon group + group:splines::ns(day, 3)     4   3.04    0.76  10.5   17.2
+#> # … 1 more column: p_value <dbl>
+#> # Attributes: method, n_samples, formula, groups, by, conf_level, random,
+#> #   random_effects, resid_sd, values
+    attr(res, 'random_effects')
+#>    metric        var1 var2       sd_cor singular
+#> 1 shannon (Intercept) <NA>  0.205072339     TRUE
+#> 2 shannon         day <NA>  0.001426514     TRUE
+#> 3 shannon (Intercept)  day -1.000000000     TRUE
 ```
