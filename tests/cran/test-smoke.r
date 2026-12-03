@@ -111,6 +111,11 @@
   r <- rarefy(counts, depth = 31:50, cpus = cpus)
   expect_equal(unname(rowSums(r)), 31:50)
 
+  # Features summed into groups.
+  r <- count_rollup(counts, rep(c('b', 'a', NA), 4), cpus = cpus)
+  expect_true(is.matrix(r) && identical(colnames(r), c('a', 'b', 'Unassigned')))
+  expect_equal(rowSums(r), rowSums(counts))
+
   # Diversity over repeated rarefactions.
   z <- beta_div_rarefied(counts, 'bray', depth = 40, times = 3, cpus = cpus)
   expect_true(is_mieco(z, 'dist') && attr(z, 'Size') == 20L && all(is.finite(z)))

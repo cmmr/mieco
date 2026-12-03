@@ -228,8 +228,11 @@ match_norm <- function (norm) {
 #' | `"clr"`, `"rclr"`, `"log"`, `"alr"`, `"ilr"`, `"philr"` (logs) | nothing |
 #'
 #' Batch correction may follow anything, and changes nothing about what the
-#' values are (the methods that need counts check for them). `norm =
-#' "none"` is never refused. [log_ratio()], [balance()],
+#' values are (the methods that need counts check for them).
+#' [count_rollup()] records nothing either; it sums counts or rescaled
+#' values, and refuses square roots, chi-square values, presences and
+#' logs, whose sums don't stand for the groups. `norm = "none"` is never
+#' refused. [log_ratio()], [balance()],
 #' [variation_array()] and [coda_dendrogram()], which take log ratios of
 #' the table, are refused where a log-ratio transform would be.
 #'
@@ -284,7 +287,9 @@ NULL
 #   binary     presence/absence.
 #   log        logs or log ratios.
 #
-# Steps that keep the state: 'rarefy' (from counts only) and 'batch'.
+# Steps that keep the state: 'rarefy' (from counts only), 'batch', and
+# 'rollup' (count_rollup(), which records nothing: from counts or scaled
+# values only).
 #------------------------------------------------------------------------------
 
 # The size-factor norms, which need counts.
@@ -294,7 +299,7 @@ NORM_SIZE_FACTORS <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
 # log_ratio(), balance(), variation_array() and coda_dendrogram(), which
 # gate but return no table.
 NORM_STATES <- c(
-  rarefy = NA, batch = NA,
+  rarefy = NA, batch = NA, rollup = NA,
   percent = 'scaled', chord = 'scaled', css = 'scaled', tmm = 'scaled',
   rle = 'scaled', rle_poscounts = 'scaled', gmpr = 'scaled', qmp = 'scaled',
   zeros = 'scaled', hellinger = 'hellinger', chisq = 'chisq', binary = 'binary',
@@ -409,6 +414,7 @@ norm_step_label <- function (id) {
   switch(
     EXPR      = id,
     rarefy    = 'rarefying',
+    rollup    = 'summing features',
     zeros     = 'zero replacement',
     qmp       = 'scaling to a microbial load (QMP)',
     alr       = 'the alr transform',

@@ -136,6 +136,7 @@ SCHEMA_PROBES <- list(
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
+  count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   cross_assoc = quote(cross_assoc(counts[1:10, 1:5], data.frame(a = 1:10, b = (1:10)^2, c = c(5:1, 1:5)), cpus = cpus)),
   da_lm = quote(da_lm(cz, ~ grp + x, meta, cpus = cpus)),
   da_sensitivity = quote(da_sensitivity(counts, 'da_ttest', 'grp', meta, pseudocounts = TRUE, cpus = cpus)),

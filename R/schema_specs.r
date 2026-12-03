@@ -877,6 +877,7 @@ FN_RETURNS <- list(
   core_abundance = list(class = 'numeric'),
   core_features = list(class = c('mieco', 'data.frame'), kind = c('core_features', 'features'), plots_depend = TRUE),
   count_ord = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots_depend = TRUE),
+  count_rollup = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   cross_assoc = list(class = c('mieco', 'data.frame'), kind = 'cross_assoc'),
   da_lm = list(class = c('mieco', 'data.frame'), kind = c('da_lm', 'da', 'features'), plots_depend = TRUE),
   da_sensitivity = list(class = c('mieco', 'data.frame'), kind = 'da_sensitivity', plots_depend = TRUE),

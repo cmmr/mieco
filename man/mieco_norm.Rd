@@ -56,7 +56,11 @@ transformation that ignores each sample's scale can take as they are.\tabular{ll
 
 
 Batch correction may follow anything, and changes nothing about what the
-values are (the methods that need counts check for them). \code{norm = "none"} is never refused. \code{\link[=log_ratio]{log_ratio()}}, \code{\link[=balance]{balance()}},
+values are (the methods that need counts check for them).
+\code{\link[=count_rollup]{count_rollup()}} records nothing either; it sums counts or rescaled
+values, and refuses square roots, chi-square values, presences and
+logs, whose sums don't stand for the groups. \code{norm = "none"} is never
+refused. \code{\link[=log_ratio]{log_ratio()}}, \code{\link[=balance]{balance()}},
 \code{\link[=variation_array]{variation_array()}} and \code{\link[=coda_dendrogram]{coda_dendrogram()}}, which take log ratios of
 the table, are refused where a log-ratio transform would be.
 

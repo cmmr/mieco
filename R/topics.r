@@ -97,6 +97,7 @@ TOPICS <- utils::read.csv(
     normalize,                        normalize,                        data_preparation,                                       \"Data preparation\",            3, \"also CSS, TMM, RLE and GMPR\"
     size_factors,                     size_factors,                     data_preparation,                                       \"Data preparation\",            4, 
     rarefy,                           rarefy,                           data_preparation,                                       \"Data preparation\",            1, 
+    count_rollup,                     count_rollup,                     data_preparation,                                       \"Data preparation\",            7, 
     replace_zeros,                    replace_zeros,                    data_preparation/zeros,                                 \"Compositional data\",          0, 
     replace_zeros_mult,               replace_zeros_mult,               data_preparation/zeros,                                 \"Compositional data\",          1, 
     replace_zeros_gbm,                replace_zeros_gbm,                data_preparation/zeros,                                 \"Compositional data\",          2, 

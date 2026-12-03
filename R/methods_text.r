@@ -101,12 +101,13 @@ METHODS_WRAPPER_LEADS <- c(
 
 # Other functions: the whole lead. The rest take their help page's title.
 METHODS_FN_LEADS <- c(
-  rarefy     = 'Counts were rarefied',
-  qmp_rarefy = 'Counts were rarefied to an even sampling depth (quantitative microbiome profiling)',
-  qmp_scale  = 'Counts were scaled to the microbial load of each sample',
-  alr        = 'Counts were transformed to additive log ratios',
-  ilr        = 'Counts were transformed to isometric log ratios',
-  philr      = 'Counts were transformed to phylogenetic isometric log ratios (PhILR)' )
+  rarefy       = 'Counts were rarefied',
+  qmp_rarefy   = 'Counts were rarefied to an even sampling depth (quantitative microbiome profiling)',
+  qmp_scale    = 'Counts were scaled to the microbial load of each sample',
+  alr          = 'Counts were transformed to additive log ratios',
+  ilr          = 'Counts were transformed to isometric log ratios',
+  philr        = 'Counts were transformed to phylogenetic isometric log ratios (PhILR)',
+  count_rollup = 'The counts of the features in each group were summed' )
 
 
 # The steps of `history` in the order to describe them: before each step,

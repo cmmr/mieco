@@ -493,21 +493,7 @@ cb_select <- function (means, fnames, feature_groups, n_features, n_feature_grou
 # ties (a factor's levels, else first appearance).
 cb_feature_groups <- function (fg, fnames, p, named) {
 
-  if (!is.atomic(fg) || !is.null(dim(fg)) || length(fg) == 0)
-    stop_input('`feature_groups` must be a vector with one value per feature of `counts`.', arg = 'feature_groups')
-
-  nm <- names(fg)
-  if (named && !is.null(nm) && !anyNA(nm) && !anyDuplicated(nm) && all(fnames %in% nm)) {
-    fg <- fg[match(fnames, nm)]
-  }
-  else if (length(fg) != p) {
-    stop_input(
-      sprintf('`feature_groups` has %d value%s, but `counts` has %d feature%s.',
-        length(fg), if (length(fg) == 1) '' else 's', p, if (p == 1) '' else 's'),
-      if (named && !is.null(nm))
-        '\nName its values by feature to match them to the features by name.', arg = 'feature_groups' )
-  }
-
+  fg  <- match_feature_groups(fg, if (named) fnames, p)
   lev <- if (is.factor(fg)) levels(fg) else NULL
   fg  <- as.character(fg)
   fg[is.na(fg)] <- 'Unassigned'

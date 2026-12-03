@@ -280,6 +280,13 @@
   values. The docs of `jaccard()`, `soergel()` and `beta_div()` give how
   every `vegdist()` method maps to mieco's metrics.
 
+* New `count_rollup(counts, feature_groups)` sums a count table's features
+  into groups, such as genera into phyla (rbiom's `taxa_rollup()`,
+  phyloseq's `tax_glom()`). Groups may be character, numeric, factor or
+  logical, matched to the features by name or position; `NA` becomes
+  `"Unassigned"`. Every table class is summed in C, in the input's class
+  and orientation.
+
 * New library-size normalizations as `norm` choices, for `normalize()` and
   every function with a `norm` argument: `'css'` (cumulative-sum scaling,
   metagenomeSeq), `'tmm'` (trimmed mean of M-values, edgeR), `'rle'`

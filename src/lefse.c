@@ -55,6 +55,8 @@
 //                      numerical_values() rescales a hierarchical table.
 //                      The other entry points then read that clade table,
 //                      with `total` given as one multiplier per sample.
+//                      count_rollup() calls it with one rank: each
+//                      feature's group, and no rank-1 clades.
 //
 // The discriminant is MASS::lda(tol = 1e-10)'s first axis as its outputs
 // show it (and as lda.c computes it for full-rank tables, following
