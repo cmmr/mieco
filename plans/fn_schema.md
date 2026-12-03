@@ -1,8 +1,10 @@
-# A machine-readable function schema: `fn_schema()` and `fn_check()`
+# A machine-readable function schema: `mieco_schema()` and `mieco_check()`
 
-**Status:** proposed (2026-12-03). Part A needs the owner's answers to
-"Decisions for the owner" below; Part B (registry columns, topics) waits
-for Part A's review.
+**Status:** decisions taken by the owner (2026-12-03, see "Decisions"
+below); Part A being implemented. Part B (registry columns, topics)
+waits for Part A's review. The brief called the functions `mieco_schema()`
+and `mieco_check()`, rbiom's names; the owner chose to rename them (decision
+4), so this plan says `mieco_schema()` and `mieco_check()` from here on.
 **Tier:** R only, no C. rbiom's `R/fn_schema.r` and `R/schema.r` (same
 author, MIT) are the model and may be reused. No new dependencies.
 
@@ -101,8 +103,8 @@ per-function override of `choices`, `min`, `max` or `max_n`.
 | What | Where |
 |:--|:--|
 | The specs: by name, the per-function overrides, rules, returns | `R/schema_specs.r` |
-| `fn_schema()`, `fn_check()`, the Rd reader, the model-term builder | `R/fn_schema.r` |
-| Tests | `tests/full/test-fn_schema.r` (coverage and drift), `tests/full/test-fn_check.r`; one smoke line each in `tests/cran/test-smoke.r` |
+| `mieco_schema()`, `mieco_check()`, the Rd reader, the model-term builder | `R/mieco_schema.r` |
+| Tests | `tests/full/test-mieco_schema.r` (coverage and drift), `tests/full/test-mieco_check.r`; one smoke line each in `tests/cran/test-smoke.r` |
 | Reference index | `pkgdown/_pkgdown.yml`, beside `list_wrappers()` |
 
 ### One spec per name (design point 1)
@@ -161,7 +163,7 @@ Kept from rbiom: `logical`, `integer`, `number`, `string`, `choice`,
 | `function` | an R function (`pairs` as a function, `null_model` as a function) | |
 
 Every type that holds an R object, and `function`, `metadata` and `dots`,
-is `r_only`: `fn_check()` refuses it, and a front end supplies it from
+is `r_only`: `mieco_check()` refuses it, and a front end supplies it from
 the project instead. A `samples` argument names a column; its values are
 R-only.
 
@@ -195,7 +197,7 @@ are the method function's own specs, by the same rule.
 ### Models and terms (design point 5)
 
 A `model` argument (`formula` in `alpha_lm()`, `da_lm()`, `dbrda()`,
-`permanova()`, ... 36 functions) is given to `fn_check()` either as a
+`permanova()`, ... 36 functions) is given to `mieco_check()` either as a
 formula string or as parts a web form can build:
 
 ```json
@@ -207,7 +209,7 @@ formula string or as parts a web form can build:
 ```
 
 Each name is checked against the columns of `data` (a random slope's and
-a spline's variable must be numeric). `fn_check()` returns the formula
+a spline's variable must be numeric). `mieco_check()` returns the formula
 string, `~ status + age + status:age + splines::ns(day, 3) + (day |
 subject)` (`||` when `correlated` is `false`). The spec says what the
 function accepts, so a form shows only those parts:
@@ -248,10 +250,10 @@ and the text starts with a function prefix (``` `alpha_lm()`: the
 model, ... ```), the part for that function is taken. Nothing is copied
 into `R/`.
 
-### `fn_check()`
+### `mieco_check()`
 
 ```r
-fn_check(fn, args, data = NULL)
+mieco_check(fn, args, data = NULL)
 ```
 
 - `args`: a named list, as JSON would give it. Unknown names, R-only
@@ -272,13 +274,13 @@ fn_check(fn, args, data = NULL)
   function's own) whose message names the argument and, for a choice,
   the valid ones: ``"`norm` must be one of: none, percent, ... (got 'foo')."``.
 
-`fn_check()` sits **beside** the functions' own checks: the functions
+`mieco_check()` sits **beside** the functions' own checks: the functions
 keep checking their arguments as they do today, so an R caller is
 checked exactly as before, and nothing slows down.
 
 ### The schema can't drift from the code (design point 3)
 
-Tests in `tests/full/test-fn_schema.r`:
+Tests in `tests/full/test-mieco_schema.r`:
 
 1. **Coverage.** Every export (and every covered `plot()` method) has an
    entry; every formal resolves to a spec; no spec names a formal that
@@ -330,16 +332,22 @@ them and the schema in step.
 
 ## Decisions for the owner
 
+**Answered 2026-12-03:** (1) every export and the 89 `plot()` methods;
+(2) an R list only; (3) beside the helpers, which read their limits
+from the schema; (4) **rename the functions** (`mieco_schema()`,
+`mieco_check()`), so that they don't mask rbiom's; (5) rename no
+arguments (the glossary gets the missing meanings).
+
 1. **Coverage.** Every export from the start, or the wrappers and plot
    functions first? *Recommended: every export, and the 89 `plot()`
    methods.* The per-name specs make the cost small, the drift tests
    need full coverage anyway, and atima draws figures through `plot()`.
    `print()` methods are left out (nothing to choose).
-2. **JSON.** Should `fn_schema()` emit JSON itself, as rbiom's does, or
+2. **JSON.** Should `mieco_schema()` emit JSON itself, as rbiom's does, or
    return only an R list that serialises cleanly? *Recommended: the list
    only.* atima has jsonlite, and mieco has no dependencies; a test
    checks the list's types.
-3. **`fn_check()` and the `validate_*()` helpers.** Replace them, or sit
+3. **`mieco_check()` and the `validate_*()` helpers.** Replace them, or sit
    beside them? *Recommended: beside*, with the helpers reading their
    limits from the schema.
 4. **The names `fn_schema` and `fn_check`**, which mask rbiom's when both
@@ -358,5 +366,96 @@ shared references table), `cost`, `tier` and `use_when` (values proposed
 to the owner one by one, not committed before approval), and a topics
 registry placing every exported analysis function, from which the
 README's "What's Included" table and the pkgdown index are generated.
-Their columns join the selectors' choices in `fn_schema()` with no
+Their columns join the selectors' choices in `mieco_schema()` with no
 change to Part A.
+
+
+## As built (Part A, 2026-12-03)
+
+| What | Where |
+|:--|:--|
+| `mieco_schema()`, `mieco_check()`, the help-page reader, the checks | `R/mieco_schema.r` |
+| The specs: `PARAM_SPECS` (by name), `FN_PARAMS` (per function), `FN_RULES`, `FN_RETURNS` | `R/schema_specs.r` |
+| One probe call per export, and the checks a probe can't make (`SCHEMA_PROBE_SKIP`, with reasons) | `tests/full/schema_probes.r` |
+| Coverage and drift tests (about 14,000 expectations, under a minute) | `tests/full/test-mieco_schema.r` |
+| `mieco_check()` tests | `tests/full/test-mieco_check.r` |
+| Glossary rows for the second meanings | [parameter_names.md](parameter_names.md) §1 |
+
+- **389 functions** are described: the 300 exports (the 298 surveyed,
+  and `mieco_schema()` and `mieco_check()` themselves) and the 89 `plot()`
+  methods. Every one of their 2793 formals resolves to a spec. The whole
+  schema takes about 4 seconds to build the first time in a session
+  (reading the help pages), and is about 0.9 MB as JSON.
+- **Descriptions** are read from the installed help pages
+  (`tools::Rd_db()`) at run time and cached for the session; a part of a
+  shared page written for one function ("`` `alpha_lm()`: ``", "For
+  `` `f()` ``, ...") is picked out, and "As `` `edger()` ``." follows the
+  reference. `null` is the sentence of the text that mentions `NULL`.
+- **Defaults** come from `formals()`; a default that is an expression
+  (`n_cpus()`, `attr(fit, "alpha")`) is given as `default_expr`.
+- **Selectors** (`metric`, `norm`, `method`, `test`, `zeros`, `wrapper`)
+  name a registry in `from`; their choices are its lister's rows, with
+  `fn`. `mieco_check()` matches them with the registry's own matcher. A
+  wrapper's `...` has `to`, the selector, and `mieco_check()` checks extra
+  arguments against the chosen method's entry.
+- **`returns$class`** is recorded in `FN_RETURNS` from the probes, and the
+  tests check that each probe still returns it; `plot`, `as_data_frame`
+  and `predict` are looked up in the S3 registry when asked.
+- **`when`** conditions are given where a function refuses or ignores an
+  argument unless another is set (`p_adjust` with `pairwise = TRUE`,
+  `alpha_div()`'s `q`, `theta`, `cutoff`, `digits` with their metrics,
+  `pseudocount` with `norm = 'clr'` in every function that has a `norm`,
+  the DA plots' `n_features` with `type = 'forest'`, ...). The drift test
+  sets them before checking the argument, so they are tested too.
+- **`R/validate.r`** reads the limits of `alpha`, `cpus`, `cutoff`,
+  `coverage`, `depth`, `digits`, `q`, `seed` and `theta`, and `margin`'s
+  and `norm`'s choices, from `PARAM_SPECS` (`spec_min()`, `spec_max()`,
+  `NORMS$id`); the messages are word for word as before.
+- `FN_RULES` is empty so far: `mieco_check()` applies rules, and the tests
+  check the mechanism, but no function's rules are written yet (the
+  `tree` / `taxa_dm` pairs, `rarefy()`'s `depth` / `coverage`, ...).
+  Candidates for Part B or a follow-up.
+
+### Found while building (for the owner)
+
+The drift test runs every listed choice and every limit against the
+functions. Where the help text gives a limit that the function doesn't
+check, the schema keeps the documented limit and the probe is skipped
+("not checked" in `SCHEMA_PROBE_SKIP`). These accept out-of-range values
+silently:
+
+- `assembly_processes(rc_threshold > 1)`; `assoc_network()` and
+  `assoc_pairs()` with `threshold > 1`; `sparcc(exclusion_threshold > 1)`;
+  `secom_*(max_bias_corr)` outside [0, 1].
+- `beta_div()`, `beta_div_rarefied()` and `minkowski()` with `power <= 0`;
+  `beta_div()`'s and `beta_div_rarefied()`'s GUniFrac `alpha` outside
+  [0, 1].
+- Negative `permutations` in `mirkat()`, `species_accumulation()` and
+  `varpart()`; `seed` beyond the integer range in `diablo_tune()`,
+  `splsda_tune()` and `varpart()`.
+- `composition_power(sizes = 1)`, `lefse()` with a negative
+  `lda_threshold`, `maaslin2()` with negative `min_abundance` or
+  `min_variance`, `pacmap(n_iters = 0)`, `umap(n_epochs = 0)`,
+  `spiec_easi_mb(lambda = 0)`, `cross_assoc()`'s and
+  `mantel_regression()`'s `alpha` outside (0, 1), `divergence()` with a
+  negative `pseudocount`.
+- `plot()` methods: `plot.mieco_diablo(axis, cutoff)`,
+  `plot.mieco_envfit(p_max)`, `plot.mieco_fastancom(labels)`,
+  `plot.mieco_rarefaction_curve(depth)`, the `alpha` of
+  `plot.mieco_simper()`, `plot.mieco_mantel_correlogram()` and
+  `plot.mieco_mantel_regression()`, and `n_features = 0` in
+  `plot.mieco_indicator_species()`, `plot.mieco_lefse()` and
+  `plot.mieco_types()`.
+
+Two bugs:
+
+- `coda_lasso_pairwise(max_iters = 1)` fails with R's "missing value
+  where TRUE/FALSE needed" instead of a message.
+- `validate_times()` accepts `times = 0` although its message says
+  "greater than 0" (`rarefy(times = 0)`); the schema gives `rarefy()`'s
+  `times` a minimum of 0, as the code does.
+
+Choices that a function refuses in some contexts (a tree-only plot of a
+result without a tree, `alternative = 'equivalence'` without an
+`lfc_threshold`, ...) are listed as "context" in `SCHEMA_PROBE_SKIP`.
+Some of these could become `when` conditions or `rules` in a later pass.

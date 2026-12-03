@@ -419,6 +419,8 @@ reference:
   - list_metrics
   - list_norms
   - list_wrappers
+  - mieco_schema
+  - mieco_check
   - mieco_kinds
   - mieco_missing
   - mieco_conditions
