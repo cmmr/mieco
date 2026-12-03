@@ -18,7 +18,7 @@ alpha_table(x)
 
   A result of
   [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
-  or of any of its tests (class `mieco_alpha_test`).
+  or of any of its tests (a mieco result of kind `alpha_test`).
 
 ## Value
 

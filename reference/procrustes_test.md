@@ -87,7 +87,9 @@ procrustes_test(
 
 ## Value
 
-A list of class `c('mieco_procrustes_test', 'mieco_test')`, with:
+A list, a mieco result of kind `c("procrustes_test", "test")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+with:
 
 - `statistic`: The symmetric Procrustes correlation, `c(r = ...)`:
   \\\sqrt{1 - m^2}\\. `vegan::protest()`'s `t0`.
@@ -108,7 +110,9 @@ A list of class `c('mieco_procrustes_test', 'mieco_test')`, with:
 
 - `procrustes`: The fit:
   [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)'s
-  result, with `symmetric = TRUE`.
+  result (an ordination), with `symmetric = TRUE`, which
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draws.
 
 - `permutation`: How samples were permuted: `'free'`, `'within strata'`,
   or `'supplied matrix'`.
@@ -195,6 +199,7 @@ approach over the Mantel test. *Oecologia*, 129(2), 169-178.
 #> Symmetric Procrustes sum of squares (m^2): 0.4955
 #> Samples: 30, axes: 2
     plot(res)
+#> Plotting with plot_scatter(). Also available for this object: plot_null().
 
     plot(res, type = 'null')
 

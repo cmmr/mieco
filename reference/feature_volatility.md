@@ -170,7 +170,8 @@ feature_volatility(
 
 ## Value
 
-A list of class `mieco_feature_volatility`:
+A list, a mieco result of kind `feature_volatility` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)):
 
 - `features`:
 
@@ -237,8 +238,12 @@ A list of class `mieco_feature_volatility`:
 
 Attributes `conf_level` and `n_bootstraps` describe the intervals, and
 `test_size` the held-out samples. Its title (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md))
-is "Feature Volatility".
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) is "Feature
+Volatility". [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+draws the volatility chart of a feature
+([`plot_volatility()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+see
+[feature_volatility_plots](https://cmmr.github.io/mieco/reference/feature_volatility_plots.md)).
 
 ## Details
 
@@ -369,7 +374,7 @@ Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
 
 ## See also
 
-[`plot.mieco_feature_volatility()`](https://cmmr.github.io/mieco/reference/plot.mieco_feature_volatility.md),
+[feature_volatility_plots](https://cmmr.github.io/mieco/reference/feature_volatility_plots.md),
 [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
 [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
 

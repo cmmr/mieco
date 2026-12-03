@@ -66,7 +66,7 @@ samples. A sample <strong>has</strong> a feature when its relative abundance is 
 <code>prevalence</code> of the samples. <code>core_features()</code> reports every feature's
 prevalence and abundance with the core at one (<code>detection</code>,
 <code>prevalence</code>) pair, and keeps how the core changes over a grid of both,
-which its <a href="plot.mieco_core_features.html">plot()</a> draws. <code>core_abundance()</code>
+which its <a href="core_features_plots.html">plot()</a> draws. <code>core_abundance()</code>
 returns only the core's share of each sample.</p>
     </div>
 
@@ -178,8 +178,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>core_features()</code>: a data frame of class
-<code>c("mieco_core_features", "data.frame")</code>, with one row per feature
+    <p><code>core_features()</code>: a data frame, a mieco result (see <a href="mieco.html">mieco</a>) of
+kinds <code>c("core_features", "features")</code> (its plots:
+<a href="core_features_plots.html">core_features_plots</a>), with one row per feature
 that has a non-zero value in at least one sample (with <code>groups</code>, per
 group and feature: in one of the group's samples). Rows are ordered by
 group, then core features first, then by prevalence and by mean
@@ -339,7 +340,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_core_features.html">plot.mieco_core_features()</a></code>, <code><a href="rarefy.html">rarefy()</a></code></p></div>
+    <div class="dont-index"><p><a href="core_features_plots.html">core_features_plots</a>, <code><a href="rarefy.html">rarefy()</a></code></p></div>
     </div>
 
     <div class="section level2">

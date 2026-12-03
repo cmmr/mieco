@@ -117,9 +117,9 @@ combat(
 
 ## Value
 
-The corrected table: a dense numeric `matrix` of class `mieco_batch` in
-the orientation of `counts`, with its names, on the scale of the values
-corrected (after `norm`). Attributes:
+The corrected table: a dense numeric `matrix`, a mieco result of kind
+`batch`, in the orientation of `counts`, with its names, on the scale of
+the values corrected (after `norm`). Attributes:
 
 - `method`:
 
@@ -163,7 +163,9 @@ corrected (after `norm`). Attributes:
   Each feature's mean value over all samples, before.
 
 See [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) for
-how the class behaves.
+how the class behaves. Its record (see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)) adds
+`norm` (unless `"none"`), then `"batch"`, to what `counts` recorded.
 
 ## Details
 
@@ -277,7 +279,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
 ## See also
 
 [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md);
-[`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md);
+[batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md);
 [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md).
 
 ## Examples
@@ -333,6 +335,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
 #> 0.09191192 
 
     plot(x)
+#> Plotting with plot_shrinkage(). Also available for this object: plot_means().
 
 
     # Non-parametric priors, with run1 as the reference.

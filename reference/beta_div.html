@@ -164,9 +164,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by <code>order</code>, or matched by name. The matrix's <code>display</code>
-list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco_display.html">mieco_display</a>),
-which <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code> follows: with <code>NULL</code> it clusters the samples
+reordered by <code>order</code>, or matched by name. The matrix's <code>.mieco</code>
+list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco.html">mieco</a>),
+which <code><a href="mieco_plots.html">plot_heatmap()</a></code> follows: with <code>NULL</code> it clusters the samples
 for the heatmap (<code>"average"</code>), and with <code>"none"</code> it keeps their
 order. <code>clust</code> needs every distance, so it cannot be used with
 <code>pairs</code>. <code><a href="rho_p.html">rho_p()</a></code>'s similarities are clustered as \(1 -
@@ -183,17 +183,18 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A distance matrix: a <code>dist</code> object with one distance per pair of
 samples (the packed lower triangle), labelled with the sample names, as
-<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">stats::dist()</a></code> returns. Its class is <code>c("mieco_dist", "dist")</code>, so
-that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it as a heatmap (see <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code>); every
-function for <code>dist</code> objects, such as <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, works on it as
-before. Each metric's own function, such as <code><a href="bray.html">bray()</a></code>, returns the same.</p>
+<code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">stats::dist()</a></code> returns. It is a mieco result of kind <code>dist</code>, with
+class <code>c("mieco", "dist")</code> (see <a href="mieco.html">mieco</a>), so that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it as
+a heatmap (see <a href="dist_plots.html">dist_plots</a>); every function for <code>dist</code> objects, such
+as <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, works on it as before. Each metric's own function,
+such as <code><a href="bray.html">bray()</a></code>, returns the same.</p>
 <p>Besides <code>dist</code>'s <code>Size</code>, <code>Labels</code>, <code>Diag</code> and <code>Upper</code>, it has
 attributes <code>method</code>, the metric's ID (such as <code>"bray"</code>), as
 <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">stats::dist()</a></code> sets it; with <code>clust</code>, <code>order</code> (see <code>clust</code>); and
-<code>display</code>, for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: its title, the metric's display
+<code>.mieco</code> (see <a href="mieco.html">mieco</a>), which holds its title, the metric's display
 name (such as <code>"Bray-Curtis Dissimilarity"</code>), which ordinations and
-tests of the matrix name in theirs, and with <code>clust</code>, the clustering
-method (see <a href="mieco_display.html">mieco_display</a>).</p>
+tests of the matrix name in theirs; its <code>norm</code>, when one was given;
+and with <code>clust</code>, the clustering method.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

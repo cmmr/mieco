@@ -43,9 +43,10 @@ A `list` with the following elements.
 
 - `id` : Method ID, e.g. `"combat_seq"`
 
-- `means` : What the "means" plot of
-  [`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md)
-  shows.
+- `means` : What
+  [`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  shows (see
+  [batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md)).
 
 - `func` : The function for this method, e.g.
   [`mieco::combat_seq`](https://cmmr.github.io/mieco/reference/combat_seq.md)

@@ -194,14 +194,17 @@ da_lm(
 
 ## Value
 
-A data frame with a row per feature (`da_lm()`: per feature and
-covariate, or term), in the order of `counts`, of class
-`c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')`,
-`c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')`, or
-`c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')`. Every
-result starts with `feature` (the feature's name, or its index as text)
-and ends with `p_value`, `p_adjusted` (adjusted with `p_adjust`), and
-`reject` (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+with a row per feature (`da_lm()`: per feature and covariate, or term),
+in the order of `counts`, of kind `c("da_wilcoxon", "da", "features")`,
+`c("da_ttest", "da", "features")` or `c("da_lm", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+whose plots are described in
+[da_ttest_plots](https://cmmr.github.io/mieco/reference/da_ttest_plots.md).
+Every result starts with `feature` (the feature's name, or its index as
+text) and ends with `p_value`, `p_adjusted` (adjusted with `p_adjust`),
+and `reject` (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
 
 - `da_wilcoxon()`: `w`, Wilcoxon's \\W\\
   ([`wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html)'s
@@ -480,6 +483,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,
 #> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
 
     # Three samples from each of 8 mice: a random intercept per mouse,

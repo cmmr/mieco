@@ -93,8 +93,8 @@ its pairs with 3 or fewer samples get no \(z\) (<code>NA</code>).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c("mieco_network_diff", "data.frame")</code>,
-one row per pair of features, with columns:</p><ul><li><p><code>feature1</code>, <code>feature2</code>: the pair, <code>feature1</code> first in <code>x</code>'s input
+    <p>A data frame, a mieco result of kind <code>network_diff</code> (see
+<a href="mieco.html">mieco</a>), one row per pair of features, with columns:</p><ul><li><p><code>feature1</code>, <code>feature2</code>: the pair, <code>feature1</code> first in <code>x</code>'s input
 table.</p></li>
 <li><p><code>association_x</code>, <code>association_y</code>: their correlation in each group.</p></li>
 <li><p><code>z</code>: Fisher's \(z\) statistic.</p></li>
@@ -102,9 +102,11 @@ table.</p></li>
 by <code>p_adjust</code> over all pairs.</p></li>
 <li><p><code>reject</code>: whether <code>p_adjusted</code> is at most <code>alpha</code>.</p></li>
 </ul><p>Attributes: <code>method</code> (the method that made <code>x</code> and <code>y</code>, when they are
-results), <code>alpha</code>, <code>p_adjust</code>, and <code>display</code> (the title; see
-<a href="mieco_display.html">mieco_display</a>). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the pairs with <code>reject</code> as a
-network (<code><a href="plot.mieco_network.html">plot.mieco_network_diff()</a></code>).</p>
+results), <code>alpha</code> and <code>p_adjust</code>. Its title is "Differential
+Associations of" the title of <code>x</code>; its history (see <a href="mieco.html">mieco</a>) continues
+that of <code>x</code>, with that of <code>y</code> under the step's <code>inputs</code>. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws
+the pairs with <code>reject</code> as a network (<code><a href="mieco_plots.html">plot_network()</a></code>; see
+<a href="network_plots.html">network_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

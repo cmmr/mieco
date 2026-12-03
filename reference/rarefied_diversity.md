@@ -192,11 +192,10 @@ alpha_div_rarefied(
   ordinations and tests put the samples back in their input order before
   analysing them, so give them metadata in its usual order. Other
   packages see the reordered matrix: give them metadata reordered by
-  `order`, or matched by name. The matrix's `display` list keeps `clust`
+  `order`, or matched by name. The matrix's `.mieco` list keeps `clust`
   (`FALSE` as `"none"`; see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)),
-  which
-  [`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)
+  [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   follows: with `NULL` it clusters the samples for the heatmap
   (`"average"`), and with `"none"` it keeps their order. `clust` needs
   every distance, so it cannot be used with `pairs`.
@@ -252,13 +251,13 @@ alpha_div_rarefied(
 
 ## Value
 
-`beta_div_rarefied()`: a distance matrix of class
-`c("mieco_dist", "dist")` over the kept samples, as
+`beta_div_rarefied()`: a distance matrix (a mieco result of kind `dist`,
+of class `c("mieco", "dist")`) over the kept samples, as
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 returns, with attribute `method` (the metric's ID). Its title (in its
-`display` attribute; see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md))
-names the metric and the rarefactions, such as
+`.mieco` attribute; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) names the
+metric and the rarefactions, such as
 `"Bray-Curtis Dissimilarity (rarefied 100×)"`, so ordinations and tests
 of it are titled after it. Further attributes:
 
@@ -276,8 +275,8 @@ of it are titled after it. Further attributes:
 - `order` (with `clust`): see
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md).
 
-`alpha_div_rarefied()`: a named numeric vector over the kept samples, of
-class `mieco_alpha`, as
+`alpha_div_rarefied()`: a named numeric vector over the kept samples, a
+mieco result of kind `alpha`, as
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md)
 returns (see
 [mieco_alpha](https://cmmr.github.io/mieco/reference/mieco_alpha.md)).

@@ -140,9 +140,14 @@ edger(
 
 ## Value
 
-A data frame of class `mieco_edger` with a row per feature and tested
-covariate (each design column but the intercept; or one row per feature
-for a `contrast`):
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("edger", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[edger_plots](https://cmmr.github.io/mieco/reference/edger_plots.md))
+with a row per feature and tested covariate (each design column but the
+intercept; or one row per feature for a `contrast`):
 
 - `feature`, `covariate`: as the design's column names
   ([`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)),
@@ -348,7 +353,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
 [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md),
-[`plot.mieco_edger()`](https://cmmr.github.io/mieco/reference/plot.mieco_edger.md).
+[edger_plots](https://cmmr.github.io/mieco/reference/edger_plots.md).
 
 ## Examples
 
@@ -384,7 +389,8 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> #   df_residual, mean, abundance_trend, robust, alpha, p_adjust, log_base,
 #> #   n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_rank(), plot_dispersion().
 
-    plot(res, type = 'ql_disp')
+    plot_dispersion(res)
 
 ```

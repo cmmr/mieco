@@ -98,7 +98,9 @@ mantel(
 
 ## Value
 
-A list of class `c('mieco_mantel', 'mieco_test')`, with:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("mantel", "test")`: a list with:
 
 - `statistic`: The Mantel statistic, `c(r = ...)`: the correlation of
   `dm` and `y`. `vegan::mantel()`'s `statistic`.
@@ -125,7 +127,11 @@ A list of class `c('mieco_mantel', 'mieco_test')`, with:
 Attribute `r_perm` is a vector of the statistics of the permutations, as
 `vegan::mantel()`'s `perm`.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
-main results as one row.
+main results as one row, and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 

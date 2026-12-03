@@ -183,7 +183,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_mantel_regression</code>, with:</p><ul><li><p><code>coefficients</code>: A data frame with one row for the intercept and one
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>mantel_regression</code>: a
+list with:</p><ul><li><p><code>coefficients</code>: A data frame with one row for the intercept and one
 per term, and columns:</p><ul><li><p><code>term</code>: <code>'(Intercept)'</code>, then the terms' names.</p></li>
 <li><p><code>estimate</code>: The regression coefficient, in units of <code>dm</code>'s
 distances per unit of the term's distances (of their ranks, for
@@ -217,8 +218,9 @@ model it was removed from, and that model's \(R^2\)
 </ul><p>Attribute <code>f_perm</code> is a vector of the \(F\) statistics of the
 permutations, and attribute <code>t_perm</code> a matrix of their pseudo-t
 statistics, one row per permutation and one column per coefficient.
-<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives <code>coefficients</code>, and <a href="plot.mieco_mantel_regression.html">plot()</a>
-draws the standardized coefficients.</p>
+<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives <code>coefficients</code>, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the
+standardized coefficients with <code><a href="mieco_plots.html">plot_dotchart()</a></code> (see
+<a href="mantel_regression_plots.html">mantel_regression_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

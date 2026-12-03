@@ -144,9 +144,14 @@ secom_dcor(
 
 A `dist` object **over the features** (the packed lower triangle, as
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) returns),
-labelled with the feature names, of class `c("mieco_dist", "dist")`. It
-holds every pair's correlation (Pearson's \\r\\, Spearman's \\\rho\\, or
-the distance correlation, from 0 to 1), unthresholded, with the
+labelled with the feature names, a mieco result of kind `dist` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) that
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws as a
+heatmap (see
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md)). Its
+title names the method, such as `"SECOM (Pearson)"`. It holds every
+pair's correlation (Pearson's \\r\\, Spearman's \\\rho\\, or the
+distance correlation, from 0 to 1), unthresholded, with the
 false-positive filter applied: ANCOMBC's `corr` or `dcorr`. Pairs with
 fewer than 2 samples in common are 0 (p-value 1), pairs with exactly 2
 are \\\pm 1\\ (p-value 0, as ANCOMBC: see the warning about pairs with
@@ -181,10 +186,6 @@ samples are `NA` (p-value 1; distance correlation 0). Besides `dist`'s
   missing), parallel to the triangle (ANCOMBC's `mat_cooccur`).
   [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md)
   uses it for Fisher's \\z\\.
-
-- `display`: the title for plots and printing, and the `clust` it was
-  made with (see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
 
 - `order`: with `clust`, each feature's position in the input.
 

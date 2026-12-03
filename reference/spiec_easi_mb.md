@@ -151,15 +151,17 @@ spiec_easi_glasso(
 
 A `dist` object **over the features** (the packed lower triangle, as
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) returns),
-labelled with the feature names, of class `c("mieco_dist", "dist")`. It
-holds the edge weights of the selected network, and 0 for pairs with no
-edge: for `spiec_easi_glasso()`, the partial correlations
-\\-\Theta\_{ij} / \sqrt{\Theta\_{ii} \Theta\_{jj}}\\ of the estimated
-inverse covariance \\\Theta\\; for `spiec_easi_mb()`, the mean of the
-two regression coefficients \\(\beta\_{ij} + \beta\_{ji}) / 2\\, as
-SpiecEasi's `symBeta()` gives them (so an edge that only one of the two
-regressions selects has half of that one's coefficient). Besides
-`dist`'s `Size`, `Labels`, `Diag` and `Upper`, its attributes are:
+labelled with the feature names, a mieco result of kind `dist` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), titled by the
+method (such as `"SPIEC-EASI (neighbourhood selection)"`). It holds the
+edge weights of the selected network, and 0 for pairs with no edge: for
+`spiec_easi_glasso()`, the partial correlations \\-\Theta\_{ij} /
+\sqrt{\Theta\_{ii} \Theta\_{jj}}\\ of the estimated inverse covariance
+\\\Theta\\; for `spiec_easi_mb()`, the mean of the two regression
+coefficients \\(\beta\_{ij} + \beta\_{ji}) / 2\\, as SpiecEasi's
+`symBeta()` gives them (so an edge that only one of the two regressions
+selects has half of that one's coefficient). Besides `dist`'s `Size`,
+`Labels`, `Diag` and `Upper`, its attributes are:
 
 - `method`: `"spiec_easi_mb"` or `"spiec_easi_glasso"`.
 
@@ -180,10 +182,6 @@ regressions selects has half of that one's coefficient). Besides
   order: `stability[k]` belongs to `x[k]`), from 0 to 1. Kurtz et al.
   use it to rank the edges.
 
-- `display`: the title for plots and printing, and the `clust` it was
-  made with (see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-
 - `order`: with `clust`, each feature's position in the input.
 
 The weights are a **similarity** in a `dist` container whose zeros mean
@@ -191,9 +189,12 @@ The weights are a **similarity** in a `dist` container whose zeros mean
 [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md)
 makes a network of the non-zero entries by default, and
 [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md)
-lists them. `plot(x)` draws them as a heatmap, and
-`plot(x, type = "stability")` the StARS path (see
-[`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)).
+lists them. `plot(x)` draws them as a heatmap
+([`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)),
+and
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+the StARS path (see
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md)).
 They must not be given as `dm` to an ordination or test.
 
 ## Details
@@ -382,7 +383,7 @@ the network of the selected edges;
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md),
 correlations rather than conditional dependence;
 [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md);
-[`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md).
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md).
 
 ## Examples
 
@@ -439,10 +440,11 @@ correlations rather than conditional dependence;
 #> Zi-Pi roles: 4 peripheral, 0 connector, 0 module hub, 0 network hub
 
     # The StARS path
-    plot(net, type = 'stability')
+    plot(net, type = 'curve')
 
 
     net <- spiec_easi_glasso(counts, cpus = 1)
     plot(net)
+#> Plotting with plot_heatmap(). Also available for this object: plot_curve().
 
 ```

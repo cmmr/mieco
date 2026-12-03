@@ -190,11 +190,15 @@ deseq2_lrt(
 
 ## Value
 
-A data frame of class
-`c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')` with a
-row per feature and covariate (every design column but the intercept;
-one per feature with `contrast` or from `deseq2_lrt()`), in the order of
-`counts`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("deseq2", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[deseq2_plots](https://cmmr.github.io/mieco/reference/deseq2_plots.md))
+with a row per feature and covariate (every design column but the
+intercept; one per feature with `contrast` or from `deseq2_lrt()`), in
+the order of `counts`:
 
 - `feature`: the feature's name, or its index as text.
 
@@ -240,7 +244,7 @@ dispersion), `cooks_outlier` (p-value set to `NA`), `refitted` (outliers
 replaced), `converged` and `mean` (the log2 base mean).
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws volcano,
 MA, forest, rank and dispersion plots of them
-([`plot.mieco_deseq2()`](https://cmmr.github.io/mieco/reference/plot.mieco_deseq2.md)).
+([deseq2_plots](https://cmmr.github.io/mieco/reference/deseq2_plots.md)).
 
 ## Details
 
@@ -458,7 +462,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md),
 [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
-[`plot.mieco_deseq2()`](https://cmmr.github.io/mieco/reference/plot.mieco_deseq2.md).
+[deseq2_plots](https://cmmr.github.io/mieco/reference/deseq2_plots.md).
 
 ## Examples
 

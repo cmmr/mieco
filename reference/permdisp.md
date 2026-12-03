@@ -120,7 +120,9 @@ permdisp(
 
 ## Value
 
-A list of class `c("mieco_permdisp", "mieco_test")`, with these fields:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("permdisp", "test")`: a list with these fields:
 
 - `statistic`: The \\F\\ statistic, named `F`.
 
@@ -167,7 +169,12 @@ A list of class `c("mieco_permdisp", "mieco_test")`, with these fields:
 Attribute `f_perm` holds the \\F\\ statistic of each permutation, as
 `permutest()$perm`, and, with `pairwise = TRUE`, attribute `t_perm` is a
 matrix of the \\t\\ statistics of each permutation (rows) for each pair
-(columns).
+(columns). [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+draws
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) or
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 
@@ -340,6 +347,7 @@ Sciences*, 97(4), 1423-1426.
 #>      ctrl      high       low 
 #> 0.1640327 0.3928983 0.1698156 
     plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_null().
 
 
     # Distances to spatial medians, as vegan::betadisper()'s default,

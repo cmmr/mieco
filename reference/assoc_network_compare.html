@@ -161,7 +161,7 @@ networks' shortest paths. Results are the same for any number.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_network_compare</code>:</p><ul><li><p><code>nodes</code>: a data frame, one row per feature and centrality, with
+    <p>A list, a mieco result of kind <code>network_compare</code> (see <a href="mieco.html">mieco</a>):</p><ul><li><p><code>nodes</code>: a data frame, one row per feature and centrality, with
 <code>feature</code>, <code>centrality</code> (<code>"degree"</code>, <code>"betweenness"</code>, <code>"closeness"</code>
 or <code>"eigenvector"</code>), <code>x</code>, <code>y</code>, <code>difference</code> (<code>x - y</code>), and, with the
 group-permutation test, <code>p_value</code> and <code>p_adjusted</code> (over the
@@ -181,10 +181,11 @@ its permutation <code>p_value</code>.</p></li>
 <code>cluster_x</code>, <code>cluster_y</code>, <code>hub_x</code> and <code>hub_y</code>: each network's
 clusters and hubs.</p></li>
 <li><p><code>edges_x</code>, <code>edges_y</code>: the two networks' <code>edges</code>, which <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
-draws (<code><a href="plot.mieco_network.html">plot.mieco_network_compare()</a></code>).</p></li>
-</ul><p>Attributes: <code>method</code>, <code>quantile</code>, <code>permutations</code>, <code>groups</code> (the two
-group names, when given), and <code>display</code> (the title; see
-<a href="mieco_display.html">mieco_display</a>).</p>
+draws with <code><a href="mieco_plots.html">plot_network()</a></code> (see <a href="network_plots.html">network_plots</a>).</p></li>
+</ul><p>Attributes: <code>method</code>, <code>quantile</code>, <code>permutations</code>, and <code>groups</code> (the
+two group names, when given). Its title is "Comparison of" the title
+of <code>x</code>. Its history (see <a href="mieco.html">mieco</a>) continues that of <code>x</code>, with that of
+<code>y</code> under the step's <code>inputs</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

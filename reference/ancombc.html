@@ -222,7 +222,9 @@ and 1; <code>0</code> turns it off. Default: <code>0.05</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')</code>, one
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("ancombc", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; its plots are
+described in <a href="ancombc_plots.html">ancombc_plots</a>), one
 row per feature and covariate (the covariates of the first feature,
 then those of the second, and so on), with columns:</p><ul><li><p><code>feature</code>: the feature's name (its index, as text, when <code>counts</code> has
 no feature names).</p></li>
@@ -270,7 +272,7 @@ of each factor).</p></li>
 squares estimate (<code>delta_wls</code>) and that estimate's variance
 (<code>var_delta</code>); <code>n_iters</code>: the EM iterations run per covariate.</p></li>
 <li><p>Per feature (named by feature), for the effect and MA plots
-(<code><a href="plot.mieco_ancombc.html">plot.mieco_ancombc()</a></code>): <code>resid_sd</code>, the residual standard
+(<a href="ancombc_plots.html">ancombc_plots</a>): <code>resid_sd</code>, the residual standard
 deviation of the fit behind the variances, \(\sqrt{\mathrm{RSS}
     / (n_{obs} - \mathrm{rank})}\) over the feature's observed samples
 (ANCOM-BC: the initial fit, about each sample's estimated sampling
@@ -478,8 +480,10 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A volcano plot of one covariate, here the first: moderate vs mild.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="ancombc-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'age'</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="ancombc-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># ANCOM-BC2, with zeros as missing values, and (by default) the</span></span></span>

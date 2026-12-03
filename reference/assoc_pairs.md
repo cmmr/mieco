@@ -59,9 +59,10 @@ assoc_pairs(x, threshold = NULL, alpha = NULL, p_adjust = "BH")
 
 ## Value
 
-A data frame of class `c("mieco_assoc_pairs", "data.frame")`, one row
-per pair kept, ordered from the largest \\\|r\|\\ to the smallest, with
-columns:
+A data frame, a mieco result of kind `assoc_pairs` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md); it has no
+plot), one row per pair kept, ordered from the largest \\\|r\|\\ to the
+smallest, with columns:
 
 - `from`, `to`: the two features' names (their positions, as text, when
   the features have no names), `from` being the one that comes first in

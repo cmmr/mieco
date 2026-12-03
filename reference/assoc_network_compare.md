@@ -105,7 +105,8 @@ assoc_network_compare(
 
 ## Value
 
-A list of class `mieco_network_compare`:
+A list, a mieco result of kind `network_compare` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)):
 
 - `nodes`: a data frame, one row per feature and centrality, with
   `feature`, `centrality` (`"degree"`, `"betweenness"`, `"closeness"` or
@@ -132,12 +133,16 @@ A list of class `mieco_network_compare`:
   and hubs.
 
 - `edges_x`, `edges_y`: the two networks' `edges`, which
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
-  ([`plot.mieco_network_compare()`](https://cmmr.github.io/mieco/reference/plot.mieco_network.md)).
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws with
+  [`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  (see
+  [network_plots](https://cmmr.github.io/mieco/reference/network_plots.md)).
 
-Attributes: `method`, `quantile`, `permutations`, `groups` (the two
-group names, when given), and `display` (the title; see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
+Attributes: `method`, `quantile`, `permutations`, and `groups` (the two
+group names, when given). Its title is "Comparison of" the title of `x`.
+Its history (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) continues that
+of `x`, with that of `y` under the step's `inputs`.
 
 ## Details
 

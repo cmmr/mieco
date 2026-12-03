@@ -110,9 +110,14 @@ ancom(
 
 ## Value
 
-A data frame of class
-`c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')`, one row
-per feature, in the order of `counts`, with columns:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("ancom", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+[`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws it, see
+[ancom_plots](https://cmmr.github.io/mieco/reference/ancom_plots.md)),
+one row per feature, in the order of `counts`, with columns:
 
 - `feature`: the feature's name (its index, as text, when `counts` has
   no feature names).

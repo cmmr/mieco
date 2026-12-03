@@ -144,11 +144,10 @@ beta_div(
   ordinations and tests put the samples back in their input order before
   analysing them, so give them metadata in its usual order. Other
   packages see the reordered matrix: give them metadata reordered by
-  `order`, or matched by name. The matrix's `display` list keeps `clust`
+  `order`, or matched by name. The matrix's `.mieco` list keeps `clust`
   (`FALSE` as `"none"`; see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)),
-  which
-  [`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)
+  [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   follows: with `NULL` it clusters the samples for the heatmap
   (`"average"`), and with `"none"` it keeps their order. `clust` needs
   every distance, so it cannot be used with `pairs`.
@@ -166,11 +165,12 @@ beta_div(
 
 A distance matrix: a `dist` object with one distance per pair of samples
 (the packed lower triangle), labelled with the sample names, as
-[`stats::dist()`](https://rdrr.io/r/stats/dist.html) returns. Its class
-is `c("mieco_dist", "dist")`, so that
+[`stats::dist()`](https://rdrr.io/r/stats/dist.html) returns. It is a
+mieco result of kind `dist`, with class `c("mieco", "dist")` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), so that
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it as a
 heatmap (see
-[`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md));
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md));
 every function for `dist` objects, such as
 [`as.matrix()`](https://rdrr.io/r/base/matrix.html), works on it as
 before. Each metric's own function, such as
@@ -180,13 +180,12 @@ same.
 Besides `dist`'s `Size`, `Labels`, `Diag` and `Upper`, it has attributes
 `method`, the metric's ID (such as `"bray"`), as
 [`stats::dist()`](https://rdrr.io/r/stats/dist.html) sets it; with
-`clust`, `order` (see `clust`); and `display`, for
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
-[`print()`](https://rdrr.io/r/base/print.html): its title, the metric's
-display name (such as `"Bray-Curtis Dissimilarity"`), which ordinations
-and tests of the matrix name in theirs, and with `clust`, the clustering
-method (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
+`clust`, `order` (see `clust`); and `.mieco` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which holds
+its title, the metric's display name (such as
+`"Bray-Curtis Dissimilarity"`), which ordinations and tests of the
+matrix name in theirs; its `norm`, when one was given; and with `clust`,
+the clustering method.
 
 ## Details
 

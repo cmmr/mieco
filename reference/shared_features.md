@@ -8,7 +8,7 @@ group when its value is above `detection` in at least a fraction
 [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md).
 The result has one row for each combination of groups that some features
 are in exactly, which its
-[plot()](https://cmmr.github.io/mieco/reference/plot.mieco_shared_features.md)
+[plot()](https://cmmr.github.io/mieco/reference/shared_features_plots.md)
 draws.
 
 ## Usage
@@ -90,8 +90,11 @@ shared_features(
 
 ## Value
 
-A data frame of class `c("mieco_shared_features", "data.frame")` with
-one row for each **exclusive** intersection that is not empty: each
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`shared_features` (its plots:
+[shared_features_plots](https://cmmr.github.io/mieco/reference/shared_features_plots.md)),
+with one row for each **exclusive** intersection that is not empty: each
 combination of groups that some features are in, and in no other group.
 These are the regions of a Venn diagram and the bars of an UpSet plot.
 Rows are ordered by `n_features` (descending), then by `degree`, then by
@@ -272,7 +275,7 @@ for a core microbiome. *Environmental Microbiology*, 14, 4–12.
 
 ## See also
 
-[`plot.mieco_shared_features()`](https://cmmr.github.io/mieco/reference/plot.mieco_shared_features.md);
+[shared_features_plots](https://cmmr.github.io/mieco/reference/shared_features_plots.md);
 [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
 for the features most samples share;
 [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md)
@@ -308,6 +311,7 @@ differences in abundance.
 #> [1] "Propionibacterium"
 #> 
     plot(res)
+#> Plotting with plot_venn(). Also available for this object: plot_upset().
 
 
     # Above 1% relative abundance.
@@ -326,6 +330,7 @@ differences in abundance.
 #> # Attributes: method, detection, prevalence, norm, n_samples, set_sizes,
 #> #   patterns, members, presence, n_absent, n_left_out
     plot(res)
+#> Plotting with plot_upset(). Also available for this object: plot_venn().
 
     plot(res, 'venn')
 

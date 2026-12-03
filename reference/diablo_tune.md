@@ -33,12 +33,6 @@ diablo_tune(
   seed = 0L,
   cpus = n_cpus()
 )
-
-# S3 method for class 'mieco_diablo_tune'
-print(x, ...)
-
-# S3 method for class 'mieco_diablo_tune'
-plot(x, ...)
 ```
 
 ## Arguments
@@ -101,7 +95,8 @@ plot(x, ...)
 
   How each block assigns a held-out sample to a group: `"max"`,
   `"centroids"` or `"mahalanobis"`, as for
-  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco_diablo.md).
+  [`predict()`](https://rdrr.io/r/stats/predict.html) of a
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) result.
   Default: `"max"` (`mixOmics`' default).
 
 - vote:
@@ -160,21 +155,10 @@ plot(x, ...)
 
   How many threads to use. Results are the same for any number.
 
-- x:
-
-  An `mieco_diablo_tune` result.
-
-- ...:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
-  arguments for
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
-  (such as `main`); not used by
-  [`print()`](https://rdrr.io/r/base/print.html).
-
 ## Value
 
-A list of class `mieco_diablo_tune`:
+A list, a mieco result of kind `diablo_tune` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)):
 
 - `error`: a data frame with one row per component and combination
   tried: `component`, one column per block (its number of features),
@@ -246,6 +230,18 @@ except the weighted vote of models with fewer components than fitted:
 `perf()` weights each block by its correlations averaged over all the
 model's components, and `performance` by those of the components used.
 
+## Plots
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) of the result
+draws
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+the mean cross-validated error of each combination of the blocks'
+numbers of features, one line per component, with bars of one standard
+deviation over repeats, and the chosen combination marked. Arguments
+after `x` (`...`) go to
+[`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
+such as `main`.
+
 ## References
 
 Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
@@ -262,8 +258,9 @@ identifying key molecular drivers from multi-omics assays.
 ## See also
 
 [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md),
-[`predict.mieco_diablo()`](https://cmmr.github.io/mieco/reference/predict.mieco_diablo.md),
-[`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
+[`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md),
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 
 ## Examples
 

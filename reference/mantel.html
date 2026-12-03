@@ -155,7 +155,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c('mieco_mantel', 'mieco_test')</code>, with:</p><ul><li><p><code>statistic</code>: The Mantel statistic, <code>c(r = ...)</code>: the correlation of
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("mantel", "test")</code>: a
+list with:</p><ul><li><p><code>statistic</code>: The Mantel statistic, <code>c(r = ...)</code>: the correlation of
 <code>dm</code> and <code>y</code>. <code>vegan::mantel()</code>'s <code>statistic</code>.</p></li>
 <li><p><code>p_value</code>: The permutation p-value.</p></li>
 <li><p><code>z</code>: The standardized effect size, <code>(r - mean(r_perm)) / sd(r_perm)</code>.</p></li>
@@ -169,7 +170,7 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 or <code>'supplied matrix'</code>.</p></li>
 </ul><p>Attribute <code>r_perm</code> is a vector of the statistics of the permutations, as
 <code>vegan::mantel()</code>'s <code>perm</code>. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the main results as
-one row.</p>
+one row, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws <code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

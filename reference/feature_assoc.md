@@ -47,9 +47,10 @@ feature_assoc(counts, method, ...)
 
 ## Value
 
-The method's result: a `dist` over the features, of class
-`c("mieco_dist", "dist")`, with attribute `method` set to the method's
-ID. `feature_assoc(counts, 'sparcc', ...)` is the same as
+The method's result: a `dist` over the features, a mieco result of kind
+`dist` (see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)),
+with attribute `method` set to the method's ID.
+`feature_assoc(counts, 'sparcc', ...)` is the same as
 `sparcc(counts, ...)`.
 
 ## Details

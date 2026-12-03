@@ -141,8 +141,10 @@ mantel_correlogram(
 
 ## Value
 
-A data frame of class `c('mieco_mantel_correlogram', 'data.frame')`,
-with one row per distance class, in order of distance:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`mantel_correlogram`: a data frame with one row per distance class, in
+order of distance:
 
 - `class_from`, `class_to`: The class's boundaries. A class holds the
   pairs whose distance in `y` is greater than `class_from` and at most
@@ -176,7 +178,10 @@ Attributes: `breaks` (the classes' boundaries), `method`, `alternative`,
 `'within strata'`, or `'supplied matrix'`), and `r_perm`, a matrix of
 the permutations' statistics, one row per class (`NA` for classes that
 aren't tested). [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-draws the correlogram.
+draws the correlogram with
+[`plot_correlogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[mantel_correlogram_plots](https://cmmr.github.io/mieco/reference/mantel_correlogram_plots.md)).
 
 ## Details
 
@@ -275,7 +280,7 @@ American Statistical Association*, 21(153), 65-66.
 [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md),
 [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md),
 [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md),
-[`plot.mieco_mantel_correlogram()`](https://cmmr.github.io/mieco/reference/plot.mieco_mantel_correlogram.md)
+[mantel_correlogram_plots](https://cmmr.github.io/mieco/reference/mantel_correlogram_plots.md)
 
 ## Examples
 

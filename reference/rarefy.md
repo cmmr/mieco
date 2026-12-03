@@ -83,7 +83,11 @@ rarefy(
 ## Value
 
 A rarefied matrix. The output class (`matrix`, `dgCMatrix`, etc.)
-matches the input class.
+matches the input class. It records `"rarefy"` in
+`attr(x, ".mieco")$norm` (see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)); a
+base `matrix` has the class `c("mieco", "matrix", "array")`, and prints
+as a plain matrix. With `times`, a list of such matrices.
 
 ## Auto-Depth Selection
 
@@ -176,7 +180,9 @@ diversity studies. *Ecological Monographs*, 84, 45–67.
 [`qmp_rarefy()`](https://cmmr.github.io/mieco/reference/qmp.md), which
 rarefies each sample to a depth set by its measured microbial load;
 [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md),
-to choose a depth or a coverage.
+to choose a depth or a coverage;
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md), for
+why a normalized table can't be rarefied.
 
 ## Examples
 
@@ -249,4 +255,12 @@ to choose a depth or a coverage.
 #>   .. ..$ : chr [1:5] "OTU1" "OTU2" "OTU3" "OTU4" ...
 #>   ..@ x       : num [1:11] 8 6 9 5 2 3 4 2 6 3 ...
 #>   ..@ factors : list()
+#>   ..$ .mieco:List of 4
+#>   .. ..$ fn     : chr "rarefy"
+#>   .. ..$ kind   : chr "table"
+#>   .. ..$ norm   : chr "rarefy"
+#>   .. ..$ history:List of 1
+#>   .. .. ..$ :List of 2
+#>   .. .. .. ..$ fn     : chr "rarefy"
+#>   .. .. .. ..$ omitted: chr "counts"
 ```

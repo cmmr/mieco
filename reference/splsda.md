@@ -146,10 +146,11 @@ splsda(
 ## Value
 
 A numeric matrix with one row per sample and one column per component,
-named `"sPLSDA1"`, `"sPLSDA2"`, etc., of class `mieco_splsda` (for
-[predict()](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md))
-as well as `mieco_ord` (see "Ordination result" below). The values are
-the X scores (`mixOmics`' `variates$X`). Attributes, as
+named `"sPLSDA1"`, `"sPLSDA2"`, etc.: a mieco result of kinds `splsda`,
+`model` (for [`predict()`](https://rdrr.io/r/stats/predict.html); see
+**Predictions**) and `ord` (see "Ordination result" below, and
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)).
+The values are the X scores (`mixOmics`' `variates$X`). Attributes, as
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md)'s:
 
 - `method`: `"splsda"`.
@@ -179,9 +180,8 @@ Then:
 - `center`, `scale`: each feature's mean and standard deviation in the
   normalized table (`scale` only with `scale = TRUE`; 0 for constant
   features), and `norm` and `pseudocount`: the normalization. These are
-  what
-  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md)
-  needs to place new samples.
+  what [`predict()`](https://rdrr.io/r/stats/predict.html) needs to
+  place new samples.
 
 ## Details
 
@@ -248,6 +248,71 @@ each component is flipped so that its largest score in absolute value is
 positive. Results are identical from run to run and for any number of
 `cpus`.
 
+## Predictions
+
+`predict(object, counts, margin = 1L, n_axes = NULL, prediction = 'max', type = 'class', cpus = n_cpus())`
+places new samples on the components of the fit and assigns each to a
+group, by one of `mixOmics`' prediction distances (see
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md)):
+
+- `counts`: the new samples' table, with the same features as the fit's,
+  in any of the types `splsda()` takes. Features are matched by name (in
+  any order) when both have names, else by position. Features of the fit
+  that are missing count as 0 (with a warning), and others are ignored.
+  Normalized as the fit's table was.
+
+- `margin`: the margin containing samples in `counts`: `1` if samples
+  are rows, `2` if they are columns. Default: `1`.
+
+- `n_axes`: how many of the fit's components to use. Default: all.
+
+- `prediction`: how to assign a group (`mixOmics`' `dist`; see below):
+  `"max"` (`max.dist`), `"centroids"` (`centroids.dist`) or
+  `"mahalanobis"` (`mahalanobis.dist`). Default: `"max"`.
+
+- `type`: what to return: `"class"` (the predicted group), `"scores"`
+  (the new samples' scores) or `"dummy"` (the predicted dummy matrix).
+  Default: `"class"`.
+
+- `cpus`: how many threads to use for normalizing `counts`.
+
+For `type = "class"`, it returns a factor with the fit's groups as
+levels, one value per new sample (named by sample); `NA` where two
+groups tie exactly under `"mahalanobis"`. For `"scores"`, a matrix with
+one row per new sample and one column per component. For `"dummy"`, a
+matrix with one row per new sample and one column per group.
+
+The new samples are normalized as the fit's table, then centred and
+scaled by the fit's feature means and standard deviations (attributes
+`center` and `scale`). Their scores are \\T = X W (P^T W)^{-1}\\, for
+the fit's weights \\W\\ and loadings \\P\\, so that the fit's own
+samples get their own scores back. Then (Rohart et al. 2017, S1 Text):
+
+- `"max"`: the predicted dummy matrix is \\T Q^T\\, for Y loadings
+  \\Q\\, unscaled and uncentred back to the dummy matrix's scale; each
+  sample's group is its largest column.
+
+- `"centroids"`: the group whose centroid (the mean score of its samples
+  in the fit) is nearest, in Euclidean distance.
+
+- `"mahalanobis"`: `mixOmics`' Mahalanobis rule. With \\S\\ the pooled
+  within-group covariance of the fit's scores (each sample centred on
+  its group's centroid, divided by the number of samples) and \\\delta_k
+  = t - G_k\\ for centroids \\G_k\\: with one component, the group with
+  the smallest \\\delta_k^2 / S\\; with more, the group with the
+  smallest \\\sum_j (\delta_k^T S^{-1} \delta_j)^2\\, which is not the
+  usual Mahalanobis distance \\\delta_k^T S^{-1} \delta_k\\ (though with
+  two groups it picks the same group). An exact tie gives no group
+  (`NA`), and a singular \\S\\ is an error, as in `mixOmics`.
+
+All three give the same groups (and `"max"` the same predicted values)
+as `mixOmics`' [`predict()`](https://rdrr.io/r/stats/predict.html) with
+`max.dist`, `centroids.dist` and `mahalanobis.dist`.
+
+`norm` must be one that treats each sample on its own (`"none"`,
+`"percent"`, `"chord"`, `"hellinger"`, `"binary"`, `"clr"`, `"rclr"` or
+`"log"`), so that new samples are normalized as the fit's were.
+
 ## Ordination result
 
 Every ordination function
@@ -302,20 +367,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -385,7 +450,7 @@ R package for 'omics feature selection and multiple data integration.
 ## See also
 
 [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md),
-[`predict.mieco_splsda()`](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md),
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
 [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md),
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
@@ -417,6 +482,7 @@ R package for 'omics feature selection and multiple data integration.
 #> # Attributes: method, eig, prop, trace, loadings, weights, y_loadings, vip,
 #> #   groups, centroids, selected, n_iters, center, scale, norm, pseudocount
     plot(ord)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 
     attr(ord, 'selected')
 #> $sPLSDA1
@@ -425,6 +491,17 @@ R package for 'omics feature selection and multiple data integration.
 #> $sPLSDA2
 #> [1] "Sepal.Width"
 #> 
+
+    # Predict held-out samples.
+    train <- seq(1, 150, by = 2)
+    fit   <- splsda(counts[train, ], iris$Species[train], n_features = 2)
+    pred  <- predict(fit, counts[-train, ])
+    table(pred, iris$Species[-train])
+#>             
+#> pred         setosa versicolor virginica
+#>   setosa         24          0         0
+#>   versicolor      1         17         2
+#>   virginica       0          8        23
 
     # CLR-transformed microbiome counts, 5 features per component.
     grp <- rep(c('a', 'b'), length.out = nrow(ex_counts))

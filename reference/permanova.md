@@ -137,8 +137,10 @@ permanova(
 
 ## Value
 
-A list of class `c("mieco_permanova", "mieco_test")`, which prints as a
-summary and the table of terms.
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("permanova", "test")`: a list, which prints as a summary and the
+table of terms.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives its
 first four fields as one row, with the same columns as mieco's other
 permutation tests. The first four fields are for the model as a whole,
@@ -183,7 +185,11 @@ whatever `by` is (the `"Model"` row of `by = 'overall'`):
 - `permutation`: How samples were permuted: `'free'`, `'within strata'`,
   or `'supplied matrix'`.
 
-Attribute `f_perm` holds the model's \\F\\ for each permutation.
+Attribute `f_perm` holds the model's \\F\\ for each permutation, which
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws with
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 

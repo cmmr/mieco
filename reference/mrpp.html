@@ -169,9 +169,10 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c("mieco_mrpp", "mieco_test")</code>, which prints
-as a summary. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives its first four fields as one row,
-with the same columns as mieco's other permutation tests. Its fields:</p><ul><li><p><code>statistic</code>: The observed \(\delta\), named <code>delta</code>: the weighted
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("mrpp", "test")</code>: a
+list, which prints as a summary. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives its first
+four fields as one row, with the same columns as mieco's other
+permutation tests. Its fields:</p><ul><li><p><code>statistic</code>: The observed \(\delta\), named <code>delta</code>: the weighted
 mean of the groups' mean within-group distances.</p></li>
 <li><p><code>p_value</code>: The permutation p-value: the proportion of permutations,
 counting the observed one, with a \(\delta\) as small as or smaller
@@ -197,7 +198,8 @@ Otherwise <code>NULL</code>.</p></li>
 <li><p><code>permutation</code>: How samples were permuted: <code>'free'</code>, <code>'within strata'</code>,
 or <code>'supplied matrix'</code>.</p></li>
 </ul><p>Attribute <code>delta_perm</code> holds the \(\delta\) of each permutation, as
-<code>vegan::mrpp()</code>'s <code>boot.deltas</code>.</p>
+<code>vegan::mrpp()</code>'s <code>boot.deltas</code>. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws <code><a href="mieco_plots.html">plot_bar()</a></code> or
+<code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -329,6 +331,7 @@ names the method, and <code><a href="https://rdrr.io/r/base/print.html" class="e
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Each group's mean within-group distance, and the permutations.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_bar(). Also available for this object: plot_null().</span>
 <span class="r-plt img"><img src="mrpp-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, type <span class="op">=</span> <span class="st">'null'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mrpp-2.png" alt="" width="700" height="433"></span>

@@ -151,7 +151,14 @@ are:
 - `p_adjusted`: `p_value` adjusted for multiple testing with `p_adjust`,
   over the taxa of the pair.
 
-The data frame has class `"mieco_simper"`, only to mark what made it.
+It is a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("simper", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+which
+[`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws (see
+[simper_plots](https://cmmr.github.io/mieco/reference/simper_plots.md)).
 Attributes: `overall`, each pair's mean between-group Bray-Curtis
 dissimilarity (named by pair); `n_perm`, the number of permutations;
 `p_adjust`, the adjustment method; and `permutation`, `"free"`,

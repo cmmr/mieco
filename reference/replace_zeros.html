@@ -95,6 +95,10 @@ its names. Each sample sums to 1. Attributes <code>method</code> (the method's i
 then the method's results, ending with <code>n_replaced</code>, the number of
 zeros replaced. <code>replace_zeros(counts, 'gbm', ...)</code> is the same as
 <code>replace_zeros_gbm(counts, ...)</code>.</p>
+<p>The class is <code>c("mieco", "matrix", "array")</code> (it prints as a plain
+matrix), and <code>attr(x, ".mieco")$norm</code> records <code>"zeros"</code> after what
+<code>counts</code> recorded: see <a href="mieco_norm.html">mieco_norm</a>. The values are proportions, so
+the result can't be rarefied or given size factors afterwards.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

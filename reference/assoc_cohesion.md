@@ -86,9 +86,11 @@ assoc_cohesion(
 
 ## Value
 
-A data frame of class `c("mieco_cohesion", "data.frame")`, one row per
+A data frame, a mieco result of kind `cohesion` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), one row per
 sample (in the order of `counts`), with `sample`, `positive` and
-`negative` (`NA` for a sample without counts). Attributes:
+`negative` (`NA` for a sample without counts). Its title is "Cohesion".
+Attributes:
 
 - `method`: `"assoc_cohesion"`.
 
@@ -101,11 +103,9 @@ sample (in the order of `counts`), with `sample`, `positive` and
 - `dropped`: the features left out, by the filters or (with `x`) for
   missing from `x`.
 
-- `display`: the title (see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws negative
-against positive cohesion.
+against positive cohesion (see
+[cohesion_plots](https://cmmr.github.io/mieco/reference/cohesion_plots.md)).
 
 ## Details
 

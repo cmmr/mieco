@@ -357,7 +357,7 @@ balances; [`philr()`](https://cmmr.github.io/mieco/reference/philr.md)
 for a tree's;
 [`variation_array()`](https://cmmr.github.io/mieco/reference/variation_array.md)
 for choosing a partition;
-[`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) to
+[`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md) to
 draw values on a tree.
 
 ## Examples

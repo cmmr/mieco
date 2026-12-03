@@ -79,7 +79,8 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An integer vector with one value per sample, its pattern's id,
-named by the samples, of class <code>mieco_zero_pattern</code>. Pattern 1 is
+named by the samples, a mieco result of kind <code>zero_pattern</code> (see
+<a href="mieco.html">mieco</a>). Pattern 1 is
 the most frequent; patterns as frequent as each other are numbered by
 their first sample. Attributes:</p><ul><li><p><code>patterns</code>: a logical matrix, patterns \(\times\) features, <code>TRUE</code>
 where the feature is zero, with the ids as row names;</p></li>
@@ -87,8 +88,8 @@ where the feature is zero, with the ids as row names;</p></li>
 <li><p><code>zeros</code>: each feature's proportion of samples where it is zero,
 named;</p></li>
 <li><p><code>n</code>, <code>D</code>: the numbers of samples and features.</p></li>
-</ul><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> summarizes it, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the patterns (see
-<code><a href="plot.mieco_zero_pattern.html">plot.mieco_zero_pattern()</a></code>).</p>
+</ul><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> summarizes it, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the patterns with
+<code><a href="mieco_plots.html">plot_heatmap()</a></code> (see <a href="zero_pattern_plots.html">zero_pattern_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

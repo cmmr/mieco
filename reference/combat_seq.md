@@ -87,8 +87,8 @@ combat_seq(
 
 ## Value
 
-The corrected table: a dense numeric `matrix` of whole counts, of class
-`mieco_batch`, in the orientation of `counts`, with its names.
+The corrected table: a dense numeric `matrix` of whole counts, a mieco
+result of kind `batch`, in the orientation of `counts`, with its names.
 Attributes:
 
 - `method`:
@@ -246,7 +246,7 @@ conditional inference. *Journal of the Royal Statistical Society B*, 49,
 [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md);
 [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
 [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md);
-[`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md).
+[batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md).
 
 ## Examples
 

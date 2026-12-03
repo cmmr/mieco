@@ -225,7 +225,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_prc</code>:</p><ul><li><p><code>coefficients</code>: A data frame with one row per treatment and time
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>prc</code>, a list, which
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws with <code><a href="mieco_plots.html">plot_prc()</a></code> (see <a href="prc_plots.html">prc_plots</a>):</p><ul><li><p><code>coefficients</code>: A data frame with one row per treatment and time
 point, control first and in time order within each treatment:
 <code>treatment</code>, <code>time</code> (factors), and one column of canonical
 coefficients per axis, <code>PRC1</code>, <code>PRC2</code>, etc. The control's are 0.
@@ -351,7 +352,7 @@ Costea et al. (2014) for the impact on community clustering.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="rda.html">rda()</a></code>, <code><a href="permanova.html">permanova()</a></code>, <code><a href="plot.mieco_prc.html">plot.mieco_prc()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="rda.html">rda()</a></code>, <code><a href="permanova.html">permanova()</a></code>, <a href="prc_plots.html">prc_plots</a></p></div>
     </div>
 
     <div class="section level2">

@@ -47,6 +47,10 @@ given as a vector), with its names. Each sample sums to 1. Attributes:
 
 - `n_replaced`: the number of zeros replaced.
 
+Its class is `c("mieco", "matrix", "array")`, and it records `"zeros"`
+(see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)).
+
 ## Details
 
 For a sample with proportions \\x_j = c_j / \sum_k c_k\\ and \\Z\\

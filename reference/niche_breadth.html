@@ -217,8 +217,9 @@ breadths of the features present (<code>FALSE</code>).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>niche_breadth()</code>: a data frame of class
-<code>c("mieco_niche_breadth", "data.frame")</code>, one row per feature, with
+    <p><code>niche_breadth()</code>: a data frame, a mieco result (see <a href="mieco.html">mieco</a>) of kinds
+<code>c("niche_breadth", "features")</code> that <code><a href="mieco_plots.html">plot_breadth()</a></code> draws (see
+<a href="niche_breadth_plots.html">niche_breadth_plots</a>), one row per feature, with
 columns <code>feature</code>, <code>total</code> (the sum of its state values: its normalized
 values, averaged within groups), <code>occurrence</code> (the number of states it
 is present in) and one column per <code>index</code>. A feature absent from every
@@ -226,9 +227,9 @@ state has <code>NA</code> indices. Attributes: <code>method</code> (<code>"niche
 <code>n_states</code> (\(K\)), <code>norm</code> (the units of <code>total</code>), and <code>resources</code>
 (the \(q_j\) used, named by state) when <code>index</code> includes <code>"hurlbert"</code>
 or <code>"feinsinger"</code>.</p>
-<p><code>niche_breadth_test()</code>: a data frame of class
-<code>c("mieco_niche_breadth_test", "data.frame")</code>, one row per feature,
-with columns:</p><dl><dt><code>feature</code>, <code>total</code>, <code>occurrence</code></dt>
+<p><code>niche_breadth_test()</code>: a data frame, a mieco result of kinds
+<code>c("niche_breadth_test", "features")</code> that <code><a href="mieco_plots.html">plot_occurrence()</a></code> and
+<code><a href="mieco_plots.html">plot_breadth()</a></code> draw, one row per feature, with columns:</p><dl><dt><code>feature</code>, <code>total</code>, <code>occurrence</code></dt>
 <dd><p>As in <code>niche_breadth()</code>.</p></dd>
 
 <dt><code>obs</code></dt>
@@ -392,7 +393,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_niche_breadth.html">plot.mieco_niche_breadth()</a></code>, <code><a href="neutral_model.html">neutral_model()</a></code>,
+    <div class="dont-index"><p><a href="niche_breadth_plots.html">niche_breadth_plots</a>, <code><a href="neutral_model.html">neutral_model()</a></code>,
 <code><a href="assembly_processes.html">assembly_processes()</a></code></p></div>
     </div>
 
@@ -468,6 +469,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_states, norm, index, null_model, n_draws, conf_level</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_occurrence(). Also available for this object: plot_breadth().</span>
 <span class="r-plt img"><img src="niche_breadth-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Each sample's community breadth</span></span></span>

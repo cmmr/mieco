@@ -93,13 +93,7 @@ from MNTD), so positive values mean clustering. This is picante's
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'mieco_mpd_ses'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, groups <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'mieco_mntd_ses'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, groups <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -177,25 +171,12 @@ gives identical results, for any number of <code>cpus</code>. Default: <code>0</
 default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any <code>cpus</code>.</p></dd>
 
-
-<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A result of <code>mpd_ses()</code> or <code>mntd_ses()</code>.</p></dd>
-
-
-<dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
-<dd><p>For <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: optional groups of the samples (one value
-per row of <code>x</code>), which split and colour the dot chart.</p></dd>
-
-
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>For <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: graphical parameters for
-<code><a href="https://rdrr.io/r/graphics/dotchart.html" class="external-link">graphics::dotchart()</a></code>, such as <code>main</code>, <code>xlab</code> or <code>cex</code>.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with one row per sample, of class
-<code>"mieco_mpd_ses"</code> (<code>"mieco_mntd_ses"</code>), with columns:</p><ul><li><p><code>sample</code>: The sample's name.</p></li>
+    <p>A data frame with one row per sample, a mieco result (see
+<a href="mieco.html">mieco</a>) of kind <code>mpd_ses</code> (<code>mntd_ses</code>) that <code><a href="mieco_plots.html">plot_dotchart()</a></code> draws (see
+"Plots" below), with columns:</p><ul><li><p><code>sample</code>: The sample's name.</p></li>
 <li><p><code>n_taxa</code>: Its number of taxa (non-zero values).</p></li>
 <li><p><code>obs</code>: Its MPD (MNTD).</p></li>
 <li><p><code>null_mean</code>, <code>null_sd</code>: The mean and standard deviation (divisor
@@ -282,6 +263,19 @@ never ends; mieco warns and uses the observed table.</p></li>
 functions named <code>nri()</code> or <code>nti()</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a></h2>
+
+
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> of a result draws <code><a href="mieco_plots.html">plot_dotchart()</a></code>: a dot chart of each sample's
+NRI (NTI), sorted, with dashed lines at \(\pm 1.96\); samples with a
+<code>p_value</code> below 0.05 or above 0.95 are filled and highlighted. The title
+is the result's (see <a href="mieco.html">mieco</a>); the caption names the null model. Given
+to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to <code><a href="mieco_plots.html">plot_dotchart()</a></code>, after <code>x</code>:</p><ul><li><p><code>groups</code>: optional groups of the samples (one value per row of <code>x</code>),
+which split and colour the dot chart.</p></li>
+<li><p><code>...</code>: graphical parameters for <code><a href="https://rdrr.io/r/graphics/dotchart.html" class="external-link">graphics::dotchart()</a></code>, such as
+<code>main</code>, <code>xlab</code> or <code>cex</code>.</p></li>
+</ul></div>
+    <div class="section level2">
     <h2 id="input-types">Input Types<a class="anchor" aria-label="anchor" href="#input-types"></a></h2>
 
 
@@ -307,7 +301,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="mpd.html">mpd()</a></code>, <code><a href="mpd.html">mntd()</a></code>; <code><a href="faith.html">faith()</a></code>.</p>
+    <div class="dont-index"><p><code><a href="mpd.html">mpd()</a></code>, <code><a href="mpd.html">mntd()</a></code>; <code><a href="faith.html">faith()</a></code>; <a href="mieco_plots.html">mieco_plots</a>.</p>
 <p>Other Phylogenetic metrics:
 <code><a href="beta_mpd.html">beta_mpd()</a></code>,
 <code><a href="bwpd.html">bwpd()</a></code>,

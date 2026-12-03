@@ -134,10 +134,14 @@ linda(
 
 ## Value
 
-A data frame of class
-`c('mieco_linda', 'mieco_da', 'mieco_features', 'data.frame')` with a
-row per feature and covariate (every design column but the intercept),
-in the order of `counts`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("linda", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[linda_plots](https://cmmr.github.io/mieco/reference/linda_plots.md))
+with a row per feature and covariate (every design column but the
+intercept), in the order of `counts`:
 
 - `feature`: the feature's name, or its index as text.
 
@@ -180,7 +184,7 @@ feature `random_sd` (the random intercepts' standard deviation; `vcov`
 and `resid_sd` are then the mixed model's).
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws volcano,
 effect, MA and forest plots of them
-([`plot.mieco_linda()`](https://cmmr.github.io/mieco/reference/plot.mieco_linda.md)).
+([linda_plots](https://cmmr.github.io/mieco/reference/linda_plots.md)).
 
 ## Details
 
@@ -368,6 +372,7 @@ Transactions on Information Theory*, 21, 32-40.
 #> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,
 #> #   resid_sd, n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
 
     # The same, as LinDA's defaults would give it.

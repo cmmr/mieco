@@ -11,22 +11,29 @@ each other.
 
 |  |  |  |  |
 |----|----|----|----|
-| Kind | What it is | Class | Made by |
-| Count table | Samples by features: a matrix or any of the **Input Types** | none | you; [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md), [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md), [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) return one |
-| Sample values | One number per sample (per metric) | none (numeric) | [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md) and the metrics' functions, such as [`shannon()`](https://cmmr.github.io/mieco/reference/shannon.md) |
-| Distances | A value for each pair of samples, or of features | `mieco_dist` (a `dist`) | [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md) and the metrics' functions; [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md); [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md) |
-| Ordination | Coordinates of the samples on a few axes | `mieco_ord` (a matrix) | [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md), [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md) and their methods |
-| Test | One hypothesis, tested by permutation | `mieco_test` (a list) | [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md) and its methods; [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md), [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md), [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md) |
-| Alpha test | A row per metric (and comparison) | `mieco_alpha_test` (a data frame) | [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md) and its tests |
-| Feature table | A row per feature, with a `feature` column | `mieco_features` (a data frame) | [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) and its methods (also `mieco_da`); [`simper()`](https://cmmr.github.io/mieco/reference/simper.md), [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md), [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
-| Types | A community type for each sample | `mieco_types` (a data frame) | [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md), [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md) |
-| Network | Features joined by their associations | `mieco_network` | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md) |
-| Model | A fitted predictor, with a [`predict()`](https://rdrr.io/r/stats/predict.html) method | `mieco_model` | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md), [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) |
+| Kind | What it is | `kind` | Made by |
+| Count table | Samples by features: a matrix or any of the **Input Types** | none, or `table` | you; [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md), [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md), [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) return one |
+| Sample values | One number per sample (per metric) | `alpha` (a numeric vector) | [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md) and the metrics' functions, such as [`shannon()`](https://cmmr.github.io/mieco/reference/shannon.md) |
+| Distances | A value for each pair of samples, or of features | `dist` (a `dist`) | [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md) and the metrics' functions; [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md); [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md) |
+| Ordination | Coordinates of the samples on a few axes | `ord` (a matrix) | [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md), [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md) and their methods |
+| Test | One hypothesis, tested by permutation | `test` (a list) | [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md) and its methods; [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md), [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md), [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md) |
+| Alpha test | A row per metric (and comparison) | `alpha_test` (a data frame) | [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md) and its tests |
+| Feature table | A row per feature, with a `feature` column | `features` (a data frame) | [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) and its methods (also `da`); [`simper()`](https://cmmr.github.io/mieco/reference/simper.md), [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md), [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
+| Types | A community type for each sample | `types` (a data frame) | [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md), [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md) |
+| Network | Features joined by their associations | `network` (a list) | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md) |
+| Model | A fitted predictor, for [`predict()`](https://rdrr.io/r/stats/predict.html) | `model` | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md), [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) |
 
-Each result also has its own class first, such as `mieco_permanova`, for
-its [`print()`](https://rdrr.io/r/base/print.html) and
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods. Test
-for the kind with `inherits(x, 'mieco_test')`.
+Every result has the one class `mieco`, ahead of the class of what it is
+(`matrix`, `dist`, `data.frame`). Its kinds are in its `.mieco`
+attribute (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), the most
+specific first: the function or method that made it, such as
+`permanova`, then the kinds above. Test for a kind with
+`is_mieco(x, "test")`. The same attribute lists the plots that draw the
+result (see
+[`plot.mieco()`](https://cmmr.github.io/mieco/reference/plot.mieco.md)
+and
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
 **What follows what**
 
@@ -119,12 +126,17 @@ compared or stacked:
   (which is not the square root of
   [`squared_chisq()`](https://cmmr.github.io/mieco/reference/squared_chisq.md)).
 
-- Functions that only draw end in `_plot`:
-  [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md),
-  [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md),
-  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md),
-  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md),
-  [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md).
+- Functions that draw start with `plot_` and name the figure:
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+  likewise those that draw a table of counts or a tree,
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md).
 
 - No name is one that R itself exports (base, stats, graphics, utils and
   the other packages that come with R). Names shared with other

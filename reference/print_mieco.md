@@ -1,98 +1,48 @@
-# Print mieco's results
+# Print mieco's Results
 
-mieco's tables, ordinations and distance matrices print a preview, in
-the manner of the tibble package, rather than every value: a header
-saying what the object is (a data frame, matrix or `dist`) and how big,
-and its title (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md));
-the first rows, with each column's type under its name; as many columns
-as fit the console; and a footer counting the rows and columns left out
-and naming the object's other attributes. The object itself is
-unchanged: `as.data.frame(x)`, `as.matrix(x)` or `unclass(x)` print it
-in full.
+A mieco result prints as what it is. Tables, ordinations and distance
+matrices print a preview, in the manner of the tibble package, rather
+than every value: a header saying what the object is (a data frame,
+matrix or `dist`) and how big, and its title; the first rows, with each
+column's type under its name; as many columns as fit the console; and a
+footer counting the rows and columns left out and naming the object's
+other attributes. Tests and models print a summary, and vectors and
+other matrices print as themselves. The `.mieco` attribute (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) is never
+shown. The object itself is unchanged: `as.data.frame(x)`,
+`as.matrix(x)` or `unclass(x)` print it in full.
 
 ## Usage
 
 ``` r
-# S3 method for class 'mieco_batch'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
-
-# S3 method for class 'mieco_types'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
-
-# S3 method for class 'mieco_dbmem'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
-
-# S3 method for class 'mieco_hill_standardize'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
-
-# S3 method for class 'mieco_ord'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
-
-# S3 method for class 'mieco_dist'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
-
-# S3 method for class 'mieco_source'
-print(x, n = NULL, width = NULL, digits = 3L, ...)
+# S3 method for class 'mieco'
+print(x, ...)
 ```
 
 ## Arguments
 
 - x:
 
-  A result of class `mieco_ord` (an ordination), `mieco_dist` (a
-  distance matrix), or one of mieco's data frames: from
-  [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md),
-  [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
-  [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
-  [`ancombc_global()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
-  [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
-  [`ancombc_dunnett()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
-  [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
-  [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md),
-  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
-  [`simper()`](https://cmmr.github.io/mieco/reference/simper.md),
-  [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
-  [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
-  [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md),
-  [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md),
-  [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
-  [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
-  [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md)
-  or [`valencia()`](https://cmmr.github.io/mieco/reference/valencia.md),
-  or a source-tracking matrix of class `mieco_source` (from
-  [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)),
-  or a batch-corrected table of class `mieco_batch` (from
-  [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md) or
-  [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)), or
-  Moran's eigenvector maps of class `mieco_dbmem` (from
-  [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md)), or Hill
-  numbers at a common coverage or depth, of class
-  `mieco_hill_standardize` (from
-  [`hill_standardize()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)).
-  A community-types result (see
-  [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md))
-  prints its types and how their number was chosen before its first
-  samples.
-
-- n:
-
-  The number of rows to print (samples, for a distance matrix). `NULL`,
-  the default, prints every row of up to 20, and the first 10 of more;
-  `Inf` prints them all.
-
-- width:
-
-  The width of the output, in characters: columns that don't fit are
-  left out and named in the footer. Default `getOption("width")`.
-
-- digits:
-
-  The significant digits of each number. Default `3`.
+  A mieco result.
 
 - ...:
 
-  Not used.
+  Arguments for the result's printout. For the previews:
+
+  - `n`: the number of rows to print (samples, for a distance matrix).
+    `NULL`, the default, prints every row of up to 20, and the first 10
+    of more; `Inf` prints them all.
+
+  - `width`: the width of the output, in characters: columns that don't
+    fit are left out and named in the footer. Default
+    `getOption("width")`.
+
+  - `digits`: the significant digits of each number. Default `3`.
+
+  For a test, `digits`. A community-types result (see
+  [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md))
+  prints its types and how their number was chosen before its first
+  samples.
 
 ## Value
 
@@ -121,6 +71,17 @@ print(x, n = NULL, width = NULL, digits = 3L, ...)
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, correction, constant
+    print(ord, n = 3, digits = 2)
+#> # A matrix: 150 samples × 3 axes
+#> # Principal Coordinates Analysis of Bray-Curtis Dissimilarity
+#> # % of variance: 89.0, 9.3, 2.9
+#>   PCoA1   PCoA2   PCoA3
+#> 1  0.17 -0.026  -0.0051
+#> 2  0.17  0.023   0.031
+#> 3  0.19 -0.0032  0.032
+#> # … 147 more samples
+#> # Use print(x, n = ...) to see more samples
+#> # Attributes: method, eig, prop, trace, correction, constant
 
     # A distance matrix: the top-left corner of its lower triangle.
     bray(iris[, 1:4])
@@ -140,6 +101,22 @@ print(x, n = NULL, width = NULL, digits = 3L, ...)
 #> # … 139 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method
+
+    # A test: a summary.
+    permanova(bray(iris[, 1:4]), ~ Species, iris, permutations = 99)
+#> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
+#> 
+#> F = 532.7, p = 0.01, z = 550.9
+#> Permutations: 99 (free)
+#> 
+#> Model R2 = 0.8788. Model tested as a whole:
+#> 
+#>           Df SumOfSqs     R2     F Pr(>F)   
+#> Model      2   2.3173 0.8788 532.7   0.01 **
+#> Residual 147   0.3197 0.1212                
+#> Total    149   2.6370 1.0000                
+#> ---
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
     # The values as a plain matrix.
     head(unclass(ord))

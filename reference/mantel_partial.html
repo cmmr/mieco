@@ -163,8 +163,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c('mieco_mantel', 'mieco_test')</code>, as from
-<code><a href="mantel.html">mantel()</a></code>, with:</p><ul><li><p><code>statistic</code>: The partial Mantel statistic, <code>c(r = ...)</code>: the partial
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("mantel", "test")</code>, as
+from <code><a href="mantel.html">mantel()</a></code>: a list with:</p><ul><li><p><code>statistic</code>: The partial Mantel statistic, <code>c(r = ...)</code>: the partial
 correlation of <code>dm</code> and <code>y</code> given <code>given</code>.
 <code>vegan::mantel.partial()</code>'s <code>statistic</code>.</p></li>
 <li><p><code>p_value</code>: The permutation p-value.</p></li>

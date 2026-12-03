@@ -170,8 +170,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_ancom', 'mieco_da', 'mieco_features', 'data.frame')</code>, one row
-per feature, in the order of <code>counts</code>, with columns:</p><ul><li><p><code>feature</code>: the feature's name (its index, as text, when <code>counts</code> has
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("ancom", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; <code><a href="mieco_plots.html">plot_dotchart()</a></code> draws it,
+see <a href="ancom_plots.html">ancom_plots</a>), one row per feature, in the order of <code>counts</code>, with columns:</p><ul><li><p><code>feature</code>: the feature's name (its index, as text, when <code>counts</code> has
 no feature names).</p></li>
 <li><p><code>W</code>: the number of other features whose log ratio with this one
 differs significantly between the groups (integer, <code>0</code> to \(D -

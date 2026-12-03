@@ -170,7 +170,8 @@ number.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_diablo</code>:</p><ul><li><p><code>scores</code>: a named list with one ordination per block (see
+    <p>A list, a mieco result of kinds <code>diablo</code> and <code>model</code> (see
+<a href="mieco.html">mieco</a> and <a href="mieco_kinds.html">mieco_kinds</a>):</p><ul><li><p><code>scores</code>: a named list with one ordination per block (see
 "Ordination result" below), columns <code>"DIABLO1"</code>, <code>"DIABLO2"</code>, etc.:
 the block's components (<code>mixOmics</code>' <code>variates</code>), so that
 <code>plot(res$scores$metabolome)</code> plots one block. Each has <code><a href="splsda.html">splsda()</a></code>'s
@@ -189,12 +190,16 @@ dummy matrix (<code>mixOmics</code>' <code>loadings$Y</code>, <code>variates$Y</
 <li><p><code>block_weights</code>: a matrix with one row per block and one column per
 component: the correlation of each block's component with the
 groups' (<code>mixOmics</code>' <code>weights</code>). Their means over the components
-weight the blocks' votes in <a href="predict.mieco_diablo.html">predict()</a>.</p></li>
+weight the blocks' votes in <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> (see <strong>Predictions</strong>).</p></li>
 <li><p><code>correlation</code>: an array, blocks \(\times\) blocks \(\times\)
 components, of the correlations between the blocks' components.</p></li>
 <li><p><code>n_iters</code>: the iterations run for each component.</p></li>
-</ul><p>The list's attributes are <code>method</code> (<code>"diablo"</code>) and <code>display</code> (its
-title).</p>
+</ul><p>The list's attribute <code>method</code> is <code>"diablo"</code>, and its title is "DIABLO
+(Block Sparse PLS-DA)". <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws each block's samples
+(<code><a href="mieco_plots.html">plot_scatter()</a></code>); <code><a href="mieco_plots.html">plot_diablo()</a></code>, <code><a href="mieco_plots.html">plot_variables()</a></code>,
+<code><a href="mieco_plots.html">plot_bar()</a></code> (the weights) and <code><a href="mieco_plots.html">plot_circos()</a></code> are also available (see
+<a href="diablo_plots.html">diablo_plots</a>). <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the selected features: a data
+frame with <code>block</code>, <code>component</code>, <code>feature</code> and <code>weight</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -229,8 +234,8 @@ transformed values) are used as they are with <code>norm = "none"</code>.</p>
 <p>Supervised components separate the groups whether or not the groups
 differ, so judge the model by cross-validation: <code><a href="diablo_tune.html">diablo_tune()</a></code> chooses
 <code>n_features</code> and <code>n_axes</code> and estimates how well the model classifies
-new samples, and <a href="predict.mieco_diablo.html">predict()</a> classifies new
-ones.</p>
+new samples, and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> classifies new ones (see
+<strong>Predictions</strong>).</p>
 <p><strong>Matching mixOmics</strong></p>
 <p><code>diablo()</code> gives the same components, weights, selected features,
 explained variance (<code>prop_expl_var</code>) and block weights (<code>weights</code>) as
@@ -261,6 +266,52 @@ do so together.</p>
 <p>Results are identical from run to run and for any number of <code>cpus</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="predictions">Predictions<a class="anchor" aria-label="anchor" href="#predictions"></a></h2>
+
+
+<p><code>predict(object, counts, margin = 1L, n_axes = NULL, prediction = 'max', vote = 'weighted', type = 'class', cpus = n_cpus())</code> places new
+samples on each block's components of the fit, assigns them to a group
+in each block by one of <code>mixOmics</code>' prediction distances, and combines
+the blocks' groups by a (weighted) vote (see <code><a href="predict.mieco.html">predict.mieco()</a></code>):</p><ul><li><p><code>counts</code>: the new samples: a named list of tables, a subset of the
+fit's blocks (matched by name), each with the fit's features (matched
+by name; extra features are ignored, missing ones taken as 0 with a
+warning). Blocks of the fit that are missing are left out of the vote,
+with a warning.</p></li>
+<li><p><code>margin</code>: the margin containing samples in each table: one value, or
+one per block. Default: <code>1</code>.</p></li>
+<li><p><code>n_axes</code>: how many of the fit's components to use. Default: all.</p></li>
+<li><p><code>prediction</code>: how each block assigns a group (<code>mixOmics</code>' <code>dist</code>):
+<code>"max"</code> (the largest predicted dummy variable), <code>"centroids"</code> (the
+nearest group centroid of the block's components) or <code>"mahalanobis"</code>
+(the nearest in Mahalanobis distance), as for <code><a href="splsda.html">splsda()</a></code> (see its
+<strong>Predictions</strong>). Default: <code>"max"</code>.</p></li>
+<li><p><code>vote</code>: how the blocks' groups are combined: <code>"weighted"</code> (each
+block's vote weighted by its <code>block_weights</code>, averaged over all the
+fit's components; <code>mixOmics</code>' <code>WeightedVote</code>) or <code>"majority"</code>
+(<code>MajorityVote</code>). Default: <code>"weighted"</code>.</p></li>
+<li><p><code>type</code>: what to return: <code>"class"</code> (the voted group), <code>"blocks"</code> (each
+block's group: a data frame with one factor column per block),
+<code>"scores"</code> (a list of each block's components) or <code>"dummy"</code> (a list of
+each block's predicted dummy matrix). Default: <code>"class"</code>.</p></li>
+<li><p><code>cpus</code>: how many threads to use for normalizing <code>counts</code>.</p></li>
+</ul><p>For <code>type = "class"</code>, it returns a factor with the fit's groups as
+levels, named by sample; <code>NA</code> where the majority vote is tied (or a
+block's Mahalanobis distances tie). Otherwise as <code>type</code> describes.</p>
+<p>Each block predicts on its own, exactly as an <code><a href="splsda.html">splsda()</a></code> fit of that
+block would (its own components, Y loadings and centroids). The majority
+vote takes the group that most blocks predict, or <code>NA</code> when two or more
+groups tie for most. The weighted vote sums each group's block weights
+and takes the largest; a tie goes to the group whose label sorts last
+(as <code>mixOmics</code>'s does; sorted by bytes, as in the C locale), so it is
+never <code>NA</code> unless every block is. A block whose Mahalanobis distances tie
+exactly gives <code>NA</code> and doesn't vote (<code>mixOmics</code> labels it <code>"a/b"</code>, a label
+of its own in the majority vote).</p>
+<p>New samples are normalized as the fit's were (<code>norm</code>, <code>pseudocount</code>),
+then centred and scaled by the fit's feature means and standard
+deviations. Only normalizations that treat each sample on its own can be
+used (see <code><a href="splsda.html">splsda()</a></code>).</p>
+    </div>
+    <div class="section level2">
     <h2 id="ordination-result">Ordination result<a class="anchor" aria-label="anchor" href="#ordination-result"></a></h2>
 
 
@@ -287,15 +338,15 @@ its transition matrix. <code>NA</code> for <code><a href="mds.html">mds()</a></c
 <li><p><code>prop</code>: The proportion of the total variance (or inertia) that each
 axis explains. Unlike <code>eig</code>, it is comparable between methods, so use
 it to label axes. <code>NA</code> where it isn't defined.</p></li>
-</ul><p>Attributes particular to the method follow them, and last <code>display</code>,
+</ul><p>Attributes particular to the method follow them, and last <code>.mieco</code>,
 with the ordination's title for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see <a href="mieco_display.html">mieco_display</a>). The matrix has class
-<code>"mieco_ord"</code> (as well as <code>"matrix"</code>), so that <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the
+Dissimilarity" (see <a href="mieco.html">mieco</a>). The matrix has class
+<code>"mieco"</code> (as well as <code>"matrix"</code>), so that <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the
 other attributes by name rather than in full, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see <code><a href="plot.mieco_ord.html">plot.mieco_ord()</a></code>).
+loadings, constraints and centroids on top (see <a href="ord_plots.html">ord_plots</a>).
 <code>plot(ord, "Species", iris)</code> colours the samples by a column of
 metadata. Subsetting with <code>[</code>, or <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, gives a plain
 matrix or data frame without the attributes.</p>
@@ -345,8 +396,8 @@ Costea et al. (2014) for the impact on community clustering.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="diablo_tune.html">diablo_tune()</a></code>, <code><a href="predict.mieco_diablo.html">predict.mieco_diablo()</a></code>,
-<code><a href="plot.mieco_diablo.html">plot.mieco_diablo()</a></code>, <code><a href="splsda.html">splsda()</a></code>, <code><a href="plsda.html">plsda()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="diablo_tune.html">diablo_tune()</a></code>, <code><a href="predict.mieco.html">predict.mieco()</a></code>, <a href="diablo_plots.html">diablo_plots</a>,
+<code><a href="splsda.html">splsda()</a></code>, <code><a href="plsda.html">plsda()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -392,9 +443,50 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   centroids, selected, feature_cor, group_means, center, scale, norm,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   pseudocount</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_scatter(). Also available for this object: plot_diablo(), plot_variables(), plot_bar(), plot_circos().</span>
 <span class="r-plt img"><img src="diablo-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, type <span class="op">=</span> <span class="st">'diablo'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="diablo-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    block component feature      weight</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  micro   DIABLO1  taxon2 -0.59345645</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  micro   DIABLO1  taxon3 -0.58392635</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  micro   DIABLO1  taxon1 -0.54850869</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  micro   DIABLO1  taxon7  0.06788482</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  micro   DIABLO1 taxon11  0.03700438</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  micro   DIABLO2 taxon19 -0.88529050</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  micro   DIABLO2 taxon10 -0.33784591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  micro   DIABLO2 taxon20  0.22605193</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  micro   DIABLO2 taxon23 -0.22341191</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 micro   DIABLO2 taxon22  0.03329452</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 metab   DIABLO1      m2 -0.71944058</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 metab   DIABLO1      m1 -0.68296021</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 metab   DIABLO1     m12  0.12637483</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 metab   DIABLO2     m18 -0.99661479</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 metab   DIABLO2      m7  0.08068676</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 metab   DIABLO2      m4 -0.01576729</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Classify new samples.</span></span></span>
+<span class="r-in"><span>    <span class="va">train</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">15</span>, <span class="fl">21</span><span class="op">:</span><span class="fl">35</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">fit</span>   <span class="op">&lt;-</span> <span class="fu">diablo</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>micro <span class="op">=</span> <span class="va">micro</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span>, metab <span class="op">=</span> <span class="va">metab</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                    <span class="va">grp</span><span class="op">[</span><span class="va">train</span><span class="op">]</span>, n_features <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>micro <span class="op">=</span> <span class="va">micro</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span>, metab <span class="op">=</span> <span class="va">metab</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s16 s17 s18 s19 s20 s36 s37 s38 s39 s40 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   a   a   a   a   a   b   b   b   b   b </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Levels: a b</span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>micro <span class="op">=</span> <span class="va">micro</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span>, metab <span class="op">=</span> <span class="va">metab</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>            type <span class="op">=</span> <span class="st">'blocks'</span>, prediction <span class="op">=</span> <span class="st">'centroids'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     micro metab</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s16     a     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s17     a     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s18     a     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s19     a     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s20     a     a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s36     b     b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s37     b     b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s38     b     b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s39     b     b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s40     b     b</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

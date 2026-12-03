@@ -31,12 +31,6 @@ splsda_tune(
   seed = 0L,
   cpus = n_cpus()
 )
-
-# S3 method for class 'mieco_splsda_tune'
-print(x, ...)
-
-# S3 method for class 'mieco_splsda_tune'
-plot(x, ...)
 ```
 
 ## Arguments
@@ -138,8 +132,8 @@ plot(x, ...)
 
   How to assign each held-out sample to a group: `"max"`, `"centroids"`
   or `"mahalanobis"` (see
-  [`predict.mieco_splsda()`](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md)).
-  Default: `"max"`.
+  [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)'s
+  **Predictions**). Default: `"max"`.
 
 - measure:
 
@@ -195,21 +189,10 @@ plot(x, ...)
   CPU cores this R process may use, within any limits set on it. Results
   are the same for any `cpus`.
 
-- x:
-
-  An `mieco_splsda_tune` result.
-
-- ...:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
-  arguments for
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
-  (such as `main`, `xlab`, `log`); not used by
-  [`print()`](https://rdrr.io/r/base/print.html).
-
 ## Value
 
-A list of class `mieco_splsda_tune`:
+A list, a mieco result of kind `splsda_tune` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)):
 
 - `error`:
 
@@ -256,13 +239,14 @@ repeat and fold,
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) with
 \\h\\ components is fitted to the other folds (normalized, centred and
 scaled on their own), the held-out samples are assigned to groups with
-[predict()](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md)
-(`prediction`), and the error (`measure`) of the repeat is measured over
-all samples' predictions. The number of features with the smallest mean
-error over repeats is chosen. This is `mixOmics::tune.splsda()`'s
-procedure: given the same folds, the errors are the same, for every
-`prediction` and `measure`. A sample predicted as no group (a
-`"mahalanobis"` tie) counts as misclassified.
+[`predict()`](https://rdrr.io/r/stats/predict.html) (`prediction`; see
+[`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)), and the
+error (`measure`) of the repeat is measured over all samples'
+predictions. The number of features with the smallest mean error over
+repeats is chosen. This is `mixOmics::tune.splsda()`'s procedure: given
+the same folds, the errors are the same, for every `prediction` and
+`measure`. A sample predicted as no group (a `"mahalanobis"` tie) counts
+as misclassified.
 
 **The number of components**
 
@@ -280,6 +264,17 @@ Each component costs one fit per number of features, fold and repeat.
 Each fit's products are threaded; results are identical for any number
 of `cpus`, and for a given `seed`.
 
+## Plots
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) of the result
+draws
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+the mean cross-validated error against the number of features, one line
+per component, with bars of one standard deviation over repeats, and the
+chosen number of features marked. Arguments after `x` (`...`) go to
+[`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
+such as `main`, `xlab` or `log`.
+
 ## References
 
 Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an
@@ -290,7 +285,8 @@ R package for 'omics feature selection and multiple data integration.
 ## See also
 
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
-[`predict.mieco_splsda()`](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md)
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 
 ## Examples
 

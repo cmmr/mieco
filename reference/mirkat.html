@@ -167,7 +167,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c('mieco_mirkat', 'mieco_test')</code>, with:</p><ul><li><p><code>statistic</code>: For one distance matrix, the kernel score statistic
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("mirkat", "test")</code>: a
+list with:</p><ul><li><p><code>statistic</code>: For one distance matrix, the kernel score statistic
 <code>c(Q = ...)</code>: \(Q = r^\top K r / \hat\sigma^2\) for a continuous
 outcome and \(Q = r^\top K r\) for a binary one. For several, the
 omnibus statistic: <code>c(min_p = ...)</code>, the smallest of the kernels'
@@ -192,7 +193,8 @@ besides the intercept, after any that are redundant are dropped.</p></li>
 or <code>'supplied matrix'</code>; <code>NULL</code> when there were no permutations.</p></li>
 </ul><p>Attribute <code>q_perm</code> (one distance matrix) or <code>min_p_perm</code> (several)
 holds the statistics of the permutations. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the
-main results as one row.</p>
+main results as one row, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws <code><a href="mieco_plots.html">plot_bar()</a></code> or
+<code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -358,6 +360,7 @@ that rescaling the distances doesn't change the p-values.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 jaccard 5.375938e-03 5.961951e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  euclid 2.371945e+04 7.779840e-13</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_bar(). Also available for this object: plot_null().</span>
 <span class="r-plt img"><img src="mirkat-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

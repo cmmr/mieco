@@ -48,6 +48,13 @@ then the method's results, ending with `n_replaced`, the number of zeros
 replaced. `replace_zeros(counts, 'gbm', ...)` is the same as
 `replace_zeros_gbm(counts, ...)`.
 
+The class is `c("mieco", "matrix", "array")` (it prints as a plain
+matrix), and `attr(x, ".mieco")$norm` records `"zeros"` after what
+`counts` recorded: see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md). The
+values are proportions, so the result can't be rarefied or given size
+factors afterwards.
+
 ## Details
 
 Logs of zero are undefined, so every log-ratio method, such as

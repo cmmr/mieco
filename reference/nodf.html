@@ -109,12 +109,12 @@ presence-absence data give NODF), rather than strictly larger
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A named numeric vector <code>c(nodf, nodf_samples, nodf_features)</code>
 (vegan's <code>"NODF"</code>, <code>"N.rows"</code> and <code>"N.columns"</code> with samples as rows),
-of class <code>mieco_nodf</code>, with attributes <code>method</code> (<code>"nodf"</code> or
-<code>"weighted_nodf"</code>), <code>order</code>, <code>fill</code> (the share of non-zero cells),
-<code>wbinary</code> (<code>weighted_nodf()</code> only), and what <a href="plot.mieco_nodf.html">plot()</a>
-draws: <code>samples</code> and <code>features</code> (labels, in the plotted order) and
-<code>cells</code> (a matrix of the non-zero cells' positions in that order and
-their values). A part is <code>NA</code> when there are no pairs (one sample, or
+that is a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>nodf</code>, with attributes
+<code>method</code> (<code>"nodf"</code> or <code>"weighted_nodf"</code>), <code>order</code>, <code>fill</code> (the share
+of non-zero cells), <code>wbinary</code> (<code>weighted_nodf()</code> only), and what
+<code><a href="mieco_plots.html">plot_heatmap()</a></code> draws (<a href="nodf_plots.html">nodf_plots</a>): <code>samples</code> and <code>features</code>
+(labels, in the plotted order) and <code>cells</code> (a matrix of the non-zero
+cells' positions in that order and their values). A part is <code>NA</code> when there are no pairs (one sample, or
 one feature).</p>
     </div>
     <div class="section level2">
@@ -163,7 +163,7 @@ and WNODF.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="nodf_test.html">nodf_test()</a></code>, <code><a href="plot.mieco_nodf.html">plot.mieco_nodf()</a></code>, <code><a href="beta_partition.html">beta_partition()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="nodf_test.html">nodf_test()</a></code>, <a href="nodf_plots.html">nodf_plots</a>, <code><a href="beta_partition.html">beta_partition()</a></code></p></div>
     </div>
 
     <div class="section level2">

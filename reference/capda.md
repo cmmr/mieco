@@ -299,20 +299,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -367,14 +367,58 @@ PRIMER: Guide to Software and Statistical Methods*. PRIMER-E, Plymouth.
     # The number of PCoA axes chosen, and the classification success.
     attr(ord, 'n_pcoa_axes')
 #> [1] 12
-    head(attr(ord, 'success'))
-#>   n_pcoa_axes   overall setosa versicolor virginica
-#> 1           1 0.9200000      1       0.86      0.90
-#> 2           2 0.9133333      1       0.84      0.90
-#> 3           3 0.9333333      1       0.84      0.96
-#> 4           4 0.9533333      1       0.90      0.96
-#> 5           5 0.9533333      1       0.92      0.94
-#> 6           6 0.9733333      1       0.94      0.98
+    attr(ord, 'success')
+#>    n_pcoa_axes   overall setosa versicolor virginica
+#> 1            1 0.9200000      1       0.86      0.90
+#> 2            2 0.9133333      1       0.84      0.90
+#> 3            3 0.9333333      1       0.84      0.96
+#> 4            4 0.9533333      1       0.90      0.96
+#> 5            5 0.9533333      1       0.92      0.94
+#> 6            6 0.9733333      1       0.94      0.98
+#> 7            7 0.9733333      1       0.94      0.98
+#> 8            8 0.9733333      1       0.92      1.00
+#> 9            9 0.9666667      1       0.92      0.98
+#> 10          10 0.9666667      1       0.92      0.98
+#> 11          11 0.9600000      1       0.92      0.96
+#> 12          12 0.9800000      1       0.94      1.00
+#> 13          13 0.9733333      1       0.92      1.00
+#> 14          14 0.9733333      1       0.92      1.00
+#> 15          15 0.9733333      1       0.92      1.00
+#> 16          16 0.9733333      1       0.92      1.00
+#> 17          17 0.9800000      1       0.94      1.00
+#> 18          18 0.9600000      1       0.92      0.96
+#> 19          19 0.9733333      1       0.94      0.98
+#> 20          20 0.9666667      1       0.92      0.98
+#> 21          21 0.9600000      1       0.94      0.94
+#> 22          22 0.9600000      1       0.94      0.94
+#> 23          23 0.9600000      1       0.94      0.94
+#> 24          24 0.9600000      1       0.94      0.94
+#> 25          25 0.9600000      1       0.94      0.94
+#> 26          26 0.9600000      1       0.94      0.94
+#> 27          27 0.9600000      1       0.94      0.94
+#> 28          28 0.9533333      1       0.92      0.94
+#> 29          29 0.9533333      1       0.92      0.94
+#> 30          30 0.9533333      1       0.94      0.92
+#> 31          31 0.9533333      1       0.94      0.92
+#> 32          32 0.9533333      1       0.94      0.92
+#> 33          33 0.9533333      1       0.94      0.92
+#> 34          34 0.9533333      1       0.94      0.92
+#> 35          35 0.9533333      1       0.94      0.92
+#> 36          36 0.9533333      1       0.94      0.92
+#> 37          37 0.9533333      1       0.94      0.92
+#> 38          38 0.9600000      1       0.94      0.94
+#> 39          39 0.9533333      1       0.94      0.92
+#> 40          40 0.9533333      1       0.94      0.92
+#> 41          41 0.9533333      1       0.94      0.92
+#> 42          42 0.9533333      1       0.94      0.92
+#> 43          43 0.9533333      1       0.94      0.92
+#> 44          44 0.9533333      1       0.94      0.92
+#> 45          45 0.9533333      1       0.94      0.92
+#> 46          46 0.9533333      1       0.94      0.92
+#> 47          47 0.9400000      1       0.94      0.88
+#> 48          48 0.9400000      1       0.94      0.88
+#> 49          49 0.9400000      1       0.94      0.88
+#> 50          50 0.9400000      1       0.94      0.88
     attr(ord, 'loo_table')
 #>             loo_class
 #> group        setosa versicolor virginica

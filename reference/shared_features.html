@@ -67,7 +67,7 @@ group when its value is above <code>detection</code> in at least a fraction
 <code>prevalence</code> of the group's samples (and in at least one), the rule of
 <code><a href="core_features.html">core_features()</a></code>. The result has one row for each combination of groups
 that some features are in exactly, which its
-<a href="plot.mieco_shared_features.html">plot()</a> draws.</p>
+<a href="shared_features_plots.html">plot()</a> draws.</p>
     </div>
 
     <div class="section level2">
@@ -151,8 +151,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c("mieco_shared_features", "data.frame")</code>
-with one row for each <strong>exclusive</strong> intersection that is not empty: each
+    <p>A data frame, a mieco result (see <a href="mieco.html">mieco</a>) of kind
+<code>shared_features</code> (its plots: <a href="shared_features_plots.html">shared_features_plots</a>), with one row for each <strong>exclusive</strong> intersection that is not empty: each
 combination of groups that some features are in, and in no other group.
 These are the regions of a Venn diagram and the bars of an UpSet plot.
 Rows are ordered by <code>n_features</code> (descending), then by <code>degree</code>, then by
@@ -297,7 +297,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_shared_features.html">plot.mieco_shared_features()</a></code>; <code><a href="core_features.html">core_features()</a></code> for the
+    <div class="dont-index"><p><a href="shared_features_plots.html">shared_features_plots</a>; <code><a href="core_features.html">core_features()</a></code> for the
 features most samples share; <code><a href="indicator_species.html">indicator_species()</a></code> for features
 associated with a group; <code><a href="da_test.html">da_test()</a></code> for differences in abundance.</p></div>
     </div>
@@ -329,6 +329,7 @@ associated with a group; <code><a href="da_test.html">da_test()</a></code> for d
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Propionibacterium"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_venn(). Also available for this object: plot_upset().</span>
 <span class="r-plt img"><img src="shared_features-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Above 1% relative abundance.</span></span></span>
@@ -347,6 +348,7 @@ associated with a group; <code><a href="da_test.html">da_test()</a></code> for d
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, detection, prevalence, norm, n_samples, set_sizes,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   patterns, members, presence, n_absent, n_left_out</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_upset(). Also available for this object: plot_venn().</span>
 <span class="r-plt img"><img src="shared_features-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'venn'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="shared_features-3.png" alt="" width="700" height="433"></span>

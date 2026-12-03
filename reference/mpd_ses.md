@@ -38,12 +38,6 @@ mntd_ses(
   seed = 0L,
   cpus = n_cpus()
 )
-
-# S3 method for class 'mieco_mpd_ses'
-plot(x, groups = NULL, ...)
-
-# S3 method for class 'mieco_mntd_ses'
-plot(x, groups = NULL, ...)
 ```
 
 ## Arguments
@@ -123,27 +117,13 @@ plot(x, groups = NULL, ...)
   CPU cores this R process may use, within any limits set on it. Results
   are the same for any `cpus`.
 
-- x:
-
-  A result of `mpd_ses()` or `mntd_ses()`.
-
-- groups:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html): optional
-  groups of the samples (one value per row of `x`), which split and
-  colour the dot chart.
-
-- ...:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
-  graphical parameters for
-  [`graphics::dotchart()`](https://rdrr.io/r/graphics/dotchart.html),
-  such as `main`, `xlab` or `cex`.
-
 ## Value
 
-A data frame with one row per sample, of class `"mieco_mpd_ses"`
-(`"mieco_mntd_ses"`), with columns:
+A data frame with one row per sample, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`mpd_ses` (`mntd_ses`) that
+[`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws (see "Plots" below), with columns:
 
 - `sample`: The sample's name.
 
@@ -270,6 +250,27 @@ draw; given the same random communities, the results agree to about
 picante calls these `ses.mpd()` and `ses.mntd()`; there are no functions
 named `nri()` or `nti()`.
 
+## Plots
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) of a result
+draws
+[`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+a dot chart of each sample's NRI (NTI), sorted, with dashed lines at
+\\\pm 1.96\\; samples with a `p_value` below 0.05 or above 0.95 are
+filled and highlighted. The title is the result's (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)); the caption
+names the null model. Given to
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
+[`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+after `x`:
+
+- `groups`: optional groups of the samples (one value per row of `x`),
+  which split and colour the dot chart.
+
+- `...`: graphical parameters for
+  [`graphics::dotchart()`](https://rdrr.io/r/graphics/dotchart.html),
+  such as `main`, `xlab` or `cex`.
+
 ## Input Types
 
 The `counts` parameter is designed to accept a simple numeric matrix,
@@ -329,7 +330,8 @@ Bioinformatics* (WABI 2012), LNCS 7534, 30-43.
 
 [`mpd()`](https://cmmr.github.io/mieco/reference/mpd.md),
 [`mntd()`](https://cmmr.github.io/mieco/reference/mpd.md);
-[`faith()`](https://cmmr.github.io/mieco/reference/faith.md).
+[`faith()`](https://cmmr.github.io/mieco/reference/faith.md);
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 Other Phylogenetic metrics:
 [`beta_mpd()`](https://cmmr.github.io/mieco/reference/beta_mpd.md),

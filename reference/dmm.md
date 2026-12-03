@@ -83,12 +83,11 @@ dmm(
 
 ## Value
 
-A data frame of class `c("mieco_dmm", "mieco_types", "data.frame")`, one
-row per sample (see
+A data frame, a mieco result of kinds `dmm` and `types` (see
 [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md)),
-with columns `sample`, `type` (a factor, levels `"1"`, `"2"`, ... in
-decreasing weight) and `probability` (the posterior probability of the
-assigned type). Its attributes:
+one row per sample, with columns `sample`, `type` (a factor, levels
+`"1"`, `"2"`, ... in decreasing weight) and `probability` (the posterior
+probability of the assigned type). Its attributes:
 
 - `types`: a data frame, one row per type, with `type`, `n_samples`,
   `top_feature` (the feature of largest Dirichlet mean), `weight`
@@ -111,9 +110,12 @@ assigned type). Its attributes:
 - `method`: `"dmm"`.
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
-types' profiles or the selection (see
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md));
-its title is "Dirichlet-Multinomial Mixtures".
+types' profiles
+([`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws the criterion against the number of types (see
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)).
+Its title is "Dirichlet-Multinomial Mixtures".
 
 ## Details
 
@@ -224,7 +226,7 @@ Algorithms*, 1027-1035.
 ## See also
 
 [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md),
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md),
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md),
 [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md)
 
 Other community types:
@@ -285,8 +287,9 @@ Other community types:
 #>   3 20  0  0
 
     plot(dm)
+#> Plotting with plot_bar(). Also available for this object: plot_curve().
 
-    plot(dm, 'selection')
+    plot(dm, 'curve')
 
 
     # The types as groups in a test.

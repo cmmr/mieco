@@ -245,7 +245,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame')</code> with
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("maaslin3", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; its plots are
+described in <a href="maaslin3_plots.html">maaslin3_plots</a>) with
 a row per feature and covariate (every design column but the
 intercept), in the order of <code>counts</code>:</p><ul><li><p><code>feature</code>, <code>covariate</code>: the feature's name (or its index as text),
 and the design column, as <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> names it
@@ -283,7 +285,7 @@ present), <code>resid_sd</code> (the abundance model's residual standard
 deviation) and, with a random intercept, <code>random_sd</code> (the abundance
 model's random intercepts' standard deviation). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws volcano,
 MA, forest and rank plots of either model
-(<code><a href="plot.mieco_maaslin3.html">plot.mieco_maaslin3()</a></code>).</p>
+(<a href="maaslin3_plots.html">maaslin3_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -476,8 +478,10 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm, transform, alpha,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, mean, prevalence, resid_sd, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="maaslin3-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, model <span class="op">=</span> <span class="st">'prevalence'</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="maaslin3-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># As maaslin3's defaults would give it.</span></span></span>

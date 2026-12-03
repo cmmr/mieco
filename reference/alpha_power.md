@@ -113,11 +113,14 @@ alpha_power(
 
 ## Value
 
-A data frame of class `c("mieco_power", "data.frame")`, with one row per
-study size (and metric, when `x` has several: a leading `metric`
-column): `size` (or one `n_<group>` column per group, for unequal
-sizes), `n_total`, `power`, and Wilson's interval `lower`, `upper` (`NA`
-in closed form).
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`power` (its plot:
+[power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)),
+with one row per study size (and metric, when `x` has several: a leading
+`metric` column): `size` (or one `n_<group>` column per group, for
+unequal sizes), `n_total`, `power`, and Wilson's interval `lower`,
+`upper` (`NA` in closed form).
 
 Attributes: `method` (`"alpha_power"`), `test`, `analytic`, `alpha`,
 `n_draws` (`NA` in closed form), `conf_level`; the effect size,
@@ -204,7 +207,7 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
 [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md),
-[`plot.mieco_power()`](https://cmmr.github.io/mieco/reference/plot.mieco_power.md)
+[power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)
 
 ## Examples
 

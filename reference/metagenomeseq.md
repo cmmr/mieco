@@ -153,8 +153,15 @@ metagenomeseq_zig(
 
 ## Value
 
-`metagenomeseq()`: a data frame of class `mieco_metagenomeseq`, one row
-per feature:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)); its plots are
+described in
+[metagenomeseq_plots](https://cmmr.github.io/mieco/reference/metagenomeseq_plots.md).
+
+`metagenomeseq()`: a data frame of kind
+`c("metagenomeseq", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+one row per feature:
 
 - `feature`.
 
@@ -187,9 +194,9 @@ variances), `smode` (the modes of the positive and zero parts'
 variances), `alpha`, `p_adjust`, `log_base` (`exp(1)`), and per feature
 `mean` (the mean log normalized positive value, for MA plots).
 
-`metagenomeseq_zig()`: a data frame of class `mieco_metagenomeseq_zig`
-with a row per feature and covariate (each design column but the
-intercept and `"scalingFactor"`):
+`metagenomeseq_zig()`: a data frame of kind
+`c("metagenomeseq_zig", "da", "features")` with a row per feature and
+covariate (each design column but the intercept and `"scalingFactor"`):
 
 - `feature`, `covariate`.
 
@@ -393,7 +400,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
 [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
-[`plot.mieco_metagenomeseq()`](https://cmmr.github.io/mieco/reference/plot.mieco_metagenomeseq.md).
+[metagenomeseq_plots](https://cmmr.github.io/mieco/reference/metagenomeseq_plots.md).
 
 ## Examples
 
@@ -427,6 +434,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Attributes: method, contrast, n, norm, size_factors, norm_factors, tau,
 #> #   df_prior, s2_prior, smode, alpha, p_adjust, log_base, mean, n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().
 
 
     # The zero-inflated Gaussian model (fitZig()).

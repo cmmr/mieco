@@ -2,11 +2,12 @@
 
 Every differential-abundance method of
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) returns
-a data frame of class `mieco_da` with its own columns: the effect is
-`log2_fc` for one method, `median_diff` or `lda_score` for another.
-`da_table()` returns the same six columns for all of them, so that code
-written for one method works for every method, including ones added
-later.
+a data frame of kind `da` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md))
+with its own columns: the effect is `log2_fc` for one method,
+`median_diff` or `lda_score` for another. `da_table()` returns the same
+six columns for all of them, so that code written for one method works
+for every method, including ones added later.
 
 ## Usage
 
@@ -20,7 +21,7 @@ da_table(x)
 
   A result of
   [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) or of
-  any of its methods (class `mieco_da`).
+  any of its methods (of kind `da`).
 
 ## Value
 
@@ -52,6 +53,13 @@ methods, the intercept left out), in the order of `x`:
 Attributes: `method` (the method's id), `effect_name` (the name of the
 effect's column in `x`, or `NA`), `log_base` (the base of the effect's
 logs, or `NA`), `alpha` and `p_adjust`.
+
+It is a plain data frame, and
+[`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+and
+[`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draw it (see
+[da_plots](https://cmmr.github.io/mieco/reference/da_ttest_plots.md)).
 
 ## See also
 

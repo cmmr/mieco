@@ -149,7 +149,7 @@ random_forest(
 - keep_forest:
 
   Keep the full-data forest in the result, for
-  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco_random_forest.md).
+  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco.md).
   Default: `TRUE`
 
 - seed:
@@ -167,7 +167,9 @@ random_forest(
 
 ## Value
 
-A list of class `mieco_random_forest`:
+A list, a mieco result of kinds `random_forest` and `model` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md) and
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)):
 
 - `importance`:
 
@@ -219,12 +221,25 @@ A list of class `mieco_random_forest`:
 - `forest`:
 
   With `keep_forest`: the full-data forest, for
-  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco_random_forest.md).
+  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco.md).
 
 Attributes: `method` (`'random_forest'`), `type` (`'classification'` or
 `'regression'`), `n_trees`, `max_features` and `min_samples_leaf` (of
 the full-data forest: as chosen, with a grid), `criterion`,
 `class_weight` and `n_folds`.
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+importances
+([`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+[`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+and
+[`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+of the confusion matrix (classification),
+[`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+of the predictions (regression) and
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+of the tuning (with a grid) are also available: see
+[random_forest_plots](https://cmmr.github.io/mieco/reference/random_forest_plots.md).
 
 ## Details
 
@@ -263,7 +278,7 @@ estimates of how well the forest predicts new samples; cross-validation
 also gives ROC curves, a confusion matrix and fold-to-fold variation. A
 full-data forest is also grown: it gives the OOB results, the reported
 importances and
-[predict()](https://cmmr.github.io/mieco/reference/predict.mieco_random_forest.md).
+[predict()](https://cmmr.github.io/mieco/reference/predict.mieco.md).
 
 ### Choosing settings
 
@@ -306,7 +321,7 @@ abundances did best with random forests).
 
 - **A microbiota maturity index** (Subramanian et al. 2014): a
   regression forest of age on healthy children's samples, then
-  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco_random_forest.md)
+  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco.md)
   for the others; their relative maturity is the predicted minus a
   spline of predicted age on age in the healthy children.
 
@@ -349,6 +364,35 @@ abundances did best with random forests).
   search, and scikit-learn's `bootstrap = FALSE`, `max_leaf_nodes`,
   `min_impurity_decrease`, `min_weight_fraction_leaf`, `ccp_alpha`,
   `monotonic_cst` and missing values (`NA` in `counts` is an error).
+
+## Predictions
+
+`predict(object, counts, type = 'class', margin = 1L, cpus = n_cpus())`
+predicts the class (or class probabilities), or the value, of new
+samples from the full-data forest of a result grown with
+`keep_forest = TRUE` (see
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md)):
+
+- `counts`: the new samples' feature table, of any type
+  `random_forest()` takes.
+
+- `type`: for classification, `'class'` (the predicted classes, a
+  factor) or `'prob'` (a samples x classes matrix of probabilities).
+  Ignored for regression, which returns numbers. Default: `'class'`.
+
+- `margin`: as for `random_forest()`: `1` if samples are rows of
+  `counts`, `2` if columns. Default: `1`.
+
+- `cpus`: the number of CPU threads. Default:
+  [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md).
+
+It returns a factor of classes, a matrix of class probabilities, or a
+numeric vector, named by sample. Features are matched by name. Features
+of the forest missing from `counts` are taken as 0, with a warning
+saying how many (count tables often lack rare features); features the
+forest doesn't know are dropped. The table is then normalized as the
+forest's was (same `norm` and `pseudocount`), over the forest's features
+only.
 
 ## Machine learning
 
@@ -443,8 +487,8 @@ Recognition Letters*, 27, 861-874.
 
 ## See also
 
-[`predict.mieco_random_forest()`](https://cmmr.github.io/mieco/reference/predict.mieco_random_forest.md),
-[`plot.mieco_random_forest()`](https://cmmr.github.io/mieco/reference/plot.mieco_random_forest.md),
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
+[random_forest_plots](https://cmmr.github.io/mieco/reference/random_forest_plots.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md)
 
@@ -476,4 +520,10 @@ Recognition Letters*, 27, 861-874.
 #> Saliva   Gums   Nose  Stool 
 #> Saliva   Gums   Nose  Stool 
 #> Levels: Gums Nose Saliva Stool
+    predict(fit, ex_counts, type = 'prob', cpus = 1)
+#>        Gums Nose Saliva Stool
+#> Saliva 0.38 0.08   0.50  0.04
+#> Gums   0.98 0.02   0.00  0.00
+#> Nose   0.00 1.00   0.00  0.00
+#> Stool  0.06 0.02   0.02  0.90
 ```

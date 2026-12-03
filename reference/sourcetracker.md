@@ -127,12 +127,14 @@ sourcetracker(
 
 ## Value
 
-A numeric matrix of class `mieco_source`: one row per sink, and one
-column per source environment (in the order of `levels(sources)` for a
-factor, otherwise sorted by name in the C locale), then `"Unknown"`.
-Each row holds the sink's mean source proportions, and sums to 1. With
-`loo = TRUE`, there is one row per environment, and 0 in each
-environment's own column.
+A numeric matrix, a mieco result of kind `source` (class
+`c("mieco", "matrix", "array")`; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): one row per
+sink, and one column per source environment (in the order of
+`levels(sources)` for a factor, otherwise sorted by name in the C
+locale), then `"Unknown"`. Each row holds the sink's mean source
+proportions, and sums to 1. With `loo = TRUE`, there is one row per
+environment, and 0 in each environment's own column.
 
 Attributes:
 
@@ -159,8 +161,11 @@ Attributes:
 
 It is still a matrix: `x[, "Unknown"]`, `rowSums(x)` and `barplot(t(x))`
 work as for any other.
-[plot()](https://cmmr.github.io/mieco/reference/plot.mieco_source.md)
-draws the usual stacked bar chart.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the usual
+stacked bar chart, with
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[source_plots](https://cmmr.github.io/mieco/reference/source_plots.md)).
 
 ## Details
 

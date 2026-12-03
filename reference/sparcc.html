@@ -147,10 +147,11 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>dist</code> object <strong>over the features</strong> (the packed lower
-triangle, as <code><a href="rho_p.html">rho_p()</a></code> returns), labelled with the feature names, of
-class <code>c("mieco_dist", "dist")</code>, so that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it as a
-heatmap (<code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code>). Besides <code>dist</code>'s <code>Size</code>, <code>Labels</code>,
-<code>Diag</code> and <code>Upper</code>, its attributes are:</p><ul><li><p><code>method</code>: <code>"sparcc"</code>.</p></li>
+triangle, as <code><a href="rho_p.html">rho_p()</a></code> returns), labelled with the feature names, a
+mieco result of kind <code>dist</code> (see <a href="mieco.html">mieco</a>), so that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it
+as a heatmap (see <a href="dist_plots.html">dist_plots</a>). Its title is <code>"SparCC Correlation"</code>.
+Besides <code>dist</code>'s <code>Size</code>, <code>Labels</code>, <code>Diag</code> and <code>Upper</code>, its attributes
+are:</p><ul><li><p><code>method</code>: <code>"sparcc"</code>.</p></li>
 <li><p><code>n_samples</code>: the number of samples.</p></li>
 <li><p><code>variances</code>: the estimated variance of each feature's log basis
 abundance (\(\omega^2\)), its median over the draws, named by
@@ -159,8 +160,6 @@ feature and in the order of the result's labels.</p></li>
 p-value per pair, <strong>parallel to the triangle</strong> (same length and
 order: <code>p_value[k]</code> belongs to <code>x[k]</code>). Not adjusted for testing
 every pair: see <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>.</p></li>
-<li><p><code>display</code>: the title for plots and printing, <code>"SparCC Correlation"</code>, and the <code>clust</code> it was made with (see
-<a href="mieco_display.html">mieco_display</a>).</p></li>
 <li><p><code>order</code>: with <code>clust</code>, each feature's position in the input.</p></li>
 </ul><p>The correlations are a <strong>similarity</strong> in a <code>dist</code> container:
 <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> puts 0 on the diagonal, where they are 1, and they must
@@ -311,7 +310,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="assoc_pairs.html">assoc_pairs()</a></code>, the pairs above a cutoff; <code><a href="rho_p.html">rho_p()</a></code>,
 proportionality of features; <code><a href="vlr.html">vlr()</a></code>, the variation matrix;
-<code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code>; <code><a href="cross_assoc.html">cross_assoc()</a></code> for correlations between the
+<a href="dist_plots.html">dist_plots</a>; <code><a href="cross_assoc.html">cross_assoc()</a></code> for correlations between the
 features of two tables.</p></div>
     </div>
 

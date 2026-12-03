@@ -151,7 +151,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c('mieco_moran_i', 'mieco_test')</code>, with:</p><ul><li><p><code>statistic</code>: Moran's I, <code>c(I = ...)</code>.</p></li>
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("moran_i", "test")</code>: a
+list with:</p><ul><li><p><code>statistic</code>: Moran's I, <code>c(I = ...)</code>.</p></li>
 <li><p><code>p_value</code>: The permutation p-value.</p></li>
 <li><p><code>z</code>: The standardized effect size, <code>(I - mean(i_perm)) / sd(i_perm)</code>.</p></li>
 <li><p><code>n_perm</code>: The number of permutations.</p></li>
@@ -170,7 +171,8 @@ assumption (esda's <code>seI_rand</code> and <code>p_rand</code>; spdep's defaul
 <code>'weights'</code>, <code>'distances'</code> or <code>'coordinates'</code>.</p></li>
 <li><p><code>permutation</code>: <code>'free'</code> or <code>'supplied matrix'</code>.</p></li>
 </ul><p>Attribute <code>i_perm</code> is a vector of the statistics of the permutations,
-as esda's <code>sim</code>. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the main results as one row.</p>
+as esda's <code>sim</code>. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the main results as one row,
+and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws <code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

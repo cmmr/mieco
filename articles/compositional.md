@@ -442,6 +442,7 @@ ord   # its title, % of variance per axis, and first samples
 # A biplot: the samples by group, and the ten longest taxon loadings.
 grp <- groups[match(rownames(ord), rownames(counts))]
 plot(ord, grp, col = c('#4E9FDE', '#E8854A'))
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
 ![RPCA biplot of the simulated samples, coloured by group, with arrows
@@ -848,6 +849,7 @@ table(changed = changed, rejected = res_dm$reject)
 #>   FALSE   137    3
 #>   TRUE      0   10
 plot(res_dm)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 ```
 
 ![Volcano plot of the Dirichlet-multinomial t-test: each taxon's log2
@@ -1039,6 +1041,7 @@ tapply(res_bc$log_fc[changed[keep]], fold[keep][changed[keep]], median)
 #> -1.367935  2.058516
 
 plot(fit)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 ```
 
 ![Volcano plot of ANCOM-BC2's bias-corrected log fold changes against

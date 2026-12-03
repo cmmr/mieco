@@ -156,10 +156,14 @@ lefse(
 
 ## Value
 
-A data frame with a row per feature, in the order of `counts` (with
-`taxonomy`, a row per clade: see **Clades**), of class
-`c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')`, with
-columns:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+with a row per feature, in the order of `counts` (with `taxonomy`, a row
+per clade: see **Clades**), of kind `c("lefse", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[lefse_plots](https://cmmr.github.io/mieco/reference/lefse_plots.md)),
+with columns:
 
 - `feature`: the feature's name, or its index as text; with `taxonomy`,
   the clade's names joined by `"|"`.
@@ -253,12 +257,13 @@ level. Lineage strings are split on `";"`, each name trimmed of spaces;
 nothing else is parsed (prefixes such as `"g__"` stay as written). The
 result has a row per clade, in the order of a walk of the clade tree
 (each clade before its children, children sorted by name), and
-`plot(x, type = 'circular')` draws LEfSe's cladogram with
-[`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) (or
-any other of its layouts). A result without `taxonomy` can be drawn on a
-phylogenetic tree of its features with `tree_plot(tree, values = x)`.
-The features themselves are not tested; to test each one too, add a last
-column of feature names.
+[`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
+draws LEfSe's cladogram (`plot_tree(x)`, or `plot(x, type = "tree")`;
+another layout with `layout =`, see
+[lefse_plots](https://cmmr.github.io/mieco/reference/lefse_plots.md)). A
+result without `taxonomy` can be drawn on a phylogenetic tree of its
+features with `plot_tree(tree, values = x)`. The features themselves are
+not tested; to test each one too, add a last column of feature names.
 
 The LDA score is LEfSe's effect size, not one of
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md)'s discriminant
@@ -401,8 +406,8 @@ problems. *Annals of Eugenics*, 7(2), 179-188.
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md) (a discriminant
 analysis of the samples, not LEfSe's score),
-[`plot.mieco_lefse()`](https://cmmr.github.io/mieco/reference/plot.mieco_lefse.md),
-[`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md).
+[lefse_plots](https://cmmr.github.io/mieco/reference/lefse_plots.md),
+[`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md).
 
 ## Examples
 
@@ -496,6 +501,6 @@ analysis of the samples, not LEfSe's score),
 #> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,
 #> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, tree,
 #> #   ranks, n_samples
-    plot(res, type = 'circular')
+    plot_tree(res)
 
 ```

@@ -76,9 +76,9 @@ especially with large datasets. `mieco` addresses this by providing:
 | Longitudinal |  | [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md), [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md), [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md), [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md) |
 | Batch correction | [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) | [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md), [`combat()`](https://cmmr.github.io/mieco/reference/combat.md), [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md), [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md), [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md) |
 | Prediction |  | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
-| Plotting |  | [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md), [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md), [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md), [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) |
-| Programmatic access |  | [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md), [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md), [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md), [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md), [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md), and 22 more |
-| Data preparation |  | [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md), [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md) (also CSS, TMM, RLE and GMPR), [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md), [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md), [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md) |
+| Plotting |  | [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md), [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md), [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md), [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md), and 40 more |
+| Programmatic access |  | [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md), [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md), [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md), [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md), [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md), [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md), and 23 more |
+| Data preparation |  | [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md), [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md) (also CSS, TMM, RLE and GMPR), [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md), [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md), [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md), [`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md) |
 
 Each wrapper runs its functions by name, such as
 `beta_div(counts, 'bray')` or `dist_ord(dm, 'nmds')`.
@@ -429,6 +429,8 @@ effects.
   : Library Size Factors
 - [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md) :
   Rarefy Observation Counts
+- [`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md)
+  : Sum Features into Groups
 
 ### Zeros
 
@@ -479,10 +481,9 @@ controls (decontam).
 - [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
   [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md)
   : Contaminant Identification (decontam)
-- [`plot(`*`<mieco_decontam>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
-  [`plot(`*`<mieco_decontam_not>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
-  : Plot decontam() results
-- [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md)
+- [`decontam_plots`](https://cmmr.github.io/mieco/reference/decontam_plots.md)
+  : Plots of decontam() Results
+- [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
   : Plot Feature Frequency against DNA Concentration (decontam)
 
 ### Batch correction
@@ -503,8 +504,8 @@ ComBat-seq, ConQuR).
   ConQuR Batch Correction
 - [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md)
   : Tune ConQuR's Fitting Strategy
-- [`plot(`*`<mieco_batch>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md)
-  : Plot a batch correction
+- [`batch_plots`](https://cmmr.github.io/mieco/reference/batch_plots.md)
+  : Plots of a Batch Correction
 - [`list_batch_corrections()`](https://cmmr.github.io/mieco/reference/batch_corrections.md)
   [`match_batch_correction()`](https://cmmr.github.io/mieco/reference/batch_corrections.md)
   : Find and Browse Batch Correction Methods
@@ -627,8 +628,8 @@ habitat the samples came from.
 - [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)
   [`hill_standardize()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)
   : Interpolated and extrapolated Hill numbers
-- [`plot(`*`<mieco_hill_extrapolation>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_hill_extrapolation.md)
-  : Plot interpolated and extrapolated Hill numbers
+- [`hill_extrapolation_plots`](https://cmmr.github.io/mieco/reference/hill_extrapolation_plots.md)
+  : Plots of Interpolated and Extrapolated Hill Numbers
 - [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md)
   : Rarefaction Curves
 - [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md)
@@ -636,9 +637,8 @@ habitat the samples came from.
 - [`species_pool()`](https://cmmr.github.io/mieco/reference/species_pool.md)
   [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md)
   : Species Pool Estimates
-- [`plot(`*`<mieco_species_accumulation>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_species_accumulation.md)
-  [`plot(`*`<mieco_species_pool_accumulation>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_species_accumulation.md)
-  : Plot species accumulation curves and pool estimates
+- [`species_accumulation_plots`](https://cmmr.github.io/mieco/reference/species_accumulation_plots.md)
+  : Plots of Species Accumulation Curves and Pool Estimates
 
 ## Beta Diversity
 
@@ -762,9 +762,8 @@ balanced variation and abundance gradients.
   [`jaccard_turnover()`](https://cmmr.github.io/mieco/reference/sorensen_turnover.md)
   [`jaccard_nestedness()`](https://cmmr.github.io/mieco/reference/sorensen_turnover.md)
   : Turnover and nestedness of presence/absence dissimilarity
-- [`plot(`*`<mieco_beta_partition>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_beta_partition.md)
-  [`plot(`*`<mieco_beta_partition_multi>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_beta_partition.md)
-  : Plot a partition of beta diversity
+- [`beta_partition_plots`](https://cmmr.github.io/mieco/reference/beta_partition_plots.md)
+  : Plots of Partitions of Beta Diversity
 
 ### Phylogenetic metrics
 
@@ -868,12 +867,8 @@ permanova().
 - [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) :
   Sparse Partial Least Squares Discriminant Analysis (sPLS-DA)
 - [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
-  [`print(`*`<mieco_splsda_tune>`*`)`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
-  [`plot(`*`<mieco_splsda_tune>`*`)`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
   : Choose sPLS-DA's Number of Features and Components by
   Cross-Validation
-- [`predict(`*`<mieco_splsda>`*`)`](https://cmmr.github.io/mieco/reference/predict.mieco_splsda.md)
-  : Predict the Groups of New Samples from an sPLS-DA
 
 ### Multi-omics integration
 
@@ -885,16 +880,10 @@ with diablo_tune().
 - [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) :
   DIABLO: Multi-Block Sparse PLS Discriminant Analysis
 - [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md)
-  [`print(`*`<mieco_diablo_tune>`*`)`](https://cmmr.github.io/mieco/reference/diablo_tune.md)
-  [`plot(`*`<mieco_diablo_tune>`*`)`](https://cmmr.github.io/mieco/reference/diablo_tune.md)
   : Choose DIABLO's Numbers of Features and Components by
   Cross-Validation
-- [`predict(`*`<mieco_diablo>`*`)`](https://cmmr.github.io/mieco/reference/predict.mieco_diablo.md)
-  : Predict the Groups of New Samples from a DIABLO Model
-- [`print(`*`<mieco_diablo>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_diablo.md)
-  [`as.data.frame(`*`<mieco_diablo>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_diablo.md)
-  [`plot(`*`<mieco_diablo>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_diablo.md)
-  : Plot a DIABLO Model
+- [`diablo_plots`](https://cmmr.github.io/mieco/reference/diablo_plots.md)
+  : Plots of a DIABLO Model
 
 ## Hypothesis Tests
 
@@ -952,8 +941,8 @@ Dirichlet-multinomial simulation for mean compositions.
   : Power and Sample Size for Tests of Alpha Diversity
 - [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md)
   : Power and Sample Size for Comparing Mean Compositions
-- [`plot(`*`<mieco_power>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_power.md)
-  : Plot a Power Curve
+- [`power_plots`](https://cmmr.github.io/mieco/reference/power_plots.md)
+  : Plots of Power
 
 ## Differential Abundance
 
@@ -1116,8 +1105,8 @@ metabolites), with adjusted p-values and a starred heatmap.
 
 - [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
   : Associations Between Two Tables
-- [`plot(`*`<mieco_cross_assoc>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_cross_assoc.md)
-  : Plot Associations Between Two Tables
+- [`cross_assoc_plots`](https://cmmr.github.io/mieco/reference/cross_assoc_plots.md)
+  : Plots of Associations Between Two Tables
 
 ## Community Ecology
 
@@ -1149,8 +1138,8 @@ How far drift and dispersal alone explain a community’s composition
 
 - [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md)
   : Sloan's Neutral Community Model
-- [`plot(`*`<mieco_neutral_model>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_neutral_model.md)
-  : Plot a Neutral Community Model Fit
+- [`neutral_model_plots`](https://cmmr.github.io/mieco/reference/neutral_model_plots.md)
+  : Plots of a Neutral Community Model Fit
 
 ### Phylogenetic community structure
 
@@ -1164,10 +1153,8 @@ random communities (NRI and NTI). See also Faith’s PD, faith().
   [`weighted_mntd()`](https://cmmr.github.io/mieco/reference/mpd.md) :
   Mean Pairwise and Mean Nearest Taxon Distance
 - [`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md)
-  [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md)
-  [`plot(`*`<mieco_mpd_ses>`*`)`](https://cmmr.github.io/mieco/reference/mpd_ses.md)
-  [`plot(`*`<mieco_mntd_ses>`*`)`](https://cmmr.github.io/mieco/reference/mpd_ses.md)
-  : Net Relatedness and Nearest Taxon Indices (SES of MPD and MNTD)
+  [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md) :
+  Net Relatedness and Nearest Taxon Indices (SES of MPD and MNTD)
 
 ### Stegen’s framework
 
@@ -1177,7 +1164,6 @@ shuffled taxa (beta NTI) and Bray-Curtis against null communities (RC
 bray).
 
 - [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
-  [`plot(`*`<mieco_assembly>`*`)`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
   : Community Assembly Processes (QPEN)
 - [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md) :
   Beta Nearest Taxon Index
@@ -1200,9 +1186,8 @@ tables, and each sample’s community-level breadth.
   [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md)
   [`niche_breadth_community()`](https://cmmr.github.io/mieco/reference/niche_breadth.md)
   : Niche Breadth, and Generalists and Specialists
-- [`plot(`*`<mieco_niche_breadth>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_niche_breadth.md)
-  [`plot(`*`<mieco_niche_breadth_test>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_niche_breadth.md)
-  : Plot Niche Breadth
+- [`niche_breadth_plots`](https://cmmr.github.io/mieco/reference/niche_breadth_plots.md)
+  : Plots of Niche Breadth
 
 ### Nestedness
 
@@ -1215,8 +1200,8 @@ Baselga’s partition of beta diversity, beta_partition().
   Nestedness: NODF and WNODF
 - [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md) :
   Nestedness Against Null Models
-- [`plot(`*`<mieco_nodf>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_nodf.md)
-  : Plot a Nestedness Result
+- [`nodf_plots`](https://cmmr.github.io/mieco/reference/nodf_plots.md) :
+  Plots of Nestedness
 
 ### Shared and core features
 
@@ -1225,12 +1210,12 @@ Which features most samples, or each group of samples, have in common.
 - [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
   [`core_abundance()`](https://cmmr.github.io/mieco/reference/core_features.md)
   : Core Features (the Core Microbiome)
-- [`plot(`*`<mieco_core_features>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_core_features.md)
-  : Plot core features
+- [`core_features_plots`](https://cmmr.github.io/mieco/reference/core_features_plots.md)
+  : Plots of Core Features
 - [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md)
   : Shared Features of Groups (Venn and UpSet)
-- [`plot(`*`<mieco_shared_features>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_shared_features.md)
-  : Plot shared features
+- [`shared_features_plots`](https://cmmr.github.io/mieco/reference/shared_features_plots.md)
+  : Plots of Shared Features
 
 ### Spatial structure
 
@@ -1244,8 +1229,8 @@ variation partitioning.
   Moran's I Test of Spatial Autocorrelation
 - [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md) :
   Distance-Based Moran's Eigenvector Maps
-- [`plot(`*`<mieco_dbmem>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_dbmem.md)
-  : Plot Moran's eigenvector maps
+- [`dbmem_plots`](https://cmmr.github.io/mieco/reference/dbmem_plots.md)
+  : Plots of Moran's Eigenvector Maps
 
 ### Source tracking
 
@@ -1274,14 +1259,12 @@ random_forest()).
   : Volatility of a Variable Over Time
 - [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md) :
   Nonparametric Microbial Interdependence Test (NMIT) Distances
-- [`plot(`*`<mieco_first_differences>`*`)`](https://cmmr.github.io/mieco/reference/plot_longitudinal.md)
-  [`plot(`*`<mieco_first_distances>`*`)`](https://cmmr.github.io/mieco/reference/plot_longitudinal.md)
-  [`plot(`*`<mieco_volatility>`*`)`](https://cmmr.github.io/mieco/reference/plot_longitudinal.md)
-  : Plot Longitudinal Results
+- [`longitudinal_plots`](https://cmmr.github.io/mieco/reference/longitudinal_plots.md)
+  : Plots of Longitudinal Results
 - [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)
   : Feature Volatility
-- [`plot(`*`<mieco_feature_volatility>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_feature_volatility.md)
-  : Plot a Feature Volatility Result
+- [`feature_volatility_plots`](https://cmmr.github.io/mieco/reference/feature_volatility_plots.md)
+  : Plots of a Feature Volatility Result
 - [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
   : One Number per Subject
 
@@ -1296,147 +1279,163 @@ features whose log ratio predicts the outcome.
 
 - [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
   : Random forests
-- [`predict(`*`<mieco_random_forest>`*`)`](https://cmmr.github.io/mieco/reference/predict.mieco_random_forest.md)
-  : Predict with a random forest
-- [`plot(`*`<mieco_random_forest>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_random_forest.md)
-  : Plot a random forest
+- [`predict(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/predict.mieco.md)
+  : Predict from a mieco Model
+- [`random_forest_plots`](https://cmmr.github.io/mieco/reference/random_forest_plots.md)
+  : Plots of a Random Forest
 - [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
   [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
   : Compositional lasso: penalized log-contrast regression
-- [`predict(`*`<mieco_coda_lasso>`*`)`](https://cmmr.github.io/mieco/reference/predict.mieco_coda_lasso.md)
-  [`predict(`*`<mieco_coda_lasso_pairwise>`*`)`](https://cmmr.github.io/mieco/reference/predict.mieco_coda_lasso.md)
-  : Predictions from a compositional lasso
-- [`plot(`*`<mieco_coda_lasso>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_coda_lasso.md)
-  [`plot(`*`<mieco_coda_lasso_pairwise>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_coda_lasso.md)
-  : Plot a compositional lasso
+- [`coda_lasso_plots`](https://cmmr.github.io/mieco/reference/coda_lasso_plots.md)
+  : Plots of a Compositional Lasso
 
 ## Plotting and Printing
 
-plot() and print() methods for mieco’s results. They show what a result
+plot() and print() for mieco’s results, the plot\_\*() functions, and
+the .mieco attribute that every result carries. They show what a result
 already holds, with titles, labels and legends taken from its
 attributes; plots use base graphics, and printing shows a preview rather
 than every value.
 
-- [`plot(`*`<mieco_ord>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)
-  : Plot an ordination
-- [`plot(`*`<mieco_dist>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)
-  : Plot a distance matrix
-- [`plot(`*`<mieco_network>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_network.md)
-  [`plot(`*`<mieco_network_compare>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_network.md)
-  [`plot(`*`<mieco_network_diff>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_network.md)
-  : Plot an association network
-- [`plot(`*`<mieco_network_robustness>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_network_robustness.md)
-  [`plot(`*`<mieco_network_vulnerability>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_network_robustness.md)
-  : Plot network robustness or vulnerability
-- [`plot(`*`<mieco_cohesion>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_cohesion.md)
-  : Plot cohesion
-- [`plot(`*`<mieco_envfit>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_envfit.md)
-  : Plot fitted variables
-- [`plot(`*`<mieco_mirkat>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
-  [`plot(`*`<mieco_nodf_test>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
-  [`plot(`*`<mieco_test>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
-  [`plot(`*`<mieco_mrpp>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
-  [`plot(`*`<mieco_permdisp>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
-  [`plot(`*`<mieco_procrustes_test>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
-  : Plot a permutation test
-- [`plot(`*`<mieco_alpha_wilcoxon>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_alpha_test.md)
-  [`plot(`*`<mieco_alpha_ttest>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_alpha_test.md)
-  [`plot(`*`<mieco_alpha_kruskal>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_alpha_test.md)
-  [`plot(`*`<mieco_alpha_lm>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_alpha_test.md)
-  [`plot(`*`<mieco_alpha_cor>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_alpha_test.md)
-  : Plot an Alpha Diversity Test
-- [`plot(`*`<mieco_simper>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_simper.md)
-  : Plot a SIMPER result
-- [`plot(`*`<mieco_dirmult_ttest>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_dirmult_ttest.md)
-  : Plot a Dirichlet-multinomial t-test
-- [`plot(`*`<mieco_dirmult_lm>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_dirmult_lm.md)
-  : Plot a Dirichlet-multinomial Linear Model
-- [`plot(`*`<mieco_ancom>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ancom.md)
-  : Plot an ANCOM result
-- [`plot(`*`<mieco_ancombc>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)
-  [`plot(`*`<mieco_ancombc_pairwise>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)
-  [`plot(`*`<mieco_ancombc_dunnett>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)
-  [`plot(`*`<mieco_ancombc_global>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)
-  [`plot(`*`<mieco_ancombc_trend>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)
-  : Plot an ANCOM-BC result
-- [`plot(`*`<mieco_fastancom>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_fastancom.md)
-  : Plot a fastANCOM Result
-- [`plot(`*`<mieco_da_ttest>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_da_ttest.md)
-  [`plot(`*`<mieco_da_wilcoxon>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_da_ttest.md)
-  [`plot(`*`<mieco_da_lm>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_da_ttest.md)
-  : Plot a Per-feature Test Result
-- [`plot(`*`<mieco_linda>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_linda.md)
-  : Plot a LinDA Result
-- [`plot(`*`<mieco_deseq2>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_deseq2.md)
-  : Plot a DESeq2 Result
-- [`plot(`*`<mieco_limma_voom>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_limma_voom.md)
-  [`plot(`*`<mieco_limma>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_limma_voom.md)
-  : Plot a limma or limma-voom Result
-- [`plot(`*`<mieco_edger>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_edger.md)
-  : Plot an edgeR Result
-- [`plot(`*`<mieco_edger_lrt>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_edger_lrt.md)
-  [`plot(`*`<mieco_edger_exact>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_edger_lrt.md)
-  : Plot an edgeR Likelihood-Ratio or Exact Test Result
-- [`plot(`*`<mieco_metagenomeseq>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_metagenomeseq.md)
-  [`plot(`*`<mieco_metagenomeseq_zig>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_metagenomeseq.md)
-  : Plot a metagenomeSeq Result
-- [`plot(`*`<mieco_maaslin2>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_maaslin2.md)
-  : Plot a MaAsLin 2 Result
-- [`plot(`*`<mieco_maaslin3>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_maaslin3.md)
-  : Plot a MaAsLin 3 Result
-- [`plot(`*`<mieco_lefse>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_lefse.md)
-  : Plot a LEfSe result
-- [`plot(`*`<mieco_indicator_species>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_indicator_species.md)
-  : Plot an Indicator Species Analysis
-- [`plot(`*`<mieco_da_sensitivity>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_da_sensitivity.md)
-  : Plot a Differential Abundance Sensitivity Analysis
-- [`plot(`*`<mieco_varpart>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_varpart.md)
-  : Plot a variation partitioning
-- [`plot(`*`<mieco_forward_select>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_forward_select.md)
-  : Plot a forward selection
-- [`plot(`*`<mieco_prc>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_prc.md)
-  : Plot principal response curves
-- [`plot(`*`<mieco_bioenv>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_bioenv.md)
-  : Plot a BIO-ENV result
-- [`plot(`*`<mieco_types>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md)
-  : Plot community types
-- [`plot(`*`<mieco_source>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_source.md)
-  : Plot source contributions
-- [`plot(`*`<mieco_rarefaction_curve>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_rarefaction_curve.md)
-  : Plot rarefaction curves
-- [`plot(`*`<mieco_mantel_correlogram>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_mantel_correlogram.md)
-  : Plot a Mantel correlogram
-- [`plot(`*`<mieco_mantel_regression>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_mantel_regression.md)
-  : Plot a multiple regression on distance matrices
-- [`plot(`*`<mieco_log_ratio>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_log_ratio.md)
-  : Plot Log Ratios
-- [`plot(`*`<mieco_variation_array>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_variation_array.md)
-  : Plot a variation array
-- [`plot(`*`<mieco_zero_pattern>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco_zero_pattern.md)
-  : Plot zero patterns
-- [`mieco_display`](https://cmmr.github.io/mieco/reference/mieco_display.md)
-  : Titles of results
-- [`print(`*`<mieco_batch>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  [`print(`*`<mieco_types>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  [`print(`*`<mieco_dbmem>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  [`print(`*`<mieco_hill_standardize>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  [`print(`*`<mieco_ord>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  [`print(`*`<mieco_dist>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  [`print(`*`<mieco_source>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
-  : Print mieco's results
+- [`ord_plots`](https://cmmr.github.io/mieco/reference/ord_plots.md) :
+  Plots of an Ordination
+- [`dist_plots`](https://cmmr.github.io/mieco/reference/dist_plots.md) :
+  Plots of a Distance Matrix
+- [`network_plots`](https://cmmr.github.io/mieco/reference/network_plots.md)
+  : Plots of Association Networks
+- [`network_robustness_plots`](https://cmmr.github.io/mieco/reference/network_robustness_plots.md)
+  : Plots of Network Robustness and Vulnerability
+- [`cohesion_plots`](https://cmmr.github.io/mieco/reference/cohesion_plots.md)
+  : Plots of Cohesion
+- [`envfit_plots`](https://cmmr.github.io/mieco/reference/envfit_plots.md)
+  : Plots of Fitted Variables
+- [`test_plots`](https://cmmr.github.io/mieco/reference/test_plots.md) :
+  Plots of a Permutation Test
+- [`alpha_test_plots`](https://cmmr.github.io/mieco/reference/alpha_test_plots.md)
+  : Plots of Alpha Diversity Tests
+- [`simper_plots`](https://cmmr.github.io/mieco/reference/simper_plots.md)
+  : Plots of SIMPER Results
+- [`dirmult_ttest_plots`](https://cmmr.github.io/mieco/reference/dirmult_ttest_plots.md)
+  : Plots of Dirichlet-multinomial t-tests
+- [`dirmult_lm_plots`](https://cmmr.github.io/mieco/reference/dirmult_lm_plots.md)
+  : Plots of Dirichlet-multinomial Linear Models
+- [`ancom_plots`](https://cmmr.github.io/mieco/reference/ancom_plots.md)
+  : Plots of ANCOM Results
+- [`ancombc_plots`](https://cmmr.github.io/mieco/reference/ancombc_plots.md)
+  : Plots of ANCOM-BC Results
+- [`fastancom_plots`](https://cmmr.github.io/mieco/reference/fastancom_plots.md)
+  : Plots of fastANCOM Results
+- [`da_ttest_plots`](https://cmmr.github.io/mieco/reference/da_ttest_plots.md)
+  [`da_plots`](https://cmmr.github.io/mieco/reference/da_ttest_plots.md)
+  : Plots of Per-feature Test Results
+- [`linda_plots`](https://cmmr.github.io/mieco/reference/linda_plots.md)
+  : Plots of LinDA Results
+- [`deseq2_plots`](https://cmmr.github.io/mieco/reference/deseq2_plots.md)
+  : Plots of DESeq2 Results
+- [`limma_voom_plots`](https://cmmr.github.io/mieco/reference/limma_voom_plots.md)
+  : Plots of limma and limma-voom Results
+- [`edger_plots`](https://cmmr.github.io/mieco/reference/edger_plots.md)
+  : Plots of edgeR Results
+- [`edger_lrt_plots`](https://cmmr.github.io/mieco/reference/edger_lrt_plots.md)
+  : Plots of edgeR Likelihood-Ratio and Exact Test Results
+- [`metagenomeseq_plots`](https://cmmr.github.io/mieco/reference/metagenomeseq_plots.md)
+  : Plots of metagenomeSeq Results
+- [`maaslin2_plots`](https://cmmr.github.io/mieco/reference/maaslin2_plots.md)
+  : Plots of MaAsLin 2 Results
+- [`maaslin3_plots`](https://cmmr.github.io/mieco/reference/maaslin3_plots.md)
+  : Plots of MaAsLin 3 Results
+- [`lefse_plots`](https://cmmr.github.io/mieco/reference/lefse_plots.md)
+  : Plots of LEfSe Results
+- [`indicator_species_plots`](https://cmmr.github.io/mieco/reference/indicator_species_plots.md)
+  : Plots of Indicator Species Analyses
+- [`da_sensitivity_plots`](https://cmmr.github.io/mieco/reference/da_sensitivity_plots.md)
+  : Plots of Differential Abundance Sensitivity Analyses
+- [`varpart_plots`](https://cmmr.github.io/mieco/reference/varpart_plots.md)
+  : Plot of a Variation Partitioning
+- [`forward_select_plots`](https://cmmr.github.io/mieco/reference/forward_select_plots.md)
+  : Plots of Forward Selections
+- [`prc_plots`](https://cmmr.github.io/mieco/reference/prc_plots.md) :
+  Plot of Principal Response Curves
+- [`bioenv_plots`](https://cmmr.github.io/mieco/reference/bioenv_plots.md)
+  : Plots of BIO-ENV Results
+- [`types_plots`](https://cmmr.github.io/mieco/reference/types_plots.md)
+  : Plots of Community Types
+- [`source_plots`](https://cmmr.github.io/mieco/reference/source_plots.md)
+  : Plots of Source Contributions
+- [`rarefaction_curve_plots`](https://cmmr.github.io/mieco/reference/rarefaction_curve_plots.md)
+  : Plots of Rarefaction Curves
+- [`mantel_correlogram_plots`](https://cmmr.github.io/mieco/reference/mantel_correlogram_plots.md)
+  : Plot of a Mantel Correlogram
+- [`mantel_regression_plots`](https://cmmr.github.io/mieco/reference/mantel_regression_plots.md)
+  : Plot of a Multiple Regression on Distance Matrices
+- [`log_ratio_plots`](https://cmmr.github.io/mieco/reference/log_ratio_plots.md)
+  : Plots of Log Ratios
+- [`variation_array_plots`](https://cmmr.github.io/mieco/reference/variation_array_plots.md)
+  : Plots of a Variation Array
+- [`zero_pattern_plots`](https://cmmr.github.io/mieco/reference/zero_pattern_plots.md)
+  : Plots of Zero Patterns
+- [`is_mieco()`](https://cmmr.github.io/mieco/reference/mieco.md) :
+  mieco Results
+- [`plot(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco.md)
+  : Plot a mieco Result
+- [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_histogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_ma()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_effect()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_dispersion()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_voom()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_log_ratio()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_partition()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_detection()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_groups()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_venn()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_upset()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_neutral()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_binomial()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_breadth()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_occurrence()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_signature()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_path()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_cv()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_correlogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_map()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_prc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_shrinkage()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_volatility()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_diablo()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_variables()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_circos()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  : mieco's Plots
+- [`mieco_norm`](https://cmmr.github.io/mieco/reference/mieco_norm.md) :
+  Record of Normalizations
+- [`print(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)
+  : Print mieco's Results
 
 ### Compositional displays
 
 Plots drawn straight from a count table, ordered and coloured to be
 read; not compositional analyses themselves.
 
-- [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
+- [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
   : Composition Barplot
-- [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
+- [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
   : Abundance Heatmap
-- [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md)
+- [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
   : Ternary Plot
-- [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md) :
+- [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md) :
   Draw a Phylogenetic or Taxonomic Tree with Values on Its Nodes
 - [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md)
   : CoDa-Dendrogram
@@ -1460,6 +1459,8 @@ Tools for programmatic access and configuration.
   : Check a Request Against mieco's Function Descriptions
 - [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md)
   : The References mieco Cites
+- [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  : A Methods Paragraph for a Result
 - [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
   [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
   mieco's Functions Fit Together

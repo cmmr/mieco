@@ -249,7 +249,9 @@ compares <code>formula</code> against it.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_deseq2', 'mieco_da', 'mieco_features', 'data.frame')</code> with a
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("deseq2", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; its plots are
+described in <a href="deseq2_plots.html">deseq2_plots</a>) with a
 row per feature and covariate (every design column but the intercept;
 one per feature with <code>contrast</code> or from <code>deseq2_lrt()</code>), in the order of
 <code>counts</code>:</p><ul><li><p><code>feature</code>: the feature's name, or its index as text.</p></li>
@@ -283,7 +285,7 @@ feature (named by feature): <code>dispersion</code> (the final dispersion),
 (kept its gene-wise dispersion), <code>cooks_outlier</code> (p-value set to <code>NA</code>),
 <code>refitted</code> (outliers replaced), <code>converged</code> and <code>mean</code> (the log2 base
 mean). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws volcano, MA, forest, rank and dispersion plots of
-them (<code><a href="plot.mieco_deseq2.html">plot.mieco_deseq2()</a></code>).</p>
+them (<a href="deseq2_plots.html">deseq2_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -428,7 +430,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="size_factors.html">size_factors()</a></code>, <code><a href="linda.html">linda()</a></code>, <code><a href="da_sensitivity.html">da_sensitivity()</a></code>,
-<code><a href="plot.mieco_deseq2.html">plot.mieco_deseq2()</a></code>.</p></div>
+<a href="deseq2_plots.html">deseq2_plots</a>.</p></div>
     </div>
 
     <div class="section level2">

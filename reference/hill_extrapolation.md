@@ -144,8 +144,13 @@ hill_standardize(
 
 ## Value
 
-`hill_extrapolation()`: a list of class `mieco_hill_extrapolation`, of
-four data frames, with attributes `conf_level`, `n_bootstraps` and
+`hill_extrapolation()`: a list, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`hill_extrapolation` that
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws
+([hill_extrapolation_plots](https://cmmr.github.io/mieco/reference/hill_extrapolation_plots.md)),
+of four data frames, with attributes `conf_level`, `n_bootstraps` and
 `incidence` (`TRUE` or `FALSE`):
 
 - `size`: the curves by depth (iNEXT's `size_based`), with columns
@@ -179,9 +184,10 @@ columns `group`, `units` (\\T\\), `incidences` (\\U\\), `s_obs`,
 ten samples (iNEXT's `DataInfo` for incidence data).
 
 `hill_standardize()`: a numeric matrix with one row per sample and one
-column per order (`q0`, `q1`, `q2`), of class `mieco_hill_standardize`
-(it prints a preview; [`unclass()`](https://rdrr.io/r/base/class.html)
-gives the plain matrix), with attributes:
+column per order (`q0`, `q1`, `q2`), a mieco result of kind
+`hill_standardize` (it prints a preview;
+[`unclass()`](https://rdrr.io/r/base/class.html) gives the plain
+matrix), with attributes:
 
 - `lower`, `upper`: matrices of the interval limits (only with
   `n_bootstraps > 1`).
@@ -421,7 +427,7 @@ comparison of assemblages. *Journal of Plant Ecology*, 5, 3–21.
 
 ## See also
 
-[`plot.mieco_hill_extrapolation()`](https://cmmr.github.io/mieco/reference/plot.mieco_hill_extrapolation.md),
+[hill_extrapolation_plots](https://cmmr.github.io/mieco/reference/hill_extrapolation_plots.md),
 [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md),
 [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md),
 [`species_pool()`](https://cmmr.github.io/mieco/reference/species_pool.md),
@@ -461,7 +467,7 @@ comparison of assemblages. *Journal of Plant Ecology*, 5, 3–21.
 #> 6   Gums 2 1.233425 1.233750 0.02395071 1.186808 1.280693
     plot(he, q = 1)
 
-    plot(he, type = 'coverage')
+    plot(he, by = 'coverage')
 
 
     # Every sample at an equal coverage, then at an equal depth.

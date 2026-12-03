@@ -135,6 +135,11 @@ These are what philr's `return.all = TRUE` gives as `p`, `ilr.weights`
 and (through the tree) `sbp`. Its contrast matrix `V` is not kept: it
 has \\D (D - 1)\\ entries.
 
+Its class is `c("mieco", "matrix", "array")` (it prints as a plain
+matrix), and `attr(x, ".mieco")$norm` records `"philr"` after what
+`counts` recorded: see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md).
+
 ## Details
 
 For a sample \\x\\ (with the pseudocount added) and part weights \\p\\,
@@ -273,7 +278,7 @@ learning applications. *Microbiome*, 12, 45.
 [`philr_distance()`](https://cmmr.github.io/mieco/reference/philr_distance.md),
 [`ilr()`](https://cmmr.github.io/mieco/reference/ilr.md),
 [`aitchison()`](https://cmmr.github.io/mieco/reference/aitchison.md),
-[`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md)
+[`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
 (the balances on the tree)
 
 ## Examples

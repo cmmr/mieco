@@ -166,10 +166,14 @@ ancombc2(
 
 ## Value
 
-A data frame of class
-`c('mieco_ancombc', 'mieco_da', 'mieco_features', 'data.frame')`, one
-row per feature and covariate (the covariates of the first feature, then
-those of the second, and so on), with columns:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("ancombc", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[ancombc_plots](https://cmmr.github.io/mieco/reference/ancombc_plots.md)),
+one row per feature and covariate (the covariates of the first feature,
+then those of the second, and so on), with columns:
 
 - `feature`: the feature's name (its index, as text, when `counts` has
   no feature names).
@@ -235,7 +239,7 @@ Attributes:
   (`var_delta`); `n_iters`: the EM iterations run per covariate.
 
 - Per feature (named by feature), for the effect and MA plots
-  ([`plot.mieco_ancombc()`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)):
+  ([ancombc_plots](https://cmmr.github.io/mieco/reference/ancombc_plots.md)):
   `resid_sd`, the residual standard deviation of the fit behind the
   variances, \\\sqrt{\mathrm{RSS} / (n\_{obs} - \mathrm{rank})}\\ over
   the feature's observed samples (ANCOM-BC: the initial fit, about each
@@ -488,8 +492,10 @@ methods for human gut 16S rRNA microbiome data (2026). *bioRxiv*
 
     # A volcano plot of one covariate, here the first: moderate vs mild.
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
     plot(res, 'age')
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
 
     # ANCOM-BC2, with zeros as missing values, and (by default) the

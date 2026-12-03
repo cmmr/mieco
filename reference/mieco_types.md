@@ -3,9 +3,28 @@
 [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md),
 [`valencia()`](https://cmmr.github.io/mieco/reference/valencia.md) and
 [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md) assign each
-sample to one of a few community types, and return a data frame of class
-`c("mieco_<method>", "mieco_types", "data.frame")`, with one row per
-sample, in the input's order, and the sample names as row names.
+sample to one of a few community types, and return a data frame, a mieco
+result of kinds `<method>` and `types` (such as `c("dmm", "types")`; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md) and
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+with one row per sample, in the input's order, and the sample names as
+row names. Its title is the method's name, such as
+"Dirichlet-Multinomial Mixtures".
+
+## Details
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+each type's composition;
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(the criterion that chose the number of types, for
+[`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md)
+and [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md)) and
+[`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(the samples' scores, for
+[`valencia()`](https://cmmr.github.io/mieco/reference/valencia.md)) are
+also available where they apply: see
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md).
 
 ## Columns
 
@@ -75,7 +94,7 @@ samples by type.
 [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md),
 [`valencia()`](https://cmmr.github.io/mieco/reference/valencia.md),
 [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md),
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md)
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)
 
 ## Examples
 

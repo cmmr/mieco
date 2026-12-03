@@ -138,7 +138,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The rotated <code>ord</code>: a numeric matrix of class <code>mieco_ord</code>, with
+    <p>The rotated <code>ord</code>: a numeric matrix, a mieco result of kind <code>ord</code>
+(see <a href="mieco.html">mieco</a>), with
 one row per sample and one column per axis (named for <code>target</code>'s axes),
 as <code>vegan::procrustes()</code>'s <code>Yrot</code>. It is centred, and in <code>target</code>'s
 frame: <code>target</code>'s centred coordinates (scaled to unit sum of squares, if
@@ -194,7 +195,7 @@ with fewer axes with zeros. Give <code>axes</code> to do the same.</p></li>
 matched by name.</p></li>
 <li><p>The result is the rotated ordination itself, with the rest as
 attributes. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it with an arrow from each sample to its
-place in <code>target</code> (see <code><a href="plot.mieco_ord.html">plot.mieco_ord()</a></code>); there is no <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>
+place in <code>target</code> (see <a href="ord_plots.html">ord_plots</a>); there is no <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>
 method.</p></li>
 </ul><p><strong>Same names in other packages</strong></p>
 <p><code>vegan::procrustes()</code> takes its arguments the other way round (see

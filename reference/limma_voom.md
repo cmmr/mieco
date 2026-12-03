@@ -174,9 +174,15 @@ limma(
 
 ## Value
 
-A data frame of class `mieco_limma_voom` or `mieco_limma` with a row per
-feature and tested covariate (each design column but the intercept; or
-one row per feature for a `contrast`):
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("limma_voom", "da", "features")` or
+`c("limma", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[limma_voom_plots](https://cmmr.github.io/mieco/reference/limma_voom_plots.md))
+with a row per feature and tested covariate (each design column but the
+intercept; or one row per feature for a `contrast`):
 
 - `feature`, `covariate`: as the design's column names
   ([`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)),
@@ -414,7 +420,7 @@ in human microbiome studies. *Genome Biology*, 25, 247.
 [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
 [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md),
-[`plot.mieco_limma_voom()`](https://cmmr.github.io/mieco/reference/plot.mieco_limma_voom.md).
+[limma_voom_plots](https://cmmr.github.io/mieco/reference/limma_voom_plots.md).
 
 ## Examples
 
@@ -450,6 +456,7 @@ in human microbiome studies. *Genome Biology*, 25, 247.
 #> #   df_residual, mean, f_test, conf_level, alpha, p_adjust, log_base,
 #> #   n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank(), plot_voom().
 
     plot(res, type = 'voom')
 

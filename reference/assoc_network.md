@@ -106,7 +106,9 @@ assoc_network(
 
 ## Value
 
-A list of class `mieco_network`:
+A list, a mieco result of kind `network` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md) and
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)):
 
 - `edges`: a data frame, one row per edge, with `from` and `to` (the two
   features, `from` first in the input table), `association` (\\r\\),
@@ -132,14 +134,18 @@ A list of class `mieco_network`:
 Attributes: `method` (the method that made `x`, such as `"sparcc"`;
 absent for a matrix), `n_samples` (when `x` has it), `threshold` (the
 cutoff used), `alpha` and `p_adjust` (when used), `sign`, `hubs` and
-`hub_quantile` (which define the `hub` column), `role_cutoffs` (which
-define the `role` column), and `display` (the title; see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
+`hub_quantile` (which define the `hub` column), and `role_cutoffs`
+(which define the `role` column). Its title is "Association Network of"
+the title of `x`.
 
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
 `nodes` table; [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-draws the network, or with `type = 'roles'` the Zi-Pi plot
-([`plot.mieco_network()`](https://cmmr.github.io/mieco/reference/plot.mieco_network.md)).
+draws the network
+([`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)),
+and
+[`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+the Zi-Pi plot of the nodes' roles when the network has them (see
+[network_plots](https://cmmr.github.io/mieco/reference/network_plots.md)).
 [`assoc_network_robustness()`](https://cmmr.github.io/mieco/reference/assoc_network_robustness.md)
 and
 [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md)
@@ -390,7 +396,8 @@ connectivity of complex networks. *Chinese Physics Letters*, 27, 078902.
 #>             modularity   natural_connectivity 
 #>             0.56122449             0.07445973 
     plot(net)
+#> Plotting with plot_network(). Also available for this object: plot_scatter().
 
-    plot(net, type = 'roles')
+    plot(net, type = 'scatter')
 
 ```

@@ -97,9 +97,10 @@ first_differences(
 
 ## Value
 
-A data frame of class `c("mieco_first_differences", "data.frame")`, one
-row per pair of samples, ordered by pair of states and then by subject
-(in the order of their factor levels, or sorted), with columns:
+A data frame, a mieco result of kind `first_differences` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), one row per
+pair of samples, ordered by pair of states and then by subject (in the
+order of their factor levels, or sorted), with columns:
 
 - `sample`:
 
@@ -126,7 +127,10 @@ row per pair of samples, ordered by pair of states and then by subject
 Pairs whose difference is `NA` are left out, as q2 does. With
 `baseline`, attribute `baseline` holds it.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
-differences against the state.
+differences against the state
+([`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+see
+[longitudinal_plots](https://cmmr.github.io/mieco/reference/longitudinal_plots.md)).
 
 ## Details
 
@@ -240,14 +244,14 @@ Other longitudinal:
     first_differences(counts, 'subject', 'day', meta, norm = 'percent')
 #> # A data.frame: 8 × 9
 #> # First Differences
-#>   sample subject state_from state        a       b        c        d        e
-#>   <chr>  <chr>        <dbl> <dbl>    <dbl>   <dbl>    <dbl>    <dbl>    <dbl>
-#> 1 s02    a                0     7  0.122   -0.0235 -0.0593  -0.0406   0.00188
-#> 2 s05    b                0     7  0.107    0.0134 -0.146   -0.0729   0.0982
-#> 3 s08    c                0     7 -0.0057  -0.028  -0.0649   0.117   -0.018
-#> 4 s11    d                0     7 -0.0258  -0.037   0.0605   0.0285  -0.0262
-#> 5 s03    a                7    14 -0.0428  -0.0484  0.0338  -0.0195   0.077
-#> 6 s06    b                7    14  0.00439  0.0367  0.00877  0.00713 -0.057
-#> 7 s09    c                7    14  0.0898   0.024  -0.0288  -0.0993   0.0142
-#> 8 s12    d                7    14  0.00978 -0.0111 -0.0958   0.0381   0.059
+#>   sample subject state_from state       a       b        c        d        e
+#>   <chr>  <chr>        <dbl> <dbl>   <dbl>   <dbl>    <dbl>    <dbl>    <dbl>
+#> 1 s02    a                0     7 -0.0254  0.0686 -0.0344   0.0212  -0.0299
+#> 2 s05    b                0     7 -0.025   0.066  -0.0813   0.0313   0.00907
+#> 3 s08    c                0     7 -0.114   0.0394  0.00635  0.0254   0.0427
+#> 4 s11    d                0     7 -0.12    0.0353  0.00436  0.0305   0.0494
+#> 5 s03    a                7    14  0.0608 -0.0337 -0.0062   0.0312  -0.0521
+#> 6 s06    b                7    14 -0.0204 -0.0887  0.0359  -0.00855  0.0818
+#> 7 s09    c                7    14  0.0833 -0.0679  0.00292 -0.00833 -0.01
+#> 8 s12    d                7    14  0.0315  0.027  -0.0586   0.00901 -0.00901
 ```

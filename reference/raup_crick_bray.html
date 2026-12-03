@@ -123,8 +123,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A distance matrix (class <code>c("mieco_dist", "dist")</code>) with
-<code>method</code> <code>"raup_crick_bray"</code> or <code>"raup_crick_null"</code>, and attributes:</p><ul><li><p><code>raup_crick_bray()</code>: <code>bray</code>, the observed Bray-Curtis
+    <p>A distance matrix (class <code>c("mieco", "dist")</code>, a mieco result of
+kind <code>dist</code>) with <code>method</code> <code>"raup_crick_bray"</code> or <code>"raup_crick_null"</code>,
+and attributes:</p><ul><li><p><code>raup_crick_bray()</code>: <code>bray</code>, the observed Bray-Curtis
 dissimilarities, one per element of the distance matrix, in the same
 order; and <code>n_draws</code>. RC\(_{\textrm{bray}}\) is in -1 .. 1.</p></li>
 <li><p><code>raup_crick_null()</code>: <code>shared</code>, the observed numbers of shared taxa;

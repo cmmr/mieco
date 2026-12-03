@@ -140,8 +140,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c('mieco_procrustes_test', 'mieco_test')</code>,
-with:</p><ul><li><p><code>statistic</code>: The symmetric Procrustes correlation, <code>c(r = ...)</code>:
+    <p>A list, a mieco result of kind <code>c("procrustes_test", "test")</code>
+(see <a href="mieco_kinds.html">mieco_kinds</a>), with:</p><ul><li><p><code>statistic</code>: The symmetric Procrustes correlation, <code>c(r = ...)</code>:
 \(\sqrt{1 - m^2}\). <code>vegan::protest()</code>'s <code>t0</code>.</p></li>
 <li><p><code>p_value</code>: The permutation p-value: the proportion of permutations,
 counting the observed one, with \(r\) at least as large.</p></li>
@@ -151,7 +151,8 @@ counting the observed one, with \(r\) at least as large.</p></li>
 <code>vegan::protest()</code>'s <code>ss</code>.</p></li>
 <li><p><code>n</code>: The number of samples.</p></li>
 <li><p><code>n_axes</code>: The number of axes compared (after any zero-padding).</p></li>
-<li><p><code>procrustes</code>: The fit: <code><a href="procrustes.html">procrustes()</a></code>'s result, with <code>symmetric = TRUE</code>.</p></li>
+<li><p><code>procrustes</code>: The fit: <code><a href="procrustes.html">procrustes()</a></code>'s result (an ordination), with
+<code>symmetric = TRUE</code>, which <code><a href="mieco_plots.html">plot_scatter()</a></code> draws.</p></li>
 <li><p><code>permutation</code>: How samples were permuted: <code>'free'</code>, <code>'within strata'</code>,
 or <code>'supplied matrix'</code>.</p></li>
 </ul><p>Attribute <code>r_perm</code> is a vector of the statistics of the permutations, as
@@ -216,6 +217,7 @@ are the same either way round.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Symmetric Procrustes sum of squares (m^2): 0.4955</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30, axes: 2</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_scatter(). Also available for this object: plot_null().</span>
 <span class="r-plt img"><img src="procrustes_test-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, type <span class="op">=</span> <span class="st">'null'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="procrustes_test-2.png" alt="" width="700" height="433"></span>

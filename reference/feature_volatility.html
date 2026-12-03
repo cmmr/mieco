@@ -226,7 +226,8 @@ accuracy) and <code>keep_forest</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_feature_volatility</code>:</p>
+    <p>A list, a mieco result of kind <code>feature_volatility</code> (see
+<a href="mieco.html">mieco</a>):</p>
 <dl><dt><code>features</code></dt>
 <dd><p>A data frame of the <code>n_features</code> most important
 features, most important first (q2's <code>feature_metadata.tsv</code>):
@@ -283,8 +284,9 @@ predictions, and (with <code>keep_forest</code>, the default) the forest for
 
 
 </dl><p>Attributes <code>conf_level</code> and <code>n_bootstraps</code> describe the intervals, and
-<code>test_size</code> the held-out samples. Its title (see <a href="mieco_display.html">mieco_display</a>) is
-"Feature Volatility".</p>
+<code>test_size</code> the held-out samples. Its title (see <a href="mieco.html">mieco</a>) is "Feature
+Volatility". <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the volatility chart of a feature
+(<code><a href="mieco_plots.html">plot_volatility()</a></code>; see <a href="feature_volatility_plots.html">feature_volatility_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -375,7 +377,7 @@ Costea et al. (2014) for the impact on community clustering.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_feature_volatility.html">plot.mieco_feature_volatility()</a></code>, <code><a href="random_forest.html">random_forest()</a></code>,
+    <div class="dont-index"><p><a href="feature_volatility_plots.html">feature_volatility_plots</a>, <code><a href="random_forest.html">random_forest()</a></code>,
 <code><a href="volatility.html">volatility()</a></code></p>
 <p>Other longitudinal:
 <code><a href="first_differences.html">first_differences()</a></code>,

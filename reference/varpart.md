@@ -127,12 +127,13 @@ varpart(
 
 ## Value
 
-A data frame of class `c('mieco_varpart', 'data.frame')`, with one row
-per fraction of the Venn diagram, named as vegan names them: `[a]` to
-`[d]` for two sets, `[a]` to `[h]` for three, and `[a]` to `[p]` for
-four, the last being the residuals. The first rows are the fractions
-unique to each set (`[a]` for the first set, `[b]` for the second, ...).
-Columns:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`varpart`: a data frame with one row per fraction of the Venn diagram,
+named as vegan names them: `[a]` to `[d]` for two sets, `[a]` to `[h]`
+for three, and `[a]` to `[p]` for four, the last being the residuals.
+The first rows are the fractions unique to each set (`[a]` for the first
+set, `[b]` for the second, ...). Columns:
 
 - `sets`: Which sets the fraction belongs to, such as `"env"` (unique to
   `env`), `"env & space"` (shared by those two only), or `"residuals"`.
@@ -178,6 +179,12 @@ Attributes:
 - `set_labels`: The sets as given, named by their names.
 
 - `n_perm`: For CCA, the number of permutations per adjusted \\R^2\\.
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws its Venn
+diagram with
+[`plot_venn()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[varpart_plots](https://cmmr.github.io/mieco/reference/varpart_plots.md)).
 
 ## Details
 

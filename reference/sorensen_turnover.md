@@ -78,11 +78,10 @@ jaccard_nestedness(
   ordinations and tests put the samples back in their input order before
   analysing them, so give them metadata in its usual order. Other
   packages see the reordered matrix: give them metadata reordered by
-  `order`, or matched by name. The matrix's `display` list keeps `clust`
+  `order`, or matched by name. The matrix's `.mieco` list keeps `clust`
   (`FALSE` as `"none"`; see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)),
-  which
-  [`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)
+  [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   follows: with `NULL` it clusters the samples for the heatmap
   (`"average"`), and with `"none"` it keeps their order. `clust` needs
   every distance, so it cannot be used with `pairs`.
@@ -98,8 +97,9 @@ jaccard_nestedness(
 
 ## Value
 
-A distance matrix: a `dist` object of class `c("mieco_dist", "dist")`,
-as [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
+A distance matrix: a `dist` object of class `c("mieco", "dist")` (a
+mieco result of kind `dist`), as
+[`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 returns.
 
 ## Details

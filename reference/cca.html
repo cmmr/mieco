@@ -207,7 +207,7 @@ per axis, <code>vegan::scores(x, display = "species")</code> (scaling 2).
 Features with no observations get <code>0</code>. <code>plot(x, scaling = 1)</code> (or
 <code>3</code>) draws <code>vegan</code>'s other scalings.</p></li>
 <li><p><code>weights</code>: Each sample's weight, its share of the table's grand
-total (summing to 1), named by sample: <code>vegan::weights(x, display = "sites")</code>. <a href="plot.mieco_ord.html">plot()</a> uses them for the centres and
+total (summing to 1), named by sample: <code>vegan::weights(x, display = "sites")</code>. <a href="ord_plots.html">plot()</a> uses them for the centres and
 covariances of its group <code>ellipses</code> and <code>spiders</code>, as <code>vegan</code>'s
 <code>ordiellipse()</code> and <code>ordispider()</code> do.</p></li>
 </ul></div>
@@ -307,15 +307,15 @@ its transition matrix. <code>NA</code> for <code><a href="mds.html">mds()</a></c
 <li><p><code>prop</code>: The proportion of the total variance (or inertia) that each
 axis explains. Unlike <code>eig</code>, it is comparable between methods, so use
 it to label axes. <code>NA</code> where it isn't defined.</p></li>
-</ul><p>Attributes particular to the method follow them, and last <code>display</code>,
+</ul><p>Attributes particular to the method follow them, and last <code>.mieco</code>,
 with the ordination's title for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see <a href="mieco_display.html">mieco_display</a>). The matrix has class
-<code>"mieco_ord"</code> (as well as <code>"matrix"</code>), so that <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the
+Dissimilarity" (see <a href="mieco.html">mieco</a>). The matrix has class
+<code>"mieco"</code> (as well as <code>"matrix"</code>), so that <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the
 other attributes by name rather than in full, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see <code><a href="plot.mieco_ord.html">plot.mieco_ord()</a></code>).
+loadings, constraints and centroids on top (see <a href="ord_plots.html">ord_plots</a>).
 <code>plot(ord, "Species", iris)</code> colours the samples by a column of
 metadata. Subsetting with <code>[</code>, or <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, gives a plain
 matrix or data frame without the attributes.</p>
@@ -352,6 +352,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">ord</span>    <span class="op">&lt;-</span> <span class="fu">cca</span><span class="op">(</span><span class="va">counts</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_scatter(). Also available for this object: plot_rank().</span>
 <span class="r-plt img"><img src="cca-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'r_squared'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9422429</span>
@@ -365,7 +366,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span>    <span class="co"># vegan's style, with a numeric constraint.</span></span></span>
 <span class="r-in"><span>    <span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu">cca</span><span class="op">(</span><span class="va">counts</span> <span class="op">~</span> <span class="va">Petal.Width</span>, <span class="va">iris</span>, n_axes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">ord</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  'mieco_ord' num [1:150, 1:2] 1.93 1.76 1.89 1.72 1.96 ...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  'mieco' num [1:150, 1:2] 1.93 1.76 1.89 1.72 1.96 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "dimnames")=List of 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ : NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ : chr [1:2] "CCA1" "CA1"</span>
@@ -387,8 +388,18 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:4] "Sepal.Length" "Sepal.Width" "Petal.Length" "Petal.Width"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:2] "CCA1" "CA1"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "weights")= num [1:150] 0.00491 0.00457 0.00452 0.00452 0.00491 ...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "display")=List of 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ title: chr "Canonical Correspondence Analysis"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, ".mieco")=List of 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ fn     : chr "cca"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ kind   : chr "ord"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ title  : chr "Canonical Correspondence Analysis"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ plots  : chr [1:2] "scatter" "rank"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ history:List of 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ :List of 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ fn     : chr "cca"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ args   :List of 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ counts: chr "counts ~ Petal.Width"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ n_axes: num 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ omitted: chr "formula"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Without constraints, a correspondence analysis.</span></span></span>
 <span class="r-in"><span>    <span class="fu">cca</span><span class="op">(</span><span class="va">counts</span><span class="op">)</span></span></span>

@@ -114,9 +114,8 @@ the same for any number. Default: all available cores.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class
-<code>c("mieco_enterotype", "mieco_types", "data.frame")</code>, one row per
-sample (see <a href="mieco_types.html">mieco_types</a>), with columns <code>sample</code>, <code>type</code> (a factor)
+    <p>A data frame, a mieco result of kinds <code>enterotype</code> and <code>types</code>
+(see <a href="mieco_types.html">mieco_types</a>), one row per sample, with columns <code>sample</code>, <code>type</code> (a factor)
 and <code>silhouette</code>. Its attributes:</p><ul><li><p><code>types</code>: a data frame, one row per type, with <code>type</code>, <code>n_samples</code>,
 <code>top_feature</code> (the feature of largest mean proportion), <code>medoid</code> (the
 medoid sample's name, or its position) and <code>silhouette</code> (the mean of
@@ -131,9 +130,10 @@ medoid for the chosen number of types, after BUILD and after SWAP,
 as <code><a href="https://rdrr.io/pkg/cluster/man/pam.html" class="external-link">cluster::pam()</a></code> reports it.</p></li>
 <li><p><code>ch</code>: how the CH index was computed, <code>"medoids"</code> or <code>"centroids"</code>.</p></li>
 <li><p><code>method</code>: <code>"enterotype"</code>.</p></li>
-</ul><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the types' profiles or the selection (see
-<code><a href="plot.mieco_types.html">plot.mieco_types()</a></code>); its title is "Enterotypes of" the distance's
-title.</p>
+</ul><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the types' profiles (<code><a href="mieco_plots.html">plot_bar()</a></code>; not for
+distances without <code>counts</code>); <code><a href="mieco_plots.html">plot_curve()</a></code> draws the CH index
+against the number of types (see <a href="types_plots.html">types_plots</a>). Its title is
+"Enterotypes of" the distance's title.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -221,7 +221,7 @@ equally good, set of medoids.</p></li>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><a href="mieco_types.html">mieco_types</a>, <code><a href="plot.mieco_types.html">plot.mieco_types()</a></code>, <code><a href="jensen.html">jensen()</a></code></p>
+    <div class="dont-index"><p><a href="mieco_types.html">mieco_types</a>, <a href="types_plots.html">types_plots</a>, <code><a href="jensen.html">jensen()</a></code></p>
 <p>Other community types:
 <code><a href="dmm.html">dmm()</a></code>,
 <code><a href="valencia.html">valencia()</a></code></p></div>

@@ -143,9 +143,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by <code>order</code>, or matched by name. The matrix's <code>display</code>
-list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco_display.html">mieco_display</a>),
-which <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code> follows: with <code>NULL</code> it clusters the samples
+reordered by <code>order</code>, or matched by name. The matrix's <code>.mieco</code>
+list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco.html">mieco</a>),
+which <code><a href="mieco_plots.html">plot_heatmap()</a></code> follows: with <code>NULL</code> it clusters the samples
 for the heatmap (<code>"average"</code>), and with <code>"none"</code> it keeps their
 order. <code>clust</code> needs every distance, so it cannot be used with
 <code>pairs</code>. <code><a href="rho_p.html">rho_p()</a></code>'s similarities are clustered as \(1 -
@@ -160,8 +160,7 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A distance matrix: a <code>dist</code> object of class
-<code>c("mieco_dist", "dist")</code>, as <code><a href="beta_div.html">beta_div()</a></code> returns.</p>
+    <p>A distance matrix: a <code>dist</code> object of class <code>c("mieco", "dist")</code> (a mieco result of kind <code>dist</code>), as <code><a href="beta_div.html">beta_div()</a></code> returns.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

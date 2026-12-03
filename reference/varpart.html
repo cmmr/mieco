@@ -165,8 +165,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_varpart', 'data.frame')</code>, with
-one row per fraction of the Venn diagram, named as vegan names them:
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>varpart</code>: a data frame
+with one row per fraction of the Venn diagram, named as vegan names them:
 <code>[a]</code> to <code>[d]</code> for two sets, <code>[a]</code> to <code>[h]</code> for three, and <code>[a]</code> to
 <code>[p]</code> for four, the last being the residuals. The first rows are the
 fractions unique to each set (<code>[a]</code> for the first set, <code>[b]</code> for the
@@ -203,7 +203,9 @@ total chi-square inertia.</p></li>
 <li><p><code>set_labels</code>: The sets as given, named by their names.</p></li>
 <li><p><code>n_perm</code>: For CCA, the number of permutations per adjusted
 \(R^2\).</p></li>
-</ul></div>
+</ul><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws its Venn diagram with <code><a href="mieco_plots.html">plot_venn()</a></code> (see
+<a href="varpart_plots.html">varpart_plots</a>).</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Method</strong></p>

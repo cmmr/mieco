@@ -113,10 +113,18 @@ da_test(
 
 The method's result, unchanged: `da_test(counts, 'ancombc2', ...)` is
 identical to `ancombc2(counts, ...)`, attributes included. Every result
-is a data frame with a row per feature (and covariate, for the model
-methods), of class `mieco_da` after its own class, with a `method`
-attribute, the method's id. The columns `feature` and `reject` are
-always there, and `p_value` and `p_adjusted` for every method but
+is a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+with a row per feature (and covariate, for the model methods), of kind
+`da` after its own kind (such as `c("ancombc", "da", "features")`; see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+with a `method` attribute, the method's id. Its history
+(`attr(x, ".mieco")$history`) records the method's call, not
+`da_test()`'s. The plots of each method's results are described on its
+page, such as
+[da_ttest_plots](https://cmmr.github.io/mieco/reference/da_ttest_plots.md).
+The columns `feature` and `reject` are always there, and `p_value` and
+`p_adjusted` for every method but
 [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md);
 [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md) gives
 the same columns for all.

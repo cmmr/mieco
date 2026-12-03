@@ -187,8 +187,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c("mieco_permanova", "mieco_test")</code>, which
-prints as a summary and the table of terms. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives its
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("permanova", "test")</code>:
+a list, which prints as a summary and the table of terms. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives its
 first four fields as one row, with the same columns as mieco's other
 permutation tests. The first four fields are for the model as a whole,
 whatever <code>by</code> is (the <code>"Model"</code> row of <code>by = 'overall'</code>):</p><ul><li><p><code>statistic</code>: The model's pseudo-\(F\), named <code>F</code>.</p></li>
@@ -219,7 +219,8 @@ Otherwise <code>NULL</code>.</p></li>
 Otherwise <code>NULL</code>.</p></li>
 <li><p><code>permutation</code>: How samples were permuted: <code>'free'</code>, <code>'within strata'</code>,
 or <code>'supplied matrix'</code>.</p></li>
-</ul><p>Attribute <code>f_perm</code> holds the model's \(F\) for each permutation.</p>
+</ul><p>Attribute <code>f_perm</code> holds the model's \(F\) for each permutation,
+which <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws with <code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -10,7 +10,7 @@ ex_counts
 
 ## Format
 
-A matrix of 4 samples (columns) x 6 genera (rows).
+A matrix of 4 samples (rows) x 6 genera (columns).
 
 ## Source
 

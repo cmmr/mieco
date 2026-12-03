@@ -130,7 +130,7 @@ Default: <code>1000</code>, as q2's chart.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_volatility</code>:</p><dl><dt><code>means</code></dt>
+    <p>A list, a mieco result of kind <code>volatility</code> (see <a href="mieco.html">mieco</a>):</p><dl><dt><code>means</code></dt>
 <dd><p>A data frame, one row per group and state (in the
 groups' order, then by state): <code>group</code>, <code>state</code>, <code>mean</code> (of the
 values that are not <code>NA</code>), <code>lower</code> and <code>upper</code> (the bootstrap
@@ -148,7 +148,9 @@ for a single value, as Vega's), <code>lower_3sd</code>, <code>lower_2sd</code>,
 and state; else <code>NULL</code>.</p></dd>
 
 
-</dl><p>Attributes <code>conf_level</code> and <code>n_bootstraps</code> describe the intervals.</p>
+</dl><p>Attributes <code>conf_level</code> and <code>n_bootstraps</code> describe the intervals.
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the control chart (<code><a href="mieco_plots.html">plot_volatility()</a></code>; see
+<a href="longitudinal_plots.html">longitudinal_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

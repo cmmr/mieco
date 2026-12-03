@@ -214,8 +214,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>dist</code> object <strong>over the features</strong> (the packed lower
-triangle, as <code><a href="sparcc.html">sparcc()</a></code> returns), labelled with the feature names, of
-class <code>c("mieco_dist", "dist")</code>. It holds the edge weights of the
+triangle, as <code><a href="sparcc.html">sparcc()</a></code> returns), labelled with the feature names, a
+mieco result of kind <code>dist</code> (see <a href="mieco.html">mieco</a>), titled by the method (such
+as <code>"SPIEC-EASI (neighbourhood selection)"</code>). It holds the edge weights of the
 selected network, and 0 for pairs with no edge: for
 <code>spiec_easi_glasso()</code>, the partial correlations
 \(-\Theta_{ij} / \sqrt{\Theta_{ii} \Theta_{jj}}\) of the estimated
@@ -236,14 +237,12 @@ two regressions selects has half of that one's coefficient). Besides
 selected \(\lambda\), <strong>parallel to the triangle</strong> (same length and
 order: <code>stability[k]</code> belongs to <code>x[k]</code>), from 0 to 1. Kurtz et al.
 use it to rank the edges.</p></li>
-<li><p><code>display</code>: the title for plots and printing, and the <code>clust</code> it was
-made with (see <a href="mieco_display.html">mieco_display</a>).</p></li>
 <li><p><code>order</code>: with <code>clust</code>, each feature's position in the input.</p></li>
 </ul><p>The weights are a <strong>similarity</strong> in a <code>dist</code> container whose zeros mean
 "no edge": <code><a href="assoc_network.html">assoc_network()</a></code> makes a network of the non-zero entries
 by default, and <code><a href="assoc_pairs.html">assoc_pairs()</a></code> lists them. <code>plot(x)</code> draws them as a
-heatmap, and <code>plot(x, type = "stability")</code> the StARS path (see
-<code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code>). They must not be given as <code>dm</code> to an
+heatmap (<code><a href="mieco_plots.html">plot_heatmap()</a></code>), and <code><a href="mieco_plots.html">plot_curve()</a></code> the StARS path (see
+<a href="dist_plots.html">dist_plots</a>). They must not be given as <code>dm</code> to an
 ordination or test.</p>
     </div>
     <div class="section level2">
@@ -393,7 +392,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="assoc_network.html">assoc_network()</a></code>, the network of the selected edges;
 <code><a href="assoc_pairs.html">assoc_pairs()</a></code>; <code><a href="sparcc.html">sparcc()</a></code>, correlations rather than conditional
-dependence; <code><a href="feature_assoc.html">feature_assoc()</a></code>; <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code>.</p></div>
+dependence; <code><a href="feature_assoc.html">feature_assoc()</a></code>; <a href="dist_plots.html">dist_plots</a>.</p></div>
     </div>
 
     <div class="section level2">
@@ -450,11 +449,12 @@ dependence; <code><a href="feature_assoc.html">feature_assoc()</a></code>; <code
 <span class="r-out co"><span class="r-pr">#&gt;</span> Zi-Pi roles: 4 peripheral, 0 connector, 0 module hub, 0 network hub</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The StARS path</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">'stability'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">'curve'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="spiec_easi_mb-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">net</span> <span class="op">&lt;-</span> <span class="fu">spiec_easi_glasso</span><span class="op">(</span><span class="va">counts</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_heatmap(). Also available for this object: plot_curve().</span>
 <span class="r-plt img"><img src="spiec_easi_mb-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -84,9 +84,16 @@ neutral_model(
 
 ## Value
 
-A data frame of class `c("mieco_neutral_model", "data.frame")`, one row
-per feature fitted (with `groups`, per group and feature), ordered by
-mean abundance (within each group), with columns:
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kinds
+`c("neutral_model", "features")` that
+[`plot_neutral()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+and
+[`plot_binomial()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draw (see
+[neutral_model_plots](https://cmmr.github.io/mieco/reference/neutral_model_plots.md)),
+one row per feature fitted (with `groups`, per group and feature),
+ordered by mean abundance (within each group), with columns:
 
 - `group`:
 
@@ -328,7 +335,7 @@ Association*, 22, 209–212.
 
 ## See also
 
-[`plot.mieco_neutral_model()`](https://cmmr.github.io/mieco/reference/plot.mieco_neutral_model.md)
+[neutral_model_plots](https://cmmr.github.io/mieco/reference/neutral_model_plots.md)
 for the fitted curve, and
 [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md).
 
@@ -372,6 +379,7 @@ for the fitted curve, and
     attr(res, 'm')
 #> [1] 0.05206453
     plot(res)
+#> Plotting with plot_neutral(). Also available for this object: plot_binomial().
 
     plot(res, 'binomial')
 
@@ -382,5 +390,6 @@ for the fitted curve, and
 #>          A          B 
 #> 0.05327955 0.05152921 
     plot(res)
+#> Plotting with plot_neutral(). Also available for this object: plot_binomial().
 
 ```

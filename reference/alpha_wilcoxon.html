@@ -306,9 +306,10 @@ correlation) or <code>'pearson'</code>.</p></dd>
     <p>A data frame, with a row per metric (and pair, term or
 coefficient), in the order of <code>x</code>'s columns, then of the pairs (in the
 groups' order: <code>"a"</code> with <code>"b"</code>, <code>"a"</code> with <code>"c"</code>, ..., <code>"b"</code> with
-<code>"c"</code>, ...) or of the terms. Its class is
-<code>c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')</code> (and <code>_ttest</code>, <code>_kruskal</code>,
-<code>_lm</code> or <code>_cor</code>). Every result starts with <code>metric</code> (the column name
+<code>"c"</code>, ...) or of the terms. It is a mieco result (see <a href="mieco.html">mieco</a>) of
+kinds <code>c("alpha_wilcoxon", "alpha_test")</code> (and <code>alpha_ttest</code>,
+<code>alpha_kruskal</code>, <code>alpha_lm</code> or <code>alpha_cor</code>; see <a href="mieco_kinds.html">mieco_kinds</a>), whose
+plots are those of <a href="alpha_test_plots.html">alpha_test_plots</a>. Every result starts with <code>metric</code> (the column name
 of <code>x</code>, or for a vector, its variable name) and has a <code>p_value</code>
 column; pairwise results also <code>p_adjusted</code>. Missing results (a group
 without values, a constant metric) are <code>NaN</code>.</p><ul><li><p><code>alpha_wilcoxon()</code>: <code>group1</code>, <code>group2</code>, <code>n1</code>, <code>n2</code> (each group's
@@ -353,7 +354,7 @@ against <code>mu</code>.</p></li>
 z; <code>NaN</code> for Spearman's), <code>p_value</code>.</p></li>
 </ul><p>Attributes: <code>method</code> (the function's name); <code>values</code> (a list of <code>x</code>,
 the samples' values as tested, a matrix with a column per metric, and
-<code>groups</code>, their groups or variable, for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>); and as they apply,
+<code>groups</code>, their groups or variable, for <a href="alpha_test_plots.html">plot()</a>); and as they apply,
 <code>contrast</code> (the two groups compared, when not pairwise), <code>conf_level</code>,
 <code>var_equal</code>, <code>p_adjust</code> and <code>posthoc</code> (with <code>pairwise = TRUE</code>),
 <code>pairwise</code> (the pairs' table, <code>alpha_kruskal()</code> and <code>alpha_lm()</code>),
@@ -613,7 +614,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <code><a href="alpha_div.html">alpha_div()</a></code>, <code><a href="plot.mieco_alpha_test.html">plot.mieco_alpha_test()</a></code>,
+    <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <code><a href="alpha_div.html">alpha_div()</a></code>, <a href="alpha_test_plots.html">alpha_test_plots</a>,
 <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code> for the same tests of each feature of a count table.</p></div>
     </div>
 
@@ -680,6 +681,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C          8     8       17.7        4.5  3.83  0.000131</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: p_adjusted &lt;dbl&gt;</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, metric <span class="op">=</span> <span class="st">'observed'</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_box(). Also available for this object: plot_forest().</span>
 <span class="r-plt img"><img src="alpha_wilcoxon-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Repeated measures of each subject: a random intercept.</span></span></span>

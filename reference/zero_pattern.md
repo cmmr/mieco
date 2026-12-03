@@ -28,9 +28,10 @@ zero_pattern(counts, margin = 1L)
 ## Value
 
 An integer vector with one value per sample, its pattern's id, named by
-the samples, of class `mieco_zero_pattern`. Pattern 1 is the most
-frequent; patterns as frequent as each other are numbered by their first
-sample. Attributes:
+the samples, a mieco result of kind `zero_pattern` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). Pattern 1 is
+the most frequent; patterns as frequent as each other are numbered by
+their first sample. Attributes:
 
 - `patterns`: a logical matrix, patterns \\\times\\ features, `TRUE`
   where the feature is zero, with the ids as row names;
@@ -43,8 +44,10 @@ sample. Attributes:
 
 [`print()`](https://rdrr.io/r/base/print.html) summarizes it, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
-patterns (see
-[`plot.mieco_zero_pattern()`](https://cmmr.github.io/mieco/reference/plot.mieco_zero_pattern.md)).
+patterns with
+[`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[zero_pattern_plots](https://cmmr.github.io/mieco/reference/zero_pattern_plots.md)).
 
 ## Details
 

@@ -197,8 +197,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')</code>,
-one row per feature, in the order of <code>counts</code>, with columns:</p><ul><li><p><code>feature</code>: the feature's name (its index, as text, when <code>counts</code> has
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("dirmult_ttest", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; its plots
+are described in <a href="dirmult_ttest_plots.html">dirmult_ttest_plots</a>), one row per feature, in the order of <code>counts</code>, with columns:</p><ul><li><p><code>feature</code>: the feature's name (its index, as text, when <code>counts</code> has
 no feature names).</p></li>
 <li><p><code>t</code>: Welch's t statistic, averaged over the draws (scikit-bio's
 <code>T-statistic</code>).</p></li>
@@ -324,7 +325,7 @@ linear models to each draw instead of t-tests: <code><a href="dirmult_lm.html">d
 them, from the same draws. Their results agree with
 this function's in direction and rough size, not exactly.</p>
 <p><strong>Effect sizes.</strong> <code>pooled_sd</code>, <code>mean</code> and <code>effect</code> describe each feature
-for the effect and MA plots (<code><a href="plot.mieco_dirmult_ttest.html">plot.mieco_dirmult_ttest()</a></code>).
+for the effect and MA plots (<a href="dirmult_ttest_plots.html">dirmult_ttest_plots</a>).
 <code>pooled_sd</code> and <code>effect</code> are ALDEx3's <code>aldex.effect()</code> statistics, and
 match them for the same draws. ALDEx2's <code>aldex.effect()</code> reports
 related but different quantities, from random pairs of draws and
@@ -413,6 +414,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   conf_level, p_adjust, seed, log_base, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="dirmult_ttest-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Each feature's difference against its spread within the groups.</span></span></span>
@@ -445,7 +447,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span>    <span class="co"># Which decisions hold over a range of scale uncertainties (ALDEx2's</span></span></span>
 <span class="r-in"><span>    <span class="co"># gamma): see da_sensitivity().</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="da_sensitivity.html">da_sensitivity</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">'dirmult_ttest'</span>, <span class="va">grp</span>, scale_sds <span class="op">=</span> <span class="cn">TRUE</span>, n_draws <span class="op">=</span> <span class="fl">32</span><span class="op">)</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'traces'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'curve'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="dirmult_ttest-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

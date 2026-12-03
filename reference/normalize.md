@@ -132,6 +132,13 @@ memory than a sparse input.
 where you can. `normalize()` warns when the result would have more than
 \\10^8\\ values (800 MB).
 
+The result records `norm` in `attr(x, ".mieco")$norm` (nothing for
+`'none'`), after what `counts` recorded, and mieco refuses to transform
+it again in a way that would distort it: see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md). A
+base `matrix` result has the class `c("mieco", "matrix", "array")`, and
+prints as a plain matrix.
+
 ## Details
 
 **Size factors.** With `'css'`, `'tmm'`, `'rle'`, `'rle_poscounts'` and
@@ -220,7 +227,8 @@ learning applications. *Microbiome*, 12, 45.
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
 [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
-[`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md)
+[`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md),
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)
 
 ## Examples
 
@@ -242,6 +250,10 @@ learning applications. *Microbiome*, 12, 45.
     # The same values as pca()'s own normalization
     a <- pca(ex_counts, norm = 'clr', pseudocount = 1, n_axes = 2)
     b <- pca(clr, n_axes = 2)
-    all.equal(a, b)
+    all.equal(as.matrix(a), as.matrix(b))
 #> [1] "Attributes: < Component “norm”: 1 string mismatch >"
+
+    # The table records what was done to it (see ?mieco_norm).
+    attr(clr, '.mieco')$norm
+#> [1] "clr"
 ```

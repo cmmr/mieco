@@ -146,8 +146,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The corrected table: a dense numeric <code>matrix</code> of class
-<code>mieco_batch</code> in the orientation of <code>counts</code>, with its names. Each
+    <p>The corrected table: a dense numeric <code>matrix</code>, a mieco result
+of kind <code>batch</code> (class <code>c("mieco", "matrix", "array")</code>; see <a href="mieco.html">mieco</a>),
+in the orientation of <code>counts</code>, with its names. Each
 sample keeps its total, zeros stay zero, and a table of whole numbers
 (that is not all \(\le 1\)) gives whole numbers (rounded) back.
 Attributes:</p><dl><dt><code>method</code></dt>
@@ -180,10 +181,11 @@ batch matrices of mean relative abundances, before and after.</p></dd>
 samples, before.</p></dd>
 
 
-</dl><p>The class keeps <a href="print_mieco.html">print()</a> and
-<a href="plot.mieco_batch.html">plot()</a> short; the result is otherwise an
-ordinary matrix, accepted by every function that takes <code>counts</code>, and
-<code>x[i, j]</code> or <code>unclass(x)</code> drop the class and attributes. A sparse
+</dl><p>The class keeps <a href="print_mieco.html">print()</a> short, and gives it its
+plots (<a href="batch_plots.html">batch_plots</a>); the result is otherwise an ordinary matrix,
+accepted by every function that takes <code>counts</code>, and <code>x[i, j]</code> drops
+the class and attributes. Its <code>.mieco</code> attribute records <code>"batch"</code>
+after what <code>counts</code> recorded (see <a href="mieco_norm.html">mieco_norm</a>). A sparse
 input gives a dense result; <code>Matrix::Matrix(x, sparse = TRUE)</code> makes it
 sparse again.</p>
     </div>
@@ -289,7 +291,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="combat.html">combat()</a></code>; <code><a href="plot.mieco_batch.html">plot.mieco_batch()</a></code>; <code><a href="permanova.html">permanova()</a></code> and
+    <div class="dont-index"><p><code><a href="combat.html">combat()</a></code>; <a href="batch_plots.html">batch_plots</a>; <code><a href="permanova.html">permanova()</a></code> and
 <code><a href="pcoa.html">pcoa()</a></code> to check a correction.</p></div>
     </div>
 
@@ -342,6 +344,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 42.71473 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_shrinkage(). Also available for this object: plot_means().</span>
 <span class="r-plt img"><img src="mmuphin-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Keep a covariate's effect: name it in `formula`.</span></span></span>

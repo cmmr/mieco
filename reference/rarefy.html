@@ -134,7 +134,10 @@ reaches it (see "Coverage-Based Rarefaction"). Give <code>depth</code> or
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A rarefied matrix. The output class (<code>matrix</code>, <code>dgCMatrix</code>, etc.)
-matches the input class.</p>
+matches the input class. It records <code>"rarefy"</code> in
+<code>attr(x, ".mieco")$norm</code> (see <a href="mieco_norm.html">mieco_norm</a>); a base <code>matrix</code> has
+the class <code>c("mieco", "matrix", "array")</code>, and prints as a plain
+matrix. With <code>times</code>, a list of such matrices.</p>
     </div>
     <div class="section level2">
     <h2 id="auto-depth-selection">Auto-Depth Selection<a class="anchor" aria-label="anchor" href="#auto-depth-selection"></a></h2>
@@ -212,7 +215,8 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="qmp.html">qmp_rarefy()</a></code>, which rarefies each sample to a depth set by
 its measured microbial load; <code><a href="rarefaction_curve.html">rarefaction_curve()</a></code>, to choose a depth
-or a coverage.</p></div>
+or a coverage; <a href="mieco_norm.html">mieco_norm</a>, for why a normalized table can't be
+rarefied.</p></div>
     </div>
 
     <div class="section level2">
@@ -285,6 +289,14 @@ or a coverage.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:5] "OTU1" "OTU2" "OTU3" "OTU4" ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ x       : num [1:11] 8 6 9 5 2 3 4 2 6 3 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ factors : list()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ .mieco:List of 4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ fn     : chr "rarefy"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ kind   : chr "table"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ norm   : chr "rarefy"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ history:List of 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ :List of 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ fn     : chr "rarefy"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ omitted: chr "counts"</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

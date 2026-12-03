@@ -54,12 +54,13 @@ Attributes:
 
 - `pseudocount`: the pseudocount used (`0` for none).
 
-Its class, `mieco_log_ratio`, gives it a short
-[`print()`](https://rdrr.io/r/base/print.html) (a header naming the
-features, then the values) and a
+It is a mieco result of kind `log_ratio` (class `"mieco"`; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which gives
+it a short [`print()`](https://rdrr.io/r/base/print.html) (a header
+naming the features, then the values) and a
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) by group or
 against a numeric variable
-([`plot.mieco_log_ratio()`](https://cmmr.github.io/mieco/reference/plot.mieco_log_ratio.md)).
+([log_ratio_plots](https://cmmr.github.io/mieco/reference/log_ratio_plots.md)).
 Everything else treats it as a plain numeric vector
 ([`is.numeric()`](https://rdrr.io/r/base/numeric.html) is `TRUE`);
 subsetting (`x[1:5]`), [`sort()`](https://rdrr.io/r/base/sort.html), and
@@ -152,7 +153,7 @@ features that move together.
 [`log_ratio_features()`](https://cmmr.github.io/mieco/reference/log_ratio_features.md)
 to take the numerator and denominator from the two ends of a ranking,
 and
-[`plot.mieco_log_ratio()`](https://cmmr.github.io/mieco/reference/plot.mieco_log_ratio.md)
+[log_ratio_plots](https://cmmr.github.io/mieco/reference/log_ratio_plots.md)
 to plot the result.
 
 ## Examples

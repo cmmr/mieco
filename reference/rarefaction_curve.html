@@ -201,7 +201,8 @@ number between 0 and 1. Only used by <code><a href="bwpd.html">bwpd()</a></code>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c("mieco_rarefaction_curve", "data.frame")</code>,
+    <p>A data frame, a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>rarefaction_curve</code>
+(see <a href="mieco_kinds.html">mieco_kinds</a>) that <code><a href="mieco_plots.html">plot_curve()</a></code> draws (<a href="rarefaction_curve_plots.html">rarefaction_curve_plots</a>),
 with one row per sample, metric and depth, ordered by sample, then
 metric (in the order given), then depth. Columns:</p><ul><li><p><code>sample</code>: the sample's name, or its position (as text) in an unnamed
 table.</p></li>
@@ -280,7 +281,7 @@ the averages agree (up to random error), but single rarefactions differ.</p>
 samples you need: <code>plot(x, depth = 1000)</code> draws a line at that depth,
 labelled with how many samples have at least that many observations
 (from the <code>totals</code> attribute). To compare samples at equal completeness
-instead, see the <code>coverage</code> column (<code>plot(x, type = "completeness")</code>) and
+instead, see the <code>coverage</code> column (<code>plot(x, by = "completeness")</code>) and
 <code>rarefy(counts, coverage = )</code>.</p>
     </div>
     <div class="section level2">
@@ -301,7 +302,7 @@ interpolated sample coverage (<code>SC</code>) is the <code>coverage</code> colu
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_rarefaction_curve.html">plot.mieco_rarefaction_curve()</a></code>, <code><a href="rarefy.html">rarefy()</a></code>,
+    <div class="dont-index"><p><a href="rarefaction_curve_plots.html">rarefaction_curve_plots</a>, <code><a href="rarefy.html">rarefy()</a></code>,
 <code><a href="rarefied_diversity.html">alpha_div_rarefied()</a></code>, <code><a href="alpha_div.html">alpha_div()</a></code></p></div>
     </div>
 
@@ -355,7 +356,7 @@ interpolated sample coverage (<code>SC</code>) is the <code>coverage</code> colu
 <span class="r-plt img"><img src="rarefaction_curve-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Sample completeness: how coverage grows with depth.</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">rc</span>, type <span class="op">=</span> <span class="st">'completeness'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">rc</span>, by <span class="op">=</span> <span class="st">'completeness'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="rarefaction_curve-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

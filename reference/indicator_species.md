@@ -143,9 +143,12 @@ indicator_species(
 
 ## Value
 
-A data frame with one row per feature, in the order of `counts`, of
-class
-`c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')`,
+A data frame with one row per feature, in the order of `counts`, a mieco
+result (see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of
+kind `c("indicator_species", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[indicator_species_plots](https://cmmr.github.io/mieco/reference/indicator_species_plots.md)),
 with columns:
 
 - `feature`: The feature's name (its column number, as text, when
@@ -347,7 +350,7 @@ Science*, 17, 809-818.
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
 [`simper()`](https://cmmr.github.io/mieco/reference/simper.md),
 [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md),
-[`plot.mieco_indicator_species()`](https://cmmr.github.io/mieco/reference/plot.mieco_indicator_species.md)
+[indicator_species_plots](https://cmmr.github.io/mieco/reference/indicator_species_plots.md)
 
 ## Examples
 
@@ -405,4 +408,5 @@ Science*, 17, 809-818.
 #> #   permutation, means, n_samples
 
     plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_heatmap().
 ```

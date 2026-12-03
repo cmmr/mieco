@@ -153,8 +153,14 @@ feature of `counts`. Its columns are:
   `r2_perm`.
 
 Row names are the variables' names, and for factor levels, the
-variable's name pasted to the level's, as in `vegan::envfit()`. The data
-frame has class `"mieco_envfit"`, only to mark what made it.
+variable's name pasted to the level's, as in `vegan::envfit()`. It is a
+mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`envfit`, titled for `ord`, which
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws with
+[`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[envfit_plots](https://cmmr.github.io/mieco/reference/envfit_plots.md)).
 
 Attributes: `r2_perm`, a matrix of the \\r^2\\ of each permutation
 (rows) for each variable (columns); and `n_perm`, the number of

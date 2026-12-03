@@ -137,10 +137,10 @@ decontam_not(
 
 ## Value
 
-A data frame with one row per feature, of class
-`c("mieco_decontam", "data.frame")` (`decontam()`) or
-`c("mieco_decontam_not", "data.frame")` (`decontam_not()`), with
-columns:
+A data frame with one row per feature, a mieco result of kind `decontam`
+(`decontam()`) or `decontam_not` (`decontam_not()`), of class
+`c("mieco", "data.frame")` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), with columns:
 
 - `feature`:
 
@@ -282,11 +282,16 @@ agree with it to rounding, except:
 - One `threshold` for `'either'` or `'both'` is used for both tests
   without a message.
 
-- decontam's `plot_frequency()` is
-  [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md),
-  drawn with base graphics, and the score histogram and the prevalence
-  plot are [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-  methods.
+- decontam's
+  [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
+  has the same name here,
+  [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md),
+  and is drawn with base graphics; the score histogram and the
+  prevalence plot are the result's plots,
+  [`plot_histogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  ([decontam_plots](https://cmmr.github.io/mieco/reference/decontam_plots.md)).
 
 ## Input Types
 
@@ -332,9 +337,9 @@ Microbiology*, 27, 105–117.
 
 ## See also
 
-[`plot.mieco_decontam()`](https://cmmr.github.io/mieco/reference/plot.mieco_decontam.md)
+[decontam_plots](https://cmmr.github.io/mieco/reference/decontam_plots.md)
 for the score histogram and the prevalence plot, and
-[`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md)
+[`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
 for a feature's frequency against `conc`.
 
 ## Examples
@@ -398,9 +403,10 @@ for a feature's frequency against `conc`.
 
     # Plots
     plot(res)
+#> Plotting with plot_histogram(). Also available for this object: plot_scatter().
 
-    plot(res, 'prevalence')
+    plot(res, 'scatter')
 
-    frequency_plot(counts, c('F1', 'F5'), conc, neg)
+    plot_frequency(counts, c('F1', 'F5'), conc, neg)
 
 ```

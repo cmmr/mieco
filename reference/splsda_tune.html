@@ -83,13 +83,7 @@ for each component and the number of components (as
 <span>  tol <span class="op">=</span> <span class="fl">1e-06</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'mieco_splsda_tune'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'mieco_splsda_tune'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -180,8 +174,8 @@ length of <code>n_features</code> when it is a list.</p></dd>
 
 <dt id="arg-prediction">prediction<a class="anchor" aria-label="anchor" href="#arg-prediction"></a></dt>
 <dd><p>How to assign each held-out sample to a group:
-<code>"max"</code>, <code>"centroids"</code> or <code>"mahalanobis"</code> (see
-<code><a href="predict.mieco_splsda.html">predict.mieco_splsda()</a></code>). Default: <code>"max"</code>.</p></dd>
+<code>"max"</code>, <code>"centroids"</code> or <code>"mahalanobis"</code> (see <code><a href="splsda.html">splsda()</a></code>'s
+<strong>Predictions</strong>). Default: <code>"max"</code>.</p></dd>
 
 
 <dt id="arg-measure">measure<a class="anchor" aria-label="anchor" href="#arg-measure"></a></dt>
@@ -237,19 +231,10 @@ Default: <code>1e-6</code>.</p></dd>
 default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any <code>cpus</code>.</p></dd>
 
-
-<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>An <code>mieco_splsda_tune</code> result.</p></dd>
-
-
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>For <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, arguments for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code> (such
-as <code>main</code>, <code>xlab</code>, <code>log</code>); not used by <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_splsda_tune</code>:</p>
+    <p>A list, a mieco result of kind <code>splsda_tune</code> (see <a href="mieco.html">mieco</a>):</p>
 <dl><dt><code>error</code></dt>
 <dd><p>A data frame with one row per component and number of
 features tried: <code>component</code>, <code>n_features</code>, <code>error</code> (the mean over
@@ -289,7 +274,7 @@ with the numbers already chosen for components \(1, \ldots, h - 1\):
 for each repeat and fold, <code><a href="splsda.html">splsda()</a></code> with \(h\) components is fitted to
 the other folds (normalized, centred and scaled on their own), the
 held-out samples are assigned to groups with
-<a href="predict.mieco_splsda.html">predict()</a> (<code>prediction</code>), and the error
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> (<code>prediction</code>; see <code><a href="splsda.html">splsda()</a></code>), and the error
 (<code>measure</code>) of the repeat is measured over all samples' predictions. The
 number of features with the smallest mean error over repeats is chosen.
 This is <code>mixOmics::tune.splsda()</code>'s procedure: given the same folds, the
@@ -309,12 +294,22 @@ Each fit's products are threaded; results are identical for any number
 of <code>cpus</code>, and for a given <code>seed</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a></h2>
+
+
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> of the result draws <code><a href="mieco_plots.html">plot_curve()</a></code>: the mean cross-validated
+error against the number of features, one line per component, with
+bars of one standard deviation over repeats, and the chosen number of
+features marked. Arguments after <code>x</code> (<code>...</code>) go to
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>, <code>xlab</code> or <code>log</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Rohart, F., Gautier, B., Singh, A., &amp; Lê Cao, K.-A. (2017). mixOmics: an R package for 'omics feature selection and multiple data integration. <em>PLoS Computational Biology</em>, 13(11), e1005752. <a href="https://doi.org/10.1371/journal.pcbi.1005752" class="external-link">doi:10.1371/journal.pcbi.1005752</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="splsda.html">splsda()</a></code>, <code><a href="predict.mieco_splsda.html">predict.mieco_splsda()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="splsda.html">splsda()</a></code>, <code><a href="predict.mieco.html">predict.mieco()</a></code>, <a href="mieco_plots.html">mieco_plots</a></p></div>
     </div>
 
     <div class="section level2">

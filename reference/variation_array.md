@@ -66,10 +66,11 @@ variation_array(
 
 ## Value
 
-A \\D \times D\\ numeric matrix of class
-`c("mieco_variation_array", "matrix", "array")`, with the features as
-its row and column names (their positions when `counts` has no feature
-names). Element `[i, j]` is
+A \\D \times D\\ numeric matrix, a mieco result of kind
+`variation_array` (class `c("mieco", "matrix", "array")`; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), with the
+features as its row and column names (their positions when `counts` has
+no feature names). Element `[i, j]` is
 
 - above the diagonal (\\i \< j\\): \\\tau\_{ij}\\, the variance of
   \\\log(x_i / x_j)\\, which is
@@ -94,16 +95,17 @@ Attributes:
 
 - `order` (with `clust`): each feature's position in the input;
 
-- `method`: `"variation_array"`;
+- `method`: `"variation_array"`.
 
-- `display`: its title, `"Variation Array"`, and `clust` (see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-
+Its `.mieco` attribute holds its title, `"Variation Array"`, and `clust`
+(see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)).
 [`print()`](https://rdrr.io/r/base/print.html) shows the first 10
 features and the total variance;
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the array
+with
+[`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 (see
-[`plot.mieco_variation_array()`](https://cmmr.github.io/mieco/reference/plot.mieco_variation_array.md)).
+[variation_array_plots](https://cmmr.github.io/mieco/reference/variation_array_plots.md)).
 Arithmetic, and subsetting with `[`, give a plain matrix.
 
 ## Details

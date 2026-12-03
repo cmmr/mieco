@@ -84,7 +84,8 @@ procrustes(
 
 ## Value
 
-The rotated `ord`: a numeric matrix of class `mieco_ord`, with one row
+The rotated `ord`: a numeric matrix, a mieco result of kind `ord` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), with one row
 per sample and one column per axis (named for `target`'s axes), as
 `vegan::procrustes()`'s `Yrot`. It is centred, and in `target`'s frame:
 `target`'s centred coordinates (scaled to unit sum of squares, if
@@ -162,7 +163,7 @@ number from each ordination, as the default `axes` does.
 - The result is the rotated ordination itself, with the rest as
   attributes. [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
   draws it with an arrow from each sample to its place in `target` (see
-  [`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md));
+  [ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md));
   there is no [`fitted()`](https://rdrr.io/r/stats/fitted.values.html)
   method.
 

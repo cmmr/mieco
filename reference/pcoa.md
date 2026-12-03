@@ -243,20 +243,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -324,7 +324,7 @@ Applications*, 22(2), 602-616.
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, correction, constant
     str(ord)
-#>  'mieco_ord' num [1:150, 1:3] 0.169 0.171 0.187 0.18 0.176 ...
+#>  'mieco' num [1:150, 1:3] 0.169 0.171 0.187 0.18 0.176 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:3] "PCoA1" "PCoA2" "PCoA3"
@@ -334,6 +334,15 @@ Applications*, 22(2), 602-616.
 #>  - attr(*, "trace")= num 2.64
 #>  - attr(*, "correction")= chr "none"
 #>  - attr(*, "constant")= num 0
-#>  - attr(*, "display")=List of 1
-#>   ..$ title: chr "Principal Coordinates Analysis of Bray-Curtis Dissimilarity"
+#>  - attr(*, ".mieco")=List of 5
+#>   ..$ fn     : chr "pcoa"
+#>   ..$ kind   : chr "ord"
+#>   ..$ title  : chr "Principal Coordinates Analysis of Bray-Curtis Dissimilarity"
+#>   ..$ plots  : chr "scatter"
+#>   ..$ history:List of 2
+#>   .. ..$ :List of 2
+#>   .. .. ..$ fn     : chr "bray"
+#>   .. .. ..$ omitted: chr "counts"
+#>   .. ..$ :List of 1
+#>   .. .. ..$ fn: chr "pcoa"
 ```

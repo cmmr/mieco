@@ -120,10 +120,14 @@ composition_power(
 
 ## Value
 
-A data frame of class `c("mieco_power", "data.frame")`, with one row per
-study size: `size` (or one `n_<group>` column per group, for unequal
-sizes), `n_total`, `power` (the share of studies whose statistic exceeds
-the critical value), and Wilson's interval `lower`, `upper`.
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`power` (its plot:
+[power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)),
+with one row per study size: `size` (or one `n_<group>` column per
+group, for unequal sizes), `n_total`, `power` (the share of studies
+whose statistic exceeds the critical value), and Wilson's interval
+`lower`, `upper`.
 
 Attributes: `method` (`"composition_power"`); `alpha`, `n_draws`, `df`
 (the degrees of freedom used) and `conf_level`; the parameters
@@ -203,7 +207,7 @@ Review of Genetics*, 36, 721-750.
 
 [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md),
 [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md),
-[`plot.mieco_power()`](https://cmmr.github.io/mieco/reference/plot.mieco_power.md)
+[power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)
 
 ## Examples
 

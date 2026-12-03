@@ -44,8 +44,9 @@ assoc_network_diff(x, y, alpha = 0.05, p_adjust = "BH", n_samples = NULL)
 
 ## Value
 
-A data frame of class `c("mieco_network_diff", "data.frame")`, one row
-per pair of features, with columns:
+A data frame, a mieco result of kind `network_diff` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), one row per
+pair of features, with columns:
 
 - `feature1`, `feature2`: the pair, `feature1` first in `x`'s input
   table.
@@ -60,11 +61,15 @@ per pair of features, with columns:
 - `reject`: whether `p_adjusted` is at most `alpha`.
 
 Attributes: `method` (the method that made `x` and `y`, when they are
-results), `alpha`, `p_adjust`, and `display` (the title; see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
+results), `alpha` and `p_adjust`. Its title is "Differential
+Associations of" the title of `x`; its history (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) continues that
+of `x`, with that of `y` under the step's `inputs`.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the pairs
 with `reject` as a network
-([`plot.mieco_network_diff()`](https://cmmr.github.io/mieco/reference/plot.mieco_network.md)).
+([`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+see
+[network_plots](https://cmmr.github.io/mieco/reference/network_plots.md)).
 
 ## Details
 

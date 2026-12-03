@@ -220,9 +220,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by <code>order</code>, or matched by name. The matrix's <code>display</code>
-list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco_display.html">mieco_display</a>),
-which <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code> follows: with <code>NULL</code> it clusters the samples
+reordered by <code>order</code>, or matched by name. The matrix's <code>.mieco</code>
+list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco.html">mieco</a>),
+which <code><a href="mieco_plots.html">plot_heatmap()</a></code> follows: with <code>NULL</code> it clusters the samples
 for the heatmap (<code>"average"</code>), and with <code>"none"</code> it keeps their
 order. <code>clust</code> needs every distance, so it cannot be used with
 <code>pairs</code>. <code><a href="rho_p.html">rho_p()</a></code>'s similarities are clustered as \(1 -
@@ -272,9 +272,11 @@ number between 0 and 1. Only used by <code><a href="bwpd.html">bwpd()</a></code>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>beta_div_rarefied()</code>: a distance matrix of class <code>c("mieco_dist", "dist")</code> over the kept samples, as <code><a href="beta_div.html">beta_div()</a></code> returns, with attribute
-<code>method</code> (the metric's ID). Its title (in its <code>display</code> attribute; see
-<a href="mieco_display.html">mieco_display</a>) names the metric and the rarefactions, such as
+    <p><code>beta_div_rarefied()</code>: a distance matrix (a mieco result of kind
+<code>dist</code>, of class <code>c("mieco", "dist")</code>) over the kept samples, as
+<code><a href="beta_div.html">beta_div()</a></code> returns, with attribute <code>method</code> (the metric's ID). Its
+title (in its <code>.mieco</code> attribute; see <a href="mieco.html">mieco</a>) names the metric and the
+rarefactions, such as
 <code>"Bray-Curtis Dissimilarity (rarefied 100×)"</code>, so ordinations and tests
 of it are titled after it. Further attributes:</p><ul><li><p><code>depth</code>: the depth every sample was rarefied to.</p></li>
 <li><p><code>dropped</code>: the names (or, without names, the positions) of the samples
@@ -284,8 +286,9 @@ over the same samples, in the same order.</p></li>
 <li><p><code>medoid</code> (with <code>average = "medoid"</code>): the iteration \(t\) whose
 distance matrix was returned.</p></li>
 <li><p><code>order</code> (with <code>clust</code>): see <code><a href="beta_div.html">beta_div()</a></code>.</p></li>
-</ul><p><code>alpha_div_rarefied()</code>: a named numeric vector over the kept samples, of
-class <code>mieco_alpha</code>, as <code><a href="alpha_div.html">alpha_div()</a></code> returns (see <a href="mieco_alpha.html">mieco_alpha</a>). Its
+</ul><p><code>alpha_div_rarefied()</code>: a named numeric vector over the kept samples, a
+mieco result of kind <code>alpha</code>, as <code><a href="alpha_div.html">alpha_div()</a></code> returns (see
+<a href="mieco_alpha.html">mieco_alpha</a>). Its
 title names the metric and the rarefactions, such as <code>"Shannon Diversity Index (rarefied 100×)"</code>, so tests of it are titled after it. Further
 attributes: <code>depth</code>, <code>dropped</code>, and with <code>sd = TRUE</code>, <code>sd</code> (a named
 numeric vector).</p>

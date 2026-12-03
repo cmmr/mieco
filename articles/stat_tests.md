@@ -130,6 +130,7 @@ res
 #> Groups      2 0.00057 0.0002852 0.568    999  0.573
 #> Residuals 147 0.07386 0.0005024
 plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_null().
 ```
 
 ![](stat_tests_files/figure-html/unnamed-chunk-6-1.png)
@@ -189,6 +190,7 @@ instead, as for the other tests.
 ``` r
 
 plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_null().
 ```
 
 ![](stat_tests_files/figure-html/unnamed-chunk-8-1.png)
@@ -400,6 +402,7 @@ res
 #>  sepals  1.318 3.934e-07
 #>  petals 13.980 1.311e-26
 plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_null().
 ```
 
 ![](stat_tests_files/figure-html/unnamed-chunk-16-1.png)

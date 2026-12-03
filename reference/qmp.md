@@ -72,6 +72,12 @@ rarefied to), named by sample. They are attached to every class, sparse
 ones too, but subsetting or converting a Matrix or slam object drops
 them, so read them first.
 
+The result records `"qmp"` in `attr(x, ".mieco")$norm` (`qmp_rarefy()`:
+`"rarefy"`, then `"qmp"`), after what `counts` recorded: see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md). A
+base `matrix` result has the class `c("mieco", "matrix", "array")`, and
+prints as a plain matrix.
+
 ## Details
 
 - `qmp_scale()`: "relative abundance \\\times\\ load" (Jian et al. 2020;

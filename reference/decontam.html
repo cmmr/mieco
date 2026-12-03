@@ -186,10 +186,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with one row per feature, of class
-<code>c("mieco_decontam", "data.frame")</code> (<code>decontam()</code>) or
-<code>c("mieco_decontam_not", "data.frame")</code> (<code>decontam_not()</code>), with
-columns:</p><dl><dt><code>feature</code></dt>
+    <p>A data frame with one row per feature, a mieco result of kind
+<code>decontam</code> (<code>decontam()</code>) or <code>decontam_not</code> (<code>decontam_not()</code>), of
+class <code>c("mieco", "data.frame")</code> (see <a href="mieco.html">mieco</a>), with columns:</p><dl><dt><code>feature</code></dt>
 <dd><p>The feature's name (its index if it has none).</p></dd>
 
 <dt><code>freq</code></dt>
@@ -317,9 +316,10 @@ batch is an error. A batch with fewer than two true samples gives
 <code>NA</code> frequency scores, where decontam stops.</p></li>
 <li><p>One <code>threshold</code> for <code>'either'</code> or <code>'both'</code> is used for both tests
 without a message.</p></li>
-<li><p>decontam's <code>plot_frequency()</code> is <code><a href="frequency_plot.html">frequency_plot()</a></code>, drawn
-with base graphics, and the score histogram and the prevalence plot
-are <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods.</p></li>
+<li><p>decontam's <code><a href="plot_frequency.html">plot_frequency()</a></code> has the same name here, <code><a href="plot_frequency.html">plot_frequency()</a></code>,
+and is drawn with base graphics; the score histogram and the
+prevalence plot are the result's plots, <code><a href="mieco_plots.html">plot_histogram()</a></code> and
+<code><a href="mieco_plots.html">plot_scatter()</a></code> (<a href="decontam_plots.html">decontam_plots</a>).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="input-types">Input Types<a class="anchor" aria-label="anchor" href="#input-types"></a></h2>
@@ -344,9 +344,8 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_decontam.html">plot.mieco_decontam()</a></code> for the score histogram and the
-prevalence plot, and <code><a href="frequency_plot.html">frequency_plot()</a></code> for a feature's
-frequency against <code>conc</code>.</p></div>
+    <div class="dont-index"><p><a href="decontam_plots.html">decontam_plots</a> for the score histogram and the prevalence
+plot, and <code><a href="plot_frequency.html">plot_frequency()</a></code> for a feature's frequency against <code>conc</code>.</p></div>
     </div>
 
     <div class="section level2">
@@ -409,10 +408,11 @@ frequency against <code>conc</code>.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Plots</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_histogram(). Also available for this object: plot_scatter().</span>
 <span class="r-plt img"><img src="decontam-1.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'prevalence'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'scatter'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="decontam-2.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu"><a href="frequency_plot.html">frequency_plot</a></span><span class="op">(</span><span class="va">counts</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F1'</span>, <span class="st">'F5'</span><span class="op">)</span>, <span class="va">conc</span>, <span class="va">neg</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="plot_frequency.html">plot_frequency</a></span><span class="op">(</span><span class="va">counts</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F1'</span>, <span class="st">'F5'</span><span class="op">)</span>, <span class="va">conc</span>, <span class="va">neg</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="decontam-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

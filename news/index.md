@@ -11,6 +11,75 @@
   [`library(ecodive)`](https://cmmr.github.io/ecodive/), apart from the
   argument changes noted here.
 
+- Results have one class and one attribute:
+
+  - Every result has the class `mieco`, ahead of `matrix`, `dist` or
+    `data.frame`. The `mieco_*` classes are gone, apart from those of
+    conditions (`mieco_error`, …). `is_mieco(x)` tests for a result, and
+    `is_mieco(x, 'test')` for a kind of result
+    ([`?mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)).
+  - What mieco itself needs is in one attribute, `.mieco`, a list
+    ([`?mieco`](https://cmmr.github.io/mieco/reference/mieco.md)): `fn`,
+    the function that made the result; `kind`; `title` (in place of the
+    `display` attribute); `plots`; `norm`; and `history`.
+    [`print()`](https://rdrr.io/r/base/print.html) never shows it.
+  - `plots` names the `plot_*()` functions that draw the result. There
+    is one function per kind of figure, and each draws every result that
+    has such a figure, with that result’s own titles, labels and
+    overlays:
+    [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    (ordinations and every other plot of points on two axes),
+    [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_ma()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and the rest
+    ([`?mieco_plots`](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
+    `plot(x)` calls the first, and says which others there are;
+    `plot(x, type = 'ma')` calls `plot_ma(x)`.
+    [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    also draw plain data of the right shape.
+  - `type` values follow the functions’ names. Among the changes: an
+    ordination’s `'samples'` is `'scatter'`; edgeR’s `'ql_disp'` and
+    `'bcv'` are `'dispersion'`; ANCOM’s and fastANCOM’s `'w'` is
+    `'dotchart'`; a random forest’s `'importance'`, `'confusion'`,
+    `'predictions'` and `'tuning'` are `'bar'`, `'heatmap'`, `'scatter'`
+    and `'curve'`; LEfSe’s tree is `type = 'tree'` with `layout =`; the
+    x axis of rarefaction and extrapolation curves is `by =`. Each
+    result’s `<name>_plots` help page lists its plots.
+  - The functions that draw a table of counts or a tree are named the
+    same way: `abundance_plot()`, `composition_plot()`,
+    `frequency_plot()`, `ternary_plot()` and `tree_plot()` are now
+    [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+    [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+    [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md),
+    [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
+    and
+    [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md).
+  - `history` lists the mieco functions that built a result, in order,
+    with the arguments given a value other than the default (never the
+    tables, trees or metadata).
+    [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+    writes a methods paragraph from it: a sentence per step, with each
+    method’s name, call and references, then the references in full.
+  - `norm` records the normalizations and transformations mieco applied
+    to the counts behind a result.
+    [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+    [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+    [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
+    the log-ratio transforms and batch correction now return tables that
+    carry it, and a second transformation that would distort the data is
+    refused with a `mieco_norm_error`
+    ([`?mieco_norm`](https://cmmr.github.io/mieco/reference/mieco_norm.md)).
+
 - Arguments follow one scheme across the package:
 
   - Functions that fit a model take `formula` second and `data` third:
@@ -133,9 +202,9 @@
     [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
     (a distance correlation, not a distance); `composition_barplot()`
     and `abundance_heatmap()` are
-    [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
+    [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
     and
-    [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md),
+    [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
     as the other functions that only draw end in `_plot`.
     [`simper()`](https://cmmr.github.io/mieco/reference/simper.md)’s
     `taxon` column is `feature`.
@@ -300,9 +369,9 @@
   [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)).
   The values print, and compute, as the plain named vector they were;
   arithmetic, subsets and data frames of them are plain.
-  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
   and
-  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
   are titled for what they draw: “Composition of 49 Samples by site”,
   “Top 20 Features in 49 Samples by site”.
 
@@ -405,6 +474,13 @@
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
   give how every `vegdist()` method maps to mieco’s metrics.
 
+- New `count_rollup(counts, feature_groups)` sums a count table’s
+  features into groups, such as genera into phyla (rbiom’s
+  `taxa_rollup()`, phyloseq’s `tax_glom()`). Groups may be character,
+  numeric, factor or logical, matched to the features by name or
+  position; `NA` becomes `"Unassigned"`. Every table class is summed in
+  C, in the input’s class and orientation.
+
 - New library-size normalizations as `norm` choices, for
   [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md)
   and every function with a `norm` argument: `'css'` (cumulative-sum
@@ -451,7 +527,7 @@
   [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) have a
   title, which [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
   uses unless given `main`
-  ([`?mieco_display`](https://cmmr.github.io/mieco/reference/mieco_display.md)):
+  ([`?mieco_display`](https://cmmr.github.io/mieco/reference/mieco.md)):
   the method’s name, then the title of the result it was computed from,
   such as “Principal Coordinates Analysis of Bray-Curtis Dissimilarity”.
   It is kept in one attribute, `display`, a list for mieco’s own
@@ -2278,7 +2354,7 @@
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
   score histogram (for choosing `threshold`) or each feature’s
   prevalence in the controls against the samples, and
-  [`frequency_plot()`](https://cmmr.github.io/mieco/reference/frequency_plot.md)
+  [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
   a feature’s frequency against `conc` with both fitted models.
 
 - New
@@ -2322,7 +2398,7 @@
   kernel that
   [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md)
   and
-  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
   will share.
 
 - New
@@ -2337,13 +2413,12 @@
   the features and of their abundance (MicEco’s `weight`).
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a Venn
   diagram (2 to 5 groups; the circles and ellipses of
-  [`plot.mieco_varpart()`](https://cmmr.github.io/mieco/reference/plot.mieco_varpart.md),
-  plus a new layout of five ellipses) or an UpSet plot (any number of
-  groups; UpSetR’s layout and defaults), optionally weighted by
-  abundance. Its regions and weights match MicEco’s `ps_venn()`, and its
-  counts match UpSetR, ComplexHeatmap, UpSetPlot, VennDiagram and
-  ggVennDiagram on the same membership lists. One threaded pass over a
-  sparse table, shared with
+  `plot.mieco_varpart()`, plus a new layout of five ellipses) or an
+  UpSet plot (any number of groups; UpSetR’s layout and defaults),
+  optionally weighted by abundance. Its regions and weights match
+  MicEco’s `ps_venn()`, and its counts match UpSetR, ComplexHeatmap,
+  UpSetPlot, VennDiagram and ggVennDiagram on the same membership lists.
+  One threaded pass over a sparse table, shared with
   [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md).
 
 - New [`mpd()`](https://cmmr.github.io/mieco/reference/mpd.md),
@@ -2435,7 +2510,7 @@
   isn’t at the midpoint.
 
 - New
-  [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md)
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
   draws a rooted tree as a phylogram, cladogram, slanted tree,
   dendrogram, circular or radial tree, or unrooted (equal-angle)
   (`type`), with values on its tips and internal nodes: numeric values
@@ -2483,11 +2558,11 @@
   LEfSe 1.1.2’s (the rescaled table bit for bit, the scores to about
   1e-15 given LEfSe’s draws). `plot(x, type = "circular")` then draws
   LEfSe’s cladogram with
-  [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md):
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md):
   one ring per rank, the reported clades in the colour of their class
   and shaded as labelled wedges, as LEfSe’s `lefse_plot_cladogram.py`
-  draws it; `type` takes any of
-  [`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md)’s
+  draws it; `layout` takes any of
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)’s
   layouts. The bar chart labels clades by their own names.
 
 - Stegen et al.’s community-assembly framework (2012, 2013, 2015):
@@ -3088,7 +3163,7 @@
     error.
 
 - New
-  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
   draws stacked bars of relative abundance, one per sample and never
   averaged, ordered so they can be read: samples by their Aitchison PCoA
   axis 1 (or a clustering, `clust` as in
@@ -3103,7 +3178,7 @@
   sparse tables stay sparse.
 
 - New
-  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
   draws the most abundant features (rows) across samples (columns), the
   second most common microbiome figure: percentages on a log10 scale by
   default, with zeros left blank (or `col_scale = "sqrt"` or
@@ -3124,7 +3199,7 @@
   dendrogram reordering.
 
 - New
-  [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md)
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
   draws three-part compositions in a ternary diagram, and returns the
   drawn coordinates invisibly. In samples mode (`parts`), each sample is
   a point at three features, or three sums of features (“phyla”; one
@@ -3206,7 +3281,7 @@
   [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) results gain
   the sites’ `weights`, which, as in `vegan`, weight the groups’ centres
   and covariances.
-  [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md)
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
   takes the same kinds, `hulls`, `spiders` and `fill`, in ilr
   coordinates.
 

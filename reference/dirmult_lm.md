@@ -158,10 +158,14 @@ dirmult_lm(
 
 ## Value
 
-A data frame of class
-`c('mieco_dirmult_lm', 'mieco_da', 'mieco_features', 'data.frame')` with
-a row per feature and design column (the intercept included), in the
-order of `counts`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("dirmult_lm", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[dirmult_lm_plots](https://cmmr.github.io/mieco/reference/dirmult_lm_plots.md))
+with a row per feature and design column (the intercept included), in
+the order of `counts`:
 
 - `feature`: the feature's name, or its index as text.
 
@@ -421,6 +425,7 @@ loads.
 #> #   n_draws, pseudocount, alpha, p_adjust, seed, log_base, mean, resid_sd,
 #> #   n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
 
     # Measured loads, with a log2 error of 0.25.
@@ -448,6 +453,6 @@ loads.
 
     # Which decisions hold over a range of scale uncertainties.
     sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sds = TRUE, n_draws = 100)
-    plot(sens, 'traces')
+    plot(sens, 'curve')
 
 ```

@@ -250,11 +250,12 @@ every term that contains it, such as <code>group</code> with
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with a row per feature (<code>da_lm()</code>: per feature and
-covariate, or term), in the order of <code>counts</code>, of class
-<code>c('mieco_da_wilcoxon', 'mieco_da', 'mieco_features', 'data.frame')</code>,
-<code>c('mieco_da_ttest', 'mieco_da', 'mieco_features', 'data.frame')</code>, or
-<code>c('mieco_da_lm', 'mieco_da', 'mieco_features', 'data.frame')</code>. Every result starts with <code>feature</code>
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame with a row per
+feature (<code>da_lm()</code>: per feature and covariate, or term), in the order
+of <code>counts</code>, of kind <code>c("da_wilcoxon", "da", "features")</code>,
+<code>c("da_ttest", "da", "features")</code> or <code>c("da_lm", "da", "features")</code>
+(see <a href="mieco_kinds.html">mieco_kinds</a>), whose plots are described in <a href="da_ttest_plots.html">da_ttest_plots</a>.
+Every result starts with <code>feature</code>
 (the feature's name, or its index as text) and ends with <code>p_value</code>,
 <code>p_adjusted</code> (adjusted with <code>p_adjust</code>), and <code>reject</code> (<code>p_adjusted &lt;= alpha</code>; <code>FALSE</code> where <code>NaN</code>). In between:</p><ul><li><p><code>da_wilcoxon()</code>: <code>w</code>, Wilcoxon's \(W\) (<code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code>'s
 statistic: the treatment's rank sum minus its smallest possible
@@ -479,6 +480,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="da_wilcoxon-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Three samples from each of 8 mice: a random intercept per mouse,</span></span></span>

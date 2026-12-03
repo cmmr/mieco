@@ -259,8 +259,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>mieco_coda_lasso</code> (or
-<code>mieco_coda_lasso_pairwise</code>), one row per feature in table order:
+    <p>A data frame, a mieco result of kinds <code>coda_lasso</code> (or
+<code>coda_lasso_pairwise</code>), <code>model</code> and <code>features</code> (see <a href="mieco.html">mieco</a> and
+<a href="mieco_kinds.html">mieco_kinds</a>), one row per feature in table order:
 <code>feature</code>, <code>coefficient</code> (\(\beta_j\) at the chosen \(\lambda\)) and
 <code>selected</code> (<code>coefficient != 0</code>). Its attributes:</p>
 <dl><dt><code>method</code></dt>
@@ -309,7 +310,10 @@ as glmnet does, at the chosen \(\lambda\)).</p></dd>
 <code>coefficient</code>.</p></dd>
 
 
-</dl></div>
+</dl><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the signature (<code><a href="mieco_plots.html">plot_signature()</a></code>); <code><a href="mieco_plots.html">plot_path()</a></code> (with
+more than one \(\lambda\)) and <code><a href="mieco_plots.html">plot_cv()</a></code> (when cross-validated) are
+also available: see <a href="coda_lasso_plots.html">coda_lasso_plots</a>.</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
@@ -406,6 +410,29 @@ tolerance, not its iterations.</p></li>
 <p>None known.</p>
     </div>
     <div class="section level2">
+    <h2 id="predictions">Predictions<a class="anchor" aria-label="anchor" href="#predictions"></a></h2>
+
+
+<p><code>predict(object, counts, data = NULL, given = NULL, margin = 1L, type = 'link')</code> gives the fitted model's linear predictor (the signature
+score) or probabilities for new samples (see <code><a href="predict.mieco.html">predict.mieco()</a></code>), a
+numeric vector with one value per new sample:</p><ul><li><p><code>counts</code>: a feature table of the new samples, with (at least) the
+fit's selected features, matched by name (by position when the table
+has no feature names and as many features as the fit).</p></li>
+<li><p><code>data</code>: metadata of the new samples, for a fit with a <code>given</code> formula
+or column names. Default: <code>NULL</code>.</p></li>
+<li><p><code>given</code>: for a fit whose <code>given</code> was a data frame, the new samples'
+covariates, as a data frame with the same columns. Default: <code>NULL</code>.</p></li>
+<li><p><code>margin</code>: <code>1</code> if the new samples are rows, <code>2</code> if columns. Default:
+<code>1</code>.</p></li>
+<li><p><code>type</code>: <code>'link'</code>, the linear predictor (the log odds for a binomial
+fit), or <code>'response'</code> (the probability of the second class for a
+binomial fit; the same as <code>'link'</code> for gaussian). Default: <code>'link'</code>.</p></li>
+</ul><p>The fit's <code>pseudocount</code> is added before taking logs (with none, zeros in
+the selected features are an error). Only the selected features enter,
+so the others needn't be in <code>counts</code>; because the coefficients sum to
+zero, each sample's total doesn't matter.</p>
+    </div>
+    <div class="section level2">
     <h2 id="machine-learning">Machine learning<a class="anchor" aria-label="anchor" href="#machine-learning"></a></h2>
 
 
@@ -465,8 +492,8 @@ Costea et al. (2014) for the impact on community clustering.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="predict.mieco_coda_lasso.html">predict.mieco_coda_lasso()</a></code>, <code><a href="plot.mieco_coda_lasso.html">plot.mieco_coda_lasso()</a></code>,
-<code><a href="log_ratio.html">log_ratio()</a></code>, <code><a href="random_forest.html">random_forest()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="predict.mieco.html">predict.mieco()</a></code>, <a href="coda_lasso_plots.html">coda_lasso_plots</a>, <code><a href="log_ratio.html">log_ratio()</a></code>,
+<code><a href="random_forest.html">random_forest()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -497,6 +524,10 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, intercept, lambda, select, family, l1_ratio,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   pseudocount, folds, path, cv_measure, coef_path, fitted, cv_link,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   performance, y, pairs</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Signature scores of new samples.</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">counts</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.2530881  0.3797884  0.1201738</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

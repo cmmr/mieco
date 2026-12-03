@@ -97,13 +97,16 @@ nmit(
 
 ## Value
 
-A `dist` object over the **subjects** (class `c("mieco_dist", "dist")`),
-labelled by subject and in their order (a factor's levels, or sorted),
-with `method` `"nmit"` and title "NMIT Distance". It can be given as
-`dm` to
+A `dist` object over the **subjects**, a mieco result of kind `dist`
+(see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), labelled
+by subject and in their order (a factor's levels, or sorted), with
+`method` `"nmit"` and title "NMIT Distance". It can be given as `dm` to
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) or
-[`stats::hclust()`](https://rdrr.io/r/stats/hclust.html).
+[`stats::hclust()`](https://rdrr.io/r/stats/hclust.html), and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it as a
+heatmap (see
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md)).
 
 ## Details
 
@@ -205,12 +208,12 @@ Other longitudinal:
     d
 #> # A dist: 6 subjects (lower triangle)
 #> # NMIT Distance
-#>      m1   m2   m3   m4   m5
-#> m2 3.81
-#> m3 3.76 3.58
-#> m4 3.81 3.71 2.88
-#> m5 2.99 3.5  3.06 3.45
-#> m6 3.5  3.44 3.44 2.82 3.03
+#>      m1   m2   m3  m4   m5
+#> m2 3.25
+#> m3 3.62 3.25
+#> m4 2.71 2.04 3.3
+#> m5 3.3  3.2  2.71 3.2
+#> m6 2.84 3.41 3.31 3.5 2.67
 #> # Attributes: method
 
     # NMIT's test: a PERMANOVA of the subjects.
@@ -219,13 +222,13 @@ Other longitudinal:
     permanova(d, 'diet', subj, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of NMIT Distance
 #> 
-#> F = 0.9235, p = 0.72, z = -0.3649
+#> F = 0.5539, p = 0.92, z = -1.043
 #> Permutations: 99 (free)
 #> 
-#> Model R2 = 0.1876. Model tested as a whole:
+#> Model R2 = 0.1216. Model tested as a whole:
 #> 
 #>          Df SumOfSqs     R2     F Pr(>F)
-#> Model     1    5.425 0.1876 0.924   0.72
-#> Residual  4   23.498 0.8124             
-#> Total     5   28.923 1.0000             
+#> Model     1    2.947 0.1216 0.554   0.92
+#> Residual  4   21.280 0.8784             
+#> Total     5   24.227 1.0000             
 ```

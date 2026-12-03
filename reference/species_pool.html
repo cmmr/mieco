@@ -187,16 +187,16 @@ gives the same orders for any <code>cpus</code>, and
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>species_pool()</code>: a data frame of class
-<code>c("mieco_species_pool", "data.frame")</code>, one row per group (or one
+    <p><code>species_pool()</code>: a data frame, a mieco result (see <a href="mieco.html">mieco</a>) of
+kind <code>species_pool</code>, one row per group (or one
 row): <code>group</code> (only with <code>groups</code>), <code>n_sites</code> (\(N\), counting
 samples with no features), <code>observed</code>, <code>chao2</code>, <code>chao2_se</code>,
 <code>chao2_lower</code>, <code>chao2_upper</code>, <code>jack1</code>, <code>jack1_se</code>, <code>jack2</code>, <code>boot</code>,
 <code>boot_se</code>, <code>ice</code>, <code>ice_se</code>, <code>ice_lower</code>, <code>ice_upper</code>. The estimates are
 <code>NA</code> for a group of one sample, with a warning. Attributes:
 <code>conf_level</code>, <code>small_sample</code>, <code>bias_corrected</code>, <code>cutoff</code>.</p>
-<p><code>species_pool_accumulation()</code>: a data frame of class
-<code>c("mieco_species_pool_accumulation", "data.frame")</code>, one row per
+<p><code>species_pool_accumulation()</code>: a data frame, a mieco result of
+kind <code>species_pool_accumulation</code> that <code><a href="mieco_plots.html">plot_curve()</a></code> draws, one row per
 group (if any), estimator and number of samples: <code>group</code> (only with
 <code>groups</code>), <code>estimator</code> (a factor: <code>observed</code>, <code>chao2</code>, <code>jack1</code>, <code>jack2</code>,
 <code>boot</code>, <code>ice</code>; or with <code>abundance = TRUE</code>, <code>observed</code>, <code>chao1</code>, <code>ace</code>),
@@ -301,7 +301,7 @@ errors are by the delta method, not the jackknife's.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="species_accumulation.html">species_accumulation()</a></code>, <code><a href="plot.mieco_species_accumulation.html">plot.mieco_species_accumulation()</a></code>,
+    <div class="dont-index"><p><code><a href="species_accumulation.html">species_accumulation()</a></code>, <a href="species_accumulation_plots.html">species_accumulation_plots</a>,
 <code><a href="chao1.html">chao1()</a></code>, <code><a href="ace.html">ace()</a></code>, <code><a href="hill_extrapolation.html">hill_extrapolation()</a></code></p></div>
     </div>
 

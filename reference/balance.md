@@ -57,12 +57,13 @@ Attributes:
 
 - `pseudocount`: the pseudocount used (`0` for none).
 
-Its class, `mieco_log_ratio`, gives it a short
-[`print()`](https://rdrr.io/r/base/print.html) (a header naming the
-features, then the values) and a
+It is a mieco result of kind `log_ratio` (class `"mieco"`; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which gives
+it a short [`print()`](https://rdrr.io/r/base/print.html) (a header
+naming the features, then the values) and a
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) by group or
 against a numeric variable
-([`plot.mieco_log_ratio()`](https://cmmr.github.io/mieco/reference/plot.mieco_log_ratio.md)).
+([log_ratio_plots](https://cmmr.github.io/mieco/reference/log_ratio_plots.md)).
 Everything else treats it as a plain numeric vector
 ([`is.numeric()`](https://rdrr.io/r/base/numeric.html) is `TRUE`);
 subsetting (`x[1:5]`), [`sort()`](https://rdrr.io/r/base/sort.html), and
@@ -189,8 +190,8 @@ features that move together.
       c(1, -1,  1,  1,  1,  1) )
     all.equal(unname(b), unname(ilr(x, basis = sbp)[, 1]))
 #> [1] "Attributes: < Modes: list, NULL >"                   
-#> [2] "Attributes: < Lengths: 5, 0 >"                       
+#> [2] "Attributes: < Lengths: 6, 0 >"                       
 #> [3] "Attributes: < names for target but not for current >"
 #> [4] "Attributes: < current is not list-like >"            
-#> [5] "target is mieco_log_ratio, current is numeric"       
+#> [5] "target is mieco, current is numeric"                 
 ```

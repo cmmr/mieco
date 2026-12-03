@@ -133,8 +133,12 @@ dirmult_ttest(
 
 ## Value
 
-A data frame of class
-`c('mieco_dirmult_ttest', 'mieco_da', 'mieco_features', 'data.frame')`,
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("dirmult_ttest", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[dirmult_ttest_plots](https://cmmr.github.io/mieco/reference/dirmult_ttest_plots.md)),
 one row per feature, in the order of `counts`, with columns:
 
 - `feature`: the feature's name (its index, as text, when `counts` has
@@ -291,7 +295,7 @@ function's in direction and rough size, not exactly.
 
 **Effect sizes.** `pooled_sd`, `mean` and `effect` describe each feature
 for the effect and MA plots
-([`plot.mieco_dirmult_ttest()`](https://cmmr.github.io/mieco/reference/plot.mieco_dirmult_ttest.md)).
+([dirmult_ttest_plots](https://cmmr.github.io/mieco/reference/dirmult_ttest_plots.md)).
 `pooled_sd` and `effect` are ALDEx3's `aldex.effect()` statistics, and
 match them for the same draws. ALDEx2's `aldex.effect()` reports related
 but different quantities, from random pairs of draws and medians. Its
@@ -409,6 +413,7 @@ Computational Biology*, 22(9), e1014728.
 #> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,
 #> #   conf_level, p_adjust, seed, log_base, n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
 
     # Each feature's difference against its spread within the groups.
@@ -441,6 +446,6 @@ Computational Biology*, 22(9), e1014728.
     # Which decisions hold over a range of scale uncertainties (ALDEx2's
     # gamma): see da_sensitivity().
     res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32)
-    plot(res, 'traces')
+    plot(res, 'curve')
 
 ```

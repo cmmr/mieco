@@ -58,9 +58,10 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
 
 ## Value
 
-The method's result: the corrected table, of class `mieco_batch`, with
-the method's attributes. `batch_correct(counts, 'conqur', batch, ...)`
-is the same as `conqur(counts, batch, ...)`.
+The method's result: the corrected table, a mieco result of kind `batch`
+(see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), with the
+method's attributes. `batch_correct(counts, 'conqur', batch, ...)` is
+the same as `conqur(counts, batch, ...)`.
 
 ## Details
 
@@ -122,7 +123,7 @@ parallel processing.
 [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md),
 [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md),
 [`list_batch_corrections()`](https://cmmr.github.io/mieco/reference/batch_corrections.md);
-[`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md).
+[batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md).
 
 ## Examples
 

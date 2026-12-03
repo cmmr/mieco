@@ -50,15 +50,18 @@ weighted_nodf(counts, order = TRUE, wbinary = FALSE, margin = 1L)
 ## Value
 
 A named numeric vector `c(nodf, nodf_samples, nodf_features)` (vegan's
-`"NODF"`, `"N.rows"` and `"N.columns"` with samples as rows), of class
-`mieco_nodf`, with attributes `method` (`"nodf"` or `"weighted_nodf"`),
+`"NODF"`, `"N.rows"` and `"N.columns"` with samples as rows), that is a
+mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`nodf`, with attributes `method` (`"nodf"` or `"weighted_nodf"`),
 `order`, `fill` (the share of non-zero cells), `wbinary`
 (`weighted_nodf()` only), and what
-[plot()](https://cmmr.github.io/mieco/reference/plot.mieco_nodf.md)
-draws: `samples` and `features` (labels, in the plotted order) and
-`cells` (a matrix of the non-zero cells' positions in that order and
-their values). A part is `NA` when there are no pairs (one sample, or
-one feature).
+[`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws
+([nodf_plots](https://cmmr.github.io/mieco/reference/nodf_plots.md)):
+`samples` and `features` (labels, in the plotted order) and `cells` (a
+matrix of the non-zero cells' positions in that order and their values).
+A part is `NA` when there are no pairs (one sample, or one feature).
 
 ## Details
 
@@ -124,7 +127,7 @@ software package for analysis of nestedness in bipartite networks.
 ## See also
 
 [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md),
-[`plot.mieco_nodf()`](https://cmmr.github.io/mieco/reference/plot.mieco_nodf.md),
+[nodf_plots](https://cmmr.github.io/mieco/reference/nodf_plots.md),
 [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md)
 
 ## Examples

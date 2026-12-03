@@ -171,8 +171,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c("mieco_permdisp", "mieco_test")</code>, with
-these fields:</p><ul><li><p><code>statistic</code>: The \(F\) statistic, named <code>F</code>.</p></li>
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("permdisp", "test")</code>:
+a list with these fields:</p><ul><li><p><code>statistic</code>: The \(F\) statistic, named <code>F</code>.</p></li>
 <li><p><code>p_value</code>: The permutation p-value (<code>NA</code> without permutations).</p></li>
 <li><p><code>z</code>: How far \(F\) lies from its permuted values, in standard
 deviations: \((F - mean(F_{perm})) / sd(F_{perm})\), as
@@ -204,7 +204,8 @@ Otherwise <code>NULL</code>.</p></li>
 </ul><p>Attribute <code>f_perm</code> holds the \(F\) statistic of each permutation, as
 <code>permutest()$perm</code>, and, with <code>pairwise = TRUE</code>, attribute <code>t_perm</code> is a
 matrix of the \(t\) statistics of each permutation (rows) for each
-pair (columns).</p>
+pair (columns). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws <code><a href="mieco_plots.html">plot_bar()</a></code> or <code><a href="mieco_plots.html">plot_null()</a></code> (see
+<a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -333,6 +334,7 @@ first: pass <code>sqrt(dm)</code> instead, for instance.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      ctrl      high       low </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.1640327 0.3928983 0.1698156 </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_bar(). Also available for this object: plot_null().</span>
 <span class="r-plt img"><img src="permdisp-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Distances to spatial medians, as vegan::betadisper()'s default,</span></span></span>

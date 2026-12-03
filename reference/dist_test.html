@@ -130,10 +130,13 @@ covariates. Give it by name. Default: <code>NULL</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The method's result: a list of class <code>"mieco_test"</code> whose first
-fields are <code>statistic</code>, <code>p_value</code>, <code>z</code>, and <code>n_perm</code>.
+    <p>The method's result: a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>test</code>
+after its own kind (such as <code>c("mrpp", "test")</code>; see <a href="mieco_kinds.html">mieco_kinds</a>), a
+list whose first fields are <code>statistic</code>, <code>p_value</code>, <code>z</code>, and <code>n_perm</code>.
 <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> turns it into one row with the same columns for every
-method, so results can be <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>-ed. <code>dist_test(dm, 'mrpp', groups, data, ...)</code> is the same as <code>mrpp(dm, groups, data, ...)</code>.</p>
+method, so results can be <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>-ed. <code>dist_test(dm, 'mrpp', groups, data, ...)</code> is the same as <code>mrpp(dm, groups, data, ...)</code>: its
+history (<code>attr(x, ".mieco")$history</code>) records the method's call, not
+<code>dist_test()</code>'s. Its plots are described on <a href="test_plots.html">test_plots</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

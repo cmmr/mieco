@@ -118,7 +118,9 @@ identified. Its attributes are:
 - `n_iters`: The number of OptSpace iterations run.
 
 - `dm`: Only with `distances = TRUE`. A `dist` object of distances
-  between the kept samples, of class `c("mieco_dist", "dist")`, as
+  between the kept samples, a mieco result of kind `dist` (class
+  `c("mieco", "dist")`, see
+  [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), as
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
   returns.
 
@@ -215,13 +217,13 @@ which its robust clr increases. (gemelli, and QIIME 2's Emperor, plot
 \\u\\ and \\v\\.) The loadings are much shorter than the scores;
 `plot(ord)` scales them to fit among the samples and draws them as
 arrows (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, scaling = 'covariance')` draws the compositional (covariance)
 biplot instead, in which rays and `links` read as standard deviations of
 the completed rclr values and of their log ratios, and
 `scaling = 'contribution'` marks the features that contribute most; see
 "Compositional biplots" in
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md):
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md):
 
     ord <- rpca(ex_counts, n_axes = 2)
     plot(ord)
@@ -395,20 +397,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -477,6 +479,7 @@ for a rarefied comparison.
 ``` r
     ord <- rpca(iris[, 1:4])
     plot(ord, 'Species', iris)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 
     ord
 #> # A matrix: 150 samples × 3 axes
@@ -497,7 +500,7 @@ for a rarefied comparison.
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, loadings, cost, n_iters
     str(ord)
-#>  'mieco_ord' num [1:150, 1:3] 1.24 1.14 1.17 1.12 1.25 ...
+#>  'mieco' num [1:150, 1:3] 1.24 1.14 1.17 1.12 1.25 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : chr [1:150] "1" "2" "3" "4" ...
 #>   ..$ : chr [1:3] "RPCA1" "RPCA2" "RPCA3"
@@ -511,6 +514,13 @@ for a rarefied comparison.
 #>   .. ..$ : chr [1:3] "RPCA1" "RPCA2" "RPCA3"
 #>  - attr(*, "cost")= num [1:2] 3.92e-15 3.99e-15
 #>  - attr(*, "n_iters")= int 1
-#>  - attr(*, "display")=List of 1
-#>   ..$ title: chr "Robust Aitchison PCA"
+#>  - attr(*, ".mieco")=List of 5
+#>   ..$ fn     : chr "rpca"
+#>   ..$ kind   : chr "ord"
+#>   ..$ title  : chr "Robust Aitchison PCA"
+#>   ..$ plots  : chr [1:2] "scatter" "rank"
+#>   ..$ history:List of 1
+#>   .. ..$ :List of 2
+#>   .. .. ..$ fn     : chr "rpca"
+#>   .. .. ..$ omitted: chr "counts"
 ```

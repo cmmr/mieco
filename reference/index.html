@@ -73,6 +73,13 @@
 
         </dt>
         <dd>Rarefy Observation Counts</dd>
+
+        <dt>
+
+          <code><a href="count_rollup.html">count_rollup()</a></code>
+
+        </dt>
+        <dd>Sum Features into Groups</dd>
       </dl></div><div class="section level2">
 
       <h3 id="zeros">Zeros<a class="anchor" aria-label="anchor" href="#zeros"></a></h3>
@@ -175,14 +182,14 @@
 
         <dt>
 
-          <code><a href="plot.mieco_decontam.html">plot(<i>&lt;mieco_decontam&gt;</i>)</a></code> <code><a href="plot.mieco_decontam.html">plot(<i>&lt;mieco_decontam_not&gt;</i>)</a></code>
+          <code><a href="decontam_plots.html">decontam_plots</a></code>
 
         </dt>
-        <dd>Plot decontam() results</dd>
+        <dd>Plots of decontam() Results</dd>
 
         <dt>
 
-          <code><a href="frequency_plot.html">frequency_plot()</a></code>
+          <code><a href="plot_frequency.html">plot_frequency()</a></code>
 
         </dt>
         <dd>Plot Feature Frequency against DNA Concentration (decontam)</dd>
@@ -240,10 +247,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_batch.html">plot(<i>&lt;mieco_batch&gt;</i>)</a></code>
+          <code><a href="batch_plots.html">batch_plots</a></code>
 
         </dt>
-        <dd>Plot a batch correction</dd>
+        <dd>Plots of a Batch Correction</dd>
 
         <dt>
 
@@ -573,10 +580,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_hill_extrapolation.html">plot(<i>&lt;mieco_hill_extrapolation&gt;</i>)</a></code>
+          <code><a href="hill_extrapolation_plots.html">hill_extrapolation_plots</a></code>
 
         </dt>
-        <dd>Plot interpolated and extrapolated Hill numbers</dd>
+        <dd>Plots of Interpolated and Extrapolated Hill Numbers</dd>
 
         <dt>
 
@@ -601,10 +608,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_species_accumulation.html">plot(<i>&lt;mieco_species_accumulation&gt;</i>)</a></code> <code><a href="plot.mieco_species_accumulation.html">plot(<i>&lt;mieco_species_pool_accumulation&gt;</i>)</a></code>
+          <code><a href="species_accumulation_plots.html">species_accumulation_plots</a></code>
 
         </dt>
-        <dd>Plot species accumulation curves and pool estimates</dd>
+        <dd>Plots of Species Accumulation Curves and Pool Estimates</dd>
       </dl></div><div class="section level2">
       <h2 id="beta-diversity">Beta Diversity<a class="anchor" aria-label="anchor" href="#beta-diversity"></a></h2>
 
@@ -973,10 +980,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_beta_partition.html">plot(<i>&lt;mieco_beta_partition&gt;</i>)</a></code> <code><a href="plot.mieco_beta_partition.html">plot(<i>&lt;mieco_beta_partition_multi&gt;</i>)</a></code>
+          <code><a href="beta_partition_plots.html">beta_partition_plots</a></code>
 
         </dt>
-        <dd>Plot a partition of beta diversity</dd>
+        <dd>Plots of Partitions of Beta Diversity</dd>
       </dl></div><div class="section level2">
 
       <h3 id="phylogenetic-metrics-1">Phylogenetic metrics<a class="anchor" aria-label="anchor" href="#phylogenetic-metrics-1"></a></h3>
@@ -1287,17 +1294,10 @@
 
         <dt>
 
-          <code><a href="splsda_tune.html">splsda_tune()</a></code> <code><a href="splsda_tune.html">print(<i>&lt;mieco_splsda_tune&gt;</i>)</a></code> <code><a href="splsda_tune.html">plot(<i>&lt;mieco_splsda_tune&gt;</i>)</a></code>
+          <code><a href="splsda_tune.html">splsda_tune()</a></code>
 
         </dt>
         <dd>Choose sPLS-DA's Number of Features and Components by Cross-Validation</dd>
-
-        <dt>
-
-          <code><a href="predict.mieco_splsda.html">predict(<i>&lt;mieco_splsda&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Predict the Groups of New Samples from an sPLS-DA</dd>
       </dl></div><div class="section level2">
 
       <h3 id="multi-omics-integration">Multi-omics integration<a class="anchor" aria-label="anchor" href="#multi-omics-integration"></a></h3>
@@ -1317,24 +1317,17 @@
 
         <dt>
 
-          <code><a href="diablo_tune.html">diablo_tune()</a></code> <code><a href="diablo_tune.html">print(<i>&lt;mieco_diablo_tune&gt;</i>)</a></code> <code><a href="diablo_tune.html">plot(<i>&lt;mieco_diablo_tune&gt;</i>)</a></code>
+          <code><a href="diablo_tune.html">diablo_tune()</a></code>
 
         </dt>
         <dd>Choose DIABLO's Numbers of Features and Components by Cross-Validation</dd>
 
         <dt>
 
-          <code><a href="predict.mieco_diablo.html">predict(<i>&lt;mieco_diablo&gt;</i>)</a></code>
+          <code><a href="diablo_plots.html">diablo_plots</a></code>
 
         </dt>
-        <dd>Predict the Groups of New Samples from a DIABLO Model</dd>
-
-        <dt>
-
-          <code><a href="plot.mieco_diablo.html">print(<i>&lt;mieco_diablo&gt;</i>)</a></code> <code><a href="plot.mieco_diablo.html">as.data.frame(<i>&lt;mieco_diablo&gt;</i>)</a></code> <code><a href="plot.mieco_diablo.html">plot(<i>&lt;mieco_diablo&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Plot a DIABLO Model</dd>
+        <dd>Plots of a DIABLO Model</dd>
       </dl></div><div class="section level2">
       <h2 id="hypothesis-tests">Hypothesis Tests<a class="anchor" aria-label="anchor" href="#hypothesis-tests"></a></h2>
 
@@ -1482,10 +1475,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_power.html">plot(<i>&lt;mieco_power&gt;</i>)</a></code>
+          <code><a href="power_plots.html">power_plots</a></code>
 
         </dt>
-        <dd>Plot a Power Curve</dd>
+        <dd>Plots of Power</dd>
       </dl></div><div class="section level2">
       <h2 id="differential-abundance">Differential Abundance<a class="anchor" aria-label="anchor" href="#differential-abundance"></a></h2>
 
@@ -1865,10 +1858,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_cross_assoc.html">plot(<i>&lt;mieco_cross_assoc&gt;</i>)</a></code>
+          <code><a href="cross_assoc_plots.html">cross_assoc_plots</a></code>
 
         </dt>
-        <dd>Plot Associations Between Two Tables</dd>
+        <dd>Plots of Associations Between Two Tables</dd>
       </dl></div><div class="section level2">
       <h2 id="community-ecology">Community Ecology<a class="anchor" aria-label="anchor" href="#community-ecology"></a></h2>
 
@@ -1937,10 +1930,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_neutral_model.html">plot(<i>&lt;mieco_neutral_model&gt;</i>)</a></code>
+          <code><a href="neutral_model_plots.html">neutral_model_plots</a></code>
 
         </dt>
-        <dd>Plot a Neutral Community Model Fit</dd>
+        <dd>Plots of a Neutral Community Model Fit</dd>
       </dl></div><div class="section level2">
 
       <h3 id="phylogenetic-community-structure">Phylogenetic community structure<a class="anchor" aria-label="anchor" href="#phylogenetic-community-structure"></a></h3>
@@ -1960,7 +1953,7 @@
 
         <dt>
 
-          <code><a href="mpd_ses.html">mpd_ses()</a></code> <code><a href="mpd_ses.html">mntd_ses()</a></code> <code><a href="mpd_ses.html">plot(<i>&lt;mieco_mpd_ses&gt;</i>)</a></code> <code><a href="mpd_ses.html">plot(<i>&lt;mieco_mntd_ses&gt;</i>)</a></code>
+          <code><a href="mpd_ses.html">mpd_ses()</a></code> <code><a href="mpd_ses.html">mntd_ses()</a></code>
 
         </dt>
         <dd>Net Relatedness and Nearest Taxon Indices (SES of MPD and MNTD)</dd>
@@ -1976,7 +1969,7 @@
 
       <dl><dt>
 
-          <code><a href="assembly_processes.html">assembly_processes()</a></code> <code><a href="assembly_processes.html">plot(<i>&lt;mieco_assembly&gt;</i>)</a></code>
+          <code><a href="assembly_processes.html">assembly_processes()</a></code>
 
         </dt>
         <dd>Community Assembly Processes (QPEN)</dd>
@@ -2020,10 +2013,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_niche_breadth.html">plot(<i>&lt;mieco_niche_breadth&gt;</i>)</a></code> <code><a href="plot.mieco_niche_breadth.html">plot(<i>&lt;mieco_niche_breadth_test&gt;</i>)</a></code>
+          <code><a href="niche_breadth_plots.html">niche_breadth_plots</a></code>
 
         </dt>
-        <dd>Plot Niche Breadth</dd>
+        <dd>Plots of Niche Breadth</dd>
       </dl></div><div class="section level2">
 
       <h3 id="nestedness">Nestedness<a class="anchor" aria-label="anchor" href="#nestedness"></a></h3>
@@ -2050,10 +2043,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_nodf.html">plot(<i>&lt;mieco_nodf&gt;</i>)</a></code>
+          <code><a href="nodf_plots.html">nodf_plots</a></code>
 
         </dt>
-        <dd>Plot a Nestedness Result</dd>
+        <dd>Plots of Nestedness</dd>
       </dl></div><div class="section level2">
 
       <h3 id="shared-and-core-features">Shared and core features<a class="anchor" aria-label="anchor" href="#shared-and-core-features"></a></h3>
@@ -2073,10 +2066,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_core_features.html">plot(<i>&lt;mieco_core_features&gt;</i>)</a></code>
+          <code><a href="core_features_plots.html">core_features_plots</a></code>
 
         </dt>
-        <dd>Plot core features</dd>
+        <dd>Plots of Core Features</dd>
 
         <dt>
 
@@ -2087,10 +2080,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_shared_features.html">plot(<i>&lt;mieco_shared_features&gt;</i>)</a></code>
+          <code><a href="shared_features_plots.html">shared_features_plots</a></code>
 
         </dt>
-        <dd>Plot shared features</dd>
+        <dd>Plots of Shared Features</dd>
       </dl></div><div class="section level2">
 
       <h3 id="spatial-structure">Spatial structure<a class="anchor" aria-label="anchor" href="#spatial-structure"></a></h3>
@@ -2117,10 +2110,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_dbmem.html">plot(<i>&lt;mieco_dbmem&gt;</i>)</a></code>
+          <code><a href="dbmem_plots.html">dbmem_plots</a></code>
 
         </dt>
-        <dd>Plot Moran's eigenvector maps</dd>
+        <dd>Plots of Moran's Eigenvector Maps</dd>
       </dl></div><div class="section level2">
 
       <h3 id="source-tracking">Source tracking<a class="anchor" aria-label="anchor" href="#source-tracking"></a></h3>
@@ -2177,10 +2170,10 @@
 
         <dt>
 
-          <code><a href="plot_longitudinal.html">plot(<i>&lt;mieco_first_differences&gt;</i>)</a></code> <code><a href="plot_longitudinal.html">plot(<i>&lt;mieco_first_distances&gt;</i>)</a></code> <code><a href="plot_longitudinal.html">plot(<i>&lt;mieco_volatility&gt;</i>)</a></code>
+          <code><a href="longitudinal_plots.html">longitudinal_plots</a></code>
 
         </dt>
-        <dd>Plot Longitudinal Results</dd>
+        <dd>Plots of Longitudinal Results</dd>
 
         <dt>
 
@@ -2191,10 +2184,10 @@
 
         <dt>
 
-          <code><a href="plot.mieco_feature_volatility.html">plot(<i>&lt;mieco_feature_volatility&gt;</i>)</a></code>
+          <code><a href="feature_volatility_plots.html">feature_volatility_plots</a></code>
 
         </dt>
-        <dd>Plot a Feature Volatility Result</dd>
+        <dd>Plots of a Feature Volatility Result</dd>
 
         <dt>
 
@@ -2221,17 +2214,17 @@
 
         <dt>
 
-          <code><a href="predict.mieco_random_forest.html">predict(<i>&lt;mieco_random_forest&gt;</i>)</a></code>
+          <code><a href="predict.mieco.html">predict(<i>&lt;mieco&gt;</i>)</a></code>
 
         </dt>
-        <dd>Predict with a random forest</dd>
+        <dd>Predict from a mieco Model</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_random_forest.html">plot(<i>&lt;mieco_random_forest&gt;</i>)</a></code>
+          <code><a href="random_forest_plots.html">random_forest_plots</a></code>
 
         </dt>
-        <dd>Plot a random forest</dd>
+        <dd>Plots of a Random Forest</dd>
 
         <dt>
 
@@ -2242,21 +2235,14 @@
 
         <dt>
 
-          <code><a href="predict.mieco_coda_lasso.html">predict(<i>&lt;mieco_coda_lasso&gt;</i>)</a></code> <code><a href="predict.mieco_coda_lasso.html">predict(<i>&lt;mieco_coda_lasso_pairwise&gt;</i>)</a></code>
+          <code><a href="coda_lasso_plots.html">coda_lasso_plots</a></code>
 
         </dt>
-        <dd>Predictions from a compositional lasso</dd>
-
-        <dt>
-
-          <code><a href="plot.mieco_coda_lasso.html">plot(<i>&lt;mieco_coda_lasso&gt;</i>)</a></code> <code><a href="plot.mieco_coda_lasso.html">plot(<i>&lt;mieco_coda_lasso_pairwise&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Plot a compositional lasso</dd>
+        <dd>Plots of a Compositional Lasso</dd>
       </dl></div><div class="section level2">
       <h2 id="plotting-and-printing">Plotting and Printing<a class="anchor" aria-label="anchor" href="#plotting-and-printing"></a></h2>
 
-      <div class="section-desc"><p>plot() and print() methods for mieco’s results. They show what a result already holds, with titles, labels and legends taken from its attributes; plots use base graphics, and printing shows a preview rather than every value.</p></div>
+      <div class="section-desc"><p>plot() and print() for mieco’s results, the plot_*() functions, and the .mieco attribute that every result carries. They show what a result already holds, with titles, labels and legends taken from its attributes; plots use base graphics, and printing shows a preview rather than every value.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -2265,283 +2251,304 @@
 
       <dl><dt>
 
-          <code><a href="plot.mieco_ord.html">plot(<i>&lt;mieco_ord&gt;</i>)</a></code>
+          <code><a href="ord_plots.html">ord_plots</a></code>
 
         </dt>
-        <dd>Plot an ordination</dd>
+        <dd>Plots of an Ordination</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_dist.html">plot(<i>&lt;mieco_dist&gt;</i>)</a></code>
+          <code><a href="dist_plots.html">dist_plots</a></code>
 
         </dt>
-        <dd>Plot a distance matrix</dd>
+        <dd>Plots of a Distance Matrix</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_network.html">plot(<i>&lt;mieco_network&gt;</i>)</a></code> <code><a href="plot.mieco_network.html">plot(<i>&lt;mieco_network_compare&gt;</i>)</a></code> <code><a href="plot.mieco_network.html">plot(<i>&lt;mieco_network_diff&gt;</i>)</a></code>
+          <code><a href="network_plots.html">network_plots</a></code>
 
         </dt>
-        <dd>Plot an association network</dd>
+        <dd>Plots of Association Networks</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_network_robustness.html">plot(<i>&lt;mieco_network_robustness&gt;</i>)</a></code> <code><a href="plot.mieco_network_robustness.html">plot(<i>&lt;mieco_network_vulnerability&gt;</i>)</a></code>
+          <code><a href="network_robustness_plots.html">network_robustness_plots</a></code>
 
         </dt>
-        <dd>Plot network robustness or vulnerability</dd>
+        <dd>Plots of Network Robustness and Vulnerability</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_cohesion.html">plot(<i>&lt;mieco_cohesion&gt;</i>)</a></code>
+          <code><a href="cohesion_plots.html">cohesion_plots</a></code>
 
         </dt>
-        <dd>Plot cohesion</dd>
+        <dd>Plots of Cohesion</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_envfit.html">plot(<i>&lt;mieco_envfit&gt;</i>)</a></code>
+          <code><a href="envfit_plots.html">envfit_plots</a></code>
 
         </dt>
-        <dd>Plot fitted variables</dd>
+        <dd>Plots of Fitted Variables</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_test.html">plot(<i>&lt;mieco_mirkat&gt;</i>)</a></code> <code><a href="plot.mieco_test.html">plot(<i>&lt;mieco_nodf_test&gt;</i>)</a></code> <code><a href="plot.mieco_test.html">plot(<i>&lt;mieco_test&gt;</i>)</a></code> <code><a href="plot.mieco_test.html">plot(<i>&lt;mieco_mrpp&gt;</i>)</a></code> <code><a href="plot.mieco_test.html">plot(<i>&lt;mieco_permdisp&gt;</i>)</a></code> <code><a href="plot.mieco_test.html">plot(<i>&lt;mieco_procrustes_test&gt;</i>)</a></code>
+          <code><a href="test_plots.html">test_plots</a></code>
 
         </dt>
-        <dd>Plot a permutation test</dd>
+        <dd>Plots of a Permutation Test</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_alpha_test.html">plot(<i>&lt;mieco_alpha_wilcoxon&gt;</i>)</a></code> <code><a href="plot.mieco_alpha_test.html">plot(<i>&lt;mieco_alpha_ttest&gt;</i>)</a></code> <code><a href="plot.mieco_alpha_test.html">plot(<i>&lt;mieco_alpha_kruskal&gt;</i>)</a></code> <code><a href="plot.mieco_alpha_test.html">plot(<i>&lt;mieco_alpha_lm&gt;</i>)</a></code> <code><a href="plot.mieco_alpha_test.html">plot(<i>&lt;mieco_alpha_cor&gt;</i>)</a></code>
+          <code><a href="alpha_test_plots.html">alpha_test_plots</a></code>
 
         </dt>
-        <dd>Plot an Alpha Diversity Test</dd>
+        <dd>Plots of Alpha Diversity Tests</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_simper.html">plot(<i>&lt;mieco_simper&gt;</i>)</a></code>
+          <code><a href="simper_plots.html">simper_plots</a></code>
 
         </dt>
-        <dd>Plot a SIMPER result</dd>
+        <dd>Plots of SIMPER Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_dirmult_ttest.html">plot(<i>&lt;mieco_dirmult_ttest&gt;</i>)</a></code>
+          <code><a href="dirmult_ttest_plots.html">dirmult_ttest_plots</a></code>
 
         </dt>
-        <dd>Plot a Dirichlet-multinomial t-test</dd>
+        <dd>Plots of Dirichlet-multinomial t-tests</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_dirmult_lm.html">plot(<i>&lt;mieco_dirmult_lm&gt;</i>)</a></code>
+          <code><a href="dirmult_lm_plots.html">dirmult_lm_plots</a></code>
 
         </dt>
-        <dd>Plot a Dirichlet-multinomial Linear Model</dd>
+        <dd>Plots of Dirichlet-multinomial Linear Models</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_ancom.html">plot(<i>&lt;mieco_ancom&gt;</i>)</a></code>
+          <code><a href="ancom_plots.html">ancom_plots</a></code>
 
         </dt>
-        <dd>Plot an ANCOM result</dd>
+        <dd>Plots of ANCOM Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_ancombc.html">plot(<i>&lt;mieco_ancombc&gt;</i>)</a></code> <code><a href="plot.mieco_ancombc.html">plot(<i>&lt;mieco_ancombc_pairwise&gt;</i>)</a></code> <code><a href="plot.mieco_ancombc.html">plot(<i>&lt;mieco_ancombc_dunnett&gt;</i>)</a></code> <code><a href="plot.mieco_ancombc.html">plot(<i>&lt;mieco_ancombc_global&gt;</i>)</a></code> <code><a href="plot.mieco_ancombc.html">plot(<i>&lt;mieco_ancombc_trend&gt;</i>)</a></code>
+          <code><a href="ancombc_plots.html">ancombc_plots</a></code>
 
         </dt>
-        <dd>Plot an ANCOM-BC result</dd>
+        <dd>Plots of ANCOM-BC Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_fastancom.html">plot(<i>&lt;mieco_fastancom&gt;</i>)</a></code>
+          <code><a href="fastancom_plots.html">fastancom_plots</a></code>
 
         </dt>
-        <dd>Plot a fastANCOM Result</dd>
+        <dd>Plots of fastANCOM Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_da_ttest.html">plot(<i>&lt;mieco_da_ttest&gt;</i>)</a></code> <code><a href="plot.mieco_da_ttest.html">plot(<i>&lt;mieco_da_wilcoxon&gt;</i>)</a></code> <code><a href="plot.mieco_da_ttest.html">plot(<i>&lt;mieco_da_lm&gt;</i>)</a></code>
+          <code><a href="da_ttest_plots.html">da_ttest_plots</a></code> <code><a href="da_ttest_plots.html">da_plots</a></code>
 
         </dt>
-        <dd>Plot a Per-feature Test Result</dd>
+        <dd>Plots of Per-feature Test Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_linda.html">plot(<i>&lt;mieco_linda&gt;</i>)</a></code>
+          <code><a href="linda_plots.html">linda_plots</a></code>
 
         </dt>
-        <dd>Plot a LinDA Result</dd>
+        <dd>Plots of LinDA Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_deseq2.html">plot(<i>&lt;mieco_deseq2&gt;</i>)</a></code>
+          <code><a href="deseq2_plots.html">deseq2_plots</a></code>
 
         </dt>
-        <dd>Plot a DESeq2 Result</dd>
+        <dd>Plots of DESeq2 Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_limma_voom.html">plot(<i>&lt;mieco_limma_voom&gt;</i>)</a></code> <code><a href="plot.mieco_limma_voom.html">plot(<i>&lt;mieco_limma&gt;</i>)</a></code>
+          <code><a href="limma_voom_plots.html">limma_voom_plots</a></code>
 
         </dt>
-        <dd>Plot a limma or limma-voom Result</dd>
+        <dd>Plots of limma and limma-voom Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_edger.html">plot(<i>&lt;mieco_edger&gt;</i>)</a></code>
+          <code><a href="edger_plots.html">edger_plots</a></code>
 
         </dt>
-        <dd>Plot an edgeR Result</dd>
+        <dd>Plots of edgeR Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_edger_lrt.html">plot(<i>&lt;mieco_edger_lrt&gt;</i>)</a></code> <code><a href="plot.mieco_edger_lrt.html">plot(<i>&lt;mieco_edger_exact&gt;</i>)</a></code>
+          <code><a href="edger_lrt_plots.html">edger_lrt_plots</a></code>
 
         </dt>
-        <dd>Plot an edgeR Likelihood-Ratio or Exact Test Result</dd>
+        <dd>Plots of edgeR Likelihood-Ratio and Exact Test Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_metagenomeseq.html">plot(<i>&lt;mieco_metagenomeseq&gt;</i>)</a></code> <code><a href="plot.mieco_metagenomeseq.html">plot(<i>&lt;mieco_metagenomeseq_zig&gt;</i>)</a></code>
+          <code><a href="metagenomeseq_plots.html">metagenomeseq_plots</a></code>
 
         </dt>
-        <dd>Plot a metagenomeSeq Result</dd>
+        <dd>Plots of metagenomeSeq Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_maaslin2.html">plot(<i>&lt;mieco_maaslin2&gt;</i>)</a></code>
+          <code><a href="maaslin2_plots.html">maaslin2_plots</a></code>
 
         </dt>
-        <dd>Plot a MaAsLin 2 Result</dd>
+        <dd>Plots of MaAsLin 2 Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_maaslin3.html">plot(<i>&lt;mieco_maaslin3&gt;</i>)</a></code>
+          <code><a href="maaslin3_plots.html">maaslin3_plots</a></code>
 
         </dt>
-        <dd>Plot a MaAsLin 3 Result</dd>
+        <dd>Plots of MaAsLin 3 Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_lefse.html">plot(<i>&lt;mieco_lefse&gt;</i>)</a></code>
+          <code><a href="lefse_plots.html">lefse_plots</a></code>
 
         </dt>
-        <dd>Plot a LEfSe result</dd>
+        <dd>Plots of LEfSe Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_indicator_species.html">plot(<i>&lt;mieco_indicator_species&gt;</i>)</a></code>
+          <code><a href="indicator_species_plots.html">indicator_species_plots</a></code>
 
         </dt>
-        <dd>Plot an Indicator Species Analysis</dd>
+        <dd>Plots of Indicator Species Analyses</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_da_sensitivity.html">plot(<i>&lt;mieco_da_sensitivity&gt;</i>)</a></code>
+          <code><a href="da_sensitivity_plots.html">da_sensitivity_plots</a></code>
 
         </dt>
-        <dd>Plot a Differential Abundance Sensitivity Analysis</dd>
+        <dd>Plots of Differential Abundance Sensitivity Analyses</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_varpart.html">plot(<i>&lt;mieco_varpart&gt;</i>)</a></code>
+          <code><a href="varpart_plots.html">varpart_plots</a></code>
 
         </dt>
-        <dd>Plot a variation partitioning</dd>
+        <dd>Plot of a Variation Partitioning</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_forward_select.html">plot(<i>&lt;mieco_forward_select&gt;</i>)</a></code>
+          <code><a href="forward_select_plots.html">forward_select_plots</a></code>
 
         </dt>
-        <dd>Plot a forward selection</dd>
+        <dd>Plots of Forward Selections</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_prc.html">plot(<i>&lt;mieco_prc&gt;</i>)</a></code>
+          <code><a href="prc_plots.html">prc_plots</a></code>
 
         </dt>
-        <dd>Plot principal response curves</dd>
+        <dd>Plot of Principal Response Curves</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_bioenv.html">plot(<i>&lt;mieco_bioenv&gt;</i>)</a></code>
+          <code><a href="bioenv_plots.html">bioenv_plots</a></code>
 
         </dt>
-        <dd>Plot a BIO-ENV result</dd>
+        <dd>Plots of BIO-ENV Results</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_types.html">plot(<i>&lt;mieco_types&gt;</i>)</a></code>
+          <code><a href="types_plots.html">types_plots</a></code>
 
         </dt>
-        <dd>Plot community types</dd>
+        <dd>Plots of Community Types</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_source.html">plot(<i>&lt;mieco_source&gt;</i>)</a></code>
+          <code><a href="source_plots.html">source_plots</a></code>
 
         </dt>
-        <dd>Plot source contributions</dd>
+        <dd>Plots of Source Contributions</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_rarefaction_curve.html">plot(<i>&lt;mieco_rarefaction_curve&gt;</i>)</a></code>
+          <code><a href="rarefaction_curve_plots.html">rarefaction_curve_plots</a></code>
 
         </dt>
-        <dd>Plot rarefaction curves</dd>
+        <dd>Plots of Rarefaction Curves</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_mantel_correlogram.html">plot(<i>&lt;mieco_mantel_correlogram&gt;</i>)</a></code>
+          <code><a href="mantel_correlogram_plots.html">mantel_correlogram_plots</a></code>
 
         </dt>
-        <dd>Plot a Mantel correlogram</dd>
+        <dd>Plot of a Mantel Correlogram</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_mantel_regression.html">plot(<i>&lt;mieco_mantel_regression&gt;</i>)</a></code>
+          <code><a href="mantel_regression_plots.html">mantel_regression_plots</a></code>
 
         </dt>
-        <dd>Plot a multiple regression on distance matrices</dd>
+        <dd>Plot of a Multiple Regression on Distance Matrices</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_log_ratio.html">plot(<i>&lt;mieco_log_ratio&gt;</i>)</a></code>
+          <code><a href="log_ratio_plots.html">log_ratio_plots</a></code>
 
         </dt>
-        <dd>Plot Log Ratios</dd>
+        <dd>Plots of Log Ratios</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_variation_array.html">plot(<i>&lt;mieco_variation_array&gt;</i>)</a></code>
+          <code><a href="variation_array_plots.html">variation_array_plots</a></code>
 
         </dt>
-        <dd>Plot a variation array</dd>
+        <dd>Plots of a Variation Array</dd>
 
         <dt>
 
-          <code><a href="plot.mieco_zero_pattern.html">plot(<i>&lt;mieco_zero_pattern&gt;</i>)</a></code>
+          <code><a href="zero_pattern_plots.html">zero_pattern_plots</a></code>
 
         </dt>
-        <dd>Plot zero patterns</dd>
+        <dd>Plots of Zero Patterns</dd>
 
         <dt>
 
-          <code><a href="mieco_display.html">mieco_display</a></code>
+          <code><a href="mieco.html">is_mieco()</a></code>
 
         </dt>
-        <dd>Titles of results</dd>
+        <dd>mieco Results</dd>
 
         <dt>
 
-          <code><a href="print_mieco.html">print(<i>&lt;mieco_batch&gt;</i>)</a></code> <code><a href="print_mieco.html">print(<i>&lt;mieco_types&gt;</i>)</a></code> <code><a href="print_mieco.html">print(<i>&lt;mieco_dbmem&gt;</i>)</a></code> <code><a href="print_mieco.html">print(<i>&lt;mieco_hill_standardize&gt;</i>)</a></code> <code><a href="print_mieco.html">print(<i>&lt;mieco_ord&gt;</i>)</a></code> <code><a href="print_mieco.html">print(<i>&lt;mieco_dist&gt;</i>)</a></code> <code><a href="print_mieco.html">print(<i>&lt;mieco_source&gt;</i>)</a></code>
+          <code><a href="plot.mieco.html">plot(<i>&lt;mieco&gt;</i>)</a></code>
 
         </dt>
-        <dd>Print mieco's results</dd>
+        <dd>Plot a mieco Result</dd>
+
+        <dt>
+
+          <code><a href="mieco_plots.html">plot_scatter()</a></code> <code><a href="mieco_plots.html">plot_heatmap()</a></code> <code><a href="mieco_plots.html">plot_bar()</a></code> <code><a href="mieco_plots.html">plot_dotchart()</a></code> <code><a href="mieco_plots.html">plot_box()</a></code> <code><a href="mieco_plots.html">plot_curve()</a></code> <code><a href="mieco_plots.html">plot_histogram()</a></code> <code><a href="mieco_plots.html">plot_null()</a></code> <code><a href="mieco_plots.html">plot_volcano()</a></code> <code><a href="mieco_plots.html">plot_ma()</a></code> <code><a href="mieco_plots.html">plot_effect()</a></code> <code><a href="mieco_plots.html">plot_forest()</a></code> <code><a href="mieco_plots.html">plot_rank()</a></code> <code><a href="mieco_plots.html">plot_dispersion()</a></code> <code><a href="mieco_plots.html">plot_voom()</a></code> <code><a href="mieco_plots.html">plot_log_ratio()</a></code> <code><a href="mieco_plots.html">plot_partition()</a></code> <code><a href="mieco_plots.html">plot_detection()</a></code> <code><a href="mieco_plots.html">plot_groups()</a></code> <code><a href="mieco_plots.html">plot_venn()</a></code> <code><a href="mieco_plots.html">plot_upset()</a></code> <code><a href="mieco_plots.html">plot_neutral()</a></code> <code><a href="mieco_plots.html">plot_binomial()</a></code> <code><a href="mieco_plots.html">plot_breadth()</a></code> <code><a href="mieco_plots.html">plot_occurrence()</a></code> <code><a href="mieco_plots.html">plot_signature()</a></code> <code><a href="mieco_plots.html">plot_path()</a></code> <code><a href="mieco_plots.html">plot_cv()</a></code> <code><a href="mieco_plots.html">plot_roc()</a></code> <code><a href="mieco_plots.html">plot_network()</a></code> <code><a href="mieco_plots.html">plot_envfit()</a></code> <code><a href="mieco_plots.html">plot_correlogram()</a></code> <code><a href="mieco_plots.html">plot_map()</a></code> <code><a href="mieco_plots.html">plot_prc()</a></code> <code><a href="mieco_plots.html">plot_shrinkage()</a></code> <code><a href="mieco_plots.html">plot_means()</a></code> <code><a href="mieco_plots.html">plot_volatility()</a></code> <code><a href="mieco_plots.html">plot_diablo()</a></code> <code><a href="mieco_plots.html">plot_variables()</a></code> <code><a href="mieco_plots.html">plot_circos()</a></code>
+
+        </dt>
+        <dd>mieco's Plots</dd>
+
+        <dt>
+
+          <code><a href="mieco_norm.html">mieco_norm</a></code>
+
+        </dt>
+        <dd>Record of Normalizations</dd>
+
+        <dt>
+
+          <code><a href="print_mieco.html">print(<i>&lt;mieco&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print mieco's Results</dd>
       </dl></div><div class="section level2">
 
       <h3 id="compositional-displays">Compositional displays<a class="anchor" aria-label="anchor" href="#compositional-displays"></a></h3>
@@ -2554,28 +2561,28 @@
 
       <dl><dt>
 
-          <code><a href="composition_plot.html">composition_plot()</a></code>
+          <code><a href="plot_composition.html">plot_composition()</a></code>
 
         </dt>
         <dd>Composition Barplot</dd>
 
         <dt>
 
-          <code><a href="abundance_plot.html">abundance_plot()</a></code>
+          <code><a href="plot_abundance.html">plot_abundance()</a></code>
 
         </dt>
         <dd>Abundance Heatmap</dd>
 
         <dt>
 
-          <code><a href="ternary_plot.html">ternary_plot()</a></code>
+          <code><a href="plot_ternary.html">plot_ternary()</a></code>
 
         </dt>
         <dd>Ternary Plot</dd>
 
         <dt>
 
-          <code><a href="tree_plot.html">tree_plot()</a></code>
+          <code><a href="plot_tree.html">plot_tree()</a></code>
 
         </dt>
         <dd>Draw a Phylogenetic or Taxonomic Tree with Values on Its Nodes</dd>
@@ -2637,6 +2644,13 @@
 
         </dt>
         <dd>The References mieco Cites</dd>
+
+        <dt>
+
+          <code><a href="methods_text.html">methods_text()</a></code>
+
+        </dt>
+        <dd>A Methods Paragraph for a Result</dd>
 
         <dt>
 

@@ -117,10 +117,12 @@ mrpp(
 
 ## Value
 
-A list of class `c("mieco_mrpp", "mieco_test")`, which prints as a
-summary. [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
-gives its first four fields as one row, with the same columns as mieco's
-other permutation tests. Its fields:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("mrpp", "test")`: a list, which prints as a summary.
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives its
+first four fields as one row, with the same columns as mieco's other
+permutation tests. Its fields:
 
 - `statistic`: The observed \\\delta\\, named `delta`: the weighted mean
   of the groups' mean within-group distances.
@@ -161,6 +163,11 @@ other permutation tests. Its fields:
 
 Attribute `delta_perm` holds the \\\delta\\ of each permutation, as
 `vegan::mrpp()`'s `boot.deltas`.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) or
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 
@@ -321,6 +328,7 @@ Function Approach*. Springer, New York.
 
     # Each group's mean within-group distance, and the permutations.
     plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_null().
 
     plot(res, type = 'null')
 

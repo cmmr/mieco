@@ -101,9 +101,9 @@ attribute gives each one's position in the input, so that
 ordinations and tests put the samples back in their input order
 before analysing them, so give them metadata in its usual order.
 Other packages see the reordered matrix: give them metadata
-reordered by <code>order</code>, or matched by name. The matrix's <code>display</code>
-list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco_display.html">mieco_display</a>),
-which <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code> follows: with <code>NULL</code> it clusters the samples
+reordered by <code>order</code>, or matched by name. The matrix's <code>.mieco</code>
+list keeps <code>clust</code> (<code>FALSE</code> as <code>"none"</code>; see <a href="mieco.html">mieco</a>),
+which <code><a href="mieco_plots.html">plot_heatmap()</a></code> follows: with <code>NULL</code> it clusters the samples
 for the heatmap (<code>"average"</code>), and with <code>"none"</code> it keeps their
 order. <code>clust</code> needs every distance, so it cannot be used with
 <code>pairs</code>. <code><a href="rho_p.html">rho_p()</a></code>'s similarities are clustered as \(1 -
@@ -120,12 +120,11 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>dist</code> object <strong>over the features</strong> (the packed lower triangle,
 as <code><a href="beta_div.html">beta_div()</a></code> returns over samples), labelled with the feature names,
-of class <code>c("mieco_dist", "dist")</code>, so that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it as a
-heatmap (see <code><a href="plot.mieco_dist.html">plot.mieco_dist()</a></code>). Besides <code>dist</code>'s <code>Size</code>, <code>Labels</code>,
-<code>Diag</code> and <code>Upper</code>, it has attributes <code>method</code> (<code>"vlr"</code>) and
-<code>display</code>, with its title (<code>"Variance of Log Ratios"</code>; see
-<a href="mieco_display.html">mieco_display</a>), as <code><a href="beta_div.html">beta_div()</a></code>'s results do, and with <code>clust</code>,
-<code>order</code>.</p>
+a mieco result of kind <code>dist</code> (see <a href="mieco.html">mieco</a>), so that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it
+as a heatmap (see <a href="dist_plots.html">dist_plots</a>). Besides <code>dist</code>'s <code>Size</code>, <code>Labels</code>,
+<code>Diag</code> and <code>Upper</code>, it has the attribute <code>method</code> (<code>"vlr"</code>), and with
+<code>clust</code>, <code>order</code>. Its title is <code>"Variance of Log Ratios"</code>, as
+<code><a href="beta_div.html">beta_div()</a></code>'s results have the metric's.</p>
 <p>It is a dissimilarity, so it can be given as <code>dm</code> to <code><a href="pcoa.html">pcoa()</a></code>,
 <code><a href="dist_ord.html">dist_ord()</a></code> or <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code> to ordinate or cluster the features.
 Use <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> for the full \(D \times D\) matrix.</p>

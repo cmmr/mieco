@@ -80,11 +80,13 @@ dbmem(
 
 ## Value
 
-A numeric matrix of class `mieco_dbmem`, with one row per sample and one
-column per MEM, named `MEM1`, `MEM2`, ..., in order of decreasing
-eigenvalue (from broad-scale positive autocorrelation to fine-scale
-negative). Each column has mean 0 and sum of squares \\n\\, and the
-columns are orthogonal. Its attributes are:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`dbmem`: a numeric matrix with one row per sample (named as the samples
+of `space`) and one column per MEM, named `MEM1`, `MEM2`, ..., in order
+of decreasing eigenvalue (from broad-scale positive autocorrelation to
+fine-scale negative). Each column has mean 0 and sum of squares \\n\\,
+and the columns are orthogonal. Its attributes are:
 
 - `values`: The eigenvalues, as adespatial gives them: those of the
   doubly centred spatial weights \\W\\, divided by \\n\\.
@@ -101,6 +103,13 @@ The matrix can be given as is wherever a table of explanatory variables
 is taken (or converted with
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)). Columns
 taken with `[` are a plain matrix, without the attributes.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws each
+MEM's Moran's I with
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+and
+[`plot_map()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+maps MEMs over the samples' coordinates (see
+[dbmem_plots](https://cmmr.github.io/mieco/reference/dbmem_plots.md)).
 
 ## Details
 
@@ -186,7 +195,7 @@ tests a variable for spatial autocorrelation;
 [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
 and [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md),
 which use MEMs as explanatory variables;
-[`plot.mieco_dbmem()`](https://cmmr.github.io/mieco/reference/plot.mieco_dbmem.md).
+[dbmem_plots](https://cmmr.github.io/mieco/reference/dbmem_plots.md).
 
 ## Examples
 
@@ -222,8 +231,9 @@ which use MEMs as explanatory variables;
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: values, moran_i, threshold, method
     plot(mem)
+#> Plotting with plot_bar(). Also available for this object: plot_map().
 
-    plot(mem, sites[, c('east', 'north')])
+    plot_map(mem, sites[, c('east', 'north')])
 
 
     # The MEMs that explain the community (a formula of them), then the

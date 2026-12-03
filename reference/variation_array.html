@@ -116,8 +116,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A \(D \times D\) numeric matrix of class
-<code>c("mieco_variation_array", "matrix", "array")</code>, with the features as
+    <p>A \(D \times D\) numeric matrix, a mieco result of kind
+<code>variation_array</code> (class <code>c("mieco", "matrix", "array")</code>; see
+<a href="mieco.html">mieco</a>), with the features as
 its row and column names (their positions when <code>counts</code> has no feature
 names). Element <code>[i, j]</code> is</p><ul><li><p>above the diagonal (\(i &lt; j\)): \(\tau_{ij}\), the variance of
 \(\log(x_i / x_j)\), which is <code><a href="vlr.html">vlr()</a></code>;</p></li>
@@ -131,11 +132,11 @@ feature is the more abundant, on average in log terms;</p></li>
 none);</p></li>
 <li><p><code>n</code>: the number of samples;</p></li>
 <li><p><code>order</code> (with <code>clust</code>): each feature's position in the input;</p></li>
-<li><p><code>method</code>: <code>"variation_array"</code>;</p></li>
-<li><p><code>display</code>: its title, <code>"Variation Array"</code>, and <code>clust</code> (see
-<a href="mieco_display.html">mieco_display</a>).</p></li>
-</ul><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the first 10 features and the total variance;
-<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the array (see <code><a href="plot.mieco_variation_array.html">plot.mieco_variation_array()</a></code>).
+<li><p><code>method</code>: <code>"variation_array"</code>.</p></li>
+</ul><p>Its <code>.mieco</code> attribute holds its title, <code>"Variation Array"</code>, and
+<code>clust</code> (see <a href="mieco.html">mieco</a>). <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the first 10 features and the
+total variance; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the array with <code><a href="mieco_plots.html">plot_heatmap()</a></code> (see
+<a href="variation_array_plots.html">variation_array_plots</a>).
 Arithmetic, and subsetting with <code>[</code>, give a plain matrix.</p>
     </div>
     <div class="section level2">

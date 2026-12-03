@@ -173,7 +173,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame')</code> with
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("fastancom", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; its plots are
+described in <a href="fastancom_plots.html">fastancom_plots</a>) with
 a row per feature and comparison, in the order of <code>counts</code>:</p><ul><li><p><code>feature</code>: the feature's name, or its index as text.</p></li>
 <li><p><code>covariate</code>: the comparison. For a numeric term or a factor of two
 levels, its design column, as <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> names it
@@ -204,7 +206,7 @@ features of the reference set), <code>coef</code> (features \(\times\) design
 columns: each feature's own log2 coefficients, fastANCOM's marginal
 <code>beta</code>) and <code>mean</code> (each feature's mean log2 abundance). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws
 the \(W\) of the features, a volcano plot, an MA plot, a forest plot
-or a rank plot (<code><a href="plot.mieco_fastancom.html">plot.mieco_fastancom()</a></code>).</p>
+or a rank plot (<a href="fastancom_plots.html">fastancom_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -348,6 +350,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_dotchart(). Also available for this object: plot_volcano(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="fastancom-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, type <span class="op">=</span> <span class="st">'volcano'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="fastancom-2.png" alt="" width="700" height="433"></span>

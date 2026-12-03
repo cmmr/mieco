@@ -148,8 +148,8 @@ conqur(
 
 ## Value
 
-The corrected table: a dense numeric `matrix` of whole counts, of class
-`mieco_batch`, in the orientation of `counts`, with its names.
+The corrected table: a dense numeric `matrix` of whole counts, a mieco
+result of kind `batch`, in the orientation of `counts`, with its names.
 Attributes:
 
 - `method`:
@@ -307,7 +307,10 @@ model selection theory. *The Annals of Statistics*, 36, 1108–1126.
 [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md);
 [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
 [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md);
-[`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md).
+[batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md)
+(only
+[`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+ConQuR estimates no batch effects).
 
 ## Examples
 

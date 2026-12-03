@@ -74,15 +74,18 @@ first_distances(
 
 ## Value
 
-A data frame of class `c("mieco_first_distances", "data.frame")`, one
-row per pair of samples, ordered by pair of states and then by subject,
-with columns `sample` (the later sample), `subject`, `state_from`,
-`state` and `distance`. With `baseline`, attribute `baseline` holds it.
-Its title (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md))
-is "First Distances of" and the title of `dm`.
+A data frame, a mieco result of kind `first_distances` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), one row per
+pair of samples, ordered by pair of states and then by subject, with
+columns `sample` (the later sample), `subject`, `state_from`, `state`
+and `distance`. With `baseline`, attribute `baseline` holds it. Its
+title (see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)) is
+"First Distances of" and the title of `dm`.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
-distances against the state.
+distances against the state
+([`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+see
+[longitudinal_plots](https://cmmr.github.io/mieco/reference/longitudinal_plots.md)).
 
 ## Details
 
@@ -129,14 +132,14 @@ Other longitudinal:
 #> # First Distances of Bray-Curtis Dissimilarity
 #>   sample subject state_from state distance
 #>   <chr>  <chr>        <dbl> <dbl>    <dbl>
-#> 1 s02    a                0     7   0.104
-#> 2 s05    b                0     7   0.0742
-#> 3 s08    c                0     7   0.141
-#> 4 s11    d                0     7   0.189
-#> 5 s03    a                7    14   0.0947
-#> 6 s06    b                7    14   0.0691
-#> 7 s09    c                7    14   0.135
-#> 8 s12    d                7    14   0.156
+#> 1 s02    a                0     7   0.0515
+#> 2 s05    b                0     7   0.154
+#> 3 s08    c                0     7   0.126
+#> 4 s11    d                0     7   0.145
+#> 5 s03    a                7    14   0.0714
+#> 6 s06    b                7    14   0.147
+#> 7 s09    c                7    14   0.101
+#> 8 s12    d                7    14   0.128
     plot(fd)
 
 
@@ -146,13 +149,13 @@ Other longitudinal:
 #> # First Distances of Bray-Curtis Dissimilarity
 #>   sample subject state_from state distance
 #>   <chr>  <chr>        <dbl> <dbl>    <dbl>
-#> 1 s02    a                0     7   0.104
-#> 2 s05    b                0     7   0.0742
-#> 3 s08    c                0     7   0.141
-#> 4 s11    d                0     7   0.189
-#> 5 s03    a                0    14   0.11
-#> 6 s06    b                0    14   0.0619
-#> 7 s09    c                0    14   0.082
-#> 8 s12    d                0    14   0.25
+#> 1 s02    a                0     7   0.0515
+#> 2 s05    b                0     7   0.154
+#> 3 s08    c                0     7   0.126
+#> 4 s11    d                0     7   0.145
+#> 5 s03    a                0    14   0.0784
+#> 6 s06    b                0    14   0.0881
+#> 7 s09    c                0    14   0.133
+#> 8 s12    d                0    14   0.202
 #> # Attributes: baseline
 ```

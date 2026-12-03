@@ -193,10 +193,13 @@ coda_lasso_pairwise(
 
 ## Value
 
-A data frame of class `mieco_coda_lasso` (or
-`mieco_coda_lasso_pairwise`), one row per feature in table order:
-`feature`, `coefficient` (\\\beta_j\\ at the chosen \\\lambda\\) and
-`selected` (`coefficient != 0`). Its attributes:
+A data frame, a mieco result of kinds `coda_lasso` (or
+`coda_lasso_pairwise`), `model` and `features` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md) and
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+one row per feature in table order: `feature`, `coefficient`
+(\\\beta_j\\ at the chosen \\\lambda\\) and `selected`
+(`coefficient != 0`). Its attributes:
 
 - `method`:
 
@@ -248,6 +251,15 @@ A data frame of class `mieco_coda_lasso` (or
 
   `coda_lasso_pairwise()` only: the non-zero \\\theta\_{jk}\\, a data
   frame of `numerator`, `denominator` and `coefficient`.
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+signature
+([`plot_signature()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+[`plot_path()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(with more than one \\\lambda\\) and
+[`plot_cv()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(when cross-validated) are also available: see
+[coda_lasso_plots](https://cmmr.github.io/mieco/reference/coda_lasso_plots.md).
 
 ## Details
 
@@ -332,6 +344,36 @@ or a `pseudocount` is added (see "Pseudocount" below).
 ## Same names in other packages
 
 None known.
+
+## Predictions
+
+`predict(object, counts, data = NULL, given = NULL, margin = 1L, type = 'link')`
+gives the fitted model's linear predictor (the signature score) or
+probabilities for new samples (see
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md)),
+a numeric vector with one value per new sample:
+
+- `counts`: a feature table of the new samples, with (at least) the
+  fit's selected features, matched by name (by position when the table
+  has no feature names and as many features as the fit).
+
+- `data`: metadata of the new samples, for a fit with a `given` formula
+  or column names. Default: `NULL`.
+
+- `given`: for a fit whose `given` was a data frame, the new samples'
+  covariates, as a data frame with the same columns. Default: `NULL`.
+
+- `margin`: `1` if the new samples are rows, `2` if columns. Default:
+  `1`.
+
+- `type`: `'link'`, the linear predictor (the log odds for a binomial
+  fit), or `'response'` (the probability of the second class for a
+  binomial fit; the same as `'link'` for gaussian). Default: `'link'`.
+
+The fit's `pseudocount` is added before taking logs (with none, zeros in
+the selected features are an error). Only the selected features enter,
+so the others needn't be in `counts`; because the coefficients sum to
+zero, each sample's total doesn't matter.
 
 ## Machine learning
 
@@ -426,8 +468,8 @@ Statistical Society B*, 74, 245-266.
 
 ## See also
 
-[`predict.mieco_coda_lasso()`](https://cmmr.github.io/mieco/reference/predict.mieco_coda_lasso.md),
-[`plot.mieco_coda_lasso()`](https://cmmr.github.io/mieco/reference/plot.mieco_coda_lasso.md),
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
+[coda_lasso_plots](https://cmmr.github.io/mieco/reference/coda_lasso_plots.md),
 [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md),
 [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
 
@@ -460,4 +502,8 @@ Statistical Society B*, 74, 245-266.
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio,
 #> #   pseudocount, folds, path, cv_measure, coef_path, fitted, cv_link,
 #> #   performance, y, pairs
+
+    # Signature scores of new samples.
+    predict(fit, counts[1:3, ])
+#> [1] -0.2530881  0.3797884  0.1201738
 ```

@@ -82,8 +82,13 @@ da_sensitivity(
 
 ## Value
 
-A data frame of class `c('mieco_da_sensitivity', 'data.frame')`, one row
-per feature (and covariate, for the model methods) and run, with
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `"da_sensitivity"` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[da_sensitivity_plots](https://cmmr.github.io/mieco/reference/da_sensitivity_plots.md)),
+one row per feature (and covariate, for the model methods) and run, with
 columns:
 
 - `feature`: the feature's name, as in the method's result.
@@ -234,10 +239,12 @@ whose adjusted p-value is above `alpha`) is `1 - prop_reject` over those
 runs.
 
 **Plots.** `plot(x)` draws one of two displays (see
-[`plot.mieco_da_sensitivity()`](https://cmmr.github.io/mieco/reference/plot.mieco_da_sensitivity.md)):
-`"tiles"` (the default) shows each feature's decision (rows) in every
-run (columns), coloured by the sign of the effect where the run rejects
-it, with the features whose decision never changes in bold; `"traces"`
+[da_sensitivity_plots](https://cmmr.github.io/mieco/reference/da_sensitivity_plots.md)):
+[`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(the default) shows each feature's decision (rows) in every run
+(columns), coloured by the sign of the effect where the run rejects it,
+with the features whose decision never changes in bold;
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 shows each feature's effect against one setting's values, with filled
 points where the run rejects it (for `scale_sds`, the display of
 ALDEx2's `plotGamma()`).
@@ -293,7 +300,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
-[`plot.mieco_da_sensitivity()`](https://cmmr.github.io/mieco/reference/plot.mieco_da_sensitivity.md);
+[da_sensitivity_plots](https://cmmr.github.io/mieco/reference/da_sensitivity_plots.md);
 [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md)'s
 `sensitivity`.
 
@@ -341,11 +348,12 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 6      b6      <NA>      4        4           1   TRUE   TRUE        TRUE
 #> 7      b7      <NA>      4        4           1   TRUE   TRUE        TRUE
     plot(res)
+#> Plotting with plot_heatmap(). Also available for this object: plot_curve().
 
 
     # The Dirichlet-multinomial t-test over scale uncertainties (gamma).
     res <- da_sensitivity(
       x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32, cpus = 1 )
-    plot(res, 'traces')
+    plot(res, 'curve')
 
 ```

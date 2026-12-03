@@ -107,8 +107,11 @@ mantel_partial(
 
 ## Value
 
-A list of class `c('mieco_mantel', 'mieco_test')`, as from
-[`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), with:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("mantel", "test")`, as from
+[`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md): a list
+with:
 
 - `statistic`: The partial Mantel statistic, `c(r = ...)`: the partial
   correlation of `dm` and `y` given `given`. `vegan::mantel.partial()`'s

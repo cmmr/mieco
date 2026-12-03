@@ -203,8 +203,9 @@ that is between its levels (repeated on each level's row).</p></li>
 factors).</p></li>
 <li><p><code>z</code>: The standardized effect size, <code>(r2 - mean(r2_perm)) / sd(r2_perm)</code>, for that variable's column of <code>r2_perm</code>.</p></li>
 </ul><p>Row names are the variables' names, and for factor levels, the
-variable's name pasted to the level's, as in <code>vegan::envfit()</code>. The
-data frame has class <code>"mieco_envfit"</code>, only to mark what made it.</p>
+variable's name pasted to the level's, as in <code>vegan::envfit()</code>. It is
+a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>envfit</code>, titled for <code>ord</code>, which
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws with <code><a href="mieco_plots.html">plot_envfit()</a></code> (see <a href="envfit_plots.html">envfit_plots</a>).</p>
 <p>Attributes: <code>r2_perm</code>, a matrix of the \(r^2\) of each permutation
 (rows) for each variable (columns); and <code>n_perm</code>, the number of
 permutations.</p>

@@ -261,15 +261,15 @@ its transition matrix. <code>NA</code> for <code>mds()</code>, <code><a href="nm
 <li><p><code>prop</code>: The proportion of the total variance (or inertia) that each
 axis explains. Unlike <code>eig</code>, it is comparable between methods, so use
 it to label axes. <code>NA</code> where it isn't defined.</p></li>
-</ul><p>Attributes particular to the method follow them, and last <code>display</code>,
+</ul><p>Attributes particular to the method follow them, and last <code>.mieco</code>,
 with the ordination's title for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: the method's
 name, and for the methods that take distances, the distance matrix's
 title, such as "Principal Coordinates Analysis of Bray-Curtis
-Dissimilarity" (see <a href="mieco_display.html">mieco_display</a>). The matrix has class
-<code>"mieco_ord"</code> (as well as <code>"matrix"</code>), so that <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the
+Dissimilarity" (see <a href="mieco.html">mieco</a>). The matrix has class
+<code>"mieco"</code> (as well as <code>"matrix"</code>), so that <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the
 other attributes by name rather than in full, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the
 samples on the first two axes, labelled from the attributes, with any
-loadings, constraints and centroids on top (see <code><a href="plot.mieco_ord.html">plot.mieco_ord()</a></code>).
+loadings, constraints and centroids on top (see <a href="ord_plots.html">ord_plots</a>).
 <code>plot(ord, "Species", iris)</code> colours the samples by a column of
 metadata. Subsetting with <code>[</code>, or <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, gives a plain
 matrix or data frame without the attributes.</p>
@@ -312,7 +312,7 @@ matrix or data frame without the attributes.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, eig, prop, stress, converged, n_iters, n_starts,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   best_start, n_best</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">ord</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  'mieco_ord' num [1:150, 1:2] 0.169 0.171 0.19 0.183 0.176 ...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  'mieco' num [1:150, 1:2] 0.169 0.171 0.19 0.183 0.176 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "dimnames")=List of 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ : NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ : chr [1:2] "MDS1" "MDS2"</span>
@@ -325,8 +325,17 @@ matrix or data frame without the attributes.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "n_starts")= int 4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "best_start")= int 0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "n_best")= int 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "display")=List of 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ title: chr "Metric Multidimensional Scaling of Bray-Curtis Dissimilarity"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, ".mieco")=List of 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ fn     : chr "mds"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ kind   : chr "ord"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ title  : chr "Metric Multidimensional Scaling of Bray-Curtis Dissimilarity"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ plots  : chr "scatter"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ history:List of 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ :List of 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ fn     : chr "bray"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ omitted: chr "counts"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ :List of 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ fn: chr "mds"</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

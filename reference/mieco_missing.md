@@ -82,9 +82,9 @@ And three that are not errors:
   `NA` in `sources` isn't missing: it marks a sink.
 
 - Functions that only draw
-  ([`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md),
-  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md),
-  [`ternary_plot()`](https://cmmr.github.io/mieco/reference/ternary_plot.md),
+  ([`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),
   [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md),
   and [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of
   ordinations and distances) draw the samples with a missing group as a

@@ -164,8 +164,8 @@ meanings, but for inertia in place of variance:
 - `weights`: Each sample's weight, its share of the table's grand total
   (summing to 1), named by sample:
   `vegan::weights(x, display = "sites")`.
-  [plot()](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)
-  uses them for the centres and covariances of its group `ellipses` and
+  [plot()](https://cmmr.github.io/mieco/reference/ord_plots.md) uses
+  them for the centres and covariances of its group `ellipses` and
   `spiders`, as `vegan`'s `ordiellipse()` and `ordispider()` do.
 
 ## Details
@@ -314,20 +314,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -389,6 +389,7 @@ Chapman & Hall/CRC.
     counts <- round(iris[, 1:4] * 10)
     ord    <- cca(counts, 'Species', iris)
     plot(ord, 'Species', iris)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 
     attr(ord, 'r_squared')
 #> [1] 0.9422429
@@ -402,7 +403,7 @@ Chapman & Hall/CRC.
     # vegan's style, with a numeric constraint.
     ord <- cca(counts ~ Petal.Width, iris, n_axes = 2)
     str(ord)
-#>  'mieco_ord' num [1:150, 1:2] 1.93 1.76 1.89 1.72 1.96 ...
+#>  'mieco' num [1:150, 1:2] 1.93 1.76 1.89 1.72 1.96 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:2] "CCA1" "CA1"
@@ -424,8 +425,18 @@ Chapman & Hall/CRC.
 #>   .. ..$ : chr [1:4] "Sepal.Length" "Sepal.Width" "Petal.Length" "Petal.Width"
 #>   .. ..$ : chr [1:2] "CCA1" "CA1"
 #>  - attr(*, "weights")= num [1:150] 0.00491 0.00457 0.00452 0.00452 0.00491 ...
-#>  - attr(*, "display")=List of 1
-#>   ..$ title: chr "Canonical Correspondence Analysis"
+#>  - attr(*, ".mieco")=List of 5
+#>   ..$ fn     : chr "cca"
+#>   ..$ kind   : chr "ord"
+#>   ..$ title  : chr "Canonical Correspondence Analysis"
+#>   ..$ plots  : chr [1:2] "scatter" "rank"
+#>   ..$ history:List of 1
+#>   .. ..$ :List of 3
+#>   .. .. ..$ fn     : chr "cca"
+#>   .. .. ..$ args   :List of 2
+#>   .. .. .. ..$ counts: chr "counts ~ Petal.Width"
+#>   .. .. .. ..$ n_axes: num 2
+#>   .. .. ..$ omitted: chr "formula"
 
     # Without constraints, a correspondence analysis.
     cca(counts)

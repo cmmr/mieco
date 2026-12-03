@@ -196,8 +196,9 @@ giving the taxon a larger <code>average</code> (see <strong>Permutations</strong
 from both groups, or with the same abundance in every sample).</p></li>
 <li><p><code>p_adjusted</code>: <code>p_value</code> adjusted for multiple testing with
 <code>p_adjust</code>, over the taxa of the pair.</p></li>
-</ul><p>The data frame has class <code>"mieco_simper"</code>, only to mark what made it.
-Attributes: <code>overall</code>, each pair's mean between-group Bray-Curtis
+</ul><p>It is a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("simper", "features")</code>
+(see <a href="mieco_kinds.html">mieco_kinds</a>), which <code><a href="mieco_plots.html">plot_dotchart()</a></code> draws (see
+<a href="simper_plots.html">simper_plots</a>). Attributes: <code>overall</code>, each pair's mean between-group Bray-Curtis
 dissimilarity (named by pair); <code>n_perm</code>, the number of permutations;
 <code>p_adjust</code>, the adjustment method; and <code>permutation</code>, <code>"free"</code>,
 <code>"within strata"</code> or <code>"supplied matrix"</code>.</p>

@@ -105,7 +105,9 @@ diablo(
 
 ## Value
 
-A list of class `mieco_diablo`:
+A list, a mieco result of kinds `diablo` and `model` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md) and
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)):
 
 - `scores`: a named list with one ordination per block (see "Ordination
   result" below), columns `"DIABLO1"`, `"DIABLO2"`, etc.: the block's
@@ -130,16 +132,29 @@ A list of class `mieco_diablo`:
 - `block_weights`: a matrix with one row per block and one column per
   component: the correlation of each block's component with the groups'
   (`mixOmics`' `weights`). Their means over the components weight the
-  blocks' votes in
-  [predict()](https://cmmr.github.io/mieco/reference/predict.mieco_diablo.md).
+  blocks' votes in [`predict()`](https://rdrr.io/r/stats/predict.html)
+  (see **Predictions**).
 
 - `correlation`: an array, blocks \\\times\\ blocks \\\times\\
   components, of the correlations between the blocks' components.
 
 - `n_iters`: the iterations run for each component.
 
-The list's attributes are `method` (`"diablo"`) and `display` (its
-title).
+The list's attribute `method` is `"diablo"`, and its title is "DIABLO
+(Block Sparse PLS-DA)".
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws each
+block's samples
+([`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+[`plot_diablo()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+[`plot_variables()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(the weights) and
+[`plot_circos()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+are also available (see
+[diablo_plots](https://cmmr.github.io/mieco/reference/diablo_plots.md)).
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
+selected features: a data frame with `block`, `component`, `feature` and
+`weight`.
 
 ## Details
 
@@ -185,8 +200,8 @@ differ, so judge the model by cross-validation:
 [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md)
 chooses `n_features` and `n_axes` and estimates how well the model
 classifies new samples, and
-[predict()](https://cmmr.github.io/mieco/reference/predict.mieco_diablo.md)
-classifies new ones.
+[`predict()`](https://rdrr.io/r/stats/predict.html) classifies new ones
+(see **Predictions**).
 
 **Matching mixOmics**
 
@@ -230,6 +245,65 @@ features of each table that do so together.
 **Component signs and reproducibility**
 
 Results are identical from run to run and for any number of `cpus`.
+
+## Predictions
+
+`predict(object, counts, margin = 1L, n_axes = NULL, prediction = 'max', vote = 'weighted', type = 'class', cpus = n_cpus())`
+places new samples on each block's components of the fit, assigns them
+to a group in each block by one of `mixOmics`' prediction distances, and
+combines the blocks' groups by a (weighted) vote (see
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md)):
+
+- `counts`: the new samples: a named list of tables, a subset of the
+  fit's blocks (matched by name), each with the fit's features (matched
+  by name; extra features are ignored, missing ones taken as 0 with a
+  warning). Blocks of the fit that are missing are left out of the vote,
+  with a warning.
+
+- `margin`: the margin containing samples in each table: one value, or
+  one per block. Default: `1`.
+
+- `n_axes`: how many of the fit's components to use. Default: all.
+
+- `prediction`: how each block assigns a group (`mixOmics`' `dist`):
+  `"max"` (the largest predicted dummy variable), `"centroids"` (the
+  nearest group centroid of the block's components) or `"mahalanobis"`
+  (the nearest in Mahalanobis distance), as for
+  [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) (see
+  its **Predictions**). Default: `"max"`.
+
+- `vote`: how the blocks' groups are combined: `"weighted"` (each
+  block's vote weighted by its `block_weights`, averaged over all the
+  fit's components; `mixOmics`' `WeightedVote`) or `"majority"`
+  (`MajorityVote`). Default: `"weighted"`.
+
+- `type`: what to return: `"class"` (the voted group), `"blocks"` (each
+  block's group: a data frame with one factor column per block),
+  `"scores"` (a list of each block's components) or `"dummy"` (a list of
+  each block's predicted dummy matrix). Default: `"class"`.
+
+- `cpus`: how many threads to use for normalizing `counts`.
+
+For `type = "class"`, it returns a factor with the fit's groups as
+levels, named by sample; `NA` where the majority vote is tied (or a
+block's Mahalanobis distances tie). Otherwise as `type` describes.
+
+Each block predicts on its own, exactly as an
+[`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) fit of
+that block would (its own components, Y loadings and centroids). The
+majority vote takes the group that most blocks predict, or `NA` when two
+or more groups tie for most. The weighted vote sums each group's block
+weights and takes the largest; a tie goes to the group whose label sorts
+last (as `mixOmics`'s does; sorted by bytes, as in the C locale), so it
+is never `NA` unless every block is. A block whose Mahalanobis distances
+tie exactly gives `NA` and doesn't vote (`mixOmics` labels it `"a/b"`, a
+label of its own in the majority vote).
+
+New samples are normalized as the fit's were (`norm`, `pseudocount`),
+then centred and scaled by the fit's feature means and standard
+deviations. Only normalizations that treat each sample on its own can be
+used (see
+[`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)).
 
 ## Ordination result
 
@@ -285,20 +359,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -378,8 +452,8 @@ R package for 'omics feature selection and multiple data integration.
 ## See also
 
 [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md),
-[`predict.mieco_diablo()`](https://cmmr.github.io/mieco/reference/predict.mieco_diablo.md),
-[`plot.mieco_diablo()`](https://cmmr.github.io/mieco/reference/plot.mieco_diablo.md),
+[`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
+[diablo_plots](https://cmmr.github.io/mieco/reference/diablo_plots.md),
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md)
 
@@ -427,6 +501,48 @@ R package for 'omics feature selection and multiple data integration.
 #> #   centroids, selected, feature_cor, group_means, center, scale, norm,
 #> #   pseudocount
     plot(res)
+#> Plotting with plot_scatter(). Also available for this object: plot_diablo(), plot_variables(), plot_bar(), plot_circos().
 
     plot(res, type = 'diablo')
+
+    as.data.frame(res)
+#>    block component feature      weight
+#> 1  micro   DIABLO1  taxon2 -0.59345645
+#> 2  micro   DIABLO1  taxon3 -0.58392635
+#> 3  micro   DIABLO1  taxon1 -0.54850869
+#> 4  micro   DIABLO1  taxon7  0.06788482
+#> 5  micro   DIABLO1 taxon11  0.03700438
+#> 6  micro   DIABLO2 taxon19 -0.88529050
+#> 7  micro   DIABLO2 taxon10 -0.33784591
+#> 8  micro   DIABLO2 taxon20  0.22605193
+#> 9  micro   DIABLO2 taxon23 -0.22341191
+#> 10 micro   DIABLO2 taxon22  0.03329452
+#> 11 metab   DIABLO1      m2 -0.71944058
+#> 12 metab   DIABLO1      m1 -0.68296021
+#> 13 metab   DIABLO1     m12  0.12637483
+#> 14 metab   DIABLO2     m18 -0.99661479
+#> 15 metab   DIABLO2      m7  0.08068676
+#> 16 metab   DIABLO2      m4 -0.01576729
+
+    # Classify new samples.
+    train <- c(1:15, 21:35)
+    fit   <- diablo(list(micro = micro[train, ], metab = metab[train, ]),
+                    grp[train], n_features = 5)
+    predict(fit, list(micro = micro[-train, ], metab = metab[-train, ]))
+#> s16 s17 s18 s19 s20 s36 s37 s38 s39 s40 
+#>   a   a   a   a   a   b   b   b   b   b 
+#> Levels: a b
+    predict(fit, list(micro = micro[-train, ], metab = metab[-train, ]),
+            type = 'blocks', prediction = 'centroids')
+#>     micro metab
+#> s16     a     a
+#> s17     a     a
+#> s18     a     a
+#> s19     a     a
+#> s20     a     a
+#> s36     b     b
+#> s37     b     b
+#> s38     b     b
+#> s39     b     b
+#> s40     b     b
 ```

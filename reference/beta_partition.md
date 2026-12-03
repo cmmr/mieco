@@ -74,13 +74,17 @@ beta_partition(
 
 ## Value
 
-A list of class `mieco_beta_partition`, with three distance matrices
-(`mieco_dist` objects): `turnover`, `nestedness` and `total` for the
-presence/absence indices, or `balanced`, `gradient` and `total` for the
-abundance indices. Attribute `index` is the family.
+A list, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`beta_partition`, with three distance matrices (mieco results of kind
+`dist`): `turnover`, `nestedness` and `total` for the presence/absence
+indices, or `balanced`, `gradient` and `total` for the abundance
+indices. Attribute `index` is the family.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws each
-pair's two components against each other (see
-[`plot.mieco_beta_partition()`](https://cmmr.github.io/mieco/reference/plot.mieco_beta_partition.md)).
+pair's two components against each other with
+[`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[beta_partition_plots](https://cmmr.github.io/mieco/reference/beta_partition_plots.md)).
 
 ## Details
 

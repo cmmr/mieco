@@ -183,7 +183,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A numeric matrix of class <code>mieco_source</code>: one row per sink, and
+    <p>A numeric matrix, a mieco result of kind <code>source</code> (class
+<code>c("mieco", "matrix", "array")</code>; see <a href="mieco.html">mieco</a>): one row per sink, and
 one column per source environment (in the order of <code>levels(sources)</code>
 for a factor, otherwise sorted by name in the C locale), then
 <code>"Unknown"</code>. Each row holds the sink's mean source proportions, and
@@ -209,8 +210,8 @@ the draws. Each matrix sums to the sink's (rarefied) depth.</p></dd>
 
 
 </dl><p>It is still a matrix: <code>x[, "Unknown"]</code>, <code>rowSums(x)</code> and
-<code>barplot(t(x))</code> work as for any other. <a href="plot.mieco_source.html">plot()</a>
-draws the usual stacked bar chart.</p>
+<code>barplot(t(x))</code> work as for any other. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the usual
+stacked bar chart, with <code><a href="mieco_plots.html">plot_bar()</a></code> (see <a href="source_plots.html">source_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

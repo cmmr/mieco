@@ -150,7 +150,7 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_bioenv', 'data.frame')</code>, with
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>bioenv</code>: a data frame with
 one row per subset size, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of <code>vegan::bioenv()</code> and
 scikit-bio's <code>bioenv()</code>:</p><ul><li><p><code>size</code>: The number of variables.</p></li>
 <li><p><code>variables</code>: The best subset of that size: the variables' names,
@@ -161,7 +161,8 @@ ones): a character vector of the variables' names.</p></li>
 <li><p><code>method</code>, <code>metric</code>: As given.</p></li>
 <li><p><code>partial</code>: Whether <code>given</code> was given.</p></li>
 <li><p><code>n_subsets</code>: The number of subsets searched.</p></li>
-</ul></div>
+</ul><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it with <code><a href="mieco_plots.html">plot_curve()</a></code> (see <a href="bioenv_plots.html">bioenv_plots</a>).</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Method</strong></p>

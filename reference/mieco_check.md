@@ -11,7 +11,7 @@ summary of the data.
 ## Usage
 
 ``` r
-mieco_check(fn, args = list(), data = NULL)
+mieco_check(fn, args = list(), data = NULL, kind = NULL)
 ```
 
 ## Arguments
@@ -38,6 +38,20 @@ mieco_check(fn, args = list(), data = NULL)
   `tips` (the tree's tip labels) and `n_samples`, which can come from
   JSON.
 
+- kind:
+
+  For a function that draws results
+  ([`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and the others of
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  and
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)):
+  the result to draw, or its kinds (`attr(x, ".mieco")$kind`, such as
+  `c("deseq2", "da", "features")`), whose arguments `args` are checked
+  against. A plot that the result doesn't have is an error. `NULL` (the
+  default) checks each argument against every kind of result that the
+  function draws, and accepts it when one accepts it.
+
 ## Value
 
 The arguments in `args`, as the function would read them: a method,
@@ -54,9 +68,10 @@ column names against `data`, and their kind; levels; features; whether a
 model's parts are ones the function accepts; and the `rules` between
 arguments. For a wrapper, such as
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
-arguments beyond its own are checked against the chosen method's entry.
-A phylogenetic metric or method with no tree is left to the function,
-which knows whether the data carry one.
+arguments beyond its own are checked against the chosen method's entry;
+for a plot function, against the arguments of the kind of result in
+`kind`. A phylogenetic metric or method with no tree is left to the
+function, which knows whether the data carry one.
 
 ## See also
 
@@ -83,4 +98,15 @@ which knows whether the data carry one.
 
     try(mieco_check('pcoa', list(correction = 'none', n_axes = 0)))
 #> Error : `n_axes` must be at least 1.
+
+    # A plot of an ordination.
+    mieco_check('plot_scatter', list(groups = 'status', ellipses = 'conf'), meta, kind = 'ord')
+#> $groups
+#> [1] "status"
+#> 
+#> $ellipses
+#> [1] "confidence"
+#> 
+    try(mieco_check('plot_volcano', list(), kind = 'ord'))
+#> Error : plot_volcano() cannot draw a result of kind "ord", whose plots are plot_scatter(), plot_rank().
 ```

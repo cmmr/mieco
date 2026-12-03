@@ -106,15 +106,20 @@ nodf_test(
 
 ## Value
 
-A list of class `c('mieco_nodf_test', 'mieco_test')`: `statistic`
-(`c(nodf =)`, NODF or WNODF), `p_value`, `z`, `n_perm` (= `n_draws`),
-`null_mean`, `null_sd`, and `nodf_samples` and `nodf_features`, each a
-list of `statistic`, `null_mean`, `null_sd`, `z` and `p_value` for that
-part; `null_model`, `n_swaps` (the sequential models), `n_greedy`
-(`"quasiswap"`: how many null tables took greedy steps), `weighted`,
-`order`, `alternative`, `fill`. Attributes `nodf_perm` (the null values
-of NODF) and `parts_perm` (an `n_draws` \\\times\\ 2 matrix of the
-parts' null values).
+A list, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kinds
+`c("nodf_test", "test")` that
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws
+([test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)):
+`statistic` (`c(nodf =)`, NODF or WNODF), `p_value`, `z`, `n_perm` (=
+`n_draws`), `null_mean`, `null_sd`, and `nodf_samples` and
+`nodf_features`, each a list of `statistic`, `null_mean`, `null_sd`, `z`
+and `p_value` for that part; `null_model`, `n_swaps` (the sequential
+models), `n_greedy` (`"quasiswap"`: how many null tables took greedy
+steps), `weighted`, `order`, `alternative`, `fill`. Attributes
+`nodf_perm` (the null values of NODF) and `parts_perm` (an `n_draws`
+\\\times\\ 2 matrix of the parts' null values).
 
 ## Details
 
@@ -212,7 +217,7 @@ composition. *Oecologia*, 113, 1–20.
 ## See also
 
 [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md),
-[`plot.mieco_test()`](https://cmmr.github.io/mieco/reference/plot.mieco_test.md)
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)
 
 ## Examples
 

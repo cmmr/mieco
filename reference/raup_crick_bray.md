@@ -71,8 +71,9 @@ raup_crick_null(
 
 ## Value
 
-A distance matrix (class `c("mieco_dist", "dist")`) with `method`
-`"raup_crick_bray"` or `"raup_crick_null"`, and attributes:
+A distance matrix (class `c("mieco", "dist")`, a mieco result of kind
+`dist`) with `method` `"raup_crick_bray"` or `"raup_crick_null"`, and
+attributes:
 
 - `raup_crick_bray()`: `bray`, the observed Bray-Curtis dissimilarities,
   one per element of the distance matrix, in the same order; and

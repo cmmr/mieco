@@ -62,12 +62,10 @@ enterotype(
 
 ## Value
 
-A data frame of class
-`c("mieco_enterotype", "mieco_types", "data.frame")`, one row per sample
-(see
+A data frame, a mieco result of kinds `enterotype` and `types` (see
 [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md)),
-with columns `sample`, `type` (a factor) and `silhouette`. Its
-attributes:
+one row per sample, with columns `sample`, `type` (a factor) and
+`silhouette`. Its attributes:
 
 - `types`: a data frame, one row per type, with `type`, `n_samples`,
   `top_feature` (the feature of largest mean proportion), `medoid` (the
@@ -91,9 +89,13 @@ attributes:
 - `method`: `"enterotype"`.
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
-types' profiles or the selection (see
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md));
-its title is "Enterotypes of" the distance's title.
+types' profiles
+([`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+not for distances without `counts`);
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws the CH index against the number of types (see
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)).
+Its title is "Enterotypes of" the distance's title.
 
 ## Details
 
@@ -211,7 +213,7 @@ Computational and Applied Mathematics*, 20, 53-65.
 ## See also
 
 [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md),
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md),
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md),
 [`jensen()`](https://cmmr.github.io/mieco/reference/jensen.md)
 
 Other community types:

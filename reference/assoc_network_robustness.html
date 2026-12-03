@@ -142,8 +142,8 @@ number.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class
-<code>c("mieco_network_robustness", "data.frame")</code>, one row per value of
+    <p>A data frame, a mieco result of kind <code>network_robustness</code> (see
+<a href="mieco.html">mieco</a>), one row per value of
 <code>fractions</code> (in increasing order), with <code>fraction</code>, <code>n_removed</code>, and
 the mean and standard deviation over the draws of each measure:
 <code>surviving</code>, <code>surviving_sd</code>, <code>lcc_fraction</code>, <code>lcc_fraction_sd</code>,
@@ -155,9 +155,10 @@ area under the surviving fraction's curve, see <strong>Details</strong>);
 <code>robustness_half</code> (the surviving fraction with half the features
 removed, Yuan et al.'s robustness, when <code>fractions</code> has 0.5); <code>draws</code>
 (a matrix of each draw's surviving fraction: one row per fraction,
-one column per draw); and <code>display</code> (the title; see
-<a href="mieco_display.html">mieco_display</a>).</p>
-<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the three curves.</p>
+one column per draw). Its title is "Robustness of" the network's
+title.</p>
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the three curves (<code><a href="mieco_plots.html">plot_curve()</a></code>; see
+<a href="network_robustness_plots.html">network_robustness_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

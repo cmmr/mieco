@@ -159,7 +159,8 @@ closeness). Results are the same for any number.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>mieco_network</code>:</p><ul><li><p><code>edges</code>: a data frame, one row per edge, with <code>from</code> and <code>to</code> (the
+    <p>A list, a mieco result of kind <code>network</code> (see <a href="mieco.html">mieco</a> and
+<a href="mieco_kinds.html">mieco_kinds</a>):</p><ul><li><p><code>edges</code>: a data frame, one row per edge, with <code>from</code> and <code>to</code> (the
 two features, <code>from</code> first in the input table), <code>association</code>
 (\(r\)), <code>similarity</code> (\(s\), the edge's weight), <code>distance</code>
 (\(d\), its length), <code>sign</code> (<code>1</code> or <code>-1</code>), and <code>p_value</code> and
@@ -181,11 +182,12 @@ connected component).</p></li>
 </ul><p>Attributes: <code>method</code> (the method that made <code>x</code>, such as <code>"sparcc"</code>;
 absent for a matrix), <code>n_samples</code> (when <code>x</code> has it), <code>threshold</code> (the
 cutoff used), <code>alpha</code> and <code>p_adjust</code> (when used), <code>sign</code>, <code>hubs</code> and
-<code>hub_quantile</code> (which define the <code>hub</code> column), <code>role_cutoffs</code> (which
-define the <code>role</code> column), and <code>display</code> (the title; see
-<a href="mieco_display.html">mieco_display</a>).</p>
-<p><code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the <code>nodes</code> table; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the network,
-or with <code>type = 'roles'</code> the Zi-Pi plot (<code><a href="plot.mieco_network.html">plot.mieco_network()</a></code>).
+<code>hub_quantile</code> (which define the <code>hub</code> column), and <code>role_cutoffs</code>
+(which define the <code>role</code> column). Its title is "Association Network
+of" the title of <code>x</code>.</p>
+<p><code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the <code>nodes</code> table; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the network
+(<code><a href="mieco_plots.html">plot_network()</a></code>), and <code><a href="mieco_plots.html">plot_scatter()</a></code> the Zi-Pi plot of the
+nodes' roles when the network has them (see <a href="network_plots.html">network_plots</a>).
 <code><a href="assoc_network_robustness.html">assoc_network_robustness()</a></code> and <code><a href="assoc_network_vulnerability.html">assoc_network_vulnerability()</a></code>
 measure how well it withstands the loss of features.</p>
     </div>
@@ -367,8 +369,9 @@ colours.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             modularity   natural_connectivity </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             0.56122449             0.07445973 </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_network(). Also available for this object: plot_scatter().</span>
 <span class="r-plt img"><img src="assoc_network-1.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">'roles'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">'scatter'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="assoc_network-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

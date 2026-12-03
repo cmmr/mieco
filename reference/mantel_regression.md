@@ -125,7 +125,9 @@ mantel_regression(
 
 ## Value
 
-A list of class `mieco_mantel_regression`, with:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`mantel_regression`: a list with:
 
 - `coefficients`: A data frame with one row for the intercept and one
   per term, and columns:
@@ -181,8 +183,11 @@ permutations, and attribute `t_perm` a matrix of their pseudo-t
 statistics, one row per permutation and one column per coefficient.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives
 `coefficients`, and
-[plot()](https://cmmr.github.io/mieco/reference/plot.mieco_mantel_regression.md)
-draws the standardized coefficients.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+standardized coefficients with
+[`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[mantel_regression_plots](https://cmmr.github.io/mieco/reference/mantel_regression_plots.md)).
 
 ## Details
 

@@ -160,7 +160,10 @@ Default: the last, for every pattern.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c('mieco_ancombc_&lt;test&gt;', 'data.frame')</code>.</p>
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>"ancombc_global"</code>, <code>"ancombc_pairwise"</code>, <code>"ancombc_dunnett"</code> or
+<code>"ancombc_trend"</code> (see <a href="mieco_kinds.html">mieco_kinds</a>), whose plots are described in
+<a href="ancombc_plots.html">ancombc_plots</a>.</p>
 <p><code>ancombc_global()</code> and <code>ancombc_trend()</code>: one row per feature, with
 <code>feature</code>, (<code>ancombc_trend()</code>: <code>pattern</code>, the pattern with the largest
 statistic,) <code>w</code> (the statistic), <code>p_value</code>, <code>p_adjusted</code> and <code>reject</code>.</p>

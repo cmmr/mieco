@@ -122,6 +122,9 @@ sample's \(s_i\)) and <code>target</code> (its \(t_i\), the number of reads
 it was rarefied to), named by sample. They are attached to every class,
 sparse ones too, but subsetting or converting a <span class="pkg">Matrix</span> or
 <span class="pkg">slam</span> object drops them, so read them first.</p>
+<p>The result records <code>"qmp"</code> in <code>attr(x, ".mieco")$norm</code> (<code>qmp_rarefy()</code>:
+<code>"rarefy"</code>, then <code>"qmp"</code>), after what <code>counts</code> recorded: see
+<a href="mieco_norm.html">mieco_norm</a>. A base <code>matrix</code> result has the class <code>c("mieco", "matrix", "array")</code>, and prints as a plain matrix.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

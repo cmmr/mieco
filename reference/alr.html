@@ -108,7 +108,10 @@ Attributes:</p><ul><li><p><code>method</code>: <code>'alr'</code>.</p></li>
 <li><p><code>denominator</code>: the denominator feature's name, or its index when the
 features have no names.</p></li>
 <li><p><code>pseudocount</code>: the pseudocount used (<code>0</code> for none).</p></li>
-</ul></div>
+</ul><p>Its class is <code>c("mieco", "matrix", "array")</code> (it prints as a plain
+matrix), and <code>attr(x, ".mieco")$norm</code> records <code>"alr"</code> after what
+<code>counts</code> recorded: see <a href="mieco_norm.html">mieco_norm</a>.</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For a sample \(x\) of \(D\) features and denominator \(x_d\),

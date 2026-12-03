@@ -28,9 +28,6 @@ assembly_processes(
   seed = 0L,
   cpus = n_cpus()
 )
-
-# S3 method for class 'mieco_assembly'
-plot(x, type = c("bar", "scatter"), ...)
 ```
 
 ## Arguments
@@ -126,27 +123,11 @@ plot(x, type = c("bar", "scatter"), ...)
   CPU cores this R process may use, within any limits set on it. Results
   are the same for any `cpus`.
 
-- x:
-
-  A result of `assembly_processes()`.
-
-- type:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html): `"bar"`
-  (the default), a stacked bar of the five proportions for each group
-  (or all pairs); or `"scatter"`, \\\beta\\NTI against
-  RC\\\_{\textrm{bray}}\\ for every pair, coloured by process, with the
-  thresholds.
-
-- ...:
-
-  For [`plot()`](https://rdrr.io/r/graphics/plot.default.html):
-  graphical parameters, such as `main`.
-
 ## Value
 
-A data frame with one row per classified pair, of class
-`c("mieco_assembly", "data.frame")`, with columns:
+A data frame with one row per classified pair, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`assembly` (see "Plots" below), with columns:
 
 - `sample_1`, `sample_2`: The pair's samples.
 
@@ -196,6 +177,21 @@ both observed dissimilarities; mieco's
 [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
 results hold them as attributes.
 
+## Plots
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) of a result
+draws
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) by
+default: a stacked bar of the five proportions for each group (or all
+pairs).
+[`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+is also available: \\\beta\\NTI against RC\\\_{\textrm{bray}}\\ for
+every pair, coloured by process, with the thresholds. Arguments given to
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to the
+`plot_*()` function, after `x`, are graphical parameters, such as
+`main`. The title is the result's (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)).
+
 ## Input Types
 
 The `counts` parameter is designed to accept a simple numeric matrix,
@@ -243,7 +239,8 @@ assembly in response to warming. *Nature Communications*, 11, 4717.
 
 [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md),
 [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md),
-[`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md).
+[`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md);
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 Other Community assembly:
 [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md),
@@ -271,6 +268,9 @@ Other Community assembly:
 #>   homogenizing_dispersal dispersal_limitation undominated
 #> 1                      0            0.8333333   0.1666667
     plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_scatter().
+
+    plot_scatter(res)
 
 
     # Classify again with other thresholds, without new draws.

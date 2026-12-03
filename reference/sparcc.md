@@ -92,12 +92,13 @@ sparcc(
 
 A `dist` object **over the features** (the packed lower triangle, as
 [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md) returns),
-labelled with the feature names, of class `c("mieco_dist", "dist")`, so
-that [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it
-as a heatmap
-([`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md)).
-Besides `dist`'s `Size`, `Labels`, `Diag` and `Upper`, its attributes
-are:
+labelled with the feature names, a mieco result of kind `dist` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), so that
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it as a
+heatmap (see
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md)). Its
+title is `"SparCC Correlation"`. Besides `dist`'s `Size`, `Labels`,
+`Diag` and `Upper`, its attributes are:
 
 - `method`: `"sparcc"`.
 
@@ -111,10 +112,6 @@ are:
   per pair, **parallel to the triangle** (same length and order:
   `p_value[k]` belongs to `x[k]`). Not adjusted for testing every pair:
   see [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html).
-
-- `display`: the title for plots and printing, `"SparCC Correlation"`,
-  and the `clust` it was made with (see
-  [mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
 
 - `order`: with `clust`, each feature's position in the input.
 
@@ -288,7 +285,7 @@ the pairs above a cutoff;
 proportionality of features;
 [`vlr()`](https://cmmr.github.io/mieco/reference/vlr.md), the variation
 matrix;
-[`plot.mieco_dist()`](https://cmmr.github.io/mieco/reference/plot.mieco_dist.md);
+[dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md);
 [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
 for correlations between the features of two tables.
 

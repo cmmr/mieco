@@ -77,7 +77,12 @@ beta_partition_multi(
 
 ## Value
 
-A list of class `mieco_beta_partition_multi`:
+A list, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`beta_partition_multi` that
+[`plot_partition()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws (see
+[beta_partition_plots](https://cmmr.github.io/mieco/reference/beta_partition_plots.md)):
 
 - `value`: the three values of all the samples, named `turnover`,
   `nestedness` and `total` (or `balanced`, `gradient` and `total` for

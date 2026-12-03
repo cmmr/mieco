@@ -124,7 +124,7 @@ proportion of variance on each axis), followed by the method’s own.
 ``` r
 
 str(ord)
-#>  'mieco_ord' num [1:150, 1:3] 0.169 0.171 0.187 0.18 0.176 ...
+#>  'mieco' num [1:150, 1:3] 0.169 0.171 0.187 0.18 0.176 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:3] "PCoA1" "PCoA2" "PCoA3"
@@ -134,17 +134,26 @@ str(ord)
 #>  - attr(*, "trace")= num 2.64
 #>  - attr(*, "correction")= chr "none"
 #>  - attr(*, "constant")= num 0
-#>  - attr(*, "display")=List of 1
-#>   ..$ title: chr "Principal Coordinates Analysis of Bray-Curtis Dissimilarity"
+#>  - attr(*, ".mieco")=List of 5
+#>   ..$ fn     : chr "pcoa"
+#>   ..$ kind   : chr "ord"
+#>   ..$ title  : chr "Principal Coordinates Analysis of Bray-Curtis Dissimilarity"
+#>   ..$ plots  : chr "scatter"
+#>   ..$ history:List of 2
+#>   .. ..$ :List of 2
+#>   .. .. ..$ fn     : chr "bray"
+#>   .. .. ..$ omitted: chr "counts"
+#>   .. ..$ :List of 1
+#>   .. .. ..$ fn: chr "pcoa"
 ```
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the first
 two axes, and takes its labels from the attributes: the title from
-`display` (see
-[`?mieco_display`](https://cmmr.github.io/mieco/reference/mieco_display.md)),
-and each axis’s share of the variance from `prop`. Give `groups` (and
-`data`) as for the tests to colour the samples, with a legend. The axes
-share one scale (`asp = 1`), to keep distances true.
+`.mieco` (see
+[`?mieco`](https://cmmr.github.io/mieco/reference/mieco.md)), and each
+axis’s share of the variance from `prop`. Give `groups` (and `data`) as
+for the tests to colour the samples, with a legend. The axes share one
+scale (`asp = 1`), to keep distances true.
 
 ``` r
 
@@ -157,7 +166,7 @@ Any argument of
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html), such as
 `main`, `xlim` or `cex`, replaces the default, and `axes = c(1, 3)`
 plots other axes. See
-[`?plot.mieco_ord`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md).
+[`?ord_plots`](https://cmmr.github.io/mieco/reference/ord_plots.md).
 
 ## Running methods by name
 
@@ -320,6 +329,7 @@ head(attr(ord, 'loadings'))
 #> Petal.Width  -0.7519133 -0.03006730  0.19051616
 
 plot(ord, 'Species', iris)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
 ![](ordination_files/figure-html/unnamed-chunk-14-1.png)
@@ -502,7 +512,7 @@ mem
 #> # … 30 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: values, moran_i, threshold, method
-plot(mem, sites[, c('east', 'north')])
+plot_map(mem, sites[, c('east', 'north')])
 ```
 
 ![](ordination_files/figure-html/unnamed-chunk-19-1.png)
@@ -600,6 +610,7 @@ the features by their importance to the separation.
 
 ord <- plsda(round(iris[, 1:4] * 10), 'Species', iris)
 plot(ord)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
 ![](ordination_files/figure-html/unnamed-chunk-23-1.png)
@@ -669,6 +680,7 @@ explains.
 two <- droplevels(subset(iris, Species != 'setosa'))
 ord <- oplsda(round(two[, 1:4] * 10), 'Species', two)
 plot(ord)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
 ![](ordination_files/figure-html/unnamed-chunk-26-1.png)
@@ -757,6 +769,7 @@ attr(ord, 'loadings')
 #> Petal.Width   0.5648565 0.06694199  0.6342727
 
 plot(ord, 'Species', iris)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
 ![](ordination_files/figure-html/unnamed-chunk-29-1.png)

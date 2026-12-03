@@ -75,7 +75,8 @@ volatility(
 
 ## Value
 
-A list of class `mieco_volatility`:
+A list, a mieco result of kind `volatility` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)):
 
 - `means`:
 
@@ -97,6 +98,11 @@ A list of class `mieco_volatility`:
   `group`, `state`, `value`), ordered by subject and state; else `NULL`.
 
 Attributes `conf_level` and `n_bootstraps` describe the intervals.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+control chart
+([`plot_volatility()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+see
+[longitudinal_plots](https://cmmr.github.io/mieco/reference/longitudinal_plots.md)).
 
 ## Details
 

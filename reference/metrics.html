@@ -156,28 +156,375 @@ applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="exter
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available metrics.</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">list_metrics</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                  name                 id phylo</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1            Abundance-based Coverage Estimator (ACE)                ace FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Abundance-Weighted Beta Mean Nearest Taxon Distance weighted_beta_mntd  TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      Abundance-Weighted Beta Mean Pairwise Distance  weighted_beta_mpd  TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      Abundance-Weighted Mean Nearest Taxon Distance      weighted_mntd  TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5           Abundance-Weighted Mean Pairwise Distance       weighted_mpd  TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6                                  Aitchison Distance          aitchison FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   weighted int_only true_metric   div       input continuous covariates blocked</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     TRUE     TRUE          NA alpha      counts      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     TRUE    FALSE       FALSE  beta proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     TRUE    FALSE       FALSE  beta proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     TRUE    FALSE          NA alpha proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     TRUE    FALSE          NA alpha proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     TRUE    FALSE        TRUE  beta proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   random  cost draws cpus            citation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   none   n p FALSE TRUE            chao1992</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   none n^2 p FALSE TRUE webb2008 stegen2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   none n^2 p FALSE TRUE            webb2008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   none   n p FALSE TRUE            webb2002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   none   n p FALSE TRUE    webb2002 rao1982</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   none n^2 p FALSE TRUE       aitchison1986</span>
+<span class="r-in"><span>    <span class="fu">list_metrics</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                   name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1             Abundance-based Coverage Estimator (ACE)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Abundance-Weighted Beta Mean Nearest Taxon Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       Abundance-Weighted Beta Mean Pairwise Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       Abundance-Weighted Mean Nearest Taxon Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5            Abundance-Weighted Mean Pairwise Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                                   Aitchison Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                           Alternative Gower Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8          Beta Mean Nearest Taxon Distance (betaMNTD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                Beta Mean Pairwise Distance (betaMPD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      Balance-Weighted Phylogenetic Diversity (BWPD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                 Berger-Parker Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12                              Bhattacharyya Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13                     Binomial Deviance Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14                      Bray-Curtis Abundance Gradient</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15                      Bray-Curtis Balanced Variation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                           Bray-Curtis Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17                                     Brillouin Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18                                   Canberra Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                             Cao Dissimilarity (CYd)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20                                               Chao1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21                          Chao-Jaccard Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22                                  Chebyshev Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23                                 Chi-Square Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24                                      Chord Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25                         Clark's Divergence Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26                         Dice-Sorensen Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27                                          Divergence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28                                  Euclidean Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29                      Faith's Phylogenetic Diversity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30                                      Fisher's Alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31                      Generalized UniFrac (GUniFrac)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32                                          Gini Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33                                  Gini-Simpson Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34                                     Good's Coverage</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35                                      Gower Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36                                    Hamming Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37                                     Heip's Evenness</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38                                  Hellinger Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39                                         Hill Number</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40                         Horn-Morisita Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41                               Inverse Simpson Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42                                    Jaccard Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43                                  Jaccard Nestedness</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44                                    Jaccard Turnover</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45                             Jensen-Shannon Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46                     Jensen-Shannon Divergence (JSD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47                            Kulczynski Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48                                 Lorentzian Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49                                Mahalanobis Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50                                  Manhattan Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51                           Margalef's Richness Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52                                   Matusita Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53                                      McIntosh Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54                                 McIntosh's Evenness</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55                  Mean Nearest Taxon Distance (MNTD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56                        Mean Pairwise Distance (MPD)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57                          Menhinick's Richness Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58                                  Minkowski Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59                              Morisita Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60                                Motyka Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61                             Mountford Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62                         Normalized Weighted UniFrac</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63                                   Observed Features</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64                         Otsuka-Ochiai Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65                                      PhILR Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66                        Phylogenetic Entropy (Allen)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67                            Phylogenetic Hill Number</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68                                   Pielou's Evenness</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69        Probabilistic Symmetric Chi-Squared Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70                            Raup-Crick Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71                           Robust Aitchison Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72                                       Renyi Entropy</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73                          Ruzicka Abundance Gradient</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74                          Ruzicka Balanced Variation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75                             Shannon Diversity Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76           Simpson Dissimilarity (Sorensen Turnover)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77                           Simpson's Dominance Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78                                  Simpson's Evenness</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79                                    Soergel Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80                                 Sorensen Nestedness</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81                        Squared Chi-Squared Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82                              Squared Chord Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83                          Squared Euclidean Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84                          Squares Richness Estimator</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85                            Strong's Dominance Index</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86                                     Topsoe Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87                                     Tsallis Entropy</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88                                  Unweighted UniFrac</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89                  Variance-Adjusted Weighted UniFrac</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90                                Wave Hedges Distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91                                    Weighted UniFrac</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                           id phylo weighted int_only true_metric   div</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                        ace FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         weighted_beta_mntd  TRUE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          weighted_beta_mpd  TRUE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4              weighted_mntd  TRUE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5               weighted_mpd  TRUE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                  aitchison FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                  alt_gower FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                  beta_mntd  TRUE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                   beta_mpd  TRUE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10                      bwpd  TRUE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                    berger FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12             bhattacharyya FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13         binomial_deviance FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14             bray_gradient FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15             bray_balanced FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                      bray FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17                 brillouin FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18                  canberra FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                       cao FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20                     chao1 FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21              chao_jaccard FALSE     TRUE     TRUE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22                 chebyshev FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23            chisq_distance FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24                     chord FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25                     clark FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26                  sorensen FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27                divergence FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28                 euclidean FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29                     faith  TRUE    FALSE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30                    fisher FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31       generalized_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32                      gini FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33                   simpson FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34            goods_coverage FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35                     gower FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36                   hamming FALSE    FALSE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37                      heip FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38                 hellinger FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39                      hill FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40                      horn FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41               inv_simpson FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42                   jaccard FALSE    FALSE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43        jaccard_nestedness FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44          jaccard_turnover FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45                    jensen FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46                       jsd FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47                kulczynski FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48                lorentzian FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49      mahalanobis_distance FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50                 manhattan FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51                  margalef FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52                  matusita FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53                  mcintosh FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54         mcintosh_evenness FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55                      mntd  TRUE    FALSE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56                       mpd  TRUE    FALSE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57                 menhinick FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58                 minkowski FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59                  morisita FALSE     TRUE     TRUE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60                    motyka FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61                 mountford FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62        normalized_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63                  observed FALSE    FALSE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64                    ochiai FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65            philr_distance  TRUE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66             shannon_phylo  TRUE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67                hill_phylo  TRUE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68                    pielou FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69                psym_chisq FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70                raup_crick FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71          robust_aitchison FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72                     renyi FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73          soergel_gradient FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74          soergel_balanced FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75                   shannon FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76         sorensen_turnover FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77                 dominance FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78          simpson_evenness FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79                   soergel FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80       sorensen_nestedness FALSE    FALSE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81             squared_chisq FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82             squared_chord FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83         squared_euclidean FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84                   squares FALSE     TRUE     TRUE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85                    strong FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86                    topsoe FALSE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87                   tsallis FALSE     TRUE    FALSE          NA alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88        unweighted_unifrac  TRUE    FALSE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89 variance_adjusted_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90               wave_hedges FALSE     TRUE    FALSE       FALSE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91          weighted_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          input continuous covariates blocked random  cost draws cpus</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21      counts      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59      counts      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84      counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   citation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 chao1992</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      webb2008 stegen2012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 webb2008</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                 webb2002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         webb2002 rao1982</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6            aitchison1986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7            anderson2006b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8      webb2008 stegen2012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                 webb2008</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10               mccoy2013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11              berger1970</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12       bhattacharyya1943</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13            anderson2004</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14             baselga2013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15             baselga2013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                bray1957</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17           brillouin1956</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18               lance1966</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                 cao1997</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20                chao1984</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21                chao2005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22            cantrell2000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23            legendre2001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24              orloci1967</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25               clark1952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26   sorensen1948 dice1945</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27                 cha2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28            legendre2012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29               faith1992</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30              fisher1943</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31                chen2012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32 gini1912 wittebolle2009</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33             simpson1949</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34                good1953</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35               gower1971</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36             hamming1950</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37               heip1974a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38                 rao1995</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39                hill1973</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40                horn1966</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41             simpson1949</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42             jaccard1912</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43            baselga2012a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44            baselga2012a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45              endres2003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46                 lin1991</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47          kulczynski1927</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48                 cha2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49         mahalanobis1936</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50              krause1987</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51            margalef1958</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52            matusita1955</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53            mcintosh1967</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54               heip1974b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55                webb2002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56                webb2002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57           menhinick1964</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58           minkowski1896</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59            morisita1959</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60              motyka1947</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61           mountford1962</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62            lozupone2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63                        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64              ochiai1957</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65           silverman2017</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66               allen2009</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67                chao2010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68              pielou1966</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69                 cha2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70      raup1979 chase2011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71            martino2019a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72               renyi1961</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73             baselga2013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74             baselga2013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75             shannon1948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76             baselga2010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77             simpson1949</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78               smith1996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79                 cha2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80             baselga2010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81                 cha2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82            legendre2012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83            legendre2012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84               alroy2018</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85              strong2002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86              topsoe2000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87             tsallis1988</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88            lozupone2005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89               chang2011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90                 cha2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91            lozupone2007</span>
 <span class="r-in"><span>    </span></span>
 <span class="r-in"><span>    <span class="co"># All alpha diversity function names.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_metrics</span><span class="op">(</span><span class="st">'alpha'</span>, val <span class="op">=</span> <span class="st">'id'</span><span class="op">)</span></span></span>

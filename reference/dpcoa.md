@@ -73,8 +73,8 @@ dpcoa(
 ## Value
 
 A numeric matrix with one row per sample and one column per axis, named
-`"DPCoA1"`, `"DPCoA2"`, etc., of class `"mieco_ord"` (see "Ordination
-result" below), with attributes:
+`"DPCoA1"`, `"DPCoA2"`, etc., a mieco result of kind `ord` (see
+"Ordination result" below), with attributes:
 
 - `method`: `"dpcoa"`.
 
@@ -231,20 +231,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -312,7 +312,7 @@ for another phylogeny-aware ordination;
     plot(ord)
 
     str(ord)
-#>  'mieco_ord' num [1:4, 1:2] -1.39 -2.43 -1.84 7.31 -1.91 ...
+#>  'mieco' num [1:4, 1:2] -1.39 -2.43 -1.84 7.31 -1.91 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : chr [1:4] "Saliva" "Gums" "Nose" "Stool"
 #>   ..$ : chr [1:2] "DPCoA1" "DPCoA2"
@@ -326,11 +326,20 @@ for another phylogeny-aware ordination;
 #>  - attr(*, "rao")= Named num [1:4] 22.156 8.248 15.633 0.718
 #>   ..- attr(*, "names")= chr [1:4] "Saliva" "Gums" "Nose" "Stool"
 #>  - attr(*, "trace")= num 21.8
-#>  - attr(*, "display")=List of 1
-#>   ..$ title: chr "Double Principal Coordinate Analysis"
+#>  - attr(*, ".mieco")=List of 5
+#>   ..$ fn     : chr "dpcoa"
+#>   ..$ kind   : chr "ord"
+#>   ..$ title  : chr "Double Principal Coordinate Analysis"
+#>   ..$ plots  : chr "scatter"
+#>   ..$ history:List of 1
+#>   .. ..$ :List of 3
+#>   .. .. ..$ fn     : chr "dpcoa"
+#>   .. .. ..$ args   :List of 1
+#>   .. .. .. ..$ n_axes: num 2
+#>   .. .. ..$ omitted: chr [1:2] "counts" "tree"
 
     # Taxa on the same axes, and each sample's Rao entropy.
-    head(attr(ord, 'taxa'))
+    attr(ord, 'taxa')
 #>                       DPCoA1     DPCoA2
 #> Streptococcus     -2.7188820 -2.7812740
 #> Bacteroides        7.3651406 -0.1932921

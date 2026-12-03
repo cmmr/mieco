@@ -7,7 +7,7 @@ samples. A sample **has** a feature when its relative abundance is above
 prevalence and abundance with the core at one (`detection`,
 `prevalence`) pair, and keeps how the core changes over a grid of both,
 which its
-[plot()](https://cmmr.github.io/mieco/reference/plot.mieco_core_features.md)
+[plot()](https://cmmr.github.io/mieco/reference/core_features_plots.md)
 draws. `core_abundance()` returns only the core's share of each sample.
 
 ## Usage
@@ -115,12 +115,15 @@ core_abundance(
 
 ## Value
 
-`core_features()`: a data frame of class
-`c("mieco_core_features", "data.frame")`, with one row per feature that
-has a non-zero value in at least one sample (with `groups`, per group
-and feature: in one of the group's samples). Rows are ordered by group,
-then core features first, then by prevalence and by mean abundance (both
-descending), ties in the table's order. Columns:
+`core_features()`: a data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kinds
+`c("core_features", "features")` (its plots:
+[core_features_plots](https://cmmr.github.io/mieco/reference/core_features_plots.md)),
+with one row per feature that has a non-zero value in at least one
+sample (with `groups`, per group and feature: in one of the group's
+samples). Rows are ordered by group, then core features first, then by
+prevalence and by mean abundance (both descending), ties in the table's
+order. Columns:
 
 - `group`:
 
@@ -311,7 +314,7 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 
 ## See also
 
-[`plot.mieco_core_features()`](https://cmmr.github.io/mieco/reference/plot.mieco_core_features.md),
+[core_features_plots](https://cmmr.github.io/mieco/reference/core_features_plots.md),
 [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)
 
 ## Examples

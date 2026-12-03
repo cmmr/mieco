@@ -102,8 +102,11 @@ species_accumulation(
 
 ## Value
 
-A data frame of class `c("mieco_species_accumulation", "data.frame")`,
-one row per group (if any) and number of samples:
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`species_accumulation` (see
+[species_accumulation_plots](https://cmmr.github.io/mieco/reference/species_accumulation_plots.md)
+for its plots), one row per group (if any) and number of samples:
 
 - `group`: the group (a factor; only with `groups`).
 
@@ -244,7 +247,7 @@ of Animal Ecology*, 72, 888–897.
 
 ## See also
 
-[`plot.mieco_species_accumulation()`](https://cmmr.github.io/mieco/reference/plot.mieco_species_accumulation.md),
+[species_accumulation_plots](https://cmmr.github.io/mieco/reference/species_accumulation_plots.md),
 [`species_pool()`](https://cmmr.github.io/mieco/reference/species_pool.md),
 [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md),
 [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md),
@@ -283,7 +286,8 @@ of Animal Ecology*, 72, 888–897.
     grp <- rep(c('A', 'B'), each = 15)
     sac <- species_accumulation(x, 'random', groups = grp, permutations = 50)
     plot(sac)
+#> Plotting with plot_curve(). Also available for this object: plot_box().
 
-    plot(sac, type = 'boxplot', group = 'B')
+    plot(sac, type = 'box', group = 'B')
 
 ```

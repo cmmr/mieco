@@ -55,7 +55,7 @@ log_ratio_features(x, n = 5L, covariate = NULL, axes = 1L)
   [`linda()`](https://cmmr.github.io/mieco/reference/linda.md)): which
   covariate's effects rank the features, as named in the result's
   `covariate` column. Defaults to the one their plots show (see
-  [`plot.mieco_ancombc()`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)).
+  [ancombc_plots](https://cmmr.github.io/mieco/reference/ancombc_plots.md)).
 
 - axes:
 
@@ -115,9 +115,9 @@ Bioinformatics*, 2, lqaa023.
 [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md),
 [`balance()`](https://cmmr.github.io/mieco/reference/balance.md), and
 their plot
-([`plot.mieco_log_ratio()`](https://cmmr.github.io/mieco/reference/plot.mieco_log_ratio.md));
-the rank plots of DA results and ordinations (`type = "rank"`, see
-[`plot.mieco_ancombc()`](https://cmmr.github.io/mieco/reference/plot.mieco_ancombc.md)).
+([log_ratio_plots](https://cmmr.github.io/mieco/reference/log_ratio_plots.md));
+the rank plots of DA results and ordinations
+([`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
 ## Examples
 

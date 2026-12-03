@@ -86,13 +86,18 @@ dist_test(
 
 ## Value
 
-The method's result: a list of class `"mieco_test"` whose first fields
-are `statistic`, `p_value`, `z`, and `n_perm`.
+The method's result: a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind `test`
+after its own kind (such as `c("mrpp", "test")`; see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)), a
+list whose first fields are `statistic`, `p_value`, `z`, and `n_perm`.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) turns it
 into one row with the same columns for every method, so results can be
 [`rbind()`](https://rdrr.io/r/base/cbind.html)-ed.
 `dist_test(dm, 'mrpp', groups, data, ...)` is the same as
-`mrpp(dm, groups, data, ...)`.
+`mrpp(dm, groups, data, ...)`: its history (`attr(x, ".mieco")$history`)
+records the method's call, not `dist_test()`'s. Its plots are described
+on [test_plots](https://cmmr.github.io/mieco/reference/test_plots.md).
 
 ## Details
 

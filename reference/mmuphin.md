@@ -90,10 +90,12 @@ mmuphin(
 
 ## Value
 
-The corrected table: a dense numeric `matrix` of class `mieco_batch` in
-the orientation of `counts`, with its names. Each sample keeps its
-total, zeros stay zero, and a table of whole numbers (that is not all
-\\\le 1\\) gives whole numbers (rounded) back. Attributes:
+The corrected table: a dense numeric `matrix`, a mieco result of kind
+`batch` (class `c("mieco", "matrix", "array")`; see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), in the
+orientation of `counts`, with its names. Each sample keeps its total,
+zeros stay zero, and a table of whole numbers (that is not all \\\le
+1\\) gives whole numbers (rounded) back. Attributes:
 
 - `method`:
 
@@ -130,12 +132,15 @@ total, zeros stay zero, and a table of whole numbers (that is not all
   Each feature's mean relative abundance over all samples, before.
 
 The class keeps
-[print()](https://cmmr.github.io/mieco/reference/print_mieco.md) and
-[plot()](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md)
-short; the result is otherwise an ordinary matrix, accepted by every
-function that takes `counts`, and `x[i, j]` or `unclass(x)` drop the
-class and attributes. A sparse input gives a dense result;
-`Matrix::Matrix(x, sparse = TRUE)` makes it sparse again.
+[print()](https://cmmr.github.io/mieco/reference/print_mieco.md) short,
+and gives it its plots
+([batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md));
+the result is otherwise an ordinary matrix, accepted by every function
+that takes `counts`, and `x[i, j]` drops the class and attributes. Its
+`.mieco` attribute records `"batch"` after what `counts` recorded (see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)). A
+sparse input gives a dense result; `Matrix::Matrix(x, sparse = TRUE)`
+makes it sparse again.
 
 ## Details
 
@@ -270,7 +275,7 @@ data. *Briefings in Bioinformatics*, 21, 1954–1970.
 ## See also
 
 [`combat()`](https://cmmr.github.io/mieco/reference/combat.md);
-[`plot.mieco_batch()`](https://cmmr.github.io/mieco/reference/plot.mieco_batch.md);
+[batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md);
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md) and
 [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) to check a
 correction.
@@ -325,6 +330,7 @@ correction.
 #> 42.71473 
 
     plot(x)
+#> Plotting with plot_shrinkage(). Also available for this object: plot_means().
 
 
     # Keep a covariate's effect: name it in `formula`.

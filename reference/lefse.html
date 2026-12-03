@@ -215,9 +215,10 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with a row per feature, in the order of <code>counts</code>
-(with <code>taxonomy</code>, a row per clade: see <strong>Clades</strong>), of class
-<code>c('mieco_lefse', 'mieco_da', 'mieco_features', 'data.frame')</code>, with columns:</p><ul><li><p><code>feature</code>: the feature's name, or its index as text; with
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame with a row per
+feature, in the order of <code>counts</code> (with <code>taxonomy</code>, a row per clade:
+see <strong>Clades</strong>), of kind <code>c("lefse", "da", "features")</code> (see
+<a href="mieco_kinds.html">mieco_kinds</a>; its plots are described in <a href="lefse_plots.html">lefse_plots</a>), with columns:</p><ul><li><p><code>feature</code>: the feature's name, or its index as text; with
 <code>taxonomy</code>, the clade's names joined by <code>"|"</code>.</p></li>
 <li><p><code>rank</code>, <code>clade</code> (with <code>taxonomy</code> only): the clade's rank (a factor of
 the ranks, in order) and its own name.</p></li>
@@ -290,9 +291,10 @@ level. Lineage strings are split on <code>";"</code>, each name trimmed of space
 nothing else is parsed (prefixes such as <code>"g__"</code> stay as written). The
 result has a row per clade, in the order of a walk of the clade tree
 (each clade before its children, children sorted by name), and
-<code>plot(x, type = 'circular')</code> draws LEfSe's cladogram with <code><a href="tree_plot.html">tree_plot()</a></code>
-(or any other of its layouts). A result without <code>taxonomy</code> can be drawn
-on a phylogenetic tree of its features with <code>tree_plot(tree, values = x)</code>. The features themselves are not tested; to test each one
+<code><a href="plot_tree.html">plot_tree()</a></code> draws LEfSe's cladogram (<code>plot_tree(x)</code>, or
+<code>plot(x, type = "tree")</code>; another layout with <code>layout =</code>, see
+<a href="lefse_plots.html">lefse_plots</a>). A result without <code>taxonomy</code> can be drawn
+on a phylogenetic tree of its features with <code>plot_tree(tree, values = x)</code>. The features themselves are not tested; to test each one
 too, add a last column of feature names.</p>
 <p>The LDA score is LEfSe's effect size, not one of <code><a href="lda.html">lda()</a></code>'s discriminant
 axes or eigenvalues: half the difference between class means, in the
@@ -393,7 +395,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>, <code><a href="da_sensitivity.html">da_sensitivity()</a></code>,
 <code><a href="lda.html">lda()</a></code> (a discriminant analysis of the samples, not LEfSe's score),
-<code><a href="plot.mieco_lefse.html">plot.mieco_lefse()</a></code>, <code><a href="tree_plot.html">tree_plot()</a></code>.</p></div>
+<a href="lefse_plots.html">lefse_plots</a>, <code><a href="plot_tree.html">plot_tree()</a></code>.</p></div>
     </div>
 
     <div class="section level2">
@@ -487,7 +489,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, tree,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   ranks, n_samples</span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, type <span class="op">=</span> <span class="st">'circular'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="plot_tree.html">plot_tree</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="lefse-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

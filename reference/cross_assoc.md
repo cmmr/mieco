@@ -140,9 +140,10 @@ cross_assoc(
 
 ## Value
 
-A data frame of class `c("mieco_cross_assoc", "data.frame")` with one
-row per pair, in `x`-major order (all of `y` for the first feature of
-`x`, then the next), and columns:
+A data frame, a mieco result of kind `cross_assoc` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), with one row
+per pair, in `x`-major order (all of `y` for the first feature of `x`,
+then the next), and columns:
 
 - `x`, `y`: the feature and the variable (their input positions, as
   text, when unnamed);
@@ -164,8 +165,10 @@ Attributes: `method` (`"spearman"`, `"pearson"` or `"kendall"`),
 
 `as.matrix(res)` gives the \\p \times q\\ matrix of correlations
 (features of `x` in rows), and `as.matrix(res, 'p_adjusted')` that of
-any other column. `plot(res)` draws it as a heatmap: see
-[`plot.mieco_cross_assoc()`](https://cmmr.github.io/mieco/reference/plot.mieco_cross_assoc.md).
+any other column. `plot(res)` draws it as a heatmap
+([`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)):
+see
+[cross_assoc_plots](https://cmmr.github.io/mieco/reference/cross_assoc_plots.md).
 
 ## Details
 
@@ -328,7 +331,7 @@ Springer.
 
 ## See also
 
-[`plot.mieco_cross_assoc()`](https://cmmr.github.io/mieco/reference/plot.mieco_cross_assoc.md);
+[cross_assoc_plots](https://cmmr.github.io/mieco/reference/cross_assoc_plots.md);
 [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md),
 [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md) and
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) for

@@ -140,9 +140,13 @@ A group method takes a formula of one variable, <code>~ status</code>, as
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The method's result, unchanged: <code>da_test(counts, 'ancombc2', ...)</code> is identical to <code>ancombc2(counts, ...)</code>, attributes included.
-Every result is a data frame with a row per feature (and covariate, for
-the model methods), of class <code>mieco_da</code> after its own class, with a
-<code>method</code> attribute, the method's id. The columns <code>feature</code> and
+Every result is a mieco result (see <a href="mieco.html">mieco</a>): a data frame with a row
+per feature (and covariate, for the model methods), of kind <code>da</code> after
+its own kind (such as <code>c("ancombc", "da", "features")</code>; see
+<a href="mieco_kinds.html">mieco_kinds</a>), with a <code>method</code> attribute, the method's id. Its
+history (<code>attr(x, ".mieco")$history</code>) records the method's call, not
+<code>da_test()</code>'s. The plots of each method's results are described on its
+page, such as <a href="da_ttest_plots.html">da_ttest_plots</a>. The columns <code>feature</code> and
 <code>reject</code> are always there, and <code>p_value</code> and <code>p_adjusted</code> for every
 method but <code><a href="ancom.html">ancom()</a></code>; <code><a href="da_table.html">da_table()</a></code> gives the same columns for all.</p>
     </div>

@@ -109,7 +109,9 @@ moran_i(
 
 ## Value
 
-A list of class `c('mieco_moran_i', 'mieco_test')`, with:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("moran_i", "test")`: a list with:
 
 - `statistic`: Moran's I, `c(I = ...)`.
 
@@ -144,7 +146,11 @@ A list of class `c('mieco_moran_i', 'mieco_test')`, with:
 Attribute `i_perm` is a vector of the statistics of the permutations, as
 esda's `sim`.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
-main results as one row.
+main results as one row, and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 

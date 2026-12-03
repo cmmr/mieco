@@ -109,8 +109,11 @@ permanova_power(
 
 ## Value
 
-A data frame of class `c("mieco_power", "data.frame")`, with one row per
-study size:
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`power` (its plot:
+[power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)),
+with one row per study size:
 
 - `size`: The subjects per group; with unequal sizes, one column
   `n_<group>` per group instead.
@@ -219,7 +222,7 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md),
 [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md),
-[`plot.mieco_power()`](https://cmmr.github.io/mieco/reference/plot.mieco_power.md)
+[power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)
 
 ## Examples
 

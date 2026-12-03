@@ -220,7 +220,9 @@ each feature's mean value (<em>limma-trend</em>: limma's <code>eBayes(trend = TR
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>mieco_limma_voom</code> or <code>mieco_limma</code>
+    <p>A mieco result (see <a href="mieco.html">mieco</a>): a data frame of kind
+<code>c("limma_voom", "da", "features")</code> or <code>c("limma", "da", "features")</code>
+(see <a href="mieco_kinds.html">mieco_kinds</a>; its plots are described in <a href="limma_voom_plots.html">limma_voom_plots</a>)
 with a row per feature and tested covariate (each design column but
 the intercept; or one row per feature for a <code>contrast</code>):</p><ul><li><p><code>feature</code>, <code>covariate</code>: as the design's column names
 (<code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code>), or the contrast, such as <code>"status: case vs control"</code>.</p></li>
@@ -389,7 +391,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>, <code><a href="deseq2.html">deseq2()</a></code>, <code><a href="da_sensitivity.html">da_sensitivity()</a></code>,
-<code><a href="size_factors.html">size_factors()</a></code>, <code><a href="plot.mieco_limma_voom.html">plot.mieco_limma_voom()</a></code>.</p></div>
+<code><a href="size_factors.html">size_factors()</a></code>, <a href="limma_voom_plots.html">limma_voom_plots</a>.</p></div>
     </div>
 
     <div class="section level2">
@@ -425,6 +427,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   df_residual, mean, f_test, conf_level, alpha, p_adjust, log_base,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank(), plot_voom().</span>
 <span class="r-plt img"><img src="limma_voom-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, type <span class="op">=</span> <span class="st">'voom'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="limma_voom-2.png" alt="" width="700" height="433"></span>

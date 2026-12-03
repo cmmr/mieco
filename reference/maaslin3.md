@@ -180,10 +180,14 @@ maaslin3(
 
 ## Value
 
-A data frame of class
-`c('mieco_maaslin3', 'mieco_da', 'mieco_features', 'data.frame')` with a
-row per feature and covariate (every design column but the intercept),
-in the order of `counts`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("maaslin3", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[maaslin3_plots](https://cmmr.github.io/mieco/reference/maaslin3_plots.md))
+with a row per feature and covariate (every design column but the
+intercept), in the order of `counts`:
 
 - `feature`, `covariate`: the feature's name (or its index as text), and
   the design column, as
@@ -234,7 +238,7 @@ a random intercept, `random_sd` (the abundance model's random
 intercepts' standard deviation).
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws volcano,
 MA, forest and rank plots of either model
-([`plot.mieco_maaslin3()`](https://cmmr.github.io/mieco/reference/plot.mieco_maaslin3.md)).
+([maaslin3_plots](https://cmmr.github.io/mieco/reference/maaslin3_plots.md)).
 
 ## Details
 
@@ -470,8 +474,10 @@ Statistical Software*, 82(13), 1-26.
 #> # Attributes: method, formula, groups, design, norm, transform, alpha,
 #> #   p_adjust, log_base, mean, prevalence, resid_sd, n_samples
     plot(res)
+#> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().
 
     plot(res, model = 'prevalence')
+#> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().
 
 
     # As maaslin3's defaults would give it.

@@ -138,9 +138,16 @@ edger_exact(
 
 ## Value
 
-A data frame of class `mieco_edger_lrt` or `mieco_edger_exact` with a
-row per feature and tested covariate (`edger_lrt()`: each design column
-but the intercept, or the contrast; `edger_exact()`: the two groups):
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("edger_lrt", "da", "features")` or
+`c("edger_exact", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[edger_lrt_plots](https://cmmr.github.io/mieco/reference/edger_lrt_plots.md))
+with a row per feature and tested covariate (`edger_lrt()`: each design
+column but the intercept, or the contrast; `edger_exact()`: the two
+groups):
 
 - `feature`, `covariate`: as
   [`edger()`](https://cmmr.github.io/mieco/reference/edger.md); for
@@ -288,7 +295,7 @@ characteristics. *Microbiome*, 5, 27.
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
 [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
 [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
-[`plot.mieco_edger_lrt()`](https://cmmr.github.io/mieco/reference/plot.mieco_edger_lrt.md).
+[edger_lrt_plots](https://cmmr.github.io/mieco/reference/edger_lrt_plots.md).
 
 ## Examples
 
@@ -321,7 +328,7 @@ characteristics. *Microbiome*, 5, 27.
 #> # Attributes: method, formula, groups, design, norm, filtered, lib_size,
 #> #   norm_factors, dispersion, trended, tagwise, mean, prior_df, prior_n, span,
 #> #   alpha, p_adjust, log_base, n_samples
-    plot(res, type = 'bcv')
+    plot_dispersion(res)
 
 
     ex <- edger_exact(x, groups = grp, cpus = 1)

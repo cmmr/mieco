@@ -127,7 +127,7 @@ named `"RPCA1"`, `"RPCA2"`, etc., with the same attributes as
   `plot(ord, scaling = 'covariance', links = )`, links between nodes are
   log ratios of their branch-length-weighted counts (see "Compositional
   biplots" in
-  [`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+  [ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 
 - `tree`: the tree that was used, as a `phylo` object: `tree` cut down
   to the tips with counts, with nodes merged and removed as described in
@@ -319,20 +319,20 @@ one value per column:
   axis explains. Unlike `eig`, it is comparable between methods, so use
   it to label axes. `NA` where it isn't defined.
 
-Attributes particular to the method follow them, and last `display`,
-with the ordination's title for
+Attributes particular to the method follow them, and last `.mieco`, with
+the ordination's title for
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 [`print()`](https://rdrr.io/r/base/print.html): the method's name, and
 for the methods that take distances, the distance matrix's title, such
 as "Principal Coordinates Analysis of Bray-Curtis Dissimilarity" (see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
-The matrix has class `"mieco_ord"` (as well as `"matrix"`), so that
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)). The matrix
+has class `"mieco"` (as well as `"matrix"`), so that
 [`print()`](https://rdrr.io/r/base/print.html) lists the other
 attributes by name rather than in full, and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 samples on the first two axes, labelled from the attributes, with any
 loadings, constraints and centroids on top (see
-[`plot.mieco_ord()`](https://cmmr.github.io/mieco/reference/plot.mieco_ord.md)).
+[ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)).
 `plot(ord, "Species", iris)` colours the samples by a column of
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
@@ -395,7 +395,7 @@ the UniFrac family
 ...), the phylogenetic distances whose compositional counterpart this
 is;
 [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md);
-[`tree_plot()`](https://cmmr.github.io/mieco/reference/tree_plot.md), to
+[`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md), to
 draw the clade loadings on the tree.
 
 ## Examples
@@ -413,9 +413,10 @@ draw the clade loadings on the tree.
 #> Stool  -5.13  6.07
 #> # Attributes: method, eig, prop, trace, loadings, cost, n_iters, tree
     plot(ord)
+#> Plotting with plot_scatter(). Also available for this object: plot_rank().
 
     str(ord)
-#>  'mieco_ord' num [1:4, 1:2] -1.45 -1.4 7.99 -5.13 -3.36 ...
+#>  'mieco' num [1:4, 1:2] -1.45 -1.4 7.99 -5.13 -3.36 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : chr [1:4] "Saliva" "Gums" "Nose" "Stool"
 #>   ..$ : chr [1:2] "RPCA1" "RPCA2"
@@ -437,16 +438,30 @@ draw the clade loadings on the tree.
 #>   ..$ node.label : chr [1:5] "n10" "n8" "n9" "n6" ...
 #>   ..- attr(*, "class")= chr "phylo"
 #>   ..- attr(*, "order")= chr "cladewise"
-#>  - attr(*, "display")=List of 1
-#>   ..$ title: chr "Phylogenetic Robust Aitchison PCA"
+#>  - attr(*, ".mieco")=List of 5
+#>   ..$ fn     : chr "rpca_phylo"
+#>   ..$ kind   : chr "ord"
+#>   ..$ title  : chr "Phylogenetic Robust Aitchison PCA"
+#>   ..$ plots  : chr [1:2] "scatter" "rank"
+#>   ..$ history:List of 1
+#>   .. ..$ :List of 3
+#>   .. .. ..$ fn     : chr "rpca_phylo"
+#>   .. .. ..$ args   :List of 1
+#>   .. .. .. ..$ n_axes: num 2
+#>   .. .. ..$ omitted: chr [1:2] "counts" "tree"
 
     # Loadings for clades as well as tips.
-    head(attr(ord, 'loadings'))
-#>                         RPCA1       RPCA2
-#> Haemophilus       -0.22556892 -0.31005590
-#> Bacteroides       -0.55260451  0.32926470
-#> Streptococcus     -0.06651394 -0.40030940
-#> Staphylococcus     0.30050073  0.25748492
-#> Corynebacterium    0.25598980 -0.05450604
-#> Propionibacterium  0.20032445  0.38907786
+    attr(ord, 'loadings')
+#>                          RPCA1       RPCA2
+#> Haemophilus       -0.225568922 -0.31005590
+#> Bacteroides       -0.552604512  0.32926470
+#> Streptococcus     -0.066513942 -0.40030940
+#> Staphylococcus     0.300500733  0.25748492
+#> Corynebacterium    0.255989804 -0.05450604
+#> Propionibacterium  0.200324449  0.38907786
+#> n6                 0.067903566 -0.36795375
+#> n7                 0.399859245  0.31844719
+#> n8                -0.510385621  0.21397608
+#> n9                 0.135444340 -0.36306242
+#> n10               -0.004949141 -0.01236324
 ```

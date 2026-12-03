@@ -85,8 +85,9 @@ assoc_network_robustness(
 
 ## Value
 
-A data frame of class `c("mieco_network_robustness", "data.frame")`, one
-row per value of `fractions` (in increasing order), with `fraction`,
+A data frame, a mieco result of kind `network_robustness` (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)), one row per
+value of `fractions` (in increasing order), with `fraction`,
 `n_removed`, and the mean and standard deviation over the draws of each
 measure: `surviving`, `surviving_sd`, `lcc_fraction`, `lcc_fraction_sd`,
 `natural_connectivity` and `natural_connectivity_sd` (standard
@@ -98,11 +99,13 @@ area under the surviving fraction's curve, see **Details**);
 `robustness_half` (the surviving fraction with half the features
 removed, Yuan et al.'s robustness, when `fractions` has 0.5); `draws` (a
 matrix of each draw's surviving fraction: one row per fraction, one
-column per draw); and `display` (the title; see
-[mieco_display](https://cmmr.github.io/mieco/reference/mieco_display.md)).
+column per draw). Its title is "Robustness of" the network's title.
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the three
-curves.
+curves
+([`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md);
+see
+[network_robustness_plots](https://cmmr.github.io/mieco/reference/network_robustness_plots.md)).
 
 ## Details
 

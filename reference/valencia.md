@@ -56,11 +56,9 @@ valencia(
 
 ## Value
 
-A data frame of class
-`c("mieco_valencia", "mieco_types", "data.frame")`, one row per sample
-(see
+A data frame, a mieco result of kinds `valencia` and `types` (see
 [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md)),
-with columns:
+one row per sample, with columns:
 
 - `sample`: the sample's name.
 
@@ -92,9 +90,12 @@ Its attributes:
 
 There is no `selection`: the number of types is fixed by the centroids.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
-centroids' profiles or the scores (see
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md));
-its title is "VALENCIA Community State Types".
+centroids' profiles
+([`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+[`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws the samples' scores by sub-CST, when a sample has one (see
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)).
+Its title is "VALENCIA Community State Types".
 
 ## Details
 
@@ -204,7 +205,7 @@ Sciences*, 108, 4680-4687.
 
 [valencia_centroids](https://cmmr.github.io/mieco/reference/valencia_centroids.md),
 [mieco_types](https://cmmr.github.io/mieco/reference/mieco_types.md),
-[`plot.mieco_types()`](https://cmmr.github.io/mieco/reference/plot.mieco_types.md)
+[types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)
 
 Other community types:
 [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md),
@@ -269,5 +270,5 @@ Other community types:
 #> S3 0.005227357
 #> S4 0.177562519
 
-    plot(vl, 'scores')
+    plot(vl, 'box')
 ```

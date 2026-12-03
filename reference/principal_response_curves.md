@@ -176,7 +176,12 @@ principal_response_curves(
 
 ## Value
 
-A list of class `mieco_prc`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind `prc`,
+a list, which [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+draws with
+[`plot_prc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see [prc_plots](https://cmmr.github.io/mieco/reference/prc_plots.md)):
 
 - `coefficients`: A data frame with one row per treatment and time
   point, control first and in time order within each treatment:
@@ -355,7 +360,7 @@ Ecology and Evolution*, 2(3), 269-277.
 
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
-[`plot.mieco_prc()`](https://cmmr.github.io/mieco/reference/plot.mieco_prc.md)
+[prc_plots](https://cmmr.github.io/mieco/reference/prc_plots.md)
 
 ## Examples
 

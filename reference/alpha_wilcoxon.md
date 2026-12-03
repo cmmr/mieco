@@ -252,12 +252,17 @@ alpha_cor(
 A data frame, with a row per metric (and pair, term or coefficient), in
 the order of `x`'s columns, then of the pairs (in the groups' order:
 `"a"` with `"b"`, `"a"` with `"c"`, ..., `"b"` with `"c"`, ...) or of
-the terms. Its class is
-`c('mieco_alpha_wilcoxon', 'mieco_alpha_test', 'data.frame')` (and
-`_ttest`, `_kruskal`, `_lm` or `_cor`). Every result starts with
-`metric` (the column name of `x`, or for a vector, its variable name)
-and has a `p_value` column; pairwise results also `p_adjusted`. Missing
-results (a group without values, a constant metric) are `NaN`.
+the terms. It is a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kinds
+`c("alpha_wilcoxon", "alpha_test")` (and `alpha_ttest`, `alpha_kruskal`,
+`alpha_lm` or `alpha_cor`; see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+whose plots are those of
+[alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md).
+Every result starts with `metric` (the column name of `x`, or for a
+vector, its variable name) and has a `p_value` column; pairwise results
+also `p_adjusted`. Missing results (a group without values, a constant
+metric) are `NaN`.
 
 - `alpha_wilcoxon()`: `group1`, `group2`, `n1`, `n2` (each group's
   number of values), `w` (Wilcoxon's \\W\\: `group1`'s rank sum minus
@@ -310,9 +315,9 @@ results (a group without values, a constant metric) are `NaN`.
 Attributes: `method` (the function's name); `values` (a list of `x`, the
 samples' values as tested, a matrix with a column per metric, and
 `groups`, their groups or variable, for
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html)); and as they
-apply, `contrast` (the two groups compared, when not pairwise),
-`conf_level`, `var_equal`, `p_adjust` and `posthoc` (with
+[plot()](https://cmmr.github.io/mieco/reference/alpha_test_plots.md));
+and as they apply, `contrast` (the two groups compared, when not
+pairwise), `conf_level`, `var_equal`, `p_adjust` and `posthoc` (with
 `pairwise = TRUE`), `pairwise` (the pairs' table, `alpha_kruskal()` and
 `alpha_lm()`), and for `alpha_lm()`: `formula`, `groups` (the term of
 interest, or `NULL`), `by`, `mu` and `alternative` (when not `0` and
@@ -660,7 +665,7 @@ estimates revisited. *Trends in Sport Sciences*, 21, 19-25.
 
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md),
-[`plot.mieco_alpha_test()`](https://cmmr.github.io/mieco/reference/plot.mieco_alpha_test.md),
+[alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md),
 [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
 for the same tests of each feature of a count table.
 
@@ -728,6 +733,7 @@ for the same tests of each feature of a count table.
 #> 6 observed B      C          8     8       17.7        4.5  3.83  0.000131
 #> # … 1 more column: p_adjusted <dbl>
     plot(res, metric = 'observed')
+#> Plotting with plot_box(). Also available for this object: plot_forest().
 
 
     # Repeated measures of each subject: a random intercept.

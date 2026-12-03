@@ -148,8 +148,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>c("mieco_anosim", "mieco_test")</code>, the same
-shape as the results of mieco's other permutation tests, with:</p><ul><li><p><code>statistic</code>: The ANOSIM statistic, <code>c(R = ...)</code>: <code>vegan::anosim()</code>'s
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("anosim", "test")</code>: a
+list of the same shape as the results of mieco's other permutation
+tests, with:</p><ul><li><p><code>statistic</code>: The ANOSIM statistic, <code>c(R = ...)</code>: <code>vegan::anosim()</code>'s
 <code>statistic</code>.</p></li>
 <li><p><code>p_value</code>: Permutation p-value, <code>anosim()</code>'s <code>signif</code>. <code>NA</code> without
 permutations.</p></li>
@@ -172,7 +173,8 @@ Otherwise <code>NULL</code>.</p></li>
 <li><p><code>permutation</code>: How samples were permuted: <code>"free"</code>, <code>"within strata"</code>,
 or <code>"supplied matrix"</code>.</p></li>
 </ul><p>Attribute <code>r_perm</code> is a vector of the \(R\) statistics of each
-permutation, <code>anosim()</code>'s <code>perm</code>.</p>
+permutation, <code>anosim()</code>'s <code>perm</code>, which <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws with
+<code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

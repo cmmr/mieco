@@ -108,7 +108,9 @@ mirkat(
 
 ## Value
 
-A list of class `c('mieco_mirkat', 'mieco_test')`, with:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("mirkat", "test")`: a list with:
 
 - `statistic`: For one distance matrix, the kernel score statistic
   `c(Q = ...)`: \\Q = r^\top K r / \hat\sigma^2\\ for a continuous
@@ -146,7 +148,12 @@ A list of class `c('mieco_mirkat', 'mieco_test')`, with:
 Attribute `q_perm` (one distance matrix) or `min_p_perm` (several) holds
 the statistics of the permutations.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
-main results as one row.
+main results as one row, and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+[`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) or
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 
@@ -368,5 +375,6 @@ Genetics*, 96(5), 797-807.
 #> 2 jaccard 5.375938e-03 5.961951e-01
 #> 3  euclid 2.371945e+04 7.779840e-13
     plot(res)
+#> Plotting with plot_bar(). Also available for this object: plot_null().
 
 ```

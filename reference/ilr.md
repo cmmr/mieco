@@ -84,6 +84,11 @@ named by `rownames(basis)`, or `ilr1`, `ilr2`, .... Attributes:
 
 - `pseudocount`: the pseudocount used (`0` for none).
 
+Its class is `c("mieco", "matrix", "array")` (it prints as a plain
+matrix), and `attr(x, ".mieco")$norm` records `"ilr"` after what
+`counts` recorded: see
+[mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md).
+
 ## Details
 
 For a sample \\x\\ with clr coordinates \\\mathrm{clr}(x) = \log(x +

@@ -213,7 +213,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with one row per feature, in the order of <code>counts</code>,
-of class <code>c('mieco_indicator_species', 'mieco_da', 'mieco_features', 'data.frame')</code>, with columns:</p><ul><li><p><code>feature</code>: The feature's name (its column number, as text, when
+a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>c("indicator_species", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>; its plots are described in
+<a href="indicator_species_plots.html">indicator_species_plots</a>), with columns:</p><ul><li><p><code>feature</code>: The feature's name (its column number, as text, when
 <code>counts</code> has no feature names).</p></li>
 <li><p><code>combination</code>: The group, or combination of groups, the feature is
 most associated with, as <code>"a"</code> or <code>"a+b"</code> (groups in their order).
@@ -365,7 +366,7 @@ as <code>"indval"</code> or <code>"multipatt"</code>.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="simper.html">simper()</a></code>, <code><a href="lefse.html">lefse()</a></code>,
-<code><a href="plot.mieco_indicator_species.html">plot.mieco_indicator_species()</a></code></p></div>
+<a href="indicator_species_plots.html">indicator_species_plots</a></p></div>
     </div>
 
     <div class="section level2">
@@ -423,6 +424,7 @@ as <code>"indval"</code> or <code>"multipatt"</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   permutation, means, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_bar(). Also available for this object: plot_heatmap().</span>
 <span class="r-plt img"><img src="indicator_species-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>

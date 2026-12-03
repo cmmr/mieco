@@ -97,8 +97,10 @@ anosim(
 
 ## Value
 
-A list of class `c("mieco_anosim", "mieco_test")`, the same shape as the
-results of mieco's other permutation tests, with:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`c("anosim", "test")`: a list of the same shape as the results of
+mieco's other permutation tests, with:
 
 - `statistic`: The ANOSIM statistic, `c(R = ...)`: `vegan::anosim()`'s
   `statistic`.
@@ -131,7 +133,11 @@ results of mieco's other permutation tests, with:
   or `"supplied matrix"`.
 
 Attribute `r_perm` is a vector of the \\R\\ statistics of each
-permutation, `anosim()`'s `perm`.
+permutation, `anosim()`'s `perm`, which
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws with
+[`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
 
 ## Details
 

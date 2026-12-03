@@ -130,23 +130,25 @@ species_pool_accumulation(
 
 ## Value
 
-`species_pool()`: a data frame of class
-`c("mieco_species_pool", "data.frame")`, one row per group (or one row):
-`group` (only with `groups`), `n_sites` (\\N\\, counting samples with no
-features), `observed`, `chao2`, `chao2_se`, `chao2_lower`,
-`chao2_upper`, `jack1`, `jack1_se`, `jack2`, `boot`, `boot_se`, `ice`,
-`ice_se`, `ice_lower`, `ice_upper`. The estimates are `NA` for a group
-of one sample, with a warning. Attributes: `conf_level`, `small_sample`,
-`bias_corrected`, `cutoff`.
+`species_pool()`: a data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`species_pool`, one row per group (or one row): `group` (only with
+`groups`), `n_sites` (\\N\\, counting samples with no features),
+`observed`, `chao2`, `chao2_se`, `chao2_lower`, `chao2_upper`, `jack1`,
+`jack1_se`, `jack2`, `boot`, `boot_se`, `ice`, `ice_se`, `ice_lower`,
+`ice_upper`. The estimates are `NA` for a group of one sample, with a
+warning. Attributes: `conf_level`, `small_sample`, `bias_corrected`,
+`cutoff`.
 
-`species_pool_accumulation()`: a data frame of class
-`c("mieco_species_pool_accumulation", "data.frame")`, one row per group
-(if any), estimator and number of samples: `group` (only with `groups`),
-`estimator` (a factor: `observed`, `chao2`, `jack1`, `jack2`, `boot`,
-`ice`; or with `abundance = TRUE`, `observed`, `chao1`, `ace`), `sites`,
-and over the random orders, `mean`, `sd`, and `lower` and `upper`, the
-quantiles that leave (1 - `conf_level`) / 2 of the orders outside on
-each side (R's
+`species_pool_accumulation()`: a data frame, a mieco result of kind
+`species_pool_accumulation` that
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws, one row per group (if any), estimator and number of samples:
+`group` (only with `groups`), `estimator` (a factor: `observed`,
+`chao2`, `jack1`, `jack2`, `boot`, `ice`; or with `abundance = TRUE`,
+`observed`, `chao1`, `ace`), `sites`, and over the random orders,
+`mean`, `sd`, and `lower` and `upper`, the quantiles that leave (1 -
+`conf_level`) / 2 of the orders outside on each side (R's
 [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html), type 7, as
 vegan's `summary.poolaccum()`). These envelopes are of the estimates
 over orders, not standard errors of the estimates. Attributes: `n_perm`,
@@ -280,7 +282,7 @@ species richness. *Biometrics*, 40, 119–129.
 ## See also
 
 [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md),
-[`plot.mieco_species_accumulation()`](https://cmmr.github.io/mieco/reference/plot.mieco_species_accumulation.md),
+[species_accumulation_plots](https://cmmr.github.io/mieco/reference/species_accumulation_plots.md),
 [`chao1()`](https://cmmr.github.io/mieco/reference/chao1.md),
 [`ace()`](https://cmmr.github.io/mieco/reference/ace.md),
 [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)

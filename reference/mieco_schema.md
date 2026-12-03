@@ -20,10 +20,9 @@ mieco_schema(fn = NULL)
 
 - fn:
 
-  The name of a function, such as `"da_test"` or `"plot.mieco_ord"` (a
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method).
-  `NULL` (the default) describes every exported function and every
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method.
+  The name of an exported function, such as `"da_test"` or
+  `"plot_scatter"`. `NULL` (the default) describes every exported
+  function.
 
 ## Value
 
@@ -39,13 +38,21 @@ Each entry has:
 
 - `fn`: The function's name.
 
-- `returns`: What it returns: `class`, the result's classes, its own
-  first; `kind`, its kind from
-  [mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
-  (absent for a result that has none); and `plot`, `as_data_frame` and
-  `predict`, whether those methods exist for it. For a
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method,
-  `kind` is `"plot"`.
+- `returns`: What it returns: `class`, the result's R classes, such as
+  `c("mieco", "data.frame")`; for a mieco result, `kind`, its kinds
+  (`attr(x, ".mieco")$kind`, most specific first, see
+  [mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+  and `plots`, the `plot_*()` functions that can draw it (their
+  suffixes, the default first: `"scatter"` is
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+  and `as_data_frame` and `predict`, whether
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) give more than the
+  plain values. Where `plots_depend` is `TRUE`, the function chooses a
+  result's plots, and their order, from what it holds: `plots` lists
+  every one it can have, and the result's own `attr(x, ".mieco")$plots`
+  the ones it has, the default first. A function that draws has
+  `figure`, `TRUE`.
 
 - `input`: The type of the first argument, when it is an R object:
   `"counts"`, `"dist"`, `"alpha"`, `"result"`, ....
@@ -53,13 +60,31 @@ Each entry has:
 - `wrapper`: For a method that a wrapper runs: the `wrapper` (such as
   `"da_test"`) and the method's `id` there.
 
+- `plot`, `kinds`: For a function that draws results,
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and the others of
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  and
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md):
+  `plot`, the plot (`"scatter"`), and `kinds`, named by the kinds of
+  result it draws, each a list of `page` (the help page on that kind's
+  plots, such as `"ord_plots"`), `default` (whether this is the kind's
+  default plot), `plots` (every plot of the kind, the default first) and
+  `args`: the arguments it takes after `x` for this kind and this plot,
+  described as `params` are:
+  `mieco_schema("plot_scatter")$kinds$ord$args` for an ordination. A
+  result is drawn as the first of its kinds (`attr(x, ".mieco")$kind`)
+  that has plots at all; when `kinds` doesn't name that one, the
+  function can't draw the result.
+
 - `rules`: Constraints between arguments, when there are any: `one_of`
   (exactly one of these is set), `any_of` (at least one is), or `when`
   (conditions, as for an argument) with `requires` (these must then be
   set) or `forbids` (these must then be `NULL`).
 
 - `params`: One entry per argument, in the order of
-  [`formals()`](https://rdrr.io/r/base/formals.html).
+  [`formals()`](https://rdrr.io/r/base/formals.html). A plot function's
+  `...` (see `kinds`) has `to`, `"x"`.
 
 ## Arguments
 
@@ -138,7 +163,8 @@ text in the help page. The other fields are there only when they apply.
 
 - `to`: For the `...` of a wrapper: the argument that chooses the method
   whose own arguments `...` takes, as listed by `mieco_schema()` for the
-  method's `fn`.
+  method's `fn`. For the `...` of a plot function, `"x"`: the arguments
+  are those of the kind of `x`, in the entry's `kinds`.
 
 - `r_only`: `TRUE` when only an R caller can give it: an R object, or a
   setting of the host, such as `cpus`.
@@ -186,13 +212,13 @@ for the methods each wrapper runs.
     x <- mieco_schema('beta_div')
     x$returns
 #> $class
-#> [1] "mieco_dist" "dist"      
+#> [1] "mieco" "dist" 
 #> 
 #> $kind
-#> [1] "distances"
+#> [1] "dist"
 #> 
-#> $plot
-#> [1] TRUE
+#> $plots
+#> [1] "heatmap"
 #> 
 #> $as_data_frame
 #> [1] FALSE
@@ -217,7 +243,37 @@ for the methods each wrapper runs.
 #> [1] TRUE
 #> 
 
+    # What pcoa() returns, and the plots that draw it.
+    mieco_schema('pcoa')$returns
+#> $class
+#> [1] "mieco"  "matrix" "array" 
+#> 
+#> $kind
+#> [1] "ord"
+#> 
+#> $plots
+#> [1] "scatter"
+#> 
+#> $as_data_frame
+#> [1] FALSE
+#> 
+#> $predict
+#> [1] FALSE
+#> 
+
+    # The kinds of result plot_scatter() draws, and the form of one.
+    p <- mieco_schema('plot_scatter')
+    names(p$kinds)
+#>  [1] "alpha_test"      "assembly"        "beta_partition"  "cohesion"       
+#>  [5] "core_features"   "decontam"        "decontam_not"    "diablo"         
+#>  [9] "network"         "ord"             "procrustes_test" "random_forest"  
+    vapply(p$kinds$ord$args, `[[`, '', 'name')
+#>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    
+#>  [6] "centroids"  "target"     "legend"     "col"        "pch"       
+#> [11] "scaling"    "links"      "ellipses"   "conf_level" "hulls"     
+#> [16] "spiders"    "fill"       "..."       
+
     # Every function described.
     length(mieco_schema())
-#> [1] 390
+#> [1] 344
 ```

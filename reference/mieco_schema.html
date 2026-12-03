@@ -80,9 +80,9 @@ without calling the function.</p>
 
 
 <dl><dt id="arg-fn">fn<a class="anchor" aria-label="anchor" href="#arg-fn"></a></dt>
-<dd><p>The name of a function, such as <code>"da_test"</code> or
-<code>"plot.mieco_ord"</code> (a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method). <code>NULL</code> (the default)
-describes every exported function and every <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method.</p></dd>
+<dd><p>The name of an exported function, such as <code>"da_test"</code> or
+<code>"plot_scatter"</code>. <code>NULL</code> (the default) describes every exported
+function.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -100,19 +100,38 @@ instance).</p>
 
 
 <p>Each entry has:</p><ul><li><p><code>fn</code>: The function's name.</p></li>
-<li><p><code>returns</code>: What it returns: <code>class</code>, the result's classes, its own
-first; <code>kind</code>, its kind from <a href="mieco_kinds.html">mieco_kinds</a> (absent for a result that
-has none); and <code>plot</code>, <code>as_data_frame</code> and <code>predict</code>, whether those
-methods exist for it. For a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method, <code>kind</code> is <code>"plot"</code>.</p></li>
+<li><p><code>returns</code>: What it returns: <code>class</code>, the result's R classes, such as
+<code>c("mieco", "data.frame")</code>; for a mieco result, <code>kind</code>, its kinds
+(<code>attr(x, ".mieco")$kind</code>, most specific first, see <a href="mieco_kinds.html">mieco_kinds</a>),
+and <code>plots</code>, the <code>plot_*()</code> functions that can draw it (their
+suffixes, the default first: <code>"scatter"</code> is <code><a href="mieco_plots.html">plot_scatter()</a></code>); and
+<code>as_data_frame</code> and <code>predict</code>, whether <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> and
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> give more than the plain values. Where <code>plots_depend</code> is
+<code>TRUE</code>, the function chooses a result's plots, and their order, from
+what it holds: <code>plots</code> lists every one it can have, and the result's
+own <code>attr(x, ".mieco")$plots</code> the ones it has, the default first. A
+function that draws has <code>figure</code>, <code>TRUE</code>.</p></li>
 <li><p><code>input</code>: The type of the first argument, when it is an R object:
 <code>"counts"</code>, <code>"dist"</code>, <code>"alpha"</code>, <code>"result"</code>, ....</p></li>
 <li><p><code>wrapper</code>: For a method that a wrapper runs: the <code>wrapper</code> (such as
 <code>"da_test"</code>) and the method's <code>id</code> there.</p></li>
+<li><p><code>plot</code>, <code>kinds</code>: For a function that draws results, <code><a href="mieco_plots.html">plot_scatter()</a></code>
+and the others of <a href="mieco_plots.html">mieco_plots</a>, and <code><a href="plot_tree.html">plot_tree()</a></code>: <code>plot</code>, the plot
+(<code>"scatter"</code>), and <code>kinds</code>, named by the kinds of result it draws,
+each a list of <code>page</code> (the help page on that kind's plots, such as
+<code>"ord_plots"</code>), <code>default</code> (whether this is the kind's default plot),
+<code>plots</code> (every plot of the kind, the default first) and <code>args</code>: the
+arguments it takes after <code>x</code> for this kind and this plot, described
+as <code>params</code> are: <code>mieco_schema("plot_scatter")$kinds$ord$args</code> for an
+ordination. A result is drawn as the first of its kinds
+(<code>attr(x, ".mieco")$kind</code>) that has plots at all; when <code>kinds</code> doesn't
+name that one, the function can't draw the result.</p></li>
 <li><p><code>rules</code>: Constraints between arguments, when there are any: <code>one_of</code>
 (exactly one of these is set), <code>any_of</code> (at least one is), or <code>when</code>
 (conditions, as for an argument) with <code>requires</code> (these must then be
 set) or <code>forbids</code> (these must then be <code>NULL</code>).</p></li>
-<li><p><code>params</code>: One entry per argument, in the order of <code><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals()</a></code>.</p></li>
+<li><p><code>params</code>: One entry per argument, in the order of <code><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals()</a></code>. A plot
+function's <code>...</code> (see <code>kinds</code>) has <code>to</code>, <code>"x"</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h2>
@@ -166,7 +185,8 @@ inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li
 "Models").</p></li>
 <li><p><code>to</code>: For the <code>...</code> of a wrapper: the argument that chooses the method
 whose own arguments <code>...</code> takes, as listed by <code>mieco_schema()</code> for the
-method's <code>fn</code>.</p></li>
+method's <code>fn</code>. For the <code>...</code> of a plot function, <code>"x"</code>: the arguments
+are those of the kind of <code>x</code>, in the entry's <code>kinds</code>.</p></li>
 <li><p><code>r_only</code>: <code>TRUE</code> when only an R caller can give it: an R object, or a
 setting of the host, such as <code>cpus</code>. <code><a href="mieco_check.html">mieco_check()</a></code> refuses it.</p></li>
 <li><p><code>when</code>: Conditions under which the argument has any effect, all of
@@ -206,13 +226,13 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu">mieco_schema</span><span class="op">(</span><span class="st">'beta_div'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span><span class="op">$</span><span class="va">returns</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $class</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mieco_dist" "dist"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mieco" "dist" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $kind</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "distances"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "dist"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $plot</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $plots</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "heatmap"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $as_data_frame</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
@@ -237,9 +257,39 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># What pcoa() returns, and the plots that draw it.</span></span></span>
+<span class="r-in"><span>    <span class="fu">mieco_schema</span><span class="op">(</span><span class="st">'pcoa'</span><span class="op">)</span><span class="op">$</span><span class="va">returns</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mieco"  "matrix" "array" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $kind</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ord"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $plots</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scatter"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $as_data_frame</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $predict</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># The kinds of result plot_scatter() draws, and the form of one.</span></span></span>
+<span class="r-in"><span>    <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">mieco_schema</span><span class="op">(</span><span class="st">'plot_scatter'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">kinds</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "alpha_test"      "assembly"        "beta_partition"  "cohesion"       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "core_features"   "decontam"        "decontam_not"    "diablo"         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "network"         "ord"             "procrustes_test" "random_forest"  </span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">kinds</span><span class="op">$</span><span class="va">ord</span><span class="op">$</span><span class="va">args</span>, <span class="va">`[[`</span>, <span class="st">''</span>, <span class="st">'name'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6] "centroids"  "target"     "legend"     "col"        "pch"       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [11] "scaling"    "links"      "ellipses"   "conf_level" "hulls"     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "spiders"    "fill"       "..."       </span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 390</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 344</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

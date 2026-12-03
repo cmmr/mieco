@@ -100,8 +100,8 @@ beta_nti(
 ## Value
 
 A distance matrix of the \\\beta\\NTI values (class
-`c("mieco_dist", "dist")`, `method` `"beta_nti"`; negative values are
-normal), with attributes:
+`c("mieco", "dist")`, a mieco result of kind `dist`; `method`
+`"beta_nti"`; negative values are normal), with attributes:
 
 - `beta_mntd`, `null_mean`, `null_sd`: the observed beta MNTD, and the
   mean and standard deviation (divisor \\n - 1\\) of the null values,

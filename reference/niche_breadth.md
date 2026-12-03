@@ -154,19 +154,26 @@ niche_breadth_community(
 
 ## Value
 
-`niche_breadth()`: a data frame of class
-`c("mieco_niche_breadth", "data.frame")`, one row per feature, with
-columns `feature`, `total` (the sum of its state values: its normalized
-values, averaged within groups), `occurrence` (the number of states it
-is present in) and one column per `index`. A feature absent from every
-state has `NA` indices. Attributes: `method` (`"niche_breadth"`),
-`n_states` (\\K\\), `norm` (the units of `total`), and `resources` (the
-\\q_j\\ used, named by state) when `index` includes `"hurlbert"` or
-`"feinsinger"`.
+`niche_breadth()`: a data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kinds
+`c("niche_breadth", "features")` that
+[`plot_breadth()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws (see
+[niche_breadth_plots](https://cmmr.github.io/mieco/reference/niche_breadth_plots.md)),
+one row per feature, with columns `feature`, `total` (the sum of its
+state values: its normalized values, averaged within groups),
+`occurrence` (the number of states it is present in) and one column per
+`index`. A feature absent from every state has `NA` indices. Attributes:
+`method` (`"niche_breadth"`), `n_states` (\\K\\), `norm` (the units of
+`total`), and `resources` (the \\q_j\\ used, named by state) when
+`index` includes `"hurlbert"` or `"feinsinger"`.
 
-`niche_breadth_test()`: a data frame of class
-`c("mieco_niche_breadth_test", "data.frame")`, one row per feature, with
-columns:
+`niche_breadth_test()`: a data frame, a mieco result of kinds
+`c("niche_breadth_test", "features")` that
+[`plot_occurrence()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+and
+[`plot_breadth()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draw, one row per feature, with columns:
 
 - `feature`, `total`, `occurrence`:
 
@@ -392,7 +399,7 @@ R package, <https://github.com/GuillemSalazar/EcolUtils>.
 
 ## See also
 
-[`plot.mieco_niche_breadth()`](https://cmmr.github.io/mieco/reference/plot.mieco_niche_breadth.md),
+[niche_breadth_plots](https://cmmr.github.io/mieco/reference/niche_breadth_plots.md),
 [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md),
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
 
@@ -469,6 +476,7 @@ R package, <https://github.com/GuillemSalazar/EcolUtils>.
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, n_states, norm, index, null_model, n_draws, conf_level
     plot(res)
+#> Plotting with plot_occurrence(). Also available for this object: plot_breadth().
 
 
     # Each sample's community breadth

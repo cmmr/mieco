@@ -115,9 +115,13 @@ fastancom(
 
 ## Value
 
-A data frame of class
-`c('mieco_fastancom', 'mieco_da', 'mieco_features', 'data.frame')` with
-a row per feature and comparison, in the order of `counts`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `c("fastancom", "da", "features")` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md);
+its plots are described in
+[fastancom_plots](https://cmmr.github.io/mieco/reference/fastancom_plots.md))
+with a row per feature and comparison, in the order of `counts`:
 
 - `feature`: the feature's name, or its index as text.
 
@@ -161,7 +165,7 @@ columns: each feature's own log2 coefficients, fastANCOM's marginal
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the \\W\\
 of the features, a volcano plot, an MA plot, a forest plot or a rank
 plot
-([`plot.mieco_fastancom()`](https://cmmr.github.io/mieco/reference/plot.mieco_fastancom.md)).
+([fastancom_plots](https://cmmr.github.io/mieco/reference/fastancom_plots.md)).
 
 ## Details
 
@@ -342,6 +346,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,
 #> #   n_samples
     plot(res)
+#> Plotting with plot_dotchart(). Also available for this object: plot_volcano(), plot_ma(), plot_forest(), plot_rank().
 
     plot(res, type = 'volcano')
 

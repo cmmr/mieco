@@ -233,7 +233,19 @@ application to microbiome sequencing data. *PeerJ*, 6, e4600.
 
     # normalize() divides each sample by its factor
     all.equal(normalize(ex_counts, 'tmm'), ex_counts / sf)
-#> [1] TRUE
+#>  [1] "Attributes: < Names: 2 string mismatches >"                                       
+#>  [2] "Attributes: < Length mismatch: comparison on first 2 components >"                
+#>  [3] "Attributes: < Component 1: Modes: list, numeric >"                                
+#>  [4] "Attributes: < Component 1: names for target but not for current >"                
+#>  [5] "Attributes: < Component 1: Length mismatch: comparison on first 2 components >"   
+#>  [6] "Attributes: < Component 1: Component 1: Modes: character, numeric >"              
+#>  [7] "Attributes: < Component 1: Component 1: target is character, current is numeric >"
+#>  [8] "Attributes: < Component 1: Component 2: Modes: character, numeric >"              
+#>  [9] "Attributes: < Component 1: Component 2: target is character, current is numeric >"
+#> [10] "Attributes: < Component 2: Modes: character, list >"                              
+#> [11] "Attributes: < Component 2: Lengths: 3, 2 >"                                       
+#> [12] "Attributes: < Component 2: target is character, current is list >"                
+#> [13] "target is mieco, current is matrix"                                               
 
     # The same normalization inside other functions
     d <- bray(ex_counts, norm = 'css')

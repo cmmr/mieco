@@ -193,8 +193,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c("mieco_cross_assoc", "data.frame")</code>
-with one row per pair, in <code>x</code>-major order (all of <code>y</code> for the first
+    <p>A data frame, a mieco result of kind <code>cross_assoc</code> (see
+<a href="mieco.html">mieco</a>), with one row per pair, in <code>x</code>-major order (all of <code>y</code> for the first
 feature of <code>x</code>, then the next), and columns:</p><ul><li><p><code>x</code>, <code>y</code>: the feature and the variable (their input positions, as
 text, when unnamed);</p></li>
 <li><p><code>association</code>: the correlation;</p></li>
@@ -209,8 +209,8 @@ behind the p-value;</p></li>
 (each table's names in input order).</p>
 <p><code>as.matrix(res)</code> gives the \(p \times q\) matrix of correlations
 (features of <code>x</code> in rows), and <code>as.matrix(res, 'p_adjusted')</code> that of
-any other column. <code>plot(res)</code> draws it as a heatmap: see
-<code><a href="plot.mieco_cross_assoc.html">plot.mieco_cross_assoc()</a></code>.</p>
+any other column. <code>plot(res)</code> draws it as a heatmap
+(<code><a href="mieco_plots.html">plot_heatmap()</a></code>): see <a href="cross_assoc_plots.html">cross_assoc_plots</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -347,7 +347,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_cross_assoc.html">plot.mieco_cross_assoc()</a></code>; <code><a href="feature_assoc.html">feature_assoc()</a></code>, <code><a href="rho_p.html">rho_p()</a></code> and
+    <div class="dont-index"><p><a href="cross_assoc_plots.html">cross_assoc_plots</a>; <code><a href="feature_assoc.html">feature_assoc()</a></code>, <code><a href="rho_p.html">rho_p()</a></code> and
 <code><a href="sparcc.html">sparcc()</a></code> for associations between the features of one table;
 <code><a href="envfit.html">envfit()</a></code> to fit variables onto an ordination.</p></div>
     </div>

@@ -157,9 +157,16 @@ rarefaction_curve(
 
 ## Value
 
-A data frame of class `c("mieco_rarefaction_curve", "data.frame")`, with
-one row per sample, metric and depth, ordered by sample, then metric (in
-the order given), then depth. Columns:
+A data frame, a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`rarefaction_curve` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md))
+that
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws
+([rarefaction_curve_plots](https://cmmr.github.io/mieco/reference/rarefaction_curve_plots.md)),
+with one row per sample, metric and depth, ordered by sample, then
+metric (in the order given), then depth. Columns:
 
 - `sample`: the sample's name, or its position (as text) in an unnamed
   table.
@@ -258,7 +265,7 @@ the samples you need: `plot(x, depth = 1000)` draws a line at that
 depth, labelled with how many samples have at least that many
 observations (from the `totals` attribute). To compare samples at equal
 completeness instead, see the `coverage` column
-(`plot(x, type = "completeness")`) and `rarefy(counts, coverage = )`.
+(`plot(x, by = "completeness")`) and `rarefy(counts, coverage = )`.
 
 ## Same names in other packages
 
@@ -295,7 +302,7 @@ interactive, scalable and extensible microbiome data science using QIIME
 
 ## See also
 
-[`plot.mieco_rarefaction_curve()`](https://cmmr.github.io/mieco/reference/plot.mieco_rarefaction_curve.md),
+[rarefaction_curve_plots](https://cmmr.github.io/mieco/reference/rarefaction_curve_plots.md),
 [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
 [`alpha_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md),
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md)
@@ -351,6 +358,6 @@ interactive, scalable and extensible microbiome data science using QIIME
 
 
     # Sample completeness: how coverage grows with depth.
-    plot(rc, type = 'completeness')
+    plot(rc, by = 'completeness')
 
 ```

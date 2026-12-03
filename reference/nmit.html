@@ -155,11 +155,12 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>dist</code> object over the <strong>subjects</strong> (class
-<code>c("mieco_dist", "dist")</code>), labelled by subject and in their order
-(a factor's levels, or sorted), with <code>method</code> <code>"nmit"</code> and title "NMIT
+    <p>A <code>dist</code> object over the <strong>subjects</strong>, a mieco result of kind
+<code>dist</code> (see <a href="mieco.html">mieco</a>), labelled by subject and in their order (a
+factor's levels, or sorted), with <code>method</code> <code>"nmit"</code> and title "NMIT
 Distance". It can be given as <code>dm</code> to <code><a href="permanova.html">permanova()</a></code>, <code><a href="pcoa.html">pcoa()</a></code> or
-<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>.</p>
+<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it as a heatmap (see
+<a href="dist_plots.html">dist_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -238,12 +239,12 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span>    <span class="va">d</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A dist: 6 subjects (lower triangle)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # NMIT Distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      m1   m2   m3   m4   m5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> m2 3.81</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> m3 3.76 3.58</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> m4 3.81 3.71 2.88</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> m5 2.99 3.5  3.06 3.45</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> m6 3.5  3.44 3.44 2.82 3.03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      m1   m2   m3  m4   m5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> m2 3.25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> m3 3.62 3.25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> m4 2.71 2.04 3.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> m5 3.3  3.2  2.71 3.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> m6 2.84 3.41 3.31 3.5 2.67</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># NMIT's test: a PERMANOVA of the subjects.</span></span></span>
@@ -252,15 +253,15 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">'diet'</span>, <span class="va">subj</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of NMIT Distance</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F = 0.9235, p = 0.72, z = -0.3649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 0.5539, p = 0.92, z = -1.043</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.1876. Model tested as a whole:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.1216. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          Df SumOfSqs     R2     F Pr(&gt;F)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Model     1    5.425 0.1876 0.924   0.72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residual  4   23.498 0.8124             </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Total     5   28.923 1.0000             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model     1    2.947 0.1216 0.554   0.92</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residual  4   21.280 0.8784             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total     5   24.227 1.0000             </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

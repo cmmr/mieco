@@ -97,9 +97,11 @@ bioenv(
 
 ## Value
 
-A data frame of class `c('mieco_bioenv', 'data.frame')`, with one row
-per subset size, as [`summary()`](https://rdrr.io/r/base/summary.html)
-of `vegan::bioenv()` and scikit-bio's `bioenv()`:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`bioenv`: a data frame with one row per subset size, as
+[`summary()`](https://rdrr.io/r/base/summary.html) of `vegan::bioenv()`
+and scikit-bio's `bioenv()`:
 
 - `size`: The number of variables.
 
@@ -118,6 +120,11 @@ Attributes:
 - `partial`: Whether `given` was given.
 
 - `n_subsets`: The number of subsets searched.
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it with
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[bioenv_plots](https://cmmr.github.io/mieco/reference/bioenv_plots.md)).
 
 ## Details
 

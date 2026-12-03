@@ -127,7 +127,10 @@ its basis), with its columns in the order of the features of
 of more than 1000 features, whose matrix would take more than 8 MB,
 it is the string <code>'helmert'</code> instead.</p></li>
 <li><p><code>pseudocount</code>: the pseudocount used (<code>0</code> for none).</p></li>
-</ul></div>
+</ul><p>Its class is <code>c("mieco", "matrix", "array")</code> (it prints as a plain
+matrix), and <code>attr(x, ".mieco")$norm</code> records <code>"ilr"</code> after what
+<code>counts</code> recorded: see <a href="mieco_norm.html">mieco_norm</a>.</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For a sample \(x\) with clr coordinates \(\mathrm{clr}(x) = \log(x +

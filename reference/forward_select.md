@@ -160,9 +160,10 @@ forward_select(
 
 ## Value
 
-A data frame of class `c('mieco_forward_select', 'data.frame')`, with
-one row per variable selected, in the order selected (no rows if none
-was), and columns:
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kind
+`forward_select`: a data frame with one row per variable selected, in
+the order selected (no rows if none was), and columns:
 
 - `variable`: The term added.
 
@@ -214,6 +215,11 @@ Attributes:
 
 - `permutation`: How samples were permuted: `'free'`, `'within strata'`,
   or `'supplied matrix'`.
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it with
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see
+[forward_select_plots](https://cmmr.github.io/mieco/reference/forward_select_plots.md)).
 
 ## Details
 
@@ -378,7 +384,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(bray(counts), ~ ph + temp + depth + site, meta)
     attr(fs, 'selected')
 #> ~ph + temp
-#> <environment: 0x5c204d1c89d0>
+#> <environment: 0x5dad865b86c8>
     varpart(bray(counts), env = attr(fs, 'selected'), site = ~ site, data = meta)
 #> Variation partitioning by db-RDA: 40 samples, 2 sets
 #> Total inertia: 1.5469

@@ -199,9 +199,8 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class
-<code>c('mieco_mantel_correlogram', 'data.frame')</code>, with one row per
-distance class, in order of distance:</p><ul><li><p><code>class_from</code>, <code>class_to</code>: The class's boundaries. A class holds the
+    <p>A mieco result (see <a href="mieco.html">mieco</a>) of kind <code>mantel_correlogram</code>: a
+data frame with one row per distance class, in order of distance:</p><ul><li><p><code>class_from</code>, <code>class_to</code>: The class's boundaries. A class holds the
 pairs whose distance in <code>y</code> is greater than <code>class_from</code> and at most
 <code>class_to</code>; the first class also holds those equal to its
 <code>class_from</code>.</p></li>
@@ -225,7 +224,8 @@ their pairs include every sample.</p>
 <code>alternative</code>, <code>p_adjust</code>, <code>progressive</code>, <code>n_perm</code>, <code>permutation</code>
 (<code>'free'</code>, <code>'within strata'</code>, or <code>'supplied matrix'</code>), and <code>r_perm</code>, a
 matrix of the permutations' statistics, one row per class (<code>NA</code> for
-classes that aren't tested). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the correlogram.</p>
+classes that aren't tested). <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the correlogram with
+<code><a href="mieco_plots.html">plot_correlogram()</a></code> (see <a href="mantel_correlogram_plots.html">mantel_correlogram_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -290,7 +290,7 @@ which every class shares.</p></li>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="mantel.html">mantel()</a></code>, <code><a href="mantel_partial.html">mantel_partial()</a></code>, <code><a href="mantel_regression.html">mantel_regression()</a></code>, <code><a href="plot.mieco_mantel_correlogram.html">plot.mieco_mantel_correlogram()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="mantel.html">mantel()</a></code>, <code><a href="mantel_partial.html">mantel_partial()</a></code>, <code><a href="mantel_regression.html">mantel_regression()</a></code>, <a href="mantel_correlogram_plots.html">mantel_correlogram_plots</a></p></div>
     </div>
 
     <div class="section level2">

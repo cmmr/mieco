@@ -213,8 +213,9 @@ when its negative log likelihood improves by a smaller proportion
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>metagenomeseq()</code>: a data frame of class <code>mieco_metagenomeseq</code>, one
-row per feature:</p><ul><li><p><code>feature</code>.</p></li>
+    <p>A mieco result (see <a href="mieco.html">mieco</a>); its plots are described in
+<a href="metagenomeseq_plots.html">metagenomeseq_plots</a>.</p>
+<p><code>metagenomeseq()</code>: a data frame of kind <code>c("metagenomeseq", "da", "features")</code> (see <a href="mieco_kinds.html">mieco_kinds</a>), one row per feature:</p><ul><li><p><code>feature</code>.</p></li>
 <li><p><code>log_fc</code>: the natural log fold change of the treatment group over
 the reference (<code>fitFeatureModel()</code>'s <code>logFC</code>).</p></li>
 <li><p><code>se</code>, <code>z</code>: its standard error, and <code>log_fc / se</code>.</p></li>
@@ -237,8 +238,7 @@ and <code>s2_prior</code> (<code>squeezeVar()</code>'s prior of the positive var
 <code>smode</code> (the modes of the positive and zero parts' variances), <code>alpha</code>,
 <code>p_adjust</code>, <code>log_base</code> (<code>exp(1)</code>), and per feature <code>mean</code> (the mean log
 normalized positive value, for MA plots).</p>
-<p><code>metagenomeseq_zig()</code>: a data frame of class <code>mieco_metagenomeseq_zig</code>
-with a row per feature and covariate (each design column but the
+<p><code>metagenomeseq_zig()</code>: a data frame of kind <code>c("metagenomeseq_zig", "da", "features")</code> with a row per feature and covariate (each design column but the
 intercept and <code>"scalingFactor"</code>):</p><ul><li><p><code>feature</code>, <code>covariate</code>.</p></li>
 <li><p><code>log2_fc</code>: the coefficient, a log2 fold change for a factor's level.</p></li>
 <li><p><code>se</code>, <code>t</code>, <code>df_total</code>: its moderated standard error, t-statistic and
@@ -376,7 +376,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="size_factors.html">size_factors()</a></code>, <code><a href="limma_voom.html">limma()</a></code>, <code><a href="deseq2.html">deseq2()</a></code>,
-<code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <code><a href="plot.mieco_metagenomeseq.html">plot.mieco_metagenomeseq()</a></code>.</p></div>
+<code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <a href="metagenomeseq_plots.html">metagenomeseq_plots</a>.</p></div>
     </div>
 
     <div class="section level2">
@@ -410,6 +410,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, norm, size_factors, norm_factors, tau,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   df_prior, s2_prior, smode, alpha, p_adjust, log_base, mean, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="metagenomeseq-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The zero-inflated Gaussian model (fitZig()).</span></span></span>

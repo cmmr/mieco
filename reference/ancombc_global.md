@@ -111,7 +111,13 @@ ancombc_trend(
 
 ## Value
 
-A data frame of class `c('mieco_ancombc_<test>', 'data.frame')`.
+A mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)): a data frame
+of kind `"ancombc_global"`, `"ancombc_pairwise"`, `"ancombc_dunnett"` or
+`"ancombc_trend"` (see
+[mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
+whose plots are described in
+[ancombc_plots](https://cmmr.github.io/mieco/reference/ancombc_plots.md).
 
 `ancombc_global()` and `ancombc_trend()`: one row per feature, with
 `feature`, (`ancombc_trend()`: `pattern`, the pattern with the largest

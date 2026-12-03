@@ -159,7 +159,9 @@ gives the same orders for any <code>cpus</code>, and
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c("mieco_species_accumulation", "data.frame")</code>, one row per group (if any) and number of samples:</p><ul><li><p><code>group</code>: the group (a factor; only with <code>groups</code>).</p></li>
+    <p>A data frame, a mieco result (see <a href="mieco.html">mieco</a>) of kind
+<code>species_accumulation</code> (see <a href="species_accumulation_plots.html">species_accumulation_plots</a> for its
+plots), one row per group (if any) and number of samples:</p><ul><li><p><code>group</code>: the group (a factor; only with <code>groups</code>).</p></li>
 <li><p><code>sites</code>: the number of samples \(m\), from 1 to the group's.</p></li>
 <li><p><code>richness</code>: the expected or mean number of features (for
 <code>"collector"</code>, the number found).</p></li>
@@ -255,7 +257,7 @@ same curves.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot.mieco_species_accumulation.html">plot.mieco_species_accumulation()</a></code>, <code><a href="species_pool.html">species_pool()</a></code>,
+    <div class="dont-index"><p><a href="species_accumulation_plots.html">species_accumulation_plots</a>, <code><a href="species_pool.html">species_pool()</a></code>,
 <code><a href="species_pool.html">species_pool_accumulation()</a></code>, <code><a href="rarefaction_curve.html">rarefaction_curve()</a></code>,
 <code><a href="hill_extrapolation.html">hill_extrapolation()</a></code></p></div>
     </div>
@@ -292,8 +294,9 @@ same curves.</p>
 <span class="r-in"><span>    <span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'A'</span>, <span class="st">'B'</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">sac</span> <span class="op">&lt;-</span> <span class="fu">species_accumulation</span><span class="op">(</span><span class="va">x</span>, <span class="st">'random'</span>, groups <span class="op">=</span> <span class="va">grp</span>, permutations <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sac</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_curve(). Also available for this object: plot_box().</span>
 <span class="r-plt img"><img src="species_accumulation-2.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sac</span>, type <span class="op">=</span> <span class="st">'boxplot'</span>, group <span class="op">=</span> <span class="st">'B'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sac</span>, type <span class="op">=</span> <span class="st">'box'</span>, group <span class="op">=</span> <span class="st">'B'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="species_accumulation-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -145,17 +145,18 @@ number.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>c("mieco_cohesion", "data.frame")</code>, one
-row per sample (in the order of <code>counts</code>), with <code>sample</code>, <code>positive</code>
-and <code>negative</code> (<code>NA</code> for a sample without counts). Attributes:</p><ul><li><p><code>method</code>: <code>"assoc_cohesion"</code>.</p></li>
+    <p>A data frame, a mieco result of kind <code>cohesion</code> (see <a href="mieco.html">mieco</a>),
+one row per sample (in the order of <code>counts</code>), with <code>sample</code>,
+<code>positive</code> and <code>negative</code> (<code>NA</code> for a sample without counts). Its
+title is "Cohesion". Attributes:</p><ul><li><p><code>method</code>: <code>"assoc_cohesion"</code>.</p></li>
 <li><p><code>connectedness</code>: a data frame of the kept features, with <code>feature</code>,
 <code>positive</code> and <code>negative</code>.</p></li>
 <li><p><code>null_model</code>: <code>"taxa_shuffle"</code>, <code>"row_shuffle"</code>, or <code>"custom"</code> when
 <code>x</code> was given; and <code>n_draws</code> (with the null model).</p></li>
 <li><p><code>dropped</code>: the features left out, by the filters or (with <code>x</code>) for
 missing from <code>x</code>.</p></li>
-<li><p><code>display</code>: the title (see <a href="mieco_display.html">mieco_display</a>).</p></li>
-</ul><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws negative against positive cohesion.</p>
+</ul><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws negative against positive cohesion (see
+<a href="cohesion_plots.html">cohesion_plots</a>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -166,6 +166,9 @@ child in <code>tree$edge</code> is the numerator ("+") clade.</p></li>
 </ul><p>These are what philr's <code>return.all = TRUE</code> gives as <code>p</code>, <code>ilr.weights</code>
 and (through the tree) <code>sbp</code>. Its contrast matrix <code>V</code> is not kept: it
 has \(D (D - 1)\) entries.</p>
+<p>Its class is <code>c("mieco", "matrix", "array")</code> (it prints as a plain
+matrix), and <code>attr(x, ".mieco")$norm</code> records <code>"philr"</code> after what
+<code>counts</code> recorded: see <a href="mieco_norm.html">mieco_norm</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -268,7 +271,7 @@ log-ratio predictor table.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="philr_distance.html">philr_distance()</a></code>, <code><a href="ilr.html">ilr()</a></code>, <code><a href="aitchison.html">aitchison()</a></code>, <code><a href="tree_plot.html">tree_plot()</a></code> (the
+    <div class="dont-index"><p><code><a href="philr_distance.html">philr_distance()</a></code>, <code><a href="ilr.html">ilr()</a></code>, <code><a href="aitchison.html">aitchison()</a></code>, <code><a href="plot_tree.html">plot_tree()</a></code> (the
 balances on the tree)</p></div>
     </div>
 
