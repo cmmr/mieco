@@ -1,3 +1,7 @@
+# The alpha metrics' values as plain named vectors (their class and
+# attributes are tested in test-alpha_values.r).
+plain_alpha_metrics()
+
 # mpd(), mntd(), weighted_mpd(), weighted_mntd(), mpd_ses(), mntd_ses().
 # Fixtures: data-raw/expected/phylo_structure.r (picante 1.8.4).
 

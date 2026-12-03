@@ -1,3 +1,7 @@
+# The alpha metrics' values as plain named vectors (their class and
+# attributes are tested in test-alpha_values.r).
+plain_alpha_metrics()
+
 #test_that("ecomatrix.c parsing logic is covered", {
 
   # Ensure Matrix and slam packages are available for testing

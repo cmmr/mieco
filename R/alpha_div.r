@@ -245,7 +245,7 @@ ace <- function (counts, cutoff = 10L, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_ACE, counts, margin, norm, cpus, cutoff)
+  alpha_values_result(.Call(C_alpha_div, ADIV_ACE, counts, margin, norm, cpus, cutoff), 'ace')
 }
 
 
@@ -284,7 +284,7 @@ berger <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_BERGER, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_BERGER, counts, margin, norm, cpus, NULL), 'berger')
 }
 
 
@@ -325,7 +325,7 @@ brillouin <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_BRILLOUIN, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_BRILLOUIN, counts, margin, norm, cpus, NULL), 'brillouin')
 }
 
 
@@ -390,7 +390,7 @@ chao1 <- function (counts, bias_corrected = TRUE, margin = 1L, cpus = n_cpus()) 
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_CHAO1, counts, margin, norm, cpus, bias_corrected)
+  alpha_values_result(.Call(C_alpha_div, ADIV_CHAO1, counts, margin, norm, cpus, bias_corrected), 'chao1')
 }
 
 
@@ -425,7 +425,7 @@ faith <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
   validate_args()
   warn_unrooted(tree)
   
-  .Call(C_alpha_div, ADIV_FAITH, counts, margin, norm, cpus, tree)
+  alpha_values_result(.Call(C_alpha_div, ADIV_FAITH, counts, margin, norm, cpus, tree), 'faith')
 }
 
 
@@ -465,7 +465,7 @@ fisher <- function (counts, digits = 3L, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_FISHER, counts, margin, norm, cpus, digits)
+  alpha_values_result(.Call(C_alpha_div, ADIV_FISHER, counts, margin, norm, cpus, digits), 'fisher')
 }
 
 
@@ -505,7 +505,7 @@ inv_simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_INV_SIMPSON, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_INV_SIMPSON, counts, margin, norm, cpus, NULL), 'inv_simpson')
 }
 
 
@@ -547,7 +547,7 @@ margalef <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_MARGALEF, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_MARGALEF, counts, margin, norm, cpus, NULL), 'margalef')
 }
 
 
@@ -588,7 +588,7 @@ mcintosh <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_MCINTOSH, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_MCINTOSH, counts, margin, norm, cpus, NULL), 'mcintosh')
 }
 
 
@@ -628,7 +628,7 @@ menhinick <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_MENHINICK, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_MENHINICK, counts, margin, norm, cpus, NULL), 'menhinick')
 }
 
 
@@ -660,7 +660,7 @@ observed <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'none'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_OBSERVED, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_OBSERVED, counts, margin, norm, cpus, NULL), 'observed')
 }
 
 
@@ -702,7 +702,7 @@ shannon <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_SHANNON, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_SHANNON, counts, margin, norm, cpus, NULL), 'shannon')
 }
 
 
@@ -742,7 +742,7 @@ simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_SIMPSON, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_SIMPSON, counts, margin, norm, cpus, NULL), 'simpson')
 }
 
 
@@ -787,7 +787,7 @@ squares <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_SQUARES, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_SQUARES, counts, margin, norm, cpus, NULL), 'squares')
 }
 
 
@@ -835,7 +835,7 @@ dominance <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_DOMINANCE, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_DOMINANCE, counts, margin, norm, cpus, NULL), 'dominance')
 }
 
 
@@ -897,7 +897,7 @@ gini <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'none'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_GINI, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_GINI, counts, margin, norm, cpus, NULL), 'gini')
 }
 
 
@@ -949,7 +949,7 @@ goods_coverage <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_GOODS, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_GOODS, counts, margin, norm, cpus, NULL), 'goods_coverage')
 }
 
 
@@ -991,7 +991,7 @@ heip <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_HEIP, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_HEIP, counts, margin, norm, cpus, NULL), 'heip')
 }
 
 
@@ -1062,7 +1062,7 @@ hill <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_HILL, counts, margin, norm, cpus, as.double(q))
+  alpha_values_result(.Call(C_alpha_div, ADIV_HILL, counts, margin, norm, cpus, as.double(q)), 'hill', paste('q =', format(q)))
 }
 
 
@@ -1106,7 +1106,7 @@ mcintosh_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_args()
   assert_integer_counts()
   
-  .Call(C_alpha_div, ADIV_MCINTOSH_E, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_MCINTOSH_E, counts, margin, norm, cpus, NULL), 'mcintosh_evenness')
 }
 
 
@@ -1153,7 +1153,7 @@ pielou <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_PIELOU, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_PIELOU, counts, margin, norm, cpus, NULL), 'pielou')
 }
 
 
@@ -1208,7 +1208,7 @@ renyi <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_RENYI, counts, margin, norm, cpus, as.double(q))
+  alpha_values_result(.Call(C_alpha_div, ADIV_RENYI, counts, margin, norm, cpus, as.double(q)), 'renyi', paste('q =', format(q)))
 }
 
 
@@ -1250,7 +1250,7 @@ simpson_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_SIMPSON_E, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_SIMPSON_E, counts, margin, norm, cpus, NULL), 'simpson_evenness')
 }
 
 
@@ -1295,7 +1295,7 @@ strong <- function (counts, margin = 1L, cpus = n_cpus()) {
   norm <- 'none'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_STRONG, counts, margin, norm, cpus, NULL)
+  alpha_values_result(.Call(C_alpha_div, ADIV_STRONG, counts, margin, norm, cpus, NULL), 'strong')
 }
 
 
@@ -1346,7 +1346,7 @@ tsallis <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
   norm <- 'percent'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_TSALLIS, counts, margin, norm, cpus, as.double(q))
+  alpha_values_result(.Call(C_alpha_div, ADIV_TSALLIS, counts, margin, norm, cpus, as.double(q)), 'tsallis', paste('q =', format(q)))
 }
 
 
@@ -1470,7 +1470,7 @@ hill_phylo <- function (counts, tree = NULL, q = 2, margin = 1L, cpus = n_cpus()
   validate_args()
   warn_unrooted(tree)
   
-  .Call(C_alpha_div, ADIV_HILL_PHYLO, counts, margin, norm, cpus, list(tree, q))
+  alpha_values_result(.Call(C_alpha_div, ADIV_HILL_PHYLO, counts, margin, norm, cpus, list(tree, q)), 'hill_phylo', paste('q =', format(q)))
 }
 
 
@@ -1525,7 +1525,7 @@ shannon_phylo <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
   validate_args()
   warn_unrooted(tree)
   
-  .Call(C_alpha_div, ADIV_SHANNON_PHYLO, counts, margin, norm, cpus, list(tree, 0))
+  alpha_values_result(.Call(C_alpha_div, ADIV_SHANNON_PHYLO, counts, margin, norm, cpus, list(tree, 0)), 'shannon_phylo')
 }
 
 
@@ -1602,5 +1602,5 @@ bwpd <- function (counts, tree = NULL, theta = 0.5, margin = 1L, cpus = n_cpus()
   norm <- 'none'
   validate_args()
   
-  .Call(C_alpha_div, ADIV_BWPD, counts, margin, norm, cpus, list(tree, theta))
+  alpha_values_result(.Call(C_alpha_div, ADIV_BWPD, counts, margin, norm, cpus, list(tree, theta)), 'bwpd', if (!isTRUE(all.equal(theta, 0.5))) paste('theta =', format(theta)))
 }

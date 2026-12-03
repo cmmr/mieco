@@ -142,7 +142,10 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 
 \item{...}{Passed on to \code{\link[graphics:image]{graphics::image()}}, such as \code{useRaster}. \code{main}
-and \code{sub} replace the title and subtitle; \code{zlim}, two values in the
+and \code{sub} replace the title and subtitle (by default, such as
+"Top 20 Features in 49 Samples by site": the features drawn, the
+samples with counts, and \code{groups} when it names a column of
+\code{data}); \code{zlim}, two values in the
 units drawn (percent, or clr), sets the colour scale's range:
 values outside it take the end colours (with \code{col_scale = "log"},
 values below \code{zlim[1]} take the lowest colour, as ampvis2's

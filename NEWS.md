@@ -141,6 +141,18 @@
   plots of the alpha diversity tests stack their brackets in as few levels
   as fit, each a line of text above the last.
 
+* `alpha_div()`, `alpha_div_rarefied()` and the metric functions
+  (`shannon()`, `observed()`, `faith()`, ...) return their values with the
+  metric's ID and name (class `mieco_alpha`; see `?mieco_alpha`), so the
+  tests and plots made from `adv <- shannon(counts)` name the metric, not
+  the variable: "Kruskal-Wallis Test of Shannon Diversity Index", with
+  `metric` `"shannon"` (and so the column of `subject_summary()`). The
+  values print, and compute, as the plain named vector they were;
+  arithmetic, subsets and data frames of them are plain.
+  `composition_plot()` and `abundance_plot()` are titled for what they
+  draw: "Composition of 49 Samples by site", "Top 20 Features in 49
+  Samples by site".
+
 * Every function that returns a distance matrix, `beta_div()` and its 55
   metric functions, `vlr()`, `rho_p()` and `phi_s()`, takes `clust`, to
   cluster the samples before returning it: one of `stats::hclust()`'s

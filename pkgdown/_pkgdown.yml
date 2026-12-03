@@ -69,6 +69,7 @@ reference:
   contents:
   - alpha_div
   - alpha_div_rarefied
+  - mieco_alpha
 - subtitle: Richness metrics
   desc: Estimators focused on the number of species (richness).
   contents:

@@ -87,9 +87,12 @@
 #'   distance matrix was returned.
 #' * `order` (with `clust`): see [beta_div()].
 #'
-#' `alpha_div_rarefied()`: a named numeric vector over the kept samples, as
-#' [alpha_div()] returns, with attributes `depth`, `dropped`, and with
-#' `sd = TRUE`, `sd` (a named numeric vector).
+#' `alpha_div_rarefied()`: a named numeric vector over the kept samples, of
+#' class `mieco_alpha`, as [alpha_div()] returns (see [mieco_alpha]). Its
+#' title names the metric and the rarefactions, such as `"Shannon Diversity
+#' Index (rarefied 100×)"`, so tests of it are titled after it. Further
+#' attributes: `depth`, `dropped`, and with `sd = TRUE`, `sd` (a named
+#' numeric vector).
 #'
 #' @section When to use it:
 #' Rarefying controls for uneven sequencing depth: every sample is compared
@@ -304,6 +307,20 @@ alpha_div_rarefied <- function (
   }
 
   rarefied_rewarn(warns)
+  id    <- s$metric$id
+  order <- if (id %in% c('hill', 'renyi', 'tsallis', 'hill_phylo')) paste('q =', format(q))
+           else if (id == 'bwpd' && !isTRUE(all.equal(theta, 0.5))) paste('theta =', format(theta))
+  alpha_rarefied_result(
+    val, id, c(order, paste0('rarefied ', format(times, scientific = FALSE), '\u00d7')) )
+}
+
+
+# The rarefied values, as alpha_values_result() gives a metric's (keeping their
+# `depth`, `dropped` and `sd`); `notes` go in the title's parentheses.
+alpha_rarefied_result <- function (val, id, notes) {
+  keep <- attributes(val)[c('depth', 'dropped', 'sd')]
+  val  <- alpha_values_result(val, id, paste(notes, collapse = ', '))
+  for (nm in names(keep)) if (!is.null(keep[[nm]])) attr(val, nm) <- keep[[nm]]
   val
 }
 

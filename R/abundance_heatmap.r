@@ -116,7 +116,10 @@
 #' @param key  Draw the colour key on the right. Default: `TRUE`.
 #'
 #' @param ...  Passed on to [graphics::image()], such as `useRaster`. `main`
-#'        and `sub` replace the title and subtitle; `zlim`, two values in the
+#'        and `sub` replace the title and subtitle (by default, such as
+#'        "Top 20 Features in 49 Samples by site": the features drawn, the
+#'        samples with counts, and `groups` when it names a column of
+#'        `data`); `zlim`, two values in the
 #'        units drawn (percent, or clr), sets the colour scale's range:
 #'        values outside it take the end colours (with `col_scale = "log"`,
 #'        values below `zlim[1]` take the lowest colour, as ampvis2's
@@ -351,6 +354,7 @@ abundance_plot <- function (
       stop_input('`n_features` names features that are not in `counts`: ',
            name_list(n_features[is.na(feat)]), '.', arg = 'n_features')
     chosen <- sprintf('%d named feature%s of %d', length(feat), if (length(feat) == 1) '' else 's', p)
+    what   <- plot_count_of(length(feat), 'Feature')
   }
   else {
     stat <- ah_rank_stat(counts, margin, rank, keep, n, means, cpus)
@@ -361,6 +365,7 @@ abundance_plot <- function (
       '%d of %d features, by %s', length(feat), p,
       switch(rank, mean = 'mean relative abundance', median = 'median relative abundance',
              max = 'maximum relative abundance', prevalence = 'prevalence') )
+    what   <- paste(if (length(feat) == p) 'All' else 'Top', plot_count_of(length(feat), 'Feature'))
   }
   R        <- length(feat)
   has_rest <- other && any(means[-feat] > 0)
@@ -486,6 +491,9 @@ abundance_plot <- function (
   #--------------------------------------------------
   how <- if (group_means) 'columns are group means'
          else ah_order_name(clust, d_name, !is.null(g) && clust != 'none', m)
+
+  if (!'main' %in% names(args))
+    args$main <- paste0(what, ' in ', plot_count_of(length(keep), 'Sample'), plot_by(groups, data))
 
   ah_draw(
     Z = Z, V = if (cell_values) V, sc = sc, panels = if (!group_means) panels,
@@ -846,7 +854,7 @@ ah_draw <- function (
   W  <- max(xs)
   names_on <- m <= 60
 
-  main <- plot_arg(args, 'main', 'Abundance Heatmap')
+  main <- args$main
   sub  <- plot_arg(args, 'sub', sub)
   args <- plot_drop(args, c('main', 'sub', 'zlim'))
 

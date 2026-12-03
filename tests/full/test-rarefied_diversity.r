@@ -57,7 +57,9 @@
   expect_identical(names(a), names(ref))
   expect_identical(attr(a, 'depth'), dd)
   expect_identical(attr(a, 'dropped'), 'S13')
-  expect_null(attr(a, 'display'))
+  expect_identical(attr(a, 'display')$title, 'Shannon Diversity Index (rarefied 1\u00d7)')
+  expect_identical(attr(a, 'method'), 'shannon')
+  expect_true(inherits(a, 'mieco_alpha'))
 
 
   # ----------------------------------------------------------------------

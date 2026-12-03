@@ -649,8 +649,10 @@ alpha_values <- function (x, xname) {
     X <- matrix(as.double(x), nrow(x), ncol(x))
   }
   else if (is.atomic(x) && is.null(dim(x)) && is.numeric(x)) {
+    # The values of alpha_div() and the metric functions name their metric
+    # (?mieco_alpha); other vectors are named for their variable.
     samples <- names(x)
-    metrics <- xname
+    metrics <- if (inherits(x, 'mieco_alpha')) attr(x, 'method', exact = TRUE) else xname
     X <- matrix(as.double(x), ncol = 1L)
   }
   else bad()

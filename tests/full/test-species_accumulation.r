@@ -1,3 +1,7 @@
+# The alpha metrics' values as plain named vectors (their class and
+# attributes are tested in test-alpha_values.r).
+plain_alpha_metrics()
+
 #test_that("species accumulation", {
 
   # species_accumulation(), species_pool() and species_pool_accumulation():

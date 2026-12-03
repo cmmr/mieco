@@ -162,25 +162,25 @@
 #'     mpd(ex_counts, taxa_dm = dist(traits))
 #'
 mpd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
-  phylo_observed(counts, tree, taxa_dm, 0L, FALSE, margin, cpus)
+  alpha_values_result(phylo_observed(counts, tree, taxa_dm, 0L, FALSE, margin, cpus), 'mpd')
 }
 
 #' @rdname mpd
 #' @export
 weighted_mpd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
-  phylo_observed(counts, tree, taxa_dm, 0L, TRUE, margin, cpus)
+  alpha_values_result(phylo_observed(counts, tree, taxa_dm, 0L, TRUE, margin, cpus), 'weighted_mpd')
 }
 
 #' @rdname mpd
 #' @export
 mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
-  phylo_observed(counts, tree, taxa_dm, 1L, FALSE, margin, cpus)
+  alpha_values_result(phylo_observed(counts, tree, taxa_dm, 1L, FALSE, margin, cpus), 'mntd')
 }
 
 #' @rdname mpd
 #' @export
 weighted_mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpus = n_cpus()) {
-  phylo_observed(counts, tree, taxa_dm, 1L, TRUE, margin, cpus)
+  alpha_values_result(phylo_observed(counts, tree, taxa_dm, 1L, TRUE, margin, cpus), 'weighted_mntd')
 }
 
 

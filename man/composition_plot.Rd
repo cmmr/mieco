@@ -89,8 +89,11 @@ replace only those.}
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 
-\item{...}{Passed on to \code{\link[graphics:barplot]{graphics::barplot()}}, such as \code{main}, \code{ylab}
-or \code{cex.names}. \code{sub} replaces the subtitle.}
+\item{...}{Passed on to \code{\link[graphics:barplot]{graphics::barplot()}}, such as \code{ylab} or
+\code{cex.names}. \code{main} replaces the title (by default, such as
+"Composition of 49 Samples by site": the number of samples drawn,
+and \code{groups} when it names a column of \code{data}); \code{sub} replaces the
+subtitle.}
 }
 \value{
 Invisibly, a list of what was drawn:

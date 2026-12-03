@@ -188,9 +188,11 @@ distance matrix was returned.
 \item \code{order} (with \code{clust}): see \code{\link[=beta_div]{beta_div()}}.
 }
 
-\code{alpha_div_rarefied()}: a named numeric vector over the kept samples, as
-\code{\link[=alpha_div]{alpha_div()}} returns, with attributes \code{depth}, \code{dropped}, and with
-\code{sd = TRUE}, \code{sd} (a named numeric vector).
+\code{alpha_div_rarefied()}: a named numeric vector over the kept samples, of
+class \code{mieco_alpha}, as \code{\link[=alpha_div]{alpha_div()}} returns (see \link{mieco_alpha}). Its
+title names the metric and the rarefactions, such as \code{"Shannon Diversity Index (rarefied 100×)"}, so tests of it are titled after it. Further
+attributes: \code{depth}, \code{dropped}, and with \code{sd = TRUE}, \code{sd} (a named
+numeric vector).
 }
 \description{
 Rarefy a count table many times, compute alpha or beta diversity from

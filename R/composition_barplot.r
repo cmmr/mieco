@@ -82,8 +82,11 @@
 #'        stack order (bottom to top), or named by segment (see Value) to
 #'        replace only those.
 #'
-#' @param ...  Passed on to [graphics::barplot()], such as `main`, `ylab`
-#'        or `cex.names`. `sub` replaces the subtitle.
+#' @param ...  Passed on to [graphics::barplot()], such as `ylab` or
+#'        `cex.names`. `main` replaces the title (by default, such as
+#'        "Composition of 49 Samples by site": the number of samples drawn,
+#'        and `groups` when it names a column of `data`); `sub` replaces the
+#'        subtitle.
 #'
 #' @details
 #' **Which features.** Each sample's counts are divided by their sum, and
@@ -314,6 +317,8 @@ composition_plot <- function (
   }
   samples <- keep[ord]
   m       <- length(samples)
+  if (!'main' %in% names(args))
+    args$main <- paste0('Composition of ', plot_count_of(m, 'Sample'), plot_by(groups, data))
 
 
   #--------------------------------------------------
@@ -676,7 +681,7 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
 
   # The title and subtitle, above the plot and clear of the top y label
   # (level, so half a line of it stands above the plot).
-  main <- plot_arg(args, 'main', 'Composition Barplot')
+  main <- args$main
   args <- plot_drop(args, 'main')
   top  <- plot_top_text(main, sub, plot_title_w(mai[[2]]), args)
   topg <- 0.5 * plot_line_h(plot_arg(args, 'cex.axis', 1)) + 0.08

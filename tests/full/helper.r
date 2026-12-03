@@ -30,3 +30,29 @@ no_display <- function (x) {
     x$procrustes <- no_display(x$procrustes)
   x
 }
+
+
+# For a test file comparing alpha diversity values with plain numbers:
+# alpha_div(), alpha_div_rarefied() and every alpha metric function (in
+# the calling file) give their values as plain named vectors, without the
+# class mieco_alpha and its attributes (which test-alpha_values.r tests).
+plain_alpha_metrics <- function (envir = parent.frame()) {
+  ns  <- asNamespace('mieco')
+  ids <- c(ns$METRICS$id[ns$METRICS$div == 'alpha'], 'alpha_div', 'alpha_div_rarefied')
+  for (id in ids) {
+    f <- get0(id, envir = ns, inherits = FALSE)
+    if (!is.function(f)) next
+    assign(id, local({
+      fun <- f
+      function (...) {
+        v <- fun(...)
+        if (inherits(v, 'mieco_alpha')) {
+          a <- attributes(v)
+          attributes(v) <- a[setdiff(names(a), c('class', 'method', 'display'))]
+        }
+        v
+      }
+    }), envir = envir)
+  }
+  invisible()
+}

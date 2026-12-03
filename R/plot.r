@@ -128,6 +128,22 @@ plot_p <- function (p, digits = 3L) {
 }
 
 
+# "1 Sample" or "49 Samples": `n` and `word`, made plural unless n is 1.
+plot_count_of <- function (n, word) {
+  paste0(n, ' ', word, if (n != 1) 's')
+}
+
+
+# " by site" when `groups` names a column of `data`, else "": for titles
+# such as "Composition of 49 Samples by site".
+plot_by <- function (groups, data) {
+  if (is.character(groups) && length(groups) == 1 && !is.na(groups) &&
+      !is.null(data) && groups %in% colnames(data))
+    paste(' by', groups)
+  else ''
+}
+
+
 # "Spearman" from "spearman".
 plot_cap <- function (s) {
   paste0(toupper(substring(s, 1L, 1L)), substring(s, 2L))

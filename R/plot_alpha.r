@@ -146,14 +146,17 @@ alpha_plot <- function (x, metric, type, ...) {
   if (!is.character(type) || length(type) != 1L || !type %in% choices)
     stop_input('`type` must be ', paste0('"', choices, '"', collapse = ' or '), ' for this result.', arg = 'type')
 
-  title <- paste(alpha_print_label_short(x), 'of', alpha_metric_name(mname))
+  # The metric by its name ("Shannon Diversity Index", not "shannon"), in
+  # the title and on the axis.
+  label <- alpha_metric_name(mname)
+  title <- paste(alpha_print_label_short(x), 'of', label)
   y     <- vals$x[, j]
   ok    <- !is.na(y)
 
   switch(type,
-    box     = alpha_plot_box(y[ok], g[ok], pairs, title, mname, alpha_plot_sub(x, id, mname), ...),
-    forest  = alpha_plot_forest(pairs, title, mname, ...),
-    scatter = alpha_plot_scatter(y[ok], g[ok], title, mname, vals$name, alpha_plot_sub(x, id, mname), ...) )
+    box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), ...),
+    forest  = alpha_plot_forest(pairs, title, label, ...),
+    scatter = alpha_plot_scatter(y[ok], g[ok], title, label, vals$name, alpha_plot_sub(x, id, mname), ...) )
 
   invisible(x)
 }

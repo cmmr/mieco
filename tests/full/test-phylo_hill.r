@@ -1,3 +1,7 @@
+# The alpha metrics' values as plain named vectors (their class and
+# attributes are tested in test-alpha_values.r).
+plain_alpha_metrics()
+
 # hill_phylo(), shannon_phylo(), bwpd(), and Rao's Q as aliases of
 # weighted_mpd().
 # Fixtures: data-raw/expected/phylo_hill.r (scikit-bio 0.7.4's phydiv() and

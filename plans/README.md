@@ -372,16 +372,23 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   | Distances | `mieco_dist` | a `dist`, with `method` |
   | Ordination | `mieco_ord` | a samples x axes matrix |
   | Test | `mieco_test` | a list starting `statistic`, `p_value`, `z`, `n_perm`; `as.data.frame()` gives one row |
+  | Alpha values | `mieco_alpha` | a named numeric vector, with `method` and `display` (`?mieco_alpha`) |
   | Alpha test | `mieco_alpha_test` | a data frame starting `metric`, with `p_value`; read by `alpha_table()` |
   | Feature table | `mieco_features` | a data frame with a `feature` column (never `taxon`, `otu`, ...) |
   | Differential abundance | `mieco_da`, then `mieco_features` | as registered in `DA_TESTS`; read by `da_table()` |
   | Types | `mieco_types` | a data frame with a type per sample |
   | Model | `mieco_model` | has a `predict()` method |
 
-  Count tables and alpha diversity values stay plain matrices and
-  numeric vectors (the output of `shannon()` and the like must stay
-  identical to ecodive's). Not done, on purpose: a class or a `norm`
-  record on transformed tables.
+  Count tables stay plain matrices. Not done, on purpose: a class or a
+  `norm` record on transformed tables. Alpha diversity values were plain
+  vectors too, until the user's decision of 2026-12-02: `alpha_div()`,
+  `alpha_div_rarefied()` and every metric function return class
+  `mieco_alpha`, with `method` (the metric's ID) and `display$title` (its
+  name, with its order `q` and the rarefactions), so tests and plots of
+  `adv <- shannon(counts)` say "Shannon Diversity Index", not "adv". The
+  class is as light as it can be: it prints as the plain vector, and
+  arithmetic, maths, `[`, `c()` and `data.frame()` give plain vectors.
+  The numbers stay identical to ecodive's.
 - **Function names** (2026-12-01): a published method keeps its name
   (`combat()`, not `batch_combat()`); a general procedure applied to one
   kind is `<kind>_<procedure>` (`alpha_kruskal()`, `da_ttest()`,
