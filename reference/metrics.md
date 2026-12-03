@@ -156,13 +156,20 @@ will be applied to the
 #> 4      Abundance-Weighted Mean Nearest Taxon Distance      weighted_mntd  TRUE
 #> 5           Abundance-Weighted Mean Pairwise Distance       weighted_mpd  TRUE
 #> 6                                  Aitchison Distance          aitchison FALSE
-#>   weighted int_only true_metric   div
-#> 1     TRUE     TRUE          NA alpha
-#> 2     TRUE    FALSE       FALSE  beta
-#> 3     TRUE    FALSE       FALSE  beta
-#> 4     TRUE    FALSE          NA alpha
-#> 5     TRUE    FALSE          NA alpha
-#> 6     TRUE    FALSE        TRUE  beta
+#>   weighted int_only true_metric   div       input continuous covariates blocked
+#> 1     TRUE     TRUE          NA alpha      counts      FALSE      FALSE   FALSE
+#> 2     TRUE    FALSE       FALSE  beta proportions      FALSE      FALSE   FALSE
+#> 3     TRUE    FALSE       FALSE  beta proportions      FALSE      FALSE   FALSE
+#> 4     TRUE    FALSE          NA alpha proportions      FALSE      FALSE   FALSE
+#> 5     TRUE    FALSE          NA alpha proportions      FALSE      FALSE   FALSE
+#> 6     TRUE    FALSE        TRUE  beta proportions      FALSE      FALSE   FALSE
+#>   random  cost draws cpus            citation
+#> 1   none   n p FALSE TRUE            chao1992
+#> 2   none n^2 p FALSE TRUE webb2008 stegen2012
+#> 3   none n^2 p FALSE TRUE            webb2008
+#> 4   none   n p FALSE TRUE            webb2002
+#> 5   none   n p FALSE TRUE    webb2002 rao1982
+#> 6   none n^2 p FALSE TRUE       aitchison1986
     
     # All alpha diversity function names.
     list_metrics('alpha', val = 'id')

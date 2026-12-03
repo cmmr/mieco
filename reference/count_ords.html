@@ -123,18 +123,30 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9        rpca                                   Robust Aitchison PCA   none</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 rpca_phylo                      Phylogenetic Robust Aitchison PCA   none</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 11     splsda     Sparse Partial Least Squares Discriminant Analysis groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     seed  tree added</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE  TRUE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 FALSE  TRUE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          input continuous covariates blocked random  cost draws cpus</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   abundances       TRUE       TRUE   FALSE   none   n p  TRUE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   abundances      FALSE      FALSE   FALSE   none n p^2 FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   abundances       TRUE       TRUE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11  abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         citation  seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  greenacre2007 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      braak1986  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    pavoine2004 FALSE  TRUE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     fisher1936 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      trygg2002 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    pearson1901 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     barker2003 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8        rao1964 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   martino2019a FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   martino2022 FALSE  TRUE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11       cao2011 FALSE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for 'prcomp'.</span></span></span>
 <span class="r-in"><span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">match_count_ord</span><span class="op">(</span><span class="st">'prcomp'</span><span class="op">)</span></span></span>

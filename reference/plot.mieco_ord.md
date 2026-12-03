@@ -582,7 +582,8 @@ on a finite design space. *Proceedings of the 1976 Conference on
 Information Sciences and Systems*, 213-216. Johns Hopkins University.
 
 Vardi, Y., & Zhang, C.-H. (2000). The multivariate L1-median and
-associated data depth. *PNAS*, 97(4), 1423-1426.
+associated data depth. *Proceedings of the National Academy of
+Sciences*, 97(4), 1423-1426.
 [doi:10.1073/pnas.97.4.1423](https://doi.org/10.1073/pnas.97.4.1423)
 
 Aitchison, J., & Greenacre, M. (2002). Biplots of compositional data.

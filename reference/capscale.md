@@ -299,8 +299,8 @@ coordinates: a useful method of constrained ordination for ecology.
 *Ecology*, 84(2), 511-525.
 [doi:10.1890/0012-9658(2003)084\[0511:CAOPCA\]2.0.CO;2](https://doi.org/10.1890/0012-9658%282003%29084%5B0511%3ACAOPCA%5D2.0.CO%3B2)
 
-Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd English
-ed.). Elsevier.
+Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.).
+Elsevier.
 
 ## See also
 

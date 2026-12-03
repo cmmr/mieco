@@ -99,18 +99,30 @@ will be applied to the
 #> 9           pcoa                           Principal Coordinates Analysis
 #> 10          tsne              t-distributed Stochastic Neighbor Embedding
 #> 11          umap            Uniform Manifold Approximation and Projection
-#>    design  seed  tree added
-#> 1  groups  TRUE FALSE 0.1.0
-#> 2   model FALSE FALSE 0.1.0
-#> 3   model FALSE FALSE 0.1.0
-#> 4    none FALSE FALSE 0.1.0
-#> 5    none FALSE FALSE 0.1.0
-#> 6    none  TRUE FALSE 0.1.0
-#> 7    none  TRUE FALSE 0.1.0
-#> 8    none  TRUE FALSE 0.1.0
-#> 9    none FALSE FALSE 0.1.0
-#> 10   none  TRUE FALSE 0.1.0
-#> 11   none  TRUE FALSE 0.1.0
+#>    design     input continuous covariates blocked random cost draws cpus
+#> 1  groups distances      FALSE      FALSE    TRUE   none  n^2  TRUE TRUE
+#> 2   model distances       TRUE       TRUE   FALSE   none  n^3 FALSE TRUE
+#> 3   model distances       TRUE       TRUE   FALSE   none  n^2 FALSE TRUE
+#> 4    none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#> 5    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 6    none distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
+#> 7    none distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
+#> 8    none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#> 9    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 10   none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 11   none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#>                    citation  seed  tree added
+#> 1              anderson2003  TRUE FALSE 0.1.0
+#> 2              legendre1999 FALSE FALSE 0.1.0
+#> 3  mcardle2001 legendre1999 FALSE FALSE 0.1.0
+#> 4               coifman2006 FALSE FALSE 0.1.0
+#> 5             tenenbaum2000 FALSE FALSE 0.1.0
+#> 6                 leeuw1977  TRUE FALSE 0.1.0
+#> 7               kruskal1964  TRUE FALSE 0.1.0
+#> 8                  wang2021  TRUE FALSE 0.1.0
+#> 9                 gower1966 FALSE FALSE 0.1.0
+#> 10               maaten2008  TRUE FALSE 0.1.0
+#> 11              mcinnes2018  TRUE FALSE 0.1.0
 
     # Find the method for 'MDS'.
     m <- match_dist_ord('MDS')

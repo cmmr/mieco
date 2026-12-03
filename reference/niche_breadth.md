@@ -374,7 +374,7 @@ environmental change. *The ISME Journal*, 7, 937–948.
 [doi:10.1038/ismej.2012.168](https://doi.org/10.1038/ismej.2012.168)
 
 Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-matrices: comments and new algorithms. *Ecology*, 85, 86–92.
+matrices: comments and new algorithms. *Ecology*, 85(1), 86-92.
 [doi:10.1890/03-0101](https://doi.org/10.1890/03-0101)
 
 Patefield, W. M. (1981). Algorithm AS 159: an efficient method of

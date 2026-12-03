@@ -120,18 +120,24 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available tests.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_alpha_tests</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               id                   name design              groups  seed  tree</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 alpha_wilcoxon Wilcoxon Rank-Sum Test groups         categorical FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  alpha_kruskal    Kruskal-Wallis Test groups         categorical FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    alpha_ttest           Welch t-test groups         categorical FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4       alpha_lm           Linear Model  model categorical numeric FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      alpha_cor       Correlation Test groups             numeric FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   added</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               id                   name design              groups  input</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 alpha_wilcoxon Wilcoxon Rank-Sum Test groups         categorical values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  alpha_kruskal    Kruskal-Wallis Test groups         categorical values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    alpha_ttest           Welch t-test groups         categorical values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       alpha_lm           Linear Model  model categorical numeric values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      alpha_cor       Correlation Test groups             numeric values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   continuous covariates blocked random cost draws cpus             citation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      FALSE      FALSE   FALSE   none    n FALSE TRUE        hollander2014</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      FALSE      FALSE   FALSE   none    n FALSE TRUE kruskal1952 dunn1964</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      FALSE      FALSE   FALSE   none    n FALSE TRUE                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       TRUE       TRUE   FALSE slopes    n FALSE TRUE       kuznetsova2017</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       TRUE      FALSE   FALSE   none    n FALSE TRUE                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 FALSE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The tests of a numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_alpha_tests</span><span class="op">(</span>val <span class="op">=</span> <span class="st">'id'</span>, groups <span class="op">=</span> <span class="st">'numeric'</span><span class="op">)</span></span></span>

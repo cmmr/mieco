@@ -102,21 +102,36 @@ takes all but `"none"`.
 #> 12           rle             Relative Log Expression size_factor       FALSE
 #> 13 rle_poscounts Relative Log Expression (poscounts) size_factor       FALSE
 #> 14          gmpr   Geometric Mean of Pairwise Ratios size_factor       FALSE
-#>    dense
-#> 1  FALSE
-#> 2  FALSE
-#> 3  FALSE
-#> 4  FALSE
-#> 5  FALSE
-#> 6   TRUE
-#> 7  FALSE
-#> 8   TRUE
-#> 9  FALSE
-#> 10 FALSE
-#> 11 FALSE
-#> 12 FALSE
-#> 13 FALSE
-#> 14 FALSE
+#>    dense       input continuous covariates blocked random  cost draws  cpus
+#> 1  FALSE        <NA>      FALSE      FALSE   FALSE   none  <NA> FALSE FALSE
+#> 2  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 3  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 4  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 5  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 6   TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 7  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 8   TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 9  FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 10 FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 11 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 12 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 13 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
+#> 14 FALSE  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE FALSE
+#>         citation
+#> 1               
+#> 2               
+#> 3     orloci1967
+#> 4        rao1995
+#> 5               
+#> 6  aitchison1986
+#> 7   martino2019a
+#> 8               
+#> 9   legendre2001
+#> 10   paulson2013
+#> 11 robinson2010b
+#> 12    anders2010
+#> 13      love2014
+#> 14      chen2018
 
     # The log-ratio ones.
     list_norms('id', kind = 'log_ratio')

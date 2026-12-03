@@ -102,7 +102,8 @@ parallel processing.
 
 ## References
 
-Legendre, P., & Legendre, L. (2012). Numerical ecology. Elsevier.
+Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.).
+Elsevier.
 
 ## See also
 

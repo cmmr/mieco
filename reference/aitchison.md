@@ -133,9 +133,8 @@ parallel processing.
 
 ## References
 
-Aitchison, J. (1986). The statistical analysis of compositional data.
-Chapman and Hall.
-[doi:10.1002/bimj.4710300705](https://doi.org/10.1002/bimj.4710300705)
+Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
+Chapman & Hall, London.
 
 Aitchison, J. (1982). The statistical analysis of compositional data.
 *Journal of the Royal Statistical Society: Series B (Methodological)*,

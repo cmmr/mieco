@@ -369,7 +369,7 @@ extension of normalization. *Genome Biology*, 26, 139.
 Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
 (2026). Not every gene is special: modelling scale controls the false
 discovery rate when analysing high-throughput sequencing data. *PLOS
-Computational Biology*, 22, e1014728.
+Computational Biology*, 22(9), e1014728.
 [doi:10.1371/journal.pcbi.1014728](https://doi.org/10.1371/journal.pcbi.1014728)
 
 Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal

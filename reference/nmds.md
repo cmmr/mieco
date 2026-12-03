@@ -405,10 +405,13 @@ Theory and Applications* (2nd ed.). Springer.
 [doi:10.1007/0-387-28981-X](https://doi.org/10.1007/0-387-28981-X)
 
 Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
-*Journal of Machine Learning Research*, 12, 2825-2830. The C code of
-`nmds()` is ported from scikit-learn 1.9.1's `sklearn.manifold.smacof()`
-and `sklearn.isotonic`, under scikit-learn's BSD-3-Clause license
-(Copyright (c) 2007-2026 The scikit-learn developers).
+*Journal of Machine Learning Research*, 12, 2825-2830.
+<https://jmlr.org/papers/v12/pedregosa11a.html>
+
+The C code of `nmds()` is ported from scikit-learn 1.9.1's
+`sklearn.manifold.smacof()` and `sklearn.isotonic`, under scikit-learn's
+BSD-3-Clause license (Copyright (c) 2007-2026 The scikit-learn
+developers).
 
 ## See also
 

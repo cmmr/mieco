@@ -197,7 +197,7 @@ for references.
 ## References
 
 Anderson, M. J., Ellingsen, K. E., & McArdle, B. H. (2006). Multivariate
-dispersion as a measure of beta diversity. *Ecology Letters*, 9,
+dispersion as a measure of beta diversity. *Ecology Letters*, 9(6),
 683-693.
 [doi:10.1111/j.1461-0248.2006.00926.x](https://doi.org/10.1111/j.1461-0248.2006.00926.x)
 

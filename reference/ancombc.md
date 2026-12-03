@@ -436,11 +436,13 @@ microbiomes with bias correction. *Nature Communications*, 11, 3514.
 
 Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of
 microbiomes with covariate adjustments and repeated measures. *Nature
-Methods*, 21, 83–91.
+Methods*, 21, 83-91.
+[doi:10.1038/s41592-023-02092-7](https://doi.org/10.1038/s41592-023-02092-7)
 
 Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
 methods provide more replicable results in microbial differential
 abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
+[doi:10.1093/bib/bbaf130](https://doi.org/10.1093/bib/bbaf130)
 
 A configuration-resolved benchmark of differential abundance analysis
 methods for human gut 16S rRNA microbiome data (2026). *bioRxiv*

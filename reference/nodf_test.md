@@ -188,7 +188,7 @@ nestedness in species assemblages. *Oecologia*, 127, 309–313.
 [doi:10.1007/s004420000601](https://doi.org/10.1007/s004420000601)
 
 Miklós, I., & Podani, J. (2004). Randomization of presence-absence
-matrices: comments and new algorithms. *Ecology*, 85, 86–92.
+matrices: comments and new algorithms. *Ecology*, 85(1), 86-92.
 [doi:10.1890/03-0101](https://doi.org/10.1890/03-0101)
 
 Strona, G., Nappo, D., Boccacci, F., Fattorini, S., & San-Miguel-Ayanz,

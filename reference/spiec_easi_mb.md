@@ -370,8 +370,9 @@ Liu, H., Roeder, K., & Wasserman, L. (2010). Stability approach to
 regularization selection (StARS) for high dimensional graphical models.
 *Advances in Neural Information Processing Systems*, 23. arXiv:1006.3316
 
-Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
-*Journal of Machine Learning Research*, 12, 2825–2830.
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
+*Journal of Machine Learning Research*, 12, 2825-2830.
+<https://jmlr.org/papers/v12/pedregosa11a.html>
 
 ## See also
 

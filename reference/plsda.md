@@ -388,8 +388,9 @@ variable selection methods in partial least squares regression.
 *Chemometrics and Intelligent Laboratory Systems*, 118, 62-69.
 [doi:10.1016/j.chemolab.2012.07.010](https://doi.org/10.1016/j.chemolab.2012.07.010)
 
-Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
 *Journal of Machine Learning Research*, 12, 2825-2830.
+<https://jmlr.org/papers/v12/pedregosa11a.html>
 
 ## See also
 

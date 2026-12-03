@@ -390,7 +390,7 @@ datasets. *Nature Communications*, 13, 342.
 [doi:10.1038/s41467-022-28034-z](https://doi.org/10.1038/s41467-022-28034-z)
 
 Fisher, R. A. (1936). The use of multiple measurements in taxonomic
-problems. *Annals of Eugenics*, 7, 179-188.
+problems. *Annals of Eugenics*, 7(2), 179-188.
 [doi:10.1111/j.1469-1809.1936.tb02137.x](https://doi.org/10.1111/j.1469-1809.1936.tb02137.x)
 
 ## See also

@@ -83,11 +83,16 @@ will be applied to the
 ``` r
     # A data.frame of all available methods.
     list_batch_corrections()
-#>           id                     name design              means  seed  tree
-#> 1    mmuphin MMUPHin Batch Correction  batch relative abundance FALSE FALSE
-#> 2     combat                   ComBat  batch              value FALSE FALSE
-#> 3 combat_seq               ComBat-seq  batch              count  TRUE FALSE
-#> 4     conqur                   ConQuR  batch              count  TRUE FALSE
+#>           id                     name design              means      input
+#> 1    mmuphin MMUPHin Batch Correction  batch relative abundance abundances
+#> 2     combat                   ComBat  batch              value abundances
+#> 3 combat_seq               ComBat-seq  batch              count     counts
+#> 4     conqur                   ConQuR  batch              count     counts
+#>   continuous covariates blocked random cost draws cpus    citation  seed  tree
+#> 1      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022 FALSE FALSE
+#> 2      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007 FALSE FALSE
+#> 3      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020  TRUE FALSE
+#> 4      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022  TRUE FALSE
 #>   added
 #> 1 0.1.0
 #> 2 0.1.0

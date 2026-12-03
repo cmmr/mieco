@@ -127,14 +127,22 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5           mrpp                Multi-Response Permutation Procedure groups</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6      permanova     Permutational Multivariate Analysis of Variance  model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7       permdisp             Homogeneity of Multivariate Dispersions groups</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                groups seed  tree added</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1         categorical TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2             numeric TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3             numeric TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 categorical numeric TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5         categorical TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 categorical numeric TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7         categorical TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                groups     input continuous covariates blocked random cost draws</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2             numeric distances       TRUE      FALSE    TRUE   none  n^2  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3             numeric distances       TRUE       TRUE    TRUE   none  n^2  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 categorical numeric distances       TRUE       TRUE    TRUE   none  n^3  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 categorical numeric distances       TRUE       TRUE    TRUE   none  n^2  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   cpus                 citation seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 TRUE              clarke1993a TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 TRUE               mantel1967 TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 TRUE               smouse1986 TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 TRUE                 zhao2015 TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 TRUE               mielke1976 TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 TRUE anderson2001 mcardle2001 TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 TRUE            anderson2006a TRUE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The tests of a numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_dist_tests</span><span class="op">(</span>val <span class="op">=</span> <span class="st">'id'</span>, groups <span class="op">=</span> <span class="st">'numeric'</span><span class="op">)</span></span></span>

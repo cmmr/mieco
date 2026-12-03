@@ -105,14 +105,22 @@ will be applied to the
 #> 5           mrpp                Multi-Response Permutation Procedure groups
 #> 6      permanova     Permutational Multivariate Analysis of Variance  model
 #> 7       permdisp             Homogeneity of Multivariate Dispersions groups
-#>                groups seed  tree added
-#> 1         categorical TRUE FALSE 0.1.0
-#> 2             numeric TRUE FALSE 0.1.0
-#> 3             numeric TRUE FALSE 0.1.0
-#> 4 categorical numeric TRUE FALSE 0.1.0
-#> 5         categorical TRUE FALSE 0.1.0
-#> 6 categorical numeric TRUE FALSE 0.1.0
-#> 7         categorical TRUE FALSE 0.1.0
+#>                groups     input continuous covariates blocked random cost draws
+#> 1         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE
+#> 2             numeric distances       TRUE      FALSE    TRUE   none  n^2  TRUE
+#> 3             numeric distances       TRUE       TRUE    TRUE   none  n^2  TRUE
+#> 4 categorical numeric distances       TRUE       TRUE    TRUE   none  n^3  TRUE
+#> 5         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE
+#> 6 categorical numeric distances       TRUE       TRUE    TRUE   none  n^2  TRUE
+#> 7         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE
+#>   cpus                 citation seed  tree added
+#> 1 TRUE              clarke1993a TRUE FALSE 0.1.0
+#> 2 TRUE               mantel1967 TRUE FALSE 0.1.0
+#> 3 TRUE               smouse1986 TRUE FALSE 0.1.0
+#> 4 TRUE                 zhao2015 TRUE FALSE 0.1.0
+#> 5 TRUE               mielke1976 TRUE FALSE 0.1.0
+#> 6 TRUE anderson2001 mcardle2001 TRUE FALSE 0.1.0
+#> 7 TRUE            anderson2006a TRUE FALSE 0.1.0
 
     # The tests of a numeric variable.
     list_dist_tests(val = 'id', groups = 'numeric')

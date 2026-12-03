@@ -208,7 +208,8 @@ fit's.
 
 Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of
 microbiomes with covariate adjustments and repeated measures. *Nature
-Methods*, 21, 83–91.
+Methods*, 21, 83-91.
+[doi:10.1038/s41592-023-02092-7](https://doi.org/10.1038/s41592-023-02092-7)
 
 Guo, W., Sarkar, S. K., & Peddada, S. D. (2010). Controlling false
 discoveries in multidimensional directional decisions, with applications

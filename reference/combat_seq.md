@@ -233,7 +233,7 @@ Bioinformatics*, 2, lqaa078.
 
 McCarthy, D. J., Chen, Y., & Smyth, G. K. (2012). Differential
 expression analysis of multifactor RNA-Seq experiments with respect to
-biological variation. *Nucleic Acids Research*, 40, 4288–4297.
+biological variation. *Nucleic Acids Research*, 40, 4288-4297.
 [doi:10.1093/nar/gks042](https://doi.org/10.1093/nar/gks042)
 
 Cox, D. R., & Reid, N. (1987). Parameter orthogonality and approximate

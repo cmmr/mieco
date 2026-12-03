@@ -273,20 +273,10 @@ the critiques below come from the motivations of tool papers, and from
 tutorials and forum threads.</p><table class="table table"><tr><td>Critique (source)</td><td>How this plot answers it</td></tr><tr><td>Segments' lengths are hard to compare across bars (Peeters et al. 2024)</td><td>Samples are ordered by their compositions, so neighbouring bars are similar and gradients read as gradients; the most abundant feature sits on the common baseline; <code>heatmap = TRUE</code> gives every feature its own aligned row</td></tr><tr><td>"Other" hides rare taxa, and many taxa make colour hard (Dahl et al. 2022; Peeters et al. 2024)</td><td>Hierarchical shading: one hue per group, shades for its top members, the group's own "Other" lightest; the subtitle says how much "Other" holds</td></tr><tr><td>Averaging samples into one bar per group distorts (tutorials and forum threads, not peer reviewed)</td><td>Never averaged: one bar per sample, and groups are panels</td></tr><tr><td>Closure hides absolute load (Gloor et al. 2017)</td><td>The bars are proportions only; for loads, use <code><a href="qmp.html">qmp_scale()</a></code> and a plain <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">graphics::barplot()</a></code></td></tr><tr><td>Stacked bars ignore phylogeny and differential abundance (Cuisiniere &amp; Santos 2024)</td><td>Out of scope: see <code><a href="plot.mieco_ord.html">plot.mieco_ord()</a></code> and the plots of <code><a href="da_test.html">da_test()</a></code>'s results</td></tr></table></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Dahl, E. M., Neer, E., Bowie, K. R., Leung, E. T., &amp; Karstens, L.
-(2022). microshades: an R package for improving color accessibility and
-organization of microbiome data. <em>Microbiology Resource Announcements</em>,
-11, e00795-22. <a href="https://doi.org/10.1128/mra.00795-22" class="external-link">doi:10.1128/mra.00795-22</a></p>
-<p>Peeters, J., Bot, D. M., Rovelo Ruiz, G., &amp; Aerts, J. (2024). Snowflake:
-visualizing microbiome abundance tables as multivariate bipartite graphs.
-<em>Frontiers in Bioinformatics</em>, 4, 1331043. <a href="https://doi.org/10.3389/fbinf.2024.1331043" class="external-link">doi:10.3389/fbinf.2024.1331043</a></p>
-<p>Cuisiniere, T., &amp; Santos, M. M. (2024). StackbarExtended: a user-friendly
-stacked bar-plot representation incorporating phylogenetic information
-and microbiota differential abundance analysis. <em>F1000Research</em>.
-<a href="https://doi.org/10.12688/f1000research.151662.1" class="external-link">doi:10.12688/f1000research.151662.1</a></p>
-<p>Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., &amp; Egozcue, J. J.
-(2017). Microbiome datasets are compositional: and this is not optional.
-<em>Frontiers in Microbiology</em>, 8, 2224. <a href="https://doi.org/10.3389/fmicb.2017.02224" class="external-link">doi:10.3389/fmicb.2017.02224</a></p>
+    <p>Dahl, E. M., Neer, E., Bowie, K. R., Leung, E. T., &amp; Karstens, L. (2022). microshades: an R package for improving color accessibility and organization of microbiome data. <em>Microbiology Resource Announcements</em>, 11, e00795-22. <a href="https://doi.org/10.1128/mra.00795-22" class="external-link">doi:10.1128/mra.00795-22</a></p>
+<p>Peeters, J., Bot, D. M., Rovelo Ruiz, G., &amp; Aerts, J. (2024). Snowflake: visualizing microbiome abundance tables as multivariate bipartite graphs. <em>Frontiers in Bioinformatics</em>, 4, 1331043. <a href="https://doi.org/10.3389/fbinf.2024.1331043" class="external-link">doi:10.3389/fbinf.2024.1331043</a></p>
+<p>Cuisiniere, T., &amp; Santos, M. M. (2024). StackbarExtended: a user-friendly stacked bar-plot representation incorporating phylogenetic information and microbiota differential abundance analysis. <em>F1000Research</em>. <a href="https://doi.org/10.12688/f1000research.151662.1" class="external-link">doi:10.12688/f1000research.151662.1</a></p>
+<p>Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., &amp; Egozcue, J. J. (2017). Microbiome datasets are compositional: and this is not optional. <em>Frontiers in Microbiology</em>, 8, 2224. <a href="https://doi.org/10.3389/fmicb.2017.02224" class="external-link">doi:10.3389/fmicb.2017.02224</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

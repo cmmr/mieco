@@ -104,16 +104,26 @@ will be applied to the
 #> 7     secom_pearson                      SECOM (Pearson)   none    similarity
 #> 8    secom_spearman                     SECOM (Spearman)   none    similarity
 #> 9        secom_dcor         SECOM (distance correlation)   none    similarity
-#>   lower upper fisher_z sparse strict  seed  tree added
-#> 1     0   Inf    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
-#> 2    -1     1    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
-#> 3     0   Inf    FALSE  FALSE  FALSE FALSE FALSE 0.1.0
-#> 4    -1     1     TRUE  FALSE  FALSE  TRUE FALSE 0.1.0
-#> 5    -1     1    FALSE   TRUE  FALSE  TRUE FALSE 0.1.0
-#> 6    -1     1    FALSE   TRUE  FALSE  TRUE FALSE 0.1.0
-#> 7    -1     1     TRUE  FALSE   TRUE  TRUE FALSE 0.1.0
-#> 8    -1     1    FALSE  FALSE   TRUE  TRUE FALSE 0.1.0
-#> 9     0     1    FALSE  FALSE  FALSE  TRUE FALSE 0.1.0
+#>   lower upper fisher_z sparse strict       input continuous covariates blocked
+#> 1     0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
+#> 2    -1     1    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
+#> 3     0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
+#> 4    -1     1     TRUE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE
+#> 5    -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE
+#> 6    -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE
+#> 7    -1     1     TRUE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE
+#> 8    -1     1    FALSE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE
+#> 9     0     1    FALSE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE
+#>   random  cost draws cpus                 citation  seed  tree added
+#> 1   none n p^2 FALSE TRUE aitchison1986 lovell2015 FALSE FALSE 0.1.0
+#> 2   none n p^2 FALSE TRUE       erb2016 lovell2015 FALSE FALSE 0.1.0
+#> 3   none n p^2 FALSE TRUE               lovell2015 FALSE FALSE 0.1.0
+#> 4   none n p^2  TRUE TRUE             friedman2012  TRUE FALSE 0.1.0
+#> 5   none n p^2 FALSE TRUE                kurtz2015  TRUE FALSE 0.1.0
+#> 6   none n p^3 FALSE TRUE                kurtz2015  TRUE FALSE 0.1.0
+#> 7   none n p^2 FALSE TRUE                  lin2022  TRUE FALSE 0.1.0
+#> 8   none n p^2 FALSE TRUE                  lin2022  TRUE FALSE 0.1.0
+#> 9   none n p^2  TRUE TRUE      lin2022 szekely2007  TRUE FALSE 0.1.0
 
     # Find the measure for 'propr'.
     m <- match_feature_assoc('propr')

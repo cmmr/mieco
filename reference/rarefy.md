@@ -162,7 +162,7 @@ parallel processing.
 
 Chao, A., & Jost, L. (2012). Coverage-based rarefaction and
 extrapolation: standardizing samples by completeness rather than size.
-*Ecology*, 93, 2533–2547.
+*Ecology*, 93, 2533-2547.
 [doi:10.1890/11-1952.1](https://doi.org/10.1890/11-1952.1)
 
 Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H.,

@@ -132,10 +132,12 @@ parallel processing.
 Morton, J. T., Marotz, C., Washburne, A., et al. (2019). Establishing
 microbial composition measurement standards with reference frames.
 *Nature Communications*, 10, 2719.
+[doi:10.1038/s41467-019-10656-5](https://doi.org/10.1038/s41467-019-10656-5)
 
 Fedarko, M. W., Martino, C., Morton, J. T., et al. (2020). Visualizing
 'omic feature rankings and log-ratios using Qurro. *NAR Genomics and
 Bioinformatics*, 2, lqaa023.
+[doi:10.1093/nargab/lqaa023](https://doi.org/10.1093/nargab/lqaa023)
 
 ## See also
 

@@ -169,11 +169,13 @@ before choosing a log-ratio predictor table.
 
 Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., &
 Barceló-Vidal, C. (2003). Isometric logratio transformations for
-compositional data analysis. *Mathematical Geology*, 35, 279–300.
+compositional data analysis. *Mathematical Geology*, 35, 279-300.
+[doi:10.1023/A:1023818214614](https://doi.org/10.1023/A%3A1023818214614)
 
 Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
 balances in compositional data analysis. *Mathematical Geology*, 37,
 795–828.
+[doi:10.1007/s11004-005-7381-9](https://doi.org/10.1007/s11004-005-7381-9)
 
 Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
 normalizations outperform compositional data transformations in machine

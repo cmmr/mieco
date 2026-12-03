@@ -146,6 +146,7 @@ parallel processing.
 Egozcue, J. J., & Pawlowsky-Glahn, V. (2005). Groups of parts and their
 balances in compositional data analysis. *Mathematical Geology*, 37,
 795–828.
+[doi:10.1007/s11004-005-7381-9](https://doi.org/10.1007/s11004-005-7381-9)
 
 Rivera-Pinto, J., Egozcue, J. J., Pawlowsky-Glahn, V., et al. (2018).
 Balances: a new perspective for microbiome analysis. *mSystems*, 3,

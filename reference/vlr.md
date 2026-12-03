@@ -171,11 +171,12 @@ parallel processing.
 ## References
 
 Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-Chapman & Hall.
+Chapman & Hall, London.
 
 Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., &
 Bähler, J. (2015). Proportionality: a valid alternative to correlation
 for relative data. *PLoS Computational Biology*, 11, e1004075.
+[doi:10.1371/journal.pcbi.1004075](https://doi.org/10.1371/journal.pcbi.1004075)
 
 Pearson, K. (1897). Mathematical contributions to the theory of
 evolution. On a form of spurious correlation which may arise when

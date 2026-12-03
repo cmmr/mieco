@@ -99,18 +99,30 @@ will be applied to the
 #> 9        rpca                                   Robust Aitchison PCA   none
 #> 10 rpca_phylo                      Phylogenetic Robust Aitchison PCA   none
 #> 11     splsda     Sparse Partial Least Squares Discriminant Analysis groups
-#>     seed  tree added
-#> 1  FALSE FALSE 0.1.0
-#> 2   TRUE FALSE 0.1.0
-#> 3  FALSE  TRUE 0.1.0
-#> 4  FALSE FALSE 0.1.0
-#> 5  FALSE FALSE 0.1.0
-#> 6  FALSE FALSE 0.1.0
-#> 7  FALSE FALSE 0.1.0
-#> 8  FALSE FALSE 0.1.0
-#> 9  FALSE FALSE 0.1.0
-#> 10 FALSE  TRUE 0.1.0
-#> 11 FALSE FALSE 0.1.0
+#>          input continuous covariates blocked random  cost draws cpus
+#> 1   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 2   abundances       TRUE       TRUE   FALSE   none   n p  TRUE TRUE
+#> 3   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 4   abundances      FALSE      FALSE   FALSE   none n p^2 FALSE TRUE
+#> 5   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 6   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 7   abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 8   abundances       TRUE       TRUE   FALSE   none   n p FALSE TRUE
+#> 9  proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 10 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#> 11  abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
+#>         citation  seed  tree added
+#> 1  greenacre2007 FALSE FALSE 0.1.0
+#> 2      braak1986  TRUE FALSE 0.1.0
+#> 3    pavoine2004 FALSE  TRUE 0.1.0
+#> 4     fisher1936 FALSE FALSE 0.1.0
+#> 5      trygg2002 FALSE FALSE 0.1.0
+#> 6    pearson1901 FALSE FALSE 0.1.0
+#> 7     barker2003 FALSE FALSE 0.1.0
+#> 8        rao1964 FALSE FALSE 0.1.0
+#> 9   martino2019a FALSE FALSE 0.1.0
+#> 10   martino2022 FALSE  TRUE 0.1.0
+#> 11       cao2011 FALSE FALSE 0.1.0
 
     # Find the method for 'prcomp'.
     m <- match_count_ord('prcomp')

@@ -362,13 +362,13 @@ extension of normalization. *Genome Biology*, 26, 139.
 
 McGovern, K. C., Nixon, M. P., & Silverman, J. D. (2023). Addressing
 erroneous scale assumptions in microbe and gene set enrichment analysis.
-*PLOS Computational Biology*, 19, e1011659.
+*PLoS Computational Biology*, 19(11), e1011659.
 [doi:10.1371/journal.pcbi.1011659](https://doi.org/10.1371/journal.pcbi.1011659)
 
 Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
 (2026). Not every gene is special: modelling scale controls the false
 discovery rate when analysing high-throughput sequencing data. *PLOS
-Computational Biology*, 22, e1014728.
+Computational Biology*, 22(9), e1014728.
 [doi:10.1371/journal.pcbi.1014728](https://doi.org/10.1371/journal.pcbi.1014728)
 
 ## See also

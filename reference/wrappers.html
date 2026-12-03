@@ -101,6 +101,29 @@ wrapper's own columns between <code>design</code> and <code>seed</code>.</p><ul>
 <li><p><code>seed</code> : Whether its result depends on <code>seed</code></p></li>
 <li><p><code>tree</code> : Whether it takes a phylogenetic <code>tree</code></p></li>
 <li><p><code>added</code> : The version of mieco that added it</p></li>
+</ul><p>Before <code>seed</code>, every lister (and <code><a href="metrics.html">list_metrics()</a></code> and <code><a href="norms.html">list_norms()</a></code>)
+also has these columns, for a program that offers the methods:</p><ul><li><p><code>input</code> : What values the method takes: <code>"counts"</code> (whole-number
+counts only), <code>"abundances"</code> (any non-negative values, read as they
+are), <code>"proportions"</code> (any non-negative values, of which only each
+sample's relative abundances matter), <code>"absolute"</code> (absolute
+abundances, whose totals matter), <code>"distances"</code> or <code>"values"</code> (alpha
+diversity values). It generalises <code><a href="metrics.html">list_metrics()</a></code>'s <code>int_only</code> and
+<code><a href="da_tests.html">list_da_tests()</a></code>'s <code>zero_free_ok</code>.</p></li>
+<li><p><code>continuous</code> : Whether it takes a numeric variable to test or
+constrain by, as well as groups</p></li>
+<li><p><code>covariates</code> : Whether it adjusts for covariates (<code>given</code>)</p></li>
+<li><p><code>blocked</code> : Whether it takes blocks of samples (<code>strata</code>, or
+<code>subjects</code>)</p></li>
+<li><p><code>random</code> : The random effects its <code>formula</code> may have: <code>"none"</code>,
+<code>"intercept"</code> or <code>"slopes"</code></p></li>
+<li><p><code>cost</code> : How its run time grows with the samples (n) and the
+features (p), such as <code>"n^2 p"</code>, measured at sizes up to a few
+thousand</p></li>
+<li><p><code>draws</code> : Whether its run time also grows with permutations, draws
+or bootstraps</p></li>
+<li><p><code>cpus</code> : Whether it takes <code>cpus</code></p></li>
+<li><p><code>citation</code> : Keys of its references in <code><a href="list_references.html">list_references()</a></code>, space
+separated (empty for textbook statistics)</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

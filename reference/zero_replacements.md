@@ -81,12 +81,24 @@ will be applied to the
 
     # A data.frame of all available methods.
     list_zero_replacements()
-#>     id                                  name design  seed  tree added
-#> 1 mult            Multiplicative Replacement   none FALSE FALSE 0.1.0
-#> 2  czm             Count Zero Multiplicative   none FALSE FALSE 0.1.0
-#> 3  gbm     Geometric Bayesian-Multiplicative   none FALSE FALSE 0.1.0
-#> 4   sq   Square-Root Bayesian-Multiplicative   none FALSE FALSE 0.1.0
-#> 5   bl Bayes-Laplace Bayesian-Multiplicative   none FALSE FALSE 0.1.0
+#>     id                                  name design       input continuous
+#> 1 mult            Multiplicative Replacement   none proportions      FALSE
+#> 2  czm             Count Zero Multiplicative   none proportions      FALSE
+#> 3  gbm     Geometric Bayesian-Multiplicative   none proportions      FALSE
+#> 4   sq   Square-Root Bayesian-Multiplicative   none proportions      FALSE
+#> 5   bl Bayes-Laplace Bayesian-Multiplicative   none proportions      FALSE
+#>   covariates blocked random cost draws  cpus            citation  seed  tree
+#> 1      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2003 FALSE FALSE
+#> 2      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
+#> 3      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
+#> 4      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
+#> 5      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
+#>   added
+#> 1 0.1.0
+#> 2 0.1.0
+#> 3 0.1.0
+#> 4 0.1.0
+#> 5 0.1.0
 
     # Find the method for zCompositions' 'multRepl'.
     m <- match_zero_replacement('multRepl')

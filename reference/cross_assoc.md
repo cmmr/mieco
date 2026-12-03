@@ -314,7 +314,7 @@ Kendall, M. G. (1970). *Rank Correlation Methods* (4th ed.). Griffin.
 
 Knight, W. R. (1966). A computer method for calculating Kendall's tau
 with ungrouped data. *Journal of the American Statistical Association*,
-61, 436–439.
+61(314), 436-439.
 [doi:10.1080/01621459.1966.10480879](https://doi.org/10.1080/01621459.1966.10480879)
 
 Spearman, C. (1904). The proof and measurement of association between

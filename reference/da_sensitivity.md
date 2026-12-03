@@ -264,7 +264,7 @@ parallel processing.
 ## References
 
 Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of
-microbiomes with covariate adjustment and repeated measures. *Nature
+microbiomes with covariate adjustments and repeated measures. *Nature
 Methods*, 21, 83-91.
 [doi:10.1038/s41592-023-02092-7](https://doi.org/10.1038/s41592-023-02092-7)
 
@@ -275,7 +275,8 @@ extension of normalization. *Genome Biology*, 26, 139.
 
 Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B.
 (2026). Not every gene is special: modelling scale controls the false
-discovery rate. *PLoS Computational Biology*, 22(9), e1014728.
+discovery rate when analysing high-throughput sequencing data. *PLOS
+Computational Biology*, 22(9), e1014728.
 [doi:10.1371/journal.pcbi.1014728](https://doi.org/10.1371/journal.pcbi.1014728)
 
 McGovern, K. C., Nixon, M. P., & Silverman, J. D. (2023). Addressing

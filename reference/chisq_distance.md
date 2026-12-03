@@ -134,7 +134,7 @@ parallel processing.
 ## References
 
 Legendre, P., & Gallagher, E. D. (2001). Ecologically meaningful
-transformations for ordination of species data. *Oecologia*, 129,
+transformations for ordination of species data. *Oecologia*, 129(2),
 271-280.
 [doi:10.1007/s004420100716](https://doi.org/10.1007/s004420100716)
 

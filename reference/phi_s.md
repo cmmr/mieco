@@ -171,6 +171,7 @@ parallel processing.
 Lovell, D., Pawlowsky-Glahn, V., Egozcue, J. J., Marguerat, S., &
 Bähler, J. (2015). Proportionality: a valid alternative to correlation
 for relative data. *PLoS Computational Biology*, 11, e1004075.
+[doi:10.1371/journal.pcbi.1004075](https://doi.org/10.1371/journal.pcbi.1004075)
 
 Quinn, T. P., Richardson, M. F., Lovell, D., & Crowley, T. M. (2017).
 propr: an R-package for identifying proportionally abundant features

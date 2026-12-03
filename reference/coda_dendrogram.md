@@ -342,7 +342,7 @@ data with the CoDa-dendrogram. *Austrian Journal of Statistics*, 40,
 
 Egozcue, J. J., Pawlowsky-Glahn, V., Mateu-Figueras, G., &
 Barceló-Vidal, C. (2003). Isometric logratio transformations for
-compositional data analysis. *Mathematical Geology*, 35, 279–300.
+compositional data analysis. *Mathematical Geology*, 35, 279-300.
 [doi:10.1023/A:1023818214614](https://doi.org/10.1023/A%3A1023818214614)
 
 Morton, J. T., Sanders, J., Quinn, R. A., et al. (2017). Balance trees

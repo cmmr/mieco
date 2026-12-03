@@ -203,7 +203,7 @@ quantitative microbiota profiling. *PLoS ONE*, 15, e0227285.
 
 Nishijima, S., Stankevic, E., Aasmets, O., et al. (2025). Fecal
 microbial load is a major determinant of gut microbiome variation and a
-confounder for disease associations. *Cell*, 188, 222–236.
+confounder for disease associations. *Cell*, 188, 222-236.
 [doi:10.1016/j.cell.2024.10.022](https://doi.org/10.1016/j.cell.2024.10.022)
 
 Props, R., Kerckhof, F.-M., Rubbens, P., et al. (2017). Absolute

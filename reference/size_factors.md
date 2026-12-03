@@ -187,7 +187,7 @@ TMM factors \\f_n\\, which are
 
 Paulson, J. N., Stine, O. C., Bravo, H. C., & Pop, M. (2013).
 Differential abundance analysis for microbial marker-gene surveys.
-*Nature Methods*, 10, 1200–1202.
+*Nature Methods*, 10, 1200-1202.
 [doi:10.1038/nmeth.2658](https://doi.org/10.1038/nmeth.2658)
 
 Robinson, M. D., & Oshlack, A. (2010). A scaling normalization method

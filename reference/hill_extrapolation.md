@@ -386,7 +386,7 @@ diversity studies. *Ecological Monographs*, 84, 45–67.
 
 Chao, A., & Jost, L. (2012). Coverage-based rarefaction and
 extrapolation: standardizing samples by completeness rather than size.
-*Ecology*, 93, 2533–2547.
+*Ecology*, 93, 2533-2547.
 [doi:10.1890/11-1952.1](https://doi.org/10.1890/11-1952.1)
 
 Chao, A., Wang, Y. T., & Jost, L. (2013). Entropy and the species
@@ -407,10 +407,10 @@ standardization. *Ecological Monographs*, 93, e1588.
 [doi:10.1002/ecm.1588](https://doi.org/10.1002/ecm.1588)
 
 Chao, A. (1984). Nonparametric estimation of the number of classes in a
-population. *Scandinavian Journal of Statistics*, 11, 265–270.
+population. *Scandinavian Journal of Statistics*, 11, 265-270.
 
 Chao, A. (1987). Estimating the population size for capture-recapture
-data with unequal catchability. *Biometrics*, 43, 783–791.
+data with unequal catchability. *Biometrics*, 43(4), 783-791.
 [doi:10.2307/2531532](https://doi.org/10.2307/2531532)
 
 Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X.,

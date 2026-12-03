@@ -1041,6 +1041,8 @@ Tools for programmatic access and configuration.
   : Describe mieco's Functions for Other Programs
 - [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
   : Check a Request Against mieco's Function Descriptions
+- [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md)
+  : The References mieco Cites
 - [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
   [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
   mieco's Functions Fit Together

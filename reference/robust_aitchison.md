@@ -131,7 +131,7 @@ parallel processing.
 ## References
 
 Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi,
-A., Knight, R., and Zengler, K. (2019). A novel sparse compositional
+A., Knight, R., & Zengler, K. (2019). A novel sparse compositional
 technique reveals microbial perturbations. *mSystems*, 4(1), e00016-19.
 [doi:10.1128/mSystems.00016-19](https://doi.org/10.1128/mSystems.00016-19)
 

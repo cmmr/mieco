@@ -284,12 +284,12 @@ for references.
 ## References
 
 Borcard, D., Legendre, P., & Drapeau, P. (1992). Partialling out the
-spatial component of ecological variation. *Ecology*, 73, 1045-1055.
+spatial component of ecological variation. *Ecology*, 73(3), 1045-1055.
 [doi:10.2307/1940179](https://doi.org/10.2307/1940179)
 
 Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006).
 Variation partitioning of species data matrices: estimation and
-comparison of fractions. *Ecology*, 87, 2614-2625.
+comparison of fractions. *Ecology*, 87(10), 2614-2625.
 [doi:10.1890/0012-9658(2006)87\[2614:VPOSDM\]2.0.CO;2](https://doi.org/10.1890/0012-9658%282006%2987%5B2614%3AVPOSDM%5D2.0.CO%3B2)
 
 ## See also

@@ -416,6 +416,7 @@ Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984).
 
 Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
 *Journal of Machine Learning Research*, 12, 2825-2830.
+<https://jmlr.org/papers/v12/pedregosa11a.html>
 
 Bokulich, N. A., Dillon, M. R., Bolyen, E., Kaehler, B. D., Huttley, G.
 A., & Caporaso, J. G. (2018). q2-sample-classifier: machine-learning

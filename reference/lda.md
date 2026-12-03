@@ -370,8 +370,9 @@ Venables, W. N., & Ripley, B. D. (2002). *Modern Applied Statistics with
 S* (4th ed.). Springer.
 [doi:10.1007/978-0-387-21706-2](https://doi.org/10.1007/978-0-387-21706-2)
 
-Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python.
+Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
 *Journal of Machine Learning Research*, 12, 2825-2830.
+<https://jmlr.org/papers/v12/pedregosa11a.html>
 
 ## See also
 

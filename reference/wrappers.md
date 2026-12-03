@@ -63,6 +63,45 @@ own columns between `design` and `seed`.
 
 - `added` : The version of mieco that added it
 
+Before `seed`, every lister (and
+[`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md)
+and [`list_norms()`](https://cmmr.github.io/mieco/reference/norms.md))
+also has these columns, for a program that offers the methods:
+
+- `input` : What values the method takes: `"counts"` (whole-number
+  counts only), `"abundances"` (any non-negative values, read as they
+  are), `"proportions"` (any non-negative values, of which only each
+  sample's relative abundances matter), `"absolute"` (absolute
+  abundances, whose totals matter), `"distances"` or `"values"` (alpha
+  diversity values). It generalises
+  [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md)'s
+  `int_only` and
+  [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md)'s
+  `zero_free_ok`.
+
+- `continuous` : Whether it takes a numeric variable to test or
+  constrain by, as well as groups
+
+- `covariates` : Whether it adjusts for covariates (`given`)
+
+- `blocked` : Whether it takes blocks of samples (`strata`, or
+  `subjects`)
+
+- `random` : The random effects its `formula` may have: `"none"`,
+  `"intercept"` or `"slopes"`
+
+- `cost` : How its run time grows with the samples (n) and the features
+  (p), such as `"n^2 p"`, measured at sizes up to a few thousand
+
+- `draws` : Whether its run time also grows with permutations, draws or
+  bootstraps
+
+- `cpus` : Whether it takes `cpus`
+
+- `citation` : Keys of its references in
+  [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md),
+  space separated (empty for textbook statistics)
+
 ## Details
 
 **The design: `groups`, `data` and `given`**

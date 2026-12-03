@@ -334,8 +334,8 @@ species: the need for a flexible asymmetrical approach. *Ecological
 Monographs*, 67, 345-366.
 [doi:10.1890/0012-9615(1997)067\[0345:SAAIST\]2.0.CO;2](https://doi.org/10.1890/0012-9615%281997%29067%5B0345%3ASAAIST%5D2.0.CO%3B2)
 
-Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd English
-ed.). Elsevier.
+Legendre, P., & Legendre, L. (2012). *Numerical Ecology* (3rd ed.).
+Elsevier.
 
 Tichý, L., & Chytrý, M. (2006). Statistical determination of diagnostic
 species for site groups of unequal size. *Journal of Vegetation

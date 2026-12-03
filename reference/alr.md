@@ -145,7 +145,7 @@ before choosing a log-ratio predictor table.
 ## References
 
 Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-Chapman & Hall.
+Chapman & Hall, London.
 
 Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based
 normalizations outperform compositional data transformations in machine

@@ -99,18 +99,24 @@ will be applied to the
 
     # A data.frame of all available tests.
     list_alpha_tests()
-#>               id                   name design              groups  seed  tree
-#> 1 alpha_wilcoxon Wilcoxon Rank-Sum Test groups         categorical FALSE FALSE
-#> 2  alpha_kruskal    Kruskal-Wallis Test groups         categorical FALSE FALSE
-#> 3    alpha_ttest           Welch t-test groups         categorical FALSE FALSE
-#> 4       alpha_lm           Linear Model  model categorical numeric FALSE FALSE
-#> 5      alpha_cor       Correlation Test groups             numeric FALSE FALSE
-#>   added
-#> 1 0.1.0
-#> 2 0.1.0
-#> 3 0.1.0
-#> 4 0.1.0
-#> 5 0.1.0
+#>               id                   name design              groups  input
+#> 1 alpha_wilcoxon Wilcoxon Rank-Sum Test groups         categorical values
+#> 2  alpha_kruskal    Kruskal-Wallis Test groups         categorical values
+#> 3    alpha_ttest           Welch t-test groups         categorical values
+#> 4       alpha_lm           Linear Model  model categorical numeric values
+#> 5      alpha_cor       Correlation Test groups             numeric values
+#>   continuous covariates blocked random cost draws cpus             citation
+#> 1      FALSE      FALSE   FALSE   none    n FALSE TRUE        hollander2014
+#> 2      FALSE      FALSE   FALSE   none    n FALSE TRUE kruskal1952 dunn1964
+#> 3      FALSE      FALSE   FALSE   none    n FALSE TRUE                     
+#> 4       TRUE       TRUE   FALSE slopes    n FALSE TRUE       kuznetsova2017
+#> 5       TRUE      FALSE   FALSE   none    n FALSE TRUE                     
+#>    seed  tree added
+#> 1 FALSE FALSE 0.1.0
+#> 2 FALSE FALSE 0.1.0
+#> 3 FALSE FALSE 0.1.0
+#> 4 FALSE FALSE 0.1.0
+#> 5 FALSE FALSE 0.1.0
 
     # The tests of a numeric variable.
     list_alpha_tests(val = 'id', groups = 'numeric')

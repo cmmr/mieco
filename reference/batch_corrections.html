@@ -107,11 +107,16 @@ will be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" clas
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="co"># A data.frame of all available methods.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_batch_corrections</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           id                     name design              means  seed  tree</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    mmuphin MMUPHin Batch Correction  batch relative abundance FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     combat                   ComBat  batch              value FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 combat_seq               ComBat-seq  batch              count  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     conqur                   ConQuR  batch              count  TRUE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           id                     name design              means      input</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    mmuphin MMUPHin Batch Correction  batch relative abundance abundances</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     combat                   ComBat  batch              value abundances</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 combat_seq               ComBat-seq  batch              count     counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     conqur                   ConQuR  batch              count     counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   continuous covariates blocked random cost draws cpus    citation  seed  tree</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022 FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007 FALSE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020  TRUE FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022  TRUE FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   added</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.1.0</span>

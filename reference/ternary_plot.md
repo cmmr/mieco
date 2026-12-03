@@ -325,7 +325,7 @@ parallel processing.
 ## References
 
 Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*.
-Chapman & Hall.
+Chapman & Hall, London.
 
 von Eynatten, H., Pawlowsky-Glahn, V., & Egozcue, J. J. (2002).
 Understanding perturbation on the simplex: a simple method to better

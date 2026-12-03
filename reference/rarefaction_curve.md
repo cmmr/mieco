@@ -279,7 +279,7 @@ determination of sufficient sample size. *Ecology*, 56, 1459–1461.
 
 Chao, A., & Jost, L. (2012). Coverage-based rarefaction and
 extrapolation: standardizing samples by completeness rather than size.
-*Ecology*, 93, 2533–2547.
+*Ecology*, 93, 2533-2547.
 [doi:10.1890/11-1952.1](https://doi.org/10.1890/11-1952.1)
 
 Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H.,
@@ -288,9 +288,9 @@ with Hill numbers: a framework for sampling and estimation in species
 diversity studies. *Ecological Monographs*, 84, 45–67.
 [doi:10.1890/13-0133.1](https://doi.org/10.1890/13-0133.1)
 
-Bolyen, E., et al. (2019). Reproducible, interactive, scalable and
-extensible microbiome data science using QIIME 2. *Nature
-Biotechnology*, 37, 852–857.
+Bolyen, E., Rideout, J. R., Dillon, M. R., et al. (2019). Reproducible,
+interactive, scalable and extensible microbiome data science using QIIME
+2. *Nature Biotechnology*, 37, 852–857.
 [doi:10.1038/s41587-019-0209-9](https://doi.org/10.1038/s41587-019-0209-9)
 
 ## See also

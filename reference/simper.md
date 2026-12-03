@@ -255,12 +255,12 @@ masks the other. Call `mieco::simper()` or `vegan::simper()` to be sure.
 ## References
 
 Clarke, K. R. (1993). Non-parametric multivariate analyses of changes in
-community structure. *Australian Journal of Ecology*, 18, 117-143.
+community structure. *Australian Journal of Ecology*, 18(1), 117-143.
 [doi:10.1111/j.1442-9993.1993.tb00438.x](https://doi.org/10.1111/j.1442-9993.1993.tb00438.x)
 
 Warton, D. I., Wright, S. T., & Wang, Y. (2012). Distance-based
 multivariate analyses confound location and dispersion effects. *Methods
-in Ecology and Evolution*, 3, 89-101.
+in Ecology and Evolution*, 3(1), 89-101.
 [doi:10.1111/j.2041-210X.2011.00127.x](https://doi.org/10.1111/j.2041-210X.2011.00127.x)
 
 ## See also

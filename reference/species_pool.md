@@ -248,7 +248,7 @@ closed population when capture probabilities vary among animals.
 [doi:10.1093/biomet/65.3.625](https://doi.org/10.1093/biomet/65.3.625)
 
 Chao, A. (1987). Estimating the population size for capture-recapture
-data with unequal catchability. *Biometrics*, 43, 783–791.
+data with unequal catchability. *Biometrics*, 43(4), 783-791.
 [doi:10.2307/2531532](https://doi.org/10.2307/2531532)
 
 Chao, A., & Chiu, C.-H. (2016). Species richness: estimation and

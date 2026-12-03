@@ -256,9 +256,11 @@ Silverman, J. D., Washburne, A. D., Mukherjee, S., & David, L. A.
 microbiota data. *eLife*, 6, e21887.
 [doi:10.7554/eLife.21887](https://doi.org/10.7554/eLife.21887)
 
-Martino, C., McDonald, D., Cantrell, K., et al. (2022). Compositionally
-aware phylogenetic beta-diversity measures better resolve microbiomes
-associated with phenotype. *mSystems*, 7, e00050-22.
+Martino, C., McDonald, D., Cantrell, K., Dilmore, A. H., Vázquez-Baeza,
+Y., Shenhav, L., Shaffer, J. P., Rahman, G., Armstrong, G., Allaband,
+C., Song, S. J., & Knight, R. (2022). Compositionally aware phylogenetic
+beta-diversity measures better resolve microbiomes associated with
+phenotype. *mSystems*, 7(3), e00050-22.
 [doi:10.1128/msystems.00050-22](https://doi.org/10.1128/msystems.00050-22)
 
 Felsenstein, J. (2004). *Inferring Phylogenies*. Sinauer.

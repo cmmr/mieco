@@ -336,7 +336,7 @@ solutions. *Microbiome*, 10, 130.
 
 Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary
 methods provide more replicable results in microbial differential
-abundance analysis. *Briefings in Bioinformatics*, 26(2), bbaf130.
+abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [doi:10.1093/bib/bbaf130](https://doi.org/10.1093/bib/bbaf130)
 
 ## See also

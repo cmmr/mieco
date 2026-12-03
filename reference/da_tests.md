@@ -128,30 +128,78 @@ will be applied to the
 #> 21 indicator_species               Indicator Species Analysis groups
 #> 22     metagenomeseq metagenomeSeq (zero-inflated log-normal) groups
 #> 23 metagenomeseq_zig   metagenomeSeq (zero-inflated Gaussian)  model
-#>            effect base zero_free_ok signed  seed  tree added
-#> 1            <NA> <NA>         TRUE  FALSE FALSE FALSE 0.1.0
-#> 2          log_fc    e         TRUE   TRUE FALSE FALSE 0.1.0
-#> 3          log_fc    e         TRUE   TRUE FALSE FALSE 0.1.0
-#> 4         log2_fc    2        FALSE   TRUE  TRUE FALSE 0.1.0
-#> 5        estimate    2        FALSE   TRUE  TRUE FALSE 0.1.0
-#> 6     median_diff norm         TRUE   TRUE FALSE FALSE 0.1.0
-#> 7            diff norm         TRUE   TRUE FALSE FALSE 0.1.0
-#> 8        estimate norm         TRUE   TRUE FALSE FALSE 0.1.0
-#> 9         log2_fc    2         TRUE   TRUE FALSE FALSE 0.1.0
-#> 10        log2_fc    2         TRUE   TRUE FALSE FALSE 0.1.0
-#> 11           coef    2         TRUE   TRUE FALSE FALSE 0.1.0
-#> 12 coef_abundance    2        FALSE   TRUE  TRUE FALSE 0.1.0
-#> 13        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
-#> 14        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
-#> 15        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
-#> 16       estimate norm         TRUE   TRUE FALSE FALSE 0.1.0
-#> 17        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
-#> 18        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
-#> 19        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
-#> 20      lda_score <NA>         TRUE  FALSE  TRUE FALSE 0.1.0
-#> 21           stat <NA>        FALSE  FALSE  TRUE FALSE 0.1.0
-#> 22         log_fc    e        FALSE   TRUE FALSE FALSE 0.1.0
-#> 23        log2_fc    2        FALSE   TRUE FALSE FALSE 0.1.0
+#>            effect base zero_free_ok signed       input continuous covariates
+#> 1            <NA> <NA>         TRUE  FALSE proportions      FALSE      FALSE
+#> 2          log_fc    e         TRUE   TRUE  abundances       TRUE       TRUE
+#> 3          log_fc    e         TRUE   TRUE  abundances       TRUE       TRUE
+#> 4         log2_fc    2        FALSE   TRUE      counts      FALSE      FALSE
+#> 5        estimate    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 6     median_diff norm         TRUE   TRUE proportions      FALSE      FALSE
+#> 7            diff norm         TRUE   TRUE proportions      FALSE      FALSE
+#> 8        estimate norm         TRUE   TRUE proportions       TRUE       TRUE
+#> 9         log2_fc    2         TRUE   TRUE proportions       TRUE       TRUE
+#> 10        log2_fc    2         TRUE   TRUE  abundances       TRUE       TRUE
+#> 11           coef    2         TRUE   TRUE proportions       TRUE       TRUE
+#> 12 coef_abundance    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 13        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 14        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 15        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 16       estimate norm         TRUE   TRUE proportions       TRUE       TRUE
+#> 17        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 18        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
+#> 19        log2_fc    2        FALSE   TRUE      counts      FALSE      FALSE
+#> 20      lda_score <NA>         TRUE  FALSE  abundances      FALSE      FALSE
+#> 21           stat <NA>        FALSE  FALSE      counts      FALSE      FALSE
+#> 22         log_fc    e        FALSE   TRUE      counts      FALSE      FALSE
+#> 23        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
+#>    blocked    random  cost draws cpus                    citation  seed  tree
+#> 1    FALSE      none n p^2 FALSE TRUE                  mandal2015 FALSE FALSE
+#> 2    FALSE      none   n p FALSE TRUE                     lin2020 FALSE FALSE
+#> 3    FALSE      none   n p FALSE TRUE                     lin2024 FALSE FALSE
+#> 4    FALSE      none   n p  TRUE TRUE fernandes2013 fernandes2014  TRUE FALSE
+#> 5    FALSE intercept   n p  TRUE TRUE                mcgovern2026  TRUE FALSE
+#> 6    FALSE      none   n p FALSE TRUE                             FALSE FALSE
+#> 7    FALSE      none   n p FALSE TRUE                             FALSE FALSE
+#> 8    FALSE    slopes   n p FALSE TRUE                             FALSE FALSE
+#> 9    FALSE      none n p^2 FALSE TRUE                   zhou2022a FALSE FALSE
+#> 10   FALSE intercept   n p FALSE TRUE                   zhou2022b FALSE FALSE
+#> 11   FALSE intercept   n p FALSE TRUE                 mallick2021 FALSE FALSE
+#> 12   FALSE intercept   n p  TRUE TRUE                 nickols2026  TRUE FALSE
+#> 13   FALSE      none   n p FALSE TRUE                    love2014 FALSE FALSE
+#> 14   FALSE      none   n p FALSE TRUE                    love2014 FALSE FALSE
+#> 15   FALSE      none   n p FALSE TRUE                     law2014 FALSE FALSE
+#> 16   FALSE      none   n p FALSE TRUE                   smyth2004 FALSE FALSE
+#> 17   FALSE      none   n p FALSE TRUE                    chen2025 FALSE FALSE
+#> 18   FALSE      none   n p FALSE TRUE                mccarthy2012 FALSE FALSE
+#> 19   FALSE      none   n p FALSE TRUE                robinson2008 FALSE FALSE
+#> 20   FALSE      none   n p  TRUE TRUE                  segata2011  TRUE FALSE
+#> 21    TRUE      none   n p  TRUE TRUE   dufrene1997 decaceres2010  TRUE FALSE
+#> 22   FALSE      none   n p FALSE TRUE                 paulson2013 FALSE FALSE
+#> 23   FALSE      none   n p FALSE TRUE                 paulson2013 FALSE FALSE
+#>    added
+#> 1  0.1.0
+#> 2  0.1.0
+#> 3  0.1.0
+#> 4  0.1.0
+#> 5  0.1.0
+#> 6  0.1.0
+#> 7  0.1.0
+#> 8  0.1.0
+#> 9  0.1.0
+#> 10 0.1.0
+#> 11 0.1.0
+#> 12 0.1.0
+#> 13 0.1.0
+#> 14 0.1.0
+#> 15 0.1.0
+#> 16 0.1.0
+#> 17 0.1.0
+#> 18 0.1.0
+#> 19 0.1.0
+#> 20 0.1.0
+#> 21 0.1.0
+#> 22 0.1.0
+#> 23 0.1.0
 
     # Find the method for 'Mann-Whitney'.
     m <- match_da_test('Mann-Whitney')
