@@ -241,6 +241,7 @@ METHOD_INFO <- utils::read.csv(
 #   draws        Whether it takes permutations, draws or bootstraps, which
 #                its run time grows with linearly.
 #   cpus         Whether it takes `cpus`.
+#   tier, use_when  From METHOD_GUIDE (R/method_guide.r).
 method_info_cols <- function (df, wrapper) {
 
   info <- METHOD_INFO[METHOD_INFO$wrapper == wrapper, , drop = FALSE]
@@ -269,6 +270,11 @@ method_info_cols <- function (df, wrapper) {
   df$draws      <- comp$draws
   df$cpus       <- comp$cpus
   df$citation   <- ifelse(is.na(info$citation[i]), '', info$citation[i])
+
+  guide <- METHOD_GUIDE[METHOD_GUIDE$wrapper == wrapper, , drop = FALSE]
+  j     <- match(df$id, guide$id)
+  df$tier     <- guide$tier[j]
+  df$use_when <- guide$use_when[j]
   df
 }
 
@@ -306,7 +312,7 @@ method_info_computed <- function (df, from, design, groups) {
 }
 
 METHOD_INFO_COLS <- c('input', 'continuous', 'covariates', 'blocked', 'random',
-                      'cost', 'draws', 'cpus', 'citation')
+                      'cost', 'draws', 'cpus', 'citation', 'tier', 'use_when')
 
 # Each wrapper's registry, as the schema names it.
 WRAPPER_REGISTRY <- c(

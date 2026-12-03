@@ -70,6 +70,12 @@ or bootstraps
 \item \code{cpus} : Whether it takes \code{cpus}
 \item \code{citation} : Keys of its references in \code{\link[=list_references]{list_references()}}, space
 separated (empty for textbook statistics)
+\item \code{tier} : Where to start, for a newcomer: \code{"recommended"} (a good
+first choice, widely used and well understood), \code{"standard"}
+(established, for when its particular property is wanted) or
+\code{"specialist"} (for a particular question, or for comparison with
+other software and older studies)
+\item \code{use_when} : One plain sentence on what the method is for
 }
 }
 \description{

@@ -10,6 +10,21 @@
   expect_identical(sort(key(METHOD_INFO)), sort(key(listed)))
   expect_false(anyDuplicated(key(METHOD_INFO)) > 0)
 
+  # Every method has a tier and a sentence on when to use it (METHOD_GUIDE,
+  # as the owner approved them), and the listers show them.
+  expect_identical(sort(key(METHOD_GUIDE)), sort(key(listed)))
+  expect_false(anyDuplicated(key(METHOD_GUIDE)) > 0)
+  expect_true(all(METHOD_GUIDE$tier %in% c('recommended', 'standard', 'specialist')))
+  expect_true(all(grepl('^[A-Z].{20,160}[.]$', METHOD_GUIDE$use_when)),
+              info = paste(METHOD_GUIDE$id[!grepl('^[A-Z].{20,160}[.]$', METHOD_GUIDE$use_when)], collapse = ' '))
+  for (w in wrappers) {
+    m <- list_methods(w)
+    expect_true(all(m$tier %in% c('recommended', 'standard', 'specialist')), info = w)
+    expect_true(all(nzchar(m$use_when)), info = w)
+  }
+  expect_identical(list_da_tests()$tier[list_da_tests()$id == 'ancombc2'], 'recommended')
+  expect_true(all(c('tier', 'use_when') %in% names(mieco_schema('da_test')$params[[2]]$choices[[1]])))
+
   inputs <- c('counts', 'abundances', 'proportions', 'absolute', 'distances', 'values')
   expect_true(all(METHOD_INFO$input %in% inputs))
   expect_true(all(grepl('^(n(\\^[0-9.]+)?)?( ?p(\\^[0-9.]+)?)?$|^1$', METHOD_INFO$cost)),

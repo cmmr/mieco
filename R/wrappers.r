@@ -263,6 +263,12 @@ wrapper_design <- function (id, design, groups, given, data, formula = NULL, sty
 #' * `cpus` : Whether it takes `cpus`
 #' * `citation` : Keys of its references in [list_references()], space
 #'   separated (empty for textbook statistics)
+#' * `tier` : Where to start, for a newcomer: `"recommended"` (a good
+#'   first choice, widely used and well understood), `"standard"`
+#'   (established, for when its particular property is wanted) or
+#'   `"specialist"` (for a particular question, or for comparison with
+#'   other software and older studies)
+#' * `use_when` : One plain sentence on what the method is for
 #'
 #' @details
 #'

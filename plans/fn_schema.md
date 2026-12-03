@@ -524,8 +524,12 @@ before `seed`, `tree`, `added`:
 ### `tier` and `use_when`
 
 Proposed for all 179 methods (33 recommended, 74 standard, 72
-specialist) on a review page; **not committed until the owner approves
-each one** (the brief). They join `METHOD_INFO` when approved.
+specialist) on a review page, with the reason for each tier. **The owner
+approved all of them as proposed on 2026-12-03.** They are
+`METHOD_GUIDE` (`R/method_guide.r`), which `method_info_cols()` adds to
+every lister as `tier` and `use_when`, after `citation`; the schema's
+choices carry them too. `test-method_info.r` checks that every
+registered method has both.
 
 ### Topics
 
@@ -628,11 +632,19 @@ registry lookups describe Part A before this change.
   `envfit()`, `assoc_network_compare()` and `first_differences()` a call
   with a count table. `test-mieco_schema.r` observes the 71 again and
   fails, naming the script, when one changes.
-- A warning counts, unlike in `data-raw/method_input.r`: `dmm()` warns
-  that it models raw counts. So `assoc_network_compare()` is `counts`
-  with the probe's SparCC networks (SparCC warns about fractions), while
-  `sparcc()`'s registry row says `abundances`. **For the owner**: should
-  `sparcc` be `counts` in `METHOD_INFO`?
+- A warning about whole numbers counts too, unlike in
+  `data-raw/method_input.r`: `dmm()` warns that it models raw counts. So
+  `assoc_network_compare()` is `counts` with the probe's SparCC networks
+  (SparCC warns about fractions), while `sparcc()`'s registry row says
+  `abundances`. The owner left `sparcc` to me (2026-12-03): it stays
+  `abundances`. Counting warnings for the registries too would also have
+  made `ancombc2` `counts`, whose warning is only about its optional
+  sensitivity analysis, so a warning is no reliable sign that a method
+  models counts; the registries keep their rule (a refusal, or
+  `int_only` / `zero_free_ok`). **For the owner**: `replace_zeros()`'s
+  `czm`, `gbm`, `sq` and `bl` warn "give it counts, not proportions"
+  (they use each sample's total as its reads) but are `proportions` by
+  that rule.
 
 ### Plain text
 
