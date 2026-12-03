@@ -197,7 +197,7 @@ rank_layout <- function (effect, feature, reject = NULL, num = NULL, den = NULL,
 # to its effect, a line at 0, the labelled features named at their bars'
 # ends, and with a selection, a legend of the numerator and denominator at
 # `legend`. `args` are the user's arguments for graphics::plot.default().
-plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft') {
+plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft', caption = NULL) {
 
   m <- nrow(lay)
   if (m == 0)
@@ -211,7 +211,7 @@ plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft
     graphics::plot.default, c(list(NA_real_, NA_real_), args),
     list(
       xlim = c(0.5, m + 0.5), ylim = ylim, las = 1,
-      xaxs = 'i', main = main, sub = sub, ylab = ylab,
+      xaxs = 'i', main = main, sub = sub, caption = caption, ylab = ylab,
       xlab = sprintf('Feature rank (of %d)', m) ))
 
   graphics::rect(lay$x - 0.5, 0, lay$x + 0.5, lay$effect, col = lay$col, border = NA)
@@ -251,7 +251,7 @@ rank_selection <- function (numerator, denominator, feature) {
 }
 
 
-# The subtitle's note of features left out of a rank plot, or NULL.
+# The caption's note of features left out of a rank plot, or NULL.
 rank_omitted <- function (lay, what = 'no estimate') {
   k <- attr(lay, 'omitted', exact = TRUE)
   if (!isTRUE(k > 0)) return (NULL)
@@ -259,12 +259,15 @@ rank_omitted <- function (lay, what = 'no estimate') {
 }
 
 
-# A DA result's rank plot, from da_plot()'s per-feature vectors.
-da_plot_rank <- function (x, est, reject, feature, labels, args, num, den, what, est_lab) {
+# A DA result's rank plot, from da_plot()'s per-feature vectors. `extra`
+# is added to the caption.
+da_plot_rank <- function (x, est, reject, feature, labels, args, num, den, what, est_lab, extra = NULL) {
   sel <- rank_selection(num, den, feature)
   lay <- rank_layout(est, feature, reject, sel$num, sel$den, labels)
-  sub <- da_plot_sub(what, reject[is.finite(est)], extra = rank_omitted(lay))
-  plot_rank_bars(lay, args, main = da_plot_title(x, 'rank'), ylab = est_lab, sub = sub)
+  plot_rank_bars(
+    lay, args, main = da_plot_title(x, 'rank'), ylab = est_lab,
+    sub     = da_plot_sub(what, reject[is.finite(est)]),
+    caption = plot_join_notes(c(rank_omitted(lay), extra)) )
   invisible()
 }
 
@@ -278,7 +281,7 @@ ord_plot_rank <- function (x, axes, labels, args, num, den, legend) {
     lay, args,
     main   = paste('Rank plot of', plot_title(x, ord_method_name(attr(x, 'method', exact = TRUE)))),
     ylab   = sprintf('Loading on %s', src$axis),
-    sub    = rank_omitted(lay, 'a non-finite loading'),
+    caption = plot_capitalise(rank_omitted(lay, 'a non-finite loading')),
     legend = legend )
   invisible()
 }

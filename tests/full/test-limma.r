@@ -330,6 +330,12 @@
   expect_silent(plot(ra, type = 'forest', n_features = 5))
   expect_silent(plot(ra, type = 'rank'))
   expect_silent(plot(ra, type = 'voom'))
+  # The lowess span in the caption.
+  grDevices::dev.control('enable')
+  plot(ra, type = 'voom')
+  txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (cl)
+    if (identical(cl[[2]][[1]]$name, 'C_text')) cl[[2]][[3]] ))
+  expect_true(sprintf('Lowess span %s', format(attr(ra, 'span'), digits = 3)) %in% txt)
   expect_silent(plot(rb, covariate = 'x', type = 'volcano'))
   expect_silent(plot(la))
   expect_silent(plot(la, type = 'ma'))

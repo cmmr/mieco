@@ -148,12 +148,13 @@
   expect_identical(dist_ord(dm, 'pacmap'), p)
   expect_identical(dist_ord(dm, 'PaCMAP', seed = 1), pacmap(dm, seed = 1))
 
-  # The plot: its title and subtitle.
+  # The plot: its title, and its settings in the caption.
   grDevices::pdf(NULL)
   expect_silent(plot(p, 'Species', iris))
   grDevices::dev.off()
   expect_identical(display_title(p), attr(p, 'display')$title)
-  expect_identical(ord_subtitle(p), '10 nearest neighbours, 5 mid-near and 20 further pairs')
+  expect_null(ord_subtitle(p))
+  expect_identical(ord_caption(p), '10 nearest neighbours, 5 mid-near and 20 further pairs')
 
   # Clusters: setosa apart from the rest.
   cl <- stats::cutree(stats::hclust(dist(p), 'single'), 2)

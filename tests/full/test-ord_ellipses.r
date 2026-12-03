@@ -13,23 +13,23 @@
     plot(...)
   }
 
-  # The plot's subtitle and limits (par('usr')), from a call of plot().
+  # The plot's caption and limits (par('usr')), from a call of plot().
   pl_info <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     grDevices::dev.control('enable')
     plot(...)
     usr <- graphics::par('usr')
-    # The subtitle: title()'s, or the text that plot_annotate() draws for
-    # plots laid out by plot_frame() (the strip chart).
-    sub <- NULL
-    txt <- character(0)
+    # The caption: the text graphics::text() draws under the plot, hanging
+    # from its top, in grey (with a frame, for the strip chart, or not).
+    cap <- NULL
     for (cl in grDevices::recordPlot()[[1]]) {
-      if (identical(cl[[2]][[1]]$name, 'C_title')) sub <- cl[[2]][[3]]
-      if (identical(cl[[2]][[1]]$name, 'C_text'))  txt <- c(txt, cl[[2]][[3]])
+      a <- cl[[2]]
+      if (identical(a[[1]]$name, 'C_text') && identical(as.numeric(a[[4]]), c(0, 1)) &&
+          identical(a[[9]], 'grey30'))
+        cap <- a[[3]]
     }
-    if (identical(sub, '')) sub <- txt[grepl('; ', txt, fixed = TRUE)][1]
-    list(sub = sub, usr = usr)
+    list(caption = cap, usr = usr)
   }
 
   # The overlays of one reference set, as plot() computes them.
@@ -390,17 +390,19 @@
 
 
   #--------------------------------------------------
-  # Plots: subtitles, limits, scalings, weights, every ordination class.
+  # Plots: captions, limits, scalings, weights, every ordination class.
   #--------------------------------------------------
   info <- pl_info(ord, 'Species', iris, ellipses = 'confidence', hulls = TRUE, spiders = 'median')
-  expect_identical(info$sub, '95% confidence ellipses; convex hulls; spiders to medians')
-  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'sd', conf_level = NULL)$sub, '1-sd ellipses')
-  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'se', conf_level = 0.9)$sub, '90% se ellipses')
-  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'data_t')$sub, '95% robust data ellipses')
-  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'ehull')$sub, 'enclosing ellipses')
-  expect_identical(pl_info(ord, 'Species', iris, spiders = TRUE)$sub, 'spiders to centroids')
-  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'pred', sub = 'Mine')$sub, 'Mine')
-  expect_identical(plot_overlay_sub('data', 0.95, FALSE, NULL, word = 'regions'), '95% data regions')
+  expect_identical(info$caption, '95% confidence ellipses; convex hulls; spiders to medians')
+  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'sd', conf_level = NULL)$caption, '1-sd ellipses')
+  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'se', conf_level = 0.9)$caption, '90% se ellipses')
+  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'data_t')$caption, '95% robust data ellipses')
+  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'ehull')$caption, 'Enclosing ellipses')
+  expect_identical(pl_info(ord, 'Species', iris, spiders = TRUE)$caption, 'Spiders to centroids')
+  expect_identical(pl_info(ord, 'Species', iris, ellipses = 'pred', caption = 'Mine')$caption, 'Mine')
+  expect_null(pl_info(ord, 'Species', iris, ellipses = 'pred', caption = '')$caption)
+  expect_null(pl_info(ord, 'Species', iris)$caption)
+  expect_identical(plot_overlay_caption('data', 0.95, FALSE, NULL, word = 'regions'), '95% data regions')
 
   # The plot's limits hold the ellipses (prediction ellipses reach beyond
   # the samples).
@@ -420,7 +422,7 @@
   expect_equal(unname(o3$setosa$center), unname(colMeans(ord[iris$Species == 'setosa', c(1, 3)])))
 
   # Weights: cca() and ca() results carry vegan's site weights, which the
-  # moment kinds and spiders use, and the subtitle says so.
+  # moment kinds and spiders use, and the caption says so.
   set.seed(3)
   exc <- matrix(rpois(24 * 10, rep(c(5, 20, 50), length.out = 240)), 24,
                 dimnames = list(paste0('S', 1:24), paste0('F', 1:10)))
@@ -436,8 +438,8 @@
   expect_equal(unname(ow$a$center), unname(cw$center))
   expect_equal(unname(ow$a$ellipse$center), unname(cw$center))
   expect_equal(unname(ow$a$ellipse$cov), unname(cw$cov))
-  expect_identical(pl_info(dn, gx, ellipses = 'sd')$sub, '95% sd ellipses; weighted by sample totals')
-  expect_identical(pl_info(dn, gx, ellipses = 'data_t')$sub, '95% robust data ellipses')
+  expect_identical(pl_info(dn, gx, ellipses = 'sd')$caption, '95% sd ellipses; weighted by sample totals')
+  expect_identical(pl_info(dn, gx, ellipses = 'data_t')$caption, '95% robust data ellipses')
   expect_null(ord_plot_weights(dn, 'ehull', NULL))
   expect_null(ord_plot_weights(dn, 'none', NULL))
   expect_identical(ord_plot_weights(dn, 'none', 'median'), unname(w))
@@ -453,7 +455,7 @@
   l1 <- lda(iris[1:100, 1:4], factor(iris$Species[1:100]))
   expect_identical(ncol(l1), 1L)
   info <- pl_info(l1, ellipses = 'confidence', hulls = TRUE, spiders = TRUE, fill = TRUE)
-  expect_identical(info$sub, '95% confidence intervals; convex hulls; spiders to centroids')
+  expect_identical(info$caption, '95% confidence intervals; convex hulls; spiders to centroids')
   o <- ord_overlays(l1, ellipses = 'prediction', hulls = TRUE, spiders = 'median')
   expect_identical(names(o), c('setosa', 'versicolor'))
   zz <- unclass(l1)[1:50, 1]

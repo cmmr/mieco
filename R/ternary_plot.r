@@ -116,8 +116,9 @@
 #'        `TRUE` (opacity 0.25), or an opacity from 0 to 1.
 #'
 #' @param ...  Passed on to [graphics::plot.default()], which sets up the
-#'        plot, such as `main` or `sub`; `cex`, `lwd` and `bg` are passed to
-#'        [graphics::points()] instead. They replace the defaults.
+#'        plot, such as `main`, `sub` or `caption` (the notes under the
+#'        plot); `cex`, `lwd` and `bg` are passed to [graphics::points()]
+#'        instead. They replace the defaults.
 #'
 #' @details
 #' **Coordinates.** Each point is a composition \eqn{(p_1, p_2, p_3)},
@@ -149,7 +150,7 @@
 #' between two samples' log ratios: in Aitchison's geometry, perturbation is
 #' a translation. The gridlines are perturbed by the same \eqn{g^{-1}}, so
 #' they become curves, which keep their ends on the edges and still mark
-#' the **original** proportions. The subtitle gives \eqn{g}.
+#' the **original** proportions. The caption gives \eqn{g}.
 #'
 #' **Ellipses.** In the isometric log-ratio (ilr) coordinates
 #' \deqn{z_i = V \log p_i, \quad
@@ -191,7 +192,7 @@
 #' (relative abundances). For feature \eqn{j}, \eqn{m_{jg}} is its mean
 #' relative abundance over the samples of group \eqn{g}, and its point is
 #' \eqn{C(m_{j1}, m_{j2}, m_{j3})}: its share of the three groups' means.
-#' Features absent from all three groups are left out (the subtitle counts
+#' Features absent from all three groups are left out (the caption counts
 #' them), as are samples with no counts, and those whose group is `NA`.
 #' Each point's size is proportional to the square root of the feature's
 #' mean relative abundance over the three groups' samples (`cex` from 0.4
@@ -533,25 +534,25 @@ tp_samples <- function (
   attr(out, 'hulls')       <- hul
   attr(out, 'spiders')     <- lapply(spd, function (v) { attributes(v) <- attributes(v)[c('dim', 'dimnames')]; v })
 
-  # Subtitle.
-  sub <- character(0)
+  # Caption.
+  cap <- character(0)
   if (center)
-    sub <- c(sub, sprintf(
+    cap <- c(cap, sprintf(
       'Centred: perturbed by the inverse of the geometric mean (%s)',
       paste(vapply(g_cen, plot_num, ''), collapse = ', ') ))
   if (need_log && pc > 0)
-    sub <- c(sub, sprintf('pseudocount %s', plot_num(pc)))
+    cap <- c(cap, sprintf('pseudocount %s', plot_num(pc)))
   if (!need_log && any(P == 0))
-    sub <- c(sub, 'zeros drawn on the edges')
+    cap <- c(cap, 'zeros drawn on the edges')
   if (length(keep) < n)
-    sub <- c(sub, sprintf('%d sample%s with no counts in the parts left out',
+    cap <- c(cap, sprintf('%d sample%s with no counts in the parts left out',
                           n - length(keep), if (n - length(keep) == 1L) '' else 's'))
-  sub <- c(sub, plot_overlay_sub(ellipses, conf_level, hulls, spiders, word = 'regions'))
+  cap <- c(cap, plot_overlay_caption(ellipses, conf_level, hulls, spiders, word = 'regions'))
 
   list(
     out = out, xy = xy, vertex = pp$labels, center = g_cen,
     main = paste('Ternary plot of', paste(pp$labels, collapse = ', ')),
-    sub = sub,
+    caption = cap,
     col = look$col, pch = look$pch, cex = 1,
     ell = ell, ell_col = ell_col, hul = hul, spd = spd, label_idx = integer(0),
     legend = if (!is.null(g$f) || !is.null(g$values))
@@ -662,16 +663,16 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
   attr(out, 'pseudocount') <- 0
   attr(out, 'ellipses')    <- list()
 
-  sub <- c(
+  cap <- c(
     sprintf('%d feature%s', length(keep), if (length(keep) == 1L) '' else 's'),
     'size: mean relative abundance' )
   if (length(keep) < D)
-    sub <- c(sub, sprintf('%d absent from all 3 groups left out', D - length(keep)))
+    cap <- c(cap, sprintf('%d absent from all 3 groups left out', D - length(keep)))
 
   list(
     out = out, xy = xy, vertex = lev, center = NULL,
     main = paste('Mean relative abundance in', paste(lev, collapse = ', ')),
-    sub = sub, col = pcol, pch = pch, cex = cex,
+    caption = cap, col = pcol, pch = pch, cex = cex,
     ell = list(), ell_col = character(0),
     label_idx = order(-ab, seq_along(ab)),
     legend = legend )
@@ -686,15 +687,14 @@ tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
 
   h   <- sqrt(3) / 2
   pt_args <- args[intersect(names(args), c('cex', 'lwd', 'bg'))]
-  fr_args <- plot_drop(args, c('cex', 'lwd', 'bg', 'sub'))
-  sub     <- if ('sub' %in% names(args)) args[['sub']] else res$sub
+  fr_args <- plot_drop(args, c('cex', 'lwd', 'bg'))
 
   plot_do(
     graphics::plot.default, c(list(res$xy[, 1], res$xy[, 2]), fr_args),
     list(
       type = 'n', axes = FALSE, xlab = '', ylab = '', asp = 1,
-      xlim = c(-0.08, 1.08), ylim = c(-0.08, h + 0.06), main = res$main ))
-  tp_subtitle(sub)
+      xlim = c(-0.08, 1.08), ylim = c(-0.08, h + 0.06), main = res$main,
+      caption = plot_join_notes(res$caption) ))
 
   if (grid) tp_grid(res$center, res$vertex)
 
@@ -748,31 +748,6 @@ tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
   if (!is.null(res$legend))
     plot_legend(pos, res$legend$labels, res$legend$col, res$legend$pch, res$legend$title)
 
-  invisible()
-}
-
-
-# The subtitle's pieces, joined by "; " onto as few lines as fit the
-# figure's width, under the plot. A user's `sub` is drawn as given.
-tp_subtitle <- function (sub) {
-  if (is.null(sub) || length(sub) == 0L || identical(sub, '')) return (invisible())
-  if (is.character(sub) && length(sub) > 1L) {
-    sub[[1]] <- plot_cap(sub[[1]])
-    cex   <- 0.85
-    avail <- 0.95 * graphics::par('fin')[[1]]
-    lines <- sub[[1]]
-    for (piece in sub[-1L]) {
-      try_line <- paste(lines[[length(lines)]], piece, sep = '; ')
-      if (graphics::strwidth(try_line, 'inches', cex = cex) <= avail) lines[[length(lines)]] <- try_line
-      else lines <- c(lines, piece)
-    }
-    lines[-length(lines)] <- paste0(lines[-length(lines)], ';')
-    graphics::mtext(lines, side = 1, line = 1 + 1.1 * (seq_along(lines) - 1L), cex = cex)
-  }
-  else {
-    if (is.character(sub)) sub <- plot_cap(sub)
-    graphics::mtext(sub, side = 1, line = 1, cex = 0.85)
-  }
   invisible()
 }
 

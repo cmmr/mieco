@@ -97,8 +97,15 @@
   b <- frame(ylim = c(0, 1), main = paste(rep('A long title', 8), collapse = ' '))
   expect_true(grepl('\n', b$fr$main, fixed = TRUE))
   expect_true(b$mai[[3]] > frame(ylim = c(0, 1), main = 'A title')$mai[[3]])
-  b <- frame(ylim = c(0, 1), xlab = 'x', sub = 'sub')
-  expect_true(b$mai[[1]] > a$mai[[1]] + 2 * line_h(1))
+  # The subtitle goes under the title, the caption under the x axis title.
+  b <- frame(ylim = c(0, 1), main = 'A title', sub = 'sub')
+  expect_true(b$mai[[3]] > frame(ylim = c(0, 1), main = 'A title')$mai[[3]] + line_h(1))
+  expect_equal(b$mai[[1]], a$mai[[1]])
+  b <- frame(ylim = c(0, 1), xlab = 'x', caption = 'note')
+  expect_true(b$mai[[1]] > a$mai[[1]] + line_h(1) + line_h(0.8))
+  expect_equal(b$mai[[3]], a$mai[[3]])
+  b <- frame(ylim = c(0, 1), caption = 'note', args = list(ann = FALSE))
+  expect_null(b$fr$caption)
   b <- frame(ylim = c(0, 1e6), args = list(las = 1))
   expect_true(b$mai[[2]] > frame(ylim = c(0, 1), args = list(las = 1))$mai[[2]])
 
@@ -117,9 +124,42 @@
 
   # A figure too small for its text keeps some plot.
   grDevices::pdf(NULL, width = 1.5, height = 1.2)
-  b <- frame(main = 'A title', xlab = 'x', ylab = 'y', sub = 'sub', ylim = c(0, 1))
+  b <- frame(main = 'A title', xlab = 'x', ylab = 'y', sub = 'sub', caption = 'c', ylim = c(0, 1))
   expect_true(sum(b$mai[c(2, 4)]) < 1.5 && sum(b$mai[c(1, 3)]) < 1.2)
   grDevices::dev.off()
+
+
+  # Where plot_do() draws the subtitle and caption: the subtitle between
+  # the plot and the title, the caption below the plot; with a frame or
+  # without, and never passing `caption` to the plotting function.
+  drawn <- function (...) {
+    grDevices::pdf(NULL, width = 6, height = 5)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    mieco:::plot_do(...)
+    usr <- graphics::par('usr')
+    out <- list(usr = usr)
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a <- cl[[2]]
+      if (identical(a[[1]]$name, 'C_text') && is.character(a[[3]]))
+        out[[a[[3]][[1]]]] <- a[[2]]$y[[1]]
+      if (identical(a[[1]]$name, 'C_title') && is.character(a[[2]]) && nzchar(a[[2]]))
+        out$title <- a[[2]]
+    }
+    out
+  }
+  defs <- list(main = 'The title', sub = 'S = 1', caption = 'A note', xlab = 'x', ylab = 'y')
+  for (fr in c(FALSE, TRUE)) {
+    expect_silent(d <- drawn(graphics::plot.default, list(1:3), defs, frame = fr))
+    expect_true(d[['S = 1']] > d$usr[[4]], info = fr)
+    expect_true(d[['A note']] < d$usr[[3]], info = fr)
+    if (fr) expect_true(d[['The title']] > d[['S = 1']])
+    else    expect_identical(d$title, 'The title')
+    # The user's own replace them; '' removes them.
+    d <- drawn(graphics::plot.default, list(1:3, sub = 'Mine', caption = ''), defs, frame = fr)
+    expect_true(d[['Mine']] > d$usr[[4]], info = fr)
+    expect_null(d[['A note']], info = fr)
+  }
 
 
   # Brackets of the box plot. ====

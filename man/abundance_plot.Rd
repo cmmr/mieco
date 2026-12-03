@@ -142,10 +142,11 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 
 \item{...}{Passed on to \code{\link[graphics:image]{graphics::image()}}, such as \code{useRaster}. \code{main}
-and \code{sub} replace the title and subtitle (by default, such as
-"Top 20 Features in 49 Samples by site": the features drawn, the
-samples with counts, and \code{groups} when it names a column of
-\code{data}); \code{zlim}, two values in the
+replaces the title (by default, such as "Top 20 Features in 49
+Samples by site": the features drawn, the samples with counts,
+and \code{groups} when it names a column of \code{data}); \code{sub} adds a
+subtitle under it, and \code{caption} replaces the caption under the
+plot (\code{caption = ""} drops it); \code{zlim}, two values in the
 units drawn (percent, or clr), sets the colour scale's range:
 values outside it take the end colours (with \code{col_scale = "log"},
 values below \code{zlim[1]} take the lowest colour, as ampvis2's
@@ -221,8 +222,8 @@ Up to 60 sample columns are labelled with their names, as large as the
 columns' width allows; more samples, or columns too narrow for names
 that can be read, are drawn without names. The groups' names are fitted
 to their groups' widths: level, wrapped onto two lines, or turned 45 or
-90 degrees. The subtitle says how the features were chosen and how the
-samples were ordered.
+90 degrees. The caption, under the plot, says how the features were
+chosen and how the samples were ordered.
 }
 \section{Differences from pheatmap, phyloseq, ampvis2 and others}{
 

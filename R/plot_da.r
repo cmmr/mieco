@@ -80,7 +80,8 @@
 #' F statistic as the effect (it is never negative).
 #'
 #' Features whose values are `NaN` are left out. The subtitle names the
-#' comparison and counts the features rejected.
+#' comparison and counts the features rejected; the forest plot's caption
+#' says what its bars are, and how many features it shows.
 #'
 #' @return `x`, invisibly.
 #'
@@ -224,9 +225,9 @@ da_plot_ftests <- function (x, covariate, type, labels, args) {
 # names `feature`, dispersions `sd`, mean abundances `mean`, and interval
 # bounds `lo`, `hi`. `what` is the comparison (for the subtitle), the
 # `*_lab` are axis labels and `interval` describes the forest plot's bars
-# (in its x axis label). `num` and `den` are the rank plot's numerator and
-# denominator, as the user gave them. `extra` is added to the subtitle
-# (dirmult_lm()'s scale model).
+# (in its caption). `num` and `den` are the rank plot's numerator and
+# denominator, as the user gave them. `extra` is added to the caption
+# (dirmult_lm()'s scale model, maaslin3()'s null value).
 # The title is da_plot_title()'s.
 da_plot <- function (
     x, type, labels, n_features, args, est, p, reject, feature,
@@ -237,22 +238,24 @@ da_plot <- function (
   labels <- plot_count(labels, 'labels')
   rank_only(type, num, den)
   if (type == 'rank')
-    return (da_plot_rank(x, est, reject, feature, labels, args, num, den, what, est_lab))
+    return (da_plot_rank(x, est, reject, feature, labels, args, num, den, what, est_lab, extra))
   main   <- da_plot_title(x, type)
-  sub    <- da_plot_sub(what, reject, robust, extra)
+  sub    <- da_plot_sub(what, reject, robust)
+  cap    <- da_plot_caption(robust, extra)
   rob    <- function (i) if (!is.null(robust)) robust[i]
 
   if (type == 'volcano') {
     i <- which(is.finite(est))
     plot_volcano(
       est[i], p[i], reject[i], feature[i], attr(x, 'alpha', exact = TRUE),
-      labels, args, main = main, xlab = est_lab, sub = sub, robust = rob(i) )
+      labels, args, main = main, xlab = est_lab, sub = sub, robust = rob(i),
+      caption = cap )
   }
   else if (type == 'forest') {
     plot_forest(
       est, lo, hi, p, reject, feature, n_features, args, main = main,
-      xlab = sprintf('%s; bars: %s', est_lab, interval), sub = sub,
-      robust = robust )
+      xlab = est_lab, sub = sub, robust = robust, bars = interval,
+      caption = c(if (!is.null(robust)) 'filled: robust to the pseudocount', extra) )
   }
   else {
     xv <- if (type == 'effect') sd else mean
@@ -260,7 +263,7 @@ da_plot <- function (
     plot_da_scatter(
       xv[i], est[i], p[i], reject[i], feature[i], labels, args, main = main,
       xlab = if (type == 'effect') sd_lab else mean_lab, ylab = est_lab,
-      sub = sub, guides = type, robust = rob(i) )
+      sub = sub, guides = type, robust = rob(i), caption = cap )
   }
 
   invisible()

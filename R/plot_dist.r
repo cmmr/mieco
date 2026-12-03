@@ -45,7 +45,8 @@
 #'        are then ignored.
 #'
 #' @param ...  Passed on to [graphics::image()], such as `main`, `sub`, or
-#'        `useRaster`.
+#'        `useRaster`; and `caption`, which replaces the caption (the
+#'        number of samples, and how they are sorted).
 #'
 #' @details
 #' **Order.** The samples are ordered by the `clust` argument of the
@@ -176,15 +177,15 @@ plot.mieco_dist <- function (
 
 
   #--------------------------------------------------
-  # Margins: room for the row labels, and the key.
+  # Margins: sized by plot_frame() to the labels (the samples', or the
+  # groups' on both axes), the title, the caption and the key.
   #--------------------------------------------------
   opar <- graphics::par('mai', 'mar')
   on.exit(graphics::par(opar))
-  ylab <- if (is.null(blocks)) names_ else blocks$labels
-  mai  <- graphics::par('mai')
-  mai[2L] <- max(mai[2L], max(graphics::strwidth(ylab, 'inch', cex = 0.7), 0, na.rm = TRUE) + 0.25)
-  if (key) mai[4L] <- max(mai[4L], 1)
-  graphics::par(mai = mai)
+  ycat <- if (is.null(blocks)) list(at = n - seq_len(n) + 1, labels = names_)
+          else list(at = n - blocks$mids + 1, labels = blocks$labels)
+  ycat <- c(ycat, cex = 0.7, tick = FALSE)
+  xcat <- if (!is.null(blocks)) list(at = blocks$mids, labels = blocks$labels, cex = 0.7, tick = FALSE)
 
   # image() draws its first row at the bottom: rows reversed, to put the
   # first sample at the top.
@@ -195,27 +196,30 @@ plot.mieco_dist <- function (
   plot_do(
     graphics::image, c(list(seq_len(n), seq_len(n), z), args),
     list(
-      col = pal, breaks = brk, axes = FALSE, xlab = '', ylab = '',
+      col = pal, breaks = brk, xlab = '', ylab = '', xlim = c(0.5, n + 0.5),
+      ylim = c(0.5, n + 0.5), xaxt = if (is.null(xcat)) 'n' else 's',
       useRaster = rast, main = what$title,
-      sub = paste0(
+      caption = paste0(
         n, ' ', what$unit,
         if (!is.null(g$title)) paste0(', by ', g$title)
         else if (!is.null(groups)) ', by group',
-        if (!is.null(how)) paste0(', ', how) ) ))
+        if (!is.null(how)) paste0(', ', how) ) ),
+    xcat = xcat, ycat = ycat, right = if (key) 0.8 else 0 )
 
-  if (is.null(blocks)) {
-    plot_axis(2, at = n - seq_len(n) + 1, labels = names_, las = 1, tick = FALSE, cex.axis = 0.7)
-  }
-  else {
-    plot_axis(2, at = n - blocks$mids + 1, labels = blocks$labels, las = 1, tick = FALSE, cex.axis = 0.7)
-    plot_axis(1, at = blocks$mids, labels = blocks$labels, tick = FALSE, cex.axis = 0.7)
+  if (!is.null(blocks)) {
     cuts <- utils::head(blocks$ends, -1) + 0.5
     if (length(cuts))
       graphics::abline(v = cuts, h = n + 1 - cuts, col = 'white', lwd = 2)
   }
   graphics::box()
 
-  if (key) dist_plot_key(pal, brk, what$key, marks = asm$marks)
+  # The key, with its title within the plot's height (the margin above
+  # holds only the title and subtitle).
+  if (key) {
+    usr <- graphics::par('usr')
+    h   <- (plot_line_h(0.75) + 0.08) * diff(usr[3:4]) / graphics::par('pin')[[2]]
+    dist_plot_key(pal, brk, what$key, y = c(usr[[3]], usr[[4]] - h), marks = asm$marks)
+  }
 
   invisible(x)
 }
@@ -239,7 +243,7 @@ dist_plot_groups <- function (x, n, labels, groups, data) {
 }
 
 
-# How the samples were ordered, for the subtitle, from a `clust` value: NULL
+# How the samples were ordered, for the caption, from a `clust` value: NULL
 # for their own order.
 dist_plot_order_name <- function (clust) {
   if (is.null(clust) || identical(clust, 'none')) return (NULL)
@@ -288,7 +292,8 @@ dist_plot_key <- function (pal, brk, title, x = NULL, y = NULL, marks = NULL) {
   ya <- y0 + (at - brk[[1]]) / diff(range(brk)) * (y[[k + 1]] - y0)
   graphics::segments(x1, ya, x1 + 0.01 * w, ya, xpd = NA)
   graphics::text(x1 + 0.015 * w, ya, format(at, trim = TRUE), adj = c(0, 0.5), cex = 0.7, xpd = NA)
-  graphics::text((x0 + x1) / 2, y[[k + 1]], title, pos = 3, cex = 0.75, xpd = NA)
+  # (The title starts at the key's left edge, clear of the plot.)
+  graphics::text(x0, y[[k + 1]], title, adj = c(0, -0.6), cex = 0.75, xpd = NA)
 
   # Thresholds: lines across the key.
   marks <- marks[marks >= min(brk) & marks <= max(brk)]

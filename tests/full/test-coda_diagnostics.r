@@ -189,6 +189,13 @@
     if (is.character(v) && any(nzchar(v))) v }))
   expect_identical(mains(calls, nm)[[1]], 'Variation Array')
   txt   <- unlist(lapply(calls[nm == 'C_text'], function (cl) cl$args[[2]]))
+  # The total variance in the subtitle; the sizes, the order and what the
+  # triangles show in the caption (grey).
+  grey  <- unlist(lapply(calls[nm == 'C_text'], function (cl) if (identical(cl$args[[8]], 'grey30')) cl$args[[2]]))
+  expect_true(paste('Total variance', plot_num(attr(va, 'total_var'))) %in% setdiff(txt, grey))
+  expect_identical(
+    gsub('\n', ' ', grey),
+    '9 features, 30 samples, clustered (average linkage); upper: var(log ratio); lower: mean log(row / column)' )
   expect_true(formatC(round(tau['F1', 'F2'], 2), format = 'f', digits = 2) %in% txt)
   expect_true(formatC(round(mu[['F2']] - mu[['F1']], 2), format = 'f', digits = 2) %in% txt)
   v <- va
@@ -319,6 +326,17 @@
   mt    <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) cl$args[[1]]))
   expect_true('Zero patterns' %in% mt)
   expect_true('3 of 3 patterns shown (100% of samples); 1 feature hidden (1 never zero)' %in% mt)
+  # No statistics: no subtitle; what is shown and hidden in the caption
+  # (grey, at the bottom). A given subtitle goes under the title.
+  grey <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) if (identical(cl$args[[9]], 'grey30')) cl$args[[1]]))
+  expect_identical(grey, '3 of 3 patterns shown (100% of samples); 1 feature hidden (1 never zero)')
+  calls <- recorded(zp, sub = 'S', caption = 'C')
+  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
+  mt    <- calls[nm == 'C_mtext']
+  side  <- vapply(mt, function (cl) cl$args[[2]], 0)
+  lab   <- vapply(mt, function (cl) cl$args[[1]], '')
+  expect_identical(side[lab == 'S'], 3)
+  expect_identical(side[lab == 'C'], 1)
 
   seed <- .Random.seed
   grDevices::pdf(NULL)
@@ -381,6 +399,6 @@
   calls <- recorded(zero_pattern(matrix(c(0, 1, 1, 0, 1, 0, 0, 1), 4, 2)))
   nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
   mt    <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) cl$args[[1]]))
-  expect_true('2 of 2 patterns shown (100% of samples); 0 features hidden' %in% mt)
+  expect_true('2 of 2 patterns shown (100% of samples)' %in% mt)
 
 #})

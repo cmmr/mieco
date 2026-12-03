@@ -166,8 +166,11 @@ colour, under the samples: \code{FALSE} (the default), \code{TRUE} (opacity
 0.25), or an opacity from 0 to 1.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
-\code{sub}, \code{xlab}, \code{xlim}, \code{asp} or \code{cex}. They replace the defaults
-made from \code{x}. To leave out the axes, use \code{xaxt = "n"} and \code{yaxt = "n"}, since \code{axes} chooses which axes to plot.}
+\code{sub}, \code{xlab}, \code{xlim}, \code{asp} or \code{cex}; and \code{caption}, the notes
+under the plot. They replace the defaults made from \code{x}
+(\code{caption = ""} leaves the caption out). To leave out the axes,
+use \code{xaxt = "n"} and \code{yaxt = "n"}, since \code{axes} chooses which axes
+to plot.}
 }
 \value{
 \code{x}, invisibly.
@@ -175,12 +178,12 @@ made from \code{x}. To leave out the axes, use \code{xaxt = "n"} and \code{yaxt 
 \description{
 Draws the samples on two axes of an ordination from \code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}},
 \code{\link[=dbrda]{dbrda()}}, \code{\link[=procrustes]{procrustes()}} or any other of mieco's ordination methods,
-with the title, axis labels and subtitle taken from the result's
-attributes. The overlays the result holds are drawn on top of the samples:
-feature loadings, the arrows of numeric constraints, factor or group
-centroids, and the target of a Procrustes rotation. Groups of samples can
-be outlined with ellipses, convex hulls or spiders. Nothing else is
-recomputed: this is a quick look at results already in hand.
+with the title, axis labels, subtitle and caption taken from the
+result's attributes. The overlays the result holds are drawn on top of
+the samples: feature loadings, the arrows of numeric constraints, factor
+or group centroids, and the target of a Procrustes rotation. Groups of
+samples can be outlined with ellipses, convex hulls or spiders. Nothing
+else is recomputed: this is a quick look at results already in hand.
 }
 \details{
 The plot is made of what \code{x} holds:
@@ -195,8 +198,11 @@ each explains (the \code{prop} attribute), for methods that have one.
 \code{stress} of \code{\link[=mds]{mds()}} and \code{\link[=nmds]{nmds()}}, the \code{kl_divergence} of \code{\link[=tsne]{tsne()}}, the
 \eqn{R^2} (\code{r_squared} and \code{adj_r_squared}) of a constrained
 ordination, \code{r2x} and \code{r2y} of \code{\link[=oplsda]{oplsda()}}, and the \code{ss} of
-\code{\link[=procrustes]{procrustes()}}; and for \code{\link[=pcoa]{pcoa()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=umap]{umap()}} and \code{\link[=pacmap]{pacmap()}},
-their settings.
+\code{\link[=procrustes]{procrustes()}}; and for a covariance biplot, the share of the variance
+the plane explains.
+\item \strong{Caption}, under the plot: the method's settings, for \code{\link[=pcoa]{pcoa()}},
+\code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}} and \code{\link[=pacmap]{pacmap()}}; the biplot's \code{scaling},
+when one is given; and the \code{ellipses}, \code{hulls} and \code{spiders} drawn.
 }
 
 The axes have the same scale (\code{asp = 1}), so that distances on the plot
@@ -266,7 +272,7 @@ contribution coordinates, which for an unweighted PCA such as
 \code{pca()}'s are the unit loadings \eqn{V} themselves: the squared
 coordinate on an axis is the feature's share of that axis's variance. It
 differs from \code{'form'} only in using a fixed, round multiplier, given in
-the subtitle ("feature coordinates \eqn{\times} 20"), so that lengths
+the caption ("feature coordinates \eqn{\times} 20"), so that lengths
 can be compared between plots, and in highlighting and labelling the
 features whose contribution to either plotted axis is above the average,
 \eqn{1/p} for \eqn{p} features. \code{loadings} then counts features by
@@ -283,7 +289,7 @@ scaling between the two, as \code{vegan::scores(x, scaling = 1)} and \code{3} do
 each axis's site scores, centroids and constraints are multiplied by
 \eqn{f} or \eqn{\sqrt{f}}, and its species scores divided by them,
 where \eqn{f = \sqrt{\lambda / \mathrm{trace}}} for \code{\link[=rda]{rda()}} and
-\eqn{\sqrt{\lambda}} for \code{\link[=cca]{cca()}} and \code{\link[=ca]{ca()}}. The subtitle names the
+\eqn{\sqrt{\lambda}} for \code{\link[=cca]{cca()}} and \code{\link[=ca]{ca()}}. The caption names the
 scaling when one is given.
 
 Base graphics draw on the current device, so further points, text or
@@ -296,7 +302,7 @@ without groups, all the samples) on the plotted axes, in the plotted
 \code{scaling}, in the group's colour. Samples whose group is \code{NA} get none,
 nor do unused factor levels or numeric \code{groups} (a gradient, with a
 warning). Spiders are drawn first, then hulls, then ellipses; \code{fill}
-puts translucent ellipses and hulls under the samples. The subtitle says
+puts translucent ellipses and hulls under the samples. The caption says
 which were drawn.
 
 For a group of \eqn{m} samples \eqn{z_i} on the two axes, with mean
@@ -356,7 +362,7 @@ but \code{"data_t"} and \code{"ehull"} (and for hulls, which have none). The
 weighted covariance is \code{stats::cov.wt()}'s, of divisor \eqn{1 - \sum
 w_i^2} for weights \eqn{w_i} summing to 1 within the group, and \code{"se"}
 uses \eqn{\sum w_i^2} in place of \eqn{1/m}; the other kinds keep
-\eqn{m}. The subtitle then says "weighted by sample totals". Remove the
+\eqn{m}. The caption then says "weighted by sample totals". Remove the
 attribute, \code{attr(x, "weights") <- NULL}, for unweighted ones.
 
 \strong{One axis.} On a strip chart, each group's interval of the same kind

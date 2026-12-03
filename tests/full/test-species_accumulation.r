@@ -487,7 +487,7 @@ plain_alpha_metrics()
   # One order: no sd.
   e <- species_accumulation(sim, 'random', permutations = 1, cpus = cpus)
   expect_true(all(is.na(e$sd)))
-  expect_identical(sa_plot_labels(e)$sub, 'Random (1 order)')
+  expect_identical(sa_plot_labels(e)$caption, 'Random (1 order)')
 
   # NaN ACE (every rare feature a singleton) gives NA summaries.
   ea <- species_pool_accumulation(matrix(c(1, 0, 0, 1, 0, 1), 3), permutations = 4, abundance = TRUE, cpus = cpus)
@@ -546,13 +546,13 @@ plain_alpha_metrics()
 
   labs <- function (me) sa_plot_labels(species_accumulation(sim, me, permutations = 5, cpus = cpus))
   expect_identical(labs('exact'), list(
-    main = 'Species Accumulation Curve', sub = 'Exact (expected over all orders)',
+    main = 'Species Accumulation Curve', caption = 'Exact (expected over all orders)',
     xlab = 'Samples', ylab = 'Features' ))
-  expect_identical(labs('random')$sub, 'Random (5 orders)')
-  expect_identical(labs('collector')$sub, 'Collector')
-  expect_identical(labs('coleman')$sub, 'Coleman')
-  expect_identical(labs('rarefaction')$sub, 'Rarefaction of pooled reads')
-  expect_null(sa_plot_labels(data.frame())$sub)
+  expect_identical(labs('random')$caption, 'Random (5 orders)')
+  expect_identical(labs('collector')$caption, 'Collector')
+  expect_identical(labs('coleman')$caption, 'Coleman')
+  expect_identical(labs('rarefaction')$caption, 'Rarefaction of pooled reads')
+  expect_null(sa_plot_labels(data.frame())$caption)
 
   grDevices::pdf(NULL)
   r1 <- species_accumulation(sim, 'random', groups = grp, permutations = 5, cpus = cpus)

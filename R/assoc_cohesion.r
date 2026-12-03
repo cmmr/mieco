@@ -311,7 +311,7 @@ cohesion_label <- function (x) {
 #'
 #' @param ...  Passed on to [graphics::plot()], such as `main` or `pch`.
 #'
-#' @details The title is the result's (see [mieco_display]); the subtitle
+#' @details The title is the result's (see [mieco_display]); the caption
 #'   gives the number of features.
 #'
 #' @return `x`, invisibly.
@@ -347,7 +347,7 @@ plot.mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'top
     col = if (length(col) > 1L) col[ok] else col,
     xlab = 'Positive cohesion', ylab = 'Negative cohesion',
     main = plot_title(x, 'Cohesion'),
-    sub  = if (is.null(conn)) NULL else sprintf('%d features', nrow(conn)) ))
+    caption = if (is.null(conn)) NULL else sprintf('%d features', nrow(conn)) ))
 
   if (isTRUE(labels) && any(ok))
     plot_label(df$positive[ok], df$negative[ok], df$sample[ok], col = 'black', pos = 3, cex = 0.75)

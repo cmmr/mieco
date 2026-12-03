@@ -253,9 +253,8 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
 - **Margins come from the text.** `plot_frame()` opens the next figure
   (`plot.new()`, then `par(new = TRUE)`, so `par(mfrow)` and `layout()`
   work as usual and `strwidth()` measures in the right figure), sizes all
-  four margins to the title (wrapped to the plot's width), the tick
-  labels, the axis titles and the subtitle (wrapped to the figure's
-  width), then lets the high-level function draw with those turned off;
+  four margins to the title and subtitle, the tick labels, the axis
+  titles and the caption (the three wrapped to the figure's width), then lets the high-level function draw with those turned off;
   `plot_annotate()` draws them. Text stays inside the figure (centred on
   the plot, moved in when it would run off an edge).
 - **Titles and subtitles are left-aligned** (the user's decision,
@@ -274,7 +273,20 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   and are left out (all of them) when that would be smaller than cex 0.35.
 - Box-plot brackets pack into levels (`alpha_bracket_layout()`), each a
   text line high; when they need more than 60% of the plot's height, only
-  those with p <= 0.05 are drawn and the subtitle says so.
+  those with p <= 0.05 are drawn and the caption says so.
+- **Title, subtitle, caption** (the user's rule, 2026-12-02): the title
+  (`main`) says what the plot shows; the subtitle (`sub`), directly under
+  the title, holds statistics only (test statistics, p-values, fit,
+  stress, counts that are findings); the caption (`caption`), under the
+  plot below the x axis title, small and grey (`plot_caption_par()`),
+  holds notes on method and display (ordering, clustering, thresholds,
+  null models, permutations, what marks and bands mean, what was left
+  out, plain data sizes). Show either only when it adds something; never
+  repeat the title or an axis title. `plot_do()` and `plot_frame()` take
+  both (`caption` is never passed to the base function); plots with their
+  own layout use `plot_top_text()` / `plot_caption_text()` and
+  `plot_draw_caption()`. The user's `sub =` and `caption =` replace
+  mieco's; `""` drops one.
 
 ## Naming and wrappers
 

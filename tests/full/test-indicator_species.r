@@ -19,6 +19,17 @@
   same_na  <- function (a, b) identical(is.na(a), is.na(b))
   max_diff <- function (a, b) { ok <- !is.na(a) & !is.na(b); max(abs(a[ok] - b[ok]), 0) }
 
+  # The texts a plot draws with graphics::text(): its subtitle and caption
+  # among them.
+  plot_texts <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    unlist(lapply(grDevices::recordPlot()[[1]], function (cl)
+      if (identical(cl[[2]][[1]]$name, 'C_text')) cl[[2]][[3]] ))
+  }
+
 
   # Every multipatt() case. ====
 
@@ -330,6 +341,12 @@
   expect_identical(v$value, rp)
   expect_false(v$visible)
   expect_identical(plot(rp, 'heatmap', n_features = 3, main = 'x', sub = 'y'), rp)
+  # The count found in the subtitle; alpha and the truncation in the caption.
+  n_rep <- sum(rp$reject %in% TRUE & is.finite(rp$stat))
+  txt   <- plot_texts(rp, n_features = 1)
+  expect_true(sprintf('%d of %d features', n_rep, nrow(rp)) %in% txt)
+  expect_true(sprintf('Alpha = %s%s', format(attr(rp, 'alpha')),
+                      if (n_rep > 1) '; top 1 shown' else '') %in% txt)
   expect_silent(plot(e1))
   expect_silent(plot(e1, 'heatmap'))
   expect_silent(plot(e2))

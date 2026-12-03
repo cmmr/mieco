@@ -487,11 +487,39 @@ expect_true('x' %in% titles(r, main = 'x'))
 expect_true('Detection limit' %in% titles(rn))
 expect_true('Above 0' %in% titles(rg, 'size'))
 expect_true(any(grepl('above 1%', titles(r, 'size'))))
-expect_true(any(grepl('core \\(dots\\)', titles(rg))))
+expect_true(any(grepl('Core \\(dots\\)', titles(rg))))
 expect_true(length(titles(core_features(x, detections = 0.5), 'size')) > 0)
 expect_true(length(titles(r, col = grDevices::gray.colors(10))) > 0)
 attr(r, 'display') <- list(title = 'My core')
 expect_true('My core' %in% titles(r))
+
+# Statistics in the subtitle, notes in the caption (grey): the texts the
+# plot draws with text() or mtext(), sorted by colour.
+heads <- function (x, ...) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  plot(x, ...)
+  out <- list(sub = character(0), caption = character(0))
+  for (cl in grDevices::recordPlot()[[1]]) {
+    a  <- cl[[2]]
+    nm <- a[[1]]$name
+    if (!nm %in% c('C_text', 'C_mtext')) next
+    lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+    col <- if (nm == 'C_text') a[[9]] else a[[10]]
+    k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+    if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
+  }
+  out
+}
+# No statistics: no subtitle; the samples, the core's definition and the
+# samples left out in the caption.
+h <- heads(rg, 'detection', group = 'oral')
+expect_true(any(grepl('^[0-9]+ samples; group oral; .*core [(]bold[)]: at least', h$caption)))
+expect_true(any(grepl('^Core [(]dots[)]: at least', heads(rg)$caption)))
+expect_true(any(grepl('4 samples left out', heads(rg, 'abundance')$caption)))
+expect_true(any(grepl('4 samples left out', heads(rg, 'size')$caption)))
+expect_true('Mine' %in% heads(rg, caption = 'Mine')$caption)
 
 grDevices::pdf(NULL)
 expect_error(plot(r[1:3, ]), 'lost the attributes')

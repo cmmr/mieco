@@ -523,7 +523,7 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 #'
 #' @details
 #' The title is "Rarefaction Curves of" and the metric's name (see
-#' [list_metrics()]), or "Sample Completeness Curves"; the subtitle says
+#' [list_metrics()]), or "Sample Completeness Curves"; the caption says
 #' how the values were made: "Expected values" for a closed form, or, for
 #' instance, "Mean of 10 rarefactions". A group's median curve is the
 #' median of its samples' values at each depth that at least two of them
@@ -603,7 +603,7 @@ plot.mieco_rarefaction_curve <- function (
       type = 'n',
       xlim = range(xv, finite = TRUE),
       ylim = range(yv, finite = TRUE),
-      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, sub = lab$sub ))
+      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, caption = lab$caption ))
 
   lwd <- plot_arg(args, 'lwd', 1)
   lty <- plot_arg(args, 'lty', 1)
@@ -645,7 +645,7 @@ plot.mieco_rarefaction_curve <- function (
 }
 
 
-# The default title, subtitle and axis labels of plot(x, metric = id, type =
+# The default title, caption and axis labels of plot(x, metric = id, type =
 # type): from the metric's display name (METRICS) and x's attributes.
 rc_plot_labels <- function (x, id, type) {
   name <- METRICS$name[match(id, METRICS$id)]
@@ -656,10 +656,10 @@ rc_plot_labels <- function (x, id, type) {
   list(
     main = if (type == 'completeness') 'Sample Completeness Curves'
            else paste('Rarefaction Curves of', name),
-    sub  = if (type == 'completeness' || id %in% analytic) 'Expected values'
-           else sprintf(
-             '%s of %s rarefaction%s', plot_cap(average),
-             format(times, scientific = FALSE), if (identical(as.integer(times), 1L)) '' else 's' ),
+    caption = if (type == 'completeness' || id %in% analytic) 'Expected values'
+              else sprintf(
+                '%s of %s rarefaction%s', plot_cap(average),
+                format(times, scientific = FALSE), if (identical(as.integer(times), 1L)) '' else 's' ),
     xlab = if (type == 'coverage') 'Sample Coverage' else 'Depth',
     ylab = if (type == 'completeness') 'Sample Coverage' else name )
 }

@@ -51,7 +51,7 @@ Completeness Curves" and "Coverage-based Rarefaction and Extrapolation";
 the y axis is "Species richness" (\eqn{q = 0}), "Shannon diversity"
 (\eqn{q = 1}) or "Simpson diversity" (\eqn{q = 2}), as in Chao et al.
 (2014). The x axis is "Depth", or for incidence data "Number of sampling
-units". The subtitle names the bands' confidence level.
+units". The caption names the bands' confidence level.
 }
 \examples{
     he <- hill_extrapolation(ex_counts, n_bootstraps = 10)

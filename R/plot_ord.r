@@ -6,12 +6,12 @@
 #'
 #' Draws the samples on two axes of an ordination from [pcoa()], [pca()],
 #' [dbrda()], [procrustes()] or any other of mieco's ordination methods,
-#' with the title, axis labels and subtitle taken from the result's
-#' attributes. The overlays the result holds are drawn on top of the samples:
-#' feature loadings, the arrows of numeric constraints, factor or group
-#' centroids, and the target of a Procrustes rotation. Groups of samples can
-#' be outlined with ellipses, convex hulls or spiders. Nothing else is
-#' recomputed: this is a quick look at results already in hand.
+#' with the title, axis labels, subtitle and caption taken from the
+#' result's attributes. The overlays the result holds are drawn on top of
+#' the samples: feature loadings, the arrows of numeric constraints, factor
+#' or group centroids, and the target of a Procrustes rotation. Groups of
+#' samples can be outlined with ellipses, convex hulls or spiders. Nothing
+#' else is recomputed: this is a quick look at results already in hand.
 #'
 #' @param x  An ordination result: a matrix of class `mieco_ord`, from
 #'        [dist_ord()], [count_ord()], [pcoa()], [mds()], [nmds()],
@@ -147,9 +147,11 @@
 #'        0.25), or an opacity from 0 to 1.
 #'
 #' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub`, `xlab`, `xlim`, `asp` or `cex`. They replace the defaults
-#'        made from `x`. To leave out the axes, use `xaxt = "n"` and `yaxt =
-#'        "n"`, since `axes` chooses which axes to plot.
+#'        `sub`, `xlab`, `xlim`, `asp` or `cex`; and `caption`, the notes
+#'        under the plot. They replace the defaults made from `x`
+#'        (`caption = ""` leaves the caption out). To leave out the axes,
+#'        use `xaxt = "n"` and `yaxt = "n"`, since `axes` chooses which axes
+#'        to plot.
 #'
 #' @details
 #' The plot is made of what `x` holds:
@@ -164,8 +166,11 @@
 #'   `stress` of [mds()] and [nmds()], the `kl_divergence` of [tsne()], the
 #'   \eqn{R^2} (`r_squared` and `adj_r_squared`) of a constrained
 #'   ordination, `r2x` and `r2y` of [oplsda()], and the `ss` of
-#'   [procrustes()]; and for [pcoa()], [isomap()], [umap()] and [pacmap()],
-#'   their settings.
+#'   [procrustes()]; and for a covariance biplot, the share of the variance
+#'   the plane explains.
+#' * **Caption**, under the plot: the method's settings, for [pcoa()],
+#'   [isomap()], [tsne()], [umap()] and [pacmap()]; the biplot's `scaling`,
+#'   when one is given; and the `ellipses`, `hulls` and `spiders` drawn.
 #'
 #' The axes have the same scale (`asp = 1`), so that distances on the plot
 #' are true to the ordination; give `asp = NA` to let each axis fill the
@@ -233,7 +238,7 @@
 #' `pca()`'s are the unit loadings \eqn{V} themselves: the squared
 #' coordinate on an axis is the feature's share of that axis's variance. It
 #' differs from `'form'` only in using a fixed, round multiplier, given in
-#' the subtitle ("feature coordinates \eqn{\times} 20"), so that lengths
+#' the caption ("feature coordinates \eqn{\times} 20"), so that lengths
 #' can be compared between plots, and in highlighting and labelling the
 #' features whose contribution to either plotted axis is above the average,
 #' \eqn{1/p} for \eqn{p} features. `loadings` then counts features by
@@ -250,7 +255,7 @@
 #' each axis's site scores, centroids and constraints are multiplied by
 #' \eqn{f} or \eqn{\sqrt{f}}, and its species scores divided by them,
 #' where \eqn{f = \sqrt{\lambda / \mathrm{trace}}} for [rda()] and
-#' \eqn{\sqrt{\lambda}} for [cca()] and [ca()]. The subtitle names the
+#' \eqn{\sqrt{\lambda}} for [cca()] and [ca()]. The caption names the
 #' scaling when one is given.
 #'
 #' Base graphics draw on the current device, so further points, text or
@@ -264,7 +269,7 @@
 #' `scaling`, in the group's colour. Samples whose group is `NA` get none,
 #' nor do unused factor levels or numeric `groups` (a gradient, with a
 #' warning). Spiders are drawn first, then hulls, then ellipses; `fill`
-#' puts translucent ellipses and hulls under the samples. The subtitle says
+#' puts translucent ellipses and hulls under the samples. The caption says
 #' which were drawn.
 #'
 #' For a group of \eqn{m} samples \eqn{z_i} on the two axes, with mean
@@ -323,7 +328,7 @@
 #' weighted covariance is `stats::cov.wt()`'s, of divisor \eqn{1 - \sum
 #' w_i^2} for weights \eqn{w_i} summing to 1 within the group, and `"se"`
 #' uses \eqn{\sum w_i^2} in place of \eqn{1/m}; the other kinds keep
-#' \eqn{m}. The subtitle then says "weighted by sample totals". Remove the
+#' \eqn{m}. The caption then says "weighted by sample totals". Remove the
 #' attribute, `attr(x, "weights") <- NULL`, for unweighted ones.
 #'
 #' **One axis.** On a strip chart, each group's interval of the same kind
@@ -490,6 +495,7 @@ plot.mieco_ord <- function (
 
   main <- plot_title(x, ord_method_name(att$method))
   sub  <- ord_subtitle(x)
+  cap  <- ord_caption(x)
   labs <- ord_axis_labels(x)
 
   # The weights of the samples (cca() and ca(): their shares of the
@@ -506,16 +512,15 @@ plot.mieco_ord <- function (
       matrix(xy[, 1], ncol = 1L), g, look, col, kind, conf_level, hulls, spiders, w )
     at    <- if (is.null(g$f)) c(all = 1L) else
       stats::setNames(match(match(names(ov), levels(g$f)), which(look$used)), names(ov))
-    sub   <- paste(c(sub, plot_overlay_sub(
-      kind, conf_level, hulls, spiders, !is.null(w), 'intervals')), collapse = '; ')
-    if (!nzchar(sub)) sub <- NULL
+    cap   <- plot_join_notes(c(cap, plot_overlay_caption(
+      kind, conf_level, hulls, spiders, !is.null(w), 'intervals')))
     plot_do(
       graphics::plot.default, c(list(strip, xy[, 1]), args),
       list(
         col = look$col, pch = look$pch, xaxt = if (is.null(g$f)) 'n' else 's',
         xlim = c(0.5, max(strip, 1L) + 0.5),
         ylim = range(c(xy[, 1], plot_overlay_xy(ov)), finite = TRUE),
-        main = main, sub = sub, xlab = '', ylab = labs[[1]] ),
+        main = main, sub = sub, caption = cap, xlab = '', ylab = labs[[1]] ),
       xcat = if (!is.null(g$f)) list(at = seq_along(look$legend), labels = look$legend),
       frame = TRUE )
     plot_overlay_strips(ov, xy[, 1], at, fill)
@@ -535,9 +540,9 @@ plot.mieco_ord <- function (
   pts  <- sc$rows
   load <- sc$cols
   ov   <- plot_overlays(pts, g, look, col, kind, conf_level, hulls, spiders, w)
-  sub  <- paste(c(sub, sc$sub, plot_overlay_sub(
-    kind, conf_level, hulls, spiders, !is.null(w))), collapse = '; ')
-  if (!nzchar(sub)) sub <- NULL
+  sub  <- plot_join_notes(c(sub, sc$sub))
+  cap  <- plot_join_notes(c(cap, sc$caption, plot_overlay_caption(
+    kind, conf_level, hulls, spiders, !is.null(w))))
 
   arr_con  <- if (biplot) ord_plot_biplot(att$biplot, axes, if (centroids) att$centroids)
   cen      <- if (centroids && !is.null(att$centroids) && nrow(att$centroids))
@@ -563,7 +568,7 @@ plot.mieco_ord <- function (
     graphics::plot.default, c(list(pts[, 1], pts[, 2]), args, if (under) list(type = 'n')),
     list(
       col = look$col, pch = look$pch, asp = 1, main = main, sub = sub,
-      xlab = labs[[axes[[1]]]], ylab = labs[[axes[[2]]]],
+      caption = cap, xlab = labs[[axes[[1]]]], ylab = labs[[axes[[2]]]],
       xlim = range(all_xy[, 1], finite = TRUE),
       ylim = range(all_xy[, 2], finite = TRUE) ))
 
@@ -706,7 +711,8 @@ ord_axis_labels <- function (x) {
 }
 
 
-# The subtitle: how well the method fit, or its settings, from attributes.
+# The subtitle: how well the method fit, from attributes; NULL for
+# methods that measure no fit.
 ord_subtitle <- function (x) {
 
   a <- function (nm) attr(x, nm, exact = TRUE)
@@ -717,28 +723,10 @@ ord_subtitle <- function (x) {
   switch(
     method,
 
-    pcoa =if (!is.null(a('correction')) && !identical(a('correction'), 'none'))
-      sprintf('%s correction, constant %s', plot_cap(a('correction')), plot_num(a('constant'))),
-
     mds  = ,
     nmds = sprintf('Stress = %s', plot_num(a('stress'))),
 
-    isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
-      sprintf('Neighbours within a radius of %s', plot_num(a('radius')))
-    else if (!is.null(a('n_neighbors')))
-      sprintf('%d nearest neighbours', a('n_neighbors')),
-
-    tsne = sprintf(
-      'KL divergence = %s, perplexity = %s',
-      plot_num(a('kl_divergence')), plot_num(a('perplexity')) ),
-
-    umap = if (!is.null(a('n_neighbors')))
-      sprintf('%d nearest neighbours', a('n_neighbors')),
-
-    pacmap = if (!is.null(a('n_neighbors')))
-      sprintf(
-        '%d nearest neighbours, %d mid-near and %d further pairs',
-        a('n_neighbors'), a('n_mid_near'), a('n_further') ),
+    tsne = sprintf('KL divergence = %s', plot_num(a('kl_divergence'))),
 
     dbrda    = ,
     capscale = ,
@@ -753,6 +741,40 @@ ord_subtitle <- function (x) {
     procrustes = sprintf(
       'Procrustes sum of squares = %s%s', plot_num(a('ss')),
       if (isTRUE(a('symmetric'))) ' (symmetric)' else '' ),
+
+    NULL )
+}
+
+
+# The caption's note of the method's settings, from attributes; NULL for
+# methods with none to note.
+ord_caption <- function (x) {
+
+  a <- function (nm) attr(x, nm, exact = TRUE)
+
+  method <- a('method')
+  if (!is.character(method) || length(method) != 1L || is.na(method)) return (NULL)
+
+  switch(
+    method,
+
+    pcoa = if (!is.null(a('correction')) && !identical(a('correction'), 'none'))
+      sprintf('%s correction, constant %s', plot_cap(a('correction')), plot_num(a('constant'))),
+
+    isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
+      sprintf('Neighbours within a radius of %s', plot_num(a('radius')))
+    else if (!is.null(a('n_neighbors')))
+      sprintf('%d nearest neighbours', a('n_neighbors')),
+
+    tsne = if (!is.null(a('perplexity'))) sprintf('Perplexity = %s', plot_num(a('perplexity'))),
+
+    umap = if (!is.null(a('n_neighbors')))
+      sprintf('%d nearest neighbours', a('n_neighbors')),
+
+    pacmap = if (!is.null(a('n_neighbors')))
+      sprintf(
+        '%d nearest neighbours, %d mid-near and %d further pairs',
+        a('n_neighbors'), a('n_mid_near'), a('n_further') ),
 
     NULL )
 }
@@ -935,7 +957,9 @@ ord_scaling_arg <- function (scaling) {
 #   col      = each drawn feature's colour, label = whether it is labelled,
 #   row_mul  = the per-axis multiplier of the rows (for centroids and
 #              constraints), col_mul = the same for the features,
-#   sub      = the subtitle's part, or NULL,
+#   sub      = the subtitle's part (the plane's share of the variance),
+#              or NULL,
+#   caption  = the caption's part (the scaling), or NULL,
 #   scaling  = the canonical scaling,
 #   links    = NULL, or a data frame of the drawn links: `from` and `to`
 #              (rows of `cols`) and `length` (planar) ).
@@ -1067,26 +1091,26 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
         call. = FALSE )
   }
 
-  sub <- NULL
+  sub <- cap <- NULL
   if (given && pca_f) {
     plane <- sum(att$prop[axes])
-    sub   <- switch(
+    cap   <- switch(
       s,
       form         = 'form biplot',
-      covariance   = paste0(
-        'covariance biplot',
-        if (!is.na(plane)) sprintf(', plane explains %s%% of the variance', format(round(100 * plane)))),
+      covariance   = 'covariance biplot',
       contribution = sprintf(
         'contribution biplot, feature coordinates %s %s', print_sym()$times,
         format(mult, scientific = mult < 1e-4 || mult >= 1e5)) )
+    if (s == 'covariance' && !is.na(plane))
+      sub <- sprintf('plane explains %s%% of the variance', format(round(100 * plane)))
   }
   else if (given && veg_f) {
-    sub <- sprintf('scaling %d', match(s, c('form', 'covariance', 'symmetric')))
+    cap <- sprintf('scaling %d', match(s, c('form', 'covariance', 'symmetric')))
   }
 
   list(
     rows = rows, cols = cols, mult = mult, style = style, col = colv, label = label,
-    row_mul = rmul, col_mul = cmul, sub = sub, scaling = s, links = lk )
+    row_mul = rmul, col_mul = cmul, sub = sub, caption = cap, scaling = s, links = lk )
 }
 
 

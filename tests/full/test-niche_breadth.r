@@ -529,7 +529,10 @@ expect_true("Levins' B" %in% titles(r1))
 expect_true('Mean relative abundance' %in% titles(r1))
 expect_true('Mean abundance' %in% titles(nbn))
 expect_true('Generalists and Specialists' %in% titles(t1))
+# The index and the null model in the caption; the index not again when
+# the y axis names it.
 expect_true("Standardized Levins' B (B_A); quasiswap_count null model, 40 draws" %in% titles(t1))
+expect_true('Quasiswap_count null model, 40 draws' %in% titles(t1, 'breadth'))
 expect_true('Mean abundance (hellinger)' %in% titles(t2))
 
 # R's random numbers are untouched.

@@ -14,7 +14,8 @@
 
 \item{...}{Passed on to \code{\link[graphics:dotchart]{graphics::dotchart()}}, such as \code{main}, \code{xlab},
 \code{cex} or \code{col} (its \code{color}, replacing the highlighting); and
-\code{sub}, to \code{\link[graphics:title]{graphics::title()}}.}
+\code{sub} or \code{caption}, which replace the subtitle (the count of
+features rejected) and the caption (how many are shown).}
 }
 \value{
 \code{x}, invisibly.

@@ -824,12 +824,12 @@ sa_interval <- function (obs, est, se, z) {
 #'        [grDevices::hcl.colors()]'s `"Dark 3"` palette.
 #'
 #' @param ...  Passed on to [graphics::plot.default()] (or
-#'        [graphics::boxplot()]), such as `main`, `sub`, `xlab`, `ylab`,
-#'        `xlim` or `ylim`. They replace the defaults made from `x`.
+#'        [graphics::boxplot()]), such as `main`, `sub`, `caption`, `xlab`,
+#'        `ylab`, `xlim` or `ylim`. They replace the defaults made from `x`.
 #'
 #' @details
 #' The title is "Species Accumulation Curve" (or "Accumulated Species Pool
-#' Estimates"); the subtitle names the accumulator, such as "Exact (expected
+#' Estimates"); the caption names the accumulator, such as "Exact (expected
 #' over all orders)" or "Random (100 orders)" (or the orders and the
 #' envelopes' level). The axes are "Samples" and "Features".
 #'
@@ -871,7 +871,7 @@ plot.mieco_species_accumulation <- function (
     plot_do(
       graphics::boxplot, c(list(perm), args),
       list(
-        main = lab$main, sub = lab$sub, xlab = lab$xlab, ylab = lab$ylab,
+        main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab,
         col = if (is.null(col)) 'grey90' else col[[1]] ))
     return (invisible(x))
   }
@@ -889,7 +889,7 @@ plot.mieco_species_accumulation <- function (
       type = 'n',
       xlim = range(x$sites),
       ylim = range(c(x$richness, if (ci > 0) c(lo, hi)), finite = TRUE),
-      main = lab$main, sub = lab$sub, xlab = lab$xlab, ylab = lab$ylab ))
+      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ))
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
@@ -944,9 +944,9 @@ plot.mieco_species_pool_accumulation <- function (
       xlim = range(x$sites),
       ylim = range(c(x$mean, x$lower, x$upper), finite = TRUE),
       main = 'Accumulated Species Pool Estimates',
-      sub  = if (!is.null(n_perm))
-               sprintf('Mean of %s orders; bands: %g%% of orders',
-                       format(n_perm, scientific = FALSE), 100 * conf),
+      caption = if (!is.null(n_perm))
+                  sprintf('Mean of %s orders; bands: %g%% of orders',
+                          format(n_perm, scientific = FALSE), 100 * conf),
       xlab = 'Samples', ylab = 'Features' ))
 
   lwd <- plot_arg(args, 'lwd', 2)
@@ -979,13 +979,13 @@ sa_plot_group <- function (group, lev) {
 }
 
 
-# The default title, subtitle and axis labels of plot(species_accumulation()).
+# The default title, caption and axis labels of plot(species_accumulation()).
 sa_plot_labels <- function (x) {
   acc    <- attr(x, 'accumulator', exact = TRUE)
   n_perm <- attr(x, 'n_perm', exact = TRUE)
   list(
     main = 'Species Accumulation Curve',
-    sub  = switch(
+    caption = switch(
       if (is.null(acc)) '' else acc,
       exact       = 'Exact (expected over all orders)',
       random      = sprintf('Random (%s order%s)', format(n_perm, scientific = FALSE),

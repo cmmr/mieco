@@ -92,8 +92,9 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 \item{...}{Passed on to \code{\link[graphics:barplot]{graphics::barplot()}}, such as \code{ylab} or
 \code{cex.names}. \code{main} replaces the title (by default, such as
 "Composition of 49 Samples by site": the number of samples drawn,
-and \code{groups} when it names a column of \code{data}); \code{sub} replaces the
-subtitle.}
+and \code{groups} when it names a column of \code{data}); \code{sub} adds a
+subtitle under it, and \code{caption} replaces the caption under the
+plot (\code{caption = ""} drops it).}
 }
 \value{
 Invisibly, a list of what was drawn:
@@ -167,8 +168,8 @@ give \code{col}.
 (with \code{pseudocount}), as \code{\link[=beta_div]{beta_div()}} orders them (\code{clust = "pcoa"} is
 \code{order(pcoa(aitchison(counts))[, 1])}). With \code{groups}, the samples are
 then sorted by group, keeping that order within each group. The
-subtitle says how the samples are ordered, and how much of the total
-\code{"Other"} holds (its mean proportion over the samples).
+caption, under the plot, says how the samples are ordered, and how much
+of the total \code{"Other"} holds (its mean proportion over the samples).
 
 \strong{Heatmap.} With \code{heatmap = TRUE}, the drawn features' centred log
 ratios: each sample's clr (\eqn{\log(x + c)} minus the sample's mean of

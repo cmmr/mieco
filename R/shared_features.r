@@ -397,7 +397,9 @@ shared_features_label <- function (x) {
 #'        and dark grey for the UpSet plot.
 #'
 #' @param ...  Passed on to [graphics::plot.default()], such as `main`,
-#'        `sub` or `cex`.
+#'        `sub` (a subtitle; none by default), `caption` (replaces the
+#'        caption under the plot: the rule for presence, what the
+#'        percentages are of, what was left out) or `cex`.
 #'
 #' @return `x`, invisibly.
 #'
@@ -458,9 +460,9 @@ shared_pct <- function (v) {
 }
 
 
-# The subtitle: the rule, what the percentages are of, and the samples left
-# out.
-shared_subtitle <- function (x, what) {
+# The caption: the rule, what the percentages are of, and the samples left
+# out. (No statistics, so no subtitle.)
+shared_caption <- function (x, what) {
   paste(c(
     paste('Present', shared_rule(
       attr(x, 'detection', exact = TRUE), attr(x, 'prevalence', exact = TRUE),
@@ -487,7 +489,7 @@ shared_plot_venn <- function (x, lev, weighted, col, args) {
     list(
       type = 'n', asp = 1, xlim = lay$xlim, ylim = lay$ylim, axes = FALSE,
       xlab = '', ylab = '', main = plot_title(x, 'Shared features'),
-      sub = shared_subtitle(x, what) ))
+      caption = shared_caption(x, what) ))
 
   plot_venn_shapes(lay, lev, col)
 
@@ -540,9 +542,10 @@ shared_plot_upset <- function (x, ss, weighted, n_int, order_by, col, args) {
   lab  <- if (weighted) shared_pct(val / 100) else format(val, trim = TRUE)
 
   main <- plot_arg(args, 'main', plot_title(x, 'Shared features'))
-  sub  <- plot_arg(args, 'sub', shared_subtitle(x, if (R < nrow(x))
+  sub  <- plot_arg(args, 'sub', NULL)
+  cap  <- plot_arg(args, 'caption', shared_caption(x, if (R < nrow(x))
             sprintf('the %d largest of %d intersections', R, nrow(x))))
-  args <- plot_drop(args, c('main', 'sub'))
+  args <- plot_drop(args, c('main', 'sub', 'caption'))
   bar_col <- if (is.null(col)) rep('grey25', G) else rep_len(col, G)
 
   old <- graphics::par(c('mai', 'mfrow', 'oma', 'cex'))
@@ -551,8 +554,17 @@ shared_plot_upset <- function (x, ss, weighted, n_int, order_by, col, args) {
     graphics::par(mai = old$mai, oma = old$oma, cex = old$cex)
   })
 
-  hm <- min(0.55, max(0.3, 0.05 * G))
-  graphics::par(oma = c(if (is.null(sub)) 0 else 1.5, 0, if (is.null(main)) 0.5 else 2.5, 0))
+  # The title, a subtitle (only when the user gives one) under it, and the
+  # caption at the bottom, in the outer margins: wrapped to the device.
+  tc  <- plot_caption_par()
+  lns <- function (s, cex, font)
+    if (plot_has_text(s)) strsplit(plot_fit_outer(s, cex, font), '\n', fixed = TRUE)[[1]] else character(0)
+  sub <- lns(sub, 0.9, 1)
+  cap <- lns(cap, tc$cex, tc$font)
+  hm  <- min(0.55, max(0.3, 0.05 * G))
+  graphics::par(oma = c(
+    if (length(cap)) 0.4 + 0.9 * length(cap) else 0, 0,
+    (if (is.null(main)) 0.5 else 2.5) + 1.1 * length(sub), 0 ))
   graphics::layout(matrix(c(0L, 1L, 3L, 2L), 2L, byrow = TRUE), heights = c(1 - hm, hm), widths = c(0.25, 0.75))
   graphics::par(cex = 1)
 
@@ -609,6 +621,11 @@ shared_plot_upset <- function (x, ss, weighted, n_int, order_by, col, args) {
   if (max(ss) > 0)
     graphics::text(ss, y, ss, pos = 2, offset = 0.2, cex = min(0.7, ncx), xpd = NA)
 
-  if (!is.null(main)) graphics::title(main = main, outer = TRUE, line = 0.5, adj = 0)
-  if (!is.null(sub)) graphics::mtext(sub, side = 1, outer = TRUE, line = 0.3, cex = 0.8)
+  if (!is.null(main))
+    graphics::title(main = main, outer = TRUE, line = 0.5 + 1.1 * length(sub), adj = 0)
+  for (i in seq_along(sub))
+    graphics::mtext(sub[[i]], side = 3, outer = TRUE, line = 0.3 + 1.1 * (length(sub) - i), cex = 0.9, adj = 0)
+  for (i in seq_along(cap))
+    graphics::mtext(cap[[i]], side = 1, outer = TRUE, line = 0.1 + 0.9 * (i - 1),
+                    cex = tc$cex, font = tc$font, col = tc$col, adj = 0)
 }

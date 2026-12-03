@@ -34,7 +34,7 @@ group at \code{detection}.
 \code{30}.}
 
 \item{...}{Passed on to \code{\link[graphics:image]{graphics::image()}} (heatmaps) or
-\code{\link[graphics:plot]{graphics::plot()}}, such as \code{main} or \code{sub}.}
+\code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{sub} or \code{caption}.}
 }
 \value{
 \code{x}, invisibly.

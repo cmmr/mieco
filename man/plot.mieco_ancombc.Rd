@@ -102,7 +102,7 @@ analysis (\code{sensitivity}, see \code{\link[=ancombc]{ancombc()}}), the robust
 and the others that are significant hollow (in italics).
 
 Log fold changes are natural logs, as ANCOM-BC estimates them; the axis
-label and the heatmap's subtitle say so from the result's \code{log_base}
+label and the heatmap's caption say so from the result's \code{log_base}
 attribute. Coefficients that couldn't be estimated (\code{NaN}) are left out.
 \itemize{
 \item \strong{Volcano plot.} The y axis is \eqn{-\log_{10}} of \code{p_adjusted},
@@ -150,7 +150,7 @@ features (\code{reject = TRUE}) are drawn dark and the others light; with
 them, the numerator's bars are red and the denominator's blue, with a
 legend. The \code{labels} highlighted features with the largest effects are
 named. Features with no estimate (\code{NaN}) are left out and counted in
-the subtitle; for a model result, the bars are \code{covariate}'s effects.
+the caption; for a model result, the bars are \code{covariate}'s effects.
 }
 
 \examples{

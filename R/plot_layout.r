@@ -322,14 +322,18 @@ plot_tick_w <- function (lim, cex = 1, log = FALSE) {
 # category axis turned off (plot_frame_args()); plot_annotate() then draws
 # them where plot_frame() made room.
 #
-# main, sub, xlab, ylab  Text, or NULL or '' for none.
+# main, sub, xlab, ylab  Text, or NULL or '' for none. The subtitle `sub`
+#          goes under the title, for statistics.
+# caption  Text under the plot, below the x axis title, for notes on the
+#          method (how samples are ordered, what the bands show, ...).
 # args     The user's arguments (list(...)), for ann, cex.main, las, ...
 # xlim, ylim  The axes' ranges, for the widths of numeric tick labels.
 # xcat, ycat  Category axes: list(at = user positions, labels =, cex =,
-#          font =) along x (drawn below) or y (drawn at the left).
+#          font =, tick =) along x (drawn below) or y (drawn at the left);
+#          `tick = FALSE` draws no tick marks.
 # xaxis, yaxis  Whether numeric axes are drawn (TRUE), not (FALSE).
 # right    Inches to keep at the right of the plot region (a legend).
-# bottom_extra, top_extra  Inches to add below the subtitle, or above the
+# bottom_extra, top_extra  Inches to add below the caption, or above the
 #          title.
 #
 # Returns the frame: a list of what plot_annotate() draws, and where.
@@ -337,7 +341,7 @@ plot_frame <- function (
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, args = list(),
     xlim = NULL, ylim = NULL, xcat = NULL, ycat = NULL,
     xaxis = TRUE, yaxis = TRUE, right = 0, bottom_extra = 0, top_extra = 0,
-    log = '' ) {
+    log = '', caption = NULL ) {
 
   # (The margins are set to none first: plot.new() refuses a figure too
   # small for the margins it has.)
@@ -346,7 +350,7 @@ plot_frame <- function (
   graphics::par(new = TRUE)
 
   ann <- !isFALSE(args[['ann']])
-  if (!ann) main <- sub <- xlab <- ylab <- NULL
+  if (!ann) main <- sub <- xlab <- ylab <- caption <- NULL
   if (!plot_x_axis(args)) { xaxis <- FALSE; xcat <- NULL }
   if (isFALSE(args[['axes']]) || identical(args[['yaxt']], 'n')) { yaxis <- FALSE; ycat <- NULL }
 
@@ -358,6 +362,7 @@ plot_frame <- function (
   tm   <- plot_text_par(args, 'main')
   ts   <- plot_text_par(args, 'sub')
   tl   <- plot_text_par(args, 'lab')
+  tc   <- plot_caption_par()
   pad  <- 0.08
 
   # The gap from the plot region to the tick labels (the ticks, and
@@ -400,24 +405,25 @@ plot_frame <- function (
   }
   pw <- max(fin[[1]] - left - right, 0.2)
 
-  # Top: the title, from the plot's left edge, wrapped to the figure's
-  # right edge.
+  # Top: the title, and the subtitle under it, from the plot's left edge,
+  # wrapped to the figure's right edge.
   tw   <- plot_title_w(left)
   main <- if (plot_has_text(main)) plot_fit_text(main, tw, tm$cex, tm$font)
-  top  <- pad + top_extra +
-    (if (!is.null(main)) plot_n_lines(main) * plot_line_h(tm$cex) * 1.05 + 0.5 * lu else 0.1)
+  sub  <- if (plot_has_text(sub))  plot_fit_text(sub, tw, ts$cex, ts$font)
+  hh   <- plot_heads_h(main, sub, tm, ts, lu)
+  top  <- pad + top_extra + (if (hh > 0) hh + 0.5 * lu else 0.1)
 
-  # Bottom: tick labels, the x axis title, then the subtitle.
+  # Bottom: tick labels, the x axis title, then the caption.
   xtick_h <- if (!is.null(xfit)) xfit$height
              else if (xaxis) (if (las %in% c(2, 3)) plot_tick_w(xlim, cax, grepl('x', log, fixed = TRUE))
                               else plot_line_h(cax))
              else 0
   xlab_on <- plot_has_text(xlab)
-  sub     <- if (plot_has_text(sub)) plot_fit_text(sub, tw, ts$cex, ts$font)
+  caption <- if (plot_has_text(caption)) plot_fit_text(caption, tw, tc$cex, tc$font)
   bottom  <- pad + bottom_extra +
     (if (xaxis || !is.null(xfit)) tick_gap + xtick_h else 0) +
     (if (xlab_on) 0.3 * lu + plot_n_lines(xlab) * plot_line_h(tl$cex) else 0) +
-    (if (!is.null(sub)) 0.3 * lu + plot_n_lines(sub) * plot_line_h(ts$cex) else 0)
+    (if (!is.null(caption)) 0.3 * lu + plot_n_lines(caption) * plot_line_h(tc$cex) else 0)
   bottom  <- max(bottom, 0.2)
 
   # Too small a figure: shrink the margins so that some plot remains.
@@ -435,8 +441,9 @@ plot_frame <- function (
   }
 
   list(
-    main = main, sub = sub, xlab = if (xlab_on) xlab, ylab = if (ylab_on) ylab,
-    tm = tm, ts = ts, tl = tl, xcat = xcat, ycat = ycat, xfit = xfit, yfit = yfit,
+    main = main, sub = sub, caption = caption,
+    xlab = if (xlab_on) xlab, ylab = if (ylab_on) ylab,
+    tm = tm, ts = ts, tl = tl, tc = tc, xcat = xcat, ycat = ycat, xfit = xfit, yfit = yfit,
     tick_gap = tick_gap, xtick_h = xtick_h, ytick_w = ytw,
     xaxis = xaxis, yaxis = yaxis, lu = lu )
 }
@@ -444,9 +451,10 @@ plot_frame <- function (
 
 # The arguments that make a high-level plotting function draw no titles
 # (plot_annotate() draws them) and no category axes (plot_annotate()
-# draws those too): `args` with these set.
+# draws those too): `args` with these set, and without `caption`.
 plot_frame_args <- function (args, frame) {
   args[c('main', 'sub', 'xlab', 'ylab')] <- list('', '', '', '')
+  args$caption <- NULL
   if (!is.null(frame$xcat)) args$xaxt <- 'n'
   if (!is.null(frame$ycat)) args$yaxt <- 'n'
   args
@@ -487,55 +495,165 @@ plot_left_x <- function (s, cex = 1, font = 1) {
 }
 
 
-# Draws `main` and `sub` as graphics::title() would, but starting at the
-# plot region's left edge, for plots whose titles are left to the
-# high-level function (plot_do() without a frame). `args` gives their
-# cex, font and colour (cex.main, font.main, ...) and `ann`.
-plot_title_left <- function (main = NULL, sub = NULL, args = list()) {
-  if (isFALSE(args[['ann']])) return (invisible())
-  if (plot_has_text(main)) {
+# Titles, subtitles and captions follow one rule in every plot:
+#   title     what the plot shows (its data);
+#   subtitle  directly under the title: the statistics (a test's statistic
+#             and p-value, a fit, a stress), only when there are any;
+#   caption   under the plot: notes on the method (how samples are
+#             ordered or clustered, what bands or ellipses show, what was
+#             left out), only when there are any.
+# All three start at the plot's left edge. Neither the subtitle nor the
+# caption repeats what the title or an axis title says.
+
+# The look of a caption: smaller than the subtitle, and grey.
+plot_caption_par <- function () {
+  list(cex = 0.8, font = 1, col = 'grey30')
+}
+
+
+# The height, in inches, of a title `main` over a subtitle `sub` (either
+# may be NULL), with the gap between them. `tm` and `ts` are their text
+# settings (plot_text_par()), `lu` a margin line in inches.
+plot_heads_h <- function (main, sub, tm, ts, lu) {
+  h <- 0
+  if (!is.null(main)) h <- plot_n_lines(main) * plot_line_h(tm$cex) * 1.05
+  if (!is.null(sub))
+    h <- h + plot_n_lines(sub) * plot_line_h(ts$cex) + (if (!is.null(main)) 0.2 * lu else 0)
+  h
+}
+
+
+# Draws the subtitle `sub` with its bottom `y` inches up the figure, and the
+# title `main` over it (either may be NULL). Returns the height at which
+# the title starts.
+plot_draw_heads <- function (main, sub, tm, ts, y) {
+  lu <- graphics::par('csi') * graphics::par('mex')
+  if (!is.null(sub)) {
+    graphics::text(
+      plot_fx(plot_left_x(sub, ts$cex, ts$font)), plot_fy(y), sub,
+      adj = c(0, 0), xpd = NA, cex = ts$cex, font = ts$font, col = ts$col )
+    y <- y + plot_n_lines(sub) * plot_line_h(ts$cex) + 0.2 * lu
+  }
+  if (!is.null(main))
+    graphics::text(
+      plot_fx(plot_left_x(main, tm$cex, tm$font)), plot_fy(y), main,
+      adj = c(0, 0), xpd = NA, cex = tm$cex, font = tm$font, col = tm$col )
+  invisible(y)
+}
+
+
+# Draws the caption with its top `y` inches up the figure, when there is
+# one. `tc` is its look (plot_caption_par()).
+plot_draw_caption <- function (caption, tc, y) {
+  if (is.null(caption)) return (invisible())
+  graphics::text(
+    plot_fx(plot_left_x(caption, tc$cex, tc$font)), plot_fy(y), caption,
+    adj = c(0, 1), xpd = NA, cex = tc$cex, font = tc$font, col = tc$col )
+  invisible()
+}
+
+
+# A caption for plots that lay out their own margins (composition_plot()
+# and abundance_plot()): wrapped to `width` inches. Returns list(caption,
+# tc, height): the height in inches it takes below what is above it, with
+# the gap, or 0 when there is none.
+plot_caption_text <- function (caption, width, args = list()) {
+  tc <- plot_caption_par()
+  lu <- graphics::par('csi') * graphics::par('mex')
+  caption <- if (!isFALSE(args[['ann']]) && plot_has_text(caption)) plot_fit_text(caption, width, tc$cex, tc$font)
+  list(
+    caption = caption, tc = tc,
+    height  = if (is.null(caption)) 0 else 0.3 * lu + plot_n_lines(caption) * plot_line_h(tc$cex) )
+}
+
+
+# Where a caption starts, in margin lines below the plot region, for plots
+# whose axes the high-level function draws (plot_do() without a frame):
+# under the x axis title when there is one (`args` gives xlab and
+# cex.lab), else under the tick labels.
+plot_caption_line <- function (args) {
+  mgp  <- graphics::par('mgp')
+  xlab <- args[['xlab']]
+  if (is.character(xlab) && !plot_has_text(xlab)) return (mgp[[2]] + 1.3)
+  n <- if (is.character(xlab)) plot_n_lines(xlab) else 1
+  mgp[[1]] + n * plot_arg(args, 'cex.lab', graphics::par('cex.lab')) + 0.3
+}
+
+
+# For plots whose titles are left to the high-level function (plot_do()
+# without a frame): the title, subtitle and caption of `tt` (a list with
+# any of main, sub, caption), the latter two wrapped to the figure, with
+# the figure's top and bottom margins grown, where they must be, to hold
+# them. Call before the plot is drawn; plot_title_left() then draws them.
+plot_title_room <- function (tt, args = list()) {
+  if (isFALSE(args[['ann']])) return (list())
+  lu  <- graphics::par('csi') * graphics::par('mex')
+  mai <- graphics::par('mai')
+  tw  <- plot_title_w(mai[[2]])
+  ts  <- plot_text_par(args, 'sub')
+  tc  <- plot_caption_par()
+  out <- list(
+    main    = if (plot_has_text(tt$main)) tt$main,
+    sub     = if (plot_has_text(tt$sub)) plot_fit_text(tt$sub, tw, ts$cex, ts$font),
+    caption = if (plot_has_text(tt$caption)) plot_fit_text(tt$caption, tw, tc$cex, tc$font) )
+  if (!is.null(out$sub)) {
     tm <- plot_text_par(args, 'main')
-    graphics::title(main = main, adj = 0, cex.main = tm$cex, font.main = tm$font, col.main = tm$col)
+    mn <- if (is.character(out$main)) out$main
+    mai[[3]] <- max(mai[[3]], 0.35 * lu + plot_heads_h(mn, out$sub, tm, ts, lu) + 0.1)
   }
-  if (plot_has_text(sub)) {
-    ts <- plot_text_par(args, 'sub')
-    graphics::title(sub = sub, adj = 0, cex.sub = ts$cex, font.sub = ts$font, col.sub = ts$col)
+  if (!is.null(out$caption))
+    mai[[1]] <- max(mai[[1]], plot_caption_line(args) * lu +
+                      plot_n_lines(out$caption) * plot_line_h(tc$cex) + 0.08)
+  if (!isTRUE(all.equal(mai, graphics::par('mai'))))
+    graphics::par(mai = plot_squash_mai(mai))
+  out
+}
+
+
+# Draws plot_title_room()'s title, subtitle and caption `tt`, once the plot
+# is drawn: the title with graphics::title(), but from the plot region's
+# left edge, and over the subtitle when there is one. `args` gives their
+# cex, font and colour (cex.main, font.main, ...), xlab and `ann`.
+plot_title_left <- function (tt, args = list()) {
+  if (isFALSE(args[['ann']])) return (invisible())
+  rg <- plot_region()
+  lu <- graphics::par('csi') * graphics::par('mex')
+  ts <- plot_text_par(args, 'sub')
+  line <- NA
+  if (!is.null(tt$sub)) {
+    plot_draw_heads(NULL, tt$sub, NULL, ts, rg[[4]] + 0.35 * lu)
+    line <- 0.35 + (plot_n_lines(tt$sub) * plot_line_h(ts$cex) + 0.2 * lu) / lu
   }
+  if (plot_has_text(tt$main)) {
+    tm <- plot_text_par(args, 'main')
+    graphics::title(
+      main = tt$main, adj = 0, line = line,
+      cex.main = tm$cex, font.main = tm$font, col.main = tm$col )
+  }
+  plot_draw_caption(tt$caption, plot_caption_par(), rg[[3]] - plot_caption_line(args) * lu)
   invisible()
 }
 
 
 # A title and a subtitle that go above the plot, one over the other (as in
 # composition_plot() and abundance_plot()), wrapped to `width` inches.
-# Returns list(main, sub, tm, sub_cex, height): the height in inches they
-# take, with their gaps.
-plot_top_text <- function (main, sub, width, args = list(), sub_cex = 0.8) {
+# Returns list(main, sub, tm, ts, height): the height in inches they take,
+# with their gaps.
+plot_top_text <- function (main, sub, width, args = list()) {
   tm   <- plot_text_par(args, 'main')
+  ts   <- plot_text_par(args, 'sub')
   lu   <- graphics::par('csi') * graphics::par('mex')
+  if (isFALSE(args[['ann']])) main <- sub <- NULL
   main <- if (plot_has_text(main)) plot_fit_text(main, width, tm$cex, tm$font)
-  sub  <- if (plot_has_text(sub))  plot_fit_text(sub, width, sub_cex)
-  h <- (if (!is.null(main)) plot_n_lines(main) * plot_line_h(tm$cex) * 1.05 else 0) +
-       (if (!is.null(sub)) plot_n_lines(sub) * plot_line_h(sub_cex) + 0.2 * lu else 0)
-  list(main = main, sub = sub, tm = tm, sub_cex = sub_cex, height = h)
+  sub  <- if (plot_has_text(sub))  plot_fit_text(sub, width, ts$cex, ts$font)
+  list(main = main, sub = sub, tm = tm, ts = ts, height = plot_heads_h(main, sub, tm, ts, lu))
 }
 
 
 # Draws plot_top_text()'s title and subtitle, starting `gap` inches above
 # the plot region.
 plot_draw_top <- function (top, gap = 0.1) {
-  rg <- plot_region()
-  lu <- graphics::par('csi') * graphics::par('mex')
-  y  <- rg[[4]] + gap
-  if (!is.null(top$sub)) {
-    graphics::text(
-      plot_fx(plot_left_x(top$sub, top$sub_cex)), plot_fy(y), top$sub,
-      adj = c(0, 0), cex = top$sub_cex, xpd = NA )
-    y <- y + plot_n_lines(top$sub) * plot_line_h(top$sub_cex) + 0.2 * lu
-  }
-  if (!is.null(top$main))
-    graphics::text(
-      plot_fx(plot_left_x(top$main, top$tm$cex, top$tm$font)), plot_fy(y), top$main,
-      adj = c(0, 0), cex = top$tm$cex, font = top$tm$font, col = top$tm$col, xpd = NA )
+  plot_draw_heads(top$main, top$sub, top$tm, top$ts, plot_region()[[4]] + gap)
   invisible()
 }
 
@@ -548,12 +666,12 @@ plot_annotate <- function (frame) {
   cx <- (rg[[1]] + rg[[2]]) / 2
 
   if (!is.null(frame$xcat)) {
-    graphics::axis(1, at = frame$xcat$at, labels = FALSE)
+    if (!isFALSE(frame$xcat$tick)) graphics::axis(1, at = frame$xcat$at, labels = FALSE)
     plot_draw_labels(1, frame$xcat$at, frame$xfit, frame$tick_gap,
                      if (is.null(frame$xcat$font)) 1 else frame$xcat$font)
   }
   if (!is.null(frame$ycat)) {
-    graphics::axis(2, at = frame$ycat$at, labels = FALSE)
+    if (!isFALSE(frame$ycat$tick)) graphics::axis(2, at = frame$ycat$at, labels = FALSE)
     plot_draw_labels(2, frame$ycat$at, frame$yfit, frame$tick_gap,
                      if (is.null(frame$ycat$font)) 1 else frame$ycat$font)
   }
@@ -566,12 +684,7 @@ plot_annotate <- function (frame) {
       cex = frame$tl$cex, font = frame$tl$font, col = frame$tl$col )
     below <- below - plot_n_lines(frame$xlab) * plot_line_h(frame$tl$cex)
   }
-  if (!is.null(frame$sub)) {
-    below <- below - 0.3 * frame$lu
-    graphics::text(
-      plot_fx(plot_left_x(frame$sub, frame$ts$cex, frame$ts$font)), plot_fy(below), frame$sub,
-      adj = c(0, 1), xpd = NA, cex = frame$ts$cex, font = frame$ts$font, col = frame$ts$col )
-  }
+  plot_draw_caption(frame$caption, frame$tc, below - 0.3 * frame$lu)
 
   if (!is.null(frame$ylab)) {
     x <- rg[[1]] - (if (frame$yaxis || !is.null(frame$yfit))
@@ -582,11 +695,7 @@ plot_annotate <- function (frame) {
       adj = c(0.5, 0), xpd = NA, cex = frame$tl$cex, font = frame$tl$font, col = frame$tl$col )
   }
 
-  if (!is.null(frame$main))
-    graphics::text(
-      plot_fx(plot_left_x(frame$main, frame$tm$cex, frame$tm$font)), plot_fy(rg[[4]] + 0.35 * frame$lu),
-      frame$main, adj = c(0, 0), xpd = NA,
-      cex = frame$tm$cex, font = frame$tm$font, col = frame$tm$col )
+  plot_draw_heads(frame$main, frame$sub, frame$tm, frame$ts, rg[[4]] + 0.35 * frame$lu)
 
   invisible()
 }

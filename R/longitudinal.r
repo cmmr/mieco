@@ -748,7 +748,7 @@ plot.mieco_first_differences <- function (x, feature = NULL, ...) {
   long_plot_pairs(
     x, x[[col]], zero = TRUE,
     main = 'First Differences',
-    sub  = if (!is.null(b)) paste('Differences from state', format(b)) else 'Consecutive states',
+    note = if (!is.null(b)) paste('Differences from state', format(b)) else 'Consecutive states',
     ylab = if (col == 'difference') 'Difference' else paste('Difference in', col),
     ... )
 }
@@ -761,14 +761,14 @@ plot.mieco_first_distances <- function (x, ...) {
   long_plot_pairs(
     x, x$distance, zero = FALSE,
     main = plot_title(x, 'First Distances'),
-    sub  = if (!is.null(b)) paste('Distances from state', format(b)) else 'Consecutive states',
+    note = if (!is.null(b)) paste('Distances from state', format(b)) else 'Consecutive states',
     ylab = 'Distance', ... )
 }
 
 
 # Values v of a first_differences() or first_distances() result x against
 # its states: boxes per state and a faint line per subject.
-long_plot_pairs <- function (x, v, zero, main, sub, ylab, ...) {
+long_plot_pairs <- function (x, v, zero, main, note, ylab, ...) {
 
   if (nrow(x) == 0)
     stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
@@ -785,7 +785,7 @@ long_plot_pairs <- function (x, v, zero, main, sub, ylab, ...) {
     graphics::plot.default, c(list(NA, NA), args),
     list(
       type = 'n', xlim = range(st_u) + c(-w, w), ylim = yl,
-      xlab = 'State', ylab = ylab, main = main, sub = sub ))
+      xlab = 'State', ylab = ylab, main = main, caption = note ))
 
   if (zero) graphics::abline(h = 0, lty = 2, col = PLOT_MUTED)
 

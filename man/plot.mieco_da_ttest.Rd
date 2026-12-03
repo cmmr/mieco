@@ -121,7 +121,8 @@ direction or interval: they have the volcano and MA plots only, with the
 F statistic as the effect (it is never negative).
 
 Features whose values are \code{NaN} are left out. The subtitle names the
-comparison and counts the features rejected.
+comparison and counts the features rejected; the forest plot's caption
+says what its bars are, and how many features it shows.
 }
 \section{Rank plots}{
 
@@ -142,7 +143,7 @@ features (\code{reject = TRUE}) are drawn dark and the others light; with
 them, the numerator's bars are red and the denominator's blue, with a
 legend. The \code{labels} highlighted features with the largest effects are
 named. Features with no estimate (\code{NaN}) are left out and counted in
-the subtitle; for a model result, the bars are \code{covariate}'s effects.
+the caption; for a model result, the bars are \code{covariate}'s effects.
 }
 
 \examples{

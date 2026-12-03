@@ -465,6 +465,31 @@
   lay <- cbind(x = 1:12, y = 12:1); rownames(lay) <- colnames(counts)
   expect_identical(plot(net, layout = lay), net)
   grDevices::dev.off()
+  # The edge count in the subtitle, the cutoff in the caption (both drawn
+  # by graphics::text(): the subtitle over its baseline, the caption grey,
+  # hanging from its top).
+  heads <- function (x) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x)
+    out <- list(sub = NULL, caption = NULL)
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a <- cl[[2]]
+      if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
+      adj <- as.numeric(a[[4]])
+      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) out$caption <- a[[3]]
+      else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) out$sub <- a[[3]]
+    }
+    out
+  }
+  h <- heads(net)
+  expect_identical(h$sub, sprintf('%d edge%s', nrow(net$edges), if (nrow(net$edges) == 1) '' else 's'))
+  expect_identical(h$caption, sprintf('|r| >= %s', format(attr(net, 'threshold'))))
+  h <- heads(dd)
+  k <- sum(dd$reject %in% TRUE)
+  expect_identical(h$sub, sprintf('%d pair%s', k, if (k == 1) '' else 's'))
+  expect_true(startsWith(h$caption, 'Pairs with '))
   pos <- network_plot_layout(NULL, nx$nodes$feature, nx$nodes$cluster, nx$nodes$degree,
                              c(nx$edges$from, nx$edges$to), TRUE)
   expect_equal(unname(pos[1, ]), c(0, 1))

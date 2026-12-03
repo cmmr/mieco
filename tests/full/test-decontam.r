@@ -323,6 +323,31 @@
   expect_true(drawn(decontam(X, t$conc), breaks = 10))
   expect_true(drawn(decontam(X, neg = t$neg)))
   expect_true(drawn(decontam(X, t$conc, t$neg, method = 'minimum')))
+  # Statistics in the subtitle, notes in the caption (grey): the texts the
+  # plot draws with text() or mtext(), sorted by colour.
+  heads <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    out <- list(sub = character(0), caption = character(0))
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a  <- cl[[2]]
+      nm <- a[[1]]$name
+      if (!nm %in% c('C_text', 'C_mtext')) next
+      lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+      col <- if (nm == 'C_text') a[[9]] else a[[10]]
+      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
+    }
+    out
+  }
+  # The count called in the subtitle, the threshold in the caption.
+  h <- heads(base)
+  expect_true(sprintf('%d of %d features called contaminants', sum(base$contaminant), nrow(base)) %in% h$sub)
+  expect_true(sprintf('Threshold %s', format(attr(base, 'threshold'))) %in% h$caption)
+  h <- heads(decontam(X, t$conc, t$neg, method = 'both', threshold = c(0.1, 0.5)))
+  expect_true('Threshold 0.1 and 0.5' %in% h$caption)
   expect_error(plot(decontam(X, t$conc), 'prevalence'), 'needs negative controls')
   expect_error(plot(base, 'nope'), '`type`')
   expect_error(plot(q(decontam(e$X[-3, 10:11], e$conc[-3]))), 'no scores')

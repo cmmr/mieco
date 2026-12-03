@@ -760,8 +760,8 @@ plot.mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 't
       xlab = fam$label1, ylab = fam$label2, pch = 19,
       col  = if (length(pcol) > 1) pcol[ok] else pcol,
       main = paste('Partition of', fam$name),
-      sub  = sprintf('%d pairs of samples%s', sum(ok),
-                     if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ))
+      caption = sprintf('%d pairs of samples%s', sum(ok),
+                        if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ))
 
   for (tot in c(0.25, 0.5, 0.75, 1))
     graphics::segments(0, tot, tot, 0, lty = 2, col = 'grey70')
@@ -794,7 +794,7 @@ plot.mieco_beta_partition_multi <- function (x, col = NULL, legend = 'topright',
         col = col[1:2], ylim = c(0, max(1, x$value[[3]], na.rm = TRUE)),
         ylab = 'Dissimilarity',
         main = paste('Multiple-site partition of', fam$name),
-        sub  = sprintf('%d samples', attr(x, 'n_samples', exact = TRUE)) ))
+        caption = sprintf('%d samples', attr(x, 'n_samples', exact = TRUE)) ))
     plot_legend(legend, labs[2:1], col[2:1], pch = 15)
     return (invisible(x))
   }
@@ -817,8 +817,8 @@ plot.mieco_beta_partition_multi <- function (x, col = NULL, legend = 'topright',
       ylim = c(0, max(c(1, ys), na.rm = TRUE)),
       xlab = 'Dissimilarity', ylab = 'Density',
       main = paste('Multiple-site partition of', fam$name),
-      sub  = sprintf('%d draws of %d samples',
-                     attr(x, 'n_draws', exact = TRUE), attr(x, 'n_sites', exact = TRUE)) ))
+      caption = sprintf('%d draws of %d samples',
+                        attr(x, 'n_draws', exact = TRUE), attr(x, 'n_sites', exact = TRUE)) ))
 
   for (i in 1:3) {
     d <- dens[[i]]

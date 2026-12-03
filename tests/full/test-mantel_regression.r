@@ -305,6 +305,7 @@
   attr(res, 'display')$title <- 'Custom'
   expect_true('Custom' %in% titles(res))
   expect_true('Mine' %in% titles(res, main = 'Mine'))
+  expect_true('S' %in% titles(res, sub = 'S') && !any(grepl('^R2 = ', titles(res, sub = 'S'))))
 
 
 

@@ -663,9 +663,9 @@ cd_draw <- function (lay, st, at, g, pal, lay_k, u, fn, n_lab, type, horiz, pos,
   tot   <- vapply(st, function (s) sum(s$var), 0)
   vlab  <- sprintf('Variance (total = %s%s)', plot_num(tot[[lay_k]]),
                    if (is.null(g$f)) '' else paste0(' in ', g$lev[[lay_k]]))
-  sub   <- sprintf('Partition: %s; axes (%s, %s)', how, plot_num(-u), plot_num(u))
+  cap   <- sprintf('Partition: %s; axes (%s, %s)', how, plot_num(-u), plot_num(u))
   defaults <- list(
-    main = 'CoDa-dendrogram', sub = sub,
+    main = 'CoDa-dendrogram', caption = cap,
     xlab = if (horiz) vlab else '', ylab = if (horiz) '' else vlab )
 
   plot_do(

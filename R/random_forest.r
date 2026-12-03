@@ -1471,12 +1471,14 @@ rf_plot_importance <- function (x, n_features, importance, args) {
   if (importance == 'impurity') {
     val <- imp$impurity
     err <- imp$impurity_cv_sd
-    sub <- 'Mean decrease in impurity (whiskers: SD over CV folds)'
+    lab <- 'Mean decrease in impurity'
+    cap <- 'Whiskers: SD over CV folds'
   }
   else {
     val <- imp$permutation
     err <- imp$permutation_sd / sqrt(attr(x, 'n_trees', exact = TRUE))
-    sub <- 'Out-of-bag permutation importance (whiskers: SE over trees)'
+    lab <- 'Out-of-bag permutation importance'
+    cap <- 'Whiskers: SE over trees'
   }
   rows <- utils::head(order(-val, seq_along(val)), n)
   rows <- rev(rows)                 # bottom to top
@@ -1501,8 +1503,8 @@ rf_plot_importance <- function (x, n_features, importance, args) {
     graphics::plot.default, c(list(0, 0), args),
     list(
       type = 'n', yaxt = 'n', xlim = c(lo, hi), ylim = c(0.5, max(kk, 1) + 0.5),
-      main = 'Random Forest Feature Importance', xlab = 'Importance', ylab = '',
-      sub = sub ))
+      main = 'Random Forest Feature Importance', xlab = lab, ylab = '',
+      caption = cap ))
   col <- plot_arg(args, 'col', PLOT_HIGHLIGHT)
   graphics::rect(0, y - 0.35, v, y + 0.35, col = col, border = NA)
   ok <- e > 0
@@ -1553,7 +1555,7 @@ rf_plot_confusion <- function (x, how, args) {
   prop <- cm / ifelse(rs == 0, 1, rs)
   perf <- x$performance
   acc  <- if (how == 'cross-validated') perf[['accuracy']] else perf[['oob_accuracy']]
-  sub  <- sprintf('Accuracy %s (%s); baseline %s; ratio %s', plot_num(acc), how,
+  sub  <- sprintf('Accuracy %s; baseline %s; ratio %s', plot_num(acc),
     plot_num(perf[['baseline_accuracy']]), plot_num(acc / perf[['baseline_accuracy']]))
 
   pal <- grDevices::colorRampPalette(c('white', PLOT_HIGHLIGHT))(101)
@@ -1565,7 +1567,7 @@ rf_plot_confusion <- function (x, how, args) {
     list(
       col = pal, zlim = c(0, 1), axes = FALSE,
       main = 'Random Forest Confusion Matrix', xlab = 'Predicted', ylab = 'Observed',
-      sub = sub ))
+      sub = sub, caption = plot_capitalise(paste(how, 'predictions')) ))
   plot_axis(1, at = seq_len(k), labels = colnames(cm), tick = FALSE, cex.axis = 0.8)
   plot_axis(2, at = seq_len(k), labels = rev(rownames(cm)), tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::box()
@@ -1579,9 +1581,10 @@ rf_plot_predictions <- function (x, cv, how, args) {
   pr   <- x$predictions
   pred <- if (cv) pr$predicted else pr$oob_predicted
   perf <- x$performance
-  sub  <- if (cv) sprintf('R^2 = %s, MSE = %s (%s)', plot_num(perf[['r_squared']]),
-                          plot_num(perf[['mse']]), how)
-          else sprintf('R^2 = %s (%s)', plot_num(perf[['oob_r_squared']]), how)
+  # The title says how the predictions were made.
+  sub  <- if (cv) sprintf('R^2 = %s, MSE = %s', plot_num(perf[['r_squared']]),
+                          plot_num(perf[['mse']]))
+          else sprintf('R^2 = %s', plot_num(perf[['oob_r_squared']]))
   rng  <- range(c(pr$observed, pred), na.rm = TRUE)
   plot_do(
     graphics::plot.default, c(list(pr$observed, pred), args),
@@ -1606,7 +1609,7 @@ rf_plot_tuning <- function (x, args) {
       type = 'n', xaxt = 'n', xlim = c(0.5, length(pts) + 0.5),
       main = 'Random Forest Tuning', xlab = 'max_features / min_samples_leaf',
       ylab = 'Out-of-bag error',
-      sub = 'Red: the full data; grey: each CV fold\'s training samples; filled: chosen' ))
+      caption = 'Red: the full data; grey: each CV fold\'s training samples; filled: chosen' ))
   plot_axis(1, at = seq_along(pts), labels = pts, cex.axis = 0.8)
   for (s in rev(seq_along(sets))) {
     r <- tu$training_set == sets[[s]]

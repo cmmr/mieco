@@ -1165,9 +1165,9 @@ cl_plot_signature <- function (x, n_features, main, args) {
   }
 
   shown <- sel[order(-abs(b[sel]))]
-  sub   <- NULL
+  cap   <- NULL
   if (length(shown) > n_features) {
-    sub   <- sprintf('%d of %d selected features shown', n_features, length(sel))
+    cap   <- sprintf('%d of %d selected features shown', n_features, length(sel))
     shown <- shown[seq_len(n_features)]
   }
   shown <- shown[order(b[shown])]      # most negative at the bottom
@@ -1180,13 +1180,13 @@ cl_plot_signature <- function (x, n_features, main, args) {
   mp <- plot_do(
     graphics::barplot, c(list(b[shown]), args[setdiff(names(args), c('xlab', 'ylab'))]),
     list(horiz = TRUE, names.arg = nms[shown], las = 1, col = cols, border = NA,
-         xlim = rng, main = main, sub = sub, xlab = 'Coefficient', axisnames = FALSE) )
+         xlim = rng, main = main, caption = cap, xlab = 'Coefficient', axisnames = FALSE) )
   plot_axis(2, at = mp, labels = nms[shown], las = 1, tick = FALSE)
   graphics::abline(v = 0, col = 'grey40')
   graphics::text(b[shown], mp, formatC(b[shown], digits = 2, format = 'f'),
                  pos = ifelse(b[shown] > 0, 4, 2), cex = 0.75, xpd = TRUE)
 
-  # The signature score by outcome.
+  # The signature score by outcome; its fit in the subtitle.
   graphics::par(mai = op$mai)
   perf <- attr(x, 'performance', exact = TRUE)
   ok   <- !is.na(fit$link)
@@ -1194,19 +1194,19 @@ cl_plot_signature <- function (x, n_features, main, args) {
     f  <- factor(y)
     bx <- as.integer(f)
     xy <- log_ratio_spread(bx[ok], fit$link[ok])
-    graphics::plot.default(
-      NA_real_, NA_real_, xlim = c(0.5, nlevels(f) + 0.5), ylim = range(fit$link[ok]),
+    plot_do(graphics::plot.default, list(), list(
+      x = NA_real_, y = NA_real_, xlim = c(0.5, nlevels(f) + 0.5), ylim = range(fit$link[ok]),
       xaxt = 'n', las = 1, xlab = '', ylab = 'Signature score (log odds)',
-      sub = cl_perf_text(perf, fam), main = 'Signature score by class' )
+      sub = cl_perf_text(perf, fam), main = 'Signature score by class' ))
     graphics::boxplot(split(fit$link[ok], f[ok]), add = TRUE, at = seq_len(nlevels(f)),
                       outline = FALSE, border = 'grey60', col = NA, axes = FALSE, boxwex = 0.6)
     plot_axis(1, at = seq_len(nlevels(f)), labels = levels(f))
     graphics::points(xy$x, xy$y, col = PLOT_MUTED)
   }
   else {
-    graphics::plot.default(
-      fit$link[ok], y[ok], las = 1, xlab = 'Signature score', ylab = 'Observed y',
-      col = PLOT_MUTED, sub = cl_perf_text(perf, fam), main = 'Observed by signature score' )
+    plot_do(graphics::plot.default, list(), list(
+      x = fit$link[ok], y = y[ok], las = 1, xlab = 'Signature score', ylab = 'Observed y',
+      col = PLOT_MUTED, sub = cl_perf_text(perf, fam), main = 'Observed by signature score' ))
   }
 }
 

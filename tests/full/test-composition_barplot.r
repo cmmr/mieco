@@ -316,4 +316,24 @@
   # A logical table: presence as 1.
   expect_identical(cb(x > 0, n_features = 3)$proportions, cb((x > 0) * 1, n_features = 3)$proportions)
 
+  # The texts a call draws with graphics::text().
+  texts <- function (f) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    f()
+    out <- character(0)
+    for (cl in grDevices::recordPlot()[[1]])
+      if (identical(cl[[2]][[1]]$name, 'C_text')) out <- c(out, cl[[2]][[3]])
+    out
+  }
+
+  # No statistics, so no subtitle; the caption, under the plot, says how
+  # the samples are ordered. The user's caption replaces it.
+  tx <- texts(function () composition_plot(x, groups = rep(c('a', 'b'), each = 12)))
+  expect_true(any(startsWith(tx, 'Samples ordered by Aitchison PCoA axis 1')))
+  tx <- texts(function () composition_plot(x, caption = 'Mine', sub = 'Sub'))
+  expect_true(all(c('Mine', 'Sub') %in% tx))
+  expect_false(any(startsWith(tx, 'Samples ordered')))
+
 #})

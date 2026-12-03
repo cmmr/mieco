@@ -312,24 +312,34 @@
   z  <- suppressWarnings(log_ratio(xz, c('a', 'b'), c('c', 'd')))
   expect_true(invisibly(z, c('x', 'x', 'y', 'y')))
   expect_true(invisibly(z, c(1, 2, 3, 4)))
+  # The caption counts them; it lists the features only when the y axis
+  # label doesn't name them all.
+  expect_identical(log_ratio_plot_caption(z), '2 samples with an undefined log ratio not shown')
   expect_identical(
-    log_ratio_plot_sub(z),
-    "Numerator: 'a', 'b'; denominator: 'c', 'd'; 2 samples with an undefined log ratio not shown" )
-  expect_identical(
-    log_ratio_plot_sub(suppressWarnings(log_ratio(xz, 'a', 'b'))),
-    "Numerator: 'a'; denominator: 'b'; 1 sample with an undefined log ratio not shown" )
+    log_ratio_plot_caption(suppressWarnings(log_ratio(xz, 'a', 'b'))),
+    '1 sample with an undefined log ratio not shown' )
+  expect_null(log_ratio_plot_caption(lr))
   expect_identical(log_ratio_ylab(z), 'log((a + b) / (c + d))')
   expect_identical(log_ratio_ylab(lr), 'log(Petal.Width / (Sepal.Length + Sepal.Width))')
   expect_identical(log_ratio_ylab(bl), 'Balance of Petal.Length + Petal.Width vs Sepal.Length + Sepal.Width')
   zb <- suppressWarnings(balance(xz, 1, 2:4, pseudocount = 0))
-  expect_identical(
-    log_ratio_plot_sub(zb),
-    "Numerator: 'a'; denominator: 'b', 'c', 'd'; 2 samples with an undefined balance not shown" )
+  expect_identical(log_ratio_plot_caption(zb), '2 samples with an undefined balance not shown')
   w  <- matrix(1:80, 2, 40, dimnames = list(NULL, paste0('f', 1:40)))
   expect_identical(log_ratio_ylab(log_ratio(w, 1:4, 5:40)), 'log(4 features / 36 features)')
   expect_identical(
-    log_ratio_plot_sub(log_ratio(w, 1:4, 5:40)),
+    log_ratio_plot_caption(log_ratio(w, 1:4, 5:40)),
     "Numerator: 'f1', 'f2', 'f3', 'f4'; denominator: 'f5', 'f6', 'f7', 'f8', 'f9', and 31 more" )
+  # Drawn under the plot, in grey; no subtitle.
+  grDevices::pdf(NULL)
+  grDevices::dev.control('enable')
+  plot(z, c('x', 'x', 'y', 'y'))
+  txt <- list()
+  for (cl in grDevices::recordPlot()[[1]])
+    if (identical(cl[[2]][[1]]$name, 'C_text')) txt[[length(txt) + 1L]] <- cl[[2]]
+  grDevices::dev.off()
+  cap <- Filter(function (a) identical(a[[9]], 'grey30') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
+  expect_identical(lapply(cap, `[[`, 3L), list(log_ratio_plot_caption(z)))
+  expect_false(any(vapply(txt, function (a) identical(as.numeric(a[[4]]), c(0, 0)), TRUE)))
   expect_error(plot(suppressWarnings(log_ratio(xz[2:3, ], 1:2, 3:4))), 'no defined values')
 
   # The spread within a box: by value, from the golden ratio, no RNG.

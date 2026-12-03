@@ -331,6 +331,34 @@
   expect_silent(plot(res, 'traces'))
   expect_silent(plot(res, 'traces', parameter = 'zeros'))
   expect_silent(plot(res, 'tiles', parameter = 'zeros', n_features = 2))
+  # Statistics in the subtitle, notes in the caption (grey): the texts the
+  # plot draws with text() or mtext(), sorted by colour.
+  heads <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    out <- list(sub = character(0), caption = character(0))
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a  <- cl[[2]]
+      nm <- a[[1]]$name
+      if (!nm %in% c('C_text', 'C_mtext')) next
+      lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+      col <- if (nm == 'C_text') a[[9]] else a[[10]]
+      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
+    }
+    out
+  }
+  # Tiles: the features with one decision counted in the subtitle; the
+  # colours and what is left out in the caption. Traces: notes only.
+  h <- heads(res, n_features = 1)
+  expect_true(any(grepl('^[0-9]+ of the [0-9]+ rejected in any run: the same decision in every run$', h$sub)))
+  expect_true(any(grepl('^Red / blue: rejected, .*; top 1 of [0-9]+ shown; alpha = 0.05$', h$caption)))
+  expect_true('Mine' %in% heads(res, sub = 'Mine')$sub)
+  h <- heads(res, 'traces')
+  expect_true(any(grepl('^Filled: rejected; bold: the same decision in every run', h$caption)))
+  expect_false(any(grepl('^Filled', h$sub)))
   expect_error(plot(res, 'traces', parameter = 'scale_sd'), '`parameter` must be one of')
   expect_error(plot(res, parameter = 'nonesuch'), '`parameter` must be one of')
   expect_error(plot(res, n_features = 0), 'at least 1')

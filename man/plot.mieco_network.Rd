@@ -98,7 +98,7 @@ roles)" added; the subtitle counts each role. A network made with
 \code{clusters = 'none'} has no roles, and is an error.
 
 The title is the result's (see \link{mieco_display}); the subtitle gives
-the cutoff and the number of edges. The two panels of a comparison are
+the number of edges, and the caption the cutoff. The two panels of a comparison are
 titled with the \code{groups} it was given (or "x" and "y"), under the
 comparison's title.
 }

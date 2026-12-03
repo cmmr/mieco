@@ -557,11 +557,19 @@ plot.mieco_network_robustness <- function (
     natural_connectivity = 'Natural connectivity' )
 
   title <- plot_arg(args, 'main', plot_title(x, 'Robustness'))
-  args  <- plot_drop(args, 'main')
-  sub   <- sprintf('Robustness index %s', plot_num(attr(x, 'robustness', exact = TRUE)))
+  sub   <- plot_arg(args, 'sub', sprintf('Robustness index %s', plot_num(attr(x, 'robustness', exact = TRUE))))
+  cap   <- plot_arg(args, 'caption', NULL)
+  args  <- plot_drop(args, c('main', 'sub', 'caption'))
   multi <- length(which) > 1L
   if (multi) {
-    old <- graphics::par(mfrow = c(1L, length(which)), oma = c(0, 0, 2.5, 0))
+    # The panels side by side, under one title with the subtitle under it,
+    # and over one caption, in the outer margins.
+    ann <- !isFALSE(args[['ann']])
+    ts  <- plot_text_par(args, 'sub')
+    tc  <- plot_caption_par()
+    sh  <- if (ann && plot_has_text(sub)) 1.2 * ts$cex else 0
+    ch  <- if (ann && plot_has_text(cap)) 0.5 + 1.1 * tc$cex else 0
+    old <- graphics::par(mfrow = c(1L, length(which)), oma = c(ch, 0, 2.5 + sh, 0))
     on.exit(graphics::par(old))
   }
 
@@ -578,7 +586,7 @@ plot.mieco_network_robustness <- function (
       x = df$fraction, y = m, type = 'n', xlim = c(0, 1), ylim = yl,
       xlab = 'Fraction of features removed', ylab = labs[[w]],
       main = if (multi) labs[[w]] else title,
-      sub  = if (w == which[[1]]) sub else NULL ))
+      sub  = if (!multi) sub, caption = if (!multi) cap ))
     if (any(ok & !is.na(s)))
       graphics::polygon(
         c(df$fraction[ok], rev(df$fraction[ok])), c(lo[ok], rev(hi[ok])),
@@ -586,7 +594,15 @@ plot.mieco_network_robustness <- function (
     graphics::lines(df$fraction[ok], m[ok], lwd = 2, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
     graphics::points(df$fraction[ok], m[ok], pch = 19, cex = 0.6, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
   }
-  if (multi) graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2, adj = 0)
+  if (multi) {
+    graphics::mtext(title, side = 3, outer = TRUE, line = 0.5 + sh, font = 2, cex = 1.2, adj = 0)
+    if (sh > 0)
+      graphics::mtext(sub, side = 3, outer = TRUE, line = 0.3, adj = 0,
+                      cex = ts$cex, font = ts$font, col = ts$col )
+    if (ch > 0)
+      graphics::mtext(cap, side = 1, outer = TRUE, line = 0.1, adj = 0,
+                      cex = tc$cex, font = tc$font, col = tc$col )
+  }
 
   invisible(x)
 }
@@ -609,10 +625,9 @@ plot.mieco_network_vulnerability <- function (x, n_features = 30, ...) {
 
   v <- rev(df$vulnerability)
   names(v) <- rev(df$feature)
-  plot_do(graphics::dotchart, plot_dot_args(args), list(
+  plot_do(graphics::dotchart, c(plot_dot_args(args), args[intersect('sub', names(args))]), list(
     x = v, pch = 19, color = PLOT_HIGHLIGHT, xlab = 'Vulnerability',
-    main = plot_title(x, 'Vulnerability') ))
-  graphics::title(sub = plot_arg(args, 'sub', sprintf(
-    'Global efficiency %s', plot_num(attr(x, 'efficiency', exact = TRUE)) )), adj = 0)
+    main = plot_title(x, 'Vulnerability'),
+    sub  = sprintf('Global efficiency %s', plot_num(attr(x, 'efficiency', exact = TRUE))) ))
   invisible(x)
 }

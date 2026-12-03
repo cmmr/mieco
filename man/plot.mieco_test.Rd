@@ -57,7 +57,9 @@ recomputed: the plot is made from the stored results.
 \details{
 The title is the test's title (see \link{mieco_display}): its name, and the
 metric of the distances it tested, as printed. The subtitle is its
-statistic, p-value and standardized effect size \eqn{z}, as printed.
+statistic, p-value and standardized effect size \eqn{z}, as printed;
+for \code{"null"}, the caption gives the number of permutations and how they
+were made.
 \itemize{
 \item \code{"null"}: a histogram of the statistic in each permutation (the
 \code{f_perm}, \code{r_perm} or \code{delta_perm} attribute), with a line at the

@@ -31,7 +31,8 @@
 #' @param ...  Passed on to [graphics::boxplot()] (`"box"`) or
 #'        [graphics::plot.default()] (`"forest"`, `"scatter"`), such as
 #'        `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`; they replace the
-#'        defaults made from `x`.
+#'        defaults made from `x`. `sub` is the subtitle, under the title;
+#'        `caption` adds a note under the plot.
 #'
 #' @details
 #' The title is the test's name, " of ", and the metric: its display name
@@ -45,11 +46,12 @@
 #'   pairwise result. With more than 10 pairs, only those with a p-value of
 #'   0.05 or less are drawn. Brackets that don't overlap share a level;
 #'   when the levels need more than 60% of the plot's height, only the
-#'   pairs with a p-value of 0.05 or less are drawn, and the subtitle says
+#'   pairs with a p-value of 0.05 or less are drawn, and the caption says
 #'   so. The groups' names are drawn level, wrapped onto two lines, or
 #'   turned 45 or 90 degrees, whichever fits first. [alpha_lm()]'s pairs at chosen days (`at`) or
 #'   of slopes (`trend`) aren't differences between the boxes, and have no
-#'   brackets: see them with `"forest"`. The subtitle gives the overall
+#'   brackets: see them with `"forest"`. The subtitle, under the title,
+#'   gives the overall
 #'   test, for [alpha_kruskal()] (\eqn{H} and its p-value) and
 #'   [alpha_lm()] (the term of interest's F-test, by `'terms'` or
 #'   `'margin'`; the joint F-test, by `'joint'`).
@@ -291,7 +293,7 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
   all  <- c(args, defs[setdiff(names(defs), names(args))])
   fr   <- plot_frame(
     main, plot_arg(args, 'sub', sub), plot_arg(args, 'xlab', ''), ylab, all,
-    xlim = c(0.5, k + 0.5), ylim = rng,
+    caption = args$caption, xlim = c(0.5, k + 0.5), ylim = rng,
     xcat = list(at = seq_len(k), labels = lev) )
 
   # The brackets' levels, and the room above the boxes they need.
@@ -299,17 +301,13 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
   br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
 
   # Too many brackets for the plot's height: those with p <= 0.05 only, as
-  # the subtitle then says.
-  if (br$squeezed && any(pairs$p > 0.05) && !'sub' %in% names(args)) {
+  # the caption then says.
+  if (br$squeezed && any(pairs$p > 0.05) && !'caption' %in% names(args)) {
     pairs <- pairs[pairs$p <= 0.05, , drop = FALSE]
-    note  <- 'brackets for p <= 0.05 only'
-    old   <- if (is.null(fr$sub)) 0 else plot_n_lines(fr$sub)
-    fr$sub <- plot_fit_text(
-      paste(c(if (plot_has_text(sub)) sub, note), collapse = '; '),
-      plot_title_w(), fr$ts$cex, fr$ts$font )
+    fr$caption <- plot_fit_text(
+      'Brackets for p <= 0.05 only', plot_title_w(), fr$tc$cex, fr$tc$font )
     mai    <- graphics::par('mai')
-    mai[[1]] <- mai[[1]] + (plot_n_lines(fr$sub) - old) * plot_line_h(fr$ts$cex) +
-      (if (old == 0) 0.3 * fr$lu else 0)
+    mai[[1]] <- mai[[1]] + plot_n_lines(fr$caption) * plot_line_h(fr$tc$cex) + 0.3 * fr$lu
     mai[[1]] <- min(mai[[1]], 0.85 * graphics::par('fin')[[2]] - mai[[3]])
     graphics::par(mai = mai)
     rg <- plot_region()

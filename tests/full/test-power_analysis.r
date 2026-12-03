@@ -210,6 +210,9 @@ titles <- function (x, ...) {
 }
 expect_true('PERMANOVA Power' %in% titles(pu))
 expect_true('PERMANOVA Power' %in% titles(pw, col = 'red', legend = NULL))
+# The pilot's omega^2 is a plain-string subtitle (an expression would be
+# drawn under the plot by base R).
+expect_true(any(startsWith(titles(pw), 'pilot omega^2 = ')))
 expect_error(plot(pw[0, ]), 'no rows')
 
 

@@ -35,7 +35,9 @@
 #' @details
 #' The title is the test's title (see [mieco_display]): its name, and the
 #' metric of the distances it tested, as printed. The subtitle is its
-#' statistic, p-value and standardized effect size \eqn{z}, as printed.
+#' statistic, p-value and standardized effect size \eqn{z}, as printed;
+#' for `"null"`, the caption gives the number of permutations and how they
+#' were made.
 #'
 #' * `"null"`: a histogram of the statistic in each permutation (the
 #'   `f_perm`, `r_perm` or `delta_perm` attribute), with a line at the
@@ -202,7 +204,8 @@ test_plot_null <- function (x, ...) {
     graphics::hist, c(list(perm), args),
     list(
       main = test_title(x), sub = test_subtitle(x),
-      xlab = sprintf('%s (%d permutations, %s)', nm, x$n_perm, x$permutation),
+      xlab = nm,
+      caption = sprintf('%d permutations, %s', x$n_perm, x$permutation),
       xlim = range(brk, if (is.finite(obs)) obs),
       col = 'grey85', border = 'grey45', las = 1 ))
 

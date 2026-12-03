@@ -90,7 +90,7 @@ plot.mieco_envfit <- function (
         type = 'n', asp = 1, xlim = lim, ylim = lim,
         xlab = cols[[1]], ylab = cols[[2]],
         main = plot_title(x, 'Fitted variables'),
-        sub = sprintf('%d permutations', attr(x, 'n_perm', exact = TRUE)) ))
+        caption = sprintf('%d permutations', attr(x, 'n_perm', exact = TRUE)) ))
     graphics::abline(h = 0, v = 0, lty = 3, col = 'grey70')
   }
   else {
@@ -134,7 +134,9 @@ plot.mieco_envfit <- function (
 #'        filled points. Default `0.05`.
 #'
 #' @param ...  Passed on to [graphics::dotchart()], such as `main`, `xlab`,
-#'        `cex` or `col` (its `color`); and `sub`, to [graphics::title()].
+#'        `cex` or `col` (its `color`); and `sub` or `caption`, which
+#'        replace the subtitle (none) and the caption (what filled points
+#'        mean).
 #'
 #' @details
 #' Each pair's label gives its mean between-group Bray-Curtis dissimilarity
@@ -168,17 +170,17 @@ plot.mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
   levels(grp) <- sprintf('%s (%s)', pairs, vapply(pairs, function (p) plot_num(overall[[p]]), ''))
 
   sig <- !is.na(x$p_adjusted[idx]) & x$p_adjusted[idx] <= alpha
-  sub <- if (any(!is.na(x$p_adjusted)))
+  cap <- if (any(!is.na(x$p_adjusted)))
     sprintf('Filled: adjusted p <= %s', format(alpha))
 
   plot_do(
-    graphics::dotchart, c(list(x$average[idx]), plot_dot_args(args)),
+    graphics::dotchart,
+    c(list(x$average[idx]), plot_dot_args(args), args[intersect('sub', names(args))]),
     list(
       labels = x$feature[idx], groups = grp, pch = ifelse(sig, 19, 1),
       xlim = c(0, max(x$average[idx], na.rm = TRUE)),
-      main = 'SIMPER', xlab = 'Average contribution to Bray-Curtis dissimilarity' ))
-
-  graphics::title(sub = plot_arg(args, 'sub', sub), adj = 0)
+      main = 'SIMPER', xlab = 'Average contribution to Bray-Curtis dissimilarity',
+      caption = cap ))
 
   invisible(x)
 }
@@ -268,7 +270,8 @@ simper_plot_rows <- function (pair, pairs, n) {
 #' of one draw: wider than a single confidence interval.
 #'
 #' Features whose value is `NaN` are left out of each plot. The subtitle
-#' names the contrast and counts the features rejected.
+#' names the contrast and counts the features rejected; the forest plot's
+#' caption says what its bars are, and how many features it shows.
 #'
 #' @return `x`, invisibly.
 #'
@@ -333,15 +336,22 @@ plot_pct <- function (level) {
 
 # The subtitle of a DA plot: the comparison `what` (or NULL), the number of
 # features rejected out of all of them, and with a sensitivity analysis
-# (`robust`) the number robust to the pseudocount (filled), then `extra`.
-da_plot_sub <- function (what, reject, robust = NULL, extra = NULL) {
+# (`robust`) the number robust to the pseudocount.
+da_plot_sub <- function (what, reject, robust = NULL) {
   s <- sprintf(
     '%d of %d features differentially abundant', sum(reject %in% TRUE),
     length(reject) )
   if (!is.null(robust))
-    s <- sprintf('%s, %d robust to the pseudocount (filled)', s, sum(robust %in% TRUE))
-  s <- paste(c(if (length(what)) paste0(what, ':'), s), collapse = ' ')
-  paste(c(s, extra), collapse = '; ')
+    s <- sprintf('%s, %d robust to the pseudocount', s, sum(robust %in% TRUE))
+  paste(c(if (length(what)) paste0(what, ':'), s), collapse = ' ')
+}
+
+
+# The caption of a DA plot: with a sensitivity analysis (`robust`), what
+# filled points mean; then the notes `extra` (what was left out, a model's
+# settings); NULL when there are none.
+da_plot_caption <- function (robust = NULL, extra = NULL) {
+  plot_join_notes(c(if (!is.null(robust)) 'filled: robust to the pseudocount', extra))
 }
 
 
@@ -373,20 +383,26 @@ da_plot_labels <- function (x, y, p, feature, named, labels) {
 # p-values `p`, with the features that `reject` highlighted, the `labels`
 # most significant of them named, and dashed lines at `alpha` and 0. `args`
 # are the user's arguments for graphics::plot.default(). `sub` is the
-# subtitle (da_plot_sub()).
+# subtitle (da_plot_sub()), `caption` the caption (da_plot_caption()).
 plot_volcano <- function (
     lfc, p, reject, feature, alpha, labels, args, main, xlab, sub,
-    robust = NULL ) {
+    robust = NULL, caption = NULL ) {
 
   y  <- -log10(pmax(p, .Machine$double.xmin))
   mk <- da_plot_marks(reject, robust)
+
+  # The most significant features are named above their points, at the
+  # top of the plot: room for a line of names there, clear of the
+  # subtitle.
+  ylim <- range(0, y, finite = TRUE)
+  if (labels > 0 && any(mk$named)) ylim[[2]] <- ylim[[2]] + 0.12 * diff(ylim)
 
   plot_do(
     graphics::plot.default, c(list(lfc, y), args),
     list(
       col  = mk$col, pch = mk$pch, las = 1,
-      ylim = range(0, y, finite = TRUE), main = main, xlab = xlab, sub = sub,
-      ylab = expression(-log[10] ~ (adjusted ~ italic(p))) ))
+      ylim = ylim, main = main, xlab = xlab, sub = sub,
+      caption = caption, ylab = expression(-log[10] ~ (adjusted ~ italic(p))) ))
 
   graphics::abline(v = 0, lty = 3, col = 'grey70')
   if (length(alpha) && is.finite(alpha) && alpha > 0)
@@ -404,7 +420,7 @@ plot_volcano <- function (
 # and names as plot_volcano().
 plot_da_scatter <- function (
     x, y, p, reject, feature, labels, args, main, xlab, ylab, sub,
-    guides = c('effect', 'ma'), robust = NULL ) {
+    guides = c('effect', 'ma'), robust = NULL, caption = NULL ) {
 
   guides <- match.arg(guides)
   mk     <- da_plot_marks(reject, robust)
@@ -414,7 +430,7 @@ plot_da_scatter <- function (
     graphics::plot.default, c(list(x, y), args),
     list(
       col = mk$col, pch = mk$pch, las = 1, xlim = xlim,
-      main = main, xlab = xlab, ylab = ylab, sub = sub ))
+      main = main, xlab = xlab, ylab = ylab, sub = sub, caption = caption ))
 
   graphics::abline(h = 0, lty = 3, col = 'grey70')
   if (guides == 'effect') {
@@ -433,10 +449,13 @@ plot_da_scatter <- function (
 # sorted by `est` (largest at the top) and labelled with `feature`, with
 # the features that `reject` highlighted (robust ones filled) and a dotted
 # line at 0. Features whose `est` is NaN are left out; a bar whose ends are
-# NaN isn't drawn. Like dotchart(), it widens the left margin to fit the
-# names, and restores it after.
+# NaN isn't drawn. `bars` says what the bars are, for the caption, which
+# also gets the notes `caption` and how many features are shown. Like
+# dotchart(), it widens the left margin to fit the names, and restores it
+# after.
 plot_forest <- function (
-    est, lo, hi, p, reject, feature, n, args, main, xlab, sub, robust = NULL ) {
+    est, lo, hi, p, reject, feature, n, args, main, xlab, sub, robust = NULL,
+    bars = NULL, caption = NULL ) {
 
   n <- plot_count(n, 'n_features')
   if (n < 1)
@@ -447,7 +466,9 @@ plot_forest <- function (
   idx <- top[order(est[top])]         # bottom to top
   k   <- length(idx)
   mk  <- da_plot_marks(reject[idx], if (!is.null(robust)) robust[idx])
-  if (k < length(ok)) sub <- sprintf('%s; top %d shown', sub, k)
+  caption <- plot_join_notes(c(
+    if (length(bars)) paste('bars:', bars), caption,
+    if (k < length(ok)) sprintf('top %d shown', k) ))
 
   opar <- graphics::par('mai', 'mar')
   on.exit(graphics::par(opar))
@@ -463,7 +484,7 @@ plot_forest <- function (
     graphics::plot.default, c(list(est[idx], y), args),
     list(
       type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(k, 1) + 0.5),
-      main = main, xlab = xlab, ylab = '', sub = sub, las = 1 ))
+      main = main, xlab = xlab, ylab = '', sub = sub, caption = caption, las = 1 ))
 
   graphics::abline(v = 0, lty = 3, col = 'grey70')
   graphics::abline(h = y, lty = 3, col = 'grey90')
@@ -492,7 +513,8 @@ plot_forest <- function (
 #'
 #' @param ...  Passed on to [graphics::dotchart()], such as `main`, `xlab`,
 #'        `cex` or `col` (its `color`, replacing the highlighting); and
-#'        `sub`, to [graphics::title()].
+#'        `sub` or `caption`, which replace the subtitle (the count of
+#'        features rejected) and the caption (how many are shown).
 #'
 #' @details
 #' A feature's \eqn{W} is the number of other features whose log ratio with
@@ -531,7 +553,9 @@ plot.mieco_ancom <- function (x, n_features = 30, ...) {
 # A dot chart of the `n` features with the largest `stat` (largest at the
 # top), labelled with `labels`, those that `reject` highlighted, and a
 # dashed line at `line` (if not NULL). `args` are the user's arguments for
-# graphics::dotchart(). The subtitle counts the features rejected.
+# graphics::dotchart(). The subtitle counts the features rejected; the
+# caption says what filled points mean (with `robust`) and how many
+# features are shown.
 plot_ranked <- function (
     stat, labels, reject, n, args, main, xlab, xlim = NULL, line = NULL,
     robust = NULL ) {
@@ -545,10 +569,8 @@ plot_ranked <- function (
   idx <- rev(ord)  # dotchart() draws from the bottom up.
   rej <- reject[idx] %in% TRUE
 
-  sub <- sprintf(
-    '%d of %d features differentially abundant%s%s', sum(reject %in% TRUE), D,
-    if (is.null(robust)) '' else sprintf(', %d robust to the pseudocount (filled)', sum(robust %in% TRUE)),
-    if (length(ord) < D) sprintf('; top %d shown', length(ord)) else '' )
+  sub <- da_plot_sub(NULL, reject, robust)
+  cap <- da_plot_caption(robust, if (length(ord) < D) sprintf('top %d shown', length(ord)))
 
   # With a sensitivity analysis, significant but not robust: hollow.
   pch <- if (is.null(robust)) 19 else ifelse(rej & !(robust[idx] %in% TRUE), 1, 19)
@@ -556,13 +578,12 @@ plot_ranked <- function (
   if (is.null(xlim)) xlim <- range(0, stat[idx], finite = TRUE)
 
   plot_do(
-    graphics::dotchart, c(list(stat[idx]), plot_dot_args(args)),
+    graphics::dotchart,
+    c(list(stat[idx]), plot_dot_args(args), args[intersect('sub', names(args))]),
     list(
       labels = labels[idx], pch = pch,
       color  = ifelse(rej, PLOT_HIGHLIGHT, PLOT_MUTED),
-      xlim   = xlim, main = main, xlab = xlab ))
-
-  graphics::title(sub = plot_arg(args, 'sub', sub), adj = 0)
+      xlim   = xlim, main = main, xlab = xlab, sub = sub, caption = cap ))
   if (length(line) && is.finite(line))
     graphics::abline(v = line, lty = 2, col = 'grey40')
 

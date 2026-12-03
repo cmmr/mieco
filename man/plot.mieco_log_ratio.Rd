@@ -42,7 +42,8 @@ points.}
 groups, else \code{1}.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
-\code{sub}, \code{xlab}, \code{ylab}, \code{ylim} or \code{cex}.}
+\code{sub}, \code{xlab}, \code{ylab}, \code{ylim} or \code{cex}; and \code{caption}, which
+replaces the caption.}
 }
 \value{
 \code{x}, invisibly.
@@ -57,13 +58,13 @@ with no \code{groups}, as one box of all the samples.
 The title is "Log ratio" or "Balance", from the result's \code{method}
 attribute; the y axis label names the numerator's and the
 denominator's features (up to three on each side, else their number),
-as \eqn{\log(N / D)} for a log ratio; and the subtitle lists them (up to
-five on each side).
+as \eqn{\log(N / D)} for a log ratio; and when either side has more
+than three, the caption lists them (up to five on each side).
 
 Samples whose value is undefined (\code{NA}: a numerator or denominator that
 sums to 0 in \code{\link[=log_ratio]{log_ratio()}}, a zero in a selected feature in \code{\link[=balance]{balance()}}
 with \code{pseudocount = 0}) are left out, as Qurro leaves them out, and
-counted in the subtitle.
+counted in the caption.
 
 Within a box, the samples are spread sideways so that ties stay visible:
 the \eqn{i}th smallest of a group sits at \eqn{0.6\,((0.618034\,i) \bmod

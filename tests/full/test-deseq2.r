@@ -491,6 +491,29 @@
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r0))$visible, FALSE)
   for (ty in c('volcano', 'ma', 'forest', 'rank', 'dispersion')) expect_silent(plot(r0, type = ty))
+  # Statistics in the subtitle, notes in the caption (grey): the texts the
+  # plot draws with text() or mtext(), sorted by colour.
+  heads <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot(x, ...)
+    out <- list(sub = character(0), caption = character(0))
+    for (cl in grDevices::recordPlot()[[1]]) {
+      a  <- cl[[2]]
+      nm <- a[[1]]$name
+      if (!nm %in% c('C_text', 'C_mtext')) next
+      lab <- if (nm == 'C_text') a[[3]] else a[[2]]
+      col <- if (nm == 'C_text') a[[9]] else a[[10]]
+      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
+    }
+    out
+  }
+  # The outliers counted in the subtitle, the fit in the caption.
+  h <- heads(r0, type = 'dispersion')
+  expect_true(any(grepl('^[0-9]+ dispersion outliers$', h$sub)))
+  expect_true(sprintf('Fit: %s', attr(r0, 'fit_type')) %in% h$caption)
   expect_silent(plot(r0, 'gc', type = 'forest', n_features = 5, conf_level = 0.9))
   expect_silent(plot(b1, type = 'ma'))
   expect_silent(plot(b1, type = 'forest', shrunk = FALSE))

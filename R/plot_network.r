@@ -61,7 +61,7 @@
 #' `clusters = 'none'` has no roles, and is an error.
 #'
 #' The title is the result's (see [mieco_display]); the subtitle gives
-#' the cutoff and the number of edges. The two panels of a comparison are
+#' the number of edges, and the caption the cutoff. The two panels of a comparison are
 #' titled with the `groups` it was given (or "x" and "y"), under the
 #' comparison's title.
 #'
@@ -98,9 +98,8 @@ plot.mieco_network <- function (
 
   size_by <- attr(x, 'hubs', exact = TRUE)[1]
   if (is.null(size_by) || is.na(size_by)) size_by <- 'degree'
-  sub <- sprintf(
-    '|r| >= %s, %d edge%s', format(attr(x, 'threshold', exact = TRUE)),
-    nrow(edges), if (nrow(edges) == 1) '' else 's' )
+  sub <- sprintf('%d edge%s', nrow(edges), if (nrow(edges) == 1) '' else 's')
+  cap <- sprintf('|r| >= %s', format(attr(x, 'threshold', exact = TRUE)))
 
   network_plot_draw(
     pos, nodes, edges$from, edges$to,
@@ -108,7 +107,7 @@ plot.mieco_network <- function (
     edge_lwd = 0.5 + 3 * abs(edges$association),
     size     = nodes[[size_by]],
     curved   = curved, labels = labels, args = args,
-    main     = plot_title(x, 'Association Network'), sub = sub )
+    main     = plot_title(x, 'Association Network'), sub = sub, caption = cap )
 
   if (!is.null(legend) && nrow(edges) > 0)
     plot_legend(
@@ -186,8 +185,9 @@ plot.mieco_network_diff <- function (
   pos   <- network_plot_layout(layout, feats, NULL, NULL, c(e$feature1, e$feature2), isolated)
 
   larger <- ifelse(e$association_x > e$association_y, 1L, -1L)
-  sub    <- sprintf(
-    '%d pair%s with %s-adjusted p <= %s', nrow(e), if (nrow(e) == 1) '' else 's',
+  sub    <- sprintf('%d pair%s', nrow(e), if (nrow(e) == 1) '' else 's')
+  cap    <- sprintf(
+    'Pairs with %s-adjusted p <= %s',
     attr(x, 'p_adjust', exact = TRUE), format(attr(x, 'alpha', exact = TRUE)) )
 
   network_plot_draw(
@@ -196,7 +196,7 @@ plot.mieco_network_diff <- function (
     edge_lwd = 0.5 + 0.5 * pmin(abs(e$z), 8),
     size     = NULL,
     curved   = curved, labels = labels, args = args,
-    main     = plot_title(x, 'Differential Associations'), sub = sub )
+    main     = plot_title(x, 'Differential Associations'), sub = sub, caption = cap )
 
   if (!is.null(legend) && nrow(e) > 0)
     plot_legend(legend, c('larger in x', 'larger in y'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1)
@@ -309,12 +309,13 @@ network_plot_layout <- function (layout, features, cluster, degree, ends, isolat
 # Draws nodes and edges. `nodes` has feature, cluster, hub; edges are given
 # by their ends' names.
 network_plot_draw <- function (
-    pos, nodes, from, to, edge_col, edge_lwd, size, curved, labels, args, main, sub ) {
+    pos, nodes, from, to, edge_col, edge_lwd, size, curved, labels, args, main, sub,
+    caption = NULL ) {
 
   plot_do(graphics::plot, plot_drop(args, c('col')), list(
     x = 0, y = 0, type = 'n', asp = 1, axes = FALSE, xlab = '', ylab = '',
     xlim = range(c(pos[, 1], -1.15, 1.15)), ylim = range(c(pos[, 2], -1.15, 1.15)),
-    main = main, sub = sub ))
+    main = main, sub = sub, caption = caption ))
 
   drawn <- from %in% rownames(pos) & to %in% rownames(pos)
   from  <- from[drawn]; to <- to[drawn]

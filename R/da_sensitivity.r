@@ -597,7 +597,7 @@ da_term_covariate <- function (fit) {
 #'        to draw the effects against (`"pseudocount"`, `"zeros"` or
 #'        `"scale_sd"`); default: the first numeric one varied. With
 #'        `crossed = TRUE`, the traces hold the other setting at its first
-#'        value, as the subtitle says.
+#'        value, as the caption says.
 #'
 #' @param n_features  The most features to show. Default: `30`.
 #'
@@ -742,16 +742,46 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
     ifelse(runs$parameter == 'zeros', runs$zeros,
     ifelse(runs$parameter == 'scale_sd', as.character(runs$scale_sd), runs$setting)) )
 
-  # Room for the names on the left and the labels below, as dotchart() makes it.
+  # The subtitle counts the features that make the same decision in every
+  # run; the caption explains the colours and says what is left out.
+  n_feat <- nrow(summ)
+  n_pass <- sum(summ$passed & summ$n_reject > 0L)
+  n_any  <- sum(summ$n_reject > 0L)
+  alpha  <- info$alpha
+  sub <- if (none) 'No feature rejected in any run'
+         else sprintf('%d of the %d rejected in any run: the same decision in every run', n_pass, n_any)
+  key <- sprintf(
+    '%s; bold: the same decision in every run%s%s',
+    if (is.na(info$effect_name)) 'Dark: rejected'
+    else 'Red / blue: rejected, positive / negative effect',
+    if (!is.na(covariate)) sprintf('; covariate %s', covariate) else '',
+    if (!none && length(keep) < n_any) sprintf('; top %d of %d shown', length(keep), n_any) else '' )
+  if (!is.null(alpha) && !is.na(info$effect_name))
+    key <- sprintf('%s; alpha = %s', key, plot_num(alpha))
+
+  # Room for the names on the left, the labels below (as dotchart() makes
+  # it) and the caption under them, and the titles over the settings'
+  # names: drawn here, as plot_do() would put them where those labels go.
   opar <- graphics::par('mai', 'mar')
   on.exit(graphics::par(opar))
   csi   <- graphics::par('csi')
+  lu    <- csi * graphics::par('mex')
   linch <- max(graphics::strwidth(feats, 'inch', cex = 0.8, font = 2), 0, na.rm = TRUE)
   binch <- max(graphics::strwidth(labs,  'inch', cex = 0.8), 0, na.rm = TRUE)
   mai   <- graphics::par('mai')
   mai[2L] <- max(mai[2L], linch + 0.3)
-  mai[1L] <- max(mai[1L], binch + 2.4 * csi)
-  mai[3L] <- max(mai[3L], 3.2 * csi)
+  ann   <- !isFALSE(args[['ann']])
+  tw    <- plot_title_w(mai[2L])
+  tm    <- plot_text_par(args, 'main')
+  ts    <- plot_text_par(args, 'sub')
+  hmain <- plot_arg(args, 'main', main)
+  hsub  <- plot_arg(args, 'sub', sub)
+  hmain <- if (ann && plot_has_text(hmain)) plot_fit_text(hmain, tw, tm$cex, tm$font)
+  hsub  <- if (ann && plot_has_text(hsub))  plot_fit_text(hsub, tw, ts$cex, ts$font)
+  cap   <- plot_caption_text(plot_arg(args, 'caption', key), tw, args)
+  args  <- plot_drop(args, c('main', 'sub', 'caption'))
+  mai[1L] <- max(mai[1L], binch + 1.2 * csi + cap$height + 0.1, binch + 2.4 * csi)
+  mai[3L] <- max(mai[3L], 1.2 * lu + plot_heads_h(hmain, hsub, tm, ts, lu) + 0.1, 3.2 * csi)
   graphics::par(mai = mai)
 
   rows <- rev(seq_along(feats))  # image() draws its first row at the bottom
@@ -760,7 +790,10 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
     c(list(seq_len(nrow(runs)), seq_along(feats), t(m[rows, , drop = FALSE])), args),
     list(
       col = cols, breaks = c(0.5, 1.5, 2.5, 3.5, 4.5),
-      axes = FALSE, xlab = '', ylab = '', main = main ))
+      axes = FALSE, xlab = '', ylab = '' ))
+  rg <- plot_region()
+  plot_draw_heads(hmain, hsub, tm, ts, rg[[4L]] + 1.2 * lu)
+  plot_draw_caption(cap$caption, cap$tc, rg[[3L]] - binch - 1.2 * csi)
 
   # Thin white lines between the cells.
   if (nrow(runs) > 1L)  graphics::abline(v = seq_len(nrow(runs) - 1L) + 0.5, col = 'white')
@@ -782,26 +815,6 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
   starts <- c(1L, edges + 1L)
   ends   <- c(edges, length(grp))
   graphics::mtext(grp[starts], side = 3, line = 0.2, at = (starts + ends) / 2, cex = 0.8)
-
-  n_feat <- nrow(summ)
-  n_pass <- sum(summ$passed & summ$n_reject > 0L)
-  n_any  <- sum(summ$n_reject > 0L)
-  alpha  <- info$alpha
-  key <- sprintf(
-    '%s; bold: the same decision in every run%s%s%s',
-    if (is.na(info$effect_name)) 'Dark: rejected'
-    else 'Red / blue: rejected, positive / negative effect',
-    if (none) '' else sprintf(' (%d of the %d rejected in any run)', n_pass, n_any),
-    if (!is.na(covariate)) sprintf('; covariate %s', covariate) else '',
-    if (none) '; no feature rejected in any run'
-    else if (length(keep) < n_any) sprintf('; top %d of %d shown', length(keep), n_any)
-    else '' )
-  if (!is.null(alpha) && !is.na(info$effect_name))
-    key <- sprintf('%s; alpha = %s', key, plot_num(alpha))
-  if (!'sub' %in% names(args))
-    graphics::mtext(
-      key, side = 1, cex = 0.8,
-      line = binch / csi + 1.2 )
 
   invisible(n_feat)
 }
@@ -867,7 +880,7 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
            else sprintf(' (log%s)', plot_num(lb))
   ylab  <- sprintf('%s%s%s', eff_name, units, if (is.na(covariate)) '' else paste(',', covariate))
   xlab  <- switch(parameter, pseudocount = 'Pseudocount', zeros = 'Zero replacement', scale_sd = 'scale_sd (gamma)')
-  sub   <- sprintf(
+  cap   <- sprintf(
     'Filled: rejected; bold: the same decision in every run%s%s',
     if (is.null(held)) '' else sprintf('; with %s', held),
     if (length(keep) < sum(pick)) sprintf('; top %d of %d shown', length(keep), sum(pick)) else '' )
@@ -886,7 +899,7 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
   plot_do(
     graphics::plot, c(list(range(xv), yr), args),
     list(
-      type = 'n', xlab = xlab, ylab = ylab, main = main, sub = sub,
+      type = 'n', xlab = xlab, ylab = ylab, main = main, caption = cap,
       log  = if (parameter == 'pseudocount') 'x' else '',
       xaxt = if (parameter == 'zeros') 'n' else 's' ))
   if (parameter == 'zeros') plot_axis(1, at = xv, labels = r$zeros)

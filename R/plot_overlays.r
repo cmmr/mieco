@@ -379,10 +379,10 @@ plot_overlay_names <- function (kind, hulls, spiders) {
 }
 
 
-# The subtitle's pieces for the overlays: "95% confidence ellipses", "1-sd
+# The caption's notes for the overlays: "95% confidence ellipses", "1-sd
 # ellipses", "convex hulls", "spiders to medians", ... `word` is
 # "ellipses", "regions" (ternary_plot()) or "intervals" (one axis).
-plot_overlay_sub <- function (kind, conf_level, hulls, spiders, weighted = FALSE, word = 'ellipses') {
+plot_overlay_caption <- function (kind, conf_level, hulls, spiders, weighted = FALSE, word = 'ellipses') {
   pct <- if (!is.null(conf_level)) plot_pct(conf_level)
   e <- switch(
     kind,
@@ -399,6 +399,18 @@ plot_overlay_sub <- function (kind, conf_level, hulls, spiders, weighted = FALSE
     if (hulls) 'convex hulls',
     if (!is.null(spiders)) paste0('spiders to ', spiders, 's'),
     if (weighted) 'weighted by sample totals' )
+}
+
+
+
+# Parts of a subtitle or caption (character, NULL or empty parts left
+# out) joined by "; ", with the first letter in upper case; NULL when
+# there are none.
+plot_join_notes <- function (parts) {
+  parts <- as.character(parts)
+  parts <- parts[!is.na(parts) & nzchar(parts)]
+  if (length(parts) == 0L) return (NULL)
+  plot_capitalise(paste(parts, collapse = '; '))
 }
 
 
