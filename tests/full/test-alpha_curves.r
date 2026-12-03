@@ -35,9 +35,10 @@
     if (add) lm(y ~ group + splines::ns(day, knots = kn, Boundary.knots = bk), d)
     else     lm(y ~ group * splines::ns(day, knots = kn, Boundary.knots = bk), d)
   }
-  # The knots are those ns() places on every sample's day.
+  # The knots are those ns() places on every sample's day (R < 4.1 names
+  # them for their quantiles, "33.33333%"; the values are the same).
   b <- splines::ns(meta$day, 3)
-  expect_identical(attr(b, 'knots'), kn)
+  expect_identical(unname(attr(b, 'knots')), kn)
   expect_identical(attr(b, 'Boundary.knots'), bk)
 
   for (add in c(FALSE, TRUE)) {
