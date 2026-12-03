@@ -200,9 +200,11 @@ abundance_plot(
 
   Passed on to
   [`graphics::image()`](https://rdrr.io/r/graphics/image.html), such as
-  `useRaster`. `main` and `sub` replace the title and subtitle; `zlim`,
-  two values in the units drawn (percent, or clr), sets the colour
-  scale's range: values outside it take the end colours (with
+  `useRaster`. `main` and `sub` replace the title and subtitle (by
+  default, such as "Top 20 Features in 49 Samples by site": the features
+  drawn, the samples with counts, and `groups` when it names a column of
+  `data`); `zlim`, two values in the units drawn (percent, or clr), sets
+  the colour scale's range: values outside it take the end colours (with
   `col_scale = "log"`, values below `zlim[1]` take the lowest colour, as
   ampvis2's `min_abundance`).
 

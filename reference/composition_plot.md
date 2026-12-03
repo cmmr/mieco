@@ -132,7 +132,10 @@ composition_plot(
 
   Passed on to
   [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html), such
-  as `main`, `ylab` or `cex.names`. `sub` replaces the subtitle.
+  as `ylab` or `cex.names`. `main` replaces the title (by default, such
+  as "Composition of 49 Samples by site": the number of samples drawn,
+  and `groups` when it names a column of `data`); `sub` replaces the
+  subtitle.
 
 ## Value
 

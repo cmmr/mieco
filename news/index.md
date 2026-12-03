@@ -248,6 +248,27 @@
   their own. The box plots of the alpha diversity tests stack their
   brackets in as few levels as fit, each a line of text above the last.
 
+- [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md),
+  [`alpha_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md)
+  and the metric functions
+  ([`shannon()`](https://cmmr.github.io/mieco/reference/shannon.md),
+  [`observed()`](https://cmmr.github.io/mieco/reference/observed.md),
+  [`faith()`](https://cmmr.github.io/mieco/reference/faith.md), …)
+  return their values with the metric’s ID and name (class
+  `mieco_alpha`; see
+  [`?mieco_alpha`](https://cmmr.github.io/mieco/reference/mieco_alpha.md)),
+  so the tests and plots made from `adv <- shannon(counts)` name the
+  metric, not the variable: “Kruskal-Wallis Test of Shannon Diversity
+  Index”, with `metric` `"shannon"` (and so the column of
+  [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)).
+  The values print, and compute, as the plain named vector they were;
+  arithmetic, subsets and data frames of them are plain.
+  [`composition_plot()`](https://cmmr.github.io/mieco/reference/composition_plot.md)
+  and
+  [`abundance_plot()`](https://cmmr.github.io/mieco/reference/abundance_plot.md)
+  are titled for what they draw: “Composition of 49 Samples by site”,
+  “Top 20 Features in 49 Samples by site”.
+
 - Every function that returns a distance matrix,
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md) and
   its 55 metric functions,

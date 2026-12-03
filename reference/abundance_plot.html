@@ -253,7 +253,10 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Passed on to <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">graphics::image()</a></code>, such as <code>useRaster</code>. <code>main</code>
-and <code>sub</code> replace the title and subtitle; <code>zlim</code>, two values in the
+and <code>sub</code> replace the title and subtitle (by default, such as
+"Top 20 Features in 49 Samples by site": the features drawn, the
+samples with counts, and <code>groups</code> when it names a column of
+<code>data</code>); <code>zlim</code>, two values in the
 units drawn (percent, or clr), sets the colour scale's range:
 values outside it take the end colours (with <code>col_scale = "log"</code>,
 values below <code>zlim[1]</code> take the lowest colour, as ampvis2's

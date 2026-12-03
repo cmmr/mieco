@@ -276,10 +276,15 @@ of it are titled after it. Further attributes:
 - `order` (with `clust`): see
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md).
 
-`alpha_div_rarefied()`: a named numeric vector over the kept samples, as
+`alpha_div_rarefied()`: a named numeric vector over the kept samples, of
+class `mieco_alpha`, as
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md)
-returns, with attributes `depth`, `dropped`, and with `sd = TRUE`, `sd`
-(a named numeric vector).
+returns (see
+[mieco_alpha](https://cmmr.github.io/mieco/reference/mieco_alpha.md)).
+Its title names the metric and the rarefactions, such as
+`"Shannon Diversity Index (rarefied 100×)"`, so tests of it are titled
+after it. Further attributes: `depth`, `dropped`, and with `sd = TRUE`,
+`sd` (a named numeric vector).
 
 ## Details
 
@@ -455,10 +460,6 @@ to choose a depth.
     alpha_div_rarefied(ex_counts, 'shannon', depth = 100, average = 'median')
 #>     Saliva       Gums       Nose      Stool 
 #> 0.73365719 0.34836336 1.11804259 0.05600153 
-#> attr(,"depth")
-#> [1] 100
-#> attr(,"dropped")
-#> character(0)
 
     # Ordinations and tests are titled after the rarefied matrix.
     ord <- pcoa(dm, n_axes = 2)

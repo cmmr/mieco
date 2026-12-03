@@ -526,6 +526,8 @@ Calculate within-sample diversity using various indices.
 - [`beta_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md)
   [`alpha_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md)
   : Diversity Averaged over Repeated Rarefactions
+- [`mieco_alpha`](https://cmmr.github.io/mieco/reference/mieco_alpha.md)
+  : Alpha Diversity Values
 
 ### Richness metrics
 
