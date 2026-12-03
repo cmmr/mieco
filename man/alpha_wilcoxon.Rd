@@ -585,7 +585,8 @@ are those of base R to rounding (about \eqn{10^{-12}}).
 
     # Each subject its own slope as well: Kenward-Roger's degrees of
     # freedom, and the subjects' standard deviations and correlation.
-    res <- alpha_lm(shannon, ~ group * splines::ns(day, 3) + (day | subject), long, term = 'group', by = 'joint')
+    slopes <- ~ group * splines::ns(day, 3) + (day | subject)
+    res <- alpha_lm(shannon, slopes, long, term = 'group', by = 'joint')
     res
     attr(res, 'random_effects')
 
