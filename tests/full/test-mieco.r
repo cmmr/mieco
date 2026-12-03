@@ -410,7 +410,7 @@
     expect_identical(class(v), 'data.frame')
     expect_null(attr(v, '.mieco'))
   }
-  expect_identical(class(nm * 2), c('matrix', 'array'))
+  expect_identical(class(nm * 2), class(matrix(0)))  # 'matrix' alone before R 4.0
   expect_null(attr(nm * 2, '.mieco'))
 
   # Comparisons: logicals.

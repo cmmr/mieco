@@ -217,12 +217,12 @@ expect_identical(dimnames(combat(tc, rep(1:2, 4), margin = 2, cpus = 1)), dimnam
 
 # `[` gives a plain matrix, without the record: the safe direction.
 sub <- clr[1:4, ]
-expect_identical(class(sub), c('matrix', 'array'))
+expect_identical(class(sub), class(matrix(0)))  # 'matrix' alone before R 4.0
 expect_null(attr(sub, '.mieco'))
 expect_silent(normalize(sub, 'percent', cpus = 1))
 # So do arithmetic and as.matrix().
 pm <- table_plain(clr)
-expect_identical(class(pm), c('matrix', 'array'))
+expect_identical(class(pm), class(matrix(0)))
 expect_null(attributes(pm)$class)
 expect_identical(clr * 2, pm * 2)
 expect_identical(exp(clr), exp(pm))

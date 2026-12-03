@@ -193,7 +193,10 @@
     if (inherits(r, 'error')) next
     results[[fn]] <- r
     ret <- schema[[fn]]$returns
-    expect_identical(class(r), ret$class, info = fn)
+    # A plain matrix's class is 'matrix' alone before R 4.0.
+    cls <- ret$class
+    if (identical(cls, c('matrix', 'array'))) cls <- class(matrix(0))
+    expect_identical(class(r), cls, info = fn)
     expect_identical(mieco_kind(r), as.character(ret$kind), info = fn)
     if (isTRUE(ret$plots_depend)) expect_true(all(mieco_plots(r) %in% ret[['plots']]), info = fn)
     else                          expect_identical(mieco_plots(r), as.character(ret[['plots']]), info = fn)
