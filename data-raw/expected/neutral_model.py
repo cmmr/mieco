@@ -101,7 +101,7 @@ def write_table(name, counts, features, samples):
     df = pd.DataFrame(counts, index=features, columns=samples)
     df.index.name = ""
     path = os.path.join(OUT, f"table-{name}.tsv")
-    df.to_csv(path, sep="\t")
+    df.to_csv(path, sep="\t", lineterminator="\n")
     return path
 
 
@@ -184,7 +184,7 @@ for name, seed in [("sim", None), ("dm", None), ("uneven", 20261124), ("sat", No
     of = g["occurr_freqs"]
     fit = g["beta_fit"]
     with open(os.path.join(OUT, f"neufit-{name}.csv"), "w", newline="") as fh:
-        w = csv.writer(fh)
+        w = csv.writer(fh, lineterminator="\n")
         w.writerow(["feature", "mean_abundance", "occurrence", "predicted", "lower", "upper"])
         for feat, r in of.iterrows():
             w.writerow([feat, hx(r["mean_abundance"]), hx(r["occurrence"]),
@@ -202,10 +202,10 @@ for name, seed in [("sim", None), ("dm", None), ("uneven", 20261124), ("sat", No
     if name == "uneven":
         ab = g["abundances"]
         ab.index.name = ""
-        ab.to_csv(os.path.join(OUT, "table-uneven_rarefied.tsv"), sep="\t")
+        ab.to_csv(os.path.join(OUT, "table-uneven_rarefied.tsv"), sep="\t", lineterminator="\n")
 
 with open(os.path.join(OUT, "neufit-stats.csv"), "w", newline="") as fh:
-    w = csv.writer(fh)
+    w = csv.writer(fh, lineterminator="\n")
     w.writerow(["table", "n_reads", "n_samples", "m", "m_stderr", "r_squared", "m_tight"])
     w.writerows(stats_rows)
 
@@ -282,7 +282,7 @@ hp_rows.append(hp_solve("dm_pool", (tot, ptot.sum()), (dm_tab.to_numpy() > 0).su
                         dm_tab.shape[1], m_start["dm"]))
 
 with open(os.path.join(OUT, "hp-stats.csv"), "w", newline="") as fh:
-    w = csv.writer(fh)
+    w = csv.writer(fh, lineterminator="\n")
     w.writerow(["table", "K", "m", "m_lower", "m_upper", "cutoff"])
     w.writerows(hp_rows)
 
@@ -290,7 +290,7 @@ with open(os.path.join(OUT, "hp-stats.csv"), "w", newline="") as fh:
 # ---------------------------------------------------------------------------
 # statsmodels' Wilson interval at and near the edges.
 with open(os.path.join(OUT, "wilson.csv"), "w", newline="") as fh:
-    w = csv.writer(fh)
+    w = csv.writer(fh, lineterminator="\n")
     w.writerow(["n", "conf_level", "count", "lower", "upper"])
     for n in [10, 50]:
         for cl in [0.95, 0.9]:

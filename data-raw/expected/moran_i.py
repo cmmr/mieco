@@ -130,14 +130,14 @@ for name, (x, w, xy) in cases.items():
     perms = [rng.permutation(n) for _ in range(N_PERM)]
 
     with open(os.path.join(OUT, f"x-{name}.csv"), "w", newline="") as fh:
-        csv.writer(fh).writerows([[hx(v)] for v in x])
+        csv.writer(fh, lineterminator="\n").writerows([[hx(v)] for v in x])
     with open(os.path.join(OUT, f"w-{name}.csv"), "w", newline="") as fh:
-        csv.writer(fh).writerows([[hx(v) for v in row] for row in w])
+        csv.writer(fh, lineterminator="\n").writerows([[hx(v) for v in row] for row in w])
     if xy is not None:
         with open(os.path.join(OUT, f"xy-{name}.csv"), "w", newline="") as fh:
-            csv.writer(fh).writerows([[hx(v) for v in row] for row in xy])
+            csv.writer(fh, lineterminator="\n").writerows([[hx(v) for v in row] for row in xy])
     with open(os.path.join(OUT, f"perms-{name}.csv"), "w", newline="") as fh:
-        csv.writer(fh).writerows([[int(v) + 1 for v in p] for p in perms])
+        csv.writer(fh, lineterminator="\n").writerows([[int(v) + 1 for v in p] for p in perms])
 
     sims = []
     for style in STYLES:
@@ -154,12 +154,12 @@ for name, (x, w, xy) in cases.items():
         sims.append([hx(v) for v in m.sim])
 
     with open(os.path.join(OUT, f"sims-{name}.csv"), "w", newline="") as fh:
-        wr = csv.writer(fh)
+        wr = csv.writer(fh, lineterminator="\n")
         wr.writerow(STYLES)
         wr.writerows(zip(*sims))
 
 with open(os.path.join(OUT, "esda.csv"), "w", newline="") as fh:
-    wr = csv.writer(fh)
+    wr = csv.writer(fh, lineterminator="\n")
     wr.writerow([
         "case", "style", "n", "I", "EI", "VI_norm", "VI_rand", "z_norm", "z_rand",
         "p_norm", "p_rand", "p_norm2", "p_rand2", "p_sim", "EI_sim", "seI_sim",

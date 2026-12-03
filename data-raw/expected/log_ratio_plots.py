@@ -112,14 +112,14 @@ with tempfile.TemporaryDirectory() as tmp:
         js = {o["id"]: o for o in json.load(fh)}
 
 with open(os.path.join(DIR, "qurro.csv"), "w", newline="") as fh:
-    w = csv.writer(fh)
+    w = csv.writer(fh, lineterminator="\n")
     w.writerow(["id", "features", "top", "bot"])
     for c in cases:
         o = js[c["id"]]
         w.writerow([c["id"], " ".join(c["kept"]), " ".join(o["top"]), " ".join(o["bot"])])
 
 with open(os.path.join(DIR, "values.csv"), "w", newline="") as fh:
-    w = csv.writer(fh)
+    w = csv.writer(fh, lineterminator="\n")
     w.writerow(["id", "sample", "qarcoal", "balance"])
     for c in cases:
         o = js[c["id"]]
