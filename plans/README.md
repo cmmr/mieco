@@ -177,7 +177,7 @@ users read about it at `?mieco`.
      `list(fn, args, omitted, inputs)`: the arguments given a non-default
      small value, the names of the other arguments given, and the
      histories of further mieco inputs. Never tables, trees or metadata.
-     It exists for a methods paragraph (a `methods_text()` to come).
+     `methods_text()` writes a methods paragraph from it.
    - plot-only extras, such as `clust` on a distance matrix.
 
 Rules:

@@ -483,6 +483,7 @@ reference:
   - mieco_schema
   - mieco_check
   - list_references
+  - methods_text
   - mieco_kinds
   - mieco_missing
   - mieco_conditions

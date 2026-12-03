@@ -217,6 +217,7 @@ SCHEMA_PROBES <- list(
   list_wrappers = quote(list_wrappers()),
   list_zero_replacements = quote(list_zero_replacements()),
   log_ratio = quote(log_ratio(counts, c('F1', 'F2'), 3:5)),
+  methods_text = quote(methods_text(ord)),
   log_ratio_features = quote(log_ratio_features(pca(counts), n = 2)),
   lorentzian = quote(lorentzian(counts, cpus = cpus)),
   maaslin2 = quote(maaslin2(cz, ~ grp + x, meta, min_prevalence = 0, cpus = cpus)),

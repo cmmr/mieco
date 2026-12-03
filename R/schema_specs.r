@@ -578,6 +578,7 @@ FN_PARAMS <- list(
   mieco_check        = list(kind = arg('string', max_n = NA, forms = c('string', 'result'),
                                           note = 'The kinds of the result to draw (attr(x, ".mieco")$kind), or the result.')),
   is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
+  methods_text       = list(x = RESULT, format = CHOICE),
 
   # Alpha diversity tests and their kin.
   alpha_wilcoxon     = x_alpha,
@@ -956,6 +957,7 @@ FN_RETURNS <- list(
   list_wrappers = list(class = 'data.frame'),
   list_zero_replacements = list(class = 'data.frame'),
   log_ratio = list(class = 'mieco', kind = 'log_ratio'),
+  methods_text = list(class = 'mieco', kind = 'methods_text'),
   log_ratio_features = list(class = 'list'),
   lorentzian = list(class = c('mieco', 'dist'), kind = 'dist'),
   maaslin2 = list(class = c('mieco', 'data.frame'), kind = c('maaslin2', 'da', 'features')),

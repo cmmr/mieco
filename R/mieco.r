@@ -32,7 +32,8 @@
 #' * `history`: the mieco functions that built the result, in order, each
 #'   with the arguments that were given a value other than the default.
 #'   Tables, trees, metadata and other large objects are not kept, only
-#'   their argument names (see **History** below).
+#'   their argument names (see **History** below). [methods_text()] writes
+#'   a methods paragraph from it.
 #' * Other values that only `plot()` reads, such as `clust` on a distance
 #'   matrix made with `clust`.
 #'

@@ -995,6 +995,7 @@
   expect_identical(mieco_check('da_test', list(test = 'Mann-Whitney', groups = 'grp'), meta)$test, 'da_wilcoxon')
   expect_error(mieco_check('pcoa', list(n_axes = 0)), class = 'mieco_input_error')
   expect_true(is.data.frame(list_references()) && identical(list_references('bray1957')$year, 1957L))
+  expect_true(is_mieco(methods_text(dm), 'methods_text') && grepl('mieco', methods_text(dm)[['text']], fixed = TRUE))
 
 
 

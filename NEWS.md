@@ -41,7 +41,9 @@
     `plot_tree()`.
   * `history` lists the mieco functions that built a result, in order,
     with the arguments given a value other than the default (never the
-    tables, trees or metadata): the material for a methods paragraph.
+    tables, trees or metadata). `methods_text()` writes a methods
+    paragraph from it: a sentence per step, with each method's name, call
+    and references, then the references in full.
   * `norm` records the normalizations and transformations mieco applied
     to the counts behind a result. `rarefy()`, `normalize()`,
     `replace_zeros()`, the log-ratio transforms and batch correction now

@@ -48,7 +48,8 @@ the data (see \link{mieco_norm}).
 \item \code{history}: the mieco functions that built the result, in order, each
 with the arguments that were given a value other than the default.
 Tables, trees, metadata and other large objects are not kept, only
-their argument names (see \strong{History} below).
+their argument names (see \strong{History} below). \code{\link[=methods_text]{methods_text()}} writes
+a methods paragraph from it.
 \item Other values that only \code{plot()} reads, such as \code{clust} on a distance
 matrix made with \code{clust}.
 }
