@@ -398,4 +398,54 @@
   expect_error(mieco_schema('plot.mieco'), class = 'mieco_input_error')
   expect_error(mieco_schema('plot.mieco_ord'), class = 'mieco_input_error')
 
+
+  # 9. What values each function's count table may hold (`count_values`).
+  # Every function that takes one says. A method of a registry says what
+  # its row's `input` says (test-method_info.r observes those); a wrapper
+  # leaves it to its methods, whose rows say; every other function's is
+  # observed again here, as data-raw/fn_count_values.r observed it.
+
+  vocab    <- c('counts', 'proportions', 'abundances', 'absolute')
+  observed <- character(0)
+  for (fn in fns) {
+    e <- schema[[fn]]
+    if (is.null(schema_counts_arg(e$params))) {
+      expect_null(e$count_values, info = fn)
+      next
+    }
+    expect_identical(length(e$count_values), 1L, info = paste(fn, 'has no count_values'))
+    if (!length(e$count_values)) next
+    if (identical(e$count_values, 'method')) {
+      nms <- vapply(e$params, `[[`, '', 'name')
+      sel <- e$params[[match(e$count_values_by, nms)]]
+      expect_false(is.null(sel$from), info = fn)
+      # (The norm "none", which changes nothing, has no `input`.)
+      inputs <- vapply(sel$choices, function (k) if (identical(k$id, 'none')) 'counts' else paste0('', k$input), '')
+      expect_true(all(inputs %in% vocab), info = paste(fn, paste(unique(inputs), collapse = ' ')))
+      next
+    }
+    expect_true(e$count_values %in% vocab, info = fn)
+    expect_null(e$count_values_by, info = fn)
+    m <- method_values()[fn]
+    if (!is.na(m)) {
+      expect_identical(e$count_values, unname(m), info = fn)
+      next
+    }
+    observed <- c(observed, fn)
+    seen <- schema_observe_values(fn, fx, e)
+    expect_identical(seen, e$count_values, info = paste0(
+      fn, ' now behaves as "', seen, '": run data-raw/fn_count_values.r ',
+      'and update FN_COUNT_VALUES' ))
+  }
+  expect_identical(sort(observed), sort(unlist(FN_COUNT_VALUES, use.names = FALSE)),
+                   info = 'FN_COUNT_VALUES lists the functions observed, and no others')
+
+  expect_identical(schema$rarefaction_curve$count_values, 'counts')
+  expect_identical(schema$alpha_div$count_values, 'method')
+  expect_identical(schema$alpha_div$count_values_by, 'metric')
+  expect_identical(schema$da_sensitivity$count_values_by, 'test')
+  expect_identical(schema$deseq2$count_values, 'counts')
+  expect_identical(schema$shannon$count_values, 'proportions')
+  expect_null(schema$pcoa$count_values)
+
 #})

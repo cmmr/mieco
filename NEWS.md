@@ -111,7 +111,12 @@
     function, and returns the arguments as the function would read them
     (a method's name as its id, a model's parts as its formula). The
     full test suite fails when an export, an argument, a default, a
-    choice or a limit drifts from the description.
+    choice or a limit drifts from the description. Every function that
+    takes a count table says what values it may hold (`count_values`:
+    whole-number `counts`, `proportions` or any `abundances`, as the
+    method lists' `input` column says; for a wrapper, its method's), so
+    that a front end can hide the functions that refuse a table of
+    relative abundances; the full suite observes each function again.
   * Every list of methods also says what each method takes and costs:
     `input` (counts, any abundances, proportions, absolute abundances,
     distances or values), whether it takes a numeric variable,

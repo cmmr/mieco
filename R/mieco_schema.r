@@ -553,10 +553,13 @@ schema_entry <- function (fn) {
   plot   <- schema_plot(fn)
 
   first  <- if (length(params)) params[[1L]] else NULL
+  values <- schema_count_values(fn, params)
   entry  <- list(
     fn      = fn,
     returns = schema_returns(fn),
     input   = if (!is.null(first) && isTRUE(first$r_only) && first$type != 'dots') first$type,
+    count_values    = values$count_values,
+    count_values_by = values$count_values_by,
     wrapper = schema_wrapper(fn),
     plot    = plot,
     kinds   = if (!is.null(plot)) plot_entry_kinds(plot),
@@ -594,6 +597,74 @@ schema_returns <- function (fn) {
     figure        = if (startsWith(fn, 'plot_')) TRUE )
   out[!vapply(out, is.null, logical(1))]
 }
+
+#------------------------------------------------------------------------------
+# What values a function's count table may hold (`count_values`), in the
+# vocabulary of the registries' `input` column (METHOD_INFO):
+#
+#   counts       whole numbers only: values that aren't are refused, or the
+#                function models counts and warns about them;
+#   proportions  only each sample's relative abundances matter;
+#   abundances   any non-negative values, read as they are;
+#   absolute     absolute abundances (no function yet).
+#
+# A method of a registry (shannon(), deseq2(), ...) has its row's `input`.
+# A wrapper's depends on the method chosen: "method", with
+# `count_values_by` naming the argument whose choice's row says. Every other
+# function's is observed by data-raw/fn_count_values.r and stored in
+# FN_COUNT_VALUES; tests/full/test-mieco_schema.r observes it again.
+#------------------------------------------------------------------------------
+
+# The argument that takes the count table: the first that is one, or may
+# be one. NULL when the function takes none.
+schema_counts_arg <- function (params) {
+  for (p in params)
+    if (identical(p$type, 'counts') || 'counts' %in% p$forms ||
+        (identical(p$name, 'counts') && identical(p$type, 'list')))
+      return (p$name)
+  NULL
+}
+
+# For a wrapper, the argument that chooses the method that reads the
+# counts: the selector of its own registry, or the one its `...` goes to.
+schema_values_by <- function (fn, params) {
+  names(params) <- vapply(params, `[[`, '', 'name')
+  if (fn %in% names(WRAPPER_REGISTRY))
+    for (p in params)
+      if (identical(p$from, WRAPPER_REGISTRY[[fn]])) return (p$name)
+  to <- params[['...']]$to
+  if (!is.null(to) && !is.null(params[[to]]$from)) return (to)
+  NULL
+}
+
+# The `input` of every method that has a function of its own, by function.
+method_values <- function () {
+  if (!is.null(SCHEMA_CACHE$method_values)) return (SCHEMA_CACHE$method_values)
+  out <- character(0)
+  for (w in names(WRAPPER_REGISTRY)) {
+    info <- METHOD_INFO[METHOD_INFO$wrapper == w, , drop = FALSE]
+    fns  <- vapply(info$id, function (id) registry_fn(WRAPPER_REGISTRY[[w]], id), '', USE.NAMES = FALSE)
+    keep <- !is.na(fns) & !fns %in% names(out)
+    out[fns[keep]] <- info$input[keep]
+  }
+  SCHEMA_CACHE$method_values <- out
+  out
+}
+
+# An entry's `count_values` and `count_values_by` (NULL for a function that
+# takes no count table, or whose values aren't recorded: the tests catch
+# that).
+schema_count_values <- function (fn, params) {
+  if (is.null(schema_counts_arg(params))) return (list())
+  by <- schema_values_by(fn, params)
+  if (!is.null(by)) return (list(count_values = 'method', count_values_by = by))
+  v <- unname(method_values()[fn])
+  if (is.na(v))
+    for (k in names(FN_COUNT_VALUES)) if (fn %in% FN_COUNT_VALUES[[k]]) v <- k
+  if (is.na(v)) return (list())
+  list(count_values = v)
+}
+
 
 # For a method of a wrapper: the wrapper and the method's id.
 schema_wrapper <- function (fn) {
@@ -651,6 +722,16 @@ schema_wrapper <- function (fn) {
 #'   function that draws has `figure`, `TRUE`.
 #' * `input`: The type of the first argument, when it is an R object:
 #'   `"counts"`, `"dist"`, `"alpha"`, `"result"`, ....
+#' * `count_values`: For a function that takes a count table, what values
+#'   the table may hold, in the words of the registries' `input` column
+#'   ([list_methods()]): `"counts"` (whole numbers only: the function
+#'   refuses other values, or models counts), `"proportions"` (any
+#'   non-negative values, of which only each sample's relative abundances
+#'   matter), `"abundances"` (any non-negative values, read as they are) or
+#'   `"absolute"` (absolute abundances). These are observed from the
+#'   function with its defaults. For a wrapper, such as [da_test()],
+#'   `"method"`: the method chosen decides, and `count_values_by` names the
+#'   argument that chooses it, whose choices each have an `input`.
 #' * `wrapper`: For a method that a wrapper runs: the `wrapper` (such as
 #'   `"da_test"`) and the method's `id` there.
 #' * `plot`, `kinds`: For a function that draws results, [plot_scatter()]

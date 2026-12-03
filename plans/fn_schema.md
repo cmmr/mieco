@@ -597,3 +597,39 @@ arguments; the atima web UI calls `plot_<type>()` directly, never
 
 The "As built" notes above about the 89 `plot()` methods and the S3
 registry lookups describe Part A before this change.
+
+
+## Open items closed (2026-12-03, after the review of `e688b3a`)
+
+### `count_values`: what a function's count table may hold
+
+- Every entry of a function that takes a count table (an argument of
+  type `counts`, or that accepts one in `forms`; `diablo()`'s list) has
+  `count_values`, in the registries' `input` vocabulary: `counts`,
+  `proportions`, `abundances` (`absolute` is in the vocabulary, unused).
+  This replaces the plan's `input: 'integer'`; the entry's `input` stays
+  the first argument's type. The name isn't rbiom's `counts`, which meant
+  rarefied or not.
+- Where it comes from (`schema_count_values()`):
+  - a method of a registry (`shannon()`, `deseq2()`, ...): its row's
+    `input`, from `METHOD_INFO`;
+  - a wrapper (`alpha_div()`, `beta_div()`, `normalize()`, `count_ord()`,
+    `da_test()`, `da_sensitivity()`, ...): `"method"`, with
+    `count_values_by` naming the selector, whose choices carry `input`;
+  - every other function (71): `FN_COUNT_VALUES` in `R/schema_specs.r`,
+    observed by `data-raw/fn_count_values.r`.
+- The observation (`schema_observe_values()` in
+  `tests/full/schema_probes.r`, shared by the script and the test) runs
+  the function's probe with the table plus 0.5: an error, or a warning
+  about whole numbers, makes it `counts`. Else each sample of the table
+  plus 1 is multiplied by its own factor: the same numbers (to 1e-6) make
+  it `proportions`, else `abundances`. A plot is compared on the numbers
+  in the device's display list. `SCHEMA_VALUES_PROBES` gives
+  `envfit()`, `assoc_network_compare()` and `first_differences()` a call
+  with a count table. `test-mieco_schema.r` observes the 71 again and
+  fails, naming the script, when one changes.
+- A warning counts, unlike in `data-raw/method_input.r`: `dmm()` warns
+  that it models raw counts. So `assoc_network_compare()` is `counts`
+  with the probe's SparCC networks (SparCC warns about fractions), while
+  `sparcc()`'s registry row says `abundances`. **For the owner**: should
+  `sparcc` be `counts` in `METHOD_INFO`?

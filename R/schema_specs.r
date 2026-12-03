@@ -795,6 +795,40 @@ FN_RULES <- list()
 
 
 #------------------------------------------------------------------------------
+# What values each function's count table may hold (mieco_schema()'s
+# `count_values`), for the functions that take one and are neither a method
+# of a registry (METHOD_INFO's `input`) nor a wrapper (the method decides).
+# Observed by data-raw/fn_count_values.r, and again by
+# tests/full/test-mieco_schema.r: don't edit by hand.
+#------------------------------------------------------------------------------
+FN_COUNT_VALUES <- list(
+  counts = c(
+    'alpha_div_rarefied', 'assembly_processes', 'assoc_network_compare',
+    'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation',
+    'hill_standardize', 'neutral_model', 'niche_breadth_test',
+    'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
+    'sourcetracker' ),
+  proportions = c(
+    'alr', 'assoc_cohesion', 'assoc_network_robustness', 'balance',
+    'beta_nti', 'beta_partition', 'beta_partition_multi',
+    'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
+    'composition_power', 'core_abundance', 'core_features', 'cross_assoc',
+    'decontam', 'decontam_not', 'enterotype', 'feature_volatility', 'ilr',
+    'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
+    'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr',
+    'plot_composition', 'plot_frequency', 'plot_ternary',
+    'principal_response_curves', 'qmp_scale', 'random_forest',
+    'raup_crick_null', 'shared_features', 'species_accumulation',
+    'species_pool', 'species_pool_accumulation', 'valencia',
+    'variation_array', 'varpart', 'weighted_nodf', 'zero_pattern' ),
+  abundances = c(
+    'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'first_differences',
+    'forward_select', 'pcoa_biplot', 'plot_abundance', 'simper',
+    'size_factors', 'splsda_tune', 'structural_zeros' ) )
+
+
+
+#------------------------------------------------------------------------------
 # What each function returns, as its call in tests/full/schema_probes.r
 # returns it (the tests check that it still does): `class`, the R classes;
 # for a mieco result, `kind`, its `.mieco$kind`; and `plots`, the plots it

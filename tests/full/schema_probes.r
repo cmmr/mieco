@@ -383,6 +383,99 @@ SCHEMA_PLOT_PROBES <- list(
   accum_random  = quote(species_accumulation(counts, method = 'random', permutations = 9, cpus = cpus))
 )
 
+# For the functions whose probe above gives them no count table, a call
+# that does, to observe what values it may hold (`count_values`).
+SCHEMA_VALUES_PROBES <- list(
+  assoc_network_compare = quote(assoc_network_compare(net, net2, permutations = 9L, counts = counts[, 1:10], groups = 'grp', data = meta, cpus = cpus)),
+  envfit            = quote(envfit(ord, meta[, c('x', 'grp')], counts = counts, permutations = 9, cpus = cpus)),
+  first_differences = quote(first_differences(counts, 'subj', 'day', meta)) )
+
+
+# What values the count table of `fn` may hold (mieco_schema()'s
+# `count_values`), observed from its probe, in the environment `fx` of
+# schema_fixtures():
+#
+#   'counts'       when the table plus 0.5 (no whole numbers) is refused, or
+#                  draws a warning about whole numbers;
+#   'proportions'  else, when multiplying each sample of the table plus 1
+#                  (no zeros, so that a pseudocount doesn't hide it) by its
+#                  own factor gives the same numbers, to 1e-6;
+#   'abundances'   else.
+#
+# A function that draws is compared on what it draws: the numbers in the
+# device's display list. Returns an error message, starting "error:", when
+# the probe itself fails.
+schema_observe_values <- function (fn, fx, entry = mieco_schema(fn)) {
+
+  arg <- schema_counts_arg(entry$params)
+  cl  <- SCHEMA_VALUES_PROBES[[fn]]
+  if (is.null(cl)) cl <- SCHEMA_PROBES[[fn]]
+  if (identical(cl[[1L]], quote(suppressWarnings))) cl <- cl[[2L]]
+  cl  <- match.call(get(fn, asNamespace('mieco')), cl)
+
+  # The table the probe passes (a few pass distances, which these
+  # functions read as a table: give them the counts), or a list of tables.
+  tab <- cl[[arg]]
+  if (identical(tab, quote(dm))) tab <- quote(counts)
+  each <- function (f) {
+    if (is.call(tab) && identical(tab[[1L]], quote(list))) {
+      for (i in seq_along(tab)[-1L]) tab[[i]] <- f(tab[[i]])
+      tab
+    } else f(tab)
+  }
+  with_table <- function (f) { c2 <- cl; c2[[arg]] <- each(f); c2 }
+
+  figure <- isTRUE(entry$returns$figure)
+  nums   <- function (x)
+    if (is.numeric(x)) as.vector(x)
+    else if (is.list(x) || is.pairlist(x)) unlist(lapply(as.list(x), nums))
+  values <- function (r) {
+    if (inherits(r, 'recordedplot')) return (nums(r[[1L]]))
+    r <- if (is.list(r) && !is.data.frame(r)) r else list(r)
+    unlist(lapply(r, function (v) {
+      if (is.data.frame(v)) v <- unlist(v[vapply(v, is.numeric, logical(1))])
+      if (is.numeric(v)) as.vector(unclass(v)) }))
+  }
+
+  # The result (or what was drawn) and the warnings, or the error.
+  run <- function (f) {
+    warns <- character(0)
+    if (figure) {
+      grDevices::pdf(NULL)
+      dev <- grDevices::dev.cur()
+      grDevices::dev.control('enable')
+    }
+    r <- tryCatch(withCallingHandlers({
+        v <- suppressMessages(eval(with_table(f), fx))
+        if (figure) grDevices::recordPlot() else v
+      }, warning = function (w) {
+        warns <<- c(warns, conditionMessage(w))
+        invokeRestart('muffleWarning')
+      }),
+      error   = function (e) e,
+      finally = if (figure) grDevices::dev.off(dev) )
+    list(r = r, warns = warns)
+  }
+
+  base <- run(function (x) x)
+  if (inherits(base$r, 'error')) return (paste('error:', conditionMessage(base$r)))
+
+  frac <- run(function (x) bquote(.(x) + 0.5))
+  if (inherits(frac$r, 'error') || any(grepl('whole numbers', frac$warns, fixed = TRUE)))
+    return ('counts')
+
+  pos <- run(function (x) bquote(.(x) + 1L))
+  scl <- run(function (x) bquote((.(x) + 1L) * rep_len(2:5, nrow(as.matrix(.(x))))))
+  for (r in list(pos, scl))
+    if (inherits(r$r, 'error')) return (paste('error:', conditionMessage(r$r)))
+  a <- values(pos$r)
+  b <- values(scl$r)
+  if (length(a) && length(a) == length(b) && isTRUE(all.equal(a, b, tolerance = 1e-6)))
+    'proportions'
+  else 'abundances'
+}
+
+
 # Checks a probe can't make, by "fn$arg": which (a choice in quotes,
 # "unlisted", "min", "max", "below min", "above max", or "all"), and why.
 #

@@ -48,6 +48,16 @@ own \code{attr(x, ".mieco")$plots} the ones it has, the default first. A
 function that draws has \code{figure}, \code{TRUE}.
 \item \code{input}: The type of the first argument, when it is an R object:
 \code{"counts"}, \code{"dist"}, \code{"alpha"}, \code{"result"}, ....
+\item \code{count_values}: For a function that takes a count table, what values
+the table may hold, in the words of the registries' \code{input} column
+(\code{\link[=list_methods]{list_methods()}}): \code{"counts"} (whole numbers only: the function
+refuses other values, or models counts), \code{"proportions"} (any
+non-negative values, of which only each sample's relative abundances
+matter), \code{"abundances"} (any non-negative values, read as they are) or
+\code{"absolute"} (absolute abundances). These are observed from the
+function with its defaults. For a wrapper, such as \code{\link[=da_test]{da_test()}},
+\code{"method"}: the method chosen decides, and \code{count_values_by} names the
+argument that chooses it, whose choices each have an \code{input}.
 \item \code{wrapper}: For a method that a wrapper runs: the \code{wrapper} (such as
 \code{"da_test"}) and the method's \code{id} there.
 \item \code{plot}, \code{kinds}: For a function that draws results, \code{\link[=plot_scatter]{plot_scatter()}}
