@@ -197,7 +197,9 @@
 #'
 #'   `core_abundance()`: the core abundance of each sample, a numeric vector
 #'   with one value per sample, in their order (named when they are), `NA`
-#'   for samples left out. With `groups`, each sample's from its own group's
+#'   for samples left out. It is a mieco result of kinds `core_abundance`
+#'   and `alpha` (sample values, see [mieco_alpha]), titled "Core
+#'   Abundance", which [alpha_test()] can test. With `groups`, each sample's from its own group's
 #'   core.
 #'
 #' @details
@@ -494,7 +496,11 @@ core_compute <- function (info, grids) {
   }
   names(cab) <- info$labels
 
-  if (!grids) return (cab)
+  if (!grids) {
+    # Sample values (?mieco_alpha): alpha_test() can test them.
+    attr(cab, 'method') <- 'core_abundance'
+    return (new_mieco(cab, c('core_abundance', 'alpha'), title = 'Core Abundance'))
+  }
 
 
   #--------------------------------------------------

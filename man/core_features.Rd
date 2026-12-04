@@ -136,7 +136,9 @@ with \code{groups}, a list of such matrices, by group.}
 
 \code{core_abundance()}: the core abundance of each sample, a numeric vector
 with one value per sample, in their order (named when they are), \code{NA}
-for samples left out. With \code{groups}, each sample's from its own group's
+for samples left out. It is a mieco result of kinds \code{core_abundance}
+and \code{alpha} (sample values, see \link{mieco_alpha}), titled "Core
+Abundance", which \code{\link[=alpha_test]{alpha_test()}} can test. With \code{groups}, each sample's from its own group's
 core.
 }
 \description{

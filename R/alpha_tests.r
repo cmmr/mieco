@@ -793,7 +793,12 @@ alpha_result <- function (out, id, ...) {
   vals  <- attr(out, 'values', exact = TRUE)
   first <- colnames(vals$x)[1]
   plots <- if (is.null(vals) || is.null(first)) character(0) else alpha_plot_choices(out, id, first)
-  new_mieco(out, c(id, 'alpha_test'), plots = plots, base = 'data.frame')
+  # Its default title: "Kruskal-Wallis Test of Shannon Diversity Index".
+  mets  <- if (!is.null(vals)) colnames(vals$x)
+  names <- METRICS$name[match(mets, METRICS$id)]
+  names[is.na(names)] <- mets[is.na(names)]
+  auto  <- title_of(alpha_method_name(id), if (length(names)) paste(names, collapse = ', '))
+  new_mieco(out, c(id, 'alpha_test'), plots = plots, base = 'data.frame', auto_title = auto)
 }
 
 

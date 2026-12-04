@@ -21,6 +21,13 @@
 #'   `main` is given. It is the method's name, then " of " and the title of
 #'   the result it was computed from, when that has one, such as
 #'   `"Principal Coordinates Analysis of Bray-Curtis Dissimilarity"`.
+#'   Every result has a title. Where the function gives none of its own,
+#'   the title is the method's name (such as `"SIMPER"` or
+#'   `"Rarefied Counts"`), and `auto_title` holds the same string: `plot()`
+#'   and `print()` then give each plot or table a more specific title of
+#'   their own (`"Volcano plot of DESeq2"`), and the results made from it
+#'   don't take it into theirs. A title set by hand is always used.
+#' * `auto_title`: the default title, as above, when `title` is one.
 #' * `plots`: the plots that can draw the result, as the suffixes of
 #'   mieco's `plot_*()` functions, the default first:
 #'   `c("volcano", "ma", "rank")` means [plot_volcano()], [plot_ma()] and
@@ -119,6 +126,8 @@ get_mieco <- function (x, name) {
 set_mieco <- function (x, ...) {
   info <- mieco_info(x)
   new  <- list(...)
+  # A title given replaces the default one.
+  if ('title' %in% names(new) && !'auto_title' %in% names(new)) info$auto_title <- NULL
   for (nm in names(new)) {
     if (is.null(new[[nm]])) info[[nm]] <- NULL
     else                    info[[nm]] <- new[[nm]]
@@ -144,11 +153,73 @@ is_mieco <- function (x, kind = NULL) {
 }
 
 
-# The title of `x`: a single non-empty string, or NULL.
+# The title of `x`: a single non-empty string, or NULL. A default title
+# (`auto_title`, the method's name, given to a result that its function
+# didn't title) is NULL here, so that plots and the results made from `x`
+# give their own, more specific titles; a title set by hand is used.
 mieco_title <- function (x) {
   title <- get_mieco(x, 'title')
+  if (identical(title, get_mieco(x, 'auto_title'))) return (NULL)
   if (is.character(title) && length(title) == 1 && !is.na(title) && nzchar(title)) title
 }
+
+
+# The default title of a result made by `fn` (see mieco_stamp()): its name
+# in RESULT_TITLES, else in the registries of methods; NULL when neither
+# has one.
+default_title <- function (fn) {
+  if (!is.character(fn) || length(fn) != 1L || is.na(fn)) return (NULL)
+  if (!is.null(RESULT_TITLES[[fn]])) return (RESULT_TITLES[[fn]])
+  reg <- tryCatch(methods_registry(), error = function (e) NULL)
+  if (!is.null(reg) && fn %in% rownames(reg)) return (reg[fn, 'name'])
+  NULL
+}
+
+
+# The titles of the results of functions that aren't methods of a
+# registry (whose results are titled with the method's name).
+RESULT_TITLES <- list(
+  rarefy = 'Rarefied Counts', qmp_rarefy = 'Absolute Abundances (QMP)',
+  qmp_scale = 'Absolute Abundances (QMP)', alr = 'Additive Log Ratios',
+  ilr = 'Isometric Log Ratios', philr = 'PhILR Balances', count_rollup = 'Summed Counts',
+  normalize = 'Normalized Counts', replace_zeros = 'Counts with Zeros Replaced',
+  batch_correct = 'Batch-Corrected Counts',
+  log_ratio = 'Log Ratio', balance = 'Balance', variation_array = 'Variation Array',
+  zero_pattern = 'Zero Patterns', core_features = 'Core Features', core_abundance = 'Core Abundance',
+  shared_features = 'Shared Features',
+  alpha_div_rarefied = 'Rarefied Alpha Diversity', beta_div_rarefied = 'Rarefied Dissimilarity',
+  rarefaction_curve = 'Rarefaction Curves', hill_extrapolation = 'Interpolated and Extrapolated Hill Numbers',
+  hill_standardize = 'Standardized Hill Numbers', species_accumulation = 'Species Accumulation',
+  species_pool = 'Species Pool Estimates', species_pool_accumulation = 'Species Pool Accumulation',
+  beta_partition = 'Beta Diversity Partition', beta_partition_multi = 'Multiple-Site Beta Diversity Partition',
+  nodf = 'Nestedness (NODF)', weighted_nodf = 'Nestedness (WNODF)', nodf_test = 'Nestedness Test',
+  niche_breadth = 'Niche Breadth', niche_breadth_test = 'Generalists and Specialists',
+  neutral_model = 'Neutral Community Model', valencia = 'VALENCIA Community State Types',
+  mpd_ses = 'Net Relatedness Index (SES of MPD)', mntd_ses = 'Nearest Taxon Index (SES of MNTD)',
+  beta_nti = 'Beta Nearest Taxon Index', raup_crick_bray = 'Raup-Crick (Bray-Curtis)',
+  raup_crick_null = 'Raup-Crick Null Distances', assembly_processes = 'Community Assembly Processes',
+  assoc_network = 'Association Network', assoc_pairs = 'Associated Pairs',
+  assoc_network_compare = 'Comparison of Association Networks',
+  assoc_network_diff = 'Differential Associations', assoc_network_robustness = 'Robustness',
+  assoc_network_vulnerability = 'Vulnerability', assoc_cohesion = 'Cohesion',
+  cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables',
+  procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
+  bioenv = 'BIO-ENV', forward_select = 'Forward Selection', varpart = 'Variation Partitioning',
+  mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
+  moran_i = "Moran's I", dbmem = 'Moran\'s Eigenvector Maps (dbMEM)',
+  principal_response_curves = 'Principal Response Curves', simper = 'SIMPER',
+  alpha_power = 'Power of Alpha Diversity Tests', composition_power = 'Power to Compare Compositions',
+  permanova_power = 'PERMANOVA Power',
+  ancombc_global = 'ANCOM-BC Global Test', ancombc_pairwise = 'ANCOM-BC Pairwise Tests',
+  ancombc_dunnett = 'ANCOM-BC Dunnett Tests', ancombc_trend = 'ANCOM-BC Trend Test',
+  da_sensitivity = 'Differential Abundance Sensitivity', decontam = 'Contaminants (decontam)',
+  decontam_not = 'Non-Contaminants (decontam)', sourcetracker = 'Source Tracking (SourceTracker)',
+  conqur_tune = 'ConQuR Tuning', dmm = 'Dirichlet-Multinomial Mixtures', enterotype = 'Enterotypes',
+  random_forest = 'Random Forest', coda_lasso = 'Compositional Lasso',
+  coda_lasso_pairwise = 'Pairwise Log-Ratio Lasso', splsda_tune = 'sPLS-DA Tuning',
+  diablo = 'DIABLO', diablo_tune = 'DIABLO Tuning',
+  first_differences = 'First Differences', first_distances = 'First Distances',
+  volatility = 'Volatility', feature_volatility = 'Feature Volatility', nmit = 'NMIT Distances' )
 
 
 # The title for plot(): the title of `x`, or else `fallback`.
@@ -214,9 +285,11 @@ new_mieco <- function (
   }
   oldClass(x) <- c('mieco', base)
 
-  # What set_mieco() already put on `x` (a title, `clust`) is kept.
+  # What set_mieco() already put on `x` (a title, `clust`) is kept; a
+  # default title is made again.
   old <- mieco_info(x)
-  old <- old[setdiff(names(old), c('fn', 'kind', 'plots', 'norm', 'history', names(list(...))))]
+  if (identical(old$title, old$auto_title)) old$title <- NULL
+  old <- old[setdiff(names(old), c('fn', 'kind', 'plots', 'norm', 'history', 'auto_title', names(list(...))))]
   if (is.null(title)) title <- old$title
   old$title <- NULL
 
@@ -240,15 +313,28 @@ mieco_ensure <- function (x, kind, base = NULL) {
 mieco_stamp <- function (kind, title = NULL, plots = NULL, norm = NULL, ..., step = mieco_step()) {
   if (is.null(plots)) plots <- plots_of(kind)
   norm <- c(step$norm, norm)
+  fn   <- if (is.null(step$fn)) kind[[1]] else step$fn
+  more <- list(...)
+
+  # A result that its function didn't title gets a default title, the
+  # method's name, kept in `auto_title` too (see mieco_title()).
+  auto <- NULL
+  if (is.null(title)) {
+    auto  <- if (!is.null(more$auto_title)) more$auto_title else if (!is.null(step$fn)) default_title(fn)
+    title <- auto
+  }
+  more$auto_title <- NULL
+
   info <- c(
     list(
-      fn      = if (is.null(step$fn)) kind[[1]] else step$fn,
+      fn      = fn,
       kind    = kind,
       title   = title,
       plots   = if (length(plots)) plots,
       norm    = if (length(norm)) norm,
       history = step_history(step) ),
-    list(...) )
+    more,
+    list(auto_title = auto) )
   info[!vapply(info, is.null, logical(1))]
 }
 
@@ -258,11 +344,14 @@ mieco_stamp <- function (kind, title = NULL, plots = NULL, norm = NULL, ..., ste
 # c('mieco', 'matrix', 'array'), so that print() leaves `.mieco` out;
 # sparse and other tables keep their class.
 mieco_table <- function (x, norm, step = mieco_step()) {
+  title <- default_title(step$fn)
   info <- list(
     fn      = step$fn,
     kind    = 'table',
+    title   = title,
     norm    = c(step$norm, norm),
-    history = step_history(step) )
+    history = step_history(step),
+    auto_title = title )
   info <- info[!vapply(info, is.null, logical(1))]
   if (is.matrix(x) && !isS4(x) && is.null(oldClass(x)))
     oldClass(x) <- c('mieco', 'matrix', 'array')
@@ -311,10 +400,27 @@ mieco_begin <- function (fn) {
   norm    <- NULL
   first   <- TRUE
 
-  for (nm in setdiff(names(fmls), c('...', STEP_SKIP))) {
+  # Named arguments in `...`, which the function passes on to a method
+  # (da_sensitivity()'s `groups`), are recorded as its own are; unnamed
+  # ones only when they are mieco results (inputs).
+  dots <- list()
+  if ('...' %in% names(fmls))
+    dots <- tryCatch(eval(quote(list(...)), env), error = function (e) list())
+  dot_names <- names(dots)
+  if (is.null(dot_names)) dot_names <- rep('', length(dots))
+  for (i in seq_along(dots))
+    if (!nzchar(dot_names[[i]])) {
+      info <- attr(dots[[i]], '.mieco', exact = TRUE)
+      if (is.list(info) && length(info$history)) inputs[[paste0('..', i)]] <- info$history
+    }
+  dots <- dots[nzchar(dot_names) & !dot_names %in% c(names(fmls), STEP_SKIP)]
 
-    if (eval(call('missing', as.name(nm)), env)) next
-    val <- tryCatch(get(nm, envir = env, inherits = FALSE), error = function (e) STEP_SKIP)
+  for (nm in c(setdiff(names(fmls), c('...', STEP_SKIP)), names(dots))) {
+
+    is_dot <- nm %in% names(dots) && !nm %in% names(fmls)
+    if (!is_dot && eval(call('missing', as.name(nm)), env)) next
+    val <- if (is_dot) dots[[nm]]
+           else tryCatch(get(nm, envir = env, inherits = FALSE), error = function (e) STEP_SKIP)
     if (identical(val, STEP_SKIP)) next
 
     info <- attr(val, '.mieco', exact = TRUE)
@@ -333,7 +439,7 @@ mieco_begin <- function (fn) {
       omitted <- c(omitted, nm)
       next
     }
-    if (step_is_default(kept, fmls[[nm]], env)) next
+    if (!is_dot && step_is_default(kept, fmls[[nm]], env)) next
     args[nm] <- list(kept)
   }
 

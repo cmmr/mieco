@@ -37,6 +37,13 @@ and the attributes that hold its other results (such as an ordination's
 \code{main} is given. It is the method's name, then " of " and the title of
 the result it was computed from, when that has one, such as
 \code{"Principal Coordinates Analysis of Bray-Curtis Dissimilarity"}.
+Every result has a title. Where the function gives none of its own,
+the title is the method's name (such as \code{"SIMPER"} or
+\code{"Rarefied Counts"}), and \code{auto_title} holds the same string: \code{plot()}
+and \code{print()} then give each plot or table a more specific title of
+their own (\code{"Volcano plot of DESeq2"}), and the results made from it
+don't take it into theirs. A title set by hand is always used.
+\item \code{auto_title}: the default title, as above, when \code{title} is one.
 \item \code{plots}: the plots that can draw the result, as the suffixes of
 mieco's \verb{plot_*()} functions, the default first:
 \code{c("volcano", "ma", "rank")} means \code{\link[=plot_volcano]{plot_volcano()}}, \code{\link[=plot_ma]{plot_ma()}} and

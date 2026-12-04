@@ -18,10 +18,12 @@
 #' * What was done to the data outside mieco, or before a result passed
 #'   through another package, is not in it either.
 #' * Arguments left at their defaults are not shown, apart from the number
-#'   of permutations.
+#'   of permutations and each method's key settings (such as the orders
+#'   `q` of [hill_extrapolation()]), which are shown whether given or not.
 #' * Methods that [list_methods()] lists are named and cited from their
-#'   registry rows. Other functions are named by their help page's
-#'   title, without a citation: add the references from that page.
+#'   registry rows. Every other function that returns a result has a
+#'   sentence of its own, citing the method's main references from its
+#'   help page (that page may cite more).
 #'
 #' @param x  A mieco result (or a count table that mieco transformed).
 #' @param format  `"text"` (the default) for plain text, or `"markdown"`,
@@ -66,6 +68,10 @@ methods_text <- function (x, format = c('text', 'markdown')) {
 
   text <- vapply(parts, function (p) {
     cite <- if (length(p$keys)) paste0('; ', paste(cites[p$keys], collapse = '; ')) else ''
+    # A lead that ends in a parenthesis, "... (SIMPER)", takes the call
+    # inside it: "... (SIMPER; `simper()`; Clarke 1993)".
+    if (endsWith(p$lead, ')'))
+      return (paste0(substr(p$lead, 1L, nchar(p$lead) - 1L), '; `', p$call, '`', cite, ')', p$tail, '.'))
     paste0(p$lead, ' (`', p$call, '`', cite, ')', p$tail, '.')
   }, '')
 
@@ -99,15 +105,137 @@ METHODS_WRAPPER_LEADS <- c(
   alpha_test    = 'Alpha diversity was tested by',
   da_test       = 'Differential abundance of the features was tested by' )
 
-# Other functions: the whole lead. The rest take their help page's title.
-METHODS_FN_LEADS <- c(
-  rarefy       = 'Counts were rarefied',
-  qmp_rarefy   = 'Counts were rarefied to an even sampling depth (quantitative microbiome profiling)',
-  qmp_scale    = 'Counts were scaled to the microbial load of each sample',
-  alr          = 'Counts were transformed to additive log ratios',
-  ilr          = 'Counts were transformed to isometric log ratios',
-  philr        = 'Counts were transformed to phylogenetic isometric log ratios (PhILR)',
-  count_rollup = 'The counts of the features in each group were summed' )
+# Every other function that returns a result: its sentence's `lead` (a
+# string, or a function of the step's arguments), its references (`keys`,
+# from those its help page cites; a function of the arguments, or empty),
+# and `show`, the arguments whose values the call always shows, given or
+# not: the method's key settings. tests/full/test-methods_text.r checks
+# that every export that returns a result is here or in a registry, and
+# that each key is one that the function's help page cites.
+mf <- function (lead, keys = character(0), show = character(0))
+  list(lead = lead, keys = keys, show = show)
+
+METHODS_FNS <- list(
+
+  # Transformations.
+  rarefy       = mf(function (a) if (!is.null(a$coverage)) 'Counts were rarefied to an even sample coverage'
+                                 else 'Counts were rarefied to an even sampling depth',
+                    keys = function (a) if (!is.null(a$coverage)) c('chao2012', 'chao2014b') else character(0)),
+  qmp_rarefy   = mf('Counts were rarefied to an even sampling intensity and scaled to absolute abundances (quantitative microbiome profiling)', 'vandeputte2017'),
+  qmp_scale    = mf('Counts were scaled to the microbial load of each sample (quantitative microbiome profiling)', 'vandeputte2017'),
+  alr          = mf('Counts were transformed to additive log ratios', 'aitchison1986', 'pseudocount'),
+  ilr          = mf('Counts were transformed to isometric log ratios', 'egozcue2003', 'pseudocount'),
+  philr        = mf('Counts were transformed to phylogenetic isometric log ratios (PhILR)', c('silverman2017', 'egozcue2016'), c('part_weights', 'ilr_weights')),
+  count_rollup = mf('The counts of the features in each group were summed'),
+  log_ratio    = mf('The log ratio of the summed abundances of two sets of features was computed for each sample', c('morton2019', 'fedarko2020'), 'pseudocount'),
+  balance      = mf('The isometric log-ratio balance between two sets of features was computed for each sample', 'egozcue2005', 'pseudocount'),
+  variation_array = mf('The variance of the log ratio of every pair of features was summarized in a variation array', c('aitchison1986', 'pawlowskyglahn2011')),
+  zero_pattern = mf('The patterns of zeros among the samples were tabulated', 'palareaalbaladejo2015'),
+
+  # Diversity and sampling.
+  alpha_div_rarefied = mf('Alpha diversity was averaged over repeated rarefactions', 'schloss2024', c('metric', 'times', 'average')),
+  beta_div_rarefied  = mf('Dissimilarities between samples were averaged over repeated rarefactions', 'schloss2024', c('metric', 'times', 'average')),
+  rarefaction_curve  = mf('Rarefaction curves of alpha diversity against sequencing depth were drawn', c('hurlbert1971', 'heck1975'), c('metric', 'times')),
+  hill_extrapolation = mf('Hill numbers were interpolated and extrapolated over sequencing depths, with bootstrap confidence intervals', c('chao2014b', 'hsieh2016'), c('q', 'n_bootstraps')),
+  hill_standardize   = mf(function (a) paste0(
+                            'Hill numbers were standardized to a common ',
+                            if (!is.null(a$depth) && is.null(a$coverage)) 'sequencing depth' else 'sample coverage',
+                            ' by interpolation and extrapolation, with bootstrap confidence intervals'),
+                          c('chao2012', 'chao2014b', 'hsieh2016'), c('q', 'n_bootstraps')),
+  species_accumulation = mf('Species accumulation curves were computed', function (a) {
+                            m <- if (is.null(a$method)) 'exact' else a$method
+                            switch(m, exact = 'chiarucci2008', random = 'gotelli2001b', coleman = 'coleman1982',
+                                   rarefaction = 'hurlbert1971', character(0)) }, 'method'),
+  species_pool  = mf('The total richness of the species pool was estimated by nonparametric estimators', c('colwell1994', 'chao1987', 'burnham1978'), 'small_sample'),
+  species_pool_accumulation = mf('Estimates of the total richness of the species pool were accumulated over samples', c('colwell1994', 'chao1987', 'burnham1978'), 'permutations'),
+  beta_partition = mf('Dissimilarities between samples were partitioned into turnover and nestedness (or balanced variation and abundance gradient) components', c('baselga2010', 'baselga2013'), 'index'),
+  beta_partition_multi = mf('The multiple-site dissimilarity of the samples was partitioned into turnover and nestedness (or balanced variation and abundance gradient) components', c('baselga2010', 'baselga2017'), 'index'),
+  nodf          = mf('Nestedness was measured by NODF', 'almeidaneto2008'),
+  weighted_nodf = mf('Nestedness was measured by weighted NODF (WNODF)', 'almeidaneto2011'),
+  nodf_test     = mf('Nestedness was tested against null models', c('ulrich2009', 'strona2014'), c('weighted', 'null_model', 'n_draws')),
+  core_features = mf('Core features were identified by their prevalence above a detection limit', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
+  core_abundance = mf('The total relative abundance of the core features (those above a detection limit in a given share of samples) was computed for each sample', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
+  shared_features = mf('The features shared between groups of samples were counted', c('lex2014', 'conway2017'), c('detection', 'prevalence')),
+  niche_breadth = mf('The niche breadth of each feature was measured', function (a) {
+                       i <- if (is.null(a$index)) 'levins_std' else a$index
+                       switch(i, hurlbert = 'hurlbert1978', feinsinger = 'feinsinger1981', 'levins1968') }, 'index'),
+  niche_breadth_test = mf('Features were classed as generalists or specialists by comparing their niche breadth with null tables of fixed margins', c('levins1968', 'pandit2009', 'logares2013'), c('index', 'null_model', 'n_draws')),
+  neutral_model = mf('Sloan\'s neutral community model was fitted to the occurrence frequencies of the features', c('sloan2006', 'burns2016')),
+  valencia      = mf('Vaginal community state types were assigned with VALENCIA', c('france2020', 'yue2005')),
+
+  # Phylogenetic structure and community assembly.
+  mpd_ses  = mf('Phylogenetic structure was tested by the standardized effect size of the mean pairwise distance (net relatedness index)', c('webb2002', 'kembel2009'), c('null_model', 'n_draws')),
+  mntd_ses = mf('Phylogenetic structure was tested by the standardized effect size of the mean nearest taxon distance (nearest taxon index)', c('webb2002', 'kembel2009'), c('null_model', 'n_draws')),
+  beta_nti = mf('Phylogenetic turnover between samples was measured by the beta nearest taxon index (betaNTI)', c('stegen2012', 'stegen2013'), c('weighted', 'n_draws')),
+  raup_crick_bray = mf('Raup-Crick dissimilarities on Bray-Curtis were computed from null communities', c('chase2011', 'stegen2013'), 'n_draws'),
+  raup_crick_null = mf('The Bray-Curtis dissimilarities of null communities were drawn for the Raup-Crick dissimilarity', c('chase2011', 'stegen2013'), 'n_draws'),
+  assembly_processes = mf('The community assembly process behind each pair of samples was estimated by quantitative process estimation (QPEN)', c('stegen2013', 'stegen2015'), c('nti_threshold', 'rc_threshold')),
+
+  # Associations and networks.
+  assoc_network = mf('An association network of the features was built and its centralities, hubs and clusters analysed', c('peschel2021', 'clauset2004', 'guimera2005'), c('threshold', 'alpha', 'clusters', 'hubs')),
+  assoc_pairs   = mf('The pairs of features with the strongest associations were listed', show = c('threshold', 'alpha')),
+  assoc_network_compare = mf('The association networks of two groups were compared', 'peschel2021', 'permutations'),
+  assoc_network_diff = mf('Differential associations between two groups were tested by Fisher\'s z test', show = c('alpha', 'p_adjust')),
+  assoc_network_robustness = mf('The robustness of the association network to the removal of features was measured', c('montesinosnavarro2017', 'yuan2021'), c('removal', 'n_draws')),
+  assoc_network_vulnerability = mf('The vulnerability of the association network was measured by the loss of global efficiency when each feature is removed', c('latora2001', 'yuan2021')),
+  assoc_cohesion = mf('Positive and negative cohesion were computed for each sample', 'herren2017', c('null_model', 'n_draws')),
+  cross_assoc   = mf('Features were correlated with the variables of a second table', function (a) {
+                       m <- if (is.null(a$method)) 'spearman' else a$method
+                       switch(m, kendall = 'kendall1970', pearson = character(0), 'spearman1904') }, c('method', 'p_adjust')),
+
+  # Ordination, regression and tests on distances.
+  envfit        = mf('Variables were fitted onto the ordination, with permutation tests', 'dargie1984'),
+  procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
+  procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
+  bioenv        = mf('The subset of environmental variables that best matches the community dissimilarities was found by BIOENV', 'clarke1993b', c('method', 'metric')),
+  forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
+  varpart       = mf('Variation was partitioned among sets of explanatory variables', c('borcard1992', 'peresneto2006')),
+  mantel_correlogram = mf('Community similarity against distance was described by a Mantel correlogram', c('oden1986', 'legendre2012_s13_1'), c('method', 'p_adjust')),
+  mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
+  moran_i       = mf('Spatial autocorrelation was tested by Moran\'s I', c('moran1950', 'cliff1981'), c('style', 'alternative')),
+  dbmem         = mf('Spatial predictors were made by distance-based Moran\'s eigenvector maps (dbMEM)', c('borcard2002', 'dray2006')),
+  principal_response_curves = mf('Treatment effects over time were summarized by principal response curves (PRC)', 'brink1999', 'scaling'),
+  simper        = mf('The contribution of each feature to the Bray-Curtis dissimilarity between groups was measured by similarity percentages (SIMPER)', 'clarke1993a', 'p_adjust'),
+
+  # Power.
+  alpha_power   = mf('The power of tests of alpha diversity was estimated', c('cohen1988', 'rahman2023'), c('test', 'alpha')),
+  composition_power = mf('The power to detect differences in mean composition was estimated by simulating Dirichlet-multinomial counts', 'larosa2012', c('alpha', 'n_draws')),
+  permanova_power = mf('The power of PERMANOVA was estimated by subsampling the pilot distances', 'kelly2015', c('alpha', 'n_draws')),
+
+  # Differential abundance, beyond the tests themselves.
+  ancombc_global   = mf('Global tests across the levels of a variable were run on the ANCOM-BC fit', 'lin2024'),
+  ancombc_pairwise = mf('Pairwise comparisons of the levels of a variable were run on the ANCOM-BC fit, with mixed directional false discovery rate control', c('lin2024', 'guo2010')),
+  ancombc_dunnett  = mf('Each level of a variable was compared with the reference level by Dunnett-type tests on the ANCOM-BC fit, with mixed directional false discovery rate control', c('lin2024', 'guo2010'), 'n_bootstraps'),
+  ancombc_trend    = mf('Trend tests across the ordered levels of a variable were run on the ANCOM-BC fit', 'lin2024', 'n_bootstraps'),
+  da_sensitivity   = mf('The sensitivity of the differential abundance calls to the pseudocount, the treatment of zeros and the assumed variation in total load was assessed by rerunning the test', c('nixon2025', 'mcgovern2023'), 'test'),
+  decontam         = mf('Contaminant features were identified with decontam', 'davis2018', c('method', 'threshold')),
+  decontam_not     = mf('Non-contaminant features were identified with decontam\'s prevalence method', 'davis2018', 'threshold'),
+  sourcetracker    = mf('The sources of each sink community were estimated with SourceTracker', 'knights2011', c('depth', 'sink_depth', 'n_restarts')),
+  conqur_tune      = mf('The reference batch and fitting strategy of ConQuR were chosen by tuning', 'ling2022'),
+
+  # Community types.
+  dmm        = mf('Samples were clustered into community types by Dirichlet-multinomial mixtures', 'holmes2012', 'criterion'),
+  enterotype = mf('Samples were clustered into enterotypes by partitioning around medoids of Jensen-Shannon distances', c('arumugam2011', 'calinski1974'), 'ch'),
+
+  # Prediction.
+  random_forest = mf('A random forest was trained, with cross-validation', c('breiman2001', 'pedregosa2011'), c('n_trees', 'n_folds')),
+  coda_lasso    = mf('Features were selected by a log-contrast elastic net with coefficients summing to zero', c('lin2014', 'altenbuchinger2017'), c('l1_ratio', 'select')),
+  coda_lasso_pairwise = mf('Features were selected by an elastic net on pairwise log ratios', c('calle2023', 'susin2020'), c('l1_ratio', 'select')),
+  splsda_tune   = mf('The numbers of features and components of sPLS-DA were chosen by repeated cross-validation', 'rohart2017', c('n_folds', 'n_repeats')),
+  diablo        = mf('The data blocks were integrated by DIABLO (multi-block sPLS-DA)', c('singh2019', 'tenenhaus2014'), 'design'),
+  diablo_tune   = mf('The numbers of features and components of DIABLO were chosen by repeated cross-validation', c('singh2019', 'rohart2017'), c('n_folds', 'n_repeats')),
+
+  # Longitudinal.
+  first_differences = mf('Changes within subjects between time points were computed as first differences', 'bokulich2018a', 'baseline'),
+  first_distances   = mf('Distances within subjects between time points were computed as first distances', 'bokulich2018a', 'baseline'),
+  volatility    = mf('The volatility of a variable over time was summarized, with bootstrap confidence intervals', 'bokulich2018a', 'n_bootstraps'),
+  feature_volatility = mf('The features that change most predictably over time were ranked by a random-forest regression on time', c('bokulich2018a', 'breiman2001'), c('n_features', 'n_trees')),
+  nmit          = mf('Subjects were compared by the nonparametric microbial interdependence test (NMIT)', 'zhang2017', c('method', 'matrix_norm'))
+)
+
+# The functions whose lead is a whole sentence (kept for callers).
+METHODS_FN_LEADS <- vapply(METHODS_FNS, function (m) if (is.character(m$lead)) m$lead else NA_character_, '')
+METHODS_FN_LEADS <- METHODS_FN_LEADS[!is.na(METHODS_FN_LEADS)]
 
 
 # The steps of `history` in the order to describe them: before each step,
@@ -174,8 +302,12 @@ methods_sentence <- function (step) {
     keys <- strsplit(trimws(row$citation), '\\s+')[[1L]]
     keys <- keys[nzchar(keys) & keys %in% names(REFERENCES)]
   }
-  else if (fn %in% names(METHODS_FN_LEADS)) {
-    lead <- METHODS_FN_LEADS[[fn]]
+  else if (fn %in% names(METHODS_FNS)) {
+    m    <- METHODS_FNS[[fn]]
+    lead <- if (is.function(m$lead)) m$lead(step$args) else m$lead
+    keys <- if (is.function(m$keys)) m$keys(step$args) else m$keys
+    keys <- keys[keys %in% names(REFERENCES)]
+    step$args <- methods_shown(fn, step$args, m$show)
   }
   else {
     title <- methods_title(fn)
@@ -194,12 +326,34 @@ methods_sentence <- function (step) {
   }, '')
   from <- from[!is.na(from)]
   if (length(from))
-    tail <- paste0(tail, ', with ', paste0('`', names(from), '` from `', from, '`', collapse = ' and '))
+    tail <- paste0(tail, ', with ', paste0(
+      ifelse(startsWith(names(from), '..'), 'an input', paste0('`', names(from), '`')),
+      ' from `', from, '`', collapse = ' and '))
 
   n <- methods_permutations(step)
   if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')
 
   list(lead = lead, call = call, keys = keys, tail = tail)
+}
+
+
+# The step's arguments, with those of `show` that were not given at their
+# defaults (when the default is a value), in the order of the function's
+# formals.
+methods_shown <- function (fn, args, show) {
+  f <- get0(fn, envir = ENV, mode = 'function', inherits = FALSE)
+  if (is.null(f) || !length(show)) return (args)
+  fmls <- formals(f)
+  for (nm in setdiff(intersect(show, names(fmls)), names(args))) {
+    d <- fmls[[nm]]
+    if (!is_literal(d) || is.null(d)) next
+    v <- tryCatch(literal_value(d), error = function (e) NULL)
+    if (is.null(v)) next
+    if (is.character(v) && length(v) > 1L) v <- v[[1L]]
+    args[nm] <- list(v)
+  }
+  if (!length(args)) return (args)
+  args[order(match(names(args), names(fmls)))]
 }
 
 

@@ -17,7 +17,7 @@
   expect_identical(names(txt), c('text', 'bray1957', 'gower1966'))
 
   body <- txt[['text']]
-  expect_true(grepl('Counts were rarefied (rarefy(seed = 2)).', body, fixed = TRUE))
+  expect_true(grepl('Counts were rarefied to an even sampling depth (rarefy(seed = 2)).', body, fixed = TRUE))
   expect_true(grepl('measured by Bray-Curtis Dissimilarity (bray(); Bray & Curtis 1957).', body, fixed = TRUE))
   expect_true(grepl('ordinated by Principal Coordinates Analysis (pcoa(); Gower 1966).', body, fixed = TRUE))
   expect_true(grepl(paste0('mieco (version ', utils::packageVersion('mieco'), ')'), body, fixed = TRUE))
@@ -71,8 +71,7 @@
   expect_true('aitchison1986' %in% names(txt))
 
 
-  # Other functions take their help page's title; methods without a
-  # reference are named without one.
+  # Methods without a reference are named without one.
   a    <- alpha_test(shannon(ex_counts), 'alpha_ttest', 'grp', meta)
   body <- methods_text(a)[['text']]
   expect_true(grepl('(shannon(); Shannon 1948)', body, fixed = TRUE))
@@ -80,7 +79,7 @@
 
   env  <- envfit(ord, meta['depth'], seed = 1)
   body <- methods_text(env)[['text']]
-  expect_true(grepl('The step "Fit Variables or Taxa onto an Ordination" was run (envfit(seed = 1)), with 999 permutations.', body, fixed = TRUE))
+  expect_true(grepl('Variables were fitted onto the ordination, with permutation tests (envfit(seed = 1); Dargie 1984), with 999 permutations.', body, fixed = TRUE))
 
 
   # Every method of every wrapper can be named, and every lead's function
@@ -88,8 +87,8 @@
   reg <- methods_registry()
   expect_true(all(unique(reg$wrapper) %in% names(METHODS_WRAPPER_LEADS)))
   expect_true(all(WRAPPERS$wrapper %in% reg$wrapper))
-  expect_true(all(names(METHODS_FN_LEADS) %in% getNamespaceExports('mieco')))
-  expect_false(any(names(METHODS_FN_LEADS) %in% reg$fn))
+  expect_true(all(names(METHODS_FNS) %in% getNamespaceExports('mieco')))
+  expect_false(any(names(METHODS_FNS) %in% reg$fn))
   keys <- unique(unlist(strsplit(reg$citation, ' ', fixed = TRUE)))
   cite <- methods_cite(keys[nzchar(keys)])
   expect_false(anyNA(cite) || any(duplicated(cite)))

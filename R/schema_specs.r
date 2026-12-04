@@ -1021,7 +1021,7 @@ FN_RETURNS <- list(
   composition_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
   conqur = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots = 'means'),
   conqur_tune = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots = 'means'),
-  core_abundance = list(class = 'numeric'),
+  core_abundance = list(class = 'mieco', kind = c('core_abundance', 'alpha')),
   core_features = list(class = c('mieco', 'data.frame'), kind = c('core_features', 'features'), plots_depend = TRUE),
   count_ord = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots_depend = TRUE),
   count_rollup = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),

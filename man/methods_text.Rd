@@ -36,10 +36,12 @@ the history, so the text does not say what they were.
 \item What was done to the data outside mieco, or before a result passed
 through another package, is not in it either.
 \item Arguments left at their defaults are not shown, apart from the number
-of permutations.
+of permutations and each method's key settings (such as the orders
+\code{q} of \code{\link[=hill_extrapolation]{hill_extrapolation()}}), which are shown whether given or not.
 \item Methods that \code{\link[=list_methods]{list_methods()}} lists are named and cited from their
-registry rows. Other functions are named by their help page's
-title, without a citation: add the references from that page.
+registry rows. Every other function that returns a result has a
+sentence of its own, citing the method's main references from its
+help page (that page may cite more).
 }
 }
 \examples{
