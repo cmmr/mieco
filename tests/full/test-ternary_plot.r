@@ -185,7 +185,7 @@
   xz[5, 6]   <- 0L   # outside the parts: still counts, by the whole-table rule
   expect_warning(
     r <- tp(xz, parts = list(1, 2, 3:4), center = TRUE),
-    'Zeros detected in data. Using pseudocount = 0.5' )
+    'a pseudocount of 0.5 ' )
   expect_identical(attr(r, 'pseudocount'), 0.5)
   y  <- cbind(xz[, 1], xz[, 2], xz[, 3] + xz[, 4]) + 0.5
   g  <- exp(colMeans(log(cl(y))))

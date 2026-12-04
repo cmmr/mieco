@@ -302,8 +302,8 @@
   expect_error(limma_voom(x, groups = 'g', data = m, contrast = c('a', 'z')), '`contrast`')
   expect_error(limma_voom(x * 0 + (x > 1000), groups = 'g', data = m), 'No feature passed the filter')
   xz <- x; xz[1, ] <- 0
-  expect_error(limma_voom(xz, groups = 'g', data = m, cpus = 1L), 'Sample 1 has no counts')
-  expect_error(limma_voom(xz, groups = 'g', data = m, norm = 'none', cpus = 1L), 'Sample 1 has no counts')
+  expect_error(limma_voom(xz, groups = 'g', data = m, cpus = 1L), 'Sample "s1" has no counts', class = 'mieco_input_error')
+  expect_error(limma_voom(xz, groups = 'g', data = m, norm = 'none', cpus = 1L), 'Sample "s1" has no counts', class = 'mieco_input_error')
   expect_error(limma(x, ~ 1, m, cpus = 1L, pseudocount = 1), 'besides the intercept')
 
   # A constant feature (zero variance) under limma(): warned, not rejected.

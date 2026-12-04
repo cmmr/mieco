@@ -285,7 +285,7 @@
     da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocounts = c(1, 2), zeros = 'mult', cpus = 1),
     warning = function (e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') })
   expect_identical(length(w), 1L)
-  expect_true(grepl('Zeros detected', w[[1]]))
+  expect_true(grepl('counts have zeros', w[[1]]))
   xp <- x / rowSums(x)
   expect_warning(
     da_sensitivity(xp, 'da_ttest', 'grp', meta, pseudocounts = TRUE, cpus = 1),

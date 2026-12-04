@@ -47,7 +47,8 @@ class (e.g. \code{phyloseq}). Default: \code{1}}
 \code{NULL} not to rarefy them. Default: \code{1000}.}
 
 \item{sink_depth}{The rarefaction depth of the sinks, or \code{NULL} not to
-rarefy them. Default: \code{depth}.}
+rarefy them. Sinks with fewer reads are left out, with a
+warning. Default: \code{depth}.}
 
 \item{alpha1}{The prior count added to every feature of every known
 source environment. Higher values trust the sources less and smooth
@@ -143,8 +144,11 @@ SourceTracker also tended to underestimate the unknown source.
 whole numbers (as SourceTracker2 does, although its README says
 "rounded").
 \item The pooled environments are rarefied to \code{depth}, and the sinks to
-\code{sink_depth}, without replacement. A source environment or sink with
-fewer reads than its depth is an error. With \code{loo = TRUE}, the
+\code{sink_depth}, without replacement. A source environment with fewer
+reads than \code{depth} is an error. Sinks with fewer reads than
+\code{sink_depth} are left out with a warning (class
+\code{mieco_sinks_dropped}, see \link{mieco_conditions}), as \code{\link[=rarefy]{rarefy()}} leaves
+out samples; it is an error only when no sink has enough. With \code{loo = TRUE}, the
 held-out environment is already rarefied, and \code{sink_depth} is unused.
 \item For each sink, \code{n_restarts} chains each start from a uniform random
 assignment of the reads, run \code{n_burnin + (n_draws - 1) * thin + 1}

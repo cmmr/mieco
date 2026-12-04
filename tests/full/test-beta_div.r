@@ -105,7 +105,7 @@
   }
 
   # Zeros with the default pseudocount, min(counts[counts > 0]) / 2.
-  expect_warning(aitchison(counts_p), 'Zeros detected')
+  expect_warning(aitchison(counts_p), 'counts have zeros')
   expect_equal(
     current = as.vector(suppressWarnings(aitchison(counts_p))),
     target  = hand_aitchison(counts_p, min(counts_p[counts_p > 0]) / 2) )

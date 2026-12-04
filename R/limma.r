@@ -306,15 +306,15 @@ limma_fit <- function (env, voom, details = FALSE) {
   # The per-feature fits.
   #--------------------------------------------------------
   if (voom) {
-    res <- .Call(
+    res <- c_sample_error(.Call(
       C_limma_voom, env$counts, env$margin, match(info$norm, NORM_NAMES) - 1L,
-      dX, filter, if (is.null(span)) NA_real_ else as.double(span), env$cpus, details )
+      dX, filter, if (is.null(span)) NA_real_ else as.double(span), env$cpus, details ), info$samples)
     keep <- res$keep
   }
   else {
-    res  <- .Call(
+    res  <- c_sample_error(.Call(
       C_limma, env$counts, env$margin, env$norm, as.double(env$pseudocount),
-      dX, env$cpus )
+      dX, env$cpus ), info$samples)
     keep <- rep(TRUE, D)
   }
 

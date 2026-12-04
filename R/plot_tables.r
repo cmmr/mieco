@@ -345,10 +345,22 @@ plot_pct <- function (level) {
 }
 
 
+# A model term or coefficient as R names it, for a plot's text: a backticked
+# variable name is shown as it is written, and its level after " = "
+# ("`Body Site`Saliva" is "Body Site = Saliva", "`Body Site`" is "Body
+# Site"). Tables keep R's names, which `covariate` takes.
+term_label <- function (x) {
+  if (!is.character(x)) return (x)
+  x <- gsub('(^|:)`([^`]+)`(?=[^`:])', '\\1\\2 = ', x, perl = TRUE)
+  gsub('`', '', x, fixed = TRUE)
+}
+
+
 # The subtitle of a DA plot: the comparison `what` (or NULL), the number of
 # features rejected out of all of them, and with a sensitivity analysis
 # (`robust`) the number robust to the pseudocount.
 da_plot_sub <- function (what, reject, robust = NULL) {
+  what <- term_label(what)
   s <- sprintf(
     '%d of %d features differentially abundant', sum(reject %in% TRUE),
     length(reject) )

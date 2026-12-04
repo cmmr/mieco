@@ -253,10 +253,10 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   #--------------------------------------------------------
   # The fits (C).
   #--------------------------------------------------------
-  res <- .Call(
+  res <- c_sample_error(.Call(
     C_edger, env$counts, env$margin, match(info$norm, NORM_NAMES) - 1L, dX,
     lapply(red, function (m) { storage.mode(m) <- 'double'; m }), filter,
-    as.double(dispersion), env$cpus, details )
+    as.double(dispersion), env$cpus, details ), info$samples)
   keep <- res$keep
   G    <- sum(keep)
 

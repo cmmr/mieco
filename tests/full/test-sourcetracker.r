@@ -287,8 +287,16 @@
   # -----------------------------------------------------------------------
 
   expect_error(sourcetracker(small, sl, depth = 101L, sink_depth = NULL), '2 source environments have fewer than `depth` \\(101\\)')
-  expect_error(sourcetracker(small, sl, depth = NULL, sink_depth = 101L), "2 sinks have fewer than `sink_depth` \\(101\\) reads: 's1', 's2'")
-  expect_error(sourcetracker(rbind(small, s3 = 0), c(sl, NA), depth = NULL), "1 sink has no reads: 's3'")
+  expect_error(sourcetracker(small, sl, depth = NULL, sink_depth = 101L), "Every sink has fewer than `sink_depth` \\(101\\) reads \\(the deepest has 100\\)")
+  # A sink too shallow is left out, with a warning; the others are as
+  # without it (each sink keeps its own random stream).
+  expect_warning(
+    s3 <- sourcetracker(rbind(small, s3 = 0), c(sl, NA), depth = NULL, n_burnin = 20L, n_restarts = 4L),
+    "1 sink has no reads, and was left out: 's3'.", fixed = TRUE, class = 'mieco_sinks_dropped' )
+  expect_identical(rownames(s3), c('s1', 's2'))
+  expect_identical(unclass(no_mieco(s3)), unclass(no_mieco(fit())))
+  w <- tryCatch(sourcetracker(rbind(small, s3 = 0), c(sl, NA), depth = NULL), warning = identity)
+  expect_identical(w$samples, 's3')
   expect_error(sourcetracker(small, rep('a', 6), depth = NULL), 'no sinks')
   expect_error(sourcetracker(small, rep(NA, 6), depth = NULL), 'no source samples')
   expect_error(sourcetracker(small, depth = NULL), '`sources` is required')

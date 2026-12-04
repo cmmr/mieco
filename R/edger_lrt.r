@@ -193,10 +193,10 @@ edger_disp_fit <- function (env, test, details = FALSE) {
     attributes(dX) <- list(dim = dim(X))
     storage.mode(dX) <- 'double'
     tst <- edger_tests(des, dX, env$contrast)
-    res <- .Call(
+    res <- c_sample_error(.Call(
       C_edger_disp, env$counts, env$margin, norm_i, dX,
       lapply(tst$red, function (m) { storage.mode(m) <- 'double'; m }), NULL, NULL,
-      filter, env$cpus )
+      filter, env$cpus ), info$samples)
     covs  <- tst$covs
     K     <- ncol(tst$cw)
     fcols <- tst$fcols
@@ -238,9 +238,9 @@ edger_disp_fit <- function (env, test, details = FALSE) {
     dX <- stats::model.matrix(~ factor(gi, levels = seq_along(lab)))
     attributes(dX) <- list(dim = dim(dX))
     storage.mode(dX) <- 'double'
-    res <- .Call(
+    res <- c_sample_error(.Call(
       C_edger_disp, env$counts, env$margin, norm_i, dX, list(),
-      as.integer(gi) - 1L, as.integer(c(ref, trt)) - 1L, filter, env$cpus )
+      as.integer(gi) - 1L, as.integer(c(ref, trt)) - 1L, filter, env$cpus ), info$samples)
     covs  <- sprintf('%s: %s vs %s', g$col, lab[[trt]], lab[[ref]])
     K     <- 1L
     fcols <- integer(0)

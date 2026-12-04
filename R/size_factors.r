@@ -189,7 +189,7 @@ size_factors <- function (counts, norm, margin = 1L, cpus = n_cpus()) {
 
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
 
-  sf  <- .Call(C_size_factors, counts, margin, norm, cpus, 0L)
+  sf  <- c_sample_error(.Call(C_size_factors, counts, margin, norm, cpus, 0L), NULL)
   att <- attributes(sf)
   attributes(sf) <- c(
     list(names = names(sf), norm = NORM_NAMES[[norm + 1L]]),
@@ -219,7 +219,7 @@ css_size_factors_stat <- function (counts, margin = 1L, cpus = n_cpus()) {
   validate_margin()
   validate_cpus()
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  sf  <- .Call(C_size_factors, counts, margin, NORM_CSS, cpus, 1L)
+  sf  <- c_sample_error(.Call(C_size_factors, counts, margin, NORM_CSS, cpus, 1L), NULL)
   att <- attributes(sf)
   attributes(sf) <- c(list(names = names(sf), norm = 'css'), att[setdiff(names(att), 'names')])
   sf

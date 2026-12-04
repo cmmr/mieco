@@ -361,7 +361,7 @@ cb_pseudocount <- function (counts, pseudocount) {
     withCallingHandlers(
       log_pseudocount(counts, NULL, what, constant_ok = TRUE),
       warning = function (w) {
-        if (grepl('^Zeros detected', conditionMessage(w))) invokeRestart('muffleWarning')
+        if (inherits(w, 'mieco_pseudocount')) invokeRestart('muffleWarning')
       } )
   else log_pseudocount(counts, pseudocount, what, constant_ok = TRUE)
 }

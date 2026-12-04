@@ -136,6 +136,24 @@
     a phyloseq, rbiom or SummarizedExperiment object with a taxonomy.
   * `varpart(sets = )`: the sets as named lists of column names, for
     programs that don't write formulas.
+  * Messages a page can show as they are:
+    * `edger()`, `edger_exact()`, `edger_lrt()`, `limma()` and
+      `limma_voom()` name a sample with no counts left (`Sample "HMP12"
+      has no counts ...`, not `Sample 12`), as an input error with its
+      `samples`. The size factors' errors that already named the sample
+      (DESeq2's, CSS, ...) are input errors too.
+    * The warning for a pseudocount chosen because the counts have
+      zeros is plain text, of class `mieco_pseudocount` with the value as
+      its `pseudocount`.
+    * Plots show a model term as `Body Site = Saliva`, not R's
+      `` `Body Site`Saliva ``: the subtitles of the differential
+      abundance plots, and a constrained ordination's arrows and
+      centroids (`Sex = Male`, not `SexMale`). The tables keep R's names,
+      which `covariate` takes.
+    * `sourcetracker()` leaves out sinks with fewer reads than
+      `sink_depth`, with a warning of class `mieco_sinks_dropped` (was an
+      error), as `rarefy()` leaves out shallow samples. It is still an
+      error when no sink has enough.
   * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
     `da_test()` share one signature, `wrapper(input, method, groups, data,
     given, ...)`, which describes any model with column names and no

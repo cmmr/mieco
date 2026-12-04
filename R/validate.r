@@ -505,12 +505,7 @@ log_pseudocount <- function (
   # This is generally safer than '1' for proportional data.
   pseudocount <- min(pc_vals[pc_vals > 0]) / 2
 
-  warning(
-    call. = FALSE,
-    paste0(
-      "Zeros detected in data. Using pseudocount = ", format(pseudocount, digits = 3), "\n",
-      "Calculated using formula: min(counts[counts > 0]) / 2\n",
-      "To suppress this warning, provide an explicit `pseudocount` argument." ))
+  warn_pseudocount(pseudocount)
 
   pseudocount
 }

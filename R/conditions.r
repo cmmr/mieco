@@ -48,6 +48,8 @@
 #' | :---- | :---------- | :----- |
 #' | `mieco_warning` | The parent of mieco's classed warnings. | `message` |
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
+#' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
+#' | `mieco_pseudocount` | The counts have zeros and no `pseudocount` was given, so one was chosen: half the smallest value above zero. A `mieco_warning`. | `pseudocount` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
@@ -57,7 +59,7 @@
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_pseudocount mieco_sinks_dropped
 #'
 #' @examples
 #'
@@ -155,4 +157,50 @@ warn_na_dropped <- function (message, samples, columns, n_dropped, n_used) {
     message,
     c('mieco_na_dropped', 'mieco_warning', 'warning', 'condition'),
     samples = samples, columns = columns, n_dropped = n_dropped, n_used = n_used ))
+}
+
+
+# The pseudocount chosen for a table with zeros (validate_pseudocount()).
+warn_pseudocount <- function (pseudocount) {
+  warning(mieco_condition(
+    paste0(
+      'The counts have zeros, so a pseudocount of ', format(pseudocount, digits = 3),
+      ' (half the smallest value above zero) was added to every value before taking ',
+      'logs. Give `pseudocount` to choose it yourself.' ),
+    c('mieco_pseudocount', 'mieco_warning', 'warning', 'condition'),
+    pseudocount = pseudocount ))
+}
+
+
+# Sinks too shallow for sourcetracker()'s `sink_depth`, left out.
+warn_sinks_dropped <- function (samples, why) {
+  n <- length(samples)
+  warning(mieco_condition(
+    sprintf(
+      '%d sink%s %s %s, and %s left out: %s.',
+      n, if (n == 1) '' else 's', if (n == 1) 'has' else 'have', why,
+      if (n == 1) 'was' else 'were', name_list(samples) ),
+    c('mieco_sinks_dropped', 'mieco_warning', 'warning', 'condition'),
+    samples = samples ))
+}
+
+
+# Runs `expr`, a .Call() whose C code refuses a sample by its number
+# ("Sample 12 has no counts ..."): the error names the sample instead, as
+# an input error with its `samples`. An error that names the sample itself
+# ("Sample 'S1' has ...") becomes an input error as it is.
+c_sample_error <- function (expr, samples) {
+  tryCatch(expr, error = function (e) {
+    m   <- conditionMessage(e)
+    hit <- regmatches(m, regexec('^Sample ([0-9]+) ', m))[[1L]]
+    if (length(hit) == 2L && length(samples)) {
+      i <- as.integer(hit[[2L]])
+      if (!is.na(i) && i >= 1L && i <= length(samples))
+        stop_input(sub('^Sample [0-9]+', paste0('Sample "', samples[[i]], '"'), m), samples = samples[[i]])
+    }
+    # C code that names the sample itself: "Sample 'S1' has ...".
+    hit <- regmatches(m, regexec("^Sample '([^']+)' ", m))[[1L]]
+    if (length(hit) == 2L) stop_input(m, samples = hit[[2L]])
+    stop(e)
+  })
 }

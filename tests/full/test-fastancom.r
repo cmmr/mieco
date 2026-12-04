@@ -221,7 +221,7 @@
   # The shared pseudocount rule.
   zz <- ref$cases$zeros
   half <- min(zz$counts[zz$counts > 0]) / 2
-  expect_warning(ez <- fastancom(zz$counts, groups = 'grp', data = zz$meta), 'Zeros detected')
+  expect_warning(ez <- fastancom(zz$counts, groups = 'grp', data = zz$meta), 'counts have zeros')
   expect_identical(attr(ez, 'pseudocount'), half)
   expect_identical(no_mieco(ez), no_mieco(fastancom(zz$counts, groups = 'grp', data = zz$meta, pseudocount = half)))
 

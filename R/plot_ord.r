@@ -573,7 +573,7 @@ plot_mieco_ord <- function (
     plot_arrows(arr_con * plot_arrow_mul(arr_con, ext), col = PLOT_HIGHLIGHT)
 
   if (!is.null(cen))
-    ord_plot_centroids(cen, g, look)
+    ord_plot_centroids(cen, g, look, ord_formula_vars(x))
 
   if (!is.null(g$f) || !is.null(g$values))
     plot_legend(pos, look$legend, look$legend_col, look$legend_pch, g$title)
@@ -615,8 +615,8 @@ ord_overlays <- function (
 
 
 # Labels each centroid with a cross (see ord_centroid_labels()).
-ord_plot_centroids <- function (cen, g, look) {
-  lc <- ord_centroid_labels(rownames(cen), g, look)
+ord_plot_centroids <- function (cen, g, look, vars = NULL) {
+  lc <- ord_centroid_labels(rownames(cen), g, look, vars)
   graphics::points(cen[, 1], cen[, 2], pch = 3, col = lc$col, cex = 1.2, lwd = 2)
   plot_label(cen[, 1], cen[, 2], lc$labels, col = lc$col, pos = 3, font = 2)
   invisible()
@@ -628,23 +628,46 @@ ord_plot_centroids <- function (cen, g, look) {
 # those of plsda() and oplsda() (named by group), and those of a
 # constrained ordination's factor when `groups` names the same column of
 # `data` (named by the column and the level pasted together, as in vegan).
-# Others keep their names. Returns list(labels, col).
-ord_centroid_labels <- function (nms, g, look) {
+# Others are shown as "variable = level" when they start with one of the
+# formula's variables `vars` (the longest that fits), else as term_label()
+# shows them. Returns list(labels, col).
+ord_centroid_labels <- function (nms, g, look, vars = NULL) {
 
-  lab <- nms
-  col <- rep(PLOT_HIGHLIGHT, length(nms))
+  lab  <- nms
+  col  <- rep(PLOT_HIGHLIGHT, length(nms))
+  done <- rep(FALSE, length(nms))
 
   if (!is.null(g$f)) {
     lev <- levels(g$f)
     i   <- match(lab, lev)
     if (!is.null(g$title) && all(is.na(i)))
       i <- match(lab, paste0(g$title, lev))
-    hit <- !is.na(i)
-    lab[hit] <- lev[i[hit]]
-    col[hit] <- look$pal[i[hit]]
+    if (!is.null(g$title) && all(is.na(i)))
+      i <- match(lab, paste0('`', g$title, '`', lev))
+    done     <- !is.na(i)
+    lab[done] <- lev[i[done]]
+    col[done] <- look$pal[i[done]]
   }
 
-  list(labels = lab, col = col)
+  for (v in vars[order(-nchar(vars))]) {
+    i <- which(!done & startsWith(lab, v) & nchar(lab) > nchar(v))
+    lab[i]  <- paste(v, '=', substring(lab[i], nchar(v) + 1L))
+    done[i] <- TRUE
+  }
+
+  list(labels = term_label(lab), col = col)
+}
+
+
+# The variables of the formula a constrained ordination `x` was fit with,
+# from its history, or NULL.
+ord_formula_vars <- function (x) {
+  for (h in rev(attr(x, '.mieco', exact = TRUE)$history)) {
+    f <- h$args$formula
+    if (is.character(f) && length(f) == 1L)
+      return (tryCatch(all.vars(str2lang(f)), error = function (e) NULL))
+  }
+  NULL
 }
 
 
@@ -854,7 +877,9 @@ ord_plot_biplot <- function (bp, axes, cen) {
   if (is.null(bp) || !is.matrix(bp) || nrow(bp) == 0 || ncol(bp) < max(axes))
     return (NULL)
   a <- bp[, axes, drop = FALSE]
-  if (!is.null(cen)) a <- a[!rownames(a) %in% rownames(cen), , drop = FALSE]
+  if (!is.null(cen))
+    a <- a[!gsub('`', '', rownames(a), fixed = TRUE) %in% rownames(cen), , drop = FALSE]
+  rownames(a) <- term_label(rownames(a))
   a
 }
 

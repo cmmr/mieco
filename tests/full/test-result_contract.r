@@ -525,3 +525,134 @@ local({
     expect_error(count_rollup(rc_counts, 'Phylum'), class = 'mieco_input_error')
   }
 })
+
+
+#------------------------------------------------------------------------------
+# Item 22: a sample the C code refuses is named, not numbered.
+#------------------------------------------------------------------------------
+local({
+  cz <- rc_counts
+  cz[12, ] <- 0L
+  for (t in c('edger', 'limma_voom', 'edger_exact', 'edger_lrt')) {
+    e <- tryCatch(suppressWarnings(da_test(cz, t, 'sex', rc_meta)), error = identity)
+    expect_inherits(e, 'mieco_input_error', info = t)
+    expect_true(grepl('^Sample "S12" has no counts', conditionMessage(e)), info = t)
+    expect_identical(e$samples, 'S12', info = t)
+  }
+  # Size factors (DESeq2's, CSS) already named it: now an input error too.
+  e <- tryCatch(suppressWarnings(da_test(cz, 'deseq2', 'site', rc_meta)), error = identity)
+  expect_inherits(e, 'mieco_input_error')
+  expect_identical(e$samples, 'S12')
+  # Other errors pass through unchanged.
+  e <- tryCatch(c_sample_error(stop('Something else'), 'S1'), error = identity)
+  expect_identical(conditionMessage(e), 'Something else')
+  expect_false(inherits(e, 'mieco_input_error'))
+  e <- tryCatch(c_sample_error(stop('Sample 3 has no counts'), c('a', 'b')), error = identity)
+  expect_identical(conditionMessage(e), 'Sample 3 has no counts')
+})
+
+
+#------------------------------------------------------------------------------
+# Item 23: the pseudocount warning is plain, and classed with its value.
+#------------------------------------------------------------------------------
+local({
+  z <- rc_counts
+  z[1, 1] <- 0L
+  w <- tryCatch(aitchison(z), warning = identity)
+  expect_inherits(w, 'mieco_pseudocount')
+  expect_inherits(w, 'mieco_warning')
+  expect_identical(w$pseudocount, min(z[z > 0]) / 2)
+  m <- conditionMessage(w)
+  expect_true(grepl('^The counts have zeros, so a pseudocount of 0.5 ', m))
+  expect_false(grepl('min\\(|counts\\[', m))   # no R code
+  expect_silent(aitchison(z, pseudocount = 1))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 24: plots show model terms as "variable = level", not R's
+# backticked coefficient names; the tables keep R's names.
+#------------------------------------------------------------------------------
+local({
+  expect_identical(
+    term_label(c('`Body Site`Saliva', '`Body Site`', '`Body Site`Saliva:SexMale',
+                 'SexMale:`Body Site`Stool', '`a b`:`c d`', '(Intercept)', NA)),
+    c('Body Site = Saliva', 'Body Site', 'Body Site = Saliva:SexMale',
+      'SexMale:Body Site = Stool', 'a b:c d', '(Intercept)', NA) )
+
+  drawn <- function (expr) {
+    grDevices::pdf(NULL)
+    grDevices::dev.control('enable')
+    on.exit(grDevices::dev.off())
+    suppressMessages(expr)
+    s <- character()
+    walk <- function (z) {
+      if (is.character(z)) s <<- c(s, z)
+      else if (is.list(z)) for (e in z) walk(e)
+    }
+    walk(grDevices::recordPlot()[[1]])
+    unique(s)
+  }
+
+  meta <- rc_meta
+  meta[['body site']] <- meta$site
+  f <- ~ `body site` + sex
+  x <- suppressWarnings(da_lm(rc_rare, f, meta))
+  expect_true(any(grepl('`body site`', x$covariate)))   # the table keeps R's names
+  for (ty in c('volcano', 'effect', 'forest', 'rank')) {
+    s <- drawn(plot(x, type = ty))
+    expect_false(any(grepl('`', s)), info = ty)
+    expect_true(any(grepl('^body site = oral: ', s)), info = ty)
+  }
+
+  o <- count_ord(rc_rare, 'rda', formula = f, data = meta)
+  s <- drawn(plot(o))
+  expect_false(any(grepl('`', s)))
+  expect_true(all(c('body site = gut', 'body site = oral', 'sex = F', 'sex = M') %in% s))
+  # A factor level's arrow is left out when its centroid is drawn.
+  a <- ord_plot_biplot(attr(o, 'biplot'), 1:2, attr(o, 'centroids'))
+  expect_identical(nrow(a), 0L)                      # both terms are factors
+  expect_true(any(grepl('`body site`', rownames(attr(o, 'biplot')))))
+  s <- drawn(plot(o, groups = 'body site', data = meta))
+  expect_true(all(c('gut', 'oral', 'skin') %in% s))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 25: the schema refuses mirkat with more than 2 groups, and
+# mantel_regression with no formula.
+#------------------------------------------------------------------------------
+local({
+  d <- schema_data(rc_meta)
+  expect_error(mieco_check('mirkat', list(groups = 'site'), rc_meta), 'at most 2')
+  expect_silent(mieco_check('mirkat', list(groups = 'sex'), rc_meta))
+  expect_error(mieco_check('dist_test', list(test = 'mirkat', groups = 'site'), rc_meta), 'at most 2')
+  expect_silent(mieco_check('dist_test', list(test = 'permanova', groups = 'site'), rc_meta))
+  # `...` (more distances) is R-only, so mieco_check() can't know whether
+  # the R side gives it: the rule is in the schema, and the function
+  # refuses a call with neither.
+  r <- Filter(function (r) identical(r$any_of, c('...', 'formula')), mieco_schema('mantel_regression')$rules)
+  expect_identical(length(r), 1L)
+  expect_silent(mieco_check('mantel_regression', list(formula = '~ ph'), rc_meta))
+  expect_error(mantel_regression(bray(rc_rare)), 'formula', class = 'mieco_input_error')
+})
+
+
+#------------------------------------------------------------------------------
+# Item 26: sourcetracker() leaves out sinks shallower than `sink_depth`,
+# with a warning.
+#------------------------------------------------------------------------------
+local({
+  src <- c(rep(c('gut', 'skin'), each = 10), rep(NA, 10))
+  d   <- sort(rowSums(rc_counts)[21:30])
+  sd  <- as.integer(d[[3]])               # two sinks are shallower
+  low <- names(d)[1:2]
+  w <- tryCatch(sourcetracker(rc_counts, src, depth = NULL, sink_depth = sd, n_restarts = 2L, n_burnin = 5L), warning = identity)
+  expect_inherits(w, 'mieco_sinks_dropped')
+  expect_identical(sort(w$samples), sort(low))
+  x <- suppressWarnings(sourcetracker(rc_counts, src, depth = NULL, sink_depth = sd, n_restarts = 2L, n_burnin = 5L))
+  expect_identical(sort(rownames(x)), sort(setdiff(rownames(rc_counts)[21:30], low)))
+  expect_error(
+    sourcetracker(rc_counts, src, depth = NULL, sink_depth = max(d) + 1L),
+    'Every sink has fewer than', class = 'mieco_input_error' )
+})

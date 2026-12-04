@@ -51,7 +51,8 @@ source_tracker_name <- function (method) {
 #'        `NULL` not to rarefy them. Default: `1000`.
 #'
 #' @param sink_depth  The rarefaction depth of the sinks, or `NULL` not to
-#'        rarefy them. Default: `depth`.
+#'        rarefy them. Sinks with fewer reads are left out, with a
+#'        warning. Default: `depth`.
 #'
 #' @param alpha1  The prior count added to every feature of every known
 #'        source environment. Higher values trust the sources less and smooth
@@ -135,8 +136,11 @@ source_tracker_name <- function (method) {
 #'    whole numbers (as SourceTracker2 does, although its README says
 #'    "rounded").
 #' 2. The pooled environments are rarefied to `depth`, and the sinks to
-#'    `sink_depth`, without replacement. A source environment or sink with
-#'    fewer reads than its depth is an error. With `loo = TRUE`, the
+#'    `sink_depth`, without replacement. A source environment with fewer
+#'    reads than `depth` is an error. Sinks with fewer reads than
+#'    `sink_depth` are left out with a warning (class
+#'    `mieco_sinks_dropped`, see [mieco_conditions]), as [rarefy()] leaves
+#'    out samples; it is an error only when no sink has enough. With `loo = TRUE`, the
 #'    held-out environment is already rarefied, and `sink_depth` is unused.
 #' 3. For each sink, `n_restarts` chains each start from a uniform random
 #'    assignment of the reads, run `n_burnin + (n_draws - 1) * thin + 1`
@@ -442,12 +446,16 @@ sourcetracker_fit <- function (env, details = FALSE) {
     if (any(sums > .Machine$integer.max))
       stop_input('A sink has more than 2^31 - 1 reads.')
     low <- if (sink_depth > 0L) sums < sink_depth else sums == 0
-    if (any(low))
-      stop_input(sprintf(
-        '%d sink%s %s %s: %s',
-        sum(low), if (sum(low) == 1) '' else 's', if (sum(low) == 1) 'has' else 'have',
-        if (sink_depth > 0L) sprintf('fewer than `sink_depth` (%d) reads', sink_depth) else 'no reads',
-        name_list(sample_names[sink_rows][low]) ))
+    if (any(low)) {
+      why <- if (sink_depth > 0L) sprintf('fewer than `sink_depth` (%d) reads', sink_depth) else 'no reads'
+      if (all(low))
+        stop_input(sprintf(
+          'Every sink has %s (the deepest has %s). Lower `sink_depth`, or give NULL not to rarefy them.',
+          why, format(max(sums)) ), arg = 'sink_depth', samples = sample_names[sink_rows])
+      # Left out, as rarefy() leaves out samples below its depth.
+      warn_sinks_dropped(sample_names[sink_rows][low], why)
+      sink_rows <- sink_rows[!low]
+    }
   }
 
 

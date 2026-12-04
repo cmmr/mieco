@@ -258,7 +258,7 @@
   expect_identical(attr(dc, '.mieco')$clust, 'average')
 
   # Zeros: the shared rule.
-  expect_warning(x <- philr(cs$counts, cs$tree), 'Zeros detected')
+  expect_warning(x <- philr(cs$counts, cs$tree), 'counts have zeros')
   expect_identical(attr(x, 'pseudocount'), min(cs$counts[cs$counts > 0]) / 2)
 
   # Two samples.

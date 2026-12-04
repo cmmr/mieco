@@ -34,7 +34,7 @@
     x  <- ref$tables[[cs$table]]
     info <- paste(cs$table, i)
 
-    if (cs$pc > 0) expect_warning(balance(x, cs$num, cs$den), 'Zeros detected')
+    if (cs$pc > 0) expect_warning(balance(x, cs$num, cs$den), 'counts have zeros')
     b <- balance(x, cs$num, cs$den, pseudocount = if (cs$pc > 0) cs$pc)
     expect_identical(attr(b, 'pseudocount'), cs$pc, info = info)
     expect_equal(plain(b), cs$skbio,  tolerance = 1e-12, info = info)
@@ -147,13 +147,13 @@
   expect_identical(attr(l, 'pseudocount'), 0.5)
 
   # log_ratio(pseudocount = NULL): the shared rule, on the whole table.
-  expect_warning(l <- log_ratio(z, 1:2, 3:4, pseudocount = NULL), 'Zeros detected')
+  expect_warning(l <- log_ratio(z, 1:2, 3:4, pseudocount = NULL), 'counts have zeros')
   expect_identical(attr(l, 'pseudocount'), 0.5)
   expect_identical(attr(log_ratio(x, 1:2, 3:4, pseudocount = NULL), 'pseudocount'), 0)
 
   # balance(): NULL is ilr()'s rule on the whole table, even when the zeros
   # are outside the selection.
-  expect_warning(b <- balance(z, 6:7, 8), 'Zeros detected')
+  expect_warning(b <- balance(z, 6:7, 8), 'counts have zeros')
   expect_identical(attr(b, 'pseudocount'), 0.5)
   expect_identical(plain(b), unname(suppressWarnings(ilr(z, full_sbp(6:7, 8, 8)))[, 1]))
   expect_identical(attr(balance(z, 6:7, 8, pseudocount = 1), 'pseudocount'), 1)
