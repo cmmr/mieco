@@ -380,7 +380,7 @@
   expect_true('Between groups' %in% p$txt)
   p <- plot_text(plot(beta_partition(x[-2, ], clust = 'average'), groups = rep(c('a', 'b'), length.out = 39)))
   expect_true('Partition of Sorensen Dissimilarity' %in% p$txt)
-  expect_error(plot(beta_partition(x), groups = 1:3), '`groups` must have one value per sample')
+  expect_error(plot(beta_partition(x), groups = 1:3), '`groups` has 3 values, but `x` has 40 samples')
   p <- plot_text(plot(bp, col = 'red'))
   expect_true('Partition of Bray-Curtis Dissimilarity' %in% p$txt)
   p <- plot_text(plot_scatter(bp))

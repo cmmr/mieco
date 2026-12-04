@@ -19,10 +19,17 @@ da_sensitivity(
 \eqn{\times} features), or any of the objects listed under \strong{Input
 Types}.}
 
-\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}: \code{"ancom"},
-\code{"ancombc"}, \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"},
-\code{"da_wilcoxon"}, \code{"dirmult_lm"}, \code{"dirmult_ttest"}, \code{"fastancom"}, or
-\code{"linda"}. Flexible matching is supported.}
+\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}, that has the
+settings varied: for \code{pseudocounts}, a \code{pseudocount} argument
+(\code{"ancom"}, \code{"ancombc"}, \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"},
+\code{"da_wilcoxon"}, \code{"dirmult_lm"}, \code{"dirmult_ttest"}, \code{"fastancom"},
+\code{"limma"} or \code{"linda"}); for \code{zeros}, a method that takes a table
+without zeros (those of \code{list_da_tests()} with \code{zero_free_ok}:
+\code{"ancom"}, \code{"ancombc"}, \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"},
+\code{"da_wilcoxon"}, \code{"fastancom"}, \code{"lefse"}, \code{"limma"}, \code{"linda"} or
+\code{"maaslin2"}); for \code{scale_sds}, \code{"dirmult_lm"} or
+\code{"dirmult_ttest"}. The others can't be used. Flexible matching is
+supported.}
 
 \item{...}{The base run: everything \code{\link[=da_test]{da_test()}} takes after \code{test}
 (\code{groups}, \code{data}, \code{given}, \code{formula}) and the method's own arguments

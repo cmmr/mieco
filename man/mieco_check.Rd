@@ -19,8 +19,9 @@ nothing, so that only the arguments themselves are checked; a
 data frame of sample metadata; or a list with any of \code{columns}
 (named by column, each a list with \code{class}, \code{"numeric"} or
 \code{"categorical"}, and for a categorical column its \code{levels}),
-\code{features} (the feature names), \code{tips} (the tree's tip labels) and
-\code{n_samples}, which can come from JSON.}
+\code{features} (the feature names), \code{tips} (the tree's tip labels),
+\code{ranks} (the ranks of the counts' taxonomy, for an argument of
+type \code{"rank"}) and \code{n_samples}, which can come from JSON.}
 
 \item{kind}{For a function that draws results (\code{\link[=plot_scatter]{plot_scatter()}} and
 the others of \link{mieco_plots}, and \code{\link[=plot_tree]{plot_tree()}}): the result to

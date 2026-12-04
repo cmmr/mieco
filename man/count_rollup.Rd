@@ -18,7 +18,10 @@ well as counts.}
 character, numeric, factor or logical vector with one value per
 feature, matched to the features by name when its values are
 named by every feature of \code{counts}, else by position. \code{NA} is the
-group \code{"Unassigned"}. Required.}
+group \code{"Unassigned"}. Or, when \code{counts} is a phyloseq, rbiom or
+(Tree)SummarizedExperiment object with a taxonomy, the name of one
+of its ranks, such as \code{"Phylum"} (ignoring case).
+Required.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -48,7 +51,8 @@ The groups are named by \code{feature_groups}' values and come in this
 order:
 \itemize{
 \item a factor: its levels, all of them, so a level without features is a
-feature of zeros (use \code{\link[=droplevels]{droplevels()}} to leave it out);
+feature of zeros (use \code{\link[=droplevels]{droplevels()}} to leave it out). For the order
+in which the groups first appear, give \code{factor(x, levels = unique(x))};
 \item numbers: increasing, so \code{2} comes before \code{10};
 \item anything else: alphabetical, ignoring case (as rbiom's
 \code{taxa_matrix()} orders its taxa; upper case first between two names

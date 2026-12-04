@@ -79,9 +79,9 @@ be split; at least twice \code{min_samples_leaf} is used. Default: \code{2}}
 \item{max_depth}{The deepest a tree may grow, or \code{NULL} for no limit.
 Default: \code{NULL}}
 
-\item{criterion}{The impurity to split on: \code{'gini'} (the default for
-classification) or \code{'entropy'}; \code{'squared_error'} for regression.
-Default: \code{NULL}}
+\item{criterion}{The impurity to split on: \code{'gini'} or \code{'entropy'} for
+classification; \code{'squared_error'} for regression. \code{NULL} (the default)
+chooses by \code{y}: \code{'gini'} for classes, \code{'squared_error'} for numbers.}
 
 \item{class_weight}{Weights for the classes (classification only):
 \code{NULL} (equal), \code{'balanced'} (\eqn{n / (k n_c)} for a class of

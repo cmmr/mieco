@@ -8,6 +8,7 @@ varpart(
   x,
   ...,
   data = NULL,
+  sets = NULL,
   norm = "none",
   pseudocount = NULL,
   margin = 1L,
@@ -45,6 +46,11 @@ with one row per sample, matched to the samples of \code{x} by row
 name (or, without row names, in the same order). Default: \code{NULL}.
 Samples with a missing value (\code{NA}) in a variable the call uses are
 left out, with a warning: see \link{mieco_missing}.}
+
+\item{sets}{The sets instead of \code{...}, for a program that names columns
+rather than writing formulas: a named list of two to four sets,
+each a character vector of column names of \code{data} (an additive
+model of them) or a one-sided formula, such as \code{list(env = c("ph", "temp"), space = c("x", "y"))}. Default: \code{NULL}, the sets of \code{...}.}
 
 \item{norm}{Normalize the count table first, as in \code{\link[=rda]{rda()}}: \code{'none'},
 \code{'percent'}, \code{'chord'}, \code{'hellinger'}, \code{'binary'}, \code{'clr'},

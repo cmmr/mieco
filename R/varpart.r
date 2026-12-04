@@ -40,6 +40,12 @@
 #'   Name the sets to label them, as in `varpart(x, env = ~ ph + temp, space
 #'   = pcnm)`; otherwise they are `X1`, `X2`, and so on.
 #'
+#' @param sets  The sets instead of `...`, for a program that names columns
+#'        rather than writing formulas: a named list of two to four sets,
+#'        each a character vector of column names of `data` (an additive
+#'        model of them) or a one-sided formula, such as `list(env = c("ph",
+#'        "temp"), space = c("x", "y"))`. Default: `NULL`, the sets of `...`.
+#'
 #' @param data  Sample metadata for the sets given as formulas: a data frame
 #'        with one row per sample, matched to the samples of `x` by row
 #'        name (or, without row names, in the same order). Default: `NULL`.
@@ -200,7 +206,7 @@
 #'       data = meta, formula = ~ ph + temp + Condition(x + y) )
 #'
 varpart <- function (
-    x, ..., data = NULL, norm = 'none', pseudocount = NULL, margin = 1L,
+    x, ..., data = NULL, sets = NULL, norm = 'none', pseudocount = NULL, margin = 1L,
     chisquare = FALSE, permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('varpart')
 
@@ -227,8 +233,16 @@ varpart <- function (
   #--------------------------------------------------------
   # The sets, with their labels.
   #--------------------------------------------------------
-  sets  <- list(...)
-  exprs <- as.list(substitute(list(...)))[-1]
+  if (!is.null(sets)) {
+    if (...length())
+      stop_input('Give the sets in `...` or in `sets`, not both.', arg = 'sets')
+    sets  <- varpart_sets(sets)
+    exprs <- unname(sets)
+  }
+  else {
+    sets  <- list(...)
+    exprs <- as.list(substitute(list(...)))[-1]
+  }
   k     <- length(sets)
 
   if (k < 2 || k > 4)
@@ -758,4 +772,26 @@ varpart_venn <- function (x, nms) {
   while (length(lines) && lines[[length(lines)]] == '') lines <- lines[-length(lines)]
   c(paste0('  ', lines),
     sprintf('  Residuals [%s] %s', letters[nrow(x)], trimws(val(nrow(x)))), '')
+}
+
+
+
+# `sets` as `...` takes them: a named list of one-sided formulas, from
+# column names (backticked where they need it) or formulas.
+varpart_sets <- function (sets) {
+  bad <- function (...) stop_input('`sets` ', ..., arg = 'sets')
+  if (!is.list(sets) || is.data.frame(sets))
+    bad('must be a named list of sets of column names, such as list(env = c("ph", "temp"), space = c("x", "y")).')
+  nms <- names(sets)
+  if (is.null(nms) || anyNA(nms) || !all(nzchar(nms)))
+    bad('must name every set.')
+  lapply(sets, function (s) {
+    if (inherits(s, 'formula')) return (s)
+    if (is.character(s) && length(s) == 1L && !is.na(s) && grepl('~', s, fixed = TRUE))
+      return (stats::as.formula(s, env = globalenv()))
+    if (!is.character(s) || !length(s) || anyNA(s) || !all(nzchar(s)))
+      bad('must hold column names of `data` (or one-sided formulas).')
+    bt <- ifelse(make.names(s) == s, s, paste0('`', s, '`'))
+    stats::as.formula(paste('~', paste(bt, collapse = ' + ')), env = globalenv())
+  })
 }

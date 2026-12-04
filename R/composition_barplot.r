@@ -42,7 +42,9 @@
 #' @param feature_groups  Each feature's higher-level group, such as its
 #'        phylum: a vector with one value per feature, matched to the
 #'        features by name when its values are named by every feature of
-#'        `counts`, else by position. `NA` is the group `"Unassigned"`.
+#'        `counts`, else by position. `NA` is the group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
+#'        (Tree)SummarizedExperiment object with a taxonomy, the name of one
+#'        of its ranks, such as `"Phylum"` (ignoring case).
 #'        Default: `NULL`, no grouping.
 #'
 #' @param n_features  How many features to draw: without `feature_groups`,
@@ -208,6 +210,7 @@ plot_composition <- function (
 
   args <- list(...)
 
+  feature_groups <- feature_groups_rank(feature_groups, counts)
   validate_counts()
   validate_margin()
   validate_cpus()

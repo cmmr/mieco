@@ -98,6 +98,44 @@
     `data.frame()` and `cbind()`.
   * Fixed: pairwise PERMANOVA (and its fast path) on a column whose name
     has spaces, such as `` ~ `Body Site` ``.
+  * `mieco_schema()` says more, and `mieco_check()` catches more:
+    * More `when`s: `bias_corrected` (Chao1 only), `species_accumulation()`'s
+      `permutations` and `seed` (`method = "random"`), `conditioned` and
+      `gamma`, `plot_curve()`'s `depth` for a rarefaction curve (`by =
+      "depth"` or `"completeness"`).
+    * A kind of result's plot arguments can have `rules`
+      (`kinds[[k]]$rules`), which `mieco_check(kind = )` applies:
+      `plot_curve()` of a rarefaction curve refuses `depth` with `by =
+      "coverage"`.
+    * Conditions `is_null`, `n_levels` and `max_levels`, counted from the
+      columns' levels in `data`: `plot_ternary()` without `parts` needs
+      `groups` of exactly 3 levels; `mirkat()` (and `dist_test(test =
+      "mirkat")`) a numeric or two-level `groups`. `mantel_regression()`
+      needs distances in `...` or a `formula`; `varpart()` sets in `...`
+      or `sets`.
+    * The wrappers (`da_test()`, `alpha_test()`, `dist_test()`,
+      `dist_ord()`, `count_ord()`) are checked against the method chosen:
+      its `design` (no `given` for a method of one variable) and `random`
+      (the random effects it can fit).
+    * `da_sensitivity()`'s rules name the tests that can vary each
+      setting; its help lists them all.
+    * `choices_in`: an argument whose choices are in the result drawn
+      names the column of `as.data.frame(x)` that holds them (`simper`'s
+      `pairs`, an alpha test's `metric`, a model's `covariate`, ...).
+    * Every argument that takes `NULL` says what it does (no "Allowed.");
+      `random_forest()`'s `criterion` says what `NULL` chooses.
+    * New argument types: `"rank"`, a rank of the counts' taxonomy
+      (`mieco_check(data = list(ranks = ))`), for `feature_groups`; and
+      `"column_sets"`, for `varpart()`'s new `sets`.
+  * `plot_ternary()` and the ordination scatter plots take `fill = 0` by
+    default (was `FALSE`, which is still accepted, as is `TRUE`).
+  * `beta_partition()`'s scatter plot takes `groups` as a column of
+    `data`.
+  * `count_rollup()`, `plot_composition()` and `plot_abundance()` take
+    `feature_groups` as the name of a rank (`"Phylum"`) when `counts` is
+    a phyloseq, rbiom or SummarizedExperiment object with a taxonomy.
+  * `varpart(sets = )`: the sets as named lists of column names, for
+    programs that don't write formulas.
   * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
     `da_test()` share one signature, `wrapper(input, method, groups, data,
     given, ...)`, which describes any model with column names and no

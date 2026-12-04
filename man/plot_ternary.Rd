@@ -21,7 +21,7 @@ plot_ternary(
   pch = NULL,
   hulls = FALSE,
   spiders = FALSE,
-  fill = FALSE,
+  fill = 0,
   ...
 )
 }
@@ -120,9 +120,9 @@ centre, in ilr coordinates: \code{FALSE} (the default), \code{TRUE} or
 \code{"centroid"} for the centre of the log ratios (the closed
 geometric mean), or \code{"median"} for their spatial median.}
 
-\item{fill}{Samples mode: whether to fill the ellipses and hulls with
-their group's colour, under the points: \code{FALSE} (the default),
-\code{TRUE} (opacity 0.25), or an opacity from 0 to 1.}
+\item{fill}{Samples mode: the opacity of the group's colour that fills
+the ellipses and hulls, under the points: from 0 (the default: no
+fill) to 1. \code{TRUE} is 0.25, and \code{FALSE} is 0.}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, which sets up the
 plot, such as \code{main}, \code{sub} or \code{caption} (the notes under the

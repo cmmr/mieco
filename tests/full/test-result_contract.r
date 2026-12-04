@@ -300,3 +300,228 @@ local({
   expect_identical(mieco_schema('volatility')$returns$parts, c('means', 'trajectories', 'global'))
   expect_null(mieco_schema('bray')$returns$parts)
 })
+
+
+#------------------------------------------------------------------------------
+# Item 12: arguments that matter only with some settings say so (`when`),
+# and the rules of a kind's plot arguments are checked.
+#------------------------------------------------------------------------------
+local({
+  whens <- function (fn, nm, kind = NULL, plot = NULL) {
+    ps <- if (is.null(kind)) mieco_schema(fn)$params else mieco_schema(plot)$kinds[[kind]]$args
+    Filter(function (p) p$name == nm, ps)[[1]]$when
+  }
+  expect_identical(whens('alpha_div', 'bias_corrected'), list(list(param = 'metric', is = 'chao1')))
+  expect_identical(whens('alpha_div_rarefied', 'bias_corrected'), list(list(param = 'metric', is = 'chao1')))
+  expect_identical(whens('species_accumulation', 'permutations'), list(list(param = 'method', is = 'random')))
+  expect_identical(whens('species_accumulation', 'gamma'),
+                   list(list(param = 'method', is = 'exact'), list(param = 'conditioned', is = FALSE)))
+  expect_identical(whens(kind = 'rarefaction_curve', plot = 'plot_curve', nm = 'depth'),
+                   list(list(param = 'by', is = c('depth', 'completeness'))))
+  # permutations: at least 1 when it is used.
+  p <- Filter(function (p) p$name == 'permutations', mieco_schema('species_accumulation')$params)[[1]]
+  expect_identical(p$min, 1)
+
+  expect_error(mieco_check('plot_curve', list(by = 'coverage', depth = 1000), kind = 'rarefaction_curve'),
+               '`depth` can\'t be given when `by` is "coverage"', class = 'mieco_input_error')
+  expect_silent(mieco_check('plot_curve', list(by = 'depth', depth = 1000), kind = 'rarefaction_curve'))
+  expect_identical(mieco_schema('plot_curve')$kinds$rarefaction_curve$rules, KIND_RULES$rarefaction_curve)
+  expect_null(mieco_schema('plot_curve')$kinds$hill_extrapolation$rules)
+  rc <- rarefaction_curve(rc_counts[1:4, ], 'observed', n_depths = 3)
+  grDevices::pdf(NULL)
+  expect_error(plot_curve(rc, by = 'coverage', depth = 10), class = 'mieco_input_error')
+  grDevices::dev.off()
+})
+
+
+#------------------------------------------------------------------------------
+# Item 13: plot_ternary()'s `fill` is a number, and features mode needs a
+# grouping of exactly three levels.
+#------------------------------------------------------------------------------
+local({
+  p <- Filter(function (p) p$name == 'fill', mieco_schema('plot_ternary')$params)[[1]]
+  expect_identical(p$type, 'number')
+  expect_identical(p$default, 0)
+  p <- Filter(function (p) p$name == 'fill', mieco_schema('plot_scatter')$kinds$ord$args)[[1]]
+  expect_identical(p$default, 0)
+
+  meta <- rc_meta
+  meta$two <- rep(c('a', 'b'), 15)
+  expect_silent(mieco_check('plot_ternary', list(groups = 'site'), meta))
+  expect_error(mieco_check('plot_ternary', list(groups = 'two'), meta),
+               '`groups` must have exactly 3 levels when `parts` is not given')
+  expect_error(mieco_check('plot_ternary', list(), meta), '`groups` must have exactly 3 levels')
+  expect_silent(mieco_check('plot_ternary', list(parts = c('OTU01', 'OTU02', 'OTU03'), groups = 'two'), meta))
+  # Without `data`, a column name can't be counted: left to the function.
+  expect_silent(mieco_check('plot_ternary', list(groups = 'two')))
+  # As the data say it, from JSON.
+  info <- list(columns = list(g = list(class = 'categorical', levels = c('a', 'b'))))
+  expect_error(mieco_check('plot_ternary', list(groups = 'g'), info), 'exactly 3 levels')
+})
+
+
+#------------------------------------------------------------------------------
+# Item 14: choices that are in the result drawn (`choices_in`).
+#------------------------------------------------------------------------------
+local({
+  arg_of <- function (plot, kind, nm) Filter(function (p) p$name == nm, mieco_schema(plot)$kinds[[kind]]$args)[[1]]
+  expect_identical(arg_of('plot_dotchart', 'simper', 'pairs')$choices_in, 'pair')
+  expect_identical(arg_of('plot_box', 'alpha_test', 'metric')$choices_in, 'metric')
+  expect_identical(arg_of('plot_volcano', 'deseq2', 'covariate')$choices_in, 'covariate')
+
+  s <- simper(rc_rare, groups = rc_meta$site, permutations = 0)
+  pairs <- unique(as.data.frame(s)$pair)
+  expect_identical(length(pairs), 3L)
+  grDevices::pdf(NULL)
+  expect_silent(plot_dotchart(s, pairs = pairs[2]))
+  grDevices::dev.off()
+
+  # Every choices_in names a column of the kind's table, in its probe.
+  source('schema_probes.r', local = TRUE)
+  fx <- schema_fixtures()
+  fx_res <- lapply(SCHEMA_PROBES, function (cl) tryCatch(suppressWarnings(eval(cl, fx)), error = function (e) NULL))
+  checked <- 0L
+  for (k in names(CHOICES_IN)) {
+    for (nm in names(CHOICES_IN[[k]])) {
+      col <- CHOICES_IN[[k]][[nm]]
+      res <- Filter(function (r) is_mieco(r) && k %in% mieco_kind(r), fx_res)
+      if (!length(res)) next
+      expect_true(col %in% names(as.data.frame(res[[1]])), info = paste(k, nm))
+      checked <- checked + 1L
+    }
+  }
+  expect_true(checked >= 15L, info = paste(checked, 'checked'))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 15: beta_partition()'s scatter plot takes `groups` as a column of
+# `data`.
+#------------------------------------------------------------------------------
+local({
+  bp <- beta_partition(rc_rare)
+  grDevices::pdf(NULL)
+  expect_silent(plot_scatter(bp, groups = 'site', data = rc_meta))
+  expect_silent(plot_scatter(bp, groups = rc_meta$site))
+  grDevices::dev.off()
+  expect_true('data' %in% vapply(mieco_schema('plot_scatter')$kinds$beta_partition$args, `[[`, '', 'name'))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 16: every argument that takes NULL says what NULL does.
+#------------------------------------------------------------------------------
+local({
+  s   <- mieco_schema()
+  bad <- character(0)
+  for (e in s) {
+    ps <- e$params
+    for (k in names(e$kinds)) ps <- c(ps, e$kinds[[k]]$args)
+    for (p in ps)
+      if (!is.null(p$null) && (identical(p$null, 'Allowed.') || grepl('^(Default:? *)?`?NULL`?\\.?$', p$null)))
+        bad <- c(bad, paste0(e$fn, '$', p$name))
+  }
+  expect_identical(unique(bad), character(0), info = paste(unique(bad), collapse = ', '))
+  crit <- Filter(function (p) p$name == 'criterion', s$random_forest$params)[[1]]$null
+  expect_true(grepl("'gini'` for classes", crit, fixed = TRUE))
+  hm <- Filter(function (p) p$name == 'parameter', s$plot_heatmap$kinds$da_sensitivity$args)[[1]]$null
+  expect_false(identical(hm, 'Allowed.'))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 17: a wrapper's arguments are checked against the method chosen.
+#------------------------------------------------------------------------------
+local({
+  meta <- rc_meta
+  meta$subj <- rep(sprintf('p%d', 1:10), 3)
+  chk <- function (...) mieco_check(..., data = meta)
+  expect_error(chk('da_test', list(test = 'da_wilcoxon', groups = 'sex', given = 'ph')),
+               '`da_wilcoxon` takes one variable, `groups`, and no `given`', class = 'mieco_input_error')
+  expect_silent(chk('da_test', list(test = 'da_lm', groups = 'sex', given = 'ph')))
+  expect_error(chk('da_test', list(test = 'deseq2', formula = '~ sex + (1 | subj)')), 'takes no random effects')
+  expect_silent(chk('da_test', list(test = 'linda', formula = '~ sex + (1 | subj)')))
+  expect_error(chk('da_test', list(test = 'linda', formula = '~ sex + (ph | subj)')), 'random intercept')
+  expect_silent(chk('da_test', list(test = 'da_lm', formula = '~ sex + (ph | subj)')))
+  expect_silent(chk('da_test', list(test = 'da_wilcoxon', formula = '~ sex')))
+  expect_error(chk('da_test', list(test = 'da_wilcoxon', formula = '~ sex + ph')), 'one variable only')
+  expect_error(chk('dist_test', list(test = 'anosim', groups = c('sex', 'site'))), 'not several')
+  expect_error(chk('dist_ord', list(method = 'pcoa', groups = 'sex')), 'takes no `groups`')
+  # As the functions do.
+  expect_error(da_test(rc_counts, 'da_wilcoxon', 'sex', meta, given = 'ph'), class = 'mieco_input_error')
+})
+
+
+#------------------------------------------------------------------------------
+# Item 18: da_sensitivity() says which tests can vary each setting.
+#------------------------------------------------------------------------------
+local({
+  expect_error(mieco_check('da_sensitivity', list(test = 'deseq2', pseudocounts = TRUE)),
+               '`test` must be "ancom"', class = 'mieco_input_error')
+  expect_error(mieco_check('da_sensitivity', list(test = 'edger', zeros = TRUE)), '`test` must be')
+  expect_silent(mieco_check('da_sensitivity', list(test = 'limma', zeros = TRUE)))
+  # The lists are those of the methods' arguments and registry.
+  f  <- list_da_tests('func')
+  pc <- names(f)[vapply(f, function (x) 'pseudocount' %in% names(formals(x)), logical(1))]
+  expect_identical(sort(DA_SENS_PSEUDOCOUNT), sort(pc))
+  d  <- list_da_tests()
+  expect_identical(sort(DA_SENS_ZEROS), sort(d$id[d$zero_free_ok]))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 19: a choice whose default is NULL describes NULL, which a form
+# offers as one more option.
+#------------------------------------------------------------------------------
+local({
+  p <- Filter(function (p) p$name == 'test', mieco_schema('alpha_power')$params)[[1]]
+  expect_null(p$default)
+  expect_true(is.character(p$null) && grepl('t-test for two groups', p$null, fixed = TRUE))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 20: assoc_network_compare()'s counts go to the networks' method.
+#------------------------------------------------------------------------------
+local({
+  p <- Filter(function (p) p$name == 'counts', mieco_schema('assoc_network_compare')$params)[[1]]
+  expect_true(grepl('association method', p$note, fixed = TRUE))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 21: varpart()'s sets, and feature groups by rank, from a form.
+#------------------------------------------------------------------------------
+local({
+  meta <- rc_meta
+  meta$x <- seq_len(30) %% 7
+  v1 <- varpart(bray(rc_rare), sets = list(site = 'site', space = c('ph', 'x')), data = meta, permutations = 9)
+  v2 <- varpart(bray(rc_rare), site = ~ site, space = ~ ph + x, data = meta, permutations = 9)
+  expect_equal(as.data.frame(v1), as.data.frame(v2))
+  expect_error(varpart(bray(rc_rare), ~ site, sets = list(a = 'site', b = 'ph'), data = meta), 'not both')
+  expect_error(varpart(bray(rc_rare), sets = list('site', 'ph'), data = meta), 'must name every set')
+  expect_silent(mieco_check('varpart', list(sets = list(site = 'site', space = c('ph', 'x'))), meta))
+  expect_error(mieco_check('varpart', list(sets = list(site = 'site', space = 'nope')), meta), 'no column "nope"')
+  expect_error(mieco_check('varpart', list(sets = list(site = 'site')), meta), 'from 2 to 4 sets')
+  p <- Filter(function (p) p$name == 'sets', mieco_schema('varpart')$params)[[1]]
+  expect_identical(p$type, 'column_sets')
+  expect_false(isTRUE(p$r_only))
+
+  for (fn in c('plot_composition', 'plot_abundance', 'count_rollup')) {
+    p <- Filter(function (p) p$name == 'feature_groups', mieco_schema(fn)$params)[[1]]
+    expect_identical(p$type, 'rank', info = fn)
+    expect_false(isTRUE(p$r_only), info = fn)
+  }
+  expect_silent(mieco_check('plot_composition', list(feature_groups = 'phylum'), list(ranks = c('Kingdom', 'Phylum'))))
+  expect_error(mieco_check('plot_composition', list(feature_groups = 'Order'), list(ranks = c('Kingdom', 'Phylum'))),
+               'one of the ranks')
+  if (requireNamespace('rbiom', quietly = TRUE)) {
+    b  <- rbiom::hmp50
+    ph <- count_rollup(b, 'Phylum')
+    tx <- b$taxonomy
+    expect_identical(sort(rownames(ph)), sort(unique(c(stats::na.omit(as.character(tx$Phylum)),
+                                                       if (anyNA(tx$Phylum)) 'Unassigned'))))
+    expect_error(count_rollup(b, 'Kingdomx'), 'must name a rank')
+    expect_error(count_rollup(rc_counts, 'Phylum'), class = 'mieco_input_error')
+  }
+})

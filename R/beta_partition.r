@@ -657,9 +657,13 @@ print_mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
 #' Given to `plot()` or to [plot_scatter()] or [plot_partition()], after
 #' `x`:
 #'
-#' * `groups`: optional, for [beta_partition()]: a vector or factor with
-#'   each sample's group, in the input order of the samples. Pairs within a
-#'   group are coloured by group; pairs between groups are grey.
+#' * `groups`: optional, for [beta_partition()]: each sample's group, the
+#'   name of a column of `data` or a vector with one value per sample (in
+#'   the input order of the samples, or matched to them by name). Pairs
+#'   within a group are coloured by group; pairs between groups are grey.
+#' * `data`: for [beta_partition()], with `groups` naming one of its
+#'   columns: a data frame of the samples' metadata, one row per sample
+#'   (matched by row name when it has the samples' names).
 #' * `col`: colours: of the groups, or of the three components (for
 #'   [beta_partition_multi()]). Defaults to [grDevices::hcl.colors()]'s
 #'   `"Dark 3"` palette.
@@ -682,7 +686,7 @@ NULL
 
 
 # Draws a beta_partition() result (see ?beta_partition_plots).
-plot_mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 'topright', ...) {
+plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL, legend = 'topright', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)
@@ -693,11 +697,9 @@ plot_mieco_beta_partition <- function (x, groups = NULL, col = NULL, legend = 't
   # Each pair's group, NA between groups.
   pair_grp <- NULL
   if (!is.null(groups)) {
-    if (length(groups) != n)
-      stop_input(sprintf('`groups` must have one value per sample (%d).', n), arg = 'groups')
-    ord <- attr(x[[3]], 'order', exact = TRUE)
-    if (!is.null(ord)) groups <- groups[ord]
-    groups <- as.factor(groups)
+    # A column of `data`, or one value per sample, matched by name.
+    g      <- dist_plot_groups(x[[3]], n, attr(x[[3]], 'Labels', exact = TRUE), groups, data)
+    groups <- if (!is.null(g$f)) g$f else factor(g$values)
     ij     <- which(lower.tri(matrix(0, n, n)), arr.ind = TRUE)
     gi     <- groups[ij[, 2]]
     gj     <- groups[ij[, 1]]

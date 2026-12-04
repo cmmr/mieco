@@ -111,9 +111,9 @@
 #'        `"centroid"` for the centre of the log ratios (the closed
 #'        geometric mean), or `"median"` for their spatial median.
 #'
-#' @param fill  Samples mode: whether to fill the ellipses and hulls with
-#'        their group's colour, under the points: `FALSE` (the default),
-#'        `TRUE` (opacity 0.25), or an opacity from 0 to 1.
+#' @param fill  Samples mode: the opacity of the group's colour that fills
+#'        the ellipses and hulls, under the points: from 0 (the default: no
+#'        fill) to 1. `TRUE` is 0.25, and `FALSE` is 0.
 #'
 #' @param ...  Passed on to [graphics::plot.default()], which sets up the
 #'        plot, such as `main`, `sub` or `caption` (the notes under the
@@ -259,7 +259,7 @@ plot_ternary <- function (
     counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
     pseudocount = NULL, center = FALSE, ellipses = 'none',
     conf_level = 0.95, grid = TRUE, labels = 10, legend = 'topright',
-    col = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = FALSE, ... ) {
+    col = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   args <- list(...)
 

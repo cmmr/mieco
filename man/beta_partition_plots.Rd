@@ -21,9 +21,13 @@ all the samples.
 Given to \code{plot()} or to \code{\link[=plot_scatter]{plot_scatter()}} or \code{\link[=plot_partition]{plot_partition()}}, after
 \code{x}:
 \itemize{
-\item \code{groups}: optional, for \code{\link[=beta_partition]{beta_partition()}}: a vector or factor with
-each sample's group, in the input order of the samples. Pairs within a
-group are coloured by group; pairs between groups are grey.
+\item \code{groups}: optional, for \code{\link[=beta_partition]{beta_partition()}}: each sample's group, the
+name of a column of \code{data} or a vector with one value per sample (in
+the input order of the samples, or matched to them by name). Pairs
+within a group are coloured by group; pairs between groups are grey.
+\item \code{data}: for \code{\link[=beta_partition]{beta_partition()}}, with \code{groups} naming one of its
+columns: a data frame of the samples' metadata, one row per sample
+(matched by row name when it has the samples' names).
 \item \code{col}: colours: of the groups, or of the three components (for
 \code{\link[=beta_partition_multi]{beta_partition_multi()}}). Defaults to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s
 \code{"Dark 3"} palette.

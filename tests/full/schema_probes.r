@@ -67,7 +67,7 @@ SCHEMA_PROBES <- list(
   aitchison = quote(aitchison(counts, cpus = cpus)),
   alpha_cor = quote(alpha_cor(adiv, 'x', meta, cpus = cpus)),
   alpha_div = quote(alpha_div(ec, 'shannon', tree = tree, cpus = cpus)),
-  alpha_div_rarefied = quote(alpha_div_rarefied(counts, 'shannon', depth = 40, times = 3, cpus = cpus)),
+  alpha_div_rarefied = quote(alpha_div_rarefied(ec, 'shannon', depth = 40, tree = tree, times = 3, cpus = cpus)),
   alpha_kruskal = quote(alpha_kruskal(adiv, 'g3', meta, cpus = cpus)),
   alpha_lm = quote(alpha_lm(adiv, ~ grp + x, meta, term = 'grp', cpus = cpus)),
   alpha_power = quote(alpha_power(adiv, 'grp', meta, sizes = c(3, 5), n_draws = 10, cpus = cpus)),
@@ -503,8 +503,11 @@ SCHEMA_RULE_VALUES <- list(
   data         = quote(meta),
   theta        = 0.1,
   scale_sds    = TRUE,
+  pseudocounts = TRUE,
+  zeros        = 'mult',
   pseudocount  = 0.5,
   'principal_response_curves$strata' = quote(rep(1:4, 5)),
+  'mantel_regression$...'            = quote(jaccard(counts)),
   'principal_response_curves$plots'  = quote(rep(1:4, 5)),
   'assoc_network_compare$counts'     = quote(counts[, 1:10]),
   'assoc_network_compare$groups'     = quote(meta$grp),
@@ -519,6 +522,7 @@ SCHEMA_RULE_VALUES <- list(
   'hill_extrapolation$groups'        = quote(meta$grp),
   'hill_standardize$groups'          = quote(meta$grp),
   'plot_abundance$groups'            = quote(meta$grp),
+  'plot_ternary$parts'               = quote(list(1, 2, NA)),
   'plot_tree$groups'                 = quote(c('a', 'a', 'b', 'b')),
   'plot_tree$data'                   = quote(data.frame(row.names = rownames(ec))),
   'envfit$counts'                    = quote(counts) )
@@ -536,7 +540,9 @@ SCHEMA_RULE_SETUP <- list(
   'count_ord'   = list(method = 'rda', groups = 'grp', data = quote(meta)),
   'alpha_test'  = list(test = 'alpha_lm'),
   'envfit#3'    = list(counts = quote(t(counts))),
-  'plot_tree'   = list(tree = quote(philr(ec, tree))) )
+  'plot_tree'   = list(tree = quote(philr(ec, tree))),
+  'da_sensitivity#4' = list(counts = quote(cz)),
+  'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
 for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
   SCHEMA_RULE_VALUES[[paste0(f, '$term')]]    <- 'g'
@@ -563,8 +569,12 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     if (!is.null(SCHEMA_RULE_VALUES[[nm]]))  return (SCHEMA_RULE_VALUES[[nm]])
     stop('No example value for `', nm, '` of ', fn, '() in SCHEMA_RULE_VALUES.')
   }
-  # The value in the call, else the default.
-  current <- function (b, nm) if (!is.null(b[[nm]])) b[[nm]] else if (nm %in% names(fmls)) fmls[[nm]]
+  # The value in the call, else the default. For `...`, the unnamed
+  # arguments (match.call() names every other).
+  current <- function (b, nm) {
+    if (nm == '...') return (schema_call_dots(b))
+    if (!is.null(b[[nm]])) b[[nm]] else if (nm %in% names(fmls)) fmls[[nm]]
+  }
   choices <- function (nm) {
     s <- specs[[nm]]
     if (!is.null(s$from)) vapply(s$choices, `[[`, '', 'id') else s$choices
@@ -584,6 +594,12 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
       return (example(c$param))
     }
     if (isTRUE(c[['not_null']])) return (if (meet) example(c$param))
+    if (isTRUE(c[['is_null']]))  return (if (!meet) example(c$param))
+    # So many levels, or one more.
+    if (!is.null(c[['n_levels']]))
+      return (bquote(rep(letters[seq_len(.(c[['n_levels']] + !meet))], length.out = nrow(counts))))
+    if (!is.null(c[['max_levels']]))
+      return (bquote(rep(letters[seq_len(.(c[['max_levels']] + !meet))], length.out = nrow(meta))))
     lo <- c[['min']]; hi <- c[['max']]
     if (meet) {
       if (!is.null(lo)) return (if (isTRUE(c[['exclusive_min']])) lo + 1 else lo)
@@ -592,7 +608,16 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     if (!is.null(lo)) return (if (isTRUE(c[['exclusive_min']])) lo else lo - 1)
     if (isTRUE(c[['exclusive_max']])) hi else hi + 1
   }
-  set_arg <- function (b, nm, v) { b[nm] <- list(v); b }
+  set_arg <- function (b, nm, v) {
+    if (nm == '...') {
+      keep <- c(TRUE, nzchar(names(b)[-1L]))
+      b    <- b[keep]
+      if (!is.null(v)) b <- as.call(c(as.list(b), list(v)))
+      return (b)
+    }
+    b[nm] <- list(v)
+    b
+  }
   meet    <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x)) else
     if (is.null(current(b, x))) set_arg(b, x, example(x)) else b
   unmeet  <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x, FALSE)) else set_arg(b, x, NULL)
@@ -643,10 +668,21 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
 }
 
 
+# The unnamed arguments of a call made by match.call(): those of `...`, as
+# a list (NULL for none).
+schema_call_dots <- function (b) {
+  a <- as.list(b)[-1L]
+  nm <- names(a)
+  if (is.null(nm)) nm <- rep('', length(a))
+  a <- a[!nzchar(nm)]
+  if (length(a)) a
+}
+
 # Whether the call `b` of `fn` breaks the rule `r`.
 schema_rule_broken <- function (fn, r, b, fx_env) {
   fmls  <- formals(get(fn, asNamespace('mieco')))
   val   <- function (nm) {
+    if (nm == '...') return (schema_call_dots(b))
     v <- if (nm %in% names(b)) b[[nm]] else fmls[[nm]]
     if (!is.null(v)) tryCatch(eval(v, fx_env), error = function (e) NULL)
   }

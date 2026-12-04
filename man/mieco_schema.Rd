@@ -73,7 +73,11 @@ arguments it takes after \code{x} for this kind and this plot, described
 as \code{params} are: \code{mieco_schema("plot_scatter")$kinds$ord$args} for an
 ordination. A result is drawn as the first of its kinds
 (\code{attr(x, ".mieco")$kind}) that has plots at all; when \code{kinds} doesn't
-name that one, the function can't draw the result.
+name that one, the function can't draw the result. A kind's \code{rules},
+when it has any, are rules between those arguments, as the entry's
+own \code{rules} are (\code{plot_curve()} of a \code{\link[=rarefaction_curve]{rarefaction_curve()}} can't
+take \code{depth} with \code{by = "coverage"}); \code{\link[=mieco_check]{mieco_check()}} applies them
+when given the \code{kind}.
 \item \code{rules}: Constraints between arguments, when there are any: a list of
 rules, each with \code{when} (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one
@@ -113,6 +117,11 @@ index, or a logical vector;
 names, such as \code{contrast}'s two groups;
 \item \code{"model"}: a model formula, which \code{\link[=mieco_check]{mieco_check()}} also builds from
 parts (see "Models");
+\item \code{"rank"}: the name of a rank of the taxonomy held by the counts (a
+phyloseq, rbiom or SummarizedExperiment object), such as
+\code{"Phylum"}; \code{\link[=mieco_check]{mieco_check()}} checks it against \code{data$ranks};
+\item \code{"column_sets"}: named sets of columns of \code{data}, as a list of
+character vectors, such as \code{list(env = c("ph", "temp"), space = c("x", "y"))} (a JSON object of arrays), at most \code{max_n} sets;
 \item \code{"counts"}, \code{"dist"}, \code{"tree"}, \code{"ordination"}, \code{"alpha"} (alpha
 diversity values), \code{"result"} (a result of another function),
 \code{"table"}, \code{"list"}, \code{"function"}, \code{"metadata"}, \code{"object"},
@@ -133,6 +142,13 @@ the registry's columns with \code{fn}, the function that runs it (\code{NA} for
 a normalization). \code{from} then names the registry. Matching ignores
 case and accepts an unambiguous prefix (and, for a registry, its
 aliases).
+An argument whose \code{null} is present also accepts \code{NULL}, which is not
+among the \code{choices}: a form offers it as one more option, described
+by \code{null} (such as \code{\link[=alpha_power]{alpha_power()}}'s \code{test}, chosen from the groups).
+\item \code{choices_in}: For an argument of a plot whose choices are in the
+result drawn: the column of \code{as.data.frame(x)} whose distinct values
+they are, such as \code{"pair"} for the pairs of groups of \code{\link[=simper]{simper()}}
+(\code{unique(as.data.frame(x)$pair)}).
 \item \code{min}, \code{max}, \code{exclusive_min}, \code{exclusive_max}: Numeric limits,
 inclusive unless the \code{exclusive_} field is \code{TRUE}.
 \item \code{max_n}: How many values may be given; absent, any number.
@@ -153,9 +169,14 @@ are those of the kind of \code{x}, in the entry's \code{kinds}.
 setting of the host, such as \code{cpus}. \code{\link[=mieco_check]{mieco_check()}} refuses it.
 \item \code{when}: Conditions under which the argument has any effect, all of
 which must hold: each names a \code{param} and \code{is} (its value is one of
-these), \code{not} (it is none of these), \code{not_null} (it is not \code{NULL}), or
-\code{min} and \code{max} (it is a number within these, inclusive unless
-\code{exclusive_min} or \code{exclusive_max} is \code{TRUE}).
+these), \code{not} (it is none of these), \code{not_null} (it is not \code{NULL}),
+\code{is_null} (it is \code{NULL}), \code{n_levels} (for samples: the column, or the
+values, has exactly this many distinct values; \code{\link[=mieco_check]{mieco_check()}} counts
+a column's levels from its \code{data}), \code{max_levels} (for samples: they
+are numeric, or have at most this many distinct values), or \code{min} and
+\code{max} (it is a number
+within these, inclusive unless \code{exclusive_min} or \code{exclusive_max} is
+\code{TRUE}).
 \item \code{note}: Anything else a caller needs to know.
 }
 }

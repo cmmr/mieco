@@ -122,9 +122,9 @@
 #' * `spiders`: Whether to join each sample to its group's centre: `FALSE`
 #'   (the default), `TRUE` or `"centroid"` for the mean, or `"median"` for
 #'   the spatial median.
-#' * `fill`: Whether to fill the ellipses and hulls with their group's
-#'   colour, under the samples: `FALSE` (the default), `TRUE` (opacity
-#'   0.25), or an opacity from 0 to 1.
+#' * `fill`: The opacity of the group's colour that fills the ellipses and
+#'   hulls, under the samples: from 0 (the default: no fill) to 1. `TRUE`
+#'   is 0.25, and `FALSE` is 0.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`,
 #'   `xlab`, `xlim`, `asp` or `cex`; and `caption`, the notes under the
 #'   plot. They replace the defaults made from `x` (`caption = ""` leaves
@@ -417,7 +417,7 @@ plot_mieco_ord <- function (
     biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'topright',
     col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
-    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = FALSE, ... ) {
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   if (identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)

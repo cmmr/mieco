@@ -22,7 +22,10 @@
 #'        character, numeric, factor or logical vector with one value per
 #'        feature, matched to the features by name when its values are
 #'        named by every feature of `counts`, else by position. `NA` is the
-#'        group `"Unassigned"`. Required.
+#'        group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
+#'        (Tree)SummarizedExperiment object with a taxonomy, the name of one
+#'        of its ranks, such as `"Phylum"` (ignoring case).
+#'        Required.
 #'
 #' @return The summed table, with a feature for each group: the same class
 #'   (`matrix`, `dgCMatrix`, ...) and orientation as `counts`, with the
@@ -38,7 +41,9 @@
 #'   order:
 #'
 #'   * a factor: its levels, all of them, so a level without features is a
-#'     feature of zeros (use [droplevels()] to leave it out);
+#'     feature of zeros (use [droplevels()] to leave it out). For the order
+#'     in which the groups first appear, give `factor(x, levels =
+#'     unique(x))`;
 #'   * numbers: increasing, so `2` comes before `10`;
 #'   * anything else: alphabetical, ignoring case (as rbiom's
 #'     `taxa_matrix()` orders its taxa; upper case first between two names
@@ -98,6 +103,7 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
   if (missing(feature_groups))
     stop_input('`feature_groups` is required: the group of each feature of `counts`.', arg = 'feature_groups')
 
+  feature_groups <- feature_groups_rank(feature_groups, counts)
   validate_counts()
   validate_margin()
   validate_cpus()
@@ -126,6 +132,34 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
     dn[[margin]], grp$labels )
 
   mieco_table(res, NULL)
+}
+
+
+
+#------------------------------------------------------------------------------
+# `feature_groups` given as the name of a rank of the taxonomy that `counts`
+# holds (a phyloseq, rbiom or (Tree)SummarizedExperiment object), such as
+# "Phylum": each feature's name at that rank, named by feature. Anything
+# else is returned as it is. Called before validate_counts(), which keeps
+# only the table.
+#------------------------------------------------------------------------------
+feature_groups_rank <- function (fg, counts) {
+  if (!is.character(fg) || length(fg) != 1L || is.na(fg) || !is.null(names(fg))) return (fg)
+  if (!inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment'))) return (fg)
+  tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e) NULL)
+  if (is.null(tax))
+    stop_input('`feature_groups` names a rank ("', fg, '"), but `counts` holds no taxonomy.',
+               arg = 'feature_groups')
+  tab <- taxonomy_table(tax)
+  k   <- match(tolower(fg), tolower(colnames(tab)))
+  if (is.na(k))
+    stop_input('`feature_groups` must name a rank of the taxonomy in `counts` (',
+               paste0('"', colnames(tab), '"', collapse = ', '), '), not "', fg, '".',
+               arg = 'feature_groups')
+  if (is.null(rownames(tab)))
+    stop_input('The taxonomy in `counts` has no feature names to match `feature_groups` by.',
+               arg = 'feature_groups')
+  stats::setNames(tab[, k], rownames(tab))
 }
 
 

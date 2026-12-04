@@ -65,6 +65,11 @@ FORMALS <- quote(formals)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
+when_null <- function (param)     list(param = param, is_null = TRUE)
+# For samples: the number of distinct values (a column's levels).
+when_levels <- function (param, n) list(param = param, n_levels = n)
+# For samples: numeric, or at most this many distinct values.
+when_max_levels <- function (param, n) list(param = param, max_levels = n)
 when_min <- function (param, min, exclusive = FALSE)
   c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
 when_max <- function (param, max, exclusive = FALSE)
@@ -228,7 +233,8 @@ PARAM_SPECS <- list(
   feature      = arg('features', max_n = 1, forms = c('string', 'integer')),
   parts        = arg('features', max_n = 3, forms = c('features', 'list')),
   links        = FEATURES,
-  feature_groups = arg('object', r_only = TRUE, forms = 'values'),
+  feature_groups = arg('rank', note = 'From R, also a vector with one value per feature.'),
+  sets         = arg('column_sets', max_n = 4),
 
   # Listers and matchers.
   val          = CHOICE,
@@ -261,7 +267,7 @@ PARAM_SPECS <- list(
   ellipses     = arg('choice', choices = c('none', 'confidence', 'prediction', 'data', 'data_t', 'sd', 'se', 'ehull')),
   hulls        = LGL,
   spiders      = arg('choice', choices = c('centroid', 'median'), forms = c('logical', 'choice')),
-  fill         = arg('number', min = 0, max = 1, forms = c('logical', 'number')),
+  fill         = arg('number', min = 0, max = 1, forms = c('number', 'logical'), note = 'An opacity; `TRUE` is 0.25 and `FALSE` is 0.'),
   scaling      = arg('choice', choices = c('sites', 'species', 'symmetric')),
   add          = LGL,
   biplot       = LGL,
@@ -672,7 +678,11 @@ FN_PARAMS <- list(
   assoc_cohesion     = list(x = DIST,
                             null_model = arg('choice', choices = c('taxa_shuffle', 'row_shuffle'))),
   assoc_network_diff = list(x = DIST, y = DIST),
-  assoc_network_compare = list(x = RESULT, y = RESULT, groups = SAMPLES('categorical')),
+  assoc_network_compare = list(x = RESULT, y = RESULT, groups = SAMPLES('categorical'),
+                            counts = list(note = paste(
+                              'It is given to the association method that made `x` and `y`, so it may hold what that',
+                              'method takes (`list_feature_assocs()`\'s `input`); `count_values` is observed with',
+                              'SparCC networks, which warn about counts that are not whole numbers.'))),
   cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
   coda_lasso         = list(y = SAMPLES('any'),
@@ -735,7 +745,7 @@ FN_PARAMS <- list(
   plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
                             q = NUM0),
   plot_mieco_rarefaction_curve = list(by = arg('choice', choices = c('depth', 'coverage', 'completeness')),
-                            depth = arg('number', min = 0),
+                            depth = arg('number', min = 0, when = list(when_is('by', 'depth', 'completeness'))),
                             groups = SAMPLES('any'), metric = arg('string', forms = c('string', 'integer'))),
   plot_mieco_log_ratio = list(groups = SAMPLES('any')),
   plot_mieco_cohesion = list(labels = LGL, groups = arg('object', r_only = TRUE, forms = 'values')),
@@ -832,6 +842,12 @@ MODEL_RULES <- list(
   at_most_one('formula', 'groups'),
   list(when = list(when_set('term')), requires = 'formula') )
 
+# The tests whose sensitivity to each setting da_sensitivity() can measure.
+DA_SENS_PSEUDOCOUNT <- c('ancom', 'ancombc', 'ancombc2', 'dirmult_ttest', 'dirmult_lm', 'da_wilcoxon',
+                         'da_ttest', 'da_lm', 'fastancom', 'linda', 'limma')
+DA_SENS_ZEROS <- c('ancom', 'ancombc', 'ancombc2', 'da_wilcoxon', 'da_ttest', 'da_lm', 'fastancom',
+                   'linda', 'maaslin2', 'limma', 'lefse')
+
 # The wrappers: `formula` replaces `given`. A model method's `given` adjusts
 # the test of `groups`, so needs them.
 WRAPPER_RULES <- list(at_most_one('given', 'formula'))
@@ -860,7 +876,11 @@ FN_RULES <- c(
       list(when = list(when_set('pi')), requires = c('theta', 'depths', 'sizes')) ),
     da_sensitivity     = list(
       list(any_of = c('pseudocounts', 'zeros', 'scale_sds')),
-      list(when = list(when_set('scale_sds')), requires = list(when_is('test', 'dirmult_ttest', 'dirmult_lm'))) ),
+      list(when = list(when_set('scale_sds')), requires = list(when_is('test', 'dirmult_ttest', 'dirmult_lm'))),
+      # The methods with a `pseudocount` argument, and those that take a
+      # table without zeros (`zero_free_ok`); the tests check both lists.
+      list(when = list(when_set('pseudocounts')), requires = list(when_is('test', DA_SENS_PSEUDOCOUNT))),
+      list(when = list(when_set('zeros')), requires = list(when_is('test', DA_SENS_ZEROS))) ),
     envfit             = list(
       list(any_of = c('data', 'counts')),
       list(when = list(when_not('norm', 'none')), requires = 'counts'),
@@ -880,15 +900,27 @@ FN_RULES <- c(
       list(when = list(when_is('center', TRUE)), requires = 'parts'),
       list(when = list(when_not('ellipses', 'none')), requires = 'parts'),
       list(when = list(when_is('hulls', TRUE)), requires = 'parts'),
-      list(when = list(when_not('spiders', FALSE)), requires = 'parts') ),
+      list(when = list(when_not('spiders', FALSE)), requires = 'parts'),
+      # Features mode: the three vertices are `groups`' levels.
+      list(when = list(when_null('parts')), requires = list(when_levels('groups', 3))) ),
     plot_tree          = list(list(when = list(when_set('data')), requires = 'groups')),
+    mantel_regression  = list(list(any_of = c('...', 'formula'))),
+    varpart            = list(list(any_of = c('...', 'sets'))),
+    mirkat             = list(list(requires = list(when_max_levels('groups', 2)))),
     principal_response_curves = list(at_most_one('strata', 'plots')),
     rarefy             = list(at_most_one('depth', 'coverage')),
     alpha_test         = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     da_test            = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
-    dist_test          = WRAPPER_RULES,
+    dist_test          = c(WRAPPER_RULES, list(
+      list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))) )),
     dist_ord           = WRAPPER_RULES,
     count_ord          = WRAPPER_RULES ) )
+
+# Rules between the arguments of a kind's drawing function (its plots'
+# arguments), by kind: an entry's `kinds[[k]]$rules`, which mieco_check()
+# applies when it knows the kind.
+KIND_RULES <- list(
+  rarefaction_curve = list(list(when = list(when_is('by', 'coverage')), forbids = 'depth')) )
 
 # Rules of single models, after those they share. alpha_lm(): `mu` and
 # `alternative` are for its t-tests, of the coefficients and of the model's
@@ -1274,7 +1306,18 @@ FN_PARAMS_CHECKED <- list(
   alpha_div          = list(cutoff = list(when = list(when_is('metric', 'ace'))),
                             q      = list(when = list(when_is('metric', 'hill'))),
                             theta  = list(when = list(when_is('metric', 'bwpd'))),
-                            digits = list(when = list(when_is('metric', 'fisher')))),
+                            digits = list(when = list(when_is('metric', 'fisher'))),
+                            bias_corrected = list(when = list(when_is('metric', 'chao1')))),
+  alpha_div_rarefied = list(cutoff = list(when = list(when_is('metric', 'ace'))),
+                            q      = list(when = list(when_is('metric', 'hill'))),
+                            theta  = list(when = list(when_is('metric', 'bwpd'))),
+                            digits = list(when = list(when_is('metric', 'fisher'))),
+                            bias_corrected = list(when = list(when_is('metric', 'chao1')))),
+  species_accumulation = list(
+    permutations = arg('integer', min = 1, forms = c('integer', 'matrix'), when = list(when_is('method', 'random'))),
+    seed         = list(when = list(when_is('method', 'random'))),
+    conditioned  = list(when = list(when_is('method', 'exact'))),
+    gamma        = list(when = list(when_is('method', 'exact'), when_is('conditioned', FALSE)))),
   alpha_kruskal      = list(p_adjust = PAIRWISE_ONLY, posthoc = PAIRWISE_ONLY),
   alpha_lm           = list(p_adjust = PAIRWISE_ONLY),
   alpha_ttest        = list(p_adjust = PAIRWISE_ONLY),
@@ -1406,3 +1449,126 @@ for (k in names(PLOT_ARG_PLOTS)) {
   }
 }
 rm(fn, nm, k, over)
+
+
+
+#------------------------------------------------------------------------------
+# Arguments of drawing functions whose choices are in the result drawn: the
+# distinct values of a column of as.data.frame(x) (`choices_in`). Checked by
+# tests/full/test-result_contract.r against each kind's probe result.
+#------------------------------------------------------------------------------
+CHOICES_IN <- c(
+  stats::setNames(rep(list(c(covariate = 'covariate')), sum(vapply(DA_KIND_ARGS, function (a) 'covariate' %in% a, logical(1)))),
+                  names(DA_KIND_ARGS)[vapply(DA_KIND_ARGS, function (a) 'covariate' %in% a, logical(1))]),
+  list(
+    da_sensitivity    = c(covariate = 'covariate'),
+    simper            = c(pairs = 'pair'),
+    alpha_test        = c(metric = 'metric'),
+    rarefaction_curve = c(metric = 'metric'),
+    hill_extrapolation = c(q = 'q'),
+    species_pool_accumulation = c(estimators = 'estimator'),
+    diablo            = c(blocks = 'block') ) )
+
+for (k in names(CHOICES_IN)) {
+  fn <- paste0('plot_mieco_', k)
+  for (nm in names(CHOICES_IN[[k]])) {
+    over <- FN_PARAMS[[fn]][[nm]]
+    if (is.null(over)) over <- list()
+    over$choices_in <- CHOICES_IN[[k]][[nm]]
+    FN_PARAMS[[fn]][[nm]] <- over
+  }
+}
+rm(fn, nm, k, over)
+
+
+
+#------------------------------------------------------------------------------
+# What NULL does (an argument's `null`), where the help text has no sentence
+# that says (more than "Default: `NULL`"). By argument name, or by
+# "fn$name" for one function's (a drawing function's: plot_mieco_<kind>).
+# tests/full/test-result_contract.r checks that every argument that takes
+# NULL says what it does.
+#------------------------------------------------------------------------------
+NULL_NOTES <- list(
+  annotations    = 'No colour bars.',
+  axis           = 'Component 1 (for `plot_circos()`, every component).',
+  basis          = 'From `tree`, else from clustering the log-ratio variances (Ward linkage).',
+  batch          = 'An error: the batches must be given.',
+  beta_nti       = 'Computed from `counts`.',
+  blocks         = 'All the blocks.',
+  clade_labels   = 'Depths 2 to 5 for a `lefse()` tree; otherwise none.',
+  clust          = 'Not clustered: the features stay in their input order.',
+  col            = 'The built-in colours.',
+  conc           = 'No frequency test.',
+  coords         = 'An error for the map, which needs them.',
+  counts         = 'Not given.',
+  covariate      = 'The covariate of the term of interest, else the first one.',
+  data           = 'No metadata: variables are given as values, one per sample, not as column names.',
+  denominator    = 'Nothing highlighted.',
+  depth          = 'Not given.',
+  depths         = 'With `counts`: each group\'s depths in the pilot.',
+  div            = 'Alpha and beta diversity metrics both.',
+  effect_size    = 'Estimated from the pilot values, `x`.',
+  estimators     = 'All the estimators.',
+  feature        = 'The first feature.',
+  feature_groups = 'No feature groups.',
+  folds          = 'Random folds, from `n_folds` and `seed`.',
+  formula        = 'Not given: the model is `groups`.',
+  given          = 'Nothing adjusted for.',
+  group          = 'The first group.',
+  groups         = 'No groups.',
+  lambda         = 'The path that `n_lambdas` and `lambda_min_ratio` make.',
+  load_sd        = 'Not given (it is needed with `load`).',
+  mems           = 'The first four MEMs (or as many as there are).',
+  metric         = 'The first metric of the result.',
+  n_axes         = 'The number of groups.',
+  n_features     = 'The 12 most abundant features; with `feature_groups`, the 4 most abundant of each group.',
+  neg            = 'No negative controls: no prevalence test.',
+  nm             = 'No names.',
+  nodes          = 'The last coefficient, for every pattern.',
+  numerator      = 'Nothing highlighted.',
+  pairs          = 'All the pairs.',
+  parameter      = 'The first numeric setting varied (the heatmap shows every run).',
+  patterns       = 'Two patterns: increasing and decreasing across the levels.',
+  pch            = 'Open circles; filled circles with groups.',
+  pi             = 'Estimated from `counts`.',
+  plots          = 'Samples are permuted, not whole plots.',
+  power          = 'Power at the sizes given; no smallest size solved for.',
+  pseudocount    = 'Where a log needs one: 0 when there are no zeros, else half the smallest non-zero value, with a warning.',
+  q              = 'The first order of the result.',
+  rc_bray        = 'Computed from `counts`.',
+  samples        = 'All the samples.',
+  scaling        = 'The method\'s own scaling, as stored in the result.',
+  sizes          = 'Ten evenly spaced sizes, chosen from the data.',
+  states         = 'Only for `measure = "mean"`; the other measures need the times.',
+  taxa_dm        = 'The features\' distances come from `tree`.',
+  term           = 'The first term of `formula`.',
+  theta          = 'Estimated from `counts`.',
+  times          = 'One rarefaction, returned as a table (not a list).',
+  tree           = 'Taken from `counts` (a phyloseq, rbiom or TreeSummarizedExperiment object, or its `tree` attribute) where a tree is needed.',
+
+  'alpha_power$groups'            = 'No pilot groups: the analytic route, from `effect_size`.',
+  'composition_power$groups'      = 'Needed with `counts`.',
+  'composition_power$sizes'       = 'With `counts`: ten sizes up to twice the largest pilot group (needed with `pi`).',
+  'composition_power$depths'      = 'With `counts`: each group\'s depths in the pilot (needed with `pi`).',
+  'permanova_power$sizes'         = 'Ten evenly spaced sizes, from 3 to one less than the smallest group.',
+  'assoc_network_compare$groups'  = 'Needed with `counts`.',
+  'assoc_network_robustness$counts' = 'Not needed, apart from `weighted = TRUE`.',
+  'enterotype$counts'             = 'With distances: no profiles of the types.',
+  'envfit$counts'                 = 'Only the variables of `data` are fitted.',
+  'fastancom$term'                = 'The formula\'s only term.',
+  'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
+  'hill_standardize$depth'        = 'Standardized to a coverage instead.',
+  'divergence$pseudocount'        = 'Not used by this metric.',
+  'count_ord$groups'              = 'No variables: an unconstrained ordination.',
+  'dist_ord$groups'               = 'No variables: an unconstrained ordination.',
+  'plot_mieco_ancombc$covariate'  = 'The first covariate other than the intercept.',
+  'plot_mieco_da_table$covariate' = 'The first covariate.',
+  'plot_mieco_fastancom$covariate' = 'The term\'s global test, else the first comparison.',
+  'plot_mieco_ord$groups'         = 'No groups: one colour, and no legend.',
+  'plot_mieco_dist$groups'        = 'No groups: the samples in their own order.',
+  'plot_mieco_rarefaction_curve$groups' = 'No groups: grey curves, without group medians or a legend.',
+  'plot_mieco_beta_partition$groups' = 'No groups: every pair grey.',
+  'plot_tree$groups'              = 'For a `philr()` result, each balance\'s mean over all samples.',
+  'plot_ternary$groups'           = 'Samples mode: one colour and one ellipse for all. Features mode needs groups.',
+  'plot_ternary$pch'              = 'Open circles; filled circles with groups and in features mode.' )

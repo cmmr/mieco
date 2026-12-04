@@ -69,9 +69,9 @@
 #' @param max_depth   The deepest a tree may grow, or `NULL` for no limit.
 #'   Default: `NULL`
 #'
-#' @param criterion   The impurity to split on: `'gini'` (the default for
-#'   classification) or `'entropy'`; `'squared_error'` for regression.
-#'   Default: `NULL`
+#' @param criterion   The impurity to split on: `'gini'` or `'entropy'` for
+#'   classification; `'squared_error'` for regression. `NULL` (the default)
+#'   chooses by `y`: `'gini'` for classes, `'squared_error'` for numbers.
 #'
 #' @param class_weight   Weights for the classes (classification only):
 #'   `NULL` (equal), `'balanced'` (\eqn{n / (k n_c)} for a class of

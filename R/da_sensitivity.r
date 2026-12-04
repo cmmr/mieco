@@ -14,10 +14,17 @@
 #'        \eqn{\times} features), or any of the objects listed under **Input
 #'        Types**.
 #'
-#' @param test   The name of a DA method, as for [da_test()]: `"ancom"`,
-#'        `"ancombc"`, `"ancombc2"`, `"da_lm"`, `"da_ttest"`,
-#'        `"da_wilcoxon"`, `"dirmult_lm"`, `"dirmult_ttest"`, `"fastancom"`, or
-#'        `"linda"`. Flexible matching is supported.
+#' @param test   The name of a DA method, as for [da_test()], that has the
+#'        settings varied: for `pseudocounts`, a `pseudocount` argument
+#'        (`"ancom"`, `"ancombc"`, `"ancombc2"`, `"da_lm"`, `"da_ttest"`,
+#'        `"da_wilcoxon"`, `"dirmult_lm"`, `"dirmult_ttest"`, `"fastancom"`,
+#'        `"limma"` or `"linda"`); for `zeros`, a method that takes a table
+#'        without zeros (those of `list_da_tests()` with `zero_free_ok`:
+#'        `"ancom"`, `"ancombc"`, `"ancombc2"`, `"da_lm"`, `"da_ttest"`,
+#'        `"da_wilcoxon"`, `"fastancom"`, `"lefse"`, `"limma"`, `"linda"` or
+#'        `"maaslin2"`); for `scale_sds`, `"dirmult_lm"` or
+#'        `"dirmult_ttest"`. The others can't be used. Flexible matching is
+#'        supported.
 #'
 #' @param ...   The base run: everything [da_test()] takes after `test`
 #'        (`groups`, `data`, `given`, `formula`) and the method's own arguments

@@ -342,9 +342,9 @@ polygon holding its samples. Default \code{FALSE}.
 \item \code{spiders}: Whether to join each sample to its group's centre: \code{FALSE}
 (the default), \code{TRUE} or \code{"centroid"} for the mean, or \code{"median"} for
 the spatial median.
-\item \code{fill}: Whether to fill the ellipses and hulls with their group's
-colour, under the samples: \code{FALSE} (the default), \code{TRUE} (opacity
-0.25), or an opacity from 0 to 1.
+\item \code{fill}: The opacity of the group's colour that fills the ellipses and
+hulls, under the samples: from 0 (the default: no fill) to 1. \code{TRUE}
+is 0.25, and \code{FALSE} is 0.
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub},
 \code{xlab}, \code{xlim}, \code{asp} or \code{cex}; and \code{caption}, the notes under the
 plot. They replace the defaults made from \code{x} (\code{caption = ""} leaves
