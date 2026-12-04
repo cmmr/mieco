@@ -38,7 +38,7 @@
   lg <- log((x + 1) / rowSums(x + 1))
   expect_equal(nrm(x, 'log', pseudocount = 1, cpus = 1), lg, tolerance = 1e-14)
   expect_equal(lg - rowMeans(lg), clr, tolerance = 1e-14)
-  expect_warning(lw <- nrm(x, 'log', cpus = 1), 'pseudocount = 0.5')
+  expect_warning(lw <- nrm(x, 'log', cpus = 1), 'a pseudocount of 0.5 ', class = 'mieco_pseudocount')
   expect_equal(lw, log((x + 0.5) / rowSums(x + 0.5)), tolerance = 1e-14)
   expect_equal(nrm(x + 1, 'log', cpus = 1), log((x + 1) / rowSums(x + 1)), tolerance = 1e-14)
 

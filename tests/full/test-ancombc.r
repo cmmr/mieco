@@ -280,7 +280,7 @@
   # -----------------------------------------------------------------------
 
   x0 <- ref$tables$doc2$counts
-  expect_warning(r6 <- ancombc(x0, ~ status, meta, cpus = 1L), 'pseudocount = 0.5')
+  expect_warning(r6 <- ancombc(x0, ~ status, meta, cpus = 1L), 'a pseudocount of 0.5 ', class = 'mieco_pseudocount')
   expect_identical(attr(r6, 'pseudocount'), 0.5)
   expect_identical(plain(r6), plain(ancombc(x0 + 0.5, ~ status, meta, cpus = 1L)))
   expect_error(ancombc(x0, ~ status, meta, pseudocount = 0), 'zeros')

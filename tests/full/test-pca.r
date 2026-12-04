@@ -134,7 +134,7 @@
   expect_equal(unclass(ord), unclass(pco), tolerance = 1e-9, check.attributes = FALSE)
 
   # The default pseudocount, with its warning, as aitchison() has.
-  expect_warning(ord <- pca(m30, norm = 'clr'), 'pseudocount = 0.5')
+  expect_warning(ord <- pca(m30, norm = 'clr'), 'a pseudocount of 0.5 ', class = 'mieco_pseudocount')
   expect_equal(no_mieco(ord), no_mieco(pca(m30, norm = 'clr', pseudocount = 0.5)))
 
 

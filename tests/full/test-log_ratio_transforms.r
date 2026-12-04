@@ -185,7 +185,7 @@
   expect_null(colnames(attr(iu, 'basis')))
 
   # Zeros: the shared pseudocount rule.
-  expect_warning(z <- ilr(cm), 'pseudocount = 0.5')
+  expect_warning(z <- ilr(cm), 'a pseudocount of 0.5 ', class = 'mieco_pseudocount')
   expect_identical(attr(z, 'pseudocount'), 0.5)
   expect_identical(no_mieco(z), no_mieco(ilr(cm, pseudocount = 0.5)))
   expect_identical(attr(ilr(cm + 1), 'pseudocount'), 0)

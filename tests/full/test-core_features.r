@@ -10,6 +10,14 @@
 #     fractions (core sets and seven-number summaries), for all 60 samples
 #     and for group A's.
 
+# core_abundance()'s values: the named vector, without the result's class
+# and attributes (a result since atima's item 5).
+ca_values <- function (v) {
+  v <- mieco_plain(v)
+  attributes(v) <- list(names = names(v))
+  v
+}
+
 E <- readRDS(file.path('expected', 'core_features.rds'))
 
 A    <- function (x, nm) attr(x, nm, exact = TRUE)
@@ -76,7 +84,7 @@ for (nm in names(subsets)) {
       expect_equal(cab, pr$abundance[names(cab)], tolerance = 1e-12, info = what)
     }
     ca <- core_abundance(x, detection = pr$detection, prevalence = pr$prevalence)
-    expect_identical(ca, cab, info = what)
+    expect_identical(ca_values(ca), cab, info = what)
   }
 }
 
@@ -307,7 +315,7 @@ if (requireNamespace('slam', quietly = TRUE)) {
 e <- stats::setNames(rep(NA_real_, 300), rownames(big))
 u <- unlist(unname(A(ref, 'core_abundance')))
 e[names(u)] <- u
-expect_identical(core_abundance(big, bg, detection = 0.01, cpus = 4L), e[!is.na(bg)])
+expect_identical(ca_values(core_abundance(big, bg, detection = 0.01, cpus = 4L)), e[!is.na(bg)])
 expect_identical(sum(!is.na(e)), 225L)
 
 
@@ -333,7 +341,7 @@ expect_identical(names(A(r, 'core_sizes')), levels(r$group))
 # The same groups given as a vector, by name, in another order.
 v <- stats::setNames(meta$site, rownames(meta))
 expect_identical(no_mieco(core_features(x, rev(v))), no_mieco(r))
-ca <- core_abundance(x, 'site', meta)
+ca <- ca_values(core_abundance(x, 'site', meta))
 expect_identical(names(ca), rownames(x)[!is.na(meta$site)])
 expect_warning(core_abundance(x, 'site', meta), class = 'mieco_na_dropped')
 expect_identical(ca[!is.na(ca)], unlist(unname(cab))[names(ca)[!is.na(ca)]])
