@@ -15,6 +15,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_env_assembly.Rmd.
   environmental "mechanism block" (null-model assembly, neutral model,
   niche breadth, co-occurrence networks, Mantel tests and variation
   partitioning) on the same 40 samples.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation"). Everything needed
   (rarefied OTU table, rooted tree, treatment table, environment table,
   plot coordinates, the authors' own per-pair iCAMP output, and a Source

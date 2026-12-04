@@ -15,6 +15,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_power.Rmd.
   number for number. The guide checks mieco's behaviour against the
   published frameworks where they give numbers (La Rosa et al. 2012,
   Table 2) and explains Kelly et al.'s (2015) effect size, omega-squared.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. `alpha_power()`, `permanova_power()`
   and `composition_power()` exist and draw with `plot_curve()`.

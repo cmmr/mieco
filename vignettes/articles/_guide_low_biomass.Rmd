@@ -18,6 +18,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_low_biomass.Rmd.
   (2019), which has a known truth, for `decontam()` and
   `sourcetracker()`: per-dilution percentages of contaminant reads
   removed and of expected reads lost.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation"). The files exist and
   were listed: see "Source".
 - **Blocking prerequisites:** none.

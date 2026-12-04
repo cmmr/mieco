@@ -15,6 +15,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_multi_omics.Rmd.
   discovery cohort and the Netherlands validation cohort, and a workflow
   guide for two-table integration (concordance, association screens,
   supervised multi-block models).
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. Every analysis the paper ran on the
   species and metabolite tables maps to existing mieco functions or a

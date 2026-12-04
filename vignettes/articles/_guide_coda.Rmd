@@ -21,6 +21,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_coda.Rmd.
   (Rivera-Pinto et al. 2018) and coda4microbiome (Calle et al. 2023),
   which both used a **genus-level RISK biopsy table** (975 samples, 48
   genera) shipped in their packages.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation"). Two tables of the
   same study are proposed: the MicrobiomeHD stool OTU table (with
   PCDAI, antibiotics and Gevers' per-sample family abundances) and the

@@ -13,34 +13,68 @@ the site. **To publish one,** finish it, then
 `git mv vignettes/articles/_guide_<slug>.Rmd vignettes/articles/guide_<slug>.Rmd`.
 
 
+## Where the data live
+
+The guides' data will be hosted on **atima**
+(<https://atima.research.bcm.edu>) once its revamp is complete. The guides'
+code will fetch each table from atima's public REST API with
+`download.file()` (or another URL fetch) as `.csv.gz` or a similarly easy
+format, and readers who follow a guide start the same way. mieco never
+ships the data: neither the R package nor the GitHub repository carries it.
+So the data add nothing to mieco's size, and the data licences do not bind
+mieco's package or repository.
+
+This supersedes what the outlines say about committing data files to
+`vignettes/articles/guide_<slug>/`, the ~5 MB size budget, trimming for
+size, and redistributing data in this repository. Ignore those parts of
+each outline. Their facts about sources, filtering and gotchas still hold.
+Each source's licence still governs how atima hosts and credits it
+(attribution for CC BY, the terms of CC BY-NC and GPL deposits, and
+deposits with no licence), so the outlines' licence notes become questions
+for atima's hosting, not for mieco.
+
+The session that writes a guide still does the first data acquisition and
+preparation. Its output is the files that atima will host.
+
+
 ## How each guide gets finished
 
 1. **Data session.** Read the outline's "Data preparation" section. Write
    `vignettes/articles/guide_<slug>/prepare_data.r`, which downloads the
-   sources and writes plain files to the same folder, so the article never
-   needs rbiom:
-   - `counts.rds`: an integer matrix, **samples x features** (mieco's
-     default `margin = 1L`), with rownames equal to `metadata.csv`'s
-     `sample` column, written with `saveRDS(version = 2)`;
-   - `metadata.csv`: one row per sample, first column `sample`;
-   - `taxonomy.csv`, `tree.nwk`, and any other tables the outline lists.
+   sources and writes plain files for atima to host, so neither the
+   article nor its readers need rbiom. The script is code and belongs in
+   the repository. The files it writes do not: write them outside the
+   repository and never commit them. Produce the tables the outline lists,
+   in the format atima's API will serve (`.csv.gz` or similar):
+   - counts: **samples x features** (mieco's default `margin = 1L`),
+     first column `sample`, integer counts. The outlines call this file
+     `counts.rds`.
+   - `metadata`: one row per sample, first column `sample`.
+   - `taxonomy`, `tree.nwk`, and any other tables the outline lists.
 
-   The prep script may use any package, because it runs once and is not
-   part of mieco. Aim for under about 5 MB of committed files per guide.
-   Settle the outline's licence question with the user before committing
-   any data.
+   Keep the full data the paper used. Do not trim for size. The prep
+   script may use any package, because it runs once and is not part of
+   mieco. Record each source's licence and citation beside the files, for
+   atima to show.
 2. **Prerequisites.** Implement the guide's blocking prerequisites (table
    below) before compiling the article. Optional ones become sections
    that are added once they exist.
 3. **Writing session.** Turn the outline's "Analysis chain" and "Article
-   outline" into executable chunks that read the plain files with
-   relative paths (`file.path('guide_<slug>', 'counts.rds')`). Compare
-   each result with the published value the outline gives.
+   outline" into executable chunks. They start by fetching each table
+   from atima, e.g.
+   `tmp <- tempfile(fileext = '.csv.gz'); download.file(url, tmp, mode = 'wb')`,
+   then `read.csv(tmp)` and `as.matrix()` for the counts. Until atima
+   serves the files, develop against the local copies the data session
+   wrote, and switch to the atima URLs before the article is renamed for
+   publishing. Compare each result with the published value the outline
+   gives. Building these articles with pkgdown then needs network access
+   to atima. R CMD check is unaffected, because `vignettes/articles` is
+   build-ignored.
 
 
 ## The guides
 
-| Slug | Workflow | Source paper and data | Kind | Blocking prerequisites | Data licence / size issues |
+| Slug | Workflow | Source paper and data | Kind | Blocking prerequisites | Data licence (for atima hosting) / size |
 |:-----|:---------|:----------------------|:-----|:-----------------------|:---------------------------|
 | `host_backbone` | Host core chain: rarefaction, composition, alpha + tests, Bray/UniFrac, PCoA, PERMANOVA + PERMDISP, DA | Caporaso 2011; QIIME 2 Moving Pictures tutorial (release 2026.10) | both | none | Tutorial data have no stated licence |
 | `community_typing` | `valencia()` CSTs; `dmm()`, `enterotype()` | France 2020 (VALENCIA training set); Holmes 2012 twins; Arumugam 2011 | both | none | VALENCIA MIT; `Twins.csv` LGPL; EMBL enterotype tables have no licence |
@@ -62,7 +96,9 @@ the site. **To publish one,** finish it, then
 "Kind" is *both* when the article is a workflow guide and a reproduction
 of the paper.
 
-Guides with no blocking prerequisite and an open licence are the easiest
+With the data on atima, size no longer matters for mieco, and the licence
+column only shapes how atima hosts and credits each source. Guides with
+no blocking prerequisite and an open licence are still the easiest
 place to start: `marine_gradient`, `plant_timeseries`, `global_survey`
 and `community_typing` (VALENCIA part).
 
@@ -136,7 +172,8 @@ curve fits (global_survey: base `nls()`), functional prediction
   needs one.
 - Package-bundled data (OTUtable, DirichletMultinomial, selbal,
   coda4microbiome) must not become new Suggests (no-new-dependencies
-  rule). Copy the files with their licence, or download at build time.
+  rule). The prep script converts their files, with their licence, for
+  atima to host.
 - Several outlines record discrepancies between a paper's text and its
   code or supplement, and errors in authors' scripts. They propose
   reproducing the published value first, then showing the corrected

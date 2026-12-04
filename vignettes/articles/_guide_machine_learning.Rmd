@@ -17,6 +17,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_machine_learning.
   and a best-practice guide to classifiers on microbiome tables
   (leakage-free cross-validation, AUROC with AUPRC, unbalanced classes,
   random forest against penalized regression).
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none for the reproduction (it is random
   forests and Kruskal-Wallis tests, both in mieco).

@@ -14,6 +14,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_global_survey.Rmd
   reproduction of Thompson et al. (2017), *Nature* 551:457-463, on the
   paper's own 2,000-sample subset (`subset_2k`, Deblur 90 bp, rarefied to
   5,000 reads).
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. Every headline analysis that the
   2,000-sample subset can support (richness by habitat, UniFrac PCoA,

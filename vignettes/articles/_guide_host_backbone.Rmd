@@ -15,6 +15,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_host_backbone.Rmd
   number, and checks the direction of the source paper's (Caporaso et al.
   2011) main findings on the tutorial's subset. The paper's own numbers
   come from 1,967 samples that the tutorial does not include.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. Every step of the tutorial and of the
   backbone is in mieco today.

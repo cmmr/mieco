@@ -17,6 +17,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_plant_timeseries.
   restricted permutations, principal response curves against bulk
   soil, the neutral model per compartment, and a random-forest
   "microbiota age".
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. Every headline result has a mieco
   function: PERMANOVA (S1 Table), ordination (Fig 1), the

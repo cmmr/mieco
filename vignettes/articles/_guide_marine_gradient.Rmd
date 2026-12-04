@@ -13,6 +13,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_marine_gradient.R
 - **Kind:** both: a reproduction of the 16S miTAG analyses of Sunagawa
   et al. 2015 (Science) and an environmental gradient workflow guide
   (constrained ordination, forward selection, environment versus space).
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation"). The two source files
   were inspected on 2026-12-03 (miTAG table and companion workbook,
   2.7 MB together); several published numbers were already re-derived

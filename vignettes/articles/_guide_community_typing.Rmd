@@ -16,6 +16,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_community_typing.
   Turnbaugh twins data) and of Arumugam et al. 2011 (enterotypes by PAM on
   Jensen-Shannon distances), with the published cluster labels. A closing
   section uses the types as a grouping variable for the backbone.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. `valencia()`, `dmm()` and
   `enterotype()` exist, and every headline result of the three papers is a

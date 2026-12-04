@@ -13,6 +13,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_meta_analysis.Rmd
 - **Kind:** both. A reproduction of the taxonomic analyses of Wirbel et
   al. (2019, Nat Med), and a workflow guide for multi-study designs
   (study as a block, batch correction, cross-study validation).
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** item 109 (stratified Wilcoxon with
   `strata`, and the generalized fold change, on `da_wilcoxon()` and

@@ -20,6 +20,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_coral_phylosymbio
   host-associated, phylogeny-heavy designs (Faith's PD, UniFrac, Mantel
   against host phylogenetic distance, partial Mantel controlling for
   geography).
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none for the phylosymbiosis guide. The
   paper's **cophylogeny** result (Fig 3-4: Bayesian binary GLMMs with

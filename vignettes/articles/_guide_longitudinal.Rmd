@@ -15,6 +15,11 @@ To publish: finish it, then git mv to vignettes/articles/guide_longitudinal.Rmd.
   re-analysis in Bokulich et al. (2018, mSystems), which used the same
   files, and (b) the main results of Bokulich et al. (2016, Sci Transl
   Med), as far as the tutorial data allow.
+- **Data hosting:** the prepared files will be served by atima
+  (<https://atima.research.bcm.edu>), not committed to mieco. That
+  supersedes what this outline says about committing files to this
+  repository, size budgets and redistribution here. See
+  `plans/guides.md`, "Where the data live".
 - **Data:** not prepared (see "Data preparation").
 - **Blocking prerequisites:** none. Every headline step of the tutorial
   and the 2018 paper has a mieco function; the 2016 maturity index (MAZ)
