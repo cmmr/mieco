@@ -443,6 +443,8 @@ TOPICS <- utils::read.csv(
     mieco,                            mieco,                            plotting_and_printing,                                  ,                                0, 
     is_mieco,                         mieco,                            plotting_and_printing,                                  \"Programmatic access\",       0, 
     plot.mieco,                       plot.mieco,                       plotting_and_printing,                                  ,                              0, 
+    as.data.frame.mieco,              as.data.frame.mieco,              plotting_and_printing,                                  ,                              0, 
+    result_parts,                     as.data.frame.mieco,              plotting_and_printing,                                  \"Programmatic access\",       0, 
     mieco_plots,                      mieco_plots,                      plotting_and_printing,                                  ,                              0, 
     plot_scatter,                     mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_heatmap,                     mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 

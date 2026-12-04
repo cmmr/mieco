@@ -325,7 +325,7 @@ permanova <- function (
   # pairwise = TRUE: the one categorical variable whose groups are compared.
   pair_groups <- NULL
   if (pairwise) {
-    v <- if (length(des$term_labels) == 1 && is.null(des$z)) des$data[[des$term_labels]]
+    v <- if (length(des$term_labels) == 1 && is.null(des$z)) des$data[[sub("^`(.*)`$", "\\1", des$term_labels)]]
     if (!(is.factor(v) || is.character(v) || is.logical(v)))
       stop_input(
         '`pairwise = TRUE` compares the groups of one categorical variable: ',
@@ -365,7 +365,7 @@ permanova <- function (
   #--------------------------------------------------------
   grp <- NULL
   if (is.null(qz) && by != 'onedf' && length(des$term_labels) == 1 && full$rank > 0) {
-    v <- des$data[[des$term_labels]]
+    v <- des$data[[sub("^`(.*)`$", "\\1", des$term_labels)]]
     if (is.factor(v) || is.character(v) || is.logical(v))
       grp <- as.integer(factor(v, exclude = NULL)) - 1L
   }

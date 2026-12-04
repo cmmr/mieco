@@ -41,7 +41,10 @@ Each entry has:
 and \code{plots}, the \verb{plot_*()} functions that can draw it (their
 suffixes, the default first: \code{"scatter"} is \code{\link[=plot_scatter]{plot_scatter()}}); and
 \code{as_data_frame} and \code{predict}, whether \code{\link[=as.data.frame]{as.data.frame()}} and
-\code{\link[=predict]{predict()}} give more than the plain values. Where \code{plots_depend} is
+\code{\link[=predict]{predict()}} give more than the plain values; and \code{parts}, for a
+result made of several tables, the tables \code{as.data.frame(x, part = )}
+gives, the default first (see \code{\link[=as.data.frame.mieco]{as.data.frame.mieco()}}: a result may
+lack some). Where \code{plots_depend} is
 \code{TRUE}, the function chooses a result's plots, and their order, from
 what it holds: \code{plots} lists every one it can have, and the result's
 own \code{attr(x, ".mieco")$plots} the ones it has, the default first. A

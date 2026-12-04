@@ -68,6 +68,36 @@
     draws are `n_draws`.
 
 * For packages that build on mieco:
+  * Every result has a title (`.mieco$title`). One that is only the
+    method's name is also `.mieco$auto_title`, which plots don't use
+    for their own titles; `mieco_title(x)` gives a title set by the
+    function or by hand.
+  * `methods_text()` has a sentence naming the method, its key settings
+    and its references for every function that returns a result, not
+    only the methods of the registries.
+  * A result's `history` records the arguments that `...` passes on (such
+    as `da_sensitivity()`'s `groups`), and results given through `...`
+    (`mantel_regression()`'s distance matrices) as inputs, so that the
+    call can be run again from it.
+  * `core_abundance()` returns a result (kinds `core_abundance` and
+    `alpha`), as `core_features()` does.
+  * `as.data.frame()` gives every result as a table in the same way
+    (`?as.data.frame.mieco`): what each row is about is in a column
+    (`sample`, `feature`, or `item1` and `item2` for a pair), never only
+    in the row names, and value columns are named for what they hold
+    (`shannon`, `bray`, `log_ratio`). Distances are one row per pair.
+    `nodf()` and `beta_partition_multi()` are one row; `beta_partition()`
+    has its pairs. Results of several tables (`random_forest()`,
+    `volatility()`, `feature_volatility()`, `principal_response_curves()`,
+    tests, ordinations, networks, ...) give the others with
+    `as.data.frame(x, part = )`; `result_parts(x)` lists a result's
+    parts, and `mieco_schema()`'s `returns$parts` a kind's. A test's
+    `part = "table"` has plain column names (`df`, `sum_sq`, `r_squared`,
+    `f`, `p_value`). Count tables are unchanged (samples as row names),
+    and a result of one value per sample is still one column in
+    `data.frame()` and `cbind()`.
+  * Fixed: pairwise PERMANOVA (and its fast path) on a column whose name
+    has spaces, such as `` ~ `Body Site` ``.
   * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
     `da_test()` share one signature, `wrapper(input, method, groups, data,
     given, ...)`, which describes any model with column names and no

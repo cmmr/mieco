@@ -172,3 +172,131 @@ local({
   expect_true(is_mieco(alpha_test(ca, 'alpha_kruskal', 'site', rc_meta), 'alpha_test'))
   expect_identical(mieco_schema('core_abundance')$returns$kind, c('core_abundance', 'alpha'))
 })
+
+
+#------------------------------------------------------------------------------
+# Item 6: a table's columns are named for what they hold, with the samples'
+# or features' ids as a column, not for the call that made them.
+#------------------------------------------------------------------------------
+local({
+  a  <- shannon(rc_rare)
+  d  <- as.data.frame(a)
+  expect_identical(names(d), c('sample', 'shannon'))
+  expect_identical(d$sample, rownames(rc_rare))
+  expect_identical(rownames(d), as.character(seq_len(nrow(d))))
+  ad <- as.data.frame(alpha_div(rc_rare, 'simpson'))
+  expect_identical(names(ad)[[1]], 'sample')
+  expect_false(any(grepl('(', names(ad), fixed = TRUE)))
+  lr <- as.data.frame(log_ratio(rc_rare, 'OTU01', 'OTU02', pseudocount = 1))
+  expect_identical(names(lr)[[1]], 'sample')
+  expect_identical(ncol(lr), 2L)
+  # In data.frame() and cbind(): one column, as before.
+  df <- data.frame(shannon = a, site = rc_meta$site)
+  expect_identical(names(df), c('shannon', 'site'))
+  expect_identical(df$shannon, unname(alpha_plain(a)))
+  expect_identical(rownames(df), names(a))
+  expect_identical(names(cbind(rc_meta, shannon = a)), c(names(rc_meta), 'shannon'))
+  # Ordination scores: a sample column, then the axes.
+  o <- as.data.frame(pcoa(bray(rc_rare)))
+  expect_identical(names(o)[[1]], 'sample')
+  expect_identical(o$sample, rownames(rc_rare))
+  # Zero patterns.
+  zp <- zero_pattern(rc_counts)
+  expect_identical(names(as.data.frame(zp)), c('sample', 'pattern'))
+  expect_true(all(c('pattern', 'n_samples') %in% names(as.data.frame(zp, part = 'patterns'))))
+  # Test tables: plain column names, no backticks in the terms.
+  meta <- rc_meta; meta$`Body Site` <- meta$site
+  p  <- permanova(bray(rc_rare), ~ `Body Site` + ph, meta, by = 'terms', permutations = 9, seed = 1)
+  tb <- as.data.frame(p, part = 'table')
+  expect_true(all(c('term', 'df', 'sum_sq', 'r_squared', 'f', 'p_value') %in% names(tb)))
+  expect_true('Body Site' %in% tb$term)
+  # Pairwise PERMANOVA on a column whose name has a space.
+  pp <- permanova(bray(rc_rare), ~ `Body Site`, meta, permutations = 9, seed = 1, pairwise = TRUE)
+  expect_identical(nrow(as.data.frame(pp, part = 'pairwise')), 3L)
+  # The methods text.
+  expect_identical(names(as.data.frame(methods_text(p))), c('key', 'text'))
+})
+
+
+#------------------------------------------------------------------------------
+# Items 7 and 8: distances as a table of pairs.
+#------------------------------------------------------------------------------
+local({
+  d  <- bray(rc_rare[1:5, ])
+  pd <- as.data.frame(d)
+  expect_identical(names(pd), c('item1', 'item2', 'bray'))
+  expect_identical(nrow(pd), 10L)
+  expect_identical(pd$item1[1:4], rep('S01', 4))
+  expect_identical(pd$item2[1:4], c('S02', 'S03', 'S04', 'S05'))
+  expect_equal(pd$bray[[2]], as.matrix(d)['S03', 'S01'])
+  # Feature associations: their p values per pair too.
+  fa <- feature_assoc(rc_rare[, 1:5], method = 'rho_p')
+  fd <- as.data.frame(fa)
+  expect_identical(names(fd)[1:2], c('item1', 'item2'))
+  expect_identical(nrow(fd), 10L)
+  expect_identical(names(fd)[[3]], 'rho_p')
+  # beta_partition(): sample pairs and each component.
+  bp <- as.data.frame(beta_partition(rc_rare[1:4, ]))
+  expect_identical(names(bp)[1:2], c('item1', 'item2'))
+  expect_identical(nrow(bp), 6L)
+  expect_identical(ncol(bp), 5L)
+  expect_identical(bp$item1[[1]], 'S01')
+})
+
+
+#------------------------------------------------------------------------------
+# Item 9: nodf() is one row.
+#------------------------------------------------------------------------------
+local({
+  nd <- as.data.frame(nodf(rc_rare > 0))
+  expect_identical(nrow(nd), 1L)
+  expect_identical(ncol(nd), length(nodf(rc_rare > 0)))
+  bm <- as.data.frame(beta_partition_multi(rc_rare))
+  expect_identical(nrow(bm), 1L)
+})
+
+
+#------------------------------------------------------------------------------
+# Items 10 and 11: results of several tables have parts, listed by
+# result_parts() and the schema's `returns`.
+#------------------------------------------------------------------------------
+local({
+  rf <- random_forest(rc_rare, rc_meta$site, n_trees = 50, seed = 1)
+  expect_identical(result_parts(rf)[[1]], 'importance')
+  for (p in result_parts(rf)) {
+    d <- as.data.frame(rf, part = p)
+    expect_true(is.data.frame(d) && nrow(d) > 0L, info = p)
+  }
+  expect_identical(as.data.frame(rf), as.data.frame(rf, part = 'importance'))
+  expect_identical(names(as.data.frame(rf))[[1]], 'feature')
+  expect_true(all(c('observed', 'predicted', 'n') %in% names(as.data.frame(rf, part = 'confusion'))))
+  rn <- random_forest(rc_rare, rc_meta$ph, n_trees = 50, seed = 1)
+  expect_false('confusion' %in% result_parts(rn))
+  expect_true(is.data.frame(as.data.frame(rn)))
+
+  # A part the result does not have.
+  expect_error(as.data.frame(rf, part = 'nope'), 'has no part "nope"')
+  expect_error(as.data.frame(bray(rc_rare), part = 'scores'), 'leave `part` out')
+
+  # Longitudinal results.
+  lm <- data.frame(
+    subject = rep(sprintf('p%d', 1:10), each = 3),
+    time    = rep(1:3, 10),
+    group   = rep(c('a', 'b'), each = 15),
+    shannon = alpha_plain(shannon(rc_rare)) )
+  v <- volatility('shannon', 'subject', 'time', groups = 'group', data = lm)
+  expect_true(length(result_parts(v)) >= 2L)
+  for (p in result_parts(v)) expect_true(is.data.frame(as.data.frame(v, part = p)), info = p)
+  fv <- feature_volatility(rc_rare[, 1:10], 'subject', 'time', data = lm, n_trees = 20, seed = 1)
+  expect_identical(result_parts(fv)[[1]], 'features')
+  for (p in result_parts(fv)) expect_true(is.data.frame(as.data.frame(fv, part = p)), info = p)
+  pr <- principal_response_curves(rc_rare[, 1:10], 'group', 'time', data = lm, permutations = 0)
+  expect_identical(result_parts(pr)[[1]], 'coefficients')
+  for (p in result_parts(pr)) expect_true(is.data.frame(as.data.frame(pr, part = p)), info = p)
+
+  # The schema lists the parts.
+  expect_identical(mieco_schema('random_forest')$returns$parts,
+                   c('importance', 'predictions', 'performance', 'confusion', 'roc'))
+  expect_identical(mieco_schema('volatility')$returns$parts, c('means', 'trajectories', 'global'))
+  expect_null(mieco_schema('bray')$returns$parts)
+})

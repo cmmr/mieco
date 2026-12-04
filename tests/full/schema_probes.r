@@ -192,6 +192,7 @@ SCHEMA_PROBES <- list(
   indicator_species = quote(indicator_species(cz, 'grp', meta, permutations = 29, cpus = cpus)),
   inv_simpson = quote(inv_simpson(counts, cpus = cpus)),
   is_mieco = quote(is_mieco(ord, 'ord')),
+  result_parts = quote(result_parts(ord)),
   isomap = quote(isomap(dm, cpus = cpus)),
   jaccard = quote(jaccard(counts, cpus = cpus)),
   jaccard_nestedness = quote(jaccard_nestedness(counts, cpus = cpus)),

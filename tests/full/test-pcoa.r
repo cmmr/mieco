@@ -167,7 +167,8 @@
   # attributes instead of showing them.
   expect_identical(attributes(x[, 1:2]), list(dim = c(150L, 2L), dimnames = list(rownames(x), c('PCoA1', 'PCoA2'))))
   expect_identical(class(as.data.frame(x)), 'data.frame')
-  expect_identical(dim(as.data.frame(x)), c(150L, 3L))
+  expect_identical(dim(as.data.frame(x)), c(150L, 4L))
+  expect_identical(names(as.data.frame(x))[[1]], 'sample')
   out <- capture.output(print(x))
   expect_true(any(grepl('^# A matrix: 150 samples . 3 axes$', out)))
   expect_true(any(grepl('^# % of variance: ', out)))

@@ -588,13 +588,6 @@ Math.mieco <- function (x, ...) {
 }
 
 
-#' @export
-as.data.frame.mieco <- function (x, row.names = NULL, optional = FALSE, ...) {
-  f <- mieco_method('as_data_frame', x)
-  if (!is.null(f)) return (f(x, row.names = row.names, optional = optional, ...))
-  as.data.frame(mieco_plain(x), row.names = row.names, optional = optional, ...)
-}
-
 
 #' @export
 as.matrix.mieco <- function (x, ...) {

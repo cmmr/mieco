@@ -273,17 +273,3 @@ print_mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...
 
 
 
-# One row of the core fields, with the same columns for every test, so that
-# results from different tests can be rbind()-ed.
-as_data_frame_mieco_test <- function (x, row.names = NULL, optional = FALSE, ...) {
-  data.frame(
-    test        = mieco_kind(x)[[1]],
-    stat_name   = names(x$statistic),
-    statistic   = unname(x$statistic),
-    p_value     = x$p_value,
-    z           = x$z,
-    n_perm      = x$n_perm,
-    n_samples   = if (is.null(x$n_samples)) NA_integer_ else x$n_samples,
-    row.names   = row.names,
-    stringsAsFactors = FALSE )
-}

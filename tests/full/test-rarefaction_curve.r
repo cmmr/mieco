@@ -119,7 +119,8 @@
   expect_identical(attr(rc, 'analytic'), 'observed')
   expect_identical(attr(rc, 'times'), 2L)
   expect_identical(attr(rc, 'average'), 'mean')
-  expect_null(attr(rc, '.mieco')$title)
+  expect_null(mieco_title(rc))
+  expect_identical(attr(rc, '.mieco')$title, attr(rc, '.mieco')$auto_title)
   # Ordered by sample (input order), metric (as given), depth.
   expect_identical(unique(rc$sample), rownames(ex_counts))
   expect_identical(unique(rc$metric), c('shannon', 'observed'))

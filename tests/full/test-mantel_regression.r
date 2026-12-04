@@ -469,8 +469,8 @@
     "Term 'z' must be numeric to be coordinates" )
   # One column of coordinates: as one value per sample.
   expect_identical(
-    mantel_regression(dm6, z = rows(1:6), permutations = 9),
-    mantel_regression(dm6, z = 1:6, permutations = 9) )
+    no_mieco(mantel_regression(dm6, z = rows(1:6), permutations = 9)),
+    no_mieco(mantel_regression(dm6, z = 1:6, permutations = 9)) )
   expect_warning(
     mantel_regression(dm6, z = rows(c(1:5, NA, 1:6)), permutations = 9),
     class = 'mieco_na_dropped' )

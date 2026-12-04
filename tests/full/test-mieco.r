@@ -123,7 +123,7 @@
     r    <- each[[nm_]]
     info <- attr(r, '.mieco')
     expect_true(is.list(info) && !is.object(info), info = nm_)
-    expect_identical(names(info), intersect(c('fn', 'kind', 'title', 'plots', 'norm', 'history', 'clust'), names(info)), info = nm_)
+    expect_identical(names(info), intersect(c('fn', 'kind', 'title', 'plots', 'norm', 'history', 'clust', 'auto_title'), names(info)), info = nm_)
     expect_true(is.character(info$fn) && length(info$fn) == 1L, info = nm_)
     expect_true(is.character(info$kind) && length(info$kind) >= 1L, info = nm_)
     expect_identical(steps(r)[[length(steps(r))]], info$fn, info = nm_)
@@ -442,7 +442,8 @@
   expect_identical(class(as.data.frame(a)), 'data.frame')
   expect_identical(nrow(as.data.frame(a)), 30L)
   expect_identical(class(as.data.frame(o)), 'data.frame')
-  expect_identical(dim(as.data.frame(o)), dim(o))
+  expect_identical(dim(as.data.frame(o)), dim(o) + 0:1)
+  expect_identical(as.data.frame(o)$sample, rownames(o))
   expect_identical(do.call(rbind, lapply(list(p, mt), as.data.frame))$test, c('permanova', 'mantel'))
   # as.matrix(): plain.
   expect_identical(as.matrix(d), as.matrix(mieco_plain(d)))

@@ -72,6 +72,3 @@ format_mieco_alpha <- function (x, ...) {
 # Arithmetic gives a plain vector.
 after_math_mieco_alpha <- function (res) math_plain(res)
 
-as_data_frame_mieco_alpha <- function (x, ...) {
-  as.data.frame.vector(alpha_plain(x), ...)
-}

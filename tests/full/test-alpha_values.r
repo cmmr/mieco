@@ -92,7 +92,10 @@ expect_identical(rev(a), rev(plain(a)))
 d <- data.frame(shannon = a)
 expect_identical(d$shannon, unname(plain(a)))
 expect_identical(rownames(d), names(a))
-expect_identical(as.data.frame(a)[[1]], unname(plain(a)))
+# On its own: a sample column and one named after the metric.
+expect_identical(names(as.data.frame(a)), c('sample', 'shannon'))
+expect_identical(as.data.frame(a)$sample, names(a))
+expect_identical(as.data.frame(a)$shannon, unname(plain(a)))
 
 # Tests name their metric for the values, not for the variable holding
 # them; plain vectors are still named for their variable.

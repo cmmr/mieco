@@ -462,6 +462,7 @@ reference:
   - zero_pattern_plots
   - mieco
   - plot.mieco
+  - as.data.frame.mieco
   - mieco_plots
   - mieco_norm
   - print_mieco

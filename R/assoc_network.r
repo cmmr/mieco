@@ -697,8 +697,6 @@ network_has_roles <- function (nodes) {
 }
 
 
-# as.data.frame() of a network: its `nodes` table.
-as_data_frame_mieco_network <- function (x, ...) x$nodes
 
 
 

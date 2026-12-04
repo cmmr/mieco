@@ -582,6 +582,7 @@ FN_PARAMS <- list(
   blas_threads       = list(n = arg('integer', min = 1, r_only = TRUE)),
   mieco_check        = list(kind = arg('string', max_n = NA, forms = c('string', 'result'),
                                           note = 'The kinds of the result to draw (attr(x, ".mieco")$kind), or the result.')),
+  result_parts       = list(x = RESULT),
   is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
   methods_text       = list(x = RESULT, format = CHOICE),
 
@@ -1079,6 +1080,7 @@ FN_RETURNS <- list(
   indicator_species = list(class = c('mieco', 'data.frame'), kind = c('indicator_species', 'da', 'features')),
   inv_simpson = list(class = 'mieco', kind = 'alpha'),
   is_mieco = list(class = 'logical'),
+  result_parts = list(class = 'character'),
   isomap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   jaccard = list(class = c('mieco', 'dist'), kind = 'dist'),
   jaccard_nestedness = list(class = c('mieco', 'dist'), kind = 'dist'),
