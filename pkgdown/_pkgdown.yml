@@ -426,6 +426,7 @@ reference:
   - dist_plots
   - network_plots
   - network_robustness_plots
+  - assoc_pairs_plots
   - cohesion_plots
   - envfit_plots
   - test_plots

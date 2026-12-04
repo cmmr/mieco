@@ -70,7 +70,9 @@
 #' The rows run from the first sample at the top to the last at the bottom,
 #' and the columns from left to right in the same order, so the matrix is
 #' symmetric about the diagonal from the top left; only the rows are
-#' labelled. The diagonal, which a `dist` object doesn't store, is left
+#' labelled. With more rows than the figure's height can name legibly
+#' (hundreds of features), they aren't named, as the caption says: plot
+#' fewer, or a taller figure. The diagonal, which a `dist` object doesn't store, is left
 #' blank.
 #'
 #' The heatmap has one cell per pair of samples, so it needs memory for an
@@ -196,9 +198,12 @@ plot_mieco_dist <- function (
   #--------------------------------------------------
   opar <- graphics::par('mai', 'mar')
   on.exit(graphics::par(opar))
-  ycat <- if (is.null(blocks)) list(at = n - seq_len(n) + 1, labels = names_)
-          else list(at = n - blocks$mids + 1, labels = blocks$labels)
-  ycat <- c(ycat, cex = 0.7, tick = FALSE)
+  # Too many rows to name legibly (hundreds of features): no names, as
+  # the caption says.
+  named <- !is.null(blocks) || plot_rows_fit(n)
+  ycat  <- if (!is.null(blocks)) list(at = n - blocks$mids + 1, labels = blocks$labels)
+           else if (named) list(at = n - seq_len(n) + 1, labels = names_)
+  if (!is.null(ycat)) ycat <- c(ycat, cex = 0.7, tick = FALSE)
   xcat <- if (!is.null(blocks)) list(at = blocks$mids, labels = blocks$labels, cex = 0.7, tick = FALSE)
 
   # image() draws its first row at the bottom: rows reversed, to put the
@@ -212,13 +217,15 @@ plot_mieco_dist <- function (
     list(
       col = pal, breaks = brk, xlab = '', ylab = '', xlim = c(0.5, n + 0.5),
       ylim = c(0.5, n + 0.5), xaxt = if (is.null(xcat)) 'n' else 's',
+      yaxt = if (is.null(ycat)) 'n' else 's',
       useRaster = rast, main = what$title,
       caption = paste0(
         n, ' ', what$unit,
         if (!is.null(g$title)) paste0(', by ', g$title)
         else if (!is.null(groups)) ', by group',
-        if (!is.null(how)) paste0(', ', how) ) ),
-    xcat = xcat, ycat = ycat, right = if (key) 0.8 else 0 )
+        if (!is.null(how)) paste0(', ', how),
+        if (!named) ', too many to name' ) ),
+    xcat = xcat, ycat = ycat, right = if (key) 0.8 else 0, frame = TRUE )
 
   if (!is.null(blocks)) {
     cuts <- utils::head(blocks$ends, -1) + 0.5

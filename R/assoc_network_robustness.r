@@ -584,6 +584,7 @@ plot_mieco_network_robustness <- function (
       xlab = 'Fraction of features removed', ylab = labs[[w]],
       main = if (multi) labs[[w]] else title,
       sub  = if (!multi) sub, caption = if (!multi) cap ))
+    if (w == which[[1]]) x0 <- plot_outer_left()
     if (any(ok & !is.na(s)))
       graphics::polygon(
         c(df$fraction[ok], rev(df$fraction[ok])), c(lo[ok], rev(hi[ok])),
@@ -592,12 +593,13 @@ plot_mieco_network_robustness <- function (
     graphics::points(df$fraction[ok], m[ok], pch = 19, cex = 0.6, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
   }
   if (multi) {
-    graphics::mtext(title, side = 3, outer = TRUE, line = 0.5 + sh, font = 2, cex = 1.2, adj = 0)
+    # From the first panel's left edge, as a single plot's title is.
+    graphics::mtext(title, side = 3, outer = TRUE, line = 0.5 + sh, font = 2, cex = 1.2, adj = 0, at = x0)
     if (sh > 0)
-      graphics::mtext(sub, side = 3, outer = TRUE, line = 0.3, adj = 0,
+      graphics::mtext(sub, side = 3, outer = TRUE, line = 0.3, adj = 0, at = x0,
                       cex = ts$cex, font = ts$font, col = ts$col )
     if (ch > 0)
-      graphics::mtext(cap, side = 1, outer = TRUE, line = 0.1, adj = 0,
+      graphics::mtext(cap, side = 1, outer = TRUE, line = 0.1, adj = 0, at = x0,
                       cex = tc$cex, font = tc$font, col = tc$col )
   }
 

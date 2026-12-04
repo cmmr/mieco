@@ -21,8 +21,7 @@
   expect_identical(class(a), c('mieco', 'data.frame'))
   expect_identical(attr(a, '.mieco')$kind, 'assoc_pairs')
   expect_identical(attr(a, '.mieco')$fn, 'assoc_pairs')
-  expect_null(attr(a, '.mieco')$plots)
-  expect_error(plot(a), 'no plot')
+  expect_identical(attr(a, '.mieco')$plots, 'dotchart')
   expect_identical(
     vapply(attr(assoc_pairs(r, threshold = 0.5), '.mieco')$history, `[[`, '', 'fn'),
     c('sparcc', 'assoc_pairs') )

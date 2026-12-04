@@ -22,7 +22,8 @@
 #'   y) and one row per feature, with the features' names as row names.
 #'   Not used by [plot_scatter()].
 #' * `isolated`: whether to draw the features that have no edges. Default
-#'   `TRUE`. Not used by [plot_scatter()].
+#'   `FALSE`: the caption says how many were left out (all are drawn when
+#'   there are no edges at all). Not used by [plot_scatter()].
 #' * `curved`: whether to draw edges as curves bowed toward the centre,
 #'   rather than straight lines. Default `FALSE`. Not used by
 #'   [plot_scatter()].
@@ -76,7 +77,7 @@
 #'                      dimnames = list(NULL, paste0('OTU', 1:20)))
 #'     net <- assoc_network(sparcc(counts, n_draws = 10))
 #'     plot(net)
-#'     plot(net, curved = TRUE, isolated = FALSE)
+#'     plot(net, curved = TRUE, isolated = TRUE)
 #'     plot_scatter(net)
 #'
 NULL
@@ -85,7 +86,7 @@ NULL
 # Draws an assoc_network() result (see ?network_plots): the network, or
 # its Zi-Pi roles.
 plot_mieco_network <- function (
-    x, type = c('network', 'scatter'), layout = NULL, isolated = TRUE,
+    x, type = c('network', 'scatter'), layout = NULL, isolated = FALSE,
     curved = FALSE, labels = TRUE, legend = 'bottomright', ... ) {
 
   type <- test_plot_type(type, c('network', 'scatter'))
@@ -104,7 +105,9 @@ plot_mieco_network <- function (
   size_by <- attr(x, 'hubs', exact = TRUE)[1]
   if (is.null(size_by) || is.na(size_by)) size_by <- 'degree'
   sub <- sprintf('%d edge%s', nrow(edges), if (nrow(edges) == 1) '' else 's')
-  cap <- sprintf('|r| >= %s', format(attr(x, 'threshold', exact = TRUE)))
+  cap <- plot_join_notes(c(
+    sprintf('|r| >= %s', format(attr(x, 'threshold', exact = TRUE))),
+    network_isolated_note(pos) ))
 
   network_plot_draw(
     pos, nodes, edges$from, edges$to,
@@ -117,7 +120,7 @@ plot_mieco_network <- function (
   if (!is.null(legend) && nrow(edges) > 0)
     plot_legend(
       legend, c('positive', 'negative'), network_sign_col(c(1L, -1L)),
-      pch = NA, lty = 1 )
+      pch = NA, lty = 1, lwd = 2.5 )
 
   invisible(x)
 }
@@ -126,7 +129,7 @@ plot_mieco_network <- function (
 
 # Draws an assoc_network_compare() result: the two networks side by side.
 plot_mieco_network_compare <- function (
-    x, layout = NULL, isolated = TRUE, curved = FALSE, labels = TRUE,
+    x, layout = NULL, isolated = FALSE, curved = FALSE, labels = TRUE,
     legend = 'bottomright', ... ) {
 
   args   <- list(...)
@@ -161,11 +164,13 @@ plot_mieco_network_compare <- function (
       size     = s$deg,
       curved   = curved, labels = labels, args = args,
       main     = grp[[k]],
-      sub      = sprintf('%d edge%s', nrow(s$e), if (nrow(s$e) == 1) '' else 's') )
+      sub      = sprintf('%d edge%s', nrow(s$e), if (nrow(s$e) == 1) '' else 's'),
+      caption  = if (k == 1L) network_isolated_note(pos) )
+    if (k == 1L) x0 <- plot_outer_left()
     if (k == 2L && !is.null(legend))
-      plot_legend(legend, c('positive', 'negative'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1)
+      plot_legend(legend, c('positive', 'negative'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1, lwd = 2.5)
   }
-  graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2, adj = 0)
+  graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2, adj = 0, at = x0)
 
   invisible(x)
 }
@@ -174,7 +179,7 @@ plot_mieco_network_compare <- function (
 
 # Draws an assoc_network_diff() result: its significant pairs as a network.
 plot_mieco_network_diff <- function (
-    x, layout = NULL, isolated = TRUE, curved = FALSE, labels = TRUE,
+    x, layout = NULL, isolated = FALSE, curved = FALSE, labels = TRUE,
     legend = 'bottomright', ... ) {
 
   args   <- list(...)
@@ -189,9 +194,11 @@ plot_mieco_network_diff <- function (
 
   larger <- ifelse(e$association_x > e$association_y, 1L, -1L)
   sub    <- sprintf('%d pair%s', nrow(e), if (nrow(e) == 1) '' else 's')
-  cap    <- sprintf(
-    'Pairs with %s-adjusted p <= %s',
-    attr(x, 'p_adjust', exact = TRUE), format(attr(x, 'alpha', exact = TRUE)) )
+  cap    <- plot_join_notes(c(
+    sprintf(
+      'pairs with %s-adjusted p <= %s',
+      attr(x, 'p_adjust', exact = TRUE), format(attr(x, 'alpha', exact = TRUE)) ),
+    network_isolated_note(pos) ))
 
   network_plot_draw(
     pos, nodes, e$feature1, e$feature2,
@@ -202,7 +209,7 @@ plot_mieco_network_diff <- function (
     main     = plot_title(x, 'Differential Associations'), sub = sub, caption = cap )
 
   if (!is.null(legend) && nrow(e) > 0)
-    plot_legend(legend, c('larger in x', 'larger in y'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1)
+    plot_legend(legend, c('larger in x', 'larger in y'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1, lwd = 2.5)
 
   invisible(x)
 }
@@ -279,7 +286,7 @@ network_plot_layout <- function (layout, features, cluster, degree, ends, isolat
     stop_input('`isolated` must be TRUE or FALSE.', arg = 'isolated')
 
   linked <- features %in% ends
-  keep   <- if (isolated) rep(TRUE, length(features)) else linked
+  keep   <- if (isolated || !any(linked)) rep(TRUE, length(features)) else linked
 
   if (!is.null(layout)) {
     if (!is.matrix(layout) || !is.numeric(layout) || ncol(layout) != 2L ||
@@ -288,6 +295,7 @@ network_plot_layout <- function (layout, features, cluster, degree, ends, isolat
         '`layout` must be a numeric matrix with two columns and the ',
         'features\' names as row names.', arg = 'layout' )
     pos <- layout[features[keep], , drop = FALSE]
+    attr(pos, 'n_isolated') <- sum(!keep)
     return (pos)
   }
 
@@ -304,7 +312,17 @@ network_plot_layout <- function (layout, features, cluster, degree, ends, isolat
   ang <- pi / 2 - 2 * pi * (seq_len(k) - 1) / max(k, 1L)
   pos <- cbind(x = cos(ang), y = sin(ang))
   rownames(pos) <- features[ord]
+  attr(pos, 'n_isolated') <- sum(!keep)
   pos
+}
+
+
+# The caption's note of the features left out for having no edges, or
+# NULL.
+network_isolated_note <- function (pos) {
+  k <- attr(pos, 'n_isolated', exact = TRUE)
+  if (!isTRUE(k > 0)) return (NULL)
+  sprintf('%d %s without edges not shown', k, if (k == 1) 'feature' else 'features')
 }
 
 

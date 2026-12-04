@@ -281,6 +281,7 @@ PARAM_SPECS <- list(
   n_intersections = INT1,
   n_patterns   = INT1,
   n_taxa       = INT1,
+  n_pairs      = INT1,
   n_x          = INT1,
   n_y          = INT1,
   order_by     = CHOICE,

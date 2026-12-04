@@ -45,7 +45,9 @@ each group.
 The rows run from the first sample at the top to the last at the bottom,
 and the columns from left to right in the same order, so the matrix is
 symmetric about the diagonal from the top left; only the rows are
-labelled. The diagonal, which a \code{dist} object doesn't store, is left
+labelled. With more rows than the figure's height can name legibly
+(hundreds of features), they aren't named, as the caption says: plot
+fewer, or a taller figure. The diagonal, which a \code{dist} object doesn't store, is left
 blank.
 
 The heatmap has one cell per pair of samples, so it needs memory for an

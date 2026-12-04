@@ -103,5 +103,6 @@ which Kurtz et al. (2015) use to rank the edges.
 
 }
 \seealso{
-\code{\link[=sparcc]{sparcc()}}, \code{\link[=rho_p]{rho_p()}}, \code{\link[=spiec_easi_mb]{spiec_easi_mb()}}, \code{\link[stats:p.adjust]{stats::p.adjust()}}.
+\link{assoc_pairs_plots} to plot the pairs; \code{\link[=sparcc]{sparcc()}}, \code{\link[=rho_p]{rho_p()}},
+\code{\link[=spiec_easi_mb]{spiec_easi_mb()}}, \code{\link[stats:p.adjust]{stats::p.adjust()}}.
 }

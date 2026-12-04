@@ -196,6 +196,16 @@ plot_fit_ylabels <- function (labels, slot, cex = 1, font = 1, min_cex = 0.5) {
 }
 
 
+# Whether `n` category labels, one per row, fit a plot `len` inches high
+# at `min_cex` (plot_fit_ylabels()'s smallest): each row at least a line
+# of that text. A figure's height less `reserve` inches (titles, axis,
+# caption) when `len` isn't given.
+plot_rows_fit <- function (n, min_cex = 0.5, len = NULL, reserve = 1.4) {
+  if (is.null(len)) len <- graphics::par('fin')[[2]] - reserve
+  n <= 1L || len / n >= 0.95 * plot_line_h(min_cex)
+}
+
+
 # The room along an axis for labels at `at` (user units, on an axis that
 # spans `lim` over `len` inches): the distance to each label's nearest
 # neighbour, or `len` for a single label.
@@ -309,9 +319,20 @@ plot_text_par <- function (args, what) {
 plot_tick_w <- function (lim, cex = 1, log = FALSE) {
   lim <- lim[is.finite(lim)]
   if (length(lim) < 2) return (0)
-  at <- if (log) grDevices::axisTicks(log10(range(lim)), log = TRUE)
-        else pretty(range(lim))
-  max(plot_text_w(format(at, trim = TRUE), cex), 0)
+  if (log) {
+    at <- grDevices::axisTicks(log10(range(lim)), log = TRUE)
+    return (max(plot_text_w(format(at, trim = TRUE), cex), 0))
+  }
+  # The ticks axis() draws: R's own algorithm on the range padded by 4% at
+  # each end (xaxs/yaxs = 'r'), which often steps more finely than
+  # pretty() ("0.0", "0.5", ... where pretty() gives "0", "1", ...). Both,
+  # for a range that a plot pads further.
+  lim <- range(lim)
+  pad <- if (diff(lim) > 0) 0.04 * diff(lim) else 0
+  at  <- list(pretty(lim), tryCatch(
+    grDevices::axisTicks(lim + c(-pad, pad), log = FALSE),
+    error = function (e) NULL ))
+  max(vapply(at, function (a) max(plot_text_w(format(a, trim = TRUE), cex), 0), numeric(1)))
 }
 
 

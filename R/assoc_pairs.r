@@ -73,7 +73,8 @@
 #' subsamples in which they are linked (see the `stability` attribute),
 #' which Kurtz et al. (2015) use to rank the edges.
 #'
-#' @seealso [sparcc()], [rho_p()], [spiec_easi_mb()], [stats::p.adjust()].
+#' @seealso [assoc_pairs_plots] to plot the pairs; [sparcc()], [rho_p()],
+#'   [spiec_easi_mb()], [stats::p.adjust()].
 #'
 #' @export
 #' @examples
@@ -292,3 +293,79 @@ assoc_pairs_label <- function (x) {
     out <- sprintf('%s and %s-adjusted p <= %s', out, attr(x, 'p_adjust', exact = TRUE), format(a))
   out
 }
+
+
+
+#' Plots of Associated Pairs
+#'
+#' `plot()` of an [assoc_pairs()] result draws [plot_dotchart()]: the
+#' strongest pairs, one row each ("from - to"), at their association,
+#' strongest at the top, coloured by sign as [plot_network()] colours the
+#' edges.
+#'
+#' @section Arguments:
+#' Given to `plot()` or to [plot_dotchart()], after `x`:
+#'
+#' * `n_pairs`: How many pairs to draw, the strongest. Default `30`; `Inf`
+#'   for all.
+#' * `...`: passed on to [graphics::dotchart()], such as `main`, `xlab` or
+#'   `cex`; and `sub` or `caption`, which replace the subtitle (how many
+#'   pairs passed) and the caption (the threshold, and `alpha`).
+#'
+#' @details
+#' A dashed line marks 0. The pairs are those of the result, which are
+#' sorted strongest first: for others, call [assoc_pairs()] with another
+#' `threshold` or `alpha`.
+#'
+#' @return `x`, invisibly.
+#'
+#' @seealso [assoc_pairs()], [mieco_plots]
+#'
+#' @name assoc_pairs_plots
+#' @examples
+#'     set.seed(1)
+#'     counts <- matrix(rpois(40 * 12, 20), 40, 12, dimnames = list(NULL, paste0('F', 1:12)))
+#'     counts[, 2] <- counts[, 1] + rpois(40, 3)
+#'     pairs <- assoc_pairs(rho_p(counts), threshold = 0.2)
+#'     plot(pairs)
+NULL
+
+
+# The plot of assoc_pairs() results (?assoc_pairs_plots).
+plot_mieco_assoc_pairs <- function (x, n_pairs = 30, ...) {
+
+  n_pairs <- plot_count(n_pairs, 'n_pairs')
+  if (n_pairs < 1) stop_input('`n_pairs` must be at least 1.', arg = 'n_pairs')
+  args <- list(...)
+
+  df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
+  df <- df[!is.na(df$association), , drop = FALSE]
+  if (nrow(df) == 0L)
+    stop_input('There are no pairs to plot: give assoc_pairs() a lower `threshold` or a higher `alpha`.')
+  shown <- utils::head(df[order(-abs(df$association), seq_len(nrow(df))), , drop = FALSE], n_pairs)
+
+  # dotchart() draws its first value at the bottom: strongest at the top.
+  v <- rev(shown$association)
+  names(v) <- rev(paste(shown$from, '-', shown$to))
+  thr <- attr(x, 'threshold', exact = TRUE)
+  alp <- attr(x, 'alpha', exact = TRUE)
+  sub <- sprintf(
+    '%d pair%s%s', nrow(df), if (nrow(df) == 1L) '' else 's',
+    if (nrow(shown) < nrow(df)) sprintf(', the %d strongest shown', nrow(shown)) else '' )
+  cap <- plot_join_notes(c(
+    if (is.numeric(thr)) sprintf('|r| >= %s', format(thr)),
+    if (is.numeric(alp)) sprintf('%s-adjusted p <= %s', attr(x, 'p_adjust', exact = TRUE), format(alp)) ))
+  lim <- range(0, v, finite = TRUE)
+
+  plot_do(
+    graphics::dotchart,
+    c(plot_dot_args(args), args[intersect('sub', names(args))]),
+    list(
+      x = v, pch = 19, color = network_sign_col(sign(v)), xlim = lim,
+      xlab = 'Association', main = plot_title(x, 'Associated Pairs'),
+      sub = sub, caption = cap ))
+  graphics::abline(v = 0, lty = 2, col = PLOT_MUTED)
+
+  invisible(x)
+}
+

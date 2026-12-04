@@ -406,6 +406,7 @@ TOPICS <- utils::read.csv(
     dist_plots,                       dist_plots,                       plotting_and_printing,                                  ,                                0, 
     network_plots,                    network_plots,                    plotting_and_printing,                                  ,                                0, 
     network_robustness_plots,         network_robustness_plots,         plotting_and_printing,                                  ,                                0, 
+    assoc_pairs_plots,                assoc_pairs_plots,                plotting_and_printing,                                  ,                                0, 
     cohesion_plots,                   cohesion_plots,                   plotting_and_printing,                                  ,                                0, 
     envfit_plots,                     envfit_plots,                     plotting_and_printing,                                  ,                                0, 
     test_plots,                       test_plots,                       plotting_and_printing,                                  ,                                0, 

@@ -656,3 +656,195 @@ local({
     sourcetracker(rc_counts, src, depth = NULL, sink_depth = max(d) + 1L),
     'Every sink has fewer than', class = 'mieco_input_error' )
 })
+
+
+#------------------------------------------------------------------------------
+# Items 27-35: plot layout at about 800 x 600 pixels. Each plot is drawn
+# on a 800 x 600 PNG at 96 dpi (8.33 x 6.25 inches); `dl` is its display
+# list, for what was drawn and where.
+#------------------------------------------------------------------------------
+rc_png <- function (expr, res = 96) {
+  f <- tempfile(fileext = '.png')
+  grDevices::png(f, width = 800, height = 600, res = res)
+  on.exit({ grDevices::dev.off(); unlink(f) })
+  grDevices::dev.control('enable')
+  val <- suppressMessages(expr)
+  list(val = val, mai = graphics::par('mai'), usr = graphics::par('usr'),
+       dl = grDevices::recordPlot()[[1]])
+}
+rc_strings <- function (dl) {
+  s <- character()
+  walk <- function (z) {
+    if (is.character(z)) s <<- c(s, z)
+    else if (is.list(z)) for (e in z) walk(e)
+  }
+  walk(dl)
+  unique(s)
+}
+# The display list's calls (their argument lists) whose first argument is a
+# string matching `pattern`.
+rc_calls_with <- function (dl, pattern) {
+  Filter(function (e) {
+    a <- e[[2]]
+    is.list(a) && length(a) >= 2 && is.character(a[[2]]) && any(grepl(pattern, a[[2]]))
+  }, dl)
+}
+
+
+# Item 27: the y-axis title is clear of the tick labels; the margin is
+# sized to the ticks axis() draws, not pretty()'s.
+local({
+  a <- alpha_div(rc_rare, 'shannon')
+  t <- alpha_test(a, 'kruskal', 'site', rc_meta)
+  p <- rc_png({
+    plot_box(t)
+    ticks <- graphics::axTicks(2)
+    list(tick_w = max(graphics::strwidth(format(ticks, trim = TRUE), 'inches', cex = graphics::par('cex.axis'))),
+         line_h = graphics::par('csi'))
+  })
+  # Room for the tick labels, and a line of text for the axis title.
+  expect_true(p$mai[[2]] > p$val$tick_w + p$val$line_h)
+  grDevices::pdf(NULL)
+  w_axis   <- graphics::strwidth('0.0', 'inches')
+  expect_true(plot_tick_w(c(0.04, 3.59)) >= w_axis)
+  grDevices::dev.off()
+})
+
+
+# Item 28: a long title wraps onto as few lines as fit.
+local({
+  dm <- bray(rc_rare)
+  x  <- dist_test(dm, 'permanova', 'site', rc_meta, permutations = 99, seed = 1)
+  p  <- rc_png({
+    graphics::plot.new()
+    list(title = plot_fit_title(test_title(x)),
+         need  = ceiling(graphics::strwidth(test_title(x), 'inches', cex = graphics::par('cex.main'),
+                                            font = graphics::par('font.main')) / plot_title_w()))
+  })
+  expect_identical(plot_n_lines(p$val$title), as.integer(p$val$need))
+  expect_true(plot_n_lines(p$val$title) <= 2L)
+})
+
+
+# Item 29: simper's chart is fitted to the figure when neither `n_taxa`
+# nor `pairs` is given.
+local({
+  meta <- rc_meta
+  meta$grp5 <- rep(letters[1:5], 6)
+  s  <- simper(rc_rare, 'grp5', meta, permutations = 0)
+  p  <- rc_png(plot_dotchart(s))
+  st <- rc_strings(p$dl)
+  expect_true(any(grepl('^First [0-9]+ of 10 pairs shown', st)))
+  n_shown <- sum(grepl('^[a-e]-[a-e] \\(', st))
+  expect_true(n_shown >= 1L && n_shown < 10L)
+  # A tall figure has room for every pair.
+  f <- tempfile(fileext = '.png')
+  grDevices::png(f, width = 800, height = 3000, res = 96)
+  expect_identical(simper_plot_fit(table(s$pair), 10)$n_pairs, 10L)
+  grDevices::dev.off(); unlink(f)
+  # Given `pairs` or `n_taxa`: drawn as asked.
+  p <- rc_png(plot_dotchart(s, n_taxa = 10))
+  expect_false(any(grepl('pairs shown', rc_strings(p$dl))))
+})
+
+
+# Item 30: centroid labels don't cover each other.
+local({
+  p <- rc_png({
+    graphics::plot(0:1, 0:1, type = 'n')
+    plot_spread_labels(c(0.5, 0.5, 0.52, 0.2), c(0.5, 0.5, 0.51, 0.2), c('Saliva', 'Buccal mucosa', 'Stool', 'Gut'), col = 'black')
+  })
+  # The labels' boxes (inches on the PNG) don't overlap.
+  b <- p$val$boxes
+  for (i in 1:3) for (j in (i + 1):4)
+    expect_false(b[i, 1] < b[j, 2] && b[j, 1] < b[i, 2] && b[i, 3] < b[j, 4] && b[j, 3] < b[i, 4],
+                 info = paste(i, j))
+
+  o  <- pcoa(bray(rc_rare))
+  ef <- envfit(o, rc_meta[, c('site', 'sex', 'ph')], permutations = 0)
+  expect_silent(rc_png(plot(ef)))
+})
+
+
+# Item 31: the ternary plot's bottom vertex labels are below the triangle
+# and clear of it.
+local({
+  x <- rc_counts[, 1:3]
+  p <- rc_png({
+    graphics::plot(c(-0.1, 1.1), c(-0.11, 0.94), type = 'n', asp = 1)
+    tp_vertex_at(c('Firmicutes', 'Actinobacteria', 'Bacteroidetes'))
+  })
+  va <- p$val
+  expect_true(all(va$y[1:2] + va$h / 2 < 0))            # tops below the baseline
+  expect_true(va$x[[1]] < 0 && va$x[[2]] > 1)          # moved outward
+  expect_true(va$y[[3]] - va$h / 2 > sqrt(3) / 2)      # the top one above the apex
+  expect_silent(rc_png(plot_ternary(x, parts = list(1, 2, 3))))
+})
+
+
+# Item 32: a heatmap of hundreds of features names none, and says so.
+local({
+  set.seed(3)
+  big <- matrix(stats::rpois(40 * 300, 20), 40, 300, dimnames = list(NULL, sprintf('F%03d', 1:300)))
+  fa  <- rho_p(big)
+  p   <- rc_png(plot_heatmap(fa))
+  st  <- rc_strings(p$dl)
+  expect_true(any(grepl('too many to name', st)))
+  expect_false(any(st %in% colnames(big)))
+  # A sample-sized matrix keeps its names.
+  p <- rc_png(plot_heatmap(bray(rc_rare)))
+  expect_true(all(rownames(rc_rare) %in% rc_strings(p$dl)))
+  expect_false(plot_rows_fit(300, len = 5))
+  expect_true(plot_rows_fit(40, len = 5))
+})
+
+
+# Item 33: networks leave out features without edges by default; the
+# legend's lines are as wide as the edges.
+local({
+  s   <- sparcc(rc_rare[, 1:20], n_draws = 5, seed = 1)
+  net <- assoc_network(s, threshold = 0.3)
+  lone <- setdiff(net$nodes$feature, c(net$edges$from, net$edges$to))
+  expect_false(formals(plot_mieco_network)$isolated)
+  p  <- rc_png(plot_network(net))
+  st <- rc_strings(p$dl)
+  if (length(lone)) {
+    expect_false(any(lone %in% st))
+    expect_true(any(grepl(sprintf('%d features? without edges not shown', length(lone)), st)))
+    p2 <- rc_png(plot_network(net, isolated = TRUE))
+    expect_true(all(lone %in% rc_strings(p2$dl)))
+  }
+  expect_identical(formals(plot_legend)$lwd, 1)
+  src <- paste(deparse(body(plot_mieco_network)), collapse = ' ')
+  expect_true(grepl('lwd = 2.5', src, fixed = TRUE))
+})
+
+
+# Item 34: the title over side-by-side panels starts at the first panel's
+# left edge, not the figure's.
+local({
+  s   <- sparcc(rc_rare[, 1:20], n_draws = 5, seed = 1)
+  net <- assoc_network(s, threshold = 0.3)
+  rb  <- assoc_network_robustness(net, rc_rare[, 1:20], n_draws = 5, seed = 1)
+  p   <- rc_png(plot(rb))
+  tl  <- rc_calls_with(p$dl, '^Robustness')
+  expect_true(length(tl) >= 1L)
+  at  <- tl[[1]][[2]][[6]]                              # mtext()'s `at`
+  expect_true(is.numeric(at) && at > 0.02)
+})
+
+
+# Item 35: assoc_pairs() has a plot: the strongest pairs as a dot chart.
+local({
+  s <- sparcc(rc_rare[, 1:20], n_draws = 5, seed = 1)
+  a <- assoc_pairs(s, threshold = 0.2)
+  expect_identical(attr(a, '.mieco')$plots, 'dotchart')
+  p  <- rc_png(plot(a, n_pairs = 5))
+  st <- rc_strings(p$dl)
+  top <- paste(a$from[1:5], '-', a$to[1:5])
+  expect_true(all(top %in% st))
+  expect_false(paste(a$from[[6]], '-', a$to[[6]]) %in% st)
+  expect_true(any(grepl(sprintf('^%d pairs, the 5 strongest shown$', nrow(a)), st)))
+  expect_error(plot(a, n_pairs = 0), 'at least 1')
+  expect_identical(MIECO_PLOTS$assoc_pairs, 'dotchart')
+})

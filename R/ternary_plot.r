@@ -679,17 +679,19 @@ tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
     graphics::plot.default, c(list(res$xy[, 1], res$xy[, 2]), fr_args),
     list(
       type = 'n', axes = FALSE, xlab = '', ylab = '', asp = 1,
-      xlim = c(-0.08, 1.08), ylim = c(-0.08, h + 0.06), main = res$main,
+      xlim = c(-0.1, 1.1), ylim = c(-0.11, h + 0.07), main = res$main,
       caption = plot_join_notes(res$caption) ))
 
   if (grid) tp_grid(res$center, res$vertex)
 
   graphics::polygon(c(0, 1, 0.5), c(0, 0, h), border = graphics::par('fg'))
 
-  # Vertex labels, outside the corners.
-  vx <- c(0, 1, 0.5); vy <- c(0, 0, h)
-  plot_label(vx[1:2], vy[1:2], res$vertex[1:2], col = graphics::par('fg'), pos = 1, font = 2, cex = 0.9)
-  plot_label(vx[[3]], vy[[3]], res$vertex[[3]], col = graphics::par('fg'), pos = 3, font = 2, cex = 0.9)
+  # Vertex labels, outside the corners: the bottom ones a clear gap below
+  # their corners (clear of the edge and of the points there), and moved
+  # outward by a quarter of their width (see tp_vertex_at()).
+  va <- tp_vertex_at(res$vertex)
+  plot_label(va$x[1:2], va$y[1:2], res$vertex[1:2], col = graphics::par('fg'), font = 2, cex = 0.9)
+  plot_label(va$x[[3]], va$y[[3]], res$vertex[[3]], col = graphics::par('fg'), font = 2, cex = 0.9)
 
   # Fills, under the points.
   if (fill > 0) {
@@ -738,6 +740,21 @@ tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
 }
 
 
+# Where the vertex labels `vertex` go (their centres, user coordinates),
+# and their widths `w` and height `h`: the bottom two 1.7 lines of text
+# below their corners and a quarter of their width outward, the top one as
+# far above. Returns list(x, y, w, h).
+tp_vertex_at <- function (vertex) {
+  hh <- sqrt(3) / 2
+  vh <- graphics::strheight('M', cex = 0.9, font = 2)
+  vw <- graphics::strwidth(vertex, cex = 0.9, font = 2)
+  list(
+    x = c(-vw[[1]] / 4, 1 + vw[[2]] / 4, 0.5),
+    y = c(-1.7 * vh, -1.7 * vh, hh + 1.5 * vh),
+    w = vw, h = vh )
+}
+
+
 # Gridlines at 0.2, 0.4, 0.6 and 0.8 of each part, perturbed by the
 # inverse of `center` (or not, for NULL), with their labels on the edge
 # where the next part (cyclically) is 0. Centred gridlines can crowd
@@ -753,12 +770,8 @@ tp_grid <- function (center, vertex) {
 
   # Boxes (x0, x1, y0, y1) of the drawn labels: the vertices' first.
   box <- function (x, y, w, hh) c(x - w / 2, x + w / 2, y - hh / 2, y + hh / 2)
-  vh  <- graphics::strheight('M', cex = 0.9, font = 2)
-  vw  <- graphics::strwidth(vertex, cex = 0.9, font = 2)
-  boxes <- list(
-    box(0,   -vh * 1.5,      vw[[1]], vh * 1.6),
-    box(1,   -vh * 1.5,      vw[[2]], vh * 1.6),
-    box(0.5, h + vh * 1.5,   vw[[3]], vh * 1.6) )
+  va  <- tp_vertex_at(vertex)
+  boxes <- lapply(1:3, function (i) box(va$x[[i]], va$y[[i]], va$w[[i]], va$h * 1.6))
   overlaps <- function (b)
     any(vapply(boxes, function (a) a[[1]] < b[[2]] && b[[1]] < a[[2]] &&
                                      a[[3]] < b[[4]] && b[[3]] < a[[4]], TRUE))
@@ -777,9 +790,13 @@ tp_grid <- function (center, vertex) {
       # The end where part k1 is 0.
       e <- xy[length(s), ]
       graphics::segments(e[[1]], e[[2]], e[[1]] + 0.012 * nv[[1]], e[[2]] + 0.012 * nv[[2]], col = 'grey50')
+      # Beyond the tick by half the label's size along the edge's normal,
+      # so that a large label clears the edge too.
       lab <- format(t)
-      lx  <- e[[1]] + 0.04 * nv[[1]]
-      ly  <- e[[2]] + 0.04 * nv[[2]]
+      off <- 0.02 + 0.55 * max(abs(nv[[1]]) * graphics::strwidth(lab, cex = cex),
+                               abs(nv[[2]]) * graphics::strheight(lab, cex = cex) * 1.4)
+      lx  <- e[[1]] + off * nv[[1]]
+      ly  <- e[[2]] + off * nv[[2]]
       b   <- box(lx, ly, 1.2 * graphics::strwidth(lab, cex = cex), 1.4 * graphics::strheight(lab, cex = cex))
       if (overlaps(b)) next
       boxes[[length(boxes) + 1L]] <- b

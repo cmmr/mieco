@@ -614,11 +614,12 @@ ord_overlays <- function (
 }
 
 
-# Labels each centroid with a cross (see ord_centroid_labels()).
+# Marks each centroid with a cross, and labels it (see
+# ord_centroid_labels()), the labels spread so that none covers another.
 ord_plot_centroids <- function (cen, g, look, vars = NULL) {
   lc <- ord_centroid_labels(rownames(cen), g, look, vars)
   graphics::points(cen[, 1], cen[, 2], pch = 3, col = lc$col, cex = 1.2, lwd = 2)
-  plot_label(cen[, 1], cen[, 2], lc$labels, col = lc$col, pos = 3, font = 2)
+  plot_spread_labels(cen[, 1], cen[, 2], lc$labels, col = lc$col, font = 2)
   invisible()
 }
 

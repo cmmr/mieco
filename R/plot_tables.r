@@ -110,7 +110,7 @@ plot_mieco_envfit <- function (
 
   if (nrow(cen)) {
     graphics::points(cen[, 1], cen[, 2], pch = 3, col = col, cex = 1.2, lwd = 2)
-    plot_label(cen[, 1], cen[, 2], rownames(cen), col = col, pos = 3, font = 2)
+    plot_spread_labels(cen[, 1], cen[, 2], rownames(cen), col = col, font = 2)
   }
 
   invisible(x)
@@ -133,6 +133,10 @@ plot_mieco_envfit <- function (
 #'   average contributions. Default `10`; `Inf` for all.
 #' * `pairs`: Which pairs of groups to show, by name (such as
 #'   `"setosa-virginica"`). Default: all of them.
+#'
+#' When neither `n_taxa` nor `pairs` is given, the chart is fitted to the
+#' figure: fewer taxa for each pair (down to 5) when all of them don't fit,
+#' then only the first pairs, as the caption says.
 #' * `alpha`: Taxa with a `p_adjusted` at most `alpha` are drawn with filled
 #'   points. Default `0.05`.
 #' * `...`: Passed on to [graphics::dotchart()], such as `main`, `xlab`,
@@ -160,6 +164,7 @@ NULL
 # The plot of simper() results (?simper_plots).
 plot_mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) {
 
+  fit    <- missing(n_taxa) && is.null(pairs)
   n_taxa <- plot_count(n_taxa, 'n_taxa')
   args   <- list(...)
   if (n_taxa < 1)
@@ -172,6 +177,18 @@ plot_mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
     stop_input('`pairs` must be among ', name_list(all_pairs), '.', arg = 'pairs')
   pairs <- all_pairs[all_pairs %in% pairs]
 
+  # Neither chosen: as many rows as the figure has room for, at fewer taxa
+  # per pair (down to 5), then fewer pairs.
+  shown <- NULL
+  if (fit) {
+    f      <- simper_plot_fit(table(x$pair)[pairs], n_taxa, args$cex)
+    n_taxa <- f$n_taxa
+    if (f$n_pairs < length(pairs)) {
+      shown <- sprintf('first %d of %d pairs shown (choose with `pairs`)', f$n_pairs, length(pairs))
+      pairs <- pairs[seq_len(f$n_pairs)]
+    }
+  }
+
   overall <- attr(x, 'overall', exact = TRUE)
   rows    <- simper_plot_rows(x$pair, pairs, n_taxa)
   idx     <- rows$idx
@@ -179,8 +196,9 @@ plot_mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
   levels(grp) <- sprintf('%s (%s)', pairs, vapply(pairs, function (p) plot_num(overall[[p]]), ''))
 
   sig <- !is.na(x$p_adjusted[idx]) & x$p_adjusted[idx] <= alpha
-  cap <- if (any(!is.na(x$p_adjusted)))
-    sprintf('Filled: adjusted p <= %s', format(alpha))
+  cap <- plot_join_notes(c(
+    if (any(!is.na(x$p_adjusted))) sprintf('filled: adjusted p <= %s', format(alpha)),
+    shown ))
 
   plot_do(
     graphics::dotchart,
@@ -194,6 +212,27 @@ plot_mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
   invisible(x)
 }
 
+
+
+# How many taxa of each pair (`n_taxa`, else fewer, down to 5) and how many
+# of the pairs (with `sizes` taxa each) a dot chart at `cex` has room for
+# in the current figure: each row of dotchart() at least a line of text
+# high, and each pair two more rows (its label and a gap). Returns
+# list(n_taxa, n_pairs).
+simper_plot_fit <- function (sizes, n_taxa, cex = NULL) {
+  if (!is.numeric(cex) || length(cex) != 1L || !(cex > 0)) cex <- graphics::par('cex')
+  # The rows' height: the figure less its title, axis and caption.
+  h     <- graphics::par('fin')[[2]] - 6 * plot_line_h(1)
+  avail <- floor(max(h, 0) / (0.95 * plot_line_h(cex)))
+  rows  <- function (n, k) sum(pmin(sizes[seq_len(k)], n)) + 2 * k
+  K     <- length(sizes)
+  for (n in c(n_taxa, if (n_taxa > 5) seq(min(n_taxa - 1, 9), 5)))
+    if (rows(n, K) <= avail) return (list(n_taxa = n, n_pairs = K))
+  n <- min(n_taxa, 5)
+  k <- K
+  while (k > 1L && rows(n, k) > avail) k <- k - 1L
+  list(n_taxa = n, n_pairs = k)
+}
 
 
 # The rows of a simper() result to plot (the first n of each pair, which has

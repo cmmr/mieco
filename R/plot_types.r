@@ -73,6 +73,7 @@ MIECO_PLOTS <- list(
   network_diff        = 'network',
   network_robustness  = 'curve',
   network_vulnerability = 'dotchart',
+  assoc_pairs         = 'dotchart',
   cohesion            = 'scatter',
 
   # Environment and space.

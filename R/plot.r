@@ -72,20 +72,16 @@ plot_lim <- function (all, xy) {
 }
 
 
-# `main`, wrapped at spaces onto as many lines as it takes to fit the width
-# from the current figure's plot region's left edge to the figure's right
-# edge.
+# `main`, wrapped at spaces to fit the width from the current figure's plot
+# region's left edge to the figure's right edge: the fewest lines, as even
+# as they can be (plot_fit_text()).
 plot_fit_title <- function (main) {
   if (!is.character(main) || length(main) != 1 || is.na(main)) return (main)
-  w <- tryCatch(
-    graphics::strwidth(
-      main, units = 'inches',
-      cex = graphics::par('cex.main'), font = graphics::par('font.main') ),
-    error = function (e) NA_real_ )
-  avail <- plot_title_w()
-  if (!isTRUE(w > avail) || !(avail > 0)) return (main)
-  n <- ceiling(w / avail)
-  paste(strwrap(main, width = ceiling(nchar(main) / n) + 1L), collapse = '\n')
+  avail <- tryCatch(plot_title_w(), error = function (e) NA_real_)
+  if (!isTRUE(avail > 0)) return (main)
+  tryCatch(
+    plot_fit_text(main, avail, graphics::par('cex.main'), graphics::par('font.main')),
+    error = function (e) main )
 }
 
 
@@ -261,11 +257,74 @@ plot_label <- function (x, y, labels, col, pos = NULL, cex = 0.85, font = 1) {
 }
 
 
+# Labels `labels` for the points (x, y), each moved as little as it takes
+# to clear the labels placed before it: above its point, else below, right
+# or left, else further above or below. Draws them as plot_label() does,
+# with a thin line to a point whose label had to move further than beside
+# it. Returns, invisibly, the labels' centres (`x`, `y`, user coordinates)
+# and their boxes (`boxes`: x0, x1, y0, y1 in inches), in the input order.
+plot_spread_labels <- function (x, y, labels, col, cex = 0.85, font = 1) {
+  n <- length(x)
+  if (n == 0) return (invisible(NULL))
+  col <- rep_len(col, n)
+  # Inches, for distances that mean the same along both axes.
+  ix  <- graphics::grconvertX(x, 'user', 'inches')
+  iy  <- graphics::grconvertY(y, 'user', 'inches')
+  w   <- plot_text_w(labels, cex, font) + 0.04
+  h   <- plot_n_lines(labels) * plot_line_h(cex) * 0.9 + 0.02
+  gap <- 0.06
+  cx  <- cy <- numeric(n)
+  far <- logical(n)
+  placed <- matrix(numeric(0), 0, 4)   # x0, x1, y0, y1
+  hits <- function (b) {
+    if (!nrow(placed)) return (0)
+    ox <- pmax(0, pmin(b[[2]], placed[, 2]) - pmax(b[[1]], placed[, 1]))
+    oy <- pmax(0, pmin(b[[4]], placed[, 4]) - pmax(b[[3]], placed[, 3]))
+    sum(ox * oy)
+  }
+  for (i in order(-iy)) {
+    up <- h[[i]] / 2 + gap
+    side <- w[[i]] / 2 + gap
+    cand <- rbind(
+      c(0, up), c(0, -up), c(side, 0), c(-side, 0),
+      cbind(0, c(1, -1, 2, -2, 3, -3) * h[[i]] + rep(c(up, -up), 3)) )
+    best <- NULL
+    for (k in seq_len(nrow(cand))) {
+      px <- ix[[i]] + cand[k, 1]; py <- iy[[i]] + cand[k, 2]
+      b  <- c(px - w[[i]] / 2, px + w[[i]] / 2, py - h[[i]] / 2, py + h[[i]] / 2)
+      o  <- hits(b)
+      if (is.null(best) || o < best$o) best <- list(k = k, x = px, y = py, b = b, o = o)
+      if (o == 0) break
+    }
+    cx[[i]]  <- best$x
+    cy[[i]]  <- best$y
+    far[[i]] <- best$k > 4L
+    placed   <- rbind(placed, best$b)
+  }
+  ux <- graphics::grconvertX(cx, 'inches', 'user')
+  uy <- graphics::grconvertY(cy, 'inches', 'user')
+  if (any(far))
+    graphics::segments(x[far], y[far], ux[far], uy[far], col = PLOT_MUTED, lwd = 0.7, xpd = NA)
+  plot_label(ux, uy, labels, col = col, cex = cex, font = font)
+  invisible(list(x = ux, y = uy, boxes = placed[order(order(-iy)), , drop = FALSE]))
+}
+
+
+# Where, in an outer margin's coordinates (mtext(outer = TRUE, at =)), the
+# current panel's plot region starts: for a title over panels side by
+# side, to start at the first panel's left edge as every plot's own title
+# does.
+plot_outer_left <- function () {
+  graphics::grconvertX(graphics::par('usr')[[1]], 'user', 'nic')
+}
+
+
 # A legend for colours `col` with names `labels`. `title` may be NULL.
-plot_legend <- function (pos, labels, col, pch, title = NULL, lty = NULL) {
+# Lines (`lty`) are `lwd` wide: as wide as what they stand for.
+plot_legend <- function (pos, labels, col, pch, title = NULL, lty = NULL, lwd = 1) {
   if (is.null(pos) || length(labels) == 0) return (invisible())
   graphics::legend(
-    pos, legend = labels, col = col, pch = pch, lty = lty, title = title,
+    pos, legend = labels, col = col, pch = pch, lty = lty, lwd = lwd, title = title,
     bg = 'white', cex = 0.8, inset = 0.01 )
   invisible()
 }

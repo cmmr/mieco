@@ -154,6 +154,29 @@
       `sink_depth`, with a warning of class `mieco_sinks_dropped` (was an
       error), as `rarefy()` leaves out shallow samples. It is still an
       error when no sink has enough.
+  * Plots at about 800 x 600 pixels:
+    * The margin for a numeric axis is sized to the ticks `axis()` draws
+      (`0.0, 0.5, ...` where `pretty()` gives `0, 1, ...`): the y-axis
+      title of `plot_box()` and others no longer covers the tick labels.
+    * A long default title wraps onto as few lines as fit, as evenly as
+      it can (`plot_null()`'s were often three lines).
+    * `simper()`'s dot chart is fitted to the figure when neither `n_taxa`
+      nor `pairs` is given: fewer taxa per pair (down to 5), then the
+      first pairs, as the caption says.
+    * Centroid labels (`envfit()`, constrained ordinations) are spread so
+      that none covers another, with a line to a label that had to move.
+    * `plot_ternary()`'s vertex labels sit clear of the triangle, and the
+      tick labels clear of its edges at any resolution.
+    * A distance or association heatmap with more rows than the figure
+      can name legibly (hundreds of features) names none, and says so in
+      the caption.
+    * `plot_network()` leaves out features without edges by default
+      (`isolated = FALSE`; was `TRUE`), with a note in the caption; the
+      legend's lines are as wide as the edges, so their colours match.
+    * The title over side-by-side panels (`assoc_network_robustness()`,
+      `assoc_network_compare()`) starts at the first panel's left edge.
+    * New plot for `assoc_pairs()`: a dot chart of the strongest pairs
+      (`n_pairs`, default 30), coloured by sign (`?assoc_pairs_plots`).
   * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
     `da_test()` share one signature, `wrapper(input, method, groups, data,
     given, ...)`, which describes any model with column names and no

@@ -26,6 +26,12 @@ Given to \code{plot()} or to \code{\link[=plot_dotchart]{plot_dotchart()}}, afte
 average contributions. Default \code{10}; \code{Inf} for all.
 \item \code{pairs}: Which pairs of groups to show, by name (such as
 \code{"setosa-virginica"}). Default: all of them.
+}
+
+When neither \code{n_taxa} nor \code{pairs} is given, the chart is fitted to the
+figure: fewer taxa for each pair (down to 5) when all of them don't fit,
+then only the first pairs, as the caption says.
+\itemize{
 \item \code{alpha}: Taxa with a \code{p_adjusted} at most \code{alpha} are drawn with filled
 points. Default \code{0.05}.
 \item \code{...}: Passed on to \code{\link[graphics:dotchart]{graphics::dotchart()}}, such as \code{main}, \code{xlab},

@@ -55,7 +55,8 @@ circular layout described below, or a matrix with two columns (x and
 y) and one row per feature, with the features' names as row names.
 Not used by \code{\link[=plot_scatter]{plot_scatter()}}.
 \item \code{isolated}: whether to draw the features that have no edges. Default
-\code{TRUE}. Not used by \code{\link[=plot_scatter]{plot_scatter()}}.
+\code{FALSE}: the caption says how many were left out (all are drawn when
+there are no edges at all). Not used by \code{\link[=plot_scatter]{plot_scatter()}}.
 \item \code{curved}: whether to draw edges as curves bowed toward the centre,
 rather than straight lines. Default \code{FALSE}. Not used by
 \code{\link[=plot_scatter]{plot_scatter()}}.
@@ -75,7 +76,7 @@ Default \code{TRUE}.
                      dimnames = list(NULL, paste0('OTU', 1:20)))
     net <- assoc_network(sparcc(counts, n_draws = 10))
     plot(net)
-    plot(net, curved = TRUE, isolated = FALSE)
+    plot(net, curved = TRUE, isolated = TRUE)
     plot_scatter(net)
 
 }
