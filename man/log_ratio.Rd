@@ -25,9 +25,12 @@ class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{Added to every selected value before summing, so
 \eqn{r c} is added to a numerator of \eqn{r} features. \code{0} (the
-default) adds nothing; \code{NULL} applies the rule of the other
-log-ratio functions (half the smallest non-zero value of the whole
-table, with a warning, when it has zeros). See \strong{Zeros}.}
+default) adds nothing: a sum is positive unless all of its
+features are zero, so zeros need no pseudocount here, unlike in
+\code{\link[=balance]{balance()}}'s geometric means (whose default is \code{NULL}). \code{NULL}
+applies the rule of the other log-ratio functions (half the
+smallest non-zero value of the whole table, with a warning, when
+it has zeros). See \strong{Zeros}.}
 }
 \value{
 A numeric vector with one value per sample, in the order of

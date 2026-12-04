@@ -30,9 +30,12 @@
 #'
 #' @param pseudocount  Added to every selected value before summing, so
 #'        \eqn{r c} is added to a numerator of \eqn{r} features. `0` (the
-#'        default) adds nothing; `NULL` applies the rule of the other
-#'        log-ratio functions (half the smallest non-zero value of the whole
-#'        table, with a warning, when it has zeros). See **Zeros**.
+#'        default) adds nothing: a sum is positive unless all of its
+#'        features are zero, so zeros need no pseudocount here, unlike in
+#'        [balance()]'s geometric means (whose default is `NULL`). `NULL`
+#'        applies the rule of the other log-ratio functions (half the
+#'        smallest non-zero value of the whole table, with a warning, when
+#'        it has zeros). See **Zeros**.
 #'
 #' @return A numeric vector with one value per sample, in the order of
 #'   `counts` and named after the samples (unnamed if they have no names),

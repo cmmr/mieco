@@ -848,3 +848,35 @@ local({
   expect_error(plot(a, n_pairs = 0), 'at least 1')
   expect_identical(MIECO_PLOTS$assoc_pairs, 'dotchart')
 })
+
+
+#------------------------------------------------------------------------------
+# Item 36: count_rollup() orders a factor's groups by its levels (as
+# documented); factor(x, levels = unique(x)) keeps the order given.
+#------------------------------------------------------------------------------
+local({
+  x  <- matrix(1:12, 2, 6, dimnames = list(c('s1', 's2'), paste0('f', 1:6)))
+  fg <- c('b', 'a', 'c', 'b', 'a', 'c')
+  expect_identical(colnames(count_rollup(x, factor(fg))), c('a', 'b', 'c'))
+  expect_identical(colnames(count_rollup(x, factor(fg, levels = unique(fg)))), c('b', 'a', 'c'))
+  rd <- paste(unlist(lapply(rd_pages()[['count_rollup']], rd_text)), collapse = ' ')
+  expect_true(grepl('levels = unique', rd, fixed = TRUE))
+})
+
+
+#------------------------------------------------------------------------------
+# Item 37: log_ratio() keeps pseudocount = 0 (sums need none); balance()'s
+# geometric means take NULL, the rule of the other log-ratio functions.
+#------------------------------------------------------------------------------
+local({
+  expect_identical(formals(log_ratio)$pseudocount, 0)
+  expect_null(formals(balance)$pseudocount)
+  z <- rc_counts[, 1:6]
+  z[1, 1] <- 0L                                    # a zero in one feature
+  expect_silent(l <- log_ratio(z, 1:2, 3:4))
+  expect_true(is.finite(l[[1]]))
+  expect_equal(unname(l[[1]]), log(sum(z[1, 1:2]) / sum(z[1, 3:4])))
+  expect_warning(balance(z, 1:2, 3:4), class = 'mieco_pseudocount')
+  # NULL is there for those who want the same rule as balance().
+  expect_warning(log_ratio(z, 1:2, 3:4, pseudocount = NULL), class = 'mieco_pseudocount')
+})

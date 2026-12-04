@@ -177,6 +177,9 @@
       `assoc_network_compare()`) starts at the first panel's left edge.
     * New plot for `assoc_pairs()`: a dot chart of the strongest pairs
       (`n_pairs`, default 30), coloured by sign (`?assoc_pairs_plots`).
+  * `log_ratio()` keeps `pseudocount = 0` by default: a sum is positive
+    unless all of its features are zero, so zeros need no pseudocount
+    there. `balance()`'s geometric means keep `NULL`. Its help says why.
   * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
     `da_test()` share one signature, `wrapper(input, method, groups, data,
     given, ...)`, which describes any model with column names and no
