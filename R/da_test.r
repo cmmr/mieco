@@ -121,7 +121,9 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #'
 #' @param ...   Further arguments for the method's function, such as
 #'        `margin`, `alpha`, `p_adjust`, `cpus`, `contrast` ([da_ttest()],
-#'        [da_wilcoxon()], [dirmult_ttest()]), `norm` and `pseudocount`. Each
+#'        [da_wilcoxon()], [dirmult_ttest()]), `subjects` ([da_ttest()],
+#'        [da_wilcoxon()]), `strata` ([da_wilcoxon()]), `norm` and
+#'        `pseudocount`. Each
 #'        method keeps its own defaults; see [ancom()], [ancombc()],
 #'        [ancombc2()], [da_lm()], [da_ttest()], [da_wilcoxon()], [deseq2()],
 #'        [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()],

@@ -11,9 +11,13 @@ da_wilcoxon(
   groups,
   data = NULL,
   contrast = NULL,
+  subjects = NULL,
+  strata = NULL,
+  strata_method = c("coin", "within", "van_elteren"),
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
+  gfc_probs = seq(0.1, 0.9, 0.05),
   alpha = 0.05,
   p_adjust = "BH",
   cpus = n_cpus()
@@ -24,6 +28,7 @@ da_ttest(
   groups,
   data = NULL,
   contrast = NULL,
+  subjects = NULL,
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
@@ -75,6 +80,32 @@ default), the treatment is the \strong{first} group (in sorted order,
 or a factor's first level) and the reference is all other samples,
 as for \code{\link[=dirmult_ttest]{dirmult_ttest()}}.}
 
+\item{subjects}{\code{da_wilcoxon()}, \code{da_ttest()}: for a paired test (before
+and after, two body sites of one person, twins), each sample's
+subject: the name of a column of \code{data}, or a vector with one
+value per sample, by the same rule as \code{groups}. Each subject must
+have at most one sample on each side of \code{contrast}; subjects with
+a sample on only one side are left out, with a message. Then
+\code{da_wilcoxon()} is Wilcoxon's signed rank test and \code{da_ttest()}
+the paired t-test, of each feature's differences between each
+subject's two samples (see \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}'s "Paired and
+stratified tests"). \code{NULL} (the default) for independent groups.}
+
+\item{strata}{\code{da_wilcoxon()}: for a stratified (blocked) test, each
+sample's stratum (study, batch, country), as \code{subjects}: each
+feature is ranked within each stratum, and the strata's statistics
+combined, so that a difference between studies can't pass for a
+difference between groups, as in the meta-analyses of Wirbel et al.
+(2019). Not with \code{subjects}. For a t-test within strata, use
+\code{da_lm()} with the strata in \code{formula}. \code{NULL} (the default) for
+none.}
+
+\item{strata_method}{\code{da_wilcoxon()}, with \code{strata}: which stratified
+test, as \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}'s: \code{'coin'} (the default; coin's
+\code{wilcox_test(y ~ g | stratum)}, as Wirbel et al. 2019), \code{'within'}
+(ranks within strata) or \code{'van_elteren'} (ranks within strata,
+weighted by \eqn{1 / (N_b + 1)}).}
+
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
@@ -92,6 +123,10 @@ every abundance before taking logs. \code{NULL} (the default) follows
 the shared rule: nothing is added when \code{counts} has no zeros, else
 half the smallest non-zero value, with a warning (see
 \strong{Pseudocount} below). Ignored for other norms.}
+
+\item{gfc_probs}{\code{da_wilcoxon()}: the quantiles of the generalized fold
+change (\code{gfc}), probabilities from 0 to 1. Default:
+\code{seq(0.1, 0.9, 0.05)}, SIAMCAT's \code{probs.fc}.}
 
 \item{alpha}{The significance level of the adjusted p-values: \code{reject}
 is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
@@ -157,12 +192,21 @@ statistic: the treatment's rank sum minus its smallest possible
 value); \code{auc}, \eqn{W / (n_1 n_2)}, the probability that a
 treatment sample's value is above a reference sample's (ties count
 half); \code{median_diff}, the treatment's median minus the
-reference's; and \code{mean}, the mean of both groups' values.
+reference's; \code{gfc}, the generalized fold change (see \strong{Generalized
+fold change}); and \code{mean}, the mean of both groups' values. With
+\code{strata}, \code{w} is the stratified test's statistic (see
+\code{strata_method}), followed by its \code{z}, and \code{auc} is within strata
+(the strata's \eqn{U} summed, over their \eqn{n_1 n_2} summed). With
+\code{subjects}: \code{v}, Wilcoxon's signed rank statistic \eqn{V} (the sum of
+the ranks of the absolute differences that are positive);
+\code{median_diff}, the median of the differences; \code{gfc}; \code{mean}.
 \item \code{da_ttest()}: \code{diff}, the treatment's mean minus the reference's;
 \code{ci_lower}, \code{ci_upper}, its confidence interval; \code{t}; \code{dof}, the
 degrees of freedom (Welch-Satterthwaite's, or \eqn{n_1 + n_2 - 2});
 \code{pooled_sd}, the pooled within-group standard deviation; and \code{mean},
-the mean of both groups' values.
+the mean of both groups' values. With \code{subjects}: \code{diff} is the mean
+difference, \code{dof} is \eqn{n - 1}, and \code{sd_diff}, the differences'
+standard deviation, replaces \code{pooled_sd}.
 \item \code{da_lm()}: by \code{'onedf'}, \code{covariate}, the design column
 (\code{'(Intercept)'} first, then as \code{\link[stats:model.matrix]{stats::model.matrix()}} names them);
 \code{estimate}, its coefficient; \code{se}; \code{t}; for mixed models \code{dof}
@@ -188,7 +232,9 @@ Attributes: \code{method} (the function's name), \code{norm}, \code{pseudocount}
 \code{alpha}, \code{p_adjust}, \code{log_base} (\code{exp(1)} for the log norms, \code{NA}
 otherwise), and for \code{da_wilcoxon()} and \code{da_ttest()}: \code{contrast} (the
 treatment and reference groups; the reference is \code{NA} when all other
-samples were pooled) and \code{n} (the number of samples on each side);
+samples were pooled) and \code{n} (the number of samples on each side; with
+\code{subjects}, of pairs), \code{paired} (\code{TRUE} with \code{subjects}) and
+\code{strata_method} (with \code{strata}); \code{da_wilcoxon()}: \code{gfc_probs};
 \code{da_ttest()} and \code{da_lm()}: \code{conf_level}; \code{da_ttest()}: \code{var_equal};
 \code{da_lm()}: \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
 \code{by}, \code{design} (the model matrix), and per feature (named by feature):
@@ -228,6 +274,14 @@ Ties are equal values (with \code{norm = 'clr'}, all of a sample's zeros
 are one value, and zeros tie across samples only with \code{'percent'} or
 \code{'none'}). A feature whose values are all equal gets a p-value of 1.
 \item \code{da_ttest()}: \code{t.test(trt, ref, var.equal = var_equal, conf.level = conf_level)}.
+\item With \code{subjects}: \code{wilcox.test(trt, ref, paired = TRUE)} and
+\code{t.test(trt, ref, paired = TRUE)} of the subjects' values, as
+\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}} and \code{\link[=alpha_ttest]{alpha_ttest()}} with \code{subjects} (exact p-values
+under 50 pairs, also given ties and zeros, as R 4.6.0 and later). A
+pair with a missing value (with \code{'rclr'}) is left out of that
+feature's test.
+\item With \code{strata}: the stratified rank-sum test of \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, on
+each feature (normal approximation, as coin's \code{wilcox_test(y ~ g | stratum)}).
 \item \code{da_lm()}: \code{lm(y ~ ...)} of the feature's values \code{y} on the design of
 \code{formula}, every coefficient tested against 0 with its t statistic
 (\code{summary.lm()}), with intervals as \code{\link[stats:confint]{stats::confint()}}. A factor with
@@ -269,6 +323,22 @@ abundances (\code{norm = 'percent'}) and the t-test among the most
 replicable methods across 69 gut datasets. The default (\code{'clr'})
 follows the compositional reading of the other DA methods; try the
 others with \code{\link[=da_test]{da_test()}}.
+
+\strong{Generalized fold change.} \code{gfc} is SIAMCAT's effect size (Wirbel et
+al. 2019, 2021): the mean, over the quantiles \eqn{q} of \code{gfc_probs}, of
+the treatment's quantile minus the reference's, \eqn{\frac{1}{|Q|}
+\sum_q (Q_{trt}(q) - Q_{ref}(q))}, each by R's \code{quantile(type = 7)} of
+the side's values in the units of \code{norm}. Unlike a difference of
+medians, it still moves when most values are zeros. SIAMCAT's
+\code{check.associations()} takes it of \eqn{\log_{10}} relative abundances
+plus 1e-6: give those values, \code{log10(rel + 1e-6)}, with \code{norm = 'none'}
+for SIAMCAT's \code{fc} and \code{auc}. (\code{norm = 'log'} with \code{pseudocount = 1e-6}
+gives the same \code{gfc} times \eqn{\log 10}, to rounding, but its zeros
+may not tie exactly across samples, which changes \code{auc} and the
+p-values a little.) SIAMCAT's p-values are always the normal
+approximation's (\code{wilcox.test(exact = FALSE)}); these are exact for small
+groups. With \code{strata}, the quantiles are of each side's values over all
+strata; with \code{subjects}, of the paired samples.
 
 \strong{Computation.} The table is transformed per sample in C, without a
 dense copy, and each feature is tested in parallel; each feature's
@@ -337,6 +407,15 @@ For large datasets, standard matrix operations may be slow. See
     # With relative abundances (TSS), as the benchmarks.
     da_wilcoxon(x, grp, norm = 'percent', p_adjust = 'BH')
 
+    # Three subjects, sampled under treatment and placebo: paired tests.
+    subj <- c('s1', 's2', 's3', 's1', 's2', 's3')
+    da_wilcoxon(x, grp, subjects = subj, norm = 'log', pseudocount = 1)
+    da_ttest(x, grp, subjects = subj, contrast = c('treatment', 'placebo'))
+
+    # Two studies: compared within each.
+    study <- c('A', 'A', 'B', 'A', 'B', 'B')
+    da_wilcoxon(x, grp, strata = study, pseudocount = 1)
+
     # A linear model, adjusted for a covariate.
     meta <- data.frame(trt = grp, age = c(30, 41, 52, 33, 45, 50))
     res <- da_lm(x, ~ trt + age, meta, term = 'trt')
@@ -360,6 +439,12 @@ For large datasets, standard matrix operations may be slow. See
 }
 \references{
 Streitberg, B., & Rohmel, J. (1986). Exact distributions for permutation and rank tests: an introduction to some recently published algorithms. \emph{Statistical Software Newsletter}, 12, 10-17.
+
+van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. \emph{Bulletin of the International Statistical Institute}, 37, 351-361.
+
+Wirbel, J., Pyl, P. T., Kartal, E., et al. (2019). Meta-analysis of fecal metagenomes reveals global microbial signatures that are specific for colorectal cancer. \emph{Nature Medicine}, 25, 679-689. \doi{10.1038/s41591-019-0406-6}
+
+Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis and cross-disease comparison enabled by the SIAMCAT machine learning toolbox. \emph{Genome Biology}, 22, 93. \doi{10.1186/s13059-021-02306-1}
 
 Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic benchmark for differential abundance testing and confounder adjustment in human microbiome studies. \emph{Genome Biology}, 25, 247. \doi{10.1186/s13059-024-03390-9}
 

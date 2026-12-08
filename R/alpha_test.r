@@ -87,8 +87,9 @@ ALPHA_TESTS <- local({
 #'        `groups = "treatment"`. Default: `NULL`.
 #'
 #' @param ...  Further arguments for the test's function, such as
-#'        `pairwise`, `p_adjust`, `conf_level`, `cpus`, `contrast`
-#'        ([alpha_wilcoxon()], [alpha_ttest()]), `posthoc`
+#'        `pairwise`, `p_adjust`, `conf_level`, `cpus`, `contrast` and
+#'        `subjects` ([alpha_wilcoxon()], [alpha_ttest()]), `strata`
+#'        ([alpha_wilcoxon()]), `posthoc`
 #'        ([alpha_kruskal()]), `by`, `at`, `trend`, `mu`,
 #'        `alternative` ([alpha_lm()]), or `method`
 #'        ([alpha_cor()]). Each test keeps its own defaults.
@@ -468,7 +469,7 @@ alpha_table <- function (x) {
   num   <- function (col) if (is.na(col)) rep(NA_real_, n) else as.double(x[[col]])
 
   eff  <- first(c('median_diff', 'diff', 'epsilon_squared', 'estimate'))
-  stat <- first(c('w', 't', 'h', 'f', 'statistic', 'chisq', 'z'))
+  stat <- first(c('w', 'v', 't', 'h', 'f', 'statistic', 'chisq', 'z'))
 
   comparison <- rep(NA_character_, n)
   if (all(c('group1', 'group2') %in% names(x)))

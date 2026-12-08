@@ -542,6 +542,10 @@ ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm'
 
 # Parameters shared by the methods of the result types below.
 x_alpha  <- list(x = ALPHA_VALUES)
+# The stratified Wilcoxon tests (alpha_wilcoxon(), da_wilcoxon()).
+WILCOX_STRATA <- list(
+  strata        = list(null = 'Unstratified: the groups are compared over all samples.'),
+  strata_method = arg('choice', choices = FORMALS, when = list(when_set('strata'))) )
 x_result <- list(x = RESULT)
 
 FN_PARAMS <- list(
@@ -597,7 +601,7 @@ FN_PARAMS <- list(
   methods_text       = list(x = RESULT, format = CHOICE),
 
   # Alpha diversity tests and their kin.
-  alpha_wilcoxon     = x_alpha,
+  alpha_wilcoxon     = c(x_alpha, WILCOX_STRATA),
   alpha_kruskal      = x_alpha,
   alpha_ttest        = x_alpha,
   alpha_cor          = list(x = ALPHA_VALUES, groups = SAMPLES('numeric'), method = arg('choice', choices = c('spearman', 'pearson'))),
@@ -611,6 +615,7 @@ FN_PARAMS <- list(
 
   # Differential abundance.
   da_table           = x_result,
+  da_wilcoxon        = c(WILCOX_STRATA, list(gfc_probs = arg('number', min = 0, max = 1, max_n = NA))),
   da_lm              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
                             by = arg('choice', choices = c('onedf', 'margin', 'terms', 'joint', 'overall'))),
   ancombc            = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
@@ -862,8 +867,12 @@ FN_RULES <- c(
   stats::setNames(rep(list(list(at_most_one('tree', 'taxa_dm'))), length(TREE_OR_TAXA_DM)), TREE_OR_TAXA_DM),
   stats::setNames(rep(list(MODEL_RULES), length(DA_MODELS)), DA_MODELS),
   list(
-    alpha_ttest        = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE)))),
-    alpha_wilcoxon     = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE)))),
+    alpha_ttest        = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE))),
+                              list(when = list(when_set('subjects')), forbids = list(when_is('var_equal', TRUE)))),
+    alpha_wilcoxon     = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE))),
+                              at_most_one('subjects', 'strata')),
+    da_ttest           = list(list(when = list(when_set('subjects')), forbids = list(when_is('var_equal', TRUE)))),
+    da_wilcoxon        = list(at_most_one('subjects', 'strata')),
     alpha_power        = list(list(any_of = c('x', 'effect_size'))),
     alpha_div          = list(list(when = list(when_set('tree'), when_is('metric', 'mpd', 'mntd', 'weighted_mpd', 'weighted_mntd')),
                                    forbids = 'taxa_dm')),

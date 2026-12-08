@@ -83,6 +83,36 @@
 #'        half the smallest non-zero value, with a warning (see
 #'        **Pseudocount** below). Ignored for other norms.
 #'
+#' @param subjects  `da_wilcoxon()`, `da_ttest()`: for a paired test (before
+#'        and after, two body sites of one person, twins), each sample's
+#'        subject: the name of a column of `data`, or a vector with one
+#'        value per sample, by the same rule as `groups`. Each subject must
+#'        have at most one sample on each side of `contrast`; subjects with
+#'        a sample on only one side are left out, with a message. Then
+#'        `da_wilcoxon()` is Wilcoxon's signed rank test and `da_ttest()`
+#'        the paired t-test, of each feature's differences between each
+#'        subject's two samples (see [alpha_wilcoxon()]'s "Paired and
+#'        stratified tests"). `NULL` (the default) for independent groups.
+#'
+#' @param strata  `da_wilcoxon()`: for a stratified (blocked) test, each
+#'        sample's stratum (study, batch, country), as `subjects`: each
+#'        feature is ranked within each stratum, and the strata's statistics
+#'        combined, so that a difference between studies can't pass for a
+#'        difference between groups, as in the meta-analyses of Wirbel et al.
+#'        (2019). Not with `subjects`. For a t-test within strata, use
+#'        `da_lm()` with the strata in `formula`. `NULL` (the default) for
+#'        none.
+#'
+#' @param strata_method  `da_wilcoxon()`, with `strata`: which stratified
+#'        test, as [alpha_wilcoxon()]'s: `'coin'` (the default; coin's
+#'        `wilcox_test(y ~ g | stratum)`, as Wirbel et al. 2019), `'within'`
+#'        (ranks within strata) or `'van_elteren'` (ranks within strata,
+#'        weighted by \eqn{1 / (N_b + 1)}).
+#'
+#' @param gfc_probs  `da_wilcoxon()`: the quantiles of the generalized fold
+#'        change (`gfc`), probabilities from 0 to 1. Default:
+#'        `seq(0.1, 0.9, 0.05)`, SIAMCAT's `probs.fc`.
+#'
 #' @param var_equal  `da_ttest()`: `FALSE` (the default) for Welch's t-test,
 #'        `TRUE` for Student's, with a pooled variance (`t.test()`'s
 #'        `var.equal`).
@@ -116,12 +146,21 @@
 #'     value); `auc`, \eqn{W / (n_1 n_2)}, the probability that a
 #'     treatment sample's value is above a reference sample's (ties count
 #'     half); `median_diff`, the treatment's median minus the
-#'     reference's; and `mean`, the mean of both groups' values.
+#'     reference's; `gfc`, the generalized fold change (see **Generalized
+#'     fold change**); and `mean`, the mean of both groups' values. With
+#'     `strata`, `w` is the stratified test's statistic (see
+#'     `strata_method`), followed by its `z`, and `auc` is within strata
+#'     (the strata's \eqn{U} summed, over their \eqn{n_1 n_2} summed). With
+#'     `subjects`: `v`, Wilcoxon's signed rank statistic \eqn{V} (the sum of
+#'     the ranks of the absolute differences that are positive);
+#'     `median_diff`, the median of the differences; `gfc`; `mean`.
 #'   * `da_ttest()`: `diff`, the treatment's mean minus the reference's;
 #'     `ci_lower`, `ci_upper`, its confidence interval; `t`; `dof`, the
 #'     degrees of freedom (Welch-Satterthwaite's, or \eqn{n_1 + n_2 - 2});
 #'     `pooled_sd`, the pooled within-group standard deviation; and `mean`,
-#'     the mean of both groups' values.
+#'     the mean of both groups' values. With `subjects`: `diff` is the mean
+#'     difference, `dof` is \eqn{n - 1}, and `sd_diff`, the differences'
+#'     standard deviation, replaces `pooled_sd`.
 #'   * `da_lm()`: by `'onedf'`, `covariate`, the design column
 #'     (`'(Intercept)'` first, then as [stats::model.matrix()] names them);
 #'     `estimate`, its coefficient; `se`; `t`; for mixed models `dof`
@@ -146,7 +185,9 @@
 #'   `alpha`, `p_adjust`, `log_base` (`exp(1)` for the log norms, `NA`
 #'   otherwise), and for `da_wilcoxon()` and `da_ttest()`: `contrast` (the
 #'   treatment and reference groups; the reference is `NA` when all other
-#'   samples were pooled) and `n` (the number of samples on each side);
+#'   samples were pooled) and `n` (the number of samples on each side; with
+#'   `subjects`, of pairs), `paired` (`TRUE` with `subjects`) and
+#'   `strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 #'   `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
 #'   `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`),
 #'   `by`, `design` (the model matrix), and per feature (named by feature):
@@ -175,6 +216,15 @@
 #'   `'none'`). A feature whose values are all equal gets a p-value of 1.
 #' * `da_ttest()`: `t.test(trt, ref, var.equal = var_equal, conf.level =
 #'   conf_level)`.
+#' * With `subjects`: `wilcox.test(trt, ref, paired = TRUE)` and
+#'   `t.test(trt, ref, paired = TRUE)` of the subjects' values, as
+#'   [alpha_wilcoxon()] and [alpha_ttest()] with `subjects` (exact p-values
+#'   under 50 pairs, also given ties and zeros, as R 4.6.0 and later). A
+#'   pair with a missing value (with `'rclr'`) is left out of that
+#'   feature's test.
+#' * With `strata`: the stratified rank-sum test of [alpha_wilcoxon()], on
+#'   each feature (normal approximation, as coin's `wilcox_test(y ~ g |
+#'   stratum)`).
 #' * `da_lm()`: `lm(y ~ ...)` of the feature's values `y` on the design of
 #'   `formula`, every coefficient tested against 0 with its t statistic
 #'   (`summary.lm()`), with intervals as [stats::confint()]. A factor with
@@ -219,6 +269,22 @@
 #' follows the compositional reading of the other DA methods; try the
 #' others with [da_test()].
 #'
+#' **Generalized fold change.** `gfc` is SIAMCAT's effect size (Wirbel et
+#' al. 2019, 2021): the mean, over the quantiles \eqn{q} of `gfc_probs`, of
+#' the treatment's quantile minus the reference's, \eqn{\frac{1}{|Q|}
+#' \sum_q (Q_{trt}(q) - Q_{ref}(q))}, each by R's `quantile(type = 7)` of
+#' the side's values in the units of `norm`. Unlike a difference of
+#' medians, it still moves when most values are zeros. SIAMCAT's
+#' `check.associations()` takes it of \eqn{\log_{10}} relative abundances
+#' plus 1e-6: give those values, `log10(rel + 1e-6)`, with `norm = 'none'`
+#' for SIAMCAT's `fc` and `auc`. (`norm = 'log'` with `pseudocount = 1e-6`
+#' gives the same `gfc` times \eqn{\log 10}, to rounding, but its zeros
+#' may not tie exactly across samples, which changes `auc` and the
+#' p-values a little.) SIAMCAT's p-values are always the normal
+#' approximation's (`wilcox.test(exact = FALSE)`); these are exact for small
+#' groups. With `strata`, the quantiles are of each side's values over all
+#' strata; with `subjects`, of the paired samples.
+#'
 #' **Computation.** The table is transformed per sample in C, without a
 #' dense copy, and each feature is tested in parallel; each feature's
 #' result depends only on its own values, so results are identical for any
@@ -233,7 +299,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' `r mieco_refs('streitberg1986', 'wirbel2024', 'pelto2025')`
+#' `r mieco_refs('streitberg1986', 'vanelteren1960', 'wirbel2019', 'wirbel2021', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [da_test()], [ancombc()], [dirmult_ttest()], [ancom()],
 #'   [normalize()], [replace_zeros()].
@@ -256,6 +322,15 @@
 #'     # With relative abundances (TSS), as the benchmarks.
 #'     da_wilcoxon(x, grp, norm = 'percent', p_adjust = 'BH')
 #'
+#'     # Three subjects, sampled under treatment and placebo: paired tests.
+#'     subj <- c('s1', 's2', 's3', 's1', 's2', 's3')
+#'     da_wilcoxon(x, grp, subjects = subj, norm = 'log', pseudocount = 1)
+#'     da_ttest(x, grp, subjects = subj, contrast = c('treatment', 'placebo'))
+#'
+#'     # Two studies: compared within each.
+#'     study <- c('A', 'A', 'B', 'A', 'B', 'B')
+#'     da_wilcoxon(x, grp, strata = study, pseudocount = 1)
+#'
 #'     # A linear model, adjusted for a covariate.
 #'     meta <- data.frame(trt = grp, age = c(30, 41, 52, 33, 45, 50))
 #'     res <- da_lm(x, ~ trt + age, meta, term = 'trt')
@@ -277,11 +352,14 @@
 #'     attr(res, 'random_effects')
 #'
 da_wilcoxon <- function (
-    counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
-    pseudocount = NULL, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    counts, groups, data = NULL, contrast = NULL, subjects = NULL,
+    strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
+    norm = 'clr', pseudocount = NULL, gfc_probs = seq(0.1, 0.9, 0.05),
+    alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_wilcoxon')
 
   if (missing(groups)) groups <- NULL
+  sm_given <- !missing(strata_method)
   da_two_sample(environment(), 'da_wilcoxon')
 }
 
@@ -289,9 +367,9 @@ da_wilcoxon <- function (
 #' @rdname da_wilcoxon
 #' @export
 da_ttest <- function (
-    counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'clr',
-    pseudocount = NULL, var_equal = FALSE, conf_level = 0.95, alpha = 0.05,
-    p_adjust = 'BH', cpus = n_cpus() ) {
+    counts, groups, data = NULL, contrast = NULL, subjects = NULL,
+    margin = 1L, norm = 'clr', pseudocount = NULL, var_equal = FALSE,
+    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_ttest')
 
   if (missing(groups)) groups <- NULL
@@ -323,7 +401,7 @@ da_input <- function (env) {
 
   validate_counts(env)
   validate_margin(env)
-  na_rule(env, 'counts', c('groups', 'formula', 'strata', 'subgroups', 'load'))
+  na_rule(env, 'counts', c('groups', 'formula', 'strata', 'subjects', 'subgroups', 'load'))
   validate_cpus(env)
 
   counts <- env$counts
@@ -538,33 +616,69 @@ da_adjust <- function (p, p_adjust, alpha) {
 #------------------------------------------------------------------------------
 da_two_sample <- function (env, id) {
 
-  info <- da_input(env)
+  mode  <- two_sample_mode(env)
+  info  <- da_input(env)
   ttest <- id == 'da_ttest'
 
   if (ttest) {
     ve <- env$var_equal
     if (!isTRUE(ve) && !isFALSE(ve))
       stop_input('`var_equal` must be TRUE or FALSE.', arg = 'var_equal')
+    if (mode$type == 'paired' && ve)
+      stop_input(
+        '`var_equal` is for two independent groups: a paired t-test has one ',
+        'variance, of the differences.', arg = 'var_equal' )
   }
+  else probs <- validate_gfc_probs(env$gfc_probs)
 
   des <- test_group_values(env$groups, env$data, info$n, info$samples, ref = '`counts`')
   ct  <- dirmult_contrast(des$groups, env$contrast)
   n1  <- sum(ct$side == 1L)
   n2  <- sum(ct$side == 2L)
+  lab <- ct$contrast
+  src <- da_source(env)
+  sv  <- function (v) sample_values(env[[v]], v, env$data, info$n, info$samples, '`counts`')
 
-  if (ttest && !env$var_equal && (n1 < 2L || n2 < 2L))
+  if (ttest && mode$type == 'unpaired' && !env$var_equal && (n1 < 2L || n2 < 2L))
     warning(
       'The ', if (n1 < 2L) 'treatment' else 'reference', ' side of `contrast` ',
       'has a single sample, so no variance: `t`, the p-values and the ',
       'intervals are NaN.', call. = FALSE )
 
   # The alpha_ tests' statistics, of every feature's normalized values.
-  st  <- two_sample_stats(
-    da_source(env), ct$side, ttest, env$var_equal, env$conf_level, env$cpus )
+  if (mode$type == 'paired') {
+    pr  <- paired_index(ct$side, sv('subjects'), lab[[1]], lab[[2]])
+    n1  <- n2 <- length(pr$i1)
+    res <- .Call(C_paired_tests, src, pr$i1, pr$i2, if (ttest) 2L else 1L, if (!ttest) probs, env$cpus)
+    if (ttest) {
+      tt <- paired_t_values(res, env$conf_level)
+      st <- list(
+        diff = tt$diff, ci_lower = tt$ci_lower, ci_upper = tt$ci_upper, t = tt$t,
+        dof = tt$dof, sd_diff = tt$sd, mean = res[, 12], p_value = tt$p )
+    }
+    else {
+      sr <- signrank_p(res)
+      st <- list(v = sr$v, median_diff = res[, 10], gfc = res[, 13], mean = res[, 12], p_value = sr$p)
+    }
+  }
+  else if (mode$type == 'strata') {
+    blk <- strata_index(ct$side, sv('strata'), lab[[1]], lab[[2]])
+    st  <- strat_values(.Call(C_strat_tests, src, ct$side, blk, mode$method, env$cpus))
+    st$p_value <- st$p
+  }
+  else {
+    st <- two_sample_stats(src, ct$side, ttest, env$var_equal, env$conf_level, env$cpus)
+  }
+  if (!ttest && mode$type != 'paired')
+    st$gfc <- .Call(C_da_gfc, src, ct$side, probs, env$cpus)
   adj <- da_adjust(st$p_value, env$p_adjust, env$alpha)
 
-  cols <- if (ttest) c('diff', 'ci_lower', 'ci_upper', 't', 'dof', 'pooled_sd', 'mean')
-          else       c('w', 'auc', 'median_diff', 'mean')
+  cols <- if (ttest) c('diff', 'ci_lower', 'ci_upper', 't', 'dof',
+                       if (mode$type == 'paired') 'sd_diff' else 'pooled_sd', 'mean')
+          else switch(mode$type,
+            paired = c('v', 'median_diff', 'gfc', 'mean'),
+            strata = c('w', 'z', 'auc', 'median_diff', 'gfc', 'mean'),
+            c('w', 'auc', 'median_diff', 'gfc', 'mean') )
   out  <- data.frame(
     feature = info$features, st[cols], p_value = st$p_value,
     p_adjusted = adj$p_adjusted, reject = adj$reject, stringsAsFactors = FALSE )
@@ -574,10 +688,14 @@ da_two_sample <- function (env, id) {
   attr(out, 'method')      <- id
   attr(out, 'contrast')    <- ct$contrast
   attr(out, 'n')           <- c(treatment = n1, reference = n2)
+  if (mode$type == 'paired') attr(out, 'paired') <- TRUE
+  if (mode$type == 'strata')
+    attr(out, 'strata_method') <- STRATA_METHODS[[mode$method + 1L]]
   attr(out, 'norm')        <- info$norm
   attr(out, 'pseudocount') <- env$pseudocount
+  if (!ttest) attr(out, 'gfc_probs') <- probs
   if (ttest) {
-    attr(out, 'var_equal')  <- env$var_equal
+    if (mode$type != 'paired') attr(out, 'var_equal') <- env$var_equal
     attr(out, 'conf_level') <- env$conf_level
   }
   attr(out, 'alpha')       <- env$alpha
@@ -585,7 +703,8 @@ da_two_sample <- function (env, id) {
   attr(out, 'log_base')    <- info$log_base
   attr(out, 'n_samples') <- env_n_samples(env)
   out <- new_mieco(
-    out, c(id, 'da', 'features'), base = 'data.frame', norm = da_norm_record(out) )
+    out, c(id, 'da', 'features'), base = 'data.frame', norm = da_norm_record(out),
+    auto_title = two_sample_name(id, mode) )
 
   out
 }

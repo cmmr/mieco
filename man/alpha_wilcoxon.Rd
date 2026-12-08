@@ -14,6 +14,9 @@ alpha_wilcoxon(
   data = NULL,
   contrast = NULL,
   pairwise = FALSE,
+  subjects = NULL,
+  strata = NULL,
+  strata_method = c("coin", "within", "van_elteren"),
   p_adjust = "holm",
   conf_level = 0.95,
   cpus = n_cpus()
@@ -26,6 +29,7 @@ alpha_ttest(
   contrast = NULL,
   var_equal = FALSE,
   pairwise = FALSE,
+  subjects = NULL,
   p_adjust = "holm",
   conf_level = 0.95,
   cpus = n_cpus()
@@ -106,6 +110,34 @@ samples); for \code{alpha_kruskal()} and \code{alpha_lm()}, the pairs are in
 the result's \code{pairwise} attribute (\code{alpha_lm()}: and each group's
 model mean in its \code{means} attribute; see "Model means, slopes and
 pairs" below). Default: \code{FALSE}.}
+
+\item{subjects}{\code{alpha_wilcoxon()}, \code{alpha_ttest()}: for a paired test
+(before and after, two body sites of one person, twins), each
+sample's subject: the name of a column of \code{data}, or a vector with
+one value per sample, by the same rule as \code{groups}. Each subject
+must have at most one sample in each group compared; subjects with
+a sample in only one of them are left out, with a message. Then
+\code{alpha_wilcoxon()} is Wilcoxon's signed rank test and
+\code{alpha_ttest()} the paired t-test, of the differences between each
+subject's two samples (see "Paired and stratified tests" below).
+\code{NULL} (the default) for independent groups.}
+
+\item{strata}{\code{alpha_wilcoxon()}: for a stratified (blocked) test, each
+sample's stratum (study, batch, country, sex), as \code{subjects}: the
+groups are compared within each stratum, and the strata's
+statistics combined, so that a difference between strata can't
+pass for a difference between groups (see "Paired and stratified
+tests" below). Not with \code{subjects}. For a t-test within strata,
+use \code{alpha_lm()} with the strata in \code{formula}, such as \code{~ group + study}. \code{NULL} (the default) for none.}
+
+\item{strata_method}{\code{alpha_wilcoxon()}, with \code{strata}: which stratified
+test. \code{'coin'} (the default), coin's \code{wilcox_test(y ~ g | stratum)}, as in the meta-analyses of Wirbel et al. (2019): the
+ranks of all the values, their permutations restricted to within
+strata. \code{'within'}: ranks within each stratum, the strata's rank
+sums added. \code{'van_elteren'}: ranks within each stratum, each
+stratum's statistic weighted by \eqn{1 / (N_b + 1)}, \eqn{N_b} its
+number of samples, van Elteren's (1960) test, which weighs small
+strata more. See "Paired and stratified tests" below.}
 
 \item{p_adjust}{How to adjust the pairs' p-values (only with \code{pairwise = TRUE}): any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default;
 \code{'BH'}; \code{'bonferroni'}; \code{'none'}; ...). Each metric's pairs (for
@@ -209,6 +241,24 @@ counting half), \code{median_diff} (\code{group1}'s median minus \code{group2}'s
 \code{diff} (\code{mean1 - mean2}), \code{ci_lower}, \code{ci_upper}, \code{t}, \code{dof},
 \code{cohen_d} (\code{diff} divided by the pooled standard deviation, with
 \eqn{n_1 + n_2 - 2} degrees of freedom), \code{p_value}.
+\item \code{alpha_wilcoxon()} with \code{subjects}: \code{group1}, \code{group2}, \code{n_pairs}
+(the subjects with a value in both groups), \code{v} (Wilcoxon's \eqn{V}:
+the sum of the ranks of the absolute differences that are positive;
+see "Paired and stratified tests" for zeros), \code{median_diff} (the
+median of the differences, \code{group1} minus \code{group2}),
+\code{pseudo_median} (the Hodges-Lehmann estimate: the median of the
+\eqn{n (n + 1) / 2} Walsh averages of the differences), \code{ci_lower},
+\code{ci_upper} (its interval), \code{p_value}.
+\item \code{alpha_ttest()} with \code{subjects}: \code{group1}, \code{group2}, \code{n_pairs},
+\code{mean1}, \code{mean2} (the paired samples' means), \code{diff} (the mean
+difference), \code{ci_lower}, \code{ci_upper}, \code{t}, \code{dof} (\eqn{n - 1}),
+\code{cohen_d} (\code{diff} divided by the differences' standard deviation,
+\eqn{d_z}), \code{p_value}.
+\item \code{alpha_wilcoxon()} with \code{strata}: \code{group1}, \code{group2}, \code{n1}, \code{n2}, \code{w}
+(\code{'coin'}: the unstratified \eqn{W}; else the strata's Mann-Whitney
+\eqn{U}, weighted and summed), \code{z}, \code{auc} (the strata's \eqn{U} summed, over their \eqn{n_1 n_2}
+summed: the probability that a \code{group1} value is above a \code{group2}
+value of the same stratum), \code{median_diff}, \code{p_value}.
 \item \code{alpha_kruskal()}: \code{n}, \code{n_groups} (the groups with values), \code{h}
 (Kruskal-Wallis' \eqn{H}, corrected for ties), \code{dof},
 \code{epsilon_squared} (\eqn{H (n + 1) / (n^2 - 1)}, Tomczak & Tomczak
@@ -243,7 +293,8 @@ Attributes: \code{method} (the function's name); \code{values} (a list of \code{
 the samples' values as tested, a matrix with a column per metric, and
 \code{groups}, their groups or variable, for \link[=alpha_test_plots]{plot()}); and as they apply,
 \code{contrast} (the two groups compared, when not pairwise), \code{conf_level},
-\code{var_equal}, \code{p_adjust} and \code{posthoc} (with \code{pairwise = TRUE}),
+\code{var_equal}, \code{paired} (\code{TRUE} with \code{subjects}), \code{strata_method} (with
+\code{strata}), \code{p_adjust} and \code{posthoc} (with \code{pairwise = TRUE}),
 \code{pairwise} (the pairs' table, \code{alpha_kruskal()} and \code{alpha_lm()}),
 and for \code{alpha_lm()}: \code{formula}, \code{groups} (the term of interest, or
 \code{NULL}), \code{by}, \code{mu} and \code{alternative} (when not \code{0} and
@@ -341,6 +392,56 @@ or Spearman's \eqn{\rho} of the average ranks, with the p-value of
 and QIIME 2's \code{alpha-correlation}; R's exact p-value for small samples
 without ties isn't computed).
 }
+
+\strong{Paired and stratified tests.} With \code{subjects}, each subject's two
+samples are paired, and the tests are of the differences \eqn{d}
+(\code{group1}'s value minus \code{group2}'s), as \code{wilcox.test(a, b, paired = TRUE, conf.int = TRUE)} and \code{t.test(a, b, paired = TRUE)} of the
+subjects' values in the same order. A pair with a missing value is left
+out of that metric's test.
+\itemize{
+\item The signed rank test, as \code{wilcox.test()} from R 4.6.0: with fewer than
+50 pairs, the exact p-value, from the distribution of \eqn{V} over the
+\eqn{2^n} signs of the ranks; with ties or zero differences, given
+them, the zeros ranked with the others and then left out (Pratt's
+ranks, which \code{v} then sums). With 50 pairs or more, the normal
+approximation of the ranks without the zeros, with tie and continuity
+corrections. Without ties or zeros and under 50 pairs, the interval is
+the exact one (as \code{wilcox.test()}'s); otherwise, the Walsh averages
+that the normal approximation (with continuity correction) doesn't
+reject, as order statistics. Where \code{wilcox.test()} finds the
+approximate interval and estimate with \code{\link[stats:uniroot]{stats::uniroot()}}, they
+differ from these by up to about \eqn{10^{-4}} of the data's scale;
+with ties or zeros and under 50 pairs, R 4.6.0 and later invert the
+exact test given the ties instead, as for the rank-sum test above.
+\item The paired t-test: the one-sample t-test of the differences.
+}
+
+With \code{strata}, \code{alpha_wilcoxon()} compares the groups within strata, by
+one of three tests (\code{strata_method}), each with the two-sided normal
+p-value of \eqn{z = (W - E W) / \sqrt{\mathrm{Var}\, W}}, without
+continuity correction:
+\itemize{
+\item \code{'coin'}, as coin's \code{wilcox_test(y ~ g | stratum, distribution = 'asymptotic')}: \eqn{W} is the unstratified statistic, from the ranks
+\eqn{r} of all the values, and its mean and variance are those of
+permutations within the strata: \eqn{E W = \sum_b n_{1b} \bar r_b -
+  n_1 (n_1 + 1) / 2} and \eqn{\mathrm{Var}\, W = \sum_b n_{1b} n_{2b}
+  \sum_{i \in b} (r_i - \bar r_b)^2 / (N_b (N_b - 1))}.
+\item \code{'within'} and \code{'van_elteren'}: the values are ranked within each
+stratum, and the strata's Mann-Whitney \eqn{U_b = R_{1b} - n_{1b}
+  (n_{1b} + 1) / 2} (\eqn{R_{1b}} \code{group1}'s rank sum in the stratum)
+summed with weights \eqn{w_b} (1, or van Elteren's \eqn{1 / (N_b +
+  1)}): \eqn{W = \sum_b w_b U_b}, with mean \eqn{\sum_b w_b n_{1b}
+  n_{2b} / 2} and variance \eqn{\sum_b w_b^2 n_{1b} n_{2b} / 12 \,
+  ((N_b + 1) - \sum (t^3 - t) / (N_b (N_b - 1)))}.
+}
+
+The ranks of all the values carry the strata's differences in level into
+\eqn{W}, which the permutations within strata then allow for; ranks
+within strata leave them out, and are the classical stratified test
+(Hollander, Wolfe & Chicken 2014). Strata with samples of only one group
+add nothing to the statistic's variance (a message counts them). With
+one stratum, all three are the unstratified test's normal approximation
+without continuity correction, with its \code{w} and \code{auc}.
 
 \strong{Which test.} Wilcoxon's and Kruskal-Wallis' tests need no assumption
 about the values' distribution; the t-test and linear models assume
@@ -551,6 +652,14 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     # Every pair of groups.
     alpha_ttest(adiv, 'diet', meta, pairwise = TRUE)
 
+    # The same 8 subjects on every diet: paired tests.
+    alpha_wilcoxon(adiv, 'diet', meta, contrast = c('A', 'C'), subjects = 'subject')
+    alpha_ttest(adiv, 'diet', meta, pairwise = TRUE, subjects = 'subject')
+
+    # Samples sequenced in two runs: compared within each run.
+    run <- rep(c('run1', 'run2'), 12)
+    alpha_wilcoxon(adiv, 'diet', meta, contrast = c('A', 'C'), strata = run)
+
     # All groups, with Dunn's tests of each pair.
     res <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE)
     res
@@ -606,6 +715,8 @@ Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance a
 Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
 
 Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited. \emph{Trends in Sport Sciences}, 21, 19-25.
+
+van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. \emph{Bulletin of the International Statistical Institute}, 37, 351-361.
 }
 \seealso{
 \code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_div]{alpha_div()}}, \link{alpha_test_plots},

@@ -10,6 +10,7 @@
 extern SEXP C_alpha_div(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_cor(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_hl(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_paired_hl(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lmm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lmm_slopes(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -58,7 +59,11 @@ extern SEXP C_cqr_composite(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat_seq(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_mmuphin(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_da_tests(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_da_gfc(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_paired_tests(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_strat_tests(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_wilcox_dist(SEXP, SEXP);
+extern SEXP C_signrank_dist(SEXP);
 extern SEXP C_hill_ext(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rng_binom(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rng_multinom(SEXP, SEXP, SEXP, SEXP);
@@ -239,6 +244,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_alpha_div", (DL_FUNC) &C_alpha_div, 6},
   {"C_alpha_cor",   (DL_FUNC) &C_alpha_cor,   4},
   {"C_alpha_hl",    (DL_FUNC) &C_alpha_hl,    4},
+  {"C_paired_hl",   (DL_FUNC) &C_paired_hl,   5},
   {"C_alpha_lm",    (DL_FUNC) &C_alpha_lm,    4},
   {"C_alpha_lmm",   (DL_FUNC) &C_alpha_lmm,   4},
   {"C_alpha_lmm_slopes", (DL_FUNC) &C_alpha_lmm_slopes, 7},
@@ -287,7 +293,11 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_cqr_composite", (DL_FUNC) &C_cqr_composite, 4},
   {"C_batch_mmuphin", (DL_FUNC) &C_batch_mmuphin, 11},
   {"C_da_tests",      (DL_FUNC) &C_da_tests,      7},
+  {"C_da_gfc",        (DL_FUNC) &C_da_gfc,        4},
+  {"C_paired_tests",  (DL_FUNC) &C_paired_tests,  6},
+  {"C_strat_tests",   (DL_FUNC) &C_strat_tests,   5},
   {"C_wilcox_dist",   (DL_FUNC) &C_wilcox_dist,   2},
+  {"C_signrank_dist", (DL_FUNC) &C_signrank_dist, 1},
   {"C_hill_ext",  (DL_FUNC) &C_hill_ext,  14},
   {"C_rng_binom", (DL_FUNC) &C_rng_binom,  4},
   {"C_rng_multinom", (DL_FUNC) &C_rng_multinom, 4},

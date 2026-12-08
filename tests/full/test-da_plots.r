@@ -183,7 +183,7 @@
 
   w <- da_wilcoxon(x, grp, contrast = c('a', 'c'), pseudocount = 1, cpus = 1L)
   tt <- da_ttest(x, grp, contrast = c('a', 'c'), pseudocount = 1, cpus = 1L)
-  expect_identical(names(w), c('feature', 'w', 'auc', 'median_diff', 'mean', 'p_value', 'p_adjusted', 'reject'))
+  expect_identical(names(w), c('feature', 'w', 'auc', 'median_diff', 'gfc', 'mean', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(w$mean, tt$mean)
   cl <- normalize(x, 'clr', pseudocount = 1)
   expect_true(maxrel(w$mean, colMeans(cl[grp != 'b', ])) < 1e-13)

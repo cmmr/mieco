@@ -48,8 +48,9 @@ of \code{data}. \code{alpha_test(x, 'alpha_lm', 'treatment', meta, given = 'age'
 term of interest. Default: \code{NULL}.}
 
 \item{...}{Further arguments for the test's function, such as
-\code{pairwise}, \code{p_adjust}, \code{conf_level}, \code{cpus}, \code{contrast}
-(\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}), \code{posthoc}
+\code{pairwise}, \code{p_adjust}, \code{conf_level}, \code{cpus}, \code{contrast} and
+\code{subjects} (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}), \code{strata}
+(\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}), \code{posthoc}
 (\code{\link[=alpha_kruskal]{alpha_kruskal()}}), \code{by}, \code{at}, \code{trend}, \code{mu},
 \code{alternative} (\code{\link[=alpha_lm]{alpha_lm()}}), or \code{method}
 (\code{\link[=alpha_cor]{alpha_cor()}}). Each test keeps its own defaults.}

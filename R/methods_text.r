@@ -301,7 +301,7 @@ methods_sentence <- function (step) {
   keys <- character(0)
   if (key %in% rownames(reg)) {
     row  <- reg[key, ]
-    lead <- paste(METHODS_WRAPPER_LEADS[[row$wrapper]], row$name)
+    lead <- paste(METHODS_WRAPPER_LEADS[[row$wrapper]], methods_variant(fn, step, row$name))
     keys <- strsplit(trimws(row$citation), '\\s+')[[1L]]
     keys <- keys[nzchar(keys) & keys %in% names(REFERENCES)]
   }
@@ -337,6 +337,21 @@ methods_sentence <- function (step) {
   if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')
 
   list(lead = lead, call = call, keys = keys, tail = tail)
+}
+
+
+# A registry method's name as its arguments ran it: the two-sample tests
+# with `subjects` are the paired tests, and with `strata` the stratified
+# ones (two_sample_name()); else the registry's `name`.
+methods_variant <- function (fn, step, name) {
+  if (!fn %in% c('alpha_wilcoxon', 'alpha_ttest', 'da_wilcoxon', 'da_ttest')) return (name)
+  given <- c(names(step$args), step$omitted)
+  sm    <- step$args$strata_method
+  sm    <- if (is.character(sm) && length(sm) == 1L) match(sm, STRATA_METHODS) - 1L else 0L
+  if (is.na(sm)) sm <- 0L
+  type  <- if ('subjects' %in% given) 'paired' else if ('strata' %in% given) 'strata' else 'unpaired'
+  out   <- two_sample_name(fn, list(type = type, method = sm))
+  if (is.null(out)) name else out
 }
 
 

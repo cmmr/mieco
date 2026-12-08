@@ -75,6 +75,36 @@
 #'        model mean in its `means` attribute; see "Model means, slopes and
 #'        pairs" below). Default: `FALSE`.
 #'
+#' @param subjects  `alpha_wilcoxon()`, `alpha_ttest()`: for a paired test
+#'        (before and after, two body sites of one person, twins), each
+#'        sample's subject: the name of a column of `data`, or a vector with
+#'        one value per sample, by the same rule as `groups`. Each subject
+#'        must have at most one sample in each group compared; subjects with
+#'        a sample in only one of them are left out, with a message. Then
+#'        `alpha_wilcoxon()` is Wilcoxon's signed rank test and
+#'        `alpha_ttest()` the paired t-test, of the differences between each
+#'        subject's two samples (see "Paired and stratified tests" below).
+#'        `NULL` (the default) for independent groups.
+#'
+#' @param strata  `alpha_wilcoxon()`: for a stratified (blocked) test, each
+#'        sample's stratum (study, batch, country, sex), as `subjects`: the
+#'        groups are compared within each stratum, and the strata's
+#'        statistics combined, so that a difference between strata can't
+#'        pass for a difference between groups (see "Paired and stratified
+#'        tests" below). Not with `subjects`. For a t-test within strata,
+#'        use `alpha_lm()` with the strata in `formula`, such as `~ group +
+#'        study`. `NULL` (the default) for none.
+#'
+#' @param strata_method  `alpha_wilcoxon()`, with `strata`: which stratified
+#'        test. `'coin'` (the default), coin's `wilcox_test(y ~ g |
+#'        stratum)`, as in the meta-analyses of Wirbel et al. (2019): the
+#'        ranks of all the values, their permutations restricted to within
+#'        strata. `'within'`: ranks within each stratum, the strata's rank
+#'        sums added. `'van_elteren'`: ranks within each stratum, each
+#'        stratum's statistic weighted by \eqn{1 / (N_b + 1)}, \eqn{N_b} its
+#'        number of samples, van Elteren's (1960) test, which weighs small
+#'        strata more. See "Paired and stratified tests" below.
+#'
 #' @param at  `alpha_lm()`: where to compare the groups, or where to
 #'        report the model's means: positions on the x-axis, such as `at =
 #'        c(7, 28)` for days 7 and 28. The x-axis is `trend`'s variable;
@@ -162,6 +192,24 @@
 #'     `diff` (`mean1 - mean2`), `ci_lower`, `ci_upper`, `t`, `dof`,
 #'     `cohen_d` (`diff` divided by the pooled standard deviation, with
 #'     \eqn{n_1 + n_2 - 2} degrees of freedom), `p_value`.
+#'   * `alpha_wilcoxon()` with `subjects`: `group1`, `group2`, `n_pairs`
+#'     (the subjects with a value in both groups), `v` (Wilcoxon's \eqn{V}:
+#'     the sum of the ranks of the absolute differences that are positive;
+#'     see "Paired and stratified tests" for zeros), `median_diff` (the
+#'     median of the differences, `group1` minus `group2`),
+#'     `pseudo_median` (the Hodges-Lehmann estimate: the median of the
+#'     \eqn{n (n + 1) / 2} Walsh averages of the differences), `ci_lower`,
+#'     `ci_upper` (its interval), `p_value`.
+#'   * `alpha_ttest()` with `subjects`: `group1`, `group2`, `n_pairs`,
+#'     `mean1`, `mean2` (the paired samples' means), `diff` (the mean
+#'     difference), `ci_lower`, `ci_upper`, `t`, `dof` (\eqn{n - 1}),
+#'     `cohen_d` (`diff` divided by the differences' standard deviation,
+#'     \eqn{d_z}), `p_value`.
+#'   * `alpha_wilcoxon()` with `strata`: `group1`, `group2`, `n1`, `n2`, `w`
+#'     (`'coin'`: the unstratified \eqn{W}; else the strata's Mann-Whitney
+#'     \eqn{U}, weighted and summed), `z`, `auc` (the strata's \eqn{U} summed, over their \eqn{n_1 n_2}
+#'     summed: the probability that a `group1` value is above a `group2`
+#'     value of the same stratum), `median_diff`, `p_value`.
 #'   * `alpha_kruskal()`: `n`, `n_groups` (the groups with values), `h`
 #'     (Kruskal-Wallis' \eqn{H}, corrected for ties), `dof`,
 #'     `epsilon_squared` (\eqn{H (n + 1) / (n^2 - 1)}, Tomczak & Tomczak
@@ -197,7 +245,8 @@
 #'   the samples' values as tested, a matrix with a column per metric, and
 #'   `groups`, their groups or variable, for [plot()][alpha_test_plots]); and as they apply,
 #'   `contrast` (the two groups compared, when not pairwise), `conf_level`,
-#'   `var_equal`, `p_adjust` and `posthoc` (with `pairwise = TRUE`),
+#'   `var_equal`, `paired` (`TRUE` with `subjects`), `strata_method` (with
+#'   `strata`), `p_adjust` and `posthoc` (with `pairwise = TRUE`),
 #'   `pairwise` (the pairs' table, `alpha_kruskal()` and `alpha_lm()`),
 #'   and for `alpha_lm()`: `formula`, `groups` (the term of interest, or
 #'   `NULL`), `by`, `mu` and `alternative` (when not `0` and
@@ -282,6 +331,56 @@
 #'   \eqn{t = \rho \sqrt{(n - 2) / (1 - \rho^2)}} (as SciPy's `spearmanr()`
 #'   and QIIME 2's `alpha-correlation`; R's exact p-value for small samples
 #'   without ties isn't computed).
+#'
+#' **Paired and stratified tests.** With `subjects`, each subject's two
+#' samples are paired, and the tests are of the differences \eqn{d}
+#' (`group1`'s value minus `group2`'s), as `wilcox.test(a, b, paired =
+#' TRUE, conf.int = TRUE)` and `t.test(a, b, paired = TRUE)` of the
+#' subjects' values in the same order. A pair with a missing value is left
+#' out of that metric's test.
+#'
+#' * The signed rank test, as `wilcox.test()` from R 4.6.0: with fewer than
+#'   50 pairs, the exact p-value, from the distribution of \eqn{V} over the
+#'   \eqn{2^n} signs of the ranks; with ties or zero differences, given
+#'   them, the zeros ranked with the others and then left out (Pratt's
+#'   ranks, which `v` then sums). With 50 pairs or more, the normal
+#'   approximation of the ranks without the zeros, with tie and continuity
+#'   corrections. Without ties or zeros and under 50 pairs, the interval is
+#'   the exact one (as `wilcox.test()`'s); otherwise, the Walsh averages
+#'   that the normal approximation (with continuity correction) doesn't
+#'   reject, as order statistics. Where `wilcox.test()` finds the
+#'   approximate interval and estimate with [stats::uniroot()], they
+#'   differ from these by up to about \eqn{10^{-4}} of the data's scale;
+#'   with ties or zeros and under 50 pairs, R 4.6.0 and later invert the
+#'   exact test given the ties instead, as for the rank-sum test above.
+#' * The paired t-test: the one-sample t-test of the differences.
+#'
+#' With `strata`, `alpha_wilcoxon()` compares the groups within strata, by
+#' one of three tests (`strata_method`), each with the two-sided normal
+#' p-value of \eqn{z = (W - E W) / \sqrt{\mathrm{Var}\, W}}, without
+#' continuity correction:
+#'
+#' * `'coin'`, as coin's `wilcox_test(y ~ g | stratum, distribution =
+#'   'asymptotic')`: \eqn{W} is the unstratified statistic, from the ranks
+#'   \eqn{r} of all the values, and its mean and variance are those of
+#'   permutations within the strata: \eqn{E W = \sum_b n_{1b} \bar r_b -
+#'   n_1 (n_1 + 1) / 2} and \eqn{\mathrm{Var}\, W = \sum_b n_{1b} n_{2b}
+#'   \sum_{i \in b} (r_i - \bar r_b)^2 / (N_b (N_b - 1))}.
+#' * `'within'` and `'van_elteren'`: the values are ranked within each
+#'   stratum, and the strata's Mann-Whitney \eqn{U_b = R_{1b} - n_{1b}
+#'   (n_{1b} + 1) / 2} (\eqn{R_{1b}} `group1`'s rank sum in the stratum)
+#'   summed with weights \eqn{w_b} (1, or van Elteren's \eqn{1 / (N_b +
+#'   1)}): \eqn{W = \sum_b w_b U_b}, with mean \eqn{\sum_b w_b n_{1b}
+#'   n_{2b} / 2} and variance \eqn{\sum_b w_b^2 n_{1b} n_{2b} / 12 \,
+#'   ((N_b + 1) - \sum (t^3 - t) / (N_b (N_b - 1)))}.
+#'
+#' The ranks of all the values carry the strata's differences in level into
+#' \eqn{W}, which the permutations within strata then allow for; ranks
+#' within strata leave them out, and are the classical stratified test
+#' (Hollander, Wolfe & Chicken 2014). Strata with samples of only one group
+#' add nothing to the statistic's variance (a message counts them). With
+#' one stratum, all three are the unstratified test's normal approximation
+#' without continuity correction, with its `w` and `auc`.
 #'
 #' **Which test.** Wilcoxon's and Kruskal-Wallis' tests need no assumption
 #' about the values' distribution; the t-test and linear models assume
@@ -470,7 +569,7 @@
 #' are those of base R to rounding (about \eqn{10^{-12}}).
 #'
 #' @references
-#' `r mieco_refs('dunn1964', 'fai1996', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'tomczak2014')`
+#' `r mieco_refs('dunn1964', 'fai1996', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'tomczak2014', 'vanelteren1960')`
 #'
 #' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
 #'   [da_wilcoxon()] for the same tests of each feature of a count table.
@@ -494,6 +593,14 @@
 #'
 #'     # Every pair of groups.
 #'     alpha_ttest(adiv, 'diet', meta, pairwise = TRUE)
+#'
+#'     # The same 8 subjects on every diet: paired tests.
+#'     alpha_wilcoxon(adiv, 'diet', meta, contrast = c('A', 'C'), subjects = 'subject')
+#'     alpha_ttest(adiv, 'diet', meta, pairwise = TRUE, subjects = 'subject')
+#'
+#'     # Samples sequenced in two runs: compared within each run.
+#'     run <- rep(c('run1', 'run2'), 12)
+#'     alpha_wilcoxon(adiv, 'diet', meta, contrast = c('A', 'C'), strata = run)
 #'
 #'     # All groups, with Dunn's tests of each pair.
 #'     res <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE)
@@ -537,11 +644,13 @@
 #'
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,
+    subjects = NULL, strata = NULL, strata_method = c('coin', 'within', 'van_elteren'),
     p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
   mieco_begin('alpha_wilcoxon')
 
   if (missing(groups)) groups <- NULL
-  p_given <- !missing(p_adjust)
+  p_given  <- !missing(p_adjust)
+  sm_given <- !missing(strata_method)
   alpha_two_sample(environment(), 'alpha_wilcoxon', alpha_label(substitute(x)))
 }
 
@@ -550,7 +659,8 @@ alpha_wilcoxon <- function (
 #' @export
 alpha_ttest <- function (
     x, groups, data = NULL, contrast = NULL, var_equal = FALSE,
-    pairwise = FALSE, p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
+    pairwise = FALSE, subjects = NULL, p_adjust = 'holm', conf_level = 0.95,
+    cpus = n_cpus() ) {
   mieco_begin('alpha_ttest')
 
   if (missing(groups)) groups <- NULL
@@ -785,7 +895,7 @@ alpha_nan <- function (df) {
 
 # The result: `method`, then the given attributes in order, then `.mieco`,
 # with the plots that its first metric has (alpha_plot_choices()).
-alpha_result <- function (out, id, ...) {
+alpha_result <- function (out, id, ..., .name = NULL) {
   out   <- alpha_nan(out)
   attrs <- list(...)
   attr(out, 'method') <- id
@@ -797,24 +907,32 @@ alpha_result <- function (out, id, ...) {
   mets  <- if (!is.null(vals)) colnames(vals$x)
   names <- METRICS$name[match(mets, METRICS$id)]
   names[is.na(names)] <- mets[is.na(names)]
-  auto  <- title_of(alpha_method_name(id), if (length(names)) paste(names, collapse = ', '))
+  auto  <- title_of(if (is.null(.name)) alpha_method_name(id) else .name,
+                    if (length(names)) paste(names, collapse = ', '))
   new_mieco(out, c(id, 'alpha_test'), plots = plots, base = 'data.frame', auto_title = auto)
 }
 
 
 # The common part of the group tests: the values, the groups (NA left
-# out), checks. Returns list(X, metrics, groups (factor, or numeric for
-# alpha_cor()), name).
-alpha_group_input <- function (env, xname, categorical = TRUE) {
+# out), checks. `extra` names further per-sample arguments of env
+# (`subjects`, `strata`), read by the same rule. Returns list(X, metrics,
+# groups (factor, or numeric for alpha_cor()), name, extra (their values,
+# for the samples kept)).
+alpha_group_input <- function (env, xname, categorical = TRUE, extra = character(0)) {
 
   validate_cpus(env)
-  na_rule(env, 'x', 'groups')
+  na_rule(env, 'x', c('groups', extra))
   vals <- alpha_values(env$x, xname)
   n    <- nrow(vals$X)
   var  <- alpha_variable(env$groups, env$data, n, vals$samples)
+  ex   <- lapply(stats::setNames(extra, extra), function (v)
+    sample_values(env[[v]], v, env$data, n, vals$samples, '`x`') )
 
   keep <- alpha_keep(is.na(var$values),
     if (is.null(var$name)) '`groups`' else paste0('`data` column ', name_list(var$name)) )
+  for (v in extra) if (!is.null(ex[[v]]))
+    keep <- keep & alpha_keep(is.na(ex[[v]]) & keep, paste0('`', v, '`'))
+  ex <- lapply(ex, function (v) if (!is.null(v)) v[keep])
   X <- vals$X[keep, , drop = FALSE]
   g <- var$values[keep]
 
@@ -830,7 +948,7 @@ alpha_group_input <- function (env, xname, categorical = TRUE) {
   }
 
   alpha_missing_warning(X, vals$metrics)
-  list(X = X, metrics = vals$metrics, groups = g, name = var$name)
+  list(X = X, metrics = vals$metrics, groups = g, name = var$name, extra = ex)
 }
 
 
@@ -845,8 +963,13 @@ alpha_two_sample <- function (env, id, xname) {
   pairwise   <- alpha_flag(env$pairwise, 'pairwise')
   p_method   <- pairwise_method(pairwise, env$p_adjust, env$p_given)
   if (ttest) var_equal <- alpha_flag(env$var_equal, 'var_equal')
+  mode <- two_sample_mode(env)
+  if (ttest && mode$type == 'paired' && var_equal)
+    stop_input(
+      '`var_equal` is for two independent groups: a paired t-test has one ',
+      'variance, of the differences.', arg = 'var_equal' )
 
-  inp <- alpha_group_input(env, xname)
+  inp <- alpha_group_input(env, xname, extra = switch(mode$type, paired = 'subjects', strata = 'strata'))
   X   <- inp$X
   g   <- inp$groups
   lev <- levels(g)
@@ -888,6 +1011,12 @@ alpha_two_sample <- function (env, id, xname) {
   parts <- lapply(seq_along(sides), function (k) {
 
     side <- sides[[k]]
+    if (mode$type != 'unpaired') {
+      base <- data.frame(
+        metric = inp$metrics, group1 = rep(g1[[k]], m), group2 = rep(g2[[k]], m),
+        stringsAsFactors = FALSE )
+      return (cbind(base, alpha_two_sample_more(X, side, mode, inp$extra, g1[[k]], g2[[k]], ttest, conf_level, env$cpus)))
+    }
     st   <- two_sample_stats(X, side, ttest, if (ttest) var_equal, conf_level, env$cpus)
 
     base <- data.frame(
@@ -931,10 +1060,56 @@ alpha_two_sample <- function (env, id, xname) {
     out, id,
     n_samples  = nrow(X),
     contrast   = contrast,
-    var_equal  = if (ttest) var_equal,
-    conf_level = conf_level,
+    var_equal  = if (ttest && mode$type != 'paired') var_equal,
+    paired     = if (mode$type == 'paired') TRUE,
+    strata_method = if (mode$type == 'strata') STRATA_METHODS[[mode$method + 1L]],
+    conf_level = if (mode$type != 'strata' || ttest) conf_level,
     p_adjust   = p_method,
-    values     = list(x = alpha_x(X, inp$metrics), groups = g, name = inp$name) )
+    values     = list(x = alpha_x(X, inp$metrics), groups = g, name = inp$name),
+    .name      = two_sample_name(id, mode) )
+}
+
+
+# A two-sample test's name as its arguments make it: "Wilcoxon Signed-Rank
+# Test" for alpha_wilcoxon(subjects = ), ...; NULL for the registry's.
+two_sample_name <- function (id, mode) {
+  wilcoxon <- id %in% c('alpha_wilcoxon', 'da_wilcoxon')
+  switch(mode$type,
+    paired = if (wilcoxon) 'Wilcoxon Signed-Rank Test' else 'Paired t-test',
+    strata = c('Stratified Wilcoxon Rank-Sum Test', 'Stratified Wilcoxon Rank-Sum Test (Ranks Within Strata)',
+               'van Elteren Test')[[mode$method + 1L]],
+    NULL )
+}
+
+
+# The columns of a paired or stratified comparison (after metric, group1,
+# group2), every metric at once.
+alpha_two_sample_more <- function (X, side, mode, extra, g1, g2, ttest, conf_level, cpus) {
+
+  if (mode$type == 'strata') {
+    blk <- strata_index(side, extra$strata, g1, g2)
+    sv  <- strat_values(.Call(C_strat_tests, X, as.integer(side), blk, mode$method, cpus))
+    return (data.frame(
+      n1 = as.integer(sv$n1), n2 = as.integer(sv$n2), w = sv$w, z = sv$z,
+      auc = sv$auc, median_diff = sv$median_diff, p_value = sv$p ))
+  }
+
+  pr  <- paired_index(side, extra$subjects, g1, g2)
+  res <- .Call(C_paired_tests, X, pr$i1, pr$i2, if (ttest) 2L else 1L, NULL, cpus)
+
+  if (ttest) {
+    tt <- paired_t_values(res, conf_level)
+    return (data.frame(
+      n_pairs = as.integer(res[, 1]), mean1 = res[, 4], mean2 = res[, 5],
+      diff = tt$diff, ci_lower = tt$ci_lower, ci_upper = tt$ci_upper, t = tt$t,
+      dof = tt$dof, cohen_d = tt$diff / tt$sd, p_value = tt$p ))
+  }
+
+  sr <- signrank_p(res)
+  hl <- paired_hodges_lehmann(X, pr, res[, 1], res[, 11], sr$exact, conf_level, cpus)
+  data.frame(
+    n_pairs = as.integer(res[, 1]), v = sr$v, median_diff = res[, 10],
+    pseudo_median = hl[, 1], ci_lower = hl[, 2], ci_upper = hl[, 3], p_value = sr$p )
 }
 
 
@@ -1017,6 +1192,257 @@ alpha_hodges_lehmann <- function (X, side, m1, m2, exact, conf_level, cpus) {
   out[all, 2] <- -Inf
   out[all, 3] <- Inf
   out
+}
+
+
+
+#------------------------------------------------------------------------------
+# Paired and stratified tests (alpha_ and da_ wilcoxon and ttest).
+#------------------------------------------------------------------------------
+
+# The stratified rank-sum tests (`strata_method`), coded 0, 1, 2 in C.
+STRATA_METHODS <- c('coin', 'within', 'van_elteren')
+
+# Which test the arguments ask for: list(type = 'unpaired', 'paired' or
+# 'strata', method (0, 1, 2: STRATA_METHODS)). env holds subjects, and for
+# the Wilcoxon tests strata, strata_method and sm_given.
+two_sample_mode <- function (env) {
+
+  subjects <- env$subjects
+  strata   <- if (exists('strata', envir = env, inherits = FALSE)) env$strata
+  if (!is.null(subjects) && !is.null(strata))
+    stop_input(
+      'Give `subjects` (a paired test) or `strata` (a stratified test), not ',
+      'both: neither test takes the other.' )
+
+  method <- 0L
+  if (exists('strata_method', envir = env, inherits = FALSE)) {
+    sm <- env$strata_method
+    if (!is.character(sm) || !length(sm) || anyNA(sm))
+      stop_input("`strata_method` must be 'coin', 'within' or 'van_elteren'.", arg = 'strata_method')
+    sm <- match.arg(tolower(sm[[1L]]), STRATA_METHODS)
+    if (isTRUE(env$sm_given) && is.null(strata))
+      stop_input('`strata_method` is only used with `strata`.', arg = 'strata_method')
+    method <- match(sm, STRATA_METHODS) - 1L
+  }
+
+  list(
+    type    = if (!is.null(subjects)) 'paired' else if (!is.null(strata)) 'strata' else 'unpaired',
+    method  = method )
+}
+
+
+# A per-sample argument (`subjects`, `strata`) in the samples' order, by
+# per_sample()'s rule, or NULL.
+sample_values <- function (v, arg, data, n, samples, ref) {
+  if (is.null(v)) return (NULL)
+  data <- alpha_data(data)
+  idx  <- NULL
+  if (!is.null(data)) {
+    dn  <- if (.row_names_info(data) > 0) rownames(data) else NULL
+    idx <- match_rows(samples, n, dn, nrow(data), ref = ref)
+  }
+  per_sample(v, arg, data, idx, samples, n, ref = ref)
+}
+
+
+# The label of a comparison's second side, for messages.
+side_label <- function (g2) {
+  if (is.na(g2)) 'the other groups' else paste0('"', g2, '"')
+}
+
+
+# The pairs of one comparison: each subject with a sample on each side, in
+# the subjects' order. `subj` holds each sample's subject (a factor, or
+# values). Subjects with samples on one side only are left out, with a
+# message; a subject with two samples on one side is an error. Returns
+# list(i1, i2) (0-based samples of side 1 and side 2).
+paired_index <- function (side, subj, g1, g2) {
+
+  subj <- alpha_factor(subj)
+  code <- as.integer(subj)
+  w1   <- which(side == 1L)
+  w2   <- which(side == 2L)
+  c1   <- code[w1]
+  c2   <- code[w2]
+
+  for (s in 1:2) {
+    cs <- if (s == 1L) c1 else c2
+    if (anyDuplicated(cs))
+      stop_input(
+        'Subject "', levels(subj)[[cs[duplicated(cs)][[1L]]]], '" has more than ',
+        'one sample in ', if (s == 1L) paste0('"', g1, '"') else side_label(g2),
+        ': a paired test takes one sample per subject in each group.', arg = 'subjects' )
+  }
+
+  common  <- sort(intersect(c1, c2))
+  dropped <- length(union(c1, c2)) - length(common)
+  if (dropped)
+    message(
+      dropped, ' subject', if (dropped > 1) 's', ' with a sample in only one of "',
+      g1, '" and ', side_label(g2), if (dropped > 1) ' were' else ' was',
+      ' left out of the paired test.' )
+  if (!length(common))
+    stop_input(
+      'No subject has a sample in both "', g1, '" and ', side_label(g2),
+      ': a paired test needs subjects sampled in both groups.', arg = 'subjects' )
+
+  list(i1 = w1[match(common, c1)] - 1L, i2 = w2[match(common, c2)] - 1L)
+}
+
+
+# Each sample's stratum for one comparison, as 0-based codes; strata with
+# samples of one side only are counted in a message (they contribute
+# nothing).
+strata_index <- function (side, strata, g1, g2) {
+  code <- as.integer(alpha_factor(strata)) - 1L
+  on   <- side > 0L
+  has1 <- unique(code[on & side == 1L])
+  has2 <- unique(code[on & side == 2L])
+  lone <- length(setdiff(union(has1, has2), intersect(has1, has2)))
+  if (lone)
+    message(
+      lone, ' strat', if (lone > 1) 'a' else 'um', ' with samples of only one of "',
+      g1, '" and ', side_label(g2), if (lone > 1) ' were' else ' was',
+      ' left out of the stratified test.' )
+  if (!length(intersect(has1, has2)))
+    stop_input(
+      'No stratum has samples of both "', g1, '" and ', side_label(g2),
+      ': a stratified test compares the groups within strata.', arg = 'strata' )
+  code
+}
+
+
+# The signed rank test of each column, from C_paired_tests()'s columns, as
+# wilcox.test(paired = TRUE) from R 4.6.0: with fewer than 50 pairs, the
+# exact p-value (given the ties and zeros, of the ranks with zeros, when
+# there are any); else the normal approximation of the ranks without
+# zeros, with tie and continuity corrections. Returns list(v, p, exact
+# (the exact branch without ties or zeros)).
+signrank_p <- function (res) {
+
+  k   <- res[, 1]
+  nnz <- res[, 2]
+  ex  <- k >= 1 & k < 50
+  v   <- p <- rep(NaN, length(k))
+
+  if (any(ex)) {
+    up    <- res[, 3] > res[, 9] / 2
+    v[ex] <- res[ex, 3]
+    p[ex] <- pmin(1, 2 * ifelse(up, res[, 8], res[, 7])[ex])
+  }
+  ap <- k >= 50
+  if (any(ap)) {
+    z  <- res[, 4] - nnz * (nnz + 1) / 4
+    sg <- sqrt(nnz * (nnz + 1) * (2 * nnz + 1) / 24 - res[, 5] / 48)
+    z  <- (z - sign(z) * 0.5) / sg
+    v[ap] <- res[ap, 4]
+    p[ap] <- (2 * pmin(stats::pnorm(z), stats::pnorm(z, lower.tail = FALSE)))[ap]
+  }
+
+  list(v = v, p = p, exact = ex & res[, 6] == 0)
+}
+
+
+# wilcox.test(paired = TRUE)'s exact interval without ties or zeros (R
+# 4.6.2): the rank of its lower end among the n (n + 1) / 2 sorted Walsh
+# averages, as wilcox_ci_rank() for the rank-sum test (qsignrank()).
+signrank_ci_rank <- function (a2, n) {
+  eps <- 10 * .Machine$double.eps
+  cdf <- cumsum(.Call(C_signrank_dist, as.integer(n))[[1]])
+  q   <- which(cdf >= a2 - eps)[[1]] - 1
+  if (cdf[[q + 1]] <= a2 + eps) q <- q + 1
+  q
+}
+
+
+# The paired t-test of each column, as t.test(paired = TRUE), from
+# C_paired_tests()'s columns: NaN where t.test() stops (fewer than two
+# pairs, or "data are essentially constant"). Returns list(diff, t, dof,
+# p, ci_lower, ci_upper, sd).
+paired_t_values <- function (res, conf_level) {
+
+  k  <- res[, 1]
+  md <- res[, 2]
+  sd <- sqrt(res[, 3])
+  se <- sd / sqrt(k)
+  df <- k - 1
+
+  const <- !is.na(se) & se < 10 * .Machine$double.eps * abs(md)
+  bad   <- const | is.na(se) | k < 2
+  se[bad] <- NaN
+  df[bad] <- NaN
+
+  tstat <- md / se
+  cint  <- stats::qt(1 - (1 - conf_level) / 2, df)
+  list(
+    diff     = md,
+    t        = tstat,
+    dof      = df,
+    p        = 2 * stats::pt(-abs(tstat), df),
+    ci_lower = (tstat - cint) * se,
+    ci_upper = (tstat + cint) * se,
+    sd       = sd )
+}
+
+
+# The stratified rank-sum test of each column, from C_strat_tests()'s
+# columns: z = (W - E W) / sd(W), W the weighted sum of the strata's
+# Mann-Whitney U, with the normal approximation and no continuity
+# correction (as coin's wilcox_test(y ~ g | block)). A column whose values
+# all tie within every stratum gets a p-value of 1. Returns list(n1, n2,
+# w, z, auc, median_diff, p, mean).
+strat_values <- function (res) {
+
+  used <- res[, 11]
+  none <- !(used > 0)
+  w    <- res[, 3]
+  z    <- (w - res[, 4]) / sqrt(res[, 5])
+  z[none | !(res[, 5] > 0)] <- NaN
+  p    <- 2 * stats::pnorm(-abs(z))
+  p[!none & !(res[, 5] > 0)] <- 1
+  w[none] <- NaN
+
+  list(
+    n1 = res[, 1], n2 = res[, 2], w = w, z = z, auc = res[, 6] / res[, 7],
+    median_diff = res[, 8] - res[, 9], p = p, mean = res[, 10] )
+}
+
+
+# The paired signed rank test's pseudo-median (the median of the Walsh
+# averages) and its interval, as order statistics of the Walsh averages:
+# exact without ties or zeros and under 50 pairs (as wilcox.test() from R
+# 4.6.2, from mieco's own distribution); otherwise the shifts that the
+# normal approximation (with continuity correction, and the variance
+# corrected for the ties among the differences) doesn't reject. When none
+# reaches the level, (-Inf, Inf). Returns an m x 3 matrix.
+paired_hodges_lehmann <- function (X, pr, k, ties, exact, conf_level, cpus) {
+
+  N  <- k * (k + 1) / 2
+  a2 <- (1 - conf_level) / 2
+  kl <- rep(NaN, length(N))
+
+  for (kk in unique(k[exact])) kl[exact & k == kk] <- signrank_ci_rank(a2, kk)
+  approx <- !exact & k > 0
+  if (any(approx)) {
+    sg <- sqrt(k * (k + 1) * (2 * k + 1) / 24 - ties / 48)
+    q  <- ceiling(N / 2 - stats::qnorm(1 - a2) * sg - 0.5)
+    kl[approx] <- pmin(q, N)[approx]
+  }
+
+  out <- .Call(C_paired_hl, X, pr$i1, pr$i2, cbind(kl, N + 1 - kl), cpus)
+  all <- !is.na(kl) & kl < 1 & N > 0
+  out[all, 2] <- -Inf
+  out[all, 3] <- Inf
+  out
+}
+
+
+# The generalized fold change of each column between the two sides.
+validate_gfc_probs <- function (p) {
+  if (!is.numeric(p) || !length(p) || anyNA(p) || any(p < 0 | p > 1))
+    stop_input('`gfc_probs` must be a vector of probabilities, from 0 to 1.', arg = 'gfc_probs')
+  as.double(p)
 }
 
 

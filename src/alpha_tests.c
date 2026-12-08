@@ -25,6 +25,8 @@
 //                  splits the remaining candidates at the weighted median
 //                  of the rows' middle candidates (as Johnson & Mizoguchi
 //                  1978), counting the values below it in O(n1 + n2).
+//   C_paired_hl    Per metric: the same for the Walsh averages of the
+//                  paired differences (the signed rank test's estimate).
 //   C_alpha_lm     Per metric: least squares (feature_lm.c's pivoted QR, of
 //                  the rows the metric was observed in), with Q'y by design
 //                  column (the sequential sums of squares) and the unscaled
@@ -359,6 +361,181 @@ SEXP C_alpha_hl(SEXP sexp_x, SEXP sexp_side, SEXP sexp_k, SEXP sexp_n_threads) {
   hl_mem  = (double *) R_alloc((size_t) nt * hl_doubles(n), sizeof(double));
 
   run_parallel(hl_worker, nt, m < 100 ? 100 : m);
+
+  UNPROTECT(1);
+  return result;
+}
+
+
+
+//======================================================
+// Order statistics of the Walsh averages (d_i + d_j) / 2,
+// i <= j, of the paired differences d: the signed rank
+// test's Hodges-Lehmann estimate (their median, the
+// pseudo-median) and the ends of its interval, as
+// wilcox.test(paired = TRUE, conf.int = TRUE) sorts
+// them. With d sorted, value(i, j) increases along each
+// row and column of the upper triangle (also as rounded
+// to doubles); row i's candidates are its columns
+// [lo_i, hi_i), starting at [i, n). The same selection
+// as hl_select(), on the triangle.
+//======================================================
+static double wa_value (const double *d, int i, int j) { return (d[i] + d[j]) / 2; }
+
+// Each row's count of values < p (strict) or <= p over all its columns
+// 0 .. n - 1, by one pointer moving down as the rows rise.
+static void wa_count (const double *d, int n, double p, int strict, int *cnt) {
+  int c = n;
+  for (int i = 0; i < n; i++) {
+    if (strict) while (c > 0 && wa_value(d, i, c - 1) >= p) c--;
+    else        while (c > 0 && wa_value(d, i, c - 1) >  p) c--;
+    cnt[i] = c;
+  }
+}
+
+static double wa_select (hl_work_t *w, int n, double k) {
+
+  const double *d = w->a;
+  long long kk = (long long) k;
+  for (int i = 0; i < n; i++) { w->lo[i] = i; w->hi[i] = n; }
+
+  for (;;) {
+
+    long long total = 0;
+    for (int i = 0; i < n; i++) total += w->hi[i] - w->lo[i];
+
+    if (total <= 4 * (long long) n + 64) {
+      int g = 0;
+      for (int i = 0; i < n; i++)
+        for (int j = w->lo[i]; j < w->hi[i]; j++) w->buf[g++] = wa_value(d, i, j);
+      qsort(w->buf, (size_t) g, sizeof(double), cmp_double);
+      return w->buf[kk - 1];
+    }
+
+    int r = 0;
+    for (int i = 0; i < n; i++) {
+      int len = w->hi[i] - w->lo[i];
+      if (len <= 0) continue;
+      w->mid[r].v = wa_value(d, i, w->lo[i] + len / 2);
+      w->mid[r].i = len;
+      r++;
+    }
+    qsort(w->mid, (size_t) r, sizeof(at_pair_t), cmp_at_pair);
+    long long acc = 0;
+    double p = w->mid[r - 1].v;
+    for (int e = 0; e < r; e++) {
+      acc += w->mid[e].i;
+      if (2 * acc >= total) { p = w->mid[e].v; break; }
+    }
+
+    wa_count(d, n, p, 1, w->clt);
+    wa_count(d, n, p, 0, w->cle);
+
+    long long below = 0, atmost = 0;
+    for (int i = 0; i < n; i++) {
+      int lo = w->lo[i], hi = w->hi[i];
+      int c1 = w->clt[i] < lo ? lo : (w->clt[i] > hi ? hi : w->clt[i]);
+      int c2 = w->cle[i] < lo ? lo : (w->cle[i] > hi ? hi : w->cle[i]);
+      w->clt[i] = c1;
+      w->cle[i] = c2;
+      below  += c1 - lo;
+      atmost += c2 - lo;
+    }
+
+    if      (kk <= below)  { for (int i = 0; i < n; i++) w->hi[i] = w->clt[i]; }
+    else if (kk <= atmost) { return p; }
+    else {
+      kk -= atmost;
+      for (int i = 0; i < n; i++) w->lo[i] = w->cle[i];
+    }
+  }
+}
+
+
+static const double *wa_x;
+static const int    *wa_i1, *wa_i2;
+static const double *wa_k;       // m x 2: the interval's ranks (NaN: none)
+static int           wa_n, wa_m, wa_P;
+static double       *wa_mem;
+static double       *wa_out;     // m x 3: pseudo-median, lower, upper
+
+static void *wa_worker (void *arg) {
+
+  int thread_i  = ((worker_t *) arg)->i;
+  int n_threads = ((worker_t *) arg)->n;
+  int n = wa_n, m = wa_m, P = wa_P;
+
+  hl_work_t w;
+  hl_init(&w, wa_mem + (size_t) thread_i * hl_doubles(P), P);
+
+  for (int c = thread_i; c < m; c += n_threads) {
+
+    const double *x = wa_x + (size_t) n * c;
+    int k = 0;
+    for (int p = 0; p < P; p++) {
+      double u = x[wa_i1[p]], v = x[wa_i2[p]];
+      if (ISNAN(u) || ISNAN(v)) continue;
+      w.a[k++] = u - v;
+    }
+
+    double *out = wa_out + c;
+    out[0] = out[(size_t) m] = out[2 * (size_t) m] = R_NaN;
+    if (k == 0) continue;
+
+    qsort(w.a, (size_t) k, sizeof(double), cmp_double);
+
+    // The median, as R's median().
+    double N    = (double) k * (k + 1) / 2;
+    double half = floor((N + 1) / 2);
+    double v1   = wa_select(&w, k, half);
+    if (fmod(N, 2) == 1) out[0] = v1;
+    else {
+      double v2 = wa_select(&w, k, half + 1);
+      long double s = ((long double) v1 + v2) / 2;
+      if (R_FINITE((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
+      out[0] = (double) s;
+    }
+
+    for (int e = 0; e < 2; e++) {
+      double kr = wa_k[c + (size_t) m * e];
+      if (ISNAN(kr) || kr < 1 || kr > N) continue;
+      out[(size_t) m * (e + 1)] = wa_select(&w, k, kr);
+    }
+  }
+
+  return NULL;
+}
+
+
+//======================================================
+// R interface. x: n x m values (NaN missing). i1, i2:
+// the samples (0-based) of each pair. k: m x 2 ranks
+// (1-based) of the interval's ends among each metric's
+// Walsh averages, or NaN. Returns an m x 3 matrix: the
+// pseudo-median, and the Walsh averages of ranks k.
+//======================================================
+SEXP C_paired_hl(SEXP sexp_x, SEXP sexp_i1, SEXP sexp_i2, SEXP sexp_k, SEXP sexp_n_threads) {
+
+  int n = nrows(sexp_x), m = ncols(sexp_x);
+  int P = LENGTH(sexp_i1);
+  int n_thr = asInteger(sexp_n_threads);
+  if (n_thr < 1) n_thr = 1;
+
+  SEXP result = PROTECT(allocMatrix(REALSXP, m, 3));
+
+  int nt = threads_for(n_thr, (double) m * (P + 1) * 400, 1e6);
+
+  wa_x   = REAL(sexp_x);
+  wa_i1  = INTEGER(sexp_i1);
+  wa_i2  = INTEGER(sexp_i2);
+  wa_k   = REAL(sexp_k);
+  wa_n   = n;
+  wa_m   = m;
+  wa_P   = P;
+  wa_out = REAL(result);
+  wa_mem = (double *) R_alloc((size_t) nt * hl_doubles(P), sizeof(double));
+
+  run_parallel(wa_worker, nt, m < 100 ? 100 : m);
 
   UNPROTECT(1);
   return result;

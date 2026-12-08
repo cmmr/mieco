@@ -14,6 +14,10 @@
 // side k is counted: the k-subsets of 0 .. N - 1 (the ranks less one) by
 // their sum, adding one value at a time. One pass for a total N gives
 // every split of N, so each distinct N is counted once.
+//
+// C_signrank_dist() is the same for the signed rank statistic V of n
+// paired differences (psignrank()), for the exact intervals of the paired
+// test; its p-values, also given ties and zeros, are da_tests.c's.
 
 #include "mieco.h"
 
@@ -86,6 +90,60 @@ SEXP C_wilcox_dist(SEXP sexp_m, SEXP sexp_n) {
     }
 
     vmaxset(vmax);
+  }
+
+  UNPROTECT(1);
+  return res;
+}
+
+
+
+//======================================================
+// The exact null distribution of Wilcoxon's signed rank
+// statistic V without ties or zeros, for n differences:
+// P(V = v) for v = 0 .. n (n + 1) / 2, the share of the
+// 2^n subsets of the ranks 1 .. n whose ranks sum to v
+// (as psignrank()). One pass adds the ranks 1, 2, ... in
+// turn, so every n of `sexp_n` is read off on the way.
+// Returns a list with one numeric vector per n.
+//======================================================
+SEXP C_signrank_dist(SEXP sexp_n) {
+
+  int        np = length(sexp_n);
+  const int *N  = INTEGER(sexp_n);
+
+  int nmax = 0;
+  for (int j = 0; j < np; j++) {
+    if (N[j] == NA_INTEGER || N[j] < 0 || N[j] > 1000)
+      error("The signed rank distribution needs from 0 to 1000 differences.");
+    if (N[j] > nmax) nmax = N[j];
+  }
+
+  SEXP res = PROTECT(allocVector(VECSXP, np));
+
+  size_t  w = (size_t) nmax * (nmax + 1) / 2 + 1;
+  double *f = (double *) R_alloc(w, sizeof(double));
+  memset(f, 0, w * sizeof(double));
+  f[0] = 1;
+
+  for (int k = 0; k <= nmax; k++) {
+
+    // f: the subsets of 1 .. k by their sum.
+    if (k > 0) {
+      size_t top = (size_t) k * (k + 1) / 2;
+      for (size_t s = top; s >= (size_t) k; s--) f[s] += f[s - k];
+    }
+
+    for (int j = 0; j < np; j++) {
+      if (N[j] != k) continue;
+      size_t top = (size_t) k * (k + 1) / 2;
+      SEXP   p   = allocVector(REALSXP, (R_xlen_t) top + 1);
+      SET_VECTOR_ELT(res, j, p);
+      double *pp = REAL(p);
+      long double tot = 0;
+      for (size_t s = 0; s <= top; s++) tot += f[s];
+      for (size_t s = 0; s <= top; s++) pp[s] = (double) (f[s] / tot);
+    }
   }
 
   UNPROTECT(1);

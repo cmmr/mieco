@@ -1561,6 +1561,27 @@
   each term. `da_table()` shows those F statistics as the effect, and
   `plot()` draws their volcano and MA plots.
 
+* Paired and stratified two-sample tests. `alpha_wilcoxon()`,
+  `alpha_ttest()`, `da_wilcoxon()` and `da_ttest()` take `subjects`, for
+  before/after and other matched designs: each subject's two samples are
+  paired, and the tests are Wilcoxon's signed rank test and the paired
+  t-test of the differences, as `wilcox.test(paired = TRUE)` and
+  `t.test(paired = TRUE)` of R 4.6.2 (exact p-values under 50 pairs, also
+  given ties and zeros, from mieco's own distributions), with the
+  Hodges-Lehmann pseudo-median and its interval (`alpha_wilcoxon()`).
+  Subjects with a sample in only one group are left out, with a message;
+  with `pairwise = TRUE`, each pair of groups uses its own subjects.
+  `alpha_wilcoxon()` and `da_wilcoxon()` take `strata` (study, batch,
+  country), comparing the groups within strata, by `strata_method`:
+  `'coin'` (the default), coin's `wilcox_test(y ~ g | stratum)` as in the
+  meta-analyses of Wirbel et al. (2019), `'within'` (ranks within strata)
+  or `'van_elteren'` (van Elteren's 1960 weights). `da_wilcoxon()` adds a
+  `gfc` column, SIAMCAT's generalized fold change (the mean difference of
+  the groups' quantiles, at `gfc_probs`, by default SIAMCAT's
+  `seq(0.1, 0.9, 0.05)`), which matches `check.associations()`'s `fc`
+  and `auc` to rounding. All of them run in parallel C, identical for any
+  `cpus`.
+
 * New `da_sensitivity()` reruns any `da_test()` method over the settings
   that have no right value, `pseudocounts`, zero replacements (`zeros`,
   through `replace_zeros()`) and `dirmult_ttest()`'s scale uncertainty

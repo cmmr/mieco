@@ -180,7 +180,8 @@ alpha_plot_pairs <- function (x, id, mname) {
   df <- df[df$metric == mname, , drop = FALSE]
 
   eff <- switch(id,
-    alpha_wilcoxon = df$location_shift,
+    alpha_wilcoxon = if (!is.null(df$location_shift)) df$location_shift
+                     else if (!is.null(df$pseudo_median)) df$pseudo_median else df$median_diff,
     alpha_ttest    = df$diff,
     alpha_kruskal  = if (!is.null(df$z)) df$z else rep(NaN, nrow(df)),
     alpha_lm       = df$estimate )

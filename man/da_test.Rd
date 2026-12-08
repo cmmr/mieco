@@ -49,7 +49,9 @@ term of interest. Default: \code{NULL}.}
 
 \item{...}{Further arguments for the method's function, such as
 \code{margin}, \code{alpha}, \code{p_adjust}, \code{cpus}, \code{contrast} (\code{\link[=da_ttest]{da_ttest()}},
-\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}), \code{norm} and \code{pseudocount}. Each
+\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}), \code{subjects} (\code{\link[=da_ttest]{da_ttest()}},
+\code{\link[=da_wilcoxon]{da_wilcoxon()}}), \code{strata} (\code{\link[=da_wilcoxon]{da_wilcoxon()}}), \code{norm} and
+\code{pseudocount}. Each
 method keeps its own defaults; see \code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}},
 \code{\link[=ancombc2]{ancombc2()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}},
 \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_exact]{edger_exact()}},
