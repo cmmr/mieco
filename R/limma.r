@@ -18,6 +18,14 @@
 #'        required, but the column totals must be library sizes: not
 #'        proportions, CPM or rarefied values).
 #'
+#' @param zeros  `limma()` only: a zero replacement to use instead of a
+#'        pseudocount, the name of a method of [replace_zeros()] (`"mult"`,
+#'        `"czm"`, `"gbm"`, `"sq"` or `"bl"`; flexible matching). The model
+#'        is then fitted to `replace_zeros(counts, zeros, margin = margin)`,
+#'        proportions without zeros, which need no pseudocount; so `zeros`
+#'        can't be given with `pseudocount`. [da_sensitivity()] varies it.
+#'        Default: `NULL` (no replacement).
+#'
 #' @param contrast  `NULL` (the default) to test every coefficient of the
 #'        design except the intercept, each against zero; or two levels of
 #'        a categorical variable, `c(treatment, reference)` (of `groups`, or
@@ -234,10 +242,12 @@ limma_voom <- function (
 #' @export
 limma <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
-    margin = 1L, norm = 'log', pseudocount = NULL, trend = FALSE,
+    margin = 1L, norm = 'log', pseudocount = NULL, zeros = NULL,
+    trend = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('limma')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
 
   limma_fit(environment(), voom = FALSE)
 }

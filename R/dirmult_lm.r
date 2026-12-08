@@ -181,7 +181,7 @@
 #' clear of plausible changes in load are rejected; it controls false
 #' discoveries when the assumed scale is wrong, at a cost in power (Nixon et
 #' al. 2025; Dos Santos et al. 2026). Check how the results depend on it:
-#' [da_sensitivity()] with `scale_sds = TRUE` reruns the model at
+#' [da_sensitivity()] with `scale_sd = TRUE` (its default) reruns the model at
 #' `scale_sd = 0`, `0.25`, `0.5` and `1`. With a scale model, use many
 #' draws: the p-values average over the rare large shifts.
 #'
@@ -275,7 +275,7 @@
 #'     dirmult_lm(x, ~ trt, meta, load = 'load', load_sd = 0.25, n_draws = 200)
 #'
 #'     # Which decisions hold over a range of scale uncertainties.
-#'     sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sds = TRUE, n_draws = 100)
+#'     sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sd = TRUE, n_draws = 100)
 #'     plot(sens, 'curve')
 #'
 dirmult_lm <- function (

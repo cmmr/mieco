@@ -354,11 +354,13 @@
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
     strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
-    norm = 'clr', pseudocount = NULL, gfc_probs = seq(0.1, 0.9, 0.05),
+    norm = 'clr', pseudocount = NULL, zeros = NULL,
+    gfc_probs = seq(0.1, 0.9, 0.05),
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_wilcoxon')
 
   if (missing(groups)) groups <- NULL
+  da_zeros(environment())
   sm_given <- !missing(strata_method)
   da_two_sample(environment(), 'da_wilcoxon')
 }
@@ -368,11 +370,13 @@ da_wilcoxon <- function (
 #' @export
 da_ttest <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
-    margin = 1L, norm = 'clr', pseudocount = NULL, var_equal = FALSE,
+    margin = 1L, norm = 'clr', pseudocount = NULL, zeros = NULL,
+    var_equal = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_ttest')
 
   if (missing(groups)) groups <- NULL
+  da_zeros(environment())
   da_two_sample(environment(), 'da_ttest')
 }
 
@@ -382,9 +386,10 @@ da_ttest <- function (
 da_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
     by = 'onedf', margin = 1L, norm = 'clr', pseudocount = NULL,
-    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_lm')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
 
   da_lm_fit(environment())
 }

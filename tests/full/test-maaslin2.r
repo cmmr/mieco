@@ -214,13 +214,20 @@
   for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLACEMENTS', 'ALPHA_TESTS'))
     expect_identical(unname(grep('^maaslin', names(mieco:::exact_names(reg)), value = TRUE)), character(0), info = reg)
 
-  # da_sensitivity(): zero replacements only.
-  s <- da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, zeros = 'mult', cpus = 1L)
+  # da_sensitivity(): zero replacements and norms, by default; no pseudocount.
+  s <- da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, zeros = c('mult', 'gbm'), cpus = 1L)
   expect_identical(attr(s, 'log_base'), 2)
   expect_identical(sort(unique(s$parameter)), c('base', 'zeros'))
-  expect_error(da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, pseudocounts = TRUE), 'no `pseudocount`')
-  s <- da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, zeros = 'mult', norm = 'clr', transform = 'none')
+  s <- da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, cpus = 1L)
+  expect_identical(attr(s, 'runs')$setting, c('base', 'norm = css', 'norm = tmm', paste('zeros =', list_zero_replacements('id'))))
+  expect_identical(attr(s, 'fits')[[2]], maaslin2(tb$x, data = tb$meta, groups = 'grp', norm = 'css', cpus = 1L))
+  expect_error(da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, pseudocount = TRUE), "can't vary it")
+  s <- da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, zeros = c(NA, 'mult'), norm = 'clr', transform = 'none')
   expect_identical(attr(s, 'log_base'), exp(1))
+  # zeros: the model of the table without zeros.
+  expect_identical(
+    maaslin2(tb$x, data = tb$meta, groups = 'grp', zeros = 'mult', cpus = 1L)$coef,
+    maaslin2(replace_zeros(tb$x, 'mult'), data = tb$meta, groups = 'grp', cpus = 1L)$coef )
 
 
   # -----------------------------------------------------------------------

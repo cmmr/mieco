@@ -13,6 +13,7 @@ linda(
   margin = 1L,
   zero_handling = "adaptive",
   pseudocount = NULL,
+  zeros = NULL,
   corr_cut = 0.1,
   outlier_pct = 0.03,
   standardize = TRUE,
@@ -69,6 +70,14 @@ choosing it): the value added to every count. \code{NULL} (the default)
 follows the shared rule: nothing is added when the (winsorized)
 table has no zeros, else half its smallest non-zero value (0.5 for
 counts), with a warning. LinDA adds 0.5 always.}
+
+\item{zeros}{A zero replacement to use instead of a pseudocount: the
+name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"},
+\code{"sq"} or \code{"bl"}; flexible matching). The method is then given
+\code{replace_zeros(counts, zeros, margin = margin)}, proportions
+without zeros, which need no pseudocount; so \code{zeros} can't be
+given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} varies it. Default:
+\code{NULL} (no replacement).}
 
 \item{corr_cut}{For \code{zero_handling = 'adaptive'}: imputation is chosen
 when a design column's p-value for its association with the

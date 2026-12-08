@@ -17,6 +17,7 @@ da_wilcoxon(
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
+  zeros = NULL,
   gfc_probs = seq(0.1, 0.9, 0.05),
   alpha = 0.05,
   p_adjust = "BH",
@@ -32,6 +33,7 @@ da_ttest(
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
+  zeros = NULL,
   var_equal = FALSE,
   conf_level = 0.95,
   alpha = 0.05,
@@ -49,6 +51,7 @@ da_lm(
   margin = 1L,
   norm = "clr",
   pseudocount = NULL,
+  zeros = NULL,
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
@@ -123,6 +126,14 @@ every abundance before taking logs. \code{NULL} (the default) follows
 the shared rule: nothing is added when \code{counts} has no zeros, else
 half the smallest non-zero value, with a warning (see
 \strong{Pseudocount} below). Ignored for other norms.}
+
+\item{zeros}{A zero replacement to use instead of a pseudocount: the
+name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"},
+\code{"sq"} or \code{"bl"}; flexible matching). The method is then given
+\code{replace_zeros(counts, zeros, margin = margin)}, proportions
+without zeros, which need no pseudocount; so \code{zeros} can't be
+given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} varies it. Default:
+\code{NULL} (no replacement).}
 
 \item{gfc_probs}{\code{da_wilcoxon()}: the quantiles of the generalized fold
 change (\code{gfc}), probabilities from 0 to 1. Default:

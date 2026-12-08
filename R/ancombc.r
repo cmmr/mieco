@@ -104,7 +104,8 @@
 #'        pseudocounts are on the scale of counts: for proportions or other
 #'        scaled values, give your own (a warning says so). With it, the
 #'        table gains `passed_ss` and `reject_robust`. It takes one more fit
-#'        per pseudocount.
+#'        per pseudocount. Not with `zeros`, which turns off `ancombc2()`'s
+#'        default.
 #'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("ancombc", "da", "features")` (see [mieco_kinds]; its plots are
@@ -359,10 +360,12 @@
 #'
 ancombc <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = NULL,
-    max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'BH',
+    zeros = NULL, max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'BH',
     sensitivity = FALSE, cpus = n_cpus() ) {
   mieco_begin('ancombc')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
+  ancombc_zeros(environment())
 
   ancombc_fit(environment(), v2 = FALSE)
 }
@@ -373,12 +376,30 @@ ancombc <- function (
 #' @export
 ancombc2 <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 0,
-    var_quantile = 0.05, max_iters = 100L, tol = 1e-5, alpha = 0.05,
+    zeros = NULL, var_quantile = 0.05, max_iters = 100L, tol = 1e-5, alpha = 0.05,
     p_adjust = 'BH', sensitivity = TRUE, cpus = n_cpus() ) {
   mieco_begin('ancombc2')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
+  ancombc_zeros(environment())
 
   ancombc_fit(environment(), v2 = TRUE)
+}
+
+
+
+# With `zeros`, no pseudocount sensitivity analysis: the table has no zeros
+# for a pseudocount to patch, and its values are proportions, not counts.
+# ancombc2()'s default `sensitivity = TRUE` is dropped; one given is an
+# error.
+ancombc_zeros <- function (env) {
+  if (is.null(env$zeros)) return (invisible())
+  if (!eval(quote(missing(sensitivity)), env) && !isFALSE(env$sensitivity))
+    stop_input(
+      '`sensitivity` refits with pseudocounts, which `zeros` replaces: ',
+      'give one of them.', arg = 'sensitivity' )
+  env$sensitivity <- FALSE
+  invisible()
 }
 
 

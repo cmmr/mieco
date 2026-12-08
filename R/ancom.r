@@ -27,6 +27,14 @@
 #'        are all accepted: each sample's scale cancels out of the log
 #'        ratios.
 #'
+#' @param zeros  A zero replacement to use instead of a pseudocount: the
+#'        name of a method of [replace_zeros()] (`"mult"`, `"czm"`, `"gbm"`,
+#'        `"sq"` or `"bl"`; flexible matching). The method is then given
+#'        `replace_zeros(counts, zeros, margin = margin)`, proportions
+#'        without zeros, which need no pseudocount; so `zeros` can't be
+#'        given with `pseudocount`. [da_sensitivity()] varies it. Default:
+#'        `NULL` (no replacement).
+#'
 #' @param alpha  The significance level of each log ratio's (adjusted)
 #'        p-value. Strictly between 0 and 1. Default: `0.05`.
 #'
@@ -176,11 +184,12 @@
 #'
 ancom <- function (
     counts, groups, data = NULL, margin = 1L, pseudocount = NULL,
-    alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
+    zeros = NULL, alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
     sig_test = 'anova', cpus = n_cpus() ) {
   mieco_begin('ancom')
 
   if (missing(groups)) groups <- NULL
+  da_zeros(environment())
   ancom_fit(environment(), details = FALSE)
 }
 

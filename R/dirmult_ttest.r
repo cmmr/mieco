@@ -186,7 +186,7 @@
 #' unacceptably high FDRs at a cost in sensitivity: no tool offered both.
 #' Larger `scale_sd` raises the smallest change that can be called. The
 #' package website's article "Compositional Analysis of Microbiome Data"
-#' runs such a comparison, and [da_sensitivity()] (`scale_sds = TRUE`) runs
+#' runs such a comparison, and [da_sensitivity()] (`scale_sd = TRUE`, its default) runs
 #' it in one call and plots each feature's effect against `scale_sd`.
 #'
 #' A side with a single sample has no variance: its features' `t`,
@@ -282,7 +282,7 @@
 #'
 #'     # Which decisions hold over a range of scale uncertainties (ALDEx2's
 #'     # gamma): see da_sensitivity().
-#'     res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32)
+#'     res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sd = TRUE, n_draws = 32)
 #'     plot(res, 'curve')
 #'
 dirmult_ttest <- function (

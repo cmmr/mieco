@@ -210,7 +210,7 @@ METHODS_FNS <- list(
   ancombc_pairwise = mf('Pairwise comparisons of the levels of a variable were run on the ANCOM-BC fit, with mixed directional false discovery rate control', c('lin2024', 'guo2010')),
   ancombc_dunnett  = mf('Each level of a variable was compared with the reference level by Dunnett-type tests on the ANCOM-BC fit, with mixed directional false discovery rate control', c('lin2024', 'guo2010'), 'n_bootstraps'),
   ancombc_trend    = mf('Trend tests across the ordered levels of a variable were run on the ANCOM-BC fit', 'lin2024', 'n_bootstraps'),
-  da_sensitivity   = mf('The sensitivity of the differential abundance calls to the pseudocount, the treatment of zeros and the assumed variation in total load was assessed by rerunning the test', c('nixon2025', 'mcgovern2023'), 'test'),
+  da_sensitivity   = mf('The sensitivity of the differential abundance calls to settings without a right value (the pseudocount, the treatment of zeros, the normalization or the assumed variation in total load) was assessed by rerunning the test', c('nixon2025', 'mcgovern2023'), 'test'),
   decontam         = mf('Contaminant features were identified with decontam', 'davis2018', c('method', 'threshold')),
   decontam_not     = mf('Non-contaminant features were identified with decontam\'s prevalence method', 'davis2018', 'threshold'),
   sourcetracker    = mf('The sources of each sink community were estimated with SourceTracker', 'knights2011', c('depth', 'sink_depth', 'n_restarts')),

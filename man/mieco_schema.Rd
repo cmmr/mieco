@@ -165,6 +165,9 @@ inclusive unless the \code{exclusive_} field is \code{TRUE}.
 whose own arguments \code{...} takes, as listed by \code{mieco_schema()} for the
 method's \code{fn}. For the \code{...} of a plot function, \code{"x"}: the arguments
 are those of the kind of \code{x}, in the entry's \code{kinds}.
+\item \code{vary}: For the \code{...} of \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{TRUE}: the method's
+settings that it can vary (the \code{settings} of its choice of \code{test})
+take several values, or \code{TRUE}, as well as the method's one value.
 \item \code{r_only}: \code{TRUE} when only an R caller can give it: an R object, or a
 setting of the host, such as \code{cpus}. \code{\link[=mieco_check]{mieco_check()}} refuses it.
 \item \code{when}: Conditions under which the argument has any effect, all of
@@ -176,7 +179,9 @@ a column's levels from its \code{data}), \code{max_levels} (for samples: they
 are numeric, or have at most this many distinct values), or \code{min} and
 \code{max} (it is a number
 within these, inclusive unless \code{exclusive_min} or \code{exclusive_max} is
-\code{TRUE}).
+\code{TRUE}). A condition \code{any} instead holds when any of its conditions
+does: \code{pseudocount} of \code{\link[=beta_div]{beta_div()}} has an effect when \code{norm} takes
+logs or the \code{metric} does, \code{list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))}.
 \item \code{note}: Anything else a caller needs to know.
 }
 }

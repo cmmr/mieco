@@ -139,12 +139,12 @@ local({
 # it re-runs the call.
 #------------------------------------------------------------------------------
 local({
-  ds <- da_sensitivity(rc_counts, 'da_wilcoxon', groups = 'sex', data = rc_meta, pseudocounts = c(0.5, 1))
+  ds <- da_sensitivity(rc_counts, 'da_wilcoxon', groups = 'sex', data = rc_meta, pseudocount = c(0.5, 1))
   h  <- attr(ds, '.mieco')$history
   st <- h[[length(h)]]
   expect_identical(st$fn, 'da_sensitivity')
   expect_identical(st$args$groups, 'sex')
-  expect_identical(st$args$pseudocounts, c(0.5, 1))
+  expect_identical(st$args$pseudocount, c(0.5, 1))
   expect_true(all(c('counts', 'data') %in% st$omitted))
 
   # Re-running from the history gives the same result.
@@ -453,19 +453,25 @@ local({
 
 
 #------------------------------------------------------------------------------
-# Item 18: da_sensitivity() says which tests can vary each setting.
+# Item 18: da_sensitivity()'s `...` takes several values, or TRUE, for the
+# settings the method chosen can vary, and one value for the others.
 #------------------------------------------------------------------------------
 local({
-  expect_error(mieco_check('da_sensitivity', list(test = 'deseq2', pseudocounts = TRUE)),
-               '`test` must be "ancom"', class = 'mieco_input_error')
-  expect_error(mieco_check('da_sensitivity', list(test = 'edger', zeros = TRUE)), '`test` must be')
+  expect_error(mieco_check('da_sensitivity', list(test = 'deseq2', pseudocount = TRUE)),
+               'has no argument `pseudocount`', class = 'mieco_input_error')
+  expect_error(mieco_check('da_sensitivity', list(test = 'edger', zeros = TRUE)), 'has no argument `zeros`')
   expect_silent(mieco_check('da_sensitivity', list(test = 'limma', zeros = TRUE)))
-  # The lists are those of the methods' arguments and registry.
+  expect_silent(mieco_check('da_sensitivity', list(test = 'limma', zeros = c('mult', 'gbm'))))
+  expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2', norm = c('tmm', 'css'))))
+  expect_silent(mieco_check('da_sensitivity', list(test = 'dirmult_ttest', scale_sd = c(0, 1))))
+  expect_error(mieco_check('da_sensitivity', list(test = 'da_ttest', alpha = c(0.05, 0.1))), 'at most 1 value')
+  expect_error(mieco_check('da_test', list(test = 'limma', zeros = c('mult', 'gbm'))), 'at most 1 value')
+  # `zeros` and the pseudocount: alternatives, in the methods' rules.
+  expect_error(mieco_check('da_ttest', list(groups = 'sex', zeros = 'mult', pseudocount = 1), data = rc_meta), '`pseudocount`')
+  expect_silent(mieco_check('da_ttest', list(groups = 'sex', zeros = 'mult'), data = rc_meta))
   f  <- list_da_tests('func')
-  pc <- names(f)[vapply(f, function (x) 'pseudocount' %in% names(formals(x)), logical(1))]
-  expect_identical(sort(DA_SENS_PSEUDOCOUNT), sort(pc))
-  d  <- list_da_tests()
-  expect_identical(sort(DA_SENS_ZEROS), sort(d$id[d$zero_free_ok]))
+  both <- names(f)[vapply(f, function (x) all(c('pseudocount', 'zeros') %in% names(formals(x))), logical(1))]
+  expect_identical(sort(DA_PSEUDOCOUNT_ZEROS), sort(both))
 })
 
 

@@ -46,6 +46,12 @@
 #'        \eqn{\times} features), or any of the objects listed under **Input
 #'        Types**.
 #'
+#' @param zeros  A zero replacement: the name of a method of
+#'        [replace_zeros()] (`"mult"`, `"czm"`, `"gbm"`, `"sq"` or `"bl"`;
+#'        flexible matching). The analysis is then of `replace_zeros(counts,
+#'        zeros, margin = margin)`, proportions without zeros.
+#'        [da_sensitivity()] varies it. Default: `NULL` (no replacement).
+#'
 #' @param groups  The classes to compare: the name of a column of `data`,
 #'        or a vector with one value per sample. Two or more classes. A
 #'        factor's levels give their order; other values are sorted.
@@ -321,7 +327,7 @@
 #'
 lefse <- function (
     counts, groups, data = NULL, subgroups = NULL, taxonomy = NULL,
-    margin = 1L, total = 1e6,
+    margin = 1L, zeros = NULL, total = 1e6,
     alpha = 0.05, wilcoxon = TRUE, wilcoxon_alpha = 0.05, lda_threshold = 2,
     n_bootstraps = 30L, boot_fraction = 0.67, min_subgroup = 10L,
     one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'BH',
@@ -329,6 +335,7 @@ lefse <- function (
   mieco_begin('lefse')
 
   if (missing(groups)) groups <- NULL
+  da_zeros(environment())
   lefse_run(environment())$result
 }
 

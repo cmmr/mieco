@@ -186,10 +186,13 @@
   expect_identical(match_da_test('MaAsLin2')$id, 'maaslin2')
   expect_identical(list_da_tests()$effect[list_da_tests()$id == 'maaslin3'], 'coef_abundance')
 
-  # da_sensitivity(): maaslin3 has nothing to vary.
-  expect_error(da_sensitivity(tb$x, 'maaslin3', 'grp', tb$meta, pseudocounts = TRUE), 'no `pseudocount`')
+  # da_sensitivity(): maaslin3 varies its norm; its prevalence model needs
+  # the zeros, and it has no pseudocount or scale.
+  s <- da_sensitivity(tb$x, 'maaslin3', 'grp', tb$meta, n_draws = 10L, cpus = 1L)
+  expect_identical(attr(s, 'runs')$setting, c('base', 'norm = none'))
+  expect_error(da_sensitivity(tb$x, 'maaslin3', 'grp', tb$meta, pseudocount = TRUE), "can't vary it")
   expect_error(da_sensitivity(tb$x, 'maaslin3', 'grp', tb$meta, zeros = TRUE), 'presence')
-  expect_error(da_sensitivity(tb$x, 'maaslin3', 'grp', tb$meta, scale_sds = TRUE), 'no `scale_sd`')
+  expect_error(da_sensitivity(tb$x, 'maaslin3', 'grp', tb$meta, scale_sd = TRUE), "can't vary it")
 
 
   # -----------------------------------------------------------------------

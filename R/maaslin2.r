@@ -19,6 +19,15 @@
 #'
 #' @inheritParams maaslin3
 #'
+#' @param zeros  A zero replacement to use instead of the transform's own
+#'        handling of zeros (half the feature's smallest non-zero
+#'        proportion): the name of a method of [replace_zeros()] (`"mult"`,
+#'        `"czm"`, `"gbm"`, `"sq"` or `"bl"`; flexible matching). The model
+#'        is then fitted to `replace_zeros(counts, zeros, margin = margin)`,
+#'        proportions without zeros, so the `min_prevalence` filter, which
+#'        counts the non-zero values, keeps every feature. [da_sensitivity()]
+#'        varies it. Default: `NULL` (no replacement).
+#'
 #' @param counts  A numeric matrix of non-negative abundances (samples
 #'        \eqn{\times} features), counts or proportions, or any of the
 #'        objects listed under **Input Types**. Negative values are allowed
@@ -236,11 +245,13 @@
 #'
 maaslin2 <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
+    zeros = NULL,
     norm = 'percent', transform = 'log', analysis_method = 'lm',
     min_abundance = 0, min_prevalence = 0.1, min_variance = 0,
     standardize = TRUE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('maaslin2')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
 
   env <- environment()
 

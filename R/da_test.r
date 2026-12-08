@@ -3,6 +3,89 @@
 
 
 
+# The settings of each DA method that da_sensitivity() can vary: arguments
+# with no right value, which a sensitivity analysis reruns the method over.
+#
+#   setting   An argument of the method (`zeros`, for every method that
+#             takes a table without zeros: see da_zeros()).
+#   default   Whether da_sensitivity() varies it when the call varies none.
+#   values    What it tries then, and for `setting = TRUE`: numbers, or
+#             names (the setting's `type`, 'number' or 'name').
+#
+# The pseudocounts are ANCOMBC's (its sensitivity analysis), the scale
+# uncertainties span ALDEx2's gamma, and the norms are each method's size
+# factors (the norms a method refuses for most tables, such as 'rle' when
+# every feature has a zero, are left out).
+DA_SETTINGS <- local({
+
+  pc  <- '0.1 0.5 1'
+  zs  <- 'mult czm gbm sq bl'
+  sd  <- '0 0.25 0.5 1'
+  sf  <- 'tmm rle_poscounts css gmpr none'
+
+  df <- read.table(
+    header           = TRUE,
+    sep              = ",",
+    quote            = "",
+    strip.white      = TRUE,
+    stringsAsFactors = FALSE,
+    na.strings       = "",
+    text             = paste0("
+      id,            setting,       default, values
+      ancom,         pseudocount,   TRUE,    ", pc, "
+      ancom,         zeros,         TRUE,    ", zs, "
+      ancombc,       pseudocount,   TRUE,    ", pc, "
+      ancombc,       zeros,         FALSE,   ", zs, "
+      ancombc2,      pseudocount,   TRUE,    ", pc, "
+      ancombc2,      zeros,         FALSE,   ", zs, "
+      dirmult_ttest, scale_sd,      TRUE,    ", sd, "
+      dirmult_ttest, pseudocount,   FALSE,   ", pc, "
+      dirmult_lm,    scale_sd,      TRUE,    ", sd, "
+      dirmult_lm,    pseudocount,   FALSE,   ", pc, "
+      dirmult_lm,    scale_model,   FALSE,   clr tss
+      da_wilcoxon,   pseudocount,   TRUE,    ", pc, "
+      da_wilcoxon,   zeros,         TRUE,    ", zs, "
+      da_wilcoxon,   norm,          FALSE,   clr rclr log
+      da_ttest,      pseudocount,   TRUE,    ", pc, "
+      da_ttest,      zeros,         TRUE,    ", zs, "
+      da_ttest,      norm,          FALSE,   clr rclr log
+      da_lm,         pseudocount,   TRUE,    ", pc, "
+      da_lm,         zeros,         TRUE,    ", zs, "
+      da_lm,         norm,          FALSE,   clr rclr log
+      fastancom,     pseudocount,   TRUE,    ", pc, "
+      fastancom,     zeros,         TRUE,    ", zs, "
+      linda,         zero_handling, TRUE,    pseudocount imputation
+      linda,         zeros,         TRUE,    ", zs, "
+      linda,         pseudocount,   FALSE,   ", pc, "
+      maaslin2,      norm,          TRUE,    percent css tmm
+      maaslin2,      zeros,         TRUE,    ", zs, "
+      maaslin2,      transform,     FALSE,   log logit ast
+      maaslin3,      norm,          TRUE,    percent none
+      deseq2,        norm,          TRUE,    rle_poscounts tmm css gmpr
+      deseq2,        fit_type,      FALSE,   parametric local mean
+      deseq2_lrt,    norm,          TRUE,    rle_poscounts tmm css gmpr
+      deseq2_lrt,    fit_type,      FALSE,   parametric local mean
+      limma_voom,    norm,          TRUE,    ", sf, "
+      limma,         pseudocount,   TRUE,    ", pc, "
+      limma,         zeros,         TRUE,    ", zs, "
+      limma,         norm,          FALSE,   log clr rclr
+      edger,         norm,          TRUE,    ", sf, "
+      edger_lrt,     norm,          TRUE,    ", sf, "
+      edger_exact,   norm,          TRUE,    ", sf, "
+      lefse,         zeros,         TRUE,    ", zs, "
+      metagenomeseq, norm,          TRUE,    css tmm rle_poscounts gmpr percent
+  " ))
+
+  df$default <- as.logical(df$default)
+  df$values  <- lapply(strsplit(df$values, ' ', fixed = TRUE), function (v) {
+    num <- suppressWarnings(as.numeric(v))
+    if (anyNA(num)) v else num
+  })
+  df$type <- vapply(df$values, function (v) if (is.numeric(v)) 'number' else 'name', '')
+  return (df)
+})
+
+
 # Differential-abundance methods. Each is a function of a count table that
 # returns a per-feature data frame whose `method` attribute is its id.
 #
@@ -20,9 +103,14 @@
 #                 features into a reference frame (rank plots and
 #                 log_ratio_features()); FALSE for LEfSe's LDA score, a
 #                 magnitude with the class in `enriched`, and without one.
+#   settings, default_settings
+#                 The settings da_sensitivity() can vary, and those it
+#                 varies when the call varies none, from DA_SETTINGS:
+#                 "pseudocount, zeros", or NA for none.
 #
-# `effect`, `base` and `zero_free_ok` are for da_sensitivity(); `effect`
-# and `signed` for log_ratio_features() and the rank plots.
+# `effect`, `base`, `zero_free_ok` and the settings are for
+# da_sensitivity(); `effect` and `signed` for log_ratio_features() and the
+# rank plots.
 #
 # Aliases with digits, which the letters-only matching of `alt_ids` can't
 # tell from others ('aldex3' would be 'aldex', dirmult_ttest's alias), are
@@ -67,10 +155,66 @@ DA_TESTS <- local({
   df$zero_free_ok <- as.logical(df$zero_free_ok)
   df$signed       <- as.logical(df$signed)
   df$base         <- as.character(df$base)
+
+  listed <- function (id, dflt) {
+    s <- DA_SETTINGS$setting[DA_SETTINGS$id == id & (DA_SETTINGS$default | !dflt)]
+    if (length(s)) paste(s, collapse = ', ') else NA_character_
+  }
+  df$settings         <- vapply(df$id, listed, '', FALSE, USE.NAMES = FALSE)
+  df$default_settings <- vapply(df$id, listed, '', TRUE,  USE.NAMES = FALSE)
   return (df)
 })
 
 DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
+
+
+
+# A DA method's settings for da_sensitivity(): the rows of DA_SETTINGS, as
+# a list by setting of list(type, default, values).
+da_settings <- function (id) {
+  rows <- DA_SETTINGS[DA_SETTINGS$id == id, , drop = FALSE]
+  out  <- lapply(seq_len(nrow(rows)), function (i)
+    list(type = rows$type[[i]], default = rows$default[[i]], values = rows$values[[i]]) )
+  stats::setNames(out, rows$setting)
+}
+
+
+# A DA method's `zeros`, for the methods that take a table without zeros
+# (`zero_free_ok`): the first step of the method, after mieco_begin().
+# When given, `counts` becomes replace_zeros(counts, zeros, margin =
+# margin), any input type converted first as the method would, and the
+# result's `norm` (?mieco_norm) records "zeros", as when the method is
+# given replace_zeros()'s table. A pseudocount given with it is an error:
+# the two are alternative treatments of the zeros.
+da_zeros <- function (env) {
+
+  z <- env$zeros
+  if (is.null(z)) return (invisible())
+
+  if (!is.character(z) || length(z) != 1L || is.na(z))
+    stop_input(
+      '`zeros` must be NULL or the name of a zero replacement method: ',
+      paste(list_zero_replacements('id'), collapse = ', '), '.', arg = 'zeros' )
+  z <- match_zero_replacement(z)$id
+
+  if (exists('pseudocount', envir = env, inherits = FALSE) &&
+      !eval(quote(missing(pseudocount)), env) && !is.null(env$pseudocount))
+    stop_input(
+      '`zeros` and `pseudocount` are alternative treatments of the zeros: ',
+      'give one of them.', arg = 'zeros' )
+
+  validate_counts(env)
+  validate_margin(env)
+  env$counts <- replace_zeros(env$counts, z, margin = env$margin)
+  env$zeros  <- z
+
+  step <- env$.mieco_step
+  if (is.list(step)) {
+    step$norm <- c(step$norm, 'zeros')
+    assign('.mieco_step', step, envir = env)
+  }
+  invisible()
+}
 
 
 
@@ -122,8 +266,8 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' @param ...   Further arguments for the method's function, such as
 #'        `margin`, `alpha`, `p_adjust`, `cpus`, `contrast` ([da_ttest()],
 #'        [da_wilcoxon()], [dirmult_ttest()]), `subjects` ([da_ttest()],
-#'        [da_wilcoxon()]), `strata` ([da_wilcoxon()]), `norm` and
-#'        `pseudocount`. Each
+#'        [da_wilcoxon()]), `strata` ([da_wilcoxon()]), `norm`, `pseudocount`
+#'        and `zeros` (the methods that take a table without zeros). Each
 #'        method keeps its own defaults; see [ancom()], [ancombc()],
 #'        [ancombc2()], [da_lm()], [da_ttest()], [da_wilcoxon()], [deseq2()],
 #'        [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()],
@@ -235,7 +379,8 @@ DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
 #' @seealso [ancom()], [ancombc()], [da_lm()], [da_ttest()],
 #'   [da_wilcoxon()], [deseq2()], [deseq2_lrt()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [list_da_tests()];
 #'   [replace_zeros()] for the zeros; [da_sensitivity()] to rerun a method
-#'   over pseudocounts, zero replacements and scale uncertainties.
+#'   over pseudocounts, zero replacements, normalizations and scale
+#'   uncertainties.
 #'
 #' @export
 #' @examples
@@ -361,6 +506,10 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #'   the features for [log_ratio_features()] and rank plots: `FALSE` for
 #'   LEfSe's LDA scores (a magnitude, with the class in `enriched`) and for
 #'   ANCOM
+#' * `settings` : The method's settings that [da_sensitivity()] can vary,
+#'   e.g. `"pseudocount, zeros, norm"`, or `NA` for none
+#' * `default_settings` : Those it varies when the call varies none, e.g.
+#'   `"pseudocount, zeros"`
 #' * `func` : The function for this method, e.g. `mieco::da_ttest`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "groups", ...)`
 #' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`

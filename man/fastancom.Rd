@@ -12,6 +12,7 @@ fastancom(
   term = NULL,
   margin = 1L,
   pseudocount = NULL,
+  zeros = NULL,
   alpha = 0.05,
   detect_rate = 0.7,
   ref_rate = 0.05,
@@ -56,6 +57,14 @@ logs. \code{NULL} (the default) follows the shared rule: nothing is
 added when \code{counts} has no zeros, else half its smallest non-zero
 value (0.5 for counts), with a warning. fastANCOM adds 0.5 always.
 \code{0} is allowed for a table without zeros.}
+
+\item{zeros}{A zero replacement to use instead of a pseudocount: the
+name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"},
+\code{"sq"} or \code{"bl"}; flexible matching). The method is then given
+\code{replace_zeros(counts, zeros, margin = margin)}, proportions
+without zeros, which need no pseudocount; so \code{zeros} can't be
+given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} varies it. Default:
+\code{NULL} (no replacement).}
 
 \item{alpha}{The significance level of each log ratio's test, for
 counting \eqn{W}. fastANCOM's \code{sig}. Default \code{0.05}.}

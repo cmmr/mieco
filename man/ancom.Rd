@@ -10,6 +10,7 @@ ancom(
   data = NULL,
   margin = 1L,
   pseudocount = NULL,
+  zeros = NULL,
   alpha = 0.05,
   tau = 0.02,
   theta = 0.1,
@@ -48,6 +49,14 @@ class (e.g. \code{phyloseq}). Default: \code{1}}
 default) adds nothing when \code{counts} has no zeros, and otherwise
 uses half the smallest non-zero value, with a warning. \code{0} adds
 nothing, and is an error when \code{counts} has zeros. See \strong{Zeros}.}
+
+\item{zeros}{A zero replacement to use instead of a pseudocount: the
+name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"},
+\code{"sq"} or \code{"bl"}; flexible matching). The method is then given
+\code{replace_zeros(counts, zeros, margin = margin)}, proportions
+without zeros, which need no pseudocount; so \code{zeros} can't be
+given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} varies it. Default:
+\code{NULL} (no replacement).}
 
 \item{alpha}{The significance level of each log ratio's (adjusted)
 p-value. Strictly between 0 and 1. Default: \code{0.05}.}

@@ -208,7 +208,7 @@
   expect_error(alpha_test(a, 'alpha_lm', 'trt', meta, ~ trt + age), 'Give a formula by name')
 
   # da_sensitivity() passes `given` on.
-  res <- da_sensitivity(x, 'da_lm', 'trt', meta, given = 'age', pseudocounts = c(0.5, 1), cpus = 1)
+  res <- da_sensitivity(x, 'da_lm', 'trt', meta, given = 'age', pseudocount = c(0.5, 1), cpus = 1)
   expect_inherits(res, 'data.frame')
 
 #})

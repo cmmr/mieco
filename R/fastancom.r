@@ -222,10 +222,11 @@
 #'
 fastancom <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
-    pseudocount = NULL, alpha = 0.05, detect_rate = 0.7, ref_rate = 0.05,
+    pseudocount = NULL, zeros = NULL, alpha = 0.05, detect_rate = 0.7, ref_rate = 0.05,
     p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('fastancom')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
 
   fastancom_fit(environment())
 }

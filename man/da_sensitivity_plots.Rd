@@ -32,6 +32,9 @@ the same decision (\code{summary$passed}).
 base run, else in any run, the largest effects first) through its effect
 at each of the setting's values, with filled points where the run
 rejects it and hollow ones where it doesn't, and a dotted line at 0.
+The base run is a point of the curve at its own value of the setting
+(\code{attr(x, "settings")}), when it has one: not for a pseudocount the
+method worked out from the data.
 Names are bold as in the heatmap. Against \code{scale_sd}, this is the display of
 ALDEx2's \code{plotGamma()}. ANCOM has no effects to draw.
 }
@@ -43,11 +46,12 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \code{x$covariate}. Default: the covariate of the term of interest
 (\code{attr(x, "covariate")}).
 \item \code{parameter}: Which runs to show. For \code{\link[=plot_heatmap]{plot_heatmap()}}, the base run and
-the runs of one \code{parameter} (\code{"pseudocount"}, \code{"zeros"}, \code{"scale_sd"}
-or \code{"crossed"}); default: every run. For \code{\link[=plot_curve]{plot_curve()}}, the setting
-to draw the effects against (\code{"pseudocount"}, \code{"zeros"} or \code{"scale_sd"});
-default: the first numeric one varied. With \code{crossed = TRUE}, the
-curves hold the other setting at its first value, as the caption says.
+the runs of one \code{parameter} (a setting varied, such as \code{"pseudocount"},
+\code{"zeros"}, \code{"norm"} or \code{"scale_sd"}, or \code{"crossed"}); default: every
+run. For \code{\link[=plot_curve]{plot_curve()}}, the setting to draw the effects against (one
+of the settings varied); default: the first numeric one varied. With
+\code{crossed = TRUE}, the curves hold the other settings at their values in
+the first run that sets this one, as the caption says.
 \item \code{n_features}: The most features to show. Default: \code{30}.
 \item \code{...}: Further graphical parameters for \code{\link[graphics:image]{graphics::image()}}
 (\code{\link[=plot_heatmap]{plot_heatmap()}}) or \code{\link[graphics:plot]{graphics::plot()}} (\code{\link[=plot_curve]{plot_curve()}}), such as
@@ -67,7 +71,7 @@ curves hold the other setting at its first value, as the caption says.
     grp <- rep(c('treatment', 'placebo'), each = 3)
 
     res <- da_sensitivity(
-      x, 'da_ttest', grp, pseudocounts = c(0.01, 0.1, 0.5, 1, 5),
+      x, 'da_ttest', grp, pseudocount = c(0.01, 0.1, 0.5, 1, 5),
       zeros = TRUE, cpus = 1 )
     plot(res)
     plot_curve(res)

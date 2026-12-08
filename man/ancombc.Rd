@@ -13,6 +13,7 @@ ancombc(
   term = NULL,
   margin = 1L,
   pseudocount = NULL,
+  zeros = NULL,
   max_iters = 100L,
   tol = 1e-05,
   alpha = 0.05,
@@ -29,6 +30,7 @@ ancombc2(
   term = NULL,
   margin = 1L,
   pseudocount = 0,
+  zeros = NULL,
   var_quantile = 0.05,
   max_iters = 100L,
   tol = 1e-05,
@@ -85,6 +87,14 @@ default \code{0} adds nothing and treats zeros as missing values, as
 scikit-bio and ANCOMBC do; a positive value is added to every
 value instead.}
 
+\item{zeros}{A zero replacement to use instead of a pseudocount: the
+name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"},
+\code{"sq"} or \code{"bl"}; flexible matching). The method is then given
+\code{replace_zeros(counts, zeros, margin = margin)}, proportions
+without zeros, which need no pseudocount; so \code{zeros} can't be
+given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} varies it. Default:
+\code{NULL} (no replacement).}
+
 \item{max_iters}{The most iterations of the bias-estimating EM
 algorithm, per covariate. Default: \code{100}.}
 
@@ -109,7 +119,8 @@ or a vector of positive pseudocounts to use instead. The default
 pseudocounts are on the scale of counts: for proportions or other
 scaled values, give your own (a warning says so). With it, the
 table gains \code{passed_ss} and \code{reject_robust}. It takes one more fit
-per pseudocount.}
+per pseudocount. Not with \code{zeros}, which turns off \code{ancombc2()}'s
+default.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,

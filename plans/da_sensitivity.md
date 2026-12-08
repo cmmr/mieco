@@ -358,3 +358,76 @@ Made while implementing:
 - Every run `identical()` to the direct call (135 / 135, all seven methods);
   pseudocount runs equal `ancombc2()`'s own sensitivity fits; `passed` /
   `robust` equal ANCOMBC's `passed_ss` / `reject_robust`.
+
+
+## Redesign: settings in `...`, run on defaults (2026-12-08)
+
+The first design defaulted `pseudocounts`, `zeros` and `scale_sds` to
+`NULL` and refused a call with none of them, and 10 of the 23 methods
+(DESeq2, edgeR, limma-voom, metagenomeSeq, MaAsLin 3, indicator species)
+had nothing it could vary. The owner chose, from the options weighed in
+the conversation:
+
+1. **The settings are the methods' own arguments, given in `...`.** The
+   plural grids are gone; `da_sensitivity(counts, test, ..., crossed =
+   FALSE)`. A setting given two or more values (numbers for a number
+   setting, names for a name setting), or `TRUE` (its registry values), is
+   varied; one value is part of the base run. A numeric `norm` (DESeq2's
+   size factors) is a value, not a grid. `NA` among the values stands for
+   the base run's value. With no setting varied, the method's default
+   settings are.
+2. **A per-method registry of settings, with default values**:
+   `DA_SETTINGS` in `R/da_test.r` (id, setting, default, values), surfaced
+   as `list_da_tests()`'s `settings` and `default_settings` and
+   `match_da_test()`'s. Defaults: ANCOM-BC's pseudocounts (ANCOMBC's
+   analysis); pseudocount and zero replacements for ancom, fastancom,
+   the per-feature tests and limma; scale_sd for dirmult_*; zero_handling
+   and zeros for linda; zeros for lefse; norm and zeros for maaslin2; the
+   size-factor norms for the count models and metagenomeseq; maaslin3's
+   norm (percent, none). Optional: norm for the log-ratio tests and limma,
+   scale_model, transform, fit_type, the dirmult prior. Left with none:
+   indicator_species, metagenomeseq_zig (an error says so).
+3. **`zeros` became an argument of the 11 methods that take a table
+   without zeros** (`zero_free_ok`). `da_zeros()` (R/da_test.r), their first
+   step, replaces `counts` with `replace_zeros(counts, zeros, margin =
+   margin)` (any input type converted first) and records "zeros" in the
+   result's norm; the result equals the method of replace_zeros()'s table
+   (tested, `no_mieco()`), and its history records `zeros`. A pseudocount
+   given with it (not missing, not NULL) is an error; with ANCOM-BC,
+   `zeros` drops ancombc2()'s default `sensitivity = TRUE` and refuses one
+   given other than FALSE (`ancombc_zeros()`).
+
+Made while implementing:
+
+- **Base value and dedupe.** Each setting's base value is the one given
+  (only possible on defaults), else the method's formal default (the
+  first of a choice vector); NULL when worked out from the data
+  (`pseudocount = NULL`). A grid value equal to it becomes NA, the base
+  run, so it isn't fitted twice (DESeq2's default norm, dirmult_ttest's
+  scale_sd 0, dirmult's prior 0.5). An all-NA grid is an error, or on
+  defaults is dropped.
+- **Runs.** A run that sets the pseudocount drops the base run's `zeros`,
+  and one that sets `zeros` drops its `pseudocount`. `crossed` crosses the
+  factors, pseudocounts and zero replacements one factor; a grid's NA is a
+  level of its factor (so `pseudocount = c(NA, 0.2), scale_sd = c(0.3,
+  1)` includes the scale runs alone). `runs` has a column per setting
+  varied, in the order given (registry order on defaults).
+- **Defaults that would change nothing are dropped:** a pseudocount with a
+  norm without logs (an error when given). The whole-number warning
+  applies when the pseudocounts come from the registry (`TRUE` or
+  defaults).
+- **`attr(x, 'settings')`**: per setting, `values` (as given, NA for the
+  base run's) and `base`. The curve plot draws the base run at its value
+  when known (not for a computed pseudocount, nor 0 on the pseudocount's
+  log axis); name settings are categories in the order given, the base
+  run where it was given, else first.
+- **Errors** name the setting: a setting the method can't vary lists its
+  settings and the methods that can (`zeros` adds why: counts or
+  presence).
+- **Schema.** `zeros` is one `zero_replacements` choice; the plural specs
+  and da_sensitivity()'s rules are gone; da_sensitivity()'s `...` spec has
+  `vary = TRUE`, and `mieco_check()` lets the chosen method's settings take
+  several values or TRUE. `at_most_one('zeros', 'pseudocount')` for the 9
+  methods with both (`DA_PSEUDOCOUNT_ZEROS`). ANCOM-BC's
+  `zeros`/`sensitivity` check has no rule: a condition is met by the
+  default, which the function drops. The plot's `parameter` is a string.

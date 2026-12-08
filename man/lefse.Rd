@@ -11,6 +11,7 @@ lefse(
   subgroups = NULL,
   taxonomy = NULL,
   margin = 1L,
+  zeros = NULL,
   total = 1e+06,
   alpha = 0.05,
   wilcoxon = TRUE,
@@ -58,6 +59,11 @@ See \strong{Clades}. Default \code{NULL}: test the features.}
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
+
+\item{zeros}{A zero replacement: the name of a method of
+\code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"}, \code{"sq"} or \code{"bl"};
+flexible matching). The analysis is then of \code{replace_zeros(counts, zeros, margin = margin)}, proportions without zeros.
+\code{\link[=da_sensitivity]{da_sensitivity()}} varies it. Default: \code{NULL} (no replacement).}
 
 \item{total}{Each sample is rescaled to sum to \code{total} before testing:
 the default, \code{1e6}, gives counts per million, as LEfSe's Galaxy

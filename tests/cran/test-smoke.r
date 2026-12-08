@@ -542,8 +542,8 @@
   expect_true(is.data.frame(list_norms()) && identical(match_norm('TSS')$id, 'percent'))
   expect_true(identical(names(da_table(da_test(counts, 'da_ttest', 'grp', meta, cpus = cpus))), c('feature', 'covariate', 'effect', 'p_value', 'p_adjusted', 'reject')))
   expect_identical(match_da_test('Mann-Whitney')$id, 'da_wilcoxon')
-  z <- da_sensitivity(counts, 'da_ttest', 'grp', meta, pseudocounts = TRUE, cpus = cpus)
-  expect_true(is_mieco(z, 'da_sensitivity') && nrow(z) == 48L && identical(sort(unique(z$run)), 0:3))
+  z <- da_sensitivity(counts, 'da_ttest', 'grp', meta, cpus = cpus)
+  expect_true(is_mieco(z, 'da_sensitivity') && nrow(z) == 108L && identical(sort(unique(z$run)), 0:8))
   expect_true(is.data.frame(attr(z, 'summary')) && nrow(attr(z, 'summary')) == 12L && is.logical(attr(z, 'summary')$passed))
 
   # Alpha diversity tests.

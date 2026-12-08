@@ -32,6 +32,7 @@ limma(
   margin = 1L,
   norm = "log",
   pseudocount = NULL,
+  zeros = NULL,
   trend = FALSE,
   conf_level = 0.95,
   alpha = 0.05,
@@ -123,6 +124,14 @@ every abundance before taking logs. \code{NULL} (the default) follows
 the shared rule: nothing is added when \code{counts} has no zeros, else
 half the smallest non-zero value, with a warning (see
 \strong{Pseudocount} below). Ignored for other norms.}
+
+\item{zeros}{\code{limma()} only: a zero replacement to use instead of a
+pseudocount, the name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"},
+\code{"czm"}, \code{"gbm"}, \code{"sq"} or \code{"bl"}; flexible matching). The model
+is then fitted to \code{replace_zeros(counts, zeros, margin = margin)},
+proportions without zeros, which need no pseudocount; so \code{zeros}
+can't be given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} varies it.
+Default: \code{NULL} (no replacement).}
 
 \item{trend}{For \code{limma()}: \code{TRUE} to let the prior variance depend on
 each feature's mean value (\emph{limma-trend}: limma's \code{eBayes(trend = TRUE)}), \code{FALSE} (the default) for one prior variance.}

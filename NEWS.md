@@ -1583,16 +1583,33 @@
   `cpus`.
 
 * New `da_sensitivity()` reruns any `da_test()` method over the settings
-  that have no right value, `pseudocounts`, zero replacements (`zeros`,
-  through `replace_zeros()`) and `dirmult_ttest()`'s scale uncertainty
-  (`scale_sds`), one at a time or `crossed`, and reports each feature's
-  decision in every run: one tidy table, a per-feature `summary` (`passed`
-  when every run agrees, ANCOMBC's `passed_ss` generalised, and `robust`),
-  and two plots, tiles of the decisions and traces of the effects against a
-  setting (for `scale_sds`, the display of ALDEx2's `plotGamma()`). Every
-  run is identical to the direct call with its setting, keeps the base
-  run's `seed`, and is the same for any `cpus`; ANCOM-BC's pseudocount runs
-  are the fits behind its `passed_ss`, reused when the base run made them.
+  that have no right value, one at a time or `crossed`, and reports each
+  feature's decision in every run: one tidy table, a per-feature `summary`
+  (`passed` when every run agrees, ANCOMBC's `passed_ss` generalised, and
+  `robust`), and two plots, tiles of the decisions and traces of the
+  effects against a setting (for `scale_sd`, the display of ALDEx2's
+  `plotGamma()`). The settings are the method's own arguments, given in
+  `...` with several values (or `TRUE` for the default values):
+  `pseudocount = c(0.1, 1)`, `zeros = TRUE`, `norm = c('tmm', 'css')`,
+  `scale_sd`, `zero_handling`, `transform`, `scale_model`, `fit_type`.
+  With none given, it varies the method's default settings, so it runs on
+  defaults for every method but `indicator_species()` and
+  `metagenomeseq_zig()`: the pseudocount for ANCOM-BC, the pseudocount
+  and the zero replacements for the log-ratio tests, the scale
+  uncertainty for `dirmult_ttest()` and `dirmult_lm()`, the size factors
+  for DESeq2, edgeR, limma-voom and metagenomeSeq (`list_da_tests()`'s
+  `settings` and `default_settings`). Every run is identical to the direct
+  call with its setting, keeps the base run's `seed`, and is the same for
+  any `cpus`; ANCOM-BC's pseudocount runs are the fits behind its
+  `passed_ss`, reused when the base run made them.
+
+* The DA methods that take a table without zeros (`ancom()`, `ancombc()`,
+  `ancombc2()`, `da_wilcoxon()`, `da_ttest()`, `da_lm()`, `fastancom()`,
+  `lefse()`, `limma()`, `linda()`, `maaslin2()`) take `zeros`, a zero
+  replacement of `replace_zeros()` to use instead of a pseudocount:
+  `da_ttest(counts, 'status', meta, zeros = 'gbm')` is the test of
+  `replace_zeros(counts, 'gbm')`. Not with `pseudocount`; with ANCOM-BC,
+  it turns off the pseudocount sensitivity analysis.
 
 * New `linda()`: LinDA (Zhou et al. 2022), linear models of each feature's
   centred log2 ratios with the compositional bias of every coefficient
@@ -1639,7 +1656,7 @@
   `dirmult_ttest()`'s for the same `seed`, so with `scale_sd = 0` and two
   groups its estimate is `dirmult_ttest()`'s `log2_fc`. Parallel C, the
   same for any `cpus`; one of `da_test()`'s methods (also as `"ALDEx3"`)
-  and `da_sensitivity()`'s (`scale_sds`), with volcano, effect, MA, forest
+  and `da_sensitivity()`'s (`scale_sd`), with volcano, effect, MA, forest
   and rank plots.
 
 * New `maaslin3()`: MaAsLin 3 (Nickols et al. 2026), ported from maaslin3

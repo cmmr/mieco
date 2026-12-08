@@ -142,7 +142,7 @@ SCHEMA_PROBES <- list(
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   cross_assoc = quote(cross_assoc(counts[1:10, 1:5], data.frame(a = 1:10, b = (1:10)^2, c = c(5:1, 1:5)), cpus = cpus)),
   da_lm = quote(da_lm(cz, ~ grp + x, meta, cpus = cpus)),
-  da_sensitivity = quote(da_sensitivity(counts, 'da_ttest', groups = 'grp', data = meta, pseudocounts = TRUE, cpus = cpus)),
+  da_sensitivity = quote(da_sensitivity(counts, 'da_ttest', groups = 'grp', data = meta, pseudocount = TRUE, cpus = cpus)),
   da_table = quote(da_table(da_ttest(counts, 'grp', meta, cpus = cpus))),
   da_test = quote(da_test(counts, 'da_lm', 'grp', meta, cpus = cpus)),
   da_ttest = quote(da_ttest(dm, "grp", meta, cpus = cpus)),
@@ -506,8 +506,6 @@ SCHEMA_RULE_VALUES <- list(
   counts       = quote(counts),
   data         = quote(meta),
   theta        = 0.1,
-  scale_sds    = TRUE,
-  pseudocounts = TRUE,
   zeros        = 'mult',
   pseudocount  = 0.5,
   'principal_response_curves$strata' = quote(rep(1:4, 5)),
@@ -553,7 +551,6 @@ SCHEMA_RULE_SETUP <- list(
   'alpha_test'  = list(test = 'alpha_lm'),
   'envfit#3'    = list(counts = quote(t(counts))),
   'plot_tree'   = list(tree = quote(philr(ec, tree))),
-  'da_sensitivity#4' = list(counts = quote(cz)),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
 for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
@@ -767,7 +764,6 @@ SCHEMA_PROBE_SKIP <- list(
   'rpca$min_feature_frequency'    = 'max',
   'rpca_phylo$min_feature_frequency' = 'max',
   'plot_tree$axes'                = 'below min',
-  'plot_mieco_da_sensitivity$parameter' = c('"zeros"', '"scale_sd"', '"crossed"'),
   'plot_mieco_ord$scaling'        = '"contribution"',
   'plot_mieco_random_forest$importance' = '"permutation"',
 

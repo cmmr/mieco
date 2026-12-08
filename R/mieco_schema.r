@@ -522,7 +522,7 @@ pseudocount_when <- function (fn) {
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
   'null', 'choices', 'from', 'choices_in', 'min', 'max', 'exclusive_min', 'exclusive_max',
-  'max_n', 'class', 'of', 'forms', 'model', 'to', 'r_only', 'when', 'note' )
+  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'r_only', 'when', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
 
@@ -920,6 +920,9 @@ schema_wrapper <- function (fn) {
 #'   whose own arguments `...` takes, as listed by `mieco_schema()` for the
 #'   method's `fn`. For the `...` of a plot function, `"x"`: the arguments
 #'   are those of the kind of `x`, in the entry's `kinds`.
+#' * `vary`: For the `...` of [da_sensitivity()], `TRUE`: the method's
+#'   settings that it can vary (the `settings` of its choice of `test`)
+#'   take several values, or `TRUE`, as well as the method's one value.
 #' * `r_only`: `TRUE` when only an R caller can give it: an R object, or a
 #'   setting of the host, such as `cpus`. [mieco_check()] refuses it.
 #' * `when`: Conditions under which the argument has any effect, all of
@@ -1122,6 +1125,12 @@ mieco_check <- function (fn, args = list(), data = NULL, kind = NULL) {
       mspecs <- schema_entry(method)$params
       mspecs <- stats::setNames(mspecs, vapply(mspecs, `[[`, '', 'name'))
       for (nm in intersect(extra, names(mspecs))) specs[[nm]] <- mspecs[[nm]]
+      # da_sensitivity(): a setting it varies takes several values, or TRUE.
+      if (isTRUE(dots$vary) && identical(sel$from, 'da_tests'))
+        for (nm in intersect(extra, DA_SETTINGS$setting[DA_SETTINGS$id == id])) {
+          specs[[nm]]['max_n'] <- NULL
+          specs[[nm]]$forms <- union(c(specs[[nm]]$type, specs[[nm]]$forms), 'logical')
+        }
       extra <- setdiff(extra, names(mspecs))
     }
   }

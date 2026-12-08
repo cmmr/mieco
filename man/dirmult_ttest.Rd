@@ -217,7 +217,7 @@ common tools, and that a scale model (ALDEx2, ALDEx3) reduced the
 unacceptably high FDRs at a cost in sensitivity: no tool offered both.
 Larger \code{scale_sd} raises the smallest change that can be called. The
 package website's article "Compositional Analysis of Microbiome Data"
-runs such a comparison, and \code{\link[=da_sensitivity]{da_sensitivity()}} (\code{scale_sds = TRUE}) runs
+runs such a comparison, and \code{\link[=da_sensitivity]{da_sensitivity()}} (\code{scale_sd = TRUE}, its default) runs
 it in one call and plots each feature's effect against \code{scale_sd}.
 
 A side with a single sample has no variance: its features' \code{t},
@@ -324,7 +324,7 @@ For large datasets, standard matrix operations may be slow. See
 
     # Which decisions hold over a range of scale uncertainties (ALDEx2's
     # gamma): see da_sensitivity().
-    res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32)
+    res <- da_sensitivity(x, 'dirmult_ttest', grp, scale_sd = TRUE, n_draws = 32)
     plot(res, 'curve')
 
 }

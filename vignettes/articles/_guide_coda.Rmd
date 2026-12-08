@@ -279,10 +279,10 @@ selbal table.
    antibiotics, data = meta)`. With PCDAI among CD only: `linda(counts[cd,
    ], ~ pcdai + antibiotics, data = meta[cd, ])`.
    - `da_sensitivity(counts, 'linda', formula = ~ disease + antibiotics,
-     data = meta, pseudocounts = TRUE, zeros = TRUE)` and
-     `da_sensitivity(counts, 'dirmult_ttest', groups = 'disease', data =
-     meta, scale_sds = TRUE)`; `plot_heatmap()` of which genera survive
-     every setting. This is the guide's answer to "which method?": one
+     data = meta)` (its default settings: the zero handling and the zero
+     replacements) and `da_sensitivity(counts, 'dirmult_ttest', groups =
+     'disease', data = meta)` (the scale uncertainty); `plot_heatmap()` of
+     which genera survive every setting. This is the guide's answer to "which method?": one
      covariate-adjusted primary model, reported with its sensitivity.
    - Agreement: no single published target; report overlaps.
 

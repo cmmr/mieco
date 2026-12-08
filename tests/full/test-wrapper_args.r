@@ -32,14 +32,14 @@
   expect_identical(shadowed(alpha_test, list_alpha_tests('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
   expect_identical(shadowed(batch_correct, list_batch_corrections('func'), passed = c('batch', 'formula', 'data')), character(0))
 
-  # da_sensitivity() passes `...` to da_test() and takes its grids after
-  # `...`, where they match only by exact name: no method may take an
-  # argument named exactly `pseudocounts`, `zeros`, `scale_sds` or
-  # `crossed`, or da_sensitivity() would capture it.
-  grids <- setdiff(names(formals(da_sensitivity)), names(formals(da_test)))
-  expect_identical(grids, c('pseudocounts', 'zeros', 'scale_sds', 'crossed'))
-  expect_identical(names(formals(da_sensitivity))[1:3], c('counts', 'test', '...'))
-  taken <- unlist(lapply(list_da_tests('func'), function (f) intersect(names(formals(f)), grids)))
+  # da_sensitivity() passes `...` to da_test(), its settings to vary
+  # included, and takes `crossed` after `...`, where it matches only by
+  # exact name: no method may take an argument named exactly `crossed`, or
+  # da_sensitivity() would capture it.
+  own <- setdiff(names(formals(da_sensitivity)), names(formals(da_test)))
+  expect_identical(own, 'crossed')
+  expect_identical(names(formals(da_sensitivity)), c('counts', 'test', '...', 'crossed'))
+  taken <- unlist(lapply(list_da_tests('func'), function (f) intersect(names(formals(f)), own)))
   expect_identical(length(taken), 0L)
 
   # The wrappers' own arguments, which the rule protects. Changing them

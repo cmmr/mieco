@@ -48,6 +48,8 @@
 #   null       A note on what NULL means, where the help text doesn't say;
 #              TRUE to accept NULL. A NULL default always accepts it.
 #   to         For `...` of a wrapper: the selector whose method takes them.
+#   vary       For `...` of da_sensitivity(): TRUE, the method's settings
+#              (DA_SETTINGS) take several values, or TRUE.
 #   r_only     Only an R caller can give it.
 #   when       Conditions under which it has any effect (see when_is()).
 #   note       Anything else a caller needs to know.
@@ -289,7 +291,7 @@ PARAM_SPECS <- list(
   n_y          = INT1,
   order_by     = CHOICE,
   p_max        = PROB,
-  parameter    = arg('choice', choices = c('pseudocount', 'zeros', 'scale_sd', 'crossed')),
+  parameter    = arg('string', note = 'One of the settings varied (the columns of `attr(x, "runs")` after `parameter`), or "crossed".'),
   shrunk       = LGL,
   species      = INT0,
   stars        = arg('number', min = 0, max = 1, exclusive_min = TRUE, max_n = NA),
@@ -454,7 +456,6 @@ PARAM_SPECS <- list(
   prevalence   = PROB,
   prevalences  = arg('number', min = 0, max = 1, max_n = NA),
   progressive  = LGL,
-  pseudocounts = arg('number', min = 0, exclusive_min = TRUE, max_n = NA, forms = c('logical', 'number')),
   quantile     = PROB,
   quantile_type = arg('choice', choices = c('standard', 'lasso', 'composite')),
   radius       = NUM0,
@@ -474,7 +475,6 @@ PARAM_SPECS <- list(
   same_subgroups = LGL,
   scale_model  = CHOICE,
   scale_sd     = NUM0,
-  scale_sds    = arg('number', min = 0, max_n = NA, forms = c('logical', 'number')),
   se_type      = CHOICE,
   select       = CHOICE,
   sensitivity  = LGL,
@@ -520,7 +520,7 @@ PARAM_SPECS <- list(
   winsorize    = arg('number', min = 0, max = 1, max_n = 2),
   zero_handling = arg('choice', choices = c('adaptive', 'pseudocount', 'imputation')),
   zero_inflation = LGL,
-  zeros        = arg('choice', from = 'zero_replacements', max_n = NA, forms = c('logical', 'choice'))
+  zeros        = arg('choice', from = 'zero_replacements')
 )
 
 
@@ -577,7 +577,7 @@ FN_PARAMS <- list(
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
   da_test            = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test'),
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
-  da_sensitivity     = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test')),
+  da_sensitivity     = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test', vary = TRUE)),
   rarefaction_curve  = list(metric = arg('choice', from = 'metrics:alpha', max_n = NA)),
 
   # Listers and matchers.
@@ -855,11 +855,11 @@ MODEL_RULES <- list(
   at_most_one('formula', 'groups'),
   list(when = list(when_set('term')), requires = 'formula') )
 
-# The tests whose sensitivity to each setting da_sensitivity() can measure.
-DA_SENS_PSEUDOCOUNT <- c('ancom', 'ancombc', 'ancombc2', 'dirmult_ttest', 'dirmult_lm', 'da_wilcoxon',
-                         'da_ttest', 'da_lm', 'fastancom', 'linda', 'limma')
-DA_SENS_ZEROS <- c('ancom', 'ancombc', 'ancombc2', 'da_wilcoxon', 'da_ttest', 'da_lm', 'fastancom',
-                   'linda', 'maaslin2', 'limma', 'lefse')
+# The DA methods that take a pseudocount and `zeros`, alternative
+# treatments of the zeros (da_zeros()).
+DA_PSEUDOCOUNT_ZEROS <- c(
+  'ancom', 'ancombc', 'ancombc2', 'da_wilcoxon', 'da_ttest', 'da_lm',
+  'fastancom', 'limma', 'linda' )
 
 # The wrappers: `formula` replaces `given`. A model method's `given` adjusts
 # the test of `groups`, so needs them.
@@ -891,13 +891,6 @@ FN_RULES <- c(
       list(any_of = c('counts', 'pi')),
       list(when = list(when_set('counts')), forbids = c('pi', 'theta')),
       list(when = list(when_set('pi')), requires = c('theta', 'depths', 'sizes')) ),
-    da_sensitivity     = list(
-      list(any_of = c('pseudocounts', 'zeros', 'scale_sds')),
-      list(when = list(when_set('scale_sds')), requires = list(when_is('test', 'dirmult_ttest', 'dirmult_lm'))),
-      # The methods with a `pseudocount` argument, and those that take a
-      # table without zeros (`zero_free_ok`); the tests check both lists.
-      list(when = list(when_set('pseudocounts')), requires = list(when_is('test', DA_SENS_PSEUDOCOUNT))),
-      list(when = list(when_set('zeros')), requires = list(when_is('test', DA_SENS_ZEROS))) ),
     elastic_net        = list(list(when = list(when_max('n_folds', 1)), requires = 'lambda')),
     envfit             = list(
       list(any_of = c('data', 'counts')),
@@ -949,6 +942,12 @@ FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
   list(when = list(when_not('mu', 0)), any_of = T_TESTS) ))
 FN_RULES$deseq2 <- c(FN_RULES$deseq2, list(
   list(when = list(when_is('alternative', 'equivalence')), requires = list(when_min('lfc_threshold', 0, exclusive = TRUE))) ))
+# `zeros` replaces the pseudocount. (It also turns off ANCOM-BC's
+# pseudocount sensitivity analysis, refusing a `sensitivity` given other
+# than FALSE: a rule can't say that, as a condition is met by the default,
+# which ancombc2() drops with `zeros`.)
+for (fn in DA_PSEUDOCOUNT_ZEROS)
+  FN_RULES[[fn]] <- c(FN_RULES[[fn]], list(at_most_one('zeros', 'pseudocount')))
 FN_RULES$dirmult_lm <- c(FN_RULES$dirmult_lm, list(
   list(when = list(when_set('load_sd')), requires = 'load'),
   list(when = list(when_set('load')), requires = 'load_sd') ))

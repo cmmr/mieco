@@ -235,11 +235,13 @@
 #'
 linda <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
-    zero_handling = 'adaptive', pseudocount = NULL, corr_cut = 0.1,
+    zero_handling = 'adaptive', pseudocount = NULL, zeros = NULL,
+    corr_cut = 0.1,
     outlier_pct = 0.03, standardize = TRUE, alpha = 0.05, p_adjust = 'BH',
     cpus = n_cpus() ) {
   mieco_begin('linda')
   groups <- da_term(formula, groups, term)
+  da_zeros(environment())
 
   linda_fit(environment())
 }

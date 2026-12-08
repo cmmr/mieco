@@ -679,7 +679,10 @@ registry lookups describe Part A before this change.
     not `norm = 'rclr'`; `alpha_lm()`'s `mu` and `alternative` need a
     t-test (`by = 'onedf'`, `pairwise`, `at` or `trend`); `coda_lasso()`
     with `n_folds` of 0 or 1 needs `lambda`; `da_sensitivity()`'s
-    `scale_sds` needs a DA test that has `scale_sd`;
+    `scale_sds` needs a DA test that has `scale_sd` (gone 2026-12-08: the
+    settings are now the methods' own arguments in `...`, see
+    da_sensitivity.md; `zeros` and `pseudocount` are at most one for the
+    DA methods with both);
     `composition_power()`'s pilot `counts` or `pi` with `theta`, `depths`
     and `sizes`; `dirmult_lm()`'s `load` and `load_sd` together;
     `envfit()`'s `data` or `counts`, and `margin`, `norm`, `pseudocount`

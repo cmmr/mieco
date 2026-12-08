@@ -7,53 +7,32 @@
 #'
 #' Reruns a differential-abundance (DA) method of [da_test()] over the
 #' settings that have no right value (the pseudocount, the treatment of
-#' zeros, the assumed variation in total load) and reports, feature by
-#' feature, whether its decision holds in every run.
+#' zeros, the normalization, the assumed variation in total load) and
+#' reports, feature by feature, whether its decision holds in every run.
 #'
 #' @param counts  A numeric matrix of non-negative abundances (samples
 #'        \eqn{\times} features), or any of the objects listed under **Input
 #'        Types**.
 #'
-#' @param test   The name of a DA method, as for [da_test()], that has the
-#'        settings varied: for `pseudocounts`, a `pseudocount` argument
-#'        (`"ancom"`, `"ancombc"`, `"ancombc2"`, `"da_lm"`, `"da_ttest"`,
-#'        `"da_wilcoxon"`, `"dirmult_lm"`, `"dirmult_ttest"`, `"fastancom"`,
-#'        `"limma"` or `"linda"`); for `zeros`, a method that takes a table
-#'        without zeros (those of `list_da_tests()` with `zero_free_ok`:
-#'        `"ancom"`, `"ancombc"`, `"ancombc2"`, `"da_lm"`, `"da_ttest"`,
-#'        `"da_wilcoxon"`, `"fastancom"`, `"lefse"`, `"limma"`, `"linda"` or
-#'        `"maaslin2"`); for `scale_sds`, `"dirmult_lm"` or
-#'        `"dirmult_ttest"`. The others can't be used. Flexible matching is
-#'        supported.
+#' @param test   The name of a DA method, as for [da_test()]. Flexible
+#'        matching is supported. Every method but [indicator_species()] and
+#'        [metagenomeseq_zig()] has settings to vary (see **Settings**).
 #'
 #' @param ...   The base run: everything [da_test()] takes after `test`
-#'        (`groups`, `data`, `given`, `formula`) and the method's own arguments
-#'        (`alpha`, `p_adjust`, `norm`, `pseudocount`, `scale_sd`, `seed`,
-#'        `cpus`, ...). Every run is this call with one setting changed.
-#'
-#' @param pseudocounts  Pseudocounts to try: `TRUE` for `c(0.1, 0.5, 1)`
-#'        (ANCOMBC's), or a vector of positive numbers. Each run sets the
-#'        method's `pseudocount`. Default: `NULL` (none).
-#'
-#' @param zeros  Zero replacements to try: `TRUE` for every method of
-#'        [list_zero_replacements()], or their names. Each run gives the
-#'        method `replace_zeros(counts, z)` instead of `counts`, with the
-#'        method's default `pseudocount` (which adds nothing to a table
-#'        without zeros). Not for the methods that model counts or
-#'        presence (`zero_free_ok = FALSE` in [list_da_tests()]:
-#'        [dirmult_lm()], [dirmult_ttest()], [maaslin3()]).
-#'        Default: `NULL` (none).
-#'
-#' @param scale_sds  Scale uncertainties to try: `TRUE` for
-#'        `c(0, 0.25, 0.5, 1)`, or a vector of non-negative numbers. Each
-#'        run sets the method's `scale_sd`, so only for methods that have
-#'        one ([dirmult_lm()], [dirmult_ttest()]). Default: `NULL` (none).
+#'        (`groups`, `data`, `given`, `formula`) and the method's own
+#'        arguments (`alpha`, `p_adjust`, `seed`, `cpus`, ...). A setting of
+#'        the method (see **Settings**) given several values, or `TRUE`, is
+#'        varied instead: `pseudocount = c(0.1, 0.5, 1)`, `norm = c("tmm",
+#'        "css")`, `zeros = TRUE`. `NA` among the values stands for the base
+#'        run's value. Given one value, a setting is part of the base run.
+#'        With no setting varied, the method's default settings are (see
+#'        **Settings**).
 #'
 #' @param crossed  `FALSE` (the default) to vary one setting at a time
 #'        around the base run; `TRUE` for every combination of the
 #'        settings. The pseudocounts and the zero replacements are
 #'        alternative treatments of the zeros, so they are not crossed with
-#'        each other: each of them is crossed with each `scale_sds`.
+#'        each other: each of them is crossed with the other settings.
 #'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `"da_sensitivity"` (see [mieco_kinds]; its plots are described in
@@ -61,20 +40,19 @@
 #'   methods) and run, with columns:
 #'
 #'   * `feature`: the feature's name, as in the method's result.
-#'   * `covariate`: for the model methods ([ancombc()], [ancombc2()],
-#'     [da_lm()], [dirmult_lm()], [fastancom()], [linda()]), the column of the
-#'     design (for [fastancom()], the comparison); every covariate but the
-#'     intercept is kept. `NA` for the group methods.
+#'   * `covariate`: for the model methods, the column of the design (for
+#'     [fastancom()], the comparison); every covariate but the intercept is
+#'     kept. `NA` for the group methods.
 #'   * `run`: the run's number, `0` for the base run.
-#'   * `parameter`: what the run changed: `'base'`, `'pseudocount'`,
-#'     `'zeros'`, `'scale_sd'`, or, with `crossed = TRUE`, `'crossed'` for
-#'     runs that change more than one.
+#'   * `parameter`: what the run changed: `'base'`, the setting's name
+#'     (`'pseudocount'`, `'zeros'`, `'norm'`, ...), or, with `crossed =
+#'     TRUE`, `'crossed'` for runs that change more than one.
 #'   * `setting`: the run's setting in words, e.g. `"pseudocount = 0.5"`,
 #'     `"zeros = mult"`, `"pseudocount = 0.5, scale_sd = 1"`, or `"base"`.
 #'   * `effect`: the method's effect size, the column of its result named
 #'     by `effect` in [list_da_tests()] (`log_fc`, `log2_fc`,
-#'     `median_diff`, `diff`, `estimate`); `NA` for [ancom()], which has
-#'     none.
+#'     `median_diff`, `diff`, `estimate`, ...); `NA` for [ancom()], which
+#'     has none.
 #'   * `p_adjusted`: the method's adjusted p-value (`NA` for [ancom()]).
 #'   * `reject`: the method's own decision, its `reject` column (for
 #'     ANCOM-BC, not `reject_robust`).
@@ -91,9 +69,13 @@
 #'     interest (the first column of `groups`'s term, else the first
 #'     covariate that isn't the intercept), which `plot()` shows by default;
 #'     `NULL` for the group methods.
-#'   * `runs`: a data frame of the runs, with columns `run`, `parameter`,
-#'     `pseudocount`, `zeros`, `scale_sd` (`NA` where the run keeps the base
+#'   * `runs`: a data frame of the runs, with columns `run`, `parameter`, a
+#'     column for each setting varied (`NA` where the run keeps the base
 #'     run's) and `setting`.
+#'   * `settings`: a list by setting varied of `values` (the values tried,
+#'     in the order given, `NA` for the base run's) and `base` (the base
+#'     run's value: the one given, else the method's default; `NULL` when
+#'     the method works it out from the data, as for `pseudocount = NULL`).
 #'   * `fits`: the method's result of every run, a list in run order (the
 #'     base run first). This can take much memory: one full result per
 #'     run.
@@ -114,49 +96,86 @@
 #' about the samples' total microbial load (the "scale") can break the
 #' control of false discoveries in common tools (McGovern et al. 2023; Dos
 #' Santos et al. 2026), and Nixon et al. (2025) recommend testing over a
-#' range of scale uncertainties. A finding that holds over these settings is
-#' firmer than one that holds at a single setting.
+#' range of scale uncertainties; a normalization is such an assumption. A
+#' finding that holds over these settings is firmer than one that holds at
+#' a single setting.
 #'
-#' **The runs.** The base run is `da_test(counts, test, ...)`. Each other
-#' run is the same call with one setting changed (or, with `crossed = TRUE`,
-#' one combination of settings). Every run uses the base run's `seed`, so
+#' **Settings.** Each method's settings are arguments of its own, listed
+#' with the values tried for `TRUE` (bold: varied when the call varies
+#' none; `list_da_tests()` lists them in `settings` and
+#' `default_settings`):
+#'
+#' | Method | Settings |
+#' | :----- | :------- |
+#' | [ancom()], [fastancom()] | **`pseudocount`** (0.1, 0.5, 1), **`zeros`** (every method of [list_zero_replacements()]) |
+#' | [ancombc()], [ancombc2()] | **`pseudocount`** (0.1, 0.5, 1), `zeros` |
+#' | [da_wilcoxon()], [da_ttest()], [da_lm()] | **`pseudocount`**, **`zeros`**, `norm` (`"clr"`, `"rclr"`, `"log"`) |
+#' | [limma()] | **`pseudocount`**, **`zeros`**, `norm` (`"log"`, `"clr"`, `"rclr"`) |
+#' | [dirmult_ttest()] | **`scale_sd`** (0, 0.25, 0.5, 1), `pseudocount` (the prior) |
+#' | [dirmult_lm()] | **`scale_sd`**, `pseudocount`, `scale_model` (`"clr"`, `"tss"`) |
+#' | [linda()] | **`zero_handling`** (`"pseudocount"`, `"imputation"`), **`zeros`**, `pseudocount` |
+#' | [lefse()] | **`zeros`** |
+#' | [maaslin2()] | **`norm`** (`"percent"`, `"css"`, `"tmm"`), **`zeros`**, `transform` (`"log"`, `"logit"`, `"ast"`) |
+#' | [maaslin3()] | **`norm`** (`"percent"`, `"none"`) |
+#' | [deseq2()], [deseq2_lrt()] | **`norm`** (`"rle_poscounts"`, `"tmm"`, `"css"`, `"gmpr"`), `fit_type` (`"parametric"`, `"local"`, `"mean"`) |
+#' | [edger()], [edger_lrt()], [edger_exact()], [limma_voom()] | **`norm`** (`"tmm"`, `"rle_poscounts"`, `"css"`, `"gmpr"`, `"none"`) |
+#' | [metagenomeseq()] | **`norm`** (`"css"`, `"tmm"`, `"rle_poscounts"`, `"gmpr"`, `"percent"`) |
+#'
+#' Any of a setting's values can be given, not just these. The defaults
+#' leave out a pseudocount that would change nothing: with a `norm` that
+#' takes no logs. `da_sensitivity(counts, 'deseq2', 'status', meta)` reruns
+#' DESeq2 with each of its size factors.
+#'
+#' **The runs.** The base run is `da_test(counts, test, ...)`, without the
+#' settings varied. Each other run is the same call with one setting
+#' changed (or, with `crossed = TRUE`, one combination of settings). A
+#' value equal to the base run's (the one given, else the method's default)
+#' is the base run, not run again. Every run uses the base run's `seed`, so
 #' that the runs differ by their settings and not by random draws, and its
-#' `cpus`; the results are identical for any `cpus`. Runs other than the
-#' base run of [ancombc()] and [ancombc2()] are made with `sensitivity =
-#' FALSE`. Warnings from the runs are given once each, and not when the base
-#' run already gave them.
+#' `cpus`; the results are identical for any `cpus`. A run that sets the
+#' pseudocount drops the base run's `zeros`, and one that sets `zeros`
+#' drops its `pseudocount`. Runs other than the base run of [ancombc()] and
+#' [ancombc2()] are made with `sensitivity = FALSE`. Warnings from the runs
+#' are given once each, and not when the base run already gave them.
 #'
 #' **What each setting means.**
 #'
-#' * `pseudocounts`: what `pseudocount` means differs by method. For
-#'   [ancom()], [fastancom()], [da_wilcoxon()], [da_ttest()] and [da_lm()] it is added to
-#'   every value before the logs, to patch the zeros (for the last three,
-#'   only with `norm = 'clr'` or `'log'`, the norms that take logs). For
-#'   [ancombc()]
-#'   and [ancombc2()] it is added to every value, as in ANCOMBC's own
-#'   sensitivity analysis. For [dirmult_ttest()] and [dirmult_lm()] it is
-#'   the Dirichlet prior, added to the counts before the posterior draws. For [linda()]
-#'   it is added to every count when the zeros get a pseudocount
-#'   (`zero_handling = 'pseudocount'`, or `'adaptive'` choosing it); when
-#'   they are imputed, every run is the same.
+#' * `pseudocount`: what it means differs by method. For [ancom()],
+#'   [fastancom()], [da_wilcoxon()], [da_ttest()], [da_lm()] and [limma()]
+#'   it is added to every value before the logs, to patch the zeros (for
+#'   the last four, only with `norm = 'clr'` or `'log'`, the norms that take
+#'   logs). For [ancombc()] and [ancombc2()] it is added to every value, as
+#'   in ANCOMBC's own sensitivity analysis. For [dirmult_ttest()] and
+#'   [dirmult_lm()] it is the Dirichlet prior, added to the counts before
+#'   the posterior draws. For [linda()] it is added to every count when the
+#'   zeros get a pseudocount (`zero_handling = 'pseudocount'`, or
+#'   `'adaptive'` choosing it); when they are imputed, every run is the
+#'   same. The default values (0.1, 0.5, 1) are on the scale of counts: a
+#'   warning says so for other values.
 #' * `zeros`: replaces the zeros with [replace_zeros()] instead of a
 #'   pseudocount, for the methods that take any table of positive values.
-#' * `scale_sds`: [dirmult_ttest()]'s and [dirmult_lm()]'s scale model, the
+#' * `scale_sd`: [dirmult_ttest()]'s and [dirmult_lm()]'s scale model, the
 #'   standard deviation of the samples' log total load (ALDEx2's and
 #'   ALDEx3's gamma): `0` assumes the loads are as the method's assumption
 #'   puts them, larger values allow more variation and give wider intervals
 #'   (and, for [dirmult_lm()], larger p-values). Not with [dirmult_lm()]'s
 #'   `load`, whose error is `load_sd`.
+#' * `norm`: the normalization, an assumption about each sample's total
+#'   load (its scale): size factors for the count models, the log-ratio
+#'   transform for the others.
+#' * `zero_handling`, `transform`, `scale_model`, `fit_type`: as in
+#'   [linda()], [maaslin2()], [dirmult_lm()] and [deseq2()].
 #'
 #' **Relation to ANCOMBC's `passed_ss`.** `summary$passed` is ANCOMBC's
-#' `passed_ss` generalised to any method and setting: with `method =
-#' 'ancombc2'` and `pseudocounts = TRUE`, it is exactly [ancombc2()]'s
-#' `passed_ss` (and `robust` its `reject_robust`). These pseudocount runs
-#' are the fits behind `passed_ss`: when the base run already made them
-#' (`sensitivity = TRUE`, [ancombc2()]'s default), they are taken from it
-#' rather than fitted again. The ANCOMBC2 vignette's "sensitivity score"
-#' (the proportion of the pseudocount runs whose adjusted p-value is above
-#' `alpha`) is `1 - prop_reject` over those runs.
+#' `passed_ss` generalised to any method and setting: with `test =
+#' 'ancombc2'` and its default settings (or `pseudocount = TRUE`), it is
+#' exactly [ancombc2()]'s `passed_ss` (and `robust` its `reject_robust`).
+#' These pseudocount runs are the fits behind `passed_ss`: when the base
+#' run already made them (`sensitivity = TRUE`, [ancombc2()]'s default),
+#' they are taken from it rather than fitted again. The ANCOMBC2
+#' vignette's "sensitivity score" (the proportion of the pseudocount runs
+#' whose adjusted p-value is above `alpha`) is `1 - prop_reject` over those
+#' runs.
 #'
 #' **Plots.** `plot(x)` draws one of two displays (see
 #' [da_sensitivity_plots]): [plot_heatmap()] (the default) shows each
@@ -164,7 +183,7 @@
 #' the effect where the run rejects it, with the features whose decision
 #' never changes in bold; [plot_curve()] shows each feature's effect against one
 #' setting's values, with filled points where the run rejects it (for
-#' `scale_sds`, the display of ALDEx2's `plotGamma()`).
+#' `scale_sd`, the display of ALDEx2's `plotGamma()`).
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -186,20 +205,19 @@
 #'     colnames(x) <- paste0('b', 1:7)
 #'     grp <- rep(c('treatment', 'placebo'), each = 3)
 #'
-#'     # Does the t-test's answer depend on the pseudocount?
-#'     res <- da_sensitivity(x, 'da_ttest', grp, pseudocounts = TRUE, cpus = 1)
+#'     # Does the t-test's answer depend on the treatment of the zeros?
+#'     # (Its default settings: the pseudocount and the zero replacement.)
+#'     res <- da_sensitivity(x, 'da_ttest', grp, cpus = 1)
 #'     res
 #'     attr(res, 'summary')
 #'     plot(res)
 #'
 #'     # The Dirichlet-multinomial t-test over scale uncertainties (gamma).
 #'     res <- da_sensitivity(
-#'       x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32, cpus = 1 )
+#'       x, 'dirmult_ttest', grp, scale_sd = c(0, 0.5, 1, 2), n_draws = 32, cpus = 1 )
 #'     plot(res, 'curve')
 #'
-da_sensitivity <- function (
-    counts, test, ..., pseudocounts = NULL, zeros = NULL,
-    scale_sds = NULL, crossed = FALSE ) {
+da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
   mieco_begin('da_sensitivity')
 
   method <- match_da_test(test)
@@ -209,21 +227,21 @@ da_sensitivity <- function (
   if (!(isTRUE(crossed) || isFALSE(crossed)))
     stop_input('`crossed` must be TRUE or FALSE.', arg = 'crossed')
 
-  grids <- da_sens_grids(method, args, pseudocounts, zeros, scale_sds)
-  runs  <- da_sens_runs(grids, crossed)
-  v2    <- id %in% c('ancombc', 'ancombc2')
+  plan <- da_sens_plan(method, args, crossed)
+  args <- plan$args
+  runs <- da_sens_runs(plan$grids, crossed)
+  sets <- names(plan$grids)
+  v2   <- id %in% c('ancombc', 'ancombc2')
 
   # The default pseudocounts are on the scale of counts.
-  input <- NULL
-  if (length(grids$zeros) || isTRUE(pseudocounts))
+  if (plan$default_pc) {
     input <- da_sens_input(counts, if (is.null(args$margin)) 1L else args$margin)
-  if (isTRUE(pseudocounts)) {
-    vals <- stored_values(input$counts)
+    vals  <- stored_values(input$counts)
     if (any(vals != round(vals)))
       warning(
-        '`counts` are not whole numbers, but the default `pseudocounts` ',
-        '(0.1, 0.5, 1) are on the scale of counts: give `pseudocounts` on ',
-        'the scale of your data.', call. = FALSE )
+        '`counts` are not whole numbers, but the default pseudocounts ',
+        '(0.1, 0.5, 1) are on the scale of counts: give `pseudocount` ',
+        'values on the scale of your data.', call. = FALSE )
   }
 
 
@@ -249,40 +267,33 @@ da_sensitivity <- function (
 
   for (i in seq_len(nrow(runs))[-1L]) {
 
-    r  <- runs[i, , drop = FALSE]
-    pc <- r$pseudocount
-    z  <- r$zeros
-    s  <- r$scale_sd
+    set <- sets[vapply(sets, function (s) !is.na(runs[[s]][[i]]), logical(1))]
 
     # A pseudocount the base run's sensitivity analysis already fitted.
-    if (!is.null(own) && !is.na(pc) && is.na(z) && is.na(s)) {
-      k <- match(pc, own$pseudocounts)
+    if (!is.null(own) && identical(set, 'pseudocount')) {
+      k <- match(runs$pseudocount[[i]], own$pseudocounts)
       if (!is.na(k)) { fits[[i]] <- own$fits[[k]]; next }
     }
 
     a <- args
-    if (v2)        a[['sensitivity']] <- FALSE
-    if (!is.na(pc)) a[['pseudocount']] <- pc
-    if (!is.na(s))  a[['scale_sd']]    <- s
-    cnt <- counts
-    if (!is.na(z)) {
-      cnt <- replace_zeros(input$counts, z, margin = input$margin)
-      a[['pseudocount']] <- NULL
-      a[['margin']]      <- input$margin
-    }
+    if (v2) a[['sensitivity']] <- FALSE
+    for (s in set) a[[s]] <- runs[[s]][[i]]
+    # Alternative treatments of the zeros: one replaces the other.
+    if ('pseudocount' %in% set) a[['zeros']]       <- NULL
+    if ('zeros'       %in% set) a[['pseudocount']] <- NULL
 
     fits[[i]] <- withCallingHandlers(
       tryCatch(
-        da_sens_call(cnt, id, a),
+        da_sens_call(counts, id, a),
         error = function (e) restate_error(
-          e, paste0('The run with ', r$setting, ' failed: ', conditionMessage(e)) )),
+          e, paste0('The run with ', runs$setting[[i]], ' failed: ', conditionMessage(e)) )),
       warning = function (w) {
         msgs <<- c(msgs, conditionMessage(w))
         invokeRestart('muffleWarning')
       })
   }
 
-  for (m in setdiff(unique(msgs), seen)) warning(m, call. = FALSE)  # nocov: no method warns only in a run other than the base
+  for (m in setdiff(unique(msgs), seen)) warning(m, call. = FALSE)
 
 
   #--------------------------------------------------------
@@ -316,6 +327,8 @@ da_sensitivity <- function (
   attr(out, 'log_base')    <- log_base
   attr(out, 'covariate')   <- if (method$design == 'model') da_term_covariate(base) else NULL
   attr(out, 'runs')        <- runs
+  attr(out, 'settings')    <- lapply(stats::setNames(sets, sets), function (s)
+    list(values = plan$grids[[s]], base = plan$base[[s]]) )
   attr(out, 'fits')        <- fits
   attr(out, 'summary')     <- da_sens_summary(out)
   # The curves are of effect sizes, which not every method has (ANCOM).
@@ -352,7 +365,7 @@ da_sens_call <- function (counts, id, args) {
 
 
 # The table as the methods read it (any input type as a matrix) and its
-# margin, for replace_zeros() and the whole-number check.
+# margin, for the whole-number check.
 da_sens_input <- function (counts, margin) {
   validate_counts()
   validate_margin()
@@ -360,153 +373,240 @@ da_sens_input <- function (counts, margin) {
 }
 
 
-# The grids, checked against the method: a list of `pseudocount`, `zeros`
-# and `scale_sd`, each a vector (empty when not given).
-da_sens_grids <- function (method, args, pseudocounts, zeros, scale_sds) {
+# What to vary, from `...`: a setting of the method (DA_SETTINGS) given
+# several values, or TRUE (its registry values); with none, the method's
+# default settings. Returns list(args (the base run's: `...` without the
+# settings varied), grids (by setting, the values to try in the order
+# given, matched and checked, NA for the base run's value, at most once),
+# base (by setting, the base run's value, or NULL when the method works it
+# out from the data), default_pc (the pseudocounts are the registry's)).
+da_sens_plan <- function (method, args, crossed) {
 
   id   <- method$id
-  none <- function (x) is.null(x) || isFALSE(x)
+  sets <- da_settings(id)
 
-  if (none(pseudocounts) && none(zeros) && none(scale_sds))
+  # A value of `...` that is a grid: TRUE, or two or more numbers (names)
+  # for a number (name) setting. A numeric `norm` (DESeq2's size factors)
+  # is a value, not a grid.
+  is_grid <- function (v, type) {
+    if (isTRUE(v)) return (TRUE)
+    if (!is.atomic(v) || length(v) < 2L) return (FALSE)
+    all(is.na(v)) || (if (type == 'number') is.numeric(v) else is.character(v))
+  }
+
+  grids <- list()
+  dflt  <- character(0)
+  nms   <- names(args)
+  if (is.null(nms)) nms <- rep('', length(args))
+  for (nm in intersect(nms, DA_SETTINGS$setting)) {
+    v    <- args[[nm]]
+    type <- DA_SETTINGS$type[[match(nm, DA_SETTINGS$setting)]]
+    if (!is_grid(v, type)) next
+    if (!nm %in% names(sets)) stop_input(da_sens_cant(id, nm, sets), arg = nm)
+    if (isTRUE(v)) {
+      v    <- sets[[nm]]$values
+      dflt <- c(dflt, nm)
+    }
+    grids[[nm]] <- v
+    args[[nm]]  <- NULL
+  }
+
+  auto <- !length(grids)
+  if (auto) {
+    if (!length(sets))
+      stop_input(
+        '`', id, '` has no settings that da_sensitivity() can vary (see ',
+        'the `settings` of list_da_tests()).', arg = 'test' )
+    for (nm in names(sets)) if (sets[[nm]]$default) grids[[nm]] <- sets[[nm]]$values
+    dflt <- names(grids)
+  }
+
+  base <- lapply(stats::setNames(names(grids), names(grids)), function (nm) da_sens_base(method, args, nm))
+  for (nm in names(grids))
+    grids[[nm]] <- da_sens_grid(grids[[nm]], nm, sets[[nm]]$type, base[[nm]])
+
+  # A pseudocount that changes nothing.
+  if (!is.null(grids$pseudocount)) {
+    why <- da_sens_pc_noop(method, args, grids, crossed)
+    if (!is.null(why)) {
+      if (!auto) stop_input('`pseudocount`: ', why, arg = 'pseudocount')
+      grids$pseudocount <- NULL
+    }
+  }
+
+  # A setting whose every value is the base run's.
+  for (nm in names(grids))
+    if (all(is.na(grids[[nm]]))) {
+      if (!auto)
+        stop_input(
+          '`', nm, '`: every value is the base run\'s, so there is nothing ',
+          'to vary.', arg = nm )
+      grids[[nm]] <- NULL
+    }
+  if (!length(grids))
     stop_input(
-      'Give at least one of `pseudocounts`, `zeros` or `scale_sds`: the ',
-      'settings to vary.' )
+      '`', id, '`: none of its default settings (', paste(names(sets)[vapply(sets, `[[`, NA, 'default')], collapse = ', '),
+      ') would change the result. Give values to try for one of its ',
+      'settings: ', paste(names(sets), collapse = ', '), '.', arg = 'test' )
 
-  having <- function (arg) {
-    ok <- vapply(list_da_tests('func'), function (f) arg %in% names(formals(f)), logical(1))
-    paste(names(ok)[ok], collapse = ', ')
-  }
-
-  grid_num <- function (x, arg, default, min_ok) {
-    if (none(x)) return (numeric(0))
-    if (isTRUE(x)) return (default)
-    if (!is.numeric(x) || length(x) < 1L || any(!is.finite(x)) || any(x < 0) ||
-        (!min_ok && any(x == 0)))
-      stop_input(
-        '`', arg, '` must be TRUE or a vector of ',
-        if (min_ok) 'non-negative' else 'positive', ' numbers.', arg = arg )
-    if (anyDuplicated(x))
-      stop_input('`', arg, '` must not repeat a value.', arg = arg)
-    as.double(x)
-  }
-
-  pcs <- grid_num(pseudocounts, 'pseudocounts', c(0.1, 0.5, 1),       FALSE)
-  sds <- grid_num(scale_sds,    'scale_sds',    c(0, 0.25, 0.5, 1),   TRUE)
-
-  if (length(pcs)) {
-    if (!'pseudocount' %in% method$params)
-      stop_input(
-        '`pseudocounts`: `', id, '` has no `pseudocount` argument. Methods ',
-        'with one: ', having('pseudocount'), '.', arg = 'pseudocounts' )
-
-    # A norm without logs adds no pseudocount: every run would be the same.
-    if ('norm' %in% method$params) {
-      norm <- if ('norm' %in% names(args)) args$norm else eval(formals(method$func)$norm)
-      norm <- tryCatch(
-        match.arg(tolower(norm), NORM_NAMES),
-        error = function (e) NULL )
-      if (!is.null(norm) && !norm %in% c('clr', 'log'))
-        stop_input(
-          '`pseudocounts`: with `norm = "', norm, '"`, `', id, '` adds no ',
-          'pseudocount, so every run would be the same. Use `norm = "clr"` ',
-          'or `"log"`.', arg = 'pseudocounts' )
-    }
-
-    # linda() with imputed zeros adds no pseudocount either.
-    if ('zero_handling' %in% method$params && 'zero_handling' %in% names(args)) {
-      zh <- args$zero_handling
-      if (is.character(zh) && length(zh) == 1L && !is.na(zh) &&
-          startsWith('imputation', tolower(zh)) && nzchar(zh))
-        stop_input(
-          '`pseudocounts`: with `zero_handling = "imputation"`, `', id, '` adds ',
-          'no pseudocount, so every run would be the same. Use ',
-          '`zero_handling = "pseudocount"`.', arg = 'pseudocounts' )
-    }
-  }
-
-  if (length(sds) && !'scale_sd' %in% method$params)
-    stop_input(
-      '`scale_sds`: `', id, '` has no `scale_sd` argument. Methods with one: ',
-      having('scale_sd'), '.', arg = 'scale_sds' )
-
-  zs <- character(0)
-  if (!none(zeros)) {
-    if (!isTRUE(method$zero_free_ok)) {
-      ok <- list_da_tests()
-      stop_input(
-        '`zeros`: `', id, '` needs the table\'s zeros (it models counts, ',
-        'or presence), so it can\'t take a table with its zeros replaced. ',
-        'Methods that can: ',
-        paste(ok$id[ok$zero_free_ok], collapse = ', '), '.', arg = 'zeros' )
-    }
-    if (isTRUE(zeros)) {
-      zs <- list_zero_replacements('id')
-    }
-    else {
-      if (!is.character(zeros) || length(zeros) < 1L || anyNA(zeros))
-        stop_input(
-          '`zeros` must be TRUE or the names of zero replacement methods ',
-          '(list_zero_replacements()).', arg = 'zeros' )
-      zs <- vapply(zeros, function (z) match_zero_replacement(z)$id, '', USE.NAMES = FALSE)
-      if (anyDuplicated(zs))
-        stop_input('`zeros` must not name a method twice.', arg = 'zeros')
-    }
-  }
-
-  list(pseudocount = pcs, zeros = zs, scale_sd = sds)
+  list(
+    args       = args,
+    grids      = grids,
+    base       = base[names(grids)],
+    default_pc = 'pseudocount' %in% intersect(dflt, names(grids)) )
 }
 
 
-# The runs: a data frame of `run` (0 = base), `parameter`, the settings
-# (`NA`: the base run's) and `setting`, the run in words.
-da_sens_runs <- function (grids, crossed) {
+# The error for a setting the method can't vary.
+da_sens_cant <- function (id, nm, sets) {
+  can <- DA_SETTINGS$id[DA_SETTINGS$setting == nm]
+  paste0(
+    '`', nm, '`: `', id, '` can\'t vary it',
+    if (nm == 'zeros') ' (it models counts, or presence, so it needs the table\'s zeros)',
+    '. ',
+    if (length(sets)) paste0('Its settings: ', paste(names(sets), collapse = ', '), '. ')
+    else 'It has no settings to vary. ',
+    'Methods that can vary `', nm, '`: ', paste(can, collapse = ', '), '.' )
+}
 
-  one <- function (pc = NA_real_, z = NA_character_, s = NA_real_)
-    data.frame(pseudocount = pc, zeros = z, scale_sd = s, stringsAsFactors = FALSE)
 
-  pcs <- grids$pseudocount
-  zs  <- grids$zeros
-  sds <- grids$scale_sd
-  set <- list(one())
+# The base run's value of a setting: the one given in `...`, else the
+# method's default (the first of a vector of choices); NULL when it is
+# worked out from the data (`pseudocount = NULL`) or isn't a single value.
+da_sens_base <- function (method, args, nm) {
+  v <- if (nm %in% names(args)) args[[nm]]
+       else tryCatch(eval(formals(method$func)[[nm]], baseenv()), error = function (e) NULL)
+  if (is.character(v) && length(v) > 1L) v <- v[[1L]]
+  if (!is.atomic(v) || length(v) != 1L || is.na(v)) return (NULL)
+  if (nm == 'zeros') v <- tryCatch(match_zero_replacement(v)$id, error = function (e) v)
+  v
+}
 
-  if (!crossed) {
-    if (length(pcs)) set <- c(set, list(one(pc = pcs)))
-    if (length(zs))  set <- c(set, list(one(z  = zs)))
-    if (length(sds)) set <- c(set, list(one(s  = sds)))
+
+# One setting's grid, checked: numbers (non-negative; positive for
+# pseudocounts) or names (zero replacements matched to their ids), not
+# repeated, with every value equal to the base run's as NA, once.
+da_sens_grid <- function (v, nm, type, base) {
+
+  if (type == 'number') {
+    x   <- suppressWarnings(as.double(v))
+    fin <- x[!is.na(x)]
+    if (!(is.numeric(v) || all(is.na(v))) || any(!is.finite(fin)) || any(fin < 0))
+      stop_input(
+        '`', nm, '` must be TRUE or a vector of ',
+        if (nm == 'pseudocount') 'positive' else 'non-negative', ' numbers.', arg = nm )
+    if (is.numeric(base)) x[!is.na(x) & x == base] <- NA
+    if (nm == 'pseudocount' && any(x[!is.na(x)] == 0))
+      stop_input('`pseudocount` must be TRUE or a vector of positive numbers.', arg = nm)
   }
   else {
-    # The zero treatments (pseudocounts or replacements: alternatives),
-    # each crossed with every scale_sd.
-    treat <- list()
-    if (length(pcs)) treat <- c(treat, list(one(pc = pcs)))
-    if (length(zs))  treat <- c(treat, list(one(z  = zs)))
-    treat <- if (length(treat)) do.call(rbind, treat) else one()
-    if (!length(sds)) sds <- NA_real_
-    grid  <- treat[rep(seq_len(nrow(treat)), each = length(sds)), , drop = FALSE]
-    grid$scale_sd <- rep(sds, times = nrow(treat))
-    set <- c(set, list(grid))
+    if (!(is.character(v) || all(is.na(v))))
+      stop_input(
+        '`', nm, '` must be TRUE or a vector of ',
+        if (nm == 'zeros') 'the names of zero replacement methods (list_zero_replacements())'
+        else 'names', '.', arg = nm )
+    x  <- as.character(v)
+    ok <- !is.na(x)
+    if (nm == 'zeros')
+      x[ok] <- vapply(x[ok], function (z) match_zero_replacement(z)$id, '', USE.NAMES = FALSE)
+    if (is.character(base)) x[ok & tolower(x) == tolower(base)] <- NA
   }
 
-  runs <- do.call(rbind, set)
-  rownames(runs) <- NULL
+  if (anyDuplicated(x[!is.na(x)]))
+    stop_input('`', nm, '` must not repeat a value.', arg = nm)
+  x[!(is.na(x) & duplicated(is.na(x)))]
+}
 
-  given <- cbind(!is.na(runs$pseudocount), !is.na(runs$zeros), !is.na(runs$scale_sd))
+
+# Why the pseudocount runs would all be the same, or NULL: a `norm`
+# without logs (the base run's, and with `crossed` every norm varied), or
+# linda()'s imputed zeros.
+da_sens_pc_noop <- function (method, args, grids, crossed) {
+
+  id <- method$id
+
+  if ('norm' %in% method$params) {
+    norms <- c(
+      if ('norm' %in% names(args)) args$norm else eval(formals(method$func)$norm),
+      if (crossed) grids$norm[!is.na(grids$norm)] )
+    for (norm in norms) {
+      if (!is.character(norm) || length(norm) != 1L) next
+      norm <- tryCatch(match.arg(tolower(norm), NORM_NAMES), error = function (e) NULL)
+      if (!is.null(norm) && !norm %in% c('clr', 'log'))
+        return (paste0(
+          'with `norm = "', norm, '"`, `', id, '` adds no pseudocount, so ',
+          'every run would be the same. Use `norm = "clr"` or `"log"`.' ))
+    }
+  }
+
+  # linda() with imputed zeros adds no pseudocount either.
+  if ('zero_handling' %in% method$params && 'zero_handling' %in% names(args)) {
+    zh <- args$zero_handling
+    if (is.character(zh) && length(zh) == 1L && !is.na(zh) &&
+        nzchar(zh) && startsWith('imputation', tolower(zh)))
+      return (paste0(
+        'with `zero_handling = "imputation"`, `', id, '` adds no ',
+        'pseudocount, so every run would be the same. Use ',
+        '`zero_handling = "pseudocount"`.' ))
+  }
+
+  NULL
+}
+
+
+# The runs: a data frame of `run` (0 = base), `parameter`, a column per
+# setting (`NA`: the base run's) and `setting`, the run in words. One
+# setting at a time, or (`crossed`) every combination, with the
+# pseudocounts and the zero replacements one factor (alternatives); a
+# grid's NA (the base run's value) is a level of its factor.
+da_sens_runs <- function (grids, crossed) {
+
+  sets <- names(grids)
+
+  # Each factor's levels: partial runs (named lists; list() is the base).
+  level <- function (s) lapply(grids[[s]], function (v) if (is.na(v)) list() else stats::setNames(list(v), s))
+  rows <- list(list())
+
+  if (!crossed) {
+    for (s in sets) rows <- c(rows, Filter(length, level(s)))
+  }
+  else {
+    factors <- list()
+    for (s in sets) {
+      if (s == 'zeros' && 'pseudocount' %in% sets) next
+      lv <- level(s)
+      if (s == 'pseudocount' && 'zeros' %in% sets) {
+        lv <- c(lv, level('zeros'))
+        lv <- lv[!(lengths(lv) == 0L & duplicated(lengths(lv) == 0L))]
+      }
+      factors <- c(factors, list(lv))
+    }
+    combos <- list(list())
+    for (f in factors)
+      combos <- unlist(lapply(combos, function (cb) lapply(f, function (l) c(cb, l))), recursive = FALSE)
+    rows <- c(rows, Filter(length, combos))
+  }
+
+  runs <- data.frame(run = seq_along(rows) - 1L, parameter = '', stringsAsFactors = FALSE)
+  for (s in sets) {
+    col <- if (is.numeric(grids[[s]])) NA_real_ else NA_character_
+    col <- rep(col, length(rows))
+    for (i in seq_along(rows)) if (!is.null(rows[[i]][[s]])) col[[i]] <- rows[[i]][[s]]
+    runs[[s]] <- col
+  }
+
+  given <- vapply(sets, function (s) !is.na(runs[[s]]), logical(length(rows)))
+  given <- matrix(given, nrow = length(rows))
   n_set <- rowSums(given)
-  param <- c('pseudocount', 'zeros', 'scale_sd')
   runs$parameter <- ifelse(
     n_set == 0L, 'base',
-    ifelse(n_set == 1L, param[max.col(given, 'first')], 'crossed') )
-
-  runs$setting <- vapply(seq_len(nrow(runs)), function (i) {
-    s <- c(
-      if (given[i, 1L]) paste('pseudocount =', as.character(runs$pseudocount[[i]])),
-      if (given[i, 2L]) paste('zeros =',       runs$zeros[[i]]),
-      if (given[i, 3L]) paste('scale_sd =',    as.character(runs$scale_sd[[i]])) )
+    ifelse(n_set == 1L, sets[max.col(given, 'first')], 'crossed') )
+  runs$setting <- vapply(seq_along(rows), function (i) {
+    s <- vapply(sets[given[i, ]], function (p) paste(p, '=', as.character(runs[[p]][[i]])), '')
     if (length(s)) paste(s, collapse = ', ') else 'base'
   }, '')
 
-  runs$run <- seq_len(nrow(runs)) - 1L
-  runs[, c('run', 'parameter', 'pseudocount', 'zeros', 'scale_sd', 'setting')]
+  runs[, c('run', 'parameter', sets, 'setting')]
 }
 
 
@@ -584,11 +684,12 @@ da_term_covariate <- function (fit) {
 #'   `x$covariate`. Default: the covariate of the term of interest
 #'   (`attr(x, "covariate")`).
 #' * `parameter`: Which runs to show. For [plot_heatmap()], the base run and
-#'   the runs of one `parameter` (`"pseudocount"`, `"zeros"`, `"scale_sd"`
-#'   or `"crossed"`); default: every run. For [plot_curve()], the setting
-#'   to draw the effects against (`"pseudocount"`, `"zeros"` or `"scale_sd"`);
-#'   default: the first numeric one varied. With `crossed = TRUE`, the
-#'   curves hold the other setting at its first value, as the caption says.
+#'   the runs of one `parameter` (a setting varied, such as `"pseudocount"`,
+#'   `"zeros"`, `"norm"` or `"scale_sd"`, or `"crossed"`); default: every
+#'   run. For [plot_curve()], the setting to draw the effects against (one
+#'   of the settings varied); default: the first numeric one varied. With
+#'   `crossed = TRUE`, the curves hold the other settings at their values in
+#'   the first run that sets this one, as the caption says.
 #' * `n_features`: The most features to show. Default: `30`.
 #' * `...`: Further graphical parameters for [graphics::image()]
 #'   ([plot_heatmap()]) or [graphics::plot()] ([plot_curve()]), such as
@@ -612,6 +713,9 @@ da_term_covariate <- function (fit) {
 #' base run, else in any run, the largest effects first) through its effect
 #' at each of the setting's values, with filled points where the run
 #' rejects it and hollow ones where it doesn't, and a dotted line at 0.
+#' The base run is a point of the curve at its own value of the setting
+#' (`attr(x, "settings")`), when it has one: not for a pseudocount the
+#' method worked out from the data.
 #' Names are bold as in the heatmap. Against `scale_sd`, this is the display of
 #' ALDEx2's `plotGamma()`. ANCOM has no effects to draw.
 #'
@@ -630,7 +734,7 @@ da_term_covariate <- function (fit) {
 #'     grp <- rep(c('treatment', 'placebo'), each = 3)
 #'
 #'     res <- da_sensitivity(
-#'       x, 'da_ttest', grp, pseudocounts = c(0.01, 0.1, 0.5, 1, 5),
+#'       x, 'da_ttest', grp, pseudocount = c(0.01, 0.1, 0.5, 1, 5),
 #'       zeros = TRUE, cpus = 1 )
 #'     plot(res)
 #'     plot_curve(res)
@@ -680,7 +784,7 @@ plot_mieco_da_sensitivity <- function (
   main <- da_sens_plot_title(x)
 
   if (type == 'heatmap') da_sens_plot_tiles(d, runs, summ, covariate, parameter, n, args, main, info)
-  else                   da_sens_plot_traces(d, runs, summ, covariate, parameter, n, args, main, info)
+  else                   da_sens_plot_traces(d, runs, attr(x, 'settings', exact = TRUE), summ, covariate, parameter, n, args, main, info)
 
   invisible(x)
 }
@@ -731,10 +835,10 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
   cols <- c(pal[[1L]], 'grey90', pal[[11L]], 'grey35')
 
   # Column labels: the setting's value (the full setting for crossed runs).
-  labs <- ifelse(
-    runs$parameter == 'pseudocount', as.character(runs$pseudocount),
-    ifelse(runs$parameter == 'zeros', runs$zeros,
-    ifelse(runs$parameter == 'scale_sd', as.character(runs$scale_sd), runs$setting)) )
+  labs <- vapply(seq_len(nrow(runs)), function (i) {
+    p <- runs$parameter[[i]]
+    if (p %in% c('base', 'crossed')) runs$setting[[i]] else as.character(runs[[p]][[i]])
+  }, '')
 
   # The subtitle counts the features that make the same decision in every
   # run; the caption explains the colours and says what is left out.
@@ -814,7 +918,7 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
 }
 
 
-da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, main, info) {
+da_sens_plot_traces <- function (x, runs, settings, summ, covariate, parameter, n, args, main, info) {
 
   eff_name <- info$effect_name
   if (is.null(eff_name) || is.na(eff_name))
@@ -822,32 +926,47 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
       'plot_curve() draws effect sizes, and `',
       info$method, '` gives none: use plot_heatmap().' )
 
-  cols   <- c('pseudocount', 'zeros', 'scale_sd')
-  varied <- cols[vapply(cols, function (p) any(!is.na(runs[[p]])), logical(1))]
+  varied <- setdiff(names(runs), c('run', 'parameter', 'setting'))
   if (is.null(parameter)) {
-    num <- intersect(c('pseudocount', 'scale_sd'), varied)
+    num <- varied[vapply(varied, function (p) is.numeric(runs[[p]]), logical(1))]
     parameter <- if (length(num)) num[[1L]] else varied[[1L]]
   }
   if (!is.character(parameter) || length(parameter) != 1 || !parameter %in% varied)
     stop_input('`parameter` must be one of ', name_list(varied), '.', arg = 'parameter')
 
-  # The runs of this setting; with crossed runs, the other setting held at
-  # its first value.
-  sel <- runs$run != 0L & !is.na(runs[[parameter]])
+  # The runs of this setting, with the other settings held at their values
+  # in the first run that sets it; among them, those that keep the base
+  # run's value of it (the base run itself, one at a time) are drawn at
+  # that value, when it is known.
+  numeric <- is.numeric(runs[[parameter]])
+  others  <- setdiff(varied, parameter)
+  key     <- rep('', nrow(runs))
+  for (o in others) key <- paste(key, runs[[o]], sep = '\r')
+  first   <- which(!is.na(runs[[parameter]]))[[1L]]
+  base_v  <- settings[[parameter]]$base
+  if (numeric && !is.numeric(base_v)) base_v <- NULL
+  if (!is.null(base_v) && parameter == 'pseudocount' && base_v <= 0) base_v <- NULL
+  set <- !is.na(runs[[parameter]])
+  sel <- key == key[[first]] & (set | (!numeric || !is.null(base_v)))
   held <- NULL
-  if (parameter == 'scale_sd') {
-    tr  <- paste(runs$pseudocount, runs$zeros)
-    sel <- sel & tr == tr[sel][[1L]]
-    if (any(!is.na(c(runs$pseudocount[sel], runs$zeros[sel]))))
-      held <- sub(', scale_sd = .*$', '', runs$setting[sel][[1L]])
+  for (o in others)
+    if (!is.na(runs[[o]][[first]])) held <- c(held, paste(o, '=', as.character(runs[[o]][[first]])))
+  if (length(held)) held <- paste(held, collapse = ', ')
+
+  r <- runs[sel, , drop = FALSE]
+  if (numeric) {
+    xv <- ifelse(is.na(r[[parameter]]), if (is.null(base_v)) NA_real_ else base_v, r[[parameter]])
+    labs <- NULL
   }
   else {
-    s   <- runs$scale_sd
-    sel <- sel & s %in% s[sel][[1L]]
-    if (!is.na(s[sel][[1L]])) held <- paste('scale_sd =', s[sel][[1L]])
+    # Categories in the order given; the base run's where it was given,
+    # else first.
+    lv <- settings[[parameter]]$values
+    if (is.null(lv)) lv <- unique(r[[parameter]][!is.na(r[[parameter]])])
+    if (any(is.na(r[[parameter]])) && !anyNA(lv)) lv <- c(NA, lv)
+    xv   <- match(r[[parameter]], lv)
+    labs <- ifelse(is.na(lv), if (is.character(base_v)) base_v else 'base', lv)
   }
-  r  <- runs[sel, , drop = FALSE]
-  xv <- if (parameter == 'zeros') seq_len(nrow(r)) else r[[parameter]]
   o  <- order(xv)
   r  <- r[o, , drop = FALSE]
   xv <- xv[o]
@@ -873,7 +992,9 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
   units <- if (is.null(lb) || is.na(lb)) '' else if (isTRUE(all.equal(lb, exp(1)))) ' (natural log)'
            else sprintf(' (log%s)', plot_num(lb))
   ylab  <- sprintf('%s%s%s', eff_name, units, if (is.na(covariate)) '' else paste(',', covariate))
-  xlab  <- switch(parameter, pseudocount = 'Pseudocount', zeros = 'Zero replacement', scale_sd = 'scale_sd (gamma)')
+  xlab  <- switch(parameter,
+    pseudocount = 'Pseudocount', zeros = 'Zero replacement', scale_sd = 'scale_sd (gamma)',
+    norm = 'Normalization', parameter )
   cap   <- sprintf(
     'Filled: rejected; bold: the same decision in every run%s%s',
     if (is.null(held)) '' else sprintf('; with %s', held),
@@ -891,12 +1012,12 @@ da_sens_plot_traces <- function (x, runs, summ, covariate, parameter, n, args, m
   graphics::par(mai = mai)
 
   plot_do(
-    graphics::plot, c(list(range(xv), yr), args),
+    graphics::plot, c(list(if (numeric) range(xv) else c(1, length(labs)), yr), args),
     list(
       type = 'n', xlab = xlab, ylab = ylab, main = main, caption = cap,
       log  = if (parameter == 'pseudocount') 'x' else '',
-      xaxt = if (parameter == 'zeros') 'n' else 's' ))
-  if (parameter == 'zeros') plot_axis(1, at = xv, labels = r$zeros)
+      xaxt = if (numeric) 's' else 'n' ))
+  if (!numeric) plot_axis(1, at = seq_along(labs), labels = labs)
   graphics::abline(h = 0, lty = 3)
 
   bold <- summ$passed[keep] %in% TRUE

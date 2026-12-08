@@ -242,7 +242,7 @@
   expect_error(log_ratio_features(r2), 'A ranking of features needs coefficients')
   expect_true(is.list(log_ratio_features(d, n = 2, covariate = 'groupb')))
   expect_error(
-    quiet(da_sensitivity(counts, 'da_lm', formula = ~ group, data = meta, by = 'margin', pseudocounts = c(0.5, 1))),
+    quiet(da_sensitivity(counts, 'da_lm', formula = ~ group, data = meta, by = 'margin', pseudocount = c(0.5, 1))),
     'da_sensitivity\\(\\) needs coefficients' )
 
 

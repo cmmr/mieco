@@ -4,61 +4,31 @@
 \alias{da_sensitivity}
 \title{Sensitivity of a Differential Abundance Analysis}
 \usage{
-da_sensitivity(
-  counts,
-  test,
-  ...,
-  pseudocounts = NULL,
-  zeros = NULL,
-  scale_sds = NULL,
-  crossed = FALSE
-)
+da_sensitivity(counts, test, ..., crossed = FALSE)
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
 \eqn{\times} features), or any of the objects listed under \strong{Input
 Types}.}
 
-\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}, that has the
-settings varied: for \code{pseudocounts}, a \code{pseudocount} argument
-(\code{"ancom"}, \code{"ancombc"}, \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"},
-\code{"da_wilcoxon"}, \code{"dirmult_lm"}, \code{"dirmult_ttest"}, \code{"fastancom"},
-\code{"limma"} or \code{"linda"}); for \code{zeros}, a method that takes a table
-without zeros (those of \code{list_da_tests()} with \code{zero_free_ok}:
-\code{"ancom"}, \code{"ancombc"}, \code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"},
-\code{"da_wilcoxon"}, \code{"fastancom"}, \code{"lefse"}, \code{"limma"}, \code{"linda"} or
-\code{"maaslin2"}); for \code{scale_sds}, \code{"dirmult_lm"} or
-\code{"dirmult_ttest"}. The others can't be used. Flexible matching is
-supported.}
+\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}. Flexible
+matching is supported. Every method but \code{\link[=indicator_species]{indicator_species()}} and
+\code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}} has settings to vary (see \strong{Settings}).}
 
 \item{...}{The base run: everything \code{\link[=da_test]{da_test()}} takes after \code{test}
-(\code{groups}, \code{data}, \code{given}, \code{formula}) and the method's own arguments
-(\code{alpha}, \code{p_adjust}, \code{norm}, \code{pseudocount}, \code{scale_sd}, \code{seed},
-\code{cpus}, ...). Every run is this call with one setting changed.}
-
-\item{pseudocounts}{Pseudocounts to try: \code{TRUE} for \code{c(0.1, 0.5, 1)}
-(ANCOMBC's), or a vector of positive numbers. Each run sets the
-method's \code{pseudocount}. Default: \code{NULL} (none).}
-
-\item{zeros}{Zero replacements to try: \code{TRUE} for every method of
-\code{\link[=list_zero_replacements]{list_zero_replacements()}}, or their names. Each run gives the
-method \code{replace_zeros(counts, z)} instead of \code{counts}, with the
-method's default \code{pseudocount} (which adds nothing to a table
-without zeros). Not for the methods that model counts or
-presence (\code{zero_free_ok = FALSE} in \code{\link[=list_da_tests]{list_da_tests()}}:
-\code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=maaslin3]{maaslin3()}}).
-Default: \code{NULL} (none).}
-
-\item{scale_sds}{Scale uncertainties to try: \code{TRUE} for
-\code{c(0, 0.25, 0.5, 1)}, or a vector of non-negative numbers. Each
-run sets the method's \code{scale_sd}, so only for methods that have
-one (\code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}). Default: \code{NULL} (none).}
+(\code{groups}, \code{data}, \code{given}, \code{formula}) and the method's own
+arguments (\code{alpha}, \code{p_adjust}, \code{seed}, \code{cpus}, ...). A setting of
+the method (see \strong{Settings}) given several values, or \code{TRUE}, is
+varied instead: \code{pseudocount = c(0.1, 0.5, 1)}, \code{norm = c("tmm", "css")}, \code{zeros = TRUE}. \code{NA} among the values stands for the base
+run's value. Given one value, a setting is part of the base run.
+With no setting varied, the method's default settings are (see
+\strong{Settings}).}
 
 \item{crossed}{\code{FALSE} (the default) to vary one setting at a time
 around the base run; \code{TRUE} for every combination of the
 settings. The pseudocounts and the zero replacements are
 alternative treatments of the zeros, so they are not crossed with
-each other: each of them is crossed with each \code{scale_sds}.}
+each other: each of them is crossed with the other settings.}
 }
 \value{
 A mieco result (see \link{mieco}): a data frame of kind
@@ -67,20 +37,18 @@ A mieco result (see \link{mieco}): a data frame of kind
 methods) and run, with columns:
 \itemize{
 \item \code{feature}: the feature's name, as in the method's result.
-\item \code{covariate}: for the model methods (\code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc2]{ancombc2()}},
-\code{\link[=da_lm]{da_lm()}}, \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=fastancom]{fastancom()}}, \code{\link[=linda]{linda()}}), the column of the
-design (for \code{\link[=fastancom]{fastancom()}}, the comparison); every covariate but the
-intercept is kept. \code{NA} for the group methods.
+\item \code{covariate}: for the model methods, the column of the design (for
+\code{\link[=fastancom]{fastancom()}}, the comparison); every covariate but the intercept is
+kept. \code{NA} for the group methods.
 \item \code{run}: the run's number, \code{0} for the base run.
-\item \code{parameter}: what the run changed: \code{'base'}, \code{'pseudocount'},
-\code{'zeros'}, \code{'scale_sd'}, or, with \code{crossed = TRUE}, \code{'crossed'} for
-runs that change more than one.
+\item \code{parameter}: what the run changed: \code{'base'}, the setting's name
+(\code{'pseudocount'}, \code{'zeros'}, \code{'norm'}, ...), or, with \code{crossed = TRUE}, \code{'crossed'} for runs that change more than one.
 \item \code{setting}: the run's setting in words, e.g. \code{"pseudocount = 0.5"},
 \code{"zeros = mult"}, \code{"pseudocount = 0.5, scale_sd = 1"}, or \code{"base"}.
 \item \code{effect}: the method's effect size, the column of its result named
 by \code{effect} in \code{\link[=list_da_tests]{list_da_tests()}} (\code{log_fc}, \code{log2_fc},
-\code{median_diff}, \code{diff}, \code{estimate}); \code{NA} for \code{\link[=ancom]{ancom()}}, which has
-none.
+\code{median_diff}, \code{diff}, \code{estimate}, ...); \code{NA} for \code{\link[=ancom]{ancom()}}, which
+has none.
 \item \code{p_adjusted}: the method's adjusted p-value (\code{NA} for \code{\link[=ancom]{ancom()}}).
 \item \code{reject}: the method's own decision, its \code{reject} column (for
 ANCOM-BC, not \code{reject_robust}).
@@ -98,9 +66,13 @@ when the effects are not logs).
 interest (the first column of \code{groups}'s term, else the first
 covariate that isn't the intercept), which \code{plot()} shows by default;
 \code{NULL} for the group methods.
-\item \code{runs}: a data frame of the runs, with columns \code{run}, \code{parameter},
-\code{pseudocount}, \code{zeros}, \code{scale_sd} (\code{NA} where the run keeps the base
+\item \code{runs}: a data frame of the runs, with columns \code{run}, \code{parameter}, a
+column for each setting varied (\code{NA} where the run keeps the base
 run's) and \code{setting}.
+\item \code{settings}: a list by setting varied of \code{values} (the values tried,
+in the order given, \code{NA} for the base run's) and \code{base} (the base
+run's value: the one given, else the method's default; \code{NULL} when
+the method works it out from the data, as for \code{pseudocount = NULL}).
 \item \code{fits}: the method's result of every run, a list in run order (the
 base run first). This can take much memory: one full result per
 run.
@@ -116,8 +88,8 @@ sign in every run where it is finite; \code{NA} without effects).
 \description{
 Reruns a differential-abundance (DA) method of \code{\link[=da_test]{da_test()}} over the
 settings that have no right value (the pseudocount, the treatment of
-zeros, the assumed variation in total load) and reports, feature by
-feature, whether its decision holds in every run.
+zeros, the normalization, the assumed variation in total load) and
+reports, feature by feature, whether its decision holds in every run.
 }
 \details{
 \strong{Why.} A DA result can hinge on a setting with no right value. The
@@ -127,48 +99,86 @@ among the least replicable without it (Pelto et al. 2025). Assumptions
 about the samples' total microbial load (the "scale") can break the
 control of false discoveries in common tools (McGovern et al. 2023; Dos
 Santos et al. 2026), and Nixon et al. (2025) recommend testing over a
-range of scale uncertainties. A finding that holds over these settings is
-firmer than one that holds at a single setting.
+range of scale uncertainties; a normalization is such an assumption. A
+finding that holds over these settings is firmer than one that holds at
+a single setting.
 
-\strong{The runs.} The base run is \code{da_test(counts, test, ...)}. Each other
-run is the same call with one setting changed (or, with \code{crossed = TRUE},
-one combination of settings). Every run uses the base run's \code{seed}, so
+\strong{Settings.} Each method's settings are arguments of its own, listed
+with the values tried for \code{TRUE} (bold: varied when the call varies
+none; \code{list_da_tests()} lists them in \code{settings} and
+\code{default_settings}):\tabular{ll}{
+   Method \tab Settings \cr
+   \code{\link[=ancom]{ancom()}}, \code{\link[=fastancom]{fastancom()}} \tab \strong{\code{pseudocount}} (0.1, 0.5, 1), \strong{\code{zeros}} (every method of \code{\link[=list_zero_replacements]{list_zero_replacements()}}) \cr
+   \code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc2]{ancombc2()}} \tab \strong{\code{pseudocount}} (0.1, 0.5, 1), \code{zeros} \cr
+   \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=da_ttest]{da_ttest()}}, \code{\link[=da_lm]{da_lm()}} \tab \strong{\code{pseudocount}}, \strong{\code{zeros}}, \code{norm} (\code{"clr"}, \code{"rclr"}, \code{"log"}) \cr
+   \code{\link[=limma]{limma()}} \tab \strong{\code{pseudocount}}, \strong{\code{zeros}}, \code{norm} (\code{"log"}, \code{"clr"}, \code{"rclr"}) \cr
+   \code{\link[=dirmult_ttest]{dirmult_ttest()}} \tab \strong{\code{scale_sd}} (0, 0.25, 0.5, 1), \code{pseudocount} (the prior) \cr
+   \code{\link[=dirmult_lm]{dirmult_lm()}} \tab \strong{\code{scale_sd}}, \code{pseudocount}, \code{scale_model} (\code{"clr"}, \code{"tss"}) \cr
+   \code{\link[=linda]{linda()}} \tab \strong{\code{zero_handling}} (\code{"pseudocount"}, \code{"imputation"}), \strong{\code{zeros}}, \code{pseudocount} \cr
+   \code{\link[=lefse]{lefse()}} \tab \strong{\code{zeros}} \cr
+   \code{\link[=maaslin2]{maaslin2()}} \tab \strong{\code{norm}} (\code{"percent"}, \code{"css"}, \code{"tmm"}), \strong{\code{zeros}}, \code{transform} (\code{"log"}, \code{"logit"}, \code{"ast"}) \cr
+   \code{\link[=maaslin3]{maaslin3()}} \tab \strong{\code{norm}} (\code{"percent"}, \code{"none"}) \cr
+   \code{\link[=deseq2]{deseq2()}}, \code{\link[=deseq2_lrt]{deseq2_lrt()}} \tab \strong{\code{norm}} (\code{"rle_poscounts"}, \code{"tmm"}, \code{"css"}, \code{"gmpr"}), \code{fit_type} (\code{"parametric"}, \code{"local"}, \code{"mean"}) \cr
+   \code{\link[=edger]{edger()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=limma_voom]{limma_voom()}} \tab \strong{\code{norm}} (\code{"tmm"}, \code{"rle_poscounts"}, \code{"css"}, \code{"gmpr"}, \code{"none"}) \cr
+   \code{\link[=metagenomeseq]{metagenomeseq()}} \tab \strong{\code{norm}} (\code{"css"}, \code{"tmm"}, \code{"rle_poscounts"}, \code{"gmpr"}, \code{"percent"}) \cr
+}
+
+
+Any of a setting's values can be given, not just these. The defaults
+leave out a pseudocount that would change nothing: with a \code{norm} that
+takes no logs. \code{da_sensitivity(counts, 'deseq2', 'status', meta)} reruns
+DESeq2 with each of its size factors.
+
+\strong{The runs.} The base run is \code{da_test(counts, test, ...)}, without the
+settings varied. Each other run is the same call with one setting
+changed (or, with \code{crossed = TRUE}, one combination of settings). A
+value equal to the base run's (the one given, else the method's default)
+is the base run, not run again. Every run uses the base run's \code{seed}, so
 that the runs differ by their settings and not by random draws, and its
-\code{cpus}; the results are identical for any \code{cpus}. Runs other than the
-base run of \code{\link[=ancombc]{ancombc()}} and \code{\link[=ancombc2]{ancombc2()}} are made with \code{sensitivity = FALSE}. Warnings from the runs are given once each, and not when the base
-run already gave them.
+\code{cpus}; the results are identical for any \code{cpus}. A run that sets the
+pseudocount drops the base run's \code{zeros}, and one that sets \code{zeros}
+drops its \code{pseudocount}. Runs other than the base run of \code{\link[=ancombc]{ancombc()}} and
+\code{\link[=ancombc2]{ancombc2()}} are made with \code{sensitivity = FALSE}. Warnings from the runs
+are given once each, and not when the base run already gave them.
 
 \strong{What each setting means.}
 \itemize{
-\item \code{pseudocounts}: what \code{pseudocount} means differs by method. For
-\code{\link[=ancom]{ancom()}}, \code{\link[=fastancom]{fastancom()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=da_ttest]{da_ttest()}} and \code{\link[=da_lm]{da_lm()}} it is added to
-every value before the logs, to patch the zeros (for the last three,
-only with \code{norm = 'clr'} or \code{'log'}, the norms that take logs). For
-\code{\link[=ancombc]{ancombc()}}
-and \code{\link[=ancombc2]{ancombc2()}} it is added to every value, as in ANCOMBC's own
-sensitivity analysis. For \code{\link[=dirmult_ttest]{dirmult_ttest()}} and \code{\link[=dirmult_lm]{dirmult_lm()}} it is
-the Dirichlet prior, added to the counts before the posterior draws. For \code{\link[=linda]{linda()}}
-it is added to every count when the zeros get a pseudocount
-(\code{zero_handling = 'pseudocount'}, or \code{'adaptive'} choosing it); when
-they are imputed, every run is the same.
+\item \code{pseudocount}: what it means differs by method. For \code{\link[=ancom]{ancom()}},
+\code{\link[=fastancom]{fastancom()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=da_ttest]{da_ttest()}}, \code{\link[=da_lm]{da_lm()}} and \code{\link[=limma]{limma()}}
+it is added to every value before the logs, to patch the zeros (for
+the last four, only with \code{norm = 'clr'} or \code{'log'}, the norms that take
+logs). For \code{\link[=ancombc]{ancombc()}} and \code{\link[=ancombc2]{ancombc2()}} it is added to every value, as
+in ANCOMBC's own sensitivity analysis. For \code{\link[=dirmult_ttest]{dirmult_ttest()}} and
+\code{\link[=dirmult_lm]{dirmult_lm()}} it is the Dirichlet prior, added to the counts before
+the posterior draws. For \code{\link[=linda]{linda()}} it is added to every count when the
+zeros get a pseudocount (\code{zero_handling = 'pseudocount'}, or
+\code{'adaptive'} choosing it); when they are imputed, every run is the
+same. The default values (0.1, 0.5, 1) are on the scale of counts: a
+warning says so for other values.
 \item \code{zeros}: replaces the zeros with \code{\link[=replace_zeros]{replace_zeros()}} instead of a
 pseudocount, for the methods that take any table of positive values.
-\item \code{scale_sds}: \code{\link[=dirmult_ttest]{dirmult_ttest()}}'s and \code{\link[=dirmult_lm]{dirmult_lm()}}'s scale model, the
+\item \code{scale_sd}: \code{\link[=dirmult_ttest]{dirmult_ttest()}}'s and \code{\link[=dirmult_lm]{dirmult_lm()}}'s scale model, the
 standard deviation of the samples' log total load (ALDEx2's and
 ALDEx3's gamma): \code{0} assumes the loads are as the method's assumption
 puts them, larger values allow more variation and give wider intervals
 (and, for \code{\link[=dirmult_lm]{dirmult_lm()}}, larger p-values). Not with \code{\link[=dirmult_lm]{dirmult_lm()}}'s
 \code{load}, whose error is \code{load_sd}.
+\item \code{norm}: the normalization, an assumption about each sample's total
+load (its scale): size factors for the count models, the log-ratio
+transform for the others.
+\item \code{zero_handling}, \code{transform}, \code{scale_model}, \code{fit_type}: as in
+\code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=dirmult_lm]{dirmult_lm()}} and \code{\link[=deseq2]{deseq2()}}.
 }
 
 \strong{Relation to ANCOMBC's \code{passed_ss}.} \code{summary$passed} is ANCOMBC's
-\code{passed_ss} generalised to any method and setting: with \code{method = 'ancombc2'} and \code{pseudocounts = TRUE}, it is exactly \code{\link[=ancombc2]{ancombc2()}}'s
-\code{passed_ss} (and \code{robust} its \code{reject_robust}). These pseudocount runs
-are the fits behind \code{passed_ss}: when the base run already made them
-(\code{sensitivity = TRUE}, \code{\link[=ancombc2]{ancombc2()}}'s default), they are taken from it
-rather than fitted again. The ANCOMBC2 vignette's "sensitivity score"
-(the proportion of the pseudocount runs whose adjusted p-value is above
-\code{alpha}) is \code{1 - prop_reject} over those runs.
+\code{passed_ss} generalised to any method and setting: with \code{test = 'ancombc2'} and its default settings (or \code{pseudocount = TRUE}), it is
+exactly \code{\link[=ancombc2]{ancombc2()}}'s \code{passed_ss} (and \code{robust} its \code{reject_robust}).
+These pseudocount runs are the fits behind \code{passed_ss}: when the base
+run already made them (\code{sensitivity = TRUE}, \code{\link[=ancombc2]{ancombc2()}}'s default),
+they are taken from it rather than fitted again. The ANCOMBC2
+vignette's "sensitivity score" (the proportion of the pseudocount runs
+whose adjusted p-value is above \code{alpha}) is \code{1 - prop_reject} over those
+runs.
 
 \strong{Plots.} \code{plot(x)} draws one of two displays (see
 \link{da_sensitivity_plots}): \code{\link[=plot_heatmap]{plot_heatmap()}} (the default) shows each
@@ -176,7 +186,7 @@ feature's decision (rows) in every run (columns), coloured by the sign of
 the effect where the run rejects it, with the features whose decision
 never changes in bold; \code{\link[=plot_curve]{plot_curve()}} shows each feature's effect against one
 setting's values, with filled points where the run rejects it (for
-\code{scale_sds}, the display of ALDEx2's \code{plotGamma()}).
+\code{scale_sd}, the display of ALDEx2's \code{plotGamma()}).
 }
 \section{Input Types}{
 
@@ -206,15 +216,16 @@ For large datasets, standard matrix operations may be slow. See
     colnames(x) <- paste0('b', 1:7)
     grp <- rep(c('treatment', 'placebo'), each = 3)
 
-    # Does the t-test's answer depend on the pseudocount?
-    res <- da_sensitivity(x, 'da_ttest', grp, pseudocounts = TRUE, cpus = 1)
+    # Does the t-test's answer depend on the treatment of the zeros?
+    # (Its default settings: the pseudocount and the zero replacement.)
+    res <- da_sensitivity(x, 'da_ttest', grp, cpus = 1)
     res
     attr(res, 'summary')
     plot(res)
 
     # The Dirichlet-multinomial t-test over scale uncertainties (gamma).
     res <- da_sensitivity(
-      x, 'dirmult_ttest', grp, scale_sds = TRUE, n_draws = 32, cpus = 1 )
+      x, 'dirmult_ttest', grp, scale_sd = c(0, 0.5, 1, 2), n_draws = 32, cpus = 1 )
     plot(res, 'curve')
 
 }

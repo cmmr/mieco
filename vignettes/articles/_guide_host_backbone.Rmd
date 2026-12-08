@@ -331,7 +331,7 @@ in rows, mieco's default `margin = 1L`), so no call needs `margin`.
     - Primary model: `linda(gut, ~ subject + antibiotic, meta, term = 'subject')`
       (or `maaslin2(..., formula = ~ subject + antibiotic)`); agreement
       with ANCOM-BC and one ALDEx2-style test via
-      `da_sensitivity(gut, 'linda', ~ subject + antibiotic, meta, pseudocounts = TRUE)`
+      `da_sensitivity(gut, 'linda', ~ subject + antibiotic, meta)`
       and `dirmult_ttest(gut, 'subject', meta)`.
     - Say plainly that 4 against 4 samples cannot support DA claims; the
       section teaches the calls, not biology.

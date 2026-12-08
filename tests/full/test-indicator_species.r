@@ -311,6 +311,7 @@
   expect_identical(match_da_test('multipatt')$id, 'indicator_species')
   expect_identical(match_da_test('Indicator Species Analysis')$id, 'indicator_species')
   expect_error(da_sensitivity(y, 'indicator_species', yg, zeros = TRUE), 'zero')
+  expect_error(da_sensitivity(y, 'indicator_species', yg), 'has no settings')
 
 
   # Attributes, printing, the plot. ====

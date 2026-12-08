@@ -43,6 +43,10 @@ replaced (\code{\link[=replace_zeros]{replace_zeros()}}): \code{FALSE} for the m
 the features for \code{\link[=log_ratio_features]{log_ratio_features()}} and rank plots: \code{FALSE} for
 LEfSe's LDA scores (a magnitude, with the class in \code{enriched}) and for
 ANCOM
+\item \code{settings} : The method's settings that \code{\link[=da_sensitivity]{da_sensitivity()}} can vary,
+e.g. \code{"pseudocount, zeros, norm"}, or \code{NA} for none
+\item \code{default_settings} : Those it varies when the call varies none, e.g.
+\code{"pseudocount, zeros"}
 \item \code{func} : The function for this method, e.g. \code{mieco::da_ttest}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("counts", "groups", ...)}
 \item \code{seed}, \code{tree} : Whether it takes \code{seed}, and a phylogenetic \code{tree}

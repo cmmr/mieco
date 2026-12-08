@@ -11,6 +11,7 @@ maaslin2(
   groups = NULL,
   term = NULL,
   margin = 1L,
+  zeros = NULL,
   norm = "percent",
   transform = "log",
   analysis_method = "lm",
@@ -55,6 +56,15 @@ for the first term.}
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
+
+\item{zeros}{A zero replacement to use instead of the transform's own
+handling of zeros (half the feature's smallest non-zero
+proportion): the name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"},
+\code{"czm"}, \code{"gbm"}, \code{"sq"} or \code{"bl"}; flexible matching). The model
+is then fitted to \code{replace_zeros(counts, zeros, margin = margin)},
+proportions without zeros, so the \code{min_prevalence} filter, which
+counts the non-zero values, keeps every feature. \code{\link[=da_sensitivity]{da_sensitivity()}}
+varies it. Default: \code{NULL} (no replacement).}
 
 \item{norm}{How the kept features are normalized (MaAsLin 2's
 \code{normalization}): \code{'percent'} (the default; each sample's values
