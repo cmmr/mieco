@@ -14,9 +14,9 @@
 #'        \eqn{\times} features), or any of the objects listed under **Input
 #'        Types**.
 #'
-#' @param test   The name of a DA method, as for [da_test()]. Flexible
-#'        matching is supported. Every method but [indicator_species()] and
-#'        [metagenomeseq_zig()] has settings to vary (see **Settings**).
+#' @param test   The name of a DA method, as for [da_test()], that has
+#'        settings to vary (see **Settings**): any but [indicator_species()]
+#'        and [metagenomeseq_zig()]. Flexible matching is supported.
 #'
 #' @param ...   The base run: everything [da_test()] takes after `test`
 #'        (`groups`, `data`, `given`, `formula`) and the method's own
@@ -385,6 +385,12 @@ da_sens_plan <- function (method, args, crossed) {
   id   <- method$id
   sets <- da_settings(id)
 
+  # A method with nothing to vary (indicator_species, metagenomeseq_zig).
+  if (!length(sets))
+    stop_input(
+      '`', id, '` has no settings that da_sensitivity() can vary. Methods ',
+      'that have: ', paste(unique(DA_SETTINGS$id), collapse = ', '), '.', arg = 'test' )
+
   # A value of `...` that is a grid: TRUE, or two or more numbers (names)
   # for a number (name) setting. A numeric `norm` (DESeq2's size factors)
   # is a value, not a grid.
@@ -413,10 +419,6 @@ da_sens_plan <- function (method, args, crossed) {
 
   auto <- !length(grids)
   if (auto) {
-    if (!length(sets))
-      stop_input(
-        '`', id, '` has no settings that da_sensitivity() can vary (see ',
-        'the `settings` of list_da_tests()).', arg = 'test' )
     for (nm in names(sets)) if (sets[[nm]]$default) grids[[nm]] <- sets[[nm]]$values
     dflt <- names(grids)
   }
@@ -463,9 +465,7 @@ da_sens_cant <- function (id, nm, sets) {
   paste0(
     '`', nm, '`: `', id, '` can\'t vary it',
     if (nm == 'zeros') ' (it models counts, or presence, so it needs the table\'s zeros)',
-    '. ',
-    if (length(sets)) paste0('Its settings: ', paste(names(sets), collapse = ', '), '. ')
-    else 'It has no settings to vary. ',
+    '. Its settings: ', paste(names(sets), collapse = ', '), '. ',
     'Methods that can vary `', nm, '`: ', paste(can, collapse = ', '), '.' )
 }
 

@@ -322,9 +322,16 @@
   expect_identical(attr(r5, 'runs')$setting, c('base', paste('pseudocount =', pcs), paste('zeros =', setdiff(zs, 'gbm'))))
   expect_identical(attr(r5, 'fits')[[1]], da_ttest(x, 'grp', meta, zeros = 'gbm', cpus = 1))
   expect_identical(attr(r5, 'fits')[[2]], da_ttest(x, 'grp', meta, pseudocount = 0.1, cpus = 1))
-  # Nothing to vary.
-  expect_error(da_sensitivity(x, 'indicator_species', 'grp', meta), 'has no settings')
-  expect_error(da_sensitivity(x, 'metagenomeseq_zig', 'grp', meta), 'has no settings')
+  # Nothing to vary: an error, which lists the methods that have settings;
+  # mieco_schema() doesn't offer them.
+  expect_error(da_sensitivity(x, 'indicator_species', 'grp', meta), 'has no settings.*ancom, ancombc')
+  expect_error(da_sensitivity(x, 'metagenomeseq_zig', 'grp', meta, css_offset = c(TRUE, FALSE)), 'has no settings')
+  tests <- Filter(function (p) p$name == 'test', mieco_schema('da_sensitivity')$params)[[1]]
+  ids   <- vapply(tests$choices, `[[`, '', 'id')
+  expect_identical(ids, with(list_da_tests(), id[!is.na(settings)]))
+  expect_false(any(c('indicator_species', 'metagenomeseq_zig') %in% ids))
+  expect_error(mieco_check('da_sensitivity', list(test = 'metagenomeseq_zig')), '`test` must be one of')
+  expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2')))
 
 
   # -----------------------------------------------------------------------

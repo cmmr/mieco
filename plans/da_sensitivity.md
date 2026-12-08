@@ -431,3 +431,13 @@ Made while implementing:
   methods with both (`DA_PSEUDOCOUNT_ZEROS`). ANCOM-BC's
   `zeros`/`sensitivity` check has no rule: a condition is met by the
   default, which the function drops. The plot's `parameter` is a string.
+- **No choice without settings** (owner, 2026-12-08, after the above):
+  `indicator_species` and `metagenomeseq_zig` are not among
+  da_sensitivity()'s `test` choices in `mieco_schema()` (`subset =
+  unique(DA_SETTINGS$id)`, so a method that gains a setting joins), and
+  da_sensitivity() refuses them first thing, listing the methods that
+  have settings. Neither has a setting worth varying: indicator_species'
+  `index` chooses a statistic, and metagenomeseq_zig's `css_offset = FALSE`
+  drops normalization rather than assuming another; a `norm` for it would
+  need work first (metagenomeSeq's covariate, log2(s / 1000 + 1), suits
+  CSS factors only).

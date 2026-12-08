@@ -577,7 +577,9 @@ FN_PARAMS <- list(
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
   da_test            = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test'),
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
-  da_sensitivity     = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test', vary = TRUE)),
+  # The methods with settings to vary (DA_SETTINGS), in the registry's order.
+  da_sensitivity     = list(test = arg('choice', from = 'da_tests', subset = unique(DA_SETTINGS$id)),
+                            '...' = arg('dots', to = 'test', vary = TRUE)),
   rarefaction_curve  = list(metric = arg('choice', from = 'metrics:alpha', max_n = NA)),
 
   # Listers and matchers.

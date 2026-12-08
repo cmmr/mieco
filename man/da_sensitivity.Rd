@@ -11,9 +11,9 @@ da_sensitivity(counts, test, ..., crossed = FALSE)
 \eqn{\times} features), or any of the objects listed under \strong{Input
 Types}.}
 
-\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}. Flexible
-matching is supported. Every method but \code{\link[=indicator_species]{indicator_species()}} and
-\code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}} has settings to vary (see \strong{Settings}).}
+\item{test}{The name of a DA method, as for \code{\link[=da_test]{da_test()}}, that has
+settings to vary (see \strong{Settings}): any but \code{\link[=indicator_species]{indicator_species()}}
+and \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}. Flexible matching is supported.}
 
 \item{...}{The base run: everything \code{\link[=da_test]{da_test()}} takes after \code{test}
 (\code{groups}, \code{data}, \code{given}, \code{formula}) and the method's own

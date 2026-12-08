@@ -310,8 +310,9 @@
     indicator_species(y, 'g', meta, index = 'r_g', permutations = 49, cpus = 1L) )
   expect_identical(match_da_test('multipatt')$id, 'indicator_species')
   expect_identical(match_da_test('Indicator Species Analysis')$id, 'indicator_species')
-  expect_error(da_sensitivity(y, 'indicator_species', yg, zeros = TRUE), 'zero')
+  expect_error(da_sensitivity(y, 'indicator_species', yg, zeros = TRUE), 'has no settings')
   expect_error(da_sensitivity(y, 'indicator_species', yg), 'has no settings')
+  expect_error(mieco_check('da_sensitivity', list(test = 'indicator_species')), '`test` must be one of')
 
 
   # Attributes, printing, the plot. ====
