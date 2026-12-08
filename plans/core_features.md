@@ -307,7 +307,7 @@ Handelsman (2012) for the concept. NEWS.
 ## Later
 
 - **Abundance-occupancy core** (Shade & Stopnisek 2019; scheduled as item
-  121, brief [core_occupancy.md](core_occupancy.md), 2026-12-03): rank features by
+  113, brief [core_occupancy.md](core_occupancy.md), 2026-12-03): rank features by
   occupancy (or, for time series, by site-specific occupancy and
   replicate consistency), add them one at a time and measure the share of
   each sample pair's Bray-Curtis similarity the subset explains, stopping

@@ -1,6 +1,6 @@
 # `varpart_hierarchical()`: hierarchical partitioning of R² in RDA, CCA and db-RDA (rdacca.hp)
 
-**Priority:** 113. **Tier:** derived (on `varpart()`'s adjusted R² of
+**Priority:** 104. **Tier:** derived (on `varpart()`'s adjusted R² of
 every union of sets, which is on `rda()` / `cca()` / `dbrda()`'s core,
 plus the published averaging formula). rdacca.hp 1.1-4 (CRAN, `License:
 GPL`) and hier.part (GPL) are output-only. Read [README.md](README.md),

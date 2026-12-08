@@ -1,12 +1,12 @@
 # `icamp()`: community assembly by phylogenetic bin (iCAMP; Ning et al. 2020)
 
-**Priority:** 124. **Tier:** **clean room**. iCAMP 1.9.1 (CRAN, `License:
+**Priority:** 117. **Tier:** **clean room**. iCAMP 1.9.1 (CRAN, `License:
 GPL-2`, checked 2026-12-03) is output-only; work from Ning et al. (2020,
 *Nature Communications*, open access, with its Supplementary Methods),
 iCAMP's Rd pages and vignette, and outputs. Read [README.md](README.md),
 then [assembly_processes.md](assembly_processes.md), whose "Later phase:
 iCAMP" section this brief expands and schedules, and
-[phylo_signal.md](phylo_signal.md) (item 119), which provides the
+[phylo_signal.md](phylo_signal.md) (item 111), which provides the
 within-bin signal check.
 
 
@@ -31,7 +31,7 @@ outputs before coding):
    24 in `icamp.big()`; small bins merge into their nearest relative).
 2. **Phylogenetic signal within bins** (`ps.bin()`): a Mantel correlogram
    of niche differences against phylogenetic distance in each bin (item
-   119's computation, per bin); reported, not used to filter.
+   111's computation, per bin); reported, not used to filter.
 3. **Per bin and sample pair:** βNRI (from βMPD, null: taxa shuffled
    across the bin's tips) and RC (from Bray-Curtis on the bin's taxa,
    null: the abundance-weighted draws `raup_crick_null()` makes,

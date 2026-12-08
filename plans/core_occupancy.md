@@ -1,6 +1,6 @@
 # `core_occupancy()`: abundance-occupancy core prioritization (Shade & Stopnisek 2019)
 
-**Priority:** 121. **Tier:** port (ShadeLab `PAPER_Shade_CurrOpinMicro`,
+**Priority:** 113. **Tier:** port (ShadeLab `PAPER_Shade_CurrOpinMicro`,
 `script/Core_prioritizing_script.R`, **MIT**: "Copyright (c) 2019
 ShadeLab", `LICENSE`, checked 2026-11-28 and 2026-12-03) + mieco's own
 `neutral_model()` in place of the script's `sncm.fit.R` (Burns et al.'s

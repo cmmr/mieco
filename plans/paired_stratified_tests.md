@@ -1,6 +1,6 @@
 # Paired and stratified two-sample tests: `subjects` and `strata` on `alpha_wilcoxon()`, `alpha_ttest()`, `da_wilcoxon()`, `da_ttest()`; generalized fold change
 
-**Priority:** 109. **Tier:** formula (the signed-rank test and paired t
+**Priority:** 98. **Tier:** formula (the signed-rank test and paired t
 test are R's own `wilcox.test(paired = TRUE)` / `t.test(paired = TRUE)`,
 reproduced as the unpaired tests are); clean room for the blocked rank-sum
 test (coin GPL-2 and SIAMCAT GPL-3 are output-only; write it from van

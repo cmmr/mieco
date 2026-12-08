@@ -1,6 +1,6 @@
 # `stochasticity_ratio()`: normalized and modified stochasticity ratios (NST, MST)
 
-**Priority:** 118. **Tier:** **clean room**. NST 3.1.10 (CRAN, `License:
+**Priority:** 110. **Tier:** **clean room**. NST 3.1.10 (CRAN, `License:
 GPL-2`, checked 2026-12-03) is output-only; work from Ning et al. (2019,
 *PNAS*, open access, with its SI Appendix), Dini-Andreote et al. (2015)
 and Liang et al. (2020) for MST, NST's Rd pages, and outputs. Read

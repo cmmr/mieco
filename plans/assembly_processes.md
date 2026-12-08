@@ -280,8 +280,8 @@ each null βMNTD with an R loop over cophenetic-matrix rows.
 
 ## Later phase: iCAMP (Ning et al. 2020)
 
-Scheduled as item 124, with its own brief, [icamp.md](icamp.md) (2026-12-03);
-the NST / MST stochasticity ratios mentioned below are item 118,
+Scheduled as item 117, with its own brief, [icamp.md](icamp.md) (2026-12-03);
+the NST / MST stochasticity ratios mentioned below are item 110,
 [stochasticity_ratio.md](stochasticity_ratio.md).
 
 Worth doing once the above is in, because its uptake is rising fastest

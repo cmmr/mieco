@@ -1,6 +1,6 @@
 # MENA-style network steps: random-matrix-theory thresholds (`assoc_rmt()`, `assoc_network(threshold = 'rmt')`) and comparison with random networks (`assoc_network_random()`)
 
-**Priority:** 117 (RMT threshold) and 120 (random networks). **Tier:**
+**Priority:** 109 (RMT threshold) and 112 (random networks). **Tier:**
 
 - RMT threshold: **clean room**. MENAP and iNAP are web pipelines with no
   downloadable code; RMThreshold 1.1 (CRAN, `License: GPL`) is
@@ -67,7 +67,7 @@ pipelines.
   graph code). **D - E = 0.**
 
 
-## Part 1: RMT threshold (item 117)
+## Part 1: RMT threshold (item 109)
 
 ### Names
 
@@ -86,7 +86,7 @@ assoc_rmt(x, thresholds = seq(0.3, 0.99, by = 0.01), unfold = 'spline',
 
 - `x`: what `assoc_network()` takes (a similarity `dist` from
   `feature_assoc()`, or a correlation matrix). MENA uses Pearson on
-  log-transformed abundances (or Spearman): with item 108 that is
+  log-transformed abundances (or Spearman): with item 86 that is
   `assoc_pearson(counts, norm = 'log')`.
 
 ### Algorithm (✱ every step to be confirmed from Luo et al. 2007's methods and RMThreshold's outputs)
@@ -144,7 +144,7 @@ histogram at that cutoff with both curves. `assoc_network(threshold =
 - `identical()` for cpus 1, 2, 4; smoke line.
 
 
-## Part 2: random-network comparison (item 120)
+## Part 2: random-network comparison (item 112)
 
 ### Names
 

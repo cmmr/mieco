@@ -1,6 +1,6 @@
 # `abundance_classes()`: abundant, rare and conditionally rare or abundant taxa
 
-**Priority:** 112. **Tier:** formula (published thresholds; no reference
+**Priority:** 103. **Tier:** formula (published thresholds; no reference
 package: papers apply the rules with their own scripts). Read
 [README.md](README.md) and [core_features.md](core_features.md) first:
 this item reuses its per-feature prevalence and abundance kernel

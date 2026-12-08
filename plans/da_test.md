@@ -141,7 +141,7 @@ da_lm(counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
   \eqn{0.5\,\mathrm{sign}(z)}, two-sided. Columns: `feature, w, auc`
   (\eqn{W/(n_1 n_2)}, the probability of superiority), `median_diff`
   (treatment median minus reference median, in `norm` units), `p_value,
-  p_adjusted, reject`. **Later step** (item 109,
+  p_adjusted, reject`. **Later step** (item 98,
   [paired_stratified_tests.md](paired_stratified_tests.md)): `strata` (glossary name) for a
   stratified (van Elteren) test, Wirbel's adjusted Wilcoxon; coin (GPL-2)
   is output-only; write it from van Elteren (1960).

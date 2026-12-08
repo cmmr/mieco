@@ -1,6 +1,6 @@
 # `phylo_signal()`: phylogenetic signal in taxa's niche preferences (the check behind betaNTI)
 
-**Priority:** 119. **Tier:** derived (abundance-weighted niche optima, a
+**Priority:** 111. **Tier:** derived (abundance-weighted niche optima, a
 `dist` among taxa, and `mantel_correlogram()` over phylogenetic distance
 classes). Stegen's scripts (unlicensed) and iCAMP's `ps.bin()` (GPL-2)
 are output-only; work from Stegen et al. (2012, 2013) and the iCAMP paper.
@@ -11,7 +11,7 @@ and [assembly_processes.md](assembly_processes.md) first.
 ## What it is
 
 The phylogenetic null-model framework (`beta_nti()`, `assembly_processes()`,
-and iCAMP, item 124) assumes **phylogenetic niche conservatism**: closely
+and iCAMP, item 117) assumes **phylogenetic niche conservatism**: closely
 related taxa prefer similar environments, so phylogenetic turnover tracks
 selection. Papers check it first (Stegen et al. 2012, 2013; Dini-Andreote
 et al. 2015; Ning et al. 2020's `ps.bin()`):

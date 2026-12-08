@@ -81,12 +81,12 @@ preparation. Its output is the files that atima will host.
 | `low_biomass` | `decontam()`, `sourcetracker()` | Callahan 2017 / Davis 2018 (SDR yb681vm1809); Karstens 2019 mock dilutions | both | none | SDR CC BY-SA 3.0; DNA concentrations only in an unlicensed GitHub repo |
 | `power` | `alpha_power()`, `permanova_power()`, `composition_power()` | ECAM month 6 as pilot data; La Rosa 2012, Kelly 2015 | guide | none | Tutorial data have no stated licence |
 | `longitudinal` | Mixed models, first differences/distances, volatility, NMIT, feature volatility, maturity index | Bokulich 2016, 2018; QIIME 2 longitudinal tutorial | both | none | Tutorial data have no stated licence |
-| `meta_analysis` | Blocked Wilcoxon + gFC, batch correction, LASSO with study transfer and LOSO | Wirbel 2019 (Zenodo 3517209; integer mOTU counts) | both | **109** (stratified Wilcoxon, gFC), **110** (`elastic_net()`) | CC BY 4.0 |
+| `meta_analysis` | Blocked Wilcoxon + gFC, batch correction, LASSO with study transfer and LOSO | Wirbel 2019 (Zenodo 3517209; integer mOTU counts) | both | **98** (stratified Wilcoxon, gFC), **100** (`elastic_net()`) | CC BY 4.0 |
 | `multi_omics` | Taxa x metabolites: DA, `cross_assoc()`, Procrustes/Mantel, `diablo()`, random forest | Franzosa 2019 (borenstein-lab curated repo) | both | none | Repo MIT; metabolite table 12.5 MB (over budget) |
-| `machine_learning` | `random_forest()`, `coda_lasso()`, classifier evaluation | Duvallet 2017 (MicrobiomeHD: Gevers, Baxter, Schubert) | both | none for the reproduction; 110 and 111 for the best-practice half | MicrobiomeHD CC BY-NC 4.0 |
+| `machine_learning` | `random_forest()`, `coda_lasso()`, classifier evaluation | Duvallet 2017 (MicrobiomeHD: Gevers, Baxter, Schubert) | both | none for the reproduction; 100 and 101 for the best-practice half | MicrobiomeHD CC BY-NC 4.0 |
 | `coda` | Zeros, log ratios, Aitchison/RPCA, ALDEx2-style and ANCOM-family DA, MD-index, signatures, proportionality | Gevers 2014 RISK (MicrobiomeHD stool) + selbal/coda4microbiome `Crohn` biopsy table | both | none | MicrobiomeHD CC BY-NC; selbal GPL-3; coda4microbiome MIT |
 | `env_backbone` | Alpha vs drivers, PERMANOVA per variable, RDA, Mantel distance-decay, core and CRAT taxa | Dueholm 2022 MiDAS 4 (figshare 16566408 + authors' scripts) | both | none | figshare shows no licence; ASV level may exceed budget |
-| `env_assembly` | betaNTI/RCbray, iCAMP, NST, neutral model, niche breadth, networks | Ning 2020 grassland warming (iCAMP1 GitHub) | both | **124** (`icamp()`) for the headline result | Repo GPL-2 |
+| `env_assembly` | betaNTI/RCbray, iCAMP, NST, neutral model, niche breadth, networks | Ning 2020 grassland warming (iCAMP1 GitHub) | both | **117** (`icamp()`) for the headline result | Repo GPL-2 |
 | `marine_gradient` | Alpha vs temperature, ordination, CCA/RDA + forward selection, varpart with dbMEM, Mantel | Sunagawa 2015 Tara miTAG (Zenodo 24029786) | both | none | CC BY 4.0 |
 | `global_survey` | Alpha by habitat and vs pH/temperature, UniFrac PCoA, nestedness, core | Thompson 2017 EMP 2k subset | both | none | CC BY / BSD-3; 7-9 MB, needs a `dgCMatrix` |
 | `plant_timeseries` | PERMANOVA, PRC, neutral model per compartment, random-forest plant age | Edwards 2018 rice (Dryad 7q7k1) | both | none | CC0; Dryad needs a manual download |
@@ -110,30 +110,30 @@ without the item.
 
 | Item | Function | Guides |
 |--:|:--|:--|
-| 86 | `feast()` | low_biomass |
-| 98 | `coinertia()` | multi_omics |
-| 101 | `halla()` | multi_omics |
-| 103 | `ctf()` | longitudinal |
-| 106 | `dca()` | marine_gradient |
-| 108 | `assoc_spearman()`, `assoc_pearson()` | coda, env_assembly, freshwater_networks, multi_omics |
-| 109 | paired and stratified tests, gFC | **meta_analysis**, host_backbone |
-| 110 | `elastic_net()` | **meta_analysis**, machine_learning, coda, marine_gradient |
-| 111 | precision-recall, `plot_pr()` | machine_learning, meta_analysis, multi_omics |
-| 112 | `abundance_classes()` | env_backbone |
-| 113 | `varpart_hierarchical()` | env_backbone, marine_gradient |
-| 114 | `distance_decay()` | env_backbone, env_assembly, freshwater_networks, marine_gradient |
-| 115 | `dysbiosis_score()` | coda |
-| 116 | `vif()` | env_backbone, marine_gradient |
-| 117 | `assoc_rmt()` | env_assembly, freshwater_networks |
-| 118 | `stochasticity_ratio()` | env_assembly |
-| 119 | `phylo_signal()` | env_assembly, coral_phylosymbiosis (its patristic-distance helper) |
-| 120 | `assoc_network_random()` | env_assembly, freshwater_networks |
-| 121 | `core_occupancy()` | env_backbone, global_survey, host_backbone |
-| 122 | `percentile_norm()` | meta_analysis |
-| 124 | `icamp()` | **env_assembly** |
+| 86 | `assoc_spearman()`, `assoc_pearson()` | coda, env_assembly, freshwater_networks, multi_omics |
+| 98 | paired and stratified tests, gFC | **meta_analysis**, host_backbone |
+| 100 | `elastic_net()` | **meta_analysis**, machine_learning, coda, marine_gradient |
+| 101 | precision-recall, `plot_pr()` | machine_learning, meta_analysis, multi_omics |
+| 103 | `abundance_classes()` | env_backbone |
+| 104 | `varpart_hierarchical()` | env_backbone, marine_gradient |
+| 105 | `distance_decay()` | env_backbone, env_assembly, freshwater_networks, marine_gradient |
+| 106 | `dysbiosis_score()` | coda |
+| 107 | `vif()` | env_backbone, marine_gradient |
+| 108 | `feast()` | low_biomass |
+| 109 | `assoc_rmt()` | env_assembly, freshwater_networks |
+| 110 | `stochasticity_ratio()` | env_assembly |
+| 111 | `phylo_signal()` | env_assembly, coral_phylosymbiosis (its patristic-distance helper) |
+| 112 | `assoc_network_random()` | env_assembly, freshwater_networks |
+| 113 | `core_occupancy()` | env_backbone, global_survey, host_backbone |
+| 114 | `percentile_norm()` | meta_analysis |
+| 115 | `coinertia()` | multi_omics |
+| 117 | `icamp()` | **env_assembly** |
+| 119 | `halla()` | multi_omics |
+| 120 | `ctf()` | longitudinal |
+| 123 | `dca()` | marine_gradient |
 
-Suggested build order for the blocked guides: 109 and 110 unblock
-`meta_analysis`; 119 then 124 unblock `env_assembly`.
+Suggested build order for the blocked guides: 98 and 100 unblock
+`meta_analysis`; 111 then 117 unblock `env_assembly`.
 
 
 ## Gaps the outlines found that are not planned

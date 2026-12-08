@@ -1,6 +1,6 @@
 # `distance_decay()`: distance-decay slopes, their test, and slope comparison between groups
 
-**Priority:** 114. **Tier:** derived (least squares on the pairs of a
+**Priority:** 105. **Tier:** derived (least squares on the pairs of a
 `dist`, with `mantel()`'s permutation machinery for the slope's p-value);
 betapart 1.6.1 (`decay.model()`, `zdep()`; GPL >= 2) is output-only, and
 its comparison is written clean room from its documentation and Gómez-

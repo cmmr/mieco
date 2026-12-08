@@ -128,7 +128,7 @@ mixOmics hard-codes: "scheme ... hardcoded to 'horst' and 'init' to
   | `(DIABLO OR "block.splsda")` | 559, inflated: SMAC/DIABLO is an apoptosis protein |
   | `mixOmics` | 1,234 |
   | `("sPLS-DA" OR splsda)` | 570 |
-  | `("co-inertia" OR coinertia)` | 123 (for item 98) |
+  | `("co-inertia" OR coinertia)` | 123 (for item 115) |
   | `(MOFA OR "multi-omics factor analysis")` | 359 (the main unsupervised alternative) |
 
   Baseline: `"Bray-Curtis"` 28,978.
@@ -233,7 +233,7 @@ block_splsda(counts, groups, data = NULL, n_features = NULL,
     possibly negative) is accepted as a numeric matrix or data frame with
     `norm = 'none'`, as `cross_assoc()` accepts its `y`.
   - Feature names may repeat across blocks, since results are per block.
-  - Share the list-of-tables validation with `rpca_joint()` (item 100),
+  - Share the list-of-tables validation with `rpca_joint()` (item 118),
     whichever lands first.
 - `groups`, `data`: the class labels, as `plsda()`.
 - `n_features`: mixOmics' `keepX`. A named list with one entry per block:
@@ -482,7 +482,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
   circular base-graphics circos plot, and anything the black-box protocol
   finds.
 - **Relation to other methods**, in Details:
-  - **`coinertia()`** (item 98): unsupervised, exactly two tables; one SVD
+  - **`coinertia()`** (item 115): unsupervised, exactly two tables; one SVD
     of the cross-covariance with ade4's row and column weights; tests the
     co-structure with the RV coefficient. Two-block DIABLO with `design =
     1`, no sparsity and no Y is close to PLS-SVD, which co-inertia with
@@ -491,7 +491,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
     (`type = 'diablo'`) and the RV coefficient (worth adding to
     `correlation` as a block-level summary) can be shared; whichever lands
     first writes them.
-  - **`rpca_joint()`** (item 100): unsupervised, any number of tables, one
+  - **`rpca_joint()`** (item 118): unsupervised, any number of tables, one
     **shared** set of sample scores fitted by robust-clr OptSpace, built
     for sparse compositional tables; no feature selection. DIABLO gives
     each block its own scores, linked by covariance and steered by the

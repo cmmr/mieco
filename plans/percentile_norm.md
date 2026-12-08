@@ -1,6 +1,6 @@
 # `percentile_norm()`: percentile normalization of cases against controls, per batch (Gibbons et al. 2018)
 
-**Priority:** 122. **Tier:** port (q2-perc-norm, **BSD-3**: "Copyright
+**Priority:** 114. **Tier:** port (q2-perc-norm, **BSD-3**: "Copyright
 (c) 2016, Claire Duvallet", `LICENSE` and the header of
 `q2_perc_norm/_methods.py`, checked 2026-12-03; SciPy's
 `percentileofscore(kind = 'mean')`, BSD-3). Gibbons' original
@@ -17,7 +17,7 @@ feature's value in every sample (cases and controls) is replaced by its
 **percentile in that batch's control distribution**. Controls become
 roughly uniform on 0-100 in every batch, cases show how far they sit from
 their own batch's controls, and the pooled table is then tested with a
-non-parametric test (Wilcoxon, or the blocked Wilcoxon of item 109).
+non-parametric test (Wilcoxon, or the blocked Wilcoxon of item 98).
 Zeros are first replaced by tiny uniform noise, so tied zeros get
 distinct percentiles.
 
@@ -45,7 +45,7 @@ demand because it is a short port that completes the meta-analysis guide
   `percentile`; its extra argument `control` passes through `...`).
 - Arguments: `counts`, `batch` (as the batch-correction functions take
   it), `groups` + `control` (the case/control column and its control
-  level, as `dysbiosis_score()` (item 115) takes them), `data`,
+  level, as `dysbiosis_score()` (item 106) takes them), `data`,
   `min_prevalence` (q2-perc-norm's `otu_thresh`; **ask the user**: data
   filtering otherwise stays in rbiom, but here the threshold is part of
   the method's definition), `min_controls` (q2's `n_control_thresh`),
@@ -92,7 +92,7 @@ result shape (kind `batch`, `method = 'percentile_norm'`), with
 attributes `batch`, `control`, `kept` (features kept per batch). The
 `batch` plots apply (the "means" plot shows percentiles). The docs show
 the follow-up test: `da_wilcoxon(pn, groups, norm = 'none')`, or with
-`strata = batch` once item 109 lands.
+`strata = batch` once item 98 lands.
 
 
 ## Reference implementations

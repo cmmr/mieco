@@ -1,6 +1,6 @@
 # `dysbiosis_score()`: distance-to-controls dysbiosis score (Lloyd-Price et al. 2019)
 
-**Priority:** 115. **Tier:** derived (the median of rows of an existing
+**Priority:** 106. **Tier:** derived (the median of rows of an existing
 `dist`, and a quantile cut-off; no reference code is needed: the IBDMDB
 analysis scripts are output-only if used at all). Read
 [README.md](README.md) first.

@@ -1,6 +1,6 @@
 # `vif()`: variance inflation factors of a constrained ordination's constraints
 
-**Priority:** 116. **Tier:** derived (a textbook formula on the
+**Priority:** 107. **Tier:** derived (a textbook formula on the
 constraints' design; vegan's `vif.cca()`, GPL-2, is output-only). Read
 [README.md](README.md), then [rda.md](rda.md) and
 [cca_ca.md](cca_ca.md).

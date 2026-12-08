@@ -1,6 +1,6 @@
 # `assoc_spearman()`, `assoc_pearson()`: plain correlation networks with p-values
 
-**Priority:** 108. **Tier:** port (SciPy's `spearmanr()` / `pearsonr()`
+**Priority:** 86. **Tier:** port (SciPy's `spearmanr()` / `pearsonr()`
 p-values, BSD-3, already ported in `src/cross_assoc.c`) + formula.
 Hmisc `rcorr()` (GPL >= 2), psych `corr.test()` (GPL >= 2) and WGCNA
 `corAndPvalue()` (GPL >= 2) are output-only. Read [README.md](README.md)
@@ -106,7 +106,7 @@ assoc_pearson(counts, margin = 1L, norm = 'clr', pseudocount = NULL,
 The within-table case of `C_cross_assoc()`: rank each feature once
 (Spearman), then every pair i < j in the packed lower triangle (the `dist`
 order), one task per block of rows, sums in a fixed order. halla.md (item
-101) plans the same "kernel with `y = x`, packed triangle, ranks once";
+119) plans the same "kernel with `y = x`, packed triangle, ranks once";
 whichever lands first writes it. A constant feature gives `NA` r and p
 (documented; Hmisc gives `NA` too).
 

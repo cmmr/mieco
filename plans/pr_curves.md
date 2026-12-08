@@ -1,6 +1,6 @@
 # Precision-recall curves and AUPRC for `random_forest()`, `coda_lasso()` and `elastic_net()`; `plot_pr()`
 
-**Priority:** 111. **Tier:** port (scikit-learn 1.x
+**Priority:** 101. **Tier:** port (scikit-learn 1.x
 `precision_recall_curve()` and `average_precision_score()`, BSD-3, in
 `sklearn/metrics/_ranking.py`; `random_forest()` already ports
 `roc_curve()` and `auc()` from the same file). PRROC (GPL-3) and SIAMCAT
@@ -31,7 +31,7 @@ forest")` **931**. **Demand 3.** **Effort 1.** **D - E = 2.**
 
 - `plot_pr()`: a new plot type `'pr'` (README: a one-line exported
   `plot_pr()` in `R/plot_fns.r`, a row in `?mieco_plots`, an entry in
-  `MIECO_PLOTS` for `random_forest`, `coda_lasso` and, when item 110
+  `MIECO_PLOTS` for `random_forest`, `coda_lasso` and, when item 100
   lands, `elastic_net`).
 - Result fields: `pr` (beside `roc`) and performance values `auprc`,
   `auprc_macro`, `auprc_micro` (beside `auc`, `auc_macro`, `auc_micro`);

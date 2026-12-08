@@ -1,6 +1,6 @@
 # `elastic_net()`: penalized (lasso / elastic-net) regression on log or CLR features
 
-**Priority:** 110. **Tier:** port (zeroSum 2.0.7, MIT: the solver, lambda
+**Priority:** 100. **Tier:** port (zeroSum 2.0.7, MIT: the solver, lambda
 path and CV driver already ported in `src/coda_lasso.c` for
 `coda_lasso()`); glmnet (GPL-2) and SIAMCAT (GPL-3) are output-only. Read
 [README.md](README.md) first, then [coda_lasso.md](coda_lasso.md) and
@@ -93,7 +93,7 @@ The `coda_lasso()` result shape (kind `c('elastic_net', 'model')`,
 `predict()` works on new tables, normalized the same way), with `method =
 'elastic_net'` and attributes `norm`, `pseudocount`, `standardize` added.
 `plot()` draws the signature ([plot_signature()]); `plot_path()`,
-`plot_cv()` and (once item 111 lands) `plot_pr()` as for `coda_lasso()`.
+`plot_cv()` and (once item 101 lands) `plot_pr()` as for `coda_lasso()`.
 The docs' "Machine learning" section (`ml_section`) applies.
 
 

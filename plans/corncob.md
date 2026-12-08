@@ -1,6 +1,6 @@
 # `corncob()`: beta-binomial regression of abundance and variability (joins `da_test()`)
 
-**Priority:** 123. **Tier:** **clean room**. corncob 0.4.2 (CRAN,
+**Priority:** 116. **Tier:** **clean room**. corncob 0.4.2 (CRAN,
 `License: GPL (>= 2)`, checked 2026-12-03) is output-only; work from
 Martin, Witten & Willis (2020, *Annals of Applied Statistics*; the arXiv
 version is open), corncob's Rd pages and vignette, and outputs. Read
