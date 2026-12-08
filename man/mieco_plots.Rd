@@ -180,9 +180,9 @@ given anything else.\tabular{lll}{
    \code{plot_binomial()} \tab The same, with the binomial fit \tab \code{\link[=neutral_model]{neutral_model()}} \cr
    \code{plot_breadth()} \tab Niche breadth against mean abundance \tab \code{\link[=niche_breadth]{niche_breadth()}}, \code{\link[=niche_breadth_test]{niche_breadth_test()}} \cr
    \code{plot_occurrence()} \tab Occurrence against mean abundance, by class \tab \code{\link[=niche_breadth_test]{niche_breadth_test()}}, \code{\link[=abundance_classes]{abundance_classes()}} \cr
-   \code{plot_signature()} \tab The selected features' coefficients, and the signature score \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}} \cr
-   \code{plot_path()} \tab The coefficients along the penalty path \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}} \cr
-   \code{plot_cv()} \tab The cross-validated error along the penalty path \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}} \cr
+   \code{plot_signature()} \tab The selected features' coefficients, and the signature score \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}} \cr
+   \code{plot_path()} \tab The coefficients along the penalty path \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}} \cr
+   \code{plot_cv()} \tab The cross-validated error along the penalty path \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}} \cr
    \code{plot_roc()} \tab ROC curves \tab \code{\link[=random_forest]{random_forest()}} \cr
    \code{plot_network()} \tab A network on a circular layout \tab \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_compare]{assoc_network_compare()}}, \code{\link[=assoc_network_diff]{assoc_network_diff()}} \cr
    \code{plot_envfit()} \tab Fitted variables as arrows and centroids, alone or over an ordination \tab \code{\link[=envfit]{envfit()}} \cr

@@ -414,13 +414,14 @@ reference:
   - subject_summary
 
 - title: Prediction
-  desc: Predict each sample's class or a number from its features with a random forest (q2-sample-classifier's workflow on scikit-learn's trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum's and coda4microbiome's), which picks out the features whose log ratio predicts the outcome.
+  desc: Predict each sample's class or a number from its features with a random forest (q2-sample-classifier's workflow on scikit-learn's trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum's and coda4microbiome's), which picks out the features whose log ratio predicts the outcome; or with the lasso or elastic net on log or CLR abundances (the default classifier of SIAMCAT).
   contents:
   - random_forest
   - predict.mieco
   - random_forest_plots
   - coda_lasso
   - coda_lasso_plots
+  - elastic_net
 
 - title: Plotting and Printing
   desc: plot() and print() for mieco's results, the plot_*() functions, and the .mieco attribute that every result carries. They show what a result already holds, with titles, labels and legends taken from its attributes; plots use base graphics, and printing shows a preview rather than every value.

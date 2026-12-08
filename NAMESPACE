@@ -342,6 +342,9 @@ export(match_batch_correction)
 export(random_forest)
 importFrom(stats, predict)
 
+# Elastic net (elastic_net.r)
+export(elastic_net)
+
 # Compositional lasso (coda_lasso.r)
 export(coda_lasso)
 export(coda_lasso_pairwise)

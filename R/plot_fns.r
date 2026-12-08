@@ -49,9 +49,9 @@
 #' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |
 #' | `plot_breadth()` | Niche breadth against mean abundance | [niche_breadth()], [niche_breadth_test()] |
 #' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()], [abundance_classes()] |
-#' | `plot_signature()` | The selected features' coefficients, and the signature score | [coda_lasso()], [coda_lasso_pairwise()] |
-#' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()] |
-#' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()] |
+#' | `plot_signature()` | The selected features' coefficients, and the signature score | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
+#' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
+#' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_roc()` | ROC curves | [random_forest()] |
 #' | `plot_network()` | A network on a circular layout | [assoc_network()], [assoc_network_compare()], [assoc_network_diff()] |
 #' | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [envfit()] |

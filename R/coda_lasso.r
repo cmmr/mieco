@@ -307,11 +307,12 @@ coda_lasso_pairwise <- function (
 
 
 #------------------------------------------------------------------------------
-# The shared front end. `zero_sum = FALSE` (coda_lasso() only; internal, for
-# the tests' glmnet cross-check) drops the constraint.
+# The shared front end. `zero_sum = FALSE` is elastic_net(): the same solver
+# without the constraint, on the table normalized by `norm`.
 #------------------------------------------------------------------------------
 cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
+  en <- !zero_sum
   na_rule(env, 'counts', c('y', 'folds', 'given'))
   with(env, {
     validate_counts()
@@ -319,8 +320,18 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     validate_cpus()
     validate_seed()
   })
+  if (en) {
+    with(env, {
+      validate_norm()
+      validate_pseudocount()
+    })
+    if (identical(env$norm, NORM_CHISQ) || env$norm >= NORM_CSS)
+      stop_input("`norm = '", NORM_NAMES[[env$norm + 1L]], "'` depends on the whole table, ",
+           "so new samples could not be normalized as the training ones; choose another `norm`.",
+           arg = 'norm')
+  }
   counts <- env$counts; margin <- env$margin; cpus <- env$cpus; seed <- env$seed
-  method <- if (pairwise) 'coda_lasso_pairwise' else 'coda_lasso'
+  method <- if (pairwise) 'coda_lasso_pairwise' else if (en) 'elastic_net' else 'coda_lasso'
 
   pkg <- get_matrix_package(counts)
   switch(
@@ -469,17 +480,27 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   }
 
 
-  # The log table.
-  pc <- log_pseudocount(counts, env$pseudocount, 'log-contrast regression')
-  # log(x + pc) of the values as given (as zeroSum and coda4microbiome):
-  # with `standardize`, the columns' sds depend on the samples' totals.
-  L <- .Call(C_normalize, counts, margin, NORM_NONE, 0, TRUE, cpus)
+  # The log table, or (elastic_net()) the normalized one.
+  if (en) {
+    norm <- env$norm
+    pc   <- env$pseudocount
+    L    <- .Call(C_normalize, counts, margin, norm, as.double(pc), TRUE, cpus)
+  }
+  else {
+    pc <- log_pseudocount(counts, env$pseudocount, 'log-contrast regression')
+    # log(x + pc) of the values as given (as zeroSum and coda4microbiome):
+    # with `standardize`, the columns' sds depend on the samples' totals.
+    L <- .Call(C_normalize, counts, margin, NORM_NONE, 0, TRUE, cpus)
+  }
   if (margin == 2L) L <- t(L)
   storage.mode(L) <- 'double'
   dimnames(L) <- NULL
-  L <- log(L[keep, , drop = FALSE] + pc)
-  if (!all(is.finite(L)))
+  L <- L[keep, , drop = FALSE]
+  if (!en) L <- log(L + pc)
+  if (!all(is.finite(L))) {
+    if (en) stop_input('The normalized `counts` contain NA, NaN, or infinite values.', arg = 'counts')
     stop_mieco('The log `counts` contain NA, NaN, or infinite values.') # nocov
+  }
 
   Z <- NULL
   if (!is.null(gm)) Z <- cl_given_matrix(gm, keep)
@@ -533,7 +554,9 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   attr(res, 'select')      <- select
   attr(res, 'family')      <- family
   attr(res, 'l1_ratio')    <- l1_ratio
+  if (en) attr(res, 'norm') <- NORM_NAMES[[norm + 1L]]
   attr(res, 'pseudocount') <- pc
+  if (en) attr(res, 'standardize') <- standardize
   if (!is.null(Z)) attr(res, 'covariates') <- fit$covariates
   attr(res, 'folds')       <- if (K >= 2) fold else NULL
   attr(res, 'path')        <- path
@@ -554,7 +577,8 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   plots <- c(
     'signature', if (length(fit$lambda) >= 2) 'path',
     if (K >= 2 && !all(is.na(fit$cv_error))) 'cv' )
-  new_mieco(res, c(method, 'model', 'features'), base = 'data.frame', plots = plots)
+  new_mieco(res, c(method, 'model', 'features'), base = 'data.frame', plots = plots,
+            norm = if (en) norm_arg_id(norm))
 }
 
 
@@ -709,18 +733,29 @@ cl_zerosum <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
       as.double(v), as.integer(standardize), as.double(tol), as.integer(max_iters),
       1L, as.integer(zero_sum), as.integer(cpus) )
     if (out$n_fit < nl) {
-      if (out$n_fit < 1) stop_mieco('The fit failed at the first `lambda`.') # nocov
-      # nocov start (zeroSum's guard: an error that becomes NaN or infinite
-      # only after the first lambda; the binomial link is bounded, and a
-      # gaussian y large enough to overflow does so at the first lambda)
-      warning(sprintf('The fit diverged at lambda %d of %d; the path stops there.',
-                      out$n_fit + 1L, nl), call. = FALSE)
+      # Without the constraint (elastic_net()), `max_iters` caps the sweeps
+      # of each training set along the path, as glmnet's `maxit` does.
+      hit <- any(out$maxit)
+      if (out$n_fit < 1) {
+        if (hit) stop_input('`max_iters` was reached at the first `lambda`.', arg = 'max_iters')
+        stop_mieco('The fit failed at the first `lambda`.') # nocov
+      }
+      if (hit)
+        warning(sprintf('`max_iters` was reached at lambda %d of %d; the path stops there.',
+                        out$n_fit + 1L, nl), call. = FALSE)
+      else
+        # nocov start (zeroSum's guard: an error that becomes NaN or
+        # infinite only after the first lambda; the binomial link is
+        # bounded, and a gaussian y large enough to overflow does so at the
+        # first lambda)
+        warning(sprintf('The fit diverged at lambda %d of %d; the path stops there.',
+                        out$n_fit + 1L, nl), call. = FALSE)
+        # nocov end
       keep <- seq_len(out$n_fit)
       lambda <- lambda[keep]; nl <- length(lambda)
       out$beta <- out$beta[, keep, drop = FALSE]; out$intercept <- out$intercept[keep]
       out$cv_error <- out$cv_error[keep]; out$cv_sd <- out$cv_sd[keep]
       out$cv_link <- out$cv_link[, keep, drop = FALSE]
-      # nocov end
     }
   }
 
@@ -767,7 +802,11 @@ cl_zs_lambda_max <- function (L, y, Z, binom, alpha, standardize, zero_sum) {
   a <- if (alpha == 0) 0.01 else alpha
   g <- drop(crossprod(L, res))
   v <- if (standardize) sqrt(colMeans(sweep(L, 2, colMeans(L))^2)) else rep(1, ncol(L))
-  if (!zero_sum) return (max(abs(g) / (a * v)))
+  if (!zero_sum) {
+    # A constant column stays at zero (en_path() in src/coda_lasso.c).
+    ok <- v > 0 & apply(L, 2, function (z) any(z != z[[1]]))
+    return (if (any(ok)) max(abs(g[ok]) / (a * v[ok])) else 0)
+  }
   if (!standardize) return ((max(g) - min(g)) / (2 * a))
   m <- 0
   for (j in seq_len(ncol(L) - 1L)) {
@@ -963,6 +1002,19 @@ predict_mieco_coda_lasso <- function (
     eta <- eta + drop(log(xs) %*% beta[sel])
   }
 
+  eta <- cl_predict_given(object, eta, data, given)
+  if (type == 'response' && attr(object, 'family', exact = TRUE) == 'binomial')
+    eta <- stats::plogis(eta)
+  names(eta) <- dn[[1]]
+  eta
+}
+
+predict_mieco_coda_lasso_pairwise <- predict_mieco_coda_lasso
+
+
+# The covariates' part of the linear predictor `eta` of new samples.
+cl_predict_given <- function (object, eta, data, given) {
+  nn <- length(eta)
   gm <- attr(object, 'given_model', exact = TRUE)
   if (!is.null(gm)) {
     df <- if (!is.null(given)) as.data.frame(given) else data
@@ -977,14 +1029,8 @@ predict_mieco_coda_lasso <- function (
     cov <- attr(object, 'covariates', exact = TRUE)
     eta <- eta + drop(mm[, names(cov), drop = FALSE] %*% cov)
   }
-
-  if (type == 'response' && attr(object, 'family', exact = TRUE) == 'binomial')
-    eta <- stats::plogis(eta)
-  names(eta) <- dn[[1]]
   eta
 }
-
-predict_mieco_coda_lasso_pairwise <- predict_mieco_coda_lasso
 
 
 
@@ -995,7 +1041,8 @@ predict_mieco_coda_lasso_pairwise <- predict_mieco_coda_lasso
 # The registry's display names (README: facts about a method by `method`).
 CODA_LASSO_NAMES <- c(
   coda_lasso          = 'Compositional Lasso',
-  coda_lasso_pairwise = 'Compositional Lasso (pairwise log ratios)' )
+  coda_lasso_pairwise = 'Compositional Lasso (pairwise log ratios)',
+  elastic_net         = 'Elastic Net' )
 
 cl_name <- function (x) {
   m <- attr(x, 'method', exact = TRUE)
@@ -1025,13 +1072,15 @@ print_mieco_coda_lasso <- function (x, n = 10L, ...) {
     i <- i[order(-abs(df$coefficient[i]))]
     more <- length(i) - n
     i <- utils::head(i, n)
-    s <- paste0(df$feature[i], ' (', formatC(df$coefficient[i], digits = 3, format = 'g'), ')')
+    s <- paste0(df$feature[i], ' (', trimws(formatC(df$coefficient[i], digits = 3, format = 'g')), ')')
     cat(strwrap(paste0(label, ': ', paste(s, collapse = ', '),
                        if (more > 0) sprintf(', and %d more', more)),
                 exdent = 2), sep = '\n')
   }
-  side(which(df$coefficient > 0), 'Numerator (coefficient > 0)')
-  side(which(df$coefficient < 0), 'Denominator (coefficient < 0)')
+  # Only a log contrast has a numerator and a denominator.
+  lc <- !identical(attr(x, 'method', exact = TRUE), 'elastic_net')
+  side(which(df$coefficient > 0), if (lc) 'Numerator (coefficient > 0)' else 'Positive')
+  side(which(df$coefficient < 0), if (lc) 'Denominator (coefficient < 0)' else 'Negative')
   cat(print_wrap(paste('Attributes:', paste(print_attrs(x, c('names', 'row.names', 'class')),
                                            collapse = ', ')),
                  getOption('width', 80L)), sep = '\n')
@@ -1039,6 +1088,7 @@ print_mieco_coda_lasso <- function (x, n = 10L, ...) {
 }
 
 print_mieco_coda_lasso_pairwise <- print_mieco_coda_lasso
+print_mieco_elastic_net         <- print_mieco_coda_lasso
 
 
 cl_perf_text <- function (perf, fam) {
@@ -1058,12 +1108,13 @@ cl_perf_text <- function (perf, fam) {
 # plot()
 #------------------------------------------------------------------------------
 
-#' Plots of a Compositional Lasso
+#' Plots of a Compositional Lasso or Elastic Net
 #'
-#' `plot()` of a [coda_lasso()] or [coda_lasso_pairwise()] result draws
-#' [plot_signature()]: coda4microbiome's two standard figures side by
-#' side, the selected features' coefficients as bars (numerator, positive,
-#' in red; denominator, negative, in blue), and the signature score (the
+#' `plot()` of a [coda_lasso()], [coda_lasso_pairwise()] or [elastic_net()]
+#' result draws [plot_signature()]: coda4microbiome's two standard figures
+#' side by side, the selected features' coefficients as bars (positive, the
+#' numerator of a log contrast, in red; negative, its denominator, in
+#' blue), and the signature score (the
 #' linear predictor) by outcome: a box per class for binomial `y`, against
 #' the observed value for gaussian `y`. [plot_path()] draws the
 #' coefficients along the \eqn{\lambda} path (for a fit with more than one
@@ -1083,7 +1134,7 @@ cl_perf_text <- function (perf, fam) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [coda_lasso()], [mieco_plots]
+#' @seealso [coda_lasso()], [elastic_net()], [mieco_plots]
 #'
 #' @name coda_lasso_plots
 #' @examples
@@ -1097,7 +1148,7 @@ cl_perf_text <- function (perf, fam) {
 NULL
 
 
-# Draws a coda_lasso() or coda_lasso_pairwise() result (see
+# Draws a coda_lasso(), coda_lasso_pairwise() or elastic_net() result (see
 # ?coda_lasso_plots).
 plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
                                      n_features = 30, ...) {
@@ -1116,6 +1167,7 @@ plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
 }
 
 plot_mieco_coda_lasso_pairwise <- plot_mieco_coda_lasso
+plot_mieco_elastic_net         <- plot_mieco_coda_lasso
 
 
 cl_plot_signature <- function (x, n_features, main, args) {

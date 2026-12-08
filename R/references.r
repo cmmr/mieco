@@ -424,6 +424,7 @@ REFERENCES <- c(
   tiefelsdorf1999 = "Tiefelsdorf, M., Griffith, D. A., & Boots, B. (1999). A variance-stabilizing coding scheme for spatial link matrices. *Environment and Planning A*, 31(1), 165-180. \\doi{10.1068/a310165}",
   titterington1976 = "Titterington, D. M. (1976). Algorithms for computing D-optimal designs on a finite design space. *Proceedings of the 1976 Conference on Information Sciences and Systems*, 213-216. Johns Hopkins University.",
   tomczak2014 = "Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited. *Trends in Sport Sciences*, 21, 19-25.",
+  topcuoglu2020 = "Top\u00e7uo\u011flu, B. D., Lesniak, N. A., Ruffin, M. T., Wiens, J., & Schloss, P. D. (2020). A framework for effective application of machine learning to microbiome-based classification problems. *mBio*, 11(3), e00434-20. \\doi{10.1128/mBio.00434-20}",
   topsoe2000 = "Topsoe, F. (2000). Some inequalities for information divergence and related measures of discrimination. *IEEE Transactions on Information Theory*, 46(4), 1602-1609. \\doi{10.1109/18.850703}",
   trygg2002 = "Trygg, J., & Wold, S. (2002). Orthogonal projections to latent structures (O-PLS). *Journal of Chemometrics*, 16(3), 119-128. \\doi{10.1002/cem.695}",
   tsallis1988 = "Tsallis, C. (1988). Possible generalization of Boltzmann-Gibbs statistics. *Journal of Statistical Physics*, 52, 479-487. \\doi{10.1007/BF01016429}",
@@ -469,6 +470,7 @@ REFERENCES <- c(
   zhou2022a = "Zhou, C., Wang, H., Zhao, H., & Wang, T. (2022). fastANCOM: a fast method for analysis of compositions of microbiomes. *Bioinformatics*, 38(7), 2039-2041. \\doi{10.1093/bioinformatics/btac060}",
   zhou2022b = "Zhou, H., He, K., Chen, J., & Zhang, X. (2022). LinDA: linear models for differential abundance analysis of microbiome compositional data. *Genome Biology*, 23, 95. \\doi{10.1186/s13059-022-02655-5}",
   zhu2019 = "Zhu, A., Ibrahim, J. G., & Love, M. I. (2019). Heavy-tailed prior distributions for sequence count data: removing the noise and preserving large differences. *Bioinformatics*, 35, 2084-2092. \\doi{10.1093/bioinformatics/bty895}",
+  zou2005 = "Zou, H., & Hastie, T. (2005). Regularization and variable selection via the elastic net. *Journal of the Royal Statistical Society B*, 67, 301-320. \\doi{10.1111/j.1467-9868.2005.00503.x}",
   zou2008 = "Zou, H., & Yuan, M. (2008). Composite quantile regression and the oracle model selection theory. *The Annals of Statistics*, 36, 1108\u20131126. \\doi{10.1214/07-AOS507}"
 )
 

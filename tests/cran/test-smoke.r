@@ -982,6 +982,13 @@
               abs(sum(cl$coefficient)) < 1e-8 && all(is.finite(predict(cl, counts))))
 
 
+  # Prediction: elastic net. ====
+
+  en <- elastic_net(counts, 'x', meta, n_folds = 3, cpus = cpus)
+  expect_true(is_mieco(en, 'elastic_net') && nrow(en) == 12L &&
+              all(is.finite(predict(en, counts))))
+
+
 
   # Spatial: Moran's eigenvector maps. ====
 

@@ -7,6 +7,43 @@ path and CV driver already ported in `src/coda_lasso.c` for
 [random_forest.md](random_forest.md).
 
 
+## Decisions (the user's, 2026-12-08) and what was built
+
+- **Name:** `elastic_net()`.
+- **Choosing lambda:** zeroSum's rules, as `coda_lasso()` (fold mean,
+  sd/sqrt(K), zeroSum's 1se rule, the whole path fitted), not
+  `cv.glmnet()`'s.
+- **No `standardize = 'siamcat'`.** SIAMCAT's `train.model('lasso')` turns
+  out (from its fitted learner) to call `cv.glmnet(x, y, alpha = 1,
+  family = 'binomial')` with glmnet's default `standardize = TRUE`, which
+  undoes its `log.std` scaling (and the log base). So SIAMCAT's model is
+  `elastic_net(proportions, y, norm = 'log', pseudocount = 1e-6)`; the docs
+  say so and the tests check it (the same linear predictor as glmnet on
+  SIAMCAT's normalized table, to 1e-7). SIAMCAT then picks lambda with
+  `s` from its own rule (accuracy, at least 5 features).
+  `log.std` itself is confirmed from outputs: `log10(x + 1e-6)`, centred,
+  divided by sd (n - 1) plus the type-7 10% quantile of the sds.
+- **A fast solver without the constraint.** zeroSum's coordinate descent
+  without the constraint was 13-70 times slower than `cv.glmnet()` (it
+  refreshes the binomial approximation and the intercept after every
+  coordinate move) and its cost-change stop limited agreement with glmnet
+  to ~1e-5. The user chose to add glmnet's algorithm, written from
+  Friedman et al. (2010), as `en_path()` in `src/coda_lasso.c`, used when
+  `zero_sum = 0`; `coda_lasso()` is untouched. `tol` and `max_iters` take
+  glmnet's meanings (`thresh` times the null deviance; sweeps per training
+  set along the path, default 1e5). Found from glmnet's outputs: its
+  `pmin` bound applies to the IRLS weights only (its fits satisfy the true
+  KKT conditions), and constant columns are skipped.
+- **Result:** 300 x 400, 10-fold CV, one thread: gaussian 0.16 s
+  (`cv.glmnet()` 0.17 s), binomial 0.69 s (0.42 s), at `tol = 1e-8`, which
+  is closer to the exact solution than glmnet's default `thresh = 1e-7`.
+  Coefficients match glmnet 5.2 at `thresh = 1e-22` to 1e-8 (gaussian) and
+  1e-6 (binomial; 1e-9 before the fit nears saturation).
+- **Possible follow-up:** strong rules and covariance updates (Friedman et
+  al. 2010; Tibshirani et al. 2012) would cut the binomial fit's CPU
+  below glmnet's.
+
+
 ## What it is
 
 The default classifier of the microbiome machine-learning papers that

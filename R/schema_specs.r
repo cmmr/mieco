@@ -698,6 +698,8 @@ FN_PARAMS <- list(
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
   coda_lasso_pairwise = list(y = SAMPLES('any'),
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
+  elastic_net        = list(y = SAMPLES('any'),
+                            given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
   random_forest      = list(y = SAMPLES('any'), criterion = arg('choice', choices = c('gini', 'entropy', 'squared_error'))),
   enterotype         = list(x = arg('object', r_only = TRUE, forms = c('counts', 'dist'))),
 
@@ -794,6 +796,7 @@ PLOT_PAGES <- list(
   decontam_not          = 'decontam_plots',
   diablo_tune           = 'diablo_plots',
   edger_exact           = 'edger_lrt_plots',
+  elastic_net           = 'coda_lasso_plots',
   first_differences     = 'longitudinal_plots',
   first_distances       = 'longitudinal_plots',
   limma                 = 'limma_voom_plots',
@@ -895,6 +898,7 @@ FN_RULES <- c(
       # table without zeros (`zero_free_ok`); the tests check both lists.
       list(when = list(when_set('pseudocounts')), requires = list(when_is('test', DA_SENS_PSEUDOCOUNT))),
       list(when = list(when_set('zeros')), requires = list(when_is('test', DA_SENS_ZEROS))) ),
+    elastic_net        = list(list(when = list(when_max('n_folds', 1)), requires = 'lambda')),
     envfit             = list(
       list(any_of = c('data', 'counts')),
       list(when = list(when_not('norm', 'none')), requires = 'counts'),
@@ -973,7 +977,7 @@ FN_COUNT_VALUES <- list(
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
     'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
     'composition_power', 'core_abundance', 'core_features', 'cross_assoc',
-    'decontam', 'decontam_not', 'enterotype', 'feature_volatility', 'ilr',
+    'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'ilr',
     'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
     'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr',
     'plot_composition', 'plot_frequency', 'plot_ternary',
@@ -1102,6 +1106,7 @@ FN_RETURNS <- list(
   edger = list(class = c('mieco', 'data.frame'), kind = c('edger', 'da', 'features')),
   edger_exact = list(class = c('mieco', 'data.frame'), kind = c('edger_exact', 'da', 'features')),
   edger_lrt = list(class = c('mieco', 'data.frame'), kind = c('edger_lrt', 'da', 'features')),
+  elastic_net = list(class = c('mieco', 'data.frame'), kind = c('elastic_net', 'model', 'features'), plots_depend = TRUE),
   enterotype = list(class = c('mieco', 'data.frame'), kind = c('enterotype', 'types'), plots_depend = TRUE),
   envfit = list(class = c('mieco', 'data.frame'), kind = 'envfit'),
   euclidean = list(class = c('mieco', 'dist'), kind = 'dist'),

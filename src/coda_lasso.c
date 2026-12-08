@@ -46,6 +46,11 @@
 // the gaussian fit scales lambda by the (weighted) sd of y and v by its
 // inverse, which leaves the lasso term alone and divides the ridge term by
 // sd(y), as glmnet does.
+//
+// Without the constraint (zero_sum = 0: elastic_net()), each training set
+// runs en_path() instead: glmnet's algorithm, written from Friedman et al.
+// (2010) for mieco (see the comment above en_path()), on the same inputs and
+// outputs.
 
 #include "mieco.h"
 #include <float.h>  // DBL_EPSILON
@@ -73,6 +78,7 @@ typedef struct {
   double *fold_err;            // (K + 1) x L: -2 loglik, wCV weights
   double *cv_link;             // n x L: held-out linear predictors
   int    *n_done;              // K + 1: lambdas fitted before a NaN
+  int    *hit;                 // K + 1: en_path() ran out of max_steps
   int     next;                // the next fit to claim
 } zs_shared_t;
 
@@ -851,12 +857,359 @@ static int zs_path (int f) {
 }
 
 
+//======================================================
+// elastic_net(): the elastic net without the constraint,
+// by glmnet's algorithm as Friedman, Hastie & Tibshirani
+// (2010) describe it (mieco's own code; glmnet is GPL and
+// only its outputs were used): cyclic coordinate descent
+// over the features ever active, with sweeps over all of
+// them until none enters; soft-thresholded updates of the
+// weighted least-squares problem, the columns centred by
+// their weighted means and the intercept unpenalized; and
+// for binomial y an outer IRLS loop whose weights stay
+// fixed through the inner sweeps (computed from fitted
+// probabilities kept within EN_PMIN of 0 and 1). A sweep
+// converges when no coefficient's change moves the fit by
+// more than `precision` times the null deviance: max_j
+// a_j (delta beta_j)^2, a_j the column's weighted sum of
+// squares about its mean. `max_steps` caps the sweeps of
+// each training set along the whole path.
+//======================================================
+#define EN_PMIN 1e-5
+
+typedef struct {
+  int     n, P;
+  double *w0;                  // n: training weights (1/n_train), 0 held out
+  double *ww;                  // n: working weights (gaussian: w0)
+  double *eta;                 // n: b0 + x beta, every sample (en_eta())
+  double *r;                   // n: ww (z - eta), 0 held out
+  double *beta, *a, *m, *l1, *l2;
+  int    *stamp;               // P: the weights version a_j and m_j are for
+  int     wver;
+  double  b0, sumw, dlx;
+  int    *act; unsigned char *ever; int n_act;
+  unsigned char *cst;          // P: constant over the training samples
+} en_fit_t;
+
+// Sums over all n in four lanes (a fixed order): x.r, and with `stats` also
+// ww.x and ww.x^2.
+static double en_grad (const en_fit_t *E, const double *restrict xj, int stats,
+                       double *s1, double *s2) {
+  int n = E->n;
+  const double *restrict r = E->r, *restrict ww = E->ww;
+  double g0 = 0, g1 = 0, g2 = 0, g3 = 0;
+  int i = 0;
+  if (!stats) {
+    for (; i + 3 < n; i += 4) {
+      g0 += xj[i] * r[i];     g1 += xj[i+1] * r[i+1];
+      g2 += xj[i+2] * r[i+2]; g3 += xj[i+3] * r[i+3];
+    }
+    for (; i < n; i++) g0 += xj[i] * r[i];
+    return (g0 + g1) + (g2 + g3);
+  }
+  double a0 = 0, a1 = 0, a2 = 0, a3 = 0, q0 = 0, q1 = 0, q2 = 0, q3 = 0;
+  for (; i + 3 < n; i += 4) {
+    double t0 = ww[i] * xj[i],     t1 = ww[i+1] * xj[i+1];
+    double t2 = ww[i+2] * xj[i+2], t3 = ww[i+3] * xj[i+3];
+    g0 += xj[i] * r[i];     g1 += xj[i+1] * r[i+1];
+    g2 += xj[i+2] * r[i+2]; g3 += xj[i+3] * r[i+3];
+    a0 += t0; a1 += t1; a2 += t2; a3 += t3;
+    q0 += t0 * xj[i]; q1 += t1 * xj[i+1]; q2 += t2 * xj[i+2]; q3 += t3 * xj[i+3];
+  }
+  for (; i < n; i++) {
+    double t0 = ww[i] * xj[i];
+    g0 += xj[i] * r[i]; a0 += t0; q0 += t0 * xj[i];
+  }
+  *s1 = (a0 + a1) + (a2 + a3);
+  *s2 = (q0 + q1) + (q2 + q3);
+  return (g0 + g1) + (g2 + g3);
+}
+
+// The intercept's step: the weighted mean residual.
+static void en_intercept (en_fit_t *E) {
+  int n = E->n;
+  double s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+  int i = 0;
+  for (; i + 3 < n; i += 4) { s0 += E->r[i]; s1 += E->r[i+1]; s2 += E->r[i+2]; s3 += E->r[i+3]; }
+  for (; i < n; i++) s0 += E->r[i];
+  if (!(E->sumw > 0)) return;  // # nocov
+  double d = ((s0 + s1) + (s2 + s3)) / E->sumw;
+  if (d == 0.0) return;
+  E->b0 += d;
+  for (i = 0; i < n; i++) E->r[i] -= E->ww[i] * d;
+  double t = E->sumw * d * d;
+  if (t > E->dlx) E->dlx = t;
+}
+
+// One coordinate's update.
+static void en_update (en_fit_t *E, int j) {
+  if (E->cst[j]) return;
+  int n = E->n;
+  const double *xj = zs.x + (size_t) j * n;
+  double g;
+  int fresh = E->stamp[j] == E->wver;
+  if (E->beta[j] == 0.0 && E->l1[j] > 0.0) {
+    // A zero coefficient stays zero unless its gradient passes the
+    // threshold; only then are the column's statistics needed.
+    g = en_grad(E, xj, 0, NULL, NULL);
+    if (fabs(g) <= E->l1[j]) return;
+  }
+  else if (fresh) g = en_grad(E, xj, 0, NULL, NULL);
+  if (!fresh) {
+    double s1 = 0.0, s2 = 0.0;
+    g = en_grad(E, xj, 1, &s1, &s2);
+    double mj = E->sumw > 0 ? s1 / E->sumw : 0.0;
+    double aj = s2 - s1 * mj;
+    E->m[j] = mj;
+    E->a[j] = aj > 0.0 ? aj : 0.0;
+    E->stamp[j] = E->wver;
+  }
+
+  double aj = E->a[j], den = aj + E->l2[j];
+  if (!(den > 0.0)) return;
+  double bj = E->beta[j];
+  double u  = g + aj * bj;
+  double t  = fabs(u) - E->l1[j];
+  double bn = t > 0.0 ? (u > 0.0 ? t : -t) / den : 0.0;
+  double d  = bn - bj;
+  if (d == 0.0) return;
+  E->beta[j] = bn;
+  double mj = E->m[j];
+  E->b0 -= d * mj;
+  const double *restrict ww = E->ww;
+  double *restrict r = E->r;
+  for (int i = 0; i < n; i++) r[i] -= ww[i] * (d * (xj[i] - mj));
+  double c = aj * d * d;
+  if (c > E->dlx) E->dlx = c;
+  if (!E->ever[j]) { E->ever[j] = 1; E->act[E->n_act++] = j; }
+}
+
+// eta = b0 + x beta, from the active features (the sweeps update only the
+// residuals).
+static void en_eta (en_fit_t *E) {
+  int n = E->n;
+  double *restrict eta = E->eta;
+  for (int i = 0; i < n; i++) eta[i] = E->b0;
+  for (int k = 0; k < E->n_act; k++) {
+    int j = E->act[k];
+    double b = E->beta[j];
+    if (b == 0.0) continue;
+    const double *restrict xj = zs.x + (size_t) j * n;
+    for (int i = 0; i < n; i++) eta[i] += b * xj[i];
+  }
+}
+
+// The binomial working weights and residuals at the current eta.
+static void en_irls_weights (en_fit_t *E) {
+  int n = E->n;
+  const double *y = zs.y;
+  double s = 0.0;
+  for (int i = 0; i < n; i++) {
+    if (E->w0[i] == 0.0) { E->ww[i] = 0.0; E->r[i] = 0.0; continue; }
+    double e = exp(-fabs(E->eta[i]));
+    double p = E->eta[i] >= 0.0 ? 1.0 / (e + 1.0) : e / (e + 1.0);
+    // The bound steadies the weights only: the residual keeps p, so the fit
+    // is still the penalized likelihood's optimum (as glmnet's is).
+    double q = p < EN_PMIN ? EN_PMIN : p > 1.0 - EN_PMIN ? 1.0 - EN_PMIN : p;
+    E->ww[i] = E->w0[i] * q * (1.0 - q);
+    E->r[i]  = E->w0[i] * (y[i] - p);
+    s += E->ww[i];
+  }
+  E->sumw = s;
+  E->wver++;
+}
+
+// Sweeps over the active features (and the intercept) to convergence.
+// Returns 0, or -1 once `*left` (the sweeps allowed) runs out.
+static int en_active (en_fit_t *E, double thr, int *left) {
+  for (;;) {
+    if (*left <= 0) return -1;
+    (*left)--;
+    E->dlx = 0.0;
+    en_intercept(E);
+    for (int k = 0; k < E->n_act; k++) en_update(E, E->act[k]);
+    if (E->dlx < thr) return 0;
+  }
+}
+
+// One sweep over every feature. Returns 1 if it converged with none
+// entering, 0 if not, -1 once `*left` runs out.
+static int en_full (en_fit_t *E, double thr, int *left) {
+  if (*left <= 0) return -1;
+  (*left)--;
+  int before = E->n_act;
+  E->dlx = 0.0;
+  en_intercept(E);
+  for (int j = 0; j < E->P; j++) en_update(E, j);
+  return E->dlx < thr && E->n_act == before;
+}
+
+// Coordinate descent at one lambda, for fixed weights: a sweep over every
+// feature, then sweeps over the active ones to convergence, until a sweep
+// over every feature converges with none entering.
+static int en_solve (en_fit_t *E, double thr, int *left) {
+  for (;;) {
+    int ok = en_full(E, thr, left);
+    if (ok) return ok < 0 ? -1 : 0;
+    if (en_active(E, thr, left) < 0) return -1;
+  }
+}
+
+static int en_path (int f) {
+
+  int n = zs.n, P = zs.P, K = zs.K, L = zs.L;
+  int binom = zs.family == ZS_BINOMIAL;
+  const double *y = zs.y;
+  en_fit_t E;
+  memset(&E, 0, sizeof(E));
+  E.n = n; E.P = P;
+
+  double *mem = (double *) calloc((size_t) 5 * n + (size_t) 7 * P, sizeof(double));
+  int    *ip  = (int *) calloc((size_t) 2 * P + 1, sizeof(int));
+  unsigned char *ever = (unsigned char *) calloc((size_t) 2 * P + 1, 1);
+  if (!mem || !ip || !ever) { free(mem); free(ip); free(ever); return 1; }  // # nocov
+  E.w0 = mem; E.ww = E.w0 + n; E.eta = E.ww + n; E.r = E.eta + n;
+  double *wcv = E.r + n;
+  E.beta = wcv + n; E.a = E.beta + P; E.m = E.a + P; E.l1 = E.m + P; E.l2 = E.l1 + P;
+  double *v = E.l2 + P, *bs = v + P;
+  E.stamp = ip; E.act = ip + P; E.ever = ever; E.cst = ever + P;
+  E.wver = 1;
+
+  // Weights, as zs_path()'s: 1/n_train for the training samples; held-out
+  // ones 1/(fold size) for the CV error.
+  int fs = 0;
+  if (f < K) for (int i = 0; i < n; i++) if (zs.foldid[i] - 1 == f) fs++;
+  int nt = n - fs;
+  for (int i = 0; i < n; i++) {
+    int out = f < K && zs.foldid[i] - 1 == f;
+    E.w0[i] = out ? 0.0 : 1.0 / nt;
+    wcv[i]  = f < K ? (out ? 1.0 / fs : 0.0) : 1.0 / n;
+  }
+
+  // y's weighted mean and sd, and the null deviance.
+  double ym = 0.0;
+  for (int i = 0; i < n; i++) ym += E.w0[i] * y[i];
+  double ySD = 1.0, dev0 = 0.0;
+  if (binom) {
+    for (int i = 0; i < n; i++)
+      if (E.w0[i] > 0.0) dev0 -= 2.0 * E.w0[i] * (y[i] > 0.5 ? log(ym) : log1p(-ym));
+  }
+  else {
+    for (int i = 0; i < n; i++) dev0 += E.w0[i] * (y[i] - ym) * (y[i] - ym);
+    ySD = sqrt(dev0);
+  }
+  double thr = zs.precision * (dev0 > 0.0 ? dev0 : 1.0);
+
+  // Columns constant over the training samples stay at zero (their centred
+  // values are rounding error).
+  for (int j = 0; j < P; j++) {
+    const double *xj = zs.x + (size_t) j * n;
+    int first = -1, c = 1;
+    for (int i = 0; i < n && c; i++) {
+      if (E.w0[i] == 0.0) continue;
+      if (first < 0) first = i; else if (xj[i] != xj[first]) c = 0;
+    }
+    E.cst[j] = (unsigned char) c;
+  }
+
+  // Penalty factors (zs.v: 1 for features, 0 for covariates), times the
+  // columns' weighted sds with `standardize`.
+  for (int j = 0; j < P; j++) {
+    v[j] = zs.v[j];
+    if (zs.standardize && v[j] != 0.0) {
+      const double *xj = zs.x + (size_t) j * n;
+      double mj = 0.0, t = 0.0;
+      for (int i = 0; i < n; i++) mj += E.w0[i] * xj[i];
+      for (int i = 0; i < n; i++) t += E.w0[i] * (xj[i] - mj) * (xj[i] - mj);
+      v[j] *= sqrt(t);
+    }
+  }
+
+  // The null model.
+  E.b0 = binom ? log(ym / (1.0 - ym)) : ym;
+  for (int i = 0; i < n; i++) E.eta[i] = E.b0;
+  if (binom) en_irls_weights(&E);
+  else {
+    double s = 0.0;
+    for (int i = 0; i < n; i++) {
+      E.ww[i] = E.w0[i];
+      E.r[i]  = E.w0[i] * (y[i] - E.b0);
+      s += E.ww[i];
+    }
+    E.sumw = s;
+  }
+
+  int left = zs.max_steps, done = L, hit = 0;
+  for (int l = 0; l < L; l++) {
+    double lam = zs.lambdas[l];
+    for (int j = 0; j < P; j++) {
+      E.l1[j] = lam * zs.alpha * v[j];
+      E.l2[j] = lam * (1.0 - zs.alpha) * v[j] * v[j] / ySD;
+    }
+
+    if (!binom) {
+      if (en_solve(&E, thr, &left) < 0) hit = 1;
+    }
+    else {
+      // IRLS steps over the active features; once they converge, a sweep
+      // over every feature at the new weights, which ends the loop if it
+      // converges with none entering.
+      for (;;) {
+        memcpy(bs, E.beta, (size_t) P * sizeof(double));
+        double b0s = E.b0;
+        if (en_active(&E, thr, &left) < 0) { hit = 1; break; }
+        // An IRLS step has converged when it no longer moves the fit: the
+        // sweeps' measure, over the whole step (the intercept's as the
+        // centred model's).
+        double dl = 0.0, c = E.b0 - b0s;
+        for (int j = 0; j < P; j++) {
+          double d = E.beta[j] - bs[j];
+          if (d == 0.0) continue;
+          double t = E.a[j] * d * d;
+          if (t > dl) dl = t;
+          c += d * E.m[j];
+        }
+        if (E.sumw * c * c > dl) dl = E.sumw * c * c;
+        en_eta(&E);
+        en_irls_weights(&E);
+        if (dl >= thr) continue;
+        int ok = en_full(&E, thr, &left);
+        if (ok < 0) { hit = 1; break; }
+        if (ok) break;
+        en_eta(&E);
+        en_irls_weights(&E);
+      }
+    }
+    if (hit) { done = l; break; }
+
+    en_eta(&E);
+    double err = -2.0 * zs_loglik(NULL, wcv, E.eta);
+    zs.fold_err[f + (size_t) l * (K + 1)] = err;
+    if (f < K) {
+      for (int i = 0; i < n; i++)
+        if (zs.foldid[i] - 1 == f) zs.cv_link[i + (size_t) l * n] = E.eta[i];
+    }
+    else {
+      for (int j = 0; j < P; j++)
+        zs.beta_path[j + (size_t) l * P] = fabs(E.beta[j]) < 100 * DBL_EPSILON ? 0.0 : E.beta[j];
+      zs.intercept_path[l] = E.b0;
+    }
+    if (isnan(err) || isinf(err)) { done = l; break; }  // # nocov
+  }
+  zs.n_done[f] = done;
+  zs.hit[f]    = hit;
+
+  free(mem); free(ip); free(ever);
+  return 0;
+}
+
+
 static void *zs_worker (void *arg) {
   (void) arg;
   for (;;) {
     int f = __atomic_fetch_add(&zs.next, 1, __ATOMIC_RELAXED);
     if (f > zs.K) break;
-    if (zs_path(f)) zs.n_done[f] = -1;
+    if (zs.zero_sum ? zs_path(f) : en_path(f)) zs.n_done[f] = -1;
   }
   return NULL;
 }
@@ -871,9 +1224,14 @@ static void *zs_worker (void *arg) {
 // u, v     P: zero-sum weights and penalty factors
 // lambdas  decreasing
 //
+// max_steps  zeroSum's outer steps for each lambda; without
+//            the constraint, the sweeps of each training set
+//            along the whole path (glmnet's maxit)
+//
 // Returns list(beta (P x L), intercept (L), cv_error (L),
 // cv_sd (L), train_error (L), fold_error ((K+1) x L),
-// cv_link (n x L), n_fit), on the uncentered x.
+// cv_link (n x L), n_fit, maxit (K + 1: max_steps ran out)),
+// on the uncentered x.
 //======================================================
 SEXP C_coda_lasso (
     SEXP sexp_x, SEXP sexp_y, SEXP sexp_foldid, SEXP sexp_K, SEXP sexp_family,
@@ -910,6 +1268,8 @@ SEXP C_coda_lasso (
   SEXP sexp_ferr  = PROTECT(allocMatrix(REALSXP, K + 1, L));
   SEXP sexp_link  = PROTECT(allocMatrix(REALSXP, n, L));
   int *n_done = (int *) R_alloc((size_t) K + 1, sizeof(int));
+  SEXP sexp_hit   = PROTECT(allocVector(LGLSXP, K + 1));
+  for (int f = 0; f <= K; f++) LOGICAL(sexp_hit)[f] = 0;
 
   memset(REAL(sexp_beta), 0, (size_t) P * L * sizeof(double));
   for (size_t i = 0; i < (size_t) n * L; i++) REAL(sexp_link)[i] = NA_REAL;
@@ -929,6 +1289,7 @@ SEXP C_coda_lasso (
   zs.beta_path = REAL(sexp_beta); zs.intercept_path = REAL(sexp_icpt);
   zs.fold_err = REAL(sexp_ferr); zs.cv_link = REAL(sexp_link);
   zs.n_done = n_done;
+  zs.hit = LOGICAL(sexp_hit);
   zs.next = 0;
 
   int nt = n_threads < K + 1 ? n_threads : K + 1;
@@ -966,7 +1327,7 @@ SEXP C_coda_lasso (
     REAL(sexp_icpt)[l] = t;
   }
 
-  SEXP res = PROTECT(allocVector(VECSXP, 8));
+  SEXP res = PROTECT(allocVector(VECSXP, 9));
   SET_VECTOR_ELT(res, 0, sexp_beta);
   SET_VECTOR_ELT(res, 1, sexp_icpt);
   SET_VECTOR_ELT(res, 2, sexp_cve);
@@ -975,11 +1336,12 @@ SEXP C_coda_lasso (
   SET_VECTOR_ELT(res, 5, sexp_ferr);
   SET_VECTOR_ELT(res, 6, sexp_link);
   SET_VECTOR_ELT(res, 7, ScalarInteger(n_fit));
-  SEXP nms = PROTECT(allocVector(STRSXP, 8));
+  SET_VECTOR_ELT(res, 8, sexp_hit);
+  SEXP nms = PROTECT(allocVector(STRSXP, 9));
   const char *nm[] = { "beta", "intercept", "cv_error", "cv_sd", "train_error",
-                       "fold_error", "cv_link", "n_fit" };
-  for (int i = 0; i < 8; i++) SET_STRING_ELT(nms, i, mkChar(nm[i]));
+                       "fold_error", "cv_link", "n_fit", "maxit" };
+  for (int i = 0; i < 9; i++) SET_STRING_ELT(nms, i, mkChar(nm[i]));
   setAttrib(res, R_NamesSymbol, nms);
-  UNPROTECT(9);
+  UNPROTECT(10);
   return res;
 }

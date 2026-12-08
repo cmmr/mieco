@@ -94,11 +94,11 @@ for (nm in c('gaussian_given', 'binomial_given')) {
 fit <- coda_lasso(ref$small$x, ref$small$y, folds = ref$small$foldid, cpus = 2)
 expect_equal(attr(fit, 'path')$lambda, ref$zs_path, tolerance = 1e-12)
 
-# Without the constraint, the same solver is glmnet's lasso.
+# Without the constraint (elastic_net()'s solver), glmnet's lasso.
 L   <- log(ref$small$x)
 gn  <- ref$glmnet_nozs
 out <- mieco:::cl_zerosum(L, ref$small$y, NULL, ref$small$foldid, 5L, FALSE, 1, gn$lambda,
-                            100L, NULL, FALSE, 'min', 1e-13, 100L, 2L, zero_sum = FALSE)
+                            100L, NULL, FALSE, 'min', 1e-13, 1e5L, 2L, zero_sum = FALSE)
 expect_true(close_to(out$coef_path, gn$coef[-1, ], 1e-5))
 expect_true(close_to(out$intercept, gn$coef[1, ], 1e-5))
 

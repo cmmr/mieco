@@ -224,6 +224,7 @@ METHODS_FNS <- list(
   random_forest = mf('A random forest was trained, with cross-validation', c('breiman2001', 'pedregosa2011'), c('n_trees', 'n_folds')),
   coda_lasso    = mf('Features were selected by a log-contrast elastic net with coefficients summing to zero', c('lin2014', 'altenbuchinger2017'), c('l1_ratio', 'select')),
   coda_lasso_pairwise = mf('Features were selected by an elastic net on pairwise log ratios', c('calle2023', 'susin2020'), c('l1_ratio', 'select')),
+  elastic_net   = mf('Features were selected by a penalized (lasso or elastic-net) regression on the normalized features, with cross-validation', c('zou2005', 'friedman2010'), c('norm', 'l1_ratio', 'select')),
   splsda_tune   = mf('The numbers of features and components of sPLS-DA were chosen by repeated cross-validation', 'rohart2017', c('n_folds', 'n_repeats')),
   diablo        = mf('The data blocks were integrated by DIABLO (multi-block sPLS-DA)', c('singh2019', 'tenenhaus2014'), 'design'),
   diablo_tune   = mf('The numbers of features and components of DIABLO were chosen by repeated cross-validation', c('singh2019', 'rohart2017'), c('n_folds', 'n_repeats')),

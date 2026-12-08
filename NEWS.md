@@ -2191,6 +2191,22 @@
   coefficients, and the score by outcome), the coefficient path or the CV
   curve.
 
+* New `elastic_net()`: the lasso (by default), elastic net or ridge
+  regression on log relative abundances (`norm = 'log'`), CLR values (the
+  clr-lasso) or any other per-sample normalization, for a measurement or
+  one of two classes: SIAMCAT's default classifier (Wirbel et al. 2021),
+  and the L1-regularized logistic regression of Topçuoğlu et al. (2020).
+  It fits glmnet's model (standardized by default) by glmnet's algorithm
+  as Friedman et al. (2010) describe it, written for mieco: coefficients
+  match glmnet 5.2's to about 1e-9 at a tight tolerance, the default path
+  is glmnet's, and fits are as fast as glmnet's on one thread for gaussian
+  `y` (binomial: about 1.5 times its CPU, at a tighter default tolerance)
+  and faster with threads, the same for any `cpus`. `lambda` is chosen by
+  cross-validation as in `coda_lasso()`, whose settings, `given`
+  covariates, folds, `predict()` and plots it shares. With `norm = 'log'`
+  and `pseudocount = 1e-6` on proportions it fits the model of SIAMCAT's
+  `normalize.features('log.std')` and `train.model('lasso')`.
+
 * New `moran_i()`: Moran's I test of spatial autocorrelation, whether a
   variable (a taxon's abundance, alpha diversity) is more alike at nearby
   sites, ported from PySAL esda 2.10.0's `Moran` (BSD-3). `space` gives the

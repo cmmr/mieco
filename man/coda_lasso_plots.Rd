@@ -2,15 +2,16 @@
 % Please edit documentation in R/coda_lasso.r
 \name{coda_lasso_plots}
 \alias{coda_lasso_plots}
-\title{Plots of a Compositional Lasso}
+\title{Plots of a Compositional Lasso or Elastic Net}
 \value{
 \code{x}, invisibly.
 }
 \description{
-\code{plot()} of a \code{\link[=coda_lasso]{coda_lasso()}} or \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}} result draws
-\code{\link[=plot_signature]{plot_signature()}}: coda4microbiome's two standard figures side by
-side, the selected features' coefficients as bars (numerator, positive,
-in red; denominator, negative, in blue), and the signature score (the
+\code{plot()} of a \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}} or \code{\link[=elastic_net]{elastic_net()}}
+result draws \code{\link[=plot_signature]{plot_signature()}}: coda4microbiome's two standard figures
+side by side, the selected features' coefficients as bars (positive, the
+numerator of a log contrast, in red; negative, its denominator, in
+blue), and the signature score (the
 linear predictor) by outcome: a box per class for binomial \code{y}, against
 the observed value for gaussian \code{y}. \code{\link[=plot_path]{plot_path()}} draws the
 coefficients along the \eqn{\lambda} path (for a fit with more than one
@@ -42,5 +43,5 @@ largest \eqn{|\beta|}). Default: \code{30}.
     plot_cv(fit)
 }
 \seealso{
-\code{\link[=coda_lasso]{coda_lasso()}}, \link{mieco_plots}
+\code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=elastic_net]{elastic_net()}}, \link{mieco_plots}
 }

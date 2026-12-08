@@ -16,6 +16,6 @@ The predictions, as the model's page describes.
 }
 \description{
 Predictions from a model fitted by \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}},
-\code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=diablo]{diablo()}}. Each model's page
+\code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=diablo]{diablo()}}. Each model's page
 describes its arguments and what it returns.
 }

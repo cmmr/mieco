@@ -19,10 +19,10 @@ each other.
    Ordination \tab Coordinates of the samples on a few axes \tab \code{ord} (a matrix) \tab \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}} and their methods \cr
    Test \tab One hypothesis, tested by permutation \tab \code{test} (a list) \tab \code{\link[=dist_test]{dist_test()}} and its methods; \code{\link[=moran_i]{moran_i()}}, \code{\link[=nodf_test]{nodf_test()}}, \code{\link[=procrustes_test]{procrustes_test()}} \cr
    Alpha test \tab A row per metric (and comparison) \tab \code{alpha_test} (a data frame) \tab \code{\link[=alpha_test]{alpha_test()}} and its tests \cr
-   Feature table \tab A row per feature, with a \code{feature} column \tab \code{features} (a data frame) \tab \code{\link[=da_test]{da_test()}} and its methods (also \code{da}); \code{\link[=simper]{simper()}}, \code{\link[=core_features]{core_features()}}, \code{\link[=decontam]{decontam()}}, \code{\link[=niche_breadth]{niche_breadth()}}, \code{\link[=neutral_model]{neutral_model()}}, \code{\link[=coda_lasso]{coda_lasso()}} \cr
+   Feature table \tab A row per feature, with a \code{feature} column \tab \code{features} (a data frame) \tab \code{\link[=da_test]{da_test()}} and its methods (also \code{da}); \code{\link[=simper]{simper()}}, \code{\link[=core_features]{core_features()}}, \code{\link[=decontam]{decontam()}}, \code{\link[=niche_breadth]{niche_breadth()}}, \code{\link[=neutral_model]{neutral_model()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=elastic_net]{elastic_net()}} \cr
    Types \tab A community type for each sample \tab \code{types} (a data frame) \tab \code{\link[=dmm]{dmm()}}, \code{\link[=enterotype]{enterotype()}} \cr
    Network \tab Features joined by their associations \tab \code{network} (a list) \tab \code{\link[=assoc_network]{assoc_network()}} \cr
-   Model \tab A fitted predictor, for \code{predict()} \tab \code{model} \tab \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=diablo]{diablo()}} \cr
+   Model \tab A fitted predictor, for \code{predict()} \tab \code{model} \tab \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=elastic_net]{elastic_net()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=diablo]{diablo()}} \cr
 }
 
 

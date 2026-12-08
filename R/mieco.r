@@ -217,7 +217,8 @@ RESULT_TITLES <- list(
   decontam_not = 'Non-Contaminants (decontam)', sourcetracker = 'Source Tracking (SourceTracker)',
   conqur_tune = 'ConQuR Tuning', dmm = 'Dirichlet-Multinomial Mixtures', enterotype = 'Enterotypes',
   random_forest = 'Random Forest', coda_lasso = 'Compositional Lasso',
-  coda_lasso_pairwise = 'Pairwise Log-Ratio Lasso', splsda_tune = 'sPLS-DA Tuning',
+  coda_lasso_pairwise = 'Pairwise Log-Ratio Lasso', elastic_net = 'Elastic Net',
+  splsda_tune = 'sPLS-DA Tuning',
   diablo = 'DIABLO', diablo_tune = 'DIABLO Tuning',
   first_differences = 'First Differences', first_distances = 'First Distances',
   volatility = 'Volatility', feature_volatility = 'Feature Volatility', nmit = 'NMIT Distances' )
@@ -601,7 +602,7 @@ as.matrix.mieco <- function (x, ...) {
 #' Predict from a mieco Model
 #'
 #' Predictions from a model fitted by [random_forest()], [coda_lasso()],
-#' [coda_lasso_pairwise()], [splsda()] or [diablo()]. Each model's page
+#' [coda_lasso_pairwise()], [elastic_net()], [splsda()] or [diablo()]. Each model's page
 #' describes its arguments and what it returns.
 #'
 #' @param object  A fitted model (see [mieco_kinds]).
@@ -615,7 +616,7 @@ predict.mieco <- function (object, ...) {
   if (is.null(f))
     stop_input(
       'This result is not a model: predict() is for results of ',
-      'random_forest(), coda_lasso(), splsda() and diablo().', arg = 'object' )
+      'random_forest(), coda_lasso(), elastic_net(), splsda() and diablo().', arg = 'object' )
   f(object, ...)
 }
 

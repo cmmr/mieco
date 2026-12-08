@@ -66,6 +66,7 @@ MIECO_PLOTS <- list(
   niche_breadth_test  = c('occurrence', 'breadth'),
   coda_lasso          = c('signature', 'path', 'cv'),
   coda_lasso_pairwise = c('signature', 'path', 'cv'),
+  elastic_net         = c('signature', 'path', 'cv'),
 
   # Associations and networks.
   cross_assoc         = 'heatmap',

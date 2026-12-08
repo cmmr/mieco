@@ -2317,7 +2317,7 @@ License:
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-Files: src/coda_lasso.c R/coda_lasso.r
+Files: src/coda_lasso.c R/coda_lasso.r R/elastic_net.r
 Copyright: 2019 Thorsten Rehberg
 Comment: coda_lasso() ports zeroSum 2.0.7 (github.com/rehbergT/zeroSum, MIT):
    the coordinate descent over pairs of coefficients, the intercept moves,
@@ -2327,8 +2327,11 @@ Comment: coda_lasso() ports zeroSum 2.0.7 (github.com/rehbergT/zeroSum, MIT):
    zeroSumApproximation.cpp, zeroSumCostFunction.cpp, zeroSumUtils.cpp,
    zeroSumCV.cpp), and its lambda path, lambdaMax and lambda choices
    (R/regressionObject.R, R/zeroSumObject.R, src/CallWrapper.cpp),
-   restructured for mieco (see plans/coda_lasso.md). The rest of these
-   files is Copyright 2026 mieco authors, under the MIT license above.
+   restructured for mieco (see plans/coda_lasso.md). elastic_net() uses
+   the same lambda path and cross-validation; its solver without the
+   constraint (en_path() in src/coda_lasso.c) is mieco's own. The rest of
+   these files is Copyright 2026 mieco authors, under the MIT license
+   above.
 License:
    MIT License
 
