@@ -103,6 +103,11 @@
       `permutations` and `seed` (`method = "random"`), `conditioned` and
       `gamma`, `plot_curve()`'s `depth` for a rarefaction curve (`by =
       "depth"` or `"completeness"`).
+    * A condition `any` holds when any of its conditions does. The
+      `pseudocount` of a function with a `norm` has an effect when the norm
+      takes logs (`"clr"` or `"log"`, from `list_norms()`'s `pseudocount`;
+      it said `"clr"` only), and for `beta_div()` also when the metric
+      takes logs itself (`"aitchison"`, `"philr_distance"`).
     * A kind of result's plot arguments can have `rules`
       (`kinds[[k]]$rules`), which `mieco_check(kind = )` applies:
       `plot_curve()` of a rarefaction curve refuses `depth` with `by =
