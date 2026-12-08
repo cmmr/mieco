@@ -710,6 +710,7 @@ FN_PARAMS <- list(
   mpd_ses            = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'))),
   mntd_ses           = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'))),
   species_accumulation = list(method = arg('choice', choices = c('exact', 'random', 'collector', 'coleman', 'rarefaction'))),
+  abundance_classes  = list(abundant = PROB_OPEN, rare = PROB_OPEN, rule = arg('choice', choices = c('all_samples', 'mean'))),
   conqur_tune        = list(
     prevalence = arg('number', min = 0, max = 1, max_n = NA),
     ref_batch = arg('levels', of = 'batch', max_n = NA),
@@ -959,8 +960,8 @@ FN_COUNT_VALUES <- list(
     'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
     'sourcetracker' ),
   proportions = c(
-    'alr', 'assoc_cohesion', 'assoc_network_robustness', 'balance',
-    'beta_nti', 'beta_partition', 'beta_partition_multi',
+    'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
+    'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
     'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
     'composition_power', 'core_abundance', 'core_features', 'cross_assoc',
     'decontam', 'decontam_not', 'enterotype', 'feature_volatility', 'ilr',
@@ -989,6 +990,7 @@ FN_COUNT_VALUES <- list(
 # are not listed: they return their input (see ?mieco_plots).
 #------------------------------------------------------------------------------
 FN_RETURNS <- list(
+  abundance_classes = list(class = c('mieco', 'data.frame'), kind = c('abundance_classes', 'features')),
   ace = list(class = 'mieco', kind = 'alpha'),
   aitchison = list(class = c('mieco', 'dist'), kind = 'dist'),
   alpha_cor = list(class = c('mieco', 'data.frame'), kind = c('alpha_cor', 'alpha_test'), plots_depend = TRUE),

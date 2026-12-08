@@ -1827,6 +1827,21 @@
   UpSetPlot, VennDiagram and ggVennDiagram on the same membership lists. One threaded pass over a sparse table, shared with
   `core_features()`.
 
+* New `abundance_classes()` classes each feature as always abundant
+  (`AAT`), always rare (`ART`), moderate (`MT`), conditionally rare
+  (`CRT`), conditionally abundant (`CAT`) or conditionally rare or abundant
+  (`CRAT`) by its relative abundance in every sample, at the thresholds
+  `abundant` (default 1%, inclusive) and `rare` (default 0.01%, strict) of
+  Dai et al. (2016) and Chen et al. (2019), and pools them into the
+  abundant, moderate and rare sub-communities that environmental studies
+  repeat their analyses on. `rule = "mean"` classes by mean relative
+  abundance instead; `groups` classes within each group. Features absent
+  from every sample keep their row, with class `NA`. `plot()` draws the
+  abundance-occupancy plot (`plot_occurrence()`) or each feature's largest
+  against its smallest relative abundance, where the thresholds mark the
+  six classes' regions (`plot_scatter()`). One threaded pass over a sparse
+  table, by `core_features()`' kernel.
+
 * New `mpd()`, `mntd()`, `weighted_mpd()` and `weighted_mntd()`: the mean
   pairwise and mean nearest taxon distances among each sample's taxa (Webb
   2000; Webb et al. 2002), unweighted or weighted by abundance, along a

@@ -268,6 +268,10 @@
   ca <- core_abundance(counts, detection = 0.05, cpus = cpus)
   expect_true(is.numeric(ca) && length(ca) == 20L && all(ca >= 0 & ca <= 1 + 1e-12))
 
+  # Abundant and rare taxa.
+  acl <- abundance_classes(counts, 'grp', meta, cpus = cpus)
+  expect_true(is_mieco(acl, 'abundance_classes') && nrow(acl) == 24L && is.factor(acl$class))
+
   # Shared features of groups.
   sf <- shared_features(mieco::ex_counts, c('oral', 'oral', 'skin', 'gut'), cpus = cpus)
   expect_true(is_mieco(sf, 'shared_features') && nrow(sf) == 3L && sum(sf$n_features) == 6L)
@@ -810,6 +814,7 @@
   expect_true(drawn(nmod))   # neutral_model()
   expect_true(drawn(nbr))    # niche_breadth()
   expect_true(drawn(nbt))    # niche_breadth_test()
+  expect_true(drawn(acl))    # abundance_classes()
   expect_true(drawn(nod))    # nodf()
   expect_true(drawn(ndt))    # nodf_test()
   expect_true(drawn(cf))     # core_features()
@@ -891,6 +896,7 @@
   lvm <- limma_voom(xd * 3, groups = rep(c('a', 'b'), each = 6), cpus = cpus)
   expect_true(drawn_by('scatter', o))
   expect_true(drawn_by('scatter', bpt))     # beta_partition()
+  expect_true(drawn_by('scatter', acl))     # abundance_classes()
   expect_true(drawn_by('heatmap', dm))
   expect_true(drawn_by('bar', tests$mrpp))
   expect_true(drawn_by('dotchart', sp))     # simper()

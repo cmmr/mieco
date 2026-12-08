@@ -24,7 +24,7 @@
 #'
 #' | Function | Draws | For |
 #' | :------- | :---- | :-- |
-#' | `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots]), [diablo()], [procrustes_test()]; alpha diversity tests against a number ([alpha_test_plots]); [assoc_cohesion()], [assembly_processes()], [beta_partition()], [core_features()], [decontam()], network roles ([network_plots]), [random_forest()] predictions |
+#' | `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots]), [diablo()], [procrustes_test()]; alpha diversity tests against a number ([alpha_test_plots]); [assoc_cohesion()], [assembly_processes()], [beta_partition()], [abundance_classes()], [core_features()], [decontam()], network roles ([network_plots]), [random_forest()] predictions |
 #' | `plot_heatmap()` | A grid of coloured cells | distance matrices ([dist_plots]); [cross_assoc()], [variation_array()], [zero_pattern()], [nodf()], [indicator_species()], [ancombc_pairwise()], [ancombc_dunnett()], [da_sensitivity()], a [random_forest()] confusion matrix; a table of counts (as [plot_abundance()]) |
 #' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [diablo()] weights, community types ([types_plots]) |
 #' | `plot_dotchart()` | A dot per feature, sample or term, in order | [ancom()], [fastancom()], [ancombc_global()], [ancombc_trend()], [simper()], [mpd_ses()], [mntd_ses()], [assoc_network_vulnerability()], [assoc_pairs()], [mantel_regression()] |
@@ -48,7 +48,7 @@
 #' | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [neutral_model()] |
 #' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |
 #' | `plot_breadth()` | Niche breadth against mean abundance | [niche_breadth()], [niche_breadth_test()] |
-#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()] |
+#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()], [abundance_classes()] |
 #' | `plot_signature()` | The selected features' coefficients, and the signature score | [coda_lasso()], [coda_lasso_pairwise()] |
 #' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()] |
 #' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()] |

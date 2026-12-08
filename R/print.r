@@ -262,6 +262,7 @@ print_df_label <- function (x) {
 
   # Its header line counts the core, under its title.
   if (is_mieco(x, 'core_features')) return (core_features_label(x))
+  if (is_mieco(x, 'abundance_classes')) return (abundance_classes_label(x))
   if (is_mieco(x, 'shared_features')) return (shared_features_label(x))
   if (is_mieco(x, 'network_vulnerability')) return (network_vulnerability_label(x))
   if (is_mieco(x, 'network_robustness')) return (network_robustness_label(x))

@@ -384,6 +384,8 @@ TOPICS <- utils::read.csv(
     core_features_plots,              core_features_plots,              community_ecology/shared_and_core_features,             ,                                0, 
     shared_features,                  shared_features,                  community_ecology/shared_and_core_features,             \"Core and shared features\",     3, \"Venn and UpSet plots\"
     shared_features_plots,            shared_features_plots,            community_ecology/shared_and_core_features,             ,                                0, 
+    abundance_classes,                abundance_classes,                community_ecology/shared_and_core_features,             \"Core and shared features\",     4, \"abundant and rare sub-communities\"
+    abundance_classes_plots,          abundance_classes_plots,          community_ecology/shared_and_core_features,             ,                                0, 
     moran_i,                          moran_i,                          community_ecology/spatial_structure,                    \"Spatial\",                     1, 
     dbmem,                            dbmem,                            community_ecology/spatial_structure,                    \"Spatial\",                     2, 
     dbmem_plots,                      dbmem_plots,                      community_ecology/spatial_structure,                    ,                                0, 

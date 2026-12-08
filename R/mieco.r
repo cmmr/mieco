@@ -186,6 +186,7 @@ RESULT_TITLES <- list(
   batch_correct = 'Batch-Corrected Counts',
   log_ratio = 'Log Ratio', balance = 'Balance', variation_array = 'Variation Array',
   zero_pattern = 'Zero Patterns', core_features = 'Core Features', core_abundance = 'Core Abundance',
+  abundance_classes = 'Abundance Classes',
   shared_features = 'Shared Features',
   alpha_div_rarefied = 'Rarefied Alpha Diversity', beta_div_rarefied = 'Rarefied Dissimilarity',
   rarefaction_curve = 'Rarefaction Curves', hill_extrapolation = 'Interpolated and Extrapolated Hill Numbers',

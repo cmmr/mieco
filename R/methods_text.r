@@ -156,6 +156,9 @@ METHODS_FNS <- list(
   core_features = mf('Core features were identified by their prevalence above a detection limit', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
   core_abundance = mf('The total relative abundance of the core features (those above a detection limit in a given share of samples) was computed for each sample', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
   shared_features = mf('The features shared between groups of samples were counted', c('lex2014', 'conway2017'), c('detection', 'prevalence')),
+  abundance_classes = mf(function (a) if (identical(a$rule, 'mean')) 'Features were classed as abundant, moderate or rare by their mean relative abundance'
+                                      else 'Features were classed as always or conditionally abundant or rare by their relative abundance in each sample',
+                         c('dai2016', 'chen2019'), c('abundant', 'rare')),
   niche_breadth = mf('The niche breadth of each feature was measured', function (a) {
                        i <- if (is.null(a$index)) 'levins_std' else a$index
                        switch(i, hurlbert = 'hurlbert1978', feinsinger = 'feinsinger1981', 'levins1968') }, 'index'),

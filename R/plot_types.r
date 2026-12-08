@@ -57,6 +57,7 @@ MIECO_PLOTS <- list(
   # Feature tables.
   simper              = 'dotchart',
   core_features       = c('detection', 'groups', 'curve', 'scatter'),
+  abundance_classes   = c('occurrence', 'scatter'),
   shared_features     = c('venn', 'upset'),
   decontam            = c('histogram', 'scatter'),
   decontam_not        = c('histogram', 'scatter'),

@@ -63,6 +63,7 @@ schema_fixtures <- function () {
 # are checked with these results, and SCHEMA_PLOT_PROBES's, below.
 SCHEMA_PROBES <- list(
   plot_abundance = quote(plot_abundance(counts, cpus = cpus)),
+  abundance_classes = quote(abundance_classes(counts, cpus = cpus)),
   ace = quote(ace(counts, cpus = cpus)),
   aitchison = quote(aitchison(counts, cpus = cpus)),
   alpha_cor = quote(alpha_cor(adiv, 'x', meta, cpus = cpus)),
