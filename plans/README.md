@@ -300,6 +300,10 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
     `ttest`, `lm`, "Welch t-test", ...): the same test on different inputs,
     behind different wrappers. Each matcher looks in its own registry
     first; `match_dist_test('wilcoxon')` names both wrappers.
+  - A second (the user's decision, 2026-12-08): `FEATURE_ASSOCS` shares
+    `spearman` and `pearson` (`assoc_spearman`, `assoc_pearson`) with
+    `ALPHA_TESTS` (`alpha_cor`). Each wrapper looks only in its own
+    registry.
   - If a wrapper's matcher should point to another wrapper, follow how
     `match_dist_ord()` and `match_count_ord()` do it.
 - **Argument names:** reuse existing ones where the meaning is the same
@@ -481,7 +485,7 @@ can't be mistaken for one another:
 | Absolute abundance | ✓ `qmp_scale`, ✓ `qmp_rarefy` |
 | Rarefied diversity | ✓ `beta_div_rarefied`, ✓ `alpha_div_rarefied` |
 | Normalization | ✓ `normalize`, ✓ `size_factors` (✓ `norm` choices `css`, `tmm`, `rle`, `rle_poscounts`, `gmpr`: see [normalization_factors.md](normalization_factors.md)) |
-| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion`, `assoc_spearman`, `assoc_pearson` (item 86), `assoc_rmt` (item 109), `assoc_network_random` (item 112) |
+| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion`, ✓ `assoc_spearman`, ✓ `assoc_pearson` (item 86), `assoc_rmt` (item 109), `assoc_network_random` (item 112) |
 | Associations between two tables | ✓ `cross_assoc`, `halla` |
 | Community types | ✓ `enterotype`, ✓ `valencia`, ✓ `dmm` |
 | Compositional plots | ✓ `plot_ternary`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `plot_composition`, ✓ `coda_dendrogram` (item 102), ✓ `plot_tree` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |

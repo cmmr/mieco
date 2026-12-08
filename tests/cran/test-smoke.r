@@ -385,9 +385,17 @@
     expect_true(id == 'secom_dcor' || (is.finite(attr(sc, 'threshold')) && length(attr(sc, 'cv_error')) == 100L), info = id)
   }
 
+  # Associations: plain correlations, with p-values.
+  for (fn in list(assoc_spearman, assoc_pearson)) {
+    ac <- fn(counts, pseudocount = 1, permutations = 9L, cpus = cpus)
+    expect_true(is_mieco(ac, 'dist') && attr(ac, 'Size') == 12L && all(is.finite(ac)) && all(abs(ac) <= 1))
+    expect_true(length(attr(ac, 'p_value')) == 66L && all(attr(ac, 'p_value') > 0 & attr(ac, 'p_value') <= 1))
+    expect_true(is_mieco(assoc_network(ac, threshold = 0, alpha = 0.5, cpus = cpus), 'network'))
+  }
+
   # Associations by name, and networks.
   expect_identical(feature_assoc(counts, 'rho_p', cpus = cpus), rho_p(counts, cpus = cpus))
-  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor'))
+  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor', 'assoc_spearman', 'assoc_pearson'))
   expect_identical(match_feature_assoc('FastSpar')$id, 'sparcc')
   an <- assoc_network(z, threshold = 0.2, cpus = cpus)
   expect_true(is_mieco(an, 'network') && nrow(an$nodes) == 10L)

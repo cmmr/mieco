@@ -67,6 +67,12 @@
 // orthogonal to the covariates, so each sum loses (Q'd) . (Q' P y_j), with
 // Q the covariates' orthonormal basis and d = (xr - c) / norm.
 //
+// Within one table (assoc_spearman(), assoc_pearson(): `tri`), y is x
+// itself, prepared as above, and feature f is paired only with the columns
+// j < f, its results stored in a packed lower triangle (the `dist` order).
+// The arithmetic is unchanged, so they equal cross_assoc(x, x)'s lower
+// triangle exactly.
+//
 // Every sum is over the samples in their order, and each feature's results
 // are computed by one task, so they are identical for any number of
 // threads; permutation hits are integers, kept per pair.
@@ -99,6 +105,7 @@ typedef struct {
 } ca_pat_t;
 
 static int           ca_method;
+static int           ca_tri;         // Pairs j < f of one table, packed.
 static int           ca_n, ca_p, ca_q;
 static int           ca_npat;
 static ca_pat_t     *ca_pat;
@@ -106,9 +113,9 @@ static const double *ca_xd;          // Dense x: n x p, or NULL.
 static const int    *ca_xp;          // Sparse x: column starts (p + 1),
 static const int    *ca_xi;          //   0-based samples,
 static const double *ca_xv;          //   values.
-static double       *ca_r;           // p x q (feature-major) correlations.
-static double       *ca_z;           // p x q Kendall z, or NULL.
-static int          *ca_hits;        // p x q hit counts, or NULL.
+static double       *ca_r;           // p x q (feature-major), or packed, correlations.
+static double       *ca_z;           // Kendall z, likewise, or NULL.
+static int          *ca_hits;        // Hit counts, likewise, or NULL.
 static int           ca_k0, ca_k1;   // This round's permutations, k0 .. k1 - 1.
 static size_t        ca_wlen;        // Per-share workspace, in doubles.
 static double       *ca_work;
@@ -277,26 +284,43 @@ static int ca_prep (const ca_pat_t *P, ca_ws_t *ws, int want_qd) {
 
 
 //------------------------------------------------------
-// The sums r_j = sum_t d_t Y[p[s_t], j] into ws->acc.
-// p NULL: the identity.
+// The sums r_j = sum_t d_t Y[p[s_t], j] into ws->acc,
+// for j < lim. p NULL: the identity.
 //------------------------------------------------------
-static void ca_sums (const ca_pat_t *P, ca_ws_t *ws, int L, const int *p) {
+static void ca_sums (const ca_pat_t *P, ca_ws_t *ws, int L, const int *p, int lim) {
 
   int     qp  = P->qp;
   double *acc = ws->acc;
-  for (int j = 0; j < qp; j++) acc[j] = 0;
+  for (int j = 0; j < lim; j++) acc[j] = 0;
 
   for (int t = 0; t < L; t++) {
     int           s   = p ? p[ws->dpos[t]] : ws->dpos[t];
     const double *row = P->Y + (size_t) s * qp;
     double        dt  = ws->d[t];
-    for (int j = 0; j < qp; j++) acc[j] += dt * row[j];
+    for (int j = 0; j < lim; j++) acc[j] += dt * row[j];
   }
 }
 
 
 static inline double ca_clamp (double r) {
   return (r > 1) ? 1 : (r < -1) ? -1 : r;
+}
+
+
+// Where the result of feature f and column `col` of y is stored: p x q,
+// feature-major; or, within one table, the packed lower triangle (column
+// col, row f > col), as a `dist`.
+static inline size_t ca_at (int f, int col) {
+  if (!ca_tri) return (size_t) f * ca_q + col;
+  return (size_t) col * ca_p - (size_t) col * (col + 1) / 2 + (size_t) (f - col - 1);
+}
+
+
+// How many of pattern P's columns feature f is paired with: all of them,
+// or, within one table (whose columns are 0 .. p - 1), those before f.
+static inline int ca_lim (const ca_pat_t *P, int f) {
+  if (!ca_tri) return P->qp;
+  return (f < P->qp) ? f : P->qp;
 }
 
 
@@ -385,32 +409,33 @@ static void *ca_worker (void *arg) {
   for (int f = w->i; f < ca_p; f += w->n) {
 
     ca_read_feature(f, &ws);
-    double *rf = ca_r + (size_t) f * ca_q;
 
     for (int g = 0; g < ca_npat; g++) {
-      const ca_pat_t *P = ca_pat + g;
+      const ca_pat_t *P   = ca_pat + g;
+      int             lim = ca_lim(P, f);
+      if (lim == 0) continue;
 
       if (ca_method == CA_KENDALL) {
         double xs3[3];
         int    ng = ca_kendall_prep(P, &ws, xs3);
-        for (int j = 0; j < P->qp; j++) {
+        for (int j = 0; j < lim; j++) {
           double tau, z;
           ca_kendall(P, &ws, ng, xs3, j, NULL, &tau, &z);
-          rf[P->cols[j]] = tau;
-          ca_z[(size_t) f * ca_q + P->cols[j]] = z;
+          ca_r[ca_at(f, P->cols[j])] = tau;
+          ca_z[ca_at(f, P->cols[j])] = z;
         }
         continue;
       }
 
       int L = ca_prep(P, &ws, 0);
       if (L < 0) {
-        for (int j = 0; j < P->qp; j++) rf[P->cols[j]] = NAN;
+        for (int j = 0; j < lim; j++) ca_r[ca_at(f, P->cols[j])] = NAN;
         continue;
       }
-      ca_sums(P, &ws, L, NULL);
-      for (int j = 0; j < P->qp; j++) {
+      ca_sums(P, &ws, L, NULL, lim);
+      for (int j = 0; j < lim; j++) {
         // A constant y column is all zeros: NA, set in R.
-        rf[P->cols[j]] = ca_clamp(ws.acc[j]);
+        ca_r[ca_at(f, P->cols[j])] = ca_clamp(ws.acc[j]);
       }
     }
   }
@@ -460,23 +485,24 @@ static void *ca_hit_worker (void *arg) {
   for (int f = w->i; f < ca_p; f += w->n) {
 
     ca_read_feature(f, &ws);
-    const double *rf = ca_r    + (size_t) f * ca_q;
-    int          *hf = ca_hits + (size_t) f * ca_q;
 
     for (int g = 0; g < ca_npat; g++) {
-      const ca_pat_t *P = ca_pat + g;
+      const ca_pat_t *P   = ca_pat + g;
+      int             lim = ca_lim(P, f);
+      if (lim == 0) continue;
 
       if (ca_method == CA_KENDALL) {
         double xs3[3];
         int    ng = ca_kendall_prep(P, &ws, xs3);
         for (int b = 0; b < ca_k1 - ca_k0; b++) {
           const int *p = P->perm + (size_t) b * P->m;
-          for (int j = 0; j < P->qp; j++) {
-            double r = rf[P->cols[j]];
+          for (int j = 0; j < lim; j++) {
+            size_t at = ca_at(f, P->cols[j]);
+            double r  = ca_r[at];
             if (isnan(r)) continue;
             double tau, z;
             ca_kendall(P, &ws, ng, xs3, j, p, &tau, &z);
-            if (fabs(tau) >= fabs(r) - tol) hf[P->cols[j]]++;
+            if (fabs(tau) >= fabs(r) - tol) ca_hits[at]++;
           }
         }
         continue;
@@ -487,15 +513,16 @@ static void *ca_hit_worker (void *arg) {
 
       for (int b = 0; b < ca_k1 - ca_k0; b++) {
         const int *p = P->perm + (size_t) b * P->m;
-        ca_sums(P, &ws, L, p);
+        ca_sums(P, &ws, L, p, lim);
         const double *W = P->kq ? P->W + (size_t) b * P->kq * P->qp : NULL;
-        for (int j = 0; j < P->qp; j++) {
-          double r = rf[P->cols[j]];
+        for (int j = 0; j < lim; j++) {
+          size_t at = ca_at(f, P->cols[j]);
+          double r  = ca_r[at];
           if (isnan(r)) continue;
           double rb = ws.acc[j];
           if (W)
             for (int l = 0; l < P->kq; l++) rb -= ws.qd[l] * W[(size_t) j * P->kq + l];
-          if (fabs(ca_clamp(rb)) >= fabs(r) - tol) hf[P->cols[j]]++;
+          if (fabs(ca_clamp(rb)) >= fabs(r) - tol) ca_hits[at]++;
         }
       }
     }
@@ -517,15 +544,20 @@ static void *ca_hit_worker (void *arg) {
 //             NULL; strata 0-based codes or NULL.
 // sexp_q:     columns of y.
 // sexp_nperm: permutations.
+// sexp_tri:   TRUE within one table: y is x (q = p, one
+//             pattern, its columns 0 .. p - 1), and only
+//             the pairs j < f are computed.
 //
-// Returns list(r, z, hits): p x q (feature-major) vectors;
-// z only for Kendall, hits only with permutations.
+// Returns list(r, z, hits): p x q (feature-major) vectors,
+// or, with tri, p (p - 1) / 2 (a `dist`'s order); z only
+// for Kendall, hits only with permutations.
 //======================================================
 SEXP C_cross_assoc(
     SEXP sexp_x, SEXP sexp_pats, SEXP sexp_method, SEXP sexp_q,
-    SEXP sexp_nperm, SEXP sexp_cpus ) {
+    SEXP sexp_nperm, SEXP sexp_tri, SEXP sexp_cpus ) {
 
   ca_method = asInteger(sexp_method);
+  ca_tri    = asLogical(sexp_tri) == TRUE;
   ca_n      = asInteger(VECTOR_ELT(sexp_x, 0));
   ca_p      = asInteger(VECTOR_ELT(sexp_x, 1));
   ca_q      = asInteger(sexp_q);
@@ -577,7 +609,8 @@ SEXP C_cross_assoc(
     }
   }
 
-  size_t pq = (size_t) ca_p * ca_q;
+  size_t pq = ca_tri ? (size_t) ca_p * (ca_p - 1) / 2 : (size_t) ca_p * ca_q;
+  if (ca_tri) work /= 2;
   SEXP sexp_r = PROTECT(allocVector(REALSXP, pq));
   SEXP sexp_z = PROTECT(ca_method == CA_KENDALL ? allocVector(REALSXP, pq) : R_NilValue);
   SEXP sexp_h = PROTECT(n_perm > 0 ? allocVector(INTSXP, pq) : R_NilValue);

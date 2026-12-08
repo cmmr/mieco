@@ -1030,6 +1030,8 @@ FN_RETURNS <- list(
   beta_mpd = list(class = c('mieco', 'dist'), kind = 'dist'),
   beta_nti = list(class = c('mieco', 'dist'), kind = 'dist'),
   beta_partition = list(class = 'mieco', kind = 'beta_partition'),
+  assoc_pearson = list(class = c('mieco', 'dist'), kind = 'dist'),
+  assoc_spearman = list(class = c('mieco', 'dist'), kind = 'dist'),
   beta_partition_multi = list(class = 'mieco', kind = 'beta_partition_multi'),
   bhattacharyya = list(class = c('mieco', 'dist'), kind = 'dist'),
   binomial_deviance = list(class = c('mieco', 'dist'), kind = 'dist'),

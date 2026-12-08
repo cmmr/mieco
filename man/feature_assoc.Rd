@@ -12,7 +12,8 @@ features), or any of the objects listed under \strong{Input Types}.}
 
 \item{method}{The name of an association measure: \code{"vlr"}, \code{"rho_p"},
 \code{"phi_s"}, \code{"sparcc"}, \code{"spiec_easi_mb"}, \code{"spiec_easi_glasso"},
-\code{"secom_pearson"}, \code{"secom_spearman"} or \code{"secom_dcor"}.
+\code{"secom_pearson"}, \code{"secom_spearman"}, \code{"secom_dcor"},
+\code{"assoc_spearman"} or \code{"assoc_pearson"}.
 Flexible matching is supported (see below). Programmatic access
 via \code{list_feature_assocs()}.}
 
@@ -21,10 +22,12 @@ via \code{list_feature_assocs()}.}
 \code{\link[=phi_s]{phi_s()}}'s \code{denominator}, \code{\link[=sparcc]{sparcc()}}'s \code{n_draws},
 \code{permutations} and \code{seed}, \code{\link[=spiec_easi_mb]{spiec_easi_mb()}}'s \code{n_subsamples}
 and \code{max_instability}, or \code{\link[=secom_pearson]{secom_pearson()}}'s \code{bias_counts} and
-\code{n_splits}. Each method keeps its own defaults. \code{seed} is ignored
+\code{n_splits}, or \code{\link[=assoc_spearman]{assoc_spearman()}}'s \code{norm}, \code{permutations} and
+\code{strata}. Each method keeps its own defaults. \code{seed} is ignored
 by the methods that have no random parts (all but \code{\link[=sparcc]{sparcc()}}, the
-\verb{spiec_easi_*()} pair and the \verb{secom_*()} trio). \code{\link[=sparcc]{sparcc()}} takes
-no \code{pseudocount}: it handles zeros itself.}
+\verb{spiec_easi_*()} pair, the \verb{secom_*()} trio and the \verb{assoc_*()}
+pair). \code{\link[=sparcc]{sparcc()}} takes no \code{pseudocount}: it handles zeros
+itself.}
 }
 \value{
 The method's result: a \code{dist} over the features, a mieco
@@ -49,12 +52,15 @@ returns a \code{dist} over the features.
    \code{secom_pearson} \tab SECOM, Pearson correlation \tab similarity \tab \eqn{[-1, 1]} \cr
    \code{secom_spearman} \tab SECOM, Spearman correlation \tab similarity \tab \eqn{[-1, 1]} \cr
    \code{secom_dcor} \tab SECOM, distance correlation \tab similarity \tab \eqn{[0, 1]} \cr
+   \code{assoc_spearman} \tab Spearman correlation, with p-values \tab similarity \tab \eqn{[-1, 1]} \cr
+   \code{assoc_pearson} \tab Pearson correlation, with p-values \tab similarity \tab \eqn{[-1, 1]} \cr
 }
 
 
-The similarities (\code{\link[=rho_p]{rho_p()}}, \code{\link[=sparcc]{sparcc()}}, the \verb{spiec_easi_*()} pair and
-the \verb{secom_*()} trio) can be made into networks with \code{\link[=assoc_network]{assoc_network()}},
-or listed with \code{\link[=assoc_pairs]{assoc_pairs()}}. The SPIEC-EASI networks are sparse: their zeros mean
+The similarities (\code{\link[=rho_p]{rho_p()}}, \code{\link[=sparcc]{sparcc()}}, the \verb{spiec_easi_*()} pair, the
+\verb{secom_*()} trio and the \verb{assoc_*()} pair) can be made into networks
+with \code{\link[=assoc_network]{assoc_network()}}, or listed with \code{\link[=assoc_pairs]{assoc_pairs()}}. The \verb{assoc_*()}
+pair also give every pair a p-value, for \code{\link[=assoc_network]{assoc_network()}}'s \code{alpha}. The SPIEC-EASI networks are sparse: their zeros mean
 "no edge", and \code{\link[=assoc_network]{assoc_network()}} links the pairs whose weight is not 0.
 
 \strong{Flexible name matching}
@@ -65,7 +71,9 @@ Other names also work: \code{'rho'} or \code{'propr'} for \code{rho_p}; \code{'p
 for \code{vlr}; \code{'neighbourhood selection'}, \code{'Meinshausen-Buhlmann'} or
 \code{'SE(MB)'} for \code{spiec_easi_mb}; \code{'glasso'}, \code{'graphical lasso'} or
 \code{'SE glasso'} for \code{spiec_easi_glasso}; \code{'SECOM linear'} (ANCOMBC's
-\code{secom_linear()}) or \code{'SECOM (Pearson1)'} for \code{secom_pearson}.
+\code{secom_linear()}) or \code{'SECOM (Pearson1)'} for \code{secom_pearson};
+\code{'spearman'}, \code{'rcorr'} or \code{'Hmisc'} for \code{assoc_spearman}; \code{'pearson'}
+for \code{assoc_pearson}.
 \code{'proportionality'} matches both \code{rho_p} and \code{phi_s}, \code{'spiec_easi'}
 both SPIEC-EASI methods, and \code{'secom'} all three SECOM methods, and so
 they are errors.
@@ -101,6 +109,6 @@ For large datasets, standard matrix operations may be slow. See
 }
 \seealso{
 \code{\link[=vlr]{vlr()}}, \code{\link[=rho_p]{rho_p()}}, \code{\link[=phi_s]{phi_s()}}, \code{\link[=sparcc]{sparcc()}}, \code{\link[=spiec_easi_mb]{spiec_easi_mb()}},
-\code{\link[=secom_pearson]{secom_pearson()}}, \code{\link[=list_feature_assocs]{list_feature_assocs()}}; \code{\link[=assoc_network]{assoc_network()}}; \code{\link[=cross_assoc]{cross_assoc()}} for the
+\code{\link[=secom_pearson]{secom_pearson()}}, \code{\link[=assoc_spearman]{assoc_spearman()}}, \code{\link[=list_feature_assocs]{list_feature_assocs()}}; \code{\link[=assoc_network]{assoc_network()}}; \code{\link[=cross_assoc]{cross_assoc()}} for the
 associations between the features of two tables.
 }

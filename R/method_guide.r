@@ -147,9 +147,11 @@ METHOD_GUIDE <- list(
   # feature_assoc
   guide_row('feature_assoc', 'sparcc', 'recommended', "Estimate correlations between features' underlying abundances from relative data."),
   guide_row('feature_assoc', 'spiec_easi_mb', 'recommended', "Build a sparse network of direct associations between features (neighbourhood selection)."),
+  guide_row('feature_assoc', 'assoc_spearman', 'standard', "Build the common Spearman co-occurrence network, with a p-value for every pair (Hmisc's rcorr() recipe)."),
   guide_row('feature_assoc', 'rho_p', 'standard', "Find features whose ratio stays constant across samples (proportionality)."),
   guide_row('feature_assoc', 'secom_pearson', 'standard', "Estimate correlations after removing each sample's sequencing bias (SECOM)."),
   guide_row('feature_assoc', 'spiec_easi_glasso', 'standard', "Build a sparse network of direct associations with the graphical lasso."),
+  guide_row('feature_assoc', 'assoc_pearson', 'specialist', "Correlate features' clr-transformed values with Pearson's r and a p-value for every pair."),
   guide_row('feature_assoc', 'phi_s', 'specialist', "Measure proportionality with the symmetric phi statistic."),
   guide_row('feature_assoc', 'secom_dcor', 'specialist', "Detect nonlinear dependence between features after removing sequencing biases (SECOM)."),
   guide_row('feature_assoc', 'secom_spearman', 'specialist', "Estimate rank correlations after removing sequencing biases (SECOM)."),

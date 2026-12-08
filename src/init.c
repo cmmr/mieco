@@ -110,7 +110,7 @@ extern SEXP C_mgs_density_mode(SEXP);
 extern SEXP C_lda_loo(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio_coords(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_cross_assoc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_cross_assoc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_classes(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dbmem(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -339,7 +339,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_lda_loo",   (DL_FUNC) &C_lda_loo,   5},
   {"C_log_ratio", (DL_FUNC) &C_log_ratio, 5},
   {"C_log_ratio_coords", (DL_FUNC) &C_log_ratio_coords, 6},
-  {"C_cross_assoc", (DL_FUNC) &C_cross_assoc, 6},
+  {"C_cross_assoc", (DL_FUNC) &C_cross_assoc, 7},
   {"C_mantel",    (DL_FUNC) &C_mantel,    7},
   {"C_mantel_classes", (DL_FUNC) &C_mantel_classes, 5},
   {"C_dbmem",         (DL_FUNC) &C_dbmem,         5},

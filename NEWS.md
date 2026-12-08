@@ -1334,6 +1334,25 @@
   flags the right pairs when their names aren't sorted. All three join
   `feature_assoc()`.
 
+* New `assoc_spearman()` and `assoc_pearson()` correlate every pair of
+  features of one table, with a p-value for each: the plain co-occurrence
+  network that most environmental and host-associated studies build with
+  `Hmisc::rcorr()`. `assoc_network(assoc_spearman(counts), threshold =
+  0.6, alpha = 0.01)` is the whole recipe (|rho| >= 0.6 and a
+  Benjamini-Hochberg adjusted p-value <= 0.01). Spearman correlates
+  relative abundances by default (`norm = "percent"`), Pearson clr values
+  (`norm = "clr"`). P-values are Student's t, as SciPy's `spearmanr()` and
+  `pearsonr()`, `Hmisc::rcorr()`, `psych::corr.test()` and
+  `WGCNA::corAndPvalue()` give them (all agree to 1e-10), or from
+  `permutations`, within `strata`. They are `cross_assoc()`'s kernel on
+  the table's own pairs, stored as a packed triangle, so the results equal
+  `cross_assoc(x, x)`'s lower triangle exactly, and are identical for any
+  `cpus`; sparse tables stay sparse. On 200 samples of 2,000 taxa,
+  `assoc_spearman()` takes 1.1 s on one core; `Hmisc::rcorr()` 26 s. Both
+  join `feature_assoc()` (aliases `"spearman"`, `"rcorr"`, `"Hmisc"` and
+  `"pearson"`), and `assoc_network_diff()` accepts them (Fisher's z, an
+  approximation for Spearman).
+
 * `assoc_network_diff()` accepts results with a sample count per pair (an
   `n_pairs` attribute, as `secom_pearson()` gives) of 3 or less: those pairs
   get no z statistic (`NA`), instead of an error.

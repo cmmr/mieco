@@ -25,7 +25,8 @@
 #'
 #' @param alpha  Also keep only the pairs whose adjusted p-value is at most
 #'        this. `NULL` (the default) for no p-value filter. Needs p-values:
-#'        a [sparcc()] result made with `permutations`.
+#'        an [assoc_spearman()] or [assoc_pearson()] result, or a [sparcc()]
+#'        result made with `permutations`.
 #'
 #' @param p_adjust  How to adjust the p-values for testing every pair: one
 #'        of [stats::p.adjust.methods]. Default `'BH'` (Benjamini &
@@ -123,7 +124,8 @@ assoc_pairs <- function (x, threshold = NULL, alpha = NULL, p_adjust = 'BH') {
   if (!is.null(alpha) && is.null(a$p_value))
     stop_input(
       '`alpha` needs p-values, and `x` has none. ',
-      'Run sparcc() with `permutations` to get them.', arg = 'alpha' )
+      'Use assoc_spearman() or assoc_pearson(), or sparcc() with ',
+      '`permutations`, to get them.', arg = 'alpha' )
 
 
   cut       <- assoc_threshold(x, a$method, threshold)

@@ -5,19 +5,21 @@
 # Associations between the features of a count table: methods whose result
 # is a `dist` over features (vlr(), rho_p(), phi_s(), sparcc(),
 # spiec_easi_mb(), spiec_easi_glasso(), secom_pearson(), secom_spearman(),
-# secom_dcor()). Facts about
+# secom_dcor(), assoc_spearman(), assoc_pearson()). Facts about
 # each method live here, keyed by the result's `method` attribute, never as
 # flags on the result (plans/README.md, "Result attributes and plots"):
 #
 #   name      Display name: the result's title (see ?mieco).
 #   id        The `method` attribute of its results.
 #   alt_ids   Other names, space-separated, for match_feature_assoc().
-#   kind      'similarity' (larger is closer: rho_p, sparcc, spiec_easi_*) or
+#   kind      'similarity' (larger is closer: rho_p, sparcc, spiec_easi_*,
+#             secom_*, assoc_*) or
 #             'dissimilarity' (vlr, phi_s).
 #   lower,    The range of its values. Numerical approximations may stray
 #   upper     outside it (sparcc() warns when they do).
 #   fisher_z  TRUE for Pearson-type correlations, for which Fisher's z
-#             transform is meaningful.
+#             transform is meaningful (and for assoc_spearman, as an
+#             approximation: the user's decision, 2026-12-08).
 #   sparse    TRUE when zeros mean "no edge was selected" (spiec_easi_*).
 #   strict    TRUE when its own cutoff keeps |r| > threshold rather than >=
 #             (secom_pearson, secom_spearman: ANCOMBC zeroes |r| <= the
@@ -46,6 +48,8 @@ FEATURE_ASSOCS <- local({
       SECOM (Pearson),                      secom_pearson,  secomlinear, similarity, -1, 1,  TRUE, FALSE, TRUE
       SECOM (Spearman),                     secom_spearman, ,            similarity, -1, 1, FALSE, FALSE, TRUE
       SECOM (distance correlation),         secom_dcor, ,            similarity,  0, 1, FALSE, FALSE, FALSE
+      Spearman Correlation,                 assoc_spearman, spearman rcorr hmisc, similarity, -1, 1, TRUE, FALSE, FALSE
+      Pearson Correlation,                  assoc_pearson,  pearson,     similarity, -1, 1,  TRUE, FALSE, FALSE
   " )
 
   df$alt_ids <- as.character(df$alt_ids)
@@ -81,7 +85,8 @@ is_similarity <- function (d) {
 #'
 #' @param method  The name of an association measure: `"vlr"`, `"rho_p"`,
 #'        `"phi_s"`, `"sparcc"`, `"spiec_easi_mb"`, `"spiec_easi_glasso"`,
-#'        `"secom_pearson"`, `"secom_spearman"` or `"secom_dcor"`.
+#'        `"secom_pearson"`, `"secom_spearman"`, `"secom_dcor"`,
+#'        `"assoc_spearman"` or `"assoc_pearson"`.
 #'        Flexible matching is supported (see below). Programmatic access
 #'        via `list_feature_assocs()`.
 #'
@@ -90,10 +95,12 @@ is_similarity <- function (d) {
 #'        [phi_s()]'s `denominator`, [sparcc()]'s `n_draws`,
 #'        `permutations` and `seed`, [spiec_easi_mb()]'s `n_subsamples`
 #'        and `max_instability`, or [secom_pearson()]'s `bias_counts` and
-#'        `n_splits`. Each method keeps its own defaults. `seed` is ignored
+#'        `n_splits`, or [assoc_spearman()]'s `norm`, `permutations` and
+#'        `strata`. Each method keeps its own defaults. `seed` is ignored
 #'        by the methods that have no random parts (all but [sparcc()], the
-#'        `spiec_easi_*()` pair and the `secom_*()` trio). [sparcc()] takes
-#'        no `pseudocount`: it handles zeros itself.
+#'        `spiec_easi_*()` pair, the `secom_*()` trio and the `assoc_*()`
+#'        pair). [sparcc()] takes no `pseudocount`: it handles zeros
+#'        itself.
 #'
 #' @return The method's result: a `dist` over the features, a mieco
 #'   result of kind `dist` (see [mieco]), with attribute `method` set to
@@ -115,10 +122,13 @@ is_similarity <- function (d) {
 #' | `secom_pearson`  | SECOM, Pearson correlation           | similarity | \eqn{[-1, 1]} |
 #' | `secom_spearman` | SECOM, Spearman correlation          | similarity | \eqn{[-1, 1]} |
 #' | `secom_dcor` | SECOM, distance correlation          | similarity | \eqn{[0, 1]} |
+#' | `assoc_spearman` | Spearman correlation, with p-values  | similarity | \eqn{[-1, 1]} |
+#' | `assoc_pearson`  | Pearson correlation, with p-values   | similarity | \eqn{[-1, 1]} |
 #'
-#' The similarities ([rho_p()], [sparcc()], the `spiec_easi_*()` pair and
-#' the `secom_*()` trio) can be made into networks with [assoc_network()],
-#' or listed with [assoc_pairs()]. The SPIEC-EASI networks are sparse: their zeros mean
+#' The similarities ([rho_p()], [sparcc()], the `spiec_easi_*()` pair, the
+#' `secom_*()` trio and the `assoc_*()` pair) can be made into networks
+#' with [assoc_network()], or listed with [assoc_pairs()]. The `assoc_*()`
+#' pair also give every pair a p-value, for [assoc_network()]'s `alpha`. The SPIEC-EASI networks are sparse: their zeros mean
 #' "no edge", and [assoc_network()] links the pairs whose weight is not 0.
 #'
 #'
@@ -130,7 +140,9 @@ is_similarity <- function (d) {
 #' for `vlr`; `'neighbourhood selection'`, `'Meinshausen-Buhlmann'` or
 #' `'SE(MB)'` for `spiec_easi_mb`; `'glasso'`, `'graphical lasso'` or
 #' `'SE glasso'` for `spiec_easi_glasso`; `'SECOM linear'` (ANCOMBC's
-#' `secom_linear()`) or `'SECOM (Pearson1)'` for `secom_pearson`.
+#' `secom_linear()`) or `'SECOM (Pearson1)'` for `secom_pearson`;
+#' `'spearman'`, `'rcorr'` or `'Hmisc'` for `assoc_spearman`; `'pearson'`
+#' for `assoc_pearson`.
 #' `'proportionality'` matches both `rho_p` and `phi_s`, `'spiec_easi'`
 #' both SPIEC-EASI methods, and `'secom'` all three SECOM methods, and so
 #' they are errors.
@@ -141,7 +153,7 @@ is_similarity <- function (d) {
 #' @inheritSection documentation Input Types
 #'
 #' @seealso [vlr()], [rho_p()], [phi_s()], [sparcc()], [spiec_easi_mb()],
-#'   [secom_pearson()], [list_feature_assocs()]; [assoc_network()]; [cross_assoc()] for the
+#'   [secom_pearson()], [assoc_spearman()], [list_feature_assocs()]; [assoc_network()]; [cross_assoc()] for the
 #'   associations between the features of two tables.
 #'
 #' @export

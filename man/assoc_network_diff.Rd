@@ -9,7 +9,8 @@ assoc_network_diff(x, y, alpha = 0.05, p_adjust = "BH", n_samples = NULL)
 \arguments{
 \item{x, y}{The two groups' correlations between the same features: two
 results of the same method, one whose values are Pearson-type
-correlations (today, \code{\link[=sparcc]{sparcc()}}), or two symmetric matrices of
+correlations (\code{\link[=sparcc]{sparcc()}}, \code{\link[=secom_pearson]{secom_pearson()}}, \code{\link[=assoc_pearson]{assoc_pearson()}},
+\code{\link[=assoc_spearman]{assoc_spearman()}}), or two symmetric matrices of
 Pearson correlations with 1 on the diagonal (with \code{n_samples}).
 Features are matched by name.}
 
@@ -62,7 +63,10 @@ which is standard normal when the two population correlations are equal.
 Pairs with \eqn{|r| \ge 1} in either group, or a missing correlation,
 get \code{NA} (with a warning for \eqn{|r| \ge 1}).
 
-For \code{\link[=sparcc]{sparcc()}} this is an approximation: its correlations are medians
+For \code{\link[=assoc_spearman]{assoc_spearman()}} this is an approximation: the variance of
+\eqn{\mathrm{atanh}\,\rho} is a little above \eqn{1/(n - 3)}, so the
+test is slightly anticonservative. For \code{\link[=sparcc]{sparcc()}} it is an
+approximation too: its correlations are medians
 over Dirichlet draws of an estimate, not sample Pearson correlations, so
 their sampling variance isn't exactly \eqn{1/(n - 3)}. \code{\link[=rho_p]{rho_p()}} isn't
 accepted (a concordance, not a correlation); neither are partial

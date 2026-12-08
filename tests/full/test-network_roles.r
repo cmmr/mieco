@@ -732,8 +732,11 @@
   expect_error(assoc_network(ref$networks[[1]]$A, role_cutoffs = c(2.5, 2)), '`role_cutoffs` must be two numbers')
   expect_error(assoc_network(ref$networks[[1]]$A, role_cutoffs = c(NA, 0.5)), '`role_cutoffs` must be two numbers')
 
-  # No registry has the new names (README's alias check).
+  # No registry has the new names (README's alias check), apart from the
+  # plain correlations' own ids (item 86).
   for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLACEMENTS', 'DA_TESTS', 'ALPHA_TESTS', 'FEATURE_ASSOCS'))
-    expect_identical(grep('^(assoc|net|cohesion)', names(exact_names(reg)), value = TRUE), character(0), info = reg)
+    expect_identical(
+      setdiff(grep('^(assoc|net|cohesion)', names(exact_names(reg)), value = TRUE), c('assocspearman', 'assocpearson')),
+      character(0), info = reg )
 
 #})

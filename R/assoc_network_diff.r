@@ -14,7 +14,8 @@
 #'
 #' @param x,y  The two groups' correlations between the same features: two
 #'        results of the same method, one whose values are Pearson-type
-#'        correlations (today, [sparcc()]), or two symmetric matrices of
+#'        correlations ([sparcc()], [secom_pearson()], [assoc_pearson()],
+#'        [assoc_spearman()]), or two symmetric matrices of
 #'        Pearson correlations with 1 on the diagonal (with `n_samples`).
 #'        Features are matched by name.
 #'
@@ -60,7 +61,10 @@
 #' Pairs with \eqn{|r| \ge 1} in either group, or a missing correlation,
 #' get `NA` (with a warning for \eqn{|r| \ge 1}).
 #'
-#' For [sparcc()] this is an approximation: its correlations are medians
+#' For [assoc_spearman()] this is an approximation: the variance of
+#' \eqn{\mathrm{atanh}\,\rho} is a little above \eqn{1/(n - 3)}, so the
+#' test is slightly anticonservative. For [sparcc()] it is an
+#' approximation too: its correlations are medians
 #' over Dirichlet draws of an estimate, not sample Pearson correlations, so
 #' their sampling variance isn't exactly \eqn{1/(n - 3)}. [rho_p()] isn't
 #' accepted (a concordance, not a correlation); neither are partial

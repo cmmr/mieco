@@ -57,7 +57,7 @@ with large datasets. `mieco` addresses this by providing:
 | Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()` |
 | Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 10 more |
 | Compositional data       | `replace_zeros()` | `replace_zeros_mult()`, `replace_zeros_gbm()`, `replace_zeros_sq()`, `replace_zeros_bl()`, `replace_zeros_czm()`, `alr()`, `ilr()`, `philr()`, `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()`, `zero_pattern()`, `coda_dendrogram()` |
-| Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 2 more |
+| Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 4 more |
 | Absolute abundance       |                   | `qmp_scale()`, `qmp_rarefy()` |
 | Community types          |                   | `enterotype()`, `valencia()`, `dmm()` |
 | Source tracking          |                   | `sourcetracker()` |

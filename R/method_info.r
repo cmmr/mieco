@@ -165,6 +165,8 @@ METHOD_INFO <- utils::read.csv(
     feature_assoc, secom_pearson,             abundances,  n p^2, lin2022
     feature_assoc, secom_spearman,            abundances,  n p^2, lin2022
     feature_assoc, secom_dcor,                abundances,  n p^2, lin2022 szekely2007
+    feature_assoc, assoc_spearman,            proportions, n p^2, spearman1904
+    feature_assoc, assoc_pearson,             proportions, n p^2, pearson1896
     count_ord,     ca,                        abundances,  n p, greenacre2007
     count_ord,     cca,                       abundances,  n p, braak1986
     count_ord,     dpcoa,                     abundances,  n p, pavoine2004

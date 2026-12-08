@@ -35,7 +35,8 @@ otherwise \code{0.3}, NetCoMi's default and the SparCC paper's cutoff.
 
 \item{alpha}{Also make edges only of pairs whose adjusted p-value is at
 most this. \code{NULL} (the default) for no p-value filter. Needs
-p-values: a \code{\link[=sparcc]{sparcc()}} result made with \code{permutations}.}
+p-values: an \code{\link[=assoc_spearman]{assoc_spearman()}} or \code{\link[=assoc_pearson]{assoc_pearson()}} result, or a
+\code{\link[=sparcc]{sparcc()}} result made with \code{permutations}.}
 
 \item{p_adjust}{How to adjust the p-values for testing every pair: one
 of \link[stats:p.adjust.methods]{stats::p.adjust.methods}. Default \code{'BH'}. The adjustment is

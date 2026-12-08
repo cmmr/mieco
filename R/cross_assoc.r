@@ -303,7 +303,7 @@ cross_assoc <- function (
 
   res <- .Call(
     C_cross_assoc, xt$x, pats$c_pats, CA_METHOD_CODES[[method]], q,
-    pm$n_perm, cpus )
+    pm$n_perm, FALSE, cpus )
 
 
   #--------------------------------------------------
@@ -336,21 +336,9 @@ cross_assoc <- function (
   n_pair <- pats$n[col_of]
   df     <- pats$df[col_of]
 
-  if (method == 'kendall') {
-    stat <- res[[2]]
-    stat[is.na(r)] <- NA_real_
-    pval <- 2 * stats::pnorm(-abs(stat))
-  }
-  else {
-    stat <- r * sqrt(df / ((1 + r) * (1 - r)))
-    stat[!is.na(r) & abs(r) == 1] <- sign(r[!is.na(r) & abs(r) == 1]) * Inf
-    pval <- 2 * stats::pt(-abs(stat), df)
-  }
-
-  if (pm$n_perm > 0) {
-    pval <- (res[[3]] + 1) / (pm$n_perm + 1)
-    pval[is.na(r)] <- NA_real_
-  }
+  sp   <- cross_assoc_p(r, res, method, df, pm$n_perm)
+  stat <- sp$statistic
+  pval <- sp$p_value
 
   padj <- stats::p.adjust(pval, p_adjust)
 
@@ -379,6 +367,36 @@ cross_assoc <- function (
 
 
 #------------------------------------------------------------------------------
+# The statistics and p-values of C_cross_assoc()'s correlations `r` (NA where
+# there is none), with `df` degrees of freedom each: Student's t (Pearson,
+# Spearman) or Kendall's z from C (res[[2]]), two-sided, as SciPy's
+# pearsonr(), spearmanr() and kendalltau(method = 'asymptotic'); or, with
+# permutations, (hits + 1) / (n_perm + 1) from C's hit counts (res[[3]]).
+#------------------------------------------------------------------------------
+cross_assoc_p <- function (r, res, method, df, n_perm) {
+
+  if (method == 'kendall') {
+    stat <- res[[2]]
+    stat[is.na(r)] <- NA_real_
+    pval <- 2 * stats::pnorm(-abs(stat))
+  }
+  else {
+    stat <- r * sqrt(df / ((1 + r) * (1 - r)))
+    stat[!is.na(r) & abs(r) == 1] <- sign(r[!is.na(r) & abs(r) == 1]) * Inf
+    pval <- 2 * stats::pt(-abs(stat), df)
+  }
+
+  if (n_perm > 0) {
+    pval <- (res[[3]] + 1) / (n_perm + 1)
+    pval[is.na(r)] <- NA_real_
+  }
+
+  list(statistic = stat, p_value = pval)
+}
+
+
+
+#------------------------------------------------------------------------------
 # Row names of a data frame or matrix, or NULL for automatic ones.
 #------------------------------------------------------------------------------
 cross_row_names <- function (d) {
@@ -390,34 +408,37 @@ cross_row_names <- function (d) {
 
 #------------------------------------------------------------------------------
 # `x`, normalized, for C_cross_assoc(): list(x (the C list), n, p, samples,
-# features).
+# features). `arg`: the argument's name in messages (`counts` for
+# assoc_spearman() and assoc_pearson()).
 #------------------------------------------------------------------------------
-cross_x <- function (x, margin, norm, pseudocount, cpus) {
+cross_x <- function (x, margin, norm, pseudocount, cpus, arg = 'x') {
 
   counts <- x
   remove('x')
+  a  <- paste0('`', arg, '`')
+  re <- function (e)
+    restate_error(e, sub('`counts`', a, conditionMessage(e), fixed = TRUE), arg = if (identical(e$arg, 'counts')) arg else e$arg)
+
   if (is.data.frame(counts)) {
     ok <- vapply(counts, function (v) is.numeric(v) || is.logical(v), logical(1))
     if (!all(ok))
-      stop_input('`x` column ', name_list(names(counts)[!ok]), ' is not numeric.', arg = 'x')
+      stop_input(a, ' column ', name_list(names(counts)[!ok]), ' is not numeric.', arg = arg)
   }
 
-  tryCatch(validate_counts(), error = function (e)
-    restate_error(e, sub('`counts`', '`x`', conditionMessage(e), fixed = TRUE), arg = if (identical(e$arg, 'counts')) 'x' else e$arg) )
+  tryCatch(validate_counts(), error = re)
 
   if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
   if (is.matrix(counts) && !is.numeric(counts))
-    stop_input('`x` must be numeric.', arg = 'x')
+    stop_input(a, ' must be numeric.', arg = arg)
 
   vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
   if (!all(is.finite(vals)))
-    stop_input('`x` must not contain NA, NaN, or infinite values.', arg = 'x')
+    stop_input(a, ' must not contain NA, NaN, or infinite values.', arg = arg)
   remove('vals')
 
   validate_margin()
   validate_norm()
-  tryCatch(validate_pseudocount(), error = function (e)
-    restate_error(e, sub('`counts`', '`x`', conditionMessage(e), fixed = TRUE), arg = if (identical(e$arg, 'counts')) 'x' else e$arg) )
+  tryCatch(validate_pseudocount(), error = re)
 
   pkg <- get_matrix_package(counts)
   switch(

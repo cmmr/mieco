@@ -532,7 +532,7 @@
   expect_identical(feature_assoc(counts, 'vlr', pseudocount = 1, seed = 3L), vlr(counts, pseudocount = 1))
   expect_identical(no_mieco(feature_assoc(t(counts), 'phi_s', margin = 2L, pseudocount = 1)),
                    no_mieco(phi_s(counts, pseudocount = 1)))
-  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor'))
+  expect_identical(list_feature_assocs('id'), c('vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor', 'assoc_spearman', 'assoc_pearson'))
   expect_identical(list_feature_assocs('name')[[4]], 'SparCC Correlation')
   expect_identical(names(list_feature_assocs('func')), list_feature_assocs('id'))
   expect_identical(list_feature_assocs('list')$sparcc$fisher_z, TRUE)
@@ -545,7 +545,7 @@
   for (nm in c('vlr', 'log ratio variance', 'variance of log')) expect_identical(match_feature_assoc(nm)$id, 'vlr', info = nm)
   expect_identical(match_feature_assoc('sparcc')$params[1], 'counts')
   expect_error(match_feature_assoc('proportionality'), 'multiple')
-  expect_error(match_feature_assoc('pearson'), 'does not match')
+  expect_error(match_feature_assoc('kendall'), 'does not match')
   expect_error(match_feature_assoc(1), 'character')
   expect_error(match_feature_assoc(c('a', 'b')), 'length 1')
   expect_error(match_feature_assoc(NA_character_), 'NA')
