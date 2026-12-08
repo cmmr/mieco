@@ -494,6 +494,26 @@ registry_choices <- function (from, subset = NULL) {
 
 
 
+# When the `pseudocount` of a function with a `norm` has an effect: when
+# the norm takes logs (`list_norms()`'s `pseudocount`), or, for a wrapper,
+# when its method takes logs itself: those of its choices whose function
+# has a `pseudocount` and no `norm` (such as aitchison()).
+pseudocount_when <- function (fn) {
+  norms   <- registry_rows('norms')
+  by_norm <- when_is('norm', norms$id[as.logical(norms$pseudocount)])
+  for (sel in intersect(c('metric', 'method', 'test'), names(formals(schema_fun(fn))))) {
+    from <- schema_spec(fn, sel)$from
+    if (is.null(from)) next
+    logs <- unlist(lapply(registry_choices(from), function (ch) {
+      f <- tryCatch(schema_fun(ch$fn), error = function (e) NULL)
+      if (!is.null(f) && 'pseudocount' %in% names(formals(f)) && !'norm' %in% names(formals(f))) ch$id
+    }))
+    if (length(logs)) return (list(when_any(by_norm, when_is(sel, logs))))
+  }
+  list(by_norm)
+}
+
+
 #------------------------------------------------------------------------------
 # One function's entry.
 #------------------------------------------------------------------------------
@@ -586,11 +606,11 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
     out$null <- if (is.null(note)) 'Allowed.' else note
   }
 
-  # `pseudocount` is used only for the log-ratio norms, where a function
-  # has a `norm`.
+  # `pseudocount` is used only where a log is taken, where a function has
+  # a `norm` (`pseudocount_when()`).
   if (name == 'pseudocount' && is.null(spec$when) && spec$type == 'number' &&
       'norm' %in% names(formals(schema_fun(fn))))
-    spec$when <- list(when_is('norm', 'clr'))
+    spec$when <- pseudocount_when(fn)
 
   if (spec$type %in% SCALAR_TYPES && is.null(spec$max_n)) spec$max_n <- 1L
 
@@ -911,7 +931,11 @@ schema_wrapper <- function (fn) {
 #'   are numeric, or have at most this many distinct values), or `min` and
 #'   `max` (it is a number
 #'   within these, inclusive unless `exclusive_min` or `exclusive_max` is
-#'   `TRUE`).
+#'   `TRUE`). A condition `any` instead holds when any of its conditions
+#'   does: `pseudocount` of [beta_div()] has an effect when `norm` takes
+#'   logs or the `metric` does, `list(list(any = list(list(param = "norm",
+#'   is = c("clr", "log")), list(param = "metric", is = c("aitchison",
+#'   "philr_distance")))))`.
 #' * `note`: Anything else a caller needs to know.
 #'
 #' @section Models:

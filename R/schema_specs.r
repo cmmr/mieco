@@ -65,6 +65,9 @@ FORMALS <- quote(formals)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
+# Any one of these conditions (for an argument's `when`, whose conditions
+# must otherwise all hold).
+when_any <- function (...)        list(any = list(...))
 when_null <- function (param)     list(param = param, is_null = TRUE)
 # For samples: the number of distinct values (a column's levels).
 when_levels <- function (param, n) list(param = param, n_levels = n)

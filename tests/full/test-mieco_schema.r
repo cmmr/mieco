@@ -240,7 +240,10 @@
       pcl <- cl
       if (length(p$when)) {
         if (any(vapply(p$when, function (w) isTRUE(w$not_null), logical(1)))) next
-        for (w in p$when) pcl[w$param] <- list(w$is[[1L]])
+        for (w in p$when) {
+          if (!is.null(w$any)) w <- w$any[[1L]]   # any one will do: the first
+          pcl[w$param] <- list(w$is[[1L]])
+        }
         if (!is.null(rules_of)) pcl <- schema_rules_keep(rules_of, pcl, p$name, schema[[rules_of]], fx)
         e <- run(pcl)
         expect_null(e, info = paste0(key, ': the probe fails with its `when` set: ', e))
