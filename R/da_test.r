@@ -471,12 +471,15 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
     stop_input(
       '`', id, '` compares one grouping; use a model method such as ',
       models, ' for `formula` (', length(lab), ' terms).', arg = id )
-  if (!identical(all.vars(tt), lab))
+  # The term as a name: a column whose name needs backticks, such as
+  # ~ `Body Site`, is one variable too.
+  term <- tryCatch(str2lang(lab), error = function (e) NULL)
+  if (!is.name(term) || !identical(all.vars(tt), as.character(term)))
     stop_input(
       '`formula` for `', id, '` must be a single variable of `data`, such ',
       'as `~ status`.', arg = 'formula' )
 
-  lab
+  as.character(term)
 }
 
 

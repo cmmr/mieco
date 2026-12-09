@@ -300,7 +300,8 @@ fastancom_fit <- function (env) {
       stop_input(
         '`groups` is required when `formula` has more than one term: give ',
         'the term of interest, one of ', name_list(labels), '.', arg = 'groups' )
-    term <- labels
+    # A column's name, without the backticks of `~ \`Body Site\``.
+    term <- gsub('`', '', labels, fixed = TRUE)
   }
   tcols <- which(attr(X, 'assign') == match(term, gsub('`', '', labels, fixed = TRUE)))
 
