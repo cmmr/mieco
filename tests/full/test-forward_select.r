@@ -200,8 +200,9 @@
   expect_identical(m$value, c('ph', 'temp', 'z1', 'z2', 'site', 'nas'))
   expect_identical(m$columns, c('kind', 'one', 'none', 'gap', 'late'))
   expect_identical(conditionMessage(m), 'Left out 5 columns with one value or none: kind, one, none, and 2 more.')
-  expect_message(f1 <- suppressWarnings(forward_select(counts, data = m1, norm = 'hellinger', permutations = 99L),
-                                        classes = 'mieco_na_dropped'), class = 'mieco_auto')
+  expect_message(f1 <- withCallingHandlers(forward_select(counts, data = m1, norm = 'hellinger', permutations = 99L),
+                                          mieco_na_dropped = function (w) invokeRestart('muffleWarning')),
+                 class = 'mieco_auto')
   expect_equal(attr(f1, 'n'), n - 1)
   expect_identical(no_mieco(f1), no_mieco(
     forward_select(counts[-n, ], ~ ph + temp + z1 + z2 + site + nas, m1, norm = 'hellinger', permutations = 99L) ))
