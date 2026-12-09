@@ -873,14 +873,40 @@ had offered as valid. What changed:
 - Relations between a number and the data other than levels:
   `n_folds` against the number of samples or the smallest class
   (`random_forest()`, `coda_lasso()`); `log_ratio_features()`'s `n`
-  against the features ranked.
+  against the features ranked. Their defaults now adapt instead (see
+  "Defaults chosen from the data" below); a number given is still not
+  judged against the data.
 - A numeric column given where categorical groups are taken: the summary
-  has no count of a numeric column's distinct values, so the levels
-  conditions hold for it. The functions read the numbers as levels; a
-  form offers categorical columns there. The two-group methods
-  (`edger_exact`, `metagenomeseq`, `oplsda`) and the power analyses say
-  `class` "categorical"; `lda`, `capda`, `ancom` and `lefse` read a few
-  numbers as levels, and fail only with many.
+  now has `n_distinct`, which `n_levels` and `levels_below_samples`
+  count; `min_per_level` still holds for a numeric column (no counts per
+  value), and `min_levels` / `max_levels` don't count it (an outcome may
+  be numbers).
+
+## Defaults chosen from the data (2026-12-08)
+
+Where a default failed on ordinary but awkward data and a working value
+follows from the data, the default is now `NULL` ("chosen from the data")
+and the function says what it chose with a warning of class
+`mieco_default_chosen` (`arg`, `value`, and `columns` for columns left
+out); a value given is never changed.
+
+| Default | Now | Commit |
+|:--|:--|:--|
+| `n_folds` of `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()`, `splsda_tune()`, `diablo_tune()`; `feature_volatility()`'s `rfe_folds` | 5 or 10, or as many as the smallest class has samples (or the samples, for numbers; for RFE, half the training set), at least 2 | ee7b7d3 |
+| `formula = NULL` of `forward_select()`, `bioenv()` | every (numeric) column, but those with one value or none among the samples | 1f2101d |
+| `log_ratio_features()`'s `n` | 5, or half of a ranking of fewer than 10 | b9136ea |
+
+Not adapted: the power analyses' `sizes` for groups of 2 (`replace =
+TRUE` would give one, but overstates power; 7bbead9 says so in the error
+and adds the schema rule for `alpha_power()`'s resampling).
+`assembly_processes()` now follows `?mieco_missing` (be135e0). The data
+summary's `n_distinct`: 52add6c.
+
+Missing values, for the owner to decide: `envfit()` keeps vegan's `na.rm
+= FALSE`, so any NA in `data` stops it by default; the longitudinal
+functions refuse NA in `subjects`, `states` and `groups` (a sample with
+no subject pairs with nothing, so leaving it out unbalances no pair; one
+with no state or group does change its subject's pairs).
 - `values` conditional on another argument (`hill_extrapolation()` reads
   proportions with `incidence = TRUE`).
 - Results' contents (a network with no edges, no core features to plot).
