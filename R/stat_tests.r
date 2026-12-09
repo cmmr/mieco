@@ -242,7 +242,7 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
 
   # mirkat() tests a binary outcome, not more categories.
   if (identical(test$id, 'mirkat') && type == 'categorical') {
-    k <- length(unique(if (is.factor(vals)) as.character(droplevels(vals)) else vals))
+    k <- length(unique(stats::na.omit(if (is.factor(vals)) as.character(droplevels(vals)) else vals)))
     if (k != 2)
       stop_input(
         '`test = "mirkat"` tests numeric values or a binary outcome (two ',
@@ -258,7 +258,7 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
   others <- lister(val = 'id', groups = intersect(type, names(kinds)))
 
   # mirkat tests two categories only.
-  if (type == 'categorical' && length(unique(if (is.factor(vals)) as.character(droplevels(vals)) else vals)) != 2)
+  if (type == 'categorical' && length(unique(stats::na.omit(if (is.factor(vals)) as.character(droplevels(vals)) else vals))) != 2)
     others <- setdiff(others, 'mirkat')
 
   stop_input(
