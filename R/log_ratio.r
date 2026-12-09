@@ -418,8 +418,10 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #'   * a numeric vector of effects, named after the features.
 #'
 #' @param n  How many features on each side: a whole number of at least 1,
-#'        with `2 * n` no more than the number of ranked features. Default
-#'        `5`.
+#'        with `2 * n` no more than the number of ranked features. `NULL`
+#'        takes 5, or, when fewer than 10 features are ranked, half of them
+#'        (rounded down, at least 1), with a warning of class
+#'        `mieco_default_chosen`. Default: `NULL`.
 #'
 #' @param covariate  For a model result ([ancombc()], [ancombc2()],
 #'        [da_lm()], [linda()]): which covariate's effects rank the
@@ -492,7 +494,7 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #'
 #'     # From an ordination's loadings.
 #'     log_ratio_features(pca(iris[, 1:4]), n = 1)
-log_ratio_features <- function (x, n = 5L, covariate = NULL, axes = 1L) {
+log_ratio_features <- function (x, n = NULL, covariate = NULL, axes = 1L) {
 
   src <- rank_source(x, covariate, axes, has_axes = !missing(axes))
   eff <- src$effect
@@ -511,6 +513,12 @@ log_ratio_features <- function (x, n = 5L, covariate = NULL, axes = 1L) {
   }
 
   m <- sum(ok)
+  if (is.null(n)) {
+    n <- max(1L, min(5L, m %/% 2L))
+    if (n < 5L && 2L * n <= m)
+      warn_default(sprintf(
+        'Only %d features are ranked, so %d of each end were used rather than 5.', m, n ), 'n', n)
+  }
   if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n != floor(n) || n < 1)
     stop_input('`n` must be a whole number of at least 1.', arg = 'n')
   if (2 * n > m)

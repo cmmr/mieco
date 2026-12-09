@@ -110,6 +110,19 @@
   expect_identical(log_ratio_features(c(3, 1, 2, 4), 1), list(numerator = 4L, denominator = 2L))
   expect_identical(log_ratio_features(e, 2L), log_ratio_features(e, 2.0))
 
+  # `n = NULL` (the default): 5 of each end, or, with fewer than 10 ranked,
+  # half of them (at least 1), with a warning; a given `n` still fails.
+  e12 <- stats::setNames(c(12:1, NA), letters[1:13])
+  expect_identical(log_ratio_features(e12), log_ratio_features(e12, 5))
+  w <- tryCatch(log_ratio_features(e), mieco_default_chosen = function (w) w)
+  expect_identical(c(w$arg, conditionMessage(w)), c('n', paste(
+    'Only 6 features are ranked, so 3 of each end were used rather than 5.',
+    'Give `n` to choose it yourself.' )))
+  expect_identical(w$value, 3L)
+  expect_identical(suppressWarnings(log_ratio_features(e)), log_ratio_features(e, 3))
+  expect_identical(suppressWarnings(log_ratio_features(c(x = 2, y = 1))), list(numerator = 'x', denominator = 'y'))
+  expect_error(log_ratio_features(5), '`n` must be at most 0: 1 feature is ranked')
+
   expect_error(log_ratio_features(e, 4), '`n` must be at most 3: 6 features are ranked')
   expect_error(log_ratio_features(e, 0),   '`n` must be a whole number of at least 1')
   expect_error(log_ratio_features(e, 2.5), '`n` must be a whole number of at least 1')

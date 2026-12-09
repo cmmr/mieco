@@ -204,6 +204,10 @@
       nor `bioenv()` with "The same value for every sample". `bioenv()`
       leaves out samples for a missing value only in the numeric columns
       it searches, not in the others (`?mieco_missing`).
+    * `log_ratio_features()`'s `n` is now `NULL` by default: 5 of each
+      end of the ranking, or, when fewer than 10 features are ranked,
+      half of them. It stopped with "`n` must be at most 2" on a ranking
+      of 5 features.
   * `permanova_power()` and `alpha_power()`'s resampling have no default
     `sizes` when a group has 2 samples or fewer: a study of the whole
     group would be the pilot itself, and `replace = TRUE`, which would
