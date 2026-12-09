@@ -195,6 +195,11 @@ are those of the kind of \code{x}, in the entry's \code{kinds}.
 \item \code{vary}: For the \code{...} of \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{TRUE}: the method's
 settings that it can vary (the \code{settings} of its choice of \code{test})
 take several values, or \code{TRUE}, as well as the method's one value.
+\item \code{via}: For the \code{...} of \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{"da_test"}: the wrapper
+whose arguments after its selector (\code{groups}, \code{data}, \code{given},
+\code{formula}) the \code{...} takes too, as the base run. \code{\link[=mieco_check]{mieco_check()}} and
+\code{\link[=mieco_resolve]{mieco_resolve()}} take them, with that wrapper's rules and its
+check of the method's design.
 \item \code{r_only}: \code{TRUE} when only an R caller can give it: an R object, or a
 setting of the host, such as \code{cpus}. \code{\link[=mieco_check]{mieco_check()}} refuses it.
 \item \code{when}: Conditions under which the argument has an effect and may be

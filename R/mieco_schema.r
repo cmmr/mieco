@@ -544,7 +544,7 @@ pseudocount_when <- function (fn) {
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
   'null', 'auto', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
-  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'r_only', 'when', 'methods', 'note' )
+  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
 
@@ -983,6 +983,11 @@ schema_wrapper <- function (fn) {
 #' * `vary`: For the `...` of [da_sensitivity()], `TRUE`: the method's
 #'   settings that it can vary (the `settings` of its choice of `test`)
 #'   take several values, or `TRUE`, as well as the method's one value.
+#' * `via`: For the `...` of [da_sensitivity()], `"da_test"`: the wrapper
+#'   whose arguments after its selector (`groups`, `data`, `given`,
+#'   `formula`) the `...` takes too, as the base run. [mieco_check()] and
+#'   [mieco_resolve()] take them, with that wrapper's rules and its
+#'   check of the method's design.
 #' * `r_only`: `TRUE` when only an R caller can give it: an R object, or a
 #'   setting of the host, such as `cpus`. [mieco_check()] refuses it.
 #' * `when`: Conditions under which the argument has an effect and may be
@@ -1122,6 +1127,16 @@ mieco_schema <- function (fn = NULL) {
 #'        kind of result that the function draws, and accepts it when one
 #'        accepts it.
 #'
+#' @param supplies  The arguments only an R caller gives (`r_only` in the
+#'        schema) that the caller will give the function itself, such as
+#'        `c("counts", "data", "tree")`; the others are taken as not
+#'        given. A rule that needs one of a set (`any_of`, `one_of`) then
+#'        asks for one the caller can give, and a rule on one of them is
+#'        judged. `NULL` (the default): whether such an argument is given is
+#'        not known, and a rule that depends on one is left to the function;
+#'        but `...`, which a web caller can't give, is never given (so
+#'        [mantel_regression()] needs `formula`).
+#'
 #' @return The arguments in `args`, as the function would read them: a
 #'   method, metric or normalization's name replaced by its id
 #'   (`"Mann-Whitney"` by `"da_wilcoxon"`), a choice's prefix by the choice, whole
@@ -1166,10 +1181,10 @@ mieco_schema <- function (fn = NULL) {
 #'     mieco_check('plot_scatter', list(groups = 'status', ellipses = 'conf'), meta, kind = 'ord')
 #'     try(mieco_check('plot_volcano', list(), kind = 'ord'))
 #'
-mieco_check <- function (fn, args = list(), data = NULL, kind = NULL) {
+mieco_check <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL) {
 
   # One evaluator with mieco_resolve(): the first of its problems.
-  res <- schema_resolve(fn, args, data, kind, full = FALSE)
+  res <- schema_resolve(fn, args, data, kind, full = FALSE, supplies = supplies)
   if (!res$ok) {
     p <- res$problems[[1L]]
     stop_input(p$message, arg = p$arg)

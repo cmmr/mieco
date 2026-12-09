@@ -624,10 +624,13 @@ fn_choice <- function (fn) {
 # The rules between arguments, as problems. `value(nm)` is an argument's
 # value (given, else its default); `given(nm)` whether a value other than
 # NULL was given; `set(nm)` whether it has one, given or by default.
-# Rules that depend on an argument only an R caller gives are left to the
-# function (`r_only(nm)`), as is such an argument in what a rule asks.
+# Rules that depend on an argument only an R caller gives, and that the
+# caller doesn't say it supplies, are left to the function (`r_only(nm)`,
+# see schema_state()), as is such an argument in what a rule asks. Of a
+# set of which one is needed, `offer(nm)` says which the caller can give.
 #------------------------------------------------------------------------------
-rule_problems <- function (rules, value, given, set, r_only, info = list(), skip = character(0)) {
+rule_problems <- function (rules, value, given, set, r_only, info = list(), skip = character(0),
+                           offer = function (nm) TRUE) {
 
   out   <- list()
   add   <- function (arg, message, type) out[[length(out) + 1L]] <<- list(arg = arg, message = message, type = type)
@@ -651,10 +654,17 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
       el <- as.list(r[[key]])
       if (!length(el) || any(vapply(el, function (x) r_only(name(x)), logical(1)))) next
       n  <- sum(vapply(el, ok, logical(1)))
-      if ((key == 'one_of' && n != 1L) || (key == 'any_of' && n < 1L))
-        add(name(el[[1L]]), paste0(
+      if (!((key == 'one_of' && n != 1L) || (key == 'any_of' && n < 1L))) next
+      # None set: of those the caller can give (not `...`, nor an argument
+      # only an R caller gives that it doesn't supply), one is needed.
+      can <- if (n == 0L) Filter(function (x) offer(name(x)), el) else el
+      if (!length(can)) can <- el
+      if (length(can) == 1L && !is.list(can[[1L]]))
+        add(can[[1L]], paste0('`', can[[1L]], '` is needed', while_, '.'), 'missing')
+      else
+        add(name(can[[1L]]), paste0(
           if (key == 'one_of') 'Give exactly one of: ' else 'Give at least one of: ',
-          paste(vapply(el, says, ''), collapse = ', '), while_, '.'),
+          paste(vapply(can, says, ''), collapse = ', '), while_, '.'),
           if (n == 0L) 'missing' else 'invalid' )
     }
 
@@ -689,25 +699,44 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
 # mieco_check(): the first that is broken is an error.
 schema_rules <- function (rules, args, specs, info = list()) {
   st <- schema_state(args, specs)
-  p  <- rule_problems(rules, st$value, st$given, st$set, st$r_only, info)
+  p  <- rule_problems(rules, st$value, st$given, st$set, st$r_only, info, offer = st$offer)
   if (length(p)) stop_input(p[[1L]]$message, arg = p[[1L]]$arg)
   invisible()
 }
 
 
 # Accessors of the arguments `args` (as checked) against `specs`.
-schema_state <- function (args, specs) {
+#
+# `supplies` names the arguments only an R caller gives that the caller
+# will give (the data, the tree, ...): each is set, with a value not known
+# here (SUPPLIED); the others it names none of are not given. NULL: the
+# caller doesn't say, so that whether one is given is not known
+# (`r_only(nm)`), and a rule that depends on it is left to the function;
+# but `...`, which a web caller can't give, is never given. `offer(nm)`:
+# whether the caller can give the argument at all.
+SUPPLIED <- structure(list(), class = 'mieco_supplied')
+schema_state <- function (args, specs, supplies = NULL) {
   # "auto", which the function resolves itself, is not a value given.
-  auto <- function (nm) !is.null(specs[[nm]]$auto) && (!utils::hasName(args, nm) || is_auto(args[[nm]]))
+  auto   <- function (nm) !is.null(specs[[nm]]$auto) && (!utils::hasName(args, nm) || is_auto(args[[nm]]))
+  r_arg  <- function (nm) isTRUE(specs[[nm]]$r_only)
+  known  <- function (nm) !is.null(supplies) || nm == '...'
   list(
-    value  = function (nm) if (utils::hasName(args, nm)) args[[nm]] else specs[[nm]][['default']],
-    given  = function (nm) utils::hasName(args, nm) && !is.null(args[[nm]]) && !auto(nm),
+    value  = function (nm) {
+      if (r_arg(nm) && known(nm)) return (if (nm %in% supplies) SUPPLIED)
+      if (utils::hasName(args, nm)) args[[nm]] else specs[[nm]][['default']]
+    },
+    given  = function (nm) {
+      if (r_arg(nm) && known(nm)) return (nm %in% supplies)
+      utils::hasName(args, nm) && !is.null(args[[nm]]) && !auto(nm)
+    },
     set    = function (nm) {
+      if (r_arg(nm) && known(nm)) return (nm %in% supplies)
       if (auto(nm)) return (FALSE)
       if (utils::hasName(args, nm)) return (!is.null(args[[nm]]))
       !is.null(specs[[nm]][['default']]) || !is.null(specs[[nm]]$default_expr)
     },
-    r_only = function (nm) isTRUE(specs[[nm]]$r_only) )
+    r_only = function (nm) r_arg(nm) && !known(nm),
+    offer  = function (nm) !r_arg(nm) || nm %in% supplies )
 }
 
 
@@ -717,7 +746,7 @@ schema_state <- function (args, specs) {
 # in the order mieco_check() reports them, and (with `full`) the state of
 # every argument and of every registry choice.
 #------------------------------------------------------------------------------
-schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = TRUE) {
+schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = TRUE, supplies = NULL) {
 
   schema_check_fn(fn)
 
@@ -746,6 +775,26 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
   specs <- stats::setNames(entry$params, vapply(entry$params, `[[`, '', 'name'))
   info  <- caught(schema_data(data))
   if (is.null(info)) info <- list()
+
+  if (!is.null(supplies) && (!is.character(supplies) || anyNA(supplies))) {
+    add('supplies', '`supplies` must name the arguments only an R caller gives that it will give, such as "counts".')
+    supplies <- NULL
+  }
+
+  # A `...` that also takes another wrapper's arguments (`via`:
+  # da_sensitivity()'s base run is da_test()'s): those after its selector,
+  # with that wrapper's rules and design.
+  via   <- specs[['...']]$via
+  wfn   <- if (!is.null(via)) via else fn
+  vrules <- NULL
+  if (!is.null(via)) {
+    ventry <- schema_entry(via)
+    vspecs <- stats::setNames(ventry$params, vapply(ventry$params, `[[`, '', 'name'))
+    vsel   <- vspecs[['...']]$to
+    keep   <- names(vspecs)[seq_along(vspecs) > match(vsel, names(vspecs))]
+    for (nm in setdiff(keep, c(names(specs), '...'))) specs[[nm]] <- vspecs[[nm]]
+    vrules <- ventry$rules
+  }
   extra <- setdiff(names(args), names(specs))
 
   if (!is.null(kind) && is.null(entry$plot)) {
@@ -806,7 +855,7 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
       if (is.na(method)) method <- NULL
     }
     if (!is.null(method)) {
-      own    <- c(names(specs), WRAPPER_OWN, names(wrapper_names(fn, id)))
+      own    <- c(names(specs), WRAPPER_OWN, names(wrapper_names(wfn, id)))
       mspecs <- stats::setNames(schema_entry(method)$params, vapply(schema_entry(method)$params, `[[`, '', 'name'))
       mspecs <- mspecs[setdiff(names(mspecs), own)]
       # A setting that da_sensitivity() varies (its row's `settings`)
@@ -863,13 +912,13 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
   }
 
   # The rules, the wrapper's design, the method's rules, and the needs.
-  st     <- resolve_state(out, specs, mspecs, fn, row)
-  rules  <- c(entry$rules, if (!is.null(k)) entry$kinds[[k]]$rules)
-  for (p in rule_problems(rules, st$value, st$given, st$set, st$r_only, info, skip = bad))
+  st     <- resolve_state(out, specs, mspecs, wfn, row, supplies)
+  rules  <- c(entry$rules, vrules, if (!is.null(k)) entry$kinds[[k]]$rules)
+  for (p in rule_problems(rules, st$value, st$given, st$set, st$r_only, info, skip = bad, offer = st$offer))
     add(p$arg, p$message, p$type)
-  for (p in design_problems(fn, sel, row, st, info)) add(p$arg, p$message, p$type)
+  for (p in design_problems(wfn, sel, row, st, info)) add(p$arg, p$message, p$type)
   if (!is.null(row))
-    for (p in rule_problems(method_rules(fn, row), st$value, st$given, st$set, st$r_only, info, skip = bad))
+    for (p in rule_problems(method_rules(wfn, row), st$value, st$given, st$set, st$r_only, info, skip = bad, offer = st$offer))
       add(p$arg, p$message, p$type)
   for (p in resolve_needs(entry, specs, st, info, sel)) add(p$arg, p$message, p$type)
 
@@ -881,8 +930,8 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
     problems = problems )
   if (!full) return (res)
 
-  res$params  <- resolve_params(fn, specs, mspecs, rules, row, st, info, k)
-  res$choices <- resolve_choices(fn, specs, mspecs, entry, sel, out, st, info, bad)
+  res$params  <- resolve_params(wfn, specs, mspecs, rules, row, st, info, k)
+  res$choices <- resolve_choices(wfn, specs, mspecs, c(entry$rules, vrules), sel, out, st, info, bad, supplies)
   res
 }
 
@@ -898,10 +947,10 @@ registry_row <- function (spec, id) {
 # defaults; under a wrapper, the method's too, with the method's names for
 # the wrapper's arguments (WRAPPER_ARG_NAMES), and, for a method of one
 # variable given a formula of one, that variable as `groups`.
-resolve_state <- function (out, specs, mspecs, fn, row) {
+resolve_state <- function (out, specs, mspecs, fn, row, supplies = NULL) {
   all_specs <- c(specs, mspecs[setdiff(names(mspecs), names(specs))])
   map <- if (!is.null(row)) wrapper_names(fn, row$id) else character(0)
-  base <- schema_state(out, all_specs)
+  base <- schema_state(out, all_specs, supplies)
   value <- function (nm) {
     if (nm %in% names(map)) nm <- map[[nm]]
     v <- base$value(nm)
@@ -913,15 +962,19 @@ resolve_state <- function (out, specs, mspecs, fn, row) {
     given  = function (nm) base$given(if (nm %in% names(map)) map[[nm]] else nm),
     set    = function (nm) base$set(if (nm %in% names(map)) map[[nm]] else nm),
     r_only = function (nm) base$r_only(if (nm %in% names(map)) map[[nm]] else nm),
+    offer  = function (nm) base$offer(if (nm %in% names(map)) map[[nm]] else nm),
     specs  = all_specs )
 }
 
-# The variable of a formula of one term (a string), else NULL.
+# The variable of a formula of one term (a string), else NULL: a column's
+# name, written in backticks or not (`~ \`Body Site\``).
 formula_one_term <- function (f) {
   if (is.null(f) || !is.character(f) || length(f) != 1L) return (NULL)
   tt <- tryCatch(stats::terms(stats::as.formula(f, env = baseenv())), error = function (e) NULL)
   lab <- if (!is.null(tt)) attr(tt, 'term.labels')
-  if (length(lab) == 1L && !grepl('|', f, fixed = TRUE) && make.names(lab) == lab) lab
+  if (length(lab) != 1L || grepl('|', f, fixed = TRUE) || length(tt) == 3L) return (NULL)
+  term <- tryCatch(str2lang(lab), error = function (e) NULL)
+  if (is.name(term)) as.character(term)
 }
 
 
@@ -933,6 +986,9 @@ formula_one_term <- function (f) {
 # "intercept" or "slopes"), as the wrapper checks them.
 DESIGN_WRAPPERS <- c(dist_ord = 'method', count_ord = 'method', dist_test = 'test',
                      alpha_test = 'test', da_test = 'test')
+# The model methods whose `formula`, under a wrapper, is of covariates of
+# `groups` (dist_test()'s style "covariates").
+MODEL_COVARIATES <- list(dist_test = 'mirkat')
 design_problems <- function (fn, sel, row, st, info = list()) {
 
   out <- list()
@@ -963,11 +1019,10 @@ design_problems <- function (fn, sel, row, st, info = list()) {
     if (!is.null(f)) {
       if (!one)
         add('formula', paste0('`', id, '` takes one variable, as `groups`, not a `formula`', why))
-      else {
-        tt <- tryCatch(stats::terms(stats::as.formula(f)), error = function (e) NULL)
-        if (grepl('|', f, fixed = TRUE) || is.null(tt) || length(attr(tt, 'term.labels')) != 1L)
-          add('formula', paste0('`', id, '` takes a `formula` of one variable only, such as `~ status`', why))
-      }
+      else if (given('groups'))
+        add('formula', paste0('`', id, '` compares one grouping: give `groups` or a formula of one variable, not both', why))
+      else if (is.null(formula_one_term(f)))
+        add('formula', paste0('`', id, '` takes a `formula` of one variable only, such as `~ status`', why))
     }
     if (!given('groups') && is.null(f))
       add('groups', paste0('`', id, '` needs `groups`', if (one) ' (or a `formula` of one variable)',
@@ -975,9 +1030,16 @@ design_problems <- function (fn, sel, row, st, info = list()) {
     return (out)
   }
 
-  # A model: `groups` or a formula; its random effects.
-  if (!given('groups') && is.null(f))
+  # A model: `groups` or a formula (alpha_test() and da_test() take both,
+  # `groups` the term of interest; a method whose formula is of covariates
+  # needs `groups`, its outcome); its random effects.
+  covariates <- id %in% MODEL_COVARIATES[[fn]]
+  if (covariates && !given('groups'))
+    add('groups', paste0('`', id, '` needs `groups`, the variable it tests; `formula` gives covariates only.'), 'missing')
+  else if (!given('groups') && is.null(f))
     add('groups', paste0('`', id, '` needs `groups` or a `formula`: it models the samples', why), 'missing')
+  if (!one && !covariates && given('groups') && !is.null(f))
+    add('formula', paste0('`', id, '` takes `groups` or a `formula`, not both: a `formula` names the variables itself.'))
   if (!is.null(f) && grepl('|', f, fixed = TRUE)) {
     if (random == 'none')
       add('formula', paste0('`', id, '` takes no random effects in `formula` (its `random` is "none").'))
@@ -1037,7 +1099,7 @@ param_activity <- function (fn, p, row, st, info) {
 resolve_params <- function (fn, specs, mspecs, rules, row, st, info, k) {
 
   shown <- c(specs, mspecs[setdiff(names(mspecs), names(specs))])
-  shown <- shown[!vapply(shown, function (s) isTRUE(s$r_only) || identical(s$type, 'dots'), logical(1))]
+  shown <- shown[!vapply(shown, function (s) identical(s$type, 'dots'), logical(1))]
   if (!is.null(row)) rules <- c(rules, method_rules(fn, row))
 
   # Required now: by the schema; by a rule that applies; one of a set
@@ -1050,14 +1112,15 @@ resolve_params <- function (fn, specs, mspecs, rules, row, st, info, k) {
     required <- c(required, unlist(Filter(is.character, as.list(r$requires))))
     for (key in c('one_of', 'any_of')) {
       el <- Filter(is.character, as.list(r[[key]]))
-      if (length(el) && !any(vapply(el, st$set, logical(1)))) {
-        live <- Filter(function (nm) isTRUE(act[[nm]]$active), el)
+      if (!length(el) || any(vapply(el, st$r_only, logical(1)))) next
+      if (!any(vapply(el, st$set, logical(1)))) {
+        live <- Filter(function (nm) isTRUE(act[[nm]]$active) && st$offer(nm), el)
         if (length(live)) required <- c(required, live[[1L]])
       }
     }
   }
   if (!is.null(row) && !is.na(DESIGN_WRAPPERS[fn]) && row$design %in% c('groups', 'model') &&
-      !st$given('groups') && !st$given('formula'))
+      !st$given('groups') && (!st$given('formula') || row$id %in% MODEL_COVARIATES[[fn]]))
     required <- c(required, 'groups')
 
   # Forbidden by a rule that applies: no effect.
@@ -1073,14 +1136,15 @@ resolve_params <- function (fn, specs, mspecs, rules, row, st, info, k) {
     active   = act[[nm]]$active,
     why      = act[[nm]]$why,
     required = nm %in% required,
-    default  = shown[[nm]][['default']] )), names(shown))
+    default  = shown[[nm]][['default']],
+    r_only   = isTRUE(shown[[nm]]$r_only) )), names(shown))
 }
 
 
 # For each argument whose choices are a registry's, by id: why the data or
 # the other arguments rule the choice out (the first problem about the
 # data it would have), or NULL.
-resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) {
+resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, bad, supplies = NULL) {
 
   all_specs <- c(specs, mspecs[setdiff(names(mspecs), names(specs))])
   regs <- names(all_specs)[vapply(all_specs, function (s) !is.null(s$from) && !isTRUE(s$r_only), logical(1))]
@@ -1093,7 +1157,7 @@ resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) 
   res <- list()
   for (nm in regs) {
     s     <- all_specs[[nm]]
-    rules <- Filter(function (r) mentions(r, nm), entry$rules)
+    rules <- Filter(function (r) mentions(r, nm), rules_all)
     res[[nm]] <- stats::setNames(lapply(s$choices, function (ch) {
       args2 <- out
       args2[[nm]] <- ch$id
@@ -1103,16 +1167,16 @@ resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) 
         takes <- c(names(specs), vapply(m2, `[[`, '', 'name'))
         args2 <- args2[intersect(names(args2), takes)]
         ms2 <- stats::setNames(m2, vapply(m2, `[[`, '', 'name'))
-        st2 <- resolve_state(args2, specs, ms2[setdiff(names(ms2), c(names(specs), WRAPPER_OWN))], fn, ch)
+        st2 <- resolve_state(args2, specs, ms2[setdiff(names(ms2), c(names(specs), WRAPPER_OWN))], fn, ch, supplies)
         rr  <- c(rules, method_rules(fn, ch))
       } else {
-        st2 <- resolve_state(args2, specs, mspecs, fn, NULL)
+        st2 <- resolve_state(args2, specs, mspecs, fn, NULL, supplies)
         rr  <- rules
       }
       msgs <- needs_unmet(ch$needs, info)
       if (length(msgs)) return (msgs[[1L]])
       p <- Filter(function (p) identical(p$type, 'data'),
-                  rule_problems(rr, st2$value, st2$given, st2$set, st2$r_only, info, skip = bad))
+                  rule_problems(rr, st2$value, st2$given, st2$set, st2$r_only, info, skip = bad, offer = st2$offer))
       if (length(p)) p[[1L]]$message
     }), vapply(s$choices, `[[`, '', 'id'))
   }
@@ -1148,6 +1212,16 @@ resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) 
 #'        default) judges each argument against every kind that the
 #'        function draws.
 #'
+#' @param supplies  The arguments only an R caller gives (`r_only` in the
+#'        schema) that the caller will give the function itself, such as
+#'        `c("counts", "data", "tree")`; the others are taken as not
+#'        given. A rule that needs one of a set (`any_of`, `one_of`) then
+#'        asks for one the caller can give, and a rule on one of them is
+#'        judged. `NULL` (the default): whether such an argument is given is
+#'        not known, and a rule that depends on one is left to the function;
+#'        but `...`, which a web caller can't give, is never given (so
+#'        [mantel_regression()] needs `formula`).
+#'
 #' @return A list:
 #'
 #'   * `fn`: The function.
@@ -1164,14 +1238,18 @@ resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) 
 #'     requires given the others, has no value), `"invalid"` (a value is
 #'     refused) or `"data"` (the data don't meet a need of the function or
 #'     of the method chosen).
-#'   * `params`: Named by argument, every argument a web caller can give:
-#'     the function's own (for a plot function with `kind`, the kind's) and,
-#'     for a wrapper, the method's own arguments that `...` passes on. Each
-#'     is a list of `active` (whether it has an effect: its `when` holds
-#'     and no rule forbids it, for the values given and the defaults; and,
-#'     for a wrapper, whether the method's `design` uses it), `why` (a
-#'     sentence saying why it has no effect, or `NULL`), `required` (`TRUE`
-#'     when the schema or a rule requires it now) and `default`.
+#'   * `params`: Named by argument, every argument of the call but `...`:
+#'     the function's own (for a plot function with `kind`, the kind's;
+#'     for [da_sensitivity()], [da_test()]'s too, as its `...`'s `via`
+#'     says) and, for a wrapper, the method's own arguments that `...`
+#'     passes on. Each is a list of `active` (whether it has an effect: its
+#'     `when` holds and no rule forbids it, for the values given and the
+#'     defaults; and, for a wrapper, whether the method's `design` uses
+#'     it), `why` (a sentence saying why it has no effect, or `NULL`),
+#'     `required` (`TRUE` when the schema or a rule requires it now),
+#'     `default`, and `r_only` (`TRUE` for an argument only an R caller
+#'     gives, such as `data` or `tree`: a web caller supplies it itself,
+#'     where it is `active`, and never sends it in `args`).
 #'   * `choices`: Named by argument, for every argument whose choices are a
 #'     registry's (a wrapper's method, a metric, a normalization), a list
 #'     named by the choices' ids, each `NULL` or a sentence saying why the
@@ -1235,6 +1313,6 @@ resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) 
 #'                        list(values = 'proportions'))
 #'     y$problems[[1]]$message
 #'
-mieco_resolve <- function (fn, args = list(), data = NULL, kind = NULL) {
-  schema_resolve(fn, args, data, kind, full = TRUE)
+mieco_resolve <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL) {
+  schema_resolve(fn, args, data, kind, full = TRUE, supplies = supplies)
 }

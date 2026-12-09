@@ -4,7 +4,7 @@
 \alias{mieco_check}
 \title{Check a Request Against mieco's Function Descriptions}
 \usage{
-mieco_check(fn, args = list(), data = NULL, kind = NULL)
+mieco_check(fn, args = list(), data = NULL, kind = NULL, supplies = NULL)
 }
 \arguments{
 \item{fn}{The name of a function described by \code{\link[=mieco_schema]{mieco_schema()}}.}
@@ -36,6 +36,16 @@ checked against. A plot that the result doesn't have is an
 error. \code{NULL} (the default) checks each argument against every
 kind of result that the function draws, and accepts it when one
 accepts it.}
+
+\item{supplies}{The arguments only an R caller gives (\code{r_only} in the
+schema) that the caller will give the function itself, such as
+\code{c("counts", "data", "tree")}; the others are taken as not
+given. A rule that needs one of a set (\code{any_of}, \code{one_of}) then
+asks for one the caller can give, and a rule on one of them is
+judged. \code{NULL} (the default): whether such an argument is given is
+not known, and a rule that depends on one is left to the function;
+but \code{...}, which a web caller can't give, is never given (so
+\code{\link[=mantel_regression]{mantel_regression()}} needs \code{formula}).}
 }
 \value{
 The arguments in \code{args}, as the function would read them: a

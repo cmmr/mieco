@@ -478,11 +478,11 @@ local({
   expect_error(mieco_check('da_sensitivity', list(test = 'deseq2', pseudocount = TRUE)),
                'has no argument `pseudocount`', class = 'mieco_input_error')
   expect_error(mieco_check('da_sensitivity', list(test = 'edger', zeros = TRUE)), 'has no argument `zeros`')
-  expect_silent(mieco_check('da_sensitivity', list(test = 'limma', zeros = TRUE)))
-  expect_silent(mieco_check('da_sensitivity', list(test = 'limma', zeros = c('mult', 'gbm'))))
-  expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2', norm = c('tmm', 'css'))))
-  expect_silent(mieco_check('da_sensitivity', list(test = 'dirmult_ttest', scale_sd = c(0, 1))))
-  expect_error(mieco_check('da_sensitivity', list(test = 'da_ttest', alpha = c(0.05, 0.1))), 'at most 1 value')
+  expect_silent(mieco_check('da_sensitivity', list(test = 'limma', groups = 'g', zeros = TRUE)))
+  expect_silent(mieco_check('da_sensitivity', list(test = 'limma', groups = 'g', zeros = c('mult', 'gbm'))))
+  expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2', groups = 'g', norm = c('tmm', 'css'))))
+  expect_silent(mieco_check('da_sensitivity', list(test = 'dirmult_ttest', groups = 'g', scale_sd = c(0, 1))))
+  expect_error(mieco_check('da_sensitivity', list(test = 'da_ttest', groups = 'g', alpha = c(0.05, 0.1))), 'at most 1 value')
   expect_error(mieco_check('da_test', list(test = 'limma', zeros = c('mult', 'gbm'))), 'at most 1 value')
   # `zeros` and the pseudocount: alternatives, in the methods' rules.
   expect_error(mieco_check('da_ttest', list(groups = 'sex', zeros = 'mult', pseudocount = 1), data = rc_meta), '`pseudocount`')

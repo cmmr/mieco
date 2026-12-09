@@ -346,7 +346,7 @@
   expect_identical(ids, with(list_da_tests(), id[!is.na(settings)]))
   expect_false(any(c('indicator_species', 'metagenomeseq_zig') %in% ids))
   expect_error(mieco_check('da_sensitivity', list(test = 'metagenomeseq_zig')), '`test` must be one of')
-  expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2')))
+  expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2', groups = 'g')))
   # Each choice says the values its settings are varied over.
   expect_identical(tests$choices[[match('deseq2', ids)]]$setting_values, match_da_test('deseq2')$setting_values)
   # The plots' `parameter`: any setting, of which a result has those in

@@ -50,6 +50,9 @@
 #   to         For `...` of a wrapper: the selector whose method takes them.
 #   vary       For `...` of da_sensitivity(): TRUE, the method's settings
 #              (DA_SETTINGS) take several values, or TRUE.
+#   via        For `...` of da_sensitivity(): 'da_test', the wrapper whose
+#              arguments after its selector `...` takes too, with its
+#              rules and design.
 #   r_only     Only an R caller can give it.
 #   when       Conditions under which it has any effect (see when_is()).
 #              mieco_schema() adds those of the function's rules that
@@ -268,6 +271,7 @@ PARAM_SPECS <- list(
   n            = INT1,
   fn           = arg('string', note = 'A name from `names(mieco_schema())`.'),
   args         = arg('list', r_only = TRUE),
+  supplies     = arg('string', max_n = NA, note = 'Names of arguments that only an R caller gives.'),
   keys         = arg('string', max_n = NA, note = 'Keys of list_references().'),
 
   # Plots.
@@ -593,8 +597,9 @@ FN_PARAMS <- list(
   da_test            = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test'),
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
   # The methods with settings to vary (DA_SETTINGS), in the registry's order.
+  # Its `...` is the base run: da_test()'s arguments after `test` too.
   da_sensitivity     = list(test = arg('choice', from = 'da_tests', subset = unique(DA_SETTINGS$id)),
-                            '...' = arg('dots', to = 'test', vary = TRUE)),
+                            '...' = arg('dots', to = 'test', vary = TRUE, via = 'da_test')),
   rarefaction_curve  = list(metric = arg('choice', from = 'metrics:alpha', max_n = NA)),
 
   # Listers and matchers.

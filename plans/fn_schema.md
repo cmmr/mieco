@@ -926,3 +926,26 @@ Missing values, for the owner to decide: `envfit()` keeps vegan's `na.rm
 functions refuse NA in `subjects`, `states` and `groups` (a sample with
 no subject pairs with nothing, so leaving it out unbalances no pair; one
 with no state or group does change its subject's pairs).
+
+### Four gaps atima found (2026-12-08, after the "auto" work)
+
+- `da_sensitivity()`'s `...` is its base run, `da_test()`'s arguments
+  after `test` too: the `...` spec has `via = "da_test"`, and the core
+  takes that wrapper's arguments, rules, design check and argument names.
+- `params` has every argument but `...`, R-only ones marked `r_only`.
+- `supplies` (of `mieco_check()` and `mieco_resolve()`): the R-only
+  arguments the caller gives. With it, rules on them are judged (one
+  supplied is set, with a value not known here; one not supplied is not
+  given); without it, they are left to the function as before, but `...`
+  is never given, so an `any_of` / `one_of` with `...` asks for the rest
+  ("`formula` is needed.").
+- The design check refuses `groups` with a `formula` where the wrapper
+  does: a method of one grouping, and the model methods of `dist_test()`,
+  `dist_ord()` and `count_ord()` except `mirkat`, whose formula holds
+  covariates of `groups` (`MODEL_COVARIATES`). A one-term formula of a
+  backticked column (`` ~ `Body Site` ``) is that column; the functions
+  that read the term's label (`da_formula_groups()`, `fastancom()`) now
+  drop the backticks.
+- Still not said: `fastancom()` needs `groups` (its term) when `formula`
+  has more than one term; the rule language has no condition on a
+  formula's number of terms.

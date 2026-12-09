@@ -244,6 +244,25 @@
     `mieco_na_dropped` warning, from `counts` or from the given
     `beta_nti` and `rc_bray`. It stopped with "Missing values (NA) in
     `data` column".
+  * `mieco_resolve()` and `mieco_check()`, as atima uses them:
+    * `da_sensitivity()`'s `...` takes `da_test()`'s `groups`, `data`,
+      `given` and `formula` (its schema's `via = "da_test"`), with
+      `da_test()`'s rules and design check.
+    * `params` lists the arguments only an R caller gives too, with
+      `r_only = TRUE` (every entry has `r_only`), so that a rule forbidding
+      or requiring `data` shows.
+    * New `supplies`: the R-only arguments the caller will give. A rule that
+      needs one of a set asks for one the caller can give: `...` is never a
+      web caller's, so `mantel_regression()` needs `formula` and
+      `varpart()` `sets` (a "missing" problem, and `required`).
+    * The wrappers' design check refuses `groups` with a formula for a
+      method of one grouping, and for the model methods of `dist_test()`,
+      `dist_ord()` and `count_ord()` (`mirkat`, whose formula is of
+      covariates, needs `groups`), as the functions do.
+  * A one-term formula of a column whose name needs backticks, such as
+    `` ~ `Body Site` ``, is that column for the one-grouping methods of
+    `alpha_test()` and `da_test()` (it was refused), and for `fastancom()`
+    (it failed in `solve()`).
   * `bhattacharyya()` of two samples that share no feature is an input
     error that names them, rather than an infinite distance that stopped
     clustering and ordinations with "NA/NaN/Inf in foreign function call".

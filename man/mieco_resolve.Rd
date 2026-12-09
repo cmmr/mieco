@@ -4,7 +4,7 @@
 \alias{mieco_resolve}
 \title{Resolve a Request Against mieco's Function Descriptions}
 \usage{
-mieco_resolve(fn, args = list(), data = NULL, kind = NULL)
+mieco_resolve(fn, args = list(), data = NULL, kind = NULL, supplies = NULL)
 }
 \arguments{
 \item{fn}{The name of a function described by \code{\link[=mieco_schema]{mieco_schema()}}.}
@@ -21,6 +21,16 @@ metadata, or a list as \code{\link[=mieco_data]{mieco_data()}} makes it, with an
 to draw, or the result (see \code{\link[=mieco_check]{mieco_check()}}). \code{NULL} (the
 default) judges each argument against every kind that the
 function draws.}
+
+\item{supplies}{The arguments only an R caller gives (\code{r_only} in the
+schema) that the caller will give the function itself, such as
+\code{c("counts", "data", "tree")}; the others are taken as not
+given. A rule that needs one of a set (\code{any_of}, \code{one_of}) then
+asks for one the caller can give, and a rule on one of them is
+judged. \code{NULL} (the default): whether such an argument is given is
+not known, and a rule that depends on one is left to the function;
+but \code{...}, which a web caller can't give, is never given (so
+\code{\link[=mantel_regression]{mantel_regression()}} needs \code{formula}).}
 }
 \value{
 A list:
@@ -39,14 +49,18 @@ report them, each a list of \code{arg} (the argument it is about, or
 requires given the others, has no value), \code{"invalid"} (a value is
 refused) or \code{"data"} (the data don't meet a need of the function or
 of the method chosen).
-\item \code{params}: Named by argument, every argument a web caller can give:
-the function's own (for a plot function with \code{kind}, the kind's) and,
-for a wrapper, the method's own arguments that \code{...} passes on. Each
-is a list of \code{active} (whether it has an effect: its \code{when} holds
-and no rule forbids it, for the values given and the defaults; and,
-for a wrapper, whether the method's \code{design} uses it), \code{why} (a
-sentence saying why it has no effect, or \code{NULL}), \code{required} (\code{TRUE}
-when the schema or a rule requires it now) and \code{default}.
+\item \code{params}: Named by argument, every argument of the call but \code{...}:
+the function's own (for a plot function with \code{kind}, the kind's;
+for \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{\link[=da_test]{da_test()}}'s too, as its \code{...}'s \code{via}
+says) and, for a wrapper, the method's own arguments that \code{...}
+passes on. Each is a list of \code{active} (whether it has an effect: its
+\code{when} holds and no rule forbids it, for the values given and the
+defaults; and, for a wrapper, whether the method's \code{design} uses
+it), \code{why} (a sentence saying why it has no effect, or \code{NULL}),
+\code{required} (\code{TRUE} when the schema or a rule requires it now),
+\code{default}, and \code{r_only} (\code{TRUE} for an argument only an R caller
+gives, such as \code{data} or \code{tree}: a web caller supplies it itself,
+where it is \code{active}, and never sends it in \code{args}).
 \item \code{choices}: Named by argument, for every argument whose choices are a
 registry's (a wrapper's method, a metric, a normalization), a list
 named by the choices' ids, each \code{NULL} or a sentence saying why the

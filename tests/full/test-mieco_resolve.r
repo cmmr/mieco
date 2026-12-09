@@ -82,7 +82,11 @@
   # whether they apply, and why not.
   p <- x$params
   expect_true(all(c('test', 'groups', 'given', 'formula', 'contrast', 'pairwise', 'p_adjust', 'strata') %in% names(p)))
-  expect_false(any(c('x', 'data', '...', 'cpus') %in% names(p)))
+  expect_false('...' %in% names(p))
+  # Arguments only an R caller gives are there too, marked, and refused.
+  expect_true(all(c(p$x$r_only, p$data$r_only, p$cpus$r_only)))
+  expect_false(p$groups$r_only)
+  expect_true(p$x$required)
   expect_true(p$contrast$active)
   expect_false(p$p_adjust$active)
   expect_identical(p$p_adjust$why, 'Only used when `pairwise` is TRUE.')
@@ -130,7 +134,7 @@
   ch <- mieco_schema('da_test')$params[[2]]$choices
   expect_identical(ch[[match('linda', vapply(ch, `[[`, '', 'id'))]]$settings, c('zero_handling', 'zeros', 'pseudocount'))
   expect_identical(ch[[match('indicator_species', vapply(ch, `[[`, '', 'id'))]]$settings, character(0))
-  expect_identical(mieco_check('da_sensitivity', list(test = 'linda', pseudocount = c(0.1, 1)))$pseudocount, c(0.1, 1))
+  expect_identical(mieco_check('da_sensitivity', list(test = 'linda', groups = 'status', pseudocount = c(0.1, 1)), meta)$pseudocount, c(0.1, 1))
   expect_error(mieco_check('da_test', list(test = 'linda', pseudocount = c(0.1, 1))), class = 'mieco_input_error')
 
   # A method of one variable needs `groups` (or, for da_test(), a formula
@@ -214,7 +218,7 @@
   # A plot's arguments are its kind's.
   ps <- mieco_resolve('plot_scatter', list(groups = 'status'), meta, kind = 'ord')
   expect_true(all(c('groups', 'ellipses', 'biplot') %in% names(ps$params)))
-  expect_false('x' %in% names(ps$params))
+  expect_true(ps$params$x$r_only)
 
 
   # Rules turned round, in the schema's `when`.
@@ -238,6 +242,61 @@
   expect_identical(rule_must(when_complete('subjects')), '`subjects` must have no missing values')
   expect_identical(rule_text(when_levels_below('groups', 'boot_fraction')),
                    '`groups` has fewer levels than `boot_fraction` of the samples')
+
+  # da_sensitivity()'s `...` is da_test()'s too (`via`): its design
+  # arguments, design check and rules.
+  sm2 <- list(columns = list(
+    Sex = list(class = 'categorical', levels = c('F', 'M'), n = c(10, 10), n_missing = 0),
+    `Body Site` = list(class = 'categorical', levels = letters[1:5], n = rep(4, 5), n_missing = 0) ), n_samples = 20L)
+  expect_identical(mieco_schema('da_sensitivity')$params[[3]]$via, 'da_test')
+  ds <- mieco_resolve('da_sensitivity', list(test = 'linda', groups = 'Sex'), sm2)
+  expect_true(ds$ok)
+  expect_identical(ds$args, list(test = 'linda', groups = 'Sex'))
+  expect_true(all(c('groups', 'given', 'formula', 'data', 'zero_handling') %in% names(ds$params)))
+  expect_identical(mieco_resolve('da_sensitivity', list(test = 'linda'), sm2)$problems[[1]]$arg, 'groups')
+  expect_identical(mieco_resolve('da_sensitivity', list(test = 'edger_exact', groups = 'Body Site'), sm2)$problems[[1]]$type, 'data')
+  expect_error(mieco_check('da_sensitivity', list(test = 'linda', groups = 'Sex', given = 'Body Site', formula = '~ Sex')),
+               class = 'mieco_input_error')
+  expect_identical(mieco_check('da_sensitivity', list(test = 'linda', groups = 'Sex', pseudocount = c(0.5, 1)), sm2)$pseudocount, c(0.5, 1))
+
+  # A rule on an argument only an R caller gives: its state in `params`.
+  he <- mieco_resolve('hill_extrapolation', list(incidence = FALSE))$params
+  expect_false(he$data$active)
+  expect_true(he$data$r_only)
+  expect_identical(he$data$why, 'Only used when `incidence` is TRUE.')
+  expect_true(mieco_resolve('hill_extrapolation', list(incidence = TRUE))$params$data$active)
+
+  # One grouping: `groups` or a formula of one variable, not both; a column
+  # whose name needs backticks is one variable.
+  at <- mieco_resolve('alpha_test', list(test = 'alpha_kruskal', groups = 'Body Site', formula = '~ `Body Site`'), sm2)
+  expect_identical(at$problems[[1]]$arg, 'formula')
+  expect_true(mieco_resolve('alpha_test', list(test = 'alpha_kruskal', formula = '~ `Body Site`'), sm2)$ok)
+  expect_true(grepl('exactly 2 levels', mieco_resolve('da_test', list(test = 'edger_exact', formula = '~ `Body Site`'), sm2)$problems[[1]]$message))
+  bs <- data.frame(check.names = FALSE, `Body Site` = rep(c('a', 'b', 'c'), 4))
+  av <- stats::setNames(seq_len(12) / 3, paste0('S', 1:12))
+  rownames(bs) <- names(av)
+  expect_true(is_mieco(alpha_test(av, 'alpha_kruskal', formula = ~ `Body Site`, data = bs), 'alpha_test'))
+  # The model wrappers other than alpha_test() and da_test() take one of
+  # `groups` and `formula`; mirkat's formula is of covariates of `groups`.
+  expect_identical(mieco_resolve('dist_test', list(test = 'permanova', groups = 'Sex', formula = '~ Sex'), sm2)$problems[[1]]$arg, 'formula')
+  expect_true(mieco_resolve('dist_test', list(test = 'mirkat', groups = 'Sex', formula = '~ `Body Site`'), sm2)$ok)
+  expect_identical(mieco_resolve('dist_test', list(test = 'mirkat', formula = '~ Sex'), sm2)$problems[[1]]$arg, 'groups')
+  expect_true(mieco_resolve('da_test', list(test = 'linda', groups = 'Sex', formula = '~ Sex + `Body Site`'), sm2)$ok)
+
+  # A rule that wants one of a set: `...` is never a web caller's, so the
+  # rest is needed; the R-only arguments a caller supplies (`supplies`).
+  mr <- mieco_resolve('mantel_regression', list())
+  expect_identical(mr$problems[[1]][c('arg', 'message', 'type')], list(arg = 'formula', message = '`formula` is needed.', type = 'missing'))
+  expect_true(mr$params$formula$required)
+  expect_identical(mieco_resolve('varpart', list())$problems[[1]]$arg, 'sets')
+  expect_error(mieco_check('mantel_regression', list()), '`formula` is needed', class = 'mieco_input_error')
+  expect_true(mieco_resolve('envfit', list())$ok)
+  expect_true(mieco_resolve('envfit', list(), supplies = 'counts')$ok)
+  expect_identical(mieco_resolve('envfit', list(), supplies = character(0))$problems[[1]]$type, 'missing')
+  expect_true(mieco_resolve('assoc_network_compare', list(groups = 'Sex'), sm2)$ok)
+  expect_identical(mieco_resolve('assoc_network_compare', list(groups = 'Sex'), sm2, supplies = c('x', 'y'))$problems[[1]]$arg, 'counts')
+  expect_true(mieco_resolve('assoc_network_compare', list(groups = 'Sex'), sm2, supplies = c('x', 'y', 'counts'))$ok)
+  expect_identical(mieco_resolve('pcoa', list(), supplies = 1)$problems[[1]]$arg, 'supplies')
 
   # Everything serializes as JSON.
   if (requireNamespace('jsonlite', quietly = TRUE)) {
