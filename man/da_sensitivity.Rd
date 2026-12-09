@@ -73,6 +73,9 @@ run's) and \code{setting}.
 in the order given, \code{NA} for the base run's) and \code{base} (the base
 run's value: the one given, else the method's default; \code{NULL} when
 the method works it out from the data, as for \code{pseudocount = NULL}).
+\item \code{skipped}: a data frame of the runs skipped because they failed
+(see \strong{The runs}), with the columns of \code{runs} but \code{run}, and
+\code{reason}, the error's message; no rows when none was.
 \item \code{fits}: the method's result of every run, a list in run order (the
 base run first). This can take much memory: one full result per
 run.
@@ -105,8 +108,8 @@ a single setting.
 
 \strong{Settings.} Each method's settings are arguments of its own, listed
 with the values tried for \code{TRUE} (bold: varied when the call varies
-none; \code{list_da_tests()} lists them in \code{settings} and
-\code{default_settings}):\tabular{ll}{
+none; \code{list_da_tests()} lists them in \code{settings}, \code{default_settings} and
+\code{setting_values}):\tabular{ll}{
    Method \tab Settings \cr
    \code{\link[=ancom]{ancom()}}, \code{\link[=fastancom]{fastancom()}} \tab \strong{\code{pseudocount}} (0.1, 0.5, 1), \strong{\code{zeros}} (every method of \code{\link[=list_zero_replacements]{list_zero_replacements()}}) \cr
    \code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc2]{ancombc2()}} \tab \strong{\code{pseudocount}} (0.1, 0.5, 1), \code{zeros} \cr
@@ -140,6 +143,14 @@ pseudocount drops the base run's \code{zeros}, and one that sets \code{zeros}
 drops its \code{pseudocount}. Runs other than the base run of \code{\link[=ancombc]{ancombc()}} and
 \code{\link[=ancombc2]{ancombc2()}} are made with \code{sensitivity = FALSE}. Warnings from the runs
 are given once each, and not when the base run already gave them.
+
+A run with a value that \code{da_sensitivity()} chose (those of a default
+setting, or of a setting given \code{TRUE}) that fails on the data is
+skipped, with a warning, and listed in \code{attr(x, "skipped")}: the \code{gbm}
+zero replacement fails when a feature is found in only one sample, and
+\code{gmpr} size factors when a sample shares too few features with the
+others. A run that fails with only values the call gave is an error, as
+is a call where only the base run could be made.
 
 \strong{What each setting means.}
 \itemize{

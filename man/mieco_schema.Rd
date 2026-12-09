@@ -149,6 +149,11 @@ by \code{null} (such as \code{\link[=alpha_power]{alpha_power()}}'s \code{test},
 result drawn: the column of \code{as.data.frame(x)} whose distinct values
 they are, such as \code{"pair"} for the pairs of groups of \code{\link[=simper]{simper()}}
 (\code{unique(as.data.frame(x)$pair)}).
+\item \code{choices_attr}: For an argument of a plot whose choices are the names
+of an attribute of the result drawn: that attribute, such as
+\code{"settings"} for the settings \code{\link[=da_sensitivity]{da_sensitivity()}} varied
+(\code{names(attr(x, "settings"))}). The \code{choices} are then every value the
+argument can take, of which a result has some.
 \item \code{min}, \code{max}, \code{exclusive_min}, \code{exclusive_max}: Numeric limits,
 inclusive unless the \code{exclusive_} field is \code{TRUE}.
 \item \code{max_n}: How many values may be given; absent, any number.

@@ -45,11 +45,11 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \item \code{covariate}: For the model methods, which covariate to show: one of
 \code{x$covariate}. Default: the covariate of the term of interest
 (\code{attr(x, "covariate")}).
-\item \code{parameter}: Which runs to show. For \code{\link[=plot_heatmap]{plot_heatmap()}}, the base run and
-the runs of one \code{parameter} (a setting varied, such as \code{"pseudocount"},
-\code{"zeros"}, \code{"norm"} or \code{"scale_sd"}, or \code{"crossed"}); default: every
-run. For \code{\link[=plot_curve]{plot_curve()}}, the setting to draw the effects against (one
-of the settings varied); default: the first numeric one varied. With
+\item \code{parameter}: One of the settings varied (\code{names(attr(x, "settings"))}), such as \code{"pseudocount"}, \code{"zeros"}, \code{"norm"} or
+\code{"scale_sd"}. For \code{\link[=plot_heatmap]{plot_heatmap()}}, the runs to show: the base run and
+those that set it (with \code{crossed = TRUE}, alone or with other
+settings); default: every run. For \code{\link[=plot_curve]{plot_curve()}}, the setting to draw
+the effects against; default: the first numeric one varied. With
 \code{crossed = TRUE}, the curves hold the other settings at their values in
 the first run that sets this one, as the caption says.
 \item \code{n_features}: The most features to show. Default: \code{30}.

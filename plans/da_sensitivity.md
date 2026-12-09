@@ -441,3 +441,40 @@ Made while implementing:
   drops normalization rather than assuming another; a `norm` for it would
   need work first (metagenomeSeq's covariate, log2(s / 1000 + 1), suits
   CSS factors only).
+
+## atima integration findings (2026-12-08)
+
+atima's integration tests ran `da_sensitivity()` on defaults over its
+demo (rbiom's hmp50: 50 samples, 490 features, 154 of them in one sample
+only) and found 16 of the 21 methods failing. Fixed:
+
+- **A value mieco chose that fails is skipped.** Values of a default
+  setting, or of a setting given `TRUE` (`plan$chosen`), may fail on the
+  data: `gbm` with a feature found in one sample (nine methods), `gmpr`
+  when a sample shares too few features (DESeq2, metagenomeSeq). Such a
+  run is skipped with one warning per distinct error ("da_sensitivity()
+  skipped the run(s) with ..., which failed on these data: ..."), listed
+  in `attr(x, 'skipped')` (the columns of `runs` but `run`, and
+  `reason`); the runs left are renumbered, and `settings` drops the
+  values (or settings) no run is left with (`da_sens_skip()`). A run that
+  changes only settings the call gave values for is still an error, and
+  so is a call where only the base run is left. With `crossed`, a run
+  that crosses a chosen value with a given one is skipped too: the given
+  value's own failures surface in its runs alone.
+- **The values are exported**: `list_da_tests()`'s (and the choices')
+  `setting_values`, "pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq,
+  bl", in the order of `settings`.
+- **The plots' `parameter`** is a choice of every setting
+  (`unique(DA_SETTINGS$setting)`), with the new schema field
+  `choices_attr = "settings"`: a result's choices are
+  `names(attr(x, "settings"))`. No column serves (`parameter` has "base"
+  and "crossed", and with `crossed` a setting may have no run of its
+  own). The heatmap now takes a setting, as the curve does: the base run
+  and the runs that set it, crossed ones too; "crossed" is no longer a
+  value.
+
+Not a da_sensitivity() matter: edgeR (all three tests) and limma-voom
+fail in the base run on hmp50, because sample HMP12 has no counts in the
+features that pass `filterByExpr()`, over which the library sizes are
+recomputed (edgeR's User's Guide). The plain test fails alike; the error
+says to remove the sample.

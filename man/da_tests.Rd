@@ -47,6 +47,8 @@ ANCOM
 e.g. \code{"pseudocount, zeros, norm"}, or \code{NA} for none
 \item \code{default_settings} : Those it varies when the call varies none, e.g.
 \code{"pseudocount, zeros"}
+\item \code{setting_values} : The values each setting is varied over, when the
+call varies none or gives the setting \code{TRUE}, e.g. \code{"pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl"}, or \code{NA}
 \item \code{func} : The function for this method, e.g. \code{mieco::da_ttest}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("counts", "groups", ...)}
 \item \code{seed}, \code{tree} : Whether it takes \code{seed}, and a phylogenetic \code{tree}

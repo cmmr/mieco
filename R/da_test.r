@@ -107,6 +107,10 @@ DA_SETTINGS <- local({
 #                 The settings da_sensitivity() can vary, and those it
 #                 varies when the call varies none, from DA_SETTINGS:
 #                 "pseudocount, zeros", or NA for none.
+#   setting_values
+#                 The values each of them is varied over (when the call
+#                 varies none, or gives it TRUE): "pseudocount: 0.1, 0.5,
+#                 1; zeros: mult, czm, gbm, sq, bl", or NA.
 #
 # `effect`, `base`, `zero_free_ok` and the settings are for
 # da_sensitivity(); `effect` and `signed` for log_ratio_features() and the
@@ -162,6 +166,13 @@ DA_TESTS <- local({
   }
   df$settings         <- vapply(df$id, listed, '', FALSE, USE.NAMES = FALSE)
   df$default_settings <- vapply(df$id, listed, '', TRUE,  USE.NAMES = FALSE)
+  df$setting_values   <- vapply(df$id, function (id) {
+    i <- which(DA_SETTINGS$id == id)
+    if (!length(i)) return (NA_character_)
+    v <- vapply(DA_SETTINGS$values[i], function (x)
+      paste(if (is.numeric(x)) format(x, trim = TRUE, drop0trailing = TRUE) else x, collapse = ', '), '')
+    paste(paste0(DA_SETTINGS$setting[i], ': ', v), collapse = '; ')
+  }, '', USE.NAMES = FALSE)
   return (df)
 })
 
@@ -510,6 +521,9 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
 #'   e.g. `"pseudocount, zeros, norm"`, or `NA` for none
 #' * `default_settings` : Those it varies when the call varies none, e.g.
 #'   `"pseudocount, zeros"`
+#' * `setting_values` : The values each setting is varied over, when the
+#'   call varies none or gives the setting `TRUE`, e.g. `"pseudocount: 0.1,
+#'   0.5, 1; zeros: mult, czm, gbm, sq, bl"`, or `NA`
 #' * `func` : The function for this method, e.g. `mieco::da_ttest`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "groups", ...)`
 #' * `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`

@@ -521,7 +521,7 @@ pseudocount_when <- function (fn) {
 # The order of an argument's fields in an entry.
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
-  'null', 'choices', 'from', 'choices_in', 'min', 'max', 'exclusive_min', 'exclusive_max',
+  'null', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
   'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'r_only', 'when', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
@@ -904,6 +904,11 @@ schema_wrapper <- function (fn) {
 #'   result drawn: the column of `as.data.frame(x)` whose distinct values
 #'   they are, such as `"pair"` for the pairs of groups of [simper()]
 #'   (`unique(as.data.frame(x)$pair)`).
+#' * `choices_attr`: For an argument of a plot whose choices are the names
+#'   of an attribute of the result drawn: that attribute, such as
+#'   `"settings"` for the settings [da_sensitivity()] varied
+#'   (`names(attr(x, "settings"))`). The `choices` are then every value the
+#'   argument can take, of which a result has some.
 #' * `min`, `max`, `exclusive_min`, `exclusive_max`: Numeric limits,
 #'   inclusive unless the `exclusive_` field is `TRUE`.
 #' * `max_n`: How many values may be given; absent, any number.

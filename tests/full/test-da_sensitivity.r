@@ -106,6 +106,21 @@
   expect_identical(li$settings[li$id == 'da_ttest'], 'pseudocount, zeros, norm')
   expect_identical(li$default_settings[li$id == 'da_ttest'], 'pseudocount, zeros')
   expect_identical(match_da_test('deseq2')$default_settings, 'norm')
+  # The values each setting is varied over, in `setting_values`.
+  expect_identical(
+    li$setting_values[li$id == 'da_ttest'],
+    'pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl; norm: clr, rclr, log' )
+  expect_identical(
+    match_da_test('dirmult_lm')$setting_values,
+    'scale_sd: 0, 0.25, 0.5, 1; pseudocount: 0.1, 0.5, 1; scale_model: clr, tss' )
+  expect_identical(is.na(li$setting_values), is.na(li$settings))
+  for (id in li$id[!is.na(li$settings)]) {
+    parts <- strsplit(strsplit(li$setting_values[li$id == id], '; ', fixed = TRUE)[[1]], ': ', fixed = TRUE)
+    expect_identical(vapply(parts, `[[`, '', 1L), strsplit(li$settings[li$id == id], ', ', fixed = TRUE)[[1]], info = id)
+    expect_identical(
+      lapply(parts, function (p) strsplit(p[[2]], ', ', fixed = TRUE)[[1]]),
+      unname(lapply(da_settings(id), function (s) as.character(s$values))), info = id )
+  }
   expect_identical(names(da_settings('dirmult_lm')), c('scale_sd', 'pseudocount', 'scale_model'))
   expect_identical(da_settings('dirmult_lm')$scale_sd, list(type = 'number', default = TRUE, values = c(0, 0.25, 0.5, 1)))
 
@@ -332,6 +347,17 @@
   expect_false(any(c('indicator_species', 'metagenomeseq_zig') %in% ids))
   expect_error(mieco_check('da_sensitivity', list(test = 'metagenomeseq_zig')), '`test` must be one of')
   expect_silent(mieco_check('da_sensitivity', list(test = 'deseq2')))
+  # Each choice says the values its settings are varied over.
+  expect_identical(tests$choices[[match('deseq2', ids)]]$setting_values, match_da_test('deseq2')$setting_values)
+  # The plots' `parameter`: any setting, of which a result has those in
+  # the names of its `settings`.
+  pa <- Filter(function (p) p$name == 'parameter', mieco_schema('plot_heatmap')$kinds$da_sensitivity$args)[[1]]
+  expect_identical(pa$type, 'choice')
+  expect_identical(pa$choices, unique(DA_SETTINGS$setting))
+  expect_identical(pa$choices_attr, 'settings')
+  expect_null(pa$choices_in)
+  expect_identical(names(attr(r1, 'settings')), c('pseudocount', 'zeros'))
+  expect_true(all(names(attr(r4, 'settings')) %in% pa$choices))
 
 
   # -----------------------------------------------------------------------
@@ -506,6 +532,66 @@
 
 
   # -----------------------------------------------------------------------
+  # A value da_sensitivity() chose (by default, or for TRUE) that fails on
+  # the data is skipped, with a warning; one the call gave is an error.
+  # -----------------------------------------------------------------------
+
+  x1 <- x
+  x1[, 6] <- c(7L, rep(0L, n - 1L))   # F6 in one sample: gbm fails
+  expect_error(replace_zeros(x1, 'gbm'), 'only one sample')
+  w   <- character(0)
+  res <- withCallingHandlers(
+    da_sensitivity(x1, 'da_ttest', 'grp', meta, cpus = 1),
+    warning = function (cnd) { w <<- c(w, conditionMessage(cnd)); invokeRestart('muffleWarning') })
+  runs <- attr(res, 'runs')
+  expect_identical(runs$setting, c('base', paste('pseudocount =', pcs), paste('zeros =', setdiff(zs, 'gbm'))))
+  expect_identical(runs$run, 0:7)
+  expect_identical(unique(res$run), 0:7)
+  expect_identical(length(attr(res, 'fits')), 8L)
+  expect_identical(attr(res, 'fits')[[8]], da_ttest(x1, 'grp', meta, zeros = 'bl', cpus = 1))
+  expect_true(same_rows(res, 7L, attr(res, 'fits')[[8]], 'diff'))
+  expect_identical(attr(res, 'settings')$zeros$values, setdiff(zs, 'gbm'))
+  sk <- attr(res, 'skipped')
+  expect_identical(names(sk), c('parameter', 'pseudocount', 'zeros', 'setting', 'reason'))
+  expect_identical(sk$setting, 'zeros = gbm')
+  expect_identical(sk$zeros, 'gbm')
+  expect_true(grepl('only one sample', sk$reason))
+  expect_identical(sum(grepl('skipped', w)), 1L)
+  sw <- w[grepl('skipped', w)]
+  expect_true(startsWith(sw, 'da_sensitivity() skipped the run with zeros = gbm, which failed on these data: '))
+  expect_true(grepl('only one sample', sw))
+  expect_identical(attr(res, 'summary')$n_runs, rep(8L, D))
+  # For TRUE too, crossed or not: one warning for each reason.
+  res <- suppressWarnings(da_sensitivity(x1, 'da_ttest', 'grp', meta, zeros = TRUE, cpus = 1))
+  expect_identical(attr(res, 'skipped')$setting, 'zeros = gbm')
+  w   <- character(0)
+  res <- withCallingHandlers(
+    da_sensitivity(x1, 'da_ttest', 'grp', meta, zeros = TRUE, norm = c('clr', 'log'), crossed = TRUE, cpus = 1),
+    warning = function (cnd) { w <<- c(w, conditionMessage(cnd)); invokeRestart('muffleWarning') })
+  expect_identical(attr(res, 'skipped')$setting, c('zeros = gbm', 'zeros = gbm, norm = log'))
+  expect_identical(nrow(attr(res, 'runs')), 9L)
+  expect_true(any(grepl('skipped the runs with zeros = gbm; zeros = gbm, norm = log, which', w, fixed = TRUE)))
+  # A setting none of whose runs is left is no longer varied.
+  rr <- da_sens_runs(list(zeros = c('mult', 'gbm'), norm = c('log')), FALSE)
+  pl <- list(grids = list(zeros = c('mult', 'gbm'), norm = 'log'), base = list(zeros = NULL, norm = 'clr'))
+  sk <- suppressWarnings(da_sens_skip('da_ttest', rr, c(NA, NA, NA, 'no'), pl))
+  expect_identical(names(sk$settings), 'zeros')
+  expect_identical(names(sk$runs), c('run', 'parameter', 'zeros', 'setting'))
+  expect_identical(sk$settings$zeros, list(values = c('mult', 'gbm'), base = NULL))
+  # Values the call gave: an error. Only the base run left: an error.
+  expect_error(
+    suppressWarnings(da_sensitivity(x1, 'da_ttest', 'grp', meta, zeros = c('mult', 'gbm'), cpus = 1)),
+    'The run with zeros = gbm failed: .*only one sample' )
+  expect_error(
+    da_sens_skip('da_ttest', rr, c(NA, 'boom', 'bang', 'pow'), pl),
+    'Only the base run of `da_ttest` could be made.*zeros = mult failed: boom.*norm = log failed: pow' )
+  # None skipped: no rows.
+  res <- da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = c(0.5, 2), cpus = 1)
+  expect_identical(nrow(attr(res, 'skipped')), 0L)
+  expect_identical(names(attr(res, 'skipped')), c('parameter', 'pseudocount', 'setting', 'reason'))
+
+
+  # -----------------------------------------------------------------------
   # Printing and plots.
   # -----------------------------------------------------------------------
 
@@ -566,6 +652,10 @@
   expect_silent(plot(r3))
   expect_silent(plot(r3, 'curve'))
   expect_silent(plot(r3, 'curve', parameter = 'scale_sd'))
+  # The heatmap of one setting: the base run and the runs that set it,
+  # crossed ones too; "crossed" isn't a setting.
+  expect_silent(plot(r3, parameter = 'scale_sd'))
+  expect_error(plot(r3, parameter = 'crossed'), '`parameter` must be one of')
   # The curve of a name setting (the base run at its own value, the one
   # given) and of one whose base value the method works out (pseudocount
   # NULL: the base run left out).

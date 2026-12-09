@@ -126,7 +126,10 @@
       setting; its help lists them all.
     * `choices_in`: an argument whose choices are in the result drawn
       names the column of `as.data.frame(x)` that holds them (`simper`'s
-      `pairs`, an alpha test's `metric`, a model's `covariate`, ...).
+      `pairs`, an alpha test's `metric`, a model's `covariate`, ...);
+      `choices_attr`, one whose choices are the names of an attribute of
+      the result (the settings `da_sensitivity()` varied, for its plots'
+      `parameter`, now a choice of every setting).
     * Every argument that takes `NULL` says what it does (no "Allowed.");
       `random_forest()`'s `criterion` says what `NULL` chooses.
     * New argument types: `"rank"`, a rank of the counts' taxonomy
@@ -1598,10 +1601,14 @@
   and the zero replacements for the log-ratio tests, the scale
   uncertainty for `dirmult_ttest()` and `dirmult_lm()`, the size factors
   for DESeq2, edgeR, limma-voom and metagenomeSeq (`list_da_tests()`'s
-  `settings` and `default_settings`). Every run is identical to the direct
-  call with its setting, keeps the base run's `seed`, and is the same for
-  any `cpus`; ANCOM-BC's pseudocount runs are the fits behind its
-  `passed_ss`, reused when the base run made them.
+  `settings`, `default_settings` and `setting_values`). A run with a value
+  it chose that fails on the data (the `gbm` zero replacement with a
+  feature found in only one sample, `gmpr` size factors) is skipped with a
+  warning and listed in `attr(x, "skipped")`; one with a value given is an
+  error. Every run is identical to the direct call with its setting, keeps
+  the base run's `seed`, and is the same for any `cpus`; ANCOM-BC's
+  pseudocount runs are the fits behind its `passed_ss`, reused when the
+  base run made them.
 
 * The DA methods that take a table without zeros (`ancom()`, `ancombc()`,
   `ancombc2()`, `da_wilcoxon()`, `da_ttest()`, `da_lm()`, `fastancom()`,

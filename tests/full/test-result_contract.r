@@ -391,6 +391,23 @@ local({
     }
   }
   expect_true(checked >= 15L, info = paste(checked, 'checked'))
+
+  # Every choices_attr names a list attribute of the kind's probe result,
+  # whose names are among the argument's choices.
+  checked <- 0L
+  for (k in names(CHOICES_ATTR)) {
+    for (nm in names(CHOICES_ATTR[[k]])) {
+      res <- Filter(function (r) is_mieco(r) && k %in% mieco_kind(r), fx_res)
+      expect_true(length(res) > 0L, info = paste(k, nm))
+      if (!length(res)) next
+      a  <- attr(res[[1]], CHOICES_ATTR[[k]][[nm]], exact = TRUE)
+      sp <- Filter(function (p) p$name == nm, mieco_schema(paste0('plot_', mieco_plots(res[[1]])[[1]]))$kinds[[k]]$args)[[1]]
+      expect_identical(sp$choices_attr, CHOICES_ATTR[[k]][[nm]], info = paste(k, nm))
+      expect_true(is.list(a) && length(a) > 0L && all(names(a) %in% sp$choices), info = paste(k, nm))
+      checked <- checked + 1L
+    }
+  }
+  expect_identical(checked, 1L)
 })
 
 

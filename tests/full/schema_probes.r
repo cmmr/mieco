@@ -737,6 +737,10 @@ SCHEMA_PROBE_SKIP <- list(
   'plot_mieco_network_diff:network$curved' = 'unread',
   'plot_mieco_da_sensitivity:heatmap$covariate' = 'unread',
   'plot_mieco_da_sensitivity:curve$covariate' = 'unread',
+  # The probe result varies the pseudocount only; a result has the
+  # settings it varied (`choices_attr`).
+  'plot_mieco_da_sensitivity:heatmap$parameter' = paste0('"', setdiff(unique(DA_SETTINGS$setting), 'pseudocount'), '"'),
+  'plot_mieco_da_sensitivity:curve$parameter'   = paste0('"', setdiff(unique(DA_SETTINGS$setting), 'pseudocount'), '"'),
   'alpha_power$n_draws'           = 'below min',
   'ancombc_trend$nodes'           = 'min',
   'assoc_cohesion$persistence'    = 'max',

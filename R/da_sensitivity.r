@@ -76,6 +76,9 @@
 #'     in the order given, `NA` for the base run's) and `base` (the base
 #'     run's value: the one given, else the method's default; `NULL` when
 #'     the method works it out from the data, as for `pseudocount = NULL`).
+#'   * `skipped`: a data frame of the runs skipped because they failed
+#'     (see **The runs**), with the columns of `runs` but `run`, and
+#'     `reason`, the error's message; no rows when none was.
 #'   * `fits`: the method's result of every run, a list in run order (the
 #'     base run first). This can take much memory: one full result per
 #'     run.
@@ -102,8 +105,8 @@
 #'
 #' **Settings.** Each method's settings are arguments of its own, listed
 #' with the values tried for `TRUE` (bold: varied when the call varies
-#' none; `list_da_tests()` lists them in `settings` and
-#' `default_settings`):
+#' none; `list_da_tests()` lists them in `settings`, `default_settings` and
+#' `setting_values`):
 #'
 #' | Method | Settings |
 #' | :----- | :------- |
@@ -137,6 +140,14 @@
 #' drops its `pseudocount`. Runs other than the base run of [ancombc()] and
 #' [ancombc2()] are made with `sensitivity = FALSE`. Warnings from the runs
 #' are given once each, and not when the base run already gave them.
+#'
+#' A run with a value that `da_sensitivity()` chose (those of a default
+#' setting, or of a setting given `TRUE`) that fails on the data is
+#' skipped, with a warning, and listed in `attr(x, "skipped")`: the `gbm`
+#' zero replacement fails when a feature is found in only one sample, and
+#' `gmpr` size factors when a sample shares too few features with the
+#' others. A run that fails with only values the call gave is an error, as
+#' is a call where only the base run could be made.
 #'
 #' **What each setting means.**
 #'
@@ -259,11 +270,15 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
 
 
   #--------------------------------------------------------
-  # The other runs; their warnings are collected and given once.
+  # The other runs; their warnings are collected and given once. A run
+  # that fails with a value da_sensitivity() chose (a default setting, or
+  # one given TRUE) is skipped; with only values the call gave, it is an
+  # error.
   #--------------------------------------------------------
   msgs <- character(0)
   fits <- vector('list', nrow(runs))
   fits[[1L]] <- base
+  why  <- rep(NA_character_, nrow(runs))
 
   for (i in seq_len(nrow(runs))[-1L]) {
 
@@ -282,18 +297,28 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
     if ('pseudocount' %in% set) a[['zeros']]       <- NULL
     if ('zeros'       %in% set) a[['pseudocount']] <- NULL
 
-    fits[[i]] <- withCallingHandlers(
-      tryCatch(
-        da_sens_call(counts, id, a),
-        error = function (e) restate_error(
-          e, paste0('The run with ', runs$setting[[i]], ' failed: ', conditionMessage(e)) )),
+    warns <- character(0)
+    fit   <- withCallingHandlers(
+      tryCatch(da_sens_call(counts, id, a), error = function (e) e),
       warning = function (w) {
-        msgs <<- c(msgs, conditionMessage(w))
+        warns <<- c(warns, conditionMessage(w))
         invokeRestart('muffleWarning')
       })
+    if (inherits(fit, 'error')) {
+      if (!any(set %in% plan$chosen))
+        restate_error(fit, paste0('The run with ', runs$setting[[i]], ' failed: ', conditionMessage(fit)))
+      why[[i]] <- conditionMessage(fit)
+      next
+    }
+    fits[[i]] <- fit
+    msgs      <- c(msgs, warns)
   }
 
   for (m in setdiff(unique(msgs), seen)) warning(m, call. = FALSE)
+
+  skip <- da_sens_skip(id, runs, why, plan)
+  runs <- skip$runs
+  fits <- fits[is.na(why)]
 
 
   #--------------------------------------------------------
@@ -327,8 +352,8 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
   attr(out, 'log_base')    <- log_base
   attr(out, 'covariate')   <- if (method$design == 'model') da_term_covariate(base) else NULL
   attr(out, 'runs')        <- runs
-  attr(out, 'settings')    <- lapply(stats::setNames(sets, sets), function (s)
-    list(values = plan$grids[[s]], base = plan$base[[s]]) )
+  attr(out, 'settings')    <- skip$settings
+  attr(out, 'skipped')     <- skip$skipped
   attr(out, 'fits')        <- fits
   attr(out, 'summary')     <- da_sens_summary(out)
   # The curves are of effect sizes, which not every method has (ANCOM).
@@ -455,7 +480,53 @@ da_sens_plan <- function (method, args, crossed) {
     args       = args,
     grids      = grids,
     base       = base[names(grids)],
+    chosen     = intersect(dflt, names(grids)),
     default_pc = 'pseudocount' %in% intersect(dflt, names(grids)) )
+}
+
+
+# The runs that failed (`why`, the error's message, NA for the runs made)
+# taken out: a warning for each reason, the runs left renumbered, and the
+# settings without the values (or the settings) no run is left with. An
+# error when only the base run is left. Returns list(runs, settings (the
+# result's attribute), skipped (the runs taken out, with `reason`)).
+da_sens_skip <- function (id, runs, why, plan) {
+
+  bad  <- which(!is.na(why))
+  cols <- setdiff(names(runs), 'run')
+
+  if (length(bad) && length(bad) == nrow(runs) - 1L)
+    stop_input(
+      'Only the base run of `', id, '` could be made, so there is nothing ',
+      'to compare it with. ', paste0('The run with ', runs$setting[bad], ' failed: ', why[bad], collapse = ' '),
+      arg = 'test' )
+
+  for (m in unique(why[bad])) {
+    s <- runs$setting[bad][why[bad] == m]
+    warning(
+      'da_sensitivity() skipped the run', if (length(s) > 1L) 's', ' with ',
+      paste(s, collapse = '; '), ', which failed on these data: ', m,
+      call. = FALSE )
+  }
+
+  skipped <- runs[bad, cols, drop = FALSE]
+  skipped$reason <- why[bad]
+  rownames(skipped) <- NULL
+
+  if (length(bad)) runs <- runs[-bad, , drop = FALSE]
+  runs$run <- seq_len(nrow(runs)) - 1L
+  rownames(runs) <- NULL
+
+  sets <- names(plan$grids)
+  sets <- sets[vapply(sets, function (s) any(!is.na(runs[[s]])), logical(1))]
+  runs <- runs[, c('run', 'parameter', sets, 'setting'), drop = FALSE]
+
+  settings <- lapply(stats::setNames(sets, sets), function (s) {
+    v <- plan$grids[[s]]
+    list(values = v[is.na(v) | v %in% runs[[s]]], base = plan$base[[s]])
+  })
+
+  list(runs = runs, settings = settings, skipped = skipped)
 }
 
 
@@ -683,11 +754,12 @@ da_term_covariate <- function (fit) {
 #' * `covariate`: For the model methods, which covariate to show: one of
 #'   `x$covariate`. Default: the covariate of the term of interest
 #'   (`attr(x, "covariate")`).
-#' * `parameter`: Which runs to show. For [plot_heatmap()], the base run and
-#'   the runs of one `parameter` (a setting varied, such as `"pseudocount"`,
-#'   `"zeros"`, `"norm"` or `"scale_sd"`, or `"crossed"`); default: every
-#'   run. For [plot_curve()], the setting to draw the effects against (one
-#'   of the settings varied); default: the first numeric one varied. With
+#' * `parameter`: One of the settings varied (`names(attr(x,
+#'   "settings"))`), such as `"pseudocount"`, `"zeros"`, `"norm"` or
+#'   `"scale_sd"`. For [plot_heatmap()], the runs to show: the base run and
+#'   those that set it (with `crossed = TRUE`, alone or with other
+#'   settings); default: every run. For [plot_curve()], the setting to draw
+#'   the effects against; default: the first numeric one varied. With
 #'   `crossed = TRUE`, the curves hold the other settings at their values in
 #'   the first run that sets this one, as the caption says.
 #' * `n_features`: The most features to show. Default: `30`.
@@ -805,11 +877,11 @@ da_sens_base_effect <- function (x, summ) {
 
 da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, main, info) {
 
-  params <- setdiff(unique(runs$parameter), 'base')
+  varied <- setdiff(names(runs), c('run', 'parameter', 'setting'))
   if (!is.null(parameter)) {
-    if (!is.character(parameter) || length(parameter) != 1 || !parameter %in% params)
-      stop_input('`parameter` must be one of ', name_list(params), '.', arg = 'parameter')
-    runs <- runs[runs$parameter %in% c('base', parameter), , drop = FALSE]
+    if (!is.character(parameter) || length(parameter) != 1 || !parameter %in% varied)
+      stop_input('`parameter` must be one of ', name_list(varied), '.', arg = 'parameter')
+    runs <- runs[runs$parameter == 'base' | !is.na(runs[[parameter]]), , drop = FALSE]
   }
 
   # Features rejected in any run: most often first, then by base effect.

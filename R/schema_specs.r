@@ -291,7 +291,7 @@ PARAM_SPECS <- list(
   n_y          = INT1,
   order_by     = CHOICE,
   p_max        = PROB,
-  parameter    = arg('string', note = 'One of the settings varied (the columns of `attr(x, "runs")` after `parameter`), or "crossed".'),
+  parameter    = arg('choice', choices = unique(DA_SETTINGS$setting), note = 'One of the settings varied: `names(attr(x, "settings"))`.'),
   shrunk       = LGL,
   species      = INT0,
   stars        = arg('number', min = 0, max = 1, exclusive_min = TRUE, max_n = NA),
@@ -1498,6 +1498,23 @@ for (k in names(CHOICES_IN)) {
     over <- FN_PARAMS[[fn]][[nm]]
     if (is.null(over)) over <- list()
     over$choices_in <- CHOICES_IN[[k]][[nm]]
+    FN_PARAMS[[fn]][[nm]] <- over
+  }
+}
+rm(fn, nm, k, over)
+
+# Arguments of drawing functions whose choices are the names of an
+# attribute of the result drawn (`choices_attr`): the settings that
+# da_sensitivity() varied, which no column of its table lists (`parameter`
+# has "base" and "crossed"). Checked by tests/full/test-result_contract.r.
+CHOICES_ATTR <- list(da_sensitivity = c(parameter = 'settings'))
+
+for (k in names(CHOICES_ATTR)) {
+  fn <- paste0('plot_mieco_', k)
+  for (nm in names(CHOICES_ATTR[[k]])) {
+    over <- FN_PARAMS[[fn]][[nm]]
+    if (is.null(over)) over <- list()
+    over$choices_attr <- CHOICES_ATTR[[k]][[nm]]
     FN_PARAMS[[fn]][[nm]] <- over
   }
 }
