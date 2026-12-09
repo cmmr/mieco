@@ -52,6 +52,10 @@
 #              (DA_SETTINGS) take several values, or TRUE.
 #   r_only     Only an R caller can give it.
 #   when       Conditions under which it has any effect (see when_is()).
+#              mieco_schema() adds those of the function's rules that
+#              forbid it (rule_as_when()).
+#   methods    For an argument of a kind's drawing function that only the
+#              results of some methods use: their ids (PLOT_ARG_METHODS).
 #   note       Anything else a caller needs to know.
 #------------------------------------------------------------------------------
 
@@ -75,6 +79,17 @@ when_null <- function (param)     list(param = param, is_null = TRUE)
 when_levels <- function (param, n) list(param = param, n_levels = n)
 # For samples: numeric, or at most this many distinct values.
 when_max_levels <- function (param, n) list(param = param, max_levels = n)
+# For samples: at least this many distinct values.
+when_min_levels <- function (param, n) list(param = param, min_levels = n)
+# For samples: a column (or values) of this class, 'categorical' or 'numeric'.
+when_class <- function (param, class) list(param = param, class = class)
+# For samples: every distinct value has at least this many samples.
+when_min_per_level <- function (param, n) list(param = param, min_per_level = n)
+# For samples: no missing values.
+when_complete <- function (param) list(param = param, complete = TRUE)
+# For samples: fewer distinct values than this share of the samples
+# (rounded down), a number or the name of the argument that holds it.
+when_levels_below <- function (param, share) list(param = param, levels_below_samples = share)
 when_min <- function (param, min, exclusive = FALSE)
   c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
 when_max <- function (param, max, exclusive = FALSE)
@@ -598,6 +613,8 @@ FN_PARAMS <- list(
   blas_threads       = list(n = arg('integer', min = 1, r_only = TRUE)),
   mieco_check        = list(kind = arg('string', max_n = NA, forms = c('string', 'result'),
                                           note = 'The kinds of the result to draw (attr(x, ".mieco")$kind), or the result.')),
+  mieco_resolve      = list(kind = arg('string', max_n = NA, forms = c('string', 'result'),
+                                          note = 'The kinds of the result to draw (attr(x, ".mieco")$kind), or the result.')),
   result_parts       = list(x = RESULT),
   is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
   methods_text       = list(x = RESULT, format = CHOICE),
@@ -925,7 +942,8 @@ FN_RULES <- c(
     alpha_test         = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     da_test            = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     dist_test          = c(WRAPPER_RULES, list(
-      list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))) )),
+      list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))),
+      list(when = list(when_is('test', 'mantel_partial')), requires = 'given') )),
     dist_ord           = WRAPPER_RULES,
     count_ord          = WRAPPER_RULES ) )
 
@@ -981,7 +999,7 @@ FN_COUNT_VALUES <- list(
     'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'ilr',
     'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
     'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr',
-    'plot_composition', 'plot_frequency', 'plot_ternary',
+    'mieco_data', 'plot_composition', 'plot_frequency', 'plot_ternary',
     'principal_response_curves', 'qmp_scale', 'random_forest',
     'raup_crick_null', 'shared_features', 'species_accumulation',
     'species_pool', 'species_pool_accumulation', 'valencia',
@@ -1192,6 +1210,8 @@ FN_RETURNS <- list(
   metagenomeseq = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq', 'da', 'features')),
   metagenomeseq_zig = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq_zig', 'da', 'features')),
   mieco_check = list(class = 'list'),
+  mieco_data = list(class = 'list'),
+  mieco_resolve = list(class = 'list'),
   mieco_schema = list(class = 'list'),
   minkowski = list(class = c('mieco', 'dist'), kind = 'dist'),
   mirkat = list(class = 'mieco', kind = c('mirkat', 'test'), plots_depend = TRUE),
@@ -1612,3 +1632,109 @@ NULL_NOTES <- list(
   'plot_tree$groups'              = 'For a `philr()` result, each balance\'s mean over all samples.',
   'plot_ternary$groups'           = 'Samples mode: one colour and one ellipse for all. Features mode needs groups.',
   'plot_ternary$pch'              = 'Open circles; filled circles with groups and in features mode.' )
+
+
+
+#------------------------------------------------------------------------------
+# Arguments of a kind's drawing function that only the results of some
+# methods use (an argument's `methods`): the ids of the dist_ord() and
+# count_ord() methods whose results hold what the argument draws. An
+# ordination's `biplot` draws its `biplot` attribute (the constraints of
+# a constrained ordination), `centroids` its `centroids` (those, and the
+# groups of a supervised one), `links` joins features in a covariance
+# biplot (whose features carry loadings in the clr space), and `target`
+# draws a procrustes() result's `target`, which no method of the two
+# wrappers makes. Checked by tests/full/test-schema_needs.r against each
+# method's result.
+#------------------------------------------------------------------------------
+PLOT_ARG_METHODS <- list(
+  ord = list(
+    biplot    = c('dbrda', 'capscale', 'rda', 'cca'),
+    centroids = c('dbrda', 'capscale', 'rda', 'cca', 'plsda', 'splsda', 'oplsda'),
+    links     = c('pca', 'rpca', 'rpca_phylo'),
+    target    = character(0) ) )
+
+for (k in names(PLOT_ARG_METHODS)) {
+  fn <- paste0('plot_mieco_', k)
+  for (nm in names(PLOT_ARG_METHODS[[k]])) {
+    over <- FN_PARAMS[[fn]][[nm]]
+    if (is.null(over)) over <- list()
+    over['methods'] <- list(PLOT_ARG_METHODS[[k]][[nm]])
+    FN_PARAMS[[fn]][[nm]] <- over
+  }
+}
+rm(fn, nm, k, over)
+
+# plot_abundance() orders the samples by distances it computes from the
+# counts alone, so its metrics are those that need no tree.
+FN_PARAMS$plot_abundance$metric <- arg('choice', from = 'metrics:beta', subset = function () ah_metric_ids())
+
+
+
+#------------------------------------------------------------------------------
+# What the functions need of the data, from their own checks (stop_input()),
+# and verified by data-raw/schema_needs.r and tests/full/test-schema_needs.r,
+# which run each function on data that fail one need at a time.
+#
+# FN_NEEDS: needs that are not about an argument (an entry's `needs`, with
+# `values` from its `count_values` or `input`, and `tree` from its
+# registry's `tree` or `phylo` column): `tree`, `min_samples`,
+# `min_features`, `more_samples_than_features`. A method's are its
+# registry choice's too.
+#
+# DATA_RULES: rules (as FN_RULES) whose conditions are about the data, on
+# the argument that names a column of `data`: its class, its levels, the
+# samples in each, its missing values. mieco_schema() gives a function
+# both its FN_RULES and its DATA_RULES, as `rules`; a wrapper applies its
+# method's (method_rules()).
+#------------------------------------------------------------------------------
+FN_NEEDS <- list(
+  # Their covariances: proportions are collinear (each sample adds up to 1).
+  lda                  = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
+  mahalanobis_distance = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
+  neutral_model        = list(min_samples = 2L),
+  mpd_ses              = list(tree = TRUE),
+  mntd_ses             = list(tree = TRUE),
+  assembly_processes   = list(tree = TRUE) )
+
+# Categorical groups: a method of two groups reads numbers as levels, and
+# refuses as many.
+CATEGORICAL <- list(list(requires = list(when_class('groups', 'categorical'))))
+# A test of two groups: `groups` of exactly two levels, unless `contrast`
+# picks two (or `pairwise` compares every pair).
+TWO_GROUPS          <- c(CATEGORICAL, list(list(requires = list(when_levels('groups', 2)))))
+TWO_GROUPS_CONTRAST <- c(CATEGORICAL, list(list(when = list(when_null('contrast')), requires = list(when_levels('groups', 2)))))
+TWO_GROUPS_PAIRWISE <- list(list(when = list(when_null('contrast'), when_is('pairwise', FALSE)),
+                                 requires = list(when_levels('groups', 2))))
+# An outcome of two classes, or numbers.
+TWO_CLASSES <- list(
+  list(requires = list(when_max_levels('y', 2), when_min_levels('y', 2))),
+  list(when = list(when_is('family', 'gaussian')), requires = list(when_class('y', 'numeric'))) )
+# Longitudinal: every sample paired with its subject's others.
+NO_MISSING <- function (...) list(list(requires = lapply(c(...), when_complete)))
+
+DATA_RULES <- list(
+  alpha_wilcoxon     = TWO_GROUPS_PAIRWISE,
+  alpha_ttest        = TWO_GROUPS_PAIRWISE,
+  edger_exact        = TWO_GROUPS_CONTRAST,
+  metagenomeseq      = TWO_GROUPS_CONTRAST,
+  oplsda             = TWO_GROUPS,
+  lda                = list(list(requires = list(when_levels_below('groups', 1)))),
+  lefse              = list(list(requires = list(when_min_levels('groups', 2), when_levels_below('groups', 'boot_fraction')))),
+  alpha_power        = list(
+    list(requires = list(when_class('groups', 'categorical'))),
+    list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon')), requires = list(when_levels('groups', 2))) ),
+  permanova_power    = list(
+    list(requires = list(when_class('groups', 'categorical'))),
+    list(when = list(when_null('sizes'), when_is('replace', FALSE)), requires = list(when_min_per_level('groups', 3))) ),
+  coda_lasso         = TWO_CLASSES,
+  coda_lasso_pairwise = TWO_CLASSES,
+  elastic_net        = TWO_CLASSES,
+  neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
+  first_differences  = NO_MISSING('subjects', 'states'),
+  first_distances    = NO_MISSING('subjects', 'states'),
+  volatility         = c(NO_MISSING('subjects', 'states'), list(list(when = list(when_set('groups')), requires = list(when_complete('groups'))))),
+  feature_volatility = c(NO_MISSING('subjects', 'states'), list(list(when = list(when_set('groups')), requires = list(when_complete('groups'))))),
+  nmit               = NO_MISSING('subjects'),
+  assembly_processes = list(list(when = list(when_set('groups')), requires = list(when_complete('groups')))),
+  envfit             = list(list(when = list(when_is('na.rm', FALSE)), requires = list(when_complete('data')))) )

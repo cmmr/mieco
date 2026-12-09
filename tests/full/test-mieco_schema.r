@@ -46,8 +46,10 @@
 
   expect_identical(sort(names(FN_RETURNS)), sort(setdiff(exps, routers)), info = 'FN_RETURNS covers the exports')
   expect_true(all(names(FN_RULES) %in% fns))
-  for (fn in names(FN_RULES))
-    for (r in FN_RULES[[fn]]) {
+  expect_true(all(names(DATA_RULES) %in% fns))
+  expect_true(all(names(FN_NEEDS) %in% fns))
+  for (fn in union(names(FN_RULES), names(DATA_RULES)))
+    for (r in c(FN_RULES[[fn]], DATA_RULES[[fn]])) {
       els <- c(r$when, as.list(r$one_of), as.list(r$any_of), as.list(r$requires), as.list(r$forbids))
       nms <- vapply(els, function (x) if (is.list(x)) x$param else x, '')
       expect_true(all(nms %in% names(formals(get(fn, ns)))), info = fn)
@@ -228,6 +230,8 @@
     for (p in params) {
 
       if (isTRUE(p$r_only) || p$name == '...') next
+      # Only fixed choices and numbers have values to check.
+      if (!(p$type == 'choice' && is.null(p$from)) && !p$type %in% c('integer', 'number')) next
       keys <- key_of(p$name)
       skip <- unlist(SCHEMA_PROBE_SKIP[keys])
       key  <- keys[[length(keys)]]
@@ -242,7 +246,11 @@
         if (any(vapply(p$when, function (w) isTRUE(w$not_null), logical(1)))) next
         for (w in p$when) {
           if (!is.null(w$any)) w <- w$any[[1L]]   # any one will do: the first
-          pcl[w$param] <- list(w$is[[1L]])
+          # `is_null` and `not` come from rules turned round (another
+          # argument not given, or not some value): the probe's value is
+          # left as it is, unless it is given.
+          if (!is.null(w[['is']])) pcl[w$param] <- list(w[['is']][[1L]])
+          else if (isTRUE(w$is_null) && w$param %in% names(pcl)) pcl[[w$param]] <- NULL
         }
         if (!is.null(rules_of)) pcl <- schema_rules_keep(rules_of, pcl, p$name, schema[[rules_of]], fx)
         e <- run(pcl)
@@ -508,7 +516,7 @@
   grDevices::pdf(NULL)
   for (fn in names(FN_RULES)) {
     e  <- schema[[fn]]
-    expect_identical(e$rules, FN_RULES[[fn]], info = fn)
+    expect_identical(e$rules, c(FN_RULES[[fn]], DATA_RULES[[fn]]), info = fn)
     cl <- SCHEMA_PROBES[[fn]]
     if (identical(cl[[1L]], quote(suppressWarnings))) cl <- cl[[2L]]
     cl <- match.call(get(fn, ns), cl)

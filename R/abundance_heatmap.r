@@ -571,6 +571,12 @@ ah_metric <- function (metric) {
   mm
 }
 
+# The ids of the metrics ah_metric() accepts (mieco_schema()'s choices).
+ah_metric_ids <- function () {
+  ids <- list_metrics(div = 'beta', val = 'id')
+  ids[!vapply(ids, function (id) inherits(tryCatch(ah_metric(id), error = function (e) e), 'error'), logical(1))]
+}
+
 
 # beta_div()'s distances of `metric` (an ID) between all samples, with
 # `pseudocount` for metrics that take one.

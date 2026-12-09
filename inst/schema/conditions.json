@@ -1,0 +1,1664 @@
+{
+  "about": "The semantics of the conditions of mieco_schema(): for each case, whether `condition` holds, given the arguments' `values` (given or default, by name; absent or null: no value) and `data`, a summary of the data as mieco_data() makes it ({}: nothing known). A value that is an array has one value per sample, null for a missing one. Made by data-raw/schema_conditions.r from mieco's own evaluator.",
+  "cases": [
+    {
+      "name": "is: one of the values",
+      "condition": {
+        "param": "test",
+        "is": ["linda", "deseq2"]
+      },
+      "values": {
+        "test": "deseq2"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "is: none of them",
+      "condition": {
+        "param": "test",
+        "is": ["linda", "deseq2"]
+      },
+      "values": {
+        "test": "ancom"
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "is: a logical",
+      "condition": {
+        "param": "pairwise",
+        "is": true
+      },
+      "values": {
+        "pairwise": true
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "is: a logical, other",
+      "condition": {
+        "param": "pairwise",
+        "is": true
+      },
+      "values": {
+        "pairwise": false
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "is: a number",
+      "condition": {
+        "param": "margin",
+        "is": 1
+      },
+      "values": {
+        "margin": 1
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "is: no value",
+      "condition": {
+        "param": "test",
+        "is": "linda"
+      },
+      "values": {
+        "test": null
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "is: several values given",
+      "condition": {
+        "param": "metric",
+        "is": "bray"
+      },
+      "values": {
+        "metric": ["bray", "jaccard"]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "not: another value",
+      "condition": {
+        "param": "norm",
+        "not": "none"
+      },
+      "values": {
+        "norm": "clr"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "not: that value",
+      "condition": {
+        "param": "norm",
+        "not": "none"
+      },
+      "values": {
+        "norm": "none"
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "not: no value",
+      "condition": {
+        "param": "norm",
+        "not": "none"
+      },
+      "values": {
+        "norm": null
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "not_null: given",
+      "condition": {
+        "param": "depth",
+        "not_null": true
+      },
+      "values": {
+        "depth": 1000
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "not_null: not given",
+      "condition": {
+        "param": "depth",
+        "not_null": true
+      },
+      "values": {
+        "depth": null
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "not_null: absent",
+      "condition": {
+        "param": "depth",
+        "not_null": true
+      },
+      "values": [],
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "is_null: not given",
+      "condition": {
+        "param": "contrast",
+        "is_null": true
+      },
+      "values": {
+        "contrast": null
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "is_null: given",
+      "condition": {
+        "param": "contrast",
+        "is_null": true
+      },
+      "values": {
+        "contrast": ["a", "b"]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "min: at it",
+      "condition": {
+        "param": "lfc_threshold",
+        "min": 0
+      },
+      "values": {
+        "lfc_threshold": 0
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "min: below",
+      "condition": {
+        "param": "lfc_threshold",
+        "min": 0
+      },
+      "values": {
+        "lfc_threshold": -1
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "min, exclusive: at it",
+      "condition": {
+        "param": "lfc_threshold",
+        "min": 0,
+        "exclusive_min": true
+      },
+      "values": {
+        "lfc_threshold": 0
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "min, exclusive: above",
+      "condition": {
+        "param": "lfc_threshold",
+        "min": 0,
+        "exclusive_min": true
+      },
+      "values": {
+        "lfc_threshold": 0.5
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "max: at it",
+      "condition": {
+        "param": "n_folds",
+        "max": 1
+      },
+      "values": {
+        "n_folds": 1
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "max: above",
+      "condition": {
+        "param": "n_folds",
+        "max": 1
+      },
+      "values": {
+        "n_folds": 5
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "max, exclusive: at it",
+      "condition": {
+        "param": "n_folds",
+        "max": 1,
+        "exclusive_max": true
+      },
+      "values": {
+        "n_folds": 1
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "max, exclusive: below",
+      "condition": {
+        "param": "n_folds",
+        "max": 1,
+        "exclusive_max": true
+      },
+      "values": {
+        "n_folds": 0
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "min and max: within",
+      "condition": {
+        "param": "alpha",
+        "min": 0,
+        "max": 1
+      },
+      "values": {
+        "alpha": 0.5
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "min and max: outside",
+      "condition": {
+        "param": "alpha",
+        "min": 0,
+        "max": 1
+      },
+      "values": {
+        "alpha": 2
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "min: not a number",
+      "condition": {
+        "param": "alpha",
+        "min": 0
+      },
+      "values": {
+        "alpha": "x"
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "min: no value",
+      "condition": {
+        "param": "alpha",
+        "min": 0
+      },
+      "values": {
+        "alpha": null
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "any: the first holds",
+      "condition": {
+        "any": [
+          {
+            "param": "norm",
+            "is": "clr"
+          },
+          {
+            "param": "metric",
+            "is": "aitchison"
+          }
+        ]
+      },
+      "values": {
+        "norm": "clr",
+        "metric": "bray"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "any: the second holds",
+      "condition": {
+        "any": [
+          {
+            "param": "norm",
+            "is": "clr"
+          },
+          {
+            "param": "metric",
+            "is": "aitchison"
+          }
+        ]
+      },
+      "values": {
+        "norm": "percent",
+        "metric": "aitchison"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "any: none holds",
+      "condition": {
+        "any": [
+          {
+            "param": "norm",
+            "is": "clr"
+          },
+          {
+            "param": "metric",
+            "is": "aitchison"
+          }
+        ]
+      },
+      "values": {
+        "norm": "percent",
+        "metric": "bray"
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "any: of other kinds",
+      "condition": {
+        "any": [
+          {
+            "param": "radius",
+            "is_null": true
+          },
+          {
+            "param": "n_neighbors",
+            "min": 5
+          }
+        ]
+      },
+      "values": {
+        "radius": 0.5,
+        "n_neighbors": 2
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "n_levels: the column has them",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "status"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "n_levels: it has more",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "n_levels: a numeric column",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "age"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "n_levels: a column not described",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "other"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "n_levels: no data",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "n_levels: no value",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": null
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "n_levels: values",
+      "condition": {
+        "param": "groups",
+        "n_levels": 3
+      },
+      "values": {
+        "groups": ["a", "b", "c", "a"]
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "n_levels: values, with a missing one",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": ["a", "b", null, "a"]
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "max_levels: fewer",
+      "condition": {
+        "param": "groups",
+        "max_levels": 2
+      },
+      "values": {
+        "groups": "status"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "max_levels: more",
+      "condition": {
+        "param": "groups",
+        "max_levels": 2
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "max_levels: numeric",
+      "condition": {
+        "param": "groups",
+        "max_levels": 2
+      },
+      "values": {
+        "groups": "age"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "max_levels: numeric values",
+      "condition": {
+        "param": "groups",
+        "max_levels": 2
+      },
+      "values": {
+        "groups": [1.5, 2, 3, 4]
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "max_levels: no value",
+      "condition": {
+        "param": "groups",
+        "max_levels": 2
+      },
+      "values": {
+        "groups": null
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_levels: enough",
+      "condition": {
+        "param": "y",
+        "min_levels": 2
+      },
+      "values": {
+        "y": "status"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_levels: too few",
+      "condition": {
+        "param": "y",
+        "min_levels": 4
+      },
+      "values": {
+        "y": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "min_levels: numeric",
+      "condition": {
+        "param": "y",
+        "min_levels": 4
+      },
+      "values": {
+        "y": "age"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_levels: no value",
+      "condition": {
+        "param": "y",
+        "min_levels": 2
+      },
+      "values": {
+        "y": null
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "class: numeric, and it is",
+      "condition": {
+        "param": "groups",
+        "class": "numeric"
+      },
+      "values": {
+        "groups": "age"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "class: numeric, and it is not",
+      "condition": {
+        "param": "groups",
+        "class": "numeric"
+      },
+      "values": {
+        "groups": "status"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "class: categorical values",
+      "condition": {
+        "param": "groups",
+        "class": "categorical"
+      },
+      "values": {
+        "groups": ["a", "b", "a"]
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "class: numeric values",
+      "condition": {
+        "param": "groups",
+        "class": "categorical"
+      },
+      "values": {
+        "groups": [1, 2, 3]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "class: no data",
+      "condition": {
+        "param": "groups",
+        "class": "numeric"
+      },
+      "values": {
+        "groups": "status"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "class: no value",
+      "condition": {
+        "param": "groups",
+        "class": "numeric"
+      },
+      "values": {
+        "groups": null
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_per_level: every level",
+      "condition": {
+        "param": "groups",
+        "min_per_level": 2
+      },
+      "values": {
+        "groups": "status"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_per_level: one level short",
+      "condition": {
+        "param": "groups",
+        "min_per_level": 2
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "min_per_level: values",
+      "condition": {
+        "param": "groups",
+        "min_per_level": 2
+      },
+      "values": {
+        "groups": ["a", "a", "b"]
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "min_per_level: numeric",
+      "condition": {
+        "param": "groups",
+        "min_per_level": 2
+      },
+      "values": {
+        "groups": "age"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_per_level: no counts",
+      "condition": {
+        "param": "groups",
+        "min_per_level": 2
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y"]
+          }
+        }
+      },
+      "holds": true
+    },
+    {
+      "name": "complete: no missing values",
+      "condition": {
+        "param": "subjects",
+        "complete": true
+      },
+      "values": {
+        "subjects": "subject"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "complete: missing values",
+      "condition": {
+        "param": "subjects",
+        "complete": true
+      },
+      "values": {
+        "subjects": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "complete: values with NA",
+      "condition": {
+        "param": "subjects",
+        "complete": true
+      },
+      "values": {
+        "subjects": ["a", null, "b"]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "complete: not counted",
+      "condition": {
+        "param": "subjects",
+        "complete": true
+      },
+      "values": {
+        "subjects": "site"
+      },
+      "data": {
+        "columns": {
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y"]
+          }
+        }
+      },
+      "holds": true
+    },
+    {
+      "name": "complete: of all of `data`",
+      "condition": {
+        "param": "data",
+        "complete": true
+      },
+      "values": [],
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "complete: of all of `data`, none missing",
+      "condition": {
+        "param": "data",
+        "complete": true
+      },
+      "values": [],
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          }
+        }
+      },
+      "holds": true
+    },
+    {
+      "name": "levels_below_samples: a share, room",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": 1
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "levels_below_samples: a share, none",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": 0.25
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "levels_below_samples: an argument",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": "boot_fraction"
+      },
+      "values": {
+        "groups": "site",
+        "boot_fraction": 0.67
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "levels_below_samples: an argument, too small",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": "boot_fraction"
+      },
+      "values": {
+        "groups": "site",
+        "boot_fraction": 0.25
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "levels_below_samples: no data",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": 1
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {},
+      "holds": true
+    }
+  ]
+}

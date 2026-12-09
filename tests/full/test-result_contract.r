@@ -316,8 +316,9 @@ local({
   expect_identical(whens('species_accumulation', 'permutations'), list(list(param = 'method', is = 'random')))
   expect_identical(whens('species_accumulation', 'gamma'),
                    list(list(param = 'method', is = 'exact'), list(param = 'conditioned', is = FALSE)))
+  # (and the rule that forbids it with `by = "coverage"`, turned round)
   expect_identical(whens(kind = 'rarefaction_curve', plot = 'plot_curve', nm = 'depth'),
-                   list(list(param = 'by', is = c('depth', 'completeness'))))
+                   list(list(param = 'by', is = c('depth', 'completeness')), list(param = 'by', not = 'coverage')))
   # permutations: at least 1 when it is used.
   p <- Filter(function (p) p$name == 'permutations', mieco_schema('species_accumulation')$params)[[1]]
   expect_identical(p$min, 1)

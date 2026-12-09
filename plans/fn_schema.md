@@ -790,3 +790,97 @@ fixed there.
 UTF-8 locale, so `gini1912`, `hellinger1909` and `palareaalbaladejo2015`
 were "not cited" there. It now reads the parsed Rd's text with
 `rd_text()` and compares UTF-8 bytes.
+
+
+## What a method needs of the data; one evaluator (2026-12-08)
+
+A review found that the schema described arguments well but said little of
+what a method needs from the dataset, and that its conditions were
+evaluated in three places that differed (mieco's `rule_holds()`, and an R
+and a JavaScript copy in atima). A probe of 4,732 atima page runs over 14
+stress datasets found that every run-time failure was a choice the schema
+had offered as valid. What changed:
+
+| What | Where |
+|:--|:--|
+| `mieco_resolve()`, `mieco_data()`, the evaluator (conditions, rules, needs, the wrappers' design) shared with `mieco_check()` | `R/mieco_resolve.r` |
+| `FN_NEEDS`, `DATA_RULES`, `PLOT_ARG_METHODS` | `R/schema_specs.r` |
+| The needs against the functions, on datasets that each fail one need | `tests/full/schema_needs.r`, `tests/full/test-schema_needs.r`, `data-raw/schema_needs.r` |
+| The conditions' test vectors | `inst/schema/conditions.json`, made by `data-raw/schema_conditions.r`, checked by `tests/full/test-schema_conditions.r` |
+| `mieco_resolve()` and the rest | `tests/full/test-mieco_resolve.r` |
+
+- **The data summary** (`data` of `mieco_check()` and `mieco_resolve()`)
+  gains, all optional: per column `n` (samples per level, in the order of
+  `levels`) and `n_missing`; `n_features` (default: the features'
+  number), `tree` (default: `tips` given) and `values` (`"counts"`,
+  `"proportions"`, `"abundances"`). `mieco_data(counts, data, tree)` makes
+  it from the objects.
+- **Needs** not about an argument are an entry's and each registry
+  choice's `needs`: `values` (derived from `input` / `count_values`;
+  FN_NEEDS may say more), `tree` (from the registry's `tree` / `phylo`,
+  and FN_NEEDS), `min_samples`, `min_features`,
+  `more_samples_than_features`.
+- **Conditions about the data**, for rules on a `samples` argument (the
+  column it names, or the values): `n_levels`, `max_levels` (as before),
+  `min_levels`, `class`, `min_per_level`, `complete` (on `data`: every
+  column), `levels_below_samples` (fewer levels than a share of the
+  samples, a number or an argument's name: `lefse()`'s `boot_fraction`).
+  `DATA_RULES` holds the rules that use them; an entry's `rules` are its
+  FN_RULES and its DATA_RULES. A condition the summary can't settle holds.
+- **Under a wrapper**, the method's rules apply, with the wrapper's names
+  (`WRAPPER_ARG_NAMES`: `dist_test()`'s `groups` is `mantel()`'s `y`),
+  except those about how the method is called (`groups` / `formula` /
+  `term`, which the wrapper's design check covers); and the class the
+  registry's `groups` column gives, which the wrapper checks. The design
+  check is complete: "groups" needs `groups` (or, for `alpha_test()` and
+  `da_test()`, a formula of one term); "model", `groups` or `formula`.
+  `da_sensitivity()`'s settings come from the chosen row's `settings`,
+  now a character vector (the `DA_SETTINGS` special case in
+  `mieco_check()` is gone).
+- **`when` includes rules turned round** (`rules_as_when()`): a rule that
+  forbids an argument when its conditions hold adds their negation (an
+  `any` of the negations, for several) to the argument's `when`; a rule
+  "when A is given, B must be ..." adds B's conditions to A's `when`. Only
+  conditions that can be negated (`is`, `not`, `is_null`, `not_null`;
+  not `min` / `max` or the data's). atima's `rules_as_when()` and
+  `requires_when_given()` can go.
+- **`mieco_resolve()`** reports every problem (`missing`, `invalid`,
+  `data`), each argument's `active` / `why` / `required` / `default`, and
+  per registry choice why the data or the other arguments rule it out
+  (its needs, its method's rules, the entry's rules that name the
+  selector, judged with the candidate's defaults and the shared values).
+  `mieco_check()` is `mieco_resolve()`'s first problem, so they can't
+  disagree.
+- **Verified by running.** `test-schema_needs.r` runs every method of
+  `alpha_test()`, `da_test()`, `dist_test()`, `dist_ord()`, `count_ord()`,
+  `alpha_div()` and `beta_div()`, and the other functions atima's pages
+  call that have data needs, on eight datasets (a base one; six groups;
+  a numeric `grp`; missing values; a level of one sample; more features
+  than samples; proportions; no tree), and fails where
+  `mieco_resolve()` and the run disagree. Allowed (`NEEDS_LENIENT`): the
+  DA methods that model counts but don't refuse proportions
+  (`dirmult_ttest`, `dirmult_lm`, `maaslin3`, `indicator_species`,
+  `metagenomeseq`, `metagenomeseq_zig`), and `hill_extrapolation(incidence
+  = TRUE)`.
+
+### What the rule language still can't say
+
+- Failures that depend on the values, not on what a summary holds: edgeR's
+  and limma-voom's filter leaving no feature, a sample with one non-zero
+  value for CSS, a random intercept confounded with the fixed effects,
+  a singular covariance beyond "more samples than features" (LDA needs
+  more samples than features *plus groups*, and no collinear feature).
+- Relations between a number and the data other than levels:
+  `n_folds` against the number of samples or the smallest class
+  (`random_forest()`, `coda_lasso()`); `log_ratio_features()`'s `n`
+  against the features ranked.
+- A numeric column given where categorical groups are taken: the summary
+  has no count of a numeric column's distinct values, so the levels
+  conditions hold for it. The functions read the numbers as levels; a
+  form offers categorical columns there. The two-group methods
+  (`edger_exact`, `metagenomeseq`, `oplsda`) and the power analyses say
+  `class` "categorical"; `lda`, `capda`, `ancom` and `lefse` read a few
+  numbers as levels, and fail only with many.
+- `values` conditional on another argument (`hill_extrapolation()` reads
+  proportions with `incidence = TRUE`).
+- Results' contents (a network with no edges, no core features to plot).

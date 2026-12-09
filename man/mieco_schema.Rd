@@ -61,6 +61,15 @@ matter), \code{"abundances"} (any non-negative values, read as they are) or
 function with its defaults. For a wrapper, such as \code{\link[=da_test]{da_test()}},
 \code{"method"}: the method chosen decides, and \code{count_values_by} names the
 argument that chooses it, whose choices each have an \code{input}.
+\item \code{needs}: What the function needs of the data, beyond its arguments,
+when it needs anything: \code{values} (what the count table must hold:
+\code{"counts"} for a method that models whole-number counts),
+\code{tree} (\code{TRUE}: a phylogenetic tree of the features), \code{min_samples},
+\code{min_features}, and \code{more_samples_than_features} (\code{TRUE}). A
+wrapper's depend on the method chosen: each of its choices has its
+own \code{needs}. What it needs of a column of the metadata is a rule on
+the argument that names it (see \code{rules}). \code{\link[=mieco_resolve]{mieco_resolve()}} says
+which needs a summary of the data meets.
 \item \code{wrapper}: For a method that a wrapper runs: the \code{wrapper} (such as
 \code{"da_test"}) and the method's \code{id} there.
 \item \code{plot}, \code{kinds}: For a function that draws results, \code{\link[=plot_scatter]{plot_scatter()}}
@@ -88,6 +97,10 @@ given, or its default is, other than \code{NULL}; for \code{forbids}, only a
 value given counts. A condition is met by the value given, else the
 default. For example, \code{\link[=rarefy]{rarefy()}}'s
 \code{list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")} says that \code{depth} and \code{coverage} can't both be given.
+Rules whose conditions are about the data say what a method needs of
+a column of the metadata: \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}'s \code{groups} must have
+exactly 2 levels unless \code{contrast} or \code{pairwise} is given. A wrapper
+applies the rules of the method chosen, as \code{\link[=mieco_resolve]{mieco_resolve()}} does.
 \item \code{params}: One entry per argument, in the order of \code{\link[=formals]{formals()}}. A plot
 function's \code{...} (see \code{kinds}) has \code{to}, \code{"x"}.
 }
@@ -139,7 +152,10 @@ of the help text that says so, where there is one).
 normalization chosen by name, the rows of its registry
 (\code{\link[=list_methods]{list_methods()}}, \code{\link[=list_metrics]{list_metrics()}}, \code{\link[=list_norms]{list_norms()}}), each a list of
 the registry's columns with \code{fn}, the function that runs it (\code{NA} for
-a normalization). \code{from} then names the registry. Matching ignores
+a normalization), and \code{needs}, what it needs of the data (as an
+entry's \code{needs}; absent when nothing). The columns that list settings
+(\code{settings}, \code{default_settings} of the DA methods) are character
+vectors, \verb{[]} for none. \code{from} then names the registry. Matching ignores
 case and accepts an unambiguous prefix (and, for a registry, its
 aliases).
 An argument whose \code{null} is present also accepts \code{NULL}, which is not
@@ -175,18 +191,36 @@ settings that it can vary (the \code{settings} of its choice of \code{test})
 take several values, or \code{TRUE}, as well as the method's one value.
 \item \code{r_only}: \code{TRUE} when only an R caller can give it: an R object, or a
 setting of the host, such as \code{cpus}. \code{\link[=mieco_check]{mieco_check()}} refuses it.
-\item \code{when}: Conditions under which the argument has any effect, all of
-which must hold: each names a \code{param} and \code{is} (its value is one of
+\item \code{when}: Conditions under which the argument has an effect and may be
+given, all of which must hold, so that a form can hide a control from
+its \code{when} alone. They include the entry's rules that forbid the
+argument, turned round: \code{\link[=isomap]{isomap()}}'s \code{n_neighbors} has
+\code{list(param = "radius", is_null = TRUE)}, as \code{radius} rules it out;
+and a rule that, when the argument is given, requires others to have
+some values. Each names a \code{param} and \code{is} (its value is one of
 these), \code{not} (it is none of these), \code{not_null} (it is not \code{NULL}),
-\code{is_null} (it is \code{NULL}), \code{n_levels} (for samples: the column, or the
-values, has exactly this many distinct values; \code{\link[=mieco_check]{mieco_check()}} counts
-a column's levels from its \code{data}), \code{max_levels} (for samples: they
-are numeric, or have at most this many distinct values), or \code{min} and
-\code{max} (it is a number
-within these, inclusive unless \code{exclusive_min} or \code{exclusive_max} is
+\code{is_null} (it is \code{NULL}), or \code{min} and \code{max} (it is a number within
+these, inclusive unless \code{exclusive_min} or \code{exclusive_max} is
 \code{TRUE}). A condition \code{any} instead holds when any of its conditions
 does: \code{pseudocount} of \code{\link[=beta_div]{beta_div()}} has an effect when \code{norm} takes
-logs or the \code{metric} does, \code{list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))}.
+logs or the \code{metric} does, \code{list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))}. Conditions about the data, for an argument of
+type \code{"samples"} (the column it names, as \code{data} describes it, or the
+values): \code{n_levels} (exactly this many distinct values), \code{max_levels}
+(numeric, or at most this many), \code{min_levels} (at least this many),
+\code{class} (\code{"categorical"} or \code{"numeric"}), \code{min_per_level} (every
+level has at least this many samples), \code{complete} (\code{TRUE}: no missing
+values; on \code{data}, in no column of it) and \code{levels_below_samples}
+(fewer levels than this share of the samples, rounded down: a number,
+or the name of the argument that holds it, such as \code{\link[=lefse]{lefse()}}'s
+\code{boot_fraction}). A condition about the data that a summary of the
+data can't settle holds. \code{inst/schema/conditions.json} holds test
+cases of every kind (see \code{\link[=mieco_resolve]{mieco_resolve()}}).
+\item \code{methods}: For an argument of a kind's drawing function that only the
+results of some methods use, their ids: of an ordination, \code{biplot}
+draws the constraints of \code{dbrda}, \code{capscale}, \code{rda} and \code{cca};
+\code{centroids} theirs and the groups of \code{plsda}, \code{splsda} and \code{oplsda};
+\code{links} joins features of \code{pca}, \code{rpca} and \code{rpca_phylo}; \code{target}, a
+\code{\link[=procrustes]{procrustes()}} result's, none of \code{\link[=dist_ord]{dist_ord()}}'s or \code{\link[=count_ord]{count_ord()}}'s.
 \item \code{note}: Anything else a caller needs to know.
 }
 }
@@ -235,6 +269,9 @@ can give \code{\link[=mieco_check]{mieco_check()}} the parts instead of a formul
 
 }
 \seealso{
-\code{\link[=mieco_check]{mieco_check()}} to check a request; \code{\link[=list_wrappers]{list_wrappers()}} and
-\code{\link[=list_methods]{list_methods()}} for the methods each wrapper runs.
+\code{\link[=mieco_resolve]{mieco_resolve()}} for the state of a form (which arguments
+apply, which methods the data rule out, every problem);
+\code{\link[=mieco_check]{mieco_check()}} to check a request; \code{\link[=mieco_data]{mieco_data()}} to summarize data;
+\code{\link[=list_wrappers]{list_wrappers()}} and \code{\link[=list_methods]{list_methods()}} for the methods each wrapper
+runs.
 }

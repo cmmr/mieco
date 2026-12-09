@@ -135,6 +135,59 @@
     * New argument types: `"rank"`, a rank of the counts' taxonomy
       (`mieco_check(data = list(ranks = ))`), for `feature_groups`; and
       `"column_sets"`, for `varpart()`'s new `sets`.
+  * The schema says what each method needs of the data, and one evaluator
+    judges a request against it:
+    * New `mieco_resolve(fn, args, data, kind)`: everything a form needs
+      for the values chosen so far and a summary of the data, without
+      stopping on a bad request: `ok`, the checked `args`, every problem
+      (`arg`, `message`, `type`: `"missing"`, `"invalid"` or `"data"`),
+      each argument's state (`active`, `why`, `required`, `default`), and
+      why the data rule out each registry choice. `mieco_check()` is built
+      on it, and fails with its first problem.
+    * New `mieco_data(counts, data, tree)` makes the summary of the data
+      they take, which gains, all optional: per column `n` (the samples of
+      each level) and `n_missing`; `n_features`, `tree` and `values` (what
+      the table holds: `"counts"`, `"proportions"` or `"abundances"`). A
+      data frame given as `data` fills `n` and `n_missing` itself.
+    * Entries and registry choices have `needs`: `values` (whole-number
+      counts, from `input`), `tree`, `min_samples`, `min_features`,
+      `more_samples_than_features` (`lda()`, `mahalanobis_distance()`).
+    * New conditions about the data, for rules on a samples argument:
+      `class`, `min_levels`, `min_per_level`, `complete` and
+      `levels_below_samples`. With them: the two-group methods
+      (`alpha_wilcoxon()`, `alpha_ttest()` without `contrast` or
+      `pairwise`; `edger_exact()`, `metagenomeseq()` without `contrast`;
+      `oplsda()`; `alpha_power()`'s two-sample tests) need two levels;
+      `coda_lasso()`, `coda_lasso_pairwise()` and `elastic_net()` an
+      outcome of two classes or numbers; `alpha_cor()` (as the wrapper
+      checks it) a numeric variable; `lefse()` fewer groups than a
+      bootstrap subsample's samples; `neutral_model()` two samples per
+      group; `permanova_power()` three without `sizes`; the longitudinal
+      functions, `assembly_processes()` and `envfit(na.rm = FALSE)` no
+      missing values. A condition `any` is judged in rules too.
+      `inst/schema/conditions.json` holds test cases of every condition,
+      from mieco's own evaluator, for programs that evaluate them.
+    * A wrapper applies the rules and needs of the method chosen (with the
+      wrapper's names: `dist_test()`'s `groups` is `mantel()`'s `y`), and
+      checks its design fully: a method of one variable needs `groups` (or,
+      for `alpha_test()` and `da_test()`, a formula of one), a model
+      `groups` or `formula`; `mantel_partial` needs `given`. A method's
+      arguments are accepted when the method is the selector's default too.
+    * An argument's `when` now holds the conditions under which it has an
+      effect and may be given: the rules that forbid it are turned round
+      into it, so a form can hide controls from `when` alone.
+    * Registry choices' `settings` and `default_settings` are character
+      vectors (`list_methods()` still prints them as text); `da_sensitivity()`
+      reads its settings from them rather than from a list of its own.
+    * The ordination plots' `biplot`, `centroids`, `links` and `target`
+      list in `methods` the methods whose results they draw.
+    * `plot_abundance()`'s `metric` no longer offers the metrics that need
+      a tree, which it can't compute.
+  * `bhattacharyya()` of two samples that share no feature is an input
+    error that names them, rather than an infinite distance that stopped
+    clustering and ordinations with "NA/NaN/Inf in foreign function call".
+  * `dist_test(test = "mirkat")` no longer counts a missing value as a
+    category of `groups`.
   * `plot_ternary()` and the ordination scatter plots take `fill = 0` by
     default (was `FALSE`, which is still accepted, as is `TRUE`).
   * `beta_partition()`'s scatter plot takes `groups` as a column of

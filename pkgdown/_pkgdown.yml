@@ -489,6 +489,8 @@ reference:
   - list_wrappers
   - mieco_schema
   - mieco_check
+  - mieco_resolve
+  - mieco_data
   - list_references
   - methods_text
   - mieco_kinds

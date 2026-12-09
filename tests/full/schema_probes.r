@@ -249,6 +249,8 @@ SCHEMA_PROBES <- list(
   mcintosh = quote(mcintosh(counts, cpus = cpus)),
   mcintosh_evenness = quote(mcintosh_evenness(counts, cpus = cpus)),
   mieco_check = quote(mieco_check('pcoa', list(n_axes = 2))),
+  mieco_resolve = quote(mieco_resolve('pcoa', list(n_axes = 2))),
+  mieco_data = quote(mieco_data(counts, meta)),
   mieco_schema = quote(mieco_schema('pcoa')),
   mds = quote(mds(dm, n_starts = 1, max_iters = 50, cpus = cpus)),
   menhinick = quote(menhinick(counts, cpus = cpus)),
@@ -549,6 +551,8 @@ SCHEMA_RULE_SETUP <- list(
   'dist_ord'    = list(method = 'dbrda', groups = 'grp', data = quote(meta)),
   'count_ord'   = list(method = 'rda', groups = 'grp', data = quote(meta)),
   'alpha_test'  = list(test = 'alpha_lm'),
+  # mantel_partial tests a numeric variable.
+  'dist_test#3' = list(groups = 'day'),
   'envfit#3'    = list(counts = quote(t(counts))),
   'plot_tree'   = list(tree = quote(philr(ec, tree))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )

@@ -16,12 +16,16 @@ take their defaults. Arguments that only an R caller can give
 
 \item{data}{What is known of the data: \code{NULL} (the default) for
 nothing, so that only the arguments themselves are checked; a
-data frame of sample metadata; or a list with any of \code{columns}
-(named by column, each a list with \code{class}, \code{"numeric"} or
-\code{"categorical"}, and for a categorical column its \code{levels}),
-\code{features} (the feature names), \code{tips} (the tree's tip labels),
-\code{ranks} (the ranks of the counts' taxonomy, for an argument of
-type \code{"rank"}) and \code{n_samples}, which can come from JSON.}
+data frame of sample metadata; or a list, which can come from
+JSON, as \code{\link[=mieco_data]{mieco_data()}} makes it, with any of \code{columns} (named by
+column, each a list with \code{class}, \code{"numeric"} or \code{"categorical"};
+for a categorical column its \code{levels} and \code{n}, the samples of
+each level; and \code{n_missing}, the samples without a value),
+\code{features} (the feature names) and \code{n_features}, \code{tips} (the
+tree's tip labels) and \code{tree} (whether there is a tree), \code{ranks}
+(the ranks of the counts' taxonomy, for an argument of type
+\code{"rank"}), \code{n_samples} and \code{values} (what the count table holds:
+\code{"counts"}, \code{"proportions"} or \code{"abundances"}).}
 
 \item{kind}{For a function that draws results (\code{\link[=plot_scatter]{plot_scatter()}} and
 the others of \link{mieco_plots}, and \code{\link[=plot_tree]{plot_tree()}}): the result to
@@ -52,13 +56,20 @@ the arguments and a summary of the data.
 The checks: each argument's type, number of values, choices and limits;
 column names against \code{data}, and their kind; levels; features; whether
 a model's parts are ones the function accepts; and the \code{rules} between
-arguments. For a wrapper, such as \code{\link[=da_test]{da_test()}}, arguments beyond its own
-are checked against the chosen method's entry; for a plot function,
-against the arguments of the kind of result in \code{kind}. A phylogenetic
-metric or method with no tree is left to the function, which knows
-whether the data carry one; so is a rule that depends on an argument
-only an R caller gives (such as \code{tree}, or \code{counts}), and such an
-argument in what a rule requires or forbids.
+arguments, the method's among them; and the \code{needs} of the function, or
+of the method, metric or normalization chosen, that \code{data} can settle
+(a tree, whole-number counts, the samples and features, a column's
+levels and missing values). For a wrapper, such as \code{\link[=da_test]{da_test()}},
+arguments beyond its own are checked against the chosen method's
+entry, and its rules apply too; for a plot function, against the
+arguments of the kind of result in \code{kind}. What \code{data} doesn't say is
+left to the function, as is a rule that depends on an argument only an
+R caller gives (such as \code{tree}, or \code{counts}), and such an argument in
+what a rule requires or forbids.
+
+\code{mieco_check()} and \code{\link[=mieco_resolve]{mieco_resolve()}} share one evaluator:
+\code{mieco_check()} fails with the first of the problems that
+\code{mieco_resolve()} reports.
 }
 \examples{
     meta <- data.frame(status = c('a', 'b', 'a', 'b'), age = c(30, 41, 52, 63))
@@ -76,5 +87,5 @@ argument in what a rule requires or forbids.
 
 }
 \seealso{
-\code{\link[=mieco_schema]{mieco_schema()}}
+\code{\link[=mieco_schema]{mieco_schema()}}, \code{\link[=mieco_resolve]{mieco_resolve()}}, \code{\link[=mieco_data]{mieco_data()}}
 }

@@ -395,7 +395,7 @@ plot_entry_kinds <- function (plot) {
     page    = plot_page(k),
     default = identical(kind_plots(k)[[1L]], plot),
     plots   = kind_plots(k),
-    args    = plot_kind_args(k, plot),
+    args    = rules_as_when(KIND_RULES[[k]], plot_kind_args(k, plot)),
     rules   = KIND_RULES[[k]] ))), kinds)
 }
 
@@ -462,9 +462,11 @@ SCHEMA_MATCHERS <- list(
     if (!x %in% WRAPPERS$wrapper) stop_input('not a wrapper')
     x } )
 
+# `subset`: the ids to keep, or a function that gives them.
 registry_rows <- function (from, subset = NULL) {
   df <- SCHEMA_REGISTRIES[[from]]()
   if (from == 'wrappers') df$id <- df$wrapper
+  if (is.function(subset)) subset <- subset()
   if (!is.null(subset)) df <- df[df$id %in% subset, , drop = FALSE]
   df
 }
@@ -482,13 +484,22 @@ registry_fn <- function (from, id) {
   fn
 }
 
-# A registry's rows as choices: one list per row, with `fn`.
+# A registry's rows as choices: one list per row, with `fn`, and `needs`
+# (what the method needs of the data, where it needs anything:
+# choice_needs()). The columns that list settings (`settings`,
+# `default_settings`) are character vectors.
+REGISTRY_LISTS <- c('settings', 'default_settings')
 registry_choices <- function (from, subset = NULL) {
   df <- registry_rows(from, subset)
   lapply(seq_len(nrow(df)), function (i) {
     row <- lapply(df[i, , drop = FALSE], function (v) if (is.factor(v)) as.character(v) else v)
     row <- lapply(row, unname)
-    c(row, list(fn = registry_fn(from, df$id[[i]])))
+    for (nm in intersect(REGISTRY_LISTS, names(row)))
+      row[[nm]] <- if (is.na(row[[nm]])) character(0) else trimws(strsplit(row[[nm]], ',', fixed = TRUE)[[1L]])
+    row <- c(row, list(fn = registry_fn(from, df$id[[i]])))
+    needs <- choice_needs(row)
+    if (length(needs)) row$needs <- needs
+    row
   })
 }
 
@@ -522,7 +533,7 @@ pseudocount_when <- function (fn) {
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
   'null', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
-  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'r_only', 'when', 'note' )
+  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'r_only', 'when', 'methods', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
 
@@ -634,20 +645,23 @@ schema_entry <- function (fn) {
   fmls   <- formals(schema_fun(fn))
   params <- lapply(names(fmls), function (nm) schema_param(fn, nm, fmls[[nm]]))
   plot   <- schema_plot(fn)
+  rules  <- c(FN_RULES[[fn]], DATA_RULES[[fn]])
 
   first  <- if (length(params)) params[[1L]] else NULL
   values <- schema_count_values(fn, params)
+  wrap   <- schema_wrapper(fn)
   entry  <- list(
     fn      = fn,
     returns = schema_returns(fn),
     input   = if (!is.null(first) && isTRUE(first$r_only) && first$type != 'dots') first$type,
     count_values    = values$count_values,
     count_values_by = values$count_values_by,
-    wrapper = schema_wrapper(fn),
+    needs   = schema_needs(fn, values$count_values, wrap),
+    wrapper = wrap,
     plot    = plot,
     kinds   = if (!is.null(plot)) plot_entry_kinds(plot),
-    rules   = FN_RULES[[fn]],
-    params  = params )
+    rules   = rules,
+    params  = rules_as_when(rules, params) )
   entry <- entry[!vapply(entry, is.null, logical(1))]
 
   SCHEMA_CACHE[[key]] <- entry
@@ -819,6 +833,15 @@ schema_wrapper <- function (fn) {
 #'   function with its defaults. For a wrapper, such as [da_test()],
 #'   `"method"`: the method chosen decides, and `count_values_by` names the
 #'   argument that chooses it, whose choices each have an `input`.
+#' * `needs`: What the function needs of the data, beyond its arguments,
+#'   when it needs anything: `values` (what the count table must hold:
+#'   `"counts"` for a method that models whole-number counts),
+#'   `tree` (`TRUE`: a phylogenetic tree of the features), `min_samples`,
+#'   `min_features`, and `more_samples_than_features` (`TRUE`). A
+#'   wrapper's depend on the method chosen: each of its choices has its
+#'   own `needs`. What it needs of a column of the metadata is a rule on
+#'   the argument that names it (see `rules`). [mieco_resolve()] says
+#'   which needs a summary of the data meets.
 #' * `wrapper`: For a method that a wrapper runs: the `wrapper` (such as
 #'   `"da_test"`) and the method's `id` there.
 #' * `plot`, `kinds`: For a function that draws results, [plot_scatter()]
@@ -847,6 +870,10 @@ schema_wrapper <- function (fn) {
 #'   default. For example, [rarefy()]'s
 #'   `list(when = list(list(param = "depth", not_null = TRUE)), forbids =
 #'   "coverage")` says that `depth` and `coverage` can't both be given.
+#'   Rules whose conditions are about the data say what a method needs of
+#'   a column of the metadata: [alpha_wilcoxon()]'s `groups` must have
+#'   exactly 2 levels unless `contrast` or `pairwise` is given. A wrapper
+#'   applies the rules of the method chosen, as [mieco_resolve()] does.
 #' * `params`: One entry per argument, in the order of [formals()]. A plot
 #'   function's `...` (see `kinds`) has `to`, `"x"`.
 #'
@@ -894,7 +921,10 @@ schema_wrapper <- function (fn) {
 #'   normalization chosen by name, the rows of its registry
 #'   ([list_methods()], [list_metrics()], [list_norms()]), each a list of
 #'   the registry's columns with `fn`, the function that runs it (`NA` for
-#'   a normalization). `from` then names the registry. Matching ignores
+#'   a normalization), and `needs`, what it needs of the data (as an
+#'   entry's `needs`; absent when nothing). The columns that list settings
+#'   (`settings`, `default_settings` of the DA methods) are character
+#'   vectors, `[]` for none. `from` then names the registry. Matching ignores
 #'   case and accepts an unambiguous prefix (and, for a registry, its
 #'   aliases).
 #'   An argument whose `null` is present also accepts `NULL`, which is not
@@ -930,20 +960,38 @@ schema_wrapper <- function (fn) {
 #'   take several values, or `TRUE`, as well as the method's one value.
 #' * `r_only`: `TRUE` when only an R caller can give it: an R object, or a
 #'   setting of the host, such as `cpus`. [mieco_check()] refuses it.
-#' * `when`: Conditions under which the argument has any effect, all of
-#'   which must hold: each names a `param` and `is` (its value is one of
+#' * `when`: Conditions under which the argument has an effect and may be
+#'   given, all of which must hold, so that a form can hide a control from
+#'   its `when` alone. They include the entry's rules that forbid the
+#'   argument, turned round: [isomap()]'s `n_neighbors` has
+#'   `list(param = "radius", is_null = TRUE)`, as `radius` rules it out;
+#'   and a rule that, when the argument is given, requires others to have
+#'   some values. Each names a `param` and `is` (its value is one of
 #'   these), `not` (it is none of these), `not_null` (it is not `NULL`),
-#'   `is_null` (it is `NULL`), `n_levels` (for samples: the column, or the
-#'   values, has exactly this many distinct values; [mieco_check()] counts
-#'   a column's levels from its `data`), `max_levels` (for samples: they
-#'   are numeric, or have at most this many distinct values), or `min` and
-#'   `max` (it is a number
-#'   within these, inclusive unless `exclusive_min` or `exclusive_max` is
+#'   `is_null` (it is `NULL`), or `min` and `max` (it is a number within
+#'   these, inclusive unless `exclusive_min` or `exclusive_max` is
 #'   `TRUE`). A condition `any` instead holds when any of its conditions
 #'   does: `pseudocount` of [beta_div()] has an effect when `norm` takes
 #'   logs or the `metric` does, `list(list(any = list(list(param = "norm",
 #'   is = c("clr", "log")), list(param = "metric", is = c("aitchison",
-#'   "philr_distance")))))`.
+#'   "philr_distance")))))`. Conditions about the data, for an argument of
+#'   type `"samples"` (the column it names, as `data` describes it, or the
+#'   values): `n_levels` (exactly this many distinct values), `max_levels`
+#'   (numeric, or at most this many), `min_levels` (at least this many),
+#'   `class` (`"categorical"` or `"numeric"`), `min_per_level` (every
+#'   level has at least this many samples), `complete` (`TRUE`: no missing
+#'   values; on `data`, in no column of it) and `levels_below_samples`
+#'   (fewer levels than this share of the samples, rounded down: a number,
+#'   or the name of the argument that holds it, such as [lefse()]'s
+#'   `boot_fraction`). A condition about the data that a summary of the
+#'   data can't settle holds. `inst/schema/conditions.json` holds test
+#'   cases of every kind (see [mieco_resolve()]).
+#' * `methods`: For an argument of a kind's drawing function that only the
+#'   results of some methods use, their ids: of an ordination, `biplot`
+#'   draws the constraints of `dbrda`, `capscale`, `rda` and `cca`;
+#'   `centroids` theirs and the groups of `plsda`, `splsda` and `oplsda`;
+#'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
+#'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s.
 #' * `note`: Anything else a caller needs to know.
 #'
 #' @section Models:
@@ -967,8 +1015,11 @@ schema_wrapper <- function (fn) {
 #'   condition    = "batch" )
 #' ```
 #'
-#' @seealso [mieco_check()] to check a request; [list_wrappers()] and
-#'   [list_methods()] for the methods each wrapper runs.
+#' @seealso [mieco_resolve()] for the state of a form (which arguments
+#'   apply, which methods the data rule out, every problem);
+#'   [mieco_check()] to check a request; [mieco_data()] to summarize data;
+#'   [list_wrappers()] and [list_methods()] for the methods each wrapper
+#'   runs.
 #'
 #' @export
 #' @examples
@@ -1022,12 +1073,16 @@ mieco_schema <- function (fn = NULL) {
 #'
 #' @param data  What is known of the data: `NULL` (the default) for
 #'        nothing, so that only the arguments themselves are checked; a
-#'        data frame of sample metadata; or a list with any of `columns`
-#'        (named by column, each a list with `class`, `"numeric"` or
-#'        `"categorical"`, and for a categorical column its `levels`),
-#'        `features` (the feature names), `tips` (the tree's tip labels),
-#'        `ranks` (the ranks of the counts' taxonomy, for an argument of
-#'        type `"rank"`) and `n_samples`, which can come from JSON.
+#'        data frame of sample metadata; or a list, which can come from
+#'        JSON, as [mieco_data()] makes it, with any of `columns` (named by
+#'        column, each a list with `class`, `"numeric"` or `"categorical"`;
+#'        for a categorical column its `levels` and `n`, the samples of
+#'        each level; and `n_missing`, the samples without a value),
+#'        `features` (the feature names) and `n_features`, `tips` (the
+#'        tree's tip labels) and `tree` (whether there is a tree), `ranks`
+#'        (the ranks of the counts' taxonomy, for an argument of type
+#'        `"rank"`), `n_samples` and `values` (what the count table holds:
+#'        `"counts"`, `"proportions"` or `"abundances"`).
 #'
 #' @param kind  For a function that draws results ([plot_scatter()] and
 #'        the others of [mieco_plots], and [plot_tree()]): the result to
@@ -1050,15 +1105,22 @@ mieco_schema <- function (fn = NULL) {
 #' The checks: each argument's type, number of values, choices and limits;
 #' column names against `data`, and their kind; levels; features; whether
 #' a model's parts are ones the function accepts; and the `rules` between
-#' arguments. For a wrapper, such as [da_test()], arguments beyond its own
-#' are checked against the chosen method's entry; for a plot function,
-#' against the arguments of the kind of result in `kind`. A phylogenetic
-#' metric or method with no tree is left to the function, which knows
-#' whether the data carry one; so is a rule that depends on an argument
-#' only an R caller gives (such as `tree`, or `counts`), and such an
-#' argument in what a rule requires or forbids.
+#' arguments, the method's among them; and the `needs` of the function, or
+#' of the method, metric or normalization chosen, that `data` can settle
+#' (a tree, whole-number counts, the samples and features, a column's
+#' levels and missing values). For a wrapper, such as [da_test()],
+#' arguments beyond its own are checked against the chosen method's
+#' entry, and its rules apply too; for a plot function, against the
+#' arguments of the kind of result in `kind`. What `data` doesn't say is
+#' left to the function, as is a rule that depends on an argument only an
+#' R caller gives (such as `tree`, or `counts`), and such an argument in
+#' what a rule requires or forbids.
 #'
-#' @seealso [mieco_schema()]
+#' `mieco_check()` and [mieco_resolve()] share one evaluator:
+#' `mieco_check()` fails with the first of the problems that
+#' `mieco_resolve()` reports.
+#'
+#' @seealso [mieco_schema()], [mieco_resolve()], [mieco_data()]
 #'
 #' @export
 #' @examples
@@ -1077,162 +1139,13 @@ mieco_schema <- function (fn = NULL) {
 #'
 mieco_check <- function (fn, args = list(), data = NULL, kind = NULL) {
 
-  schema_check_fn(fn)
-
-  if (!is.list(args) || is.data.frame(args))
-    stop_input('`args` must be a named list.', arg = 'args')
-  if (length(args) && (is.null(names(args)) || !all(nzchar(names(args)))))
-    stop_input('Every element of `args` must be named.', arg = 'args')
-  if (anyDuplicated(names(args)))
-    stop_input('`args` names ', paste0('`', unique(names(args)[duplicated(names(args))]), '`', collapse = ', '),
-               ' more than once.', arg = 'args')
-
-  entry <- schema_entry(fn)
-  specs <- stats::setNames(entry$params, vapply(entry$params, `[[`, '', 'name'))
-  info  <- schema_data(data)
-  extra <- setdiff(names(args), names(specs))
-
-  if (!is.null(kind) && is.null(entry$plot))
-    stop_input('`kind` is only for the functions that draw results, such as plot_scatter().', arg = 'kind')
-
-  # A plot: the arguments of the kind of result drawn; without a kind, of
-  # any kind that the plot draws.
-  union <- NULL
-  k     <- NULL
-  if (!is.null(entry$plot)) {
-    k <- schema_plot_kind(entry, kind)
-    if (!is.null(k)) {
-      kspecs <- entry$kinds[[k]]$args
-      kspecs <- stats::setNames(kspecs, vapply(kspecs, `[[`, '', 'name'))
-      for (nm in setdiff(names(kspecs), c(names(specs), '...'))) specs[[nm]] <- kspecs[[nm]]
-    } else {
-      union <- list()
-      for (ks in entry$kinds)
-        for (s in ks$args)
-          if (s$name %in% extra) union[[s$name]] <- c(union[[s$name]], list(s))
-      for (nm in names(union)) specs[[nm]] <- union[[nm]][[1L]]
-    }
-    extra <- setdiff(names(args), names(specs))
-    if (length(extra))
-      stop_input(
-        '`', fn, '()` has no argument ', paste0('`', extra, '`', collapse = ', '),
-        if (is.null(k)) ' for any kind of result' else paste0(' for a result of kind "', k, '"'),
-        '.', arg = extra[[1L]] )
+  # One evaluator with mieco_resolve(): the first of its problems.
+  res <- schema_resolve(fn, args, data, kind, full = FALSE)
+  if (!res$ok) {
+    p <- res$problems[[1L]]
+    stop_input(p$message, arg = p$arg)
   }
-
-  # Arguments that `...` passes to a wrapper's method: that method's specs.
-  dots  <- specs[['...']]
-  if (length(extra) && !is.null(dots$to) && !is.null(args[[dots$to]]) && !is.null(specs[[dots$to]]$from)) {
-    sel    <- specs[[dots$to]]
-    id     <- schema_value(dots$to, sel, args[[dots$to]], args, info)
-    method <- registry_fn(sel$from, id)
-    if (!is.na(method)) {
-      mspecs <- schema_entry(method)$params
-      mspecs <- stats::setNames(mspecs, vapply(mspecs, `[[`, '', 'name'))
-      for (nm in intersect(extra, names(mspecs))) specs[[nm]] <- mspecs[[nm]]
-      # da_sensitivity(): a setting it varies takes several values, or TRUE.
-      if (isTRUE(dots$vary) && identical(sel$from, 'da_tests'))
-        for (nm in intersect(extra, DA_SETTINGS$setting[DA_SETTINGS$id == id])) {
-          specs[[nm]]['max_n'] <- NULL
-          specs[[nm]]$forms <- union(c(specs[[nm]]$type, specs[[nm]]$forms), 'logical')
-        }
-      extra <- setdiff(extra, names(mspecs))
-    }
-  }
-  if (length(extra))
-    stop_input(
-      '`', fn, '()` has no argument ', paste0('`', extra, '`', collapse = ', '), '.',
-      arg = extra[[1L]] )
-
-  r_only <- names(args)[vapply(specs[names(args)], function (s) isTRUE(s$r_only), logical(1))]
-  if (length(r_only))
-    stop_input(
-      paste0('`', r_only, '`', collapse = ', '), ' can only be given by an R caller.',
-      arg = r_only[[1L]] )
-
-  for (nm in names(specs)) {
-    s <- specs[[nm]]
-    if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm) && !nm %in% names(union))
-      stop_input('`', fn, '()` needs `', nm, '`.', arg = nm)
-  }
-
-  out <- list()
-  for (nm in names(args)) {
-    if (nm %in% names(union)) {
-      # The first kind that accepts it; else the first kind's error.
-      err <- NULL
-      for (s in union[[nm]]) {
-        v <- tryCatch(schema_value(nm, s, args[[nm]], args, info), mieco_input_error = function (e) e)
-        if (!inherits(v, 'error')) { err <- NULL; break }
-        if (is.null(err)) err <- v
-      }
-      if (!is.null(err)) stop(err)
-      out[nm] <- list(v)
-    }
-    else out[nm] <- list(schema_value(nm, specs[[nm]], args[[nm]], args, info))
-  }
-
-  schema_rules(entry$rules, out, specs, info)
-  if (!is.null(k)) schema_rules(entry$kinds[[k]]$rules, out, specs, info)
-  schema_design(fn, out, specs, info)
-  out
-}
-
-
-# A wrapper's arguments against the method chosen: what its registry row's
-# `design` takes of `groups`, `given` and `formula` ("none": none of them;
-# "groups": one variable, as `groups` or, for alpha_test() and da_test(),
-# a formula of one; "model": any), and the random effects its `random`
-# allows ("none", "intercept" or "slopes"), as the wrapper checks them.
-DESIGN_WRAPPERS <- c(dist_ord = 'method', count_ord = 'method', dist_test = 'test',
-                     alpha_test = 'test', da_test = 'test')
-schema_design <- function (fn, out, specs, info = list()) {
-
-  sel <- DESIGN_WRAPPERS[fn]
-  if (is.na(sel) || is.null(out[[sel]]) || is.null(specs[[sel]]$from)) return (invisible())
-  rows <- registry_rows(specs[[sel]]$from)
-  row  <- rows[rows$id == out[[sel]], , drop = FALSE]
-  if (nrow(row) != 1L) return (invisible())
-  id     <- row$id
-  design <- row$design
-  random <- if (!is.null(row$random)) row$random else 'none'
-  given  <- function (nm) !is.null(out[[nm]])
-  f      <- if (given('formula')) paste(out[['formula']], collapse = ' ') else NULL
-  why    <- ' (see the `design` column of the methods\' list).'
-
-  if (design == 'none') {
-    for (nm in c('groups', 'given', 'formula'))
-      if (given(nm)) stop_input('`', id, '` takes no `', nm, '`: it has no model of the samples', why, arg = nm)
-    return (invisible())
-  }
-
-  if (design == 'groups') {
-    if (given('given'))
-      stop_input('`', id, '` takes one variable, `groups`, and no `given`', why, arg = 'given')
-    if (given('groups') && length(out$groups) > 1L && is.character(out$groups) &&
-        all(out$groups %in% names(info$columns)))
-      stop_input('`', id, '` takes one variable as `groups`, not several', why, arg = 'groups')
-    if (!is.null(f)) {
-      if (!fn %in% c('alpha_test', 'da_test'))
-        stop_input('`', id, '` takes one variable, as `groups`, not a `formula`', why, arg = 'formula')
-      tt <- tryCatch(stats::terms(stats::as.formula(f)), error = function (e) NULL)
-      if (grepl('|', f, fixed = TRUE) || is.null(tt) || length(attr(tt, 'term.labels')) != 1L)
-        stop_input('`', id, '` takes a `formula` of one variable only, such as `~ status`', why, arg = 'formula')
-    }
-    return (invisible())
-  }
-
-  # A model: its random effects.
-  if (!is.null(f) && grepl('|', f, fixed = TRUE)) {
-    if (random == 'none')
-      stop_input('`', id, '` takes no random effects in `formula` (its `random` is "none").', arg = 'formula')
-    bars <- regmatches(f, gregexpr('\\(([^()|]+)\\|', f))[[1L]]
-    lhs  <- trimws(gsub('^\\(|\\|$', '', bars))
-    if (random == 'intercept' && any(!lhs %in% c('1', '0 + 1')))
-      stop_input('`', id, '` takes a random intercept, such as `(1 | subject)`, not random slopes ',
-                 '(its `random` is "intercept").', arg = 'formula')
-  }
-  invisible()
+  res$args
 }
 
 
@@ -1282,43 +1195,6 @@ schema_check_fn <- function (fn) {
       '`names(mieco_schema())`.', arg = 'fn' )
   invisible()
 }
-
-
-# What mieco_check() knows of the data: list(columns, features, tips,
-# n_samples), each NULL when unknown.
-schema_data <- function (data) {
-
-  if (is.null(data)) return (list())
-
-  if (is.data.frame(data)) {
-    cols <- lapply(data, function (v) {
-      if (is.numeric(v)) list(class = 'numeric')
-      else list(class = 'categorical', levels = if (is.factor(v)) levels(v) else sort(unique(as.character(v[!is.na(v)]))))
-    })
-    return (list(columns = cols, n_samples = nrow(data)))
-  }
-
-  if (!is.list(data) || is.null(names(data)) ||
-      !all(names(data) %in% c('columns', 'features', 'tips', 'ranks', 'n_samples')))
-    stop_input(
-      '`data` must be NULL, a data frame of sample metadata, or a list with ',
-      '`columns`, `features`, `tips`, `ranks` and `n_samples`.', arg = 'data' )
-
-  cols <- data$columns
-  if (!is.null(cols) && (!is.list(cols) || is.null(names(cols))))
-    stop_input('`data$columns` must be a list named by column.', arg = 'data')
-  for (nm in names(cols))
-    if (!identical(cols[[nm]]$class, 'numeric') && !identical(cols[[nm]]$class, 'categorical'))
-      stop_input('`data$columns$', nm, '$class` must be "numeric" or "categorical".', arg = 'data')
-
-  list(
-    columns   = cols,
-    features  = if (!is.null(data$features)) as.character(unlist(data$features)),
-    tips      = if (!is.null(data$tips))     as.character(unlist(data$tips)),
-    ranks     = if (!is.null(data$ranks))    as.character(unlist(data$ranks)),
-    n_samples = if (!is.null(data$n_samples)) as.integer(data$n_samples) )
-}
-
 
 
 #------------------------------------------------------------------------------
@@ -1666,124 +1542,3 @@ schema_model <- function (name, spec, value, cols) {
 }
 
 
-# The rules between arguments (an entry's `rules`; see FN_RULES). Only an R
-# caller gives the R-only arguments, so mieco_check() can't know whether
-# they are set: a rule that depends on one is left to the function, and an
-# R-only argument that a rule requires or forbids is not checked.
-schema_rules <- function (rules, args, specs, info = list()) {
-
-  r_only <- function (nm) isTRUE(specs[[nm]]$r_only)
-  value  <- function (nm) if (utils::hasName(args, nm)) args[[nm]] else specs[[nm]][['default']]
-  set    <- function (nm) {
-    if (utils::hasName(args, nm)) return (!is.null(args[[nm]]))
-    !is.null(specs[[nm]][['default']]) || !is.null(specs[[nm]]$default_expr)
-  }
-  given  <- function (nm) utils::hasName(args, nm) && !is.null(args[[nm]])
-
-  # An element of one_of, any_of, requires: a name that is set, or a
-  # condition that holds. Of forbids: a name given, or a condition.
-  ok   <- function (x) if (is.list(x)) rule_holds(x, value(x$param), info) else set(x)
-  hit  <- function (x) if (is.list(x)) rule_holds(x, value(x$param), info) else given(x)
-  name <- function (x) if (is.list(x)) x$param else x
-  says <- function (x) if (is.list(x)) rule_text(x) else paste0('`', x, '`')
-
-  for (r in rules) {
-
-    when <- r$when
-    if (any(vapply(when, function (c) r_only(c$param), logical(1)))) next
-    if (!all(vapply(when, function (c) rule_holds(c, value(c$param), info), logical(1)))) next
-    while_ <- if (length(when)) paste0(' when ', paste(vapply(when, rule_text, ''), collapse = ' and '))
-
-    for (key in c('one_of', 'any_of')) {
-      el <- as.list(r[[key]])
-      if (!length(el) || any(vapply(el, function (x) r_only(name(x)), logical(1)))) next
-      n  <- sum(vapply(el, ok, logical(1)))
-      if ((key == 'one_of' && n != 1L) || (key == 'any_of' && n < 1L))
-        stop_input(
-          if (key == 'one_of') 'Give exactly one of: ' else 'Give at least one of: ',
-          paste(vapply(el, says, ''), collapse = ', '), while_, '.', arg = name(el[[1L]]) )
-    }
-
-    for (x in as.list(r$requires)) {
-      if (r_only(name(x)) || ok(x)) next
-      if (is.list(x)) stop_input(rule_must(x), while_, '.', arg = x$param)
-      stop_input('`', x, '` is needed', while_, '.', arg = x)
-    }
-
-    for (x in as.list(r$forbids)) {
-      if (r_only(name(x)) || !hit(x)) next
-      if (is.list(x)) stop_input(rule_must(x, negate = TRUE), while_, '.', arg = x$param)
-      stop_input('`', x, '` can\'t be given', while_, '.', arg = x)
-    }
-  }
-  invisible()
-}
-
-
-# Whether a condition (`param` and `is`, `not`, `not_null`, `is_null`,
-# `n_levels`, or `min` / `max`) holds for the value `v`. `info` (from
-# schema_data()) gives a column's levels, for `n_levels`; a column it
-# doesn't describe, or a numeric one, is taken to hold.
-rule_holds <- function (c, v, info = list()) {
-  one <- length(v) == 1L && !is.list(v)
-  if (isTRUE(c[['is_null']])) return (is.null(v))
-  if (!is.null(c[['n_levels']])) {
-    if (is.null(v)) return (FALSE)
-    if (is.character(v) && length(v) == 1L) {
-      col <- info$columns[[v]]
-      if (is.null(col) || !identical(col$class, 'categorical')) return (TRUE)
-      return (length(col$levels) == c[['n_levels']])
-    }
-    return (length(unique(v[!is.na(v)])) == c[['n_levels']])
-  }
-  if (!is.null(c[['max_levels']])) {
-    if (is.null(v)) return (TRUE)
-    if (is.character(v) && length(v) == 1L) {
-      col <- info$columns[[v]]
-      if (is.null(col) || !identical(col$class, 'categorical')) return (TRUE)
-      return (length(col$levels) <= c[['max_levels']])
-    }
-    return (is.numeric(v) || length(unique(v[!is.na(v)])) <= c[['max_levels']])
-  }
-  if (!is.null(c[['is']]))  return (one && isTRUE(v %in% c[['is']]))
-  if (!is.null(c[['not']])) return (!(one && isTRUE(v %in% c[['not']])))
-  if (isTRUE(c[['not_null']])) return (!is.null(v))
-  if (!is.null(c[['min']]) || !is.null(c[['max']])) {
-    if (!one || !is.numeric(v) || is.na(v)) return (FALSE)
-    if (!is.null(c[['min']]) && (if (isTRUE(c[['exclusive_min']])) v <= c[['min']] else v < c[['min']])) return (FALSE)
-    if (!is.null(c[['max']]) && (if (isTRUE(c[['exclusive_max']])) v >= c[['max']] else v > c[['max']])) return (FALSE)
-  }
-  TRUE
-}
-
-rule_values <- function (v) {
-  v <- vapply(v, function (x) if (is.character(x)) paste0('"', x, '"') else as.character(x), '')
-  if (length(v) < 2L) v else paste(paste(v[-length(v)], collapse = ', '), 'or', v[[length(v)]])
-}
-
-# A condition, in words: "`alternative` is \"equivalence\"".
-rule_text <- function (c) {
-  p <- paste0('`', c[['param']], '`')
-  if (!is.null(c[['is']]))  return (paste(p, 'is', rule_values(c[['is']])))
-  if (!is.null(c[['not']])) return (paste(p, 'is not', rule_values(c[['not']])))
-  if (isTRUE(c[['not_null']])) return (paste(p, 'is given'))
-  if (isTRUE(c[['is_null']]))  return (paste(p, 'is not given'))
-  if (!is.null(c[['n_levels']])) return (paste(p, 'has exactly', c[['n_levels']], 'levels'))
-  if (!is.null(c[['max_levels']])) return (paste(p, 'is numeric or has at most', c[['max_levels']], 'levels'))
-  rng <- c(
-    if (!is.null(c[['min']])) paste(if (isTRUE(c[['exclusive_min']])) 'greater than' else 'at least', c[['min']]),
-    if (!is.null(c[['max']])) paste(if (isTRUE(c[['exclusive_max']])) 'less than' else 'at most', c[['max']]) )
-  paste(p, 'is', paste(rng, collapse = ' and '))
-}
-
-# What a condition asks of its argument: "`lfc_threshold` must be greater
-# than 0"; negated, "`norm` can't be \"rclr\"".
-rule_must <- function (c, negate = FALSE) {
-  if (!is.null(c[['n_levels']]))
-    return (paste0('`', c[['param']], '` ', if (negate) 'can\'t have' else 'must have',
-                   ' exactly ', c[['n_levels']], ' levels'))
-  if (!is.null(c[['max_levels']]))
-    return (paste0('`', c[['param']], '` must be numeric or have at most ', c[['max_levels']], ' levels'))
-  txt <- sub('^(`[^`]+`) is ', '\\1 ', rule_text(c))
-  sub('^(`[^`]+`) ', if (negate) '\\1 can\'t be ' else '\\1 must be ', txt)
-}
