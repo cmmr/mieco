@@ -1028,7 +1028,7 @@
   expect_error(mieco_check('pcoa', list(n_axes = 0)), class = 'mieco_input_error')
   res <- mieco_resolve('da_test', list(test = 'deseq2', groups = 'grp'), list(values = 'proportions'))
   expect_true(!res$ok && identical(res$problems[[1]]$type, 'data') && is.list(res$params) && is.list(res$choices$test))
-  expect_identical(mieco_data(ex_counts)$values, 'counts')
+  expect_identical(mieco_data(mieco::ex_counts)$values, 'counts')
   expect_true(is.data.frame(list_references()) && identical(list_references('bray1957')$year, 1957L))
   expect_true(is_mieco(methods_text(dm), 'methods_text') && grepl('mieco', methods_text(dm)[['text']], fixed = TRUE))
 
