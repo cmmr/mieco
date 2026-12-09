@@ -183,6 +183,18 @@
       list in `methods` the methods whose results they draw.
     * `plot_abundance()`'s `metric` no longer offers the metrics that need
       a tree, which it can't compute.
+  * Defaults that adapt to the data where the usual value would fail on
+    small or uneven data. Each says so with a warning of class
+    `mieco_default_chosen` (`?mieco_conditions`), whose `arg` and `value`
+    are the argument and the value used. A value given is never changed.
+    * Cross-validation folds: `n_folds` is now `NULL` by default, which is
+      5 for `random_forest()`, `splsda_tune()` and `diablo_tune()` and 10
+      for `coda_lasso()`, `coda_lasso_pairwise()` and `elastic_net()`, or
+      as many as the smallest class of the outcome has samples (for
+      numbers, as there are samples) when that is fewer, but at least 2.
+      With 6 groups of 2, or 4 samples, they no longer stop with "`n_folds`
+      (5) is larger than every class". `feature_volatility()`'s
+      `rfe_folds`: 5, or as many as leave two training samples in each.
   * `bhattacharyya()` of two samples that share no feature is an input
     error that names them, rather than an infinite distance that stopped
     clustering and ordinations with "NA/NaN/Inf in foreign function call".

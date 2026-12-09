@@ -364,6 +364,18 @@ expect_error(feature_volatility(cnt, 'subject', 'state', data = meta, rfe_folds 
 expect_error(feature_volatility(cnt, 'subject', 'state', data = meta, rfe_folds = 2.5), '`rfe_folds`')
 expect_error(feature_volatility(cnt, 'subject', 'state', data = meta, rfe = TRUE, rfe_folds = 40, n_trees = 5),
              'at least two samples in each of its 40 folds')
+# `rfe_folds = NULL` (the default): 5, or fewer when the training set is
+# small (7 samples: 3 folds), with a warning; the same as giving 3.
+w <- tryCatch(feature_volatility(cnt, 'subject', 'state', data = meta, rfe = TRUE, test_size = 0.9, n_trees = 5, cpus = 1),
+              mieco_default_chosen = function (w) w)
+expect_identical(c(w$arg, conditionMessage(w)), c('rfe_folds', paste(
+  'The training set has only 7 samples, so recursive feature elimination used 3 folds rather than 5.',
+  'Give `rfe_folds` to choose it yourself.' )))
+expect_identical(w$value, 3L)
+expect_warning(f3 <- feature_volatility(cnt, 'subject', 'state', data = meta, rfe = TRUE, test_size = 0.9, n_trees = 5, cpus = 1),
+               class = 'mieco_default_chosen')
+expect_identical(f3$rfe, feature_volatility(cnt, 'subject', 'state', data = meta, rfe = TRUE, test_size = 0.9,
+                                            rfe_folds = 3, n_trees = 5, cpus = 1)$rfe)
 expect_error(feature_volatility(cnt, 'subject', 'state', data = meta, rfe = TRUE, max_features = c(2, 5), n_trees = 5),
              'must be single values')
 

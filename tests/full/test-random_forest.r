@@ -432,12 +432,32 @@ expect_error(random_forest(xb, rep('A', 60), cpus = 1), 'at least two classes')
 expect_error(random_forest(xb, cpus = 1), '`y` is required')
 expect_error(random_forest(xb, yb[-1], cpus = 1), 'y')
 ys <- yb; ys[1:57] <- 'A'; ys[58:60] <- 'B'
-expect_warning(random_forest(xb, ys, n_trees = 5, cpus = 1), 'smallest class .* 3 samples')
+expect_warning(random_forest(xb, ys, n_trees = 5, n_folds = 5, cpus = 1), 'smallest class .* 3 samples, fewer than `n_folds` \\(5\\)')
 ys1 <- as.character(yb); ys1[[1]] <- 'C'
-expect_warning(random_forest(xb, ys1, n_trees = 20, cpus = 1), 'smallest class .* 1 sample,')
+expect_warning(random_forest(xb, ys1, n_trees = 20, n_folds = 5, cpus = 1), 'smallest class .* 1 sample,')
 ys2 <- rep(c('A', 'B', 'C'), c(2, 2, 2))
 expect_error(random_forest(xb[1:6, ], ys2, n_trees = 5, n_folds = 3, cpus = 1), 'larger than every class')
 expect_error(random_forest(xb, yb, n_folds = 61, cpus = 1), 'at most the number of samples')
+
+# `n_folds = NULL` (the default): 5, or as many as the smallest class has
+# samples (or as there are samples), at least 2, with a warning that says so.
+r5 <- suppressWarnings(random_forest(xb, yb, n_trees = 5, cpus = 1))
+expect_identical(attr(r5, 'n_folds'), 5L)
+w <- tryCatch(random_forest(xb, ys, n_trees = 5, cpus = 1), mieco_default_chosen = function (w) w)
+expect_identical(w$arg, 'n_folds')
+expect_identical(w$value, 3L)
+expect_identical(conditionMessage(w), paste(
+  'The smallest class in `y` has only 3 samples, so 3 folds were used rather than 5.',
+  'Give `n_folds` to choose it yourself.' ))
+expect_warning(r3 <- random_forest(xb, ys, n_trees = 5, cpus = 1), class = 'mieco_default_chosen')
+expect_identical(attr(r3, 'n_folds'), 3L)
+expect_identical(attr(r3, 'n_folds'), attr(random_forest(xb, ys, n_trees = 5, n_folds = 3, cpus = 1), 'n_folds'))
+expect_warning(r2 <- random_forest(xb[1:6, ], ys2, n_trees = 5, cpus = 1), 'only 2 samples, so 2 folds')
+expect_identical(attr(r2, 'n_folds'), 2L)
+expect_warning(r4 <- random_forest(xr[1:4, ], yr[1:4], n_trees = 5, cpus = 1), 'only 4 samples, so 4 folds')
+expect_identical(attr(r4, 'n_folds'), 4L)
+# Every class of one sample: no number of folds is valid.
+expect_error(suppressWarnings(random_forest(xb[1:3, ], c('A', 'B', 'C'), n_trees = 5, cpus = 1)), 'larger than every class')
 expect_error(random_forest(xb, yb, max_features = 41, cpus = 1), 'at most the number of features')
 expect_error(random_forest(xb, yb, max_features = 'cube', cpus = 1), 'max_features')
 expect_error(random_forest(xb, yb, max_features = 2.5, cpus = 1), 'fraction below 1')

@@ -10,6 +10,7 @@
 \alias{mieco_na_dropped}
 \alias{mieco_pseudocount}
 \alias{mieco_sinks_dropped}
+\alias{mieco_default_chosen}
 \title{Errors and Warnings mieco Raises}
 \description{
 Every error that mieco's R code raises is a condition of class
@@ -54,13 +55,15 @@ are plain errors, as R's own are.
    \code{mieco_na_dropped} \tab Samples with a missing value in a variable the call uses were left out (see \link{mieco_missing}). A \code{mieco_warning}. \tab \code{samples}, \code{columns}, \code{n_dropped}, \code{n_used} \cr
    \code{mieco_sinks_dropped} \tab Sinks with fewer reads than \code{\link[=sourcetracker]{sourcetracker()}}'s \code{sink_depth} were left out. A \code{mieco_warning}. \tab \code{samples} \cr
    \code{mieco_pseudocount} \tab The counts have zeros and no \code{pseudocount} was given, so one was chosen: half the smallest value above zero. A \code{mieco_warning}. \tab \code{pseudocount} \cr
+   \code{mieco_default_chosen} \tab An argument left at its default, \code{NULL}, was given a value worked out from the data, because the usual one would fail: fewer cross-validation folds than usual for a small class (\code{\link[=random_forest]{random_forest()}}'s and \code{\link[=coda_lasso]{coda_lasso()}}'s \code{n_folds}, ...). A \code{mieco_warning}. \tab \code{arg}, \code{value} \cr
 }
 
 
 \code{samples} are the samples left out, \code{columns} the variables (columns of
 \code{data}, or argument names) whose missing values left them out, and
-\code{n_dropped} and \code{n_used} the numbers left out and analysed. Other
-warnings are plain.
+\code{n_dropped} and \code{n_used} the numbers left out and analysed. For
+\code{mieco_default_chosen}, \code{arg} is the argument and \code{value} the value
+used. Other warnings are plain.
 }
 \examples{
 

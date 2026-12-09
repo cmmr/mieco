@@ -18,7 +18,7 @@ diablo_tune(
   prediction = "max",
   vote = "weighted",
   measure = "ber",
-  n_folds = 5L,
+  n_folds = NULL,
   folds = NULL,
   n_repeats = 10L,
   alpha = 0.01,
@@ -86,7 +86,9 @@ default, as \code{mixOmics}' \code{weighted = TRUE}) or \code{"majority"}.}
 \code{n_folds} folds with about the same share of each group (stratified;
 drawn with \code{seed}). \code{n_folds} equal to the number of samples is
 leave-one-out cross-validation, which is run once whatever
-\code{n_repeats}. Default: \code{5}.}
+\code{n_repeats}. \code{NULL} uses 5, or fewer where the data have fewer:
+as many as the smallest group has samples, but at least 2, with
+a warning of class \code{mieco_default_chosen}. Default: \code{NULL}.}
 
 \item{folds}{The folds instead: a vector with each sample's fold (any
 labels), or a column name of \code{data}, for one repeat; or a matrix

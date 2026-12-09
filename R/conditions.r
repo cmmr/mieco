@@ -50,16 +50,18 @@
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
 #' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
 #' | `mieco_pseudocount` | The counts have zeros and no `pseudocount` was given, so one was chosen: half the smallest value above zero. A `mieco_warning`. | `pseudocount` |
+#' | `mieco_default_chosen` | An argument left at its default, `NULL`, was given a value worked out from the data, because the usual one would fail: fewer cross-validation folds than usual for a small class ([random_forest()]'s and [coda_lasso()]'s `n_folds`, ...). A `mieco_warning`. | `arg`, `value` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
-#' `n_dropped` and `n_used` the numbers left out and analysed. Other
-#' warnings are plain.
+#' `n_dropped` and `n_used` the numbers left out and analysed. For
+#' `mieco_default_chosen`, `arg` is the argument and `value` the value
+#' used. Other warnings are plain.
 #'
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_pseudocount mieco_sinks_dropped
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_pseudocount mieco_sinks_dropped mieco_default_chosen
 #'
 #' @examples
 #'
@@ -169,6 +171,21 @@ warn_pseudocount <- function (pseudocount) {
       'logs. Give `pseudocount` to choose it yourself.' ),
     c('mieco_pseudocount', 'mieco_warning', 'warning', 'condition'),
     pseudocount = pseudocount ))
+}
+
+
+# A value worked out from the data for an argument left at its default
+# (NULL), where the usual value would fail: the message says what was
+# chosen and why, and how to choose it yourself.
+#
+#   message  What was chosen and why, as a sentence.
+#   arg      The argument.
+#   value    The value used.
+warn_default <- function (message, arg, value) {
+  warning(mieco_condition(
+    paste0(message, ' Give `', arg, '` to choose it yourself.'),
+    c('mieco_default_chosen', 'mieco_warning', 'warning', 'condition'),
+    arg = arg, value = value ))
 }
 
 

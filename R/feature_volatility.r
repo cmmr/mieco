@@ -103,7 +103,10 @@
 #'        Default: `0.05`, as q2 (5%, at least 1).
 #'
 #' @param rfe_folds  The number of cross-validation folds that choose how
-#'        many features to keep. Default: `5`, as q2.
+#'        many features to keep. `NULL` uses 5, as q2, or fewer when the
+#'        training set is too small for each fold to keep two samples (but
+#'        at least 2), with a warning of class `mieco_default_chosen`.
+#'        Default: `NULL`.
 #'
 #' @param importance  What ranks the features: `'impurity'` (the forest's
 #'        mean decrease in impurity, scikit-learn's `feature_importances_`,
@@ -256,7 +259,7 @@
 feature_volatility <- function (
     counts, subjects, states, groups = NULL, data = NULL,
     n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
-    rfe_folds = 5L, importance = 'impurity',
+    rfe_folds = NULL, importance = 'impurity',
     margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
     conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ... ) {
@@ -279,7 +282,7 @@ feature_volatility <- function (
 feature_volatility_details <- function (
     counts, subjects, states, groups = NULL, data = NULL,
     n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
-    rfe_folds = 5L, importance = 'impurity',
+    rfe_folds = NULL, importance = 'impurity',
     margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
     conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ..., numpy_random_state = NULL, sparse = NULL ) {
@@ -342,8 +345,9 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
       (rfe_step >= 1 && rfe_step != floor(rfe_step)))
     stop_input('`rfe_step` must be a fraction below 1 or a whole number of features.', arg = 'rfe_step')
   rfe_folds <- env$rfe_folds
-  if (!is.numeric(rfe_folds) || length(rfe_folds) != 1 || !is.finite(rfe_folds) ||
-      rfe_folds < 2 || rfe_folds != floor(rfe_folds) || rfe_folds > 63)
+  if (!is.null(rfe_folds) && (
+      !is.numeric(rfe_folds) || length(rfe_folds) != 1 || !is.finite(rfe_folds) ||
+      rfe_folds < 2 || rfe_folds != floor(rfe_folds) || rfe_folds > 63 ))
     stop_input('`rfe_folds` must be a whole number from 2 to 63.', arg = 'rfe_folds')
 
   imp_type <- env$importance
@@ -395,6 +399,16 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
             else .Call(C_rf_shuffle, seq_len(n), seed, 2^62 + 2^48)
     test  <- perm[seq_len(n_test)]
     train <- perm[n_test + seq_len(n_train)]
+  }
+
+  # Recursive feature elimination's folds: by default 5, or as many as
+  # leave two training samples in each (but at least 2).
+  if (rfe && is.null(rfe_folds)) {
+    rfe_folds <- max(2L, min(5L, n_train %/% 2L))
+    if (rfe_folds < 5L)
+      warn_default(sprintf(
+        'The training set has only %d samples, so recursive feature elimination used %d folds rather than 5.',
+        n_train, rfe_folds ), 'rfe_folds', rfe_folds)
   }
 
 
