@@ -324,6 +324,10 @@ aitchison <- function (counts, margin = 1L, pseudocount = NULL, pairs = NULL, cl
 #' y <- ex_counts[2,]; q <- y / sum(y)
 #' -log(sum(sqrt(p * q)))
 #' ```
+#'
+#' Two samples that share no feature are infinitely far apart (the log of
+#' 0), which no ordination or clustering can use: that is an error, which
+#' names them.
 #' 
 #' @references
 #' `r mieco_refs('bhattacharyya1943')`
@@ -337,7 +341,27 @@ bhattacharyya <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
   norm <- 'percent'
   validate_args()
   
-  dist_result(.Call(C_beta_div, BDIV_BHATTACHARYYA, counts, margin, norm, pairs, cpus, 0, NULL), 'bhattacharyya')
+  d <- .Call(C_beta_div, BDIV_BHATTACHARYYA, counts, margin, norm, pairs, cpus, 0, NULL)
+  bhattacharyya_finite(d)
+  dist_result(d, 'bhattacharyya')
+}
+
+
+# Two samples that share no feature have an infinite Bhattacharyya distance
+# (-log(0)), which ordinations and clustering can't use (stats::hclust()
+# stops with "NA/NaN/Inf in foreign function call").
+bhattacharyya_finite <- function (d) {
+  k <- which(is.infinite(d))
+  if (!length(k)) return (invisible())
+  n   <- attr(d, 'Size')
+  lab <- attr(d, 'Labels')
+  if (is.null(lab)) lab <- as.character(seq_len(n))
+  ij  <- which(lower.tri(matrix(FALSE, n, n)), arr.ind = TRUE)[k[[1L]], ]
+  stop_input(
+    'Samples ', name_list(lab[c(ij[[2L]], ij[[1L]])]), ' share no feature, so their Bhattacharyya ',
+    'distance is infinite', if (length(k) > 1L) paste0(' (and ', length(k) - 1L, ' more pairs)') else '',
+    ': choose another metric, such as hellinger, or leave out samples that share nothing.',
+    arg = 'counts' )
 }
 
 

@@ -65,6 +65,10 @@ Base R Equivalent:
 y <- ex_counts[2,]; q <- y / sum(y)
 -log(sum(sqrt(p * q)))
 }\if{html}{\out{</div>}}
+
+Two samples that share no feature are infinitely far apart (the log of
+0), which no ordination or clustering can use: that is an error, which
+names them.
 }
 \section{Input Types}{
 

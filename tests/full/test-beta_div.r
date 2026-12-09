@@ -518,4 +518,12 @@
   expect_identical(euclidean(x_int), euclidean(x_dbl))
   expect_true(all(is.na(as.matrix(bray(x_int))[1, -1])))
 
+
+  # Two samples that share no feature: their Bhattacharyya distance would
+  # be infinite, which ordinations and clustering can't use.
+  apart <- matrix(c(5, 0, 1, 0, 3, 1, 0, 4, 2), 3, 3, dimnames = list(c('S1', 'S2', 'S3'), c('a', 'b', 'c')))
+  expect_error(bhattacharyya(apart), "Samples 'S1', 'S2' share no feature", class = 'mieco_input_error')
+  expect_error(beta_div(apart, 'bhattacharyya'), 'share no feature', class = 'mieco_input_error')
+  expect_true(all(is.finite(bhattacharyya(apart[c(1, 3), ]))))
+
 #})
