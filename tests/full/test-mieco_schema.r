@@ -51,7 +51,9 @@
   for (fn in union(names(FN_RULES), names(DATA_RULES)))
     for (r in c(FN_RULES[[fn]], DATA_RULES[[fn]])) {
       els <- c(r$when, as.list(r$one_of), as.list(r$any_of), as.list(r$requires), as.list(r$forbids))
-      nms <- vapply(els, function (x) if (is.list(x)) x$param else x, '')
+      # An `any`'s arguments are its conditions'.
+      nms <- unlist(lapply(els, function (x)
+        if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else x$param ))
       expect_true(all(nms %in% names(formals(get(fn, ns)))), info = fn)
     }
 
