@@ -5,6 +5,28 @@
 
 #include <limits.h> // INT_MAX
 
+#if defined(__SSE2__)
+#  include <emmintrin.h> // _mm_sqrt_sd
+#endif
+
+
+//======================================================
+// sqrt(s), correctly rounded on every build. A sqrt()
+// the compiler does not inline (at -O0, as in
+// devtools::load_all() and covr builds) calls the C
+// library's, and mingw-w64's (Windows) uses the x87 unit
+// in extended precision and so rounds twice:
+// sqrt(3.9999999999999996) = 2, not 1.9999999999999998.
+// SSE2's sqrtsd rounds once, inlined at any optimization.
+//======================================================
+static inline double sqrt_cr(double s) {
+#if defined(__SSE2__)
+  return _mm_cvtsd_f64(_mm_sqrt_sd(_mm_setzero_pd(), _mm_set_sd(s)));
+#else
+  return sqrt(s);
+#endif
+}
+
 
 //======================================================
 // Mantel tests: the correlation of one distance matrix
@@ -785,10 +807,11 @@ SEXP C_mantel_regression(
 // of x (n x p, double, finite), in its order (by column
 // of the lower triangle), with its arithmetic: for each
 // pair, dev = x_i - x_j, s += dev * dev over the columns
-// (no fused multiply-add: see mieco.h), then sqrt(s).
-// In C rather than R: R's vectorised sqrt() is not
-// correctly rounded in some Windows builds (R 4.5.3 and
-// R 3.6.3 give sqrt(3.9999999999999996) = 2).
+// (no fused multiply-add: see mieco.h), then sqrt(s),
+// correctly rounded (sqrt_cr()). In C rather than R:
+// R's vectorised sqrt() is not correctly rounded in some
+// Windows builds (R 4.5.3 and R 3.6.3 give
+// sqrt(3.9999999999999996) = 2).
 //======================================================
 SEXP C_coord_dist(SEXP sexp_x) {
 
@@ -807,7 +830,7 @@ SEXP C_coord_dist(SEXP sexp_x) {
         double dev = x[i + (size_t) c * n] - x[j + (size_t) c * n];
         s += dev * dev;
       }
-      d[k++] = sqrt(s);
+      d[k++] = sqrt_cr(s);
     }
 
   UNPROTECT(1);

@@ -511,7 +511,9 @@ mantel_coords <- function (data, cols = NULL) {
 # `dist += dev * dev` into one multiply-add (clang does on Apple silicon),
 # which moves distances that should tie apart, and so changes ranks
 # (method = 'spearman'). Not in R arithmetic either: R's vectorised sqrt()
-# is not correctly rounded in some Windows builds (R 4.5.3, R 3.6.3).
+# is not correctly rounded in some Windows builds (R 4.5.3, R 3.6.3). Nor
+# is the C library's sqrt() on Windows (mingw-w64), which a build at -O0
+# (devtools::load_all(), covr) calls: hence C_coord_dist()'s sqrt_cr().
 #------------------------------------------------------------------------------
 coord_dist <- function (m) {
   storage.mode(m) <- 'double'
