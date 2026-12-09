@@ -545,7 +545,7 @@ alpha_power <- function (
   if (analytic && !has_form)
     stop_input(
       '`', id, '` has no closed-form power: use `analytic = FALSE` (or NULL) ',
-      'to resample the pilot\'s values.', arg = id )
+      'to resample the pilot\'s values.', arg = 'analytic' )
   if (!analytic) {
     if (is.null(X))
       stop_input(

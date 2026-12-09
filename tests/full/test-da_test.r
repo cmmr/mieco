@@ -383,7 +383,8 @@
   gna <- meta$grp; gna[2] <- NA
   expect_warning(da_ttest(x, gna, pseudocount = 1), class = 'mieco_na_dropped')
   expect_error(da_ttest(x, pseudocount = 1), '`groups` is required')
-  expect_error(da_ttest(x, 'grp', meta, norm = 'nope'), 'arg')
+  expect_error(da_ttest(x, 'grp', meta, norm = 'nope'), '`norm` must be one of', class = 'mieco_input_error')
+  expect_error(da_ttest(x, 'grp', meta, norm = 'chisq'), '`norm` must be one of', class = 'mieco_input_error')
   expect_error(da_ttest(x, 'grp', meta, norm = 1), '`norm`')
   expect_error(da_ttest(x, 'grp', meta, p_adjust = 'nope', pseudocount = 1), 'p_adjust')
   for (v in list(0, 1, NA, 'a', c(0.1, 0.2))) {

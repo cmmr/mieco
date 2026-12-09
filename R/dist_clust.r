@@ -89,6 +89,10 @@ dist_clust <- function (d, clust, cpus = 1L) {
       stop_input(
         '`clust` needs every distance, so it cannot be used with `pairs` ',
         '(or distances that are NA).', arg = 'clust' )
+    if (!all(is.finite(d)))
+      stop_input(
+        '`clust` needs finite distances: some are infinite (as a metric for ',
+        'abundances gives with the negative values of a log-ratio `norm`).', arg = 'clust' )
     ord <- dist_clust_order(d, clust, cpus)
     d   <- dist_reorder(d, ord)
     attr(d, 'order') <- ord

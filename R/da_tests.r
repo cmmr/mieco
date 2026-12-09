@@ -418,15 +418,17 @@ da_input <- function (env) {
     env$counts <- counts
   }
 
-  norm <- env$norm
-  if (!is.character(norm) || length(norm) != 1L || is.na(norm))
+  # Every normalization but 'chisq' (see FN_NORMS in schema_specs.r).
+  norm  <- env$norm
+  norms <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log',
+             'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
+  m <- if (is.character(norm) && length(norm) == 1L && !is.na(norm)) pmatch(tolower(norm), norms)
+  if (length(m) != 1L || is.na(m))
     stop_input(
       "`norm` must be one of 'clr', 'log', 'rclr', 'percent', 'chord', ",
       "'hellinger', 'binary', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', ",
       "or 'none'.", arg = 'norm' )
-  norm_name <- match.arg(
-    tolower(norm), c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log',
-                     'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr') )
+  norm_name <- norms[[m]]
 
   pkg  <- get_matrix_package(counts)
   vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)

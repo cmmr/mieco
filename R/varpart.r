@@ -379,7 +379,7 @@ varpart_response <- function (x, norm, pseudocount, margin, chisquare) {
 
   if (chisquare && norm != NORM_NONE)
     stop_input('With `chisquare = TRUE`, `norm` must be \'none\': CCA analyzes ',
-         'the counts themselves.')
+         'the counts themselves.', arg = 'norm')
 
   dims <- cca_dims(counts, margin)
 

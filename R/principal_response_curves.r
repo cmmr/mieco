@@ -312,7 +312,10 @@ principal_response_curves <- function (
     rda(
       counts, data = d,
       formula = if (nlevels(tim) > 1) ~ treatment:time + Condition(time) else ~ treatment,
-      margin = margin, norm = norm_arg, pseudocount = pseudocount,
+      margin = margin, norm = norm_arg,
+      # "auto" without zeros chose none (0), which rda() would refuse as a
+      # value given.
+      pseudocount = if (identical(pseudocount, 0)) 'auto' else pseudocount,
       n_axes = k, cpus = cpus ),
     message = function (m) {
       if (startsWith(conditionMessage(m), 'Dropped model columns')) invokeRestart('muffleMessage')

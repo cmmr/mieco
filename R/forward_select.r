@@ -320,7 +320,10 @@ forward_select <- function (
     dm <- if (y$kind == 'dbrda') y$dm
           else dist_vector(euclidean(
             y$counts, margin = y$margin, norm = y$norm_name,
-            pseudocount = y$pseudocount, cpus = cpus ))$dm
+            # "auto" without zeros chose none (0), which euclidean() would
+            # refuse as a value given.
+            pseudocount = if (identical(y$pseudocount, 0)) 'auto' else y$pseudocount,
+            cpus = cpus ))$dm
   }
 
   # The conditions' basis and sum of squares, fixed for every test.
