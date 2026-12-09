@@ -75,7 +75,10 @@ problem.
 the sample metadata, each with \code{class} (\code{"categorical"} or
 \code{"numeric"}), and for a categorical column its \code{levels}, \code{n} (the
 samples of each level, in the order of \code{levels}) and \code{n_missing} (the
-samples without a value); \code{features} and \code{n_features}; \code{tips} (the
+samples without a value); for a numeric column, \code{n_distinct} (its
+number of distinct values: a function that reads numbers as groups has
+as many, so \code{n_levels} and \code{levels_below_samples} count them) and
+\code{n_missing}; \code{features} and \code{n_features}; \code{tips} (the
 tree's tip labels) and \code{tree} (whether there is a tree; \code{TRUE} when
 \code{tips} are given); \code{n_samples}; \code{ranks}; and \code{values}, what the count
 table holds: \code{"counts"} (whole numbers), \code{"proportions"} or

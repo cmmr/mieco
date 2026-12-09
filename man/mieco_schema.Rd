@@ -205,12 +205,15 @@ these, inclusive unless \code{exclusive_min} or \code{exclusive_max} is
 does: \code{pseudocount} of \code{\link[=beta_div]{beta_div()}} has an effect when \code{norm} takes
 logs or the \code{metric} does, \code{list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))}. Conditions about the data, for an argument of
 type \code{"samples"} (the column it names, as \code{data} describes it, or the
-values): \code{n_levels} (exactly this many distinct values), \code{max_levels}
-(numeric, or at most this many), \code{min_levels} (at least this many),
+values): \code{n_levels} (exactly this many distinct values, a numeric
+column's \code{n_distinct} too), \code{max_levels} (numeric, or at most this
+many levels), \code{min_levels} (at least this many levels; a numeric column
+holds),
 \code{class} (\code{"categorical"} or \code{"numeric"}), \code{min_per_level} (every
 level has at least this many samples), \code{complete} (\code{TRUE}: no missing
 values; on \code{data}, in no column of it) and \code{levels_below_samples}
-(fewer levels than this share of the samples, rounded down: a number,
+(fewer levels, or a numeric column's distinct values, than this share
+of the samples, rounded down: a number,
 or the name of the argument that holds it, such as \code{\link[=lefse]{lefse()}}'s
 \code{boot_fraction}). A condition about the data that a summary of the
 data can't settle holds. \code{inst/schema/conditions.json} holds test

@@ -976,12 +976,15 @@ schema_wrapper <- function (fn) {
 #'   is = c("clr", "log")), list(param = "metric", is = c("aitchison",
 #'   "philr_distance")))))`. Conditions about the data, for an argument of
 #'   type `"samples"` (the column it names, as `data` describes it, or the
-#'   values): `n_levels` (exactly this many distinct values), `max_levels`
-#'   (numeric, or at most this many), `min_levels` (at least this many),
+#'   values): `n_levels` (exactly this many distinct values, a numeric
+#'   column's `n_distinct` too), `max_levels` (numeric, or at most this
+#'   many levels), `min_levels` (at least this many levels; a numeric column
+#'   holds),
 #'   `class` (`"categorical"` or `"numeric"`), `min_per_level` (every
 #'   level has at least this many samples), `complete` (`TRUE`: no missing
 #'   values; on `data`, in no column of it) and `levels_below_samples`
-#'   (fewer levels than this share of the samples, rounded down: a number,
+#'   (fewer levels, or a numeric column's distinct values, than this share
+#'   of the samples, rounded down: a number,
 #'   or the name of the argument that holds it, such as [lefse()]'s
 #'   `boot_fraction`). A condition about the data that a summary of the
 #'   data can't settle holds. `inst/schema/conditions.json` holds test
@@ -1077,7 +1080,8 @@ mieco_schema <- function (fn = NULL) {
 #'        JSON, as [mieco_data()] makes it, with any of `columns` (named by
 #'        column, each a list with `class`, `"numeric"` or `"categorical"`;
 #'        for a categorical column its `levels` and `n`, the samples of
-#'        each level; and `n_missing`, the samples without a value),
+#'        each level; for a numeric column `n_distinct`, its number of
+#'        distinct values; and `n_missing`, the samples without a value),
 #'        `features` (the feature names) and `n_features`, `tips` (the
 #'        tree's tip labels) and `tree` (whether there is a tree), `ranks`
 #'        (the ranks of the counts' taxonomy, for an argument of type

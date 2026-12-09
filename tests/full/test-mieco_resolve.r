@@ -15,8 +15,27 @@
   # missing; the table's values, features and tree.
   expect_identical(info$columns$treatment$n, rep(4, 6))
   expect_identical(info$columns$subject$n_missing, 1L)
-  expect_identical(info$columns$age, list(class = 'numeric', n_missing = 0L))
+  expect_identical(info$columns$age, list(class = 'numeric', n_distinct = 24L, n_missing = 0L))
   expect_identical(info$n_samples, 24L)
+
+  # A numeric column's distinct values: the groups of a function that reads
+  # numbers as groups (n_levels, levels_below_samples), not an outcome's
+  # (min_levels, max_levels). Unknown (no `n_distinct`), they hold.
+  m2 <- data.frame(dose = rep(c(1.5, 3, 4.5), 8), conc = rep(c(1.5, 3, 4.5, 6), 6), age = meta$age, status = meta$status)
+  i2 <- mieco_data(data = m2)
+  expect_identical(i2$columns$dose$n_distinct, 3L)
+  expect_true(mieco_resolve('plot_ternary', list(groups = 'dose'), i2)$ok)
+  r <- mieco_resolve('plot_ternary', list(groups = 'conc'), i2)
+  expect_false(r$ok)
+  expect_true(any(grepl('"conc" has 4 distinct values', msgs(r))))
+  expect_true(mieco_resolve('plot_ternary', list(groups = 'conc'), list(columns = list(conc = list(class = 'numeric'))))$ok)
+  expect_false(mieco_resolve('count_ord', list(method = 'lda', groups = 'age'), i2)$ok)
+  expect_true(mieco_resolve('count_ord', list(method = 'lda', groups = 'dose'), i2)$ok)
+  expect_true(mieco_resolve('coda_lasso', list(y = 'age'), i2)$ok)
+  expect_true(mieco_resolve('dist_test', list(test = 'mirkat', groups = 'age'), i2)$ok)
+  expect_identical(schema_data(list(columns = list(x = list(class = 'numeric', n_distinct = list(3)))))$columns$x$n_distinct, 3)
+  expect_error(schema_data(list(columns = list(x = list(class = 'numeric', n_distinct = 'many')))),
+               '`data\\$columns\\$x\\$n_distinct` must be a number')
   d <- mieco_data(ex_counts, tree = ex_tree)
   expect_identical(d$values, 'counts')
   expect_identical(d$n_features, ncol(ex_counts))

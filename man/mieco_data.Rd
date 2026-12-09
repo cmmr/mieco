@@ -20,7 +20,8 @@ names are the samples of \code{counts}, only those rows are described.}
 A list with \code{columns} (named by column, each \code{class},
 \code{"numeric"} or \code{"categorical"}, and \code{n_missing}, the samples without a
 value; for a categorical column, its \code{levels} and \code{n}, the samples of
-each), \code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
+each; for a numeric one, \code{n_distinct}, its number of distinct values),
+\code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
 (whether there is a tree), and \code{values}: what the table holds,
 \code{"counts"} (whole numbers), \code{"proportions"} (each sample's values add
 up to 1) or \code{"abundances"} (any other non-negative values). Fields that

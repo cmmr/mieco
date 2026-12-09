@@ -16,7 +16,9 @@ meta <- list(
   columns = list(
     status  = list(class = 'categorical', levels = c('a', 'b'), n = c(6, 6), n_missing = 0),
     site    = list(class = 'categorical', levels = c('x', 'y', 'z'), n = c(5, 5, 1), n_missing = 1),
-    age     = list(class = 'numeric', n_missing = 0),
+    age     = list(class = 'numeric', n_distinct = 12, n_missing = 0),
+    dose    = list(class = 'numeric', n_distinct = 2, n_missing = 0),
+    weight  = list(class = 'numeric', n_missing = 0),
     subject = list(class = 'categorical', levels = c('s1', 's2', 's3', 's4'), n = c(3, 3, 3, 3), n_missing = 0) ),
   n_samples = 12 )
 nodata <- structure(list(), names = character(0))
@@ -67,7 +69,10 @@ cases <- list(
   # sample.
   case('n_levels: the column has them', when_levels('groups', 2), list(groups = 'status'), meta),
   case('n_levels: it has more', when_levels('groups', 2), list(groups = 'site'), meta),
-  case('n_levels: a numeric column', when_levels('groups', 2), list(groups = 'age'), meta),
+  case('n_levels: a numeric column, many values', when_levels('groups', 2), list(groups = 'age'), meta),
+  case('n_levels: a numeric column, as many values', when_levels('groups', 2), list(groups = 'dose'), meta),
+  case('n_levels: a numeric column, not counted', when_levels('groups', 2), list(groups = 'weight'), meta),
+  case('n_levels: numeric values', when_levels('groups', 2), list(groups = c(1.5, 2, 1.5, 2))),
   case('n_levels: a column not described', when_levels('groups', 2), list(groups = 'other'), meta),
   case('n_levels: no data', when_levels('groups', 2), list(groups = 'site')),
   case('n_levels: no value', when_levels('groups', 2), list(groups = NULL), meta),
@@ -76,11 +81,13 @@ cases <- list(
   case('max_levels: fewer', when_max_levels('groups', 2), list(groups = 'status'), meta),
   case('max_levels: more', when_max_levels('groups', 2), list(groups = 'site'), meta),
   case('max_levels: numeric', when_max_levels('groups', 2), list(groups = 'age'), meta),
+  case('max_levels: numeric, distinct values not counted', when_max_levels('groups', 1), list(groups = 'dose'), meta),
   case('max_levels: numeric values', when_max_levels('groups', 2), list(groups = c(1.5, 2, 3, 4))),
   case('max_levels: no value', when_max_levels('groups', 2), list(groups = NULL), meta),
   case('min_levels: enough', when_min_levels('y', 2), list(y = 'status'), meta),
   case('min_levels: too few', when_min_levels('y', 4), list(y = 'site'), meta),
   case('min_levels: numeric', when_min_levels('y', 4), list(y = 'age'), meta),
+  case('min_levels: numeric, distinct values not counted', when_min_levels('y', 4), list(y = 'dose'), meta),
   case('min_levels: no value', when_min_levels('y', 2), list(y = NULL), meta),
   case('class: numeric, and it is', when_class('groups', 'numeric'), list(groups = 'age'), meta),
   case('class: numeric, and it is not', when_class('groups', 'numeric'), list(groups = 'status'), meta),
@@ -108,7 +115,10 @@ cases <- list(
        list(groups = 'site', boot_fraction = 0.67), meta),
   case('levels_below_samples: an argument, too small', when_levels_below('groups', 'boot_fraction'),
        list(groups = 'site', boot_fraction = 0.25), meta),
-  case('levels_below_samples: no data', when_levels_below('groups', 1), list(groups = 'site')) )
+  case('levels_below_samples: no data', when_levels_below('groups', 1), list(groups = 'site')),
+  case('levels_below_samples: numeric, too many values', when_levels_below('groups', 1), list(groups = 'age'), meta),
+  case('levels_below_samples: numeric, few values', when_levels_below('groups', 1), list(groups = 'dose'), meta),
+  case('levels_below_samples: numeric, not counted', when_levels_below('groups', 1), list(groups = 'weight'), meta) )
 
 for (i in seq_along(cases)) {
   cs <- cases[[i]]

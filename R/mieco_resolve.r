@@ -19,10 +19,12 @@ DATA_FIELDS <- c('columns', 'features', 'tips', 'ranks', 'n_samples', 'n_feature
 
 # A column of sample metadata, as the summary describes it: its class, and
 # for a categorical column its levels and the samples in each (`n`, in the
-# order of the levels); the samples whose value is missing (`n_missing`).
+# order of the levels), for a numeric one its number of distinct values
+# (`n_distinct`); the samples whose value is missing (`n_missing`).
 data_column <- function (v) {
   miss <- sum(is.na(v))
-  if (is.numeric(v) && !is.factor(v)) return (list(class = 'numeric', n_missing = miss))
+  if (is.numeric(v) && !is.factor(v))
+    return (list(class = 'numeric', n_distinct = length(unique(v[!is.na(v)])), n_missing = miss))
   lev <- if (is.factor(v)) levels(v) else sort(unique(as.character(v[!is.na(v)])))
   n   <- as.numeric(table(factor(as.character(v[!is.na(v)]), levels = lev)))
   list(class = 'categorical', levels = lev, n = n, n_missing = miss)
@@ -60,6 +62,10 @@ schema_data <- function (data) {
     if (!is.null(k$n_missing) && !(is.numeric(unlist(k$n_missing)) && length(unlist(k$n_missing)) == 1L))
       stop_input('`data$columns$', nm, '$n_missing` must be a number.', arg = 'data')
     if (!is.null(k$n_missing)) k$n_missing <- as.numeric(unlist(k$n_missing))
+    if (!is.null(k$n_distinct) && !(is.numeric(unlist(k$n_distinct)) && length(unlist(k$n_distinct)) == 1L &&
+                                     !is.na(unlist(k$n_distinct)) && unlist(k$n_distinct) >= 0))
+      stop_input('`data$columns$', nm, '$n_distinct` must be a number.', arg = 'data')
+    if (!is.null(k$n_distinct)) k$n_distinct <- as.numeric(unlist(k$n_distinct))
     cols[[nm]] <- k
   }
 
@@ -113,7 +119,8 @@ schema_data <- function (data) {
 #' @return A list with `columns` (named by column, each `class`,
 #'   `"numeric"` or `"categorical"`, and `n_missing`, the samples without a
 #'   value; for a categorical column, its `levels` and `n`, the samples of
-#'   each), `n_samples`, `features`, `n_features`, `tips` and `tree`
+#'   each; for a numeric one, `n_distinct`, its number of distinct values),
+#'   `n_samples`, `features`, `n_features`, `tips` and `tree`
 #'   (whether there is a tree), and `values`: what the table holds,
 #'   `"counts"` (whole numbers), `"proportions"` (each sample's values add
 #'   up to 1) or `"abundances"` (any other non-negative values). Fields that
@@ -195,7 +202,7 @@ samples_facts <- function (v, info) {
     if (is.null(col)) return (list(name = v))
     return (list(
       name = v, class = col$class, levels = if (identical(col$class, 'categorical')) col$levels,
-      n = col[['n']], n_missing = col$n_missing, n_samples = info$n_samples ))
+      n = col[['n']], n_distinct = col$n_distinct, n_missing = col$n_missing, n_samples = info$n_samples ))
   }
   if (!is.atomic(v) || !length(v)) return (list())
   k <- data_column(v)
@@ -221,11 +228,14 @@ rule_holds <- function (c, v, info = list(), value = NULL) {
   if (isTRUE(c[['is_null']])) return (is.null(v))
 
   # The number of distinct values, or NA when unknown: the levels of a
-  # categorical column; a numeric column's are not counted, nor is one
-  # number (such as alpha_power()'s number of groups) a sample's value.
-  n_lev <- function () {
+  # categorical column, and a numeric column's `n_distinct` (where the
+  # function reads its numbers as groups: `n_levels`; `min_levels` and
+  # `max_levels` are of an outcome that may be numbers); not one number
+  # (such as alpha_power()'s number of groups) as a sample's value.
+  n_lev <- function (numbers = TRUE) {
     if (is.character(v) && length(v) == 1L) {
       col <- info$columns[[v]]
+      if (numbers && identical(col$class, 'numeric') && !is.null(col$n_distinct)) return (col$n_distinct)
       if (is.null(col) || !identical(col$class, 'categorical') || is.null(col$levels)) return (NA_integer_)
       return (length(col$levels))
     }
@@ -240,14 +250,14 @@ rule_holds <- function (c, v, info = list(), value = NULL) {
   }
   if (!is.null(c[['max_levels']])) {
     if (is.null(v) || (is.numeric(v) && !(is.character(v) && length(v) == 1L))) return (TRUE)
-    n <- n_lev()
+    n <- n_lev(numbers = FALSE)
     return (is.na(n) || n <= c[['max_levels']])
   }
   if (!is.null(c[['min_levels']])) {
     if (is.null(v)) return (TRUE)
     f <- samples_facts(v, info)
     if (identical(f$class, 'numeric') && !is.null(f$name)) return (TRUE)
-    n <- n_lev()
+    n <- n_lev(numbers = FALSE)
     return (is.na(n) || n >= c[['min_levels']])
   }
   if (!is.null(c[['class']])) {
@@ -293,11 +303,14 @@ levels_room <- function (c, v, info, value = NULL) {
   }
   if (!is.numeric(share) || length(share) != 1L || is.na(share)) return (NULL)
   f <- samples_facts(v, info)
-  if (is.null(f$levels) || !identical(f$class, 'categorical')) return (NULL)
+  # A numeric column's distinct values are read as its levels.
+  lev <- if (identical(f$class, 'numeric') && !is.null(f$n_distinct)) f$n_distinct
+         else if (!is.null(f$levels) && identical(f$class, 'categorical'))
+           sum(if (is.null(f[['n']])) rep(1, length(f$levels)) else f[['n']] > 0)
+  if (is.null(lev)) return (NULL)
   n <- info$n_samples %||% f$n_samples %||% (if (!is.null(f[['n']])) sum(f[['n']]) + (f$n_missing %||% 0))
   if (is.null(n)) return (NULL)
-  list(levels = sum(if (is.null(f[['n']])) rep(1, length(f$levels)) else f[['n']] > 0),
-       room = floor(n * share), n = n, share = share, arg = arg)
+  list(levels = lev, room = floor(n * share), n = n, share = share, arg = arg)
 }
 
 
@@ -365,6 +378,8 @@ cond_fact <- function (c, v, info, value = NULL) {
   if (is.null(f)) return (NULL)
   who <- if (!is.null(f$name)) paste0('"', f$name, '"') else 'it'
   nlev <- if (!is.null(f$levels)) length(f$levels)
+  if (!is.null(c[['n_levels']]) && is.null(nlev) && !is.null(f$n_distinct))
+    return (paste(who, 'has', f$n_distinct, if (f$n_distinct == 1) 'distinct value' else 'distinct values'))
   if (!is.null(c[['n_levels']]) || !is.null(c[['max_levels']]) || !is.null(c[['min_levels']]))
     return (if (!is.null(nlev)) paste(who, 'has', nlev, if (nlev == 1L) 'level' else 'levels'))
   if (!is.null(c[['class']]))
@@ -1170,7 +1185,10 @@ resolve_choices <- function (fn, specs, mspecs, entry, sel, out, st, info, bad) 
 #' the sample metadata, each with `class` (`"categorical"` or
 #' `"numeric"`), and for a categorical column its `levels`, `n` (the
 #' samples of each level, in the order of `levels`) and `n_missing` (the
-#' samples without a value); `features` and `n_features`; `tips` (the
+#' samples without a value); for a numeric column, `n_distinct` (its
+#' number of distinct values: a function that reads numbers as groups has
+#' as many, so `n_levels` and `levels_below_samples` count them) and
+#' `n_missing`; `features` and `n_features`; `tips` (the
 #' tree's tip labels) and `tree` (whether there is a tree; `TRUE` when
 #' `tips` are given); `n_samples`; `ranks`; and `values`, what the count
 #' table holds: `"counts"` (whole numbers), `"proportions"` or

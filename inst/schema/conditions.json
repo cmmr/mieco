@@ -438,6 +438,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -476,6 +486,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -490,7 +510,7 @@
       "holds": false
     },
     {
-      "name": "n_levels: a numeric column",
+      "name": "n_levels: a numeric column, many values",
       "condition": {
         "param": "groups",
         "n_levels": 2
@@ -514,6 +534,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -525,6 +555,114 @@
         },
         "n_samples": 12
       },
+      "holds": false
+    },
+    {
+      "name": "n_levels: a numeric column, as many values",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "dose"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "n_levels: a numeric column, not counted",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": "weight"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "n_levels: numeric values",
+      "condition": {
+        "param": "groups",
+        "n_levels": 2
+      },
+      "values": {
+        "groups": [1.5, 2, 1.5, 2]
+      },
+      "data": {},
       "holds": true
     },
     {
@@ -551,6 +689,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -602,6 +750,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -639,6 +797,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -690,6 +858,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -728,6 +906,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -765,6 +953,64 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "max_levels: numeric, distinct values not counted",
+      "condition": {
+        "param": "groups",
+        "max_levels": 1
+      },
+      "values": {
+        "groups": "dose"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -816,6 +1062,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -853,6 +1109,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -892,6 +1158,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -929,6 +1205,64 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "min_levels: numeric, distinct values not counted",
+      "condition": {
+        "param": "y",
+        "min_levels": 4
+      },
+      "values": {
+        "y": "dose"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -968,6 +1302,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1005,6 +1349,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1044,6 +1398,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1081,6 +1445,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1144,6 +1518,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1181,6 +1565,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1220,6 +1614,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1258,6 +1662,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1295,6 +1709,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1353,6 +1777,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1390,6 +1824,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1458,6 +1902,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1488,6 +1942,7 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
             "n_missing": 0
           }
         }
@@ -1518,6 +1973,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1556,6 +2021,16 @@
             "n_missing": 1
           },
           "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
             "class": "numeric",
             "n_missing": 0
           },
@@ -1596,6 +2071,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1635,6 +2120,16 @@
           },
           "age": {
             "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
             "n_missing": 0
           },
           "subject": {
@@ -1658,6 +2153,150 @@
         "groups": "site"
       },
       "data": {},
+      "holds": true
+    },
+    {
+      "name": "levels_below_samples: numeric, too many values",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": 1
+      },
+      "values": {
+        "groups": "age"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": false
+    },
+    {
+      "name": "levels_below_samples: numeric, few values",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": 1
+      },
+      "values": {
+        "groups": "dose"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "levels_below_samples: numeric, not counted",
+      "condition": {
+        "param": "groups",
+        "levels_below_samples": 1
+      },
+      "values": {
+        "groups": "weight"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
       "holds": true
     }
   ]

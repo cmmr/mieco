@@ -217,6 +217,15 @@
     now refuses `alpha_power()`'s resampling (`alpha_wilcoxon`,
     `alpha_kruskal`, `analytic = FALSE`) without `sizes` for groups of
     fewer than 3, as it did `permanova_power()`.
+  * The data summary (`mieco_data()`; `data` of `mieco_resolve()` and
+    `mieco_check()`) gains, optionally, `n_distinct` for a numeric column:
+    its number of distinct values. The conditions about groups count them
+    where a function reads numbers as groups, `n_levels` and
+    `levels_below_samples`: `plot_ternary()` with a numeric column of 4
+    values, or `lda()` with one of as many values as samples, is refused
+    up front ("\"conc\" has 4 distinct values"). `min_levels` and
+    `max_levels`, which are about an outcome that may be numbers, don't.
+    `inst/schema/conditions.json` has cases for it.
   * `assembly_processes()` follows the rule for missing values, as its
     help said: samples with a missing `groups` are left out, with a
     `mieco_na_dropped` warning, from `counts` or from the given
