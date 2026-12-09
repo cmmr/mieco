@@ -9,7 +9,7 @@ mantel_correlogram(
   y,
   data = NULL,
   breaks = NULL,
-  n_classes = NULL,
+  n_classes = "auto",
   cutoff = TRUE,
   method = "pearson",
   permutations = 999L,
@@ -52,9 +52,10 @@ class. Default: \code{NULL}, for \code{n_classes} classes of equal width from
 the smallest distance in \code{y} to the largest.}
 
 \item{n_classes}{The number of classes of equal width, when \code{breaks}
-isn't given. Default: \code{NULL}, for Sturges' rule,
+isn't given. \code{"auto"} (the default) uses Sturges' rule,
 \eqn{\lceil \log_2 N + 1 \rceil} for \eqn{N} pairs of samples, as
-in \code{vegan::mantel.correlog()}.}
+\code{vegan::mantel.correlog()} does, and says which (see
+\link{mieco_conditions}); \code{NULL} is the same.}
 
 \item{cutoff}{\code{TRUE} to test, in the second half of the classes, only the
 classes whose pairs include every sample, as

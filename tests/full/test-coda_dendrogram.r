@@ -151,7 +151,7 @@
 
   # The pseudocount rule: none without zeros, else half the smallest value.
   expect_identical(attr(draw(x + 1), 'pseudocount'), 0)
-  expect_warning(r2 <- draw(x), 'pseudocount')
+  expect_message(r2 <- draw(x), 'pseudocount = ', class = 'mieco_auto')
   expect_identical(attr(r2, 'pseudocount'), min(x[x > 0]) / 2)
 
 

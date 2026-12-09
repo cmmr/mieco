@@ -61,24 +61,24 @@
 #'
 #' @param subjects  Optional: the subject (individual) of each sample, for
 #'        the chart's trajectories (q2's `individual_id_column`): one value
-#'        per sample, or a column name of `data`. No `NA`s. `NULL` for none.
+#'        per sample, or a column name of `data`. `NULL` for none.
 #'
 #' @param states  The state (time point) of each sample, the forest's
 #'        target: numeric, such as days or visit numbers (q2's
 #'        `state_column`), one value per sample or a column name of `data`.
-#'        No `NA`s; at least two distinct values.
+#'        At least two distinct values.
 #'
 #' @param groups  Optional: the group of each sample, a mean line per group
-#'        in the chart, given as `states` is. No `NA`s. Default: `NULL`, one
-#'        group of every sample.
+#'        in the chart, given as `states` is. Default: `NULL`, one group of
+#'        every sample.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding the columns named in `subjects`, `states` and
 #'        `groups`. Rows are matched to the samples in `counts` by row name,
 #'        and rows for other samples are ignored; without row names, they
 #'        must be in the samples' order. Default: `NULL`.
-#'        A missing value (`NA`) in a variable the call uses is an error, not
-#'        left out: see [mieco_missing].
+#'        Samples with a missing value (`NA`) in `subjects`, `states` or
+#'        `groups` are left out, with a warning: see [mieco_missing].
 #'
 #' @param n_features  How many of the most important features to keep
 #'        (q2's `feature_count`), of those recursive feature elimination
@@ -260,7 +260,7 @@ feature_volatility <- function (
     counts, subjects, states, groups = NULL, data = NULL,
     n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
     rfe_folds = 'auto', importance = 'impurity',
-    margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
+    margin = 1L, norm = 'percent', pseudocount = 'auto', n_trees = 100L,
     conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ... ) {
   mieco_begin('feature_volatility')
@@ -283,7 +283,7 @@ feature_volatility_details <- function (
     counts, subjects, states, groups = NULL, data = NULL,
     n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
     rfe_folds = 'auto', importance = 'impurity',
-    margin = 1L, norm = 'percent', pseudocount = NULL, n_trees = 100L,
+    margin = 1L, norm = 'percent', pseudocount = 'auto', n_trees = 100L,
     conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
     ..., numpy_random_state = NULL, sparse = NULL ) {
 
@@ -301,6 +301,10 @@ FV_FOREST_ARGS <- c(
 
 
 fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details = FALSE) {
+
+  # Samples with a missing subject, state or group are left out
+  # (?mieco_missing): feature_volatility() pairs no samples.
+  na_rule(env, 'counts', c('subjects', 'states', 'groups'))
 
   # The forest's own arguments, before validation changes them.
   rf <- mget(c('counts', 'margin', 'norm', 'pseudocount', 'n_trees', 'importance',
@@ -415,8 +419,8 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
   #--------------------------------------------------------
   fenv <- new.env()
   fvals <- c(rf, list(
-    y = unname(st), data = NULL, max_features = NULL, min_samples_leaf = 1L,
-    min_samples_split = 2L, max_depth = NULL, criterion = NULL,
+    y = unname(st), data = NULL, max_features = 'all', min_samples_leaf = 1L,
+    min_samples_split = 2L, max_depth = NULL, criterion = 'squared_error',
     class_weight = NULL, max_samples = NULL, n_folds = 0L, folds = NULL,
     keep_forest = TRUE ))
   fvals[names(dots)] <- dots

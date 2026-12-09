@@ -32,10 +32,10 @@
 #'        \eqn{r c} is added to a numerator of \eqn{r} features. `0` (the
 #'        default) adds nothing: a sum is positive unless all of its
 #'        features are zero, so zeros need no pseudocount here, unlike in
-#'        [balance()]'s geometric means (whose default is `NULL`). `NULL`
-#'        applies the rule of the other log-ratio functions (half the
-#'        smallest non-zero value of the whole table, with a warning, when
-#'        it has zeros). See **Zeros**.
+#'        [balance()]'s geometric means (whose default is `"auto"`).
+#'        `"auto"` (or `NULL`) applies the rule of the other log-ratio
+#'        functions (half the smallest value above zero of the whole table,
+#'        to two significant digits, when it has zeros). See **Zeros**.
 #'
 #' @return A numeric vector with one value per sample, in the order of
 #'   `counts` and named after the samples (unnamed if they have no names),
@@ -148,9 +148,10 @@ log_ratio <- function (
 #' @inheritParams log_ratio
 #'
 #' @param pseudocount  Added to every value of `counts` before taking logs.
-#'        `NULL` (the default) adds nothing when `counts` has no zeros, and
-#'        otherwise uses half the smallest non-zero value of the whole
-#'        table, with a warning, as [ilr()] does. `0` adds nothing, and
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. As [ilr()] does. `0` adds nothing, and
 #'        gives `NA` for samples with a zero in a selected feature. See
 #'        **Pseudocount**.
 #'
@@ -205,10 +206,11 @@ log_ratio <- function (
 #'
 #' @section Pseudocount:
 #'   A zero in any numerator or denominator feature makes its geometric mean
-#'   0, so zeros need replacing first. With `pseudocount = NULL` (the
+#'   0, so zeros need replacing first. With `pseudocount = "auto"` (the
 #'   default), no pseudocount is used when `counts` has no zeros; otherwise
-#'   half the smallest non-zero value of the **whole table** is added to
-#'   every value, with a warning, exactly as [ilr()] does, so a balance
+#'   half the smallest value above zero of the **whole table** (to two
+#'   significant digits) is added to every value, and a message says so,
+#'   exactly as [ilr()] does, so a balance
 #'   agrees with the matching `ilr()` coordinate. To avoid a pseudocount,
 #'   replace the zeros first with [replace_zeros()]: its result has none.
 #'   With `pseudocount = 0`, samples with a zero in a selected feature get
@@ -247,7 +249,7 @@ log_ratio <- function (
 #'     all.equal(unname(b), unname(ilr(x, basis = sbp)[, 1]))
 #'
 balance <- function (
-    counts, numerator, denominator, margin = 1L, pseudocount = NULL ) {
+    counts, numerator, denominator, margin = 1L, pseudocount = 'auto' ) {
   mieco_begin('balance')
 
   ratio_args_given(missing(numerator), missing(denominator))
@@ -267,7 +269,7 @@ balance <- function (
   ratio_na_warning(res, info,
     'a zero in a numerator or denominator feature, so %s NA.',
     c('its balance is', 'their balances are'),
-    'Use `pseudocount = NULL`, or replace_zeros() first, to give %s a value.' )
+    'Use `pseudocount = "auto"`, or replace_zeros() first, to give %s a value.' )
 
   ratio_result(res, 'balance', sel, info, pseudocount)
 }

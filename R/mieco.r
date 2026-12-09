@@ -480,6 +480,8 @@ step_is_default <- function (val, default, env) {
   dv <- tryCatch(eval(default, env), error = function (e) STEP_SKIP)
   if (identical(dv, STEP_SKIP)) return (FALSE)
   if (identical(val, dv)) return (TRUE)
+  # NULL means "auto" where "auto" is the default.
+  if (is.null(val) && identical(dv, 'auto')) return (TRUE)
   if (is.numeric(val) && is.numeric(dv) && length(val) == length(dv) &&
       isTRUE(all(val == dv)) && identical(names(val), names(dv))) return (TRUE)
   is.character(dv) && length(dv) > 1 && length(val) == 1 && identical(val, dv[[1]])

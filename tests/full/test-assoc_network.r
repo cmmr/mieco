@@ -249,7 +249,9 @@
   # Without clusters there are no roles to plot.
   expect_identical(attr(nc, '.mieco')$plots, 'network')
   expect_error(plot_scatter(nc), 'cannot draw')
-  expect_identical(attr(nc, '.mieco')$history[[1]]$args, list(clusters = 'none'))
+  # The history has the argument given, and the threshold "auto" chose.
+  expect_identical(names(attr(nc, '.mieco')$history[[1]]$args), c('clusters', 'threshold'))
+  expect_identical(attr(nc, '.mieco')$history[[1]]$args$clusters, 'none')
   expect_identical(nc$global[['modularity']], 0)
 
 

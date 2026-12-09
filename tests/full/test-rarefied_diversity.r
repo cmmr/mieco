@@ -325,13 +325,12 @@
   expect_identical(attr(z, 'depth'), 13L)
   expect_identical(bare(z), bare(beta_div_rarefied(counts, 'bray', depth = 13, times = 2)))
 
-  # A warning from the metric is given once.
+  # What the metric chose is said once, however many rarefactions.
   w <- character(0)
   withCallingHandlers(
     beta_div_rarefied(xk, 'aitchison', depth = dd, times = 5),
-    warning = function (cnd) { w <<- c(w, conditionMessage(cnd)); invokeRestart('muffleWarning') })
-  expect_identical(length(w), 1L)
-  expect_true(grepl('pseudocount', w))
+    mieco_auto = function (cnd) { w <<- c(w, cnd$arg); invokeRestart('muffleMessage') })
+  expect_identical(w, 'pseudocount')
 
 
   # ----------------------------------------------------------------------

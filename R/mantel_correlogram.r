@@ -40,9 +40,10 @@
 #'        the smallest distance in `y` to the largest.
 #'
 #' @param n_classes  The number of classes of equal width, when `breaks`
-#'        isn't given. Default: `NULL`, for Sturges' rule,
+#'        isn't given. `"auto"` (the default) uses Sturges' rule,
 #'        \eqn{\lceil \log_2 N + 1 \rceil} for \eqn{N} pairs of samples, as
-#'        in `vegan::mantel.correlog()`.
+#'        `vegan::mantel.correlog()` does, and says which (see
+#'        [mieco_conditions]); `NULL` is the same.
 #'
 #' @param cutoff  `TRUE` to test, in the second half of the classes, only the
 #'        classes whose pairs include every sample, as
@@ -199,7 +200,7 @@
 #'     mantel_correlogram(dm, dist(meta), n_classes = 5, method = 'spearman')
 #'
 mantel_correlogram <- function (
-    dm, y, data = NULL, breaks = NULL, n_classes = NULL, cutoff = TRUE,
+    dm, y, data = NULL, breaks = NULL, n_classes = 'auto', cutoff = TRUE,
     method = 'pearson', permutations = 999L, p_adjust = 'holm',
     progressive = TRUE, strata = NULL, alternative = 'sign', seed = 0L,
     cpus = n_cpus() ) {
@@ -218,7 +219,7 @@ mantel_correlogram <- function (
       stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   }
 
-  if (!is.null(breaks) && !is.null(n_classes))
+  if (!is.null(breaks) && !is_auto(n_classes))
     stop_input('Give `breaks` or `n_classes`, not both.')
 
   if (missing(y)) y <- NULL
@@ -396,8 +397,10 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
     return (as.double(breaks))
   }
 
-  if (is.null(n_classes)) {
+  if (is_auto(n_classes)) {
     n_classes <- ceiling(log2(length(yv)) + 1)
+    say_auto('n_classes', n_classes, auto_line(
+      'n_classes', n_classes, sprintf("Sturges' rule for %s pairs of samples", format(length(yv), big.mark = ',')) ))
   }
   else if (!is.numeric(n_classes) || length(n_classes) != 1 || !is.finite(n_classes) ||
            n_classes < 1 || n_classes != round(n_classes)) {

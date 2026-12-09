@@ -88,12 +88,14 @@
 #'        from **each** group. A vector of whole numbers gives the same
 #'        number in every group; a matrix with one column per group (named
 #'        by the groups' levels, or in their order) gives unequal designs,
-#'        one row per study size. Default: 10 evenly spaced whole numbers
-#'        from 3 (or 2) to one less than the size of the smallest group (a
-#'        study of the whole group would be the pilot itself; twice its size
-#'        with `replace = TRUE`). There is no default for a smallest group
-#'        of 2 samples or fewer without `replace = TRUE`, which isn't
-#'        chosen for you because it overstates power (see `replace`).
+#'        one row per study size. `"auto"` (the default) uses 10 evenly
+#'        spaced whole numbers from 3 (or 2) to one less than the size of
+#'        the smallest group (a study of the whole group would be the pilot
+#'        itself; twice its size with `replace = TRUE`), and says which (see
+#'        [mieco_conditions]); `NULL` is the same. There is no such default
+#'        for a smallest group of 2 samples or fewer without `replace =
+#'        TRUE`, which isn't chosen for you because it overstates power (see
+#'        `replace`).
 #'
 #' @param n_draws  The number of studies drawn at each size. Default:
 #'        `500`.
@@ -233,7 +235,7 @@
 #'     permanova_power(dm, grp, sizes = sizes, n_draws = 50, permutations = 199)
 #'
 permanova_power <- function (
-    dm, groups, data = NULL, sizes = NULL, n_draws = 500L, alpha = 0.05,
+    dm, groups, data = NULL, sizes = 'auto', n_draws = 500L, alpha = 0.05,
     permutations = 999L, replace = FALSE, conf_level = 0.95, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('permanova_power')
@@ -268,7 +270,8 @@ permanova_power <- function (
   ng  <- tabulate(as.integer(g), G)
   codes <- as.integer(g) - 1L
 
-  sz <- power_sizes(sizes, lev, ng, if (replace) 2L * min(ng) else min(ng) - 1L, replace)
+  sz <- power_sizes(sizes, lev, ng, if (replace) 2L * min(ng) else min(ng) - 1L, replace,
+                    why = if (replace) 'to twice the smallest group' else 'to one less than the smallest group')
 
 
   #--------------------------------------------------------
@@ -357,10 +360,11 @@ permanova_power <- function (
 #' @param sizes  The study sizes to evaluate: the number of samples in
 #'        **each** group. A vector gives the same number in every group; a
 #'        matrix with one column per group gives unequal designs, one row
-#'        per study size. Default: 10 evenly spaced whole numbers, from 3 (or
-#'        2) to one less than the smallest group's size when resampling
-#'        (which needs groups of 3 or more), and from 2 to the size that
-#'        reaches a power of 0.95 (or `power`) in closed form.
+#'        per study size. `"auto"` (the default) uses 10 evenly spaced whole
+#'        numbers, from 3 (or 2) to one less than the smallest group's size
+#'        when resampling (which needs groups of 3 or more), and from 2 to
+#'        the size that reaches a power of 0.95 (or `power`) in closed form,
+#'        and says which (see [mieco_conditions]); `NULL` is the same.
 #'
 #' @param power  A target power, such as `0.8`: also solve for the smallest
 #'        number of samples per group (equal groups) whose power reaches
@@ -483,7 +487,7 @@ permanova_power <- function (
 #'
 alpha_power <- function (
     x = NULL, groups = NULL, data = NULL, test = 'auto', effect_size = NULL,
-    sizes = NULL, power = NULL, alpha = 0.05, analytic = NULL,
+    sizes = 'auto', power = NULL, alpha = 0.05, analytic = NULL,
     n_draws = 1000L, conf_level = 0.95, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('alpha_power')
 
@@ -582,11 +586,13 @@ alpha_power <- function (
       if (!is.null(names(es))) names(req) <- names(es)
     }
 
-    if (is.null(sizes)) {
+    if (is_auto(sizes)) {
       top <- if (!is.null(req)) max(req[is.finite(req)], 3)
              else max(vapply(es, function (e) power_solve(e, G, alpha, 0.95, type), numeric(1)), 3)
       if (!is.finite(top)) top <- 100
       sizes <- unique(round(seq(2, top, length.out = 10)))
+      say_auto('sizes', sizes, auto_line('sizes', sizes, sprintf(
+        'to a power of %s', format(if (is.null(power)) 0.95 else power) )))
     }
     sz <- power_sizes(sizes, lev, NULL, NULL, TRUE)
 
@@ -614,7 +620,7 @@ alpha_power <- function (
       ng <- tabulate(as.integer(gj), G)
       if (any(ng == 0))
         stop_input('Group "', lev[ng == 0][[1]], '" has no values for metric ', metrics[[j]], '.')
-      sz <- power_sizes(sizes, lev, ng, min(ng) - 1L, FALSE)
+      sz <- power_sizes(sizes, lev, ng, min(ng) - 1L, FALSE, why = 'to one less than the smallest group')
       hits <- vapply(seq_len(nrow(sz$sizes)), function (s) {
         p <- alpha_power_draws(v, gj, sz$sizes[s, ], s - 1L, n_draws, id, seed, cpus)
         sum(p < alpha, na.rm = TRUE)
@@ -719,16 +725,17 @@ power_groups <- function (g) {
 }
 
 
-# Checks `sizes`, or makes the default grid: 10 evenly spaced whole numbers
-# from 3 (or fewer) to `top`. `ng`: each group's size, to check against when
+# Checks `sizes`, or for "auto" makes the default grid: 10 evenly spaced
+# whole numbers from 3 (or fewer) to `top`, said with say_auto() (`why`
+# says where they stop). `ng`: each group's size, to check against when
 # `replace` is FALSE (NULL: no limit); `need_df`: each study must have more
-# samples than groups. Returns list(sizes (an integer matrix,
-# one column per group), equal, lev).
-power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE) {
+# samples than groups. Returns list(sizes (an integer matrix, one column
+# per group), equal, lev).
+power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE, why = NULL) {
 
   G <- length(lev)
 
-  if (is.null(sizes)) {
+  if (is_auto(sizes)) {
     if (top < 2) {
       small <- lev[which.min(ng)]
       stop_input(
@@ -737,6 +744,7 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE) {
         arg = 'sizes' )
     }
     sizes <- unique(round(seq(min(3, top), top, length.out = 10)))
+    say_auto('sizes', sizes, auto_line('sizes', sizes, why))
   }
 
   if (!is.numeric(sizes) || length(sizes) == 0 || anyNA(sizes) || any(!is.finite(sizes)) ||

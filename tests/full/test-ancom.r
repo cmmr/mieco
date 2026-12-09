@@ -228,7 +228,7 @@
   # -----------------------------------------------------------------------
 
   t <- ref$tables$zeros
-  expect_warning(res <- ancom(t$counts, t$groups), 'counts have zeros')
+  expect_message(res <- ancom(t$counts, t$groups), 'pseudocount = ', class = 'mieco_auto')
   expect_identical(attr(res, 'pseudocount'), t$pc)
   expect_identical(no_mieco(res), no_mieco(ancom(t$counts, t$groups, pseudocount = t$pc)))
   expect_error(ancom(t$counts, t$groups, pseudocount = 0), 'positive')

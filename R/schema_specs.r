@@ -78,6 +78,8 @@ when_set <- function (param)      list(param = param, not_null = TRUE)
 # must otherwise all hold).
 when_any <- function (...)        list(any = list(...))
 when_null <- function (param)     list(param = param, is_null = TRUE)
+# Not given: "auto", its default, or NULL, which means the same.
+when_auto <- function (param)     when_any(when_null(param), when_is(param, 'auto'))
 # For samples: the number of distinct values (a column's levels).
 when_levels <- function (param, n) list(param = param, n_levels = n)
 # For samples: numeric, or at most this many distinct values.
@@ -690,7 +692,6 @@ FN_PARAMS <- list(
   mantel_regression  = list(formula = model_arg(MODEL_PLAIN), method = arg('choice', choices = c('pearson', 'spearman'))),
   moran_i            = list(x = SAMPLES('numeric')),
   diffusion_map      = list(alpha = PROB),
-  isomap             = list(n_neighbors = list(null = 'With `radius`: every sample within it is a neighbour.')),
   tsne               = list(learning_rate = arg('number', min = 0, exclusive_min = TRUE, forms = c('number', 'choice'), choices = 'auto')),
   umap               = list(init = arg('choice', choices = c('spectral', 'pcoa', 'random'), forms = c('choice', 'matrix'))),
   principal_response_curves = list(scaling = arg('choice', choices = c('sites', 'species', 'symmetric'))),
@@ -1599,12 +1600,10 @@ NULL_NOTES <- list(
   pi             = 'Estimated from `counts`.',
   plots          = 'Samples are permuted, not whole plots.',
   power          = 'Power at the sizes given; no smallest size solved for.',
-  pseudocount    = 'Where a log needs one: 0 when there are no zeros, else half the smallest non-zero value, with a warning.',
   q              = 'The first order of the result.',
   rc_bray        = 'Computed from `counts`.',
   samples        = 'All the samples.',
   scaling        = 'The method\'s own scaling, as stored in the result.',
-  sizes          = 'Ten evenly spaced sizes, chosen from the data.',
   states         = 'Only for `measure = "mean"`; the other measures need the times.',
   taxa_dm        = 'The features\' distances come from `tree`.',
   term           = 'The first term of `formula`.',
@@ -1614,9 +1613,7 @@ NULL_NOTES <- list(
 
   'alpha_power$groups'            = 'No pilot groups: the analytic route, from `effect_size`.',
   'composition_power$groups'      = 'Needed with `counts`.',
-  'composition_power$sizes'       = 'With `counts`: ten sizes up to twice the largest pilot group (needed with `pi`).',
   'composition_power$depths'      = 'With `counts`: each group\'s depths in the pilot (needed with `pi`).',
-  'permanova_power$sizes'         = 'Ten evenly spaced sizes, from 3 to one less than the smallest group.',
   'assoc_network_compare$groups'  = 'Needed with `counts`.',
   'assoc_network_robustness$counts' = 'Not needed, apart from `weighted = TRUE`.',
   'enterotype$counts'             = 'With distances: no profiles of the types.',
@@ -1624,7 +1621,6 @@ NULL_NOTES <- list(
   'fastancom$term'                = 'The formula\'s only term.',
   'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
   'hill_standardize$depth'        = 'Standardized to a coverage instead.',
-  'divergence$pseudocount'        = 'Not used by this metric.',
   'count_ord$groups'              = 'No variables: an unconstrained ordination.',
   'dist_ord$groups'               = 'No variables: an unconstrained ordination.',
   'plot_mieco_ancombc$covariate'  = 'The first covariate other than the intercept.',
@@ -1731,18 +1727,16 @@ DATA_RULES <- list(
     list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon')), requires = list(when_levels('groups', 2))),
     # Resampling (the tests without a closed form, or `analytic = FALSE`)
     # draws studies of up to one sample fewer than the smallest group.
-    list(when = list(when_null('sizes'), when_any(when_is('analytic', FALSE), when_is('test', 'alpha_wilcoxon', 'alpha_kruskal'))),
+    list(when = list(when_auto('sizes'), when_any(when_is('analytic', FALSE), when_is('test', 'alpha_wilcoxon', 'alpha_kruskal'))),
          requires = list(when_min_per_level('groups', 3))) ),
   permanova_power    = list(
     list(requires = list(when_class('groups', 'categorical'))),
-    list(when = list(when_null('sizes'), when_is('replace', FALSE)), requires = list(when_min_per_level('groups', 3))) ),
+    list(when = list(when_auto('sizes'), when_is('replace', FALSE)), requires = list(when_min_per_level('groups', 3))) ),
   coda_lasso         = TWO_CLASSES,
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
   neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),
   first_distances    = NO_MISSING('subjects', 'states'),
-  volatility         = c(NO_MISSING('subjects', 'states'), list(list(when = list(when_set('groups')), requires = list(when_complete('groups'))))),
-  feature_volatility = c(NO_MISSING('subjects', 'states'), list(list(when = list(when_set('groups')), requires = list(when_complete('groups'))))),
   nmit               = NO_MISSING('subjects'),
   envfit             = list(list(when = list(when_is('na.rm', FALSE)), requires = list(when_complete('data')))) )

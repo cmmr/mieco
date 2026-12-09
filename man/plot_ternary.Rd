@@ -10,7 +10,7 @@ plot_ternary(
   groups = NULL,
   data = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   center = FALSE,
   ellipses = "none",
   conf_level = 0.95,
@@ -64,10 +64,11 @@ own: see \link{mieco_missing}.}
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{Samples mode, with \code{center = TRUE} or \code{ellipses}:
-added to each of the three part sums before taking logs. Default
-\code{NULL}, by the rule every log-ratio method in mieco shares: none
-when \code{counts} has no zeros, else half its smallest non-zero value
-(with a warning). It is added to the points too, so that they
+added to each of the three part sums before taking logs.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. It is added to the points too, so that they
 match the ellipses. Not used otherwise: zeros are then drawn on
 the edges.}
 

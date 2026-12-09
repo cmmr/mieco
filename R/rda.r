@@ -225,7 +225,7 @@
 #'
 rda <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, norm = 'none',
-    pseudocount = NULL, scale = FALSE, n_axes = 3L, cpus = n_cpus() ) {
+    pseudocount = 'auto', scale = FALSE, n_axes = 3L, cpus = n_cpus() ) {
   mieco_begin('rda')
 
   # The second argument takes a formula or, as shorthand, one variable

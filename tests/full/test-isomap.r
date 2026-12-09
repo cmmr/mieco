@@ -378,7 +378,8 @@
 
   for (bad in list(0, -1, 1.5, NA, NaN, Inf, 'a', c(1, 2), NULL, TRUE))
     expect_error(isomap(d, n_axes = bad), '`n_axes` must be')
-  for (bad in list(0, -1, 1.5, NA, NaN, Inf, 'a', c(1, 2), NULL, TRUE))
+  # (NULL is "auto", as with a radius.)
+  for (bad in list(0, -1, 1.5, NA, NaN, Inf, 'a', c(1, 2), TRUE))
     expect_error(isomap(d, n_neighbors = bad), '`n_neighbors` must be')
   for (bad in list(-1, NA, NaN, 'a', c(1, 2), TRUE))
     expect_error(isomap(d, radius = bad), '`radius` must be')

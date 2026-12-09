@@ -34,7 +34,7 @@
     x  <- ref$tables[[cs$table]]
     info <- paste(cs$table, i)
 
-    if (cs$pc > 0) expect_warning(balance(x, cs$num, cs$den), 'counts have zeros')
+    if (cs$pc > 0) expect_message(balance(x, cs$num, cs$den), 'pseudocount = ', class = 'mieco_auto', info = info)
     b <- balance(x, cs$num, cs$den, pseudocount = if (cs$pc > 0) cs$pc)
     expect_identical(attr(b, 'pseudocount'), cs$pc, info = info)
     expect_equal(plain(b), cs$skbio,  tolerance = 1e-12, info = info)
@@ -147,13 +147,13 @@
   expect_identical(attr(l, 'pseudocount'), 0.5)
 
   # log_ratio(pseudocount = NULL): the shared rule, on the whole table.
-  expect_warning(l <- log_ratio(z, 1:2, 3:4, pseudocount = NULL), 'counts have zeros')
+  expect_message(l <- log_ratio(z, 1:2, 3:4, pseudocount = NULL), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
   expect_identical(attr(l, 'pseudocount'), 0.5)
   expect_identical(attr(log_ratio(x, 1:2, 3:4, pseudocount = NULL), 'pseudocount'), 0)
 
   # balance(): NULL is ilr()'s rule on the whole table, even when the zeros
   # are outside the selection.
-  expect_warning(b <- balance(z, 6:7, 8), 'counts have zeros')
+  expect_message(b <- balance(z, 6:7, 8), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
   expect_identical(attr(b, 'pseudocount'), 0.5)
   expect_identical(plain(b), unname(suppressWarnings(ilr(z, full_sbp(6:7, 8, 8)))[, 1]))
   expect_identical(attr(balance(z, 6:7, 8, pseudocount = 1), 'pseudocount'), 1)
@@ -162,7 +162,7 @@
   # elsewhere don't matter.
   expect_warning(
     b <- balance(z, 1:2, 5:6, pseudocount = 0),
-    "2 samples ('s1', 's4') have a zero in a numerator or denominator feature, so their balances are NA. Use `pseudocount = NULL`, or replace_zeros() first, to give them a value.",
+    "2 samples ('s1', 's4') have a zero in a numerator or denominator feature, so their balances are NA. Use `pseudocount = \"auto\"`, or replace_zeros() first, to give them a value.",
     fixed = TRUE )
   expect_identical(which(is.na(b)), c(s1 = 1L, s4 = 4L))
   expect_silent(b <- balance(z, 6:7, 8, pseudocount = 0))

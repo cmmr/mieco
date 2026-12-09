@@ -4,7 +4,7 @@
 \alias{assoc_pairs}
 \title{Strongly Associated Pairs of Features}
 \usage{
-assoc_pairs(x, threshold = NULL, alpha = NULL, p_adjust = "BH")
+assoc_pairs(x, threshold = "auto", alpha = NULL, p_adjust = "BH")
 }
 \arguments{
 \item{x}{Correlations between features: a result of \code{\link[=sparcc]{sparcc()}},
@@ -14,11 +14,12 @@ from \code{\link[stats:cor]{stats::cor()}}).}
 
 \item{threshold}{Keep the pairs whose correlation is at least this in
 absolute value (\eqn{|r| \ge} \code{threshold}), both positive and
-negative ones. \code{NULL} (the default) is the result's own cutoff
+negative ones. \code{"auto"} (the default) is the result's own cutoff
 when its method chooses one, as for \code{\link[=assoc_network]{assoc_network()}}: the
 non-zero entries of a selected network (\code{\link[=spiec_easi_mb]{spiec_easi_mb()}},
 \code{\link[=spiec_easi_glasso]{spiec_easi_glasso()}}); otherwise \code{0.3}, the SparCC paper's
-cutoff for a network. \code{0} keeps every pair.}
+cutoff for a network. A message says which (see
+\link{mieco_conditions}); \code{NULL} is the same. \code{0} keeps every pair.}
 
 \item{alpha}{Also keep only the pairs whose adjusted p-value is at most
 this. \code{NULL} (the default) for no p-value filter. Needs p-values:

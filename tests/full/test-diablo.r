@@ -536,7 +536,9 @@
   expect_error(diablo(list(a = bl$micro, b = bl$metab), grp, scale = list(TRUE, 'x')), 'Block "b": `scale` must be TRUE or FALSE')
   expect_error(diablo(list(a = bl$micro, b = bl$metab), grp, margin = list(1, 3)), 'Block "b"')
   expect_error(diablo(list(a = bl$micro, b = bl$metab[1, , drop = FALSE]), grp[1]), 'at least 2 samples')
-  expect_warning(diablo(list(a = bl$micro, b = bl$metab), grp, norm = list(a = 'clr', b = 'none')), 'Block "a":')
+  # A block's "auto" pseudocount is said once, for every block, by name.
+  expect_message(diablo(list(a = bl$micro, b = bl$metab), grp, norm = list(a = 'clr', b = 'none')),
+                 '^pseudocount = a 0.5: half the smallest value above zero[.]$', class = 'mieco_auto')
   expect_error(diablo(bl, grp, norm = list(micro = 'clr', metab = 'none')), '`norm` must have one value per block')
   expect_error(diablo(bl, grp, norm = c('clr', 'none')), '`norm` must have one value, or one per block \\(3\\)')
   expect_error(diablo(bl, grp, n_features = list(1, 2, c(1, 2, 3)), n_axes = 2),

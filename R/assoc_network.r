@@ -23,11 +23,13 @@
 #'        from [stats::cor()].
 #'
 #' @param threshold  An edge needs an association of at least this in
-#'        absolute value (\eqn{|r| \ge} `threshold`). `NULL` (the default)
-#'        is the result's own cutoff when its method chooses one (for a
-#'        method whose result is a selected graph, its non-zero entries;
-#'        for one that returns a `threshold` attribute, that), and
-#'        otherwise `0.3`, NetCoMi's default and the SparCC paper's cutoff.
+#'        absolute value (\eqn{|r| \ge} `threshold`). `"auto"` (the
+#'        default) is the result's own cutoff when its method chooses one
+#'        (for a method whose result is a selected graph, its non-zero
+#'        entries; for one that returns a `threshold` attribute, that), and
+#'        otherwise `0.3`, NetCoMi's default and the SparCC paper's cutoff;
+#'        a message says which (see [mieco_conditions]), and `NULL` is the
+#'        same.
 #'        `0` makes every pair with a non-zero association an edge (with
 #'        `alpha`, every significant pair).
 #'
@@ -283,7 +285,7 @@
 #'     plot(net, type = 'scatter')
 #'
 assoc_network <- function (
-    x, threshold = NULL, alpha = NULL, p_adjust = 'BH', sign = 'signed',
+    x, threshold = 'auto', alpha = NULL, p_adjust = 'BH', sign = 'signed',
     clusters = 'greedy', hubs = 'eigenvector', hub_quantile = 0.95,
     weighted_degree = FALSE, role_cutoffs = c(2.5, 0.62), cpus = n_cpus() ) {
   mieco_begin('assoc_network')
@@ -291,9 +293,9 @@ assoc_network <- function (
   #--------------------------------------------------------
   # Arguments.
   #--------------------------------------------------------
-  if (!is.null(threshold) &&
+  if (!is_auto(threshold) &&
       (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold < 0))
-    stop_input('`threshold` must be NULL or a single non-negative number.', arg = 'threshold')
+    stop_input('`threshold` must be "auto" or a single non-negative number.', arg = 'threshold')
 
   if (!is.null(alpha) && (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1))
     stop_input('`alpha` must be NULL or a single number above 0 and at most 1.', arg = 'alpha')

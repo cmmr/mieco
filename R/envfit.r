@@ -67,10 +67,12 @@
 #'        `ord` only. Default: `'none'`. `margin`, `norm`, and
 #'        `pseudocount` apply only to `counts`.
 #'
-#' @param na.rm  Leave out samples with missing values (`NA`) in `ord` or in
-#'        any column of `data`, as `vegan::envfit()` does. `counts` must not
-#'        have any.
-#'        Default: `FALSE`, which stops with an error if there are any.
+#' @param na.rm  Leave out samples with missing values (`NA`) in `ord`, in
+#'        any column of `data` or in `strata`, as `vegan::envfit(na.rm =
+#'        TRUE)` does, with a warning of class `mieco_na_dropped` that names
+#'        them (see [mieco_missing]). `FALSE` stops with an error of class
+#'        `mieco_na_error` if there are any. `counts` must not have any.
+#'        Default: `TRUE`.
 #'
 #' @return A data frame with one row per numeric variable and per level of
 #'   each factor of `data`, in the order of its columns, followed by one row
@@ -179,7 +181,7 @@
 #'
 envfit <- function (
     ord, data = NULL, counts = NULL, margin = 1L, norm = 'none',
-    pseudocount = NULL, axes = NULL, na.rm = FALSE, permutations = 999L,
+    pseudocount = 'auto', axes = NULL, na.rm = TRUE, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('envfit')
 
@@ -193,7 +195,7 @@ envfit <- function (
     stop_input('Give `data` (sample metadata), `counts` (a feature table), or both.')
 
   if (is.null(counts) && (!identical(norm, 'none') || !identical(as.numeric(margin), 1) ||
-                          !is.null(pseudocount)))
+                          !is_auto(pseudocount)))
     stop_input('`margin`, `norm`, and `pseudocount` only apply to `counts`.', arg = 'margin')
 
 
@@ -221,17 +223,33 @@ envfit <- function (
   }
 
   # With na.rm, a sample without a stratum is left out like any other.
-  if (!is.null(strata) && na.rm) keep <- keep & !is.na(strata)
+  na_strata <- !is.null(strata) && na.rm && anyNA(strata)
+  if (na_strata) keep <- keep & !is.na(strata)
 
   if (!all(keep)) {
-    # An exception to ?mieco_missing: envfit() has its own `na.rm`.
+    dropped <- if (is.null(lab0)) which(!keep) else lab0[!keep]
+    # envfit() has its own `na.rm`, as vegan's.
     if (!na.rm)
       stop_input(
         'Missing values (NA) in `ord`', if (!is.null(data)) ' or `data`',
         '; use na.rm = TRUE to leave out those samples.',
         arg = if (!is.null(data)) 'data' else 'ord',
-        samples = if (is.null(lab0)) which(!keep) else lab0[!keep],
-        class = 'mieco_na_error' )
+        samples = dropped, class = 'mieco_na_error' )
+
+    # Where the missing values are, as na_rule() says it.
+    na_cols <- if (!is.null(env)) names(env$data)[vapply(env$data, anyNA, logical(1))] else character(0)
+    args    <- c(if (!all(stats::complete.cases(x))) 'ord', if (na_strata) 'strata')
+    where   <- paste(c(
+      if (length(na_cols))
+        paste0('`data` column', if (length(na_cols) > 1L) 's', ' ', name_list(na_cols)),
+      if (length(args)) paste0('`', args, '`') ), collapse = ' and ')
+    if (!any(keep))
+      stop_input(
+        'Every sample has a missing value (NA) in ', where, ', so none are left ',
+        'to analyse. Fill in the missing values, or choose another variable.',
+        arg = if (length(na_cols)) 'data' else args[[1L]], samples = dropped,
+        columns = c(na_cols, args), class = 'mieco_na_error' )
+    na_drop_warning(!keep, lab0, where, c(na_cols, args))
     x <- x[keep, , drop = FALSE]
   }
 

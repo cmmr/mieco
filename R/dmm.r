@@ -21,8 +21,9 @@
 #'        `margin = 2`.
 #'
 #' @param n_types  The numbers of types to fit (each from 1 to the number of
-#'        samples); a single value fixes it. Default `1:7`, cut to `1:n` for
-#'        fewer than 7 samples.
+#'        samples); a single value fixes it. `"auto"` fits 1 to 7, or 1 to
+#'        \eqn{n} for fewer than 7 samples, and says which (see
+#'        [mieco_conditions]); `NULL` is the same. Default: `"auto"`
 #'
 #' @param criterion  Which criterion chooses the number of types, the
 #'        smallest value winning: `"laplace"` (the default), the negative
@@ -182,14 +183,14 @@
 #'     # The types as groups in a test.
 #'     permanova(bray(counts), dm$type)
 dmm <- function (
-    counts, n_types = 1:7, criterion = c('laplace', 'aic', 'bic'),
+    counts, n_types = 'auto', criterion = c('laplace', 'aic', 'bic'),
     n_starts = 1L, max_iters = 1000L, tol = 1e-10, eta = 0.1, nu = 0.1,
     seed = 0L, margin = 1L, cpus = n_cpus() ) {
   mieco_begin('dmm')
 
   dmm_core(
     counts, n_types, criterion, n_starts, max_iters, tol, eta, nu, seed,
-    margin, cpus, default_k = missing(n_types) )
+    margin, cpus, default_k = is_auto(n_types) )
 }
 
 
@@ -198,7 +199,7 @@ dmm <- function (
 # (one number of types), replacing the k-means starts (for comparisons with
 # other software from shared starting values).
 dmm_core <- function (
-    counts, n_types = 1:7, criterion = c('laplace', 'aic', 'bic'),
+    counts, n_types = 'auto', criterion = c('laplace', 'aic', 'bic'),
     n_starts = 1L, max_iters = 1000L, tol = 1e-10, eta = 0.1, nu = 0.1,
     seed = 0L, margin = 1L, cpus = n_cpus(), default_k = FALSE, init = NULL ) {
 
@@ -344,7 +345,11 @@ dmm_core <- function (
 
 # Checks `n_types` against `n` samples. The default 1:7 is cut to 1:n.
 dmm_n_types <- function (n_types, n, default = FALSE) {
-  if (default) return (seq_len(min(7L, n)))
+  if (default || is_auto(n_types)) {
+    k <- min(7L, n)
+    return (say_auto('n_types', seq_len(k), sprintf(
+      'n_types = 1 to %d%s.', k, if (k < 7L) sprintf(': there are %d samples', n) else '' )))
+  }
   if (!is.numeric(n_types) || length(n_types) == 0 || anyNA(n_types) ||
       any(n_types %% 1 != 0))
     stop_input('`n_types` must be whole numbers.', arg = 'n_types')

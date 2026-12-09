@@ -22,7 +22,7 @@ plot_abundance(
   cell_values = FALSE,
   other = FALSE,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   legend = "right",
   col = NULL,
   key = TRUE,
@@ -124,10 +124,10 @@ class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{Added to every count before taking logs: for
 \code{norm = "clr"}, and for a log-ratio \code{metric} such as
-\code{"aitchison"}. Default: \code{NULL}, by the rule every log-ratio method
-in mieco shares: none when \code{counts} has no zeros, else half its
-smallest non-zero value. For \code{norm = "clr"} no warning is given,
-as in \code{\link[=plot_composition]{plot_composition()}}.}
+\code{"aitchison"}. \code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same.}
 
 \item{legend}{Where to draw the annotation bars' legends: \code{"right"} (the
 default), \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none. The colour

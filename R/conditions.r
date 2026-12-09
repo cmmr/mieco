@@ -49,7 +49,6 @@
 #' | `mieco_warning` | The parent of mieco's classed warnings. | `message` |
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
 #' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
-#' | `mieco_pseudocount` | The counts have zeros and no `pseudocount` was given, so one was chosen: half the smallest value above zero. A `mieco_warning`. | `pseudocount` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
@@ -60,16 +59,21 @@
 #'
 #' | Class | Signalled when | Fields |
 #' | :---- | :------------- | :----- |
-#' | `mieco_auto` | An argument given as `"auto"` (its default, where it has one) was chosen from the data, such as [random_forest()]'s `n_folds`; or the default candidates of [forward_select()] and [bioenv()] left columns out. Of class `c("mieco_auto", "message", "condition")`. | `fn`, `arg`, `value`, `columns` |
+#' | `mieco_auto` | An argument given as `"auto"` (its default, where it has one) was chosen from the data, such as [random_forest()]'s `n_folds`, or the `pseudocount` of a table with zeros; or the default candidates of [forward_select()] and [bioenv()] left columns out. Of class `c("mieco_auto", "message", "condition")`. | `fn`, `arg`, `value`, `columns` |
 #'
 #' Saying what `"auto"` chose is what it is for, not a sign of trouble: the
 #' `message` is one short line, such as `"n_folds = 2: the smallest class
 #' has 2 samples."`, which mieco prints to the standard output (not, as
 #' [message()] does, to the standard error). `fn` is the function whose
-#' argument it is, `arg` the argument, `value` the value chosen, and
-#' `columns` the columns of `data` left out (`NULL` otherwise). Each line
-#' is said once per call, however many fits the call makes. As for any
-#' message, [suppressMessages()] silences it, and a calling handler for
+#' argument it is (the outermost one running that takes the argument, so a
+#' wrapper's name rather than its method's), `arg` the argument, `value`
+#' the value chosen, ready to show (one value, or a few; a number that
+#' isn't round, such as [tsne()]'s `perplexity`, to 3 or 4 digits, which
+#' the history keeps whole), and `columns` the columns of `data` left out
+#' (`NULL` otherwise). Each argument is said once per call, however many
+#' fits the call makes. Nothing is said where the choice changes nothing
+#' (no pseudocount for a table without zeros). As for any message,
+#' [suppressMessages()] silences it, and a calling handler for
 #' `"mieco_auto"` (or `"message"`) can take it and muffle it with
 #' [invokeRestart()]`("muffleMessage")`. The result records the value
 #' chosen, not `"auto"`, in its history (see [methods_text()]).
@@ -77,7 +81,7 @@
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_pseudocount mieco_sinks_dropped mieco_auto
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_sinks_dropped mieco_auto
 #'
 #' @examples
 #'
@@ -178,61 +182,68 @@ warn_na_dropped <- function (message, samples, columns, n_dropped, n_used) {
 }
 
 
-# The pseudocount chosen for a table with zeros (validate_pseudocount()).
-warn_pseudocount <- function (pseudocount) {
-  warning(mieco_condition(
-    paste0(
-      'The counts have zeros, so a pseudocount of ', format(pseudocount, digits = 3),
-      ' (half the smallest value above zero) was added to every value before taking ',
-      'logs. Give `pseudocount` to choose it yourself.' ),
-    c('mieco_pseudocount', 'mieco_warning', 'warning', 'condition'),
-    pseudocount = pseudocount ))
-}
-
-
 #------------------------------------------------------------------------------
 # Says what "auto" chose (?mieco_conditions, "Messages"): signals a condition
 # of class c('mieco_auto', 'message', 'condition') and, unless a handler
 # muffles it (suppressMessages(), or invokeRestart('muffleMessage')), prints
-# its one line to the standard output. The exported function now running
-# (mieco_step()) records `record` as the argument's value in its history;
-# and a line already said in this call (a wrapper's many fits) is not said
-# again. Returns `value`, invisibly.
+# its one line to the standard output. The exported functions now running
+# (mieco_step()) that take `arg` and weren't given it record `record` as
+# its value in their histories; the outermost of them is `fn`. An argument
+# already said in this call (a wrapper's many fits) is not said again.
+# Returns `value`, invisibly.
 #
 #   arg      The argument.
-#   value    The value chosen.
+#   value    The value chosen, ready to show: one value or a few, numbers
+#            rounded where the function rounds them.
 #   line     What it chose, one short line: "n_folds = 2: the smallest
 #            class has 2 samples." (auto_line() makes it).
 #   columns  The columns of `data` left out, if any.
-#   fn       The function whose argument it is: by default, the exported
-#            function now running.
+#   fn       The function whose argument it is: by default, the outermost
+#            exported function now running that takes `arg` and wasn't
+#            given it, else the innermost one running.
 #   record   What the history records: `value`, or NULL for nothing.
 #------------------------------------------------------------------------------
 say_auto <- function (arg, value, line, columns = NULL, fn = NULL, record = value) {
 
-  # The innermost exported function records the value; the outermost
-  # remembers what was said.
-  inner <- NULL
-  outer <- NULL
+  # The exported functions running, outermost first: those that recorded
+  # their call (mieco_begin()), and those called by name that didn't (the
+  # plot_*() functions). Those that take the argument and weren't given it
+  # record the value; the outermost remembers what was said.
+  ns     <- asNamespace('mieco')
+  frames <- list()
+  fnames <- character(0)
   for (i in seq_len(sys.nframe())) {
     env <- sys.frame(i)
-    if (!exists('.mieco_step', envir = env, inherits = FALSE)) next
-    if (is.null(outer)) outer <- env
-    inner <- env
+    if (exists('.mieco_quiet_auto', envir = env, inherits = FALSE)) return (invisible(value))
+    nm <- if (exists('.mieco_step', envir = env, inherits = FALSE))
+            as.character(get('.mieco_step', envir = env, inherits = FALSE)$fn)[1L]
+          else auto_export_name(sys.call(i), sys.function(i), ns)
+    if (is.null(nm) || is.na(nm)) next
+    frames[[length(frames) + 1L]] <- env
+    fnames <- c(fnames, nm)
   }
-  if (!is.null(inner)) {
-    st <- get('.mieco_step', envir = inner, inherits = FALSE)
-    if (is.null(fn)) fn <- st$fn
-    kept <- step_value(record)
-    if (!is.null(kept) && !is.null(st$step)) {
+  takes <- vapply(seq_along(frames), function (k) {
+    st <- get0('.mieco_step', envir = frames[[k]], inherits = FALSE)
+    f  <- get0(fnames[[k]], envir = ns, mode = 'function', inherits = FALSE)
+    !is.null(f) && arg %in% names(formals(f)) &&
+      (is.null(st) || arg %in% st$auto || !arg %in% names(st$step$args))
+  }, logical(1))
+  if (!any(takes) && length(frames)) takes[[length(frames)]] <- TRUE
+  if (is.null(fn) && any(takes)) fn <- fnames[[which(takes)[[1L]]]]
+  kept <- step_value(record)
+  for (env in frames[takes]) {
+    st <- get0('.mieco_step', envir = env, inherits = FALSE)
+    if (!is.null(st) && !is.null(kept) && !is.null(st$step) && !arg %in% st$auto) {
       st$step$args[arg] <- list(kept)
-      assign('.mieco_step', st, envir = inner)
+      st$auto <- c(st$auto, arg)
+      assign('.mieco_step', st, envir = env)
     }
   }
 
-  if (!is.null(outer)) {
-    said <- get0('.mieco_said', envir = outer, inherits = FALSE)
-    key  <- paste(fn, line)
+  if (length(frames)) {
+    outer <- frames[[1L]]
+    said  <- get0('.mieco_said', envir = outer, inherits = FALSE)
+    key   <- paste(fn, arg)
     if (key %in% said) return (invisible(value))
     assign('.mieco_said', c(said, key), envir = outer)
   }
@@ -245,6 +256,30 @@ say_auto <- function (arg, value, line, columns = NULL, fn = NULL, record = valu
 ', sep = '') },
     muffleMessage = function () NULL )
   invisible(value)
+}
+
+
+# The name of the exported function a frame runs (its call `cl`, its
+# function `f`), when it was called by its name (`fn()` or `mieco::fn()`),
+# else NULL.
+auto_export_name <- function (cl, f, ns) {
+  head <- cl[[1L]]
+  if (is.call(head) && length(head) == 3L && as.character(head[[1L]]) %in% c('::', ':::'))
+    head <- head[[3L]]
+  if (!is.symbol(head)) return (NULL)
+  nm <- as.character(head)
+  g  <- get0(nm, envir = ns, mode = 'function', inherits = FALSE)
+  if (is.null(g) || !identical(g, f) || !nm %in% getNamespaceExports(ns)) return (NULL)
+  nm
+}
+
+
+# Evaluates `expr` with say_auto() silent: nothing said or recorded (for a
+# caller that says what was chosen itself, once, as diablo() for its
+# blocks).
+quiet_auto <- function (expr) {
+  .mieco_quiet_auto <- TRUE
+  expr
 }
 
 

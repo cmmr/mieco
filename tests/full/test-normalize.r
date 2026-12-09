@@ -38,7 +38,7 @@
   lg <- log((x + 1) / rowSums(x + 1))
   expect_equal(nrm(x, 'log', pseudocount = 1, cpus = 1), lg, tolerance = 1e-14)
   expect_equal(lg - rowMeans(lg), clr, tolerance = 1e-14)
-  expect_warning(lw <- nrm(x, 'log', cpus = 1), 'a pseudocount of 0.5 ', class = 'mieco_pseudocount')
+  expect_message(lw <- nrm(x, 'log', cpus = 1), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
   expect_equal(lw, log((x + 0.5) / rowSums(x + 0.5)), tolerance = 1e-14)
   expect_equal(nrm(x + 1, 'log', cpus = 1), log((x + 1) / rowSums(x + 1)), tolerance = 1e-14)
 
@@ -192,7 +192,7 @@
   expect_error(normalize(x, 'logit'))
   expect_error(normalize(x, 'percent', margin = 3), 'margin')
   expect_error(normalize(x, 'percent', cpus = 0), 'cpus')
-  expect_warning(normalize(x, 'clr', cpus = 1), 'pseudocount')
+  expect_message(normalize(x, 'clr', cpus = 1), 'pseudocount = ', class = 'mieco_auto')
   expect_silent(normalize(x, 'clr', pseudocount = 1, cpus = 1))
 
   # NA, NaN and Inf are errors, for every norm (as in pca() and envfit()).

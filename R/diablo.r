@@ -50,7 +50,11 @@
 #'
 #' @param margin,norm,pseudocount,scale  As for [plsda()]: one value for
 #'        every block, or a list (or vector) with one per block. `scale`
-#'        scales each block's features to unit variance.
+#'        scales each block's features to unit variance. A `pseudocount` of
+#'        `"auto"` (the default) adds nothing to a block without zeros, else
+#'        half its smallest value above zero, to two significant digits, and
+#'        one message gives the blocks' values (see [mieco_conditions]);
+#'        `NULL` is the same.
 #'
 #' @param n_axes  The number of components of every block (`mixOmics`'
 #'        `ncomp`). Default: `2`, or the length of `n_features`' vectors
@@ -274,7 +278,7 @@
 #'             type = 'blocks', prediction = 'centroids')
 diablo <- function (
     counts, groups, data = NULL, n_features = NULL, design = 0.1,
-    margin = 1L, norm = 'none', pseudocount = NULL, scale = TRUE,
+    margin = 1L, norm = 'none', pseudocount = 'auto', scale = TRUE,
     n_axes = 2L, max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
   mieco_begin('diablo')
 
@@ -494,14 +498,24 @@ diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_
   pseudocount <- diablo_setting(pseudocount, 'pseudocount', bn)
   scale       <- diablo_setting(scale, 'scale', bn)
 
-  blocks <- lapply(seq_len(Q), function (q) tryCatch(
+  # Each block's "auto" pseudocount is said once for all of them, below.
+  blocks <- quiet_auto(lapply(seq_len(Q), function (q) tryCatch(
     diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]),
     error = function (e) restate_error(e, sprintf('Block "%s": %s', bn[[q]], conditionMessage(e))),
     warning = function (w) {
       warning(sprintf('Block "%s": %s', bn[[q]], conditionMessage(w)), call. = FALSE)
       suppressWarnings(diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]))
-    }))
+    })))
   names(blocks) <- bn
+
+  pcs <- vapply(blocks, function (b) as.double(b$pseudocount), numeric(1))
+  ch  <- vapply(pseudocount, is_auto, logical(1)) & pcs > 0
+  if (any(ch)) {
+    v <- pcs[ch]
+    say_auto('pseudocount', v, paste0(
+      'pseudocount = ', paste(names(v), format(v, trim = TRUE), collapse = ', '),
+      ': half the smallest value above zero', if (length(v) > 1L) ' of each block', '.' ))
+  }
 
   # Samples: matched by name, in the first block's order.
   sams <- lapply(blocks, `[[`, 'samples')
@@ -958,7 +972,7 @@ diablo_vote <- function (cls, w, vote, lev) {
 #'                   n_features = tn$n_features)
 diablo_tune <- function (
     counts, groups, data = NULL, n_features = c(5, 10, 20), design = 0.1,
-    margin = 1L, norm = 'none', pseudocount = NULL, scale = TRUE,
+    margin = 1L, norm = 'none', pseudocount = 'auto', scale = TRUE,
     n_axes = 2L, prediction = 'max', vote = 'weighted', measure = 'ber',
     n_folds = 'auto', folds = NULL, n_repeats = 10L, alpha = 0.01,
     max_iters = 500L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {

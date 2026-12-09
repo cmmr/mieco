@@ -15,7 +15,7 @@ limma_voom(
   margin = 1L,
   norm = "tmm",
   filter = TRUE,
-  span = NULL,
+  span = "auto",
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
@@ -31,7 +31,7 @@ limma(
   contrast = NULL,
   margin = 1L,
   norm = "log",
-  pseudocount = NULL,
+  pseudocount = "auto",
   zeros = NULL,
   trend = FALSE,
   conf_level = 0.95,
@@ -98,9 +98,10 @@ defaults (see \strong{Filtering}); filtered features are reported with
 attribute. \code{FALSE} keeps every feature.}
 
 \item{span}{The span of voom's lowess curve (a proportion of the
-features). \code{NULL} (the default) chooses it from the number of
+features). \code{"auto"} (the default) chooses it from the number of
 features \eqn{G} kept, as limma 4: \eqn{0.3 + 0.7 (50 / G)^{1/3}},
-or 1 for \eqn{G \le 50}. limma before version 3.61 (and Nearing et
+or 1 for \eqn{G \le 50}, and says which, to 3 digits (see
+\link{mieco_conditions}); \code{NULL} is the same. limma before version 3.61 (and Nearing et
 al. 2022) used \code{0.5}.}
 
 \item{conf_level}{The confidence level of the intervals \code{ci_lower},
@@ -120,10 +121,11 @@ default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 
 \item{pseudocount}{For \code{norm = 'clr'} or \code{'log'}: the value added to
-every abundance before taking logs. \code{NULL} (the default) follows
-the shared rule: nothing is added when \code{counts} has no zeros, else
-half the smallest non-zero value, with a warning (see
-\strong{Pseudocount} below). Ignored for other norms.}
+every abundance before taking logs. \code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See
+\strong{Pseudocount} below. Ignored for other norms.}
 
 \item{zeros}{\code{limma()} only: a zero replacement to use instead of a
 pseudocount, the name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"},
@@ -281,13 +283,16 @@ or \code{norm = 'log'}.
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If \code{norm} is \code{'clr'} or
-\code{'log'}, \code{pseudocount} is \code{NULL} (the default), and
-zeros are detected, the function uses half the minimum non-zero value
-(\code{min(x[x>0]) / 2}) and issues a warning.
+\code{'log'}, \code{pseudocount} is \code{"auto"} (the default), and
+zeros are detected, the function uses half the smallest value above
+zero, to two significant digits (\code{signif(min(x[x > 0]) / 2, 2)},
+0.5 for counts), and says so in one line, a message of class
+\code{mieco_auto} (see \code{\link{mieco_conditions}}). Without zeros
+nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., \code{1}), or
-replace the zeros first with \code{\link{replace_zeros}()}, whose
-result needs no pseudocount.
+To choose it yourself, give a value (e.g., \code{1}), or replace the
+zeros first with \code{\link{replace_zeros}()}, whose result needs no
+pseudocount.
 
 \strong{Why this matters:} The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,

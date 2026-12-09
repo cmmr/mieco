@@ -11,7 +11,7 @@ splsda_tune(
   n_features = c(5, 10, 15, 20, 30, 50),
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   scale = TRUE,
   n_axes = NULL,
   prediction = "max",
@@ -81,8 +81,11 @@ sample in the table (see \code{\link[=size_factors]{size_factors()}} and \code{\
 Default: \code{'none'}.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{scale}{Scale each feature to unit variance (after \code{norm}, before
 the analysis), and each column of the dummy matrix too, as

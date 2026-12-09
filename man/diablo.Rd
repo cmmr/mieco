@@ -12,7 +12,7 @@ diablo(
   design = 0.1,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   scale = TRUE,
   n_axes = 2L,
   max_iters = 500L,
@@ -54,7 +54,11 @@ between 0 and 1 for every pair of blocks, \code{"full"} (1) or \code{"null"}
 
 \item{margin, norm, pseudocount, scale}{As for \code{\link[=plsda]{plsda()}}: one value for
 every block, or a list (or vector) with one per block. \code{scale}
-scales each block's features to unit variance.}
+scales each block's features to unit variance. A \code{pseudocount} of
+\code{"auto"} (the default) adds nothing to a block without zeros, else
+half its smallest value above zero, to two significant digits, and
+one message gives the blocks' values (see \link{mieco_conditions});
+\code{NULL} is the same.}
 
 \item{n_axes}{The number of components of every block (\code{mixOmics}'
 \code{ncomp}). Default: \code{2}, or the length of \code{n_features}' vectors
@@ -321,13 +325,16 @@ or \code{norm = 'log'}.
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If \code{norm} is \code{'clr'} or
-\code{'log'}, \code{pseudocount} is \code{NULL} (the default), and
-zeros are detected, the function uses half the minimum non-zero value
-(\code{min(x[x>0]) / 2}) and issues a warning.
+\code{'log'}, \code{pseudocount} is \code{"auto"} (the default), and
+zeros are detected, the function uses half the smallest value above
+zero, to two significant digits (\code{signif(min(x[x > 0]) / 2, 2)},
+0.5 for counts), and says so in one line, a message of class
+\code{mieco_auto} (see \code{\link{mieco_conditions}}). Without zeros
+nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., \code{1}), or
-replace the zeros first with \code{\link{replace_zeros}()}, whose
-result needs no pseudocount.
+To choose it yourself, give a value (e.g., \code{1}), or replace the
+zeros first with \code{\link{replace_zeros}()}, whose result needs no
+pseudocount.
 
 \strong{Why this matters:} The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,

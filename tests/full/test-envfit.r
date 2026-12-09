@@ -298,12 +298,16 @@
 
   # Missing values. ====
 
-  expect_error(envfit(ord, ex$env_na), 'na.rm')
-  rn <- envfit(ord, ex$env_na, na.rm = TRUE, permutations = 9, cpus = 1)
+  # na.rm = TRUE, the default, leaves them out with a classed warning.
+  expect_error(envfit(ord, ex$env_na, na.rm = FALSE), 'na.rm')
+  expect_warning(rd <- envfit(ord, ex$env_na, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
+  rn <- suppressWarnings(envfit(ord, ex$env_na, na.rm = TRUE, permutations = 9, cpus = 1))
+  expect_identical(no_mieco(rd), no_mieco(rn))
   expect_identical(nrow(rn), nrow(res))
   ord_na <- ord
   ord_na[5, 1] <- NA
-  expect_error(envfit(ord_na, counts = cnt), 'na.rm')
+  expect_error(envfit(ord_na, counts = cnt, na.rm = FALSE), 'na.rm')
+  expect_warning(envfit(ord_na, counts = cnt, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
   expect_identical(
     no_mieco(envfit(ord_na, counts = cnt, na.rm = TRUE, permutations = 9, cpus = 1)),
     no_mieco(envfit(ord[-5, ], counts = cnt, permutations = 9, cpus = 1)) )

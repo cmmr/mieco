@@ -54,7 +54,7 @@ vd_nonneg <- function (counts) {
 #' @export
 #' @examples
 #'     kulczynski(ex_counts)
-kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('kulczynski')
 
   validate_args()
@@ -111,7 +111,7 @@ kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' @export
 #' @examples
 #'     binomial_deviance(ex_counts)
-binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('binomial_deviance')
 
   validate_args()
@@ -168,7 +168,7 @@ binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount =
 #' @export
 #' @examples
 #'     alt_gower(ex_counts)
-alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('alt_gower')
 
   validate_args()
@@ -352,7 +352,7 @@ chao_jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus 
 #'     # It needs more samples than features: 150 flowers, 4 measurements.
 #'     dm <- mahalanobis_distance(iris[, 1:4])
 #'     dm
-mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('mahalanobis_distance')
 
   validate_args()

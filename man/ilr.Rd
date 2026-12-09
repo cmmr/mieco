@@ -4,7 +4,7 @@
 \alias{ilr}
 \title{Isometric Log-Ratio Transform}
 \usage{
-ilr(counts, basis = NULL, margin = 1L, pseudocount = NULL, cpus = n_cpus())
+ilr(counts, basis = NULL, margin = 1L, pseudocount = "auto", cpus = n_cpus())
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
@@ -42,10 +42,11 @@ name the coordinates.}
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
-\item{pseudocount}{Added to every value before taking logs. \code{NULL} (the
-default) adds nothing when \code{counts} has no zeros, and otherwise
-uses half the smallest non-zero value, with a warning. See
-\strong{Pseudocount}.}
+\item{pseudocount}{Added to every value before taking logs.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount}.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
@@ -122,9 +123,10 @@ For large datasets, standard matrix operations may be slow. See
 
 Logs of zero are undefined, so zeros need replacing first. The
 pseudocount is added to every value (not only to zeros), as in
-\code{normalize(norm = 'clr')}. With \code{pseudocount = NULL} (the default), no
-pseudocount is used when \code{counts} has no zeros; otherwise half the
-smallest non-zero value is, with a warning. To avoid a pseudocount,
+\code{normalize(norm = 'clr')}. With \code{pseudocount = "auto"} (the default),
+no pseudocount is used when \code{counts} has no zeros; otherwise half the
+smallest value above zero, to two significant digits, is, and a
+message says so. To avoid a pseudocount,
 replace the zeros first with \code{\link[=replace_zeros]{replace_zeros()}}: its result has none.
 
 The choice of pseudocount is not neutral: it can distort the results,

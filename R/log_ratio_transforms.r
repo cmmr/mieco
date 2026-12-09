@@ -28,10 +28,11 @@
 #'        abundant and stable across them, since every coordinate is relative
 #'        to it.
 #'
-#' @param pseudocount  Added to every value before taking logs. `NULL` (the
-#'        default) adds nothing when `counts` has no zeros, and otherwise
-#'        uses half the smallest non-zero value, with a warning. See
-#'        **Pseudocount**.
+#' @param pseudocount  Added to every value before taking logs.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount**.
 #'
 #' @return A dense numeric `matrix` of the \eqn{D - 1} coordinates, in the
 #'   orientation of `counts`: samples \eqn{\times} coordinates for `margin =
@@ -97,7 +98,7 @@
 #'       unname(log((ex_counts[, 2] + 1) / (ex_counts[, 1] + 1))) )
 #'
 alr <- function (
-    counts, denominator, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
+    counts, denominator, margin = 1L, pseudocount = 'auto', cpus = n_cpus() ) {
   mieco_begin('alr')
 
   if (missing(denominator))
@@ -229,7 +230,7 @@ alr <- function (
 #'     ilr(ex_counts[, 1:4], basis = sbp, pseudocount = 1)[1:3, ]
 #'
 ilr <- function (
-    counts, basis = NULL, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
+    counts, basis = NULL, margin = 1L, pseudocount = 'auto', cpus = n_cpus() ) {
   mieco_begin('ilr')
 
   info <- log_ratio_input('the isometric log-ratio transform', gate = 'ilr')
@@ -257,9 +258,10 @@ ilr <- function (
 #' @section Pseudocount:
 #'   Logs of zero are undefined, so zeros need replacing first. The
 #'   pseudocount is added to every value (not only to zeros), as in
-#'   `normalize(norm = 'clr')`. With `pseudocount = NULL` (the default), no
-#'   pseudocount is used when `counts` has no zeros; otherwise half the
-#'   smallest non-zero value is, with a warning. To avoid a pseudocount,
+#'   `normalize(norm = 'clr')`. With `pseudocount = "auto"` (the default),
+#'   no pseudocount is used when `counts` has no zeros; otherwise half the
+#'   smallest value above zero, to two significant digits, is, and a
+#'   message says so. To avoid a pseudocount,
 #'   replace the zeros first with [replace_zeros()]: its result has none.
 #'
 #'   The choice of pseudocount is not neutral: it can distort the results,

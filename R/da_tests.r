@@ -78,10 +78,11 @@
 #'        of their feature's test. See **Normalization**.
 #'
 #' @param pseudocount  For `norm = 'clr'` or `'log'`: the value added to
-#'        every abundance before taking logs. `NULL` (the default) follows
-#'        the shared rule: nothing is added when `counts` has no zeros, else
-#'        half the smallest non-zero value, with a warning (see
-#'        **Pseudocount** below). Ignored for other norms.
+#'        every abundance before taking logs. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See
+#'        **Pseudocount** below. Ignored for other norms.
 #'
 #' @param subjects  `da_wilcoxon()`, `da_ttest()`: for a paired test (before
 #'        and after, two body sites of one person, twins), each sample's
@@ -354,7 +355,7 @@
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
     strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
-    norm = 'clr', pseudocount = NULL, zeros = NULL,
+    norm = 'clr', pseudocount = 'auto', zeros = NULL,
     gfc_probs = seq(0.1, 0.9, 0.05),
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_wilcoxon')
@@ -370,7 +371,7 @@ da_wilcoxon <- function (
 #' @export
 da_ttest <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
-    margin = 1L, norm = 'clr', pseudocount = NULL, zeros = NULL,
+    margin = 1L, norm = 'clr', pseudocount = 'auto', zeros = NULL,
     var_equal = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_ttest')
@@ -385,7 +386,7 @@ da_ttest <- function (
 #' @export
 da_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
-    by = 'onedf', margin = 1L, norm = 'clr', pseudocount = NULL,
+    by = 'onedf', margin = 1L, norm = 'clr', pseudocount = 'auto',
     zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('da_lm')
   groups <- da_term(formula, groups, term)

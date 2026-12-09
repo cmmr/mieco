@@ -214,7 +214,7 @@
 #'
 principal_response_curves <- function (
     counts, treatment, time, data = NULL, control = NULL, margin = 1L,
-    norm = 'none', pseudocount = NULL, n_axes = 1L, scaling = 'symmetric',
+    norm = 'none', pseudocount = 'auto', n_axes = 1L, scaling = 'symmetric',
     permutations = 999L, strata = NULL, plots = NULL, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('principal_response_curves')
 

@@ -56,9 +56,10 @@
 #'
 #' @param max_features   How many features each split chooses among: a
 #'   count, a fraction of the features (below 1), `'sqrt'`, `'log2'`, or
-#'   `'all'`; `NULL` for scikit-learn's defaults (`'sqrt'` for
-#'   classification, `'all'` for regression). A vector of these makes a
-#'   grid (see Details). Default: `NULL`
+#'   `'all'`. `"auto"` uses scikit-learn's defaults (`'sqrt'` for
+#'   classification, `'all'` for regression) and says which (see
+#'   [mieco_conditions]); `NULL` is the same. A vector of these makes a
+#'   grid (see Details). Default: `"auto"`
 #'
 #' @param min_samples_leaf   The fewest (distinct) samples a leaf may hold.
 #'   A vector of values makes a grid (see Details). Default: `1`
@@ -70,8 +71,10 @@
 #'   Default: `NULL`
 #'
 #' @param criterion   The impurity to split on: `'gini'` or `'entropy'` for
-#'   classification; `'squared_error'` for regression. `NULL` (the default)
-#'   chooses by `y`: `'gini'` for classes, `'squared_error'` for numbers.
+#'   classification; `'squared_error'` for regression. `"auto"` (the
+#'   default) chooses by `y`, `'gini'` for classes and `'squared_error'`
+#'   for numbers, and says which (see [mieco_conditions]); `NULL` is the
+#'   same.
 #'
 #' @param class_weight   Weights for the classes (classification only):
 #'   `NULL` (equal), `'balanced'` (\eqn{n / (k n_c)} for a class of
@@ -313,9 +316,9 @@
 #'     predict(fit, ex_counts, type = 'prob', cpus = 1)
 random_forest <- function (
     counts, y, data = NULL, margin = 1L, norm = 'percent',
-    pseudocount = NULL, n_trees = 500L, max_features = NULL,
+    pseudocount = 'auto', n_trees = 500L, max_features = 'auto',
     min_samples_leaf = 1L, min_samples_split = 2L, max_depth = NULL,
-    criterion = NULL, class_weight = NULL, max_samples = NULL,
+    criterion = 'auto', class_weight = NULL, max_samples = NULL,
     importance = 'impurity', n_folds = 'auto', folds = NULL,
     keep_forest = TRUE, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('random_forest')
@@ -336,9 +339,9 @@ random_forest <- function (
 # full data's first), with its inbag counts and node impurities.
 random_forest_details <- function (
     counts, y, data = NULL, margin = 1L, norm = 'percent',
-    pseudocount = NULL, n_trees = 500L, max_features = NULL,
+    pseudocount = 'auto', n_trees = 500L, max_features = 'auto',
     min_samples_leaf = 1L, min_samples_split = 2L, max_depth = NULL,
-    criterion = NULL, class_weight = NULL, max_samples = NULL,
+    criterion = 'auto', class_weight = NULL, max_samples = NULL,
     importance = 'impurity', n_folds = 'auto', folds = NULL,
     keep_forest = TRUE, seed = 0L, cpus = n_cpus(),
     numpy_random_state = NULL, sparse = NULL ) {
@@ -687,7 +690,10 @@ rf_settings <- function (env, p, cls, classes) {
 
   # max_features: counts, fractions, or keywords.
   mf <- env$max_features
-  if (is.null(mf)) mf <- if (cls) 'sqrt' else 'all'
+  if (is_auto(mf)) {
+    mf <- if (cls) 'sqrt' else 'all'
+    say_auto('max_features', mf, auto_line('max_features', mf, if (cls) 'classification' else 'regression'))
+  }
   if (!(is.character(mf) || is.numeric(mf)) || length(mf) == 0 || anyNA(mf))
     stop_input("`max_features` must be counts, fractions, 'sqrt', 'log2' or 'all'.", arg = 'max_features')
   mf_count <- vapply(as.list(mf), function (v) {
@@ -723,7 +729,10 @@ rf_settings <- function (env, p, cls, classes) {
 
   # criterion
   crit <- env$criterion
-  if (is.null(crit)) crit <- if (cls) 'gini' else 'squared_error'
+  if (is_auto(crit)) {
+    crit <- if (cls) 'gini' else 'squared_error'
+    say_auto('criterion', crit, auto_line('criterion', crit, if (cls) 'classification' else 'regression'))
+  }
   if (!is.character(crit) || length(crit) != 1 || is.na(crit))
     stop_input('`criterion` must be one string.', arg = 'criterion')
   if (cls) {

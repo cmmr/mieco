@@ -74,7 +74,7 @@
     expect_equal(
       unclass(pcoa_biplot(ord, m, norm = nm, pseudocount = pc(nm))), direct(ord, trans(m, nm)),
       tolerance = 1e-12, check.attributes = FALSE, info = nm )
-  expect_warning(pcoa_biplot(ord, m, norm = 'clr'), 'pseudocount')
+  expect_message(pcoa_biplot(ord, m, norm = 'clr'), 'pseudocount = ', class = 'mieco_auto')
 
   # A corrected ordination uses its corrected coordinates and eigenvalues.
   for (corr in c('lingoes', 'cailliez')) {

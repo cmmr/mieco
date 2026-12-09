@@ -160,7 +160,7 @@
 #'     text(xy, labels = rownames(xy), pos = 3)
 #'
 pcoa_biplot <- function (
-    ord, counts, margin = 1L, norm = 'none', pseudocount = NULL,
+    ord, counts, margin = 1L, norm = 'none', pseudocount = 'auto',
     cpus = n_cpus() ) {
 
   validate_cpus()

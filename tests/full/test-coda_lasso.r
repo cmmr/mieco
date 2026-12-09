@@ -211,7 +211,7 @@ if (requireNamespace('Matrix', quietly = TRUE)) {
   expect_identical(coda_lasso_pairwise(mx, y, pseudocount = 0.5, n_folds = 5, cpus = 1),
                    coda_lasso_pairwise(xz, y, pseudocount = 0.5, n_folds = 5, cpus = 1))
 }
-expect_warning(coda_lasso(xz, y, n_folds = 5, cpus = 1), 'pseudocount')
+expect_message(coda_lasso(xz, y, n_folds = 5, cpus = 1), 'pseudocount = ', class = 'mieco_auto')
 
 # The same seed, the same folds; another seed, other folds.
 expect_identical(attr(coda_lasso(x, yb, cpus = 1), 'folds'), attr(coda_lasso(x, yb, cpus = 1), 'folds'))
@@ -229,7 +229,8 @@ expect_identical(class(fit), c('mieco', 'data.frame'))
 expect_identical(attr(fit, '.mieco')$kind, c('coda_lasso', 'model', 'features'))
 expect_identical(attr(fit, '.mieco')$fn, 'coda_lasso')
 expect_identical(attr(fit, '.mieco')$plots, c('signature', 'path', 'cv'))
-expect_identical(attr(fit, '.mieco')$history[[1]]$args, list(n_folds = 5))
+# The argument given, and what "auto" chose.
+expect_identical(attr(fit, '.mieco')$history[[1]]$args[c('n_folds', 'family')], list(n_folds = 5, family = 'binomial'))
 expect_identical(attr(coda_lasso_pairwise(x, yb, n_folds = 5, n_lambdas = 5, cpus = 1), '.mieco')$kind,
                  c('coda_lasso_pairwise', 'model', 'features'))
 # predict() of a result that isn't a model.
@@ -298,7 +299,10 @@ expect_warning(coda_lasso(x, y3, n_folds = 5, cpus = 1), 'smallest class')
 # `n_folds = "auto"` (the default): 10, or as many as the smallest class
 # has samples (or as there are samples), at least 2, said in a message; the
 # same folds as giving that number.
-m <- tryCatch(coda_lasso(x, y3, cpus = 1), mieco_auto = function (m) m)
+m <- NULL
+withCallingHandlers(coda_lasso(x, y3, cpus = 1), mieco_auto = function (x) {
+  if (identical(x$arg, 'n_folds')) m <<- x
+  invokeRestart('muffleMessage') })
 expect_identical(m[c('fn', 'arg', 'value')], list(fn = 'coda_lasso', arg = 'n_folds', value = 4L))
 expect_identical(conditionMessage(m), 'n_folds = 4: the smallest class has 4 samples.')
 for (f in list(coda_lasso, coda_lasso_pairwise, elastic_net)) {

@@ -7,7 +7,7 @@
 aitchison(
   counts,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   pairs = NULL,
   clust = NULL,
   cpus = n_cpus()
@@ -23,8 +23,11 @@ proportions are also accepted.}
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{pairs}{Which combinations of samples should distances be
 calculated for? The default value (\code{NULL}) calculates all-vs-all.
@@ -82,11 +85,13 @@ sqrt(sum((x-y)^2)) # Euclidean distance
 
 
 Zeros are undefined in the Aitchison (CLR) transformation. If
-\code{pseudocount} is \code{NULL} (the default) and zeros are detected,
-the function uses half the minimum non-zero value (\code{min(x[x>0]) / 2})
-and issues a warning.
+\code{pseudocount} is \code{"auto"} (the default) and zeros are
+detected, the function uses half the smallest value above zero, to two
+significant digits (\code{signif(min(x[x > 0]) / 2, 2)}, 0.5 for
+counts), and says so in one line (a message of class \code{mieco_auto};
+see \code{\link{mieco_conditions}}).
 
-To suppress the warning, provide an explicit value (e.g., \code{1}).
+To choose it yourself, give a value (e.g., \code{1}).
 
 \strong{Why this matters:} The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,

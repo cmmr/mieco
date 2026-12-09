@@ -226,7 +226,7 @@
   tb <- ref$tables$two
   x  <- tb$counts
   # The shared rule: half the smallest non-zero count, with a warning.
-  expect_warning(r0 <- linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', cpus = 1L), 'a pseudocount of 0.5 ', class = 'mieco_pseudocount')
+  expect_message(r0 <- linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', cpus = 1L), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
   expect_identical(attr(r0, 'pseudocount'), 0.5)
   expect_identical(no_mieco(r0), no_mieco(linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0.5, cpus = 1L)))
   expect_error(linda(x, ~ g, tb$meta, zero_handling = 'pseudocount', pseudocount = 0), 'pseudocount = 0')

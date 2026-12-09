@@ -7,10 +7,10 @@
 umap(
   dm,
   n_axes = 2L,
-  n_neighbors = 15L,
+  n_neighbors = "auto",
   min_dist = 0.1,
   spread = 1,
-  n_epochs = NULL,
+  n_epochs = "auto",
   learning_rate = 1,
   negative_sample_rate = 5,
   repulsion_strength = 1,
@@ -31,7 +31,9 @@ symmetric numeric matrix of distances. Must not contain \code{NA}s.}
 \item{n_neighbors}{How many nearest neighbours of each sample (counting
 the sample itself) to use. Larger values preserve more of the
 global structure; smaller ones more of the local detail. Values
-larger than the number of samples are reduced to it. Default: \code{15}}
+larger than the number of samples are reduced to it. \code{"auto"}
+uses 15, or the number of samples when there are fewer, and says
+which (see \link{mieco_conditions}). Default: \code{"auto"}}
 
 \item{min_dist}{How close samples can be packed together on the plot,
 relative to \code{spread}. Default: \code{0.1}, as in umap-learn (uwot's is
@@ -40,9 +42,10 @@ relative to \code{spread}. Default: \code{0.1}, as in umap-learn (uwot's is
 \item{spread}{The scale of the plot's distances, together with
 \code{min_dist}. Default: \code{1}}
 
-\item{n_epochs}{The number of optimization epochs. \code{NULL}, the
-default, uses 500 for up to 10,000 samples and 200 for more, as
-\code{uwot::umap()} does; \code{0} returns the starting layout.}
+\item{n_epochs}{The number of optimization epochs; \code{0} returns the
+starting layout. \code{"auto"} uses 500 for up to 10,000 samples and
+200 for more, as \code{uwot::umap()} does, and says which (see
+\link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}}
 
 \item{learning_rate}{The initial learning rate (step size) of the
 optimization. It decreases linearly to 0 over the epochs.

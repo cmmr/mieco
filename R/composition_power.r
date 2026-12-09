@@ -67,9 +67,10 @@
 #'
 #' @param sizes  The study sizes to evaluate: the number of samples in
 #'        **each** group (a vector), or a matrix with one column per group
-#'        for unequal designs. Default, with `counts`: 10 evenly spaced
-#'        whole numbers from 2 to twice the largest pilot group. Required
-#'        with `pi`.
+#'        for unequal designs. `"auto"` (the default), with `counts`, uses
+#'        10 evenly spaced whole numbers from 2 to twice the largest pilot
+#'        group, and says which (see [mieco_conditions]); `NULL` is the
+#'        same. Required with `pi`.
 #'
 #' @param n_draws  The number of studies simulated at each size. Default:
 #'        `1000` (HMP suggests at least 1,000).
@@ -180,7 +181,7 @@
 #'
 composition_power <- function (
     counts = NULL, groups = NULL, data = NULL, pi = NULL, theta = NULL,
-    depths = NULL, sizes = NULL, n_draws = 1000L, alpha = 0.05,
+    depths = NULL, sizes = 'auto', n_draws = 1000L, alpha = 0.05,
     df = 'hmp', margin = 1L, conf_level = 0.95, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('composition_power')
@@ -231,7 +232,10 @@ composition_power <- function (
     th    <- est$theta
     pilot <- list(statistic = est$statistic, deps = split(dep, g))
     if (is.null(depths)) depths <- unname(pilot$deps)
-    if (is.null(sizes))  sizes  <- unique(round(seq(2, 2 * max(tabulate(as.integer(g), G)), length.out = 10)))
+    if (is_auto(sizes)) {
+      sizes <- unique(round(seq(2, 2 * max(tabulate(as.integer(g), G)), length.out = 10)))
+      say_auto('sizes', sizes, auto_line('sizes', sizes, 'to twice the largest pilot group'))
+    }
   }
 
   else {
@@ -240,7 +244,7 @@ composition_power <- function (
       stop_input('Give the pilot\'s `counts`, or both `pi` and `theta`.')
     if (is.null(depths))
       stop_input('`depths` is required with `pi`: the reads of each simulated sample.', arg = 'depths')
-    if (is.null(sizes))
+    if (is_auto(sizes))
       stop_input('`sizes` is required with `pi`: the samples per group to simulate.', arg = 'sizes')
 
     if (is.data.frame(pi)) pi <- as.matrix(pi)

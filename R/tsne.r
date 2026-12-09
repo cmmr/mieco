@@ -26,8 +26,10 @@
 #'
 #' @param perplexity   Roughly, how many neighbors each sample's
 #'        neighborhood counts. Must be at least 1; values above
-#'        \eqn{(n - 1) / 3} are reduced to that (see "Perplexity and small
-#'        datasets" below). Typical values are 5 to 50. Default: `30`
+#'        \eqn{(n - 1) / 3} are reduced to that, with a warning (see
+#'        "Perplexity and small datasets" below). Typical values are 5 to
+#'        50. `"auto"` uses 30, or \eqn{(n - 1) / 3} when that is smaller,
+#'        and says which (see [mieco_conditions]). Default: `"auto"`
 #'
 #' @param theta   Accuracy of the Barnes-Hut gradient, from 0 (exact, and
 #'        slow) to 1 (fast, and rough): a group of samples is treated as one
@@ -122,7 +124,8 @@
 #'
 #' Each sample needs at least \eqn{3 \times perplexity} neighbors, so
 #' `perplexity` is reduced to \eqn{(n - 1) / 3} when it is larger (but not
-#' below 1), with a warning if you set `perplexity` yourself. For example,
+#' below 1): `"auto"` says so in its message, a number you set with a
+#' warning. For example,
 #' 40 samples allow a perplexity of up to 13. `n_axes` is used as given, even
 #' when it is \eqn{n} or more.
 #'
@@ -266,7 +269,7 @@
 #'     str(ord)
 #'
 tsne <- function (
-    dm, n_axes = 2L, perplexity = 30, theta = 0.5, gradient = 'auto',
+    dm, n_axes = 2L, perplexity = 'auto', theta = 0.5, gradient = 'auto',
     init = 'pcoa', max_iters = 1000L, early_exaggeration = 12,
     learning_rate = 'auto', seed = 0L, cpus = n_cpus() ) {
   mieco_begin('tsne')
@@ -275,8 +278,9 @@ tsne <- function (
   validate_seed()
 
   k          <- ord_k(n_axes)
-  perp_given <- !missing(perplexity)
-  perplexity <- ord_arg(perplexity, '`perplexity` must be a number of at least 1.', lo = 1)
+  perp_auto  <- is_auto(perplexity)
+  if (perp_auto) perplexity <- 30
+  perplexity <- ord_arg(perplexity, '`perplexity` must be a number of at least 1, or "auto".', lo = 1)
   theta      <- ord_arg(theta,      '`theta` must be a number from 0 to 1.', hi = 1)
   max_iters  <- ord_arg(max_iters,  '`max_iters` must be a whole number of at least 1.', whole = TRUE, lo = 1)
   early_exaggeration <- ord_arg(
@@ -317,12 +321,17 @@ tsne <- function (
   # Each sample needs at least 3 * perplexity neighbors.
   perp_max <- max(1, (n - 1) / 3)
   if (perplexity > perp_max) {
-    if (perp_given)
+    if (!perp_auto)
       warning(sprintf(
         '`perplexity` reduced from %g to %g, the most that %d samples allow.',
         perplexity, perp_max, n ), call. = FALSE)
     perplexity <- perp_max
   }
+  # "auto": 30, or the most the samples allow, shown to 4 digits.
+  if (perp_auto)
+    say_auto('perplexity', signif(perplexity, 4), auto_line(
+      'perplexity', signif(perplexity, 4), if (perplexity < 30) sprintf('the most that %d samples allow, (n - 1) / 3', n) ),
+      record = perplexity )
 
   exact <- switch(
     EXPR       = gradient,
@@ -336,8 +345,9 @@ tsne <- function (
 
   if (identical(learning_rate, 'auto')) {
     learning_rate <- max(n / early_exaggeration / 4, 50)
-    say_auto('learning_rate', learning_rate, auto_line(
-      'learning_rate', signif(learning_rate, 4), sprintf('the larger of %d / %s and 50', n, format(early_exaggeration * 4)) ))
+    say_auto('learning_rate', signif(learning_rate, 4), auto_line(
+      'learning_rate', signif(learning_rate, 4), sprintf('the larger of %d / %s and 50', n, format(early_exaggeration * 4)) ),
+      record = learning_rate )
   }
 
 

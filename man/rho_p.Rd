@@ -9,7 +9,7 @@ rho_p(
   counts,
   margin = 1L,
   denominator = NULL,
-  pseudocount = NULL,
+  pseudocount = "auto",
   clust = NULL,
   cpus = n_cpus()
 )
@@ -36,9 +36,11 @@ One feature gives the additive log ratio (alr, as
 result (its alr is 0 in every sample); with several, every feature
 is kept.}
 
-\item{pseudocount}{Added to every value before taking logs. \code{NULL} (the
-default) adds nothing when \code{counts} has no zeros, and otherwise
-uses half the smallest non-zero value, with a warning. \code{0} adds
+\item{pseudocount}{Added to every value before taking logs.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. \code{0} adds
 nothing, and is an error when \code{counts} has zeros. See \strong{Zeros}.}
 
 \item{clust}{Whether and how to cluster the samples (rows and columns)

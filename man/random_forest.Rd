@@ -10,13 +10,13 @@ random_forest(
   data = NULL,
   margin = 1L,
   norm = "percent",
-  pseudocount = NULL,
+  pseudocount = "auto",
   n_trees = 500L,
-  max_features = NULL,
+  max_features = "auto",
   min_samples_leaf = 1L,
   min_samples_split = 2L,
   max_depth = NULL,
-  criterion = NULL,
+  criterion = "auto",
   class_weight = NULL,
   max_samples = NULL,
   importance = "impurity",
@@ -59,16 +59,20 @@ transforms across features (percent, clr, chord, ...) matter.
 Default: \code{'percent'}}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{n_trees}{The number of trees in each forest. Default: \code{500}}
 
 \item{max_features}{How many features each split chooses among: a
 count, a fraction of the features (below 1), \code{'sqrt'}, \code{'log2'}, or
-\code{'all'}; \code{NULL} for scikit-learn's defaults (\code{'sqrt'} for
-classification, \code{'all'} for regression). A vector of these makes a
-grid (see Details). Default: \code{NULL}}
+\code{'all'}. \code{"auto"} uses scikit-learn's defaults (\code{'sqrt'} for
+classification, \code{'all'} for regression) and says which (see
+\link{mieco_conditions}); \code{NULL} is the same. A vector of these makes a
+grid (see Details). Default: \code{"auto"}}
 
 \item{min_samples_leaf}{The fewest (distinct) samples a leaf may hold.
 A vector of values makes a grid (see Details). Default: \code{1}}
@@ -80,8 +84,10 @@ be split; at least twice \code{min_samples_leaf} is used. Default: \code{2}}
 Default: \code{NULL}}
 
 \item{criterion}{The impurity to split on: \code{'gini'} or \code{'entropy'} for
-classification; \code{'squared_error'} for regression. \code{NULL} (the default)
-chooses by \code{y}: \code{'gini'} for classes, \code{'squared_error'} for numbers.}
+classification; \code{'squared_error'} for regression. \code{"auto"} (the
+default) chooses by \code{y}, \code{'gini'} for classes and \code{'squared_error'}
+for numbers, and says which (see \link{mieco_conditions}); \code{NULL} is the
+same.}
 
 \item{class_weight}{Weights for the classes (classification only):
 \code{NULL} (equal), \code{'balanced'} (\eqn{n / (k n_c)} for a class of
@@ -364,13 +370,16 @@ or \code{norm = 'log'}.
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If \code{norm} is \code{'clr'} or
-\code{'log'}, \code{pseudocount} is \code{NULL} (the default), and
-zeros are detected, the function uses half the minimum non-zero value
-(\code{min(x[x>0]) / 2}) and issues a warning.
+\code{'log'}, \code{pseudocount} is \code{"auto"} (the default), and
+zeros are detected, the function uses half the smallest value above
+zero, to two significant digits (\code{signif(min(x[x > 0]) / 2, 2)},
+0.5 for counts), and says so in one line, a message of class
+\code{mieco_auto} (see \code{\link{mieco_conditions}}). Without zeros
+nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., \code{1}), or
-replace the zeros first with \code{\link{replace_zeros}()}, whose
-result needs no pseudocount.
+To choose it yourself, give a value (e.g., \code{1}), or replace the
+zeros first with \code{\link{replace_zeros}()}, whose result needs no
+pseudocount.
 
 \strong{Why this matters:} The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,

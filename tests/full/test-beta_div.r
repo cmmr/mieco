@@ -61,7 +61,7 @@
     current = as.vector(euclidean(counts, norm = 'clr', pseudocount = 1)), 
     target  = as.vector(aitchison(counts, pseudocount = 1)) )
   
-  expect_warning(aitchison(counts))
+  expect_message(aitchison(counts), 'pseudocount = 1:', class = 'mieco_auto')
   expect_error(aitchison(counts - 1))
 
 
@@ -104,13 +104,14 @@
       target  = hand_aitchison(counts, pc, margin = 2L) )
   }
 
-  # Zeros with the default pseudocount, min(counts[counts > 0]) / 2.
-  expect_warning(aitchison(counts_p), 'counts have zeros')
+  # Zeros with the default pseudocount, min(counts[counts > 0]) / 2 to
+  # two significant digits.
+  expect_message(aitchison(counts_p), 'pseudocount = 0.077:', class = 'mieco_auto')
   expect_equal(
-    current = as.vector(suppressWarnings(aitchison(counts_p))),
-    target  = hand_aitchison(counts_p, min(counts_p[counts_p > 0]) / 2) )
+    current = as.vector(suppressMessages(aitchison(counts_p))),
+    target  = hand_aitchison(counts_p, signif(min(counts_p[counts_p > 0]) / 2, 2)) )
   expect_equal(
-    current = as.vector(suppressWarnings(aitchison(counts, margin = 2L))),
+    current = as.vector(suppressMessages(aitchison(counts, margin = 2L))),
     target  = hand_aitchison(counts, 1, margin = 2L) )
 
   # Through beta_div()

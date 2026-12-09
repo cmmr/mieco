@@ -206,7 +206,7 @@
 #'       data = meta, formula = ~ ph + temp + Condition(x + y) )
 #'
 varpart <- function (
-    x, ..., data = NULL, sets = NULL, norm = 'none', pseudocount = NULL, margin = 1L,
+    x, ..., data = NULL, sets = NULL, norm = 'none', pseudocount = 'auto', margin = 1L,
     chisquare = FALSE, permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('varpart')
 

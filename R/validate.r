@@ -50,11 +50,13 @@ spec_max <- function (name) PARAM_SPECS[[name]][['max']]
 # For an argument with no validator of its own: a single number within the
 # limits that the schema gives argument `name` of function `fn`
 # (schema_spec(): its name's spec, or the function's own), a whole number
-# when the schema's type is "integer". `null_ok`: NULL passes too. Returns
-# the value, an integer for a whole number.
-check_limits <- function (value, name, fn, null_ok = FALSE) {
+# when the schema's type is "integer". `null_ok`: NULL passes too;
+# `auto_ok`: "auto" (or NULL) passes too. Returns the value, an integer for
+# a whole number.
+check_limits <- function (value, name, fn, null_ok = FALSE, auto_ok = FALSE) {
 
   if (null_ok && is.null(value)) return (NULL)
+  if (auto_ok && is_auto(value)) return (value)
   spec  <- schema_spec(fn, name)
   whole <- identical(spec$type, 'integer')
   lo    <- spec[['min']]
@@ -440,12 +442,12 @@ validate_pseudocount <- function (env = parent.frame()) {
 
 # The shared zero rule of every log-ratio method (CLR normalization, alr(),
 # ilr(), ...): checks the stored values of `counts`, and returns the
-# pseudocount to add to every value. NULL gives 0 when there are no zeros,
-# else half the smallest non-zero value, with a warning. `what` ends the
-# error messages ("cannot perform <what>."). `constant_ok = FALSE` (CLR
-# normalization) refuses a table of one repeated value. `zero_ok = TRUE`
-# (log_ratio(), balance()) also accepts a given pseudocount of 0: none, with
-# the caller dealing with the zeros.
+# pseudocount to add to every value. "auto" (or NULL) gives 0 when there
+# are no zeros, else auto_pseudocount()'s. `what` ends the error messages
+# ("cannot perform <what>."). `constant_ok = FALSE` (CLR normalization)
+# refuses a table of one repeated value. `zero_ok = TRUE` (log_ratio(),
+# balance()) also accepts a given pseudocount of 0: none, with the caller
+# dealing with the zeros.
 log_pseudocount <- function (
     counts, pseudocount, what, constant_ok = FALSE, zero_ok = FALSE ) {
 
@@ -470,7 +472,7 @@ log_pseudocount <- function (
     stop_input('`counts` contains a single unique value; cannot perform ', what, '.', arg = 'counts')
 
 
-  if (!is.null(pseudocount)) {
+  if (!is_auto(pseudocount)) {
 
     tryCatch(
       expr = {
@@ -483,8 +485,9 @@ log_pseudocount <- function (
       },
       error = function (e) {
         stop_input(
-          if (zero_ok) '`pseudocount` must be a single non-negative number.'
-          else         '`pseudocount` must be a single positive number.' )
+          if (zero_ok) '`pseudocount` must be a single non-negative number, or "auto".'
+          else         '`pseudocount` must be a single positive number, or "auto".',
+          arg = 'pseudocount' )
     })
 
     return (pseudocount)
@@ -501,13 +504,27 @@ log_pseudocount <- function (
 
   if (!has_zeros) return (0)
 
-  # Calculate a "smart" default (half the smallest non-zero value)
-  # This is generally safer than '1' for proportional data.
-  pseudocount <- min(pc_vals[pc_vals > 0]) / 2
+  auto_pseudocount(pc_vals)
+}
 
-  warn_pseudocount(pseudocount)
 
-  pseudocount
+#------------------------------------------------------------------------------
+# The pseudocount that `pseudocount = "auto"` chooses for values with zeros
+# (every function's, through log_pseudocount() or directly): half the
+# smallest value above zero, to two significant digits (0.5 for counts), so
+# that the value said is the value used. Said with say_auto(); returns it.
+#
+#   vals   The values (a table's stored values, or the smallest above zero
+#          of each feature): at least one above zero.
+#   exact  Not rounded, as a reference implementation adds it (mmuphin()):
+#          the message shows it to 3 digits, and the history keeps it.
+#------------------------------------------------------------------------------
+auto_pseudocount <- function (vals, exact = FALSE) {
+  pc <- min(vals[vals > 0]) / 2
+  if (!exact) pc <- signif(pc, 2L)
+  shown <- if (exact) signif(pc, 3L) else pc
+  say_auto('pseudocount', shown, auto_line('pseudocount', shown, 'half the smallest value above zero'), record = pc)
+  pc
 }
 
 

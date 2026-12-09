@@ -289,8 +289,8 @@
   m <- ref$a_meta
   expect_error(limma_voom(x, groups = 'g', data = m, norm = 'clr'), "`norm` must be one of 'tmm'")
   expect_error(limma_voom(x, groups = 'g', data = m, filter = NA), '`filter` must be TRUE or FALSE')
-  expect_error(limma_voom(x, groups = 'g', data = m, span = 0), '`span` must be NULL')
-  expect_error(limma_voom(x, groups = 'g', data = m, span = 1:2), '`span` must be NULL')
+  expect_error(limma_voom(x, groups = 'g', data = m, span = 0), '`span` must be "auto"')
+  expect_error(limma_voom(x, groups = 'g', data = m, span = 1:2), '`span` must be "auto"')
   expect_error(limma(x, groups = 'g', data = m, trend = 'yes'), '`trend` must be TRUE or FALSE')
   expect_error(limma_voom(-x, groups = 'g', data = m), 'negative')
   xn <- x; xn[1, 1] <- -1

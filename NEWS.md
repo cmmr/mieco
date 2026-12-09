@@ -163,7 +163,8 @@
       checks it) a numeric variable; `lefse()` fewer groups than a
       bootstrap subsample's samples; `neutral_model()` two samples per
       group; `permanova_power()` three without `sizes`; the longitudinal
-      functions and `envfit(na.rm = FALSE)` no missing values. A
+      functions that pair samples and `envfit(na.rm = FALSE)` no missing
+      values. A
       condition `any` is judged in rules too.
       `inst/schema/conditions.json` holds test cases of every condition,
       from mieco's own evaluator, for programs that evaluate them.
@@ -211,6 +212,47 @@
       ANOVA).
     * Already `"auto"`, and now said: `tsne()`'s `learning_rate` and
       `gradient`, and `decontam()`'s `method`.
+    * `pseudocount`, in every function that has one and had `NULL` (68
+      exports: the log-ratio methods, the functions with a `norm`, the
+      plots): `"auto"` adds nothing to a table without zeros (and says
+      nothing), else half the smallest value above zero, now to two
+      significant digits (0.5 for counts, as before), so that the value
+      said is the value used; `mmuphin()` keeps MMUPHin's unrounded value,
+      added with or without zeros. It was a warning of class
+      `mieco_pseudocount` (gone), and `plot_composition()` and
+      `plot_abundance()` said nothing. One helper, `auto_pseudocount()`,
+      chooses and says it everywhere; `diablo()` says its blocks' values
+      in one line. Defaults that are a reference's own (`ancombc2()`,
+      `log_ratio()`, the SECOM methods: 0; `dirmult_ttest()`,
+      `dirmult_lm()`: 0.5; the SPIEC-EASI methods: 1) are unchanged.
+    * From the outcome: the `family` of `coda_lasso()`,
+      `coda_lasso_pairwise()` and `elastic_net()` (binomial for two
+      classes, gaussian for numbers), and `random_forest()`'s `criterion`
+      (gini, or squared error) and `max_features` (`'sqrt'`, or `'all'`),
+      which were `NULL`.
+    * From the number of samples or features, where a fixed default was
+      cut silently or a rule applied without a word: `tsne()`'s
+      `perplexity` (30, or (n - 1) / 3 for n samples); the `n_neighbors` of
+      `umap()` (15, or n), `isomap()` (5) and `diffusion_map()` (15,
+      or n - 1), which now warn only when a number given is cut;
+      `umap()`'s `n_epochs` (500, or 200 over 10,000 samples); `dmm()`'s
+      and `enterotype()`'s `n_types` (`1:7` and `2:10`, or fewer);
+      `lambda_min_ratio` of the lasso functions (0.01 with fewer samples
+      than coefficients, else 1e-4); `limma_voom()`'s `span`;
+      `nodf_test()`'s `n_swaps`; `mantel_correlogram()`'s `n_classes`
+      (Sturges' rule).
+    * The study sizes of `alpha_power()`, `permanova_power()` and
+      `composition_power()`, and the `threshold` of `assoc_network()` and
+      `assoc_pairs()` (the method's own cutoff, else 0.3).
+    * Where a value is not a round number (`perplexity`, `learning_rate`,
+      `span`, `mmuphin()`'s pseudocount), the message and `value` show it
+      to 3 or 4 digits, and the history keeps it whole.
+    * `fn` of the message is the outermost function running that takes
+      the argument (`beta_div_rarefied()`, not the `aitchison()` it calls),
+      and each argument is said once per call.
+    * The schema's rules on a study size not given are
+      `any(is_null, is "auto")`, so that an evaluator that knows nothing
+      of `"auto"` still applies them.
     * Candidate columns: without `formula`, `forward_select()` and
       `bioenv()` leave out the columns of `data` that can't be a term,
       with one value among the samples (a level only in samples that
@@ -221,6 +263,20 @@
       "The same value for every sample". `bioenv()` leaves out samples for
       a missing value only in the numeric columns it searches, not in the
       others (`?mieco_missing`).
+  * `envfit()`'s `na.rm` defaults to `TRUE`: samples with a missing value
+    in `ord`, `data` or `strata` are left out with a warning of class
+    `mieco_na_dropped` that names them, as the rest of mieco does
+    (`?mieco_missing`). It stopped with "use na.rm = TRUE".
+  * `volatility()` and `feature_volatility()` leave out samples with a
+    missing subject, state or group, with the same warning, rather than
+    stop: they compare means, and pair no samples. It is still an error
+    when no sample is left. The schema no longer refuses them for missing
+    values.
+  * Distances between coordinates (the Mantel functions' `coords`) have
+    a correctly rounded square root on every build: the C library's `sqrt()`, which a
+    build at `-O0` (`devtools::load_all()`, covr) calls on Windows, rounds
+    `sqrt(3.9999999999999996)` to 2, which tied distances that should not
+    tie and moved the ranks of `method = "spearman"`.
   * `permanova_power()` and `alpha_power()`'s resampling have no default
     `sizes` when a group has 2 samples or fewer: a study of the whole
     group would be the pilot itself, and `replace = TRUE`, which would
@@ -283,9 +339,9 @@
       has no counts ...`, not `Sample 12`), as an input error with its
       `samples`. The size factors' errors that already named the sample
       (DESeq2's, CSS, ...) are input errors too.
-    * The warning for a pseudocount chosen because the counts have
-      zeros is plain text, of class `mieco_pseudocount` with the value as
-      its `pseudocount`.
+    * The pseudocount chosen because the counts have zeros is said in a
+      message of class `mieco_auto` (see `"auto"` above); the warning of
+      class `mieco_pseudocount` is gone.
     * Plots show a model term as `Body Site = Saliva`, not R's
       `` `Body Site`Saliva ``: the subtitles of the differential
       abundance plots, and a constrained ordination's arrows and

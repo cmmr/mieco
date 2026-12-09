@@ -11,7 +11,7 @@ fastancom(
   groups = NULL,
   term = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   zeros = NULL,
   alpha = 0.05,
   detect_rate = 0.7,
@@ -53,9 +53,10 @@ term). fastANCOM's \code{x}; the other terms are its covariates \code{Z}.}
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{The value added to every abundance before taking
-logs. \code{NULL} (the default) follows the shared rule: nothing is
-added when \code{counts} has no zeros, else half its smallest non-zero
-value (0.5 for counts), with a warning. fastANCOM adds 0.5 always.
+logs. \code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. fastANCOM adds 0.5 always.
 \code{0} is allowed for a table without zeros.}
 
 \item{zeros}{A zero replacement to use instead of a pseudocount: the
@@ -199,7 +200,7 @@ log fold changes and standard errors are the same; the p-values,
 \item fastANCOM's filters (\code{zero_cut}, \code{lib_cut}), structural zeros
 (\code{struc_zero}), outlier removal (\code{outlier}) and random effects
 (\code{rand}) are not carried over: filter \code{counts} first.
-\item \code{pseudocount = NULL} adds nothing to a table without zeros (fastANCOM
+\item \code{pseudocount = "auto"} adds nothing to a table without zeros (fastANCOM
 adds \code{pseudo = 0.5} always).
 \item Covariates may be any columns of \code{data} (fastANCOM: a numeric matrix
 \code{Z}), coded as in \code{\link[=linda]{linda()}}.

@@ -227,9 +227,9 @@
 #'     # Probabilities of 'control' (the second class) for new samples.
 #'     predict(fit, counts[1:3, ], type = 'response')
 elastic_net <- function (
-    counts, y, data = NULL, given = NULL, family = NULL, margin = 1L,
-    norm = 'log', pseudocount = NULL, l1_ratio = 1, lambda = NULL,
-    n_lambdas = 100L, lambda_min_ratio = NULL, standardize = TRUE,
+    counts, y, data = NULL, given = NULL, family = 'auto', margin = 1L,
+    norm = 'log', pseudocount = 'auto', l1_ratio = 1, lambda = NULL,
+    n_lambdas = 100L, lambda_min_ratio = 'auto', standardize = TRUE,
     n_folds = 'auto', folds = NULL, select = c('min', '1se'), tol = 1e-8,
     max_iters = 1e5L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('elastic_net')

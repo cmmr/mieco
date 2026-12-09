@@ -10,9 +10,9 @@ envfit(
   counts = NULL,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   axes = NULL,
-  na.rm = FALSE,
+  na.rm = TRUE,
   permutations = 999L,
   strata = NULL,
   seed = 0L,
@@ -56,17 +56,21 @@ normalization (\code{'css'}, \code{'tmm'}, \code{'rle'}, \code{'rle_poscounts'} 
 \code{pseudocount} apply only to \code{counts}.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{axes}{Which columns of \code{ord} to fit onto: indices or column names.
 The default, \code{NULL}, uses every column. \code{vegan::envfit()} uses the
 first two by default (its \code{choices = c(1, 2)}), so give \code{axes = 1:2} to compare with it.}
 
-\item{na.rm}{Leave out samples with missing values (\code{NA}) in \code{ord} or in
-any column of \code{data}, as \code{vegan::envfit()} does. \code{counts} must not
-have any.
-Default: \code{FALSE}, which stops with an error if there are any.}
+\item{na.rm}{Leave out samples with missing values (\code{NA}) in \code{ord}, in
+any column of \code{data} or in \code{strata}, as \code{vegan::envfit(na.rm = TRUE)} does, with a warning of class \code{mieco_na_dropped} that names
+them (see \link{mieco_missing}). \code{FALSE} stops with an error of class
+\code{mieco_na_error} if there are any. \code{counts} must not have any.
+Default: \code{TRUE}.}
 
 \item{permutations}{The number of permutations. Default: \code{999}.
 Alternatively, a matrix with one permutation of \code{1:n} per row, as

@@ -402,7 +402,7 @@
   expect_error(da_lm(x[1:3, ], ~ age + g3, meta, pseudocount = 1), 'more samples than design columns')
   xna <- x + 0; xna[1, 1] <- NA
   expect_error(da_ttest(xna, 'grp', meta), 'NA')
-  expect_warning(da_ttest(x, 'grp', meta), 'pseudocount')
+  expect_message(da_ttest(x, 'grp', meta), 'pseudocount = ', class = 'mieco_auto')
 
 
   # -----------------------------------------------------------------------

@@ -8,7 +8,7 @@ permanova_power(
   dm,
   groups,
   data = NULL,
-  sizes = NULL,
+  sizes = "auto",
   n_draws = 500L,
   alpha = 0.05,
   permutations = 999L,
@@ -43,12 +43,13 @@ left out, with a warning: see \link{mieco_missing}.}
 from \strong{each} group. A vector of whole numbers gives the same
 number in every group; a matrix with one column per group (named
 by the groups' levels, or in their order) gives unequal designs,
-one row per study size. Default: 10 evenly spaced whole numbers
-from 3 (or 2) to one less than the size of the smallest group (a
-study of the whole group would be the pilot itself; twice its size
-with \code{replace = TRUE}). There is no default for a smallest group
-of 2 samples or fewer without \code{replace = TRUE}, which isn't
-chosen for you because it overstates power (see \code{replace}).}
+one row per study size. \code{"auto"} (the default) uses 10 evenly
+spaced whole numbers from 3 (or 2) to one less than the size of
+the smallest group (a study of the whole group would be the pilot
+itself; twice its size with \code{replace = TRUE}), and says which (see
+\link{mieco_conditions}); \code{NULL} is the same. There is no such default
+for a smallest group of 2 samples or fewer without \code{replace = TRUE}, which isn't chosen for you because it overstates power (see
+\code{replace}).}
 
 \item{n_draws}{The number of studies drawn at each size. Default:
 \code{500}.}

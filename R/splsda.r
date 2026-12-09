@@ -212,7 +212,7 @@
 #'
 splsda <- function (
     counts, groups, data = NULL, n_features = 10L, margin = 1L,
-    norm = 'none', pseudocount = NULL, scale = TRUE, n_axes = 2L,
+    norm = 'none', pseudocount = 'auto', scale = TRUE, n_axes = 2L,
     max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
   mieco_begin('splsda')
 
@@ -552,7 +552,7 @@ predict_mieco_splsda <- function (
 #'
 splsda_tune <- function (
     counts, groups, data = NULL, n_features = c(5, 10, 15, 20, 30, 50),
-    margin = 1L, norm = 'none', pseudocount = NULL, scale = TRUE,
+    margin = 1L, norm = 'none', pseudocount = 'auto', scale = TRUE,
     n_axes = NULL, prediction = 'max', measure = 'ber', n_folds = 'auto',
     folds = NULL, n_repeats = 10L, alpha = 0.01, max_iters = 500L,
     tol = 1e-6, seed = 0L, cpus = n_cpus() ) {

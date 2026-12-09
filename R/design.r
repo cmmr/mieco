@@ -389,7 +389,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'
 #' | Functions | Why |
 #' | :-------- | :-- |
-#' | [first_differences()], [first_distances()], [volatility()], [feature_volatility()], [nmit()] | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
+#' | [first_differences()], [first_distances()], [nmit()] | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
 #' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()]) | A corrected table has every sample of the input. |
 #' | [qmp_scale()], [qmp_rarefy()] | Absolute abundances are returned for every sample of the input. |
 #' | [procrustes_test()] | It compares two ordinations of the same samples, which were computed with every sample. |
@@ -398,9 +398,10 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'
 #' And three that are not errors:
 #'
-#' * [envfit()] has its own `na.rm`: with `na.rm = FALSE` (the default), a
-#'   missing value in `ord` or `data` is an error of class
-#'   `mieco_na_error`; with `na.rm = TRUE`, those samples are left out.
+#' * [envfit()] has its own `na.rm`, as vegan's: with `na.rm = TRUE` (the
+#'   default) samples with a missing value in `ord`, `data` or `strata` are
+#'   left out, with the same warning; with `na.rm = FALSE`, a missing value
+#'   is an error of class `mieco_na_error`.
 #' * In [sourcetracker()], `NA` in `sources` isn't missing: it marks a sink.
 #' * Functions that only draw ([plot_composition()], [plot_abundance()],
 #'   [plot_ternary()], [coda_dendrogram()], and `plot()` of ordinations and

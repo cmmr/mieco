@@ -198,7 +198,7 @@
 #'
 oplsda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    pseudocount = NULL, scale = TRUE, n_orthogonal = 1L, cpus = n_cpus() ) {
+    pseudocount = 'auto', scale = TRUE, n_orthogonal = 1L, cpus = n_cpus() ) {
   mieco_begin('oplsda')
 
   if (missing(groups)) groups <- NULL

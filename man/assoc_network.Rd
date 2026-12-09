@@ -6,7 +6,7 @@
 \usage{
 assoc_network(
   x,
-  threshold = NULL,
+  threshold = "auto",
   alpha = NULL,
   p_adjust = "BH",
   sign = "signed",
@@ -25,11 +25,13 @@ symmetric matrix of correlations with 1 on the diagonal, such as
 from \code{\link[stats:cor]{stats::cor()}}.}
 
 \item{threshold}{An edge needs an association of at least this in
-absolute value (\eqn{|r| \ge} \code{threshold}). \code{NULL} (the default)
-is the result's own cutoff when its method chooses one (for a
-method whose result is a selected graph, its non-zero entries;
-for one that returns a \code{threshold} attribute, that), and
-otherwise \code{0.3}, NetCoMi's default and the SparCC paper's cutoff.
+absolute value (\eqn{|r| \ge} \code{threshold}). \code{"auto"} (the
+default) is the result's own cutoff when its method chooses one
+(for a method whose result is a selected graph, its non-zero
+entries; for one that returns a \code{threshold} attribute, that), and
+otherwise \code{0.3}, NetCoMi's default and the SparCC paper's cutoff;
+a message says which (see \link{mieco_conditions}), and \code{NULL} is the
+same.
 \code{0} makes every pair with a non-zero association an edge (with
 \code{alpha}, every significant pair).}
 

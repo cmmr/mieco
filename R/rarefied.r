@@ -211,7 +211,7 @@ beta_div_rarefied <- function (
     sd          = FALSE,
     margin      = 1L,
     norm        = 'none',
-    pseudocount = NULL,
+    pseudocount = 'auto',
     power       = 1.5,
     alpha       = 0.5,
     tree        = NULL,

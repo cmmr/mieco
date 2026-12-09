@@ -12,7 +12,7 @@ linda(
   term = NULL,
   margin = 1L,
   zero_handling = "adaptive",
-  pseudocount = NULL,
+  pseudocount = "auto",
   zeros = NULL,
   corr_cut = 0.1,
   outlier_pct = 0.03,
@@ -66,10 +66,11 @@ associated with the design (see \strong{Zeros}), else the pseudocount.
 Ignored for proportions.}
 
 \item{pseudocount}{For \code{zero_handling = 'pseudocount'} (or \code{'adaptive'}
-choosing it): the value added to every count. \code{NULL} (the default)
-follows the shared rule: nothing is added when the (winsorized)
-table has no zeros, else half its smallest non-zero value (0.5 for
-counts), with a warning. LinDA adds 0.5 always.}
+choosing it): the value added to every count. \code{"auto"} (the
+default) adds nothing when the (winsorized) table has no zeros,
+else half its smallest value above zero, to two significant digits
+(0.5 for counts), and says so (see \link{mieco_conditions}); \code{NULL} is
+the same. LinDA adds 0.5 always.}
 
 \item{zeros}{A zero replacement to use instead of a pseudocount: the
 name of a method of \code{\link[=replace_zeros]{replace_zeros()}} (\code{"mult"}, \code{"czm"}, \code{"gbm"},
@@ -199,9 +200,8 @@ non-zero value is an error).
 \item MicrobiomeStat 1.4 decides \code{'adaptive'} as above, and reports its
 choice, but then adds the pseudocount whatever it chose; \code{linda()}
 does what it reports.
-\item LinDA always adds \code{pseudo.cnt = 0.5}; \code{linda()}'s \code{pseudocount = NULL}
-adds nothing to a table without zeros, and half the smallest non-zero
-value (0.5 for counts with ones) to one with zeros.
+\item LinDA always adds \code{pseudo.cnt = 0.5}; \code{linda()}'s \code{pseudocount = "auto"} adds nothing to a table without zeros, and half the smallest
+value above zero (0.5 for counts with ones) to one with zeros.
 \item LinDA's feature filters (\code{prev.filter}, \code{mean.abund.filter},
 \code{max.abund.filter}) are not carried over: filter \code{counts} first, for
 example \code{counts[, colMeans(counts > 0) >= 0.1]} for a prevalence of

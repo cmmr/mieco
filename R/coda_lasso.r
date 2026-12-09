@@ -58,7 +58,9 @@
 #'   warning. Default: `NULL`
 #'
 #' @param family   `'gaussian'` (least squares) or `'binomial'` (logistic
-#'   regression), or `NULL` to choose from `y` (see `y`). Default: `NULL`
+#'   regression). `"auto"` chooses from `y`: `'binomial'` for two classes,
+#'   `'gaussian'` for numbers (see `y`), and says which (see
+#'   [mieco_conditions]); `NULL` is the same. Default: `"auto"`
 #'
 #' @param l1_ratio   The elastic-net mixing parameter, between 0 (ridge)
 #'   and 1 (lasso): the penalty is \eqn{\lambda[(1 - r)/2 \|\beta\|_2^2 +
@@ -74,9 +76,10 @@
 #' @param n_lambdas   The length of the default path. Default: `100`
 #'
 #' @param lambda_min_ratio   The smallest penalty of the default path, as a
-#'   fraction of the largest; `NULL` for 0.01 when there are fewer samples
-#'   than coefficients, else 1e-4 (zeroSum's and glmnet's rule). Default:
-#'   `NULL`
+#'   fraction of the largest. `"auto"` uses 0.01 when there are fewer
+#'   samples than coefficients, else 1e-4 (zeroSum's and glmnet's rule),
+#'   and says which (see [mieco_conditions]); `NULL` is the same. Default:
+#'   `"auto"`
 #'
 #' @param standardize   Penalize each coefficient in proportion to the
 #'   standard deviation of its column (log abundance, or log ratio), as if
@@ -281,9 +284,9 @@
 #'     # Signature scores of new samples.
 #'     predict(fit, counts[1:3, ])
 coda_lasso <- function (
-    counts, y, data = NULL, given = NULL, family = NULL, margin = 1L,
-    pseudocount = NULL, l1_ratio = 1, lambda = NULL, n_lambdas = 100L,
-    lambda_min_ratio = NULL, standardize = FALSE, n_folds = 'auto', folds = NULL,
+    counts, y, data = NULL, given = NULL, family = 'auto', margin = 1L,
+    pseudocount = 'auto', l1_ratio = 1, lambda = NULL, n_lambdas = 100L,
+    lambda_min_ratio = 'auto', standardize = FALSE, n_folds = 'auto', folds = NULL,
     select = c('min', '1se'), tol = 1e-8, max_iters = 100L, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('coda_lasso')
@@ -296,9 +299,9 @@ coda_lasso <- function (
 #' @rdname coda_lasso
 #' @export
 coda_lasso_pairwise <- function (
-    counts, y, data = NULL, given = NULL, family = NULL, margin = 1L,
-    pseudocount = NULL, l1_ratio = 0.9, lambda = NULL, n_lambdas = 100L,
-    lambda_min_ratio = NULL, standardize = TRUE, n_folds = 'auto', folds = NULL,
+    counts, y, data = NULL, given = NULL, family = 'auto', margin = 1L,
+    pseudocount = 'auto', l1_ratio = 0.9, lambda = NULL, n_lambdas = 100L,
+    lambda_min_ratio = 'auto', standardize = TRUE, n_folds = 'auto', folds = NULL,
     select = c('1se', 'min'), tol = 1e-7, max_iters = 1e5L, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('coda_lasso_pairwise')
@@ -368,6 +371,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   max_iters <- cl_count(env$max_iters, 'max_iters', 1)
   n_lambdas <- cl_count(env$n_lambdas, 'n_lambdas', 1)
   lmr <- env$lambda_min_ratio
+  if (is_auto(lmr)) lmr <- NULL
   if (!is.null(lmr) && (!is.numeric(lmr) || length(lmr) != 1 || !is.finite(lmr) ||
                         lmr <= 0 || lmr >= 1))
     stop_input('`lambda_min_ratio` must be a number between 0 and 1.', arg = 'lambda_min_ratio')
@@ -419,7 +423,8 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
   # The family, and y as fitted.
   family <- env$family
-  if (!is.null(family)) family <- match.arg(family, c('gaussian', 'binomial'))
+  auto_family <- is_auto(family)
+  family <- if (auto_family) NULL else match.arg(family, c('gaussian', 'binomial'))
   if (is.factor(yv) || is.character(yv) || is.logical(yv)) {
     if (is.factor(yv)) yf <- droplevels(yv)
     else if (is.logical(yv)) yf <- factor(yv, levels = c(FALSE, TRUE))[, drop = TRUE]
@@ -451,6 +456,8 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     stop_input('`y` must be numeric, or a factor, character or logical vector.', arg = 'y')
   }
   binom <- family == 'binomial'
+  if (auto_family)
+    say_auto('family', family, auto_line('family', family, if (binom) '`y` has two classes' else '`y` is numeric'))
 
 
   # Folds.
@@ -703,6 +710,16 @@ cl_fold_auc <- function (link, y, fold, K) {
 #------------------------------------------------------------------------------
 # coda_lasso(): zeroSum.
 #------------------------------------------------------------------------------
+# `lambda_min_ratio = "auto"`: 0.01 when there are fewer samples (`n`)
+# than coefficients (`m`), else 1e-4 (glmnet's and zeroSum's rule). Said
+# with say_auto().
+cl_auto_lmr <- function (n, m) {
+  lmr <- if (n < m) 0.01 else 1e-4
+  say_auto('lambda_min_ratio', lmr, auto_line('lambda_min_ratio', lmr, sprintf(
+    '%d samples, %s %s coefficients', n, if (n < m) 'fewer than' else 'at least', format(m, big.mark = ',') )))
+}
+
+
 cl_zerosum <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
                         standardize, select, tol, max_iters, cpus, zero_sum = TRUE) {
 
@@ -719,7 +736,7 @@ cl_zerosum <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
   if (is.null(lambda)) {
     lmax <- if (constant) 1 else cl_zs_lambda_max(L, y, Z, binom, alpha, standardize, zero_sum)
     if (!(lmax > 0) || !is.finite(lmax)) lmax <- 1   # nocov
-    if (is.null(lmr)) lmr <- if (n < p + q) 0.01 else 1e-4
+    if (is.null(lmr)) lmr <- cl_auto_lmr(n, p + q)
     lambda <- exp(seq(log(lmax), log(lmax * lmr), length.out = n_lambdas))
   }
   nl <- length(lambda)
@@ -849,7 +866,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
   if (early) {
     lmax <- if (constant) 1 else cl_pw_lambda_max(L, y, off, binom, alpha, standardize)
     if (!(lmax > 0) || !is.finite(lmax)) lmax <- 1   # nocov
-    if (is.null(lmr)) lmr <- if (n < p * (p - 1) / 2) 0.01 else 1e-4
+    if (is.null(lmr)) lmr <- cl_auto_lmr(n, p * (p - 1) / 2)
     lambda <- exp(seq(log(lmax), log(lmax * lmr), length.out = n_lambdas))
   }
   nl <- length(lambda)

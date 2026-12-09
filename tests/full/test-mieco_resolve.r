@@ -179,8 +179,10 @@
   expect_error(mieco_check('plot_abundance', list(metric = 'unweighted_unifrac')), class = 'mieco_input_error')
 
 
-  # Missing values: longitudinal methods refuse them.
-  v <- mieco_resolve('volatility', list(x = 'age', subjects = 'subject', states = 'age'), meta)
+  # Missing values: longitudinal methods that pair samples refuse them
+  # (volatility() leaves those samples out).
+  expect_true(mieco_resolve('volatility', list(x = 'age', subjects = 'subject', states = 'age'), meta)$ok)
+  v <- mieco_resolve('first_differences', list(x = 'age', subjects = 'subject', states = 'age'), meta)
   expect_identical(types(v), 'data')
   expect_true(grepl('"subject" has 1 missing value', msgs(v)[[1]], fixed = TRUE))
   # A level of one sample, for the neutral model.

@@ -12,7 +12,7 @@ nmit(
   matrix_norm = "frobenius",
   margin = 1L,
   norm = "percent",
-  pseudocount = NULL,
+  pseudocount = "auto",
   clust = NULL,
   cpus = n_cpus()
 )
@@ -51,8 +51,11 @@ abundances, the default, as q2 expects), \code{'none'}, \code{'clr'}, or any
 other \code{norm} of \code{\link[=normalize]{normalize()}}.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{clust}{Whether and how to order the subjects by clustering, as
 for \code{\link[=beta_div]{beta_div()}}: \code{NULL} (the default) or \code{FALSE} to keep their

@@ -6,7 +6,7 @@
 \usage{
 enterotype(
   x,
-  n_types = 2:10,
+  n_types = "auto",
   ch = c("medoids", "centroids"),
   counts = NULL,
   margin = 1L,
@@ -20,8 +20,9 @@ distances are computed; or a \code{dist} object, such as one from
 tried. Samples are rows unless \code{margin = 2}.}
 
 \item{n_types}{The numbers of types to try (each from 2 to the number
-of samples minus 1); a single value fixes it. Default \code{2:10}, cut
-to \code{2:(n - 1)} for fewer than 11 samples.}
+of samples minus 1); a single value fixes it. \code{"auto"} tries 2 to
+10, or 2 to \eqn{n - 1} for fewer than 11 samples, and says which
+(see \link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}}
 
 \item{ch}{Which form of the Calinski-Harabasz index chooses the number
 of types: \code{"medoids"} (the default), as

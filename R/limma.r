@@ -51,9 +51,10 @@
 #'        attribute. `FALSE` keeps every feature.
 #'
 #' @param span  The span of voom's lowess curve (a proportion of the
-#'        features). `NULL` (the default) chooses it from the number of
+#'        features). `"auto"` (the default) chooses it from the number of
 #'        features \eqn{G} kept, as limma 4: \eqn{0.3 + 0.7 (50 / G)^{1/3}},
-#'        or 1 for \eqn{G \le 50}. limma before version 3.61 (and Nearing et
+#'        or 1 for \eqn{G \le 50}, and says which, to 3 digits (see
+#'        [mieco_conditions]); `NULL` is the same. limma before version 3.61 (and Nearing et
 #'        al. 2022) used `0.5`.
 #'
 #' @param trend  For `limma()`: `TRUE` to let the prior variance depend on
@@ -229,7 +230,7 @@
 #'
 limma_voom <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
-    margin = 1L, norm = 'tmm', filter = TRUE, span = NULL, conf_level = 0.95,
+    margin = 1L, norm = 'tmm', filter = TRUE, span = 'auto', conf_level = 0.95,
     alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('limma_voom')
   groups <- da_term(formula, groups, term)
@@ -242,7 +243,7 @@ limma_voom <- function (
 #' @export
 limma <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
-    margin = 1L, norm = 'log', pseudocount = NULL, zeros = NULL,
+    margin = 1L, norm = 'log', pseudocount = 'auto', zeros = NULL,
     trend = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('limma')
@@ -278,9 +279,10 @@ limma_fit <- function (env, voom, details = FALSE) {
     env$pseudocount <- NULL
     filter <- flag('filter')
     span   <- env$span
+    if (is_auto(span)) span <- NULL
     if (!is.null(span) && (!is.numeric(span) || length(span) != 1L || is.na(span) ||
                            !(span > 0 && span <= 1)))
-      stop_input('`span` must be NULL or a single number in (0, 1].', arg = 'span')
+      stop_input('`span` must be "auto" or a single number in (0, 1].', arg = 'span')
   }
   else {
     trend <- flag('trend')
@@ -320,6 +322,12 @@ limma_fit <- function (env, voom, details = FALSE) {
       C_limma_voom, env$counts, env$margin, match(info$norm, NORM_NAMES) - 1L,
       dX, filter, if (is.null(span)) NA_real_ else as.double(span), env$cpus, details ), info$samples)
     keep <- res$keep
+    # "auto": the span the C code chose, shown to 3 digits.
+    if (is.null(span)) {
+      G <- sum(keep)
+      say_auto('span', signif(res$span, 3), auto_line(
+        'span', signif(res$span, 3), sprintf('limma 4\'s rule for %d features', G) ), record = res$span)
+    }
   }
   else {
     res  <- c_sample_error(.Call(

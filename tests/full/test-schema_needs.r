@@ -25,13 +25,13 @@
               'da_test(metagenomeseq)@grp6', 'count_ord(oplsda)@grp6', 'alpha_power(grp)@grp6',
               'coda_lasso(grp)@grp6', 'alpha_test(alpha_cor)@base', 'count_ord(lda)@wide',
               'beta_div(mahalanobis_distance)@wide', 'dist_test(mirkat)@grp6', 'plot_ternary(grp)@base',
-              'volatility(x)@grp_na', 'feature_volatility(subj)@grp_na', 'first_differences(x)@grp_na',
-              'envfit()@grp_na', 'neutral_model(grp)@grp_one',
+              'first_differences(x)@grp_na', 'neutral_model(grp)@grp_one',
               'da_test(deseq2)@props', 'alpha_div(faith)@no_tree', 'count_ord(dpcoa)@no_tree',
               'alpha_power(alpha_kruskal)@grp_one'))
     expect_true(refused(k), info = k)
   for (k in c('alpha_test(alpha_kruskal)@grp6', 'da_test(linda)@grp6', 'alpha_test(alpha_cor)@grp_num',
-              'count_ord(lda)@base', 'alpha_div(shannon)@props', 'assembly_processes(grp)@grp_na'))
+              'count_ord(lda)@base', 'alpha_div(shannon)@props', 'assembly_processes(grp)@grp_na',
+              'volatility(x)@grp_na', 'feature_volatility(subj)@grp_na', 'envfit()@grp_na'))
     expect_false(refused(k), info = k)
 
 

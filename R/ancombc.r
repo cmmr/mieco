@@ -67,9 +67,10 @@
 #'        least three levels. It doesn't change the fit. Default: `NULL`.
 #'
 #' @param pseudocount  The value added to every abundance before taking
-#'        logs. For `ancombc()`, `NULL` (the default) follows the shared
-#'        rule: nothing is added when `counts` has no zeros, else half the
-#'        smallest non-zero value, with a warning. For `ancombc2()`, the
+#'        logs. For `ancombc()`, `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. For `ancombc2()`, the
 #'        default `0` adds nothing and treats zeros as missing values, as
 #'        scikit-bio and ANCOMBC do; a positive value is added to every
 #'        value instead.
@@ -359,7 +360,7 @@
 #'     x <- x[rowSums(x) >= 10, , drop = FALSE]
 #'
 ancombc <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = NULL,
+    counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 'auto',
     zeros = NULL, max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'BH',
     sensitivity = FALSE, cpus = n_cpus() ) {
   mieco_begin('ancombc')

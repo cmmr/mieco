@@ -10,7 +10,7 @@ nodf_test(
   order = TRUE,
   null_model = "curveball",
   n_draws = 999L,
-  n_swaps = NULL,
+  n_swaps = "auto",
   alternative = "greater",
   wbinary = FALSE,
   margin = 1L,
@@ -46,11 +46,12 @@ accepted too (\code{"swap"}, \code{"tswap"}, \code{"r00_samp"}, \code{"r0_samp"}
 \item{n_swaps}{For the sequential models, the steps each null table
 takes from the observed table: curveball trades, successful swaps
 (\code{"independent_swap"}) or attempted swaps (\code{"trial_swap"}).
-\code{NULL} (default) picks 20 \eqn{\times} the number of samples
+\code{"auto"} (the default) picks 20 \eqn{\times} the number of samples
 (curveball trades), 10 \eqn{\times} the number of presences
 (independent swaps) or 1,000 \eqn{\times} it (trial swaps), and
-at least 1,000: enough for NODF's null mean and sd to settle in
-mieco's tests, where FALCON's 5 \eqn{\times} the number of
+at least 1,000, and says how many (see \link{mieco_conditions}); \code{NULL}
+is the same. That is enough for NODF's null mean and sd to settle
+in mieco's tests, where FALCON's 5 \eqn{\times} the number of
 samples was not.}
 
 \item{alternative}{\code{"greater"} (more nested than the null tables),

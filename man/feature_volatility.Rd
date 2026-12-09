@@ -18,7 +18,7 @@ feature_volatility(
   importance = "impurity",
   margin = 1L,
   norm = "percent",
-  pseudocount = NULL,
+  pseudocount = "auto",
   n_trees = 100L,
   conf_level = 0.95,
   n_bootstraps = 1000L,
@@ -34,24 +34,24 @@ sparse).}
 
 \item{subjects}{Optional: the subject (individual) of each sample, for
 the chart's trajectories (q2's \code{individual_id_column}): one value
-per sample, or a column name of \code{data}. No \code{NA}s. \code{NULL} for none.}
+per sample, or a column name of \code{data}. \code{NULL} for none.}
 
 \item{states}{The state (time point) of each sample, the forest's
 target: numeric, such as days or visit numbers (q2's
 \code{state_column}), one value per sample or a column name of \code{data}.
-No \code{NA}s; at least two distinct values.}
+At least two distinct values.}
 
 \item{groups}{Optional: the group of each sample, a mean line per group
-in the chart, given as \code{states} is. No \code{NA}s. Default: \code{NULL}, one
-group of every sample.}
+in the chart, given as \code{states} is. Default: \code{NULL}, one group of
+every sample.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding the columns named in \code{subjects}, \code{states} and
 \code{groups}. Rows are matched to the samples in \code{counts} by row name,
 and rows for other samples are ignored; without row names, they
 must be in the samples' order. Default: \code{NULL}.
-A missing value (\code{NA}) in a variable the call uses is an error, not
-left out: see \link{mieco_missing}.}
+Samples with a missing value (\code{NA}) in \code{subjects}, \code{states} or
+\code{groups} are left out, with a warning: see \link{mieco_missing}.}
 
 \item{n_features}{How many of the most important features to keep
 (q2's \code{feature_count}), of those recursive feature elimination
@@ -97,8 +97,11 @@ the size-factor ones (see \code{\link[=random_forest]{random_forest()}}). The st
 the chart always use relative abundances, as q2's do.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{n_trees}{The number of trees. Default: \code{100}, as q2.}
 
@@ -256,13 +259,16 @@ or \code{norm = 'log'}.
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If \code{norm} is \code{'clr'} or
-\code{'log'}, \code{pseudocount} is \code{NULL} (the default), and
-zeros are detected, the function uses half the minimum non-zero value
-(\code{min(x[x>0]) / 2}) and issues a warning.
+\code{'log'}, \code{pseudocount} is \code{"auto"} (the default), and
+zeros are detected, the function uses half the smallest value above
+zero, to two significant digits (\code{signif(min(x[x > 0]) / 2, 2)},
+0.5 for counts), and says so in one line, a message of class
+\code{mieco_auto} (see \code{\link{mieco_conditions}}). Without zeros
+nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., \code{1}), or
-replace the zeros first with \code{\link{replace_zeros}()}, whose
-result needs no pseudocount.
+To choose it yourself, give a value (e.g., \code{1}), or replace the
+zeros first with \code{\link{replace_zeros}()}, whose result needs no
+pseudocount.
 
 \strong{Why this matters:} The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,

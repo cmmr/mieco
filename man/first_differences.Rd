@@ -13,7 +13,7 @@ first_differences(
   replicates = "error",
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   seed = 0L
 )
 }
@@ -64,8 +64,11 @@ q2's relative frequencies), \code{'clr'}, or any other \code{norm} of
 \code{\link[=normalize]{normalize()}}. Ignored otherwise.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{seed}{An integer seed for \code{replicates = 'random'}. Default: \code{0}.}
 }

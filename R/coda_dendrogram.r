@@ -56,10 +56,11 @@
 #'        Samples with a missing group (`NA`) are drawn as a group of their
 #'        own: see [mieco_missing].
 #'
-#' @param pseudocount  Added to every value before taking logs. `NULL` (the
-#'        default) adds nothing when `counts` has no zeros, and otherwise
-#'        uses half the smallest non-zero value, with a warning. See
-#'        **Pseudocount**.
+#' @param pseudocount  Added to every value before taking logs.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount**.
 #'
 #' @param limits  The interval \eqn{(-u, u)} that every balance's axis
 #'        stands for, as `c(-u, u)`. Default `NULL`: \eqn{u} is the largest
@@ -235,7 +236,7 @@
 #'
 coda_dendrogram <- function (
     counts, basis = NULL, tree = NULL, groups = NULL, data = NULL,
-    margin = 1L, pseudocount = NULL, limits = NULL,
+    margin = 1L, pseudocount = 'auto', limits = NULL,
     type = c('boxplot', 'mean'), horiz = TRUE, labels = TRUE,
     legend = 'topright', col = NULL, cpus = n_cpus(), ... ) {
 

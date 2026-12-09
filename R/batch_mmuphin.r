@@ -45,9 +45,10 @@
 #'        (MMUPHin's ComBat-like mode; see "Differences from ComBat").
 #'
 #' @param pseudocount  Added to every value before the log transform.
-#'        Default `NULL`: half the smallest non-zero value (0.5 for counts),
-#'        as MMUPHin. With `zero_inflation = TRUE`, `0` is allowed: zeros
-#'        never enter the fits.
+#'        `"auto"` (the default) uses half the smallest value above zero
+#'        (0.5 for counts), as MMUPHin does (zeros or none), and says so, to
+#'        3 digits (see [mieco_conditions]); `NULL` is the same. With `zero_inflation = TRUE`, `0` is allowed: zeros never
+#'        enter the fits.
 #'
 #' @param tol  The convergence tolerance of the shrinkage iteration
 #'        (MMUPHin's `conv`). Default `1e-4`.
@@ -71,7 +72,7 @@
 #'     \item{`adjusted`}{A logical per feature: adjusted in any batch.
 #'       Features that aren't are only re-closed, so they move slightly.}
 #'     \item{`pseudocount`}{The pseudocount chosen, when
-#'       `pseudocount = NULL`.}
+#'       `pseudocount = "auto"`.}
 #'     \item{`n_iters`}{The shrinkage iterations run in each batch.}
 #'     \item{`batch_means`, `batch_means_adjusted`}{Feature \eqn{\times}
 #'       batch matrices of mean relative abundances, before and after.}
@@ -198,7 +199,7 @@
 #'     mmuphin(counts, 'run', ~ sex, meta)
 mmuphin <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L,
-    zero_inflation = TRUE, pseudocount = NULL, tol = 1e-4, max_iters = 1000L,
+    zero_inflation = TRUE, pseudocount = 'auto', tol = 1e-4, max_iters = 1000L,
     cpus = n_cpus() ) {
   mieco_begin('mmuphin')
 
@@ -217,9 +218,11 @@ mmuphin <- function (
   # non-negative values.
   whole <- !all(vals <= 1) && all(vals == floor(vals))
 
-  chosen <- is.null(pseudocount)
+  # MMUPHin adds half the smallest value above zero whether or not there
+  # are zeros.
+  chosen <- is_auto(pseudocount)
   if (chosen) {
-    pseudocount <- min(pos) / 2
+    pseudocount <- auto_pseudocount(pos, exact = TRUE)
   }
   else {
     if (!is.numeric(pseudocount) || length(pseudocount) != 1 || is.na(pseudocount) ||

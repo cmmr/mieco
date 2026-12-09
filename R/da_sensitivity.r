@@ -75,7 +75,7 @@
 #'   * `settings`: a list by setting varied of `values` (the values tried,
 #'     in the order given, `NA` for the base run's) and `base` (the base
 #'     run's value: the one given, else the method's default; `NULL` when
-#'     the method works it out from the data, as for `pseudocount = NULL`).
+#'     the method works it out from the data, as for `pseudocount = "auto"`).
 #'   * `skipped`: a data frame of the runs skipped because they failed
 #'     (see **The runs**), with the columns of `runs` but `run`, and
 #'     `reason`, the error's message; no rows when none was.
@@ -543,10 +543,11 @@ da_sens_cant <- function (id, nm, sets) {
 
 # The base run's value of a setting: the one given in `...`, else the
 # method's default (the first of a vector of choices); NULL when it is
-# worked out from the data (`pseudocount = NULL`) or isn't a single value.
+# worked out from the data (`pseudocount = "auto"`) or isn't a single value.
 da_sens_base <- function (method, args, nm) {
   v <- if (nm %in% names(args)) args[[nm]]
        else tryCatch(eval(formals(method$func)[[nm]], baseenv()), error = function (e) NULL)
+  if (identical(v, 'auto')) return (NULL)
   if (is.character(v) && length(v) > 1L) v <- v[[1L]]
   if (!is.atomic(v) || length(v) != 1L || is.na(v)) return (NULL)
   if (nm == 'zeros') v <- tryCatch(match_zero_replacement(v)$id, error = function (e) v)

@@ -57,7 +57,10 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #'        without `NA`s, such as a second count table.
 #'
 #' @param pseudocount  For `norm` or `y_norm` `'clr'` or `'log'`: the value
-#'        added to every count first. See **Pseudocount**.
+#'        added to every count first. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount**.
 #'
 #' @param given  Covariates to partial out, for partial correlations: a
 #'        one-sided formula over the columns of `data` (such as `~ age +
@@ -224,7 +227,7 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #'
 cross_assoc <- function (
     x, y, data = NULL, method = 'spearman', margin = 1L,
-    norm = 'percent', y_norm = 'none', pseudocount = NULL,
+    norm = 'percent', y_norm = 'none', pseudocount = 'auto',
     given = NULL, permutations = 0L, strata = NULL,
     alpha = 0.05, p_adjust = 'BH', min_samples = 3L,
     seed = 0L, cpus = n_cpus() ) {

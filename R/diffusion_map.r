@@ -29,7 +29,9 @@
 #'
 #' @param n_neighbors   How many nearest neighbours of each sample (not
 #'        counting the sample itself) the kernel links it to. Values larger
-#'        than \eqn{n - 1} are reduced to \eqn{n - 1}. Default: `15`. (In
+#'        than \eqn{n - 1} are reduced to \eqn{n - 1}, with a warning.
+#'        `"auto"` uses 15, or \eqn{n - 1} when that is smaller, and says
+#'        which (see [mieco_conditions]). Default: `"auto"`. (In
 #'        pydiffmap's `k` and scanpy's `n_neighbors`, the sample counts
 #'        among its own neighbours: give them `n_neighbors + 1`.)
 #'
@@ -248,7 +250,7 @@
 #'     str(ord)
 #'
 diffusion_map <- function (
-    dm, n_axes = 3L, n_neighbors = 15L, kernel = 'gaussian', epsilon = 'bgh',
+    dm, n_axes = 3L, n_neighbors = 'auto', kernel = 'gaussian', epsilon = 'bgh',
     alpha = 0.5, t = 1, cpus = n_cpus() ) {
   mieco_begin('diffusion_map')
 
@@ -261,10 +263,11 @@ diffusion_map <- function (
     stop_input('`kernel` must be "gaussian", "adaptive", or "umap".', arg = 'kernel')
   kernel <- kernels[[kernel]]
 
-  explicit    <- !missing(n_neighbors)
+  nn_auto     <- is_auto(n_neighbors)
+  if (nn_auto) n_neighbors <- 15L
   requested   <- n_neighbors
   n_neighbors <- ord_arg(
-    n_neighbors, '`n_neighbors` must be a whole number of at least 1.',
+    n_neighbors, '`n_neighbors` must be a whole number of at least 1, or "auto".',
     whole = TRUE, lo = 1 )
 
   if (kernel == 'gaussian') {
@@ -293,12 +296,15 @@ diffusion_map <- function (
   k <- min(k, n - 1L)
 
   if (n_neighbors > n - 1L && n >= 2) {
-    if (explicit)
+    if (!nn_auto)
       warning(sprintf(
         '`n_neighbors` = %s is more than the %d other samples; using %d.',
         format(requested), n - 1L, n - 1L ), call. = FALSE)
     n_neighbors <- n - 1L
   }
+  if (nn_auto && n >= 2)
+    say_auto('n_neighbors', n_neighbors, auto_line(
+      'n_neighbors', n_neighbors, if (n_neighbors < 15L) sprintf('there are %d other samples', n - 1L) ))
 
   if (n < 2) {
 

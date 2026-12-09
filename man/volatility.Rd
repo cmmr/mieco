@@ -22,24 +22,24 @@ as an \code{\link[=alpha_div]{alpha_div()}} result), or the name of a numeric co
 features of a count table, call \code{volatility()} for each.}
 
 \item{subjects}{Optional: the subject of each sample, for the
-trajectories (q2's \code{individual_id_column}), given as \code{x} is. No
-\code{NA}s. \code{NULL} for none.}
+trajectories (q2's \code{individual_id_column}), given as \code{x} is.
+\code{NULL} for none.}
 
 \item{states}{The time point of each sample, as a number (days, weeks,
-or visit numbers): given as \code{subjects} is (q2's \code{state_column}).
-At least two distinct values; no \code{NA}s.}
+or visit numbers): given as \code{x} is (q2's \code{state_column}). At
+least two distinct values.}
 
 \item{groups}{Optional: the group of each sample (q2's
 \code{default_group_column}), given as \code{x} is: a mean line per group.
-No \code{NA}s. Default: \code{NULL}, one group of every sample.}
+Default: \code{NULL}, one group of every sample.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding the columns named in \code{x}, \code{subjects}, \code{states}
 and \code{groups}. When \code{x} names one of its columns, its rows are the
 samples; otherwise they are matched to the names of \code{x} by row
 name, or else taken in order. Default: \code{NULL}.
-A missing value (\code{NA}) in a variable the call uses is an error, not
-left out: see \link{mieco_missing}.}
+Samples with a missing value (\code{NA}) in \code{subjects}, \code{states} or
+\code{groups} are left out, with a warning: see \link{mieco_missing}.}
 
 \item{conf_level}{The confidence level of the intervals: a number
 strictly between 0 and 1. Default: \code{0.95}, as q2's chart.}

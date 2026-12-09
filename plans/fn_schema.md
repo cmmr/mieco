@@ -921,11 +921,39 @@ and adds the schema rule for `alpha_power()`'s resampling).
 `assembly_processes()` now follows `?mieco_missing` (be135e0). The data
 summary's `n_distinct`: 52add6c.
 
-Missing values, for the owner to decide: `envfit()` keeps vegan's `na.rm
-= FALSE`, so any NA in `data` stops it by default; the longitudinal
-functions refuse NA in `subjects`, `states` and `groups` (a sample with
-no subject pairs with nothing, so leaving it out unbalances no pair; one
-with no state or group does change its subject's pairs).
+Missing values: `envfit()`'s `na.rm` now defaults to `TRUE`, and
+`volatility()` and `feature_volatility()` leave out samples with a
+missing subject, state or group (they compare means and pair no samples),
+each with the `mieco_na_dropped` warning. `first_differences()`,
+`first_distances()` and `nmit()`, which pair samples, still refuse NA.
+
+### More "auto" (2026-12-09)
+
+What was "left for the owner" above is now `"auto"`, with the same
+message: the `pseudocount` of every function that had `NULL` (68 exports,
+through one helper, `auto_pseudocount()`: none without zeros, and then
+nothing said; else half the smallest value above zero to two significant
+digits, so the value said is the value used; `mmuphin()` keeps MMUPHin's
+exact value), `family` and `lambda_min_ratio` of the lasso functions,
+`random_forest()`'s `criterion` and `max_features`, `limma_voom()`'s
+`span`, `nodf_test()`'s `n_swaps`, `mantel_correlogram()`'s `n_classes`,
+`tsne()`'s `perplexity`, the `n_neighbors` of `umap()`, `isomap()` and
+`diffusion_map()`, `umap()`'s `n_epochs`, `dmm()`'s and `enterotype()`'s
+`n_types`, the `threshold` of `assoc_pairs()` and `assoc_network()`, and
+the power analyses' `sizes`. A value not round (`perplexity`,
+`learning_rate`, `span`) is said to 3 or 4 digits, and the history keeps
+it whole. `say_auto()`'s `fn` is the outermost function running that takes
+the argument, and an argument is said once per call. Rules on a value not
+given use `when_auto()`, `any(is_null, is "auto")`.
+
+Not made "auto": `n_axes` (the user's choice of axes; cut to what the
+data allow, as now), `pacmap()`'s `n_neighbors` (its reduction is
+PaCMAP's own), `dbmem()`'s `threshold` and `replace_zeros_mult()`'s
+`delta` (rules whose values can't be said and given back exactly),
+`hill_standardize()`'s `coverage`, the DA methods' `contrast`,
+`conqur()`'s `ref_batch`, `alpha_lm()`'s `at` (choices the user owns), and
+the fixed pseudocounts that are a reference's own (`ancombc2()`,
+`log_ratio()`, SECOM: 0; `dirmult_*()`: 0.5; SPIEC-EASI: 1).
 
 ### Four gaps atima found (2026-12-08, after the "auto" work)
 

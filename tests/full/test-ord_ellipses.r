@@ -555,7 +555,7 @@
   # Zeros: hulls and spiders need logs, so the pseudocount is used.
   xz <- xt
   xz[1, 1] <- 0
-  expect_warning(r <- tp(xz, parts = 1:3, hulls = TRUE), 'pseudocount')
+  expect_message(r <- tp(xz, parts = 1:3, hulls = TRUE), 'pseudocount = ', class = 'mieco_auto')
   expect_true(attr(r, 'pseudocount') > 0)
 
 #})

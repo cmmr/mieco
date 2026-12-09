@@ -100,11 +100,14 @@
 #'
 #' @param power   Scaling factor for the magnitude of differences between
 #'        communities (\eqn{p}). Default: `1.5`
-#' 
-#' @param pseudocount Value added to counts to handle zeros when 
-#'        \code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See 
-#'        **Pseudocount** section.
-#' 
+#'
+#' @param pseudocount Value added to counts to handle zeros when
+#'        `norm = 'clr'` or `'log'`; ignored for other normalizations.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount** section.
+#'
 #' @param strata  Permute samples only within these groups (blocks), for
 #'        designs such as repeated measures. With `data`, the name of one of
 #'        its columns, or a vector with one value per row of `data`. Without
@@ -112,12 +115,12 @@
 #'        by name when it has names, otherwise in the same order. Default:
 #'        `NULL` (free permutation).
 #'
-#' @param margin  The margin containing samples. `1` if samples are rows, 
-#'        `2` if samples are columns. Ignored when `counts` is a special object 
+#' @param margin  The margin containing samples. `1` if samples are rows,
+#'        `2` if samples are columns. Ignored when `counts` is a special object
 #'        class (e.g. `phyloseq`). Default: `1`
-#' 
-#' @param tree   A `phylo`-class object representing the phylogenetic tree for 
-#'        the OTUs in `counts`. The OTU identifiers given by `colnames(counts)` 
+#'
+#' @param tree   A `phylo`-class object representing the phylogenetic tree for
+#'        the OTUs in `counts`. The OTU identifiers given by `colnames(counts)`
 #'        must be present in `tree`. Can be omitted if a tree is embedded with
 #'        the `counts` object or as `attr(counts, 'tree')`. For [faith()],
 #'        [hill_phylo()], [shannon_phylo()] and the UniFrac variants other
@@ -125,21 +128,21 @@
 #'        rooted; an unrooted tree (for example
 #'        from FastTree) should be rooted first, e.g. with [root_midpoint()],
 #'        and gets a warning when its root isn't at the midpoint.
-#' 
+#'
 #' @section Input Types:
-#' 
-#'   The `counts` parameter is designed to accept a simple numeric matrix, but 
+#'
+#'   The `counts` parameter is designed to accept a simple numeric matrix, but
 #'   seamlessly supports objects from the following biological data packages:
-#'   
+#'
 #'   * `phyloseq`
 #'   * `rbiom`
 #'   * `SummarizedExperiment`
 #'   * `TreeSummarizedExperiment`
-#'   
-#'   For large datasets, standard matrix operations may be slow. See 
-#'   `vignette('performance')` for details on using optimized formats 
+#'
+#'   For large datasets, standard matrix operations may be slow. See
+#'   `vignette('performance')` for details on using optimized formats
 #'   (e.g. sparse matrices) and parallel processing.
-#'   
+#'
 NULL
 
 
@@ -238,27 +241,30 @@ NULL
 #'
 #' @name pseudocount_section
 #' @keywords internal
-#' 
+#'
 #' @section Pseudocount:
 #'   The \code{pseudocount} parameter is only relevant when \code{norm = 'clr'}
 #'   or \code{norm = 'log'}.
-#'   
+#'
 #'   Zeros are undefined in the centered log-ratio (CLR) transformation and
 #'   in the log of proportions. If \code{norm} is \code{'clr'} or
-#'   \code{'log'}, \code{pseudocount} is \code{NULL} (the default), and 
-#'   zeros are detected, the function uses half the minimum non-zero value 
-#'   (\code{min(x[x>0]) / 2}) and issues a warning.
-#'   
-#'   To suppress the warning, provide an explicit value (e.g., \code{1}), or
-#'   replace the zeros first with \code{\link{replace_zeros}()}, whose
-#'   result needs no pseudocount.
-#'   
+#'   \code{'log'}, \code{pseudocount} is \code{"auto"} (the default), and
+#'   zeros are detected, the function uses half the smallest value above
+#'   zero, to two significant digits (\code{signif(min(x[x > 0]) / 2, 2)},
+#'   0.5 for counts), and says so in one line, a message of class
+#'   \code{mieco_auto} (see \code{\link{mieco_conditions}}). Without zeros
+#'   nothing is added, and nothing is said.
+#'
+#'   To choose it yourself, give a value (e.g., \code{1}), or replace the
+#'   zeros first with \code{\link{replace_zeros}()}, whose result needs no
+#'   pseudocount.
+#'
 #'   **Why this matters:** The choice of pseudocount is not neutral; it acts as
-#'   a weighting factor that can significantly distort downstream results, 
-#'   especially for sparse datasets. See Gloor et al. (2017) and Kaul et al. 
-#'   (2017) for open-access discussions on the mathematical implications, or 
+#'   a weighting factor that can significantly distort downstream results,
+#'   especially for sparse datasets. See Gloor et al. (2017) and Kaul et al.
+#'   (2017) for open-access discussions on the mathematical implications, or
 #'   Costea et al. (2014) for the impact on community clustering.
-#'   
+#'
 #'   See \code{\link{aitchison}} for references.
 NULL
 

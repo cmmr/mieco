@@ -486,12 +486,15 @@
   # Warnings: those of the base run as usual, the others once each.
   # -----------------------------------------------------------------------
 
+  # The base run's "auto" pseudocount is said once, as a message.
   w <- character(0)
+  m <- character(0)
   res <- withCallingHandlers(
     da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = c(1, 2), zeros = c('mult', 'gbm'), cpus = 1),
-    warning = function (e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') })
-  expect_identical(length(w), 1L)
-  expect_true(grepl('counts have zeros', w[[1]]))
+    warning = function (e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') },
+    mieco_auto = function (e) { m <<- c(m, conditionMessage(e)); invokeRestart('muffleMessage') })
+  expect_identical(length(w), 0L)
+  expect_identical(m, 'pseudocount = 0.5: half the smallest value above zero.')
   xp <- x / rowSums(x)
   expect_warning(
     da_sensitivity(xp, 'da_ttest', 'grp', meta, pseudocount = TRUE, cpus = 1),

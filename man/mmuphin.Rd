@@ -11,7 +11,7 @@ mmuphin(
   data = NULL,
   margin = 1L,
   zero_inflation = TRUE,
-  pseudocount = NULL,
+  pseudocount = "auto",
   tol = 1e-04,
   max_iters = 1000L,
   cpus = n_cpus()
@@ -47,9 +47,10 @@ it is present, and its zeros stay zero. \code{FALSE} fits every value
 (MMUPHin's ComBat-like mode; see "Differences from ComBat").}
 
 \item{pseudocount}{Added to every value before the log transform.
-Default \code{NULL}: half the smallest non-zero value (0.5 for counts),
-as MMUPHin. With \code{zero_inflation = TRUE}, \code{0} is allowed: zeros
-never enter the fits.}
+\code{"auto"} (the default) uses half the smallest value above zero
+(0.5 for counts), as MMUPHin does (zeros or none), and says so, to
+3 digits (see \link{mieco_conditions}); \code{NULL} is the same. With \code{zero_inflation = TRUE}, \code{0} is allowed: zeros never
+enter the fits.}
 
 \item{tol}{The convergence tolerance of the shrinkage iteration
 (MMUPHin's \code{conv}). Default \code{1e-4}.}
@@ -78,7 +79,7 @@ the feature was not adjusted in the batch.}
 \item{\code{adjusted}}{A logical per feature: adjusted in any batch.
 Features that aren't are only re-closed, so they move slightly.}
 \item{\code{pseudocount}}{The pseudocount chosen, when
-\code{pseudocount = NULL}.}
+\code{pseudocount = "auto"}.}
 \item{\code{n_iters}}{The shrinkage iterations run in each batch.}
 \item{\code{batch_means}, \code{batch_means_adjusted}}{Feature \eqn{\times}
 batch matrices of mean relative abundances, before and after.}

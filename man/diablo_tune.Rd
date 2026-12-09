@@ -12,7 +12,7 @@ diablo_tune(
   design = 0.1,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   scale = TRUE,
   n_axes = 2L,
   prediction = "max",
@@ -65,7 +65,11 @@ between 0 and 1 for every pair of blocks, \code{"full"} (1) or \code{"null"}
 
 \item{margin, norm, pseudocount, scale}{As for \code{\link[=plsda]{plsda()}}: one value for
 every block, or a list (or vector) with one per block. \code{scale}
-scales each block's features to unit variance.}
+scales each block's features to unit variance. A \code{pseudocount} of
+\code{"auto"} (the default) adds nothing to a block without zeros, else
+half its smallest value above zero, to two significant digits, and
+one message gives the blocks' values (see \link{mieco_conditions});
+\code{NULL} is the same.}
 
 \item{n_axes}{The number of components to tune. Default: \code{2}, or the
 length of \code{n_features}' per-component lists.}

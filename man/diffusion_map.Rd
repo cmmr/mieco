@@ -7,7 +7,7 @@
 diffusion_map(
   dm,
   n_axes = 3L,
-  n_neighbors = 15L,
+  n_neighbors = "auto",
   kernel = "gaussian",
   epsilon = "bgh",
   alpha = 0.5,
@@ -26,7 +26,9 @@ trivial first one. Default: \code{3}. Reduced to \eqn{n - 1} for
 
 \item{n_neighbors}{How many nearest neighbours of each sample (not
 counting the sample itself) the kernel links it to. Values larger
-than \eqn{n - 1} are reduced to \eqn{n - 1}. Default: \code{15}. (In
+than \eqn{n - 1} are reduced to \eqn{n - 1}, with a warning.
+\code{"auto"} uses 15, or \eqn{n - 1} when that is smaller, and says
+which (see \link{mieco_conditions}). Default: \code{"auto"}. (In
 pydiffmap's \code{k} and scanpy's \code{n_neighbors}, the sample counts
 among its own neighbours: give them \code{n_neighbors + 1}.)}
 

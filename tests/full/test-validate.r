@@ -246,10 +246,10 @@
   expect_silent(validate_pseudocount(env))
   expect_equal(env$pseudocount, 0)
   
-  # Case: Zeros present -> Warning + Default (min/2)
+  # Case: Zeros present -> Message + Default (min/2)
   env$counts      <- matrix(c(0, 10, 20, 30), 2, 2) # min non-zero is 10
   env$pseudocount <- NULL
-  expect_warning(validate_pseudocount(env), 'counts have zeros')
+  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
   expect_equal(env$pseudocount, 5) # 10 / 2
   
   # Case: All zeros -> Error
@@ -278,7 +278,7 @@
   
   env$counts      <- stm
   env$pseudocount <- NULL
-  expect_warning(validate_pseudocount(env), 'counts have zeros')
+  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
   expect_equal(env$pseudocount, 5) # 10 / 2
   
   # Case: Explicit zeros in v
@@ -286,7 +286,7 @@
   
   env$counts      <- stm_explicit
   env$pseudocount <- NULL
-  expect_warning(validate_pseudocount(env), 'counts have zeros')
+  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
   expect_equal(env$pseudocount, 5)
   }
   
@@ -300,7 +300,7 @@
   
   env$counts      <- dgc
   env$pseudocount <- NULL
-  expect_warning(validate_pseudocount(env), 'counts have zeros')
+  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
   expect_equal(env$pseudocount, 5) # 10 / 2
   
   # Case: Fully dense sparse matrix (no zeros)

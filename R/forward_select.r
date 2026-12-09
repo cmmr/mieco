@@ -204,7 +204,7 @@
 #'     forward_select(bray(counts), ~ ph + temp + depth + Condition(site), meta)
 #'
 forward_select <- function (
-    x, formula = NULL, data, norm = 'none', pseudocount = NULL, margin = 1L,
+    x, formula = NULL, data, norm = 'none', pseudocount = 'auto', margin = 1L,
     alpha = 0.05, max_vars = NULL, global_test = TRUE, permutations = 999L,
     strata = NULL, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('forward_select')

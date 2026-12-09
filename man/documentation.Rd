@@ -100,8 +100,11 @@ Default: \code{'holm'}.}
 communities (\eqn{p}). Default: \code{1.5}}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{strata}{Permute samples only within these groups (blocks), for
 designs such as repeated measures. With \code{data}, the name of one of

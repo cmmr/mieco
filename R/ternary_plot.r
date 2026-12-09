@@ -55,10 +55,11 @@
 #'        own: see [mieco_missing].
 #'
 #' @param pseudocount  Samples mode, with `center = TRUE` or `ellipses`:
-#'        added to each of the three part sums before taking logs. Default
-#'        `NULL`, by the rule every log-ratio method in mieco shares: none
-#'        when `counts` has no zeros, else half its smallest non-zero value
-#'        (with a warning). It is added to the points too, so that they
+#'        added to each of the three part sums before taking logs.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. It is added to the points too, so that they
 #'        match the ellipses. Not used otherwise: zeros are then drawn on
 #'        the edges.
 #'
@@ -257,7 +258,7 @@
 #'     plot_ternary(counts, groups = site)
 plot_ternary <- function (
     counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
-    pseudocount = NULL, center = FALSE, ellipses = 'none',
+    pseudocount = 'auto', center = FALSE, ellipses = 'none',
     conf_level = 0.95, grid = TRUE, labels = 10, legend = 'topright',
     col = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
@@ -454,7 +455,7 @@ tp_samples <- function (
   overlays <- ellipses != 'none' || hulls || !is.null(spiders)
   need_log <- center || overlays
   pc <- 0
-  if (need_log || !is.null(pseudocount)) {
+  if (need_log || !is_auto(pseudocount)) {
     pc1 <- log_pseudocount(
       counts, pseudocount, 'the log ratios of a ternary plot', constant_ok = TRUE )
     if (need_log) pc <- pc1

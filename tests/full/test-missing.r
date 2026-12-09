@@ -283,10 +283,15 @@ e <- na_error(qmp_scale(cnt, c(NA, rep(1e6, 15))))
 expect_inherits(e, 'mieco_na_error')
 expect_identical(e$arg, 'load')
 
+# envfit(): na.rm = TRUE (the default) leaves the sample out with the
+# classed warning, as na_rule(); na.rm = FALSE refuses it.
 ord <- pcoa(dm)
-e <- na_error(envfit(ord, mna['ph'], permutations = 9, cpus = 1))
+e <- na_error(envfit(ord, mna['ph'], na.rm = FALSE, permutations = 9, cpus = 1))
 expect_inherits(e, 'mieco_na_error')
-expect_silent(envfit(ord, mna['ph'], na.rm = TRUE, permutations = 9, cpus = 1))
+r <- na_warning(envfit(ord, mna['ph'], permutations = 9, cpus = 1))
+expect_identical(r$warning$samples, rownames(mna)[is.na(mna$ph)])
+expect_identical(r$warning$columns, 'ph')
+expect_true(grepl("in `data` column 'ph' was left out", conditionMessage(r$warning), fixed = TRUE))
 
 e <- na_error(procrustes_test(ord, pcoa(euclidean(cnt)), strata = c(NA, meta$st[-1]), permutations = 9))
 expect_inherits(e, 'mieco_na_error')
@@ -312,9 +317,17 @@ expect_identical(e$samples, 'S3')
 
 vd <- data.frame(subject = rep(paste0('p', 1:8), each = 2), state = rep(1:2, 8), shannon = a)
 vd$state[6] <- NA
-e <- na_error(volatility('shannon', 'subject', 'state', data = vd))
+# volatility() leaves the sample out (it pairs no samples), as with the
+# values given directly; first_distances() refuses it.
+r <- na_warning(volatility('shannon', 'subject', 'state', data = vd, n_bootstraps = 10))
+expect_identical(r$warning$columns, 'state')
+expect_identical(r$warning$samples, 'S6')
+expect_identical(no_mieco(r$result), no_mieco(volatility('shannon', 'subject', 'state', data = vd[-6, ], n_bootstraps = 10)))
+r <- na_warning(volatility(vd$shannon, vd$subject, vd$state, n_bootstraps = 10))
+expect_identical(r$warning$columns, 'states')
+expect_identical(no_mieco(r$result), no_mieco(volatility(vd$shannon[-6], vd$subject[-6], vd$state[-6], n_bootstraps = 10)))
+e <- na_error(volatility('shannon', 'subject', 'state', data = vd[6, ]))
 expect_inherits(e, 'mieco_na_error')
-expect_identical(e$columns, 'state')
 e <- na_error(first_distances(dm, vd$subject, vd$state))
 expect_identical(e$samples, 'S6')
 expect_identical(e$arg, 'states')

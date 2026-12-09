@@ -17,11 +17,12 @@
 #'
 #' @param threshold  Keep the pairs whose correlation is at least this in
 #'        absolute value (\eqn{|r| \ge} `threshold`), both positive and
-#'        negative ones. `NULL` (the default) is the result's own cutoff
+#'        negative ones. `"auto"` (the default) is the result's own cutoff
 #'        when its method chooses one, as for [assoc_network()]: the
 #'        non-zero entries of a selected network ([spiec_easi_mb()],
 #'        [spiec_easi_glasso()]); otherwise `0.3`, the SparCC paper's
-#'        cutoff for a network. `0` keeps every pair.
+#'        cutoff for a network. A message says which (see
+#'        [mieco_conditions]); `NULL` is the same. `0` keeps every pair.
 #'
 #' @param alpha  Also keep only the pairs whose adjusted p-value is at most
 #'        this. `NULL` (the default) for no p-value filter. Needs p-values:
@@ -101,15 +102,15 @@
 #'     # Correlations from elsewhere
 #'     assoc_pairs(cor(log(counts + 1)), threshold = 0.5)
 #'
-assoc_pairs <- function (x, threshold = NULL, alpha = NULL, p_adjust = 'BH') {
+assoc_pairs <- function (x, threshold = 'auto', alpha = NULL, p_adjust = 'BH') {
   mieco_begin('assoc_pairs')
 
   #--------------------------------------------------------
   # Arguments.
   #--------------------------------------------------------
-  if (!is.null(threshold) &&
+  if (!is_auto(threshold) &&
       (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold < 0))
-    stop_input('`threshold` must be NULL or a single non-negative number.', arg = 'threshold')
+    stop_input('`threshold` must be "auto" or a single non-negative number.', arg = 'threshold')
 
   if (!is.null(alpha) && (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1))
     stop_input('`alpha` must be NULL or a single number above 0 and at most 1.', arg = 'alpha')
@@ -263,20 +264,22 @@ assoc_pairs_input <- function (x) {
 
 
 # The cutoff of assoc_pairs() and assoc_network(): `threshold` when given;
-# else the method's own (`x` from a method `m` of FEATURE_ASSOCS): its
-# non-zero entries for a `sparse` method (|r| > 0), its `threshold`
-# attribute when it has one (with `>` for a `strict` method); else 0.3.
-# Returns list(threshold, strict).
+# for "auto", the method's own (`x` from a method `m` of FEATURE_ASSOCS):
+# its non-zero entries for a `sparse` method (|r| > 0), its `threshold`
+# attribute when it has one (with `>` for a `strict` method); else 0.3,
+# said with say_auto(). Returns list(threshold, strict).
 assoc_threshold <- function (x, m, threshold) {
-  if (!is.null(threshold))
+  if (!is_auto(threshold))
     return (list(threshold = as.double(threshold), strict = FALSE))
   info <- feature_assoc_info(m)
   own  <- attr(x, 'threshold', exact = TRUE)
-  if (!is.null(info) && isTRUE(info$sparse))
-    return (list(threshold = 0, strict = TRUE))
-  if (!is.null(info) && is.numeric(own) && length(own) == 1L && is.finite(own))
-    return (list(threshold = as.double(own), strict = isTRUE(info$strict)))
-  list(threshold = 0.3, strict = FALSE)
+  out  <- if (!is.null(info) && isTRUE(info$sparse))
+            list(threshold = 0, strict = TRUE, why = 'the non-zero entries of the selected network')
+          else if (!is.null(info) && is.numeric(own) && length(own) == 1L && is.finite(own))
+            list(threshold = as.double(own), strict = isTRUE(info$strict), why = "the method's own cutoff")
+          else list(threshold = 0.3, strict = FALSE, why = NULL)
+  say_auto('threshold', out$threshold, auto_line('threshold', out$threshold, out$why))
+  out[c('threshold', 'strict')]
 }
 
 

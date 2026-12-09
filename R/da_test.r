@@ -209,7 +209,7 @@ da_zeros <- function (env) {
   z <- match_zero_replacement(z)$id
 
   if (exists('pseudocount', envir = env, inherits = FALSE) &&
-      !eval(quote(missing(pseudocount)), env) && !is.null(env$pseudocount))
+      !eval(quote(missing(pseudocount)), env) && !is_auto(env$pseudocount))
     stop_input(
       '`zeros` and `pseudocount` are alternative treatments of the zeros: ',
       'give one of them.', arg = 'zeros' )

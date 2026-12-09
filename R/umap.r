@@ -22,7 +22,9 @@
 #' @param n_neighbors   How many nearest neighbours of each sample (counting
 #'        the sample itself) to use. Larger values preserve more of the
 #'        global structure; smaller ones more of the local detail. Values
-#'        larger than the number of samples are reduced to it. Default: `15`
+#'        larger than the number of samples are reduced to it. `"auto"`
+#'        uses 15, or the number of samples when there are fewer, and says
+#'        which (see [mieco_conditions]). Default: `"auto"`
 #'
 #' @param min_dist   How close samples can be packed together on the plot,
 #'        relative to `spread`. Default: `0.1`, as in umap-learn (uwot's is
@@ -31,9 +33,10 @@
 #' @param spread   The scale of the plot's distances, together with
 #'        `min_dist`. Default: `1`
 #'
-#' @param n_epochs   The number of optimization epochs. `NULL`, the
-#'        default, uses 500 for up to 10,000 samples and 200 for more, as
-#'        `uwot::umap()` does; `0` returns the starting layout.
+#' @param n_epochs   The number of optimization epochs; `0` returns the
+#'        starting layout. `"auto"` uses 500 for up to 10,000 samples and
+#'        200 for more, as `uwot::umap()` does, and says which (see
+#'        [mieco_conditions]); `NULL` is the same. Default: `"auto"`
 #'
 #' @param learning_rate   The initial learning rate (step size) of the
 #'        optimization. It decreases linearly to 0 over the epochs.
@@ -195,8 +198,8 @@
 #'     str(ord)
 #'
 umap <- function (
-    dm, n_axes = 2L, n_neighbors = 15L, min_dist = 0.1, spread = 1,
-    n_epochs = NULL, learning_rate = 1, negative_sample_rate = 5,
+    dm, n_axes = 2L, n_neighbors = 'auto', min_dist = 0.1, spread = 1,
+    n_epochs = 'auto', learning_rate = 1, negative_sample_rate = 5,
     repulsion_strength = 1, set_op_mix_ratio = 1, local_connectivity = 1,
     bandwidth = 1, init = 'spectral', seed = 0L, cpus = n_cpus() ) {
   mieco_begin('umap')
@@ -205,7 +208,9 @@ umap <- function (
   validate_seed()
 
   k           <- ord_k(n_axes)
-  n_neighbors <- ord_arg(n_neighbors, '`n_neighbors` must be a whole number of at least 2.', whole = TRUE, lo = 2)
+  nn_auto <- is_auto(n_neighbors)
+  if (nn_auto) n_neighbors <- 15L
+  n_neighbors <- ord_arg(n_neighbors, '`n_neighbors` must be a whole number of at least 2, or "auto".', whole = TRUE, lo = 2)
   min_dist    <- ord_arg(min_dist, '`min_dist` must be a number of at least 0.')
   spread      <- ord_arg(spread, '`spread` must be a number greater than 0.', lo = .Machine$double.xmin)
   learning_rate <- ord_arg(learning_rate, '`learning_rate` must be a number greater than 0.', lo = .Machine$double.xmin)
@@ -215,8 +220,8 @@ umap <- function (
   local_connectivity   <- ord_arg(local_connectivity, '`local_connectivity` must be a number of at least 1.', lo = 1)
   bandwidth            <- ord_arg(bandwidth, '`bandwidth` must be a number greater than 0.', lo = .Machine$double.xmin)
 
-  if (!is.null(n_epochs))
-    n_epochs <- ord_arg(n_epochs, '`n_epochs` must be NULL or a whole number of at least 0.', whole = TRUE)
+  if (!is_auto(n_epochs))
+    n_epochs <- ord_arg(n_epochs, '`n_epochs` must be "auto" or a whole number of at least 0.', whole = TRUE)
 
   ia       <- ord_init_arg(init, c('spectral', 'pcoa', 'random'))
   init     <- ia$init
@@ -243,8 +248,20 @@ umap <- function (
   if (2 * as.double(n) * (min(n_neighbors, n) - 1) > .Machine$integer.max)  # nocov start: needs over 32,768 samples
     stop_input('`n_neighbors` is too large for ', n, ' samples.', arg = 'n_neighbors')  # nocov end
 
-  if (is.null(n_epochs))
+  # "auto": 15 neighbours, or every sample when there are fewer.
+  if (nn_auto && n >= 2) {
+    n_neighbors <- min(15L, n)
+    say_auto('n_neighbors', n_neighbors, auto_line(
+      'n_neighbors', n_neighbors, if (n < 15L) sprintf('there are %d samples', n) ))
+  }
+
+  if (is_auto(n_epochs)) {
     n_epochs <- if (n <= 10000) 500L else 200L # nocov (200 needs over 10,000 samples)
+    # Nothing to arrange for fewer than 2 samples, so nothing to say.
+    if (n >= 2)
+      say_auto('n_epochs', n_epochs, auto_line(
+        'n_epochs', n_epochs, if (n <= 10000) 'up to 10,000 samples' else 'over 10,000 samples' ))
+  }
 
   ab <- umap_ab(spread, min_dist)
 

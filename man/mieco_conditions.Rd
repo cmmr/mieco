@@ -8,7 +8,6 @@
 \alias{mieco_na_error}
 \alias{mieco_warning}
 \alias{mieco_na_dropped}
-\alias{mieco_pseudocount}
 \alias{mieco_sinks_dropped}
 \alias{mieco_auto}
 \title{Errors and Warnings mieco Raises}
@@ -54,7 +53,6 @@ are plain errors, as R's own are.
    \code{mieco_warning} \tab The parent of mieco's classed warnings. \tab \code{message} \cr
    \code{mieco_na_dropped} \tab Samples with a missing value in a variable the call uses were left out (see \link{mieco_missing}). A \code{mieco_warning}. \tab \code{samples}, \code{columns}, \code{n_dropped}, \code{n_used} \cr
    \code{mieco_sinks_dropped} \tab Sinks with fewer reads than \code{\link[=sourcetracker]{sourcetracker()}}'s \code{sink_depth} were left out. A \code{mieco_warning}. \tab \code{samples} \cr
-   \code{mieco_pseudocount} \tab The counts have zeros and no \code{pseudocount} was given, so one was chosen: half the smallest value above zero. A \code{mieco_warning}. \tab \code{pseudocount} \cr
 }
 
 
@@ -65,17 +63,22 @@ warnings are plain.
 
 \strong{Messages}\tabular{lll}{
    Class \tab Signalled when \tab Fields \cr
-   \code{mieco_auto} \tab An argument given as \code{"auto"} (its default, where it has one) was chosen from the data, such as \code{\link[=random_forest]{random_forest()}}'s \code{n_folds}; or the default candidates of \code{\link[=forward_select]{forward_select()}} and \code{\link[=bioenv]{bioenv()}} left columns out. Of class \code{c("mieco_auto", "message", "condition")}. \tab \code{fn}, \code{arg}, \code{value}, \code{columns} \cr
+   \code{mieco_auto} \tab An argument given as \code{"auto"} (its default, where it has one) was chosen from the data, such as \code{\link[=random_forest]{random_forest()}}'s \code{n_folds}, or the \code{pseudocount} of a table with zeros; or the default candidates of \code{\link[=forward_select]{forward_select()}} and \code{\link[=bioenv]{bioenv()}} left columns out. Of class \code{c("mieco_auto", "message", "condition")}. \tab \code{fn}, \code{arg}, \code{value}, \code{columns} \cr
 }
 
 
 Saying what \code{"auto"} chose is what it is for, not a sign of trouble: the
 \code{message} is one short line, such as \code{"n_folds = 2: the smallest class has 2 samples."}, which mieco prints to the standard output (not, as
 \code{\link[=message]{message()}} does, to the standard error). \code{fn} is the function whose
-argument it is, \code{arg} the argument, \code{value} the value chosen, and
-\code{columns} the columns of \code{data} left out (\code{NULL} otherwise). Each line
-is said once per call, however many fits the call makes. As for any
-message, \code{\link[=suppressMessages]{suppressMessages()}} silences it, and a calling handler for
+argument it is (the outermost one running that takes the argument, so a
+wrapper's name rather than its method's), \code{arg} the argument, \code{value}
+the value chosen, ready to show (one value, or a few; a number that
+isn't round, such as \code{\link[=tsne]{tsne()}}'s \code{perplexity}, to 3 or 4 digits, which
+the history keeps whole), and \code{columns} the columns of \code{data} left out
+(\code{NULL} otherwise). Each argument is said once per call, however many
+fits the call makes. Nothing is said where the choice changes nothing
+(no pseudocount for a table without zeros). As for any message,
+\code{\link[=suppressMessages]{suppressMessages()}} silences it, and a calling handler for
 \code{"mieco_auto"} (or \code{"message"}) can take it and muffle it with
 \code{\link[=invokeRestart]{invokeRestart()}}\code{("muffleMessage")}. The result records the value
 chosen, not \code{"auto"}, in its history (see \code{\link[=methods_text]{methods_text()}}).

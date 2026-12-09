@@ -440,7 +440,7 @@ local({
         bad <- c(bad, paste0(e$fn, '$', p$name))
   }
   expect_identical(unique(bad), character(0), info = paste(unique(bad), collapse = ', '))
-  crit <- Filter(function (p) p$name == 'criterion', s$random_forest$params)[[1]]$null
+  crit <- Filter(function (p) p$name == 'criterion', s$random_forest$params)[[1]]$auto
   expect_true(grepl("'gini'` for classes", crit, fixed = TRUE))
   hm <- Filter(function (p) p$name == 'parameter', s$plot_heatmap$kinds$da_sensitivity$args)[[1]]$null
   expect_false(identical(hm, 'Allowed.'))
@@ -577,18 +577,17 @@ local({
 
 
 #------------------------------------------------------------------------------
-# Item 23: the pseudocount warning is plain, and classed with its value.
+# Item 23: the pseudocount "auto" chose is said plainly, in a message
+# classed with its value.
 #------------------------------------------------------------------------------
 local({
   z <- rc_counts
   z[1, 1] <- 0L
-  w <- tryCatch(aitchison(z), warning = identity)
-  expect_inherits(w, 'mieco_pseudocount')
-  expect_inherits(w, 'mieco_warning')
-  expect_identical(w$pseudocount, min(z[z > 0]) / 2)
+  w <- tryCatch(aitchison(z), mieco_auto = identity)
+  expect_inherits(w, 'message')
+  expect_identical(w[c('fn', 'arg', 'value')], list(fn = 'aitchison', arg = 'pseudocount', value = min(z[z > 0]) / 2))
   m <- conditionMessage(w)
-  expect_true(grepl('^The counts have zeros, so a pseudocount of 0.5 ', m))
-  expect_false(grepl('min\\(|counts\\[', m))   # no R code
+  expect_identical(m, 'pseudocount = 0.5: half the smallest value above zero.')
   expect_silent(aitchison(z, pseudocount = 1))
 })
 
@@ -890,17 +889,18 @@ local({
 
 #------------------------------------------------------------------------------
 # Item 37: log_ratio() keeps pseudocount = 0 (sums need none); balance()'s
-# geometric means take NULL, the rule of the other log-ratio functions.
+# geometric means take "auto", the rule of the other log-ratio functions.
 #------------------------------------------------------------------------------
 local({
   expect_identical(formals(log_ratio)$pseudocount, 0)
-  expect_null(formals(balance)$pseudocount)
+  expect_identical(formals(balance)$pseudocount, 'auto')
   z <- rc_counts[, 1:6]
   z[1, 1] <- 0L                                    # a zero in one feature
   expect_silent(l <- log_ratio(z, 1:2, 3:4))
   expect_true(is.finite(l[[1]]))
   expect_equal(unname(l[[1]]), log(sum(z[1, 1:2]) / sum(z[1, 3:4])))
-  expect_warning(balance(z, 1:2, 3:4), class = 'mieco_pseudocount')
-  # NULL is there for those who want the same rule as balance().
-  expect_warning(log_ratio(z, 1:2, 3:4, pseudocount = NULL), class = 'mieco_pseudocount')
+  expect_message(balance(z, 1:2, 3:4), class = 'mieco_auto')
+  # "auto" (or NULL) is there for those who want the same rule as balance().
+  expect_message(log_ratio(z, 1:2, 3:4, pseudocount = 'auto'), class = 'mieco_auto')
+  expect_message(log_ratio(z, 1:2, 3:4, pseudocount = NULL), class = 'mieco_auto')
 })

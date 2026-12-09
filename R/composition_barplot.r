@@ -72,10 +72,10 @@
 #'
 #' @param pseudocount  Added to every count before taking logs, for the
 #'        ordering and the heatmap only: the bars show the proportions
-#'        themselves. Default: `NULL`, by the rule every log-ratio method in
-#'        mieco shares: none when `counts` has no zeros, else half its
-#'        smallest non-zero value. Unlike elsewhere, no warning is given,
-#'        since the pseudocount only orders the bars and colours the heatmap.
+#'        themselves. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same.
 #'
 #' @param legend  Where to draw the legend, outside the plot: `"right"` (the
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none.
@@ -205,7 +205,7 @@
 plot_composition <- function (
     counts, groups = NULL, data = NULL, feature_groups = NULL,
     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
-    heatmap = FALSE, margin = 1L, pseudocount = NULL,
+    heatmap = FALSE, margin = 1L, pseudocount = 'auto',
     legend = 'right', col = NULL, cpus = n_cpus(), ... ) {
 
   args <- list(...)
@@ -276,7 +276,7 @@ plot_composition <- function (
   # The samples' order: by `clust`, then by group.
   #--------------------------------------------------
   need_pc <- heatmap || (clust != 'none' && length(keep) >= 3)
-  pc <- if (need_pc || !is.null(pseudocount)) cb_pseudocount(counts, pseudocount) else 0
+  pc <- if (need_pc || !is_auto(pseudocount)) cb_pseudocount(counts, pseudocount) else 0
 
   base <- seq_along(keep)
   if (clust != 'none' && length(keep) >= 3 && !(pc == 0 && min(vals) == max(vals))) {
@@ -354,17 +354,9 @@ cb_legend <- function (legend) {
 
 
 # The pseudocount of the ordering and the heatmap, by the shared rule
-# (log_pseudocount()), without its warning about zeros: it changes no bar.
-cb_pseudocount <- function (counts, pseudocount) {
-  what <- 'the Aitchison ordering'
-  if (is.null(pseudocount))
-    withCallingHandlers(
-      log_pseudocount(counts, NULL, what, constant_ok = TRUE),
-      warning = function (w) {
-        if (inherits(w, 'mieco_pseudocount')) invokeRestart('muffleWarning')
-      } )
-  else log_pseudocount(counts, pseudocount, what, constant_ok = TRUE)
-}
+# (log_pseudocount()).
+cb_pseudocount <- function (counts, pseudocount)
+  log_pseudocount(counts, pseudocount, 'the Aitchison ordering', constant_ok = TRUE)
 
 
 # The distances of `d` between the samples `keep` only, as a dist.

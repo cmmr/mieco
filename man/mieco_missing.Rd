@@ -54,7 +54,7 @@ Where leaving a sample out would be wrong, a missing value is an error
 of class \code{mieco_na_error}, which names the samples. Remove them, or fill
 in the values, first.\tabular{ll}{
    Functions \tab Why \cr
-   \code{\link[=first_differences]{first_differences()}}, \code{\link[=first_distances]{first_distances()}}, \code{\link[=volatility]{volatility()}}, \code{\link[=feature_volatility]{feature_volatility()}}, \code{\link[=nmit]{nmit()}} \tab Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. \cr
+   \code{\link[=first_differences]{first_differences()}}, \code{\link[=first_distances]{first_distances()}}, \code{\link[=nmit]{nmit()}} \tab Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. \cr
    \code{\link[=batch_correct]{batch_correct()}} and its methods (\code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}}, \code{\link[=conqur_tune]{conqur_tune()}}, \code{\link[=mmuphin]{mmuphin()}}) \tab A corrected table has every sample of the input. \cr
    \code{\link[=qmp_scale]{qmp_scale()}}, \code{\link[=qmp_rarefy]{qmp_rarefy()}} \tab Absolute abundances are returned for every sample of the input. \cr
    \code{\link[=procrustes_test]{procrustes_test()}} \tab It compares two ordinations of the same samples, which were computed with every sample. \cr
@@ -65,9 +65,10 @@ in the values, first.\tabular{ll}{
 
 And three that are not errors:
 \itemize{
-\item \code{\link[=envfit]{envfit()}} has its own \code{na.rm}: with \code{na.rm = FALSE} (the default), a
-missing value in \code{ord} or \code{data} is an error of class
-\code{mieco_na_error}; with \code{na.rm = TRUE}, those samples are left out.
+\item \code{\link[=envfit]{envfit()}} has its own \code{na.rm}, as vegan's: with \code{na.rm = TRUE} (the
+default) samples with a missing value in \code{ord}, \code{data} or \code{strata} are
+left out, with the same warning; with \code{na.rm = FALSE}, a missing value
+is an error of class \code{mieco_na_error}.
 \item In \code{\link[=sourcetracker]{sourcetracker()}}, \code{NA} in \code{sources} isn't missing: it marks a sink.
 \item Functions that only draw (\code{\link[=plot_composition]{plot_composition()}}, \code{\link[=plot_abundance]{plot_abundance()}},
 \code{\link[=plot_ternary]{plot_ternary()}}, \code{\link[=coda_dendrogram]{coda_dendrogram()}}, and \code{plot()} of ordinations and

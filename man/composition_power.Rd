@@ -11,7 +11,7 @@ composition_power(
   pi = NULL,
   theta = NULL,
   depths = NULL,
-  sizes = NULL,
+  sizes = "auto",
   n_draws = 1000L,
   alpha = 0.05,
   df = "hmp",
@@ -50,9 +50,10 @@ group's pilot depths, in turn.}
 
 \item{sizes}{The study sizes to evaluate: the number of samples in
 \strong{each} group (a vector), or a matrix with one column per group
-for unequal designs. Default, with \code{counts}: 10 evenly spaced
-whole numbers from 2 to twice the largest pilot group. Required
-with \code{pi}.}
+for unequal designs. \code{"auto"} (the default), with \code{counts}, uses
+10 evenly spaced whole numbers from 2 to twice the largest pilot
+group, and says which (see \link{mieco_conditions}); \code{NULL} is the
+same. Required with \code{pi}.}
 
 \item{n_draws}{The number of studies simulated at each size. Default:
 \code{1000} (HMP suggests at least 1,000).}

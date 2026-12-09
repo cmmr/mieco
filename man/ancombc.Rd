@@ -12,7 +12,7 @@ ancombc(
   groups = NULL,
   term = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   zeros = NULL,
   max_iters = 100L,
   tol = 1e-05,
@@ -80,9 +80,10 @@ least three levels. It doesn't change the fit. Default: \code{NULL}.}
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{The value added to every abundance before taking
-logs. For \code{ancombc()}, \code{NULL} (the default) follows the shared
-rule: nothing is added when \code{counts} has no zeros, else half the
-smallest non-zero value, with a warning. For \code{ancombc2()}, the
+logs. For \code{ancombc()}, \code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. For \code{ancombc2()}, the
 default \code{0} adds nothing and treats zeros as missing values, as
 scikit-bio and ANCOMBC do; a positive value is added to every
 value instead.}

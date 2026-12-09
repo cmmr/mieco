@@ -72,7 +72,7 @@ run's) and \code{setting}.
 \item \code{settings}: a list by setting varied of \code{values} (the values tried,
 in the order given, \code{NA} for the base run's) and \code{base} (the base
 run's value: the one given, else the method's default; \code{NULL} when
-the method works it out from the data, as for \code{pseudocount = NULL}).
+the method works it out from the data, as for \code{pseudocount = "auto"}).
 \item \code{skipped}: a data frame of the runs skipped because they failed
 (see \strong{The runs}), with the columns of \code{runs} but \code{run}, and
 \code{reason}, the error's message; no rows when none was.

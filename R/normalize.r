@@ -129,7 +129,7 @@
 #'     attr(clr, '.mieco')$norm
 #'
 normalize <- function (
-    counts, norm, margin = 1L, pseudocount = NULL, cpus = n_cpus() ) {
+    counts, norm, margin = 1L, pseudocount = 'auto', cpus = n_cpus() ) {
   mieco_begin('normalize')
 
   if (missing(norm))

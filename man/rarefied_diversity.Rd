@@ -15,7 +15,7 @@ beta_div_rarefied(
   sd = FALSE,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   power = 1.5,
   alpha = 0.5,
   tree = NULL,
@@ -101,8 +101,11 @@ sample in the table (see \code{\link[=size_factors]{size_factors()}} and \code{\
 Default: \code{'none'}.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
-\code{norm = 'clr'} or \code{'log'}. Ignored for other normalization methods. See
-\strong{Pseudocount} section.}
+\code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. See \strong{Pseudocount} section.}
 
 \item{power}{Only used when \code{metric = 'minkowski'}. Scaling factor for the
 magnitude of differences between communities (\eqn{p}). Default: \code{1.5}}

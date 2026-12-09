@@ -250,7 +250,9 @@ res <- random_forest(ref$three$x, ref$three$y, n_trees = 30, cpus = max_cpus)
 expect_identical(class(res), 'mieco')
 expect_identical(attr(res, '.mieco')$kind, c('random_forest', 'model'))
 expect_identical(attr(res, '.mieco')$fn, 'random_forest')
-expect_identical(attr(res, '.mieco')$history[[1]]$args, list(n_trees = 30, n_folds = 5L))
+# The history: the argument given, and what "auto" chose.
+expect_identical(attr(res, '.mieco')$history[[1]]$args[c('n_trees', 'n_folds', 'max_features', 'criterion')],
+                 list(n_trees = 30, n_folds = 5L, max_features = 'sqrt', criterion = 'gini'))
 # The plots it can draw: a classification forest has no scatter plot of
 # predictions, and no curve of the tuning without a grid.
 expect_identical(attr(res, '.mieco')$plots, c('bar', 'roc', 'heatmap'))
@@ -442,11 +444,18 @@ expect_error(random_forest(xb, yb, n_folds = 61, cpus = 1), 'at most the number 
 # `n_folds = "auto"` (the default; NULL is the same): 5, or as many as the
 # smallest class has samples (or as there are samples), at least 2, said in
 # a message, which prints to the standard output; the history records it.
-m <- tryCatch(random_forest(xb, yb, n_trees = 5, cpus = 1), mieco_auto = function (m) m)
+said_folds <- function (expr) {
+  out <- NULL
+  withCallingHandlers(expr, mieco_auto = function (m) {
+    if (identical(m$arg, 'n_folds')) out <<- m
+    invokeRestart('muffleMessage') })
+  out
+}
+m <- said_folds(random_forest(xb, yb, n_trees = 5, cpus = 1))
 expect_identical(class(m), c('mieco_auto', 'message', 'condition'))
 expect_identical(m[c('fn', 'arg', 'value')], list(fn = 'random_forest', arg = 'n_folds', value = 5L))
 expect_identical(conditionMessage(m), 'n_folds = 5.')
-m <- tryCatch(random_forest(xb, ys, n_trees = 5, cpus = 1), mieco_auto = function (m) m)
+m <- said_folds(suppressWarnings(random_forest(xb, ys, n_trees = 5, cpus = 1)))
 expect_identical(m$value, 3L)
 expect_identical(conditionMessage(m), 'n_folds = 3: the smallest class has 3 samples.')
 expect_stdout(suppressWarnings(random_forest(xb, ys, n_trees = 5, cpus = 1)), 'n_folds = 3: the smallest class has 3 samples.')

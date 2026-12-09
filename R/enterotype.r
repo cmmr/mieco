@@ -21,8 +21,9 @@
 #'        tried. Samples are rows unless `margin = 2`.
 #'
 #' @param n_types  The numbers of types to try (each from 2 to the number
-#'        of samples minus 1); a single value fixes it. Default `2:10`, cut
-#'        to `2:(n - 1)` for fewer than 11 samples.
+#'        of samples minus 1); a single value fixes it. `"auto"` tries 2 to
+#'        10, or 2 to \eqn{n - 1} for fewer than 11 samples, and says which
+#'        (see [mieco_conditions]); `NULL` is the same. Default: `"auto"`
 #'
 #' @param ch  Which form of the Calinski-Harabasz index chooses the number
 #'        of types: `"medoids"` (the default), as
@@ -164,14 +165,14 @@
 #'     # Another distance, with the abundances for the profiles.
 #'     enterotype(bray(iris[, 1:4]), n_types = 3, counts = iris[, 1:4])
 enterotype <- function (
-    x, n_types = 2:10, ch = c('medoids', 'centroids'), counts = NULL,
+    x, n_types = 'auto', ch = c('medoids', 'centroids'), counts = NULL,
     margin = 1L, cpus = n_cpus() ) {
   mieco_begin('enterotype')
 
   ch <- match.arg(ch)
   validate_margin()
   validate_cpus()
-  default_k <- missing(n_types)
+  default_k <- is_auto(n_types)
 
 
   #--------------------------------------------------
@@ -310,7 +311,12 @@ types_proportions <- function (x, margin) {
 
 # Checks `n_types` against `n` samples. The default is cut to 2 .. n - 1.
 validate_n_types <- function (n_types, n, default = FALSE) {
-  if (default) return (seq.int(2L, min(10L, n - 1L)))
+  if (default) {
+    k <- min(10L, n - 1L)
+    if (k < 2L) stop_input('`n_types`: at least 3 samples are needed for 2 types.', arg = 'n_types')
+    return (say_auto('n_types', seq.int(2L, k), sprintf(
+      'n_types = 2 to %d%s.', k, if (k < 10L) sprintf(': there are %d samples', n) else '' )))
+  }
   if (!is.numeric(n_types) || length(n_types) == 0 || anyNA(n_types) ||
       any(n_types %% 1 != 0))
     stop_input('`n_types` must be whole numbers.', arg = 'n_types')

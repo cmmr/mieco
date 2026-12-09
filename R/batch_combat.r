@@ -257,9 +257,10 @@
 #'        transformed.
 #'
 #' @param pseudocount  For `norm = 'clr'` or `'log'`: added to every value
-#'        before the log. Default `NULL`: none if there are no zeros, else
-#'        half the smallest non-zero value, with a warning (as
-#'        [normalize()]). Ignored with `norm = 'none'`.
+#'        before the log. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. Ignored with `norm = 'none'`.
 #'
 #' @param parametric  Shrink the batch effects with parametric priors
 #'        (normal locations, inverse-gamma scales; `TRUE`, the default) or
@@ -297,7 +298,7 @@
 #'     \item{`mean_only`}{Whether only the means were adjusted (`TRUE` also
 #'       when a batch has one sample).}
 #'     \item{`pseudocount`}{The pseudocount chosen, when `norm` is `'clr'`
-#'       or `'log'` with `pseudocount = NULL` and the table has zeros.}
+#'       or `'log'` with `pseudocount = "auto"` and the table has zeros.}
 #'     \item{`n_iters`}{With parametric priors and `mean_only = FALSE`, the
 #'       shrinkage iterations run in each batch.}
 #'     \item{`batch_means`, `batch_means_adjusted`}{Feature \eqn{\times}
@@ -406,7 +407,7 @@
 #'     combat(clr, batch, parametric = FALSE, ref_batch = 'run1')
 combat <- function (
     counts, batch, formula = NULL, data = NULL, margin = 1L, norm = 'none',
-    pseudocount = NULL, parametric = TRUE, mean_only = FALSE,
+    pseudocount = 'auto', parametric = TRUE, mean_only = FALSE,
     ref_batch = NULL, tol = 1e-4, max_iters = 1000L, cpus = n_cpus() ) {
   mieco_begin('combat')
 
@@ -430,7 +431,7 @@ combat <- function (
   norm_code <- NORM_NONE
   if (norm != 'none') {
     norm_code <- if (norm == 'clr') NORM_CLR else NORM_LOG
-    chosen <- is.null(pseudocount)
+    chosen <- is_auto(pseudocount)
     pc <- log_pseudocount(
       info$counts, pseudocount,
       if (norm == 'clr') 'CLR normalization' else 'log normalization' )

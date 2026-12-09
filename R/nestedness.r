@@ -169,11 +169,12 @@ weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
 #' @param n_swaps   For the sequential models, the steps each null table
 #'        takes from the observed table: curveball trades, successful swaps
 #'        (`"independent_swap"`) or attempted swaps (`"trial_swap"`).
-#'        `NULL` (default) picks 20 \eqn{\times} the number of samples
+#'        `"auto"` (the default) picks 20 \eqn{\times} the number of samples
 #'        (curveball trades), 10 \eqn{\times} the number of presences
 #'        (independent swaps) or 1,000 \eqn{\times} it (trial swaps), and
-#'        at least 1,000: enough for NODF's null mean and sd to settle in
-#'        mieco's tests, where FALCON's 5 \eqn{\times} the number of
+#'        at least 1,000, and says how many (see [mieco_conditions]); `NULL`
+#'        is the same. That is enough for NODF's null mean and sd to settle
+#'        in mieco's tests, where FALCON's 5 \eqn{\times} the number of
 #'        samples was not.
 #'
 #' @param alternative   `"greater"` (more nested than the null tables),
@@ -269,7 +270,7 @@ weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
 #'     plot(res)
 nodf_test <- function (
     counts, weighted = FALSE, order = TRUE, null_model = 'curveball',
-    n_draws = 999L, n_swaps = NULL, alternative = 'greater', wbinary = FALSE,
+    n_draws = 999L, n_swaps = 'auto', alternative = 'greater', wbinary = FALSE,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('nodf_test')
 
@@ -358,7 +359,7 @@ nodf_observed <- function (counts, weighted, order, wbinary, margin) {
 #------------------------------------------------------------------------------
 nodf_test_core <- function (
     counts, weighted = FALSE, order = TRUE, null_model = 'curveball',
-    n_draws = 999L, n_swaps = NULL, alternative = 'greater', wbinary = FALSE,
+    n_draws = 999L, n_swaps = 'auto', alternative = 'greater', wbinary = FALSE,
     margin = 1L, seed = 0L, cpus = n_cpus(), null_tables = NULL ) {
 
   if (!is.logical(weighted) || length(weighted) != 1L || is.na(weighted))
@@ -374,11 +375,12 @@ nodf_test_core <- function (
   n_draws <- as.integer(n_draws)
 
   seq_model <- null_model %in% c('curveball', 'independent_swap', 'trial_swap')
-  if (is.null(n_swaps)) n_swaps <- -1L
+  swaps_auto <- is_auto(n_swaps)
+  if (swaps_auto) n_swaps <- -1L
   else {
     if (!is.numeric(n_swaps) || length(n_swaps) != 1L || is.na(n_swaps) ||
         n_swaps < 0 || n_swaps > .Machine$integer.max || n_swaps %% 1 != 0)
-      stop_input('`n_swaps` must be NULL or a whole number of at least 0.', arg = 'n_swaps')
+      stop_input('`n_swaps` must be "auto" or a whole number of at least 0.', arg = 'n_swaps')
     n_swaps <- as.integer(n_swaps)
   }
   validate_seed()
@@ -402,6 +404,14 @@ nodf_test_core <- function (
     C_nodf_test, info$counts, info$margin, weighted, info$order, info$wbinary,
     NODF_NULL_MODELS[[null_model]], NODF_SHUFFLE[[null_model]], n_draws,
     n_swaps, seed, cpus, null_tables )
+
+  # "auto": the steps the C code chose for a sequential model.
+  if (swaps_auto && seq_model && is.null(null_tables))
+    say_auto('n_swaps', st$n_swaps, auto_line('n_swaps', st$n_swaps, paste0(switch(
+      null_model,
+      curveball        = '20 times the samples',
+      independent_swap = '10 times the presences',
+      trial_swap       = '1,000 times the presences' ), ', and at least 1,000')))
 
   if (is.null(null_tables) && st$nested)
     warning(

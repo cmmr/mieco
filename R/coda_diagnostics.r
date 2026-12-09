@@ -125,7 +125,7 @@
 #'     attr(va, 'order')
 #'
 variation_array <- function (
-    counts, margin = 1L, pseudocount = NULL, clust = NULL, cpus = n_cpus() ) {
+    counts, margin = 1L, pseudocount = 'auto', clust = NULL, cpus = n_cpus() ) {
   mieco_begin('variation_array')
 
   what <- 'the variation array'

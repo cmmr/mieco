@@ -33,7 +33,10 @@
 #'        transformation**.
 #'
 #' @param pseudocount  For `norm = 'clr'` or `'log'`: the value added to
-#'        every count first. See **Pseudocount**.
+#'        every count first. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount**.
 #'
 #' @param permutations  `0` (the default) for p-values from Student's
 #'        \eqn{t} (see **P-values**); a number of permutations for
@@ -194,7 +197,7 @@
 #'     assoc_pairs(rp, threshold = 0.6, alpha = 0.01)
 #'
 assoc_spearman <- function (
-    counts, margin = 1L, norm = 'percent', pseudocount = NULL,
+    counts, margin = 1L, norm = 'percent', pseudocount = 'auto',
     permutations = 0L, strata = NULL, clust = NULL, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('assoc_spearman')
@@ -206,7 +209,7 @@ assoc_spearman <- function (
 #' @rdname assoc_spearman
 #' @export
 assoc_pearson <- function (
-    counts, margin = 1L, norm = 'clr', pseudocount = NULL,
+    counts, margin = 1L, norm = 'clr', pseudocount = 'auto',
     permutations = 0L, strata = NULL, clust = NULL, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('assoc_pearson')

@@ -4,7 +4,7 @@
 \alias{balance}
 \title{Isometric Log-Ratio Balance}
 \usage{
-balance(counts, numerator, denominator, margin = 1L, pseudocount = NULL)
+balance(counts, numerator, denominator, margin = 1L, pseudocount = "auto")
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
@@ -24,9 +24,10 @@ the other).}
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{Added to every value of \code{counts} before taking logs.
-\code{NULL} (the default) adds nothing when \code{counts} has no zeros, and
-otherwise uses half the smallest non-zero value of the whole
-table, with a warning, as \code{\link[=ilr]{ilr()}} does. \code{0} adds nothing, and
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. As \code{\link[=ilr]{ilr()}} does. \code{0} adds nothing, and
 gives \code{NA} for samples with a zero in a selected feature. See
 \strong{Pseudocount}.}
 }
@@ -89,10 +90,11 @@ whichever package was attached last masks the other's. Write
 \section{Pseudocount}{
 
 A zero in any numerator or denominator feature makes its geometric mean
-0, so zeros need replacing first. With \code{pseudocount = NULL} (the
+0, so zeros need replacing first. With \code{pseudocount = "auto"} (the
 default), no pseudocount is used when \code{counts} has no zeros; otherwise
-half the smallest non-zero value of the \strong{whole table} is added to
-every value, with a warning, exactly as \code{\link[=ilr]{ilr()}} does, so a balance
+half the smallest value above zero of the \strong{whole table} (to two
+significant digits) is added to every value, and a message says so,
+exactly as \code{\link[=ilr]{ilr()}} does, so a balance
 agrees with the matching \code{ilr()} coordinate. To avoid a pseudocount,
 replace the zeros first with \code{\link[=replace_zeros]{replace_zeros()}}: its result has none.
 With \code{pseudocount = 0}, samples with a zero in a selected feature get

@@ -11,7 +11,7 @@ combat(
   data = NULL,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   parametric = TRUE,
   mean_only = FALSE,
   ref_batch = NULL,
@@ -53,9 +53,10 @@ assumes roughly normal values in each batch, so counts should be
 transformed.}
 
 \item{pseudocount}{For \code{norm = 'clr'} or \code{'log'}: added to every value
-before the log. Default \code{NULL}: none if there are no zeros, else
-half the smallest non-zero value, with a warning (as
-\code{\link[=normalize]{normalize()}}). Ignored with \code{norm = 'none'}.}
+before the log. \code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. Ignored with \code{norm = 'none'}.}
 
 \item{parametric}{Shrink the batch effects with parametric priors
 (normal locations, inverse-gamma scales; \code{TRUE}, the default) or
@@ -98,7 +99,7 @@ returned unchanged.}
 \item{\code{mean_only}}{Whether only the means were adjusted (\code{TRUE} also
 when a batch has one sample).}
 \item{\code{pseudocount}}{The pseudocount chosen, when \code{norm} is \code{'clr'}
-or \code{'log'} with \code{pseudocount = NULL} and the table has zeros.}
+or \code{'log'} with \code{pseudocount = "auto"} and the table has zeros.}
 \item{\code{n_iters}}{With parametric priors and \code{mean_only = FALSE}, the
 shrinkage iterations run in each batch.}
 \item{\code{batch_means}, \code{batch_means_adjusted}}{Feature \eqn{\times}

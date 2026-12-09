@@ -292,8 +292,8 @@
   expect_identical(
     no_mieco(combat(lx, as.integer(lxb), ref_batch = 2)),
     no_mieco(combat(lx, as.integer(lxb), ref_batch = '2')) )
-  expect_warning(combat(cb$counts, lxb, norm = 'clr'), 'pseudocount')
-  r_clr <- suppressWarnings(combat(cb$counts, lxb, norm = 'clr'))
+  expect_message(combat(cb$counts, lxb, norm = 'clr'), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
+  r_clr <- suppressMessages(combat(cb$counts, lxb, norm = 'clr'))
   expect_equal(attr(r_clr, 'pseudocount'), 0.5)
 
   # Batch levels: a factor's order, else sorted.

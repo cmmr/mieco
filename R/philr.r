@@ -35,10 +35,11 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #'        rbiom or TreeSummarizedExperiment object, or `attr(counts,
 #'        'tree')`). See **The tree**.
 #'
-#' @param pseudocount  Added to every value before taking logs. `NULL` (the
-#'        default) adds nothing when `counts` has no zeros, and otherwise
-#'        uses half the smallest non-zero value, with a warning. See
-#'        **Pseudocount**.
+#' @param pseudocount  Added to every value before taking logs.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount**.
 #'
 #' @param part_weights  The weights \eqn{p_j} of the features (philr's
 #'        `part.weights`), which set the reference measure of the simplex.
@@ -187,7 +188,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #'     head(attr(x, 'ilr_weights'))
 #'
 philr <- function (
-    counts, tree = NULL, margin = 1L, pseudocount = NULL,
+    counts, tree = NULL, margin = 1L, pseudocount = 'auto',
     part_weights = 'uniform', ilr_weights = 'uniform', cpus = n_cpus() ) {
   mieco_begin('philr')
 
@@ -214,10 +215,11 @@ philr <- function (
 #'        `counts` (a phyloseq, rbiom or TreeSummarizedExperiment object, or
 #'        `attr(counts, 'tree')`).
 #'
-#' @param pseudocount  Added to every value before taking logs. `NULL` (the
-#'        default) adds nothing when `counts` has no zeros, and otherwise
-#'        uses half the smallest non-zero value, with a warning. See
-#'        **Pseudocount**.
+#' @param pseudocount  Added to every value before taking logs.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. See **Pseudocount**.
 #'
 #' @return A distance matrix: a mieco result of kind `dist`, of class
 #'   `c("mieco", "dist")`, as every metric function returns (see
@@ -263,7 +265,7 @@ philr <- function (
 #'     # The same, from beta_div()
 #'     d <- beta_div(ex_counts, 'philr', tree = ex_tree, pseudocount = 1)
 philr_distance <- function (
-    counts, tree = NULL, margin = 1L, pseudocount = NULL,
+    counts, tree = NULL, margin = 1L, pseudocount = 'auto',
     pairs = NULL, clust = NULL, cpus = n_cpus() ) {
   mieco_begin('philr_distance')
 

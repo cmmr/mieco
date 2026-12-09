@@ -4,7 +4,7 @@
 \alias{isomap}
 \title{Isometric Feature Mapping (Isomap)}
 \usage{
-isomap(dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_cpus())
+isomap(dm, n_axes = 3L, n_neighbors = "auto", radius = NULL, cpus = n_cpus())
 }
 \arguments{
 \item{dm}{A \code{dist} object, such as from \code{\link[=beta_div]{beta_div()}} or \code{\link[=bray]{bray()}}, or a
@@ -16,8 +16,10 @@ them, must not exceed \eqn{10^{150}}, since they are squared.}
 \eqn{n - 1} for \eqn{n} samples.}
 
 \item{n_neighbors}{How many nearest neighbors to link each sample to.
-Values larger than \eqn{n - 1} are reduced to \eqn{n - 1}.
-Default: \code{5}}
+Values larger than \eqn{n - 1} are reduced to \eqn{n - 1}, with a
+warning. \code{"auto"} uses 5, or \eqn{n - 1} when that is smaller, and
+says which (see \link{mieco_conditions}). Not used with \code{radius}.
+Default: \code{"auto"}}
 
 \item{radius}{Instead of \code{n_neighbors}, link each sample to every other
 sample within this distance (inclusive). A number of at least 0,

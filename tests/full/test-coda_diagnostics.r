@@ -93,10 +93,10 @@
 
   # Zeros: vlr()'s pseudocount rule and warning. ====
 
-  expect_warning(v <- variation_array(xz), 'pseudocount')
+  expect_message(v <- variation_array(xz), 'pseudocount = ', class = 'mieco_auto')
   pc <- min(xz[xz > 0]) / 2
   expect_identical(attr(v, 'pseudocount'), pc)
-  expect_identical(up(pm(v)), up(as.matrix(suppressWarnings(vlr(xz)))))
+  expect_identical(up(pm(v)), up(as.matrix(suppressMessages(vlr(xz)))))
   Lz <- log(xz + pc)
   expect_true(max(abs(lo(pm(v)) - lo(outer(colMeans(Lz), colMeans(Lz), '-')))) < 1e-14)
   expect_true(rel(attr(v, 'clr_var'), apply(Lz - rowMeans(Lz), 2, stats::var)) < 1e-12)

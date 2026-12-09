@@ -59,8 +59,10 @@
 #'        \eqn{n - 1} for \eqn{n} samples.
 #'
 #' @param n_neighbors   How many nearest neighbors to link each sample to.
-#'        Values larger than \eqn{n - 1} are reduced to \eqn{n - 1}.
-#'        Default: `5`
+#'        Values larger than \eqn{n - 1} are reduced to \eqn{n - 1}, with a
+#'        warning. `"auto"` uses 5, or \eqn{n - 1} when that is smaller, and
+#'        says which (see [mieco_conditions]). Not used with `radius`.
+#'        Default: `"auto"`
 #'
 #' @param radius   Instead of `n_neighbors`, link each sample to every other
 #'        sample within this distance (inclusive). A number of at least 0,
@@ -238,7 +240,7 @@
 #'     ord
 #'     str(ord)
 #'
-isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_cpus()) {
+isomap <- function (dm, n_axes = 3L, n_neighbors = 'auto', radius = NULL, cpus = n_cpus()) {
   mieco_begin('isomap')
 
   validate_cpus()
@@ -248,8 +250,9 @@ isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_c
 
   if (by_radius) {
 
-    # n_neighbors = NULL with a radius, as in scikit-learn, is fine.
-    if (!missing(n_neighbors) && !is.null(n_neighbors))
+    # n_neighbors = NULL (or "auto") with a radius, as in scikit-learn, is
+    # fine.
+    if (!is_auto(n_neighbors))
       stop_input('Give `n_neighbors` or `radius`, not both.')
 
     # Not ord_arg(): an infinite radius is allowed.
@@ -261,10 +264,11 @@ isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_c
 
   } else {
 
-    explicit    <- !missing(n_neighbors)
+    nn_auto     <- is_auto(n_neighbors)
+    if (nn_auto) n_neighbors <- 5L
     requested   <- n_neighbors
     n_neighbors <- ord_arg(
-      n_neighbors, '`n_neighbors` must be a whole number of at least 1.',
+      n_neighbors, '`n_neighbors` must be a whole number of at least 1, or "auto".',
       whole = TRUE, lo = 1 )
     radius      <- NA_real_
   }
@@ -278,12 +282,15 @@ isomap <- function (dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_c
   k <- min(k, n - 1L)
 
   if (!by_radius && n_neighbors > n - 1L && n >= 2) {
-    if (explicit)
+    if (!nn_auto)
       warning(sprintf(
         '`n_neighbors` = %s is more than the %d other samples; using %d.',
         format(requested), n - 1L, n - 1L ), call. = FALSE)
     n_neighbors <- n - 1L
   }
+  if (!by_radius && nn_auto && n >= 2)
+    say_auto('n_neighbors', n_neighbors, auto_line(
+      'n_neighbors', n_neighbors, if (n_neighbors < 5L) sprintf('there are %d other samples', n - 1L) ))
 
   if (n < 2) {
 

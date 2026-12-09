@@ -33,7 +33,7 @@
     x  <- r$counts
     pc <- if (r$pc > 0) r$pc else NULL
 
-    if (r$pc > 0) expect_warning(vlr(x, cpus = 1L), 'counts have zeros', info = nm)
+    if (r$pc > 0) expect_message(vlr(x, cpus = 1L), 'pseudocount = ', class = 'mieco_auto', info = nm)
     v <- vlr(x, pseudocount = pc, cpus = 1L)
     expect_true(maxabs(plain(v), r$pairwise) < 1e-14, info = nm)
     expect_true(maxabs(plain(v), r$vlr)      < 1e-14, info = nm)
@@ -166,7 +166,7 @@
   expect_error(rho_p(sp, pseudocount = 0), 'has zeros')
   expect_error(vlr(x, pseudocount = -1), 'non-negative')
   expect_error(vlr(x, pseudocount = c(1, 2)), 'non-negative')
-  expect_warning(phi_s(x), 'counts have zeros')
+  expect_message(phi_s(x), 'pseudocount = ', class = 'mieco_auto')
 
   # replace_zeros() output goes straight in, with no pseudocount.
   z <- replace_zeros(x, 'mult')

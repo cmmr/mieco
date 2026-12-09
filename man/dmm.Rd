@@ -6,7 +6,7 @@
 \usage{
 dmm(
   counts,
-  n_types = 1:7,
+  n_types = "auto",
   criterion = c("laplace", "aic", "bic"),
   n_starts = 1L,
   max_iters = 1000L,
@@ -24,8 +24,9 @@ a \code{dgCMatrix} or a phyloseq object. Samples are rows unless
 \code{margin = 2}.}
 
 \item{n_types}{The numbers of types to fit (each from 1 to the number of
-samples); a single value fixes it. Default \code{1:7}, cut to \code{1:n} for
-fewer than 7 samples.}
+samples); a single value fixes it. \code{"auto"} fits 1 to 7, or 1 to
+\eqn{n} for fewer than 7 samples, and says which (see
+\link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}}
 
 \item{criterion}{Which criterion chooses the number of types, the
 smallest value winning: \code{"laplace"} (the default), the negative

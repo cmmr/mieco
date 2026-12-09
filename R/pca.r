@@ -148,7 +148,7 @@ pca <- function (
     counts,
     margin      = 1L,
     norm        = 'none',
-    pseudocount = NULL,
+    pseudocount = 'auto',
     n_axes      = 3L,
     scale       = FALSE,
     cpus        = n_cpus() ) {

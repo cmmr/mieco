@@ -143,9 +143,10 @@
 #'
 #' @section Zeros:
 #'   Logs of zero are undefined, so zeros need replacing first. With
-#'   `pseudocount = NULL` (the default), no pseudocount is used when
-#'   `counts` has no zeros; otherwise half the smallest non-zero value is
-#'   added to every value, with a warning. The recommended input is a table
+#'   `pseudocount = "auto"` (the default), no pseudocount is used when
+#'   `counts` has no zeros; otherwise half the smallest value above zero,
+#'   to two significant digits, is added to every value, and a message
+#'   says so. The recommended input is a table
 #'   with its zeros replaced by [replace_zeros()], which has none and is
 #'   used as it is. (scikit-bio's `ancom()` refuses zeros; the original
 #'   ANCOM paper added a pseudocount of 0.001.)
@@ -183,7 +184,7 @@
 #'     ancom(replace_zeros(ex_counts, 'mult'), grp, sig_test = 'kruskal')
 #'
 ancom <- function (
-    counts, groups, data = NULL, margin = 1L, pseudocount = NULL,
+    counts, groups, data = NULL, margin = 1L, pseudocount = 'auto',
     zeros = NULL, alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
     sig_test = 'anova', cpus = n_cpus() ) {
   mieco_begin('ancom')
@@ -200,7 +201,7 @@ ancom <- function (
 # row as a `dist`), p_value (D x D, symmetric, NaN on the diagonal),
 # p_adjusted (D x D, row i is feature i's family; 1 on the diagonal)).
 ancom_details <- function (
-    counts, groups, data = NULL, margin = 1L, pseudocount = NULL,
+    counts, groups, data = NULL, margin = 1L, pseudocount = 'auto',
     alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
     sig_test = 'anova', cpus = n_cpus() ) {
 

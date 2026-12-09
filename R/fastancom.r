@@ -41,9 +41,10 @@
 #'        term). fastANCOM's `x`; the other terms are its covariates `Z`.
 #'
 #' @param pseudocount  The value added to every abundance before taking
-#'        logs. `NULL` (the default) follows the shared rule: nothing is
-#'        added when `counts` has no zeros, else half its smallest non-zero
-#'        value (0.5 for counts), with a warning. fastANCOM adds 0.5 always.
+#'        logs. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. fastANCOM adds 0.5 always.
 #'        `0` is allowed for a table without zeros.
 #'
 #' @param alpha  The significance level of each log ratio's test, for
@@ -166,7 +167,7 @@
 #' * fastANCOM's filters (`zero_cut`, `lib_cut`), structural zeros
 #'   (`struc_zero`), outlier removal (`outlier`) and random effects
 #'   (`rand`) are not carried over: filter `counts` first.
-#' * `pseudocount = NULL` adds nothing to a table without zeros (fastANCOM
+#' * `pseudocount = "auto"` adds nothing to a table without zeros (fastANCOM
 #'   adds `pseudo = 0.5` always).
 #' * Covariates may be any columns of `data` (fastANCOM: a numeric matrix
 #'   `Z`), coded as in [linda()].
@@ -222,7 +223,7 @@
 #'
 fastancom <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
-    pseudocount = NULL, zeros = NULL, alpha = 0.05, detect_rate = 0.7, ref_rate = 0.05,
+    pseudocount = 'auto', zeros = NULL, alpha = 0.05, detect_rate = 0.7, ref_rate = 0.05,
     p_adjust = 'BH', cpus = n_cpus() ) {
   mieco_begin('fastancom')
   groups <- da_term(formula, groups, term)
@@ -239,8 +240,8 @@ fastancom_fit <- function (env) {
   # Arguments.
   #--------------------------------------------------------
   pc <- env$pseudocount
-  if (!is.null(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
-    stop_input('`pseudocount` must be NULL or a single non-negative number.', arg = 'pseudocount')
+  if (!is_auto(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
+    stop_input('`pseudocount` must be "auto" or a single non-negative number.', arg = 'pseudocount')
 
   na_rule(env, 'counts', c('groups', 'formula'))
   info <- log_ratio_input('fastANCOM', env = env, zero_ok = TRUE, dense_out = FALSE)

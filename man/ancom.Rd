@@ -9,7 +9,7 @@ ancom(
   groups,
   data = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   zeros = NULL,
   alpha = 0.05,
   tau = 0.02,
@@ -45,9 +45,11 @@ left out, with a warning: see \link{mieco_missing}.}
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
-\item{pseudocount}{Added to every value before taking logs. \code{NULL} (the
-default) adds nothing when \code{counts} has no zeros, and otherwise
-uses half the smallest non-zero value, with a warning. \code{0} adds
+\item{pseudocount}{Added to every value before taking logs.
+\code{"auto"} (the default) adds nothing when \code{counts} has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see \link{mieco_conditions}); \code{NULL} is the
+same. \code{0} adds
 nothing, and is an error when \code{counts} has zeros. See \strong{Zeros}.}
 
 \item{zeros}{A zero replacement to use instead of a pseudocount: the
@@ -184,9 +186,10 @@ features need 100 MB. Results are identical for any number of \code{cpus}.
 \section{Zeros}{
 
 Logs of zero are undefined, so zeros need replacing first. With
-\code{pseudocount = NULL} (the default), no pseudocount is used when
-\code{counts} has no zeros; otherwise half the smallest non-zero value is
-added to every value, with a warning. The recommended input is a table
+\code{pseudocount = "auto"} (the default), no pseudocount is used when
+\code{counts} has no zeros; otherwise half the smallest value above zero,
+to two significant digits, is added to every value, and a message
+says so. The recommended input is a table
 with its zeros replaced by \code{\link[=replace_zeros]{replace_zeros()}}, which has none and is
 used as it is. (scikit-bio's \code{ancom()} refuses zeros; the original
 ANCOM paper added a pseudocount of 0.001.)

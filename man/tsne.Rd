@@ -7,7 +7,7 @@
 tsne(
   dm,
   n_axes = 2L,
-  perplexity = 30,
+  perplexity = "auto",
   theta = 0.5,
   gradient = "auto",
   init = "pcoa",
@@ -27,8 +27,10 @@ negative values. Its scale doesn't matter (see "Scale").}
 
 \item{perplexity}{Roughly, how many neighbors each sample's
 neighborhood counts. Must be at least 1; values above
-\eqn{(n - 1) / 3} are reduced to that (see "Perplexity and small
-datasets" below). Typical values are 5 to 50. Default: \code{30}}
+\eqn{(n - 1) / 3} are reduced to that, with a warning (see
+"Perplexity and small datasets" below). Typical values are 5 to
+50. \code{"auto"} uses 30, or \eqn{(n - 1) / 3} when that is smaller,
+and says which (see \link{mieco_conditions}). Default: \code{"auto"}}
 
 \item{theta}{Accuracy of the Barnes-Hut gradient, from 0 (exact, and
 slow) to 1 (fast, and rough): a group of samples is treated as one
@@ -135,7 +137,8 @@ the exact gradient. \code{gradient = "auto"} uses the exact gradient for up to
 
 Each sample needs at least \eqn{3 \times perplexity} neighbors, so
 \code{perplexity} is reduced to \eqn{(n - 1) / 3} when it is larger (but not
-below 1), with a warning if you set \code{perplexity} yourself. For example,
+below 1): \code{"auto"} says so in its message, a number you set with a
+warning. For example,
 40 samples allow a perplexity of up to 13. \code{n_axes} is used as given, even
 when it is \eqn{n} or more.
 

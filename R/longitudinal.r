@@ -182,7 +182,7 @@
 #'
 first_differences <- function (
     x, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
-    margin = 1L, norm = 'none', pseudocount = NULL, seed = 0L ) {
+    margin = 1L, norm = 'none', pseudocount = 'auto', seed = 0L ) {
   mieco_begin('first_differences')
 
   validate_seed()
@@ -321,20 +321,24 @@ first_distances <- function (
 #'        features of a count table, call `volatility()` for each.
 #'
 #' @param subjects  Optional: the subject of each sample, for the
-#'        trajectories (q2's `individual_id_column`), given as `x` is. No
-#'        `NA`s. `NULL` for none.
+#'        trajectories (q2's `individual_id_column`), given as `x` is.
+#'        `NULL` for none.
+#'
+#' @param states  The time point of each sample, as a number (days, weeks,
+#'        or visit numbers): given as `x` is (q2's `state_column`). At
+#'        least two distinct values.
 #'
 #' @param groups  Optional: the group of each sample (q2's
 #'        `default_group_column`), given as `x` is: a mean line per group.
-#'        No `NA`s. Default: `NULL`, one group of every sample.
+#'        Default: `NULL`, one group of every sample.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding the columns named in `x`, `subjects`, `states`
 #'        and `groups`. When `x` names one of its columns, its rows are the
 #'        samples; otherwise they are matched to the names of `x` by row
 #'        name, or else taken in order. Default: `NULL`.
-#'        A missing value (`NA`) in a variable the call uses is an error, not
-#'        left out: see [mieco_missing].
+#'        Samples with a missing value (`NA`) in `subjects`, `states` or
+#'        `groups` are left out, with a warning: see [mieco_missing].
 #'
 #' @param conf_level  The confidence level of the intervals: a number
 #'        strictly between 0 and 1. Default: `0.95`, as q2's chart.
@@ -416,7 +420,17 @@ volatility <- function (
 
   inp <- long_x(x, data, table = FALSE)
   if (missing(subjects)) subjects <- NULL
-  md  <- long_meta(inp, subjects, states, FALSE, missing(states), subjects_ok = TRUE)
+  if (missing(states))   states   <- NULL
+
+  # Samples with a missing subject, state or group are left out
+  # (?mieco_missing): volatility() pairs no samples.
+  kept     <- long_na_drop(inp, list(subjects = subjects, states = states, groups = groups))
+  inp      <- kept$inp
+  subjects <- kept$vars$subjects
+  states   <- kept$vars$states
+  groups   <- kept$vars$groups
+
+  md  <- long_meta(inp, subjects, states, FALSE, is.null(states), subjects_ok = TRUE)
   n   <- inp$n
   y   <- inp$values[, 1]
   st  <- md$states
@@ -586,7 +600,7 @@ volatility <- function (
 nmit <- function (
     counts, subjects, data = NULL, method = 'kendall',
     matrix_norm = 'frobenius', margin = 1L, norm = 'percent',
-    pseudocount = NULL, clust = NULL, cpus = n_cpus() ) {
+    pseudocount = 'auto', clust = NULL, cpus = n_cpus() ) {
   mieco_begin('nmit')
 
   method      <- long_choice(method, 'method', c('kendall', 'pearson', 'spearman'))
@@ -921,7 +935,7 @@ long_data <- function (data, labels, n, ref) {
 # vector, the name of a numeric column of `data`, or (with `table`) a count
 # table. Returns list(values (n x p), table, features, name, labels, n,
 # data, idx, ref).
-long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = NULL, table = FALSE) {
+long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = 'auto', table = FALSE) {
 
   # A column of `data`: its rows are the samples.
   if (is.character(x) && length(x) == 1 && !is.null(data)) {
@@ -1009,6 +1023,65 @@ long_var <- function (v, arg, inp) {
   }
 
   list(val = val, col = col)
+}
+
+
+#------------------------------------------------------------------------------
+# The rule for missing metadata (?mieco_missing) for volatility(), whose
+# input `inp` (from long_x()) may be a column of `data`: samples with a
+# missing value in any of `vars` (a named list of `subjects`, `states`,
+# `groups`: NULL, a column name of `inp$data`, or values) are left out, with
+# one warning of class mieco_na_dropped, as na_rule() gives it. Returns
+# list(inp, vars) for the samples kept: `inp` subset, and each variable
+# given as values without `data` subset too (with `data`, values are one
+# per row of `data`, and the rows kept follow `inp$idx`). An error if no
+# sample is left. Anything per_sample() can't read is left as it is, for
+# long_var() to report.
+#------------------------------------------------------------------------------
+long_na_drop <- function (inp, vars) {
+
+  vals <- lapply(names(vars), function (nm) tryCatch(
+    per_sample(vars[[nm]], nm, inp$data, inp$idx, inp$labels, inp$n, ref = inp$ref),
+    error = function (e) NULL ))
+  names(vals) <- names(vars)
+  miss <- logical(inp$n)
+  for (v in vals) if (length(v) == inp$n) miss <- miss | is.na(v)
+  if (!any(miss)) return (list(inp = inp, vars = vars))
+
+  is_col <- function (nm) {
+    v <- vars[[nm]]
+    !is.null(inp$data) && is.character(v) && length(v) == 1L && v %in% names(inp$data)
+  }
+  na <- names(vals)[vapply(vals, function (v) length(v) == inp$n && anyNA(v), logical(1))]
+  na_cols <- unique(unlist(lapply(na[vapply(na, is_col, logical(1))], function (nm) vars[[nm]])))
+  argcols <- na[!vapply(na, is_col, logical(1))]
+  where   <- paste(c(
+    if (length(na_cols))
+      paste0('`data` column', if (length(na_cols) > 1L) 's', ' ', name_list(na_cols)),
+    if (length(argcols)) paste0('`', argcols, '`') ), collapse = ' and ')
+  dropped <- if (is.null(inp$labels)) which(miss) else inp$labels[miss]
+
+  if (all(miss))
+    stop_input(
+      'Every sample has a missing value (NA) in ', where, ', so none are left ',
+      'to analyse. Fill in the missing values, or choose another variable.',
+      arg = if (length(na_cols)) 'data' else argcols[[1L]], samples = dropped,
+      columns = c(na_cols, argcols), class = 'mieco_na_error' )
+  na_drop_warning(miss, inp$labels, where, c(na_cols, argcols))
+
+  kept <- !miss
+  if (!is.null(inp$values)) inp$values <- inp$values[kept, , drop = FALSE]
+  if (!is.null(inp$labels)) inp$labels <- inp$labels[kept]
+  if (!is.null(inp$idx))    inp$idx    <- inp$idx[kept]
+  inp$n <- sum(kept)
+  if (is.null(inp$data))
+    for (nm in names(vars)) if (length(vals[[nm]]) == length(kept)) {
+      v <- vals[[nm]][kept]
+      names(v) <- inp$labels
+      vars[nm] <- list(v)
+    }
+
+  list(inp = inp, vars = vars)
 }
 
 

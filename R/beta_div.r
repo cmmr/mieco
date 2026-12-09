@@ -227,7 +227,7 @@ beta_div <- function (
     metric, 
     margin      = 1L, 
     norm        = 'none', 
-    pseudocount = NULL, 
+    pseudocount = 'auto', 
     power       = 1.5, 
     alpha       = 0.5, 
     tree        = NULL, 
@@ -272,11 +272,13 @@ beta_div <- function (
 #' @section Pseudocount:
 #' 
 #'   Zeros are undefined in the Aitchison (CLR) transformation. If
-#'   \code{pseudocount} is \code{NULL} (the default) and zeros are detected,
-#'   the function uses half the minimum non-zero value (\code{min(x[x>0]) / 2})
-#'   and issues a warning.
+#'   \code{pseudocount} is \code{"auto"} (the default) and zeros are
+#'   detected, the function uses half the smallest value above zero, to two
+#'   significant digits (\code{signif(min(x[x > 0]) / 2, 2)}, 0.5 for
+#'   counts), and says so in one line (a message of class \code{mieco_auto};
+#'   see \code{\link{mieco_conditions}}).
 #'   
-#'   To suppress the warning, provide an explicit value (e.g., \code{1}).
+#'   To choose it yourself, give a value (e.g., \code{1}).
 #'   
 #'   **Why this matters:** The choice of pseudocount is not neutral; it acts as
 #'   a weighting factor that can significantly distort downstream results, 
@@ -290,7 +292,7 @@ beta_div <- function (
 #' @export
 #' @examples
 #'     aitchison(ex_counts, pseudocount = 1)
-aitchison <- function (counts, margin = 1L, pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+aitchison <- function (counts, margin = 1L, pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('aitchison')
   
   norm <- 'clr'
@@ -396,7 +398,7 @@ bhattacharyya_finite <- function (d) {
 #' @export
 #' @examples
 #'     bray(ex_counts)
-bray <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+bray <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('bray')
   
   validate_args()
@@ -435,7 +437,7 @@ bray <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs 
 #' @export
 #' @examples
 #'     canberra(ex_counts)
-canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('canberra')
   
   validate_args()
@@ -473,7 +475,7 @@ canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pa
 #' @export
 #' @examples
 #'     chebyshev(ex_counts)
-chebyshev <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+chebyshev <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('chebyshev')
   
   validate_args()
@@ -552,7 +554,7 @@ chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpu
 #' @export
 #' @examples
 #'     clark(ex_counts)
-clark <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+clark <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('clark')
   
   validate_args()
@@ -592,11 +594,11 @@ clark <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs
 #' @export
 #' @examples
 #'     divergence(ex_counts)
-divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('divergence')
   
   # Unused (the proportions are compared), but a value given must be one.
-  check_limits(pseudocount, 'pseudocount', 'divergence', null_ok = TRUE)
+  check_limits(pseudocount, 'pseudocount', 'divergence', auto_ok = TRUE)
   norm <- 'percent'
   validate_args()
   
@@ -635,7 +637,7 @@ divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' @export
 #' @examples
 #'     euclidean(ex_counts)
-euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('euclidean')
   
   validate_args()
@@ -677,7 +679,7 @@ euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, p
 #' @export
 #' @examples
 #'     gower(ex_counts)
-gower <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+gower <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('gower')
   
   validate_args()
@@ -763,7 +765,7 @@ hellinger <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n
 #' @export
 #' @examples
 #'     horn(ex_counts)
-horn <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+horn <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('horn')
   
   validate_args()
@@ -886,7 +888,7 @@ jsd <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus(
 #' @export
 #' @examples
 #'     lorentzian(ex_counts)
-lorentzian <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+lorentzian <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('lorentzian')
   
   validate_args()
@@ -925,7 +927,7 @@ lorentzian <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, 
 #' @export
 #' @examples
 #'     manhattan(ex_counts)
-manhattan <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+manhattan <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('manhattan')
   
   validate_args()
@@ -1019,7 +1021,7 @@ matusita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' @export
 #' @examples
 #'     minkowski(ex_counts, power = 2) # Equivalent to Euclidean
-minkowski <- function (counts, margin = 1L, power = 1.5, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+minkowski <- function (counts, margin = 1L, power = 1.5, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('minkowski')
   
   validate_args()
@@ -1104,7 +1106,7 @@ morisita <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_
 #' @export
 #' @examples
 #'     motyka(ex_counts)
-motyka <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+motyka <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('motyka')
   
   validate_args()
@@ -1246,7 +1248,7 @@ robust_aitchison <- function (counts, margin = 1L, pairs = NULL, clust = NULL, c
 #' @export
 #' @examples
 #'     soergel(ex_counts)
-soergel <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+soergel <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('soergel')
   
   validate_args()
@@ -1367,7 +1369,7 @@ squared_chord <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus
 #' @export
 #' @examples
 #'     squared_euclidean(ex_counts)
-squared_euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+squared_euclidean <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('squared_euclidean')
   
   validate_args()
@@ -1452,7 +1454,7 @@ topsoe <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cp
 #' @export
 #' @examples
 #'     wave_hedges(ex_counts)
-wave_hedges <- function (counts, margin = 1L, norm = 'none', pseudocount = NULL, pairs = NULL, clust = NULL, cpus = n_cpus()) {
+wave_hedges <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
   mieco_begin('wave_hedges')
   
   validate_args()

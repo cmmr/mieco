@@ -50,10 +50,11 @@
 #'        Ignored for proportions.
 #'
 #' @param pseudocount  For `zero_handling = 'pseudocount'` (or `'adaptive'`
-#'        choosing it): the value added to every count. `NULL` (the default)
-#'        follows the shared rule: nothing is added when the (winsorized)
-#'        table has no zeros, else half its smallest non-zero value (0.5 for
-#'        counts), with a warning. LinDA adds 0.5 always.
+#'        choosing it): the value added to every count. `"auto"` (the
+#'        default) adds nothing when the (winsorized) table has no zeros,
+#'        else half its smallest value above zero, to two significant digits
+#'        (0.5 for counts), and says so (see [mieco_conditions]); `NULL` is
+#'        the same. LinDA adds 0.5 always.
 #'
 #' @param corr_cut  For `zero_handling = 'adaptive'`: imputation is chosen
 #'        when a design column's p-value for its association with the
@@ -158,9 +159,9 @@
 #' * MicrobiomeStat 1.4 decides `'adaptive'` as above, and reports its
 #'   choice, but then adds the pseudocount whatever it chose; `linda()`
 #'   does what it reports.
-#' * LinDA always adds `pseudo.cnt = 0.5`; `linda()`'s `pseudocount = NULL`
-#'   adds nothing to a table without zeros, and half the smallest non-zero
-#'   value (0.5 for counts with ones) to one with zeros.
+#' * LinDA always adds `pseudo.cnt = 0.5`; `linda()`'s `pseudocount =
+#'   "auto"` adds nothing to a table without zeros, and half the smallest
+#'   value above zero (0.5 for counts with ones) to one with zeros.
 #' * LinDA's feature filters (`prev.filter`, `mean.abund.filter`,
 #'   `max.abund.filter`) are not carried over: filter `counts` first, for
 #'   example `counts[, colMeans(counts > 0) >= 0.1]` for a prevalence of
@@ -235,7 +236,7 @@
 #'
 linda <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
-    zero_handling = 'adaptive', pseudocount = NULL, zeros = NULL,
+    zero_handling = 'adaptive', pseudocount = 'auto', zeros = NULL,
     corr_cut = 0.1,
     outlier_pct = 0.03, standardize = TRUE, alpha = 0.05, p_adjust = 'BH',
     cpus = n_cpus() ) {
@@ -284,8 +285,8 @@ linda_fit <- function (env) {
   if (!isTRUE(standardize) && !isFALSE(standardize))
     stop_input('`standardize` must be TRUE or FALSE.', arg = 'standardize')
 
-  if (!is.null(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
-    stop_input('`pseudocount` must be NULL or a single non-negative number.', arg = 'pseudocount')
+  if (!is_auto(pc) && (!is.numeric(pc) || length(pc) != 1L || !is.finite(pc) || pc < 0))
+    stop_input('`pseudocount` must be "auto" or a single non-negative number.', arg = 'pseudocount')
 
 
   #--------------------------------------------------------
@@ -367,10 +368,8 @@ linda_fit <- function (env) {
     else {
       zero_mode <- 1L
       has_zero  <- any(prep$n_zero > 0L)
-      if (is.null(pc)) {
-        pc_used <- if (has_zero)
-          log_pseudocount(matrix(c(0, min(prep$min_nz))), NULL, 'LinDA', constant_ok = TRUE)
-          else 0
+      if (is_auto(pc)) {
+        pc_used <- if (has_zero) auto_pseudocount(prep$min_nz) else 0
       }
       else {
         if (pc == 0 && has_zero)

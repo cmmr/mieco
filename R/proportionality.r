@@ -24,9 +24,11 @@
 #'        ratios. Pairs are taken between the **features** (the columns when
 #'        `margin = 1`), and the variance is over the samples.
 #'
-#' @param pseudocount  Added to every value before taking logs. `NULL` (the
-#'        default) adds nothing when `counts` has no zeros, and otherwise
-#'        uses half the smallest non-zero value, with a warning. `0` adds
+#' @param pseudocount  Added to every value before taking logs.
+#'        `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same. `0` adds
 #'        nothing, and is an error when `counts` has zeros. See **Zeros**.
 #'
 #' @return A `dist` object **over the features** (the packed lower triangle,
@@ -112,7 +114,7 @@
 #'     plot(hclust(vlr(x)))
 #'
 vlr <- function (
-    counts, margin = 1L, pseudocount = NULL, clust = NULL, cpus = n_cpus() ) {
+    counts, margin = 1L, pseudocount = 'auto', clust = NULL, cpus = n_cpus() ) {
   mieco_begin('vlr')
 
   proportionality('vlr', 'the variance of log ratios', denominator = NULL)
@@ -201,7 +203,7 @@ vlr <- function (
 #'     rho_p(x, denominator = 'Streptococcus')
 #'
 rho_p <- function (
-    counts, margin = 1L, denominator = NULL, pseudocount = NULL,
+    counts, margin = 1L, denominator = NULL, pseudocount = 'auto',
     clust = NULL, cpus = n_cpus() ) {
   mieco_begin('rho_p')
 
@@ -262,7 +264,7 @@ rho_p <- function (
 #'     all.equal(c(phi_s(x)), c((1 - rho) / (1 + rho)))
 #'
 phi_s <- function (
-    counts, margin = 1L, denominator = NULL, pseudocount = NULL,
+    counts, margin = 1L, denominator = NULL, pseudocount = 'auto',
     clust = NULL, cpus = n_cpus() ) {
   mieco_begin('phi_s')
 

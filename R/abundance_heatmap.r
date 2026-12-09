@@ -106,10 +106,10 @@
 #'
 #' @param pseudocount  Added to every count before taking logs: for
 #'        `norm = "clr"`, and for a log-ratio `metric` such as
-#'        `"aitchison"`. Default: `NULL`, by the rule every log-ratio method
-#'        in mieco shares: none when `counts` has no zeros, else half its
-#'        smallest non-zero value. For `norm = "clr"` no warning is given,
-#'        as in [plot_composition()].
+#'        `"aitchison"`. `"auto"` (the default) adds nothing when `counts` has no zeros, else
+#'        half the smallest value above zero, to two significant digits (0.5
+#'        for counts), and says so (see [mieco_conditions]); `NULL` is the
+#'        same.
 #'
 #' @param legend  Where to draw the annotation bars' legends: `"right"` (the
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none. The colour
@@ -257,7 +257,7 @@ plot_abundance <- function (
     feature_groups = NULL, n_features = 30, rank = 'mean',
     metric = 'bray', dm = NULL, clust = 'average', norm = 'percent',
     col_scale = 'log', dendrogram = TRUE, group_means = FALSE,
-    cell_values = FALSE, other = FALSE, margin = 1L, pseudocount = NULL,
+    cell_values = FALSE, other = FALSE, margin = 1L, pseudocount = 'auto',
     legend = 'right', col = NULL, key = TRUE, cpus = n_cpus(), ... ) {
 
   args        <- list(...)
@@ -531,18 +531,9 @@ ah_zlim <- function (zlim, col_scale) {
 }
 
 
-# The clr's pseudocount, by the shared rule, without its warning about
-# zeros (as plot_composition()).
-ah_pseudocount <- function (counts, pseudocount) {
-  what <- 'the clr'
-  if (is.null(pseudocount))
-    withCallingHandlers(
-      log_pseudocount(counts, NULL, what, constant_ok = TRUE),
-      warning = function (w) {
-        if (inherits(w, 'mieco_pseudocount')) invokeRestart('muffleWarning')
-      } )
-  else log_pseudocount(counts, pseudocount, what, constant_ok = TRUE)
-}
+# The clr's pseudocount, by the shared rule (log_pseudocount()).
+ah_pseudocount <- function (counts, pseudocount)
+  log_pseudocount(counts, pseudocount, 'the clr', constant_ok = TRUE)
 
 
 # Each feature's ranking statistic over the samples `keep` (of `n`):
