@@ -294,6 +294,9 @@
   expect_error(mieco_check('mantel_regression', list()), '`formula` is needed', class = 'mieco_input_error')
   expect_true(mieco_resolve('envfit', list())$ok)
   expect_true(mieco_resolve('envfit', list(), supplies = 'counts')$ok)
+  # Its `pseudocount` default, "auto", is not one given: no counts are asked for.
+  expect_true(mieco_resolve('envfit', list(), supplies = c('ord', 'data'))$ok)
+  expect_false(mieco_resolve('envfit', list(pseudocount = 1), supplies = c('ord', 'data'))$ok)
   expect_identical(mieco_resolve('envfit', list(), supplies = character(0))$problems[[1]]$type, 'missing')
   expect_true(mieco_resolve('assoc_network_compare', list(groups = 'Sex'), sm2)$ok)
   expect_identical(mieco_resolve('assoc_network_compare', list(groups = 'Sex'), sm2, supplies = c('x', 'y'))$problems[[1]]$arg, 'counts')

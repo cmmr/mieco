@@ -921,7 +921,7 @@ FN_RULES <- c(
       list(any_of = c('data', 'counts')),
       list(when = list(when_not('norm', 'none')), requires = 'counts'),
       list(when = list(when_not('margin', 1L)), requires = 'counts'),
-      list(when = list(when_set('pseudocount')), requires = 'counts') ),
+      list(when = list(when_set('pseudocount'), when_not('pseudocount', 'auto')), requires = 'counts') ),
     hill_extrapolation = list(list(when = list(when_is('incidence', FALSE)), forbids = c('groups', 'data'))),
     hill_standardize   = list(
       list(when = list(when_is('incidence', FALSE)), forbids = c('groups', 'data')),
