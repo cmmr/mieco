@@ -130,6 +130,8 @@ needs_calls <- function () {
   one('mntd_ses',           list(), list(n_draws = 9L, tree = function (d) d$tree))
   add('alpha_power', list(groups = 'grp', test = 'alpha_wilcoxon'), function (d)
     alpha_power(shannon(d$counts), 'grp', d$meta, test = 'alpha_wilcoxon', n_draws = 20L, sizes = 3:4))
+  add('alpha_power', list(test = 'alpha_kruskal', groups = 'grp'), function (d)
+    alpha_power(shannon(d$counts), 'grp', d$meta, test = 'alpha_kruskal', n_draws = 20L))
   add('volatility', list(x = 'x', subjects = 'subj', states = 'day', groups = 'grp'), function (d)
     volatility(shannon(d$counts), 'subj', 'day', 'grp', d$meta, n_bootstraps = 10L))
   add('first_differences', list(x = 'x', subjects = 'subj', states = 'day'), function (d)

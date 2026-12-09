@@ -1723,7 +1723,11 @@ DATA_RULES <- list(
   lefse              = list(list(requires = list(when_min_levels('groups', 2), when_levels_below('groups', 'boot_fraction')))),
   alpha_power        = list(
     list(requires = list(when_class('groups', 'categorical'))),
-    list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon')), requires = list(when_levels('groups', 2))) ),
+    list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon')), requires = list(when_levels('groups', 2))),
+    # Resampling (the tests without a closed form, or `analytic = FALSE`)
+    # draws studies of up to one sample fewer than the smallest group.
+    list(when = list(when_null('sizes'), when_any(when_is('analytic', FALSE), when_is('test', 'alpha_wilcoxon', 'alpha_kruskal'))),
+         requires = list(when_min_per_level('groups', 3))) ),
   permanova_power    = list(
     list(requires = list(when_class('groups', 'categorical'))),
     list(when = list(when_null('sizes'), when_is('replace', FALSE)), requires = list(when_min_per_level('groups', 3))) ),

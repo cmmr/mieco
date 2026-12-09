@@ -189,7 +189,14 @@ expect_error(permanova_power(dm, grp, alpha = 1), '`alpha`')
 expect_error(permanova_power(dm, grp, replace = NA), '`replace`')
 expect_error(permanova_power(stats::as.dist(D[1:2, 1:2]), grp[1:2]), 'at least 3 samples')
 expect_error(permanova_power(dist(matrix(0, 6, 2)), rep(1:2, 3) > 1, sizes = 2), 'All distances')
-expect_error(permanova_power(dm, c(rep('a', n - 1), 'b')), 'Group "b" has only 1 sample')
+expect_error(permanova_power(dm, c(rep('a', n - 1), 'b')), 'Group "b" has only 1 sample:')
+# Groups of 2: no default `sizes` (each study would be the pilot itself),
+# and a study drawn with replacement overstates power, so it is not chosen.
+e <- tryCatch(permanova_power(dm, c(rep('a', n - 2), 'b', 'b')), mieco_input_error = function (e) e)
+expect_identical(e$arg, 'sizes')
+expect_identical(conditionMessage(e), paste(
+  'Group "b" has only 2 samples: the default `sizes` draw at least 2, and fewer than a group has.',
+  'Give `sizes`, or `replace = TRUE`.' ))
 
 # All distances of a draw 0: NA, counted as not significant.
 z <- dist(rbind(matrix(0, 3, 2), matrix(1, 3, 2)))

@@ -44,8 +44,11 @@ from \strong{each} group. A vector of whole numbers gives the same
 number in every group; a matrix with one column per group (named
 by the groups' levels, or in their order) gives unequal designs,
 one row per study size. Default: 10 evenly spaced whole numbers
-from 3 to the size of the smallest group (twice that with
-\code{replace = TRUE}).}
+from 3 (or 2) to one less than the size of the smallest group (a
+study of the whole group would be the pilot itself; twice its size
+with \code{replace = TRUE}). There is no default for a smallest group
+of 2 samples or fewer without \code{replace = TRUE}, which isn't
+chosen for you because it overstates power (see \code{replace}).}
 
 \item{n_draws}{The number of studies drawn at each size. Default:
 \code{500}.}

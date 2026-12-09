@@ -89,8 +89,11 @@
 #'        number in every group; a matrix with one column per group (named
 #'        by the groups' levels, or in their order) gives unequal designs,
 #'        one row per study size. Default: 10 evenly spaced whole numbers
-#'        from 3 to the size of the smallest group (twice that with
-#'        `replace = TRUE`).
+#'        from 3 (or 2) to one less than the size of the smallest group (a
+#'        study of the whole group would be the pilot itself; twice its size
+#'        with `replace = TRUE`). There is no default for a smallest group
+#'        of 2 samples or fewer without `replace = TRUE`, which isn't
+#'        chosen for you because it overstates power (see `replace`).
 #'
 #' @param n_draws  The number of studies drawn at each size. Default:
 #'        `500`.
@@ -353,9 +356,10 @@ permanova_power <- function (
 #' @param sizes  The study sizes to evaluate: the number of samples in
 #'        **each** group. A vector gives the same number in every group; a
 #'        matrix with one column per group gives unequal designs, one row
-#'        per study size. Default: 10 evenly spaced whole numbers, from 3 to
-#'        the smallest group's size when resampling, and from 2 to the size
-#'        that reaches a power of 0.95 (or `power`) in closed form.
+#'        per study size. Default: 10 evenly spaced whole numbers, from 3 (or
+#'        2) to one less than the smallest group's size when resampling
+#'        (which needs groups of 3 or more), and from 2 to the size that
+#'        reaches a power of 0.95 (or `power`) in closed form.
 #'
 #' @param power  A target power, such as `0.8`: also solve for the smallest
 #'        number of samples per group (equal groups) whose power reaches
@@ -725,7 +729,10 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE) {
   if (is.null(sizes)) {
     if (top < 2) {
       small <- lev[which.min(ng)]
-      stop_input('Group "', small, '" has only ', min(ng), ' sample: give `sizes`, or `replace = TRUE`.')
+      stop_input(
+        'Group "', small, '" has only ', min(ng), ' sample', if (min(ng) != 1) 's',
+        ': the default `sizes` draw at least 2, and fewer than a group has. Give `sizes`, or `replace = TRUE`.',
+        arg = 'sizes' )
     }
     sizes <- unique(round(seq(min(3, top), top, length.out = 10)))
   }

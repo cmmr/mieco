@@ -49,9 +49,10 @@ or \eqn{f} (one-way ANOVA). Default: estimated from \code{x} (see
 \item{sizes}{The study sizes to evaluate: the number of samples in
 \strong{each} group. A vector gives the same number in every group; a
 matrix with one column per group gives unequal designs, one row
-per study size. Default: 10 evenly spaced whole numbers, from 3 to
-the smallest group's size when resampling, and from 2 to the size
-that reaches a power of 0.95 (or \code{power}) in closed form.}
+per study size. Default: 10 evenly spaced whole numbers, from 3 (or
+2) to one less than the smallest group's size when resampling
+(which needs groups of 3 or more), and from 2 to the size that
+reaches a power of 0.95 (or \code{power}) in closed form.}
 
 \item{power}{A target power, such as \code{0.8}: also solve for the smallest
 number of samples per group (equal groups) whose power reaches

@@ -204,6 +204,15 @@
       nor `bioenv()` with "The same value for every sample". `bioenv()`
       leaves out samples for a missing value only in the numeric columns
       it searches, not in the others (`?mieco_missing`).
+  * `permanova_power()` and `alpha_power()`'s resampling have no default
+    `sizes` when a group has 2 samples or fewer: a study of the whole
+    group would be the pilot itself, and `replace = TRUE`, which would
+    give one, overstates power, so it isn't chosen for you. The error says
+    so (with `arg = "sizes"`; it said "2 sample"), and the help gives the
+    default as it is: up to one less than the smallest group. The schema
+    now refuses `alpha_power()`'s resampling (`alpha_wilcoxon`,
+    `alpha_kruskal`, `analytic = FALSE`) without `sizes` for groups of
+    fewer than 3, as it did `permanova_power()`.
   * `bhattacharyya()` of two samples that share no feature is an input
     error that names them, rather than an infinite distance that stopped
     clustering and ordinations with "NA/NaN/Inf in foreign function call".
