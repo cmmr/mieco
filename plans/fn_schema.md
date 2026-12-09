@@ -977,3 +977,68 @@ the fixed pseudocounts that are a reference's own (`ancombc2()`,
 - Still not said: `fastancom()` needs `groups` (its term) when `formula`
   has more than one term; the rule language has no condition on a
   formula's number of terms.
+
+
+## Choices the functions take (2026-12-09)
+
+atima offered `core_features(norm = "clr")`, which the schema listed and
+`mieco_resolve()` passed, and the function refused at run time. Every
+`norm` (and `y_norm`) took its choices from all of `list_norms()`, and the
+drift test ran only fixed choices, not a registry's. An audit ran every
+offered choice of every `choice` argument of every export through its
+probe, and then each choice with every other logical or fixed-choice
+argument set to each of its values.
+
+- **`FN_NORMS`** (`R/schema_specs.r`): the 38 functions that take only
+  some norms; their `norm` is `from = "norms"` with a `subset`, so the
+  others are not offered and `mieco_check()` refuses them ("`norm` must be
+  one of: ..."). Groups: `none`/`percent` (core and decontam functions),
+  no log-ratio norms (abundance partitions, SIMPER), size factors (DESeq2,
+  edgeR, voom, metagenomeSeq, `size_factors()`), each sample on its own
+  (the models that predict or score held-out samples), MaAsLin's own, all
+  but `chisq` (`da_lm()`, `da_ttest()`, `da_wilcoxon()`, `limma()`), and
+  for `lda()` and `mahalanobis_distance()` all but the norms whose
+  features add up to a constant (`percent`, `clr`, `rclr`, `chisq`: the
+  covariance is always singular). `pseudocount`'s `when` now names only
+  the norms the function offers.
+- **Rules** for the norms refused with another setting: `maaslin2()`
+  (`transform` "logit"/"ast" need "percent" or "none"; "log" not with
+  "clr"), `maaslin3()` ("log" not with "rclr"), `varpart(chisquare =
+  TRUE)` (only "none"), `beta_partition()` and `beta_partition_multi()`
+  (the incidence indices take no norm; `norm` has `when` on the abundance
+  indices), `beta_div()` and `beta_div_rarefied()` (a metric of
+  `BETA_METRIC_NORMS` refuses the norms it never takes, under the
+  wrapper's own `norm`; rarefied counts all add up to the depth, so
+  `beta_div_rarefied()`'s Mahalanobis distance refuses `"none"` too),
+  `indicator_species(negative = TRUE)` (only the correlation indices), `alpha_power(analytic = TRUE)` (no Wilcoxon or
+  Kruskal-Wallis test), `ancombc()` (`sensitivity = TRUE` not with
+  `zeros`).
+- **`mieco_resolve()`'s `choices`** now also cover every fixed-choice
+  argument that a rule names (`maaslin2()`'s `transform`, ...), and a
+  choice is marked by a rule that refuses it, or that it sets off (an
+  "invalid" problem on the argument, or from a rule whose `when` names
+  it), as well as by the data. A method's own rules count under its
+  wrapper (`da_test(test = "maaslin2")`'s `norm`).
+- **Functions changed**: `da_lm()`, `da_ttest()`, `da_wilcoxon()`,
+  `limma()` and the other `da_input()` users refuse `norm = "chisq"` with
+  an input error (it was R's `match.arg()` error); `forward_select()` and
+  `principal_response_curves()` with `norm = "clr"` or `"log"` failed on a
+  table without zeros (the "auto" pseudocount, 0, was passed on as a value
+  given; their `pseudocount`, and `lda()`'s and `mahalanobis_distance()`'s,
+  are now in the drift test, no longer skipped); `varpart()`'s chi-square refusal and `alpha_power()`'s
+  `analytic` refusal now name their argument; `clust` refuses infinite
+  distances with an input error (Bray-Curtis of clr values gave R's
+  `hclust()` error).
+- **The test**: `tests/full/test-schema_choices.r` runs every offered
+  choice, and every registry row left out, through the probes, and the
+  wrappers' `norm` with every metric. A choice refused must be ruled out
+  by `mieco_resolve()` for the same call, or listed in
+  `SCHEMA_PROBE_SKIP` with the reason the probe's data can't take it.
+- **Found and left** (for the owner): `bray()`, `motyka()` and the other
+  abundance metrics accept log-ratio norms and return negative or
+  infinite "distances" (vegan warns); `maaslin2(norm = "none")` with
+  `transform = "logit"` or `"ast"` needs values within [0, 1] or [-1, 1],
+  which the rule language can't say (no condition on `values`); `varpart()`
+  refuses a norm with distances as `x` (a type, which a rule can't say); `splsda()`
+  and `diablo()` take every norm, but `predict()` refuses those that
+  depend on the whole table.

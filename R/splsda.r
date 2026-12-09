@@ -445,6 +445,11 @@ predict_mieco_splsda <- function (
 #'        `"max"`, `"centroids"` or `"mahalanobis"` (see [splsda()]'s
 #'        **Predictions**). Default: `"max"`.
 #'
+#' @param norm  As for [splsda()], a normalization that treats each sample
+#'        on its own, so that held-out samples are normalized as the
+#'        training ones: `"none"` (the default), `"percent"`, `"chord"`,
+#'        `"hellinger"`, `"binary"`, `"clr"`, `"rclr"` or `"log"`.
+#'
 #' @param measure  The error to minimize: `"ber"`, the balanced error rate
 #'        (the mean over the groups of the share of each group's samples
 #'        misclassified), or `"overall"`, the share of all samples

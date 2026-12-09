@@ -163,7 +163,10 @@ votes combined (\code{vote}), and the error (\code{measure}) is computed over al
 samples for each repeat. The combination with the smallest mean error
 over repeats is chosen (the first in the order of \code{error}, where the
 first block's candidates vary fastest, on ties). Each fold is normalized,
-centred and scaled on its own training samples. Held-out samples that
+centred and scaled on its own training samples, so only normalizations
+that treat each sample on its own can be used (\code{norm} of \code{"none"},
+\code{"percent"}, \code{"chord"}, \code{"hellinger"}, \code{"binary"}, \code{"clr"}, \code{"rclr"} or
+\code{"log"}; see \code{\link[=splsda]{splsda()}}). Held-out samples that
 can't be classified (a tied majority vote, or a fold that can't fit the
 components) count as errors.
 

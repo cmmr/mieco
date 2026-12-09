@@ -981,6 +981,33 @@ FN_RULES$maaslin3 <- c(FN_RULES$maaslin3, list(
   list(when = list(when_is('warn_prevalence', TRUE)),
        requires = list(when_is('transform', 'log')), forbids = list(when_is('norm', 'rclr'))) ))
 
+# Norms that a function refuses with some other setting (the norms it never
+# takes are left out of its choices: FN_NORMS). A log-ratio norm's values
+# are logs already, with negative values, which a log transform can't take;
+# MaAsLin 2's logit and arcsine square root transforms are of proportions.
+FN_RULES$maaslin2 <- c(FN_RULES$maaslin2, list(
+  list(when = list(when_is('transform', 'logit', 'ast')), requires = list(when_is('norm', 'percent', 'none'))),
+  list(when = list(when_is('transform', 'log')), forbids = list(when_is('norm', 'clr'))) ))
+FN_RULES$maaslin3 <- c(FN_RULES$maaslin3, list(
+  list(when = list(when_is('transform', 'log')), forbids = list(when_is('norm', 'rclr'))) ))
+# CCA analyzes the counts themselves.
+FN_RULES$varpart <- c(FN_RULES$varpart, list(
+  list(when = list(when_is('chisquare', TRUE)), requires = list(when_is('norm', 'none'))) ))
+# Indicator values are never negative; correlation indices can be.
+FN_RULES$indicator_species <- list(
+  list(when = list(when_is('negative', TRUE)), requires = list(when_is('index', 'r', 'r_g'))) )
+# Only the t-test and the ANOVA have a closed form.
+FN_RULES$alpha_power <- c(FN_RULES$alpha_power, list(
+  list(when = list(when_is('analytic', TRUE)), forbids = list(when_is('test', 'alpha_wilcoxon', 'alpha_kruskal'))) ))
+# ancombc()'s sensitivity analysis refits with pseudocounts, which `zeros`
+# replaces. (ancombc2()'s is on by default, and dropped with `zeros`.)
+FN_RULES$ancombc <- c(FN_RULES$ancombc, list(
+  list(when = list(when_set('zeros')), forbids = list(when_is('sensitivity', TRUE))) ))
+# The incidence indices read presence and absence: no norm.
+for (fn in c('beta_partition', 'beta_partition_multi'))
+  FN_RULES[[fn]] <- c(FN_RULES[[fn]], list(
+    list(when = list(when_is('index', 'sorensen', 'jaccard')), requires = list(when_is('norm', 'none'))) ))
+
 
 
 #------------------------------------------------------------------------------
@@ -1428,6 +1455,102 @@ FN_PARAMS_CHECKED <- list(
 for (fn in names(FN_PARAMS_CHECKED))
   for (nm in names(FN_PARAMS_CHECKED[[fn]]))
     FN_PARAMS[[fn]][[nm]] <- FN_PARAMS_CHECKED[[fn]][[nm]]
+
+
+
+#------------------------------------------------------------------------------
+# The normalizations of the functions that take only some of list_norms():
+# their `norm`'s choices are those rows (`subset`), in the registry's order.
+# A norm that a function refuses only with some other setting is a rule
+# (FN_RULES) instead. Checked by tests/full/test-schema_choices.r, which
+# runs every choice offered, and every one left out, through the function.
+#------------------------------------------------------------------------------
+# `none` and `percent` alone: the functions that read detection limits or
+# frequencies off the table's own values or relative abundances.
+NORMS_PERCENT      <- c('none', 'percent')
+# Each sample normalized on its own, so that new (or held-out) samples can
+# be normalized as the fit's were.
+NORMS_SAMPLEWISE   <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log')
+NORMS_SIZE_FACTORS <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
+# All but these (a function, so that NORMS is read when the schema is built).
+norms_but <- function (...) {
+  ex <- c(...)
+  function () setdiff(NORMS$id, ex)
+}
+# The norms whose values are never negative (no logs).
+NORMS_NONNEG <- norms_but('clr', 'rclr', 'log')
+
+FN_NORMS <- list(
+  # Abundance partitions and SIMPER's Bray-Curtis need values of at least 0.
+  beta_partition       = NORMS_NONNEG,
+  beta_partition_multi = NORMS_NONNEG,
+  bray_balanced        = NORMS_NONNEG,
+  bray_gradient        = NORMS_NONNEG,
+  soergel_balanced     = NORMS_NONNEG,
+  soergel_gradient     = NORMS_NONNEG,
+  simper               = NORMS_NONNEG,
+  core_abundance       = NORMS_PERCENT,
+  core_features        = NORMS_PERCENT,
+  shared_features      = NORMS_PERCENT,
+  decontam             = NORMS_PERCENT,
+  decontam_not         = NORMS_PERCENT,
+  plot_frequency       = NORMS_PERCENT,
+  plot_abundance       = c('percent', 'clr'),
+  combat               = c('none', 'clr', 'log'),
+  niche_breadth        = c('none', 'percent', 'chord', 'hellinger', 'binary'),
+  niche_breadth_test   = c('none', 'percent', 'chord', 'hellinger', 'binary'),
+  size_factors         = c('none', 'percent', NORMS_SIZE_FACTORS),
+  # The DA models: their own normalizations.
+  deseq2               = NORMS_SIZE_FACTORS,
+  deseq2_lrt           = NORMS_SIZE_FACTORS,
+  edger                = c('none', NORMS_SIZE_FACTORS),
+  edger_exact          = c('none', NORMS_SIZE_FACTORS),
+  edger_lrt            = c('none', NORMS_SIZE_FACTORS),
+  limma_voom           = c('none', NORMS_SIZE_FACTORS),
+  metagenomeseq        = c('percent', NORMS_SIZE_FACTORS),
+  maaslin2             = c('none', 'percent', 'clr', 'css', 'tmm'),
+  maaslin3             = c('none', 'percent', 'rclr'),
+  da_lm                = norms_but('chisq'),
+  da_ttest             = norms_but('chisq'),
+  da_wilcoxon          = norms_but('chisq'),
+  limma                = norms_but('chisq'),
+  # A covariance of the features: those of these norms add up to a constant
+  # in every sample (the proportions to 1, clr and rclr values to 0, and
+  # chi-square values weighted by the features' totals), so it is singular.
+  lda                  = norms_but('percent', 'clr', 'rclr', 'chisq'),
+  mahalanobis_distance = norms_but('percent', 'clr', 'rclr', 'chisq'),
+  # Models that predict new samples, or score held-out ones.
+  elastic_net          = NORMS_SAMPLEWISE,
+  feature_volatility   = NORMS_SAMPLEWISE,
+  random_forest        = NORMS_SAMPLEWISE,
+  splsda_tune          = NORMS_SAMPLEWISE,
+  diablo_tune          = NORMS_SAMPLEWISE )
+
+for (fn in names(FN_NORMS))
+  FN_PARAMS[[fn]]$norm <- arg('choice', from = 'norms', subset = FN_NORMS[[fn]])
+# Only the abundance indices normalize (FN_RULES says so too).
+for (fn in c('beta_partition', 'beta_partition_multi'))
+  FN_PARAMS[[fn]]$norm$when <- list(when_is('index', 'bray', 'ruzicka'))
+# Only the correlation indices can be negative (FN_RULES says so too).
+FN_PARAMS$indicator_species$negative <- list(when = list(when_is('index', 'r', 'r_g')))
+
+# The wrappers' own `norm` (beta_div() normalizes, then calls the metric):
+# a metric that takes only some norms refuses the others, by rule.
+BETA_METRIC_NORMS <- c('bray_balanced', 'bray_gradient', 'soergel_balanced', 'soergel_gradient',
+                       'mahalanobis_distance')
+# `rarefied`: rarefied samples all add up to the depth, so the Mahalanobis
+# distance of their counts (`norm = "none"`) is singular too.
+beta_norm_rules <- function (rarefied = FALSE) {
+  sets <- lapply(FN_NORMS[BETA_METRIC_NORMS], function (ids) if (is.function(ids)) ids() else ids)
+  lapply(unique(sets), function (ids) {
+    metrics <- BETA_METRIC_NORMS[vapply(sets, identical, logical(1), ids)]
+    if (rarefied && 'mahalanobis_distance' %in% metrics) ids <- setdiff(ids, 'none')
+    list(when    = list(when_is('metric', metrics)),
+         forbids = list(when_is('norm', setdiff(NORMS$id, ids))))
+  })
+}
+FN_RULES$beta_div          <- c(FN_RULES$beta_div, beta_norm_rules())
+FN_RULES$beta_div_rarefied <- c(FN_RULES$beta_div_rarefied, beta_norm_rules(rarefied = TRUE))
 
 
 

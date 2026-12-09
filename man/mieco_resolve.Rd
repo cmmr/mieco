@@ -62,11 +62,15 @@ it), \code{why} (a sentence saying why it has no effect, or \code{NULL}),
 gives, such as \code{data} or \code{tree}: a web caller supplies it itself,
 where it is \code{active}, and never sends it in \code{args}).
 \item \code{choices}: Named by argument, for every argument whose choices are a
-registry's (a wrapper's method, a metric, a normalization), a list
-named by the choices' ids, each \code{NULL} or a sentence saying why the
-data, or the other arguments, rule that choice out (\code{"Needs a phylogenetic tree of the features, which the data don't have."}). A
+registry's (a wrapper's method, a metric, a normalization), and
+every other argument of fixed choices that a rule of the function
+names (such as \code{\link[=maaslin2]{maaslin2()}}'s \code{transform}), a list named by the
+choices (their ids), each \code{NULL} or a sentence saying why the data,
+or the other arguments, rule that choice out (\code{"Needs a phylogenetic tree of the features, which the data don't have."},
+\verb{"`norm` can't be \\"clr\\" when `transform` is \\"log\\"."}). A
 choice is judged with its own defaults and the values given of the
-arguments it shares.
+arguments it shares. The choices a function never takes are not
+offered at all (see \code{\link[=mieco_schema]{mieco_schema()}}).
 }
 
 All sentences are plain text, ready to show; code is in backticks.

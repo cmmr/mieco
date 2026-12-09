@@ -81,8 +81,8 @@ NORMS <- utils::read.csv(
 #' * `val = "name"` : A character vector of names.
 #'
 #' Not every function takes every normalization: each function's `norm`
-#' argument says which it accepts, and [normalize()] takes all but
-#' `"none"`.
+#' argument says which it accepts, as do its choices in [mieco_schema()].
+#' [normalize()] takes them all.
 #'
 #' @seealso [normalize()], [size_factors()]
 #'

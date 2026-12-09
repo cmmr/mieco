@@ -52,8 +52,8 @@ dense
 }
 
 Not every function takes every normalization: each function's \code{norm}
-argument says which it accepts, and \code{\link[=normalize]{normalize()}} takes all but
-\code{"none"}.
+argument says which it accepts, as do its choices in \code{\link[=mieco_schema]{mieco_schema()}}.
+\code{\link[=normalize]{normalize()}} takes them all.
 }
 \description{
 Programmatic access to the transformations that \code{norm} names, in

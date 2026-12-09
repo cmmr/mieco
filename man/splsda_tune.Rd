@@ -58,27 +58,10 @@ it. Default: \code{c(5, 10, 15, 20, 30, 50)}.}
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
-\item{norm}{Normalize the incoming counts. Options are:
-\itemize{
-\item \code{'none'}: No transformation.
-\item \code{'percent'}: Relative abundance (sample abundances sum to 1).
-\item \code{'hellinger'}: Square root of relative abundance (the Hellinger
-transformation).
-\item \code{'binary'}: Unweighted presence/absence (each count is either 0 or 1).
-\item \code{'clr'}: Centered log ratio.
-\item \code{'rclr'}: Robust centered log ratio.
-\item \code{'log'}: Log relative abundance (log-TSS), with \code{pseudocount} added
-to every value first.
-\item \code{'chisq'}: The chi-square transformation, which uses the whole
-table's feature totals (see \code{\link[=normalize]{normalize()}}).
-\item \code{'css'}, \code{'tmm'}, \code{'rle'}, \code{'rle_poscounts'}, \code{'gmpr'}: Library-size
-normalizations (cumulative-sum scaling, trimmed mean of M-values,
-relative log expression, and geometric mean of pairwise ratios):
-each sample divided by its size factor, which depends on every
-sample in the table (see \code{\link[=size_factors]{size_factors()}} and \code{\link[=normalize]{normalize()}}).
-}
-
-Default: \code{'none'}.}
+\item{norm}{As for \code{\link[=splsda]{splsda()}}, a normalization that treats each sample
+on its own, so that held-out samples are normalized as the
+training ones: \code{"none"} (the default), \code{"percent"}, \code{"chord"},
+\code{"hellinger"}, \code{"binary"}, \code{"clr"}, \code{"rclr"} or \code{"log"}.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
 \code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.

@@ -931,7 +931,7 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
   if (!full) return (res)
 
   res$params  <- resolve_params(wfn, specs, mspecs, rules, row, st, info, k)
-  res$choices <- resolve_choices(wfn, specs, mspecs, c(entry$rules, vrules), sel, out, st, info, bad, supplies)
+  res$choices <- resolve_choices(wfn, specs, mspecs, c(entry$rules, vrules), sel, out, st, info, bad, supplies, row)
   res
 }
 
@@ -1141,26 +1141,37 @@ resolve_params <- function (fn, specs, mspecs, rules, row, st, info, k) {
 }
 
 
-# For each argument whose choices are a registry's, by id: why the data or
-# the other arguments rule the choice out (the first problem about the
-# data it would have), or NULL.
-resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, bad, supplies = NULL) {
+# For each argument whose choices are a registry's, and each other `choice`
+# argument that a rule names, by choice: why the data or the other
+# arguments rule the choice out, or NULL. That is the first problem the
+# choice would have that is about the data, or that a rule naming the
+# argument raises against it (a rule that refuses the choice, or that the
+# choice sets off: `transform = "log"` with `norm = "clr"`). `row` is the
+# registry row of the method chosen, for a wrapper: its rules count too.
+resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, bad, supplies = NULL, row = NULL) {
 
   all_specs <- c(specs, mspecs[setdiff(names(mspecs), names(specs))])
-  regs <- names(all_specs)[vapply(all_specs, function (s) !is.null(s$from) && !isTRUE(s$r_only), logical(1))]
-  mentions <- function (r, nm) {
-    els <- c(r$when, as.list(r$one_of), as.list(r$any_of), as.list(r$requires), as.list(r$forbids))
-    nms <- unlist(lapply(els, function (x) if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else x$param))
-    nm %in% nms
-  }
+  names_in <- function (els)
+    unlist(lapply(els, function (x) if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else x$param))
+  mentions <- function (r, nm)
+    nm %in% names_in(c(r$when, as.list(r$one_of), as.list(r$any_of), as.list(r$requires), as.list(r$forbids)))
+  m_rules <- if (!is.null(row)) method_rules(fn, row) else list()
+  named <- function (nm) any(vapply(c(rules_all, m_rules), mentions, logical(1), nm = nm))
+  regs <- names(all_specs)[vapply(names(all_specs), function (nm) {
+    s <- all_specs[[nm]]
+    !isTRUE(s$r_only) && (!is.null(s$from) || (identical(s$type, 'choice') && length(s$choices) && named(nm)))
+  }, logical(1))]
 
   res <- list()
   for (nm in regs) {
     s     <- all_specs[[nm]]
     rules <- Filter(function (r) mentions(r, nm), rules_all)
-    res[[nm]] <- stats::setNames(lapply(s$choices, function (ch) {
+    reg   <- !is.null(s$from)
+    ids   <- if (reg) vapply(s$choices, `[[`, '', 'id') else as.character(s$choices)
+    res[[nm]] <- stats::setNames(lapply(seq_along(ids), function (i) {
+      ch    <- if (reg) s$choices[[i]]
       args2 <- out
-      args2[[nm]] <- ch$id
+      args2[nm] <- list(if (reg) ch$id else s$choices[[i]])
       if (identical(nm, sel)) {
         # The candidate method, with the arguments it shares.
         m2 <- if (!is.na(ch$fn)) schema_entry(ch$fn)$params else list()
@@ -1170,15 +1181,23 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
         st2 <- resolve_state(args2, specs, ms2[setdiff(names(ms2), c(names(specs), WRAPPER_OWN))], fn, ch, supplies)
         rr  <- c(rules, method_rules(fn, ch))
       } else {
-        st2 <- resolve_state(args2, specs, mspecs, fn, NULL, supplies)
-        rr  <- rules
+        st2 <- resolve_state(args2, specs, mspecs, fn, row, supplies)
+        rr  <- c(rules, Filter(function (r) mentions(r, nm), m_rules))
       }
-      msgs <- needs_unmet(ch$needs, info)
-      if (length(msgs)) return (msgs[[1L]])
-      p <- Filter(function (p) identical(p$type, 'data'),
-                  rule_problems(rr, st2$value, st2$given, st2$set, st2$r_only, info, skip = bad, offer = st2$offer))
-      if (length(p)) p[[1L]]$message
-    }), vapply(s$choices, `[[`, '', 'id'))
+      if (reg) {
+        msgs <- needs_unmet(ch$needs, info)
+        if (length(msgs)) return (msgs[[1L]])
+      }
+      # The candidate replaces a value that may have been refused.
+      for (r in rr) {
+        on_when <- nm %in% names_in(r$when)
+        for (p in rule_problems(list(r), st2$value, st2$given, st2$set, st2$r_only, info,
+                                skip = setdiff(bad, nm), offer = st2$offer))
+          if (identical(p$type, 'data') || (identical(p$type, 'invalid') && (identical(p$arg, nm) || on_when)))
+            return (p$message)
+      }
+      NULL
+    }), ids)
   }
   res
 }
@@ -1251,12 +1270,16 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'     gives, such as `data` or `tree`: a web caller supplies it itself,
 #'     where it is `active`, and never sends it in `args`).
 #'   * `choices`: Named by argument, for every argument whose choices are a
-#'     registry's (a wrapper's method, a metric, a normalization), a list
-#'     named by the choices' ids, each `NULL` or a sentence saying why the
-#'     data, or the other arguments, rule that choice out (`"Needs a
-#'     phylogenetic tree of the features, which the data don't have."`). A
+#'     registry's (a wrapper's method, a metric, a normalization), and
+#'     every other argument of fixed choices that a rule of the function
+#'     names (such as [maaslin2()]'s `transform`), a list named by the
+#'     choices (their ids), each `NULL` or a sentence saying why the data,
+#'     or the other arguments, rule that choice out (`"Needs a
+#'     phylogenetic tree of the features, which the data don't have."`,
+#'     `` "`norm` can't be \"clr\" when `transform` is \"log\"." ``). A
 #'     choice is judged with its own defaults and the values given of the
-#'     arguments it shares.
+#'     arguments it shares. The choices a function never takes are not
+#'     offered at all (see [mieco_schema()]).
 #'
 #'   All sentences are plain text, ready to show; code is in backticks.
 #'

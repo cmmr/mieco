@@ -517,11 +517,13 @@ registry_choices <- function (from, subset = NULL) {
 
 
 # When the `pseudocount` of a function with a `norm` has an effect: when
-# the norm takes logs (`list_norms()`'s `pseudocount`), or, for a wrapper,
+# the norm takes logs (`list_norms()`'s `pseudocount`; of the norms the
+# function offers), or, for a wrapper,
 # when its method takes logs itself: those of its choices whose function
 # has a `pseudocount` and no `norm` (such as aitchison()).
 pseudocount_when <- function (fn) {
-  norms   <- registry_rows('norms')
+  # The norms this function offers (its `norm`'s `subset`).
+  norms   <- registry_rows('norms', schema_spec(fn, 'norm')$subset)
   by_norm <- when_is('norm', norms$id[as.logical(norms$pseudocount)])
   for (sel in intersect(c('metric', 'method', 'test'), names(formals(schema_fun(fn))))) {
     from <- schema_spec(fn, sel)$from

@@ -555,6 +555,11 @@ SCHEMA_RULE_SETUP <- list(
   'dist_test#3' = list(groups = 'day'),
   'envfit#3'    = list(counts = quote(t(counts))),
   'plot_tree'   = list(tree = quote(philr(ec, tree))),
+  # Mahalanobis distances need more samples than features.
+  'beta_div#3'  = list(counts = quote(counts), tree = NULL),
+  'beta_div_rarefied#2' = list(counts = quote(counts), tree = NULL),
+  # The sets as a web form gives them (mieco_check() can't give `...`).
+  'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
 for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
@@ -761,10 +766,6 @@ SCHEMA_PROBE_SKIP <- list(
   'elastic_net$max_iters'         = 'min',
   'mmuphin$max_iters'             = 'min',
   'first_differences$pseudocount' = 'below min',
-  'forward_select$pseudocount'    = 'all',
-  'principal_response_curves$pseudocount' = 'all',
-  'lda$pseudocount'               = 'all',
-  'mahalanobis_distance$pseudocount' = 'all',
   'permanova_power$permutations'  = 'min',
   'spiec_easi_glasso$lambda'      = 'min',
   'first_differences$margin'      = 'unlisted',
@@ -779,6 +780,31 @@ SCHEMA_PROBE_SKIP <- list(
   'plot_tree$axes'                = 'below min',
   'plot_mieco_ord$scaling'        = '"contribution"',
   'plot_mieco_random_forest$importance' = '"permutation"',
+  # Registry choices that the probe's data can't take (test-schema_choices.r):
+  # RLE needs a feature in every sample, GMPR features shared between every
+  # two samples, which ex_counts, and the distances that some probes give
+  # as their table, don't have; with every count positive, presence and
+  # absence leave nothing to explain; Bhattacharyya's distance is infinite
+  # between samples that share no feature; edgeR's and voom's filter keeps
+  # no feature of the probe's small counts.
+  'beta_div$norm'                 = '"gmpr"',
+  'beta_div_rarefied$norm'        = c('"rle"', '"gmpr"'),
+  'beta_div_rarefied$metric'      = '"bhattacharyya"',
+  'cross_assoc$y_norm'            = '"gmpr"',
+  'da_ttest$norm'                 = c('"rle"', '"gmpr"'),
+  'da_wilcoxon$norm'              = c('"rle"', '"gmpr"'),
+  'nmit$norm'                     = c('"rle"', '"gmpr"'),
+  'oplsda$norm'                   = c('"rle"', '"gmpr"'),
+  'plsda$norm'                    = c('"rle"', '"gmpr"'),
+  'splsda$norm'                   = c('"rle"', '"gmpr"'),
+  'forward_select$norm'           = '"binary"',
+  'lda$norm'                      = '"binary"',
+  'mahalanobis_distance$norm'     = '"binary"',
+  # (For the wrappers' norms with each metric: "<metric>$<choice>".)
+  'beta_div$metric'               = 'mahalanobis_distance$"binary"',
+  'varpart$norm'                  = '"binary"',
+  'principal_response_curves$norm' = '"binary"',
+  'da_test$test'                  = c('"limma_voom"', '"edger"', '"edger_lrt"', '"edger_exact"'),
 
   # vector
   'conqur_tune$prevalence'        = c('min', 'max'),
