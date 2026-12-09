@@ -163,8 +163,8 @@
       checks it) a numeric variable; `lefse()` fewer groups than a
       bootstrap subsample's samples; `neutral_model()` two samples per
       group; `permanova_power()` three without `sizes`; the longitudinal
-      functions, `assembly_processes()` and `envfit(na.rm = FALSE)` no
-      missing values. A condition `any` is judged in rules too.
+      functions and `envfit(na.rm = FALSE)` no missing values. A
+      condition `any` is judged in rules too.
       `inst/schema/conditions.json` holds test cases of every condition,
       from mieco's own evaluator, for programs that evaluate them.
     * A wrapper applies the rules and needs of the method chosen (with the
@@ -213,6 +213,11 @@
     now refuses `alpha_power()`'s resampling (`alpha_wilcoxon`,
     `alpha_kruskal`, `analytic = FALSE`) without `sizes` for groups of
     fewer than 3, as it did `permanova_power()`.
+  * `assembly_processes()` follows the rule for missing values, as its
+    help said: samples with a missing `groups` are left out, with a
+    `mieco_na_dropped` warning, from `counts` or from the given
+    `beta_nti` and `rc_bray`. It stopped with "Missing values (NA) in
+    `data` column".
   * `bhattacharyya()` of two samples that share no feature is an input
     error that names them, rather than an infinite distance that stopped
     clustering and ordinations with "NA/NaN/Inf in foreign function call".

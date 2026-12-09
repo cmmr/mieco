@@ -1740,5 +1740,4 @@ DATA_RULES <- list(
   volatility         = c(NO_MISSING('subjects', 'states'), list(list(when = list(when_set('groups')), requires = list(when_complete('groups'))))),
   feature_volatility = c(NO_MISSING('subjects', 'states'), list(list(when = list(when_set('groups')), requires = list(when_complete('groups'))))),
   nmit               = NO_MISSING('subjects'),
-  assembly_processes = list(list(when = list(when_set('groups')), requires = list(when_complete('groups')))),
   envfit             = list(list(when = list(when_is('na.rm', FALSE)), requires = list(when_complete('data')))) )

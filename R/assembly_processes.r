@@ -787,6 +787,22 @@ assembly_core <- function (
   given <- !is.null(beta_nti) && !is.null(rc_bray)
   if (!given) n_draws <- assembly_n_draws(n_draws)
 
+  # Samples with a missing group are left out (?mieco_missing): of the
+  # counts, and of the given results, which must then be distances over the
+  # same samples.
+  if (!is.null(groups)) {
+    if (is.matrix(beta_nti)) beta_nti <- stats::as.dist(beta_nti)
+    if (is.matrix(rc_bray))  rc_bray  <- stats::as.dist(rc_bray)
+    if (!is.null(counts)) {
+      validate_counts()
+      validate_margin()
+      na_rule(environment(), 'counts', c('groups', 'beta_nti', 'rc_bray'))
+    }
+    else if (given) {
+      na_rule(environment(), 'beta_nti', c('groups', 'rc_bray'))
+    }
+  }
+
   # The samples: from `counts`, or else from the given results.
   if (!is.null(counts)) {
     validate_counts()

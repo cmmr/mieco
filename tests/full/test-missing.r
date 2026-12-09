@@ -239,6 +239,21 @@ expect_warning(varpart(dm, ~ ph, ~ age, data = mna, permutations = 0), class = '
 expect_warning(forward_select(dm, ~ ph + age, mna, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
 expect_warning(cross_assoc(cnt[, 1:3], meta['age'], given = mna['ph']), class = 'mieco_na_dropped')
 
+# assembly_processes(): from the counts, or from the given betaNTI and
+# RC_bray (distances, or square matrices), the same as on the complete
+# samples.
+tr <- read_tree('((F1:1,F2:1):1,((F3:1,F4:1):1,(F5:1,F6:1):1):1);')
+r  <- na_warning(assembly_processes(cnt, tr, groups = 'g', data = mna, n_draws = 9))
+expect_identical(r$warning$samples, c('S3', 'S10'))
+expect_identical(no_mieco(r$result), no_mieco(assembly_processes(cnt[keep_g, ], tr, groups = 'g', data = meta[keep_g, ], n_draws = 9)))
+bn <- beta_nti(cnt, tr, n_draws = 9)
+rc <- raup_crick_bray(cnt, n_draws = 9)
+sub  <- function (d) stats::as.dist(as.matrix(d)[keep_g, keep_g])
+full <- assembly_processes(beta_nti = sub(bn), rc_bray = sub(rc), groups = 'g', data = meta[keep_g, ])
+expect_identical(no_mieco(na_warning(assembly_processes(beta_nti = bn, rc_bray = rc, groups = 'g', data = mna))$result), no_mieco(full))
+expect_identical(no_mieco(na_warning(assembly_processes(beta_nti = as.matrix(bn), rc_bray = as.matrix(rc), groups = 'g', data = mna))$result),
+                 no_mieco(full))
+
 
 
 #--------------------------------------------------
