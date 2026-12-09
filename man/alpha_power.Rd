@@ -8,7 +8,7 @@ alpha_power(
   x = NULL,
   groups = NULL,
   data = NULL,
-  test = NULL,
+  test = "auto",
   effect_size = NULL,
   sizes = NULL,
   power = NULL,
@@ -38,9 +38,10 @@ left out, with a warning: see \link{mieco_missing}.}
 \item{test}{The test to plan for: an id or alias of \code{\link[=alpha_test]{alpha_test()}}'s
 tests (see \code{\link[=list_alpha_tests]{list_alpha_tests()}}). Supported: \code{"alpha_ttest"},
 \code{"alpha_wilcoxon"} (two groups), \code{"alpha_kruskal"} and a one-way
-\code{"alpha_lm"} (any number of groups). Default (\code{NULL}): as Evident,
-the t-test for two groups and the one-way ANOVA (\code{"alpha_lm"}) for
-more.}
+\code{"alpha_lm"} (any number of groups). \code{"auto"} chooses as Evident
+does: the t-test for two groups and the one-way ANOVA
+(\code{"alpha_lm"}) for more. A message says which (see
+\link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}.}
 
 \item{effect_size}{For the analytic route: Cohen's \eqn{d} (two groups)
 or \eqn{f} (one-way ANOVA). Default: estimated from \code{x} (see

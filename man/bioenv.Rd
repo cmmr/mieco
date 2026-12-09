@@ -26,7 +26,7 @@ columns of \code{data}, such as \code{~ N + P + K + pH} or
 numeric. \code{NULL} searches every numeric column of \code{data}, skipping
 any others (and the column \code{given} names, if any), and those
 with only one value among the samples, or none, which are left
-out with a warning of class \code{mieco_default_chosen}. Default:
+out and named in a message (see \link{mieco_conditions}). Default:
 \code{NULL}.
 The metadata may also be given second, as \code{bioenv(dm, data)} or
 \code{bioenv(dm, data, formula)}.}

@@ -183,31 +183,44 @@
       list in `methods` the methods whose results they draw.
     * `plot_abundance()`'s `metric` no longer offers the metrics that need
       a tree, which it can't compute.
-  * Defaults that adapt to the data where the usual value would fail on
-    small or uneven data. Each says so with a warning of class
-    `mieco_default_chosen` (`?mieco_conditions`), whose `arg` and `value`
-    are the argument and the value used. A value given is never changed.
-    * Cross-validation folds: `n_folds` is now `NULL` by default, which is
-      5 for `random_forest()`, `splsda_tune()` and `diablo_tune()` and 10
-      for `coda_lasso()`, `coda_lasso_pairwise()` and `elastic_net()`, or
-      as many as the smallest class of the outcome has samples (for
-      numbers, as there are samples) when that is fewer, but at least 2.
-      With 6 groups of 2, or 4 samples, they no longer stop with "`n_folds`
-      (5) is larger than every class". `feature_volatility()`'s
-      `rfe_folds`: 5, or as many as leave two training samples in each.
+  * `"auto"`: arguments that the function can choose from the data take
+    `"auto"`, their default, and the function says what it chose, in one
+    short line such as `n_folds = 2: the smallest class has 2 samples.`
+    This is a message of class `mieco_auto` (`fn`, `arg`, `value`,
+    `columns`; `?mieco_conditions`), printed to the standard output and
+    muffled by `suppressMessages()`; a call says each line once, however
+    many fits it makes. The result's history records the value chosen, not
+    `"auto"`, so `methods_text()` gives it. `NULL`, where it meant the
+    same, still does. A value given is never changed. The schema gives
+    such an argument `auto` (what `"auto"` chooses), and `mieco_check()`
+    and `mieco_resolve()` accept `"auto"` for it.
+    * Cross-validation folds, `n_folds`: 5 for `random_forest()`,
+      `splsda_tune()` and `diablo_tune()` and 10 for `coda_lasso()`,
+      `coda_lasso_pairwise()` and `elastic_net()`, or as many as the
+      smallest class of the outcome has samples (for numbers, as there are
+      samples) when that is fewer, but at least 2. With 6 groups of 2, or
+      4 samples, they no longer stop with "`n_folds` (5) is larger than
+      every class". `feature_volatility()`'s `rfe_folds`: 5, or as many as
+      leave two training samples in each.
+    * `log_ratio_features()`'s `n`: 5 of each end of the ranking, or,
+      when fewer than 10 features are ranked, half of them. It stopped
+      with "`n` must be at most 2" on a ranking of 5 features.
+    * `rarefy()`'s, `alpha_div_rarefied()`'s and `beta_div_rarefied()`'s
+      `depth` (was `NULL`, chosen the same way), and `alpha_power()`'s
+      `test` (was `NULL`: the t-test for two groups, else the one-way
+      ANOVA).
+    * Already `"auto"`, and now said: `tsne()`'s `learning_rate` and
+      `gradient`, and `decontam()`'s `method`.
     * Candidate columns: without `formula`, `forward_select()` and
       `bioenv()` leave out the columns of `data` that can't be a term,
       with one value among the samples (a level only in samples that
-      aren't in the input, such as controls; a constant) or none, and
-      name them (`columns`). `forward_select()` no longer stops with
-      "contrasts can be applied only to factors with 2 or more levels",
-      nor `bioenv()` with "The same value for every sample". `bioenv()`
-      leaves out samples for a missing value only in the numeric columns
-      it searches, not in the others (`?mieco_missing`).
-    * `log_ratio_features()`'s `n` is now `NULL` by default: 5 of each
-      end of the ranking, or, when fewer than 10 features are ranked,
-      half of them. It stopped with "`n` must be at most 2" on a ranking
-      of 5 features.
+      aren't in the input, such as controls; a constant) or none, and say
+      so in the same way (`Left out 2 columns with one value: Kind,
+      Site.`). `forward_select()` no longer stops with "contrasts can be
+      applied only to factors with 2 or more levels", nor `bioenv()` with
+      "The same value for every sample". `bioenv()` leaves out samples for
+      a missing value only in the numeric columns it searches, not in the
+      others (`?mieco_missing`).
   * `permanova_power()` and `alpha_power()`'s resampling have no default
     `sizes` when a group has 2 samples or fewer: a study of the whole
     group would be the pilot itself, and `replace = TRUE`, which would

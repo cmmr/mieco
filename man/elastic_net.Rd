@@ -18,7 +18,7 @@ elastic_net(
   n_lambdas = 100L,
   lambda_min_ratio = NULL,
   standardize = TRUE,
-  n_folds = NULL,
+  n_folds = "auto",
   folds = NULL,
   select = c("min", "1se"),
   tol = 1e-08,
@@ -95,10 +95,10 @@ Without it, features with more variance are favoured. Default: \code{TRUE}}
 
 \item{n_folds}{The number of cross-validation folds, which choose
 \eqn{\lambda}; \code{0} or \code{1} for none (then \code{lambda} must be a single
-value). \code{NULL} uses 10, or fewer where the data have fewer: as many as
-the smallest class of \code{y} has samples (for numbers, as there are
-samples), but at least 2, with a warning of class
-\code{mieco_default_chosen}. Default: \code{NULL}}
+value). \code{"auto"} uses 10, or fewer where the data have fewer: as many
+as the smallest class of \code{y} has samples (for numbers, as there are
+samples), but at least 2. A message says which (see
+\link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}}
 
 \item{folds}{A fold for each sample instead (any labels; each label is
 a fold, as glmnet's and zeroSum's \code{foldid}), matched to the samples

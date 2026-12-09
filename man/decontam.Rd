@@ -65,9 +65,9 @@ class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{method}{Which test calls the contaminants:
 \itemize{
-\item \code{'auto'} (the default): \code{'frequency'} when only \code{conc} is given,
+\item \code{"auto"} (the default): \code{'frequency'} when only \code{conc} is given,
 \code{'prevalence'} when only \code{neg} is, and \code{'combined'} when both
-are.
+are, said in a message (see \link{mieco_conditions}).
 \item \code{'frequency'}, \code{'prevalence'}: one test.
 \item \code{'combined'}: the two scores combined by Fisher's method,
 \eqn{P(\chi^2_4 > -2 \log(s_f s_p))}.

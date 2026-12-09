@@ -454,9 +454,10 @@ predict_mieco_splsda <- function (
 #'        `n_folds` folds with about the same share of each group (stratified;
 #'        drawn with `seed`). `n_folds` equal to the number of samples is
 #'        leave-one-out cross-validation, which is run once whatever
-#'        `n_repeats`. `NULL` uses 5, or fewer where the data have fewer:
-#'        as many as the smallest group has samples, but at least 2, with
-#'        a warning of class `mieco_default_chosen`. Default: `NULL`.
+#'        `n_repeats`. `"auto"` uses 5, or fewer where the data have
+#'        fewer: as many as the smallest group has samples, but at least 2.
+#'        A message says which (see [mieco_conditions]); `NULL` is the
+#'        same. Default: `"auto"`.
 #'
 #' @param folds  The folds instead: a vector with each sample's fold (any
 #'        labels), or a column name of `data`, for one repeat; or a matrix
@@ -552,7 +553,7 @@ predict_mieco_splsda <- function (
 splsda_tune <- function (
     counts, groups, data = NULL, n_features = c(5, 10, 15, 20, 30, 50),
     margin = 1L, norm = 'none', pseudocount = NULL, scale = TRUE,
-    n_axes = NULL, prediction = 'max', measure = 'ber', n_folds = NULL,
+    n_axes = NULL, prediction = 'max', measure = 'ber', n_folds = 'auto',
     folds = NULL, n_repeats = 10L, alpha = 0.01, max_iters = 500L,
     tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('splsda_tune')
@@ -625,7 +626,7 @@ splsda_tune <- function (
     fold <- matrix(fold, nrow = n)
   }
   else {
-    n_folds   <- if (is.null(n_folds)) default_folds(5L, grp, TRUE, 'group in `groups`')
+    n_folds   <- if (is_auto(n_folds)) default_folds(5L, grp, TRUE, 'group')
                  else splsda_whole(n_folds, 'n_folds', 2)
     n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
     if (n_folds > n)

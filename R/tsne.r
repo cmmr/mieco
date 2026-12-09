@@ -37,8 +37,9 @@
 #'
 #' @param gradient   How to compute the gradient: `"exact"`, `"barnes_hut"`,
 #'        or `"auto"` (the default), which uses `"exact"` for up to 500
-#'        samples, or when `k > 3`, and `"barnes_hut"` otherwise.
-#'        (scikit-learn calls it `method`.)
+#'        samples, or when `k > 3`, and `"barnes_hut"` otherwise, and says
+#'        which in a message (see [mieco_conditions]). (scikit-learn calls
+#'        it `method`.)
 #'
 #' @param init   The starting layout: `"pcoa"` (the default), `"random"`, or
 #'        a numeric matrix with one row per sample, in the same order as
@@ -55,7 +56,7 @@
 #'
 #' @param learning_rate   The step size: a positive number, or `"auto"` (the
 #'        default) for \eqn{\max(n / early\_exaggeration / 4, 50)}, as in
-#'        scikit-learn.
+#'        scikit-learn, said in a message (see [mieco_conditions]).
 #'
 #' @param seed   An integer seed for the random starting layout. The same
 #'        seed gives the same result. Not used when `init` is a matrix, nor
@@ -328,9 +329,16 @@ tsne <- function (
     exact      = TRUE,
     barnes_hut = FALSE,
     auto       = k > 3 || n <= TSNE_EXACT_MAX )
+  if (gradient == 'auto')
+    say_auto('gradient', if (exact) 'exact' else 'barnes_hut', auto_line(
+      'gradient', if (exact) 'exact' else 'barnes_hut',
+      if (k > 3) sprintf('%d axes', k) else sprintf('%d samples', n) ))
 
-  if (identical(learning_rate, 'auto'))
+  if (identical(learning_rate, 'auto')) {
     learning_rate <- max(n / early_exaggeration / 4, 50)
+    say_auto('learning_rate', learning_rate, auto_line(
+      'learning_rate', signif(learning_rate, 4), sprintf('the larger of %d / %s and 50', n, format(early_exaggeration * 4)) ))
+  }
 
 
   result <- function (x, kl_divergence, n_iter) {

@@ -260,7 +260,7 @@ validate_depth <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
       
-      if (!is.null(depth)) {
+      if (!is_auto(depth)) {
         
         # One depth for every sample, or one per sample (matched to the
         # samples in rarefy()).
@@ -278,7 +278,7 @@ validate_depth <- function (env = parent.frame()) {
     }),
     
     error = function (e) 
-      stop_input('`depth` must be a positive integer, one per sample, or NULL.', arg = 'depth')
+      stop_input('`depth` must be a positive integer, one per sample, or "auto".', arg = 'depth')
   )
 }
 

@@ -9,7 +9,7 @@
 beta_div_rarefied(
   counts,
   metric,
-  depth = NULL,
+  depth = "auto",
   times = 100L,
   average = "mean",
   sd = FALSE,
@@ -28,7 +28,7 @@ beta_div_rarefied(
 alpha_div_rarefied(
   counts,
   metric,
-  depth = NULL,
+  depth = "auto",
   times = 100L,
   average = "mean",
   sd = FALSE,
@@ -58,8 +58,10 @@ with prefixes and aliases). See \code{\link[=list_metrics]{list_metrics()}}.}
 \item{depth}{The number of observations to rarefy every sample to: a
 single whole number of at least 1. Samples with fewer observations
 are dropped (with a warning), and are listed in the result's
-\code{dropped} attribute. \code{NULL} (the default) chooses the depth as
-\code{\link[=rarefy]{rarefy()}} does (see "Choosing the depth").}
+\code{dropped} attribute. \code{"auto"} chooses the depth as \code{\link[=rarefy]{rarefy()}}
+does: the smallest that keeps 10\% of the observations (see
+"Choosing the depth"). A message says which (see
+\link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}.}
 
 \item{times}{The number of rarefactions to average, a whole number of
 at least 1. Default: \code{100}, as \code{vegan::avgdist()}.}
@@ -233,7 +235,7 @@ their agreement (see the examples).
 
 Every sample with fewer than \code{depth} observations is dropped, the same
 samples from every iteration. A higher depth keeps more of each sample's
-information; a lower one keeps more samples. With \code{depth = NULL}, the
+information; a lower one keeps more samples. With \code{depth = "auto"}, the
 depth is the smallest library size at which the observations kept (that
 depth times the number of samples with at least that many) make up at
 least 10\% of all the observations in the table, as in \code{\link[=rarefy]{rarefy()}}. Check

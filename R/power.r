@@ -345,9 +345,10 @@ permanova_power <- function (
 #' @param test  The test to plan for: an id or alias of [alpha_test()]'s
 #'        tests (see [list_alpha_tests()]). Supported: `"alpha_ttest"`,
 #'        `"alpha_wilcoxon"` (two groups), `"alpha_kruskal"` and a one-way
-#'        `"alpha_lm"` (any number of groups). Default (`NULL`): as Evident,
-#'        the t-test for two groups and the one-way ANOVA (`"alpha_lm"`) for
-#'        more.
+#'        `"alpha_lm"` (any number of groups). `"auto"` chooses as Evident
+#'        does: the t-test for two groups and the one-way ANOVA
+#'        (`"alpha_lm"`) for more. A message says which (see
+#'        [mieco_conditions]); `NULL` is the same. Default: `"auto"`.
 #'
 #' @param effect_size  For the analytic route: Cohen's \eqn{d} (two groups)
 #'        or \eqn{f} (one-way ANOVA). Default: estimated from `x` (see
@@ -481,7 +482,7 @@ permanova_power <- function (
 #'     alpha_power(effect_size = 0.25, groups = 3, sizes = c(10, 20, 40, 60))
 #'
 alpha_power <- function (
-    x = NULL, groups = NULL, data = NULL, test = NULL, effect_size = NULL,
+    x = NULL, groups = NULL, data = NULL, test = 'auto', effect_size = NULL,
     sizes = NULL, power = NULL, alpha = 0.05, analytic = NULL,
     n_draws = 1000L, conf_level = 0.95, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('alpha_power')
@@ -521,8 +522,9 @@ alpha_power <- function (
     metrics <- inp$metrics
   }
 
-  id <- if (is.null(test)) {
-    if (G == 2L) 'alpha_ttest' else 'alpha_lm'
+  id <- if (is_auto(test)) {
+    say_auto('test', if (G == 2L) 'alpha_ttest' else 'alpha_lm', auto_line(
+      'test', if (G == 2L) 'alpha_ttest' else 'alpha_lm', sprintf('there are %d groups', G) ))
   } else match_alpha_test(test)$id
   if (!id %in% c('alpha_ttest', 'alpha_wilcoxon', 'alpha_kruskal', 'alpha_lm'))
     stop_input(

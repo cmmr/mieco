@@ -14,7 +14,7 @@ feature_volatility(
   test_size = 0.2,
   rfe = FALSE,
   rfe_step = 0.05,
-  rfe_folds = NULL,
+  rfe_folds = "auto",
   importance = "impurity",
   margin = 1L,
   norm = "percent",
@@ -76,10 +76,10 @@ each round: a fraction of the features (below 1) or a count.
 Default: \code{0.05}, as q2 (5\%, at least 1).}
 
 \item{rfe_folds}{The number of cross-validation folds that choose how
-many features to keep. \code{NULL} uses 5, as q2, or fewer when the
+many features to keep. \code{"auto"} uses 5, as q2, or fewer when the
 training set is too small for each fold to keep two samples (but
-at least 2), with a warning of class \code{mieco_default_chosen}.
-Default: \code{NULL}.}
+at least 2). A message says which (see \link{mieco_conditions});
+\code{NULL} is the same. Default: \code{"auto"}.}
 
 \item{importance}{What ranks the features: \code{'impurity'} (the forest's
 mean decrease in impurity, scikit-learn's \code{feature_importances_},

@@ -960,7 +960,7 @@ diablo_tune <- function (
     counts, groups, data = NULL, n_features = c(5, 10, 20), design = 0.1,
     margin = 1L, norm = 'none', pseudocount = NULL, scale = TRUE,
     n_axes = 2L, prediction = 'max', vote = 'weighted', measure = 'ber',
-    n_folds = NULL, folds = NULL, n_repeats = 10L, alpha = 0.01,
+    n_folds = 'auto', folds = NULL, n_repeats = 10L, alpha = 0.01,
     max_iters = 500L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('diablo_tune')
 
@@ -1123,7 +1123,7 @@ diablo_folds <- function (folds, data, n, n_folds, n_repeats, grp, seed, sams) {
     fold <- matrix(fold, nrow = n)
   }
   else {
-    n_folds   <- if (is.null(n_folds)) default_folds(5L, grp, TRUE, 'group in `groups`')
+    n_folds   <- if (is_auto(n_folds)) default_folds(5L, grp, TRUE, 'group')
                  else splsda_whole(n_folds, 'n_folds', 2)
     n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
     if (n_folds > n)

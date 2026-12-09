@@ -882,13 +882,32 @@ had offered as valid. What changed:
   value), and `min_levels` / `max_levels` don't count it (an outcome may
   be numbers).
 
+- `values` conditional on another argument (`hill_extrapolation()` reads
+  proportions with `incidence = TRUE`).
+- Results' contents (a network with no edges, no core features to plot).
+
 ## Defaults chosen from the data (2026-12-08)
 
 Where a default failed on ordinary but awkward data and a working value
-follows from the data, the default is now `NULL` ("chosen from the data")
-and the function says what it chose with a warning of class
-`mieco_default_chosen` (`arg`, `value`, and `columns` for columns left
-out); a value given is never changed.
+follows from the data, the default is now `"auto"` (it was `NULL` at
+first, with a warning; `NULL` still means the same), and the function says
+what it chose: `say_auto()` signals a condition of class `c("mieco_auto",
+"message", "condition")` (`fn`, `arg`, `value`, `columns`) and prints its
+one line to stdout, once per call; the history records the value chosen.
+The schema gives such an argument `auto`, and `mieco_check()` accepts
+`"auto"` for it. A value given is never changed.
+
+Also `"auto"` now: `rarefy()`'s, `alpha_div_rarefied()`'s and
+`beta_div_rarefied()`'s `depth`, `alpha_power()`'s `test`; already
+`"auto"` and now said: `tsne()`'s `learning_rate` and `gradient`,
+`decontam()`'s `method`. Considered and left for the owner: the
+pseudocount of the log-ratio methods (`NULL`: half the smallest value
+above zero; 42 functions, and its own `mieco_pseudocount` warning),
+`coda_lasso()`'s `family` and `lambda_min_ratio`, `random_forest()`'s
+`criterion` and `max_features`, `limma_voom()`'s `span`, `nestedness`'s
+`n_swaps`, `mantel_correlogram()`'s `n_classes`, `tsne()`'s `perplexity`
+and `umap()`'s `n_neighbors` (clamped silently), `dmm()`'s `n_types`
+(cut silently), `assoc_pairs()`'s `threshold`.
 
 | Default | Now | Commit |
 |:--|:--|:--|
@@ -907,6 +926,3 @@ Missing values, for the owner to decide: `envfit()` keeps vegan's `na.rm
 functions refuse NA in `subjects`, `states` and `groups` (a sample with
 no subject pairs with nothing, so leaving it out unbalances no pair; one
 with no state or group does change its subject's pairs).
-- `values` conditional on another argument (`hill_extrapolation()` reads
-  proportions with `incidence = TRUE`).
-- Results' contents (a network with no edges, no core features to plot).

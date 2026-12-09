@@ -38,8 +38,9 @@ gradient. Default: \code{0.5}}
 
 \item{gradient}{How to compute the gradient: \code{"exact"}, \code{"barnes_hut"},
 or \code{"auto"} (the default), which uses \code{"exact"} for up to 500
-samples, or when \code{k > 3}, and \code{"barnes_hut"} otherwise.
-(scikit-learn calls it \code{method}.)}
+samples, or when \code{k > 3}, and \code{"barnes_hut"} otherwise, and says
+which in a message (see \link{mieco_conditions}). (scikit-learn calls
+it \code{method}.)}
 
 \item{init}{The starting layout: \code{"pcoa"} (the default), \code{"random"}, or
 a numeric matrix with one row per sample, in the same order as
@@ -56,7 +57,7 @@ Must be at least 1. Default: \code{12}}
 
 \item{learning_rate}{The step size: a positive number, or \code{"auto"} (the
 default) for \eqn{\max(n / early\_exaggeration / 4, 50)}, as in
-scikit-learn.}
+scikit-learn, said in a message (see \link{mieco_conditions}).}
 
 \item{seed}{An integer seed for the random starting layout. The same
 seed gives the same result. Not used when \code{init} is a matrix, nor

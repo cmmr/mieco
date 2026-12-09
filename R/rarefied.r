@@ -43,8 +43,10 @@
 #' @param depth  The number of observations to rarefy every sample to: a
 #'        single whole number of at least 1. Samples with fewer observations
 #'        are dropped (with a warning), and are listed in the result's
-#'        `dropped` attribute. `NULL` (the default) chooses the depth as
-#'        [rarefy()] does (see "Choosing the depth").
+#'        `dropped` attribute. `"auto"` chooses the depth as [rarefy()]
+#'        does: the smallest that keeps 10% of the observations (see
+#'        "Choosing the depth"). A message says which (see
+#'        [mieco_conditions]); `NULL` is the same. Default: `"auto"`.
 #'
 #' @param times  The number of rarefactions to average, a whole number of
 #'        at least 1. Default: `100`, as `vegan::avgdist()`.
@@ -111,7 +113,7 @@
 #' @section Choosing the depth:
 #' Every sample with fewer than `depth` observations is dropped, the same
 #' samples from every iteration. A higher depth keeps more of each sample's
-#' information; a lower one keeps more samples. With `depth = NULL`, the
+#' information; a lower one keeps more samples. With `depth = "auto"`, the
 #' depth is the smallest library size at which the observations kept (that
 #' depth times the number of samples with at least that many) make up at
 #' least 10% of all the observations in the table, as in [rarefy()]. Check
@@ -203,7 +205,7 @@
 beta_div_rarefied <- function (
     counts,
     metric,
-    depth       = NULL,
+    depth       = 'auto',
     times       = 100L,
     average     = 'mean',
     sd          = FALSE,
@@ -233,7 +235,7 @@ beta_div_rarefied <- function (
 alpha_div_rarefied <- function (
     counts,
     metric,
-    depth   = NULL,
+    depth   = 'auto',
     times   = 100L,
     average = 'mean',
     sd      = FALSE,
@@ -478,6 +480,7 @@ rarefied_setup <- function (div, env = parent.frame()) {
 
   # depth: one for every sample.
   depth <- env$depth
+  if (is_auto(depth)) depth <- NULL
   if (!is.null(depth)) {
     if (is.numeric(depth) && length(depth) > 1)
       stop_input(
@@ -501,7 +504,7 @@ rarefied_setup <- function (div, env = parent.frame()) {
 
   # The samples kept: the same in every iteration, as rarefy() drops them.
   sums <- sample_sums(counts, margin)
-  if (is.null(depth)) depth <- auto_depth(sums)
+  if (is.null(depth)) depth <- say_auto_depth(sums)
   keep <- sums >= depth
 
   info    <- count_samples(counts, margin)

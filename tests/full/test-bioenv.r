@@ -246,15 +246,13 @@
   e1$one  <- 3
   e1$none <- NA_real_
   e1$txt  <- c(NA, rep('x', nrow(env) - 1L))
-  w <- tryCatch(bioenv(dm, e1, cpus = 1), mieco_default_chosen = function (w) w)
-  expect_identical(w$arg, 'formula')
-  expect_identical(w$value, c('a', 'b'))
-  expect_identical(w$columns, c('one', 'none'))
-  expect_identical(conditionMessage(w), paste(
-    "Of the columns of `data`, 'one' has only one value and 'none' has no values among the samples,",
-    'so they were left out of the candidates. Give `formula` to choose them yourself.' ))
-  expect_warning(b1 <- bioenv(dm, e1, cpus = 1), class = 'mieco_default_chosen')
+  m <- tryCatch(bioenv(dm, e1, cpus = 1), mieco_auto = function (m) m)
+  expect_identical(m[c('fn', 'arg', 'value', 'columns')],
+                   list(fn = 'bioenv', arg = 'formula', value = c('a', 'b'), columns = c('one', 'none')))
+  expect_identical(conditionMessage(m), 'Left out 2 columns with one value or none: one, none.')
+  expect_message(b1 <- bioenv(dm, e1, cpus = 1), class = 'mieco_auto')
   expect_identical(no_mieco(b1), no_mieco(bioenv(dm, env[c('a', 'b')], cpus = 1)))
+  expect_identical(utils::tail(attr(b1, '.mieco')$history, 1L)[[1L]]$args$formula, '~a + b')
   # A column given still fails as before.
   expect_error(bioenv(dm, e1, ~ a + one, cpus = 1), 'The same value for every sample')
 
@@ -288,7 +286,7 @@
   expect_error(bioenv(dm, inf), "Infinite values in 'b'")
   cst <- env; cst$b <- 2
   expect_error(bioenv(dm, cst, ~ a + b), "cannot be standardized: 'b'")
-  expect_warning(bioenv(dm, cst), class = 'mieco_default_chosen')
+  expect_message(bioenv(dm, cst), 'Left out 1 column with one value: b.', class = 'mieco_auto')
   expect_error(bioenv(dm, env, given = 'nope'), '`given` is not a column of `data`')
   expect_error(bioenv(dm, mixed, given = 'f'), "column 'f' is not numeric")
   expect_warning(bioenv(dm, na, ~ a, given = 'b'), class = 'mieco_na_dropped')

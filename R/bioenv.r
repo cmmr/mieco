@@ -28,7 +28,7 @@
 #'        numeric. `NULL` searches every numeric column of `data`, skipping
 #'        any others (and the column `given` names, if any), and those
 #'        with only one value among the samples, or none, which are left
-#'        out with a warning of class `mieco_default_chosen`. Default:
+#'        out and named in a message (see [mieco_conditions]). Default:
 #'        `NULL`.
 #'        The metadata may also be given second, as `bioenv(dm, data)` or
 #'        `bioenv(dm, data, formula)`.

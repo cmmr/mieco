@@ -640,8 +640,13 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
   b <- cl
   for (key in c(fn, paste0(fn, '#', i)))
     for (nm in names(SCHEMA_RULE_SETUP[[key]])) b <- set_arg(b, nm, SCHEMA_RULE_SETUP[[key]][[nm]])
-  holds <- function (b, x) if (is.list(x))
-    rule_holds(x, tryCatch(eval(current(b, x$param), fx_env), error = function (e) NULL)) else !is.null(current(b, x))
+  # "auto" is not a value given (as NULL is not).
+  given <- function (b, nm) {
+    v <- tryCatch(eval(current(b, nm), fx_env), error = function (e) NULL)
+    if (identical(v, 'auto') && !is.null(specs[[nm]]$auto)) NULL else v
+  }
+  holds <- function (b, x) if (is.list(x)) rule_holds(x, given(b, x$param)) else
+    !is.null(current(b, x)) && !(identical(current(b, x), 'auto') && !is.null(specs[[x]]$auto))
   name  <- function (x) if (is.list(x)) x$param else x
   asked <- vapply(c(as.list(rule$one_of), as.list(rule$any_of), as.list(rule$requires), as.list(rule$forbids)), name, '')
   if (!is.null(keep) && keep %in% asked && length(rule$when))

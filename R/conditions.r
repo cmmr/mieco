@@ -50,20 +50,34 @@
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
 #' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
 #' | `mieco_pseudocount` | The counts have zeros and no `pseudocount` was given, so one was chosen: half the smallest value above zero. A `mieco_warning`. | `pseudocount` |
-#' | `mieco_default_chosen` | An argument left at its default, `NULL`, was given a value worked out from the data, because the usual one would fail: fewer cross-validation folds than usual for a small class ([random_forest()]'s and [coda_lasso()]'s `n_folds`, ...), or fewer candidates than every column of `data` ([forward_select()] and [bioenv()] leave out the columns that can't be a term). A `mieco_warning`. | `arg`, `value`, `columns` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
-#' `n_dropped` and `n_used` the numbers left out and analysed. For
-#' `mieco_default_chosen`, `arg` is the argument, `value` the value used
-#' (for candidate columns, the names of those used), and `columns` the
-#' columns of `data` left out (`NULL` when none were). Other warnings are
-#' plain.
+#' `n_dropped` and `n_used` the numbers left out and analysed. Other
+#' warnings are plain.
+#'
+#' **Messages**
+#'
+#' | Class | Signalled when | Fields |
+#' | :---- | :------------- | :----- |
+#' | `mieco_auto` | An argument given as `"auto"` (its default, where it has one) was chosen from the data, such as [random_forest()]'s `n_folds`; or the default candidates of [forward_select()] and [bioenv()] left columns out. Of class `c("mieco_auto", "message", "condition")`. | `fn`, `arg`, `value`, `columns` |
+#'
+#' Saying what `"auto"` chose is what it is for, not a sign of trouble: the
+#' `message` is one short line, such as `"n_folds = 2: the smallest class
+#' has 2 samples."`, which mieco prints to the standard output (not, as
+#' [message()] does, to the standard error). `fn` is the function whose
+#' argument it is, `arg` the argument, `value` the value chosen, and
+#' `columns` the columns of `data` left out (`NULL` otherwise). Each line
+#' is said once per call, however many fits the call makes. As for any
+#' message, [suppressMessages()] silences it, and a calling handler for
+#' `"mieco_auto"` (or `"message"`) can take it and muffle it with
+#' [invokeRestart()]`("muffleMessage")`. The result records the value
+#' chosen, not `"auto"`, in its history (see [methods_text()]).
 #'
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_pseudocount mieco_sinks_dropped mieco_default_chosen
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_pseudocount mieco_sinks_dropped mieco_auto
 #'
 #' @examples
 #'
@@ -176,20 +190,73 @@ warn_pseudocount <- function (pseudocount) {
 }
 
 
-# A value worked out from the data for an argument left at its default
-# (NULL), where the usual value would fail: the message says what was
-# chosen and why, and how to choose it yourself.
+#------------------------------------------------------------------------------
+# Says what "auto" chose (?mieco_conditions, "Messages"): signals a condition
+# of class c('mieco_auto', 'message', 'condition') and, unless a handler
+# muffles it (suppressMessages(), or invokeRestart('muffleMessage')), prints
+# its one line to the standard output. The exported function now running
+# (mieco_step()) records `record` as the argument's value in its history;
+# and a line already said in this call (a wrapper's many fits) is not said
+# again. Returns `value`, invisibly.
 #
-#   message  What was chosen and why, as a sentence.
 #   arg      The argument.
-#   value    The value used.
+#   value    The value chosen.
+#   line     What it chose, one short line: "n_folds = 2: the smallest
+#            class has 2 samples." (auto_line() makes it).
 #   columns  The columns of `data` left out, if any.
-warn_default <- function (message, arg, value, columns = NULL) {
-  warning(mieco_condition(
-    paste0(message, ' Give `', arg, '` to choose ', if (is.null(columns)) 'it' else 'them', ' yourself.'),
-    c('mieco_default_chosen', 'mieco_warning', 'warning', 'condition'),
-    arg = arg, value = value, columns = columns ))
+#   fn       The function whose argument it is: by default, the exported
+#            function now running.
+#   record   What the history records: `value`, or NULL for nothing.
+#------------------------------------------------------------------------------
+say_auto <- function (arg, value, line, columns = NULL, fn = NULL, record = value) {
+
+  # The innermost exported function records the value; the outermost
+  # remembers what was said.
+  inner <- NULL
+  outer <- NULL
+  for (i in seq_len(sys.nframe())) {
+    env <- sys.frame(i)
+    if (!exists('.mieco_step', envir = env, inherits = FALSE)) next
+    if (is.null(outer)) outer <- env
+    inner <- env
+  }
+  if (!is.null(inner)) {
+    st <- get('.mieco_step', envir = inner, inherits = FALSE)
+    if (is.null(fn)) fn <- st$fn
+    kept <- step_value(record)
+    if (!is.null(kept) && !is.null(st$step)) {
+      st$step$args[arg] <- list(kept)
+      assign('.mieco_step', st, envir = inner)
+    }
+  }
+
+  if (!is.null(outer)) {
+    said <- get0('.mieco_said', envir = outer, inherits = FALSE)
+    key  <- paste(fn, line)
+    if (key %in% said) return (invisible(value))
+    assign('.mieco_said', c(said, key), envir = outer)
+  }
+
+  cnd <- mieco_condition(
+    line, c('mieco_auto', 'message', 'condition'),
+    fn = fn, arg = arg, value = value, columns = columns )
+  withRestarts(
+    { signalCondition(cnd); cat(line, '
+', sep = '') },
+    muffleMessage = function () NULL )
+  invisible(value)
 }
+
+
+# The line say_auto() prints: "n_folds = 5." or, with a reason, "n_folds =
+# 2: the smallest class has 2 samples."
+auto_line <- function (arg, value, why = NULL)
+  paste0(arg, ' = ', paste(format(value, trim = TRUE), collapse = ', '), if (!is.null(why)) paste0(': ', why), '.')
+
+
+# Whether `x` is "auto" (or NULL, which means the same where "auto" is
+# the default).
+is_auto <- function (x) is.null(x) || identical(x, 'auto')
 
 
 # Sinks too shallow for sourcetracker()'s `sink_depth`, left out.

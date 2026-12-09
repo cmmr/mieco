@@ -17,8 +17,10 @@
 #' @param depth   The number of observations to keep per sample: one number
 #'        for every sample, or one per sample (matched to the samples by name
 #'        when both are named, else in the samples' order), as
-#'        [qmp_rarefy()] uses. If `NULL` (the default), a depth is
-#'        auto-selected to maximize data retention.
+#'        [qmp_rarefy()] uses. `"auto"` chooses one depth for every sample:
+#'        the smallest that keeps 10% of the observations (see "Auto-Depth
+#'        Selection"). A message says which (see [mieco_conditions]); `NULL`
+#'        is the same. Default: `"auto"`
 #'     
 #' @param seed    An integer seed for the random number generator. Providing 
 #'        the same seed guarantees reproducible results. Default: `0`
@@ -54,7 +56,7 @@
 #'         matrix. With `times`, a list of such matrices.
 #' 
 #' @section Auto-Depth Selection:
-#'   If `depth` is `NULL`, the depth is the smallest library size at which
+#'   If `depth` is `"auto"`, the depth is the smallest library size at which
 #'   the observations kept (that depth times the number of samples with at
 #'   least that many) make up at least 10% of all the observations in the
 #'   table. [beta_div_rarefied()] and [alpha_div_rarefied()] choose their
@@ -138,7 +140,7 @@
 #' 
 rarefy <- function (
     counts, 
-    depth    = NULL, 
+    depth    = 'auto', 
     seed     = 0L,
     times    = NULL, 
     drop     = TRUE, 
@@ -152,7 +154,7 @@ rarefy <- function (
   norm_gate(norm_record(counts), 'rarefy')
   assert_integer_counts()
   
-  if (!is.null(coverage) && !is.null(depth))
+  if (!is.null(coverage) && !is_auto(depth))
     stop_input('Give `depth` or `coverage`, not both.')
   
   
@@ -189,11 +191,11 @@ rarefy <- function (
   
   # Calculate library sizes first, as they are needed for both
   # auto-selection AND the warning check.
-  if (is.null(depth) || isTRUE(warn)) {
+  if (is_auto(depth) || isTRUE(warn)) {
     
     sums <- sample_sums(counts, margin)
     
-    if (is.null(depth)) depth <- auto_depth(sums)
+    if (is_auto(depth)) depth <- say_auto_depth(sums)
     
     
     # Warning logic:
@@ -292,6 +294,12 @@ sample_sums <- function (counts, margin) {
 # The automatic rarefaction depth for library sizes `sums`: the smallest
 # library size whose yield (that depth times the number of samples with at
 # least that many observations) is at least 10% of all the observations.
+# The same, said as "auto" chose it.
+say_auto_depth <- function (sums) {
+  depth <- auto_depth(sums)
+  say_auto('depth', depth, auto_line('depth', depth, 'the smallest that keeps 10% of the observations'))
+}
+
 auto_depth <- function (sums) {
   
   sums_sorted <- sort(sums)

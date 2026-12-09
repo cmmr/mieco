@@ -283,9 +283,9 @@
 #'        left out: see [mieco_missing].
 #'
 #' @param method  Which test calls the contaminants:
-#'        * `'auto'` (the default): `'frequency'` when only `conc` is given,
+#'        * `"auto"` (the default): `'frequency'` when only `conc` is given,
 #'          `'prevalence'` when only `neg` is, and `'combined'` when both
-#'          are.
+#'          are, said in a message (see [mieco_conditions]).
 #'        * `'frequency'`, `'prevalence'`: one test.
 #'        * `'combined'`: the two scores combined by Fisher's method,
 #'          \eqn{P(\chi^2_4 > -2 \log(s_f s_p))}.
@@ -488,10 +488,14 @@ decontam <- function (
 
   info <- decontam_input()
 
-  if (method == 'auto')
+  if (method == 'auto') {
     method <- if (!is.null(conc) && is.null(neg)) 'frequency'
               else if (is.null(conc) && !is.null(neg)) 'prevalence'
               else 'combined'
+    say_auto('method', method, auto_line('method', method, switch(
+      method, frequency = 'only `conc` is given', prevalence = 'only `neg` is given',
+      combined = '`conc` and `neg` are given' )))
+  }
 
   do_freq <- method %in% c('frequency', 'combined', 'minimum', 'either', 'both')
   do_prev <- method %in% c('prevalence', 'combined', 'minimum', 'either', 'both')

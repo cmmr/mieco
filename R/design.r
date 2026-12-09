@@ -431,7 +431,7 @@ NULL
 # (forward_select(), bioenv()): those of `cols` that can be a term among the
 # samples of the input. A column with no value among them, or only one (a
 # factor or text of one level, a constant number), can't: it is left out,
-# with a warning of class mieco_default_chosen that names it. Samples with
+# and say_auto() names it. Samples with
 # a missing value in the columns kept are left out afterwards (na_rule()),
 # which can leave another column with one value; so this repeats until
 # none has, unless no sample would be left (na_rule() then says so).
@@ -475,17 +475,15 @@ default_columns <- function (data, cols, x, nm, margin = NULL, env = parent.fram
   }
   if (!length(none) && !length(one)) return (cols)
 
-  one   <- cols[cols %in% one]
+  # One line: "Left out 2 columns with one value: Kind, Site." The
+  # history records the candidates kept, as the formula that names them.
   gone  <- cols[cols %in% c(one, none)]
-  verb  <- function (v, sing, plur) if (length(v) == 1L) sing else plur
-  parts <- c(
-    if (length(one))  paste(name_list(one),  verb(one,  'has', 'have'), 'only one value'),
-    if (length(none)) paste(name_list(none), verb(none, 'has', 'have'), 'no values') )
-  warn_default(
-    paste0(
-      'Of the columns of `data`, ', paste(parts, collapse = ' and '), ' among the samples, so ',
-      verb(gone, 'it was', 'they were'), ' left out of the candidates.' ),
-    'formula', keep, columns = gone )
+  what  <- if (!length(none)) 'one value' else if (!length(one)) 'no values' else 'one value or none'
+  shown <- if (length(gone) > 3L) paste0(paste(gone[1:3], collapse = ', '), ', and ', length(gone) - 3L, ' more')
+           else paste(gone, collapse = ', ')
+  line  <- sprintf('Left out %d column%s with %s: %s.', length(gone), if (length(gone) == 1L) '' else 's', what, shown)
+  say_auto('formula', keep, line, columns = gone,
+           record = if (length(keep)) stats::reformulate(sprintf('`%s`', keep)))
   keep
 }
 

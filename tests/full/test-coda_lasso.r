@@ -295,21 +295,21 @@ expect_true(nrow(f2) == 2L && abs(sum(f2$coefficient)) < 1e-12)
 y3 <- factor(c(rep('a', 36), rep('b', 4)))
 expect_warning(coda_lasso(x, y3, n_folds = 5, cpus = 1), 'smallest class')
 
-# `n_folds = NULL` (the default): 10, or as many as the smallest class has
-# samples (or as there are samples), at least 2, with a warning; the same
-# folds as giving that number.
-w <- tryCatch(coda_lasso(x, y3, cpus = 1), mieco_default_chosen = function (w) w)
-expect_identical(w$arg, 'n_folds')
-expect_identical(w$value, 4L)
-expect_true(grepl('smallest class in `y` has only 4 samples, so 4 folds were used rather than 10', conditionMessage(w)))
+# `n_folds = "auto"` (the default): 10, or as many as the smallest class
+# has samples (or as there are samples), at least 2, said in a message; the
+# same folds as giving that number.
+m <- tryCatch(coda_lasso(x, y3, cpus = 1), mieco_auto = function (m) m)
+expect_identical(m[c('fn', 'arg', 'value')], list(fn = 'coda_lasso', arg = 'n_folds', value = 4L))
+expect_identical(conditionMessage(m), 'n_folds = 4: the smallest class has 4 samples.')
 for (f in list(coda_lasso, coda_lasso_pairwise, elastic_net)) {
-  expect_warning(fn_ <- f(x, y3, cpus = 1), class = 'mieco_default_chosen')
-  expect_identical(attr(fn_, 'folds'), attr(f(x, y3, n_folds = 4, cpus = 1), 'folds'))
+  expect_message(fn_ <- suppressWarnings(f(x, y3, cpus = 1)), 'n_folds = 4', class = 'mieco_auto')
+  expect_identical(attr(fn_, 'folds'), attr(suppressWarnings(f(x, y3, n_folds = 4, cpus = 1)), 'folds'))
 }
-expect_warning(fn_ <- coda_lasso(x[1:4, ], c(1.5, 2, 3, 5), cpus = 1), 'only 4 samples, so 4 folds')
+expect_message(fn_ <- suppressWarnings(coda_lasso(x[1:4, ], c(1.5, 2, 3, 5), cpus = 1)), 'n_folds = 4: there are 4 samples.')
 expect_identical(sort(unique(attr(fn_, 'folds'))), 1:4)
 expect_error(coda_lasso(x[1:4, ], c(1.5, 2, 3, 5), n_folds = 10, cpus = 1), 'larger than the number of samples')
-expect_identical(sort(unique(attr(suppressWarnings(coda_lasso(x, y, cpus = 1)), 'folds'))), 1:10)
+expect_message(fn_ <- suppressWarnings(coda_lasso(x, y, cpus = 1)), '^n_folds = 10[.]$', class = 'mieco_auto')
+expect_identical(sort(unique(attr(fn_, 'folds'))), 1:10)
 
 # Collinear covariates are dropped.
 z2 <- data.frame(row.names = rownames(x), a = ref$small$z$age, b = 2 * ref$small$z$age)

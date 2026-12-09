@@ -6,7 +6,8 @@
     depth     = rowSums(ex_counts),
     grp       = rep(c('a', 'b'), length.out = nrow(ex_counts)) )
 
-  counts <- rarefy(ex_counts, seed = 2)
+  counts <- suppressMessages(rarefy(ex_counts, seed = 2))
+  depth  <- attr(counts, '.mieco')$history[[1L]]$args$depth
   dm     <- beta_div(counts, 'bray')
   ord    <- pcoa(dm)
 
@@ -17,7 +18,9 @@
   expect_identical(names(txt), c('text', 'bray1957', 'gower1966'))
 
   body <- txt[['text']]
-  expect_true(grepl('Counts were rarefied to an even sampling depth (rarefy(seed = 2)).', body, fixed = TRUE))
+  # "auto" is recorded as the depth it chose.
+  expect_true(is.numeric(depth))
+  expect_true(grepl(paste0('Counts were rarefied to an even sampling depth (rarefy(seed = 2, depth = ', depth, ')).'), body, fixed = TRUE))
   expect_true(grepl('measured by Bray-Curtis Dissimilarity (bray(); Bray & Curtis 1957).', body, fixed = TRUE))
   expect_true(grepl('ordinated by Principal Coordinates Analysis (pcoa(); Gower 1966).', body, fixed = TRUE))
   expect_true(grepl(paste0('mieco (version ', utils::packageVersion('mieco'), ')'), body, fixed = TRUE))
@@ -35,7 +38,7 @@
 
   # Markdown.
   md <- methods_text(ord, format = 'markdown')
-  expect_true(grepl('(`rarefy(seed = 2)`)', md[['text']], fixed = TRUE))
+  expect_true(grepl(paste0('(`rarefy(seed = 2, depth = ', depth, ')`)'), md[['text']], fixed = TRUE))
   expect_true(grepl('<https://doi.org/10.2307/1942268>', md[['bray1957']], fixed = TRUE))
   expect_true(grepl('*Ecological Monographs*', md[['bray1957']], fixed = TRUE))
   expect_identical(gsub('`', '', md[['text']], fixed = TRUE), body)

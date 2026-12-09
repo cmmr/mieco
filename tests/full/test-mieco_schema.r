@@ -94,8 +94,13 @@
       val <- val[[1L]]
     expect_identical(p$default, val, info = info)
 
-    # A default is a valid value.
+    # A default is a valid value; "auto" says what it chooses.
     if (is.null(val)) { expect_false(is.null(p$null), info = info); return (invisible()) }
+    if (identical(p$default, 'auto')) {
+      expect_true(is.character(p$auto) && grepl('"auto"', p$auto, fixed = TRUE), info = info)
+      if (!'auto' %in% unlist(p$choices)) return (invisible())
+    }
+    else expect_null(p$auto, info = info)
     if (p$type == 'choice' && is.null(p$from) && !'logical' %in% p$forms)
       expect_true(all(val %in% p$choices), info = info)
     if (p$type == 'choice' && !is.null(p$from))

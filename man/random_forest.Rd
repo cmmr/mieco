@@ -20,7 +20,7 @@ random_forest(
   class_weight = NULL,
   max_samples = NULL,
   importance = "impurity",
-  n_folds = NULL,
+  n_folds = "auto",
   folds = NULL,
   keep_forest = TRUE,
   seed = 0L,
@@ -102,10 +102,10 @@ of the training samples (of their total class weight, with
 permutation importance), or \code{'both'}. Default: \code{'impurity'}}
 
 \item{n_folds}{The number of cross-validation folds; \code{0} or \code{1} for
-none (out-of-bag estimates only). \code{NULL} uses 5, or fewer where the
+none (out-of-bag estimates only). \code{"auto"} uses 5, or fewer where the
 data have fewer: as many as the smallest class of \code{y} has samples (for
-numbers, as there are samples), but at least 2, with a warning of class
-\code{mieco_default_chosen}. Default: \code{NULL}}
+numbers, as there are samples), but at least 2. A message says which
+(see \link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}}
 
 \item{folds}{A fold for each sample instead (any labels; each label is
 a fold), which overrides \code{n_folds} and \code{seed} for the folds. Matched to

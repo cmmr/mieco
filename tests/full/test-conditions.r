@@ -128,3 +128,45 @@ res <- tryCatch(
   mieco_match_error = function (e) e$samples,
   mieco_input_error = function (e) 'other' )
 expect_identical(res, 'S1')
+
+
+#--------------------------------------------------
+# What "auto" chose: a message of class mieco_auto, printed to the
+# standard output, muffled as any message; said once per call; recorded in
+# the history as the value chosen.
+#--------------------------------------------------
+m <- tryCatch(rarefy(cnt), mieco_auto = function (m) m)
+expect_identical(class(m), c('mieco_auto', 'message', 'condition'))
+expect_identical(names(m), c('message', 'call', 'fn', 'arg', 'value', 'columns'))
+expect_identical(m[c('fn', 'arg', 'columns')], list(fn = 'rarefy', arg = 'depth', columns = NULL))
+expect_true(grepl('^depth = [0-9]+: the smallest that keeps 10% of the observations[.]$', conditionMessage(m)))
+expect_true(nchar(conditionMessage(m)) <= 80L)
+out <- capture.output(r <- rarefy(cnt), type = 'output')
+expect_identical(out, conditionMessage(m))
+expect_identical(capture.output(r0 <- suppressMessages(rarefy(cnt))), character(0))
+expect_identical(capture.output(r0 <- withCallingHandlers(rarefy(cnt), message = function (m) invokeRestart('muffleMessage'))), character(0))
+expect_identical(attr(r, '.mieco')$history[[1L]]$args$depth, m$value)
+expect_identical(no_mieco(r), no_mieco(rarefy(cnt, depth = m$value)))
+expect_identical(no_mieco(suppressMessages(rarefy(cnt, depth = NULL))), no_mieco(r))
+expect_message(alpha_power(shannon(cnt), meta$g), '^test = alpha_ttest: there are 2 groups[.]$', class = 'mieco_auto')
+
+# Once per call: a line said again in the same call is not repeated.
+twice <- function (x) {
+  mieco_begin('twice')
+  say_auto('k', 2L, auto_line('k', 2L, 'a reason'))
+  say_auto('k', 2L, auto_line('k', 2L, 'a reason'))
+  new_mieco(data.frame(x = x), 'twice', base = 'data.frame')
+}
+expect_identical(capture.output(t2 <- twice(1)), 'k = 2: a reason.')
+expect_identical(attr(t2, '.mieco')$history[[1L]]$args$k, 2L)
+
+# The schema: `auto` says what it chooses; "auto" (and NULL) are accepted
+# whatever the type.
+p <- Filter(function (a) a$name == 'n_folds', mieco_schema('random_forest')$params)[[1L]]
+expect_identical(p$default, 'auto')
+expect_true(grepl('^`"auto"` uses 5', p$auto))
+expect_true(mieco_resolve('random_forest', list(y = 'g', n_folds = 'auto'))$ok)
+expect_true(mieco_resolve('random_forest', list(y = 'g', n_folds = list('auto')))$ok)
+expect_true(mieco_resolve('random_forest', list(y = 'g', n_folds = NULL))$ok)
+expect_false(mieco_resolve('random_forest', list(y = 'g', n_folds = 'many'))$ok)
+expect_identical(mieco_check('rarefy', list(depth = 'auto'))$depth, 'auto')

@@ -250,7 +250,7 @@ res <- random_forest(ref$three$x, ref$three$y, n_trees = 30, cpus = max_cpus)
 expect_identical(class(res), 'mieco')
 expect_identical(attr(res, '.mieco')$kind, c('random_forest', 'model'))
 expect_identical(attr(res, '.mieco')$fn, 'random_forest')
-expect_identical(attr(res, '.mieco')$history[[1]]$args, list(n_trees = 30))
+expect_identical(attr(res, '.mieco')$history[[1]]$args, list(n_trees = 30, n_folds = 5L))
 # The plots it can draw: a classification forest has no scatter plot of
 # predictions, and no curve of the tuning without a grid.
 expect_identical(attr(res, '.mieco')$plots, c('bar', 'roc', 'heatmap'))
@@ -439,25 +439,30 @@ ys2 <- rep(c('A', 'B', 'C'), c(2, 2, 2))
 expect_error(random_forest(xb[1:6, ], ys2, n_trees = 5, n_folds = 3, cpus = 1), 'larger than every class')
 expect_error(random_forest(xb, yb, n_folds = 61, cpus = 1), 'at most the number of samples')
 
-# `n_folds = NULL` (the default): 5, or as many as the smallest class has
-# samples (or as there are samples), at least 2, with a warning that says so.
-r5 <- suppressWarnings(random_forest(xb, yb, n_trees = 5, cpus = 1))
-expect_identical(attr(r5, 'n_folds'), 5L)
-w <- tryCatch(random_forest(xb, ys, n_trees = 5, cpus = 1), mieco_default_chosen = function (w) w)
-expect_identical(w$arg, 'n_folds')
-expect_identical(w$value, 3L)
-expect_identical(conditionMessage(w), paste(
-  'The smallest class in `y` has only 3 samples, so 3 folds were used rather than 5.',
-  'Give `n_folds` to choose it yourself.' ))
-expect_warning(r3 <- random_forest(xb, ys, n_trees = 5, cpus = 1), class = 'mieco_default_chosen')
+# `n_folds = "auto"` (the default; NULL is the same): 5, or as many as the
+# smallest class has samples (or as there are samples), at least 2, said in
+# a message, which prints to the standard output; the history records it.
+m <- tryCatch(random_forest(xb, yb, n_trees = 5, cpus = 1), mieco_auto = function (m) m)
+expect_identical(class(m), c('mieco_auto', 'message', 'condition'))
+expect_identical(m[c('fn', 'arg', 'value')], list(fn = 'random_forest', arg = 'n_folds', value = 5L))
+expect_identical(conditionMessage(m), 'n_folds = 5.')
+m <- tryCatch(random_forest(xb, ys, n_trees = 5, cpus = 1), mieco_auto = function (m) m)
+expect_identical(m$value, 3L)
+expect_identical(conditionMessage(m), 'n_folds = 3: the smallest class has 3 samples.')
+expect_stdout(suppressWarnings(random_forest(xb, ys, n_trees = 5, cpus = 1)), 'n_folds = 3: the smallest class has 3 samples.')
+expect_identical(capture.output(r3 <- suppressMessages(random_forest(xb, ys, n_trees = 5, cpus = 1))), character(0))
 expect_identical(attr(r3, 'n_folds'), 3L)
-expect_identical(attr(r3, 'n_folds'), attr(random_forest(xb, ys, n_trees = 5, n_folds = 3, cpus = 1), 'n_folds'))
-expect_warning(r2 <- random_forest(xb[1:6, ], ys2, n_trees = 5, cpus = 1), 'only 2 samples, so 2 folds')
+expect_identical(attr(r3, '.mieco')$history[[1L]]$args$n_folds, 3L)
+expect_identical(no_mieco(r3), no_mieco(random_forest(xb, ys, n_trees = 5, n_folds = 3, cpus = 1)))
+expect_message(r3n <- random_forest(xb, ys, n_trees = 5, n_folds = NULL, cpus = 1), 'n_folds = 3', class = 'mieco_auto')
+expect_identical(attr(r3n, 'n_folds'), 3L)
+expect_message(r2 <- random_forest(xb[1:6, ], ys2, n_trees = 5, cpus = 1), 'n_folds = 2: the smallest class has 2 samples.')
 expect_identical(attr(r2, 'n_folds'), 2L)
-expect_warning(r4 <- random_forest(xr[1:4, ], yr[1:4], n_trees = 5, cpus = 1), 'only 4 samples, so 4 folds')
+expect_message(r4 <- random_forest(xr[1:4, ], yr[1:4], n_trees = 5, cpus = 1), 'n_folds = 4: there are 4 samples.')
 expect_identical(attr(r4, 'n_folds'), 4L)
+expect_true(grepl('n_folds = 4', methods_text(r4)[[1L]]))
 # Every class of one sample: no number of folds is valid.
-expect_error(suppressWarnings(random_forest(xb[1:3, ], c('A', 'B', 'C'), n_trees = 5, cpus = 1)), 'larger than every class')
+expect_error(suppressMessages(suppressWarnings(random_forest(xb[1:3, ], c('A', 'B', 'C'), n_trees = 5, cpus = 1))), 'larger than every class')
 expect_error(random_forest(xb, yb, max_features = 41, cpus = 1), 'at most the number of features')
 expect_error(random_forest(xb, yb, max_features = 'cube', cpus = 1), 'max_features')
 expect_error(random_forest(xb, yb, max_features = 2.5, cpus = 1), 'fraction below 1')

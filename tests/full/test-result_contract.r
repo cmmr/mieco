@@ -499,8 +499,8 @@ local({
 #------------------------------------------------------------------------------
 local({
   p <- Filter(function (p) p$name == 'test', mieco_schema('alpha_power')$params)[[1]]
-  expect_null(p$default)
-  expect_true(is.character(p$null) && grepl('t-test for two groups', p$null, fixed = TRUE))
+  expect_identical(p$default, 'auto')
+  expect_true(is.character(p$auto) && grepl('t-test for two groups', p$auto, fixed = TRUE))
 })
 
 

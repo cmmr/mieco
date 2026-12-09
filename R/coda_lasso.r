@@ -87,10 +87,10 @@
 #'
 #' @param n_folds   The number of cross-validation folds, which choose
 #'   \eqn{\lambda}; `0` or `1` for none (then `lambda` must be a single
-#'   value). `NULL` uses 10, or fewer where the data have fewer: as many as
-#'   the smallest class of `y` has samples (for numbers, as there are
-#'   samples), but at least 2, with a warning of class
-#'   `mieco_default_chosen`. Default: `NULL`
+#'   value). `"auto"` uses 10, or fewer where the data have fewer: as many
+#'   as the smallest class of `y` has samples (for numbers, as there are
+#'   samples), but at least 2. A message says which (see
+#'   [mieco_conditions]); `NULL` is the same. Default: `"auto"`
 #'
 #' @param folds   A fold for each sample instead (any labels; each label is
 #'   a fold, as glmnet's and zeroSum's `foldid`), matched to the samples
@@ -283,7 +283,7 @@
 coda_lasso <- function (
     counts, y, data = NULL, given = NULL, family = NULL, margin = 1L,
     pseudocount = NULL, l1_ratio = 1, lambda = NULL, n_lambdas = 100L,
-    lambda_min_ratio = NULL, standardize = FALSE, n_folds = NULL, folds = NULL,
+    lambda_min_ratio = NULL, standardize = FALSE, n_folds = 'auto', folds = NULL,
     select = c('min', '1se'), tol = 1e-8, max_iters = 100L, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('coda_lasso')
@@ -298,7 +298,7 @@ coda_lasso <- function (
 coda_lasso_pairwise <- function (
     counts, y, data = NULL, given = NULL, family = NULL, margin = 1L,
     pseudocount = NULL, l1_ratio = 0.9, lambda = NULL, n_lambdas = 100L,
-    lambda_min_ratio = NULL, standardize = TRUE, n_folds = NULL, folds = NULL,
+    lambda_min_ratio = NULL, standardize = TRUE, n_folds = 'auto', folds = NULL,
     select = c('1se', 'min'), tol = 1e-7, max_iters = 1e5L, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('coda_lasso_pairwise')
@@ -463,7 +463,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     K    <- nlevels(ff)
   }
   else {
-    K <- if (is.null(env$n_folds)) default_folds(10L, if (binom) y_out else ycode, binom)
+    K <- if (is_auto(env$n_folds)) default_folds(10L, if (binom) y_out else ycode, binom)
          else cl_count(env$n_folds, 'n_folds', 0)
     if (K == 1L) K <- 0L
     if (K > nk) stop_input(sprintf('`n_folds` (%d) is larger than the number of samples (%d).', K, nk), arg = 'n_folds')

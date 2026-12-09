@@ -697,10 +697,13 @@ schema_rules <- function (rules, args, specs, info = list()) {
 
 # Accessors of the arguments `args` (as checked) against `specs`.
 schema_state <- function (args, specs) {
+  # "auto", which the function resolves itself, is not a value given.
+  auto <- function (nm) !is.null(specs[[nm]]$auto) && (!utils::hasName(args, nm) || is_auto(args[[nm]]))
   list(
     value  = function (nm) if (utils::hasName(args, nm)) args[[nm]] else specs[[nm]][['default']],
-    given  = function (nm) utils::hasName(args, nm) && !is.null(args[[nm]]),
+    given  = function (nm) utils::hasName(args, nm) && !is.null(args[[nm]]) && !auto(nm),
     set    = function (nm) {
+      if (auto(nm)) return (FALSE)
       if (utils::hasName(args, nm)) return (!is.null(args[[nm]]))
       !is.null(specs[[nm]][['default']]) || !is.null(specs[[nm]]$default_expr)
     },

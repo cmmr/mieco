@@ -37,8 +37,8 @@
 #'        from a partial model. `NULL` makes every column of `data`
 #'        (except `strata`) a candidate, but those that can't be a term:
 #'        a column with only one value among the samples (a factor of one
-#'        level, a constant), or none, is left out, with a warning of class
-#'        `mieco_default_chosen`. Default: `NULL`.
+#'        level, a constant), or none, is left out, and a message names
+#'        it (see [mieco_conditions]). Default: `NULL`.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the variables in `formula` (and `strata`). Rows are

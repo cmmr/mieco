@@ -4,7 +4,7 @@
 \alias{log_ratio_features}
 \title{Features for a Log Ratio from a Ranking}
 \usage{
-log_ratio_features(x, n = NULL, covariate = NULL, axes = 1L)
+log_ratio_features(x, n = "auto", covariate = NULL, axes = 1L)
 }
 \arguments{
 \item{x}{What ranks the features:
@@ -19,10 +19,10 @@ column \code{\link[=list_da_tests]{list_da_tests()}} names); its effect column r
 }}
 
 \item{n}{How many features on each side: a whole number of at least 1,
-with \code{2 * n} no more than the number of ranked features. \code{NULL}
-takes 5, or, when fewer than 10 features are ranked, half of them
-(rounded down, at least 1), with a warning of class
-\code{mieco_default_chosen}. Default: \code{NULL}.}
+with \code{2 * n} no more than the number of ranked features.
+\code{"auto"} takes 5, or, when fewer than 10 features are ranked, half
+of them (rounded down, at least 1). A message says which (see
+\link{mieco_conditions}); \code{NULL} is the same. Default: \code{"auto"}.}
 
 \item{covariate}{For a model result (\code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc2]{ancombc2()}},
 \code{\link[=da_lm]{da_lm()}}, \code{\link[=linda]{linda()}}): which covariate's effects rank the

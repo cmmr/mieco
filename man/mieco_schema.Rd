@@ -148,6 +148,12 @@ default lists the choices, as \code{\link[=match.arg]{match.arg()}} reads it, th
 as \code{n_cpus()}, and what it means.
 \item \code{null}: Present when \code{NULL} is accepted: what it means (the sentence
 of the help text that says so, where there is one).
+\item \code{auto}: Present when the argument takes \code{"auto"}, which is then its
+\code{default}: what \code{"auto"} chooses from the data (the sentence of the
+help text that says so), as plain text. \code{\link[=mieco_check]{mieco_check()}} and
+\code{\link[=mieco_resolve]{mieco_resolve()}} accept \code{"auto"} for it whatever its \code{type} and
+limits (and \code{NULL}, which means the same). The function says what it
+chose in a message of class \code{mieco_auto} (see \link{mieco_conditions}).
 \item \code{choices}: The fixed choices, or, for a method, metric or
 normalization chosen by name, the rows of its registry
 (\code{\link[=list_methods]{list_methods()}}, \code{\link[=list_metrics]{list_metrics()}}, \code{\link[=list_norms]{list_norms()}}), each a list of
@@ -160,7 +166,7 @@ case and accepts an unambiguous prefix (and, for a registry, its
 aliases).
 An argument whose \code{null} is present also accepts \code{NULL}, which is not
 among the \code{choices}: a form offers it as one more option, described
-by \code{null} (such as \code{\link[=alpha_power]{alpha_power()}}'s \code{test}, chosen from the groups).
+by \code{null} (such as \code{\link[=random_forest]{random_forest()}}'s \code{criterion}, chosen from \code{y}).
 \item \code{choices_in}: For an argument of a plot whose choices are in the
 result drawn: the column of \code{as.data.frame(x)} whose distinct values
 they are, such as \code{"pair"} for the pairs of groups of \code{\link[=simper]{simper()}}

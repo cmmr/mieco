@@ -275,6 +275,17 @@ null_sentence <- function (txt) {
 }
 
 
+# The sentence of a text that says what "auto" chooses, if there is one.
+auto_sentence <- function (txt) {
+  if (is.null(txt)) return (NULL)
+  txt   <- trimws(gsub('\\s+', ' ', txt))
+  sents <- regmatches(txt, gregexpr('[^.]*(?:\\.(?![ ]|$)[^.]*)*(?:\\.|$)', txt, perl = TRUE))[[1L]]
+  hit   <- grep('"auto"', trimws(sents), value = TRUE, fixed = TRUE)
+  hit   <- hit[!grepl('^Default', hit)]
+  if (length(hit)) hit[[1L]] else NULL
+}
+
+
 
 #------------------------------------------------------------------------------
 # The functions described: every export. (The S3 methods for `mieco`
@@ -532,7 +543,7 @@ pseudocount_when <- function (fn) {
 # The order of an argument's fields in an entry.
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
-  'null', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
+  'null', 'auto', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
   'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'r_only', 'when', 'methods', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
@@ -630,7 +641,15 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
     out['default'] <- list(default[[1L]])
   if (identical(spec$max_n, NA)) spec$max_n <- NULL
 
-  for (f in setdiff(SCHEMA_FIELDS, c(names(out), 'null')))
+  # "auto": the function chooses from the data; the help text says how.
+  if (identical(out[['default']], 'auto')) {
+    out$auto <- if (is.character(spec$auto)) spec$auto else auto_sentence(text)
+    if (is.null(out$auto))
+      stop_mieco('Internal error: `', name, '` of `', fn, '()` defaults to "auto", but its help ',
+                 'does not say what "auto" chooses.')
+  }
+
+  for (f in setdiff(SCHEMA_FIELDS, c(names(out), 'null', 'auto')))
     if (!is.null(spec[[f]])) out[f] <- list(spec[[f]])
 
   out[intersect(SCHEMA_FIELDS, names(out))]
@@ -917,6 +936,12 @@ schema_wrapper <- function (fn) {
 #'   as `n_cpus()`, and what it means.
 #' * `null`: Present when `NULL` is accepted: what it means (the sentence
 #'   of the help text that says so, where there is one).
+#' * `auto`: Present when the argument takes `"auto"`, which is then its
+#'   `default`: what `"auto"` chooses from the data (the sentence of the
+#'   help text that says so), as plain text. [mieco_check()] and
+#'   [mieco_resolve()] accept `"auto"` for it whatever its `type` and
+#'   limits (and `NULL`, which means the same). The function says what it
+#'   chose in a message of class `mieco_auto` (see [mieco_conditions]).
 #' * `choices`: The fixed choices, or, for a method, metric or
 #'   normalization chosen by name, the rows of its registry
 #'   ([list_methods()], [list_metrics()], [list_norms()]), each a list of
@@ -929,7 +954,7 @@ schema_wrapper <- function (fn) {
 #'   aliases).
 #'   An argument whose `null` is present also accepts `NULL`, which is not
 #'   among the `choices`: a form offers it as one more option, described
-#'   by `null` (such as [alpha_power()]'s `test`, chosen from the groups).
+#'   by `null` (such as [random_forest()]'s `criterion`, chosen from `y`).
 #' * `choices_in`: For an argument of a plot whose choices are in the
 #'   result drawn: the column of `as.data.frame(x)` whose distinct values
 #'   they are, such as `"pair"` for the pairs of groups of [simper()]
@@ -1209,6 +1234,12 @@ schema_check_fn <- function (fn) {
 schema_value <- function (name, spec, value, args, info) {
 
   bad <- function (...) stop_input('`', name, '` ', ..., arg = name)
+
+  # "auto", which the function resolves itself; NULL means the same.
+  if (!is.null(spec$auto)) {
+    if (is.null(value)) return (NULL)
+    if (identical(unlist(value, use.names = FALSE), 'auto')) return ('auto')
+  }
 
   if (is.null(value)) {
     if (is.null(spec$null)) bad('must not be NULL.')

@@ -16,7 +16,7 @@ splsda_tune(
   n_axes = NULL,
   prediction = "max",
   measure = "ber",
-  n_folds = NULL,
+  n_folds = "auto",
   folds = NULL,
   n_repeats = 10L,
   alpha = 0.01,
@@ -108,9 +108,10 @@ misclassified. Default: \code{"ber"}.}
 \code{n_folds} folds with about the same share of each group (stratified;
 drawn with \code{seed}). \code{n_folds} equal to the number of samples is
 leave-one-out cross-validation, which is run once whatever
-\code{n_repeats}. \code{NULL} uses 5, or fewer where the data have fewer:
-as many as the smallest group has samples, but at least 2, with
-a warning of class \code{mieco_default_chosen}. Default: \code{NULL}.}
+\code{n_repeats}. \code{"auto"} uses 5, or fewer where the data have
+fewer: as many as the smallest group has samples, but at least 2.
+A message says which (see \link{mieco_conditions}); \code{NULL} is the
+same. Default: \code{"auto"}.}
 
 \item{folds}{The folds instead: a vector with each sample's fold (any
 labels), or a column name of \code{data}, for one repeat; or a matrix

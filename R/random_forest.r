@@ -92,10 +92,10 @@
 #'   permutation importance), or `'both'`. Default: `'impurity'`
 #'
 #' @param n_folds   The number of cross-validation folds; `0` or `1` for
-#'   none (out-of-bag estimates only). `NULL` uses 5, or fewer where the
+#'   none (out-of-bag estimates only). `"auto"` uses 5, or fewer where the
 #'   data have fewer: as many as the smallest class of `y` has samples (for
-#'   numbers, as there are samples), but at least 2, with a warning of class
-#'   `mieco_default_chosen`. Default: `NULL`
+#'   numbers, as there are samples), but at least 2. A message says which
+#'   (see [mieco_conditions]); `NULL` is the same. Default: `"auto"`
 #'
 #' @param folds   A fold for each sample instead (any labels; each label is
 #'   a fold), which overrides `n_folds` and `seed` for the folds. Matched to
@@ -316,7 +316,7 @@ random_forest <- function (
     pseudocount = NULL, n_trees = 500L, max_features = NULL,
     min_samples_leaf = 1L, min_samples_split = 2L, max_depth = NULL,
     criterion = NULL, class_weight = NULL, max_samples = NULL,
-    importance = 'impurity', n_folds = NULL, folds = NULL,
+    importance = 'impurity', n_folds = 'auto', folds = NULL,
     keep_forest = TRUE, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('random_forest')
 
@@ -339,7 +339,7 @@ random_forest_details <- function (
     pseudocount = NULL, n_trees = 500L, max_features = NULL,
     min_samples_leaf = 1L, min_samples_split = 2L, max_depth = NULL,
     criterion = NULL, class_weight = NULL, max_samples = NULL,
-    importance = 'impurity', n_folds = NULL, folds = NULL,
+    importance = 'impurity', n_folds = 'auto', folds = NULL,
     keep_forest = TRUE, seed = 0L, cpus = n_cpus(),
     numpy_random_state = NULL, sparse = NULL ) {
 
@@ -483,7 +483,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
     n_folds <- nlevels(ff)
     if (n_folds < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
   }
-  else if (is.null(env$n_folds)) {
+  else if (is_auto(env$n_folds)) {
     n_folds <- default_folds(5L, yv, cls)
     fold    <- rf_folds(yv, cls, n_folds, seed)
   }
@@ -806,36 +806,33 @@ rf_table <- function (counts, margin, norm, pseudocount, sparse, n, p, cpus) {
 
 
 #------------------------------------------------------------------------------
-# The number of cross-validation folds for `n_folds = NULL`: `usual` (5 for
+# The number of cross-validation folds for `n_folds = "auto"`: `usual` (5 for
 # random_forest(), 10 for coda_lasso()), or fewer where the data can't
 # support it: no more than the samples, nor, for folds stratified by class,
 # than the smallest class has, so that each fold holds every class; but
-# never fewer than 2. Fewer than `usual` are said with a warning of class
-# mieco_default_chosen.
+# never fewer than 2. Said with say_auto().
 #
 #   usual  The number of folds when the data allow it.
 #   y      The outcome of the samples to fit, without NAs.
 #   cls    Whether the folds are stratified by the classes of `y`.
-#   what   What a class is called, for the warning.
+#   what   What a class is called, for the message.
 #------------------------------------------------------------------------------
-default_folds <- function (usual, y, cls, what = 'class in `y`') {
+default_folds <- function (usual, y, cls, what = 'class') {
 
   n   <- length(y)
   k   <- min(usual, n)
-  why <- sprintf('There are only %d samples', n)
+  why <- if (n < usual) sprintf('there are %d samples', n)
 
   if (cls) {
     small <- min(table(as.character(y)))
     if (small < k) {
       k   <- small
-      why <- sprintf('The smallest %s has only %d sample%s', what, small, if (small == 1) '' else 's')
+      why <- sprintf('the smallest %s has %d sample%s', what, small, if (small == 1) '' else 's')
     }
   }
 
   k <- as.integer(max(k, 2L))
-  if (k < usual)
-    warn_default(sprintf('%s, so %d folds were used rather than %d.', why, k, usual), 'n_folds', k)
-  k
+  say_auto('n_folds', k, auto_line('n_folds', k, why))
 }
 
 

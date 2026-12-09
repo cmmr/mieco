@@ -6,7 +6,7 @@
 \usage{
 rarefy(
   counts,
-  depth = NULL,
+  depth = "auto",
   seed = 0L,
   times = NULL,
   drop = TRUE,
@@ -23,8 +23,10 @@ Counts must be integers.}
 \item{depth}{The number of observations to keep per sample: one number
 for every sample, or one per sample (matched to the samples by name
 when both are named, else in the samples' order), as
-\code{\link[=qmp_rarefy]{qmp_rarefy()}} uses. If \code{NULL} (the default), a depth is
-auto-selected to maximize data retention.}
+\code{\link[=qmp_rarefy]{qmp_rarefy()}} uses. \code{"auto"} chooses one depth for every sample:
+the smallest that keeps 10\% of the observations (see "Auto-Depth
+Selection"). A message says which (see \link{mieco_conditions}); \code{NULL}
+is the same. Default: \code{"auto"}}
 
 \item{seed}{An integer seed for the random number generator. Providing
 the same seed guarantees reproducible results. Default: \code{0}}
@@ -70,7 +72,7 @@ replacement.
 }
 \section{Auto-Depth Selection}{
 
-If \code{depth} is \code{NULL}, the depth is the smallest library size at which
+If \code{depth} is \code{"auto"}, the depth is the smallest library size at which
 the observations kept (that depth times the number of samples with at
 least that many) make up at least 10\% of all the observations in the
 table. \code{\link[=beta_div_rarefied]{beta_div_rarefied()}} and \code{\link[=alpha_div_rarefied]{alpha_div_rarefied()}} choose their

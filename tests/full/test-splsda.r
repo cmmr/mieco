@@ -390,13 +390,13 @@
   expect_error(splsda_tune(X, g, n_features = list(2, 3), n_axes = 3), '`n_features` has 2 grids')
   expect_error(splsda_tune(X, g, n_folds = 1),                     '`n_folds` must be a whole number of at least 2')
   expect_error(splsda_tune(X, g, n_folds = 31),                    'at most the number of samples')
-  # `n_folds = NULL` (the default): 5, or as many as the smallest group has
-  # samples (at least 2), with a warning; the same as giving that number.
+  # `n_folds = "auto"` (the default): 5, or as many as the smallest group has
+  # samples (at least 2), said in a message; the same as giving that number.
   g2 <- rep(c('a', 'b', 'c'), c(2, 3, 3))
-  w  <- tryCatch(splsda_tune(X[1:8, ], g2, n_features = 1:2, n_repeats = 3), mieco_default_chosen = function (w) w)
-  expect_identical(w$value, 2L)
-  expect_true(grepl('smallest group in `groups` has only 2 samples, so 2 folds were used rather than 5', conditionMessage(w)))
-  expect_warning(t2 <- splsda_tune(X[1:8, ], g2, n_features = 1:2, n_repeats = 3), class = 'mieco_default_chosen')
+  m  <- tryCatch(splsda_tune(X[1:8, ], g2, n_features = 1:2, n_repeats = 3), mieco_auto = function (m) m)
+  expect_identical(m[c('fn', 'arg', 'value')], list(fn = 'splsda_tune', arg = 'n_folds', value = 2L))
+  expect_identical(conditionMessage(m), 'n_folds = 2: the smallest group has 2 samples.')
+  expect_message(t2 <- splsda_tune(X[1:8, ], g2, n_features = 1:2, n_repeats = 3), class = 'mieco_auto')
   t3 <- splsda_tune(X[1:8, ], g2, n_features = 1:2, n_repeats = 3, n_folds = 2)
   attr(t2, '.mieco') <- attr(t3, '.mieco') <- NULL
   expect_identical(t2, t3)
