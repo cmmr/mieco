@@ -195,6 +195,15 @@
       With 6 groups of 2, or 4 samples, they no longer stop with "`n_folds`
       (5) is larger than every class". `feature_volatility()`'s
       `rfe_folds`: 5, or as many as leave two training samples in each.
+    * Candidate columns: without `formula`, `forward_select()` and
+      `bioenv()` leave out the columns of `data` that can't be a term,
+      with one value among the samples (a level only in samples that
+      aren't in the input, such as controls; a constant) or none, and
+      name them (`columns`). `forward_select()` no longer stops with
+      "contrasts can be applied only to factors with 2 or more levels",
+      nor `bioenv()` with "The same value for every sample". `bioenv()`
+      leaves out samples for a missing value only in the numeric columns
+      it searches, not in the others (`?mieco_missing`).
   * `bhattacharyya()` of two samples that share no feature is an input
     error that names them, rather than an infinite distance that stopped
     clustering and ordinations with "NA/NaN/Inf in foreign function call".

@@ -18,8 +18,10 @@ as \code{groups}, \code{given}, \code{strata} and the like, every variable of
 \code{(1 | subject)} included), or values given directly, such as
 \code{groups = meta$site}. Other columns of \code{data} don't matter, and
 neither do rows of \code{data} for samples that aren't in the input.
-Functions that search the columns of \code{data} without a \code{formula}
-(\code{\link[=bioenv]{bioenv()}}, \code{\link[=forward_select]{forward_select()}}) use every column.
+Functions that search the columns of \code{data} without a \code{formula} use
+every column they search: \code{\link[=forward_select]{forward_select()}} every column,
+\code{\link[=bioenv]{bioenv()}} every numeric one; but not a column with no value, or only
+one, among the samples, which they leave out first, with a warning.
 \item Those samples are left out of everything: the count table or
 distance matrix is subset to the samples kept, as are \code{data} and
 every other per-sample argument (a distance matrix given as \code{y} or

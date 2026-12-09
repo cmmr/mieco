@@ -34,8 +34,11 @@
 #'        terms it contains are chosen. Variables wrapped in `Condition()`
 #'        are not candidates: every model, test, and adjusted \eqn{R^2} is
 #'        conditioned on them (partial RDA), as when `ordiR2step()` starts
-#'        from a partial model. Default: `NULL`, every column of `data`
-#'        (except `strata`) as a candidate.
+#'        from a partial model. `NULL` makes every column of `data`
+#'        (except `strata`) a candidate, but those that can't be a term:
+#'        a column with only one value among the samples (a factor of one
+#'        level, a constant), or none, is left out, with a warning of class
+#'        `mieco_default_chosen`. Default: `NULL`.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the variables in `formula` (and `strata`). Rows are
@@ -226,8 +229,18 @@ forward_select <- function (
   #--------------------------------------------------------
   # The response and the candidates.
   #--------------------------------------------------------
-  # Without `formula`, every column of `data` is a candidate.
-  na_vars <- if (!missing(data) && is.null(formula) && (is.data.frame(data) || is.matrix(data))) colnames(data) else formula
+  # Without `formula`, every column of `data` (but `strata`) that can be a
+  # term is a candidate.
+  na_vars <- formula
+  if (!missing(data) && is.null(formula) && (is.data.frame(data) || is.matrix(data)) && !is.null(colnames(data))) {
+    st_col  <- if (is.character(strata) && length(strata) == 1L && strata %in% colnames(data)) strata
+    na_vars <- default_columns(
+      data, setdiff(colnames(data), st_col), x, 'x',
+      margin = if (inherits(x, 'dist')) NULL else margin )
+    if (!length(na_vars))
+      stop_input('No column of `data` varies among the samples, so there are no candidates.', arg = 'data')
+    data <- as.data.frame(data, stringsAsFactors = FALSE)[c(na_vars, st_col)]
+  }
   na_rule(environment(), 'x', c('na_vars', 'strata'), margin = if (inherits(x, 'dist')) NULL else margin)
   y <- varpart_response(x, norm, pseudocount, margin, FALSE)
   n <- y$n

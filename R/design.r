@@ -352,8 +352,10 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'   `(1 | subject)` included), or values given directly, such as
 #'   `groups = meta$site`. Other columns of `data` don't matter, and
 #'   neither do rows of `data` for samples that aren't in the input.
-#'   Functions that search the columns of `data` without a `formula`
-#'   ([bioenv()], [forward_select()]) use every column.
+#'   Functions that search the columns of `data` without a `formula` use
+#'   every column they search: [forward_select()] every column,
+#'   [bioenv()] every numeric one; but not a column with no value, or only
+#'   one, among the samples, which they leave out first, with a warning.
 #' * Those samples are left out of everything: the count table or
 #'   distance matrix is subset to the samples kept, as are `data` and
 #'   every other per-sample argument (a distance matrix given as `y` or
@@ -421,6 +423,71 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'     res$n_samples
 #'
 NULL
+
+
+
+#------------------------------------------------------------------------------
+# The candidate columns of a default of "every column of `data`"
+# (forward_select(), bioenv()): those of `cols` that can be a term among the
+# samples of the input. A column with no value among them, or only one (a
+# factor or text of one level, a constant number), can't: it is left out,
+# with a warning of class mieco_default_chosen that names it. Samples with
+# a missing value in the columns kept are left out afterwards (na_rule()),
+# which can leave another column with one value; so this repeats until
+# none has, unless no sample would be left (na_rule() then says so).
+#
+#   data    The metadata, as given.
+#   cols    The candidate columns, names of `data`.
+#   x, nm   The input and its kind, as na_rule()'s `input` ('dm', 'x').
+#   margin  For a count table, the margin of its samples.
+#   env     The calling function's environment, for na_input_samples().
+#
+# Returns the columns kept, in their order. Anything this can't read (no
+# matching rows, an input of the wrong type) leaves `cols` as they are, for
+# the function's own checks to report.
+#------------------------------------------------------------------------------
+default_columns <- function (data, cols, x, nm, margin = NULL, env = parent.frame()) {
+
+  if (!length(cols)) return (cols)
+  skip <- function (e) NULL
+  s    <- tryCatch(na_input_samples(x, nm, env, margin), error = skip)
+  if (is.null(s)) return (cols)
+  data <- as.data.frame(data, stringsAsFactors = FALSE)
+  dn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
+  idx  <- tryCatch(match_rows(s$labels, s$n, dn, nrow(data)), error = skip)
+  if (is.null(idx)) return (cols)
+
+  # First each column on its own; then among the samples that have every
+  # column kept.
+  df    <- data[idx, cols, drop = FALSE]
+  flat  <- vapply(df, function (v) is.null(dim(v)), logical(1))
+  n_val <- function (v, rows = !is.na(v)) length(unique(v[rows]))
+  none  <- cols[flat & vapply(df, n_val, 0L) == 0L]
+  one   <- cols[flat & vapply(df, n_val, 0L) == 1L]
+  keep  <- setdiff(cols, c(none, one))
+  repeat {
+    rows <- stats::complete.cases(df[keep])
+    if (!any(rows)) break
+    one1 <- keep[flat[keep] & vapply(df[keep], n_val, 0L, rows = rows) < 2L]
+    if (!length(one1)) break
+    one  <- c(one, one1)
+    keep <- setdiff(keep, one1)
+  }
+  if (!length(none) && !length(one)) return (cols)
+
+  one   <- cols[cols %in% one]
+  gone  <- cols[cols %in% c(one, none)]
+  verb  <- function (v, sing, plur) if (length(v) == 1L) sing else plur
+  parts <- c(
+    if (length(one))  paste(name_list(one),  verb(one,  'has', 'have'), 'only one value'),
+    if (length(none)) paste(name_list(none), verb(none, 'has', 'have'), 'no values') )
+  warn_default(
+    paste0(
+      'Of the columns of `data`, ', paste(parts, collapse = ' and '), ' among the samples, so ',
+      verb(gone, 'it was', 'they were'), ' left out of the candidates.' ),
+    'formula', keep, columns = gone )
+  keep
+}
 
 
 

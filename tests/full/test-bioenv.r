@@ -239,6 +239,25 @@
   # Printed as a data frame.
   expect_true(any(grepl('correlation', capture.output(print(bioenv(dm, env, cpus = 1))))))
 
+  # Without `formula`, numeric columns with one value among the samples (or
+  # none) are left out, with a warning that names them; a missing value in a
+  # column that isn't searched (text, or left out) leaves no sample out.
+  e1 <- env[c('a', 'b')]
+  e1$one  <- 3
+  e1$none <- NA_real_
+  e1$txt  <- c(NA, rep('x', nrow(env) - 1L))
+  w <- tryCatch(bioenv(dm, e1, cpus = 1), mieco_default_chosen = function (w) w)
+  expect_identical(w$arg, 'formula')
+  expect_identical(w$value, c('a', 'b'))
+  expect_identical(w$columns, c('one', 'none'))
+  expect_identical(conditionMessage(w), paste(
+    "Of the columns of `data`, 'one' has only one value and 'none' has no values among the samples,",
+    'so they were left out of the candidates. Give `formula` to choose them yourself.' ))
+  expect_warning(b1 <- bioenv(dm, e1, cpus = 1), class = 'mieco_default_chosen')
+  expect_identical(no_mieco(b1), no_mieco(bioenv(dm, env[c('a', 'b')], cpus = 1)))
+  # A column given still fails as before.
+  expect_error(bioenv(dm, e1, ~ a + one, cpus = 1), 'The same value for every sample')
+
 
 
   # Errors. ====
@@ -254,7 +273,7 @@
   expect_error(bioenv(dm, env, max_vars = 1.5), '`max_vars` must be a whole number')
   expect_error(bioenv(dm, env, max_vars = NA), '`max_vars` must be a whole number')
   expect_error(bioenv(dm, env, cpus = 0), 'cpus')
-  expect_error(bioenv(dm, mixed['f']), 'no numeric columns')
+  expect_error(bioenv(dm, mixed['f']), 'no numeric column that varies')
   expect_error(bioenv(dm, mixed, ~ a + f), "Not numeric: 'f'")
   expect_error(bioenv(dm, mixed, ~ a + l), "Not numeric: 'l'")
   expect_error(bioenv(dm, env, ~ a + nope), "Not found in `data`: 'nope'")
@@ -268,7 +287,8 @@
   inf <- env; inf$b[3] <- Inf
   expect_error(bioenv(dm, inf), "Infinite values in 'b'")
   cst <- env; cst$b <- 2
-  expect_error(bioenv(dm, cst), "cannot be standardized: 'b'")
+  expect_error(bioenv(dm, cst, ~ a + b), "cannot be standardized: 'b'")
+  expect_warning(bioenv(dm, cst), class = 'mieco_default_chosen')
   expect_error(bioenv(dm, env, given = 'nope'), '`given` is not a column of `data`')
   expect_error(bioenv(dm, mixed, given = 'f'), "column 'f' is not numeric")
   expect_warning(bioenv(dm, na, ~ a, given = 'b'), class = 'mieco_na_dropped')

@@ -183,6 +183,33 @@
     no_mieco(forward_select(counts, data = meta[, 1:5], strata = meta$blk, norm = 'hellinger', permutations = 99L)),
     no_mieco(fs2) )
 
+  # Without `formula`, columns with one value among the samples (a level
+  # only in rows for other samples, a constant, one value and NAs), or none,
+  # are left out with a warning, rather than failing in model.matrix(); so
+  # is one left with a single value once samples with NA are left out.
+  m1 <- rbind(meta[, 1:5], data.frame(row.names = 'blank', ph = 6, temp = 15, z1 = 0, z2 = 0, site = 'a'))
+  m1$kind <- c(rep('sample', n), 'blank')
+  m1$one  <- 1
+  m1$none <- NA
+  m1$gap  <- c(rep(1, n - 1L), NA, 2)
+  m1$late <- c(rep('x', n - 1L), 'y', 'z')
+  m1$nas  <- c(meta$z1[-n] * 2, NA, 0)
+  w <- tryCatch(forward_select(counts, data = m1, norm = 'hellinger', permutations = 99L),
+                mieco_default_chosen = function (w) w)
+  expect_identical(w$arg, 'formula')
+  expect_identical(w$value, c('ph', 'temp', 'z1', 'z2', 'site', 'nas'))
+  expect_identical(w$columns, c('kind', 'one', 'none', 'gap', 'late'))
+  expect_true(grepl("'kind', 'one', 'gap', 'late' have only one value and 'none' has no values among the samples", conditionMessage(w)))
+  expect_warning(f1 <- suppressWarnings(forward_select(counts, data = m1, norm = 'hellinger', permutations = 99L),
+                                        classes = 'mieco_na_dropped'), class = 'mieco_default_chosen')
+  expect_equal(attr(f1, 'n'), n - 1)
+  expect_identical(no_mieco(f1), no_mieco(
+    forward_select(counts[-n, ], ~ ph + temp + z1 + z2 + site + nas, m1, norm = 'hellinger', permutations = 99L) ))
+  # A column named in `formula` still fails as before.
+  expect_error(forward_select(counts, ~ ph + kind, m1, permutations = 9L), 'contrasts')
+  expect_error(suppressWarnings(forward_select(counts, data = m1[c('kind', 'one')], permutations = 9L)),
+               'No column of `data` varies among the samples')
+
   # max_vars.
   fm <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L, max_vars = 1)
   expect_identical(nrow(fm), 1L)

@@ -25,9 +25,11 @@
 #' @param formula  Which variables to search: a one-sided formula over the
 #'        columns of `data`, such as `~ N + P + K + pH` or
 #'        `~ log(N) + P`, each of whose terms is one variable. They must be
-#'        numeric. The default, `NULL`, searches every numeric column of
-#'        `data`, skipping any others (and the column `given` names, if
-#'        any).
+#'        numeric. `NULL` searches every numeric column of `data`, skipping
+#'        any others (and the column `given` names, if any), and those
+#'        with only one value among the samples, or none, which are left
+#'        out with a warning of class `mieco_default_chosen`. Default:
+#'        `NULL`.
 #'        The metadata may also be given second, as `bioenv(dm, data)` or
 #'        `bioenv(dm, data, formula)`.
 #'
@@ -195,8 +197,16 @@ bioenv <- function (
   method <- match.arg(method, c('spearman', 'pearson', 'kendall'))
   metric <- match.arg(metric, c('euclidean', 'mahalanobis', 'manhattan', 'gower'))
 
-  # Without `formula`, every column of `data` is a candidate.
-  na_vars <- if (is.null(formula) && (is.data.frame(data) || is.matrix(data))) colnames(data) else formula
+  # Without `formula`, every numeric column of `data` (but `given`'s) that
+  # varies among the samples is a candidate; the others are not used.
+  na_vars <- formula
+  if (is.null(formula) && (is.data.frame(data) || is.matrix(data)) && !is.null(colnames(data))) {
+    data    <- as.data.frame(data, stringsAsFactors = FALSE)
+    g_col   <- if (is.character(given) && length(given) == 1L && given %in% names(data)) given
+    num     <- names(data)[vapply(data, function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
+    na_vars <- default_columns(data, setdiff(num, g_col), dm, 'dm')
+    data    <- data[c(na_vars, g_col)]
+  }
   na_rule(environment(), 'dm', c('na_vars', 'given'))
 
   x <- mantel_dist(dm, 'dm')
@@ -357,7 +367,7 @@ bioenv_vars <- function (data, formula, given_col) {
     keep <- vapply(data, function (v) is.numeric(v) && is.null(dim(v)), logical(1))
     keep[names(data) %in% given_col] <- FALSE
     if (!any(keep))
-      stop_input('`data` has no numeric columns to search.', arg = 'data')
+      stop_input('`data` has no numeric column that varies among the samples to search.', arg = 'data')
     env <- data[keep]
   }
   else {

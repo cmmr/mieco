@@ -23,9 +23,11 @@ distances.}
 \item{formula}{Which variables to search: a one-sided formula over the
 columns of \code{data}, such as \code{~ N + P + K + pH} or
 \code{~ log(N) + P}, each of whose terms is one variable. They must be
-numeric. The default, \code{NULL}, searches every numeric column of
-\code{data}, skipping any others (and the column \code{given} names, if
-any).
+numeric. \code{NULL} searches every numeric column of \code{data}, skipping
+any others (and the column \code{given} names, if any), and those
+with only one value among the samples, or none, which are left
+out with a warning of class \code{mieco_default_chosen}. Default:
+\code{NULL}.
 The metadata may also be given second, as \code{bioenv(dm, data)} or
 \code{bioenv(dm, data, formula)}.}
 

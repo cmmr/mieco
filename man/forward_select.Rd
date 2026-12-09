@@ -34,8 +34,11 @@ contrasts, and an interaction becomes a candidate only once the
 terms it contains are chosen. Variables wrapped in \code{Condition()}
 are not candidates: every model, test, and adjusted \eqn{R^2} is
 conditioned on them (partial RDA), as when \code{ordiR2step()} starts
-from a partial model. Default: \code{NULL}, every column of \code{data}
-(except \code{strata}) as a candidate.}
+from a partial model. \code{NULL} makes every column of \code{data}
+(except \code{strata}) a candidate, but those that can't be a term:
+a column with only one value among the samples (a factor of one
+level, a constant), or none, is left out, with a warning of class
+\code{mieco_default_chosen}. Default: \code{NULL}.}
 
 \item{data}{Sample metadata: a data frame with one row per sample,
 holding the variables in \code{formula} (and \code{strata}). Rows are

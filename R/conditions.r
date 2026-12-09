@@ -50,13 +50,15 @@
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
 #' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
 #' | `mieco_pseudocount` | The counts have zeros and no `pseudocount` was given, so one was chosen: half the smallest value above zero. A `mieco_warning`. | `pseudocount` |
-#' | `mieco_default_chosen` | An argument left at its default, `NULL`, was given a value worked out from the data, because the usual one would fail: fewer cross-validation folds than usual for a small class ([random_forest()]'s and [coda_lasso()]'s `n_folds`, ...). A `mieco_warning`. | `arg`, `value` |
+#' | `mieco_default_chosen` | An argument left at its default, `NULL`, was given a value worked out from the data, because the usual one would fail: fewer cross-validation folds than usual for a small class ([random_forest()]'s and [coda_lasso()]'s `n_folds`, ...), or fewer candidates than every column of `data` ([forward_select()] and [bioenv()] leave out the columns that can't be a term). A `mieco_warning`. | `arg`, `value`, `columns` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
 #' `n_dropped` and `n_used` the numbers left out and analysed. For
-#' `mieco_default_chosen`, `arg` is the argument and `value` the value
-#' used. Other warnings are plain.
+#' `mieco_default_chosen`, `arg` is the argument, `value` the value used
+#' (for candidate columns, the names of those used), and `columns` the
+#' columns of `data` left out (`NULL` when none were). Other warnings are
+#' plain.
 #'
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
@@ -181,11 +183,12 @@ warn_pseudocount <- function (pseudocount) {
 #   message  What was chosen and why, as a sentence.
 #   arg      The argument.
 #   value    The value used.
-warn_default <- function (message, arg, value) {
+#   columns  The columns of `data` left out, if any.
+warn_default <- function (message, arg, value, columns = NULL) {
   warning(mieco_condition(
-    paste0(message, ' Give `', arg, '` to choose it yourself.'),
+    paste0(message, ' Give `', arg, '` to choose ', if (is.null(columns)) 'it' else 'them', ' yourself.'),
     c('mieco_default_chosen', 'mieco_warning', 'warning', 'condition'),
-    arg = arg, value = value ))
+    arg = arg, value = value, columns = columns ))
 }
 
 
