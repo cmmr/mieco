@@ -369,11 +369,14 @@ plot_outer_left <- function () {
 
 
 # A legend for colours `col` with names `labels`. `title` may be NULL.
-# Lines (`lty`) are `lwd` wide: as wide as what they stand for.
+# Lines (`lty`) are `lwd` wide: as wide as what they stand for. Without
+# `lty`, the keys are the points alone: graphics::legend() draws a line
+# through them whenever it is given `lwd`.
 plot_legend <- function (pos, labels, col, pch, title = NULL, lty = NULL, lwd = 1) {
   if (is.null(pos) || length(labels) == 0) return (invisible())
-  graphics::legend(
-    pos, legend = labels, col = col, pch = pch, lty = lty, lwd = lwd, title = title,
-    bg = 'white', cex = 0.8, inset = 0.01 )
+  lines <- if (!is.null(lty)) list(lty = lty, lwd = lwd)
+  do.call(graphics::legend, c(
+    list(pos, legend = labels, col = col, pch = pch), lines,
+    list(title = title, bg = 'white', cex = 0.8, inset = 0.01) ))
   invisible()
 }
