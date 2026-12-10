@@ -69,7 +69,7 @@ with large datasets. `mieco` addresses this by providing:
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` |
 | Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 40 more |
 | Programmatic access      |                   | `list_wrappers()`, `list_methods()`, `mieco_schema()`, `mieco_check()`, `list_references()`, `methods_text()`, and 26 more |
-| Data preparation         |                   | `rarefy()`, `rarefaction_curve()`, `normalize()` (also CSS, TMM, RLE and GMPR), `size_factors()`, `read_tree()`, `root_midpoint()`, `count_rollup()` |
+| Data preparation         |                   | `rarefy()`, `rarefaction_curve()`, `normalize()` (also CSS, TMM, RLE and GMPR), `size_factors()`, `read_tree()`, `root_midpoint()`, `count_rollup()`, and 3 more |
 <!-- topics:end -->
 
 Each wrapper runs its functions by name, such as `beta_div(counts, 'bray')`

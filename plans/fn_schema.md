@@ -1068,3 +1068,31 @@ A form labels its controls ("Normalization", "Transform") and its choices
   needs messages and `schema_value()`'s checks (`R/mieco_schema.r`)
   compose. Errors a function raises when it runs keep R's words, labels or
   not.
+
+
+## Plot options and wrangling helpers for the web app (2026-12-09)
+
+- **`plot_curve()`** of `rarefaction_curve()` and `hill_extrapolation()`
+  results: `x_max` (the x axis's upper limit, `NULL` for the largest x;
+  the y axis fits what is shown) and `x_scale` (`"linear"`, `"log"`,
+  `"sqrt"`), named as `p_max` and `col_scale` are. No "auto" limit: a log
+  or square-root axis already shows the shallow samples beside a very
+  deep one, and a limit chosen from the data would hide that sample.
+- **`plot_box()`** of the alpha tests: `p_max` (0.05), brackets only for
+  the pairs at most that, the caption saying so. `metric` chooses among
+  the metrics of a result of several; `mieco_resolve(kind = <result>)`
+  marks an argument whose choices are in the result (`choices_in`)
+  inactive when the result has one.
+- **`colors`** replaces `col` as the plots' color argument (schema,
+  help, messages), and the default qualitative palette is Okabe-Ito
+  (`plot_palette()`), "Dark 3" only beyond 8 categories.
+- **Wrangling**: `object_parts()` (an rbiom, phyloseq or
+  SummarizedExperiment object's counts with samples in rows, metadata,
+  tree and taxonomy), `keep_samples()` (samples kept and left out by
+  conditions on the metadata, `list(col = values)` or
+  `list(col = list(min, max))`, by name, position or a logical; features
+  with no counts left dropped; recorded in the history) and
+  `feature_rank()` (each feature's name at a rank, `by` another rank, an
+  empty name missing). mieco's functions match `data` to a table's samples
+  by row name, so a script needn't subset the metadata after leaving
+  samples out.
