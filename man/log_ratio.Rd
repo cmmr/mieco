@@ -4,7 +4,7 @@
 \alias{log_ratio}
 \title{Log Ratio of Summed Abundances}
 \usage{
-log_ratio(counts, numerator, denominator, margin = 1L, pseudocount = 0)
+log_ratio(counts, numerator, denominator, margin = 1L, pseudocount = "auto")
 }
 \arguments{
 \item{counts}{A numeric matrix of non-negative abundances (samples
@@ -24,13 +24,16 @@ the other).}
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
 \item{pseudocount}{Added to every selected value before summing, so
-\eqn{r c} is added to a numerator of \eqn{r} features. \code{0} (the
-default) adds nothing: a sum is positive unless all of its
-features are zero, so zeros need no pseudocount here, unlike in
-\code{\link[=balance]{balance()}}'s geometric means (whose default is \code{"auto"}).
-\code{"auto"} (or \code{NULL}) applies the rule of the other log-ratio
-functions (half the smallest value above zero of the whole table,
-to two significant digits, when it has zeros). See \strong{Zeros}.}
+\eqn{r c} is added to a numerator of \eqn{r} features.
+\code{"auto"} (the default; \code{NULL} is the same) adds nothing when
+every sample's numerator and denominator sum to more than 0 (a
+sum is positive unless all of its features are zero, so zeros in
+single features need no pseudocount here, unlike in \code{\link[=balance]{balance()}}'s
+geometric means); otherwise it adds, to every sample, the other
+log-ratio functions' pseudocount: half the smallest value above
+zero of the whole table, to two significant digits (0.5 for
+counts), and says so (see \link{mieco_conditions}). \code{0} adds nothing,
+leaving those samples \code{NA}. See \strong{Zeros}.}
 }
 \value{
 A numeric vector with one value per sample, in the order of
@@ -87,12 +90,22 @@ but a zero in any one of its features needs replacing first.
 \section{Zeros}{
 
 Zeros in single features are harmless as long as each sum is positive,
-so no pseudocount is needed in almost every case, and none is used by
-default (unlike the other log-ratio functions, whose default is
-\code{NULL}). A sample whose numerator or denominator sums to 0 has no
-defined ratio: its value is \code{NA}, with one warning naming such samples.
-(Qurro drops those samples; mieco keeps their place, so the result
-lines up with \code{counts}.) A positive \code{pseudocount} gives them a value.
+so \code{pseudocount = "auto"} (the default) uses none when every sample's
+sums are: the result is that of \code{pseudocount = 0}, with no message.
+(The other log-ratio functions' \code{"auto"} adds a pseudocount whenever
+the table has a zero, which geometric means need.) A sample whose
+numerator or denominator sums to 0 has no defined ratio; then \code{"auto"}
+adds half the smallest value above zero of the whole table (every
+sample's value of \code{counts}, as given; the stored values of a sparse
+table) to every selected value of every sample, as a given
+\code{pseudocount} would be, and says how many samples needed it. A
+selection whose features are zero in every sample then has a value
+for every sample too, from the pseudocount alone. The pseudocount used
+is the result's \code{pseudocount} attribute, and the methods text gives it.
+
+With \code{pseudocount = 0}, those samples' values are \code{NA}, with one
+warning naming them. (Qurro drops those samples; mieco keeps their
+place, so the result lines up with \code{counts}.)
 }
 
 \section{Input Types}{
@@ -142,9 +155,12 @@ For large datasets, standard matrix operations may be slow. See
       denominator = c('Propionibacterium', 'Staphylococcus', 'Corynebacterium') )
     r
 
-    # The same, by index; zero sums give NA
+    # The same, by index
     log_ratio(ex_counts, c(1, 4), c(3, 5, 6))
-    suppressWarnings(log_ratio(ex_counts, 2, 6))
+
+    # Zero sums: a pseudocount for every sample ("auto"), or NA (0)
+    log_ratio(ex_counts, 2, 6)
+    suppressWarnings(log_ratio(ex_counts, 2, 6, pseudocount = 0))
 
 }
 \references{

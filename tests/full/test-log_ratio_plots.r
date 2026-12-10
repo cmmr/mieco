@@ -28,8 +28,9 @@
     expect_identical(sel$numerator, rev(cs$top), info = cs$id)
     expect_identical(sel$denominator, cs$bot,    info = cs$id)
 
-    # Their log ratio: NA exactly where Qurro drops a sample.
-    lr <- suppressWarnings(log_ratio(ref$tables[[cs$table]], sel$numerator, sel$denominator))
+    # Their log ratio without a pseudocount: NA exactly where Qurro drops a
+    # sample.
+    lr <- suppressWarnings(log_ratio(ref$tables[[cs$table]], sel$numerator, sel$denominator, pseudocount = 0))
     expect_identical(names(lr), names(cs$qarcoal), info = cs$id)
     expect_identical(is.na(plain(lr)), is.na(plain(cs$qarcoal)), info = cs$id)
     expect_identical(is.na(plain(lr)), is.na(plain(cs$balance)), info = cs$id)
@@ -209,9 +210,9 @@
     'Balance of 2 over 2 features; pseudocount 0' )
   x0 <- rbind(a = c(1, 0, 2), b = c(0, 0, 3))
   colnames(x0) <- c('f1', 'f2', 'f3')
-  z  <- suppressWarnings(log_ratio(x0, 1:2, 3))
+  z  <- suppressWarnings(log_ratio(x0, 1:2, 3, pseudocount = 0))
   expect_identical(utils::capture.output(print(z))[4], '1 sample is NA (a zero sum)')
-  expect_identical(utils::capture.output(print(suppressWarnings(log_ratio(x0, 2, 3))))[4], '2 samples are NA (a zero sum)')
+  expect_identical(utils::capture.output(print(suppressWarnings(log_ratio(x0, 2, 3, pseudocount = 0))))[4], '2 samples are NA (a zero sum)')
   expect_identical(
     utils::capture.output(print(suppressWarnings(balance(x0, 2, 3, pseudocount = 0))))[4],
     '2 samples are NA (a zero in a selected feature)' )
@@ -334,14 +335,14 @@
   # Undefined values are left out and counted.
   xz <- rbind(s1 = c(1, 2, 3, 4), s2 = c(0, 0, 3, 4), s3 = c(5, 1, 0, 0), s4 = c(2, 2, 2, 2))
   colnames(xz) <- c('a', 'b', 'c', 'd')
-  z  <- suppressWarnings(log_ratio(xz, c('a', 'b'), c('c', 'd')))
+  z  <- suppressWarnings(log_ratio(xz, c('a', 'b'), c('c', 'd'), pseudocount = 0))
   expect_true(invisibly(z, c('x', 'x', 'y', 'y')))
   expect_true(invisibly(z, c(1, 2, 3, 4)))
   # The caption counts them; it lists the features only when the y axis
   # label doesn't name them all.
   expect_identical(log_ratio_plot_caption(z), '2 samples with an undefined log ratio not shown')
   expect_identical(
-    log_ratio_plot_caption(suppressWarnings(log_ratio(xz, 'a', 'b'))),
+    log_ratio_plot_caption(suppressWarnings(log_ratio(xz, 'a', 'b', pseudocount = 0))),
     '1 sample with an undefined log ratio not shown' )
   expect_null(log_ratio_plot_caption(lr))
   expect_identical(log_ratio_ylab(z), 'log((a + b) / (c + d))')
@@ -365,7 +366,7 @@
   cap <- Filter(function (a) identical(a[[9]], 'grey30') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
   expect_identical(lapply(cap, `[[`, 3L), list(log_ratio_plot_caption(z)))
   expect_false(any(vapply(txt, function (a) identical(as.numeric(a[[4]]), c(0, 0)), TRUE)))
-  expect_error(plot(suppressWarnings(log_ratio(xz[2:3, ], 1:2, 3:4))), 'no defined values')
+  expect_error(plot(suppressWarnings(log_ratio(xz[2:3, ], 1:2, 3:4, pseudocount = 0))), 'no defined values')
 
   # The spread within a box: by value, from the golden ratio, no RNG.
   sp <- log_ratio_spread(c(1, 1, 1, 2), c(3, 1, 2, 5))

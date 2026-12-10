@@ -274,6 +274,23 @@ auto_export_name <- function (cl, f, ns) {
 }
 
 
+# Records, without saying it, the value "auto" chose for `arg` of the
+# exported function now running, in its history (for the methods text):
+# for a choice that changes nothing, such as log_ratio()'s pseudocount of
+# 0 when every sample's sums are positive.
+record_auto <- function (arg, value) {
+  env <- mieco_step_env()
+  if (is.null(env)) return (invisible(value))
+  st <- get('.mieco_step', envir = env, inherits = FALSE)
+  if (!is.null(st$step) && !arg %in% st$auto) {
+    st$step$args[arg] <- list(value)
+    st$auto <- c(st$auto, arg)
+    assign('.mieco_step', st, envir = env)
+  }
+  invisible(value)
+}
+
+
 # Evaluates `expr` with say_auto() silent: nothing said or recorded (for a
 # caller that says what was chosen itself, once, as diablo() for its
 # blocks).

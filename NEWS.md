@@ -223,7 +223,7 @@
       `plot_abundance()` said nothing. One helper, `auto_pseudocount()`,
       chooses and says it everywhere; `diablo()` says its blocks' values
       in one line. Defaults that are a reference's own (`ancombc2()`,
-      `log_ratio()`, the SECOM methods: 0; `dirmult_ttest()`,
+      the SECOM methods: 0; `dirmult_ttest()`,
       `dirmult_lm()`: 0.5; the SPIEC-EASI methods: 1) are unchanged.
     * From the outcome: the `family` of `coda_lasso()`,
       `coda_lasso_pairwise()` and `elastic_net()` (binomial for two
@@ -374,9 +374,15 @@
       `assoc_network_compare()`) starts at the first panel's left edge.
     * New plot for `assoc_pairs()`: a dot chart of the strongest pairs
       (`n_pairs`, default 30), coloured by sign (`?assoc_pairs_plots`).
-  * `log_ratio()` keeps `pseudocount = 0` by default: a sum is positive
-    unless all of its features are zero, so zeros need no pseudocount
-    there. `balance()`'s geometric means keep `NULL`. Its help says why.
+  * `log_ratio()`'s `pseudocount` defaults to `"auto"`, a rule of its own:
+    none when every sample's numerator and denominator sum to more than 0
+    (a sum is positive unless all of its features are zero, so zeros in
+    single features need none; the result is that of `pseudocount = 0`),
+    else the shared pseudocount (half the smallest value above zero of the
+    whole table) for every sample, saying how many samples needed it. Its
+    default was 0, which left those samples `NA` (29% of one dataset's);
+    `pseudocount = 0` still does, with its warning. `balance()`'s
+    geometric means keep the shared `"auto"`.
   * `dist_ord()`, `count_ord()`, `dist_test()`, `alpha_test()` and
     `da_test()` share one signature, `wrapper(input, method, groups, data,
     given, ...)`, which describes any model with column names and no

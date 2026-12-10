@@ -30,6 +30,8 @@ AUTO_CASES <- list(
   list('assoc_pearson',        'pseudocount', quote(assoc_pearson(cz, permutations = 9L, cpus = cpus))),
   list('assoc_spearman',       'pseudocount', quote(assoc_spearman(cz, norm = 'clr', permutations = 9L, cpus = cpus))),
   list('balance',              'pseudocount', quote(balance(cz, 'F1', c('F2', 'F3')))),
+  # log_ratio(): only when a sample's numerator or denominator sums to 0.
+  list('log_ratio',            'pseudocount', quote(log_ratio(cz, 'F1', 'F2'))),
   list('beta_div',             'pseudocount', quote(beta_div(cz, 'aitchison', cpus = cpus))),
   list('beta_div_rarefied',    'pseudocount', quote(beta_div_rarefied(ec, 'aitchison', depth = 40, times = 2, cpus = cpus))),
   list('binomial_deviance',    'pseudocount', quote(binomial_deviance(cz, norm = 'clr', cpus = cpus))),

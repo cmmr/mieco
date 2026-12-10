@@ -518,12 +518,13 @@ log_pseudocount <- function (
 #          of each feature): at least one above zero.
 #   exact  Not rounded, as a reference implementation adds it (mmuphin()):
 #          the message shows it to 3 digits, and the history keeps it.
+#   why    The message's reason (log_ratio() says which samples needed it).
 #------------------------------------------------------------------------------
-auto_pseudocount <- function (vals, exact = FALSE) {
+auto_pseudocount <- function (vals, exact = FALSE, why = 'half the smallest value above zero') {
   pc <- min(vals[vals > 0]) / 2
   if (!exact) pc <- signif(pc, 2L)
   shown <- if (exact) signif(pc, 3L) else pc
-  say_auto('pseudocount', shown, auto_line('pseudocount', shown, 'half the smallest value above zero'), record = pc)
+  say_auto('pseudocount', shown, auto_line('pseudocount', shown, why), record = pc)
   pc
 }
 

@@ -29,13 +29,16 @@
 #'        the other).
 #'
 #' @param pseudocount  Added to every selected value before summing, so
-#'        \eqn{r c} is added to a numerator of \eqn{r} features. `0` (the
-#'        default) adds nothing: a sum is positive unless all of its
-#'        features are zero, so zeros need no pseudocount here, unlike in
-#'        [balance()]'s geometric means (whose default is `"auto"`).
-#'        `"auto"` (or `NULL`) applies the rule of the other log-ratio
-#'        functions (half the smallest value above zero of the whole table,
-#'        to two significant digits, when it has zeros). See **Zeros**.
+#'        \eqn{r c} is added to a numerator of \eqn{r} features.
+#'        `"auto"` (the default; `NULL` is the same) adds nothing when
+#'        every sample's numerator and denominator sum to more than 0 (a
+#'        sum is positive unless all of its features are zero, so zeros in
+#'        single features need no pseudocount here, unlike in [balance()]'s
+#'        geometric means); otherwise it adds, to every sample, the other
+#'        log-ratio functions' pseudocount: half the smallest value above
+#'        zero of the whole table, to two significant digits (0.5 for
+#'        counts), and says so (see [mieco_conditions]). `0` adds nothing,
+#'        leaving those samples `NA`. See **Zeros**.
 #'
 #' @return A numeric vector with one value per sample, in the order of
 #'   `counts` and named after the samples (unnamed if they have no names),
@@ -86,12 +89,22 @@
 #'
 #' @section Zeros:
 #'   Zeros in single features are harmless as long as each sum is positive,
-#'   so no pseudocount is needed in almost every case, and none is used by
-#'   default (unlike the other log-ratio functions, whose default is
-#'   `NULL`). A sample whose numerator or denominator sums to 0 has no
-#'   defined ratio: its value is `NA`, with one warning naming such samples.
-#'   (Qurro drops those samples; mieco keeps their place, so the result
-#'   lines up with `counts`.) A positive `pseudocount` gives them a value.
+#'   so `pseudocount = "auto"` (the default) uses none when every sample's
+#'   sums are: the result is that of `pseudocount = 0`, with no message.
+#'   (The other log-ratio functions' `"auto"` adds a pseudocount whenever
+#'   the table has a zero, which geometric means need.) A sample whose
+#'   numerator or denominator sums to 0 has no defined ratio; then `"auto"`
+#'   adds half the smallest value above zero of the whole table (every
+#'   sample's value of `counts`, as given; the stored values of a sparse
+#'   table) to every selected value of every sample, as a given
+#'   `pseudocount` would be, and says how many samples needed it. A
+#'   selection whose features are zero in every sample then has a value
+#'   for every sample too, from the pseudocount alone. The pseudocount used
+#'   is the result's `pseudocount` attribute, and the methods text gives it.
+#'
+#'   With `pseudocount = 0`, those samples' values are `NA`, with one
+#'   warning naming them. (Qurro drops those samples; mieco keeps their
+#'   place, so the result lines up with `counts`.)
 #'
 #' @inheritSection documentation Input Types
 #'
@@ -113,20 +126,40 @@
 #'       denominator = c('Propionibacterium', 'Staphylococcus', 'Corynebacterium') )
 #'     r
 #'
-#'     # The same, by index; zero sums give NA
+#'     # The same, by index
 #'     log_ratio(ex_counts, c(1, 4), c(3, 5, 6))
-#'     suppressWarnings(log_ratio(ex_counts, 2, 6))
+#'
+#'     # Zero sums: a pseudocount for every sample ("auto"), or NA (0)
+#'     log_ratio(ex_counts, 2, 6)
+#'     suppressWarnings(log_ratio(ex_counts, 2, 6, pseudocount = 0))
 #'
 log_ratio <- function (
-    counts, numerator, denominator, margin = 1L, pseudocount = 0 ) {
+    counts, numerator, denominator, margin = 1L, pseudocount = 'auto' ) {
   mieco_begin('log_ratio')
 
   ratio_args_given(missing(numerator), missing(denominator))
+  # "auto": none, unless a sample's numerator or denominator sums to 0
+  # (below); the table is checked as for a given 0.
+  auto <- is_auto(pseudocount)
+  if (auto) pseudocount <- 0
   info <- log_ratio_input('a log ratio', zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
   sel  <- ratio_parts(numerator, denominator, info)
 
   res <- .Call(
     C_log_ratio, counts, margin, sel$num - 1L, sel$den - 1L, pseudocount )
+
+  # Samples with no defined ratio: with "auto", the shared rule's
+  # pseudocount (half the smallest value above zero of the whole table),
+  # for every sample, as if it were given.
+  zero <- sum(is.na(res))
+  if (auto && !zero) record_auto('pseudocount', 0)
+  if (auto && zero) {
+    pseudocount <- auto_pseudocount(stored_values(counts), why = sprintf(
+      'half the smallest value above zero; %d of %d samples %s a zero sum',
+      zero, length(res), if (zero == 1L) 'has' else 'have' ))
+    res <- .Call(
+      C_log_ratio, counts, margin, sel$num - 1L, sel$den - 1L, pseudocount )
+  }
 
   ratio_na_warning(res, info,
     'a numerator or denominator that sums to 0, so %s NA.',

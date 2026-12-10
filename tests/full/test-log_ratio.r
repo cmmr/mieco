@@ -47,7 +47,7 @@
     expect_identical(plain(b), unname(ilr(x, sbp, pseudocount = if (cs$pc > 0) cs$pc)[, 1]), info = info)
 
     # Qurro's log ratio of the raw counts: NA where it drops a sample.
-    l <- suppressWarnings(log_ratio(x, cs$num, cs$den))
+    l <- suppressWarnings(log_ratio(x, cs$num, cs$den, pseudocount = 0))
     if (cs$table != 'prop')
       expect_identical(plain(l), cs$qurro, info = info)
     base <- log(rowSums(x[, cs$num, drop = FALSE]) / rowSums(x[, cs$den, drop = FALSE]))
@@ -129,25 +129,61 @@
   z[4, 5]   <- 0L
   z[6, 3]   <- 0L
 
-  # log_ratio(): zeros are fine while sums are positive; a zero sum is NA.
+  # log_ratio(): zeros are fine while sums are positive: "auto" (the
+  # default) adds nothing, silently, as 0 does.
   expect_silent(l <- log_ratio(z, 1:3, 4:5))
   expect_true(all(is.finite(l)))
-  expect_warning(
+  expect_identical(attr(l, 'pseudocount'), 0)
+  expect_identical(no_mieco(l), no_mieco(log_ratio(z, 1:3, 4:5, pseudocount = 0)))
+  expect_identical(attr(l, '.mieco')$history[[1]]$args$pseudocount, 0)
+  expect_true(grepl('pseudocount = 0)', methods_text(l)[[1]], fixed = TRUE))
+  # A zero sum: "auto" adds the shared pseudocount to every sample, and
+  # says how many samples needed it; no NA.
+  expect_message(
     l <- log_ratio(z, 1:2, c(3, 6)),
+    '^pseudocount = 0[.]5: half the smallest value above zero; 1 of 10 samples has a zero sum[.]$',
+    class = 'mieco_auto' )
+  expect_false(anyNA(l))
+  expect_identical(attr(l, 'pseudocount'), 0.5)
+  expect_identical(plain(l), plain(log_ratio(z, 1:2, c(3, 6), pseudocount = 0.5)))
+  expect_identical(attr(l, '.mieco')$history[[1]]$args$pseudocount, 0.5)
+  expect_true(grepl('pseudocount = 0.5)', methods_text(l)[[1]], fixed = TRUE))
+  # Proportions: half the smallest proportion above zero.
+  zp <- z / rowSums(z)
+  expect_message(lp <- log_ratio(zp, 1:2, c(3, 6)), class = 'mieco_auto')
+  expect_identical(attr(lp, 'pseudocount'), signif(min(zp[zp > 0]) / 2, 2))
+  # A sparse table, and an rbiom stand-in: the same.
+  if (requireNamespace('Matrix', quietly = TRUE)) {
+    expect_message(ls <- log_ratio(Matrix::Matrix(z, sparse = TRUE), 1:2, c(3, 6)), class = 'mieco_auto')
+    expect_identical(no_mieco(ls), no_mieco(l))
+  }
+  rb <- structure(list(counts = t(z)), class = 'rbiom')
+  expect_message(lr <- log_ratio(rb, 1:2, c(3, 6)), class = 'mieco_auto')
+  expect_identical(no_mieco(lr), no_mieco(l))
+  expect_silent(lr0 <- log_ratio(rb, 1:3, 4:5))
+  expect_identical(attr(lr0, 'pseudocount'), 0)
+  # A selection that is zero in every sample: a value from the pseudocount.
+  z0 <- z
+  z0[, 1] <- 0L
+  expect_message(l0 <- log_ratio(z0, 1, 4:5), '10 of 10 samples have a zero sum', class = 'mieco_auto')
+  expect_false(anyNA(l0))
+  # pseudocount = 0: as before, NA with one warning.
+  expect_warning(
+    l <- log_ratio(z, 1:2, c(3, 6), pseudocount = 0),
     "1 sample ('s1') has a numerator or denominator that sums to 0, so its log ratio is NA. A positive `pseudocount` gives it a value.",
     fixed = TRUE )
   expect_identical(is.na(l), c(s1 = TRUE, setNames(rep(FALSE, 9), paste0('s', 2:10))))
   expect_identical(plain(l)[-1], plain(log_ratio(z[-1, ], 1:2, c(3, 6))))
   z2 <- z; z2[2, 3] <- 0L; z2[2, 6] <- 0L
-  expect_warning(log_ratio(z2, 1:2, c(3, 6)), "2 samples ('s1', 's2') have", fixed = TRUE)
-  expect_warning(log_ratio(unname(z2), 1:2, c(3, 6)), "2 samples ('1', '2') have", fixed = TRUE)
+  expect_warning(log_ratio(z2, 1:2, c(3, 6), pseudocount = 0), "2 samples ('s1', 's2') have", fixed = TRUE)
+  expect_warning(log_ratio(unname(z2), 1:2, c(3, 6), pseudocount = 0), "2 samples ('1', '2') have", fixed = TRUE)
   expect_silent(l <- log_ratio(z, 1:2, c(3, 6), pseudocount = 0.5))
   expect_equal(
     plain(l), unname(log(rowSums(z[, 1:2] + 0.5) / rowSums(z[, c(3, 6)] + 0.5))), tolerance = 1e-14 )
   expect_identical(attr(l, 'pseudocount'), 0.5)
 
-  # log_ratio(pseudocount = NULL): the shared rule, on the whole table.
-  expect_message(l <- log_ratio(z, 1:2, 3:4, pseudocount = NULL), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
+  # log_ratio(pseudocount = NULL): the same as "auto".
+  expect_message(l <- log_ratio(z, 1:2, 3:4, pseudocount = NULL), '^pseudocount = 0[.]5: half the smallest value above zero; 1 of 10 samples has a zero sum[.]$', class = 'mieco_auto')
   expect_identical(attr(l, 'pseudocount'), 0.5)
   expect_identical(attr(log_ratio(x, 1:2, 3:4, pseudocount = NULL), 'pseudocount'), 0)
 
