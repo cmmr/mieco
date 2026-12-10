@@ -156,6 +156,12 @@
 #'   its column `.sample` rather than row names; either is matched to the
 #'   samples by name, so it serves a result of some of the samples too.
 #'
+#'   A table that a function returns from such an object ([normalize()],
+#'   [rarefy()], [count_rollup()], the log-ratio transforms, zero
+#'   replacements, QMP and batch corrections) has the samples in rows,
+#'   mieco's default orientation, however the object stores them; a table
+#'   given as such keeps its orientation (`margin`).
+#'
 #'   For large datasets, standard matrix operations may be slow. See
 #'   `vignette('performance')` for details on using optimized formats
 #'   (e.g. sparse matrices) and parallel processing.

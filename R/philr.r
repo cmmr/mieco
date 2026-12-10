@@ -78,7 +78,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #'   `tree` to have branch lengths.
 #'
 #' @return A dense numeric `matrix` of the \eqn{D - 1} coordinates, one per
-#'   internal node of the tree, in the orientation of `counts`: samples
+#'   internal node of the tree, in the orientation of `counts` (an object's: samples in rows): samples
 #'   \eqn{\times} coordinates for `margin = 1`, coordinates \eqn{\times}
 #'   samples for `margin = 2`. Sample names are kept. Coordinates are named
 #'   by the tree's node labels when every node has a distinct one (nodes

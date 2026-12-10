@@ -60,7 +60,11 @@ reaches it (see "Coverage-Based Rarefaction"). Give \code{depth} or
 }
 \value{
 A rarefied matrix. The output class (\code{matrix}, \code{dgCMatrix}, etc.)
-matches the input class. It records \code{"rarefy"} in
+matches the input class, and so does its orientation (\code{margin});
+a \code{phyloseq}, \code{rbiom} or \code{SummarizedExperiment} object gives its
+rarefied count matrix with the samples in rows, however the
+object stores them. (\code{rarefy(biom$counts, margin = 2)} keeps
+rbiom's own taxa-by-samples layout.) It records \code{"rarefy"} in
 \code{attr(x, ".mieco")$norm} (see \link{mieco_norm}); a base \code{matrix} has
 the class \code{c("mieco", "matrix", "array")}, and prints as a plain
 matrix. With \code{times}, a list of such matrices.
@@ -149,6 +153,12 @@ to plot it by a column, give \code{data} too, which can be the object
 itself (\code{data = biom}) or rbiom's \code{biom$metadata}, whose samples are
 its column \code{.sample} rather than row names; either is matched to the
 samples by name, so it serves a result of some of the samples too.
+
+A table that a function returns from such an object (\code{\link[=normalize]{normalize()}},
+\code{\link[=rarefy]{rarefy()}}, \code{\link[=count_rollup]{count_rollup()}}, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (\code{margin}).
 
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats

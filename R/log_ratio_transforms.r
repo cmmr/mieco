@@ -35,7 +35,7 @@
 #'        same. See **Pseudocount**.
 #'
 #' @return A dense numeric `matrix` of the \eqn{D - 1} coordinates, in the
-#'   orientation of `counts`: samples \eqn{\times} coordinates for `margin =
+#'   orientation of `counts` (an object's: samples in rows): samples \eqn{\times} coordinates for `margin =
 #'   1`, coordinates \eqn{\times} samples for `margin = 2` (and for a single
 #'   sample given as a vector). Sample names are kept. Each coordinate is
 #'   named after its numerator feature, in the order of `counts`; features
@@ -160,7 +160,7 @@ alr <- function (
 #'   name the coordinates.
 #'
 #' @return A dense numeric `matrix` of the \eqn{D - 1} coordinates, in the
-#'   orientation of `counts`: samples \eqn{\times} coordinates for `margin =
+#'   orientation of `counts` (an object's: samples in rows): samples \eqn{\times} coordinates for `margin =
 #'   1`, coordinates \eqn{\times} samples for `margin = 2` (and for a single
 #'   sample given as a vector). Sample names are kept. Coordinates are named
 #'   by `rownames(basis)`, or `ilr1`, `ilr2`, .... Attributes:

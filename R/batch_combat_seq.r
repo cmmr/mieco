@@ -263,7 +263,7 @@
 #'        results are the same for any `cpus`). Default `0`.
 #'
 #' @return The corrected table: a dense numeric `matrix` of whole counts,
-#'   a mieco result of kind `batch`, in the orientation of `counts`, with its
+#'   a mieco result of kind `batch`, in the orientation of `counts` (an object's: samples in rows), with its
 #'   names. Attributes:
 #'   \describe{
 #'     \item{`method`}{`"combat_seq"`.}

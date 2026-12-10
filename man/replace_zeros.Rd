@@ -25,7 +25,7 @@ defaults.}
 }
 \value{
 The method's result: a dense numeric \code{matrix} of proportions with
-no zeros, in the orientation of \code{counts} (samples \eqn{\times} features
+no zeros, in the orientation of \code{counts} (an object's: samples in rows) (samples \eqn{\times} features
 for \code{margin = 1}, features \eqn{\times} samples for \code{margin = 2}), with
 its names. Each sample sums to 1. Attributes \code{method} (the method's id),
 then the method's results, ending with \code{n_replaced}, the number of
@@ -120,6 +120,12 @@ to plot it by a column, give \code{data} too, which can be the object
 itself (\code{data = biom}) or rbiom's \code{biom$metadata}, whose samples are
 its column \code{.sample} rather than row names; either is matched to the
 samples by name, so it serves a result of some of the samples too.
+
+A table that a function returns from such an object (\code{\link[=normalize]{normalize()}},
+\code{\link[=rarefy]{rarefy()}}, \code{\link[=count_rollup]{count_rollup()}}, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (\code{margin}).
 
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats

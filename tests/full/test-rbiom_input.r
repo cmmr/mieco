@@ -142,27 +142,80 @@
   #----------------------------------------------------------------------------
   m    <- mieco::ex_counts
   rb   <- structure(list(counts = t(m)), class = 'rbiom')
-  rr   <- suppressMessages(rarefy(rb, seed = 2, depth = 200))    # as rbiom::rarefy() would
-  expect_identical(dim(rr), rev(dim(m)))
-  expect_identical(attr(rr, '.mieco')$history[[1]]$fn, 'rarefy')
-  rb2  <- structure(list(counts = rr), class = 'rbiom')
   ref  <- suppressMessages(rarefy(m, seed = 2, depth = 200))
-  expect_equal(unclass(t(as.matrix(rr))), unclass(ref), check.attributes = FALSE)
+  # The object itself: the rarefied table with the samples in rows.
+  rr   <- suppressMessages(rarefy(rb, seed = 2, depth = 200))
+  expect_identical(dim(rr), dim(ref))
+  expect_equal(unclass(rr), unclass(ref), check.attributes = FALSE)
+  # rbiom's route: its own table, taxa by samples (margin = 2), kept so,
+  # sparse in and out, with the record.
+  rrb  <- suppressMessages(rarefy(Matrix::Matrix(t(m), sparse = TRUE), seed = 2, depth = 200, margin = 2))
+  expect_true(inherits(rrb, 'dgCMatrix'))
+  expect_identical(dim(rrb), rev(dim(m)))
+  expect_identical(attr(rrb, '.mieco')$history[[1]]$fn, 'rarefy')
+  expect_equal(as.matrix(Matrix::t(rrb)), unclass(ref), check.attributes = FALSE)
+  rb2  <- structure(list(counts = rrb), class = 'rbiom')
   d1   <- bray(rb2)
   d2   <- bray(ref)
-  expect_identical(vapply(attr(d1, '.mieco')$history, function (h) h$fn, ''), c('rarefy', 'bray'))
-  expect_identical(attr(d1, '.mieco')$history, attr(d2, '.mieco')$history)
+  expect_equal(as.vector(d1), as.vector(d2))
+  fns  <- function (x) vapply(attr(x, '.mieco')$history, function (h) h$fn, '')
+  expect_identical(fns(d1), c('rarefy', 'bray'))
+  # `margin` says how the input is laid out: in the history, not in the
+  # methods text, which reads the same for both routes.
+  expect_equal(attr(d1, '.mieco')$history[[1]]$args$margin, 2)
   expect_identical(methods_text(d1), methods_text(d2))
+  expect_false(any(grepl('margin', methods_text(d1))))
   expect_identical(methods_text(pcoa(d1)), methods_text(pcoa(d2)))
-  expect_identical(attr(shannon(rb2), '.mieco')$history, attr(shannon(ref), '.mieco')$history)
-  # The record's `norm` counts too: a rarefied table isn't rarefied again,
-  # or made proportions by count_rollup()'s gate, any more than the matrix.
-  e1 <- tryCatch(rarefy(rb2, depth = 100), error = function (e) e)
-  e2 <- tryCatch(rarefy(ref, depth = 100), error = function (e) e)
-  expect_identical(class(e1), class(e2))
+  expect_identical(fns(shannon(rb2)), fns(shannon(ref)))
+  # rarefy, normalize, bray: through the object and through the matrix.
+  n1 <- normalize(rb2, 'percent')
+  n2 <- normalize(ref, 'percent')
+  expect_identical(rownames(n1), rownames(m))
+  expect_equal(as.matrix(n1), unclass(n2), check.attributes = FALSE)
+  b1 <- bray(n1)
+  b2 <- bray(n2)
+  expect_equal(as.vector(b1), as.vector(b2))
+  expect_identical(fns(b1), c('rarefy', 'normalize', 'bray'))
+  expect_identical(fns(b1), fns(b2))
+  expect_identical(methods_text(b1), methods_text(b2))
+  # The record's `norm` follows too: rarefying again, as for the matrix.
+  e1 <- suppressMessages(rarefy(rb2, depth = 100))
+  e2 <- suppressMessages(rarefy(ref, depth = 100))
+  expect_equal(as.matrix(e1), unclass(e2), check.attributes = FALSE)
+  expect_identical(attr(e1, '.mieco')$norm, attr(e2, '.mieco')$norm)
   expect_identical(attr(count_rollup(rb2, rep(c('a', 'b'), 3)), '.mieco')$history[[1]]$fn, 'rarefy')
   # Without a record: a step of its own.
   expect_identical(length(attr(bray(rb), '.mieco')$history), 1L)
+
+
+  #----------------------------------------------------------------------------
+  # Every function that returns a table (kinds "table" and "batch"), given
+  # an object: the table with the samples in rows, as from the matrix
+  # (each function's probe of schema_probes.r, its table given as an rbiom
+  # stand-in, which stores taxa by samples).
+  #----------------------------------------------------------------------------
+  local({
+    source('schema_probes.r', local = TRUE)
+    fx    <- schema_fixtures()
+    ns    <- asNamespace('mieco')
+    kinds <- vapply(ns$FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
+    fns   <- sort(names(kinds)[kinds %in% c('table', 'batch')])
+    expect_true(all(c('normalize', 'rarefy', 'count_rollup', 'alr', 'ilr', 'philr', 'replace_zeros_mult',
+                      'qmp_scale', 'qmp_rarefy', 'combat_seq', 'batch_correct') %in% fns))
+    for (fn in fns) {
+      pr <- SCHEMA_PROBES[[fn]]
+      if (identical(pr[[1]], quote(suppressWarnings))) pr <- pr[[2]]
+      cl <- match.call(get(fn, ns), pr)
+      expect_false(is.null(cl$counts), info = fn)
+      ob <- cl
+      ob$counts <- call('structure', call('list', counts = call('t', cl$counts)), class = 'rbiom')
+      ob$margin <- NULL
+      r1 <- suppressWarnings(suppressMessages(eval(cl, fx)))
+      r2 <- suppressWarnings(suppressMessages(eval(ob, fx)))
+      expect_identical(dimnames(r2), dimnames(r1), info = fn)
+      expect_equal(unname(as.matrix(no_mieco(r2))), unname(as.matrix(no_mieco(r1))), check.attributes = FALSE, info = fn)
+    }
+  })
 
 
   #----------------------------------------------------------------------------
@@ -261,7 +314,7 @@
     # The scripts' route: rarefied by rbiom (its counts carrying mieco's
     # record, as rbiom::rarefy() keeps it: here set by hand), rolled up,
     # then mieco's functions with `data = biom`.
-    rb  <- structure(list(counts = suppressMessages(rarefy(biom, depth = 1000, seed = 1)),
+    rb  <- structure(list(counts = suppressMessages(rarefy(biom$counts, depth = 1000, seed = 1, margin = 2)),
                           metadata = biom$metadata, taxonomy = biom$taxonomy), class = 'rbiom')
     gen <- count_rollup(rb, 'Genus')
     expect_identical(vapply(attr(gen, '.mieco')$history, function (h) h$fn, ''), c('rarefy', 'count_rollup'))

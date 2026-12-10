@@ -537,9 +537,12 @@ batch_covariates <- function (formula, data, idx, n) {
 batch_result <- function (
     res, info, design, method, adjusted, attrs = list(), norm = NULL ) {
 
+  # In the orientation of `counts`; an object's (rbiom, ...) with the
+  # samples in rows (object_rows()).
+  object <- isTRUE(mieco_step()$object)
   out <- res$adjusted
-  if (info$margin == 2L) out <- t(out)
-  dn <- info$dn
+  if (info$margin == 2L && !object) out <- t(out)
+  dn <- if (info$margin == 2L && object) rev(info$dn) else info$dn
   dimnames(out) <- if (all(vapply(dn, is.null, logical(1)))) NULL else dn
 
   D     <- info$D

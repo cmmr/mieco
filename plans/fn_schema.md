@@ -1086,3 +1086,21 @@ A form labels its controls ("Normalization", "Transform") and its choices
 - **`colors`** replaces `col` as the plots' color argument (schema,
   help, messages), and the default qualitative palette is Okabe-Ito
   (`plot_palette()`), "Dark 3" only beyond 8 categories.
+
+
+## Objects as `counts` (2026-12-10)
+
+- A table made from an rbiom, phyloseq or (Tree)SummarizedExperiment
+  object has its samples in rows, however the object stores them:
+  normalize(), rarefy(), count_rollup(), alr(), ilr(), philr(),
+  replace_zeros*(), qmp_*(), batch_correct() and its methods
+  (mieco_table() and batch_result(), from mieco_begin()'s `object`). A
+  table given as such keeps its orientation (`margin`). rbiom keeps its
+  taxa-by-samples layout by calling `mieco::rarefy(biom$counts, margin =
+  2)`; the record (`.mieco`) it stores on `biom$counts` continues the
+  history of what is made from the object.
+- `margin` is recorded in the history but not shown in the methods text:
+  it says how the input is laid out, not how the method was run.
+- An object's sample metadata is `data` when `data` isn't given and an
+  argument names one of its columns (data_from_counts()); not for
+  envfit(), forward_select() and bioenv().

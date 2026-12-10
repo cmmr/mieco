@@ -108,8 +108,6 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
     stop_input('`feature_groups` is required: the group of each feature of `counts`.', arg = 'feature_groups')
 
   feature_groups <- feature_groups_rank(feature_groups, counts)
-  # An object's table is returned with its samples in rows.
-  object <- inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment'))
   validate_counts()
   validate_margin()
   validate_cpus()
@@ -134,7 +132,7 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
     C_lefse_clades, counts, margin, grp$index - 1L, K, integer(0), cpus )
 
   res <- rollup_output(
-    res, counts, pkg, if (object) 1L else margin, as.integer(dims[[margin]]), K,
+    res, counts, pkg, margin, as.integer(dims[[margin]]), K,
     dn[[margin]], grp$labels )
 
   mieco_table(res, NULL)

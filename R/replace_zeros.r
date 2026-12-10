@@ -64,7 +64,7 @@ ZERO_REPLACEMENTS <- local({
 #'        defaults.
 #'
 #' @return The method's result: a dense numeric `matrix` of proportions with
-#'   no zeros, in the orientation of `counts` (samples \eqn{\times} features
+#'   no zeros, in the orientation of `counts` (an object's: samples in rows) (samples \eqn{\times} features
 #'   for `margin = 1`, features \eqn{\times} samples for `margin = 2`), with
 #'   its names. Each sample sums to 1. Attributes `method` (the method's id),
 #'   then the method's results, ending with `n_replaced`, the number of
@@ -327,7 +327,7 @@ zero_replacement_info <- function (row) {
 #'        must be below 1.
 #'
 #' @return A dense numeric `matrix` of proportions with no zeros, in the
-#'   orientation of `counts` (samples \eqn{\times} features for `margin =
+#'   orientation of `counts` (an object's: samples in rows) (samples \eqn{\times} features for `margin =
 #'   1`, features \eqn{\times} samples for `margin = 2`, and for a single
 #'   sample given as a vector), with its names. Each sample sums to 1.
 #'   Attributes:
@@ -465,7 +465,7 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
 #'        imputed above what was actually seen.
 #'
 #' @return A dense numeric `matrix` of proportions with no zeros, in the
-#'   orientation of `counts` (samples \eqn{\times} features for `margin =
+#'   orientation of `counts` (an object's: samples in rows) (samples \eqn{\times} features for `margin =
 #'   1`, features \eqn{\times} samples for `margin = 2`, and for a single
 #'   sample given as a vector), with its names. Each sample sums to 1.
 #'   Attributes:

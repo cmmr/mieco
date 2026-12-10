@@ -363,6 +363,7 @@ mieco_stamp <- function (kind, title = NULL, plots = NULL, norm = NULL, ..., ste
 # c('mieco', 'matrix', 'array'), so that print() leaves `.mieco` out;
 # sparse and other tables keep their class.
 mieco_table <- function (x, norm, step = mieco_step()) {
+  x     <- object_rows(x, step)
   title <- default_title(step$fn)
   info <- list(
     fn      = step$fn,
@@ -479,7 +480,13 @@ mieco_begin <- function (fn) {
       assign('data', sample_data(d), envir = env)
   }
 
-  assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm), envir = env)
+  # Whether `counts` is an object (rbiom, phyloseq, SummarizedExperiment):
+  # a table made from it has its samples in rows (mieco_table()).
+  object <- 'counts' %in% names(fmls) && !eval(quote(missing(counts)), env) &&
+    inherits(tryCatch(get('counts', envir = env, inherits = FALSE), error = function (e) NULL),
+             c('rbiom', 'phyloseq', 'SummarizedExperiment'))
+
+  assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm, object = object), envir = env)
   invisible()
 }
 
@@ -527,6 +534,49 @@ mieco_step <- function () {
       return (get('.mieco_step', envir = env, inherits = FALSE))
   }
   list()
+}
+
+
+# The frame of the exported function now running (the one mieco_begin()
+# set up), or NULL.
+mieco_step_env <- function () {
+  for (i in rev(seq_len(sys.nframe()))) {
+    env <- sys.frame(i)
+    if (exists('.mieco_step', envir = env, inherits = FALSE)) return (env)
+  }
+  NULL
+}
+
+
+# A table made from an object (rbiom, phyloseq, SummarizedExperiment,
+# `step$object`) has its samples in rows, mieco's default orientation,
+# however the object stores them: `x`, made with the samples on the
+# function's `margin`, is transposed when that is 2, its other attributes
+# kept. A table given as such keeps its orientation.
+object_rows <- function (x, step = mieco_step()) {
+  force(x)  # made first: it may set the function's `margin` (philr())
+  if (!isTRUE(step$object)) return (x)
+  env <- mieco_step_env()
+  m   <- if (!is.null(env)) tryCatch(get('margin', envir = env, inherits = FALSE), error = function (e) NULL)
+  if (!identical(as.integer(m), 2L)) return (x)
+  table_t(x)
+}
+
+
+# `x` transposed, of the same class (base, Matrix or slam), with its other
+# attributes (but `.mieco`, which the caller sets) kept.
+table_t <- function (x) {
+  att <- attributes(x)
+  keep <- att[setdiff(names(att), c('dim', 'dimnames', 'class', 'names', '.mieco',
+                                    'Dim', 'Dimnames', 'i', 'j', 'p', 'x', 'v', 'nrow', 'ncol', 'factors', 'uplo', 'diag'))]
+  out <- switch(
+    get_matrix_package(x),
+    base   = { cl <- oldClass(x); y <- t(unclass(x)); if (!is.null(cl)) oldClass(y) <- cl; y },
+    slam   = { y <- x; y$i <- x$j; y$j <- x$i; y$nrow <- x$ncol; y$ncol <- x$nrow
+               y$dimnames <- if (!is.null(x$dimnames)) rev(x$dimnames); y },
+    Matrix = Matrix::t(x) )
+  for (nm in names(keep)) attr(out, nm) <- keep[[nm]]
+  out
 }
 
 

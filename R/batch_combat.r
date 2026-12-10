@@ -283,7 +283,7 @@
 #'        is an error. Default `1000` (sva has no cap).
 #'
 #' @return The corrected table: a dense numeric `matrix`, a mieco result
-#'   of kind `batch`, in the orientation of `counts`, with its names, on the
+#'   of kind `batch`, in the orientation of `counts` (an object's: samples in rows), with its names, on the
 #'   scale of the values corrected (after `norm`). Attributes:
 #'   \describe{
 #'     \item{`method`}{`"combat"`.}

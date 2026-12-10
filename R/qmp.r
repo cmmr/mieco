@@ -92,7 +92,7 @@
 #'        gives the same result, for any `cpus`. Default: `0`.
 #'
 #' @return A table of absolute abundances (doubles), in the form of `counts`,
-#'   as [normalize()] returns it: the same orientation and dimnames, a base
+#'   as [normalize()] returns it: the same orientation (an object's: samples in rows) and dimnames, a base
 #'   `matrix` for a base `matrix`, the same \pkg{Matrix} class (`dgCMatrix`,
 #'   `dgTMatrix`, `dgeMatrix`) or a \pkg{slam} `simple_triplet_matrix` for
 #'   those, with zeros not stored; and a `phyloseq`, `rbiom`, or

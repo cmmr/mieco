@@ -86,8 +86,8 @@ same form where zeros stay zero:
 same class, and a \pkg{slam} \code{simple_triplet_matrix} gives a
 \code{simple_triplet_matrix}. Zeros are not stored.
 \item A \code{phyloseq}, \code{rbiom}, or \code{SummarizedExperiment} object gives its
-normalized count matrix (not the object), in that object's
-orientation.
+normalized count matrix (not the object), with the samples in rows,
+however the object stores them.
 }
 
 \code{norm = 'clr'} (and \code{'log'}) always gives a dense base \code{matrix}, since every zero

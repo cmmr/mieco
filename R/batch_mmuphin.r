@@ -58,7 +58,7 @@
 #'
 #' @return The corrected table: a dense numeric `matrix`, a mieco result
 #'   of kind `batch` (class `c("mieco", "matrix", "array")`; see [mieco]),
-#'   in the orientation of `counts`, with its names. Each
+#'   in the orientation of `counts` (an object's: samples in rows), with its names. Each
 #'   sample keeps its total, zeros stay zero, and a table of whole numbers
 #'   (that is not all \eqn{\le 1}) gives whole numbers (rounded) back.
 #'   Attributes:

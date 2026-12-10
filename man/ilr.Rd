@@ -54,7 +54,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 A dense numeric \code{matrix} of the \eqn{D - 1} coordinates, in the
-orientation of \code{counts}: samples \eqn{\times} coordinates for \code{margin = 1}, coordinates \eqn{\times} samples for \code{margin = 2} (and for a single
+orientation of \code{counts} (an object's: samples in rows): samples \eqn{\times} coordinates for \code{margin = 1}, coordinates \eqn{\times} samples for \code{margin = 2} (and for a single
 sample given as a vector). Sample names are kept. Coordinates are named
 by \code{rownames(basis)}, or \code{ilr1}, \code{ilr2}, .... Attributes:
 \itemize{
@@ -129,6 +129,12 @@ to plot it by a column, give \code{data} too, which can be the object
 itself (\code{data = biom}) or rbiom's \code{biom$metadata}, whose samples are
 its column \code{.sample} rather than row names; either is matched to the
 samples by name, so it serves a result of some of the samples too.
+
+A table that a function returns from such an object (\code{\link[=normalize]{normalize()}},
+\code{\link[=rarefy]{rarefy()}}, \code{\link[=count_rollup]{count_rollup()}}, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (\code{margin}).
 
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats

@@ -319,6 +319,9 @@ methods_sentence <- function (step) {
              else paste0('The step "', title, '" was run')
   }
 
+  # `margin` says how the input is laid out, not how the method was run:
+  # not shown (the history keeps it).
+  step$args <- step$args[setdiff(names(step$args), 'margin')]
   args <- vapply(step$args, methods_value, '')
   if (length(args)) args <- paste(names(step$args), '=', args)
   call <- paste0(fn, '(', paste(args, collapse = ', '), ')')

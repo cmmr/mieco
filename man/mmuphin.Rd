@@ -65,7 +65,7 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 \value{
 The corrected table: a dense numeric \code{matrix}, a mieco result
 of kind \code{batch} (class \code{c("mieco", "matrix", "array")}; see \link{mieco}),
-in the orientation of \code{counts}, with its names. Each
+in the orientation of \code{counts} (an object's: samples in rows), with its names. Each
 sample keeps its total, zeros stay zero, and a table of whole numbers
 (that is not all \eqn{\le 1}) gives whole numbers (rounded) back.
 Attributes:
@@ -214,6 +214,12 @@ to plot it by a column, give \code{data} too, which can be the object
 itself (\code{data = biom}) or rbiom's \code{biom$metadata}, whose samples are
 its column \code{.sample} rather than row names; either is matched to the
 samples by name, so it serves a result of some of the samples too.
+
+A table that a function returns from such an object (\code{\link[=normalize]{normalize()}},
+\code{\link[=rarefy]{rarefy()}}, \code{\link[=count_rollup]{count_rollup()}}, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (\code{margin}).
 
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats

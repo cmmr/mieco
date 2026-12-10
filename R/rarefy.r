@@ -50,7 +50,11 @@
 #'   rarefied.
 #' 
 #' @return A rarefied matrix. The output class (`matrix`, `dgCMatrix`, etc.)
-#'         matches the input class. It records `"rarefy"` in
+#'         matches the input class, and so does its orientation (`margin`);
+#'         a `phyloseq`, `rbiom` or `SummarizedExperiment` object gives its
+#'         rarefied count matrix with the samples in rows, however the
+#'         object stores them. (`rarefy(biom$counts, margin = 2)` keeps
+#'         rbiom's own taxa-by-samples layout.) It records `"rarefy"` in
 #'         `attr(x, ".mieco")$norm` (see [mieco_norm]); a base `matrix` has
 #'         the class `c("mieco", "matrix", "array")`, and prints as a plain
 #'         matrix. With `times`, a list of such matrices.

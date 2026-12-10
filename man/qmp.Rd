@@ -43,7 +43,7 @@ gives the same result, for any \code{cpus}. Default: \code{0}.}
 }
 \value{
 A table of absolute abundances (doubles), in the form of \code{counts},
-as \code{\link[=normalize]{normalize()}} returns it: the same orientation and dimnames, a base
+as \code{\link[=normalize]{normalize()}} returns it: the same orientation (an object's: samples in rows) and dimnames, a base
 \code{matrix} for a base \code{matrix}, the same \pkg{Matrix} class (\code{dgCMatrix},
 \code{dgTMatrix}, \code{dgeMatrix}) or a \pkg{slam} \code{simple_triplet_matrix} for
 those, with zeros not stored; and a \code{phyloseq}, \code{rbiom}, or
@@ -184,6 +184,12 @@ to plot it by a column, give \code{data} too, which can be the object
 itself (\code{data = biom}) or rbiom's \code{biom$metadata}, whose samples are
 its column \code{.sample} rather than row names; either is matched to the
 samples by name, so it serves a result of some of the samples too.
+
+A table that a function returns from such an object (\code{\link[=normalize]{normalize()}},
+\code{\link[=rarefy]{rarefy()}}, \code{\link[=count_rollup]{count_rollup()}}, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (\code{margin}).
 
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats
