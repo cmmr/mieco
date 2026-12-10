@@ -36,7 +36,28 @@ if (requireNamespace("tinytest", quietly = TRUE)) {
 
     if (dir.exists(full_dir)) {
       source(file = file.path(full_dir, 'helper.r'))
-      results <- tinytest::run_test_dir(full_dir, at_home = TRUE)
+      # MIECO_TEST_SHARD = "i/n" runs every n-th test file of the full
+      # suite, starting at the i-th in sorted order, so that n jobs
+      # together run each file once. R-hub's valgrind builder is split this
+      # way (.github/workflows/rhub.yaml): the whole suite takes about ten
+      # hours under valgrind, and a GitHub job is stopped after six.
+      pattern <- "^test.*\\.[rR]$"
+      shard   <- Sys.getenv("MIECO_TEST_SHARD", "")
+      if (nzchar(shard)) {
+        if (!grepl("^[1-9][0-9]*/[1-9][0-9]*$", shard))
+          stop("MIECO_TEST_SHARD must be like \"2/5\", not \"", shard, "\".")
+        shard <- as.integer(strsplit(shard, "/", fixed = TRUE)[[1]])
+        if (shard[1] > shard[2])
+          stop("MIECO_TEST_SHARD: part ", shard[1], " of ", shard[2], ".")
+        files <- sort(list.files(full_dir, pattern = pattern), method = "radix")
+        files <- files[(seq_along(files) - 1L) %% shard[2] == shard[1] - 1L]
+        cat("MIECO_TEST_SHARD ", shard[1], "/", shard[2], ": ",
+            length(files), " test files\n", sep = "")
+        if (!length(files)) stop("MIECO_TEST_SHARD: no test files to run.")
+        pattern <- paste0(
+          "^(", paste(gsub(".", "\\.", files, fixed = TRUE), collapse = "|"), ")$")
+      }
+      results <- tinytest::run_test_dir(full_dir, pattern = pattern, at_home = TRUE)
       print(results)
       passed <- c(passed, as.logical(results))
     }

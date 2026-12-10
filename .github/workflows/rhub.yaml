@@ -28,7 +28,7 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     outputs:
-      containers: ${{ steps.rhub-setup.outputs.containers }}
+      containers: ${{ steps.shards.outputs.containers }}
       platforms: ${{ steps.rhub-setup.outputs.platforms }}
 
     steps:
@@ -37,6 +37,24 @@ jobs:
       with:
         config: ${{ github.event.inputs.config }}
       id: rhub-setup
+
+    # The full test suite takes about ten hours under valgrind, and GitHub
+    # stops a job after six. Run valgrind as five jobs, each with a fifth of
+    # the full suite's test files (MIECO_TEST_SHARD, read by
+    # tests/tinytest.r). Every other container runs all of it. (Keep this
+    # step, and the MIECO_TEST_SHARD line below, if rhub::rhub_setup()
+    # rewrites the file.)
+    - name: Split valgrind into five jobs
+      id: shards
+      env:
+        CONTAINERS: ${{ steps.rhub-setup.outputs.containers }}
+      run: |
+        split=$(jq -c '[ .[] |
+          if .label == "valgrind"
+          then (range(1; 6) as $i | . + {shard: "\($i)/5", label: "valgrind \($i)/5"})
+          else . + {shard: ""} end ]' <<< "$CONTAINERS")
+        echo "containers=$split" >> "$GITHUB_OUTPUT"
+      shell: bash
 
   linux-containers:
 
@@ -65,6 +83,7 @@ jobs:
       R_LIBS_USER: /github/home/R/library/${{ matrix.config.container }}
       OPENBLAS_CORETYPE: Haswell
       OPENBLAS_NUM_THREADS: '1'
+      MIECO_TEST_SHARD: ${{ matrix.config.shard }}
 
     steps:
       - uses: r-hub/actions/checkout@v1
