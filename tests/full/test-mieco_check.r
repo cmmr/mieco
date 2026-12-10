@@ -111,8 +111,10 @@
   # Plots: the arguments of the kind of result drawn, given by its kinds or
   # by the result itself.
   expect_identical(
-    mieco_check('plot_scatter', list(groups = 'status', ellipses = 'conf', legend = 'top'), meta, kind = 'ord'),
-    list(groups = 'status', ellipses = 'confidence', legend = 'top') )
+    mieco_check('plot_scatter', list(groups = 'status', ellipses = 'conf', legend = 'bott'), meta, kind = 'ord'),
+    list(groups = 'status', ellipses = 'confidence', legend = 'bottom') )
+  # The ordination's legend is outside the plot: "right" or "bottom".
+  expect_identical(arg_of(mieco_check('plot_scatter', list(legend = 'topright'), kind = 'ord')), 'legend')
   expect_identical(arg_of(mieco_check('plot_scatter', list(ellipses = 'zz'), kind = 'ord')), 'ellipses')
   expect_error(mieco_check('plot_scatter', list(ellipses = 'zz'), kind = 'ord'), 'none, confidence, prediction')
   expect_identical(arg_of(mieco_check('plot_scatter', list(groups = 'nope'), meta, kind = 'ord')), 'groups')
