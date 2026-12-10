@@ -164,8 +164,9 @@
   rb_m <- matrix((1:200 * 7) %% 11, 10, dimnames = list(paste0('F', 1:10), paste0('S', 1:20)))
   rb   <- structure(list(counts = as.data.frame(rb_m)), class = 'rbiom')
   expect_identical(no_mieco(pca(rb, cpus = 1)), no_mieco(pca(rb_m, margin = 2, cpus = 1)))
-  expect_identical(no_mieco(normalize(rb, 'percent', cpus = 1)), no_mieco(normalize(rb_m, 'percent', margin = 2, cpus = 1)))
-  expect_identical(no_mieco(rarefy(rb, depth = 30, cpus = 1)), no_mieco(rarefy(rb_m, depth = 30, margin = 2, cpus = 1)))
+  # A table made from an object has the samples in rows.
+  expect_identical(no_mieco(normalize(rb, 'percent', cpus = 1)), no_mieco(normalize(t(rb_m), 'percent', cpus = 1)))
+  expect_identical(no_mieco(rarefy(rb, depth = 30, cpus = 1)), no_mieco(rarefy(t(rb_m), depth = 30, cpus = 1)))
   expect_identical(no_mieco(bray(rb, cpus = 1)), no_mieco(bray(rb_m, margin = 2, cpus = 1)))
   expect_identical(no_mieco(shannon(rb, cpus = 1)), no_mieco(shannon(rb_m, margin = 2, cpus = 1)))
   rb_o <- pcoa(bray(rb_m, margin = 2, cpus = 1), cpus = 1)
