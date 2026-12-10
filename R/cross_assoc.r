@@ -901,7 +901,8 @@ plot_mieco_cross_assoc <- function (
   args <- plot_drop(args, 'caption')
   cap_y <- mai[1L] - 0.25
   mai[1L] <- mai[1L] + cap$height
-  graphics::par(mai = mai)
+  # In a small figure, the margins shrink so that some plot remains.
+  graphics::par(mai = plot_squash_mai(mai))
 
   # image() draws its first row at the bottom: rows reversed, to put the
   # first feature at the top.

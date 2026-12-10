@@ -337,6 +337,25 @@ plot_tick_w <- function (lim, cex = 1, log = FALSE) {
 
 
 
+# The size of the values written in the cells of a heatmap of `nx` by `ny`
+# cells filling the plot region: `cex`, or smaller where the cells are too
+# small for `labels` (down to 0.3), so that no value spills into the next.
+plot_cell_cex <- function (labels, nx, ny, cex) {
+  rg <- plot_region()
+  cw <- (rg[[2]] - rg[[1]]) / max(nx, 1)
+  ch <- (rg[[4]] - rg[[3]]) / max(ny, 1)
+  w  <- max(plot_text_w(labels, 1, 2), 0)
+  fit <- min(if (w > 0) 0.9 * cw / w else Inf, 0.9 * ch / plot_line_h(1))
+  max(0.3, min(cex, fit))
+}
+
+
+# The gap, in margin lines, between the y tick labels and the y axis title
+# (plot_frame(), plot_annotate()): enough that the title never touches the
+# longest label, whose drawn width can exceed strwidth()'s on some devices.
+PLOT_YLAB_GAP <- 0.5
+
+
 # Opens the next figure and sets its margins to hold what will be drawn in
 # them. The high-level plotting function called next draws in this figure
 # (plot_frame() leaves par(new = TRUE) set) with its own titles and its
@@ -403,7 +422,7 @@ plot_frame <- function (
            else plot_line_h(cax)
   }
   left <- pad + (if (yaxis || !is.null(ycat)) tick_gap + ytw else 0) +
-    (if (ylab_on) 0.25 * lu + plot_n_lines(ylab) * plot_line_h(tl$cex) else 0)
+    (if (ylab_on) PLOT_YLAB_GAP * lu + plot_n_lines(ylab) * plot_line_h(tl$cex) else 0)
   left <- max(left, 0.2)
   right <- max(right, 0) + 0.2
 
@@ -420,8 +439,8 @@ plot_frame <- function (
         xcat$labels, plot_slots(xcat$at, lim, pw), xcex, xfont, max_h = 0.3 * fin[[2]] )
       pos  <- (xcat$at - lim[[1]]) / diff(lim) * pw
       over <- max(xfit$left - pos) + pad
-      if (!(over > left - (if (ylab_on) 0.25 * lu + plot_line_h(tl$cex) else 0))) break
-      left <- over + (if (ylab_on) 0.25 * lu + plot_line_h(tl$cex) else 0)
+      if (!(over > left - (if (ylab_on) PLOT_YLAB_GAP * lu + plot_line_h(tl$cex) else 0))) break
+      left <- over + (if (ylab_on) PLOT_YLAB_GAP * lu + plot_line_h(tl$cex) else 0)
     }
   }
   pw <- max(fin[[1]] - left - right, 0.2)
@@ -710,7 +729,7 @@ plot_annotate <- function (frame) {
   if (!is.null(frame$ylab)) {
     x <- rg[[1]] - (if (frame$yaxis || !is.null(frame$yfit))
                       frame$tick_gap + (if (is.null(frame$yfit)) frame$ytick_w else frame$yfit$width)
-                    else 0) - 0.25 * frame$lu
+                    else 0) - PLOT_YLAB_GAP * frame$lu
     graphics::text(
       plot_fx(x), plot_fy((rg[[3]] + rg[[4]]) / 2), frame$ylab, srt = 90,
       adj = c(0.5, 0), xpd = NA, cex = frame$tl$cex, font = frame$tl$font, col = frame$tl$col )

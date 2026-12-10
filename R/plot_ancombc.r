@@ -283,13 +283,10 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
   if (top == 0) top <- 1
   pal  <- plot_arg(args, 'col', grDevices::hcl.colors(21, 'Blue-Red 3'))
 
-  # Room for the features' names on the left, as dotchart() makes it.
+  # The margins are sized to the features' and comparisons' names
+  # (plot_frame()), so none is cut off or covers the caption.
   opar <- graphics::par('mai', 'mar')
   on.exit(graphics::par(opar))
-  linch <- max(graphics::strwidth(keep, 'inch', cex = 0.8), 0, na.rm = TRUE)
-  mai   <- graphics::par('mai')
-  mai[2L] <- max(mai[2L], linch + 0.3)
-  graphics::par(mai = mai)
 
   n_rej <- length(unique(x$feature[x$reject %in% TRUE]))
   sub   <- sprintf('%d of %d features differentially abundant', n_rej, length(feats))
@@ -302,11 +299,12 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
     graphics::image, c(list(seq_along(comps), seq_along(keep), t(lfc[rows, , drop = FALSE])), args),
     list(
       col = pal, breaks = seq(-top, top, length.out = length(pal) + 1L),
-      axes = FALSE, xlab = '', ylab = '', sub = sub, caption = cap,
-      main = plot_title(x, sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x))) ))
-
-  plot_axis(1, at = seq_along(comps), labels = comps, tick = FALSE, cex.axis = 0.8)
-  plot_axis(2, at = seq_along(keep), labels = keep[rows], tick = FALSE, las = 1, cex.axis = 0.8)
+      xlim = c(0.5, length(comps) + 0.5), ylim = c(0.5, length(keep) + 0.5),
+      xlab = '', ylab = '', sub = sub, caption = cap,
+      main = plot_title(x, sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x))) ),
+    xcat = list(at = seq_along(comps), labels = comps, cex = 0.8, tick = FALSE),
+    ycat = list(at = seq_along(keep), labels = keep[rows], cex = 0.8, tick = FALSE),
+    frame = TRUE )
   graphics::box()
 
   # Each cell's value, bold when rejected, and white on the darkest cells.
@@ -320,7 +318,8 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
     v[v == 0] <- 0  # not "-0.00"
     graphics::text(
       xy$c[ok], xy$r[ok], formatC(v, format = 'f', digits = digits),
-      font = ifelse(hit[ok], ifelse(rbs[ok], 2, 3), 1), cex = 0.75,
+      font = ifelse(hit[ok], ifelse(rbs[ok], 2, 3), 1),
+      cex  = plot_cell_cex(formatC(v, format = 'f', digits = digits), length(comps), length(keep), 0.75),
       col  = ifelse(abs(val[ok]) > 0.55 * top, 'white', ifelse(hit[ok], 'black', 'grey30')) )
   }
 

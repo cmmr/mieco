@@ -1591,18 +1591,24 @@ rf_plot_confusion <- function (x, how, args) {
   # image() draws column 1 at the left and row 1 at the bottom: observed
   # classes from the top.
   z <- t(prop[rev(seq_len(k)), , drop = FALSE])
+  # The classes on both axes: the margins are sized to them (plot_frame()),
+  # and the axis titles go beyond them, so no name is cut off or covered.
+  opar <- graphics::par('mai', 'mar')
+  on.exit(graphics::par(opar))
   plot_do(
     graphics::image, c(list(x = seq_len(k), y = seq_len(k), z = z), args),
     list(
-      col = pal, zlim = c(0, 1), axes = FALSE,
+      col = pal, zlim = c(0, 1), xlim = c(0.5, k + 0.5), ylim = c(0.5, k + 0.5),
       main = 'Random Forest Confusion Matrix', xlab = 'Predicted', ylab = 'Observed',
-      sub = sub, caption = plot_capitalise(paste(how, 'predictions')) ))
-  plot_axis(1, at = seq_len(k), labels = colnames(cm), tick = FALSE, cex.axis = 0.8)
-  plot_axis(2, at = seq_len(k), labels = rev(rownames(cm)), tick = FALSE, las = 1, cex.axis = 0.8)
+      sub = sub, caption = plot_capitalise(paste(how, 'predictions')) ),
+    xcat = list(at = seq_len(k), labels = colnames(cm), cex = 0.8, tick = FALSE),
+    ycat = list(at = seq_len(k), labels = rev(rownames(cm)), cex = 0.8, tick = FALSE),
+    frame = TRUE )
   graphics::box()
   cz <- t(cm[rev(seq_len(k)), , drop = FALSE])
   graphics::text(rep(seq_len(k), k), rep(seq_len(k), each = k), labels = as.vector(cz),
-                 col = ifelse(as.vector(z) > 0.6, 'white', 'black'), cex = 0.9)
+                 col = ifelse(as.vector(z) > 0.6, 'white', 'black'),
+                 cex = plot_cell_cex(as.character(cz), k, k, 0.9))
 }
 
 
