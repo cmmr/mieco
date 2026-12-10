@@ -34,8 +34,8 @@ Default: all.
 \item \code{legend}: where to put the legend of samples (drawn for up to 10): a
 keyword for \code{\link[graphics:legend]{graphics::legend()}}, or \code{NULL} for none. Default:
 \code{"bottomright"}.
-\item \code{col}: the samples' colours, one per sample drawn. Default:
-\code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"} palette.
+\item \code{colors}: the samples' colours, one per sample drawn. Default:
+the Okabe-Ito palette (see \link{mieco_plots}).
 \item \code{x_max}: the x axis's upper limit, in its own units (depth; coverage
 for \code{by = "coverage"}), so that the shallower samples' curves can be
 seen, not only the deepest sample's. Curves that go past it are cut

@@ -70,11 +70,11 @@
 #'   [graphics::legend()], such as `"topright"` (the default) or
 #'   `"bottomleft"`, or `NULL` for none. In a rank plot, the legend of
 #'   `numerator` and `denominator`, by default `"topleft"`.
-#' * `col`: The points' colours. Without `groups`, passed to `plot()` as
-#'   given, so that `col = iris$Species` works as for any matrix. With
+#' * `colors`: The points' colours. Without `groups`, passed to `plot()` as
+#'   given, so that `colors = iris$Species` works as for any matrix. With
 #'   `groups`, one colour per group (in order, or named by group); for
 #'   numeric `groups`, the colours of the gradient, from low to high.
-#'   Defaults to [grDevices::hcl.colors()]'s `"Dark 3"` palette for groups
+#'   Defaults to the Okabe-Ito palette (see [mieco_plots]) for groups
 #'   and its `"Viridis"` palette for a gradient.
 #' * `pch`: The points' symbols, as for `plot()`. Default `1` (open
 #'   circles), or `16` (filled circles) with `groups`.
@@ -402,7 +402,7 @@
 #'     plot_rank(ord, axes = 2)
 #'
 #'     # Any argument of plot() still works.
-#'     plot(nmds(bray(iris[, 1:4]), seed = 1), col = 'grey40', main = 'NMDS')
+#'     plot(nmds(bray(iris[, 1:4]), seed = 1), colors = 'grey40', main = 'NMDS')
 #'
 #'     # A matrix from anywhere.
 #'     plot_scatter(stats::cmdscale(dist(iris[, 1:4])), iris$Species)
@@ -415,7 +415,7 @@ NULL
 plot_mieco_ord <- function (
     x, groups = NULL, data = NULL, axes = c(1, 2), loadings = 10,
     biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'topright',
-    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
+    colors = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
@@ -455,7 +455,7 @@ plot_mieco_ord <- function (
   attributes(xy) <- att[c('dim', 'dimnames')]
 
   g    <- ord_plot_groups(x, groups, data)
-  look <- ord_plot_look(g, col, pch)
+  look <- ord_plot_look(g, colors, pch)
 
   main <- plot_title(x, ord_method_name(att$method))
   sub  <- ord_subtitle(x)
@@ -473,7 +473,7 @@ plot_mieco_ord <- function (
   if (ncol(x) == 1) {
     strip <- if (is.null(g$f)) rep(1L, nrow(x)) else match(as.integer(g$f), which(look$used))
     ov    <- plot_overlays(
-      matrix(xy[, 1], ncol = 1L), g, look, col, kind, conf_level, hulls, spiders, w )
+      matrix(xy[, 1], ncol = 1L), g, look, colors, kind, conf_level, hulls, spiders, w )
     at    <- if (is.null(g$f)) c(all = 1L) else
       stats::setNames(match(match(names(ov), levels(g$f)), which(look$used)), names(ov))
     cap   <- plot_join_notes(c(cap, plot_overlay_caption(
@@ -503,7 +503,7 @@ plot_mieco_ord <- function (
   sc   <- ord_plot_scaling(x, axes, scaling, loadings, links)
   pts  <- sc$rows
   load <- sc$cols
-  ov   <- plot_overlays(pts, g, look, col, kind, conf_level, hulls, spiders, w)
+  ov   <- plot_overlays(pts, g, look, colors, kind, conf_level, hulls, spiders, w)
   sub  <- plot_join_notes(c(sub, sc$sub))
   cap  <- plot_join_notes(c(cap, sc$caption, plot_overlay_caption(
     kind, conf_level, hulls, spiders, !is.null(w))))

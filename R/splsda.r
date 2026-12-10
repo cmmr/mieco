@@ -762,7 +762,7 @@ plot_mieco_splsda_tune <- function (x, ...) {
   err  <- x$error
   args <- list(...)
   H    <- length(x$n_features)
-  col  <- grDevices::hcl.colors(max(H, 2), 'Dark 3')[seq_len(H)]
+  col  <- plot_palette(H)
   hi   <- err$error + ifelse(is.na(err$error_sd), 0, err$error_sd)
   lo   <- err$error - ifelse(is.na(err$error_sd), 0, err$error_sd)
 

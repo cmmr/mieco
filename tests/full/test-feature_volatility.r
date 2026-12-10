@@ -440,7 +440,7 @@ drawn <- function (x, ...) {
 }
 expect_true(drawn(fv))
 expect_true(drawn(fv, feature = 'F03', n_bars = 3, spaghetti = FALSE, limits = FALSE,
-                  legend = NULL, col = c('red', 'blue'), main = 'x', ylim = c(0, 1)))
+                  legend = NULL, colors = c('red', 'blue'), main = 'x', ylim = c(0, 1)))
 expect_true(drawn(fv, feature = 8))
 expect_true(drawn(f0))
 expect_true(drawn(f1))

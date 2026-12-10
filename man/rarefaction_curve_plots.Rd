@@ -48,10 +48,10 @@ Default: \code{NULL} (none).
 \item \code{legend}: where to put the legend of \code{groups}: a keyword for
 \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"bottomright"} (the default), or
 \code{NULL} for none.
-\item \code{col}: the lines' colours: one colour for every sample, or with
+\item \code{colors}: the lines' colours: one colour for every sample, or with
 \code{groups}, one per group (in order, or named by group). Defaults to
-grey without groups, and to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"}
-palette with them.
+grey without groups, and to the Okabe-Ito palette
+(see \link{mieco_plots}) with them.
 \item \code{x_max}: the x axis's upper limit, in its own units (depth; coverage
 for \code{by = "coverage"}), so that the shallower samples' curves can be
 seen, not only the deepest sample's. Curves that go past it are cut

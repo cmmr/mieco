@@ -292,11 +292,11 @@
   expect_identical(nrow(tp(x1, groups = grp)), 1L)
 
   # Colours: one per feature, or by name; bad names are an error.
-  r <- tp(x, groups = grp, col = c(F2 = 'red'), labels = Inf)
+  r <- tp(x, groups = grp, colors = c(F2 = 'red'), labels = Inf)
   expect_identical(nrow(r), as.integer(p))
-  r <- tp(x, groups = grp, col = rep('red', p), pch = 1, labels = FALSE, legend = NULL)
-  expect_error(tp(x, groups = grp, col = c(F99 = 'red')), "`col` names features not in `counts`: 'F99'")
-  expect_error(tp(x, groups = grp, col = c('red', 'blue')), 'one per feature')
+  r <- tp(x, groups = grp, colors = rep('red', p), pch = 1, labels = FALSE, legend = NULL)
+  expect_error(tp(x, groups = grp, colors = c(F99 = 'red')), "`colors` names features not in `counts`: 'F99'")
+  expect_error(tp(x, groups = grp, colors = c('red', 'blue')), 'one per feature')
 
   # Numeric groups with three values.
   r <- tp(x, groups = rep(c(1, 2, 3), each = n / 3))
@@ -358,7 +358,7 @@
   xna <- x
   xna[1, 1] <- NA
   expect_error(tp(xna, parts = 1:3), 'must not contain NA')
-  expect_error(tp(x, groups = grp, col = list('red')), '`col` must be a vector of colours')
+  expect_error(tp(x, groups = grp, colors = list('red')), '`colors` must be a vector of colours')
 
   # Logical counts are presence/absence.
   xl <- x > 3
@@ -373,11 +373,11 @@
   # left out are dropped with them.
   xz <- x
   xz[1, 1:3] <- 0L
-  res <- suppressWarnings(tp(xz, parts = 1:3, col = rep(c('red', 'blue'), n / 2), pch = rep(1:2, n / 2)))
+  res <- suppressWarnings(tp(xz, parts = 1:3, colors = rep(c('red', 'blue'), n / 2), pch = rep(1:2, n / 2)))
   expect_equal(nrow(res), n - 1)
 
   # Features mode: one colour for all; one symbol per feature.
-  expect_equal(nrow(tp(x, groups = grp, col = 'red', pch = seq_len(p))), p)
+  expect_equal(nrow(tp(x, groups = grp, colors = 'red', pch = seq_len(p))), p)
 
   # The notes go in the caption, under the plot; there is no subtitle,
   # unless the user gives one.

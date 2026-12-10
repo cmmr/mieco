@@ -36,7 +36,7 @@ ordination that \code{x} was fitted to (\code{TRUE}), or start a new one
 \code{c(1, 2)}.
 \item \code{p_max}: Draw only the variables with a \code{p_value} at most \code{p_max}.
 Default \code{1}: all of them (including those with no p-value).
-\item \code{col}: The colour of the arrows and labels.
+\item \code{colors}: The colour of the arrows and labels.
 \item \code{...}: With \code{add = FALSE}, passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}},
 such as \code{main}, \code{xlab}, \code{xlim} or \code{asp}.
 }

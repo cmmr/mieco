@@ -21,7 +21,7 @@
 #'   `c(1, 2)`.
 #' * `p_max`: Draw only the variables with a `p_value` at most `p_max`.
 #'   Default `1`: all of them (including those with no p-value).
-#' * `col`: The colour of the arrows and labels.
+#' * `colors`: The colour of the arrows and labels.
 #' * `...`: With `add = FALSE`, passed on to [graphics::plot.default()],
 #'   such as `main`, `xlab`, `xlim` or `asp`.
 #'
@@ -56,7 +56,7 @@ NULL
 
 # The plot of envfit() results (?envfit_plots).
 plot_mieco_envfit <- function (
-    x, add = FALSE, axes = c(1, 2), p_max = 1, col = 'blue3', ... ) {
+    x, add = FALSE, axes = c(1, 2), p_max = 1, colors = 'blue3', ... ) {
 
   if (!isTRUE(add) && !isFALSE(add))
     stop_input('`add` must be TRUE or FALSE.', arg = 'add')
@@ -106,11 +106,11 @@ plot_mieco_envfit <- function (
   }
 
   if (nrow(arr))
-    plot_arrows(arr * mul, col = col)
+    plot_arrows(arr * mul, col = colors)
 
   if (nrow(cen)) {
-    graphics::points(cen[, 1], cen[, 2], pch = 3, col = col, cex = 1.2, lwd = 2)
-    plot_spread_labels(cen[, 1], cen[, 2], rownames(cen), col = col, font = 2)
+    graphics::points(cen[, 1], cen[, 2], pch = 3, col = colors, cex = 1.2, lwd = 2)
+    plot_spread_labels(cen[, 1], cen[, 2], rownames(cen), col = colors, font = 2)
   }
 
   invisible(x)

@@ -791,7 +791,7 @@ as_matrix_mieco_cross_assoc <- function (x, what = 'association', ...) {
 #' * `stars`: thresholds of the adjusted p-values for `*`, `**`, `***`
 #'   (any number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.
 #'   `NULL` marks the cells with `reject` by a dot instead.
-#' * `col`: colours for the scale from -1 to 1. Default: the diverging
+#' * `colors`: colours for the scale from -1 to 1. Default: the diverging
 #'   `hcl.colors(65, "Blue-Red 3")`.
 #' * `key`: whether to draw the colour key. Default: `TRUE`.
 #' * `...`: passed on to [graphics::image()], such as `main`, `xlab` and
@@ -815,7 +815,7 @@ NULL
 # Draws a cross_assoc() result (see ?cross_assoc_plots).
 plot_mieco_cross_assoc <- function (
     x, n_x = 30, n_y = 30, clust = 'average',
-    stars = c(0.05, 0.01, 0.001), col = NULL, key = TRUE, ... ) {
+    stars = c(0.05, 0.01, 0.001), colors = NULL, key = TRUE, ... ) {
 
   args <- list(...)
   if (!isTRUE(key) && !isFALSE(key))
@@ -874,7 +874,7 @@ plot_mieco_cross_assoc <- function (
   #--------------------------------------------------
   # Colours and margins.
   #--------------------------------------------------
-  pal <- if (!is.null(col)) col else grDevices::hcl.colors(65, 'Blue-Red 3')
+  pal <- if (!is.null(colors)) colors else grDevices::hcl.colors(65, 'Blue-Red 3')
   brk <- seq(-1, 1, length.out = length(pal) + 1L)
 
   opar <- graphics::par('mai', 'mar')

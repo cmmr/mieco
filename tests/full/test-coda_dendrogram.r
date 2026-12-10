@@ -348,7 +348,7 @@
                    sprintf('Variance (total = %s in %s)', plot_num(max(tot)), attr(r, 'layout_group')))
   expect_identical(recorded(x)$title$xlab, sprintf('Variance (total = %s)', plot_num(sum(draw(x)$var))))
   # A factor keeps its level order; colours by name.
-  rf <- draw(x, groups = factor(grp, levels = c('c', 'b', 'a', 'zz')), col = c(a = 'red', b = 'blue', c = 'green', zz = 'grey'))
+  rf <- draw(x, groups = factor(grp, levels = c('c', 'b', 'a', 'zz')), colors = c(a = 'red', b = 'blue', c = 'green', zz = 'grey'))
   expect_identical(rf$group[1:3], c('c', 'b', 'a'))
   # Numeric groups are levels; NA is a group of its own.
   expect_identical(unique(draw(x, groups = rep(1:2, 15))$group), c('1', '2'))
@@ -389,7 +389,7 @@
   expect_identical(recorded(x)$title$main, 'CoDa-dendrogram')
   expect_true(is.data.frame(draw(x, labels = FALSE, legend = NULL, horiz = FALSE, axes = FALSE)))
   expect_true(is.data.frame(draw(x, groups = grp, limits = c(-0.2, 0.2), horiz = FALSE, yaxt = 'n')))
-  expect_true(is.data.frame(draw(x, xaxt = 'n', col = 'blue')))
+  expect_true(is.data.frame(draw(x, xaxt = 'n', colors = 'blue')))
   expect_identical(draw(x, margin = 1L), draw(t(x), margin = 2L))
   expect_identical(draw(x, cpus = 1L), draw(x, cpus = 4L))
   expect_identical(draw(x, groups = grp, cpus = 1L), draw(x, groups = grp, cpus = 2L))

@@ -16,7 +16,7 @@ plot_tree(
   node_labels = 5L,
   clade_labels = NULL,
   legend = TRUE,
-  col = NULL,
+  colors = NULL,
   ...
 )
 }
@@ -103,10 +103,10 @@ else none.}
 
 \item{legend}{Whether to draw the colour key or legends. Default \code{TRUE}.}
 
-\item{col}{Colours: for numeric values, a ramp of two or more colours
+\item{colors}{Colours: for numeric values, a ramp of two or more colours
 (default \code{hcl.colors(65, 'Blue-Red 3')}); for categorical values,
 one colour per level, named by level or in level order (default
-\code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}' "Dark 3", as mieco's other plots).}
+the Okabe-Ito palette, as mieco's other plots).}
 
 \item{...}{Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main} or
 \code{sub}; for a \code{\link[=lefse]{lefse()}} result given as \code{tree}, also its \code{layout}.}

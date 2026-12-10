@@ -449,7 +449,7 @@
   expect_identical(cross_assoc_name(rs), 'Correlation')
   attr(rs, 'p_adjust') <- NULL; attr(rs, 'alpha') <- NULL
   grDevices::pdf(NULL)
-  expect_identical(plot(rs, col = grDevices::gray.colors(10)), rs)
+  expect_identical(plot(rs, colors = grDevices::gray.colors(10)), rs)
   expect_identical(plot(rs, stars = NULL), rs)
   grDevices::dev.off()
 

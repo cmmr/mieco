@@ -290,11 +290,11 @@ to. Default \code{TRUE}.
 \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"} (the default) or
 \code{"bottomleft"}, or \code{NULL} for none. In a rank plot, the legend of
 \code{numerator} and \code{denominator}, by default \code{"topleft"}.
-\item \code{col}: The points' colours. Without \code{groups}, passed to \code{plot()} as
-given, so that \code{col = iris$Species} works as for any matrix. With
+\item \code{colors}: The points' colours. Without \code{groups}, passed to \code{plot()} as
+given, so that \code{colors = iris$Species} works as for any matrix. With
 \code{groups}, one colour per group (in order, or named by group); for
 numeric \code{groups}, the colours of the gradient, from low to high.
-Defaults to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"} palette for groups
+Defaults to the Okabe-Ito palette (see \link{mieco_plots}) for groups
 and its \code{"Viridis"} palette for a gradient.
 \item \code{pch}: The points' symbols, as for \code{plot()}. Default \code{1} (open
 circles), or \code{16} (filled circles) with \code{groups}.
@@ -401,7 +401,7 @@ as for any matrix.
     plot_rank(ord, axes = 2)
 
     # Any argument of plot() still works.
-    plot(nmds(bray(iris[, 1:4]), seed = 1), col = 'grey40', main = 'NMDS')
+    plot(nmds(bray(iris[, 1:4]), seed = 1), colors = 'grey40', main = 'NMDS')
 
     # A matrix from anywhere.
     plot_scatter(stats::cmdscale(dist(iris[, 1:4])), iris$Species)

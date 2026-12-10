@@ -17,7 +17,7 @@ coda_dendrogram(
   horiz = TRUE,
   labels = TRUE,
   legend = "topright",
-  col = NULL,
+  colors = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -95,7 +95,7 @@ numerator end).}
 \code{"topright"} (the default), \code{"topleft"}, \code{"bottomright"}, ...
 (as \code{\link[graphics:legend]{graphics::legend()}} takes them), or \code{NULL} for none.}
 
-\item{col}{The colours: one per group, in the order of the groups'
+\item{colors}{The colours: one per group, in the order of the groups'
 levels (or named by level), else one for everything. Default
 \code{NULL}: the palette of mieco's other plots for groups, and the
 foreground colour without.}

@@ -221,7 +221,7 @@ titles <- function (x, ...) {
   gsub('\n', ' ', unique(unlist(txt)))
 }
 expect_true('PERMANOVA Power' %in% titles(pu))
-expect_true('PERMANOVA Power' %in% titles(pw, col = 'red', legend = NULL))
+expect_true('PERMANOVA Power' %in% titles(pw, colors = 'red', legend = NULL))
 # The pilot's omega^2 is a plain-string subtitle (an expression would be
 # drawn under the plot by base R).
 expect_true(any(startsWith(titles(pw), 'pilot omega^2 = ')))

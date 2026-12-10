@@ -604,8 +604,8 @@ fv_stats <- function (rel, st) {
 #' * `legend`: where to put the legend of groups (a keyword of
 #'   [graphics::legend()], such as `"topright"`), or `NULL` for none. Only
 #'   drawn for two or more groups.
-#' * `col`: the groups' colours. Default: [grDevices::hcl.colors()]'s
-#'   "Dark 3" palette.
+#' * `colors`: the groups' colours. Default: the Okabe-Ito palette
+#'   (see [mieco_plots]).
 #' * `...`: passed to [graphics::plot.default()] for the chart, such as
 #'   `main`, `xlab`, `ylab` or `ylim`.
 #'
@@ -632,7 +632,7 @@ NULL
 # Draws a feature_volatility() result (see ?feature_volatility_plots).
 plot_mieco_feature_volatility <- function (
     x, feature = 1L, n_bars = 20L, spaghetti = TRUE, limits = TRUE,
-    legend = 'topright', col = NULL, ... ) {
+    legend = 'topright', colors = NULL, ... ) {
 
   ft <- x$features
   if (nrow(ft) == 0) stop_input('`x` has no features to draw.', arg = 'x') # nocov
@@ -708,7 +708,7 @@ plot_mieco_feature_volatility <- function (
   # The chart.
   graphics::par(mai = old$mai)
   plot_mieco_volatility(vol, spaghetti = spaghetti, limits = limits, legend = legend,
-                          col = col, ...)
+                          col = colors, ...)
 
   invisible(x)
 }

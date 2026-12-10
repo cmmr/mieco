@@ -319,16 +319,16 @@
   expect_true(invisibly(lr))
   expect_true(invisibly(lr, 'Species', iris))
   expect_true(invisibly(lr, 'Sepal.Length', iris))
-  expect_true(invisibly(lr, iris$Species, col = c('red', 'green', 'blue'), pch = 1:3, legend = NULL))
+  expect_true(invisibly(lr, iris$Species, colors = c('red', 'green', 'blue'), pch = 1:3, legend = NULL))
   expect_true(invisibly(lr, iris$Species == 'setosa', main = 'x', ylab = 'y'))
   expect_true(invisibly(bl, iris$Species))
   sp <- factor(iris$Species, levels = c('virginica', 'setosa', 'versicolor', 'other'))
   expect_true(invisibly(lr, sp))
   # Colours and symbols: per sample or for all against a numeric variable;
   # for all with no groups; one per group in the legend.
-  expect_true(invisibly(lr, 'Sepal.Length', iris, col = as.integer(iris$Species), pch = rep(1:3, 50)))
-  expect_true(invisibly(lr, 'Sepal.Length', iris, col = 'red', pch = 2))
-  expect_true(invisibly(lr, col = 'red', pch = 2))
+  expect_true(invisibly(lr, 'Sepal.Length', iris, colors = as.integer(iris$Species), pch = rep(1:3, 50)))
+  expect_true(invisibly(lr, 'Sepal.Length', iris, colors = 'red', pch = 2))
+  expect_true(invisibly(lr, colors = 'red', pch = 2))
   expect_true(invisibly(lr, iris$Species, pch = 1:3))
 
   # Undefined values are left out and counted.

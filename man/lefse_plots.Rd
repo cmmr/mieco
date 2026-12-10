@@ -49,7 +49,7 @@ with a lefse() result.
 those with the largest scores. Default \code{Inf}: all of them.
 \item \code{...}: For \code{\link[=plot_bar]{plot_bar()}}, passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such
 as \code{main}, \code{xlab}, \code{sub} or \code{xlim}; for \code{\link[=plot_tree]{plot_tree()}}, its arguments
-\code{labels}, \code{node_labels}, \code{clade_labels}, \code{legend} and \code{col}, and
+\code{labels}, \code{node_labels}, \code{clade_labels}, \code{legend} and \code{colors}, and
 graphical parameters such as \code{main} or \code{sub}.
 }
 }

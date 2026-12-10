@@ -1073,7 +1073,7 @@ da_sens_plot_traces <- function (x, runs, settings, summ, covariate, parameter, 
     if (is.null(held)) '' else sprintf('; with %s', held),
     if (length(keep) < sum(pick)) sprintf('; top %d of %d shown', length(keep), sum(pick)) else '' )
 
-  colr <- grDevices::hcl.colors(max(length(feats), 1L), 'Dark 3')
+  colr <- plot_palette(max(length(feats), 1L))
   yr   <- range(c(0, y[is.finite(y)]))
 
   # Room for the names on the right.

@@ -46,9 +46,18 @@
   expect_true(invisibly(ord, 'Species', iris))
   expect_true(invisibly(ord, iris$Species, axes = c(1, 3)))
   expect_true(invisibly(ord, 'Sepal.Length', iris))           # a gradient
-  expect_true(invisibly(ord, col = iris$Species))              # as for a matrix
+  expect_true(invisibly(ord, colors = iris$Species))              # as for a matrix
+  # `col`, the old name, reaches `colors` by R's partial matching.
+  expect_true(invisibly(ord, 'Species', iris, col = c('red', 'blue', 'green')))
+  # The default colors: Okabe-Ito, then even hues for 9 or more.
+  expect_identical(plot_palette(3), c('#E69F00', '#56B4E9', '#009E73'))
+  expect_identical(length(plot_palette(8)), 8L)
+  expect_identical(length(unique(plot_palette(12))), 12L)
+  expect_identical(plot_palette(0), character(0))
+  expect_null(mieco_schema('plot_scatter')$kinds$ord$args$col)
+  expect_true('colors' %in% vapply(mieco_schema('plot_scatter')$kinds$ord$args, `[[`, '', 'name'))
   expect_true(invisibly(ord, 'Species', iris, legend = NULL, main = 'x', asp = NA))
-  expect_true(invisibly(ord, 'Species', iris, col = c(setosa = 'red', versicolor = 'blue', virginica = 'green')))
+  expect_true(invisibly(ord, 'Species', iris, colors = c(setosa = 'red', versicolor = 'blue', virginica = 'green')))
 
   # Every method, with its overlays.
   ords <- list(
@@ -100,7 +109,7 @@
   pc1 <- pca(iris[, 1:4], n_axes = 1, cpus = cpus)
   expect_true(invisibly(pc1))
   expect_silent(plot(pc1, iris$Sepal.Length))
-  expect_silent(plot(pc1, col = iris$Species))
+  expect_silent(plot(pc1, colors = iris$Species))
   expect_silent(plot(pc1, 'Species', iris, xaxt = 'n'))
 
   # Titles and labels, from the attributes.
@@ -745,7 +754,7 @@
 
   expect_true(invisibly(dm, 'Species', iris))
   expect_true(invisibly(dm, iris$Sepal.Length, key = FALSE, main = 'x'))
-  expect_true(invisibly(dm, 'Species', iris, col = grDevices::gray.colors(10)))
+  expect_true(invisibly(dm, 'Species', iris, colors = grDevices::gray.colors(10)))
   expect_true(invisibly(dm, useRaster = FALSE))
   # The samples and their order in the caption; no subtitle.
   h <- heads(dm, 'Species', iris)
@@ -877,7 +886,7 @@
     vp <- do.call(varpart, c(list(iris[, 3:4]), sets[seq_len(k)], list(data = iris, norm = 'hellinger', cpus = cpus)))
     expect_true(invisibly(vp), info = k)
   }
-  expect_true(invisibly(vp, digits = 3, col = 'grey', main = 'x'))
+  expect_true(invisibly(vp, digits = 3, colors = 'grey', main = 'x'))
   h <- heads(vp)
   expect_null(h$sub)
   expect_identical(h$caption, 'Adjusted R-squared of each fraction, 150 samples')

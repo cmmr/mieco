@@ -805,7 +805,7 @@ lefse_wilcoxon <- function (env, info, des, fi, total) {
 #'   those with the largest scores. Default `Inf`: all of them.
 #' * `...`: For [plot_bar()], passed on to [graphics::plot.default()], such
 #'   as `main`, `xlab`, `sub` or `xlim`; for [plot_tree()], its arguments
-#'   `labels`, `node_labels`, `clade_labels`, `legend` and `col`, and
+#'   `labels`, `node_labels`, `clade_labels`, `legend` and `colors`, and
 #'   graphical parameters such as `main` or `sub`.
 #'
 #' @details

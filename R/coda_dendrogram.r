@@ -88,7 +88,7 @@
 #'        `"topright"` (the default), `"topleft"`, `"bottomright"`, ...
 #'        (as [graphics::legend()] takes them), or `NULL` for none.
 #'
-#' @param col  The colours: one per group, in the order of the groups'
+#' @param colors  The colours: one per group, in the order of the groups'
 #'        levels (or named by level), else one for everything. Default
 #'        `NULL`: the palette of mieco's other plots for groups, and the
 #'        foreground colour without.
@@ -238,7 +238,7 @@ coda_dendrogram <- function (
     counts, basis = NULL, tree = NULL, groups = NULL, data = NULL,
     margin = 1L, pseudocount = 'auto', limits = NULL,
     type = c('boxplot', 'mean'), horiz = TRUE, labels = TRUE,
-    legend = 'topright', col = NULL, cpus = n_cpus(), ... ) {
+    legend = 'topright', colors = NULL, cpus = n_cpus(), ... ) {
 
   type  <- match.arg(type)
   if (!isTRUE(horiz) && !isFALSE(horiz))
@@ -344,7 +344,7 @@ coda_dendrogram <- function (
 
   # Draw.
   nm <- rownames(sbp)
-  pal <- cd_colours(g, col)
+  pal <- cd_colours(g, colors)
   cd_draw(
     lay = lay, st = st, at = at, g = g, pal = pal, lay_k = lay_k, u = u,
     fn = fn, n_lab = n_lab, type = type, horiz = horiz, pos = pos, how = how,
@@ -540,7 +540,7 @@ cd_groups <- function (info, groups, data) {
 
 
 # The group's colours: one per used level, from ord_plot_look() as the
-# ordination plots colour groups; without groups, `col` or the foreground.
+# ordination plots colour groups; without groups, `colors` or the foreground.
 cd_colours <- function (g, col) {
   if (is.null(g$f))
     return (if (is.null(col)) graphics::par('fg') else col[[1L]])

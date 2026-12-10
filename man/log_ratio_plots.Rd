@@ -52,7 +52,7 @@ their own: see \link{mieco_missing}.
 \item \code{legend}: For groups: where to put the legend of the samples' colours,
 a keyword for \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"} (the
 default), or \code{NULL} for none.
-\item \code{col}: The points' colours: with groups, one per group (in order, or
+\item \code{colors}: The points' colours: with groups, one per group (in order, or
 named by group), as for \link{ord_plots}; else for all the points.
 \item \code{pch}: The points' symbols. Default \code{16} (filled circles) with groups,
 else \code{1}.

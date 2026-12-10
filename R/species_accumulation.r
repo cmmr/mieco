@@ -757,8 +757,8 @@ sa_interval <- function (obs, est, se, z) {
 #' * `legend`: where to put the legend: a keyword for
 #'   [graphics::legend()], such as `"bottomright"` (the default), or `NULL`
 #'   for none.
-#' * `col`: the lines' colours, one per group (or estimator). Defaults to
-#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette.
+#' * `colors`: the lines' colours, one per group (or estimator). Defaults to
+#'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `...`: passed on to [graphics::plot.default()] (or
 #'   [graphics::boxplot()]), such as `main`, `sub`, `caption`, `xlab`,
 #'   `ylab`, `xlim` or `ylim`. They replace the defaults made from `x`.
@@ -789,7 +789,7 @@ NULL
 # Draws a species_accumulation() result (see ?species_accumulation_plots).
 plot_mieco_species_accumulation <- function (
     x, type = c('curve', 'box'), ci = 2, group = NULL, legend = 'bottomright',
-    col = NULL, ... ) {
+    colors = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
   type <- if (missing(type)) 'curve' else sa_choice(type, c('curve', 'box'), 'type')
@@ -815,13 +815,13 @@ plot_mieco_species_accumulation <- function (
       graphics::boxplot, c(list(perm), args),
       list(
         main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab,
-        col = if (is.null(col)) 'grey90' else col[[1]] ))
+        col = if (is.null(colors)) 'grey90' else colors[[1]] ))
     return (invisible(x))
   }
 
   gi   <- if (grouped) as.integer(x$group) else rep(1L, nrow(x))
   k    <- length(lev)
-  cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
+  cols <- if (is.null(colors)) plot_palette(k) else rep_len(colors, k)
   sdv  <- ifelse(is.finite(x$sd), x$sd, 0)
   lo   <- x$richness - ci * sdv
   hi   <- x$richness + ci * sdv
@@ -853,7 +853,7 @@ plot_mieco_species_accumulation <- function (
 # Draws a species_pool_accumulation() result (see ?species_accumulation_plots).
 plot_mieco_species_pool_accumulation <- function (
     x, group = NULL, estimators = NULL, legend = 'bottomright',
-    col = NULL, ... ) {
+    colors = NULL, ... ) {
 
   pos <- plot_legend_pos(legend)
   if (nrow(x) == 0)
@@ -874,7 +874,7 @@ plot_mieco_species_pool_accumulation <- function (
     stop_input('There are no rows to draw.')  # nocov: every group with rows has every estimator
 
   k    <- length(estimators)
-  cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
+  cols <- if (is.null(colors)) plot_palette(k) else rep_len(colors, k)
   args <- list(...)
   n_perm <- attr(x, 'n_perm', exact = TRUE)
   conf   <- attr(x, 'conf_level', exact = TRUE)

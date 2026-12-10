@@ -28,9 +28,9 @@ within a group are coloured by group; pairs between groups are grey.
 \item \code{data}: for \code{\link[=beta_partition]{beta_partition()}}, with \code{groups} naming one of its
 columns: a data frame of the samples' metadata, one row per sample
 (matched by row name when it has the samples' names).
-\item \code{col}: colours: of the groups, or of the three components (for
-\code{\link[=beta_partition_multi]{beta_partition_multi()}}). Defaults to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s
-\code{"Dark 3"} palette.
+\item \code{colors}: colours: of the groups, or of the three components (for
+\code{\link[=beta_partition_multi]{beta_partition_multi()}}). Defaults to the Okabe-Ito palette
+(see \link{mieco_plots}).
 \item \code{legend}: where to put the legend: a position keyword for
 \code{\link[graphics:legend]{graphics::legend()}} (\code{"topright"}, ...), or \code{NULL} for none.
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},

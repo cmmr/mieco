@@ -130,9 +130,9 @@ plot_circos(x, ...)
 data of the right shape.}
 
 \item{...}{Arguments for the figure of this kind of result, which the
-page linked in the table describes; and graphical parameters,
-such as \code{main}, \code{xlab}, \code{col} and \code{cex}, which replace mieco's
-own.}
+page linked in the table describes (\code{colors}, for the plots'
+colors, among them); and graphical parameters, such as \code{main},
+\code{xlab}, \code{col} and \code{cex}, which replace mieco's own.}
 }
 \value{
 \code{x}, or what the page linked in the table says, invisibly.
@@ -203,6 +203,22 @@ result on its taxonomy), and the plots of a table of counts,
 \code{\link[=plot_abundance]{plot_abundance()}}, \code{\link[=plot_composition]{plot_composition()}}, \code{\link[=plot_frequency]{plot_frequency()}} and
 \code{\link[=plot_ternary]{plot_ternary()}}.
 }
+\section{Colors}{
+
+Groups, samples and other categories take, by default, the Okabe-Ito
+palette, which people with any common color vision deficiency can tell
+apart: \code{"#E69F00"} (orange), \code{"#56B4E9"} (sky blue), \code{"#009E73"}
+(bluish green), \code{"#0072B2"} (blue), \code{"#D55E00"} (vermilion),
+\code{"#CC79A7"} (reddish purple), \code{"#F0E442"} (yellow) and \code{"#000000"}
+(black), in that order (Okabe & Ito 2008). No palette of more colors is
+distinguishable to everyone: for 9 or more categories, the plots use
+\code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"}, even hues at one lightness. Values
+take sequential palettes of one hue's lightness (\code{"YlOrRd"},
+\code{"YlGnBu"}, \code{"Blues 3"}), and values around 0 the diverging
+\code{"Blue-Red 3"}, which are readable without telling red from green. A
+plot's \code{colors} argument, where it has one, replaces them.
+}
+
 \examples{
     d <- bray(iris[, 1:4])
     plot_heatmap(d)
@@ -212,6 +228,9 @@ result on its taxonomy), and the plots of a table of counts,
 
     # A matrix from anywhere.
     plot_scatter(stats::cmdscale(d))
+}
+\references{
+Okabe, M., & Ito, K. (2008). Color Universal Design (CUD): how to make figures and presentations that are friendly to colorblind people. Jfly, University of Tokyo. \url{https://jfly.uni-koeln.de/color/}
 }
 \seealso{
 \code{\link[=plot.mieco]{plot.mieco()}}

@@ -20,8 +20,8 @@ Given to \code{plot()} or to \code{\link[=plot_curve]{plot_curve()}}, after \cod
 \itemize{
 \item \code{legend}: where to put the legend of metrics: a keyword of
 \code{\link[graphics:legend]{graphics::legend()}}, or \code{NULL} for none. Default: \code{"bottomright"}.
-\item \code{col}: colours of the lines, one per metric. Default: the "Dark 3"
-palette.
+\item \code{colors}: colours of the lines, one per metric. Default: the Okabe-Ito
+palette (see \link{mieco_plots}).
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
 \code{sub}, \code{xlab} or \code{ylim}.
 }

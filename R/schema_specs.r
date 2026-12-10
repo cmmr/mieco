@@ -113,8 +113,8 @@ PROB     <- arg('number', min = 0, max = 1)
 PROB_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE)
 STR      <- arg('string')
 CHOICE   <- arg('choice', choices = FORMALS)
-COL      <- arg('string', note = 'A colour, as R names them (see grDevices::colors()) or "#RRGGBB".')
-COLS     <- arg('string', max_n = NA, note = 'Colours, as R names them (see grDevices::colors()) or "#RRGGBB".')
+COL      <- arg('string', note = 'A color, as R names them (see grDevices::colors()) or "#RRGGBB".')
+COLS     <- arg('string', max_n = NA, note = 'Colors, as R names them (see grDevices::colors()) or "#RRGGBB".')
 LEGEND   <- arg('choice', choices = c('bottomright', 'bottom', 'bottomleft', 'left', 'topleft', 'top', 'topright', 'right', 'center'),
                 null = 'No legend.', note = 'A position keyword of graphics::legend().')
 PCH      <- arg('integer', max_n = NA, forms = c('integer', 'string'))
@@ -278,7 +278,7 @@ PARAM_SPECS <- list(
 
   # Plots.
   legend       = LEGEND,
-  col          = COLS,
+  colors       = COLS,
   pch          = PCH,
   labels       = arg('integer', min = 0, forms = c('integer', 'logical')),
   key          = LGL,
@@ -1576,14 +1576,14 @@ PLOT_ARG_PLOTS <- list(
   ord = list(
     numerator = 'rank', denominator = 'rank',
     groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
-    target = 'scatter', col = 'scatter', pch = 'scatter', scaling = 'scatter', links = 'scatter',
+    target = 'scatter', colors = 'scatter', pch = 'scatter', scaling = 'scatter', links = 'scatter',
     ellipses = 'scatter', conf_level = 'scatter', hulls = 'scatter', spiders = 'scatter',
     fill = 'scatter' ),
-  dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
+  dist          = list(groups = 'heatmap', data = 'heatmap', colors = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
   random_forest = list(n_features = 'bar', importance = 'bar'),
   types         = list(n_features = 'bar'),
-  species_accumulation = list(ci = 'curve', legend = 'curve', col = 'curve', group = 'box'),
+  species_accumulation = list(ci = 'curve', legend = 'curve', colors = 'curve', group = 'box'),
   core_features = list(group = 'detection', n_features = c('detection', 'groups')),
   lefse         = list(layout = 'tree', n_features = 'bar'),
   dbmem         = list(coords = 'map', mems = 'map'),
@@ -1692,7 +1692,7 @@ NULL_NOTES <- list(
   blocks         = 'All the blocks.',
   clade_labels   = 'Depths 2 to 5 for a `lefse()` tree; otherwise none.',
   clust          = 'Not clustered: the features stay in their input order.',
-  col            = 'The built-in colours.',
+  colors         = 'The built-in colors.',
   conc           = 'No frequency test.',
   coords         = 'An error for the map, which needs them.',
   counts         = 'Not given.',

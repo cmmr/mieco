@@ -334,7 +334,7 @@
   }
   expect_true(drawn(pr))
   expect_true(drawn(b, axis = 2, species = FALSE, legend = NULL, main = 'PRC'))
-  expect_true(drawn(pr, species = TRUE, col = 1:5, lwd = 2))
+  expect_true(drawn(pr, species = TRUE, colors = 1:5, lwd = 2))
   expect_true(drawn(a))
   expect_true(drawn(principal_response_curves(
     dat$pyrifos, dat$dose, paste0('w', dat$week), permutations = 0 )))  # times not numbers

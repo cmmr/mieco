@@ -361,7 +361,7 @@ ord   # its title, % of variance per axis, and first samples
 
 # A biplot: the samples by group, and the ten longest taxon loadings.
 grp <- groups[match(rownames(ord), rownames(counts))]
-plot(ord, grp, col = c('#4E9FDE', '#E8854A'))
+plot(ord, grp, colors = c('#4E9FDE', '#E8854A'))
 ```
 
 A clr PCA (`pca(counts, norm = 'clr', pseudocount = 1)`) or a PCoA of

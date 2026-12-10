@@ -299,7 +299,7 @@ plot_median_1d <- function (z, w = NULL) {
 
 # The overlays of the points `Z` (n x p, p = 1 or 2) in the groups `g`
 # (draw_groups()'s list) coloured by `look` (ord_plot_look()'s), with the
-# user's `col`: one per group with samples (the NA group has none), or one
+# user's `colors`: one per group with samples (the NA group has none), or one
 # for all the samples ("all") without groups; none for numeric groups (with
 # a warning). `w` are the samples' weights, or NULL. With `na_group`, the NA
 # group (named "NA") gets overlays too, as in plot_ternary(); `what` names

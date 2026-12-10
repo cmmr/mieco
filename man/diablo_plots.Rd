@@ -50,7 +50,7 @@ component).
 link. Default: \code{0.7}.
 \item \code{legend}: where to put the legend, as for an ordination (see
 \link{ord_plots}), or \code{NULL} for none.
-\item \code{col}: colours of the groups (or, for \code{\link[=plot_variables]{plot_variables()}} and
+\item \code{colors}: colours of the groups (or, for \code{\link[=plot_variables]{plot_variables()}} and
 \code{\link[=plot_circos]{plot_circos()}}, of the blocks).
 \item \code{...}: graphical parameters such as \code{main}.
 }

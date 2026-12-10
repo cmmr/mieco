@@ -17,7 +17,7 @@ plot_ternary(
   grid = TRUE,
   labels = 10,
   legend = "topright",
-  col = NULL,
+  colors = NULL,
   pch = NULL,
   hulls = FALSE,
   spiders = FALSE,
@@ -101,13 +101,13 @@ abundant first: a number, \code{Inf} (or \code{TRUE}) for all, or \code{0} (or
 \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"} (the default) or
 \code{"topleft"}, or \code{NULL} for none.}
 
-\item{col}{The points' colours. Samples mode: as for an
+\item{colors}{The points' colours. Samples mode: as for an
 ordination's plots (\link{ord_plots}); without \code{groups}, one colour or one per
 sample; with them, one per group (in order, or named by group),
 or the colours of a numeric gradient. Features mode: one colour
 for all, one per feature of \code{counts}, or colours named by feature
 to replace those features' defaults (to mark the results of
-\code{\link[=da_test]{da_test()}}, say). With \code{col}, features mode draws no legend.}
+\code{\link[=da_test]{da_test()}}, say). With \code{colors}, features mode draws no legend.}
 
 \item{pch}{The points' symbols, as for \code{plot()}. Default \code{1} (open
 circles), or \code{16} (filled circles) with \code{groups} and in features
@@ -249,7 +249,7 @@ Each point's size is proportional to the square root of the feature's
 mean relative abundance over the three groups' samples (\code{cex} from 0.4
 to 3). A point takes its group's colour when at least half its share is
 in that group ("mostly in" it), and is grey otherwise. This is a visual
-convention, not a test: give \code{col} to colour by differential abundance
+convention, not a test: give \code{colors} to colour by differential abundance
 instead. The \code{labels} most abundant features are named.
 }
 \section{Same names in other packages}{

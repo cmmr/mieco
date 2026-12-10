@@ -335,6 +335,7 @@ REFERENCES <- c(
   nixon2025 = "Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating scale uncertainty in microbiome and gene expression analysis as an extension of normalization. *Genome Biology*, 26, 139. \\doi{10.1186/s13059-025-03609-3}",
   ochiai1957 = "Ochiai, A. (1957). Zoogeographic studies on the soleoid fishes found in Japan and its neighbouring regions. *Bulletin of the Japanese Society of Scientific Fisheries*, 22, 526-530.",
   oden1986 = "Oden, N. L., & Sokal, R. R. (1986). Directional autocorrelation: an extension of spatial correlograms to two dimensions. *Systematic Zoology*, 35(4), 608-617. \\doi{10.2307/2413124}",
+  okabe2008 = "Okabe, M., & Ito, K. (2008). Color Universal Design (CUD): how to make figures and presentations that are friendly to colorblind people. Jfly, University of Tokyo. <https://jfly.uni-koeln.de/color/>",
   olesen2007 = "Olesen, J. M., Bascompte, J., Dupont, Y. L., & Jordano, P. (2007). The modularity of pollination networks. *PNAS*, 104, 19891\u201319896.",
   orloci1967 = "Orl\u00f3ci, L. (1967). An agglomerative method for classification of plant communities. *Journal of Ecology*, 55(1), 193-206. \\doi{10.2307/2257725}",
   pacmap_software = "Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. PaCMAP: Pairwise Controlled Manifold Approximation Projection. Python package, version 0.9.1 (Apache License 2.0), the basis of this port. \\url{https://github.com/YingfanWang/PaCMAP}",

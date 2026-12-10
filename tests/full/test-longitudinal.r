@@ -464,7 +464,7 @@ drawn <- function (x, ...) {
   identical(v$value, x) && !v$visible
 }
 expect_true(drawn(vo))
-expect_true(drawn(vo, spaghetti = FALSE, limits = FALSE, legend = NULL, col = c('red', 'blue')))
+expect_true(drawn(vo, spaghetti = FALSE, limits = FALSE, legend = NULL, colors = c('red', 'blue')))
 expect_true(drawn(volatility('shannon', NULL, 'state', data = meta)))
 expect_true(drawn(fd))
 expect_true(drawn(ft, feature = 'F03'))

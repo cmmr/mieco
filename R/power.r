@@ -936,8 +936,8 @@ print_mieco_power <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'
 #' * `legend`: where to put the legend of metrics: a keyword of
 #'   [graphics::legend()], or `NULL` for none. Default: `"bottomright"`.
-#' * `col`: colours of the lines, one per metric. Default: the "Dark 3"
-#'   palette.
+#' * `colors`: colours of the lines, one per metric. Default: the Okabe-Ito
+#'   palette (see [mieco_plots]).
 #' * `...`: passed on to [graphics::plot.default()], such as `main`,
 #'   `sub`, `xlab` or `ylim`.
 #'
@@ -956,7 +956,7 @@ NULL
 
 
 # Draws a power result (see ?power_plots).
-plot_mieco_power <- function (x, legend = 'bottomright', col = NULL, ...) {
+plot_mieco_power <- function (x, legend = 'bottomright', colors = NULL, ...) {
 
   pos <- plot_legend_pos(legend)
   if (nrow(x) == 0)
@@ -969,7 +969,7 @@ plot_mieco_power <- function (x, legend = 'bottomright', col = NULL, ...) {
   met   <- if ('metric' %in% names(df)) factor(df$metric, levels = unique(df$metric)) else factor(rep('all', nrow(df)))
   lev   <- levels(met)
   k     <- length(lev)
-  cols  <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
+  cols  <- if (is.null(colors)) plot_palette(k) else rep_len(colors, k)
   alpha <- attr(x, 'alpha', exact = TRUE)
   tgt   <- attr(x, 'power_target', exact = TRUE)
   req   <- attr(x, 'size_required', exact = TRUE)

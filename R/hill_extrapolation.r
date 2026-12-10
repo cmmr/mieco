@@ -895,8 +895,8 @@ print_mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 #' * `legend`: where to put the legend of samples (drawn for up to 10): a
 #'   keyword for [graphics::legend()], or `NULL` for none. Default:
 #'   `"bottomright"`.
-#' * `col`: the samples' colours, one per sample drawn. Default:
-#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette.
+#' * `colors`: the samples' colours, one per sample drawn. Default:
+#'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `x_max`: the x axis's upper limit, in its own units (depth; coverage
 #'   for `by = "coverage"`), so that the shallower samples' curves can be
 #'   seen, not only the deepest sample's. Curves that go past it are cut
@@ -935,7 +935,7 @@ NULL
 # Draws a hill_extrapolation() result (see ?hill_extrapolation_plots).
 plot_mieco_hill_extrapolation <- function (
     x, by = 'depth', q = NULL, samples = NULL, legend = 'bottomright',
-    col = NULL, x_max = NULL, x_scale = 'linear', ... ) {
+    colors = NULL, x_max = NULL, x_scale = 'linear', ... ) {
 
   pos  <- plot_legend_pos(legend)
   type <- hx_plot_type(by)
@@ -973,7 +973,7 @@ plot_mieco_hill_extrapolation <- function (
   if (length(keep) == 0)
     stop_input('None of the samples has any rows to draw.')
   k    <- length(keep)
-  cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
+  cols <- if (is.null(colors)) plot_palette(k) else rep_len(colors, k)
 
   tab <- if (type == 'coverage') x$coverage else x$size
   tab <- tab[tab$q == q & tab$sample %in% keep, , drop = FALSE]

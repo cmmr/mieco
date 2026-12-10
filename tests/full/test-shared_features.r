@@ -408,7 +408,7 @@ expect_true(all(c('A', 'B', 'C', 'D', 'E') %in% tt))
 expect_true(any(grepl("Present in at least 50% of the group's samples", tt, fixed = TRUE)))
 expect_true(any(grepl('% of mean abundance', titles(res3, weighted = TRUE), fixed = TRUE)))
 expect_true('My sets' %in% titles(r0))
-expect_true('x' %in% titles(res3, main = 'x', col = 'red'))
+expect_true('x' %in% titles(res3, main = 'x', colors = 'red'))
 
 tt <- titles(res4)
 expect_identical(titles(res4), titles(res4, 'upset'))
@@ -419,7 +419,7 @@ expect_true('Share of mean abundance (%)' %in% titles(res5, 'upset', weighted = 
 tt <- titles(res12, n_intersections = 5)
 expect_true(any(grepl(sprintf('the 5 largest of %d intersections', nrow(res12)), tt)))
 expect_true(all(sprintf('G%02d', 1:12) %in% tt))
-expect_true(all(c('x', 'y') %in% titles(res12, main = 'x', sub = 'y', col = 'navy')))
+expect_true(all(c('x', 'y') %in% titles(res12, main = 'x', sub = 'y', colors = 'navy')))
 # The rule and what was left out are a caption, which the user can replace
 # or drop.
 expect_false(any(grepl('largest of', titles(res12, n_intersections = 5, caption = NULL))))

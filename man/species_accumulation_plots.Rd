@@ -35,8 +35,8 @@ draw. Default: all.
 \item \code{legend}: where to put the legend: a keyword for
 \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"bottomright"} (the default), or \code{NULL}
 for none.
-\item \code{col}: the lines' colours, one per group (or estimator). Defaults to
-\code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"} palette.
+\item \code{colors}: the lines' colours, one per group (or estimator). Defaults to
+the Okabe-Ito palette (see \link{mieco_plots}).
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}} (or
 \code{\link[graphics:boxplot]{graphics::boxplot()}}), such as \code{main}, \code{sub}, \code{caption}, \code{xlab},
 \code{ylab}, \code{xlim} or \code{ylim}. They replace the defaults made from \code{x}.

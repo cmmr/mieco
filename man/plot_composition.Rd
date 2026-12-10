@@ -16,7 +16,7 @@ plot_composition(
   margin = 1L,
   pseudocount = "auto",
   legend = "right",
-  col = NULL,
+  colors = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -83,7 +83,7 @@ same.}
 \item{legend}{Where to draw the legend, outside the plot: \code{"right"} (the
 default), \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.}
 
-\item{col}{Colours to replace the defaults: one per drawn segment, in
+\item{colors}{Colours to replace the defaults: one per drawn segment, in
 stack order (bottom to top), or named by segment (see Value) to
 replace only those.}
 
@@ -159,12 +159,12 @@ under its name in bold.
 360 (g - 1) / G}; its \eqn{k} drawn members are shaded
 \code{hcl(h_g, c = 55, l = seq(35, 80, length.out = k + 1))}, darkest for
 the most abundant, and its \code{"Other <group>"} takes the lightest. Without
-groups, the features take \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"}
-palette. \code{"Other"} is \code{"grey80"}. These follow microshades' scheme (one
+groups, the features take the Okabe-Ito palette
+(see \link{mieco_plots}). \code{"Other"} is \code{"grey80"}. These follow microshades' scheme (one
 hue per group, shades from dark to light, the group's "Other" lightest),
 re-derived in HCL rather than copied. Distinct hues with a luminance ramp
 are reasonably robust to colour-vision deficiencies; for strict needs,
-give \code{col}.
+give \code{colors}.
 
 \strong{Sample order.} By \code{clust}, from the samples' \code{\link[=aitchison]{aitchison()}} distances
 (with \code{pseudocount}), as \code{\link[=beta_div]{beta_div()}} orders them (\code{clust = "pcoa"} is

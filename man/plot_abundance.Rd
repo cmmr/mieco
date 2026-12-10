@@ -24,7 +24,7 @@ plot_abundance(
   margin = 1L,
   pseudocount = "auto",
   legend = "right",
-  col = NULL,
+  colors = NULL,
   key = TRUE,
   cpus = n_cpus(),
   ...
@@ -133,7 +133,7 @@ same.}
 default), \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none. The colour
 key is always on the right.}
 
-\item{col}{The colour scale, from the smallest value to the largest.
+\item{colors}{The colour scale, from the smallest value to the largest.
 Default: \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"YlOrRd"} palette (light for
 low, dark for high) for percentages, and its \code{"Blue-Red 3"}
 palette, symmetric about 0, for \code{norm = "clr"}.}

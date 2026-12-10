@@ -35,8 +35,8 @@ Default: \code{TRUE}.
 \item \code{legend}: for volatility, where to put the legend of groups (a keyword
 of \code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"}), or \code{NULL} for none.
 Only drawn for two or more groups.
-\item \code{col}: for volatility, the groups' colours. Default:
-\code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s "Dark 3" palette.
+\item \code{colors}: for volatility, the groups' colours. Default:
+the Okabe-Ito palette (see \link{mieco_plots}).
 \item \code{...}: passed to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{xlab},
 \code{ylab} or \code{ylim}.
 }

@@ -70,14 +70,31 @@
 #' [plot_abundance()], [plot_composition()], [plot_frequency()] and
 #' [plot_ternary()].
 #'
+#' @section Colors:
+#' Groups, samples and other categories take, by default, the Okabe-Ito
+#' palette, which people with any common color vision deficiency can tell
+#' apart: `"#E69F00"` (orange), `"#56B4E9"` (sky blue), `"#009E73"`
+#' (bluish green), `"#0072B2"` (blue), `"#D55E00"` (vermilion),
+#' `"#CC79A7"` (reddish purple), `"#F0E442"` (yellow) and `"#000000"`
+#' (black), in that order (Okabe & Ito 2008). No palette of more colors is
+#' distinguishable to everyone: for 9 or more categories, the plots use
+#' [grDevices::hcl.colors()]'s `"Dark 3"`, even hues at one lightness. Values
+#' take sequential palettes of one hue's lightness (`"YlOrRd"`,
+#' `"YlGnBu"`, `"Blues 3"`), and values around 0 the diverging
+#' `"Blue-Red 3"`, which are readable without telling red from green. A
+#' plot's `colors` argument, where it has one, replaces them.
+#'
 #' @param x  A mieco result that lists the plot in
 #'        `attr(x, ".mieco")$plots`; or, for the functions named above,
 #'        data of the right shape.
 #'
 #' @param ...  Arguments for the figure of this kind of result, which the
-#'        page linked in the table describes; and graphical parameters,
-#'        such as `main`, `xlab`, `col` and `cex`, which replace mieco's
-#'        own.
+#'        page linked in the table describes (`colors`, for the plots'
+#'        colors, among them); and graphical parameters, such as `main`,
+#'        `xlab`, `col` and `cex`, which replace mieco's own.
+#'
+#' @references
+#' `r mieco_refs('okabe2008')`
 #'
 #' @return `x`, or what the page linked in the table says, invisibly.
 #'

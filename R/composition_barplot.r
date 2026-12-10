@@ -80,7 +80,7 @@
 #' @param legend  Where to draw the legend, outside the plot: `"right"` (the
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'
-#' @param col  Colours to replace the defaults: one per drawn segment, in
+#' @param colors  Colours to replace the defaults: one per drawn segment, in
 #'        stack order (bottom to top), or named by segment (see Value) to
 #'        replace only those.
 #'
@@ -119,12 +119,12 @@
 #' 360 (g - 1) / G}; its \eqn{k} drawn members are shaded
 #' `hcl(h_g, c = 55, l = seq(35, 80, length.out = k + 1))`, darkest for
 #' the most abundant, and its `"Other <group>"` takes the lightest. Without
-#' groups, the features take [grDevices::hcl.colors()]'s `"Dark 3"`
-#' palette. `"Other"` is `"grey80"`. These follow microshades' scheme (one
+#' groups, the features take the Okabe-Ito palette
+#' (see [mieco_plots]). `"Other"` is `"grey80"`. These follow microshades' scheme (one
 #' hue per group, shades from dark to light, the group's "Other" lightest),
 #' re-derived in HCL rather than copied. Distinct hues with a luminance ramp
 #' are reasonably robust to colour-vision deficiencies; for strict needs,
-#' give `col`.
+#' give `colors`.
 #'
 #' **Sample order.** By `clust`, from the samples' [aitchison()] distances
 #' (with `pseudocount`), as [beta_div()] orders them (`clust = "pcoa"` is
@@ -206,7 +206,7 @@ plot_composition <- function (
     counts, groups = NULL, data = NULL, feature_groups = NULL,
     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
     heatmap = FALSE, margin = 1L, pseudocount = 'auto',
-    legend = 'right', col = NULL, cpus = n_cpus(), ... ) {
+    legend = 'right', colors = NULL, cpus = n_cpus(), ... ) {
 
   args <- list(...)
 
@@ -329,7 +329,7 @@ plot_composition <- function (
     dimnames(clr) <- list(seg$label[seg$heat], cnames)
   }
 
-  cols <- cb_colours(seg, col)
+  cols <- cb_colours(seg, colors)
 
 
   #--------------------------------------------------
@@ -500,7 +500,7 @@ cb_feature_groups <- function (fg, fnames, p, named) {
 
 
 # The segments' colours, named by segment: microshades' scheme in HCL,
-# then the user's `col`.
+# then the user's `colors`.
 cb_colours <- function (seg, col) {
 
   K    <- length(seg$label)
@@ -523,12 +523,12 @@ cb_colours <- function (seg, col) {
 
   if (!is.null(col)) {
     if (!is.character(col) && !is.numeric(col))
-      stop_input('`col` must be a vector of colours.', arg = 'col')
+      stop_input('`colors` must be a vector of colours.', arg = 'colors')
     nm <- names(col)
     if (!is.null(nm) && all(nzchar(nm))) {
       bad <- setdiff(nm, seg$label)
       if (length(bad))
-        stop_input('`col` names segments that are not drawn: ', name_list(bad), '.', arg = 'col')
+        stop_input('`colors` names segments that are not drawn: ', name_list(bad), '.', arg = 'colors')
       cols[nm] <- col
     }
     else if (length(col) == K) {
@@ -536,7 +536,7 @@ cb_colours <- function (seg, col) {
     }
     else {
       stop_input(
-        sprintf('`col` must have one colour per segment (%d), or be named by segment.', K), arg = 'col' )
+        sprintf('`colors` must have one colour per segment (%d), or be named by segment.', K), arg = 'colors' )
     }
   }
 

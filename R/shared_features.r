@@ -382,9 +382,9 @@ shared_features_label <- function (x) {
 #'   `"cardinality"`): largest first, ties by degree; `"degree"` (as
 #'   UpSetPlot's default): intersections of fewer groups first, then the
 #'   largest. Remaining ties go by the groups' order.
-#' * `col`: the groups' colours, one per group: the Venn diagram's shapes,
+#' * `colors`: the groups' colours, one per group: the Venn diagram's shapes,
 #'   or the UpSet plot's set-size bars. Default: `NULL`,
-#'   [grDevices::hcl.colors()]'s `"Dark 3"` palette for the Venn diagram
+#'   the Okabe-Ito palette (see [mieco_plots]) for the Venn diagram
 #'   and dark grey for the UpSet plot.
 #' * `...`: passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   (a subtitle; none by default), `caption` (replaces the caption under
@@ -416,7 +416,7 @@ NULL
 # Draws a shared_features() result (see ?shared_features_plots).
 plot_mieco_shared_features <- function (
     x, type = c('venn', 'upset'), weighted = FALSE,
-    n_intersections = 40L, order_by = c('size', 'degree'), col = NULL, ...) {
+    n_intersections = 40L, order_by = c('size', 'degree'), colors = NULL, ...) {
 
   args <- list(...)
   pat  <- attr(x, 'patterns', exact = TRUE)
@@ -446,8 +446,8 @@ plot_mieco_shared_features <- function (
       'A Venn diagram draws 2 to 5 groups, and `x` has ', G,
       ': use type = "upset".' )
 
-  if (type == 'venn') shared_plot_venn(x, names(ss), weighted, col, args)
-  else shared_plot_upset(x, ss, weighted, n_intersections, order_by, col, args)
+  if (type == 'venn') shared_plot_venn(x, names(ss), weighted, colors, args)
+  else shared_plot_upset(x, ss, weighted, n_intersections, order_by, colors, args)
 
   invisible(x)
 }

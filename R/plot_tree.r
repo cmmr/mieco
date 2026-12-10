@@ -133,10 +133,10 @@
 #'
 #' @param legend  Whether to draw the colour key or legends. Default `TRUE`.
 #'
-#' @param col  Colours: for numeric values, a ramp of two or more colours
+#' @param colors  Colours: for numeric values, a ramp of two or more colours
 #'        (default `hcl.colors(65, 'Blue-Red 3')`); for categorical values,
 #'        one colour per level, named by level or in level order (default
-#'        [grDevices::hcl.colors()]' "Dark 3", as mieco's other plots).
+#'        the Okabe-Ito palette, as mieco's other plots).
 #'
 #' @param ...  Passed on to [graphics::plot.default()], such as `main` or
 #'        `sub`; for a [lefse()] result given as `tree`, also its `layout`.
@@ -266,7 +266,7 @@ plot_tree <- function (
     tree, values = NULL,
     type = c('phylogram', 'cladogram', 'slanted', 'dendrogram', 'circular', 'radial', 'unrooted'),
     groups = NULL, data = NULL, axes = 1L, labels = NULL, node_labels = 5L,
-    clade_labels = NULL, legend = TRUE, col = NULL, ... ) {
+    clade_labels = NULL, legend = TRUE, colors = NULL, ... ) {
 
   # A mieco result with a tree plot (a lefse() result run with `taxonomy`)
   # is drawn by its own drawer, as plot(x, type = 'tree') draws it, which
@@ -285,7 +285,7 @@ plot_tree <- function (
   tree_plot_draw(
     tree, values, type = if (!missing(type)) type, groups = groups, data = data,
     axes = axes, labels = labels, node_labels = node_labels,
-    clade_labels = clade_labels, legend = legend, col = col, ... )
+    clade_labels = clade_labels, legend = legend, col = colors, ... )
 }
 
 
@@ -654,7 +654,7 @@ tree_style <- function (d) {
     else {
       if (!is.null(names(pal)) && all(lev %in% names(pal))) pal <- pal[lev]
       else if (length(pal) < k)
-        stop_input('`col` must have a colour per level of `values` (', k, '), or be named by level.', arg = 'col')
+        stop_input('`colors` must have a colour per level of `values` (', k, '), or be named by level.', arg = 'colors')
       pal <- unname(pal[seq_len(k)])
     }
     code <- as.integer(val)
@@ -668,7 +668,7 @@ tree_style <- function (d) {
     pal <- d$col
     if (is.null(pal)) pal <- grDevices::hcl.colors(65, 'Blue-Red 3')
     else {
-      if (length(pal) < 2L) stop_input('`col` must be two or more colours for numeric values.', arg = 'col')
+      if (length(pal) < 2L) stop_input('`colors` must be two or more colours for numeric values.', arg = 'colors')
       pal <- grDevices::colorRampPalette(pal)(65)
     }
     ok <- is.finite(val)

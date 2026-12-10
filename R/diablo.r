@@ -1321,7 +1321,7 @@ as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 #'   link. Default: `0.7`.
 #' * `legend`: where to put the legend, as for an ordination (see
 #'   [ord_plots]), or `NULL` for none.
-#' * `col`: colours of the groups (or, for [plot_variables()] and
+#' * `colors`: colours of the groups (or, for [plot_variables()] and
 #'   [plot_circos()], of the blocks).
 #' * `...`: graphical parameters such as `main`.
 #'
@@ -1358,7 +1358,7 @@ NULL
 plot_mieco_diablo <- function (
     x, type = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
     axes = c(1, 2), axis = NULL, blocks = NULL,
-    cutoff = 0.7, legend = 'topright', col = NULL, ... ) {
+    cutoff = 0.7, legend = 'topright', colors = NULL, ... ) {
 
   if (missing(type)) type <- type[[1]]
   type <- splsda_match(type, 'type', c('scatter', 'diablo', 'variables', 'bar', 'circos'))
@@ -1381,10 +1381,10 @@ plot_mieco_diablo <- function (
   args$main <- NULL
   grp   <- attr(sc[[1]], 'groups')
   lev   <- levels(grp)
-  gcol  <- if (!is.null(col) && type %in% c('scatter', 'diablo', 'bar')) rep_len(col, length(lev))
-           else grDevices::hcl.colors(max(length(lev), 2L), 'Dark 3')[seq_along(lev)]
-  bcol  <- if (!is.null(col) && type %in% c('variables', 'circos')) rep_len(col, length(bn))
-           else grDevices::hcl.colors(max(length(bn), 3L), 'Set 2')[seq_along(bn)]
+  gcol  <- if (!is.null(colors) && type %in% c('scatter', 'diablo', 'bar')) rep_len(colors, length(lev))
+           else plot_palette(length(lev))
+  bcol  <- if (!is.null(colors) && type %in% c('variables', 'circos')) rep_len(colors, length(bn))
+           else plot_palette(length(lev) + length(bn))[length(lev) + seq_along(bn)]
   names(bcol) <- bn
 
   ax1 <- function (a, what) {
@@ -1403,7 +1403,7 @@ plot_mieco_diablo <- function (
       s <- sc[[b]]
       do.call(plot_route, c(list(
         'scatter', s, axes = axes, legend = if (b == use[[1]]) legend else NULL,
-        col = if (is.null(col)) NULL else gcol, main = b ), args))
+        col = if (is.null(colors)) NULL else gcol, main = b ), args))
     }
     graphics::mtext(title, outer = TRUE, font = 2, cex = 1.2)
     return (invisible(x))
@@ -1598,7 +1598,7 @@ plot_mieco_diablo_tune <- function (x, ...) {
   bn   <- names(x$n_features)
   args <- list(...)
   H    <- ncol(x$error_repeats)
-  col  <- grDevices::hcl.colors(max(H, 2), 'Dark 3')[seq_len(H)]
+  col  <- plot_palette(H)
   lab  <- do.call(paste, c(lapply(bn, function (b) err[[b]]), sep = '_'))
   m    <- max(tabulate(err$component))
   same <- all(vapply(seq_len(H), function (h)
