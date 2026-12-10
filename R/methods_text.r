@@ -127,8 +127,6 @@ METHODS_FNS <- list(
   ilr          = mf('Counts were transformed to isometric log ratios', 'egozcue2003', 'pseudocount'),
   philr        = mf('Counts were transformed to phylogenetic isometric log ratios (PhILR)', c('silverman2017', 'egozcue2016'), c('part_weights', 'ilr_weights')),
   count_rollup = mf('The counts of the features in each group were summed'),
-  keep_samples = mf(function (a) if (isFALSE(a$drop_features)) 'Samples were selected by their metadata'
-                                 else 'Samples were selected by their metadata, and the features with no counts in them were left out'),
   log_ratio    = mf('The log ratio of the summed abundances of two sets of features was computed for each sample', c('morton2019', 'fedarko2020'), 'pseudocount'),
   balance      = mf('The isometric log-ratio balance between two sets of features was computed for each sample', 'egozcue2005', 'pseudocount'),
   variation_array = mf('The variance of the log ratio of every pair of features was summarized in a variation array', c('aitchison1986', 'pawlowskyglahn2011')),

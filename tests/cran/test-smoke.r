@@ -115,14 +115,6 @@
   r <- count_rollup(counts, rep(c('b', 'a', NA), 4), cpus = cpus)
   expect_true(is.matrix(r) && identical(colnames(r), c('a', 'b', 'Unassigned')))
   expect_equal(rowSums(r), rowSums(counts))
-  fr <- feature_rank(data.frame(row.names = colnames(counts), P = rep(c('b', 'a', ''), 4)), 'P')
-  expect_identical(colnames(count_rollup(counts, fr, cpus = cpus)), c('a', 'b', 'Unassigned'))
-
-  # The wrangling of a dataset: its parts, and some of its samples.
-  p <- object_parts(counts)
-  expect_identical(p$counts, counts)
-  r <- keep_samples(counts, meta, keep = list(grp = 'a'))
-  expect_true(is.matrix(r) && nrow(r) == sum(meta$grp == 'a'))
 
   # Diversity over repeated rarefactions.
   z <- beta_div_rarefied(counts, 'bray', depth = 40, times = 3, cpus = cpus)

@@ -182,7 +182,6 @@ RESULT_TITLES <- list(
   rarefy = 'Rarefied Counts', qmp_rarefy = 'Absolute Abundances (QMP)',
   qmp_scale = 'Absolute Abundances (QMP)', alr = 'Additive Log Ratios',
   ilr = 'Isometric Log Ratios', philr = 'PhILR Balances', count_rollup = 'Summed Counts',
-  keep_samples = 'Counts of the Samples Kept',
   normalize = 'Normalized Counts', replace_zeros = 'Counts with Zeros Replaced',
   batch_correct = 'Batch-Corrected Counts',
   log_ratio = 'Log Ratio', balance = 'Balance', variation_array = 'Variation Array',

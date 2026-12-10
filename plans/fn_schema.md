@@ -1070,7 +1070,7 @@ A form labels its controls ("Normalization", "Transform") and its choices
   not.
 
 
-## Plot options and wrangling helpers for the web app (2026-12-09)
+## Plot options for the web app (2026-12-09)
 
 - **`plot_curve()`** of `rarefaction_curve()` and `hill_extrapolation()`
   results: `x_max` (the x axis's upper limit, `NULL` for the largest x;
@@ -1086,13 +1086,3 @@ A form labels its controls ("Normalization", "Transform") and its choices
 - **`colors`** replaces `col` as the plots' color argument (schema,
   help, messages), and the default qualitative palette is Okabe-Ito
   (`plot_palette()`), "Dark 3" only beyond 8 categories.
-- **Wrangling**: `object_parts()` (an rbiom, phyloseq or
-  SummarizedExperiment object's counts with samples in rows, metadata,
-  tree and taxonomy), `keep_samples()` (samples kept and left out by
-  conditions on the metadata, `list(col = values)` or
-  `list(col = list(min, max))`, by name, position or a logical; features
-  with no counts left dropped; recorded in the history) and
-  `feature_rank()` (each feature's name at a rank, `by` another rank, an
-  empty name missing). mieco's functions match `data` to a table's samples
-  by row name, so a script needn't subset the metadata after leaving
-  samples out.

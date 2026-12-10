@@ -372,9 +372,6 @@ SCHEMA_PROBES <- list(
   weighted_mpd = quote(weighted_mpd(ec, tree, cpus = cpus)),
   weighted_nodf = quote(weighted_nodf(counts)),
   weighted_unifrac = quote(weighted_unifrac(ec, tree, cpus = cpus)),
-  keep_samples = quote(keep_samples(counts, meta, keep = list(grp = 'a'), drop = c('S1', 'S2'))),
-  object_parts = quote(object_parts(counts)),
-  feature_rank = quote(feature_rank(data.frame(row.names = colnames(counts), P = rep(c('a', 'b'), 6)), 'P')),
   zero_pattern = quote(zero_pattern(counts))
 )
 

@@ -759,15 +759,6 @@ FN_PARAMS <- list(
   decontam           = list(method = CHOICE, threshold = arg('number', min = 0, max = 1, max_n = 2)),
   decontam_not       = list(threshold = PROB),
   sourcetracker      = list(features = LGL),
-  object_parts       = list(x = OBJ),
-  keep_samples       = list(keep = arg('object', r_only = TRUE, forms = c('values', 'list')),
-                            drop = arg('object', r_only = TRUE, forms = c('values', 'list')),
-                            drop_features = LGL),
-  feature_rank       = list(taxonomy = arg('object', r_only = TRUE, forms = c('table', 'string')),
-                            rank = arg('string', note = 'A rank of the taxonomy, by name.'),
-                            features = arg('string', max_n = NA, r_only = TRUE),
-                            by = arg('string', note = 'A rank of the taxonomy, by name.'),
-                            missing = arg('string', null = 'Not given: NA.')),
   first_differences  = list(x = SAMPLES('numeric', forms = c('string', 'values', 'counts'))),
   volatility         = list(x = SAMPLES('numeric', forms = c('string', 'values'))),
   composition_power  = list(theta = PROB, sizes = arg('integer', min = 1, max_n = NA, forms = c('integer', 'matrix'))),
@@ -1053,7 +1044,7 @@ FN_COUNT_VALUES <- list(
   abundances = c(
     'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'first_differences',
     'forward_select', 'pcoa_biplot', 'plot_abundance', 'simper',
-    'keep_samples', 'size_factors', 'splsda_tune', 'structural_zeros' ) )
+    'size_factors', 'splsda_tune', 'structural_zeros' ) )
 
 
 
@@ -1199,9 +1190,6 @@ FN_RETURNS <- list(
   indicator_species = list(class = c('mieco', 'data.frame'), kind = c('indicator_species', 'da', 'features')),
   inv_simpson = list(class = 'mieco', kind = 'alpha'),
   is_mieco = list(class = 'logical'),
-  object_parts = list(class = 'list'),
-  keep_samples = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
-  feature_rank = list(class = 'character'),
   result_parts = list(class = 'character'),
   isomap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   jaccard = list(class = c('mieco', 'dist'), kind = 'dist'),
@@ -1760,10 +1748,6 @@ NULL_NOTES <- list(
   'enterotype$counts'             = 'With distances: no profiles of the types.',
   'envfit$counts'                 = 'Only the variables of `data` are fitted.',
   'fastancom$term'                = 'The formula\'s only term.',
-  'feature_rank$features'          = 'Every feature of `taxonomy`.',
-  'feature_rank$by'                = 'The features of `taxonomy` (its row names).',
-  'keep_samples$keep'              = 'All the samples.',
-  'keep_samples$drop'              = 'None.',
   'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
   'hill_standardize$depth'        = 'Standardized to a coverage instead.',
   'count_ord$groups'              = 'No variables: an unconstrained ordination.',
