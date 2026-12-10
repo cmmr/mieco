@@ -40,8 +40,10 @@
 #'   `plot(ord, "Species", iris)` gives it as the first argument after `x`.
 #' * `data`: A data frame of sample metadata, with one row per sample
 #'   (matched by row name, else in order), when `groups` names one of its
-#'   columns. Samples with a missing group (`NA`) are drawn as a group of
-#'   their own: see [mieco_missing].
+#'   columns. rbiom's metadata (`biom$metadata`) is matched by its
+#'   `.sample` column, and an rbiom or phyloseq object gives its metadata
+#'   (see **Input Types** in [bray()]). Samples with a missing group (`NA`)
+#'   are drawn as a group of their own: see [mieco_missing].
 #' * `axes`: Which two axes to plot, by number, as in [envfit()]. Default
 #'   `c(1, 2)`. A result with only one axis (such as [lda()] of two groups)
 #'   is drawn as a strip chart, with one strip per group (in which case

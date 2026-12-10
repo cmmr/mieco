@@ -1,0 +1,218 @@
+#test_that("rbiom's metadata as `data`; an rbiom object as `counts`", {
+
+  # Twelve samples of eight features, and their metadata: with the samples
+  # as row names, and as rbiom keeps it (`biom$metadata`): the samples in a
+  # column `.sample`, no row names, here in another order and with two
+  # samples more (as after rbiom's subsetting or rarefying of the table).
+  set.seed(1)
+  cts  <- matrix(
+    stats::rpois(12 * 8, 20) * rep(1:8, each = 12), 12, 8,
+    dimnames = list(paste0('S', 1:12), paste0('F', 1:8)) )
+  meta <- data.frame(
+    row.names = rownames(cts),
+    site      = rep(c('a', 'b', 'c'), 4),
+    ph        = c(5.1, 6.3, 5.8, 7.0, 6.1, 5.5, 6.8, 7.2, 5.3, 6.0, 6.6, 5.9),
+    lat       = c(1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4),
+    lon       = c(1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5),
+    stringsAsFactors = FALSE )
+  o       <- c(12:1)
+  rb_meta <- data.frame(
+    .sample = c(rownames(meta)[o], 'X1', 'X2'),
+    site    = c(meta$site[o], 'a', 'b'),
+    ph      = c(meta$ph[o], 9, 9),
+    lat     = c(meta$lat[o], 9, 8),
+    lon     = c(meta$lon[o], 7, 9),
+    stringsAsFactors = FALSE )
+
+
+  # sample_data(): `.sample` becomes the row names, and leaves the columns.
+  sd <- sample_data(rb_meta)
+  expect_identical(class(sd), 'data.frame')
+  expect_identical(rownames(sd), rb_meta$.sample)
+  expect_identical(names(sd), c('site', 'ph', 'lat', 'lon'))
+  expect_identical(sample_data(meta), meta)
+  expect_null(sample_data(NULL))
+  # Not sample names: duplicated, missing, or a data frame with row names.
+  dup <- rb_meta
+  dup$.sample[[2]] <- dup$.sample[[1]]
+  expect_identical(sample_data(dup), dup)
+  na <- rb_meta
+  na$.sample[[2]] <- NA
+  expect_identical(sample_data(na), na)
+  named <- meta
+  named$.sample <- rev(rownames(meta))
+  expect_identical(sample_data(named), named)
+
+
+  # Matched to the samples by `.sample`, by every function that returns a
+  # result (mieco_begin()).
+  dm  <- bray(cts)
+  a   <- permanova(dm, 'site', meta, permutations = 99, seed = 1)
+  b   <- permanova(dm, 'site', rb_meta, permutations = 99, seed = 1)
+  expect_equal(b$statistic, a$statistic)
+  expect_equal(b$p_value, a$p_value)
+  expect_equal(b$n_samples, 12L)
+  a   <- mantel(dm, 'ph', meta, permutations = 99, seed = 1)
+  b   <- mantel(dm, 'ph', rb_meta, permutations = 99, seed = 1)
+  expect_equal(b$statistic, a$statistic)
+  a   <- da_wilcoxon(cts, 'site', meta, contrast = c('a', 'b'))
+  b   <- da_wilcoxon(cts, 'site', rb_meta, contrast = c('a', 'b'))
+  expect_equal(as.data.frame(b), as.data.frame(a))
+  sh  <- shannon(cts)
+  a   <- alpha_test(sh, 'kruskal', 'site', meta)
+  b   <- alpha_test(sh, 'kruskal', 'site', rb_meta)
+  expect_equal(b$statistic, a$statistic)
+  # A data frame of the metadata without `.sample` or row names is still
+  # matched in order.
+  plain <- meta
+  rownames(plain) <- NULL
+  expect_equal(permanova(dm, 'site', plain, permutations = 99, seed = 1)$statistic,
+               permanova(dm, 'site', meta, permutations = 99, seed = 1)$statistic)
+
+
+  # And by the plots: of results (plot_route(), `data` by name or by
+  # position) and of count tables.
+  grDevices::pdf(NULL)
+  ord <- pcoa(dm)
+  expect_identical(plot_scatter(ord, groups = 'site', data = rb_meta), ord)
+  expect_identical(plot(ord, 'site', rb_meta), ord)
+  expect_silent(plot_heatmap(dm, groups = 'site', data = rb_meta))
+  tp1 <- plot_ternary(cts, parts = c('F1', 'F2', 'F3'), groups = 'site', data = meta)
+  tp2 <- plot_ternary(cts, parts = c('F1', 'F2', 'F3'), groups = 'site', data = rb_meta)
+  expect_identical(as.character(tp2$group), meta$site)
+  expect_equal(tp2, tp1)
+  cb1 <- plot_composition(cts, groups = 'site', data = meta)
+  cb2 <- plot_composition(cts, groups = 'site', data = rb_meta)
+  expect_equal(cb2, cb1)
+  grDevices::dev.off()
+
+
+  # plot_ternary(): the groups are those of the samples drawn; a factor's
+  # levels without samples are not vertices.
+  grDevices::pdf(NULL)
+  g5  <- factor(meta$site, levels = c('a', 'b', 'c', 'd', 'e'))
+  tp  <- plot_ternary(cts, groups = g5)
+  expect_identical(names(tp)[1:3], c('a', 'b', 'c'))
+  expect_identical(tp, plot_ternary(cts, groups = meta$site))
+  m5  <- meta
+  m5$site <- factor(m5$site, levels = c('e', 'a', 'd', 'b', 'c'))
+  expect_identical(names(plot_ternary(cts, groups = 'site', data = m5))[1:3], c('a', 'b', 'c'))
+  expect_error(plot_ternary(cts, groups = factor(rep(c('a', 'b'), 6), levels = c('a', 'b', 'c'))),
+               'exactly 3 levels \\(it has 2\\)', class = 'mieco_input_error')
+  grDevices::dev.off()
+
+
+  # moran_i(): `x` with `data` is matched to the samples by name, when its
+  # values are named by every sample; else by the rows of `data`.
+  x   <- stats::setNames(meta$ph, rownames(meta))
+  ref <- moran_i(x, c('lat', 'lon'), meta, permutations = 99, seed = 1)
+  shuffled <- x[c(5:12, 1:4)]
+  m1  <- moran_i(shuffled, c('lat', 'lon'), meta, permutations = 99, seed = 1)
+  expect_equal(m1$statistic, ref$statistic)
+  expect_equal(m1$p_value, ref$p_value)
+  m2  <- moran_i(shuffled, c('lat', 'lon'), rb_meta[o, ], permutations = 99, seed = 1)
+  expect_equal(m2$statistic, ref$statistic)
+  m3  <- moran_i(x, c('lat', 'lon'), sample_data(rb_meta)[rownames(meta), ], permutations = 99, seed = 1)
+  expect_equal(m3$statistic, ref$statistic)
+  # Unnamed: one value per row of `data`, in its order.
+  m4  <- moran_i(unname(x)[o], c('lat', 'lon'), meta[o, ], permutations = 99, seed = 1)
+  expect_equal(m4$statistic, ref$statistic)
+  # With distances between the samples as `space`.
+  sp  <- stats::dist(meta[c('lat', 'lon')])
+  expect_equal(moran_i(shuffled, sp, meta[o, ], permutations = 99, seed = 1)$statistic,
+               moran_i(x, sp, permutations = 99, seed = 1)$statistic)
+  # The same rule for a per-sample vector of other functions.
+  expect_equal(
+    permanova(dm, stats::setNames(meta$site, rownames(meta))[o], meta, permutations = 99, seed = 1)$statistic,
+    permanova(dm, 'site', meta, permutations = 99, seed = 1)$statistic )
+
+
+  # mieco_data() and mieco_check(): rbiom's metadata, without `.sample`.
+  md <- mieco_data(cts, rb_meta)
+  expect_identical(names(md$columns), c('site', 'ph', 'lat', 'lon'))
+  expect_identical(md$n_samples, 12L)
+  expect_identical(md$columns$site$n, c(4, 4, 4))
+  expect_silent(mieco_check('permanova', list(groups = 'site'), rb_meta))
+
+
+  #----------------------------------------------------------------------------
+  # rbiom itself, when installed: its object as `counts` (the table, tree
+  # and taxonomy) and as `data`, and its `$metadata` (a tibble).
+  #----------------------------------------------------------------------------
+  if (requireNamespace('rbiom', quietly = TRUE)) {
+
+    biom <- do.call(`::`, list('rbiom', 'hmp50'))
+    m    <- t(as.matrix(biom$counts))
+
+    # The table, transposed to samples in rows.
+    d <- bray(biom)
+    expect_equal(as.vector(d), as.vector(bray(m)))
+    expect_identical(attr(d, 'Labels'), biom$samples)
+    expect_equal(as.vector(shannon(biom)), as.vector(shannon(m)))
+    expect_identical(names(shannon(biom)), biom$samples)
+
+    # Its tree, when `tree` isn't given.
+    expect_equal(as.vector(unweighted_unifrac(biom)), as.vector(unweighted_unifrac(m, tree = biom$tree)))
+    expect_equal(as.vector(faith(biom)), as.vector(faith(m, tree = biom$tree)))
+    expect_equal(as.vector(beta_div(biom, 'weighted_unifrac')), as.vector(weighted_unifrac(m, tree = biom$tree)))
+
+    # Its taxonomy: features summed to a rank, named in any case. The
+    # table keeps rbiom's orientation (samples as columns).
+    ph <- count_rollup(biom, 'Phylum')
+    expect_identical(colnames(ph), biom$samples)
+    expect_identical(no_mieco(ph), no_mieco(count_rollup(biom, 'phylum')))
+    expect_equal(Matrix::colSums(ph), Matrix::colSums(biom$counts))
+    tx <- biom$taxonomy
+    expect_identical(sort(rownames(ph)), sort(unique(as.character(tx$Phylum))))
+    # A rolled-up table goes on with margin = 2.
+    expect_equal(as.vector(bray(ph, margin = 2)), as.vector(bray(t(as.matrix(ph)))))
+
+    # A subset, rarefied by rbiom: its results with the whole object's
+    # metadata, with its own, as a tibble or as the object.
+    sub <- do.call(`::`, list('rbiom', 'rarefy'))(
+      subset(biom, `Body Site` %in% c('Saliva', 'Stool', 'Mid vagina')), depth = 1000 )
+    dm  <- bray(sub)
+    md  <- as.data.frame(sub$metadata)
+    rownames(md) <- md$.sample
+    ref <- permanova(dm, 'Body Site', md, permutations = 99, seed = 1)
+    for (dat in list(biom$metadata, sub$metadata, biom, sub)) {
+      res <- permanova(dm, 'Body Site', dat, permutations = 99, seed = 1)
+      expect_equal(res$statistic, ref$statistic)
+      expect_equal(res$n_samples, ref$n_samples)
+    }
+    a1 <- alpha_test(shannon(sub), 'kruskal', 'Body Site', biom$metadata)
+    a2 <- alpha_test(shannon(sub), 'kruskal', 'Body Site', md)
+    expect_equal(a1$statistic, a2$statistic)
+    da1 <- da_wilcoxon(sub, 'Body Site', biom$metadata, contrast = c('Saliva', 'Stool'))
+    da2 <- da_wilcoxon(t(as.matrix(sub$counts)), 'Body Site', md, contrast = c('Saliva', 'Stool'))
+    expect_equal(as.data.frame(da1), as.data.frame(da2))
+
+    grDevices::pdf(NULL)
+    ord <- pcoa(dm)
+    expect_identical(plot_scatter(ord, groups = 'Body Site', data = biom$metadata), ord)
+    expect_identical(plot(ord, 'Body Site', biom), ord)
+    cb  <- plot_composition(sub, groups = 'Body Site', data = biom$metadata, feature_groups = 'Phylum')
+    expect_equal(cb, plot_composition(sub, groups = 'Body Site', data = md, feature_groups = 'Phylum'))
+    ah  <- plot_abundance(sub, groups = 'Body Site', data = biom$metadata, feature_groups = 'Phylum')
+    expect_equal(ah, plot_abundance(sub, groups = 'Body Site', data = md, feature_groups = 'Phylum'))
+    # The whole object's factor has 5 levels; 3 among the samples drawn.
+    tp  <- plot_ternary(sub, groups = 'Body Site', data = biom$metadata)
+    expect_identical(names(tp)[1:3], c('Mid vagina', 'Saliva', 'Stool'))
+    grDevices::dev.off()
+
+    # The clades of its taxonomy, with `taxonomy = TRUE`.
+    lf1 <- lefse(sub, 'Body Site', biom$metadata, taxonomy = TRUE)
+    lf2 <- lefse(t(as.matrix(sub$counts)), 'Body Site', md, taxonomy = as.data.frame(sub$taxonomy))
+    expect_equal(as.data.frame(lf1), as.data.frame(lf2))
+    expect_true(any(grepl('|', as.data.frame(lf1)$feature, fixed = TRUE)))
+
+    # mieco_data(): the object's ranks, and its metadata given as `data`.
+    md2 <- mieco_data(biom, biom$metadata)
+    expect_identical(md2$ranks, c('Kingdom', 'Phylum', 'Class', 'Order', 'Family', 'Genus'))
+    expect_identical(md2$n_samples, 50L)
+    expect_identical(names(md2$columns), c('Age', 'BMI', 'Body Site', 'Sex'))
+    expect_identical(mieco_data(biom, biom), md2)
+    expect_null(mieco_data(biom)$columns)
+  }
+
+#})

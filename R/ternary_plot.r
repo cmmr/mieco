@@ -44,9 +44,9 @@
 #'        when both are named, as for [permanova()]). In samples mode they
 #'        colour the points, with a legend, and give one ellipse each; a
 #'        numeric vector gives a colour gradient, and no ellipses. In
-#'        features mode, required, with exactly 3 values or levels (`NA`
-#'        is in none): the vertices, in the order of a factor's levels, else
-#'        sorted.
+#'        features mode, required, with exactly 3 values among the samples
+#'        (`NA` is in none; a factor's levels without samples don't count):
+#'        the vertices, in the order of a factor's levels, else sorted.
 #'
 #' @param data  A data frame of sample metadata, with one row per sample
 #'        (matched by row name, else in order), when `groups` names one of
@@ -263,6 +263,7 @@ plot_ternary <- function (
     colors = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   args <- list(...)
+  data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   validate_counts()
   validate_margin()
@@ -572,7 +573,9 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
   g <- draw_groups(n, snames, groups, data, ref = '`counts`')
   v <- if (!is.null(g$values)) g$values else g$f
   f <- if (is.factor(v)) v else factor(v)
-  f <- factor(f, levels = levels(f)[!is.na(levels(f))])
+  # The groups of the samples drawn: a factor's levels without samples
+  # (such as those of samples left out before) are not vertices.
+  f <- droplevels(factor(f, levels = levels(f)[!is.na(levels(f))]))
   k <- nlevels(f)
   if (k != 3L)
     stop_input(sprintf(

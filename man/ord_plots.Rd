@@ -260,8 +260,10 @@ are left out of the legend. By default, the groups that \code{\link[=lda]{lda()}
 \code{plot(ord, "Species", iris)} gives it as the first argument after \code{x}.
 \item \code{data}: A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when \code{groups} names one of its
-columns. Samples with a missing group (\code{NA}) are drawn as a group of
-their own: see \link{mieco_missing}.
+columns. rbiom's metadata (\code{biom$metadata}) is matched by its
+\code{.sample} column, and an rbiom or phyloseq object gives its metadata
+(see \strong{Input Types} in \code{\link[=bray]{bray()}}). Samples with a missing group (\code{NA})
+are drawn as a group of their own: see \link{mieco_missing}.
 \item \code{axes}: Which two axes to plot, by number, as in \code{\link[=envfit]{envfit()}}. Default
 \code{c(1, 2)}. A result with only one axis (such as \code{\link[=lda]{lda()}} of two groups)
 is drawn as a strip chart, with one strip per group (in which case

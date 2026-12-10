@@ -352,8 +352,15 @@
   x0[, 1:3] <- 0L
   expect_error(tp(x0, parts = 1:3), 'nothing to draw')
   ge <- factor(grp, levels = c('A', 'B', 'C'))
-  expect_error(tp(x[grp != 'C', ], groups = ge[grp != 'C']), "Group has no samples with counts above 0: 'C'")
-  expect_error(tp(x[grp == 'A', ], groups = ge[grp == 'A']), "Groups have no samples with counts above 0: 'B', 'C'")
+  # A factor's levels without samples are not vertices.
+  expect_error(tp(x[grp != 'C', ], groups = ge[grp != 'C']), 'exactly 3 levels \\(it has 2\\)')
+  expect_error(tp(x[grp == 'A', ], groups = ge[grp == 'A']), 'exactly 3 levels \\(it has 1\\)')
+  # A group whose samples have no counts.
+  xz <- x
+  xz[grp == 'C', ] <- 0L
+  expect_error(tp(xz, groups = ge), "Group has no samples with counts above 0: 'C'")
+  xz[grp == 'B', ] <- 0L
+  expect_error(tp(xz, groups = ge), "Groups have no samples with counts above 0: 'B', 'C'")
   expect_error(tp(matrix(letters[1:9], 3), parts = 1:3), '`counts` must be numeric')
   xna <- x
   xna[1, 1] <- NA

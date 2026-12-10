@@ -449,6 +449,14 @@ mieco_begin <- function (fn) {
   if (length(omitted)) step$omitted <- omitted
   if (length(inputs))  step$inputs  <- inputs
 
+  # Sample metadata with its samples as row names: rbiom's, whose samples
+  # are a column `.sample`, or an object's (sample_data()).
+  if ('data' %in% names(fmls) && !eval(quote(missing(data)), env)) {
+    d <- tryCatch(get('data', envir = env, inherits = FALSE), error = function (e) NULL)
+    if (inherits(d, c('data.frame', 'rbiom', 'phyloseq', 'SummarizedExperiment')))
+      assign('data', sample_data(d), envir = env)
+  }
+
   assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm), envir = env)
   invisible()
 }

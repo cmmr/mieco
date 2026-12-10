@@ -240,6 +240,7 @@ coda_dendrogram <- function (
     type = c('boxplot', 'mean'), horiz = TRUE, labels = TRUE,
     legend = 'topright', colors = NULL, cpus = n_cpus(), ... ) {
 
+  data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   type  <- match.arg(type)
   if (!isTRUE(horiz) && !isFALSE(horiz))
     stop_input('`horiz` must be TRUE or FALSE.', arg = 'horiz')

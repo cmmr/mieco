@@ -250,10 +250,36 @@ plot_route <- function (.plot, x, ...) {
       if (length(plots)) paste0(', which has ', plot_fn_names(plots)) else ', which has no plot',
       '.', arg = 'x' )
 
-  args <- list(...)
+  args <- plot_sample_data(f, list(...))
   if ('type' %in% names(formals(f)) && !'type' %in% names(args)) args$type <- type
   res <- do.call(f, c(list(x), args))
   invisible(if (plain && identical(res, x)) given else res)
+}
+
+
+# The arguments `args` of the drawing function `f` (after `x`), with the one
+# that is `f`'s `data`, by name or position, made sample metadata matched by
+# row name (sample_data(): rbiom's `.sample` column, or an object's
+# metadata).
+plot_sample_data <- function (f, args) {
+  if (!length(args)) return (args)
+  nms <- names(args)
+  if (is.null(nms)) nms <- rep('', length(args))
+  if ('data' %in% nms) {
+    at <- match('data', nms)
+    if (!is.null(args[[at]])) args[at] <- list(sample_data(args[[at]]))
+    return (args)
+  }
+  if (!'data' %in% names(formals(f))) return (args)
+  ph  <- lapply(seq_along(args), function (i) as.name(paste0('.arg', i)))
+  names(ph) <- nms
+  mc  <- tryCatch(
+    match.call(f, as.call(c(list(as.name('f'), as.name('.x')), ph))),
+    error = function (e) NULL )
+  at  <- if (!is.null(mc) && is.name(mc$data)) match(as.character(mc$data), paste0('.arg', seq_along(args)))
+  if (length(at) == 1L && !is.na(at) && !is.null(args[[at]]))
+    args[at] <- list(sample_data(args[[at]]))
+  args
 }
 
 

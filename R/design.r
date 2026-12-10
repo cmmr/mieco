@@ -278,10 +278,57 @@ match_rows <- function (
 
 
 #------------------------------------------------------------------------------
+# Sample metadata as mieco matches it to the samples: a data frame with the
+# samples as row names.
+#
+#   * A data frame without row names but with a column `.sample` of unique
+#     sample names, as rbiom keeps its metadata (`biom$metadata`, a tibble),
+#     becomes a plain data frame with those row names, without `.sample`.
+#   * An rbiom, phyloseq or (Tree)SummarizedExperiment object gives its
+#     sample metadata, so `data = biom` serves as `data = biom$metadata`.
+#
+# Anything else is returned as it is, for the function's own checks.
+# Called on `data` by mieco_begin() (every function that returns a result),
+# plot_route() (the plots of results) and the plots of count tables.
+#------------------------------------------------------------------------------
+sample_data <- function (data) {
+
+  if (inherits(data, 'rbiom')) {
+    data <- data$metadata
+  }
+  else if (inherits(data, 'phyloseq')) {
+    sd   <- data@sam_data
+    data <- if (!is.null(sd) && length(sd@.Data))
+      structure(stats::setNames(sd@.Data, sd@names), row.names = sd@row.names, class = 'data.frame')
+  }
+  else if (inherits(data, 'SummarizedExperiment')) {
+    cd   <- data@colData
+    data <- as.data.frame(cd@listData, stringsAsFactors = FALSE, optional = TRUE)
+    if (!is.null(cd@rownames)) attr(data, 'row.names') <- cd@rownames
+  }
+
+  # Row names of its own are text: a tibble's are numbers, even when
+  # .row_names_info() counts them as set.
+  if (!is.data.frame(data) || is.character(attr(data, 'row.names', exact = TRUE))) return (data)
+
+  s <- data[['.sample']]
+  if (!(is.character(s) || is.factor(s))) return (data)
+  s <- as.character(s)
+  if (!length(s) || anyNA(s) || !all(nzchar(s)) || anyDuplicated(s)) return (data)
+
+  out <- unclass(data)
+  out[['.sample']] <- NULL
+  structure(out, row.names = s, class = 'data.frame')
+}
+
+
+
+#------------------------------------------------------------------------------
 # One rule for every per-sample argument (`groups`, `y`, `given`, `strata`):
 #
 #   * With `data`: the name of one of its columns, or a vector with one value
-#     per row of `data`, in the order of its rows.
+#     per row of `data`, in the order of its rows; but a vector whose values
+#     are named by every sample is matched to the samples by name.
 #   * Without `data`: a vector with one value per sample, matched to the
 #     samples by name when both are named, else in the samples' order.
 #
@@ -315,6 +362,13 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
       stop_input(
         '`', arg, '` must be the name of a column of `data`, but ',
         name_list(v), ' is not one.', arg = arg )
+
+    # Values named by every sample are matched to them by name, whatever
+    # the rows of `data`.
+    nms <- names(v)
+    if (!is.null(labels) && !is.null(nms) && !anyNA(nms) && !anyDuplicated(nms) &&
+        all(labels %in% nms))
+      return (v[match(labels, nms)])
 
     if (length(v) != nrow(data))
       stop_input(

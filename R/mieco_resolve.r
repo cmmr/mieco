@@ -37,6 +37,7 @@ data_column <- function (v) {
 schema_data <- function (data) {
 
   if (is.null(data)) return (list())
+  data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   if (is.data.frame(data))
     return (list(columns = lapply(data, data_column), n_samples = nrow(data)))
@@ -113,6 +114,9 @@ schema_data <- function (data) {
 #'        SummarizedExperiment object), or `NULL`.
 #' @param data  A data frame of sample metadata, or `NULL`. When its row
 #'        names are the samples of `counts`, only those rows are described.
+#'        rbiom's metadata (`biom$metadata`), whose samples are a column
+#'        `.sample`, or an rbiom, phyloseq or SummarizedExperiment object,
+#'        whose metadata it is, serve too, as for every function's `data`.
 #' @param tree  A `phylo` tree of the features, or `NULL`: then the tree
 #'        `counts` carries, if any.
 #'
@@ -121,7 +125,9 @@ schema_data <- function (data) {
 #'   value; for a categorical column, its `levels` and `n`, the samples of
 #'   each; for a numeric one, `n_distinct`, its number of distinct values),
 #'   `n_samples`, `features`, `n_features`, `tips` and `tree`
-#'   (whether there is a tree), and `values`: what the table holds,
+#'   (whether there is a tree), `ranks` (the ranks of the taxonomy that a
+#'   phyloseq, rbiom or SummarizedExperiment `counts` holds, which
+#'   `feature_groups` can name), and `values`: what the table holds,
 #'   `"counts"` (whole numbers), `"proportions"` (each sample's values add
 #'   up to 1) or `"abundances"` (any other non-negative values). Fields that
 #'   can't be known from what is given are left out.
@@ -137,17 +143,24 @@ schema_data <- function (data) {
 #'
 mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 
-  out <- list()
+  out  <- list()
+  data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   if (!is.null(counts)) {
+    # The ranks of the taxonomy an object holds, which `feature_groups`
+    # can name.
+    if (inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment'))) {
+      tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e) NULL)
+      if (!is.null(tax))
+        out$ranks <- tryCatch(colnames(taxonomy_table(tax)), mieco_input_error = function (e) NULL)
+    }
     env <- new.env()
     env$counts <- counts
     env$tree   <- tree
     env$margin <- 1L
     validate_counts(env)
-    m <- env$counts
+    m <- as.matrix(env$counts)  # base t() can't transpose a sparse table
     if (env$margin == 2L) m <- t(m)
-    m <- as.matrix(m)
     v <- m[!is.na(m)]
     out$n_samples  <- nrow(m)
     out$features   <- colnames(m)

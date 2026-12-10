@@ -674,6 +674,7 @@ posthoc_draws <- function (draws, D, k, B) {
 #'
 structural_zeros <- function (counts, groups, data = NULL, margin = 1L, neg_lb = FALSE) {
 
+  data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   if (missing(groups)) groups <- NULL
   validate_counts()
   validate_margin()

@@ -97,6 +97,17 @@ seamlessly supports objects from the following biological data packages:
 \item \code{TreeSummarizedExperiment}
 }
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+\code{taxa_are_rows} says), its tree where a function takes \code{tree} and it
+is not given, and its taxonomy where a function reads one
+(\code{feature_groups} naming a rank, such as \code{"Phylum"}; \code{taxonomy = TRUE}). The sample metadata is not taken from \code{counts}: give it as
+\code{data}, which can be the object itself (\code{data = biom}) or rbiom's
+\code{biom$metadata}, whose samples are its column \code{.sample} rather than
+row names; either is matched to the samples by name, so it serves
+the results made from the object too, such as a distance matrix or an
+ordination of some of its samples.
+
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.

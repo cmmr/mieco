@@ -11,7 +11,10 @@ mieco_data(counts = NULL, data = NULL, tree = NULL)
 SummarizedExperiment object), or \code{NULL}.}
 
 \item{data}{A data frame of sample metadata, or \code{NULL}. When its row
-names are the samples of \code{counts}, only those rows are described.}
+names are the samples of \code{counts}, only those rows are described.
+rbiom's metadata (\code{biom$metadata}), whose samples are a column
+\code{.sample}, or an rbiom, phyloseq or SummarizedExperiment object,
+whose metadata it is, serve too, as for every function's \code{data}.}
 
 \item{tree}{A \code{phylo} tree of the features, or \code{NULL}: then the tree
 \code{counts} carries, if any.}
@@ -22,7 +25,9 @@ A list with \code{columns} (named by column, each \code{class},
 value; for a categorical column, its \code{levels} and \code{n}, the samples of
 each; for a numeric one, \code{n_distinct}, its number of distinct values),
 \code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
-(whether there is a tree), and \code{values}: what the table holds,
+(whether there is a tree), \code{ranks} (the ranks of the taxonomy that a
+phyloseq, rbiom or SummarizedExperiment \code{counts} holds, which
+\code{feature_groups} can name), and \code{values}: what the table holds,
 \code{"counts"} (whole numbers), \code{"proportions"} (each sample's values add
 up to 1) or \code{"abundances"} (any other non-negative values). Fields that
 can't be known from what is given are left out.

@@ -283,7 +283,7 @@ plot_tree <- function (
   }
 
   tree_plot_draw(
-    tree, values, type = if (!missing(type)) type, groups = groups, data = data,
+    tree, values, type = if (!missing(type)) type, groups = groups, data = sample_data(data),
     axes = axes, labels = labels, node_labels = node_labels,
     clade_labels = clade_labels, legend = legend, col = colors, ... )
 }
