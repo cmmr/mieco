@@ -494,6 +494,14 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 #'   `groups`, one per group (in order, or named by group). Defaults to
 #'   grey without groups, and to [grDevices::hcl.colors()]'s `"Dark 3"`
 #'   palette with them.
+#' * `x_max`: the x axis's upper limit, in its own units (depth; coverage
+#'   for `by = "coverage"`), so that the shallower samples' curves can be
+#'   seen, not only the deepest sample's. Curves that go past it are cut
+#'   at the plot's edge, and the y axis fits what is shown. Default:
+#'   `NULL`, the largest x.
+#' * `x_scale`: the x axis: `"linear"` (the default), `"log"` or `"sqrt"`
+#'   (a square-root axis, labelled in x's units). Both spread out the low
+#'   depths; on a log axis, x values of 0 are left out.
 #' * `...`: passed on to [graphics::plot.default()], such as `main`,
 #'   `sub`, `xlab`, `ylab`, `xlim`, `ylim` or `log`. They replace the
 #'   defaults made from `x`.
@@ -529,7 +537,7 @@ NULL
 # Draws a rarefaction_curve() result (see ?rarefaction_curve_plots).
 plot_mieco_rarefaction_curve <- function (
     x, metric = NULL, groups = NULL, data = NULL, by = 'depth',
-    depth = NULL, legend = 'bottomright', col = NULL, ... ) {
+    depth = NULL, legend = 'bottomright', col = NULL, x_max = NULL, x_scale = 'linear', ... ) {
 
   pos  <- plot_legend_pos(legend)
   type <- rc_plot_type(by)
@@ -568,6 +576,9 @@ plot_mieco_rarefaction_curve <- function (
   yv  <- if (type == 'completeness') df$coverage else df$value
 
   lab <- rc_plot_labels(x, id, type)
+  cx  <- plot_curve_x(xv, x_max, x_scale, 'plot_mieco_rarefaction_curve')
+  yr  <- range(yv[cx$within], finite = TRUE)
+  xv  <- cx$x
 
   g    <- draw_groups(n, if (unnamed) NULL else labs, groups, data)
   if (!is.null(g$values)) g <- list(f = factor(g$values), values = NULL, title = g$title)
@@ -579,11 +590,11 @@ plot_mieco_rarefaction_curve <- function (
   args <- list(...)
   plot_do(
     graphics::plot.default, c(list(NA, NA), args),
-    list(
+    c(list(
       type = 'n',
-      xlim = range(xv, finite = TRUE),
-      ylim = range(yv, finite = TRUE),
-      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, caption = lab$caption ))
+      ylim = yr,
+      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, caption = lab$caption ), cx$defaults))
+  cx$axis()
 
   lwd <- plot_arg(args, 'lwd', 1)
   lty <- plot_arg(args, 'lty', 1)
@@ -613,10 +624,10 @@ plot_mieco_rarefaction_curve <- function (
 
   # A planned depth, and the samples it keeps.
   if (!is.null(depth)) {
-    graphics::abline(v = depth, lty = 2, col = PLOT_HIGHLIGHT)
+    graphics::abline(v = cx$at(depth), lty = 2, col = PLOT_HIGHLIGHT)
     usr <- graphics::par('usr')
     plot_label(
-      depth, usr[4] - 0.03 * diff(usr[3:4]),
+      cx$at(depth), usr[4] - 0.03 * diff(usr[3:4]),
       sprintf('%d of %d samples', sum(totals >= depth), n),
       col = PLOT_HIGHLIGHT, pos = 4, cex = 0.8 )
   }

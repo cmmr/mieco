@@ -982,6 +982,23 @@
   ak <- alpha_kruskal(ax, 'g', am, pairwise = TRUE, cpus = cpus)
   expect_true(invisibly(ak))
   expect_true(invisibly(ak, metric = 'observed'))
+  # `p_max`: brackets for the pairs at most that; the caption says when some
+  # are left out.
+  expect_identical(heads(ak, p_max = 0.05)$caption, 'Brackets for p <= 0.05 only')
+  expect_identical(heads(ak)$caption, 'Brackets for p <= 0.05 only')
+  expect_identical(heads(ak, p_max = 1e-4, caption = 'mine')$caption, 'mine')
+  expect_error(plot_box(ak, p_max = 2), '`p_max`', class = 'mieco_input_error')
+  aw <- alpha_wilcoxon(ax, 'g', am, contrast = c('a', 'b'), cpus = cpus)
+  expect_identical(heads(aw, p_max = 0)$caption, 'Brackets for p <= 0 only')
+  expect_null(heads(aw, p_max = 1)$caption)
+  # `metric` picks a column of a result of several; of one, mieco_resolve()
+  # says there is nothing to choose.
+  a1 <- alpha_kruskal(ax[, 'shannon', drop = FALSE], 'g', am, cpus = cpus)
+  r1 <- mieco_resolve('plot_box', list(metric = 'shannon'), kind = a1)
+  expect_false(r1$params$metric$active)
+  expect_true(grepl('nothing to choose', r1$params$metric$why))
+  expect_true(mieco_resolve('plot_box', list(metric = 'observed'), kind = ak)$params$metric$active)
+  expect_error(plot_box(ak, metric = 'nope'), '`metric`', class = 'mieco_input_error')
   expect_true(invisibly(alpha_wilcoxon(ax, 'g', am, contrast = c('a', NA), cpus = cpus)))
   al <- alpha_lm(ax, ~ age, am, by = 'overall', cpus = cpus)
   expect_true(invisibly(al))

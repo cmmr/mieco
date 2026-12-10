@@ -897,6 +897,14 @@ print_mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 #'   `"bottomright"`.
 #' * `col`: the samples' colours, one per sample drawn. Default:
 #'   [grDevices::hcl.colors()]'s `"Dark 3"` palette.
+#' * `x_max`: the x axis's upper limit, in its own units (depth; coverage
+#'   for `by = "coverage"`), so that the shallower samples' curves can be
+#'   seen, not only the deepest sample's. Curves that go past it are cut
+#'   at the plot's edge, and the y axis fits what is shown. Default:
+#'   `NULL`, the largest x.
+#' * `x_scale`: the x axis: `"linear"` (the default), `"log"` or `"sqrt"`
+#'   (a square-root axis, labelled in x's units). Both spread out the low
+#'   depths; on a log axis, x values of 0 are left out.
 #' * `...`: passed on to [graphics::plot.default()], such as `main`,
 #'   `xlab`, `ylab`, `xlim`, `ylim` or `log`.
 #'
@@ -927,7 +935,7 @@ NULL
 # Draws a hill_extrapolation() result (see ?hill_extrapolation_plots).
 plot_mieco_hill_extrapolation <- function (
     x, by = 'depth', q = NULL, samples = NULL, legend = 'bottomright',
-    col = NULL, ... ) {
+    col = NULL, x_max = NULL, x_scale = 'linear', ... ) {
 
   pos  <- plot_legend_pos(legend)
   type <- hx_plot_type(by)
@@ -984,14 +992,17 @@ plot_mieco_hill_extrapolation <- function (
 
   lab  <- hx_plot_labels(type, q, attr(x, 'conf_level', exact = TRUE), bands, inc)
   args <- list(...)
-  yr   <- range(c(yv, if (bands) c(lo, hi)), finite = TRUE)
+  cx   <- plot_curve_x(xv, x_max, x_scale, 'plot_mieco_hill_extrapolation')
+  w    <- cx$within
+  yr   <- range(c(yv[w], if (bands) c(lo[w], hi[w])), finite = TRUE)
+  xv   <- cx$x
   plot_do(
     graphics::plot.default, c(list(NA, NA), args),
-    list(
+    c(list(
       type = 'n',
-      xlim = range(xv, finite = TRUE),
       ylim = yr,
-      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ))
+      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ), cx$defaults))
+  cx$axis()
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {

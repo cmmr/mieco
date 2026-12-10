@@ -36,6 +36,14 @@ keyword for \code{\link[graphics:legend]{graphics::legend()}}, or \code{NULL} fo
 \code{"bottomright"}.
 \item \code{col}: the samples' colours, one per sample drawn. Default:
 \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"Dark 3"} palette.
+\item \code{x_max}: the x axis's upper limit, in its own units (depth; coverage
+for \code{by = "coverage"}), so that the shallower samples' curves can be
+seen, not only the deepest sample's. Curves that go past it are cut
+at the plot's edge, and the y axis fits what is shown. Default:
+\code{NULL}, the largest x.
+\item \code{x_scale}: the x axis: \code{"linear"} (the default), \code{"log"} or \code{"sqrt"}
+(a square-root axis, labelled in x's units). Both spread out the low
+depths; on a log axis, x values of 0 are left out.
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
 \code{xlab}, \code{ylab}, \code{xlim}, \code{ylim} or \code{log}.
 }

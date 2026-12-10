@@ -183,6 +183,49 @@ plot_legend_pos <- function (legend) {
 }
 
 
+# The x axis of a curve against depth (or coverage): `x_max`, the axis's
+# upper limit in x's own units (NULL: the largest x), and `x_scale`,
+# "linear", "log" (a log axis; x of 0 or less is left out) or "sqrt" (a
+# square-root axis, labelled in x's units), both checked. Returns
+# list(x, within, defaults, axis): `x` as drawn (square roots for "sqrt",
+# NA where a log axis can't show it), `within` the values at most `x_max`
+# (for the y range), the arguments of graphics::plot.default() that set
+# the axis, and a function that draws a square-root axis after the plot.
+plot_curve_x <- function (x, x_max, x_scale, fn) {
+  x_scale <- plot_choice(x_scale, c('linear', 'log', 'sqrt'), 'x_scale')
+  x_max   <- check_limits(x_max, 'x_max', fn, null_ok = TRUE)
+  ok <- is.finite(x) & (x_scale != 'log' | x > 0)
+  if (!any(ok)) stop_input('`x` has no values to draw on this axis.', arg = 'x_scale')
+  lo <- min(x[ok])
+  hi <- if (is.null(x_max)) max(x[ok]) else x_max
+  if (hi <= lo)
+    stop_input('`x_max` must be above the smallest x value drawn (', format(lo), ').', arg = 'x_max')
+  f  <- if (x_scale == 'sqrt') sqrt else identity
+  xx <- ifelse(ok, f(pmax(x, 0)), NA_real_)
+  list(
+    x        = xx,
+    within   = ok & x <= hi,
+    defaults = c(list(xlim = f(c(lo, hi))), if (x_scale == 'log') list(log = 'x'),
+                 if (x_scale == 'sqrt') list(xaxt = 'n')),
+    at       = f,
+    axis     = function () if (x_scale == 'sqrt') {
+      t <- pretty(c(lo, hi))
+      t <- t[t >= lo & t <= hi]
+      graphics::axis(1, at = sqrt(t), labels = format(t, scientific = FALSE, trim = TRUE))
+    } )
+}
+
+# A choice: exactly, else by a unique prefix, ignoring case.
+plot_choice <- function (v, choices, arg) {
+  if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) {
+    hit <- choices[tolower(choices) == tolower(v)]
+    if (!length(hit)) hit <- choices[startsWith(choices, tolower(v))]
+    if (length(hit) == 1L) return (hit)
+  }
+  stop_input('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = arg)
+}
+
+
 # Checks a count of things to draw or label (`loadings`, `labels`, `n_taxa`,
 # ...): a number >= 0, Inf, TRUE (all) or FALSE (none). Returns a number.
 plot_count <- function (v, arg) {

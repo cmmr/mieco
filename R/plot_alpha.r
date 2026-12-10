@@ -21,8 +21,14 @@
 #' @section Arguments:
 #' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' * `metric`: which metric to plot: a column name of the tested `x`, or
-#'   its number. Default: the first.
+#' * `metric`: which metric to plot, for a result of several (a test of a
+#'   table of alpha diversities, such as `alpha_div()`'s of several
+#'   metrics): a column name of the tested `x`, or its number. A result of
+#'   one metric has nothing to choose. Default: the first.
+#' * `p_max`: [plot_box()] only: the largest p-value (adjusted, when the
+#'   result has `p_adjusted`) that a pair's bracket is drawn for; the
+#'   caption says when pairs are left out. `1` draws every pair compared.
+#'   Default: `0.05`.
 #' * `...`: passed on to [graphics::boxplot()] ([plot_box()]) or
 #'   [graphics::plot.default()] ([plot_forest()], [plot_scatter()]), such
 #'   as `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`; they replace the
@@ -38,11 +44,10 @@
 #' * [plot_box()]: a box per group. The brackets join the pairs that were
 #'   compared, labelled with their p-values (adjusted, when the result has
 #'   `p_adjusted`): the two groups of a two-group test, or every pair of a
-#'   pairwise result. With more than 10 pairs, only those with a p-value of
-#'   0.05 or less are drawn. Brackets that don't overlap share a level;
-#'   when the levels need more than 60% of the plot's height, only the
-#'   pairs with a p-value of 0.05 or less are drawn, and the caption says
-#'   so. The groups' names are drawn level, wrapped onto two lines, or
+#'   pairwise result, those with a p-value of `p_max` (0.05) or less.
+#'   Brackets that don't overlap share a level; when the levels need more
+#'   than 60% of the plot's height, only the pairs with a p-value of 0.05
+#'   or less are drawn, and the caption says so. The groups' names are drawn level, wrapped onto two lines, or
 #'   turned 45 or 90 degrees, whichever fits first. [alpha_lm()]'s pairs at
 #'   chosen days (`at`) or of slopes (`trend`) aren't differences between
 #'   the boxes, and have no brackets: see them with [plot_forest()]. The
@@ -89,14 +94,15 @@ NULL
 
 
 # Draws one metric of an alpha test (see ?alpha_test_plots).
-plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), ...) {
+plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, ...) {
   if (missing(type)) type <- NULL
-  alpha_plot(x, metric, type, ...)
+  p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_test')
+  alpha_plot(x, metric, type, p_max = p_max, ...)
 }
 
 
 
-alpha_plot <- function (x, metric, type, ...) {
+alpha_plot <- function (x, metric, type, p_max = 0.05, ...) {
 
   id   <- attr(x, 'method', exact = TRUE)
   vals <- attr(x, 'values', exact = TRUE)
@@ -133,7 +139,7 @@ alpha_plot <- function (x, metric, type, ...) {
   ok    <- !is.na(y)
 
   switch(type,
-    box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), ...),
+    box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), p_max = p_max, ...),
     forest  = alpha_plot_forest(pairs, title, label, ...),
     scatter = alpha_plot_scatter(y[ok], g[ok], title, label, vals$name, alpha_plot_sub(x, id, mname), ...) )
 
@@ -248,7 +254,7 @@ alpha_fmt_p <- function (p) {
 }
 
 
-alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
+alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, ...) {
 
   g <- droplevels(as.factor(g))
   if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
@@ -266,9 +272,16 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
   }
 
   lev <- levels(g)
+  args <- list(...)
+  # Brackets for the pairs with a p-value of at most `p_max`; the caption
+  # says when some are left out.
+  note <- NULL
   if (!is.null(pairs)) {
     pairs <- pairs[!is.na(pairs$p) & pairs$group1 %in% lev & pairs$group2 %in% lev, , drop = FALSE]
-    if (nrow(pairs) > 10L) pairs <- pairs[pairs$p <= 0.05, , drop = FALSE]
+    if (any(pairs$p > p_max)) {
+      pairs <- pairs[pairs$p <= p_max, , drop = FALSE]
+      note  <- paste('Brackets for p <=', format(p_max), 'only')
+    }
   }
   nb <- if (is.null(pairs)) 0L else nrow(pairs)
 
@@ -278,22 +291,21 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, ...) {
   k    <- length(lev)
 
   # The margins, sized to the title and the groups' names.
-  args <- list(...)
   main <- plot_arg(args, 'main', title)
   ylab <- plot_arg(args, 'ylab', mname)
   defs <- list(col = 'grey90', outline = FALSE, las = 1)
   all  <- c(args, defs[setdiff(names(defs), names(args))])
   fr   <- plot_frame(
     main, plot_arg(args, 'sub', sub), plot_arg(args, 'xlab', ''), ylab, all,
-    caption = args$caption, xlim = c(0.5, k + 0.5), ylim = rng,
+    caption = if ('caption' %in% names(args)) args$caption else note, xlim = c(0.5, k + 0.5), ylim = rng,
     xcat = list(at = seq_len(k), labels = lev) )
 
   # The brackets' levels, and the room above the boxes they need.
   rg <- plot_region()
   br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
 
-  # Too many brackets for the plot's height: those with p <= 0.05 only, as
-  # the caption then says.
+  # Too many brackets for the plot's height (with `p_max` above 0.05): those
+  # with p <= 0.05 only, as the caption then says.
   if (br$squeezed && any(pairs$p > 0.05) && !'caption' %in% names(args)) {
     pairs <- pairs[pairs$p <= 0.05, , drop = FALSE]
     fr$caption <- plot_fit_text(

@@ -29,11 +29,10 @@ time.
 \item \code{\link[=plot_box]{plot_box()}}: a box per group. The brackets join the pairs that were
 compared, labelled with their p-values (adjusted, when the result has
 \code{p_adjusted}): the two groups of a two-group test, or every pair of a
-pairwise result. With more than 10 pairs, only those with a p-value of
-0.05 or less are drawn. Brackets that don't overlap share a level;
-when the levels need more than 60\% of the plot's height, only the
-pairs with a p-value of 0.05 or less are drawn, and the caption says
-so. The groups' names are drawn level, wrapped onto two lines, or
+pairwise result, those with a p-value of \code{p_max} (0.05) or less.
+Brackets that don't overlap share a level; when the levels need more
+than 60\% of the plot's height, only the pairs with a p-value of 0.05
+or less are drawn, and the caption says so. The groups' names are drawn level, wrapped onto two lines, or
 turned 45 or 90 degrees, whichever fits first. \code{\link[=alpha_lm]{alpha_lm()}}'s pairs at
 chosen days (\code{at}) or of slopes (\code{trend}) aren't differences between
 the boxes, and have no brackets: see them with \code{\link[=plot_forest]{plot_forest()}}. The
@@ -58,8 +57,14 @@ correlation and its p-value in the subtitle (\code{\link[=alpha_cor]{alpha_cor()
 
 Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
-\item \code{metric}: which metric to plot: a column name of the tested \code{x}, or
-its number. Default: the first.
+\item \code{metric}: which metric to plot, for a result of several (a test of a
+table of alpha diversities, such as \code{alpha_div()}'s of several
+metrics): a column name of the tested \code{x}, or its number. A result of
+one metric has nothing to choose. Default: the first.
+\item \code{p_max}: \code{\link[=plot_box]{plot_box()}} only: the largest p-value (adjusted, when the
+result has \code{p_adjusted}) that a pair's bracket is drawn for; the
+caption says when pairs are left out. \code{1} draws every pair compared.
+Default: \code{0.05}.
 \item \code{...}: passed on to \code{\link[graphics:boxplot]{graphics::boxplot()}} (\code{\link[=plot_box]{plot_box()}}) or
 \code{\link[graphics:plot.default]{graphics::plot.default()}} (\code{\link[=plot_forest]{plot_forest()}}, \code{\link[=plot_scatter]{plot_scatter()}}), such
 as \code{main}, \code{sub}, \code{xlab}, \code{ylab}, \code{col} or \code{ylim}; they replace the

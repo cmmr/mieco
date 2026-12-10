@@ -1027,6 +1027,17 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
   if (!full) return (res)
 
   res$params  <- resolve_params(wfn, specs, mspecs, rules, row, st, info, k)
+  # A plot's argument whose choices are in the result drawn (`choices_in`),
+  # given the result itself: nothing to choose when it holds one value.
+  if (!is.null(k) && (is_mieco(kind) || is.list(attr(kind, '.mieco', exact = TRUE))))
+    for (nm in intersect(names(res$params), names(specs))) {
+      col <- specs[[nm]]$choices_in
+      if (is.null(col) || !isTRUE(res$params[[nm]]$active)) next
+      vals <- tryCatch(unique(as.data.frame(kind)[[col]]), error = function (e) NULL)
+      if (length(vals) == 1L)
+        res$params[[nm]][c('active', 'why')] <- list(FALSE, paste0(
+          'The result has one ', col, ', "', vals[[1L]], '": there is nothing to choose.'))
+    }
   res$choices <- resolve_choices(wfn, specs, mspecs, c(entry$rules, vrules), sel, out, st, info, bad, supplies, row)
   res
 }

@@ -437,6 +437,20 @@
   expect_error(plot(rc, depth = -1), '`depth` must be a single number')
   expect_error(plot(rc, groups = c('a', 'b')))
   expect_error(plot(rc[0, ]), 'nothing to draw')
+  # The x axis: an upper limit, and a log or square-root scale.
+  expect_true(invisibly(rc, x_max = 300, depth = 200))
+  expect_equal(graphics::par('usr')[[2]], 300 + 0.04 * (300 - 1))
+  expect_true(invisibly(rc, x_scale = 'log', groups = grp))
+  expect_true(graphics::par('xlog'))
+  expect_true(invisibly(rc, x_scale = 'sq', x_max = 400, depth = 100))
+  expect_equal(graphics::par('usr')[[2]], sqrt(400) + 0.04 * (sqrt(400) - 1))
+  expect_true(invisibly(rc, by = 'coverage', x_max = 0.9, x_scale = 'log'))
+  expect_error(plot(rc, x_scale = 'exp'), '`x_scale` must be one of', class = 'mieco_input_error')
+  expect_error(plot(rc, x_max = 0), '`x_max`', class = 'mieco_input_error')
+  expect_error(plot(rc, x_max = 0.5), '`x_max` must be above', class = 'mieco_input_error')
+  expect_error(mieco_check('plot_curve', list(x_scale = 'exp'), kind = rc), class = 'mieco_input_error')
+  expect_identical(mieco_check('plot_curve', list(x_max = 500, x_scale = 'log'), kind = rc),
+                   list(x_max = 500, x_scale = 'log'))
 
   # No median curve for a group without rows (an empty sample), nor for a
   # group whose samples share no depth.

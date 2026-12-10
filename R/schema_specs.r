@@ -325,6 +325,8 @@ PARAM_SPECS <- list(
   group_means  = LGL,
   other        = LGL,
   col_scale    = arg('choice', choices = c('log', 'sqrt', 'linear')),
+  x_max        = POS,
+  x_scale      = arg('choice', choices = c('linear', 'log', 'sqrt')),
   rank         = arg('choice', choices = c('mean', 'median', 'max', 'prevalence')),
   n_feature_groups = INT1,
   models       = LGL,
@@ -1570,6 +1572,7 @@ DA_PLOT_ARGS <- list(
   covariate = DA_COEF, model = DA_COEF, shrunk = DA_COEF )
 
 PLOT_ARG_PLOTS <- list(
+  alpha_test    = list(p_max = 'box'),
   ord = list(
     numerator = 'rank', denominator = 'rank',
     groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
@@ -1697,6 +1700,7 @@ NULL_NOTES <- list(
   data           = 'No metadata: variables are given as values, one per sample, not as column names.',
   denominator    = 'Nothing highlighted.',
   depth          = 'Not given.',
+  x_max          = 'No limit: the largest x.',
   depths         = 'With `counts`: each group\'s depths in the pilot.',
   div            = 'Alpha and beta diversity metrics both.',
   effect_size    = 'Estimated from the pilot values, `x`.',
