@@ -2151,9 +2151,9 @@
   tree looks unrooted: its root (node `Ntip + 1`) has three or more
   children and isn't at the midpoint.
 
-* New `plot_tree()` draws a rooted tree as a phylogram, cladogram, slanted
-  tree, dendrogram, circular or radial tree, or unrooted (equal-angle)
-  (`type`), with values on its tips and internal nodes: numeric values on a
+* New `plot_tree()` draws a rooted tree as a circular tree (the default),
+  phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted
+  (equal-angle) (`type`), with values on its tips and internal nodes: numeric values on a
   diverging colour scale (the clade loadings of an `rpca_phylo()`
   ordination, the mean balances of a `philr()` result or their difference
   between two groups, or any values named by tip and node labels), or

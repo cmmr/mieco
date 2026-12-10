@@ -84,7 +84,7 @@
 #'
 #' @param type  The layout (for a [lefse()] result given as `tree`, give
 #'   it as `layout` instead; `type` is then an error):
-#'   * `'phylogram'` (the default): rectangular, root at the left, each
+#'   * `'phylogram'`: rectangular, root at the left, each
 #'     node at its distance from the root (summed branch lengths);
 #'   * `'cladogram'`: rectangular, branch lengths ignored, all tips aligned
 #'     at the right and each internal node placed by its height (the most
@@ -93,9 +93,9 @@
 #'     parent to child;
 #'   * `'dendrogram'`: a phylogram turned so that the root is at the top
 #'     and the tips at the bottom, as [stats::hclust()] trees are drawn;
-#'   * `'circular'`: the phylogram wrapped around a circle, root at the
-#'     centre, the first tip at 12 o'clock and the others clockwise (a fan;
-#'     the default for a [lefse()] result, LEfSe's cladogram);
+#'   * `'circular'` (the default): the phylogram wrapped around a circle,
+#'     root at the centre, the first tip at 12 o'clock and the others
+#'     clockwise (a fan; for a [lefse()] result, LEfSe's cladogram);
 #'   * `'radial'`: the cladogram wrapped around a circle, all tips on the
 #'     outer ring;
 #'   * `'unrooted'`: each clade spread over a share of the full circle in
@@ -225,10 +225,10 @@
 #'
 #' @export
 #' @examples
-#'     # A tree in each layout.
+#'     # A tree in each layout: circular by default.
 #'     plot_tree(ex_tree)
+#'     plot_tree(ex_tree, type = 'phylogram')
 #'     plot_tree(ex_tree, type = 'cladogram')
-#'     plot_tree(ex_tree, type = 'circular')
 #'     plot_tree(ex_tree, type = 'unrooted')
 #'
 #'     # Clade loadings of phylogenetic robust Aitchison PCA.
@@ -264,7 +264,7 @@
 #'
 plot_tree <- function (
     tree, values = NULL,
-    type = c('phylogram', 'cladogram', 'slanted', 'dendrogram', 'circular', 'radial', 'unrooted'),
+    type = c('circular', 'phylogram', 'cladogram', 'slanted', 'dendrogram', 'radial', 'unrooted'),
     groups = NULL, data = NULL, axes = 1L, labels = NULL, node_labels = 5L,
     clade_labels = NULL, legend = TRUE, colors = NULL, ... ) {
 
@@ -305,7 +305,7 @@ tree_routed <- function (tree) {
 
 # plot_tree() of anything but a routed mieco result, and plot_tree() of a
 # lefse() result (from plot_mieco_lefse()). `type` NULL is the default
-# layout: 'circular' for a lefse() result's clade tree, else 'phylogram'.
+# layout, 'circular'.
 tree_plot_draw <- function (
     tree, values = NULL, type = NULL, groups = NULL, data = NULL, axes = 1L,
     labels = NULL, node_labels = 5L, clade_labels = NULL, legend = TRUE,
@@ -318,7 +318,7 @@ tree_plot_draw <- function (
   tr  <- src$tree
   own <- src$kind == 'lefse'          # a lefse() result's own clade tree
 
-  if (is.null(type)) type <- if (own) 'circular' else 'phylogram'
+  if (is.null(type)) type <- 'circular'
   type <- match.arg(type, TREE_TYPES)
   if (is.null(clade_labels) && own) clade_labels <- 2:5
   if (is.null(labels) && own) labels <- FALSE
@@ -351,7 +351,7 @@ tree_plot_draw <- function (
 
 
 # The layouts; those that ignore branch lengths, align tips, use circles.
-TREE_TYPES    <- c('phylogram', 'cladogram', 'slanted', 'dendrogram', 'circular', 'radial', 'unrooted')
+TREE_TYPES    <- c('circular', 'phylogram', 'cladogram', 'slanted', 'dendrogram', 'radial', 'unrooted')
 TREE_ALIGNED  <- c('cladogram', 'radial')
 TREE_CIRCULAR <- c('circular', 'radial')
 

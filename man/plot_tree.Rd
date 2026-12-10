@@ -7,7 +7,7 @@
 plot_tree(
   tree,
   values = NULL,
-  type = c("phylogram", "cladogram", "slanted", "dendrogram", "circular", "radial",
+  type = c("circular", "phylogram", "cladogram", "slanted", "dendrogram", "radial",
     "unrooted"),
   groups = NULL,
   data = NULL,
@@ -53,7 +53,7 @@ on any tree (see \strong{LEfSe overlays}). Default \code{NULL}: the values of
 \item{type}{The layout (for a \code{\link[=lefse]{lefse()}} result given as \code{tree}, give
 it as \code{layout} instead; \code{type} is then an error):
 \itemize{
-\item \code{'phylogram'} (the default): rectangular, root at the left, each
+\item \code{'phylogram'}: rectangular, root at the left, each
 node at its distance from the root (summed branch lengths);
 \item \code{'cladogram'}: rectangular, branch lengths ignored, all tips aligned
 at the right and each internal node placed by its height (the most
@@ -62,9 +62,9 @@ edges from it down to a tip);
 parent to child;
 \item \code{'dendrogram'}: a phylogram turned so that the root is at the top
 and the tips at the bottom, as \code{\link[stats:hclust]{stats::hclust()}} trees are drawn;
-\item \code{'circular'}: the phylogram wrapped around a circle, root at the
-centre, the first tip at 12 o'clock and the others clockwise (a fan;
-the default for a \code{\link[=lefse]{lefse()}} result, LEfSe's cladogram);
+\item \code{'circular'} (the default): the phylogram wrapped around a circle,
+root at the centre, the first tip at 12 o'clock and the others
+clockwise (a fan; for a \code{\link[=lefse]{lefse()}} result, LEfSe's cladogram);
 \item \code{'radial'}: the cladogram wrapped around a circle, all tips on the
 outer ring;
 \item \code{'unrooted'}: each clade spread over a share of the full circle in
@@ -203,10 +203,10 @@ the outer ring; \code{type = 'radial'} aligns its tip with the others), and
 the colours are mieco's palette, the same as \code{plot()}'s bar chart.
 }
 \examples{
-    # A tree in each layout.
+    # A tree in each layout: circular by default.
     plot_tree(ex_tree)
+    plot_tree(ex_tree, type = 'phylogram')
     plot_tree(ex_tree, type = 'cladogram')
-    plot_tree(ex_tree, type = 'circular')
     plot_tree(ex_tree, type = 'unrooted')
 
     # Clade loadings of phylogenetic robust Aitchison PCA.

@@ -60,7 +60,7 @@
   tr2 <- tr
   tr2$root.edge <- 1.5
   expect_identical(tree_layout(tr2)$x, lay$x + 1.5)
-  expect_identical(draw(tr2)$x, lay$x + 1.5)
+  expect_identical(draw(tr2, type = 'phylogram')$x, lay$x + 1.5)
 
   # Aligned tips: x = the root's height minus the node's; tips at the max.
   la <- tree_layout(tr, aligned = TRUE)
@@ -133,7 +133,7 @@
   expect_identical(as.character(tree_factor(c(TRUE, FALSE, NA))), c('TRUE', NA, NA))
   expect_identical(levels(tree_factor(c('b', 'a', NA, 'b'))), c('a', 'b'))
 
-  z <- draw(tr, values = c(a = 1, z = -2, y = 0.5))
+  z <- draw(tr, values = c(a = 1, z = -2, y = 0.5), type = 'phylogram')
   expect_false(attr(z, 'visible'))
   expect_identical(names(z), c('node', 'label', 'parent', 'is_tip', 'x', 'y', 'value', 'shaded'))
   expect_identical(z$value, c(1, NA, NA, NA, NA, NA, NA, -2, 0.5))
@@ -180,6 +180,11 @@
 
 
   # -----------------------------------------------------------------------
+  # The default layout is circular.
+  zc <- draw(tr)
+  expect_identical(zc[c('x', 'y')], draw(tr, type = 'circular')[c('x', 'y')])
+  expect_true(all(c('theta', 'r') %in% names(zc)))
+
   # Drawing options.
   # -----------------------------------------------------------------------
 
@@ -187,7 +192,7 @@
   expect_identical(z$x, la$x)
   expect_identical(titles(t0)$caption, 'No branch lengths: tips aligned')
   expect_null(titles(t0)$sub)
-  expect_identical(draw(t0)$x, l0$x)
+  expect_identical(draw(t0, type = 'phylogram')$x, l0$x)
   # labels as counts; node labels by largest absolute value.
   expect_identical(tree_count_labels(NULL, 60L), Inf)
   expect_identical(tree_count_labels(NULL, 61L), 0)
