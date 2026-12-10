@@ -1042,3 +1042,29 @@ argument set to each of its values.
   refuses a norm with distances as `x` (a type, which a rule can't say); `splsda()`
   and `diablo()` take every norm, but `predict()` refuses those that
   depend on the whole table.
+
+
+## Messages in the caller's words (2026-12-09)
+
+A form labels its controls ("Normalization", "Transform") and its choices
+("CLR", "Log"); the messages named R's arguments (`` `norm` can't be
+"clr" when `transform` is "log". ``). `mieco_resolve()` and
+`mieco_check()` take `labels`:
+
+- `NULL` (the default): every message is word for word as before;
+  `tests/full/test-schema_labels.r` pins a representative set (problems of
+  each kind, `params`' `why`, `choices`' reasons, the needs of the data).
+- A list named by argument, each a label (`"Normalization"`) or
+  `list(label = , choices = c(<id> = <label>, ...))`. Then an argument is
+  named by its label, else as R does; a choice by its label, else, for a
+  registry's choice, by the registry's `name` ("Centered Log Ratio"),
+  else quoted as before; a setting chosen (`` `test = "deseq2"`: ``) reads
+  "Test DESeq2:"; and the wrappers' design messages drop "(see the
+  `design` column of the methods' list)".
+- One mechanism: while a call of theirs runs, `MSG_LABELS` holds the
+  labels and the arguments' specs, and `msg_arg()`, `msg_val()`,
+  `msg_setting()` (`R/mieco_resolve.r`) write every argument and choice
+  that `rule_text()`, `rule_must()`, `rule_problems()`, the design and
+  needs messages and `schema_value()`'s checks (`R/mieco_schema.r`)
+  compose. Errors a function raises when it runs keep R's words, labels or
+  not.

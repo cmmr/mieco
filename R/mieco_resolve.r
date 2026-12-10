@@ -314,27 +314,117 @@ levels_room <- function (c, v, info, value = NULL) {
 }
 
 
-rule_values <- function (v) {
-  v <- vapply(v, function (x) if (is.character(x)) paste0('"', x, '"') else as.character(x), '')
+#------------------------------------------------------------------------------
+# The caller's words in messages (`labels` of mieco_resolve() and
+# mieco_check()). While a call of theirs runs, MSG_LABELS$labels holds the
+# labels given (NULL: none, and every message names arguments as R does,
+# `norm`, and quotes choices, "clr"), and MSG_LABELS$specs the arguments'
+# specs, whose registry choices give a choice's name.
+#------------------------------------------------------------------------------
+MSG_LABELS <- new.env(parent = emptyenv())
+
+# `labels` as given, checked: NULL, or a list named by argument, each a
+# string (its label) or a list of `label` and `choices` (a character
+# vector or list named by choice).
+msg_labels <- function (labels) {
+  if (is.null(labels)) return (NULL)
+  bad <- function () stop_input(
+    '`labels` must be NULL or a list named by argument, each a label or a list of `label` and ',
+    '`choices` (labels named by choice).', arg = 'labels' )
+  if (!is.list(labels) || (length(labels) && (is.null(names(labels)) || !all(nzchar(names(labels))))))
+    bad()
+  lapply(labels, function (x) {
+    if (is.list(x)) {
+      if (length(x) && (is.null(names(x)) || !all(names(x) %in% c('label', 'choices')))) bad()
+      lab <- unlist(x$label)
+      ch  <- x$choices
+      if (!is.null(lab) && !(is.character(lab) && length(lab) == 1L && !is.na(lab))) bad()
+      if (!is.null(ch)) {
+        if (is.null(names(ch)) || !all(nzchar(names(ch)))) bad()
+        ch <- vapply(ch, function (v) paste0('', unlist(v)), '')
+      }
+      return (list(label = lab, choices = ch))
+    }
+    x <- unlist(x)
+    if (!is.character(x) || length(x) != 1L || is.na(x)) bad()
+    list(label = x)
+  })
+}
+
+# Runs `expr` with `labels` (checked) in effect for its messages.
+with_msg_labels <- function (labels, expr) {
+  old <- as.list(MSG_LABELS)
+  on.exit({
+    MSG_LABELS$labels <- old$labels
+    MSG_LABELS$specs  <- old$specs
+  })
+  MSG_LABELS$labels <- msg_labels(labels)
+  MSG_LABELS$specs  <- NULL
+  expr
+}
+
+# An argument, in a message: "`norm`", or its label.
+msg_arg <- function (nm) {
+  lab <- if (!is.null(MSG_LABELS$labels) && !is.null(nm)) MSG_LABELS$labels[[nm]]$label
+  if (is.null(lab)) paste0('`', nm, '`') else lab
+}
+
+# One value of argument `nm`, in a message: "\"clr\"" (a string quoted), or
+# with labels in effect the label given for the choice, else a registry
+# choice's name.
+msg_val <- function (nm, x) {
+  quoted <- if (is.character(x)) paste0('"', x, '"') else as.character(x)
+  labs <- MSG_LABELS$labels
+  if (is.null(labs) || is.null(nm) || length(x) != 1L) return (quoted)
+  key <- as.character(x)
+  lab <- labs[[nm]]$choices[key]
+  if (length(lab) == 1L && !is.na(lab)) return (unname(lab))
+  for (ch in MSG_LABELS$specs[[nm]]$choices)
+    if (is.list(ch) && identical(ch$id, key) && is.character(ch$name) && length(ch$name) == 1L) return (ch$name)
+  quoted
+}
+
+# A setting chosen, in a message: "`test = \"deseq2\"`", or with labels
+# "Test DESeq2".
+msg_setting <- function (nm, v) {
+  if (is.null(MSG_LABELS$labels)) return (paste0('`', nm, ' = "', v, '"`'))
+  paste(msg_arg(nm), msg_val(nm, v))
+}
+
+rule_values <- function (v, nm = NULL) {
+  v <- vapply(v, function (x) msg_val(nm, x), '')
   if (length(v) < 2L) v else paste(paste(v[-length(v)], collapse = ', '), 'or', v[[length(v)]])
 }
 
 # A share of the samples, in words: "the samples", "`boot_fraction` of the
 # samples", "half the samples".
 share_text <- function (share) {
-  if (is.character(share)) return (paste0('`', share, '` of the samples'))
+  if (is.character(share)) return (paste(msg_arg(share), 'of the samples'))
   if (isTRUE(share == 1)) return ('the samples')
   paste(share, 'of the samples')
+}
+
+# What a condition on a value says of it, after "is": "\"equivalence\"",
+# "not given", "at least 1"; NULL for a condition about the data.
+cond_pred <- function (c) {
+  nm <- c[['param']]
+  if (!is.null(c[['is']]))  return (rule_values(c[['is']], nm))
+  if (!is.null(c[['not']])) return (paste('not', rule_values(c[['not']], nm)))
+  if (isTRUE(c[['not_null']])) return ('given')
+  if (isTRUE(c[['is_null']]))  return ('not given')
+  if (is_data_cond(c)) return (NULL)
+  rng <- c(
+    if (!is.null(c[['min']])) paste(if (isTRUE(c[['exclusive_min']])) 'greater than' else 'at least', c[['min']]),
+    if (!is.null(c[['max']])) paste(if (isTRUE(c[['exclusive_max']])) 'less than' else 'at most', c[['max']]) )
+  paste(rng, collapse = ' and ')
 }
 
 # A condition, in words: "`alternative` is \"equivalence\"".
 rule_text <- function (c) {
   if (!is.null(c[['any']])) return (paste(vapply(c[['any']], rule_text, ''), collapse = ' or '))
-  p <- paste0('`', c[['param']], '`')
-  if (!is.null(c[['is']]))  return (paste(p, 'is', rule_values(c[['is']])))
-  if (!is.null(c[['not']])) return (paste(p, 'is not', rule_values(c[['not']])))
-  if (isTRUE(c[['not_null']])) return (paste(p, 'is given'))
-  if (isTRUE(c[['is_null']]))  return (paste(p, 'is not given'))
+  p <- msg_arg(c[['param']])
+  pred <- cond_pred(c)
+  if (!is.null(pred)) return (paste(p, 'is', pred))
   if (!is.null(c[['n_levels']])) return (paste(p, 'has exactly', c[['n_levels']], 'levels'))
   if (!is.null(c[['max_levels']])) return (paste(p, 'is numeric or has at most', c[['max_levels']], 'levels'))
   if (!is.null(c[['min_levels']])) return (paste(p, 'has at least', c[['min_levels']], 'levels'))
@@ -344,16 +434,13 @@ rule_text <- function (c) {
   if (isTRUE(c[['complete']])) return (paste(p, 'has no missing values'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste(p, 'has fewer levels than', share_text(c[['levels_below_samples']])))
-  rng <- c(
-    if (!is.null(c[['min']])) paste(if (isTRUE(c[['exclusive_min']])) 'greater than' else 'at least', c[['min']]),
-    if (!is.null(c[['max']])) paste(if (isTRUE(c[['exclusive_max']])) 'less than' else 'at most', c[['max']]) )
-  paste(p, 'is', paste(rng, collapse = ' and '))
+  paste(p, 'is', '')
 }
 
 # What a condition asks of its argument: "`lfc_threshold` must be greater
 # than 0"; negated, "`norm` can't be \"rclr\"".
 rule_must <- function (c, negate = FALSE) {
-  p <- paste0('`', c[['param']], '` ')
+  p <- paste0(msg_arg(c[['param']]), ' ')
   if (!is.null(c[['n_levels']]))
     return (paste0(p, if (negate) 'can\'t have' else 'must have', ' exactly ', c[['n_levels']], ' levels'))
   if (!is.null(c[['max_levels']]))
@@ -366,8 +453,7 @@ rule_must <- function (c, negate = FALSE) {
   if (!is.null(c[['levels_below_samples']]))
     return (paste0(p, 'must have fewer levels than ', share_text(c[['levels_below_samples']])))
   if (!is.null(c[['any']])) return (paste0(if (negate) 'Not ' else '', rule_text(c)))
-  txt <- sub('^(`[^`]+`) is ', '\\1 ', rule_text(c))
-  sub('^(`[^`]+`) ', if (negate) '\\1 can\'t be ' else '\\1 must be ', txt)
+  paste0(p, if (negate) 'can\'t be ' else 'must be ', cond_pred(c))
 }
 
 
@@ -396,7 +482,7 @@ cond_fact <- function (c, v, info, value = NULL) {
     r <- levels_room(c, v, info, value)
     if (is.null(r)) return (NULL)
     return (paste0(who, ' has ', r$levels, ' levels, and ',
-                   if (!is.null(r$arg)) paste0('`', r$arg, '` (', r$share, ') of ') else '',
+                   if (!is.null(r$arg)) paste0(msg_arg(r$arg), ' (', r$share, ') of ') else '',
                    r[['n']], ' samples is ', r$room))
   }
   NULL
@@ -635,7 +721,7 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
   out   <- list()
   add   <- function (arg, message, type) out[[length(out) + 1L]] <<- list(arg = arg, message = message, type = type)
   name  <- function (x) if (is.list(x)) x$param else x
-  says  <- function (x) if (is.list(x)) rule_text(x) else paste0('`', x, '`')
+  says  <- function (x) if (is.list(x)) rule_text(x) else msg_arg(x)
   holds <- function (x) rule_holds(x, value(x$param), info, value)
   ok    <- function (x) if (is.list(x)) holds(x) else set(x)
   hit   <- function (x) if (is.list(x)) holds(x) else given(x)
@@ -660,7 +746,7 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
       can <- if (n == 0L) Filter(function (x) offer(name(x)), el) else el
       if (!length(can)) can <- el
       if (length(can) == 1L && !is.list(can[[1L]]))
-        add(can[[1L]], paste0('`', can[[1L]], '` is needed', while_, '.'), 'missing')
+        add(can[[1L]], paste0(msg_arg(can[[1L]]), ' is needed', while_, '.'), 'missing')
       else
         add(name(can[[1L]]), paste0(
           if (key == 'one_of') 'Give exactly one of: ' else 'Give at least one of: ',
@@ -671,7 +757,7 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
     for (x in as.list(r$requires)) {
       of_data <- is.list(x) && identical(x$param, 'data') && is_data_cond(x)
       if ((r_only(name(x)) && !of_data) || ok(x)) next
-      if (!is.list(x)) { add(x, paste0('`', x, '` is needed', while_, '.'), 'missing'); next }
+      if (!is.list(x)) { add(x, paste0(msg_arg(x), ' is needed', while_, '.'), 'missing'); next }
       v <- value(x$param)
       if (of_data) {
         miss <- Filter(function (k) (k$n_missing %||% 0) > 0, info$columns)
@@ -688,7 +774,7 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
     for (x in as.list(r$forbids)) {
       if (r_only(name(x)) || !hit(x)) next
       if (is.list(x)) add(x$param, paste0(rule_must(x, negate = TRUE), while_, '.'), 'invalid')
-      else            add(x, paste0('`', x, '` can\'t be given', while_, '.'), 'invalid')
+      else            add(x, paste0(msg_arg(x), ' can\'t be given', while_, '.'), 'invalid')
     }
   }
   out
@@ -746,7 +832,15 @@ schema_state <- function (args, specs, supplies = NULL) {
 # in the order mieco_check() reports them, and (with `full`) the state of
 # every argument and of every registry choice.
 #------------------------------------------------------------------------------
-schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = TRUE, supplies = NULL) {
+# `labels`: the caller's words for the arguments and choices in the
+# messages (see msg_labels()); NULL, R's names.
+schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = TRUE, supplies = NULL,
+                            labels = NULL) {
+  schema_check_fn(fn)
+  with_msg_labels(labels, schema_resolve_(fn, args, data, kind, full, supplies))
+}
+
+schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full = TRUE, supplies = NULL) {
 
   schema_check_fn(fn)
 
@@ -773,6 +867,7 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
 
   entry <- schema_entry(fn)
   specs <- stats::setNames(entry$params, vapply(entry$params, `[[`, '', 'name'))
+  MSG_LABELS$specs <- specs
   info  <- caught(schema_data(data))
   if (is.null(info)) info <- list()
 
@@ -823,7 +918,7 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
     # With a kind that can't be drawn, its problem says it all.
     if (is.null(kind) || !is.null(k))
       for (nm in extra)
-        add(nm, paste0('`', fn, '()` has no argument `', nm, '`',
+        add(nm, paste0('`', fn, '()` has no argument ', msg_arg(nm),
                        if (is.null(k)) ' for any kind of result' else paste0(' for a result of kind "', k, '"'), '.'))
     args  <- args[setdiff(names(args), extra)]
     extra <- character(0)
@@ -870,23 +965,24 @@ schema_resolve <- function (fn, args = list(), data = NULL, kind = NULL, full = 
     }
     else if (sel_bad) extra <- character(0)
   }
-  for (nm in extra) add(nm, paste0('`', fn, '()` has no argument `', nm, '`.'))
+  for (nm in extra) add(nm, paste0('`', fn, '()` has no argument ', msg_arg(nm), '.'))
   args <- args[setdiff(names(args), extra)]
 
+  MSG_LABELS$specs <- c(specs, mspecs[setdiff(names(mspecs), names(specs))])
   r_only <- names(args)[vapply(specs[names(args)], function (s) isTRUE(s$r_only), logical(1))]
   if (length(r_only))
-    add(r_only[[1L]], paste0(paste0('`', r_only, '`', collapse = ', '), ' can only be given by an R caller.'))
+    add(r_only[[1L]], paste0(paste(vapply(r_only, msg_arg, ''), collapse = ', '), ' can only be given by an R caller.'))
   args <- args[setdiff(names(args), r_only)]
 
   for (nm in names(specs)) {
     s <- specs[[nm]]
     if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm) && !nm %in% names(union))
-      add(nm, paste0('`', fn, '()` needs `', nm, '`.'), 'missing')
+      add(nm, paste0('`', fn, '()` needs ', msg_arg(nm), '.'), 'missing')
   }
   for (nm in setdiff(names(mspecs), names(specs))) {
     s <- mspecs[[nm]]
     if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm))
-      add(nm, paste0('`', method, '()` needs `', nm, '`.'), 'missing')
+      add(nm, paste0('`', method, '()` needs ', msg_arg(nm), '.'), 'missing')
   }
 
   # Each value, as the function would read it.
@@ -1001,31 +1097,36 @@ design_problems <- function (fn, sel, row, st, info = list()) {
   given  <- function (nm) st$given(nm)
   out_v  <- function (nm) st$value(nm)
   f      <- if (given('formula')) paste(out_v('formula'), collapse = ' ') else NULL
-  why    <- ' (see the `design` column of the methods\' list).'
+  why    <- if (is.null(MSG_LABELS$labels)) ' (see the `design` column of the methods\' list).' else '.'
   one    <- fn %in% c('alpha_test', 'da_test')
+  # The method and the arguments, as messages name them.
+  M  <- if (is.null(MSG_LABELS$labels)) paste0('`', id, '`') else msg_val(sel, id)
+  G  <- msg_arg('groups')
+  GV <- msg_arg('given')
+  FM <- msg_arg('formula')
 
   if (design == 'none') {
     for (nm in c('groups', 'given', 'formula'))
-      if (given(nm)) add(nm, paste0('`', id, '` takes no `', nm, '`: it has no model of the samples', why))
+      if (given(nm)) add(nm, paste0(M, ' takes no ', msg_arg(nm), ': it has no model of the samples', why))
     return (out)
   }
 
   if (design == 'groups') {
     if (given('given'))
-      add('given', paste0('`', id, '` takes one variable, `groups`, and no `given`', why))
+      add('given', paste0(M, ' takes one variable, ', G, ', and no ', GV, why))
     g <- if (given('groups')) out_v('groups')
     if (!is.null(g) && length(g) > 1L && is.character(g) && all(g %in% names(info$columns)))
-      add('groups', paste0('`', id, '` takes one variable as `groups`, not several', why))
+      add('groups', paste0(M, ' takes one variable as ', G, ', not several', why))
     if (!is.null(f)) {
       if (!one)
-        add('formula', paste0('`', id, '` takes one variable, as `groups`, not a `formula`', why))
+        add('formula', paste0(M, ' takes one variable, as ', G, ', not a ', FM, why))
       else if (given('groups'))
-        add('formula', paste0('`', id, '` compares one grouping: give `groups` or a formula of one variable, not both', why))
+        add('formula', paste0(M, ' compares one grouping: give ', G, ' or a formula of one variable, not both', why))
       else if (is.null(formula_one_term(f)))
-        add('formula', paste0('`', id, '` takes a `formula` of one variable only, such as `~ status`', why))
+        add('formula', paste0(M, ' takes a ', FM, ' of one variable only, such as `~ status`', why))
     }
     if (!given('groups') && is.null(f))
-      add('groups', paste0('`', id, '` needs `groups`', if (one) ' (or a `formula` of one variable)',
+      add('groups', paste0(M, ' needs ', G, if (one) paste0(' (or a ', FM, ' of one variable)'),
                            ': it compares the samples by one variable', why), 'missing')
     return (out)
   }
@@ -1035,19 +1136,19 @@ design_problems <- function (fn, sel, row, st, info = list()) {
   # needs `groups`, its outcome); its random effects.
   covariates <- id %in% MODEL_COVARIATES[[fn]]
   if (covariates && !given('groups'))
-    add('groups', paste0('`', id, '` needs `groups`, the variable it tests; `formula` gives covariates only.'), 'missing')
+    add('groups', paste0(M, ' needs ', G, ', the variable it tests; ', FM, ' gives covariates only.'), 'missing')
   else if (!given('groups') && is.null(f))
-    add('groups', paste0('`', id, '` needs `groups` or a `formula`: it models the samples', why), 'missing')
+    add('groups', paste0(M, ' needs ', G, ' or a ', FM, ': it models the samples', why), 'missing')
   if (!one && !covariates && given('groups') && !is.null(f))
-    add('formula', paste0('`', id, '` takes `groups` or a `formula`, not both: a `formula` names the variables itself.'))
+    add('formula', paste0(M, ' takes ', G, ' or a ', FM, ', not both: a ', FM, ' names the variables itself.'))
   if (!is.null(f) && grepl('|', f, fixed = TRUE)) {
     if (random == 'none')
-      add('formula', paste0('`', id, '` takes no random effects in `formula` (its `random` is "none").'))
+      add('formula', paste0(M, ' takes no random effects in ', FM, ' (its `random` is "none").'))
     else {
       bars <- regmatches(f, gregexpr('\\(([^()|]+)\\|', f))[[1L]]
       lhs  <- trimws(gsub('^\\(|\\|$', '', bars))
       if (random == 'intercept' && any(!lhs %in% c('1', '0 + 1')))
-        add('formula', paste0('`', id, '` takes a random intercept, such as `(1 | subject)`, not random slopes ',
+        add('formula', paste0(M, ' takes a random intercept, such as `(1 | subject)`, not random slopes ',
                               '(its `random` is "intercept").'))
     }
   }
@@ -1068,7 +1169,7 @@ resolve_needs <- function (entry, specs, st, info, sel) {
     row <- registry_row(s, v)
     if (is.null(row)) next
     for (msg in needs_unmet(row$needs, info))
-      out[[length(out) + 1L]] <- list(arg = nm, message = paste0('`', nm, ' = "', v, '"`: ', msg), type = 'data')
+      out[[length(out) + 1L]] <- list(arg = nm, message = paste0(msg_setting(nm, v), ': ', msg), type = 'data')
   }
   out
 }
@@ -1241,6 +1342,14 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'        but `...`, which a web caller can't give, is never given (so
 #'        [mantel_regression()] needs `formula`).
 #'
+#' @param labels  The caller's words for the arguments, and for their
+#'        choices, in the messages (see "Labels"): a list named by
+#'        argument, each a label (`"Normalization"`) or a list of `label`
+#'        and `choices`, labels named by choice
+#'        (`list(label = "Transform", choices = c(log = "Log"))`). `NULL`
+#'        (the default): messages name the arguments as R does, in
+#'        backticks, and quote the choices.
+#'
 #' @return A list:
 #'
 #'   * `fn`: The function.
@@ -1310,6 +1419,22 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #' [mieco_schema()], "Entries"): a class, a number of levels, samples in
 #' every level, no missing values.
 #'
+#' @section Labels:
+#'
+#' A form shows its controls under labels of its own, and its choices
+#' under names. Given `labels`, every message that `mieco_resolve()` and
+#' [mieco_check()] compose (the problems, `params`' `why`, `choices`'
+#' reasons) names an argument by its label, and a choice by the label given
+#' for it, else, for a registry's choice, by the registry's `name` (`"Centered
+#' Log Ratio"` for `"clr"`); an argument or choice without one keeps R's
+#' words (`` `norm` ``, `"clr"`). So
+#' `` "`norm` can't be \"clr\" when `transform` is \"log\"." `` becomes
+#' `"Normalization can't be CLR when Transform is Log."` with
+#' `labels = list(norm = list(label = "Normalization", choices = c(clr = "CLR")),
+#' transform = list(label = "Transform", choices = c(log = "Log")))`.
+#' Without `labels` the messages are as they always were. Errors that a
+#' function raises when it runs keep R's words.
+#'
 #' @seealso [mieco_schema()] for the descriptions; [mieco_check()] to check
 #'   a request; [mieco_data()] to summarize data.
 #'
@@ -1336,6 +1461,12 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'                        list(values = 'proportions'))
 #'     y$problems[[1]]$message
 #'
-mieco_resolve <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL) {
-  schema_resolve(fn, args, data, kind, full = TRUE, supplies = supplies)
+#'     # In a form's words.
+#'     z <- mieco_resolve('maaslin2', list(groups = 'treatment', norm = 'clr'), meta,
+#'                        labels = list(norm = 'Normalization',
+#'                                      transform = list(label = 'Transform', choices = c(log = 'Log'))))
+#'     z$problems[[1]]$message
+#'
+mieco_resolve <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL, labels = NULL) {
+  schema_resolve(fn, args, data, kind, full = TRUE, supplies = supplies, labels = labels)
 }

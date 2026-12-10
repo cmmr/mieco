@@ -4,7 +4,14 @@
 \alias{mieco_resolve}
 \title{Resolve a Request Against mieco's Function Descriptions}
 \usage{
-mieco_resolve(fn, args = list(), data = NULL, kind = NULL, supplies = NULL)
+mieco_resolve(
+  fn,
+  args = list(),
+  data = NULL,
+  kind = NULL,
+  supplies = NULL,
+  labels = NULL
+)
 }
 \arguments{
 \item{fn}{The name of a function described by \code{\link[=mieco_schema]{mieco_schema()}}.}
@@ -31,6 +38,14 @@ judged. \code{NULL} (the default): whether such an argument is given is
 not known, and a rule that depends on one is left to the function;
 but \code{...}, which a web caller can't give, is never given (so
 \code{\link[=mantel_regression]{mantel_regression()}} needs \code{formula}).}
+
+\item{labels}{The caller's words for the arguments, and for their
+choices, in the messages (see "Labels"): a list named by
+argument, each a label (\code{"Normalization"}) or a list of \code{label}
+and \code{choices}, labels named by choice
+(\code{list(label = "Transform", choices = c(log = "Log"))}). \code{NULL}
+(the default): messages name the arguments as R does, in
+backticks, and quote the choices.}
 }
 \value{
 A list:
@@ -117,6 +132,22 @@ column of the metadata is a rule on the argument that names it (see
 every level, no missing values.
 }
 
+\section{Labels}{
+
+
+A form shows its controls under labels of its own, and its choices
+under names. Given \code{labels}, every message that \code{mieco_resolve()} and
+\code{\link[=mieco_check]{mieco_check()}} compose (the problems, \code{params}' \code{why}, \code{choices}'
+reasons) names an argument by its label, and a choice by the label given
+for it, else, for a registry's choice, by the registry's \code{name} (\code{"Centered Log Ratio"} for \code{"clr"}); an argument or choice without one keeps R's
+words (\code{`norm`}, \code{"clr"}). So
+\verb{"`norm` can't be \\"clr\\" when `transform` is \\"log\\"."} becomes
+\code{"Normalization can't be CLR when Transform is Log."} with
+\code{labels = list(norm = list(label = "Normalization", choices = c(clr = "CLR")), transform = list(label = "Transform", choices = c(log = "Log")))}.
+Without \code{labels} the messages are as they always were. Errors that a
+function raises when it runs keep R's words.
+}
+
 \examples{
     meta <- data.frame(
       treatment = rep(c('a', 'b', 'c', 'd', 'e', 'f'), each = 4),
@@ -138,6 +169,12 @@ every level, no missing values.
     y <- mieco_resolve('da_test', list(test = 'deseq2', groups = 'treatment'),
                        list(values = 'proportions'))
     y$problems[[1]]$message
+
+    # In a form's words.
+    z <- mieco_resolve('maaslin2', list(groups = 'treatment', norm = 'clr'), meta,
+                       labels = list(norm = 'Normalization',
+                                     transform = list(label = 'Transform', choices = c(log = 'Log'))))
+    z$problems[[1]]$message
 
 }
 \seealso{

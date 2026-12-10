@@ -4,7 +4,14 @@
 \alias{mieco_check}
 \title{Check a Request Against mieco's Function Descriptions}
 \usage{
-mieco_check(fn, args = list(), data = NULL, kind = NULL, supplies = NULL)
+mieco_check(
+  fn,
+  args = list(),
+  data = NULL,
+  kind = NULL,
+  supplies = NULL,
+  labels = NULL
+)
 }
 \arguments{
 \item{fn}{The name of a function described by \code{\link[=mieco_schema]{mieco_schema()}}.}
@@ -46,6 +53,10 @@ judged. \code{NULL} (the default): whether such an argument is given is
 not known, and a rule that depends on one is left to the function;
 but \code{...}, which a web caller can't give, is never given (so
 \code{\link[=mantel_regression]{mantel_regression()}} needs \code{formula}).}
+
+\item{labels}{The caller's words for the arguments and their choices,
+for the error's message, as for \code{\link[=mieco_resolve]{mieco_resolve()}} (see its
+"Labels"). \code{NULL} (the default): R's names.}
 }
 \value{
 The arguments in \code{args}, as the function would read them: a

@@ -1139,6 +1139,10 @@ mieco_schema <- function (fn = NULL) {
 #'        but `...`, which a web caller can't give, is never given (so
 #'        [mantel_regression()] needs `formula`).
 #'
+#' @param labels  The caller's words for the arguments and their choices,
+#'        for the error's message, as for [mieco_resolve()] (see its
+#'        "Labels"). `NULL` (the default): R's names.
+#'
 #' @return The arguments in `args`, as the function would read them: a
 #'   method, metric or normalization's name replaced by its id
 #'   (`"Mann-Whitney"` by `"da_wilcoxon"`), a choice's prefix by the choice, whole
@@ -1183,10 +1187,10 @@ mieco_schema <- function (fn = NULL) {
 #'     mieco_check('plot_scatter', list(groups = 'status', ellipses = 'conf'), meta, kind = 'ord')
 #'     try(mieco_check('plot_volcano', list(), kind = 'ord'))
 #'
-mieco_check <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL) {
+mieco_check <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL, labels = NULL) {
 
   # One evaluator with mieco_resolve(): the first of its problems.
-  res <- schema_resolve(fn, args, data, kind, full = FALSE, supplies = supplies)
+  res <- schema_resolve(fn, args, data, kind, full = FALSE, supplies = supplies, labels = labels)
   if (!res$ok) {
     p <- res$problems[[1L]]
     stop_input(p$message, arg = p$arg)
@@ -1250,7 +1254,7 @@ schema_check_fn <- function (fn) {
 #------------------------------------------------------------------------------
 schema_value <- function (name, spec, value, args, info) {
 
-  bad <- function (...) stop_input('`', name, '` ', ..., arg = name)
+  bad <- function (...) stop_input(msg_arg(name), ' ', ..., arg = name)
 
   # "auto", which the function resolves itself; NULL means the same.
   if (!is.null(spec$auto)) {
@@ -1296,7 +1300,7 @@ schema_value <- function (name, spec, value, args, info) {
 
 schema_type <- function (name, type, spec, value, args, info) {
 
-  bad  <- function (...) stop_input('`', name, '` ', ..., arg = name)
+  bad  <- function (...) stop_input(msg_arg(name), ' ', ..., arg = name)
   cols <- info$columns
 
   switch(
@@ -1398,9 +1402,9 @@ schema_type <- function (name, type, spec, value, args, info) {
     levels = {
       of  <- args[[spec$of]]
       lev <- if (is.character(of) && length(of) == 1L) cols[[of]]$levels
-      if (!is.atomic(value) || anyNA(value)) bad('must be values of `', spec$of, '`.')
+      if (!is.atomic(value) || anyNA(value)) bad('must be values of ', msg_arg(spec$of), '.')
       if (length(lev) && length(miss <- setdiff(as.character(value), lev)))
-        bad('must be values of `', spec$of, '` ("', of, '": ', paste(lev, collapse = ', '),
+        bad('must be values of ', msg_arg(spec$of), ' ("', of, '": ', paste(lev, collapse = ', '),
             '), not ', paste(miss, collapse = ', '), '.')
       value
     },
@@ -1455,7 +1459,7 @@ schema_limits <- function (name, spec, value) {
       paste0(if (lo_x) 'greater than ' else 'at least ', lo, ' and ', if (hi_x) 'less than ' else 'at most ', hi)
     else if (!is.null(lo)) paste0(if (lo_x) 'greater than ' else 'at least ', lo)
     else paste0(if (hi_x) 'less than ' else 'at most ', hi)
-    stop_input('`', name, '` must be ', range, '.', arg = name)
+    stop_input(msg_arg(name), ' must be ', range, '.', arg = name)
   }
   invisible()
 }
@@ -1463,16 +1467,16 @@ schema_limits <- function (name, spec, value) {
 
 # Column names of `data`, of the right kind.
 schema_columns <- function (name, spec, value, cols) {
-  if (!is.character(value) || anyNA(value)) stop_input('`', name, '` must name columns of `data`.', arg = name)
+  if (!is.character(value) || anyNA(value)) stop_input(msg_arg(name), ' must name columns of `data`.', arg = name)
   if (is.null(cols)) return (value)
   if (length(miss <- setdiff(value, names(cols))))
     stop_input(
-      '`', name, '`: `data` has no column ', paste0('"', miss, '"', collapse = ', '),
+      msg_arg(name), ': `data` has no column ', paste0('"', miss, '"', collapse = ', '),
       '. Its columns: ', paste(names(cols), collapse = ', '), '.', arg = name )
   if (identical(spec$class, 'numeric')) {
     num <- vapply(cols[value], function (k) identical(k$class, 'numeric'), logical(1))
     if (!all(num))
-      stop_input('`', name, '` must name numeric columns: ', paste(value[!num], collapse = ', '), ' is not.', arg = name)
+      stop_input(msg_arg(name), ' must name numeric columns: ', paste(value[!num], collapse = ', '), ' is not.', arg = name)
   }
   value
 }
@@ -1482,10 +1486,13 @@ schema_columns <- function (name, spec, value, cols) {
 # exactly, ignoring case, or by an unambiguous prefix.
 schema_choice <- function (name, spec, value) {
 
-  bad <- function (choices)
+  bad <- function (choices) {
+    # With labels (see mieco_resolve()), the choices' labels.
+    if (!is.null(MSG_LABELS$labels)) choices <- vapply(choices, function (x) msg_val(name, x), '', USE.NAMES = FALSE)
     stop_input(
-      '`', name, '` must be one of: ', paste(choices, collapse = ', '),
+      msg_arg(name), ' must be one of: ', paste(choices, collapse = ', '),
       ', not ', paste0('"', paste(value, collapse = '", "'), '"'), '.', arg = name )
+  }
 
   if (!is.null(spec$from)) {
     ids <- vapply(spec$choices, function (k) paste0('', k$id), '')
@@ -1521,7 +1528,7 @@ schema_choice <- function (name, spec, value) {
 # as a string.
 schema_model <- function (name, spec, value, cols) {
 
-  bad  <- function (...) stop_input('`', name, '` ', ..., arg = name)
+  bad  <- function (...) stop_input(msg_arg(name), ' ', ..., arg = name)
   caps <- spec$model
   bt   <- function (x) ifelse(make.names(x) == x, x, paste0('`', x, '`'))
 
