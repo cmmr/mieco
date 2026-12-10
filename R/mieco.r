@@ -61,7 +61,10 @@
 #' PCoA of Bray-Curtis distances of rarefied counts has three steps:
 #' `rarefy`, `bray`, `pcoa`. The record follows a result only while mieco
 #' makes it: passing it through another package usually gives a plain
-#' object, and what is made from that starts a new history.
+#' object, and what is made from that starts a new history. An rbiom
+#' object given as `counts` carries the record of its count table: the
+#' `.mieco` attribute of `biom$counts`, which `rbiom::rarefy()` keeps from
+#' [rarefy()], so a result made from it continues that history.
 #'
 #' @section Arithmetic and subsetting:
 #' Arithmetic on a distance matrix, such as `sqrt(d)` or `1 - d`, gives new
@@ -111,6 +114,20 @@ NULL
 mieco_info <- function (x) {
   info <- attr(x, '.mieco', exact = TRUE)
   if (is.list(info)) info else list()
+}
+
+
+# The `.mieco` record that an argument `x` carries into a step, for its
+# history and its `norm` (mieco_begin()): its attribute; or, for an rbiom
+# object, the attribute of its count table (`x$counts`), where rbiom keeps
+# the record of the mieco steps that made the table (rbiom::rarefy() runs
+# mieco::rarefy()). NULL without one. (An rbiom object is not a mieco
+# result: mieco_info() and the plots don't read this.)
+mieco_attr <- function (x) {
+  info <- attr(x, '.mieco', exact = TRUE)
+  if (is.null(info) && inherits(x, 'rbiom'))
+    info <- tryCatch(attr(x$counts, '.mieco', exact = TRUE), error = function (e) NULL)
+  info
 }
 
 
@@ -412,7 +429,7 @@ mieco_begin <- function (fn) {
   if (is.null(dot_names)) dot_names <- rep('', length(dots))
   for (i in seq_along(dots))
     if (!nzchar(dot_names[[i]])) {
-      info <- attr(dots[[i]], '.mieco', exact = TRUE)
+      info <- mieco_attr(dots[[i]])
       if (is.list(info) && length(info$history)) inputs[[paste0('..', i)]] <- info$history
     }
   dots <- dots[nzchar(dot_names) & !dot_names %in% c(names(fmls), STEP_SKIP)]
@@ -425,7 +442,7 @@ mieco_begin <- function (fn) {
            else tryCatch(get(nm, envir = env, inherits = FALSE), error = function (e) STEP_SKIP)
     if (identical(val, STEP_SKIP)) next
 
-    info <- attr(val, '.mieco', exact = TRUE)
+    info <- mieco_attr(val)
     if (is.list(info)) {
       if (first) {
         prior <- info$history

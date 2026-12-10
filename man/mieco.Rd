@@ -80,7 +80,10 @@ The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 \code{rarefy}, \code{bray}, \code{pcoa}. The record follows a result only while mieco
 makes it: passing it through another package usually gives a plain
-object, and what is made from that starts a new history.
+object, and what is made from that starts a new history. An rbiom
+object given as \code{counts} carries the record of its count table: the
+\code{.mieco} attribute of \code{biom$counts}, which \code{rbiom::rarefy()} keeps from
+\code{\link[=rarefy]{rarefy()}}, so a result made from it continues that history.
 }
 
 \section{Arithmetic and subsetting}{

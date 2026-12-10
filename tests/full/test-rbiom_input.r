@@ -136,6 +136,36 @@
 
 
   #----------------------------------------------------------------------------
+  # The history of an rbiom object: the `.mieco` record on its count table
+  # (`biom$counts`), as mieco::rarefy() leaves it on the table it returns.
+  # A stand-in object (validate_counts() reads `$counts` as of rbiom's).
+  #----------------------------------------------------------------------------
+  m    <- mieco::ex_counts
+  rb   <- structure(list(counts = t(m)), class = 'rbiom')
+  rr   <- suppressMessages(rarefy(rb, seed = 2, depth = 200))    # as rbiom::rarefy() would
+  expect_identical(dim(rr), rev(dim(m)))
+  expect_identical(attr(rr, '.mieco')$history[[1]]$fn, 'rarefy')
+  rb2  <- structure(list(counts = rr), class = 'rbiom')
+  ref  <- suppressMessages(rarefy(m, seed = 2, depth = 200))
+  expect_equal(unclass(t(as.matrix(rr))), unclass(ref), check.attributes = FALSE)
+  d1   <- bray(rb2)
+  d2   <- bray(ref)
+  expect_identical(vapply(attr(d1, '.mieco')$history, function (h) h$fn, ''), c('rarefy', 'bray'))
+  expect_identical(attr(d1, '.mieco')$history, attr(d2, '.mieco')$history)
+  expect_identical(methods_text(d1), methods_text(d2))
+  expect_identical(methods_text(pcoa(d1)), methods_text(pcoa(d2)))
+  expect_identical(attr(shannon(rb2), '.mieco')$history, attr(shannon(ref), '.mieco')$history)
+  # The record's `norm` counts too: a rarefied table isn't rarefied again,
+  # or made proportions by count_rollup()'s gate, any more than the matrix.
+  e1 <- tryCatch(rarefy(rb2, depth = 100), error = function (e) e)
+  e2 <- tryCatch(rarefy(ref, depth = 100), error = function (e) e)
+  expect_identical(class(e1), class(e2))
+  expect_identical(attr(count_rollup(rb2, rep(c('a', 'b'), 3)), '.mieco')$history[[1]]$fn, 'rarefy')
+  # Without a record: a step of its own.
+  expect_identical(length(attr(bray(rb), '.mieco')$history), 1L)
+
+
+  #----------------------------------------------------------------------------
   # rbiom itself, when installed: its object as `counts` (the table, tree
   # and taxonomy) and as `data`, and its `$metadata` (a tibble).
   #----------------------------------------------------------------------------
