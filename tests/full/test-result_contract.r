@@ -888,19 +888,23 @@ local({
 
 
 #------------------------------------------------------------------------------
-# Item 37: log_ratio() keeps pseudocount = 0 (sums need none); balance()'s
-# geometric means take "auto", the rule of the other log-ratio functions.
+# Item 37: log_ratio()'s pseudocount is "auto", none while every sum is
+# positive (sums need none); balance()'s geometric means take the shared
+# "auto" for any zero.
 #------------------------------------------------------------------------------
 local({
-  expect_identical(formals(log_ratio)$pseudocount, 0)
+  expect_identical(formals(log_ratio)$pseudocount, 'auto')
   expect_identical(formals(balance)$pseudocount, 'auto')
   z <- rc_counts[, 1:6]
   z[1, 1] <- 0L                                    # a zero in one feature
   expect_silent(l <- log_ratio(z, 1:2, 3:4))
   expect_true(is.finite(l[[1]]))
   expect_equal(unname(l[[1]]), log(sum(z[1, 1:2]) / sum(z[1, 3:4])))
+  expect_identical(attr(l, 'pseudocount'), 0)
   expect_message(balance(z, 1:2, 3:4), class = 'mieco_auto')
-  # "auto" (or NULL) is there for those who want the same rule as balance().
-  expect_message(log_ratio(z, 1:2, 3:4, pseudocount = 'auto'), class = 'mieco_auto')
+  # NULL is "auto"; a zero sum is what takes a pseudocount.
+  expect_silent(log_ratio(z, 1:2, 3:4, pseudocount = NULL))
+  z[1, 1:2] <- 0L
+  expect_message(log_ratio(z, 1:2, 3:4), class = 'mieco_auto')
   expect_message(log_ratio(z, 1:2, 3:4, pseudocount = NULL), class = 'mieco_auto')
 })
