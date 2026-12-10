@@ -14,7 +14,10 @@ SummarizedExperiment object), or \code{NULL}.}
 names are the samples of \code{counts}, only those rows are described.
 rbiom's metadata (\code{biom$metadata}), whose samples are a column
 \code{.sample}, or an rbiom, phyloseq or SummarizedExperiment object,
-whose metadata it is, serve too, as for every function's \code{data}.}
+whose metadata it is, serve too, as for every function's \code{data}.
+Without \code{data}, an rbiom, phyloseq or SummarizedExperiment
+\code{counts} gives its own metadata, as the functions take it when an
+argument names one of its columns.}
 
 \item{tree}{A \code{phylo} tree of the features, or \code{NULL}: then the tree
 \code{counts} carries, if any.}

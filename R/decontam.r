@@ -1146,6 +1146,7 @@ plot_frequency <- function (
     counts, features, conc, neg = NULL, data = NULL, margin = 1L,
     norm = 'percent', models = TRUE, log = TRUE, legend = 'topright', ... ) {
 
+  data_from_counts(environment(), 'plot_frequency')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   cpus <- 1L
   if (missing(conc)) conc <- NULL

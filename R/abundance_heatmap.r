@@ -262,6 +262,7 @@ plot_abundance <- function (
 
   args        <- list(...)
   scale_given <- !missing(col_scale)
+  data_from_counts(environment(), 'plot_abundance')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   feature_groups <- feature_groups_rank(feature_groups, counts)

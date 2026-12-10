@@ -117,6 +117,9 @@ schema_data <- function (data) {
 #'        rbiom's metadata (`biom$metadata`), whose samples are a column
 #'        `.sample`, or an rbiom, phyloseq or SummarizedExperiment object,
 #'        whose metadata it is, serve too, as for every function's `data`.
+#'        Without `data`, an rbiom, phyloseq or SummarizedExperiment
+#'        `counts` gives its own metadata, as the functions take it when an
+#'        argument names one of its columns.
 #' @param tree  A `phylo` tree of the features, or `NULL`: then the tree
 #'        `counts` carries, if any.
 #'
@@ -145,6 +148,12 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 
   out  <- list()
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
+  # Without `data`, an object's own metadata, which the functions use when
+  # an argument names one of its columns (data_from_counts()).
+  if (is.null(data) && inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment'))) {
+    meta <- tryCatch(sample_data(counts), error = function (e) NULL)
+    if (is.data.frame(meta) && ncol(meta)) data <- meta
+  }
 
   if (!is.null(counts)) {
     # The ranks of the taxonomy an object holds, which `feature_groups`

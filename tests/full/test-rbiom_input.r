@@ -166,6 +166,64 @@
 
 
   #----------------------------------------------------------------------------
+  # `data` from `counts`: an object's metadata, when `data` isn't given and
+  # an argument names one of its columns (a stand-in object, as above).
+  #----------------------------------------------------------------------------
+  rb12 <- structure(list(counts = t(cts), metadata = rb_meta[o, ]), class = 'rbiom')
+  # A per-sample argument naming a column; the call records no `data`.
+  a <- da_wilcoxon(rb12, 'site', contrast = c('a', 'b'))
+  expect_equal(no_mieco(a), no_mieco(da_wilcoxon(cts, 'site', meta, contrast = c('a', 'b'))))
+  h <- attr(a, '.mieco')$history[[1]]
+  expect_identical(h$args$groups, 'site')
+  expect_false('data' %in% c(names(h$args), h$omitted))
+  # A formula's variables.
+  expect_equal(no_mieco(da_lm(rb12, formula = ~ site + ph)), no_mieco(da_lm(cts, formula = ~ site + ph, data = meta)))
+  expect_equal(no_mieco(da_lm(rb12, formula = '~ ph')), no_mieco(da_lm(cts, formula = ~ ph, data = meta)))
+  # Columns given as names.
+  expect_equal(no_mieco(da_lm(rb12, groups = 'site')), no_mieco(da_lm(cts, groups = 'site', data = meta)))
+  # Unchanged: vectors are matched as before, a `data` given is used as
+  # given, and a name that isn't a column is still an error.
+  expect_equal(no_mieco(da_wilcoxon(rb12, stats::setNames(meta$site, rownames(meta)), contrast = c('a', 'b'))),
+               no_mieco(da_wilcoxon(cts, 'site', meta, contrast = c('a', 'b'))))
+  other <- meta
+  other$site <- rev(other$site)
+  expect_equal(no_mieco(da_wilcoxon(rb12, 'site', other, contrast = c('a', 'b'))),
+               no_mieco(da_wilcoxon(cts, 'site', other, contrast = c('a', 'b'))))
+  expect_error(da_wilcoxon(rb12, 'nope'), 'data', class = 'mieco_input_error')
+  expect_error(da_wilcoxon(cts, 'site'), 'not given', class = 'mieco_input_error')
+  # Not for the functions whose defaults read every column of `data`, nor
+  # for arguments whose values are choices.
+  f <- function (counts, data = NULL, groups = NULL, norm = NULL, fn = 'da_wilcoxon') {
+    took <- data_from_counts(environment(), fn)
+    list(took = took, data = data)
+  }
+  expect_true(f(rb12, groups = 'site')$took)
+  expect_identical(rownames(f(rb12, groups = 'site')$data), rb_meta$.sample[o])
+  expect_false(f(rb12, groups = 'site', fn = 'envfit')$took)
+  expect_false(f(rb12)$took)
+  expect_false(f(rb12, groups = c('site', 'nope'))$took)
+  expect_false(f(cts, groups = 'site')$took)
+  expect_false(f(rb12, data = meta, groups = 'site')$took)
+  rbn <- rb12
+  rbn$metadata$clr <- 1
+  expect_false(f(rbn, norm = 'clr')$took)
+  # The plots of the object's table take it too; a result made from the
+  # object doesn't carry it: its plot by a column needs `data` (the object).
+  grDevices::pdf(NULL)
+  expect_equal(plot_composition(rb12, groups = 'site'), plot_composition(cts, groups = 'site', data = meta))
+  ord <- pcoa(bray(rb12))
+  expect_error(plot_scatter(ord, groups = 'site'), 'not given', class = 'mieco_input_error')
+  expect_identical(plot_scatter(ord, groups = 'site', data = rb12), ord)
+  grDevices::dev.off()
+  # mieco_data() describes the object's metadata, so mieco_check() agrees
+  # with the call, which runs.
+  md <- mieco_data(rb12)
+  expect_identical(names(md$columns), c('site', 'ph', 'lat', 'lon'))
+  expect_identical(mieco_check('da_wilcoxon', list(groups = 'site'), md), list(groups = 'site'))
+  expect_error(mieco_check('da_wilcoxon', list(groups = 'nope'), md), class = 'mieco_input_error')
+
+
+  #----------------------------------------------------------------------------
   # rbiom itself, when installed: its object as `counts` (the table, tree
   # and taxonomy) and as `data`, and its `$metadata` (a tibble).
   #----------------------------------------------------------------------------
@@ -236,13 +294,27 @@
     expect_equal(as.data.frame(lf1), as.data.frame(lf2))
     expect_true(any(grepl('|', as.data.frame(lf1)$feature, fixed = TRUE)))
 
+    # The owner's one-liner: the object's metadata for `y`, and the plot.
+    grDevices::pdf(NULL)
+    rf <- suppressMessages(random_forest(biom, y = 'Body Site', n_trees = 50))
+    expect_identical(plot_heatmap(rf), rf)
+    expect_identical(sort(rownames(rf$confusion)), sort(levels(biom$metadata$`Body Site`)))
+    expect_false('data' %in% c(names(attr(rf, '.mieco')$history[[1]]$args), attr(rf, '.mieco')$history[[1]]$omitted))
+    expect_true(any(grepl("random_forest(y = 'Body Site'", methods_text(rf), fixed = TRUE)))
+    grDevices::dev.off()
+    # A formula-based function.
+    expect_equal(no_mieco(da_lm(sub, formula = ~ `Body Site` + Age)),
+                 no_mieco(da_lm(t(as.matrix(sub$counts)), formula = ~ `Body Site` + Age, data = md)))
+    expect_identical(names(mieco_check('random_forest', list(y = 'Body Site'), mieco_data(biom))), 'y')
+
     # mieco_data(): the object's ranks, and its metadata given as `data`.
     md2 <- mieco_data(biom, biom$metadata)
     expect_identical(md2$ranks, c('Kingdom', 'Phylum', 'Class', 'Order', 'Family', 'Genus'))
     expect_identical(md2$n_samples, 50L)
     expect_identical(names(md2$columns), c('Age', 'BMI', 'Body Site', 'Sex'))
     expect_identical(mieco_data(biom, biom), md2)
-    expect_null(mieco_data(biom)$columns)
+    # Without `data`: the object's own metadata, as the functions take it.
+    expect_identical(mieco_data(biom), md2)
   }
 
 #})

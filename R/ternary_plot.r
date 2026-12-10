@@ -263,6 +263,7 @@ plot_ternary <- function (
     colors = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   args <- list(...)
+  data_from_counts(environment(), 'plot_ternary')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   validate_counts()

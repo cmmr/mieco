@@ -466,6 +466,11 @@ mieco_begin <- function (fn) {
   if (length(omitted)) step$omitted <- omitted
   if (length(inputs))  step$inputs  <- inputs
 
+  # `data` not given, with an rbiom (phyloseq, ...) object as `counts` and
+  # an argument naming a column of its metadata: that metadata
+  # (data_from_counts()). Not recorded: the object carries it.
+  if (all(c('data', 'counts') %in% names(fmls))) data_from_counts(env, fn)
+
   # Sample metadata with its samples as row names: rbiom's, whose samples
   # are a column `.sample`, or an object's (sample_data()).
   if ('data' %in% names(fmls) && !eval(quote(missing(data)), env)) {

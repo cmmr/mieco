@@ -95,12 +95,17 @@ From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
 \code{taxa_are_rows} says), its tree where a function takes \code{tree} and it
 is not given, and its taxonomy where a function reads one
-(\code{feature_groups} naming a rank, such as \code{"Phylum"}; \code{taxonomy = TRUE}). The sample metadata is not taken from \code{counts}: give it as
-\code{data}, which can be the object itself (\code{data = biom}) or rbiom's
-\code{biom$metadata}, whose samples are its column \code{.sample} rather than
-row names; either is matched to the samples by name, so it serves
-the results made from the object too, such as a distance matrix or an
-ordination of some of its samples.
+(\code{feature_groups} naming a rank, such as \code{"Phylum"}; \code{taxonomy = TRUE}). Its sample metadata is \code{data} when \code{data} is not given and
+another argument names a column of it, such as
+\code{random_forest(biom, y = "Body Site")} or a formula's variables; the
+call records no \code{data}, since the object carries it. Not for
+\code{\link[=envfit]{envfit()}}, \code{\link[=forward_select]{forward_select()}} and \code{\link[=bioenv]{bioenv()}}, whose defaults read
+"every column of \code{data}": give \code{data} to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give \code{data} too, which can be the object
+itself (\code{data = biom}) or rbiom's \code{biom$metadata}, whose samples are
+its column \code{.sample} rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.
 
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats

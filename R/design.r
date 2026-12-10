@@ -324,6 +324,70 @@ sample_data <- function (data) {
 
 
 #------------------------------------------------------------------------------
+# `data` from `counts`: when a function's `data` is not given, its `counts`
+# is an rbiom, phyloseq or (Tree)SummarizedExperiment object with sample
+# metadata, and another argument names a column of that metadata (a
+# per-sample argument such as `groups = "Body Site"` or `y`, columns such
+# as `covariates = c("Age", "Sex")`, or a formula whose variables include
+# one), the object's metadata is `data` (sample_data()).
+#
+# Nothing else changes: vectors are matched as before; a `data` that is
+# given is used as given; and the functions whose behaviour depends on
+# `data` being absent (FROM_COUNTS_SKIP: "every column of `data`") still
+# need it given. Arguments whose values are choices (method names) are
+# not read as columns.
+#
+#   env  The function's environment, after its arguments are forced.
+#   fn   The function's name (for the schema's types of its arguments).
+#
+# Sets env$data and returns TRUE when it took the object's metadata, else
+# returns FALSE. Called by mieco_begin() and the plots of count tables.
+#------------------------------------------------------------------------------
+FROM_COUNTS_SKIP <- c('envfit', 'forward_select', 'bioenv', 'mieco_data')
+
+data_from_counts <- function (env, fn) {
+
+  if (fn %in% FROM_COUNTS_SKIP) return (FALSE)
+  if (!exists('data', envir = env, inherits = FALSE) ||
+      !exists('counts', envir = env, inherits = FALSE)) return (FALSE)
+  given <- function (nm) !eval(call('missing', as.name(nm)), env)
+  if (given('data') && !is.null(na_env_value(env, 'data'))) return (FALSE)
+  if (!given('counts')) return (FALSE)
+  counts <- na_env_value(env, 'counts')
+  if (!inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment'))) return (FALSE)
+  meta <- tryCatch(sample_data(counts), error = function (e) NULL)
+  if (!is.data.frame(meta) || !ncol(meta)) return (FALSE)
+  cols <- names(meta)
+
+  names_col <- function (v) {
+    if (is_formula_string(v)) v <- tryCatch(eval(str2lang(v)), error = function (e) NULL)
+    if (inherits(v, 'formula')) return (any(all.vars(v) %in% cols))
+    is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% cols)
+  }
+
+  for (nm in setdiff(ls(env), c('counts', 'data'))) {
+    if (startsWith(nm, '.') || !given_safe(env, nm)) next
+    spec <- tryCatch(schema_spec(fn, nm), error = function (e) NULL)
+    if (identical(spec$type, 'choice') || !is.null(spec$from)) next
+    v <- na_env_value(env, nm)
+    if (names_col(v)) {
+      assign('data', meta, envir = env)
+      return (TRUE)
+    }
+  }
+  FALSE
+}
+
+
+# Whether `nm` is an argument given in `env` (or a local variable): FALSE
+# for an argument left missing, which can't be evaluated.
+given_safe <- function (env, nm) {
+  tryCatch(!eval(call('missing', as.name(nm)), env), error = function (e) TRUE)
+}
+
+
+
+#------------------------------------------------------------------------------
 # One rule for every per-sample argument (`groups`, `y`, `given`, `strata`):
 #
 #   * With `data`: the name of one of its columns, or a vector with one value

@@ -209,6 +209,7 @@ plot_composition <- function (
     legend = 'right', colors = NULL, cpus = n_cpus(), ... ) {
 
   args <- list(...)
+  data_from_counts(environment(), 'plot_composition')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   feature_groups <- feature_groups_rank(feature_groups, counts)
