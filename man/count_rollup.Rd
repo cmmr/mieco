@@ -33,10 +33,13 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 }
 \value{
 The summed table, with a feature for each group: the same class
-(\code{matrix}, \code{dgCMatrix}, ...) and orientation as \code{counts}, with the
-same samples. An object such as a \code{phyloseq} gives its count table
-(samples as columns for \code{rbiom} and \code{SummarizedExperiment}, as stored
-for \code{phyloseq}). A base \code{matrix} has the class \code{c("mieco", "matrix", "array")} and prints as a plain matrix; every result carries the
+(\code{matrix}, \code{dgCMatrix}, ...) as \code{counts}, with the same samples. A
+table keeps its orientation (\code{margin}). An object (\code{rbiom},
+\code{phyloseq}, \code{SummarizedExperiment}) gives its summed count table with
+the samples in rows, as every mieco function takes a table by
+default, whichever way the object stores it: \code{bray(count_rollup(biom, "Genus"))} needs no \code{margin}. The table doesn't carry the object's
+sample metadata: give \code{data = biom} to the functions that read it. A
+base \code{matrix} has the class \code{c("mieco", "matrix", "array")} and prints as a plain matrix; every result carries the
 \code{.mieco} record of the table it was made from (see \link{mieco_norm}), and
 no tree.
 }

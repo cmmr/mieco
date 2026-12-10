@@ -543,7 +543,7 @@ local({
     b  <- rbiom::hmp50
     ph <- count_rollup(b, 'Phylum')
     tx <- b$taxonomy
-    expect_identical(sort(rownames(ph)), sort(unique(c(stats::na.omit(as.character(tx$Phylum)),
+    expect_identical(sort(colnames(ph)), sort(unique(c(stats::na.omit(as.character(tx$Phylum)),
                                                        if (anyNA(tx$Phylum)) 'Unassigned'))))
     expect_error(count_rollup(b, 'Kingdomx'), 'must name a rank')
     expect_error(count_rollup(rc_counts, 'Phylum'), class = 'mieco_input_error')

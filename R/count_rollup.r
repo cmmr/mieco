@@ -28,10 +28,14 @@
 #'        Required.
 #'
 #' @return The summed table, with a feature for each group: the same class
-#'   (`matrix`, `dgCMatrix`, ...) and orientation as `counts`, with the
-#'   same samples. An object such as a `phyloseq` gives its count table
-#'   (samples as columns for `rbiom` and `SummarizedExperiment`, as stored
-#'   for `phyloseq`). A base `matrix` has the class `c("mieco", "matrix",
+#'   (`matrix`, `dgCMatrix`, ...) as `counts`, with the same samples. A
+#'   table keeps its orientation (`margin`). An object (`rbiom`,
+#'   `phyloseq`, `SummarizedExperiment`) gives its summed count table with
+#'   the samples in rows, as every mieco function takes a table by
+#'   default, whichever way the object stores it: `bray(count_rollup(biom,
+#'   "Genus"))` needs no `margin`. The table doesn't carry the object's
+#'   sample metadata: give `data = biom` to the functions that read it. A
+#'   base `matrix` has the class `c("mieco", "matrix",
 #'   "array")` and prints as a plain matrix; every result carries the
 #'   `.mieco` record of the table it was made from (see [mieco_norm]), and
 #'   no tree.
@@ -104,6 +108,8 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
     stop_input('`feature_groups` is required: the group of each feature of `counts`.', arg = 'feature_groups')
 
   feature_groups <- feature_groups_rank(feature_groups, counts)
+  # An object's table is returned with its samples in rows.
+  object <- inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment'))
   validate_counts()
   validate_margin()
   validate_cpus()
@@ -128,7 +134,7 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
     C_lefse_clades, counts, margin, grp$index - 1L, K, integer(0), cpus )
 
   res <- rollup_output(
-    res, counts, pkg, margin, as.integer(dims[[margin]]), K,
+    res, counts, pkg, if (object) 1L else margin, as.integer(dims[[margin]]), K,
     dn[[margin]], grp$labels )
 
   mieco_table(res, NULL)

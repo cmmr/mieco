@@ -244,16 +244,42 @@
     expect_equal(as.vector(faith(biom)), as.vector(faith(m, tree = biom$tree)))
     expect_equal(as.vector(beta_div(biom, 'weighted_unifrac')), as.vector(weighted_unifrac(m, tree = biom$tree)))
 
-    # Its taxonomy: features summed to a rank, named in any case. The
-    # table keeps rbiom's orientation (samples as columns).
+    # Its taxonomy: features summed to a rank, named in any case, with the
+    # samples in rows (as mieco's functions take a table by default).
     ph <- count_rollup(biom, 'Phylum')
-    expect_identical(colnames(ph), biom$samples)
+    expect_identical(rownames(ph), biom$samples)
     expect_identical(no_mieco(ph), no_mieco(count_rollup(biom, 'phylum')))
-    expect_equal(Matrix::colSums(ph), Matrix::colSums(biom$counts))
+    expect_equal(Matrix::rowSums(ph), Matrix::colSums(biom$counts))
     tx <- biom$taxonomy
-    expect_identical(sort(rownames(ph)), sort(unique(as.character(tx$Phylum))))
-    # A rolled-up table goes on with margin = 2.
-    expect_equal(as.vector(bray(ph, margin = 2)), as.vector(bray(t(as.matrix(ph)))))
+    expect_identical(sort(colnames(ph)), sort(unique(as.character(tx$Phylum))))
+    # The same as rolling up the matrix, transposed.
+    ref <- count_rollup(t(as.matrix(biom$counts)), stats::setNames(as.character(tx$Phylum), tx$.otu))
+    expect_equal(no_mieco(as.matrix(ph)), no_mieco(ref)[, colnames(ph)])
+    # A rolled-up table goes on with no margin.
+    expect_equal(as.vector(bray(ph)), as.vector(bray(as.matrix(ph))))
+
+    # The scripts' route: rarefied by rbiom (its counts carrying mieco's
+    # record, as rbiom::rarefy() keeps it: here set by hand), rolled up,
+    # then mieco's functions with `data = biom`.
+    rb  <- structure(list(counts = suppressMessages(rarefy(biom, depth = 1000, seed = 1)),
+                          metadata = biom$metadata, taxonomy = biom$taxonomy), class = 'rbiom')
+    gen <- count_rollup(rb, 'Genus')
+    expect_identical(vapply(attr(gen, '.mieco')$history, function (h) h$fn, ''), c('rarefy', 'count_rollup'))
+    d   <- bray(gen)
+    expect_identical(vapply(attr(d, '.mieco')$history, function (h) h$fn, ''), c('rarefy', 'count_rollup', 'bray'))
+    mtx <- suppressMessages(rarefy(m, depth = 1000, seed = 1))
+    gm  <- count_rollup(mtx, stats::setNames(as.character(tx$Genus), tx$.otu))
+    expect_equal(as.vector(bray(gm)), as.vector(d))
+    expect_identical(sub('count_rollup\\([^)]*\\)', '', methods_text(d)), sub('count_rollup\\([^)]*\\)', '', methods_text(bray(gm))))
+    r1  <- permanova(d, 'Body Site', biom, permutations = 99, seed = 1)
+    expect_equal(r1$n_samples, nrow(gen))
+    grDevices::pdf(NULL)
+    expect_silent(plot_composition(gen, groups = 'Body Site', data = biom))
+    # A column named without `data`: the table carries no metadata, and the
+    # error says to give it.
+    expect_error(plot_composition(gen, groups = 'Body Site'), 'data = biom', class = 'mieco_input_error')
+    expect_error(da_wilcoxon(gen, 'Body Site'), 'data = biom', class = 'mieco_input_error')
+    grDevices::dev.off()
 
     # A subset, rarefied by rbiom: its results with the whole object's
     # metadata, with its own, as a tibble or as the object.

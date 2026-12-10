@@ -444,7 +444,10 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
   }
 
   if (one_name && n != 1)
-    stop_input('`', arg, '` names a column, but `data` is not given.', arg = arg)
+    stop_input(
+      '`', arg, '` names a column, but `data` is not given. Give the sample ',
+      'metadata as `data` (for a table made from an rbiom or phyloseq object, ',
+      'such as count_rollup()\'s, the object itself: `data = biom`).', arg = arg)
 
   nms <- names(v)
   if (!is.null(nms) && (anyNA(nms) || anyDuplicated(nms))) nms <- NULL
