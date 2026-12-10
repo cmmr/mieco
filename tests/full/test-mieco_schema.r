@@ -403,7 +403,8 @@
   expect_true(isTRUE(a$data$r_only))
   expect_true(isTRUE(a[['...']]$r_only))
   expect_true(startsWith(a$groups$desc, 'Colours the samples by group'))
-  expect_identical(a$legend$choices, c('bottomright', 'bottom', 'bottomleft', 'left', 'topleft', 'top', 'topright', 'right', 'center'))
+  expect_identical(a$legend$choices, c('right', 'bottom'))
+  expect_identical(a$legend$default, 'right')
 
   # The same kind under another of its plots: only that plot's arguments,
   # and the text written for it.

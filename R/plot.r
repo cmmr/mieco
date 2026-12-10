@@ -22,9 +22,11 @@
 # plot_frame()), or `frame = TRUE`, the figure's margins are sized to the
 # titles and labels first (plot_frame()), `fun` draws without them, and
 # plot_annotate() adds them: no label is dropped or cut off. `right` keeps
-# that many inches at the right (a legend). Returns what `fun` returns.
+# that many inches at the right (a legend), and `bottom` that many at the
+# bottom, under everything else (both with a frame only). Returns what
+# `fun` returns.
 plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
-                     frame = !is.null(xcat) || !is.null(ycat), right = 0) {
+                     frame = !is.null(xcat) || !is.null(ycat), right = 0, bottom = 0) {
   given <- names(args)
   if (is.null(given)) given <- character(0)
 
@@ -50,7 +52,7 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
     main = txt('main'), sub = txt('sub'), xlab = txt('xlab'), ylab = txt('ylab'),
     caption = txt('caption'),
     args = all, xlim = plot_lim(all, 'x'), ylim = plot_lim(all, 'y'),
-    xcat = xcat, ycat = ycat, right = right,
+    xcat = xcat, ycat = ycat, right = right, bottom_extra = bottom,
     log = if (is.character(all$log)) all$log else '' )
   val <- do.call(fun, plot_frame_args(all, fr))
   plot_annotate(fr)
@@ -378,5 +380,68 @@ plot_legend <- function (pos, labels, col, pch, title = NULL, lty = NULL, lwd = 
   do.call(graphics::legend, c(
     list(pos, legend = labels, col = col, pch = pch), lines,
     list(title = title, bg = 'white', cex = 0.8, inset = 0.01) ))
+  invisible()
+}
+
+
+# Checks `legend` of a plot whose legend is drawn outside the plot region,
+# as plot_composition() and plot_abundance() draw theirs: "right", "bottom",
+# or NULL, FALSE or NA for none. Returns the side, or NULL.
+plot_legend_side <- function (legend) {
+  if (is.null(legend) || isFALSE(legend) || identical(legend, NA)) return (NULL)
+  if (!is.character(legend) || length(legend) != 1 || !legend %in% c('right', 'bottom'))
+    stop_input('`legend` must be "right", "bottom", or NULL for none.', arg = 'legend')
+  legend
+}
+
+
+# The layout of a legend of points (no box) outside the plot region, on
+# `side` ("right" or "bottom"), in inches, for the current figure (whose
+# other margins are taken to be about `mai`, as plot_frame() makes them):
+# list(side, w, h, ncol, cex, labels, title). On the right
+# it is top-aligned with the plot, in as many columns as its height needs;
+# below, under everything else, in as many columns as the plot's width
+# holds. A legend too wide for the right (more than 45% of the figure, as
+# with long names) goes below instead, so that the plot keeps its room.
+# NULL for no legend.
+plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1, 0.8, 0.8, 0.2)) {
+  if (is.null(side) || !length(labels)) return (NULL)
+  labels <- as.character(labels)
+  fin   <- graphics::par('fin')
+  cw    <- graphics::par('cin')[[1]] * cex             # a character's width
+  rh    <- graphics::par('cin')[[2]] * cex             # a row's height
+  colw  <- max(plot_text_w(labels, cex), 0) + 3 * cw   # key, gap, text, gap
+  tw    <- if (plot_has_text(title)) plot_text_w(title, cex) + cw else 0
+  th    <- if (plot_has_text(title)) rh else 0
+  n     <- length(labels)
+  if (side == 'right') {
+    rows <- max(1L, floor((fin[[2]] - mai[[3]] - 0.1 - th) / rh))
+    ncol <- ceiling(n / rows)
+    w    <- max(ncol * colw, tw) + 0.15
+    if (w > 0.45 * fin[[1]]) side <- 'bottom'
+    else return (list(side = side, w = w, h = th + ceiling(n / ncol) * rh,
+                      ncol = ncol, cex = cex, labels = labels, title = title))
+  }
+  pw   <- max(fin[[1]] - mai[[2]] - mai[[4]], 0.5)
+  ncol <- max(1L, min(n, floor(pw / colw)))
+  list(side = 'bottom', w = max(ncol * colw, tw), h = th + ceiling(n / ncol) * rh + 0.15,
+       ncol = ncol, cex = cex, labels = labels, title = title)
+}
+
+
+# Draws a legend laid out by plot_legend_layout(), once the plot is drawn:
+# points `pch` in colours `col`, no lines.
+plot_legend_outside <- function (lay, col, pch) {
+  if (is.null(lay)) return (invisible())
+  rg <- plot_region()
+  if (lay$side == 'right') {
+    x <- plot_fx(rg[[2]] + 0.1); y <- plot_fy(rg[[4]]); xj <- 0; yj <- 1
+  }
+  else {
+    x <- plot_fx((rg[[1]] + rg[[2]]) / 2); y <- plot_fy(0.05); xj <- 0.5; yj <- 0
+  }
+  graphics::legend(
+    x, y, legend = lay$labels, col = col, pch = pch, title = lay$title,
+    ncol = lay$ncol, cex = lay$cex, bty = 'n', xjust = xj, yjust = yj, xpd = NA )
   invisible()
 }

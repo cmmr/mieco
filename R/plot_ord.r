@@ -68,10 +68,12 @@
 #' * `target`: For [procrustes()], whether to draw an arrow from each sample
 #'   to its place in the `target` attribute, the ordination it was fitted
 #'   to. Default `TRUE`.
-#' * `legend`: Where to put the legend of `groups`: a keyword for
-#'   [graphics::legend()], such as `"topright"` (the default) or
-#'   `"bottomleft"`, or `NULL` for none. In a rank plot, the legend of
-#'   `numerator` and `denominator`, by default `"topleft"`.
+#' * `legend`: Where to draw the legend of `groups`, outside the plot, as
+#'   [plot_composition()] draws its own: `"right"` (the default; below
+#'   instead when it is too wide, as with long names) or `"bottom"`, or
+#'   `NULL` (or `FALSE`) for none. Its keys are the points alone. In a rank
+#'   plot, the legend of `numerator` and `denominator` is inside the plot:
+#'   a keyword for [graphics::legend()], by default `"topleft"`.
 #' * `colors`: The points' colours. Without `groups`, passed to `plot()` as
 #'   given, so that `colors = iris$Species` works as for any matrix. With
 #'   `groups`, one colour per group (in order, or named by group); for
@@ -416,7 +418,7 @@ NULL
 # Any other `type`, such as "n", is plot.default()'s.
 plot_mieco_ord <- function (
     x, groups = NULL, data = NULL, axes = c(1, 2), loadings = 10,
-    biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'topright',
+    biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'right',
     colors = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
@@ -424,7 +426,6 @@ plot_mieco_ord <- function (
   if (identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
   att      <- attributes(x)
-  pos      <- plot_legend_pos(legend)
   loadings <- plot_count(loadings, 'loadings')
   kind     <- plot_ellipses_arg(ellipses, conf_level)
   hulls    <- plot_hulls_arg(hulls)
@@ -439,11 +440,11 @@ plot_mieco_ord <- function (
       stop_input('`ellipses`, `hulls` and `spiders` are drawn around samples, not in a rank plot.', arg = 'ellipses')
     if (!is.numeric(axes) || length(axes) < 1L)
       stop_input('`axes` must be an axis number.', arg = 'axes')
-    ord_plot_rank(
-      x, axes, loadings, args, numerator, denominator,
-      if (missing(legend)) 'topleft' else pos )
+    pos <- if (missing(legend)) 'topleft' else plot_legend_pos(legend)
+    ord_plot_rank(x, axes, loadings, args, numerator, denominator, pos)
     return (invisible(x))
   }
+  side <- plot_legend_side(legend)
   rank_only(type, numerator, denominator)
   if (!identical(type, 'scatter')) args$type <- type
   for (arg in c('biplot', 'centroids', 'target'))
@@ -458,6 +459,9 @@ plot_mieco_ord <- function (
 
   g    <- ord_plot_groups(x, groups, data)
   look <- ord_plot_look(g, colors, pch)
+  # The legend, outside the plot: of the groups, or of a gradient's values.
+  lay  <- if (!is.null(g$f) || !is.null(g$values))
+    plot_legend_layout(side, look$legend, g$title)
 
   main <- plot_title(x, ord_method_name(att$method))
   sub  <- ord_subtitle(x)
@@ -488,10 +492,12 @@ plot_mieco_ord <- function (
         ylim = range(c(xy[, 1], plot_overlay_xy(ov)), finite = TRUE),
         main = main, sub = sub, caption = cap, xlab = '', ylab = labs[[1]] ),
       xcat = if (!is.null(g$f)) list(at = seq_along(look$legend), labels = look$legend),
-      frame = TRUE )
+      frame = TRUE,
+      right  = if (!is.null(g$values) && identical(lay$side, 'right')) lay$w else 0,
+      bottom = if (!is.null(g$values) && identical(lay$side, 'bottom')) lay$h else 0 )
     plot_overlay_strips(ov, xy[, 1], at, fill)
     if (!is.null(g$values))
-      plot_legend(pos, look$legend, look$legend_col, look$legend_pch, g$title)
+      plot_legend_outside(lay, look$legend_col, look$legend_pch)
     return (invisible(x))
   }
 
@@ -536,7 +542,10 @@ plot_mieco_ord <- function (
       col = look$col, pch = look$pch, asp = 1, main = main, sub = sub,
       caption = cap, xlab = labs[[axes[[1]]]], ylab = labs[[axes[[2]]]],
       xlim = range(all_xy[, 1], finite = TRUE),
-      ylim = range(all_xy[, 2], finite = TRUE) ))
+      ylim = range(all_xy[, 2], finite = TRUE) ),
+    frame  = TRUE,
+    right  = if (identical(lay$side, 'right')) lay$w else 0,
+    bottom = if (identical(lay$side, 'bottom')) lay$h else 0 )
 
   if (under) {
     plot_overlay_fills(ov, fill)
@@ -577,8 +586,7 @@ plot_mieco_ord <- function (
   if (!is.null(cen))
     ord_plot_centroids(cen, g, look, ord_formula_vars(x))
 
-  if (!is.null(g$f) || !is.null(g$values))
-    plot_legend(pos, look$legend, look$legend_col, look$legend_pch, g$title)
+  plot_legend_outside(lay, look$legend_col, look$legend_pch)
 
   invisible(x)
 }

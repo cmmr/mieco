@@ -288,10 +288,12 @@ plotted \code{groups} are labelled with the group and drawn in its colour.
 \item \code{target}: For \code{\link[=procrustes]{procrustes()}}, whether to draw an arrow from each sample
 to its place in the \code{target} attribute, the ordination it was fitted
 to. Default \code{TRUE}.
-\item \code{legend}: Where to put the legend of \code{groups}: a keyword for
-\code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"} (the default) or
-\code{"bottomleft"}, or \code{NULL} for none. In a rank plot, the legend of
-\code{numerator} and \code{denominator}, by default \code{"topleft"}.
+\item \code{legend}: Where to draw the legend of \code{groups}, outside the plot, as
+\code{\link[=plot_composition]{plot_composition()}} draws its own: \code{"right"} (the default; below
+instead when it is too wide, as with long names) or \code{"bottom"}, or
+\code{NULL} (or \code{FALSE}) for none. Its keys are the points alone. In a rank
+plot, the legend of \code{numerator} and \code{denominator} is inside the plot:
+a keyword for \code{\link[graphics:legend]{graphics::legend()}}, by default \code{"topleft"}.
 \item \code{colors}: The points' colours. Without \code{groups}, passed to \code{plot()} as
 given, so that \code{colors = iris$Species} works as for any matrix. With
 \code{groups}, one colour per group (in order, or named by group); for

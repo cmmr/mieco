@@ -1319,8 +1319,10 @@ as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 #' * `blocks`: which blocks to plot (names or numbers). Default: all.
 #' * `cutoff`: for [plot_circos()], the smallest absolute similarity to
 #'   link. Default: `0.7`.
-#' * `legend`: where to put the legend, as for an ordination (see
-#'   [ord_plots]), or `NULL` for none.
+#' * `legend`: where to put the legend: a keyword for [graphics::legend()]
+#'   (default `"topright"`), or `NULL` for none. [plot_scatter()]'s legend,
+#'   on the first block's panel, is outside the plot, as for an ordination
+#'   (see [ord_plots]): below it for `"bottom"`, else on the right.
 #' * `colors`: colours of the groups (or, for [plot_variables()] and
 #'   [plot_circos()], of the blocks).
 #' * `...`: graphical parameters such as `main`.
@@ -1401,8 +1403,11 @@ plot_mieco_diablo <- function (
     on.exit(graphics::par(op))
     for (b in use) {
       s <- sc[[b]]
+      # An ordination's legend is outside the plot, on the right unless
+      # `legend` is "bottom" (plot_mieco_ord()): on the first panel.
+      side <- if (is.null(pos)) NULL else if (pos == 'bottom') 'bottom' else 'right'
       do.call(plot_route, c(list(
-        'scatter', s, axes = axes, legend = if (b == use[[1]]) legend else NULL,
+        'scatter', s, axes = axes, legend = if (b == use[[1]]) side,
         col = if (is.null(colors)) NULL else gcol, main = b ), args))
     }
     graphics::mtext(title, outer = TRUE, font = 2, cex = 1.2)

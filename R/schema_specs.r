@@ -779,6 +779,7 @@ FN_PARAMS <- list(
   # plot_*() functions take after `x` (`kinds` in their entries). A
   # `when` on `type` names the plots an argument is for.
   plot_mieco_ord     = list(groups = SAMPLES('any'),
+                            legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             centroids = LGL, target = LGL,
                             scaling = arg('choice', choices = c('form', 'covariance', 'contribution', 'sites', 'species', 'symmetric'), forms = c('choice', 'integer'))),
   plot_mieco_diablo  = list(cutoff = PROB),

@@ -243,7 +243,7 @@
   expect_error(plot(ord, axes = c(1, 1)), 'two different axis numbers from 1 to 3')
   expect_error(plot(ord, axes = c(1, 4)), 'two different axis numbers from 1 to 3')
   expect_error(plot(ord, axes = 1), 'two different axis numbers')
-  expect_error(plot(ord, legend = 'middle'), '`legend` must be one of')
+  expect_error(plot(ord, legend = 'middle'), '`legend` must be "right", "bottom", or NULL')
   expect_error(plot(ord, loadings = -1), '`loadings` must be a number')
   expect_error(plot(ord, biplot = NA), '`biplot` must be TRUE or FALSE')
   expect_error(plot(ord, iris$Species[1:10]), 'has 10 values, but `x` has 150 samples')
