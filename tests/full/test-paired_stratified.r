@@ -83,7 +83,13 @@
       expect_true(maxrel(
         c(tr$diff, tr$t, tr$dof, tr$p_value, tr$ci_lower, tr$ci_upper),
         unname(c(e$tt$estimate, e$tt$statistic, e$tt$parameter, e$tt$p.value, e$tt$conf.int)) ) < 1e-12, info = info)
-      expect_identical(c(tr$mean1, tr$mean2), c(mean(a), mean(b)))
+      # mean() matches R's to the last bit where R's long double is wider
+      # than double; without one (R-hub's nold, valgrind) its refinement step
+      # can land one unit in the last place away.
+      if (isTRUE(.Machine$longdouble.digits > 53))
+        expect_identical(c(tr$mean1, tr$mean2), c(mean(a), mean(b)))
+      else
+        expect_true(maxrel(c(tr$mean1, tr$mean2), c(mean(a), mean(b))) < 1e-15)
       expect_true(maxrel(tr$cohen_d, mean(d) / sd(d)) < 1e-14)
     }
     invisible(r)
