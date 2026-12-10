@@ -189,32 +189,79 @@
 
 
   #----------------------------------------------------------------------------
-  # Every function that returns a table (kinds "table" and "batch"), given
-  # an object: the table with the samples in rows, as from the matrix
-  # (each function's probe of schema_probes.r, its table given as an rbiom
-  # stand-in, which stores taxa by samples).
+  # Every exported function that takes `counts`, from its probe in
+  # schema_probes.r: run on the matrix and with the table given as an rbiom
+  # stand-in (taxa by samples), the same result. A table comes back with
+  # the samples in rows, as from the matrix. Then the arguments that take
+  # a count table beside another input (assoc_cohesion(x =),
+  # assoc_network_robustness(), envfit(), ...).
   #----------------------------------------------------------------------------
   local({
     source('schema_probes.r', local = TRUE)
     fx    <- schema_fixtures()
     ns    <- asNamespace('mieco')
+    strip <- function (x) {
+      if (is.list(x) && !is.data.frame(x)) {
+        a <- attributes(x)
+        x <- lapply(x, strip)
+        attributes(x) <- a[names(a) != '.mieco']
+      }
+      attr(x, '.mieco') <- NULL
+      x
+    }
     kinds <- vapply(ns$FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
-    fns   <- sort(names(kinds)[kinds %in% c('table', 'batch')])
-    expect_true(all(c('normalize', 'rarefy', 'count_rollup', 'alr', 'ilr', 'philr', 'replace_zeros_mult',
-                      'qmp_scale', 'qmp_rarefy', 'combat_seq', 'batch_correct') %in% fns))
-    for (fn in fns) {
+    swept <- character(0)
+    grDevices::pdf(NULL)
+    for (fn in sort(names(SCHEMA_PROBES))) {
+      f <- get0(fn, ns, mode = 'function')
+      if (is.null(f) || !'counts' %in% names(formals(f))) next
       pr <- SCHEMA_PROBES[[fn]]
       if (identical(pr[[1]], quote(suppressWarnings))) pr <- pr[[2]]
-      cl <- match.call(get(fn, ns), pr)
-      expect_false(is.null(cl$counts), info = fn)
+      cl <- match.call(f, pr)
+      if (is.null(cl$counts)) next
+      m <- eval(cl$counts, fx)
+      if (length(dim(m)) != 2L || is.data.frame(m) || inherits(m, 'dist')) next   # a list, or distances
+      mg <- if (is.null(cl$margin)) 1L else eval(cl$margin, fx)
       ob <- cl
-      ob$counts <- call('structure', call('list', counts = call('t', cl$counts)), class = 'rbiom')
+      ob$counts <- call('structure', call('list', counts = if (identical(as.integer(mg), 2L)) cl$counts else call('t', cl$counts)), class = 'rbiom')
       ob$margin <- NULL
       r1 <- suppressWarnings(suppressMessages(eval(cl, fx)))
-      r2 <- suppressWarnings(suppressMessages(eval(ob, fx)))
-      expect_identical(dimnames(r2), dimnames(r1), info = fn)
-      expect_equal(unname(as.matrix(no_mieco(r2))), unname(as.matrix(no_mieco(r1))), check.attributes = FALSE, info = fn)
+      r2 <- tryCatch(suppressWarnings(suppressMessages(eval(ob, fx))), error = function (e) e)
+      expect_false(inherits(r2, 'error'), info = paste(fn, if (inherits(r2, 'error')) conditionMessage(r2)))
+      if (inherits(r2, 'error')) next
+      swept <- c(swept, fn)
+      if (kinds[[fn]] %in% c('table', 'batch')) {
+        expect_identical(dimnames(r2), dimnames(r1), info = fn)
+        expect_equal(unname(as.matrix(strip(r2))), unname(as.matrix(strip(r1))), check.attributes = FALSE, info = fn)
+      }
+      else if (fn == 'ancombc2') {
+        # Its sensitivity fits record their calls' arguments, which differ.
+        expect_equal(strip(r2)[setdiff(names(r2), 'sensitivity')], strip(r1)[setdiff(names(r1), 'sensitivity')], info = fn)
+      }
+      else expect_equal(strip(r2), strip(r1), info = fn)
     }
+    expect_true(length(swept) > 150L)
+    expect_true(all(c('assoc_cohesion', 'normalize', 'rarefy', 'bray', 'shannon', 'ancombc', 'random_forest',
+                      'plot_composition', 'sparcc', 'feature_volatility') %in% swept))
+
+    fx$rbo <- function (m) structure(list(counts = t(m)), class = 'rbiom')
+    same <- function (a, b, info) {
+      r1 <- suppressWarnings(suppressMessages(eval(a, fx)))
+      r2 <- suppressWarnings(suppressMessages(eval(b, fx)))
+      expect_equal(strip(r2), strip(r1), info = info)
+    }
+    same(quote(assoc_cohesion(counts, x = sparcc(counts, n_draws = 5), n_draws = 5, cpus = cpus)),
+         quote(assoc_cohesion(rbo(counts), x = sparcc(rbo(counts), n_draws = 5), n_draws = 5, cpus = cpus)), 'assoc_cohesion(x =)')
+    same(quote(assoc_network_robustness(net, counts = counts, cpus = cpus)),
+         quote(assoc_network_robustness(net, counts = rbo(counts), cpus = cpus)), 'assoc_network_robustness')
+    same(quote(assoc_network_compare(net, net2, permutations = 9L, counts = counts[, 1:10], groups = 'grp', data = meta, cpus = cpus)),
+         quote(assoc_network_compare(net, net2, permutations = 9L, counts = rbo(counts[, 1:10]), groups = 'grp', data = meta, cpus = cpus)), 'assoc_network_compare')
+    same(quote(envfit(ord, meta[, c('x', 'grp')], counts = counts, permutations = 9, cpus = cpus)),
+         quote(envfit(ord, meta[, c('x', 'grp')], counts = rbo(counts), permutations = 9, cpus = cpus)), 'envfit(counts =)')
+    same(quote(enterotype(counts, n_types = 2:3, cpus = cpus)), quote(enterotype(rbo(counts), n_types = 2:3, cpus = cpus)), 'enterotype')
+    same(quote(diablo(list(a = counts, b = sqrt(counts)), 'grp', meta, n_features = 2, cpus = cpus)),
+         quote(diablo(list(a = rbo(counts), b = rbo(sqrt(counts))), 'grp', meta, n_features = 2, cpus = cpus)), 'diablo blocks')
+    grDevices::dev.off()
   })
 
 
@@ -372,6 +419,15 @@
     lf2 <- lefse(t(as.matrix(sub$counts)), 'Body Site', md, taxonomy = as.data.frame(sub$taxonomy))
     expect_equal(as.data.frame(lf1), as.data.frame(lf2))
     expect_true(any(grepl('|', as.data.frame(lf1)$feature, fixed = TRUE)))
+
+    # assoc_cohesion() of a rarefied object, with SparCC's correlations:
+    # as of the matrix.
+    rr  <- do.call(`::`, list('rbiom', 'rarefy'))(biom, depth = 1000)
+    co1 <- suppressMessages(assoc_cohesion(rr, n_draws = 5, x = sparcc(rr)))
+    mm  <- t(as.matrix(rr$counts))
+    co2 <- suppressMessages(assoc_cohesion(mm, n_draws = 5, x = sparcc(mm)))
+    expect_equal(no_mieco(co1), no_mieco(co2))
+    expect_identical(methods_text(co1), methods_text(co2))
 
     # The owner's one-liner: the object's metadata for `y`, and the plot.
     grDevices::pdf(NULL)

@@ -176,6 +176,10 @@ assoc_cohesion <- function (
 
   validate_seed()
   validate_cpus()
+  # The table itself (an rbiom, phyloseq, ... object's), for the null
+  # models below as for the statistics.
+  validate_counts()
+  validate_margin()
 
   st <- feature_mean_rel(counts, margin, cpus)
   D  <- length(st$mean)
