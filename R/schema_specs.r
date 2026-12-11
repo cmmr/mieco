@@ -115,6 +115,12 @@ STR      <- arg('string')
 CHOICE   <- arg('choice', choices = FORMALS)
 COL      <- arg('string', note = 'A color, as R names them (see grDevices::colors()) or "#RRGGBB".')
 COLS     <- arg('string', max_n = NA, note = 'Colors, as R names them (see grDevices::colors()) or "#RRGGBB".')
+# A continuous scale's colours: a gradient by name (list_gradients(); its
+# choices carry `kind` and `colors`, for a menu with previews), or, from R,
+# colours of one's own.
+GRADIENT <- arg('choice', from = 'gradients',
+                null = 'The plot\'s default gradient.',
+                note = 'A gradient of list_gradients(), by name ("-" before it reverses it, in R), or colours of one\'s own (in R).')
 LEGEND   <- arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'),
                 null = 'No legend.', note = 'Outside the plot: on the right, or below it.')
 PCH      <- arg('integer', max_n = NA, forms = c('integer', 'string'))
@@ -764,13 +770,14 @@ FN_PARAMS <- list(
   composition_power  = list(theta = PROB, sizes = arg('integer', min = 1, max_n = NA, forms = c('integer', 'matrix'))),
 
   # Plots that are functions.
-  plot_abundance     = list(metric = arg('choice', from = 'metrics:beta'),
+  plot_abundance     = list(metric = arg('choice', from = 'metrics:beta'), colors = GRADIENT,
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             n_features = arg('integer', min = 1, forms = c('integer', 'logical', 'features'))),
   plot_composition   = list(legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             clust = arg('choice', choices = c('pcoa', LINKAGE, 'none'))),
   coda_dendrogram    = list(limits = arg('number', max_n = 2), groups = SAMPLES('categorical')),
   plot_tree          = list(tree = arg('object', r_only = TRUE, forms = c('tree', 'ordination', 'result')),
+                            colors = GRADIENT,
                             legend = LGL, axes = INT1),
   plot_ternary       = list(conf_level = list(null = 'One standard deviation or error, for "sd" and "se".')),
   plot_frequency     = list(features = FEATURES),
@@ -778,6 +785,12 @@ FN_PARAMS <- list(
   # The drawing functions of the kinds of result, whose arguments the
   # plot_*() functions take after `x` (`kinds` in their entries). A
   # `when` on `type` names the plots an argument is for.
+  plot_mieco_dist    = list(colors = GRADIENT),
+  plot_mieco_cross_assoc = list(colors = GRADIENT),
+  plot_mieco_ancombc_pairwise = list(colors = GRADIENT),
+  plot_mieco_ancombc_dunnett = list(colors = GRADIENT),
+  plot_mieco_indicator_species = list(colors = GRADIENT),
+  plot_mieco_core_features = list(colors = GRADIENT),
   plot_mieco_ord     = list(groups = SAMPLES('any'),
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             centroids = LGL, target = LGL,
@@ -798,7 +811,7 @@ FN_PARAMS <- list(
   plot_mieco_beta_partition = list(groups = SAMPLES('categorical')),
   plot_mieco_mpd_ses = list(groups = SAMPLES('categorical')),
   plot_mieco_mntd_ses = list(groups = SAMPLES('categorical')),
-  plot_mieco_random_forest = list(importance = arg('choice', choices = c('impurity', 'permutation'))),
+  plot_mieco_random_forest = list(importance = arg('choice', choices = c('impurity', 'permutation')), colors = GRADIENT),
   plot_mieco_simper  = list(pairs = arg('string', max_n = NA)),
   plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer'))),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
@@ -1214,6 +1227,7 @@ FN_RETURNS <- list(
   list_methods = list(class = 'data.frame'),
   list_metrics = list(class = 'data.frame'),
   list_norms = list(class = 'data.frame'),
+  list_gradients = list(class = 'data.frame'),
   list_references = list(class = 'data.frame'),
   list_wrappers = list(class = 'data.frame'),
   list_zero_replacements = list(class = 'data.frame'),
@@ -1440,6 +1454,7 @@ FN_PARAMS_CHECKED <- list(
   plot_mieco_variation_array = list(digits = INT0),
   plot_mieco_varpart = list(digits = INT0),
   list_metrics       = list(div = arg('choice', choices = FORMALS)),
+  list_gradients     = list(kind = arg('choice', choices = c('sequential', 'diverging'), max_n = 2L)),
   ancombc            = list(pseudocount = NUM0),
   ancombc2           = list(pseudocount = NUM0),
   log_ratio          = list(pseudocount = NUM0),
@@ -1574,6 +1589,7 @@ DA_PLOT_ARGS <- list(
 
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box'),
+  indicator_species = list(colors = 'heatmap'),
   ord = list(
     numerator = 'rank', denominator = 'rank',
     groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
@@ -1582,10 +1598,10 @@ PLOT_ARG_PLOTS <- list(
     fill = 'scatter' ),
   dist          = list(groups = 'heatmap', data = 'heatmap', colors = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
-  random_forest = list(n_features = 'bar', importance = 'bar'),
+  random_forest = list(n_features = 'bar', importance = 'bar', colors = 'heatmap'),
   types         = list(n_features = 'bar'),
   species_accumulation = list(ci = 'curve', legend = 'curve', colors = 'curve', group = 'box'),
-  core_features = list(group = 'detection', n_features = c('detection', 'groups')),
+  core_features = list(group = 'detection', n_features = c('detection', 'groups'), colors = c('detection', 'groups')),
   lefse         = list(layout = 'tree', n_features = 'bar'),
   dbmem         = list(coords = 'map', mems = 'map'),
   diablo        = list(axes = c('scatter', 'variables'), axis = c('diablo', 'bar', 'circos'),
@@ -1685,6 +1701,7 @@ rm(fn, nm, k, over)
 # NULL says what it does.
 #------------------------------------------------------------------------------
 NULL_NOTES <- list(
+  'list_gradients$kind'           = 'Both kinds.',
   annotations    = 'No colour bars.',
   axis           = 'Component 1 (for `plot_circos()`, every component).',
   basis          = 'From `tree`, else from clustering the log-ratio variances (Ward linkage).',

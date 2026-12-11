@@ -42,6 +42,8 @@ Default: \code{20}.
 \item \code{importance}: for \code{\link[=plot_bar]{plot_bar()}}, \code{'impurity'} or
 \code{'permutation'}; \code{NULL} for the one the result was sorted by. Default:
 \code{NULL}.
+\item \code{colors}: for \code{\link[=plot_heatmap]{plot_heatmap()}}, the scale of the confusion matrix's
+shares: a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours. Default: white to red.
 \item \code{...}: passed on to the base plotting function (e.g. \code{main}, \code{xlab},
 \code{col}).
 }

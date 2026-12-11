@@ -842,7 +842,7 @@ ord_plot_look <- function (g, col, pch) {
   if (!is.null(g$values)) {
     v    <- g$values
     ramp <- if (is.null(col)) grDevices::hcl.colors(100, 'Viridis')
-            else grDevices::colorRampPalette(col)(100)
+            else gradient_colors(col, 100L)
     if (!any(is.finite(v)))
       return (list(col = rep(PLOT_MUTED, length(v)), pch = pch, legend = NULL))
     rng  <- range(v[is.finite(v)])

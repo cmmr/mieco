@@ -486,6 +486,7 @@ reference:
   - match_metric
   - list_metrics
   - list_norms
+  - list_gradients
   - list_wrappers
   - mieco_schema
   - mieco_check

@@ -92,6 +92,9 @@ highlight as the numerator (red) and denominator (blue) of a log ratio
 (see \link{da_plots}).
 \item \code{digits}: For the heatmap: the number of decimal places of the log fold
 changes written in its cells. Default \code{2}.
+\item \code{colors}: For the heatmap: its scale, from most negative to most
+positive: a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours. Default:
+the diverging \code{"bluered"}.
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}} for the volcano, effect,
 MA and forest plots, \code{\link[graphics:image]{graphics::image()}} for the heatmap (where \code{col}
 is the colour scale, from most negative to most positive), and

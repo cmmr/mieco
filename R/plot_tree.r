@@ -133,8 +133,9 @@
 #'
 #' @param legend  Whether to draw the colour key or legends. Default `TRUE`.
 #'
-#' @param colors  Colours: for numeric values, a ramp of two or more colours
-#'        (default `hcl.colors(65, 'Blue-Red 3')`); for categorical values,
+#' @param colors  Colours: for numeric values, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours
+#'        (a ramp of two or more; default the diverging `"bluered"`,
+#'        `hcl.colors(65, 'Blue-Red 3')`); for categorical values,
 #'        one colour per level, named by level or in level order (default
 #'        the Okabe-Ito palette, as mieco's other plots).
 #'
@@ -666,11 +667,9 @@ tree_style <- function (d) {
   }
   else if (!is.null(val)) {
     pal <- d$col
-    if (is.null(pal)) pal <- grDevices::hcl.colors(65, 'Blue-Red 3')
-    else {
-      if (length(pal) < 2L) stop_input('`colors` must be two or more colours for numeric values.', arg = 'colors')
-      pal <- grDevices::colorRampPalette(pal)(65)
-    }
+    if (!is.null(pal) && !is_gradient(pal) && length(pal) < 2L)
+      stop_input('`colors` must be two or more colours for numeric values, or a gradient\'s name (list_gradients()).', arg = 'colors')
+    pal <- gradient_colors(pal, 65L, 'diverging')
     ok <- is.finite(val)
     m  <- if (any(ok)) max(abs(val[ok])) else 0
     if (m == 0) m <- 1
@@ -1100,9 +1099,9 @@ tree_draw <- function (d, args, defaults) {
   lab_in <- if (length(lab_i)) max(graphics::strwidth(lay$label[lab_i], 'inches', cex = 0.7)) + 0.08 else 0
   key_in <- 0
   if (d$legend && !is.null(st$key)) key_in <- 1
+  if (d$legend && !is.null(cl) && any(!is.na(cl$key))) key_in <- tree_code_width(cl)
   # The categories' legend, in the same room on the right, above the codes.
   if (d$legend && d$cat) key_in <- max(key_in, tree_cat_width(st))
-  if (d$legend && !is.null(cl) && any(!is.na(cl$key))) key_in <- tree_code_width(cl)
 
   # The tree's bounding box, with its shading.
   if (rect) {

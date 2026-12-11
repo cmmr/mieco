@@ -25,8 +25,8 @@ their profiles of correlations in the shown block; any other method of
 \item \code{stars}: thresholds of the adjusted p-values for \code{*}, \verb{**}, \verb{***}
 (any number of them, largest first). Default: \code{c(0.05, 0.01, 0.001)}.
 \code{NULL} marks the cells with \code{reject} by a dot instead.
-\item \code{colors}: colours for the scale from -1 to 1. Default: the diverging
-\code{hcl.colors(65, "Blue-Red 3")}.
+\item \code{colors}: the scale from -1 to 1: a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours.
+Default: the diverging \code{"bluered"}, \code{hcl.colors(65, "Blue-Red 3")}.
 \item \code{key}: whether to draw the colour key. Default: \code{TRUE}.
 \item \code{...}: passed on to \code{\link[graphics:image]{graphics::image()}}, such as \code{main}, \code{xlab} and
 \code{ylab}.

@@ -103,8 +103,9 @@ else none.}
 
 \item{legend}{Whether to draw the colour key or legends. Default \code{TRUE}.}
 
-\item{colors}{Colours: for numeric values, a ramp of two or more colours
-(default \code{hcl.colors(65, 'Blue-Red 3')}); for categorical values,
+\item{colors}{Colours: for numeric values, a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours
+(a ramp of two or more; default the diverging \code{"bluered"},
+\code{hcl.colors(65, 'Blue-Red 3')}); for categorical values,
 one colour per level, named by level or in level order (default
 the Okabe-Ito palette, as mieco's other plots).}
 

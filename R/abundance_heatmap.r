@@ -115,7 +115,8 @@
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none. The colour
 #'        key is always on the right.
 #'
-#' @param colors  The colour scale, from the smallest value to the largest.
+#' @param colors  The colour scale, from the smallest value to the largest:
+#'        a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours.
 #'        Default: [grDevices::hcl.colors()]'s `"YlOrRd"` palette (light for
 #'        low, dark for high) for percentages, and its `"Blue-Red 3"`
 #'        palette, symmetric about 0, for `norm = "clr"`.
@@ -292,8 +293,8 @@ plot_abundance <- function (
     stop_input('`dm` orders samples, but with `group_means = TRUE` the columns are groups, in their order.', arg = 'dm')
 
   zlim <- ah_zlim(args[['zlim']], col_scale)
-  if (!is.null(colors) && (!(is.character(colors) || is.numeric(colors)) || length(colors) < 2))
-    stop_input('`colors` must be a vector of at least 2 colours.', arg = 'colors')
+  if (!is.null(colors) && !is_gradient(colors) && (!(is.character(colors) || is.numeric(colors)) || length(colors) < 2))
+    stop_input('`colors` must be a gradient\'s name (list_gradients()) or a vector of at least 2 colours.', arg = 'colors')
 
   if (is.character(n_features)) {
     if (length(n_features) == 0 || anyNA(n_features) || anyDuplicated(n_features))
@@ -672,9 +673,8 @@ ah_order_name <- function (clust, d_name, grouped, m) {
 # the key has a separate "0" box), title (the key's)).
 ah_scale <- function (V, col_scale, zlim, col) {
 
-  pal <- if (!is.null(col)) col
-         else if (col_scale == 'clr') grDevices::hcl.colors(65, 'Blue-Red 3')
-         else grDevices::hcl.colors(64, 'YlOrRd', rev = TRUE)
+  pal <- if (col_scale == 'clr') scale_colors(col, 65L, 'diverging')
+         else scale_colors(col, 64L, 'sequential')
   k   <- length(pal)
   fin <- V[is.finite(V)]
 

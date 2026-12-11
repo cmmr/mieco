@@ -647,6 +647,8 @@ indsp_label <- function (x) {
 #'
 #' * `n_features`: How many features to show, those with the largest
 #'   (absolute) index. Default: `30`.
+#' * `colors`: For [plot_heatmap()]: its scale, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default:
+#'   `"blues"`.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `xlab`
 #'   or `sub`.
 #'
@@ -669,7 +671,7 @@ NULL
 
 
 # The plots of indicator_species() results (?indicator_species_plots).
-plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_features = 30, ...) {
+plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_features = 30, colors = NULL, ...) {
 
   type  <- match.arg(type)
   n     <- plot_count(n_features, 'n_features')
@@ -730,7 +732,7 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
 
   # Heatmap.
   k  <- length(grp)
-  pal <- grDevices::hcl.colors(65, 'Blues 3', rev = TRUE)
+  pal <- scale_colors(colors, 65L, name = 'blues')
 
   plot_do(
     graphics::plot.default, c(list(0, 0), list(...)),

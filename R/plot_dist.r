@@ -30,7 +30,8 @@
 #' * `data`: A data frame of sample metadata, with one row per sample, when
 #'   `groups` names one of its columns. Samples with a missing group (`NA`)
 #'   are drawn as a group of their own: see [mieco_missing].
-#' * `colors`: The colour scale, from the smallest value to the largest.
+#' * `colors`: The colour scale, from the smallest value to the largest:
+#'   a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours.
 #'   Defaults to [grDevices::hcl.colors()]'s `"YlOrRd"` palette, light for
 #'   near and dark for far; or, for correlations such as [rho_p()] and
 #'   [sparcc()] (at least from -1 to 1, with the diagonal at 1), and when
@@ -186,9 +187,8 @@ plot_mieco_dist <- function (
   if (!is.null(asm$marks)) top <- max(top, abs(asm$marks))
   if (top == 0) top <- 1
   lim <- if (neg) c(-top, top) else c(0, top)
-  pal <- if (!is.null(colors)) colors
-         else if (neg) grDevices::hcl.colors(65, 'Blue-Red 3')
-         else grDevices::hcl.colors(64, 'YlOrRd', rev = TRUE)
+  pal <- if (neg) scale_colors(colors, 65L, 'diverging')
+         else scale_colors(colors, 64L, 'sequential')
   brk <- seq(lim[[1]], lim[[2]], length.out = length(pal) + 1L)
 
 

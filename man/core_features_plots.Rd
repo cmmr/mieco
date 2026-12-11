@@ -39,6 +39,8 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 name or position). Default: the first.
 \item \code{n_features}: the most features to draw in the heatmaps. Default
 \code{30}.
+\item \code{colors}: the heatmaps' scale of prevalence, a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours. Default:
+\code{"ylgnbu"}.
 \item \code{...}: passed on to \code{\link[graphics:image]{graphics::image()}} (heatmaps) or
 \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{sub} or \code{caption}.
 }

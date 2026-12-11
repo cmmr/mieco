@@ -55,6 +55,9 @@
 #'   (see [da_plots]).
 #' * `digits`: For the heatmap: the number of decimal places of the log fold
 #'   changes written in its cells. Default `2`.
+#' * `colors`: For the heatmap: its scale, from most negative to most
+#'   positive: a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default:
+#'   the diverging `"bluered"`.
 #' * `...`: Passed on to [graphics::plot.default()] for the volcano, effect,
 #'   MA and forest plots, [graphics::image()] for the heatmap (where `col`
 #'   is the colour scale, from most negative to most positive), and
@@ -191,14 +194,14 @@ plot_mieco_ancombc <- function (
 # The heatmaps of ancombc_pairwise() and ancombc_dunnett() results, and
 # the W statistics of ancombc_global() and ancombc_trend() results
 # (?ancombc_plots).
-plot_mieco_ancombc_pairwise <- function (x, n_features = 30, digits = 2L, ...) {
-  ancombc_plot_heatmap(x, n_features, digits, list(...), 'pairwise comparisons')
+plot_mieco_ancombc_pairwise <- function (x, n_features = 30, digits = 2L, colors = NULL, ...) {
+  ancombc_plot_heatmap(x, n_features, digits, c(list(...), list(colors = colors)), 'pairwise comparisons')
   invisible(x)
 }
 
 
-plot_mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, ...) {
-  ancombc_plot_heatmap(x, n_features, digits, list(...), "Dunnett's comparisons")
+plot_mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, colors = NULL, ...) {
+  ancombc_plot_heatmap(x, n_features, digits, c(list(...), list(colors = colors)), "Dunnett's comparisons")
   invisible(x)
 }
 
@@ -281,7 +284,8 @@ ancombc_plot_heatmap <- function (x, n, digits, args, what) {
   fin  <- is.finite(lfc)
   top  <- if (any(fin)) max(abs(lfc[fin])) else 0
   if (top == 0) top <- 1
-  pal  <- plot_arg(args, 'col', grDevices::hcl.colors(21, 'Blue-Red 3'))
+  pal  <- scale_colors(plot_arg(args, 'colors', plot_arg(args, 'col', NULL)), 21L, 'diverging')
+  args <- plot_drop(args, c('colors', 'col'))
 
   # The margins are sized to the features' and comparisons' names
   # (plot_frame()), so none is cut off or covers the caption.

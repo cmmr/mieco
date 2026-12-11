@@ -220,6 +220,7 @@ SCHEMA_PROBES <- list(
   list_references = quote(list_references('bray1957')),
   list_metrics = quote(list_metrics()),
   list_norms = quote(list_norms()),
+  list_gradients = quote(list_gradients()),
   list_wrappers = quote(list_wrappers()),
   list_zero_replacements = quote(list_zero_replacements()),
   log_ratio = quote(log_ratio(counts, c('F1', 'F2'), 3:5)),

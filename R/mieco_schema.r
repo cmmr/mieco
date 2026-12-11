@@ -454,6 +454,7 @@ SCHEMA_REGISTRIES <- list(
   'feature_assocs'    = function () list_methods('feature_assoc'),
   'zero_replacements' = function () list_methods('replace_zeros'),
   'batch_corrections' = function () list_methods('batch_correct'),
+  'gradients'         = function () list_gradients(),
   'wrappers'          = function () list_wrappers() )
 
 # The matcher that turns a name into a registry's id, as the function does.
@@ -469,6 +470,9 @@ SCHEMA_MATCHERS <- list(
   'feature_assocs'    = function (x) match_feature_assoc(x)$id,
   'zero_replacements' = function (x) match_zero_replacement(x)$id,
   'batch_corrections' = function (x) match_batch_correction(x)$id,
+  'gradients'         = function (x) {
+    if (!is_gradient(x) || startsWith(x, '-')) stop_input('not a gradient')
+    tolower(x) },
   'wrappers'          = function (x) {
     if (!x %in% WRAPPERS$wrapper) stop_input('not a wrapper')
     x } )
@@ -522,7 +526,7 @@ registry_aliases <- function (from, id) {
 # (what the method needs of the data, where it needs anything:
 # choice_needs()). The columns that list settings (`settings`,
 # `default_settings`) are character vectors.
-REGISTRY_LISTS <- c('settings', 'default_settings')
+REGISTRY_LISTS <- c('settings', 'default_settings', 'colors')
 registry_choices <- function (from, subset = NULL) {
   df <- registry_rows(from, subset)
   lapply(seq_len(nrow(df)), function (i) {
@@ -531,11 +535,11 @@ registry_choices <- function (from, subset = NULL) {
     for (nm in intersect(REGISTRY_LISTS, names(row)))
       row[[nm]] <- if (is.na(row[[nm]])) character(0) else trimws(strsplit(row[[nm]], ',', fixed = TRUE)[[1L]])
     row <- c(row, list(fn = registry_fn(from, df$id[[i]])))
+    row$aliases <- registry_aliases(from, df$id[[i]])
     needs <- choice_needs(row)
     if (length(needs)) row$needs <- needs
     row
   })
-    row$aliases <- registry_aliases(from, df$id[[i]])
 }
 
 

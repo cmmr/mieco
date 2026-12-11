@@ -133,7 +133,8 @@ same.}
 default), \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none. The colour
 key is always on the right.}
 
-\item{colors}{The colour scale, from the smallest value to the largest.
+\item{colors}{The colour scale, from the smallest value to the largest:
+a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours.
 Default: \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"YlOrRd"} palette (light for
 low, dark for high) for percentages, and its \code{"Blue-Red 3"}
 palette, symmetric about 0, for \code{norm = "clr"}.}

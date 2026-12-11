@@ -28,6 +28,8 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{n_features}: How many features to show, those with the largest
 (absolute) index. Default: \code{30}.
+\item \code{colors}: For \code{\link[=plot_heatmap]{plot_heatmap()}}: its scale, a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours. Default:
+\code{"blues"}.
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{xlab}
 or \code{sub}.
 }

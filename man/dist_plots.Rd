@@ -71,7 +71,8 @@ smallest to largest.
 \item \code{data}: A data frame of sample metadata, with one row per sample, when
 \code{groups} names one of its columns. Samples with a missing group (\code{NA})
 are drawn as a group of their own: see \link{mieco_missing}.
-\item \code{colors}: The colour scale, from the smallest value to the largest.
+\item \code{colors}: The colour scale, from the smallest value to the largest:
+a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours.
 Defaults to \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}}'s \code{"YlOrRd"} palette, light for
 near and dark for far; or, for correlations such as \code{\link[=rho_p]{rho_p()}} and
 \code{\link[=sparcc]{sparcc()}} (at least from -1 to 1, with the diagonal at 1), and when

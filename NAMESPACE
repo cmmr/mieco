@@ -162,6 +162,7 @@ export(weighted_unifrac)
 
 export(list_metrics)
 export(list_norms)
+export(list_gradients)
 export(list_wrappers)
 export(list_methods)
 export(mieco_schema)

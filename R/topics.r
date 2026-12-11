@@ -503,6 +503,7 @@ TOPICS <- utils::read.csv(
     list_metrics,                     list_metrics,                     utilities_helpers,                                      \"Programmatic access\",         0, 
     list_norms,                       list_norms,                       utilities_helpers,                                      \"Programmatic access\",         0, 
     match_norm,                       list_norms,                       utilities_helpers,                                      \"Programmatic access\",         0, 
+    list_gradients,                   list_gradients,                   utilities_helpers,                                      \"Programmatic access\",         0, 
     list_wrappers,                    list_wrappers,                    utilities_helpers,                                      \"Programmatic access\",         1, 
     list_methods,                     list_wrappers,                    utilities_helpers,                                      \"Programmatic access\",         2, 
     mieco_schema,                     mieco_schema,                     utilities_helpers,                                      \"Programmatic access\",         3, 
