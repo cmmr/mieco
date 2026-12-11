@@ -158,7 +158,10 @@ chose in a message of class \code{mieco_auto} (see \link{mieco_conditions}).
 normalization chosen by name, the rows of its registry
 (\code{\link[=list_methods]{list_methods()}}, \code{\link[=list_metrics]{list_metrics()}}, \code{\link[=list_norms]{list_norms()}}), each a list of
 the registry's columns with \code{fn}, the function that runs it (\code{NA} for
-a normalization), and \code{needs}, what it needs of the data (as an
+a normalization), \code{aliases}, the other names it is known by and
+matched by (lower case, letters only, such as \code{"aldex"} for
+\code{dirmult_ttest} or \code{"adonis"} for \code{permanova}; \verb{[]} for none: compare
+a query folded the same way), and \code{needs}, what it needs of the data (as an
 entry's \code{needs}; absent when nothing). The columns that list settings
 (\code{settings}, \code{default_settings} of the DA methods) are character
 vectors, \verb{[]} for none. \code{from} then names the registry. Matching ignores

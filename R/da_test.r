@@ -150,7 +150,7 @@ DA_TESTS <- local({
       edgeR,                                   edger,         model,   log2_fc,     2,    FALSE,        TRUE,   edgerql edgerquasilikelihood
       edgeR likelihood-ratio test,             edger_lrt,     model,   log2_fc,     2,    FALSE,        TRUE,   glmlrt edgerlikelihoodratio
       edgeR exact test,                        edger_exact,   groups,  log2_fc,     2,    FALSE,        TRUE,   exacttest edgerexacttest
-      LEfSe,                                   lefse,         groups,  lda_score,   ,     TRUE,         FALSE,  lefser
+      LEfSe,                                   lefse,         groups,  lda_score,   ,     TRUE,         FALSE,  lefser ldaeffectsize
       Indicator Species Analysis,              indicator_species, groups, stat,     ,     FALSE,        FALSE,  indval multipatt indicatorvalue multilevelpatternanalysis
       metagenomeSeq (zero-inflated log-normal), metagenomeseq, groups, log_fc,    e,    FALSE,        TRUE,   fitfeaturemodel zeroinflatedlognormal
       metagenomeSeq (zero-inflated Gaussian),  metagenomeseq_zig, model,   log2_fc, 2,  FALSE,        TRUE,   fitzig zig zeroinflatedgaussian

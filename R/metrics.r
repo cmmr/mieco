@@ -20,7 +20,7 @@ METRICS <- local({
       Abundance-Weighted Beta Mean Pairwise Distance, weighted_beta_mpd,   YES,   YES,      NO,       NO,          beta,  wbmpd
       Abundance-Weighted Mean Nearest Taxon Distance, weighted_mntd,            YES,   YES,      NO,       NA,          alpha, wmntd
       Abundance-Weighted Mean Pairwise Distance,     weighted_mpd,              YES,   YES,      NO,       NA,          alpha, wmpd raoq raosquadraticentropy quadraticentropy
-      Aitchison Distance,                            aitchison,                 NO,    YES,      NO,       YES,         beta,  
+      Aitchison Distance,                            aitchison,                 NO,    YES,      NO,       YES,         beta,   clrdistance clreuclidean
       Alternative Gower Distance,                    alt_gower,                 NO,    YES,      NO,       NO,          beta,  altgower modifiedmeancharacterdifference
       Beta Mean Nearest Taxon Distance (betaMNTD),   beta_mntd,                 YES,   NO,       NO,       NO,          beta,  bmntd
       Beta Mean Pairwise Distance (betaMPD),         beta_mpd,                  YES,   NO,       NO,       NO,          beta,  bmpd
@@ -30,7 +30,7 @@ METRICS <- local({
       Binomial Deviance Dissimilarity,               binomial_deviance,         NO,    YES,      NO,       NO,          beta,  binomial
       Bray-Curtis Abundance Gradient,                bray_gradient,             NO,    YES,      NO,       NO,          beta,  bcgra braygra
       Bray-Curtis Balanced Variation,                bray_balanced,             NO,    YES,      NO,       NO,          beta,  bcbal braybal
-      Bray-Curtis Dissimilarity,                     bray,                      NO,    YES,      NO,       NO,          beta,  braycurtis bc
+      Bray-Curtis Dissimilarity,                     bray,                      NO,    YES,      NO,       NO,          beta,  braycurtis bc braycurtisdissimilarity
       Brillouin Index,                               brillouin,                 NO,    YES,      YES,      NA,          alpha, brillouind
       Canberra Distance,                             canberra,                  NO,    YES,      NO,       YES,         beta,  
       Cao Dissimilarity (CYd),                       cao,                       NO,    YES,      NO,       NO,          beta,  cyd cydissimilarity
@@ -43,11 +43,11 @@ METRICS <- local({
       Dice-Sorensen Dissimilarity,                   sorensen,                  NO,    NO,       NO,       NO,          beta,  
       Divergence,                                    divergence,                NO,    YES,      NO,       YES,         beta,  
       Euclidean Distance,                            euclidean,                 NO,    YES,      NO,       YES,         beta,  
-      Faith's Phylogenetic Diversity,                faith,                     YES,   NO,       NO,       NA,          alpha, faithpd
+      Faith's Phylogenetic Diversity,                faith,                     YES,   NO,       NO,       NA,          alpha, faithpd faithspd phylogeneticdiversity pd
       Fisher's Alpha,                                fisher,                    NO,    YES,      YES,      NA,          alpha, fisheralpha
       Generalized UniFrac (GUniFrac),                generalized_unifrac,       YES,   YES,      NO,       YES,         beta,  gunifrac
       Gini Index,                                    gini,                      NO,    YES,      NO,       NA,          alpha, 
-      Gini-Simpson Index,                            simpson,                   NO,    YES,      NO,       NA,          alpha, 
+      Gini-Simpson Index,                            simpson,                   NO,    YES,      NO,       NA,          alpha,  ginisimpson
       Good's Coverage,                               goods_coverage,            NO,    YES,      YES,      NA,          alpha, goods good
       Gower Distance,                                gower,                     NO,    YES,      NO,       YES,         beta,  
       Hamming Distance,                              hamming,                   NO,    NO,       NO,       YES,         beta,  
@@ -55,7 +55,7 @@ METRICS <- local({
       Hellinger Distance,                            hellinger,                 NO,    YES,      NO,       YES,         beta,  
       Hill Number,                                   hill,                      NO,    YES,      NO,       NA,          alpha, hillnumber
       Horn-Morisita Dissimilarity,                   horn,                      NO,    YES,      NO,       NO,          beta,  
-      Inverse Simpson Index,                         inv_simpson,               NO,    YES,      NO,       NA,          alpha, enspie
+      Inverse Simpson Index,                         inv_simpson,               NO,    YES,      NO,       NA,          alpha, enspie inversesimpson invsimpson
       Jaccard Distance,                              jaccard,                   NO,    NO,       NO,       YES,         beta,  
       Jaccard Nestedness,                            jaccard_nestedness,        NO,    NO,       NO,       NO,          beta,  betajne
       Jaccard Turnover,                              jaccard_turnover,          NO,    NO,       NO,       NO,          beta,  betajtu
@@ -77,19 +77,19 @@ METRICS <- local({
       Motyka Dissimilarity,                          motyka,                    NO,    YES,      NO,       NO,          beta,  
       Mountford Dissimilarity,                       mountford,                 NO,    NO,       NO,       NO,          beta,  
       Normalized Weighted UniFrac,                   normalized_unifrac,        YES,   YES,      NO,       YES,         beta,  nunifrac
-      Observed Features,                             observed,                  NO,    NO,       NO,       NA,          alpha, otus asvs sobs observedfeatures
+      Observed Features,                             observed,                  NO,    NO,       NO,       NA,          alpha, otus asvs sobs observedfeatures richness speciesrichness
       Otsuka-Ochiai Dissimilarity,                   ochiai,                    NO,    NO,       NO,       NO,          beta,  
       PhILR Distance,                                philr_distance,            YES,   YES,      NO,       YES,         beta,  philr phylogeneticilr
       Phylogenetic Entropy (Allen),                  shannon_phylo,             YES,   YES,      NO,       NA,          alpha, phyloentropy allenh allen
       Phylogenetic Hill Number,                      hill_phylo,                YES,   YES,      NO,       NA,          alpha, qpd
-      Pielou's Evenness,                             pielou,                    NO,    YES,      NO,       NA,          alpha, pieloue pielouj
+      Pielou's Evenness,                             pielou,                    NO,    YES,      NO,       NA,          alpha, pieloue pielouj pielousevenness
       Probabilistic Symmetric Chi-Squared Distance,  psym_chisq,                NO,    YES,      NO,       NO,          beta,  
       Raup-Crick Dissimilarity,                      raup_crick,                NO,    NO,       NO,       NO,          beta,  raup raupcrick
-      Robust Aitchison Distance,                     robust_aitchison,          NO,    YES,      NO,       NO,          beta,  raitchison
+      Robust Aitchison Distance,                     robust_aitchison,          NO,    YES,      NO,       NO,          beta,  raitchison rclrdistance
       Renyi Entropy,                                 renyi,                     NO,    YES,      NO,       NA,          alpha, 
       Ruzicka Abundance Gradient,                    soergel_gradient,          NO,    YES,      NO,       NO,          beta,  ruzickagradient ruzgra
       Ruzicka Balanced Variation,                    soergel_balanced,          NO,    YES,      NO,       NO,          beta,  ruzickabalanced ruzbal
-      Shannon Diversity Index,                       shannon,                   NO,    YES,      NO,       NA,          alpha, 
+      Shannon Diversity Index,                       shannon,                   NO,    YES,      NO,       NA,          alpha,  shannonwiener shannonweaver shannonentropy
       Simpson Dissimilarity (Sorensen Turnover),     sorensen_turnover,         NO,    NO,       NO,       NO,          beta,  simpsondissimilarity betasim
       Simpson's Dominance Index,                     dominance,                 NO,    YES,      NO,       NA,          alpha, simpsond
       Simpson's Evenness,                            simpson_evenness,          NO,    YES,      NO,       NA,          alpha, simpsone
@@ -102,7 +102,7 @@ METRICS <- local({
       Strong's Dominance Index,                      strong,                    NO,    YES,      NO,       NA,          alpha, 
       Topsoe Distance,                               topsoe,                    NO,    YES,      NO,       YES,         beta,  
       Tsallis Entropy,                               tsallis,                   NO,    YES,      NO,       NA,          alpha, 
-      Unweighted UniFrac,                            unweighted_unifrac,        YES,   NO,       NO,       YES,         beta,  uunifrac
+      Unweighted UniFrac,                            unweighted_unifrac,        YES,   NO,       NO,       YES,         beta,  uunifrac unifrac
       Variance-Adjusted Weighted UniFrac,            variance_adjusted_unifrac, YES,   YES,      NO,       YES,         beta,  vunifrac
       Wave Hedges Distance,                          wave_hedges,               NO,    YES,      NO,       NO,          beta,  
       Weighted UniFrac,                              weighted_unifrac,          YES,   YES,      NO,       YES,         beta,  wunifrac

@@ -495,7 +495,30 @@ registry_fn <- function (from, id) {
   fn
 }
 
-# A registry's rows as choices: one list per row, with `fn`, and `needs`
+# The other names a registry's method is known by, which its matcher
+# takes (lower case, letters only, as the matchers compare names; "aldex"
+# for dirmult_ttest(), "adonis" for permanova()): its table's `alt_ids`,
+# and the DA tests' aliases with digits (DA_DIGIT_ALIASES). A character
+# vector, empty for none. For a search box: a query is compared after the
+# same folding (tolower, letters only).
+REGISTRY_TABLES <- c(
+  'metrics:alpha' = 'METRICS', 'metrics:beta' = 'METRICS', norms = 'NORMS',
+  dist_ords = 'ORDINATIONS', count_ords = 'COUNT_ORDS', dist_tests = 'DIST_TESTS',
+  alpha_tests = 'ALPHA_TESTS', da_tests = 'DA_TESTS', feature_assocs = 'FEATURE_ASSOCS',
+  zero_replacements = 'ZERO_REPLACEMENTS', batch_corrections = 'BATCH_CORRECTIONS' )
+registry_aliases <- function (from, id) {
+  tab <- REGISTRY_TABLES[from]
+  if (is.na(tab)) return (character(0))
+  df  <- get(tab, envir = asNamespace('mieco'))
+  alt <- df$alt_ids[match(id, df$id)]
+  out <- if (length(alt) && !is.na(alt)) strsplit(trimws(alt), '[[:space:]]+')[[1L]] else character(0)
+  if (from == 'da_tests') out <- c(out, names(DA_DIGIT_ALIASES)[DA_DIGIT_ALIASES == id])
+  unique(out[nzchar(out)])
+}
+
+
+# A registry's rows as choices: one list per row, with `fn`, `aliases`
+# (registry_aliases()), and `needs`
 # (what the method needs of the data, where it needs anything:
 # choice_needs()). The columns that list settings (`settings`,
 # `default_settings`) are character vectors.
@@ -512,6 +535,7 @@ registry_choices <- function (from, subset = NULL) {
     if (length(needs)) row$needs <- needs
     row
   })
+    row$aliases <- registry_aliases(from, df$id[[i]])
 }
 
 
@@ -948,7 +972,10 @@ schema_wrapper <- function (fn) {
 #'   normalization chosen by name, the rows of its registry
 #'   ([list_methods()], [list_metrics()], [list_norms()]), each a list of
 #'   the registry's columns with `fn`, the function that runs it (`NA` for
-#'   a normalization), and `needs`, what it needs of the data (as an
+#'   a normalization), `aliases`, the other names it is known by and
+#'   matched by (lower case, letters only, such as `"aldex"` for
+#'   `dirmult_ttest` or `"adonis"` for `permanova`; `[]` for none: compare
+#'   a query folded the same way), and `needs`, what it needs of the data (as an
 #'   entry's `needs`; absent when nothing). The columns that list settings
 #'   (`settings`, `default_settings` of the DA methods) are character
 #'   vectors, `[]` for none. `from` then names the registry. Matching ignores
