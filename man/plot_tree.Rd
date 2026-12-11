@@ -97,9 +97,10 @@ Default \code{5}.}
 
 \item{clade_labels}{With categorical values: the depths (edges from the
 root; for a taxonomy tree, the ranks) whose highlighted clades are
-shaded and named. Default: \code{2:5} for a \code{\link[=lefse]{lefse()}} result's clade tree
-(phylum to family when the first rank is the kingdom, as LEfSe),
-else none.}
+shaded and named. Default: for a \code{\link[=lefse]{lefse()}} result's clade tree,
+\code{2:5} (phylum to family when the first rank is the kingdom, as
+LEfSe), or \code{2:4} or \code{2:3} when the codes of that many clades would
+not fit in the key at the device's size; else none.}
 
 \item{legend}{Whether to draw the colour key or legends. Default \code{TRUE}.}
 
@@ -189,9 +190,9 @@ in when it is reported (\code{reject}) and white otherwise; an edge whose ends
 are reported for the same class drawn in its colour; reported clades at
 the depths in \code{clade_labels} shaded past the tree, the shallower ones
 farther, each labelled in its own band: the shallowest labelled depth
-with its name, the deeper ones with a code (\code{a} to \code{z}, then \code{a0} to
-\code{z9}, then \code{0}, \code{1}, ...) listed on the right; and a legend of the
-classes. The shading is a wedge in the circular types, a band across
+with its name (or a code, when the name is longer than its band), the
+deeper ones with a code (\code{a} to \code{z}, then \code{a0} to \code{z9}, then \code{0}, \code{1},
+...) listed in the key on the right; and a legend of the classes. The shading is a wedge in the circular types, a band across
 the rectangular ones (below a dendrogram), and, unrooted, a wedge from
 the clade's parent over the clade's share of the circle. LEfSe's own
 figure is \code{type = 'circular'} on a clade tree (each rank one ring, as all
@@ -202,6 +203,17 @@ clades (LEfSe's \code{clade_sep}), clades not reported are white rather than
 yellow, a clade whose lineage stops early ends there (LEfSe extends it to
 the outer ring; \code{type = 'radial'} aligns its tip with the others), and
 the colours are mieco's palette, the same as \code{plot()}'s bar chart.
+
+\strong{The key.} The legend and the key of codes are in the right margin,
+outside the plot region; the tree has the plot region's full height
+(and, for the rectangular layouts, at least 60\% of the figure's width).
+The key holds as many rows as the plot region's height holds under the
+legend, in as many columns, each as wide as its widest entry, as the
+figure's width spares beside the tree. When the coded clades don't all
+fit, the key holds those with the largest LDA scores (with other
+values, the first in the tree's order), its last row says how many more
+there are, and the others are shaded with no code: all are in the
+\code{\link[=lefse]{lefse()}} result. A larger device holds more.
 }
 \examples{
     # A tree in each layout: circular by default.

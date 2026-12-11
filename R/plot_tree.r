@@ -127,9 +127,10 @@
 #'
 #' @param clade_labels  With categorical values: the depths (edges from the
 #'        root; for a taxonomy tree, the ranks) whose highlighted clades are
-#'        shaded and named. Default: `2:5` for a [lefse()] result's clade tree
-#'        (phylum to family when the first rank is the kingdom, as LEfSe),
-#'        else none.
+#'        shaded and named. Default: for a [lefse()] result's clade tree,
+#'        `2:5` (phylum to family when the first rank is the kingdom, as
+#'        LEfSe), or `2:4` or `2:3` when the codes of that many clades would
+#'        not fit in the key at the device's size; else none.
 #'
 #' @param legend  Whether to draw the colour key or legends. Default `TRUE`.
 #'
@@ -204,9 +205,9 @@
 #' are reported for the same class drawn in its colour; reported clades at
 #' the depths in `clade_labels` shaded past the tree, the shallower ones
 #' farther, each labelled in its own band: the shallowest labelled depth
-#' with its name, the deeper ones with a code (`a` to `z`, then `a0` to
-#' `z9`, then `0`, `1`, ...) listed on the right; and a legend of the
-#' classes. The shading is a wedge in the circular types, a band across
+#' with its name (or a code, when the name is longer than its band), the
+#' deeper ones with a code (`a` to `z`, then `a0` to `z9`, then `0`, `1`,
+#' ...) listed in the key on the right; and a legend of the classes. The shading is a wedge in the circular types, a band across
 #' the rectangular ones (below a dendrogram), and, unrooted, a wedge from
 #' the clade's parent over the clade's share of the circle. LEfSe's own
 #' figure is `type = 'circular'` on a clade tree (each rank one ring, as all
@@ -217,6 +218,17 @@
 #' yellow, a clade whose lineage stops early ends there (LEfSe extends it to
 #' the outer ring; `type = 'radial'` aligns its tip with the others), and
 #' the colours are mieco's palette, the same as `plot()`'s bar chart.
+#'
+#' **The key.** The legend and the key of codes are in the right margin,
+#' outside the plot region; the tree has the plot region's full height
+#' (and, for the rectangular layouts, at least 60% of the figure's width).
+#' The key holds as many rows as the plot region's height holds under the
+#' legend, in as many columns, each as wide as its widest entry, as the
+#' figure's width spares beside the tree. When the coded clades don't all
+#' fit, the key holds those with the largest LDA scores (with other
+#' values, the first in the tree's order), its last row says how many more
+#' there are, and the others are shaded with no code: all are in the
+#' [lefse()] result. A larger device holds more.
 #'
 #' @references
 #' `r mieco_refs('segata2011', 'silverman2017', 'martino2022', 'felsenstein2004')`
@@ -321,7 +333,10 @@ tree_plot_draw <- function (
 
   if (is.null(type)) type <- 'circular'
   type <- match.arg(type, TREE_TYPES)
-  if (is.null(clade_labels) && own) clade_labels <- 2:5
+  # LEfSe's default depths, 2 to 5; fewer when their codes don't fit
+  # (tree_key_plan()).
+  auto <- is.null(clade_labels) && own
+  if (auto) clade_labels <- 2:5
   if (is.null(labels) && own) labels <- FALSE
 
   lay  <- tree_layout(tr, type %in% c('cladogram', 'radial'))
@@ -339,8 +354,8 @@ tree_plot_draw <- function (
     size = src$size, white = !is.null(src$size), col = col, legend = legend,
     n_lab  = tree_count_labels(labels, ntip),
     n_node = plot_count(node_labels, 'node_labels'),
-    depths = tree_clade_depths(clade_labels),
-    name = src$name, key = src$key )
+    depths = tree_clade_depths(clade_labels), auto = auto,
+    name = src$name, key = src$key, score = src$score )
 
   defaults <- list(
     main    = src$title,
@@ -559,6 +574,7 @@ tree_lefse_values <- function (src, res, lab) {
 
   src$values <- v[idx]
   src$size   <- res$log_max_mean[idx]
+  src$score  <- res$lda_score[idx]
   if (!is.null(res$clade)) src$name <- res$clade[idx]
   if (is.null(src$title))
     src$title <- if (src$kind == 'lefse') 'LEfSe cladogram' else paste0('LEfSe: ', what, ' reported')
@@ -709,8 +725,13 @@ tree_dark <- function (col) {
 
 # The labelled clades: the highlighted (categorical) nodes at `depths`, in
 # the order LEfSe assigns their codes (a postorder walk), with each one's
-# text: its name at the shallowest depth, a code deeper.
-tree_clades <- function (d, st) {
+# text: its name at the shallowest depth, a code deeper. With `keep` (node
+# numbers), only those of the deeper ones get codes, the others no text
+# (shaded, but not in the key). `score` orders the deeper ones for the key
+# (tree_key_fit()): a lefse() result's LDA score, else NA. The nodes in
+# `code`, at the shallowest depth, get codes too (names too long for
+# their bands).
+tree_clades <- function (d, st, keep = NULL, code = NULL) {
 
   lay <- d$lay
   if (!d$cat || !length(d$depths)) return (NULL)
@@ -724,15 +745,19 @@ tree_clades <- function (d, st) {
   nm[is.na(nm) | !nzchar(nm)] <- lay$label[sel][is.na(nm) | !nzchar(nm)]
 
   top  <- min(d$depths)
-  full <- lay$depth[sel] == top
+  full <- lay$depth[sel] == top & !sel %in% code
+  coded <- !full & (is.null(keep) | sel %in% keep)
   code <- rep(NA_character_, length(sel))
-  code[!full] <- tree_codes(sum(!full))
+  code[coded] <- tree_codes(sum(coded))
 
   data.frame(
     node  = sel,
     depth = lay$depth[sel],
     text  = ifelse(full, nm, code),
-    key   = ifelse(full, NA_character_, paste0(code, ': ', nm)),
+    key   = ifelse(coded, paste0(code, ': ', nm), NA_character_),
+    name  = nm,
+    full  = full,
+    score = if (is.null(d$score)) rep(NA_real_, length(sel)) else as.double(d$score[sel]),
     col   = st$fill[sel],
     stringsAsFactors = FALSE )
 }
@@ -866,6 +891,7 @@ tree_regions <- function (g, lay, cl, depths, ntip) {
     out$lx <- edge + w * bm
     out$ly <- (y0 + y1) / 2
     out$srt <- rep(90, n)
+    out$len <- y1 - y0
     out$outer <- edge + w * (top - min(d) + 1)
   }
   else if (g$type == 'dendrogram') {
@@ -877,6 +903,7 @@ tree_regions <- function (g, lay, cl, depths, ntip) {
     out$lx <- (x0 + x1) / 2
     out$ly <- edge - w * bm
     out$srt <- rep(0, n)
+    out$len <- x1 - x0
     out$outer <- edge - w * (top - min(d) + 1)
   }
   else {
@@ -911,6 +938,7 @@ tree_regions <- function (g, lay, cl, depths, ntip) {
     out$ly <- oy + rl * cos(tm)
     deg <- tm * 180 / pi
     out$srt <- ifelse(deg > 90 & deg < 270, 180 - deg, -deg)
+    out$len <- rl * (t1 - t0)
   }
   out
 }
@@ -993,30 +1021,158 @@ tree_window <- function (b, lab, key, asp) {
     H  <- s * pin[[2]]
     sx <- sy <- s
   }
+  # Any room to spare is at the right and the bottom: the tree is at the
+  # top left, under the title.
   x0 <- b[[1]] - lab[[1]] * sx
-  y0 <- b[[3]] - lab[[3]] * sy
+  y1 <- b[[4]] + lab[[4]] * sy
   list(
     xlim = c(x0, x0 + max(W, dx + (lab[[1]] + lab[[2]] + key) * sx)),
-    ylim = c(y0, y0 + max(H, dy + (lab[[3]] + lab[[4]]) * sy)),
+    ylim = c(y1 - max(H, dy + (lab[[3]] + lab[[4]]) * sy), y1),
     sx = sx, sy = sy )
 }
 
 
-# The width (inches) of the label-code legend (which has keys).
-tree_code_width <- function (cl) {
-  keys <- cl$key[!is.na(cl$key)]
-  nc <- (length(keys) - 1L) %/% 35L + 1L
-  nc * (max(graphics::strwidth(keys, 'inches', cex = 0.65)) + 0.15) + 0.1
+# The clades' key: its text size, the gap between its columns and the
+# room between the plot region and the column on the right (inches).
+TREE_KEY_CEX <- 0.7
+TREE_KEY_GAP <- 0.15
+TREE_KEY_PAD <- 0.12
+
+
+# The column on the right of the tree, in the right margin: the legend of
+# categories with the clades' key below it, or a numeric values' colour
+# key. Sized to the figure as its margins stand (the titles' room made):
+# the key's rows to the plot region's height under the legend, and its
+# columns, each as wide as its widest entry, to the width the tree can
+# spare (`spare`, inches). When the key can't hold every coded clade, it
+# holds those with the largest scores (tree_key_fit()); with the default
+# depths of a lefse() result (`d$auto`), the deepest are dropped first,
+# down to two (LEfSe's 2:5, then 2:4, then 2:3). Returns list(w, d, cl,
+# fit, cat_h, rh): the column's width, `d` with the depths used, the
+# clades (tree_clades(), with `code`), the key's layout, the legend's
+# height and a row's height (inches).
+tree_key_plan <- function (d, st, spare, code = NULL) {
+
+  pc  <- graphics::par('cex')
+  ch  <- graphics::par('cin')[[2]]
+  out <- list(w = 0, d = d, cl = NULL, fit = NULL, cat_h = 0, rh = ch * TREE_KEY_CEX * pc)
+  if (!d$legend) {
+    out$cl <- tree_clades(d, st, code = code)
+    return (out)
+  }
+
+  if (!is.null(st$key))
+    out$w <- max(1, plot_text_w(d$key, 0.75) + 0.3)
+  if (!d$cat) return (out)
+
+  out$w     <- tree_cat_width(st)
+  out$cat_h <- (length(st$levels) + 1) * ch * 0.8 * pc
+  fin  <- graphics::par('fin')
+  mai  <- graphics::par('mai')
+  rows <- floor((fin[[2]] - mai[[1]] - mai[[3]] - out$cat_h - 0.05) / out$rh)
+
+  dep   <- d$depths
+  cands <- list(dep)
+  if (isTRUE(d$auto) && length(dep) > 2L)
+    cands <- lapply(seq(max(dep), min(dep) + 1L), function (k) dep[dep <= k])
+  for (dd in cands) {
+    d$depths <- dd
+    cl  <- tree_clades(d, st, code = code)
+    fit <- NULL
+    if (is.null(cl) || all(cl$full)) break
+    fit <- tree_key_fit(cl$name[!cl$full], cl$score[!cl$full], rows, spare - 0.05)
+    if (fit$more == 0L) break
+  }
+  if (!is.null(fit)) cl <- tree_clades(d, st, keep = cl$node[!cl$full][fit$keep], code = code)
+
+  out$d   <- d
+  out$cl  <- cl
+  out$fit <- fit
+  if (!is.null(fit)) out$w <- max(out$w, fit$w + 0.05)
+  out
 }
 
 
-# The legend of label codes ("a: Clostridia"), in columns of at most 35
-# rows, with its top-left corner at (x, y).
-tree_code_legend <- function (cl, x, y) {
-  keys <- cl$key[!is.na(cl$key)]
-  graphics::legend(
-    x, y, legend = keys, ncol = (length(keys) - 1L) %/% 35L + 1L,
-    bty = 'n', cex = 0.65, xjust = 0, yjust = 1, xpd = NA, x.intersp = 0.3 )
+# The clades' key: the names `nm` of the coded clades (in their codes'
+# order), in columns of `rows` rows, as many columns as fit in `wmax`
+# inches. When not all fit, those with the largest `score` (NA last; ties
+# in order) get codes, and the last row says how many more there are.
+# Returns list(keep, lines, col, cw, rows, more, w): the kept ones (indices
+# into `nm`), the key's lines and their columns, the columns' widths, the
+# rows, how many are left out, and the key's width (inches).
+tree_key_fit <- function (nm, score, rows, wmax, cex = TREE_KEY_CEX) {
+
+  n    <- length(nm)
+  rows <- as.integer(rows)
+  none <- list(keep = integer(0), lines = character(0), col = integer(0),
+               cw = numeric(0), rows = max(rows, 0L), more = n, w = 0)
+  if (n == 0L || rows < 1L) return (none)
+
+  rk   <- order(is.na(score), -score, seq_len(n))
+  best <- NULL
+  for (nc in seq_len(ceiling(n / rows))) {
+    k <- min(n, nc * rows)
+    if (k < n) k <- k - 1L               # the last row says how many more
+    keep  <- sort(rk[seq_len(k)])
+    lines <- paste0(tree_codes(k), ': ', nm[keep])
+    if (k < n) lines <- c(lines, sprintf('... and %d more', n - k))
+    col <- (seq_along(lines) - 1L) %/% rows + 1L
+    cw  <- as.vector(tapply(plot_text_w(lines, cex), col, max))
+    fit <- list(keep = keep, lines = lines, col = col, cw = cw, rows = rows,
+                more = n - k, w = sum(cw) + TREE_KEY_GAP * (length(cw) - 1L))
+    if (fit$w > wmax && !is.null(best)) break
+    best <- fit
+    if (fit$w > wmax) break
+  }
+
+  # One column, still too wide: the longest names cut short.
+  if (best$w > wmax) {
+    best$lines <- tree_shorten(best$lines, wmax, cex)
+    best$cw    <- max(plot_text_w(best$lines, cex))
+    best$w     <- best$cw
+  }
+  best
+}
+
+
+# Strings `s` cut short with "..." to at most `w` inches wide at `cex`.
+tree_shorten <- function (s, w, cex) {
+  for (i in which(plot_text_w(s, cex) > w)) {
+    t <- s[[i]]
+    while (nchar(t) > 1L && plot_text_w(paste0(t, '...'), cex) > w)
+      t <- substr(t, 1L, nchar(t) - 1L)
+    s[[i]] <- paste0(t, '...')
+  }
+  s
+}
+
+
+# Draws tree_key_plan()'s column `plan` in the right margin, its top at
+# the plot region's top.
+tree_key_draw <- function (plan, st, d) {
+
+  rg <- plot_region()
+  x  <- rg[[2]] + TREE_KEY_PAD
+  if (!is.null(st$key)) {
+    ph <- rg[[4]] - rg[[3]]
+    dist_plot_key(
+      st$key$pal, st$key$brk, d$key,
+      x = plot_fx(x + c(0.1, 0.3)), y = plot_fy(rg[[3]] + c(0.2, 0.75) * ph) )
+  }
+  if (!d$cat) return (invisible())
+
+  tree_cat_legend(st, plot_fx(x), plot_fy(rg[[4]]))
+  fit <- plan$fit
+  if (is.null(fit) || !length(fit$lines)) return (invisible())
+  top <- rg[[4]] - plan$cat_h - 0.05
+  x0  <- x + 0.05 + c(0, cumsum(fit$cw + TREE_KEY_GAP))
+  r   <- (seq_along(fit$lines) - 1L) %% fit$rows + 1L
+  more <- fit$more > 0L & seq_along(fit$lines) == length(fit$lines)
+  graphics::text(
+    plot_fx(x0[fit$col]), plot_fy(top - (r - 0.5) * plan$rh), fit$lines,
+    adj = c(0, 0.5), cex = TREE_KEY_CEX, col = ifelse(more, 'grey30', 'black'),
+    xpd = NA )
+  invisible()
 }
 
 
@@ -1086,46 +1242,85 @@ tree_draw <- function (d, args, defaults) {
   N    <- nrow(lay)
   edge <- attr(lay, 'edge')
   st   <- tree_style(d)
-  cl   <- tree_clades(d, st)
   g    <- tree_geometry(lay, type, ntip)
   rect <- type %in% c('phylogram', 'cladogram', 'slanted')
   circ <- type %in% TREE_CIRCULAR
   unro <- type == 'unrooted'
-
-  reg <- if (!is.null(cl)) tree_regions(g, lay, cl, d$depths, ntip)
+  asp  <- circ || unro
 
   # Tip labels: how much room, and where.
   lab_i  <- tree_label_tips(d)
   lab_in <- if (length(lab_i)) max(graphics::strwidth(lay$label[lab_i], 'inches', cex = 0.7)) + 0.08 else 0
-  key_in <- 0
-  if (d$legend && !is.null(st$key)) key_in <- 1
-  if (d$legend && !is.null(cl) && any(!is.na(cl$key))) key_in <- tree_code_width(cl)
-  # The categories' legend, in the same room on the right, above the codes.
-  if (d$legend && d$cat) key_in <- max(key_in, tree_cat_width(st))
 
-  # The tree's bounding box, with its shading.
-  if (rect) {
-    b <- c(0, max(g$X, reg$outer), 0.5, ntip + 0.5)
-    lab <- c(0, lab_in, 0, 0)
+  # The margins: narrow, then the titles' room, then the key's on the
+  # right. The tree keeps the plot region's full height, and as much width
+  # as that needs (a circle as wide as it is high), or 60% of the figure's
+  # width when it can stretch; the key has what is left.
+  op <- graphics::par(mai = plot_squash_mai(rep(0.3, 4)))
+  on.exit(graphics::par(op), add = TRUE)
+  plot_heads_room(args, defaults)
+  fin <- graphics::par('fin')
+  mai <- graphics::par('mai')
+  ph  <- fin[[2]] - mai[[1]] - mai[[3]]
+  need <- 0.6 * fin[[1]] - mai[[2]]
+  if (asp) {
+    ar   <- if (circ) 1 else diff(range(g$X)) / max(diff(range(g$Y)), 1e-8)
+    need <- max(0.5 * fin[[1]] - mai[[2]], (ph - 2 * lab_in) * ar + 2 * lab_in)
   }
-  else if (type == 'dendrogram') {
-    b <- c(0.5, ntip + 0.5, min(g$Y, if (!is.null(reg)) reg$outer), max(g$Y) + attr(lay, 'root_len'))
-    lab <- c(0, 0, lab_in, 0)
+  spare <- max(1, fin[[1]] - mai[[2]] - TREE_KEY_PAD - 0.1 - need)
+
+  # Twice when a name at the shallowest labelled depth is too long for its
+  # band: then it gets a code too, and a place in the key.
+  code <- NULL
+  right <- mai[[4]]
+  for (pass in 1:2) {
+    plan <- tree_key_plan(d, st, spare, code)
+    cl   <- plan$cl
+    mai[[4]] <- if (plan$w > 0) plan$w + TREE_KEY_PAD + 0.1 else right
+    graphics::par(mai = plot_squash_mai(mai))
+
+    reg <- if (!is.null(cl)) tree_regions(g, lay, cl, plan$d$depths, ntip)
+
+    # The tree's bounding box, with its shading.
+    if (rect) {
+      b <- c(0, max(g$X, reg$outer), 0.5, ntip + 0.5)
+      lab <- c(0, lab_in, 0, 0)
+    }
+    else if (type == 'dendrogram') {
+      b <- c(0.5, ntip + 0.5, min(g$Y, if (!is.null(reg)) reg$outer), max(g$Y) + attr(lay, 'root_len'))
+      lab <- c(0, 0, lab_in, 0)
+    }
+    else {
+      px <- c(g$X, reg$px)
+      py <- c(g$Y, reg$py)
+      b  <- c(range(px, na.rm = TRUE), range(py, na.rm = TRUE))
+      if (circ) b <- c(-1, 1, -1, 1) * max(abs(b))
+      lab <- rep(lab_in, 4)
+    }
+    # A tree of fixed shape no wider than it is at full height, so that
+    # the key is beside it.
+    if (asp) {
+      tw <- (ph - lab[[3]] - lab[[4]]) * diff(b[1:2]) / max(diff(b[3:4]), 1e-8) + lab[[1]] + lab[[2]]
+      if (fin[[1]] - mai[[2]] - mai[[4]] > tw) {
+        mai[[4]] <- fin[[1]] - mai[[2]] - tw
+        graphics::par(mai = plot_squash_mai(mai))
+      }
+    }
+    win <- tree_window(b, lab, 0, asp = asp)
+
+    if (pass == 2L || is.null(cl) || !d$legend) break
+    room <- reg$len / (if (rect) win$sy else win$sx)
+    long <- cl$full & plot_text_w(cl$text, 0.6) > room
+    if (!any(long)) break
+    code <- cl$node[long]
   }
-  else {
-    px <- c(g$X, reg$px)
-    py <- c(g$Y, reg$py)
-    b  <- c(range(px, na.rm = TRUE), range(py, na.rm = TRUE))
-    if (circ) b <- c(-1, 1, -1, 1) * max(abs(b))
-    lab <- rep(lab_in, 4)
-  }
-  win <- tree_window(b, lab, key_in, asp = circ || unro)
+  d <- plan$d
 
   plot_do(
     graphics::plot.default, c(list(NA, NA), args),
     c(defaults, list(
       type = 'n', axes = FALSE, xlab = '', ylab = '', xlim = win$xlim,
-      ylim = win$ylim, asp = if (circ || unro) 1, xaxs = 'i', yaxs = 'i' )))
+      ylim = win$ylim, asp = if (asp) 1, xaxs = 'i', yaxs = 'i' )))
 
   # Shading, behind the branches.
   shaded <- rep(FALSE, N)
@@ -1197,28 +1392,13 @@ tree_draw <- function (d, args, defaults) {
   # Clade labels, in their bands.
   if (!is.null(reg)) {
     dk <- tree_dark(cl$col)
-    for (i in seq_len(nrow(cl)))
+    for (i in which(!is.na(cl$text)))
       graphics::text(reg$lx[[i]], reg$ly[[i]], cl$text[[i]], srt = reg$srt[[i]],
                      cex = 0.6, col = dk[[i]], xpd = NA)
   }
 
-  # Key and legends, in the room on the right.
-  if (d$legend) {
-    usr <- graphics::par('usr')
-    kx  <- usr[[2]] - key_in * win$sx
-    if (!is.null(st$key))
-      dist_plot_key(
-        st$key$pal, st$key$brk, d$key,
-        x = kx + c(0.2, 0.4) * win$sx,
-        y = usr[[3]] + c(0.2, 0.75) * diff(usr[3:4]) )
-    top <- usr[[4]]
-    if (d$cat) {
-      r   <- tree_cat_legend(st, kx, top)
-      top <- r$rect$top - r$rect$h
-    }
-    if (!is.null(cl) && any(!is.na(cl$key)))
-      tree_code_legend(cl, kx, top)
-  }
+  # Key and legends, in the margin on the right.
+  if (d$legend) tree_key_draw(plan, st, d)
 
   out <- data.frame(
     node   = lay$node,

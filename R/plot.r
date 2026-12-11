@@ -39,16 +39,9 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
   }
 
   if (!frame) {
-    if (!'main' %in% given && !is.null(defaults$main))
-      defaults$main <- plot_fit_title(defaults$main)
-    all <- c(args, defaults[setdiff(names(defaults), given)])
-    # The title, subtitle and caption start at the plot's left edge: drawn
-    # after, by plot_title_left(), not by `fun` (which centres them).
-    tt  <- all[intersect(c('main', 'sub', 'caption'), names(all))]
-    tt  <- tt[vapply(tt, plot_has_text, TRUE)]
-    all[intersect(names(tt), c('main', 'sub'))] <- ''
-    all$caption <- NULL
-    tt  <- plot_title_room(tt, all)
+    hd  <- plot_heads_room(args, defaults)
+    all <- hd$all
+    tt  <- hd$tt
     # After the titles' room: the legend's, below the caption.
     plot_legend_reserve(legend, parent.frame())
     val <- do.call(fun, all)
@@ -69,6 +62,26 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
   plot_annotate(fr)
   plot_legend_outside(legend)
   invisible(val)
+}
+
+
+# For plot_do() without a frame: the call's arguments `all` (the user's
+# `args`, then `defaults`), with the title and subtitle left blank and no
+# caption, and those three in `tt`, for plot_title_left() to draw from the
+# plot's left edge after `fun` (which would centre them); the top and
+# bottom margins grown to hold them. The same again changes nothing, so a
+# plot can size its own margins first (plot_tree()'s key).
+plot_heads_room <- function (args, defaults) {
+  given <- names(args)
+  if (is.null(given)) given <- character(0)
+  if (!'main' %in% given && !is.null(defaults$main))
+    defaults$main <- plot_fit_title(defaults$main)
+  all <- c(args, defaults[setdiff(names(defaults), given)])
+  tt  <- all[intersect(c('main', 'sub', 'caption'), names(all))]
+  tt  <- tt[vapply(tt, plot_has_text, TRUE)]
+  all[intersect(names(tt), c('main', 'sub'))] <- ''
+  all$caption <- NULL
+  list(all = all, tt = plot_title_room(tt, all))
 }
 
 

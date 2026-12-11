@@ -369,6 +369,102 @@
   zb  <- draw(big, values = bv, clade_labels = 1:2)
   expect_identical(sum(zb$shaded), 82L)
 
+  # The key of codes: in columns of at most `rows`, as many as fit; when
+  # they don't all fit, those with the largest scores, in their order, and
+  # a last row of how many more.
+  kf <- function (...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    graphics::plot.new()
+    tree_key_fit(...)
+  }
+  nm <- paste0('N', 1:12)
+  f1 <- kf(nm, 12:1, 5L, 100)
+  expect_identical(f1$more, 0L)
+  expect_identical(f1$col, rep(1:3, c(5L, 5L, 2L)))
+  expect_identical(f1$lines[c(1, 12)], c('a: N1', 'l: N12'))
+  f2 <- kf(nm, c(1, 9, 2, 8, 3, 7, 4, 6, 5, 5, 0, NA), 5L, 1)
+  expect_identical(f2$keep, c(2L, 4L, 6L, 8L))
+  expect_identical(f2$lines, c('a: N2', 'b: N4', 'c: N6', 'd: N8', '... and 8 more'))
+  expect_true(f2$w <= 1)
+  expect_identical(kf(nm, rep(NA_real_, 12), 3L, 1)$keep, 1:2)
+  expect_identical(kf(nm, NULL, 0L, 5)$more, 12L)
+  f3 <- kf(strrep('x', 200), 1, 5L, 1)
+  expect_true(f3$w <= 1 && endsWith(f3$lines, '...'))
+
+  # Drawn: the key beside the tree, in the right margin, its rows within
+  # the plot region's height and its columns within the figure; the tree
+  # the plot region's full height, as wide as that needs (circular), or at
+  # least 60% of the figure's width (phylogram). At 640 x 420, 900 x 600
+  # and 1200 x 800 pixels (96 dpi).
+  kp <- new.env()
+  trace('tree_key_draw', where = asNamespace('mieco'), print = FALSE, tracer = bquote(
+    assign('k', list(plan = plan, rg = plot_region(), fin = graphics::par('fin'),
+                     usr = graphics::par('usr')), envir = .(kp)) ))
+  keyed <- function (w, h, ...) {
+    grDevices::pdf(NULL, width = w / 96, height = h / 96)
+    on.exit(grDevices::dev.off())
+    kp$k <- NULL
+    plot_tree(...)
+    kp$k
+  }
+  for (sz in list(c(640, 420), c(900, 600), c(1200, 800))) {
+    for (ty in c('circular', 'phylogram')) {
+      k   <- keyed(sz[[1]], sz[[2]], big, values = bv, clade_labels = 1:2, type = ty)
+      f   <- k$plan$fit
+      rg  <- k$rg
+      inf <- paste(ty, sz[[1]])
+      expect_true(all(tabulate(f$col) <= f$rows), info = inf)
+      expect_identical(length(f$keep) + f$more, 80L, info = inf)
+      expect_identical(length(f$lines), length(f$keep) + (f$more > 0L), info = inf)
+      expect_true(rg[[4]] - k$plan$cat_h - 0.05 - f$rows * k$plan$rh >= rg[[3]] - 1e-9, info = inf)
+      expect_true(rg[[2]] + TREE_KEY_PAD + k$plan$w <= k$fin[[1]] + 1e-9, info = inf)
+      expect_true(k$plan$w > 0 && rg[[2]] < k$fin[[1]] - k$plan$w, info = inf)
+      expect_true(rg[[4]] - rg[[3]] >= k$fin[[2]] - 1.2, info = inf)
+      if (ty == 'circular') {
+        expect_true(rg[[2]] - rg[[1]] >= (rg[[4]] - rg[[3]]) * 0.999, info = inf)
+        expect_equal(diff(k$usr[3:4]) / (rg[[4]] - rg[[3]]), diff(k$usr[1:2]) / (rg[[2]] - rg[[1]]), info = inf)
+      }
+      else expect_true(rg[[2]] >= 0.6 * k$fin[[1]] - 1e-9, info = inf)
+    }
+  }
+  # All 80 at 1200 x 800; fewer, and how many more, at 480 x 320.
+  expect_identical(keyed(1200, 800, big, values = bv, clade_labels = 1:2)$plan$fit$more, 0L)
+  k <- keyed(480, 320, big, values = bv, clade_labels = 1:2)
+  expect_true(k$plan$fit$more > 0L)
+  expect_identical(k$plan$fit$lines[[length(k$plan$fit$lines)]], sprintf('... and %d more', k$plan$fit$more))
+  # Without a legend, no key: every clade has its code in its band.
+  expect_null(keyed(640, 420, big, values = bv, clade_labels = 1:2, legend = FALSE))
+
+  # A lefse() result's default depths, 2 to 5, are as many as fit their
+  # codes in the key: the deepest dropped first, down to 2:3.
+  tx5 <- expand.grid(F = 1:3, O = 1:3, C = 1:3, P = 1:2)
+  tx5 <- data.frame(K = 'K', P = paste0('P', tx5$P), C = paste0('C', tx5$P, tx5$C),
+                    O = paste0('O', tx5$P, tx5$C, tx5$O), F = paste0('Fam', tx5$P, tx5$C, tx5$O, tx5$F))
+  tt5 <- taxonomy_tree(taxonomy_table(tx5))$tree
+  la5 <- tree_layout(tt5)
+  d5  <- list(lay = la5, cat = TRUE, white = FALSE, legend = TRUE, col = NULL, name = NULL,
+              val = factor(ifelse(la5$depth >= 1, 'x', NA)), depths = 2:5, auto = TRUE,
+              score = seq_len(nrow(la5)))
+  st5 <- tree_style(d5)
+  for (sz in list(c(640, 420), c(900, 600), c(1200, 800), c(2400, 1600))) {
+    grDevices::pdf(NULL, width = sz[[1]] / 96, height = sz[[2]] / 96)
+    graphics::plot.new()
+    p5  <- tree_key_plan(d5, st5, 3)
+    dep <- p5$d$depths
+    expect_identical(min(dep), 2L, info = sz[[1]])
+    expect_true(max(dep) >= 3L, info = sz[[1]])
+    if (max(dep) > 3L) expect_identical(p5$fit$more, 0L, info = sz[[1]])
+    if (max(dep) < 5L) {
+      d6 <- d5
+      d6$depths <- 2:(max(dep) + 1L)
+      d6$auto <- FALSE
+      expect_true(tree_key_plan(d6, st5, 3)$fit$more > 0L, info = sz[[1]])
+    }
+    grDevices::dev.off()
+  }
+  untrace('tree_key_draw', where = asNamespace('mieco'))
+
   # -----------------------------------------------------------------------
   # Every type: where the nodes go.
   # -----------------------------------------------------------------------
