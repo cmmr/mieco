@@ -1127,23 +1127,11 @@ tree_key_fit <- function (nm, score, rows, wmax, cex = TREE_KEY_CEX) {
 
   # One column, still too wide: the longest names cut short.
   if (best$w > wmax) {
-    best$lines <- tree_shorten(best$lines, wmax, cex)
+    best$lines <- plot_ellipsize(best$lines, wmax, cex)
     best$cw    <- max(plot_text_w(best$lines, cex))
     best$w     <- best$cw
   }
   best
-}
-
-
-# Strings `s` cut short with "..." to at most `w` inches wide at `cex`.
-tree_shorten <- function (s, w, cex) {
-  for (i in which(plot_text_w(s, cex) > w)) {
-    t <- s[[i]]
-    while (nchar(t) > 1L && plot_text_w(paste0(t, '...'), cex) > w)
-      t <- substr(t, 1L, nchar(t) - 1L)
-    s[[i]] <- paste0(t, '...')
-  }
-  s
 }
 
 

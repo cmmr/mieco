@@ -684,24 +684,26 @@ plot_mieco_feature_volatility <- function (
   })
   graphics::layout(matrix(1:2, 1), widths = c(1, 2))
 
-  # The importance bars, most important at the top.
+  # The importance bars, most important at the top, in the left third:
+  # the features' names as a category axis (plot_frame() sizes the margin
+  # to them), cut short with "..." to at most half the panel's width, so
+  # that the bars keep room at any size.
   rows <- rev(seq_len(min(nb, nrow(ft))))
   kk   <- length(rows)
   v    <- ft$importance[rows]
-  linch <- max(graphics::strwidth(ft$feature[rows], 'inch', cex = 0.8), 0, na.rm = TRUE)
-  mai  <- old$mai
-  mai[2L] <- max(mai[2L], linch + 0.3)
-  graphics::par(mai = mai)
+  y    <- seq_len(kk)
+  pw   <- (graphics::par('din')[[1]] - sum(graphics::par('omi')[c(2L, 4L)])) / 3
+  labs <- plot_ellipsize(ft$feature[rows], max(0.5 * pw - 0.3, 0.3), 0.8)
   lo <- min(0, v, na.rm = TRUE)
   hi <- max(0, v, na.rm = TRUE)
   if (!(hi > lo)) hi <- lo + 1
-  graphics::plot.default(
-    0, 0, type = 'n', yaxt = 'n', xlim = c(lo, hi), ylim = c(0.5, kk + 0.5),
-    main = plot_title(x, 'Feature Volatility'), xlab = 'Importance', ylab = '' )
-  y    <- seq_len(kk)
+  plot_do(
+    graphics::plot.default, list(0, 0),
+    list(type = 'n', xlim = c(lo, hi), ylim = c(0.5, kk + 0.5),
+         main = plot_title(x, 'Feature Volatility'), xlab = 'Importance', ylab = '' ),
+    ycat = list(at = y, labels = labs, cex = 0.8) )
   bcol <- ifelse(rows == f, PLOT_HIGHLIGHT, PLOT_MUTED)
   graphics::rect(0, y - 0.35, v, y + 0.35, col = bcol, border = NA)
-  plot_axis(2, at = y, labels = ft$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
   graphics::abline(v = 0, col = PLOT_MUTED)
 
   # The chart.

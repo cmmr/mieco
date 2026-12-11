@@ -453,5 +453,26 @@ fz <- fv; fz$features$importance[] <- 0
 expect_true(drawn(fz))
 expect_error(plot(fv, legend = 'middle'), '`legend`')
 grDevices::dev.off()
+
+# Long names (genera) in a small figure: drawn, the names cut short to
+# half the bars' panel, the bars beside them.
+fl <- fv
+long <- paste0(fl$features$feature, '_Lachnospiraceae_NK4A136_group_unclassified')
+fl$features$feature <- long
+fl$means$feature <- long[match(fl$means$feature, fv$features$feature)]
+for (sz in list(c(640, 480), c(480, 360), c(320, 240))) {
+  grDevices::pdf(NULL, width = sz[[1]] / 96, height = sz[[2]] / 96)
+  fe <- new.env()
+  trace('plot_annotate', where = asNamespace('mieco'), print = FALSE, tracer = bquote(
+    if (!exists('labs', envir = .(fe), inherits = FALSE) && !is.null(frame$yfit))
+      assign('labs', list(fit = frame$yfit, mai = graphics::par('mai'), fin = graphics::par('fin')), envir = .(fe)) ))
+  expect_true(drawn(fl), info = sz[[1]])
+  untrace('plot_annotate', where = asNamespace('mieco'))
+  grDevices::dev.off()
+  labs <- fe$labs
+  expect_true(all(endsWith(labs$fit$labels, '...')), info = sz[[1]])
+  expect_true(labs$fit$width <= 0.5 * labs$fin[[1]], info = sz[[1]])
+  expect_true(labs$fin[[1]] - labs$mai[[2]] - labs$mai[[4]] >= 0.15 * labs$fin[[1]], info = sz[[1]])
+}
 expect_identical(exists('.Random.seed', envir = globalenv()), had_seed)
 if (had_seed) expect_identical(get('.Random.seed', envir = globalenv()), seed0)

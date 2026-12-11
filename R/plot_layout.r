@@ -39,6 +39,20 @@ plot_text_w <- function (s, cex = 1, font = 1) {
 }
 
 
+# Strings `s` cut short with "..." to at most `w` inches wide at `cex`
+# (and `font`); those that fit unchanged.
+plot_ellipsize <- function (s, w, cex = 1, font = 1) {
+  s <- as.character(s)
+  for (i in which(plot_text_w(s, cex, font) > w)) {
+    t <- s[[i]]
+    while (nchar(t) > 1L && plot_text_w(paste0(t, '...'), cex, font) > w)
+      t <- substr(t, 1L, nchar(t) - 1L)
+    s[[i]] <- paste0(t, '...')
+  }
+  s
+}
+
+
 # The number of lines in each string.
 plot_n_lines <- function (s) {
   if (!length(s)) return (integer(0))
