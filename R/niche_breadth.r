@@ -731,8 +731,7 @@ niche_breadth_test_label <- function (x) {
 #' * `index`: for a [niche_breadth()] result with several indices, which
 #'   one to draw. Default: `NULL`, the first.
 #' * `legend`: for a [niche_breadth_test()] result: where the legend goes,
-#'   as a [graphics::legend()] keyword (`"topleft"`, ...), or `NULL` for
-#'   none. Default: `"bottomright"`.
+#'   outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot()], such as `main`, `pch`, `cex`
 #'   or `xlim`.
 #'
@@ -785,7 +784,7 @@ plot_mieco_niche_breadth <- function (x, index = NULL, ...) {
 
 # Draws a niche_breadth_test() result (see ?niche_breadth_plots).
 plot_mieco_niche_breadth_test <- function (
-    x, type = c('occurrence', 'breadth'), legend = 'bottomright', ...) {
+    x, type = c('occurrence', 'breadth'), legend = 'right', ...) {
 
   type <- match.arg(type)
   pos  <- plot_legend_pos(legend)
@@ -811,19 +810,16 @@ plot_mieco_niche_breadth_test <- function (
     '%s null model, %d draws',
     attr(x, 'null_model', exact = TRUE), attr(x, 'n_draws', exact = TRUE) )
   if (type == 'occurrence') cap <- paste0(NICHE_INDICES[[ix]], '; ', cap)
+  tab <- table(factor(x$class, levels = names(cols)))
   plot_do(
     graphics::plot, c(list(x$total / K, y), args),
     list(
       main = 'Generalists and Specialists', caption = plot_capitalise(cap), log = 'x', las = 1,
       pch = 16, col = col, xlab = niche_abundance_label(x),
-      ylab = if (type == 'occurrence') 'Occurrence (share of states)' else NICHE_INDICES[[ix]] ))
-
-  if (!is.null(pos)) {
-    tab <- table(factor(x$class, levels = names(cols)))
-    graphics::legend(
-      pos, legend = sprintf('%s (%d)', c('Specialist', 'Neutral', 'Generalist'), as.integer(tab)),
-      col = cols, pch = 16, bg = 'white', cex = 0.8, inset = 0.01 )
-  }
+      ylab = if (type == 'occurrence') 'Occurrence (share of states)' else NICHE_INDICES[[ix]] ),
+    legend = plot_legend_spec(
+      pos, sprintf('%s (%d)', c('Specialist', 'Neutral', 'Generalist'), as.integer(tab)),
+      col = cols, pch = 16 ))
   invisible(res)
 }
 

@@ -88,9 +88,7 @@
 #'        abundant first: a number, `Inf` (or `TRUE`) for all, or `0` (or
 #'        `FALSE`) for none. Default `10`. Not used in samples mode.
 #'
-#' @param legend  Where to put the legend: a keyword for
-#'        [graphics::legend()], such as `"topright"` (the default) or
-#'        `"topleft"`, or `NULL` for none.
+#' @param legend  Where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'
 #' @param colors  The points' colours. Samples mode: as for an
 #'        ordination's plots ([ord_plots]); without `groups`, one colour or one per
@@ -259,7 +257,7 @@
 plot_ternary <- function (
     counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
     pseudocount = 'auto', center = FALSE, ellipses = 'none',
-    conf_level = 0.95, grid = TRUE, labels = 10, legend = 'topright',
+    conf_level = 0.95, grid = TRUE, labels = 10, legend = 'right',
     colors = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   args <- list(...)
@@ -685,7 +683,9 @@ tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
     list(
       type = 'n', axes = FALSE, xlab = '', ylab = '', asp = 1,
       xlim = c(-0.1, 1.1), ylim = c(-0.11, h + 0.07), main = res$main,
-      caption = plot_join_notes(res$caption) ))
+      caption = plot_join_notes(res$caption) ),
+    legend = if (!is.null(res$legend)) plot_legend_spec(
+      pos, res$legend$labels, col = res$legend$col, pch = res$legend$pch, title = res$legend$title ))
 
   if (grid) tp_grid(res$center, res$vertex)
 
@@ -737,9 +737,6 @@ tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
     col <- if (length(res$col) == nrow(res$xy)) res$col[i] else res$col # nocov (labels are drawn in features mode only, with one colour per feature)
     plot_label(res$xy[i, 1], res$xy[i, 2], rownames(res$out)[i], col = col, pos = 3, cex = 0.7)
   }
-
-  if (!is.null(res$legend))
-    plot_legend(pos, res$legend$labels, res$legend$col, res$legend$pch, res$legend$title)
 
   invisible()
 }

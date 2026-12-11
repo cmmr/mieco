@@ -45,9 +45,7 @@ Fig. 4). A prefix is enough.
 \code{"completeness"}), such as one you plan to rarefy to. It is labelled
 with how many of the samples have at least that many observations.
 Default: \code{NULL} (none).
-\item \code{legend}: where to put the legend of \code{groups}: a keyword for
-\code{\link[graphics:legend]{graphics::legend()}}, such as \code{"bottomright"} (the default), or
-\code{NULL} for none.
+\item \code{legend}: where to put the legend of \code{groups}, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{colors}: the lines' colours: one colour for every sample, or with
 \code{groups}, one per group (in order, or named by group). Defaults to
 grey without groups, and to the Okabe-Ito palette

@@ -487,9 +487,7 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 #'   `"completeness"`), such as one you plan to rarefy to. It is labelled
 #'   with how many of the samples have at least that many observations.
 #'   Default: `NULL` (none).
-#' * `legend`: where to put the legend of `groups`: a keyword for
-#'   [graphics::legend()], such as `"bottomright"` (the default), or
-#'   `NULL` for none.
+#' * `legend`: where to put the legend of `groups`, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `colors`: the lines' colours: one colour for every sample, or with
 #'   `groups`, one per group (in order, or named by group). Defaults to
 #'   grey without groups, and to the Okabe-Ito palette
@@ -537,7 +535,7 @@ NULL
 # Draws a rarefaction_curve() result (see ?rarefaction_curve_plots).
 plot_mieco_rarefaction_curve <- function (
     x, metric = NULL, groups = NULL, data = NULL, by = 'depth',
-    depth = NULL, legend = 'bottomright', colors = NULL, x_max = NULL, x_scale = 'linear', ... ) {
+    depth = NULL, legend = 'right', colors = NULL, x_max = NULL, x_scale = 'linear', ... ) {
 
   pos  <- plot_legend_pos(legend)
   type <- rc_plot_type(by)
@@ -593,7 +591,9 @@ plot_mieco_rarefaction_curve <- function (
     c(list(
       type = 'n',
       ylim = yr,
-      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, caption = lab$caption ), cx$defaults))
+      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, caption = lab$caption ), cx$defaults),
+    legend = if (!is.null(g$f)) plot_legend_spec(
+      pos, look$legend, col = look$legend_col, lty = 1, lwd = 3, title = g$title ))
   cx$axis()
 
   lwd <- plot_arg(args, 'lwd', 1)
@@ -619,7 +619,6 @@ plot_mieco_rarefaction_curve <- function (
       my <- vapply(keep, function (k) stats::median(yv[i][key == k]), 0)
       graphics::lines(mx, my, col = look$pal[[lv]], lwd = 3 * lwd)
     }
-    plot_legend(pos, look$legend, look$legend_col, NA, g$title, lty = 1)
   }
 
   # A planned depth, and the samples it keeps.

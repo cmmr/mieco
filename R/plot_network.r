@@ -29,8 +29,7 @@
 #'   [plot_scatter()].
 #' * `labels`: whether to label the nodes with the features' names.
 #'   Default `TRUE`.
-#' * `legend`: where to put the legend: a keyword such as `"bottomright"`
-#'   (the default; `"right"` for [plot_scatter()]), or `NULL` for none.
+#' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot()], such as `main` or `sub`.
 #'
 #' @details
@@ -87,11 +86,11 @@ NULL
 # its Zi-Pi roles.
 plot_mieco_network <- function (
     x, type = c('network', 'scatter'), layout = NULL, isolated = FALSE,
-    curved = FALSE, labels = TRUE, legend = 'bottomright', ... ) {
+    curved = FALSE, labels = TRUE, legend = 'right', ... ) {
 
   type <- test_plot_type(type, c('network', 'scatter'))
   if (type == 'scatter')
-    return (network_plot_roles(x, labels, if (missing(legend)) 'right' else legend, list(...)))
+    return (network_plot_roles(x, labels, legend, list(...)))
 
   args  <- list(...)
   nodes <- x$nodes
@@ -115,12 +114,9 @@ plot_mieco_network <- function (
     edge_lwd = 0.5 + 3 * abs(edges$association),
     size     = nodes[[size_by]],
     curved   = curved, labels = labels, args = args,
-    main     = plot_title(x, 'Association Network'), sub = sub, caption = cap )
-
-  if (!is.null(legend) && nrow(edges) > 0)
-    plot_legend(
-      legend, c('positive', 'negative'), network_sign_col(c(1L, -1L)),
-      pch = NA, lty = 1, lwd = 2.5 )
+    main     = plot_title(x, 'Association Network'), sub = sub, caption = cap,
+    legend   = if (nrow(edges) > 0) plot_legend_spec(
+      legend, c('positive', 'negative'), col = network_sign_col(c(1L, -1L)), lty = 1, lwd = 2.5 ))
 
   invisible(x)
 }
@@ -130,7 +126,7 @@ plot_mieco_network <- function (
 # Draws an assoc_network_compare() result: the two networks side by side.
 plot_mieco_network_compare <- function (
     x, layout = NULL, isolated = FALSE, curved = FALSE, labels = TRUE,
-    legend = 'bottomright', ... ) {
+    legend = 'right', ... ) {
 
   args   <- list(...)
   legend <- plot_legend_pos(legend)
@@ -150,6 +146,9 @@ plot_mieco_network_compare <- function (
   args  <- plot_drop(args, 'main')
   old <- graphics::par(mfrow = c(1L, 2L), oma = c(0, 0, 2.5, 0))
   on.exit(graphics::par(old))
+  # The legend, outside both panels.
+  leg <- plot_legend_spec(legend, c('positive', 'negative'), col = network_sign_col(c(1L, -1L)), lty = 1, lwd = 2.5)
+  plot_legend_outer_reserve(leg, environment())
 
   sides <- list(
     list(e = x$edges_x, cl = cl$cluster_x, hub = cl$hub_x, deg = deg_x),
@@ -167,10 +166,9 @@ plot_mieco_network_compare <- function (
       sub      = sprintf('%d edge%s', nrow(s$e), if (nrow(s$e) == 1) '' else 's'),
       caption  = if (k == 1L) network_isolated_note(pos) )
     if (k == 1L) x0 <- plot_outer_left()
-    if (k == 2L && !is.null(legend))
-      plot_legend(legend, c('positive', 'negative'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1, lwd = 2.5)
   }
   graphics::mtext(title, side = 3, outer = TRUE, line = 0.5, font = 2, cex = 1.2, adj = 0, at = x0)
+  plot_legend_outer_draw(leg)
 
   invisible(x)
 }
@@ -180,7 +178,7 @@ plot_mieco_network_compare <- function (
 # Draws an assoc_network_diff() result: its significant pairs as a network.
 plot_mieco_network_diff <- function (
     x, layout = NULL, isolated = FALSE, curved = FALSE, labels = TRUE,
-    legend = 'bottomright', ... ) {
+    legend = 'right', ... ) {
 
   args   <- list(...)
   legend <- plot_legend_pos(legend)
@@ -206,10 +204,9 @@ plot_mieco_network_diff <- function (
     edge_lwd = 0.5 + 0.5 * pmin(abs(e$z), 8),
     size     = NULL,
     curved   = curved, labels = labels, args = args,
-    main     = plot_title(x, 'Differential Associations'), sub = sub, caption = cap )
-
-  if (!is.null(legend) && nrow(e) > 0)
-    plot_legend(legend, c('larger in x', 'larger in y'), network_sign_col(c(1L, -1L)), pch = NA, lty = 1, lwd = 2.5)
+    main     = plot_title(x, 'Differential Associations'), sub = sub, caption = cap,
+    legend   = if (nrow(e) > 0) plot_legend_spec(
+      legend, c('larger in x', 'larger in y'), col = network_sign_col(c(1L, -1L)), lty = 1, lwd = 2.5 ))
 
   invisible(x)
 }
@@ -240,7 +237,9 @@ network_plot_roles <- function (x, labels, legend, args) {
     xlab = 'Among-module connectivity (Pi)',
     ylab = 'Within-module connectivity (Zi)',
     main = paste(plot_title(x, 'Association Network'), '(Zi-Pi roles)'),
-    sub  = sub ))
+    sub  = sub ),
+    legend = if (nrow(nd) > 0) plot_legend_spec(
+      legend, gsub('_', ' ', lev), col = 'grey30', pt.bg = c(PLOT_MUTED, plot_palette(3L)), pch = 21 ))
   graphics::abline(v = cut[[2]], h = cut[[1]], lty = 2, col = 'grey40')
 
   # Quadrant labels, in the corners.
@@ -258,9 +257,6 @@ network_plot_roles <- function (x, labels, legend, args) {
   key <- nd$role != 'peripheral'
   if (isTRUE(labels) && any(key))
     plot_label(nd$participation[key], nd$within_module[key], nd$feature[key], col = 'black', pos = 3, cex = 0.75)
-
-  if (!is.null(legend) && nrow(nd) > 0)
-    plot_legend(legend, gsub('_', ' ', lev), c(PLOT_MUTED, plot_palette(3L)), pch = 19)
 
   invisible(x)
 }
@@ -331,12 +327,12 @@ network_isolated_note <- function (pos) {
 # by their ends' names.
 network_plot_draw <- function (
     pos, nodes, from, to, edge_col, edge_lwd, size, curved, labels, args, main, sub,
-    caption = NULL ) {
+    caption = NULL, legend = NULL ) {
 
   plot_do(graphics::plot, plot_drop(args, c('col')), list(
     x = 0, y = 0, type = 'n', asp = 1, axes = FALSE, xlab = '', ylab = '',
     xlim = range(c(pos[, 1], -1.15, 1.15)), ylim = range(c(pos[, 2], -1.15, 1.15)),
-    main = main, sub = sub, caption = caption ))
+    main = main, sub = sub, caption = caption ), legend = legend)
 
   drawn <- from %in% rownames(pos) & to %in% rownames(pos)
   from  <- from[drawn]; to <- to[drawn]

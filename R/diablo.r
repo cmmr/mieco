@@ -1319,10 +1319,9 @@ as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 #' * `blocks`: which blocks to plot (names or numbers). Default: all.
 #' * `cutoff`: for [plot_circos()], the smallest absolute similarity to
 #'   link. Default: `0.7`.
-#' * `legend`: where to put the legend: a keyword for [graphics::legend()]
-#'   (default `"topright"`), or `NULL` for none. [plot_scatter()]'s legend,
-#'   on the first block's panel, is outside the plot, as for an ordination
-#'   (see [ord_plots]): below it for `"bottom"`, else on the right.
+#' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none. On
+#'   [plot_scatter()], it is on the first block's panel; on
+#'   [plot_diablo()] and [plot_bar()], beside all the panels.
 #' * `colors`: colours of the groups (or, for [plot_variables()] and
 #'   [plot_circos()], of the blocks).
 #' * `...`: graphical parameters such as `main`.
@@ -1360,7 +1359,7 @@ NULL
 plot_mieco_diablo <- function (
     x, type = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
     axes = c(1, 2), axis = NULL, blocks = NULL,
-    cutoff = 0.7, legend = 'topright', colors = NULL, ... ) {
+    cutoff = 0.7, legend = 'right', colors = NULL, ... ) {
 
   if (missing(type)) type <- type[[1]]
   type <- splsda_match(type, 'type', c('scatter', 'diablo', 'variables', 'bar', 'circos'))
@@ -1420,6 +1419,9 @@ plot_mieco_diablo <- function (
     if (Q < 2) stop_input('plot_diablo() needs at least two blocks.', arg = 'type')
     op <- graphics::par(mfrow = c(Q, Q), mar = c(1.5, 1.5, 0.5, 0.5), oma = c(1, 1, 3, 1))
     on.exit(graphics::par(op))
+    # The groups' legend, outside the panels.
+    leg <- plot_legend_spec(pos, lev, col = gcol, pch = 16)
+    plot_legend_outer_reserve(leg, environment())
     pc <- gcol[as.integer(grp)]
     for (i in seq_len(Q)) for (j in seq_len(Q)) {
       ti <- unclass(sc[[use[[i]]]])[, a]
@@ -1438,11 +1440,7 @@ plot_mieco_diablo <- function (
       }
     }
     graphics::mtext(sprintf('%s: component %d', title, a), outer = TRUE, font = 2, cex = 1.1)
-    if (!is.null(pos)) {
-      graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-      graphics::plot.new()
-      plot_legend(pos, lev, gcol, pch = 16)
-    }
+    plot_legend_outer_draw(leg)
     return (invisible(x))
   }
 
@@ -1451,6 +1449,8 @@ plot_mieco_diablo <- function (
     if (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k)))
       stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
     th <- seq(0, 2 * pi, length.out = 200)
+    leg <- plot_legend_spec(pos, use, col = bcol[use], pch = 15)
+    plot_legend_reserve(leg, environment())
     do.call(graphics::plot, c(list(
       0, 0, type = 'n', xlim = c(-1, 1), ylim = c(-1, 1), asp = 1,
       xlab = colnames(sc[[1]])[[axes[[1]]]], ylab = colnames(sc[[1]])[[axes[[2]]]],
@@ -1462,7 +1462,7 @@ plot_mieco_diablo <- function (
       fc <- attr(sc[[b]], 'feature_cor')
       graphics::text(fc[, axes[[1]]], fc[, axes[[2]]], rownames(fc), col = bcol[[b]], cex = 0.7)
     }
-    plot_legend(pos, use, bcol[use], pch = 15)
+    plot_legend_outside(leg)
     return (invisible(x))
   }
 
@@ -1471,6 +1471,8 @@ plot_mieco_diablo <- function (
     op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0),
                         mar = c(3, 7, 2, 1))
     on.exit(graphics::par(op))
+    leg <- plot_legend_spec(pos, lev, col = gcol, pch = 15)
+    plot_legend_outer_reserve(leg, environment())
     for (b in use) {
       s   <- sc[[b]]
       w   <- attr(s, 'weights')[, a]
@@ -1486,11 +1488,7 @@ plot_mieco_diablo <- function (
       plot_axis(2, at = mp, labels = as.character(sel)[ord], las = 1, tick = FALSE, cex.axis = 0.7)
     }
     graphics::mtext(sprintf('%s: component %d', title, a), outer = TRUE, font = 2, cex = 1.1)
-    if (!is.null(pos)) {
-      graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-      graphics::plot.new()
-      plot_legend(pos, lev, gcol, pch = 15)
-    }
+    plot_legend_outer_draw(leg)
     return (invisible(x))
   }
 
@@ -1505,6 +1503,8 @@ plot_mieco_diablo <- function (
   ff <- attr(S, 'block')
   nf <- length(ff)
 
+  leg <- plot_legend_spec(pos, c('positive', 'negative'), col = network_sign_col(c(1, -1)), lty = 1)
+  plot_legend_reserve(leg, environment())
   graphics::plot.new()
   do.call(graphics::plot.window, list(xlim = c(-1.3, 1.3), ylim = c(-1.3, 1.3), asp = 1))
   graphics::title(main = title, adj = 0)
@@ -1537,7 +1537,7 @@ plot_mieco_diablo <- function (
       shape = c(0, 1, 0), open = TRUE, border = network_sign_col(S[i, j]),
       lwd = 1 + 2 * (abs(S[i, j]) - cutoff) / max(1 - cutoff, 1e-9) )
   }
-  plot_legend(pos, c('positive', 'negative'), network_sign_col(c(1, -1)), pch = NA, lty = 1)
+  plot_legend_outside(leg)
   invisible(x)
 }
 
@@ -1617,7 +1617,8 @@ plot_mieco_diablo_tune <- function (x, ...) {
     xlab = paste0('Features (', paste(bn, collapse = '_'), ')'),
     ylab = if (attr(x, 'measure') == 'ber') 'Balanced error rate' else 'Error rate',
     main = 'DIABLO tuning' )
-  plot_do(graphics::plot, args, defaults)
+  plot_do(graphics::plot, args, defaults,
+          legend = plot_legend_spec('right', colnames(x$error_repeats), col = col, lty = 1, pch = 19))
   if (same)
     plot_axis(1, at = seq_len(m), labels = lab[err$component == 1], las = 2, cex.axis = 0.7)
 
@@ -1630,7 +1631,5 @@ plot_mieco_diablo_tune <- function (x, ...) {
     b1 <- which(ok)[[1]]
     graphics::points(b1, err$error[i][[b1]], col = col[[h]], pch = 19)
   }
-  graphics::legend(
-    'topright', legend = colnames(x$error_repeats), col = col, lty = 1, pch = 19, bty = 'n' )
   invisible(x)
 }

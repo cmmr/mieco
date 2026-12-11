@@ -780,8 +780,7 @@ neutral_model_label <- function (x) {
 #'
 #' * `group`: with `groups`, which groups to draw (names or positions), one
 #'   panel each. Default: `NULL`, all of them.
-#' * `legend`: where the legend goes, as a [graphics::legend()] keyword
-#'   (`"topleft"`, ...), or `NULL` for none. Default: `"bottomright"`.
+#' * `legend`: where the legend goes, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot()], such as `main`, `pch`, `cex`
 #'   or `xlim`.
 #'
@@ -800,7 +799,7 @@ neutral_model_label <- function (x) {
 #'
 #'     res <- neutral_model(counts)
 #'     plot(res)
-#'     plot(res, type = 'binomial', legend = 'topleft')
+#'     plot(res, type = 'binomial', legend = 'right')
 #'     plot_binomial(res)
 #'
 NULL
@@ -808,7 +807,7 @@ NULL
 
 # Draws a neutral_model() result (see ?neutral_model_plots).
 plot_mieco_neutral_model <- function (
-    x, type = c('neutral', 'binomial'), group = NULL, legend = 'bottomright', ...) {
+    x, type = c('neutral', 'binomial'), group = NULL, legend = 'right', ...) {
 
   type <- match.arg(type)
   pos  <- plot_legend_pos(legend)
@@ -864,12 +863,25 @@ neutral_plot_one <- function (x, at, cl, title, type, pos, ...) {
     'm = %s, Nm = %s, R2 = %s', plot_num(m, 3L), plot_num(at('nm'), 3L),
     plot_num(at('r_squared'), 3L) )
 
+  leg <- NULL
+  if (!is.null(pos)) {
+    tab <- table(factor(x$partition, levels = names(cols)))
+    lab <- sprintf('%s (%d)', c('Above', 'Neutral', 'Below'), as.integer(tab))
+    leg <- plot_legend_spec(
+      pos, c(lab, 'Neutral model', if (type == 'binomial') 'Binomial model'),
+      col = c(cols, 'black', if (type == 'binomial') PLOT_HIGHLIGHT),
+      pch = c(16, 16, 16, NA, if (type == 'binomial') NA),
+      lty = c(NA, NA, NA, 1, if (type == 'binomial') 3),
+      lwd = c(NA, NA, NA, 2, if (type == 'binomial') 2) )
+  }
+
   plot_do(
     graphics::plot, c(list(x$mean_abundance, x$occurrence), args),
     list(
       main = title, sub = sub, log = 'x', type = 'n', las = 1,
       xlim = range(grid), ylim = c(0, 1),
-      xlab = 'Mean relative abundance', ylab = 'Occurrence frequency' ))
+      xlab = 'Mean relative abundance', ylab = 'Occurrence frequency' ),
+    legend = leg )
   graphics::polygon(c(grid, rev(grid)), c(band$lower, rev(band$upper)), col = 'grey90', border = NA)
   graphics::lines(grid, band$lower, lty = 2, col = 'grey40')
   graphics::lines(grid, band$upper, lty = 2, col = 'grey40')
@@ -880,17 +892,5 @@ neutral_plot_one <- function (x, at, cl, title, type, pos, ...) {
   if (type == 'binomial')
     graphics::lines(grid, -expm1(N * log1p(-grid)), lwd = 2, lty = 3, col = PLOT_HIGHLIGHT)
 
-  if (!is.null(pos)) {
-    tab <- table(factor(x$partition, levels = names(cols)))
-    lab <- sprintf('%s (%d)', c('Above', 'Neutral', 'Below'), as.integer(tab))
-    graphics::legend(
-      pos,
-      legend = c(lab, 'Neutral model', if (type == 'binomial') 'Binomial model'),
-      col    = c(cols, 'black', if (type == 'binomial') PLOT_HIGHLIGHT),
-      pch    = c(16, 16, 16, NA, if (type == 'binomial') NA),
-      lty    = c(NA, NA, NA, 1, if (type == 'binomial') 3),
-      lwd    = c(NA, NA, NA, 2, if (type == 'binomial') 2),
-      bg = 'white', cex = 0.8, inset = 0.01 )
-  }
   invisible(NULL)
 }

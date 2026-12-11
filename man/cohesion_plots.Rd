@@ -22,8 +22,7 @@ Given to \code{plot()} or to \code{\link[=plot_scatter]{plot_scatter()}}, after 
 of \code{x}) that colours the points. Used only for drawing.
 \item \code{labels}: whether to label the points with the samples' names.
 Default \code{FALSE}.
-\item \code{legend}: where to put the legend of \code{groups}: a keyword such as
-\code{"topright"} (the default), or \code{NULL} for none.
+\item \code{legend}: where to put the legend of \code{groups}, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main} or \code{pch}.
 }
 }

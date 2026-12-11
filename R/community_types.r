@@ -401,7 +401,10 @@ plot_types_scores <- function (x, args, main) {
     list(
       at = at - 0.15, boxwex = 0.4, col = col, names = lev, xaxt = 'n',
       xlim = c(0.5, length(lev) + 0.5), ylim = c(0, 1), las = 1,
-      main = main, xlab = 'Sub-CST', ylab = 'Similarity to assigned sub-CST' ))
+      main = main, xlab = 'Sub-CST', ylab = 'Similarity to assigned sub-CST' ),
+    legend = if (any(!is.na(m))) plot_legend_spec(
+      'right', c('These samples', 'VALENCIA reference: mean +/- sd'),
+      pch = c(22, 23), pt.bg = 'grey85', pt.cex = c(2, 1.2), lty = c(NA, 1) ))
 
   if (plot_x_axis(args)) plot_axis(1, at = at, labels = lev)
 
@@ -409,10 +412,6 @@ plot_types_scores <- function (x, args, main) {
   if (length(ref)) {
     graphics::segments(at[ref] + 0.25, m[ref] - s[ref], at[ref] + 0.25, m[ref] + s[ref], lwd = 1.5)
     graphics::points(at[ref] + 0.25, m[ref], pch = 23, bg = col[ref], cex = 1.2)
-    graphics::legend(
-      'bottomleft', legend = c('These samples', 'VALENCIA reference: mean +/- sd'),
-      pch = c(22, 23), pt.bg = 'grey85', pt.cex = c(2, 1.2), lty = c(NA, 1),
-      bty = 'n', cex = 0.8 )
   }
 
   x

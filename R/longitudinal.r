@@ -696,9 +696,8 @@ nmit <- function (
 #'   `TRUE`.
 #' * `limits`: for volatility, draw the global mean and control limits.
 #'   Default: `TRUE`.
-#' * `legend`: for volatility, where to put the legend of groups (a keyword
-#'   of [graphics::legend()], such as `"topright"`), or `NULL` for none.
-#'   Only drawn for two or more groups.
+#' * `legend`: for volatility, where to put the legend of groups,
+#'   outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none. Only drawn for two or more groups.
 #' * `colors`: for volatility, the groups' colours. Default:
 #'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `...`: passed to [graphics::plot.default()], such as `main`, `xlab`,
@@ -802,7 +801,7 @@ long_plot_pairs <- function (x, v, zero, main, note, ylab, ...) {
 
 # Draws a volatility() result (see ?longitudinal_plots): its control chart.
 plot_mieco_volatility <- function (
-    x, spaghetti = TRUE, limits = TRUE, legend = 'topright', colors = NULL, ... ) {
+    x, spaghetti = TRUE, limits = TRUE, legend = 'right', colors = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
   m    <- x$means
@@ -828,7 +827,8 @@ plot_mieco_volatility <- function (
       type = 'n', xlim = range(xs), ylim = yl,
       xlab = if (is.null(xlab)) 'State' else xlab,
       ylab = if (is.null(ylab)) 'Value' else ylab,
-      main = plot_title(x, 'Volatility') ))
+      main = plot_title(x, 'Volatility') ),
+    legend = if (k > 1) plot_legend_spec(pos, lev, col = pal, pch = 19, lty = 1, title = get_mieco(x, 'legend')) )
 
   if (isTRUE(limits) && is.finite(gl[['mean']])) {
     graphics::abline(h = gl[['mean']], lty = 2, col = PLOT_MUTED)
@@ -860,9 +860,6 @@ plot_mieco_volatility <- function (
         m$state[j], m$lower[j], m$state[j], m$upper[j],
         angle = 90, code = 3, length = 0.04, col = pal[[g]] )
   }
-
-  if (k > 1)
-    plot_legend(pos, lev, pal, 19, get_mieco(x, 'legend'), lty = 1)
 
   invisible(x)
 }

@@ -1556,24 +1556,23 @@ rf_plot_roc <- function (x, how, args) {
 
   plot_do(
     graphics::plot.default, c(list(c(0, 1), c(0, 1)), args),
-    list(
-      type = 'n', xlim = c(0, 1), ylim = c(0, 1), xaxs = 'i', yaxs = 'i',
-      main = sprintf('Random Forest ROC (%s)', how),
-      xlab = 'False positive rate', ylab = 'True positive rate' ))
-  graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-
   cols <- if (k == 2) PLOT_HIGHLIGHT else c(plot_palette(k), 'navy', 'lightblue3')
   ltys <- if (k == 2) 1 else c(rep(1, k), 3, 3)
   names(cols) <- names(ltys) <- if (k == 2) curves else c(cl, 'micro', 'macro')
+  lab <- sprintf('%s (AUC = %s)',
+    ifelse(curves %in% c('micro', 'macro'), paste0(curves, '-average'), curves),
+    vapply(aucs, plot_num, ''))
+
+    list(
+      type = 'n', xlim = c(0, 1), ylim = c(0, 1), xaxs = 'i', yaxs = 'i',
+      main = sprintf('Random Forest ROC (%s)', how),
+      xlab = 'False positive rate', ylab = 'True positive rate' ),
+    legend = plot_legend_spec('right', lab, col = cols[curves], lty = ltys[curves], lwd = 2) )
+  graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
   for (c in curves) {
     r <- roc[roc$class == c, ]
     graphics::lines(r$fpr, r$tpr, col = cols[[c]], lty = ltys[[c]], lwd = 2)
   }
-  lab <- sprintf('%s (AUC = %s)',
-    ifelse(curves %in% c('micro', 'macro'), paste0(curves, '-average'), curves),
-    vapply(aucs, plot_num, ''))
-  graphics::legend('bottomright', legend = lab, col = cols[curves], lty = ltys[curves],
-                   lwd = 2, bty = 'n', cex = 0.8)
 }
 
 

@@ -772,7 +772,8 @@ plot_mieco_splsda_tune <- function (x, ...) {
     xlab = 'Number of features',
     ylab = if (attr(x, 'measure') == 'ber') 'Balanced error rate' else 'Error rate',
     main = 'sPLS-DA tuning' )
-  plot_do(graphics::plot, args, defaults)
+  plot_do(graphics::plot, args, defaults,
+          legend = plot_legend_spec('right', names(x$n_features), col = col, lty = 1, pch = 19))
 
   for (h in seq_len(H)) {
     e <- err[err$component == h, , drop = FALSE]
@@ -783,8 +784,6 @@ plot_mieco_splsda_tune <- function (x, ...) {
     b <- e[e$n_features == x$n_features[[h]], , drop = FALSE][1, ]
     graphics::points(b$n_features, b$error, col = col[[h]], pch = 19)
   }
-  graphics::legend(
-    'topright', legend = names(x$n_features), col = col, lty = 1, pch = 19, bty = 'n' )
   invisible(x)
 }
 

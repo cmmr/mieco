@@ -309,8 +309,7 @@ cohesion_label <- function (x) {
 #'   of `x`) that colours the points. Used only for drawing.
 #' * `labels`: whether to label the points with the samples' names.
 #'   Default `FALSE`.
-#' * `legend`: where to put the legend of `groups`: a keyword such as
-#'   `"topright"` (the default), or `NULL` for none.
+#' * `legend`: where to put the legend of `groups`, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot()], such as `main` or `pch`.
 #'
 #' @details The title is the result's (see [mieco]); the caption gives the
@@ -332,7 +331,7 @@ NULL
 
 
 # Draws an assoc_cohesion() result (see ?cohesion_plots).
-plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'topright', ...) {
+plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'right', ...) {
 
   args   <- list(...)
   legend <- plot_legend_pos(legend)
@@ -355,12 +354,11 @@ plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'top
     col = if (length(col) > 1L) col[ok] else col,
     xlab = 'Positive cohesion', ylab = 'Negative cohesion',
     main = plot_title(x, 'Cohesion'),
-    caption = if (is.null(conn)) NULL else sprintf('%d features', nrow(conn)) ))
+    caption = if (is.null(conn)) NULL else sprintf('%d features', nrow(conn)) ),
+    legend = if (!is.null(lev)) plot_legend_spec(legend, lev, col = plot_palette(length(lev)), pch = 19))
 
   if (isTRUE(labels) && any(ok))
     plot_label(df$positive[ok], df$negative[ok], df$sample[ok], col = 'black', pos = 3, cex = 0.75)
-  if (!is.null(legend) && !is.null(lev))
-    plot_legend(legend, lev, plot_palette(length(lev)), pch = 19)
 
   invisible(x)
 }

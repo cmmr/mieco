@@ -17,14 +17,15 @@
   reset  <- function () calls$list <- list()
 
 
-  # plot_legend(): points alone unless `lty` is given.
+  # A legend's keys: points alone unless lines are given.
   grDevices::pdf(NULL)
   plot(1:3)
   reset()
-  plot_legend('topright', c('a', 'b'), 1:2, 16)
+  plot_legend_outside(plot_legend_spec('right', c('a', 'b'), col = 1:2, pch = 16))
   expect_false(last()$lines)
-  plot_legend('topright', c('a', 'b'), 1:2, NA, lty = 1)
+  plot_legend_outside(plot_legend_spec('right', c('a', 'b'), col = 1:2, lty = 1))
   expect_true(last()$lines)
+  expect_null(plot_legend_spec(NULL, c('a', 'b'), col = 1:2))
   grDevices::dev.off()
 
 
@@ -60,13 +61,20 @@
   plot_scatter(ord, groups = 'site', data = meta, legend = NULL)
   plot_scatter(ord, groups = 'site', data = meta, legend = FALSE)
   expect_identical(length(calls$list), 0L)
-  # As plot_composition()'s: "right" or "bottom".
-  expect_error(plot_scatter(ord, groups = 'site', data = meta, legend = 'topright'),
+  # As plot_composition()'s: "right" or "bottom"; an old keyword of a
+  # position inside the plot goes to the nearest side.
+  reset()
+  plot_scatter(ord, groups = 'site', data = meta, legend = 'topright')
+  expect_true(last()$x > last()$usr[[2]])
+  reset()
+  plot_scatter(ord, groups = 'site', data = meta, legend = 'bottomleft')
+  expect_true(last()$y < last()$usr[[3]])
+  expect_error(plot_scatter(ord, groups = 'site', data = meta, legend = 'middle'),
                '"right", "bottom"', class = 'mieco_input_error')
-  # A rank plot's legend stays inside, by a keyword of graphics::legend().
+  # A rank plot's legend is outside too.
   reset()
   plot_rank(pca(cts), numerator = 'F1', denominator = 'F2')
-  expect_identical(last()$x, 'topleft')
+  expect_true(is.numeric(last()$x) && last()$x > last()$usr[[2]])
 
 
   # Many groups, and long names: the legend is within the figure.
@@ -109,6 +117,37 @@
   expect_true(last()$ncol > 1L)
   expect_true(inside(last()))
   grDevices::dev.off()
+
+  # Every plot of every probe result (schema_probes.r) that draws a legend
+  # draws it outside its plot region (or, with panels, beside them).
+  local({
+    source('schema_probes.r', local = TRUE)
+    fx <- schema_fixtures()
+    in_plot <- function (a) {
+      if (is.character(a$x)) return (TRUE)
+      a$x > a$usr[[1]] && a$x < a$usr[[2]] && a$y > a$usr[[3]] && a$y < a$usr[[4]]
+    }
+    n <- 0L
+    grDevices::pdf(NULL, width = 7, height = 6)
+    for (fn in sort(names(SCHEMA_PROBES))) {
+      r <- tryCatch(suppressWarnings(suppressMessages(eval(SCHEMA_PROBES[[fn]], fx))), error = function (e) NULL)
+      if (is.null(r) || !length(mieco_kind(r))) next
+      for (p in mieco_plots(r)) {
+        extra <- if (identical(mieco_kind(r)[[1]], 'ord') && p == 'scatter') list(groups = 'grp', data = fx$meta)
+                 else if (fn == 'assoc_cohesion') list(groups = rep(c('a', 'b'), length.out = nrow(r)))
+        reset()
+        ok <- tryCatch({ suppressWarnings(suppressMessages(do.call(plot_route, c(list(p, r), extra)))); TRUE },
+                       error = function (e) FALSE)
+        if (!ok || !length(calls$list)) next
+        n <- n + 1L
+        # A legend drawn over a whole figure of panels (par(fig)) has the
+        # figure as its region: there, beside the panels is what counts.
+        for (a in calls$list) expect_false(in_plot(a) && !identical(a$usr, c(0, 1, 0, 1)), info = paste(fn, p))
+      }
+    }
+    grDevices::dev.off()
+    expect_true(n >= 40L)
+  })
 
   untrace(graphics::legend)
 

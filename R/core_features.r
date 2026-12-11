@@ -885,12 +885,10 @@ core_plot_size <- function (x, lev, args) {
     list(
       type = 'n', las = 1, main = plot_title(x, 'Core features'),
       caption = core_left_out(x),
-      xlab = 'Prevalence threshold (fraction of samples)', ylab = 'Number of core features' ))
+      xlab = 'Prevalence threshold (fraction of samples)', ylab = 'Number of core features' ),
+    legend = plot_legend_spec('right', lab, col = cols, pch = 16, lty = 1, title = ttl) )
   for (i in seq_len(ncol(Y)))
     graphics::lines(prev, Y[, i], type = 'o', pch = 16, col = cols[[i]], lwd = 1.5)
-  graphics::legend(
-    'topright', legend = lab, col = cols, pch = 16, lty = 1, title = ttl,
-    bg = 'white', cex = 0.8, inset = 0.01 )
 }
 
 

@@ -68,12 +68,11 @@
 #' * `target`: For [procrustes()], whether to draw an arrow from each sample
 #'   to its place in the `target` attribute, the ordination it was fitted
 #'   to. Default `TRUE`.
-#' * `legend`: Where to draw the legend of `groups`, outside the plot, as
+#' * `legend`: Where to draw the legend of `groups` (or, in a rank plot, of
+#'   `numerator` and `denominator`), outside the plot, as
 #'   [plot_composition()] draws its own: `"right"` (the default; below
 #'   instead when it is too wide, as with long names) or `"bottom"`, or
-#'   `NULL` (or `FALSE`) for none. Its keys are the points alone. In a rank
-#'   plot, the legend of `numerator` and `denominator` is inside the plot:
-#'   a keyword for [graphics::legend()], by default `"topleft"`.
+#'   `NULL` (or `FALSE`) for none. Its keys are the points alone.
 #' * `colors`: The points' colours. Without `groups`, passed to `plot()` as
 #'   given, so that `colors = iris$Species` works as for any matrix. With
 #'   `groups`, one colour per group (in order, or named by group); for
@@ -344,8 +343,8 @@
 #' \doi{10.1038/s41467-019-10656-5}) follows the axis without depending on
 #' the samples' totals: pick them with [log_ratio_features()] and plot it
 #' with [plot_log_ratio()]. The bars are grey; `numerator` and
-#' `denominator` colour theirs, with a legend in the top-left corner
-#' (`legend` moves it, and `NULL` leaves it out). The title is "Rank plot
+#' `denominator` colour theirs, with a legend outside the plot, on the
+#' right (`legend = "bottom"` moves it, and `NULL` leaves it out). The title is "Rank plot
 #' of" the ordination's title. The loadings of [rpca_phylo()] include the
 #' tree's internal nodes. For [splsda()], the bars are the weights of the
 #' features that the component keeps (its `selected` features). `scaling` and `links` don't apply: each scaling
@@ -440,7 +439,7 @@ plot_mieco_ord <- function (
       stop_input('`ellipses`, `hulls` and `spiders` are drawn around samples, not in a rank plot.', arg = 'ellipses')
     if (!is.numeric(axes) || length(axes) < 1L)
       stop_input('`axes` must be an axis number.', arg = 'axes')
-    pos <- if (missing(legend)) 'topleft' else plot_legend_pos(legend)
+    pos <- plot_legend_pos(legend)
     ord_plot_rank(x, axes, loadings, args, numerator, denominator, pos)
     return (invisible(x))
   }

@@ -83,8 +83,7 @@ log_ratio_what <- function (x) {
 #'   columns. Samples with a missing group (`NA`) are drawn as a group of
 #'   their own: see [mieco_missing].
 #' * `legend`: For groups: where to put the legend of the samples' colours,
-#'   a keyword for [graphics::legend()], such as `"topright"` (the
-#'   default), or `NULL` for none.
+#'   outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `colors`: The points' colours: with groups, one per group (in order, or
 #'   named by group), as for [ord_plots]; else for all the points.
 #' * `pch`: The points' symbols. Default `16` (filled circles) with groups,
@@ -140,7 +139,7 @@ NULL
 
 # Draws a log_ratio() or balance() result (see ?log_ratio_plots).
 plot_mieco_log_ratio <- function (
-    x, groups = NULL, data = NULL, legend = 'topright', colors = NULL, pch = NULL, ... ) {
+    x, groups = NULL, data = NULL, legend = 'right', colors = NULL, pch = NULL, ... ) {
 
   args <- list(...)
   pos  <- plot_legend_pos(legend)
@@ -193,12 +192,19 @@ plot_mieco_log_ratio <- function (
 
   xy <- log_ratio_spread(box[ok], v[ok])
 
+  leg <- NULL
+  if (!is.null(g$f)) {
+    lpch <- if (length(pch) == nlevels(g$f)) pch[used] else ppch[[1]]
+    leg  <- plot_legend_spec(pos, labs, col = look$pal[used], pch = lpch, title = g$title)
+  }
+
   plot_do(
     graphics::plot.default, c(list(NA_real_, NA_real_), args),
     list(
       xlim = c(0.5, length(labs) + 0.5), ylim = range(v[ok]), xaxt = 'n',
       las = 1, main = main, caption = cap, ylab = ylab,
-      xlab = if (is.null(g$title)) '' else g$title ))
+      xlab = if (is.null(g$title)) '' else g$title ),
+    legend = leg )
 
   graphics::boxplot(
     split(v[ok], factor(box[ok], levels = seq_along(labs))), add = TRUE,
@@ -209,11 +215,6 @@ plot_mieco_log_ratio <- function (
     plot_axis(1, at = seq_along(labs), labels = labs)
 
   graphics::points(xy$x, xy$y, col = pcol[ok], pch = ppch[ok])
-
-  if (!is.null(g$f) && !is.null(pos)) {
-    lpch <- if (length(pch) == nlevels(g$f)) pch[used] else ppch[[1]]
-    plot_legend(pos, labs, look$pal[used], lpch, g$title)
-  }
 
   invisible(x)
 }

@@ -26,9 +26,17 @@
 # bottom, under everything else (both with a frame only). Returns what
 # `fun` returns.
 plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
-                     frame = !is.null(xcat) || !is.null(ycat), right = 0, bottom = 0) {
+                     frame = !is.null(xcat) || !is.null(ycat), right = 0, bottom = 0,
+                     legend = NULL) {
   given <- names(args)
   if (is.null(given)) given <- character(0)
+
+  # The legend (plot_legend_spec()), outside the plot region: room for it
+  # in the frame, or in the margins until the caller returns.
+  if (!is.null(legend) && frame) {
+    if (legend$side == 'right') right  <- right + legend$w
+    else                        bottom <- bottom + legend$h
+  }
 
   if (!frame) {
     if (!'main' %in% given && !is.null(defaults$main))
@@ -41,8 +49,11 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
     all[intersect(names(tt), c('main', 'sub'))] <- ''
     all$caption <- NULL
     tt  <- plot_title_room(tt, all)
+    # After the titles' room: the legend's, below the caption.
+    plot_legend_reserve(legend, parent.frame())
     val <- do.call(fun, all)
     plot_title_left(tt, all)
+    plot_legend_outside(legend)
     return (val)
   }
 
@@ -56,6 +67,7 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
     log = if (is.character(all$log)) all$log else '' )
   val <- do.call(fun, plot_frame_args(all, fr))
   plot_annotate(fr)
+  plot_legend_outside(legend)
   invisible(val)
 }
 
@@ -178,17 +190,9 @@ PLOT_HIGHLIGHT <- 'firebrick'
 PLOT_MUTED     <- 'grey50'
 
 
-# Checks `legend`, a position keyword for graphics::legend(), or NULL, FALSE
-# or NA for none. Returns the keyword, or NULL.
-plot_legend_pos <- function (legend) {
-  if (is.null(legend) || isFALSE(legend) || identical(legend, NA)) return (NULL)
-  pos <- c('bottomright', 'bottom', 'bottomleft', 'left', 'topleft', 'top',
-           'topright', 'right', 'center')
-  if (!is.character(legend) || length(legend) != 1 || !legend %in% pos)
-    stop_input('`legend` must be one of ', paste0('"', pos, '"', collapse = ', '),
-         ', or NULL for none.', arg = 'legend')
-  legend
-}
+# Checks `legend` (plot_legend_side()): where the legend goes, outside the
+# plot region. (Was a position inside it; see plot_legend_side().)
+plot_legend_pos <- function (legend) plot_legend_side(legend)
 
 
 # The x axis of a curve against depth (or coverage): `x_max`, the axis's
@@ -384,14 +388,90 @@ plot_legend <- function (pos, labels, col, pch, title = NULL, lty = NULL, lwd = 
 }
 
 
-# Checks `legend` of a plot whose legend is drawn outside the plot region,
-# as plot_composition() and plot_abundance() draw theirs: "right", "bottom",
-# or NULL, FALSE or NA for none. Returns the side, or NULL.
+# Checks `legend`: where a plot draws its legend, outside the plot region,
+# as every mieco plot does: "right", "bottom", or NULL, FALSE or NA for
+# none. Returns the side, or NULL. The keywords of graphics::legend() that
+# placed a legend inside the plot before are still taken, for code written
+# then: those of the bottom ("bottom", "bottomleft", "bottomright") put it
+# below, the others on the right.
+PLOT_LEGEND_INSIDE <- c('bottomright', 'bottomleft', 'left', 'topleft', 'top', 'topright', 'center')
 plot_legend_side <- function (legend) {
   if (is.null(legend) || isFALSE(legend) || identical(legend, NA)) return (NULL)
-  if (!is.character(legend) || length(legend) != 1 || !legend %in% c('right', 'bottom'))
+  if (!is.character(legend) || length(legend) != 1 || !legend %in% c('right', 'bottom', PLOT_LEGEND_INSIDE))
     stop_input('`legend` must be "right", "bottom", or NULL for none.', arg = 'legend')
-  legend
+  if (legend %in% c('right', 'bottom')) return (legend)
+  if (startsWith(legend, 'bottom')) 'bottom' else 'right'
+}
+
+
+# For a figure of several panels (par(mfrow)): room for the legend `spec`
+# in the outer margin, on its side, until the caller returns (`envir`);
+# then plot_legend_outer_draw() draws it there.
+plot_legend_outer_reserve <- function (spec, envir = parent.frame()) {
+  if (is.null(spec)) return (invisible())
+  old <- graphics::par('omi')
+  omi <- old
+  if (spec$side == 'right') omi[[4]] <- omi[[4]] + spec$w + 0.1
+  else                      omi[[1]] <- omi[[1]] + spec$h
+  graphics::par(omi = omi)
+  do.call(base::on.exit, list(bquote(graphics::par(omi = .(old))), TRUE, FALSE), envir = envir)
+  invisible()
+}
+
+plot_legend_outer_draw <- function (spec) {
+  if (is.null(spec)) return (invisible())
+  din <- graphics::par('din')
+  omi <- graphics::par('omi')
+  op  <- graphics::par(fig = c(0, 1, 0, 1), omi = c(0, 0, 0, 0), mai = c(0, 0, 0, 0), new = TRUE)
+  on.exit(graphics::par(op))
+  graphics::plot.new()
+  graphics::plot.window(c(0, 1), c(0, 1), xaxs = 'i', yaxs = 'i')
+  if (spec$side == 'right') {
+    x <- 1 - (spec$w + 0.05) / din[[1]]; y <- 1 - omi[[3]] / din[[2]]; xj <- 0; yj <- 1
+  }
+  else {
+    x <- 0.5; y <- 0.05 / din[[2]]; xj <- 0.5; yj <- 0
+  }
+  do.call(graphics::legend, c(
+    list(x, y, legend = spec$labels), spec$keys,
+    list(title = spec$title, ncol = spec$ncol, cex = spec$cex, bty = 'n',
+         xjust = xj, yjust = yj, xpd = NA) ))
+  invisible()
+}
+
+
+# A legend to draw outside the plot region (plot_do(legend =), or
+# plot_legend_reserve() and plot_legend_outside()): its layout
+# (plot_legend_layout()) and its keys, as graphics::legend() takes them:
+# points (`pch`, `col`, `pt.bg`, `pt.cex`), lines (`lty`, `lwd`) or boxes
+# (`fill`). NULL for no legend (`side` NULL, or no labels).
+plot_legend_spec <- function (
+    side, labels, col = NULL, pch = NULL, lty = NULL, lwd = NULL, fill = NULL,
+    title = NULL, ..., cex = 0.8) {
+  if (is.null(side) || !length(labels)) return (NULL)
+  lines <- !is.null(lty) && any(!is.na(lty) & lty != 0)
+  lay <- plot_legend_layout(side, labels, title, cex, key = if (lines) 4 else 3)
+  keys <- list(col = col, pch = pch, lty = lty, lwd = lwd, fill = fill, ...)
+  keys <- keys[!vapply(keys, is.null, logical(1))]
+  if (!is.null(fill)) keys$border <- if (is.null(keys$border)) NA else keys$border
+  lay$keys <- keys
+  lay
+}
+
+
+# Room for the legend `spec` (plot_legend_spec()) in the margins of the
+# next plot, for a plot drawn without plot_do()'s frame: the right or
+# bottom margin grown by its size. The margins are put back when the
+# function that called this one returns (`envir`).
+plot_legend_reserve <- function (spec, envir = parent.frame()) {
+  if (is.null(spec)) return (invisible())
+  old <- graphics::par('mai')
+  mai <- old
+  if (spec$side == 'right') mai[[4]] <- max(mai[[4]], spec$w + 0.1)
+  else                      mai[[1]] <- mai[[1]] + spec$h
+  graphics::par(mai = plot_squash_mai(mai))
+  do.call(base::on.exit, list(bquote(graphics::par(mai = .(old))), TRUE, FALSE), envir = envir)
+  invisible()
 }
 
 
@@ -404,13 +484,13 @@ plot_legend_side <- function (legend) {
 # holds. A legend too wide for the right (more than 45% of the figure, as
 # with long names) goes below instead, so that the plot keeps its room.
 # NULL for no legend.
-plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1, 0.8, 0.8, 0.2)) {
+plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1, 0.8, 0.8, 0.2), key = 3) {
   if (is.null(side) || !length(labels)) return (NULL)
   labels <- as.character(labels)
   fin   <- graphics::par('fin')
   cw    <- graphics::par('cin')[[1]] * cex             # a character's width
   rh    <- graphics::par('cin')[[2]] * cex             # a row's height
-  colw  <- max(plot_text_w(labels, cex), 0) + 3 * cw   # key, gap, text, gap
+  colw  <- max(plot_text_w(labels, cex), 0) + key * cw # key, gap, text, gap
   tw    <- if (plot_has_text(title)) plot_text_w(title, cex) + cw else 0
   th    <- if (plot_has_text(title)) rh else 0
   n     <- length(labels)
@@ -429,10 +509,12 @@ plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1
 }
 
 
-# Draws a legend laid out by plot_legend_layout(), once the plot is drawn:
-# points `pch` in colours `col`, no lines.
-plot_legend_outside <- function (lay, col, pch) {
+# Draws a legend laid out by plot_legend_layout(), once the plot is drawn,
+# outside the plot region: its keys (plot_legend_spec()), or else points
+# `pch` in colours `col`, no lines.
+plot_legend_outside <- function (lay, col = NULL, pch = NULL) {
   if (is.null(lay)) return (invisible())
+  keys <- if (!is.null(lay$keys)) lay$keys else list(col = col, pch = pch)
   rg <- plot_region()
   if (lay$side == 'right') {
     x <- plot_fx(rg[[2]] + 0.1); y <- plot_fy(rg[[4]]); xj <- 0; yj <- 1
@@ -440,8 +522,9 @@ plot_legend_outside <- function (lay, col, pch) {
   else {
     x <- plot_fx((rg[[1]] + rg[[2]]) / 2); y <- plot_fy(0.05); xj <- 0.5; yj <- 0
   }
-  graphics::legend(
-    x, y, legend = lay$labels, col = col, pch = pch, title = lay$title,
-    ncol = lay$ncol, cex = lay$cex, bty = 'n', xjust = xj, yjust = yj, xpd = NA )
+  do.call(graphics::legend, c(
+    list(x, y, legend = lay$labels), keys,
+    list(title = lay$title, ncol = lay$ncol, cex = lay$cex, bty = 'n',
+         xjust = xj, yjust = yj, xpd = NA) ))
   invisible()
 }

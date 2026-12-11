@@ -16,7 +16,7 @@ plot_ternary(
   conf_level = 0.95,
   grid = TRUE,
   labels = 10,
-  legend = "topright",
+  legend = "right",
   colors = NULL,
   pch = NULL,
   hulls = FALSE,
@@ -97,9 +97,7 @@ deviation or error (see \link{ord_plots}). Default \code{0.95}.}
 abundant first: a number, \code{Inf} (or \code{TRUE}) for all, or \code{0} (or
 \code{FALSE}) for none. Default \code{10}. Not used in samples mode.}
 
-\item{legend}{Where to put the legend: a keyword for
-\code{\link[graphics:legend]{graphics::legend()}}, such as \code{"topright"} (the default) or
-\code{"topleft"}, or \code{NULL} for none.}
+\item{legend}{Where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.}
 
 \item{colors}{The points' colours. Samples mode: as for an
 ordination's plots (\link{ord_plots}); without \code{groups}, one colour or one per

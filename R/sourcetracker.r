@@ -565,9 +565,7 @@ print_mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' Given to `plot()` or to [plot_bar()], after `x`:
 #'
 #' * `horiz`: Draw the bars horizontally. Default: `FALSE`.
-#' * `legend`: Where to put the legend of sources: a position keyword for
-#'   [graphics::legend()] (such as `"topright"`), or `NULL` for none.
-#'   Default: `"right"`, outside the plot.
+#' * `legend`: Where to put the legend of sources, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: Passed on to [graphics::barplot()], such as `main`, `col`,
 #'   `names.arg`, `las` or `border`.
 #'
@@ -605,13 +603,8 @@ plot_mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
   nm   <- source_tracker_name(attr(x, 'method', exact = TRUE))
   main <- plot_title(x, if (is.null(nm)) 'Source contributions' else sprintf('Source contributions (%s)', nm))
 
-  # Room for the legend outside the plot, on the right.
-  outside <- identical(pos, 'right')
-  if (outside) {
-    w   <- max(graphics::strwidth(srcs, units = 'inches')) + 0.6
-    old <- graphics::par(mai = graphics::par('mai') + c(0, 0, 0, w))
-    on.exit(graphics::par(old), add = TRUE)
-  }
+  # The legend of sources, outside the plot.
+  leg <- plot_legend_spec(pos, rev(srcs), fill = rev(rep_len(col, k)))
 
   plot_do(
     graphics::barplot, c(list(t(m)), plot_drop(args, 'col')),
@@ -621,19 +614,8 @@ plot_mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
       xlab = if (horiz) 'Proportion' else '',
       ylab = if (horiz) '' else 'Proportion',
       xlim = if (horiz) c(0, 1),
-      ylim = if (!horiz) c(0, 1) ))
-
-  if (!is.null(pos)) {
-    if (outside) {
-      usr <- graphics::par('usr')
-      graphics::legend(
-        x = usr[[2]] + 0.02 * (usr[[2]] - usr[[1]]), y = usr[[4]],
-        legend = rev(srcs), fill = rev(rep_len(col, k)), border = NA,
-        bty = 'n', xpd = TRUE )
-    }
-    else
-      graphics::legend(pos, legend = rev(srcs), fill = rev(rep_len(col, k)), border = NA, bty = 'n')
-  }
+      ylim = if (!horiz) c(0, 1) ),
+    legend = leg )
 
   invisible(x)
 }

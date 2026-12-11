@@ -931,21 +931,14 @@ plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
     m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
     m[is.na(m)] <- 0
     colnames(m) <- props$group
-    opar <- graphics::par('mar')
-    on.exit(graphics::par(mar = opar))
-    mar <- opar
-    mar[4] <- max(mar[4], 11)
-    graphics::par(mar = mar)
     nms <- if (ncol(m) == 1) 'All pairs' else colnames(m)
     mp  <- plot_do(
       graphics::barplot, c(list(m), args),
       list(col = cols, border = NA, ylim = c(0, 1), las = 1,
            ylab = 'Proportion of pairs', main = main,
-           names.arg = nms, axisnames = FALSE) )
+           names.arg = nms, axisnames = FALSE),
+      legend = plot_legend_spec('right', rev(ASSEMBLY_PROCESSES), fill = rev(cols)) )
     if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
-    graphics::legend(
-      'topleft', legend = rev(ASSEMBLY_PROCESSES), fill = rev(cols), border = NA,
-      bty = 'n', cex = 0.8, inset = c(1.02, 0), xpd = TRUE )
     return (invisible(x))
   }
 
@@ -958,10 +951,10 @@ plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
     graphics::plot, c(list(x$rc_bray, x$beta_nti), args),
     list(col = ifelse(is.na(k), PLOT_MUTED, cols[k]), pch = 19, las = 1,
          xlim = c(-1, 1), xlab = expression(RC[bray]), ylab = expression(beta * NTI),
-         main = main) )
+         main = main),
+    legend = plot_legend_spec('right', ASSEMBLY_PROCESSES, col = cols, pch = 19) )
   if (is.numeric(t1)) graphics::abline(h = c(-t1, t1), lty = 2, col = PLOT_MUTED)
   if (is.numeric(t2)) graphics::abline(v = c(-t2, t2), lty = 2, col = PLOT_MUTED)
-  plot_legend('topleft', ASSEMBLY_PROCESSES, cols, 19)
   invisible(x)
 }
 

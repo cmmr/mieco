@@ -22,8 +22,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \item \code{index}: for a \code{\link[=niche_breadth]{niche_breadth()}} result with several indices, which
 one to draw. Default: \code{NULL}, the first.
 \item \code{legend}: for a \code{\link[=niche_breadth_test]{niche_breadth_test()}} result: where the legend goes,
-as a \code{\link[graphics:legend]{graphics::legend()}} keyword (\code{"topleft"}, ...), or \code{NULL} for
-none. Default: \code{"bottomright"}.
+outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{pch}, \code{cex}
 or \code{xlim}.
 }

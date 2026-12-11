@@ -26,8 +26,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{group}: with \code{groups}, which groups to draw (names or positions), one
 panel each. Default: \code{NULL}, all of them.
-\item \code{legend}: where the legend goes, as a \code{\link[graphics:legend]{graphics::legend()}} keyword
-(\code{"topleft"}, ...), or \code{NULL} for none. Default: \code{"bottomright"}.
+\item \code{legend}: where the legend goes, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{pch}, \code{cex}
 or \code{xlim}.
 }
@@ -43,7 +42,7 @@ or \code{xlim}.
 
     res <- neutral_model(counts)
     plot(res)
-    plot(res, type = 'binomial', legend = 'topleft')
+    plot(res, type = 'binomial', legend = 'right')
     plot_binomial(res)
 
 }

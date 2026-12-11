@@ -1197,7 +1197,10 @@ deseq2_plot_dispersion <- function (x, args) {
       main = da_plot_title(x, 'dispersion'), xlab = 'Mean of normalized counts',
       ylab = 'Dispersion',
       sub     = sprintf('%d dispersion outliers', sum(out[ok] %in% TRUE)),
-      caption = sprintf('Fit: %s', attr(x, 'fit_type', exact = TRUE)) ))
+      caption = sprintf('Fit: %s', attr(x, 'fit_type', exact = TRUE)) ),
+    legend = plot_legend_spec(
+      'right', c('gene-wise', 'trend', 'final'), col = c('black', 'red', 'dodgerblue'),
+      pch = c(16, NA, 16), lty = c(NA, 1, NA), lwd = c(NA, 2, NA) ))
   graphics::points(m[ok], df[ok], pch = 16, cex = 0.45, col = 'dodgerblue')
   o <- ok & out %in% TRUE
   if (any(o)) graphics::points(m[o], df[o], pch = 1, cex = 1.6, col = 'dodgerblue')
@@ -1206,10 +1209,6 @@ deseq2_plot_dispersion <- function (x, args) {
     i <- which(t)[order(m[t])]
     graphics::lines(m[i], dt[i], col = 'red', lwd = 2)
   }
-  graphics::legend(
-    'bottomleft', c('gene-wise', 'trend', 'final'), bty = 'n', cex = 0.8,
-    pch = c(16, NA, 16), lty = c(NA, 1, NA), lwd = c(NA, 2, NA),
-    col = c('black', 'red', 'dodgerblue') )
   invisible()
 }
 

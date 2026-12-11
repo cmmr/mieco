@@ -236,8 +236,8 @@ axis, and their log ratio (Morton et al. 2019,
 \doi{10.1038/s41467-019-10656-5}) follows the axis without depending on
 the samples' totals: pick them with \code{\link[=log_ratio_features]{log_ratio_features()}} and plot it
 with \code{\link[=plot_log_ratio]{plot_log_ratio()}}. The bars are grey; \code{numerator} and
-\code{denominator} colour theirs, with a legend in the top-left corner
-(\code{legend} moves it, and \code{NULL} leaves it out). The title is "Rank plot
+\code{denominator} colour theirs, with a legend outside the plot, on the
+right (\code{legend = "bottom"} moves it, and \code{NULL} leaves it out). The title is "Rank plot
 of" the ordination's title. The loadings of \code{\link[=rpca_phylo]{rpca_phylo()}} include the
 tree's internal nodes. For \code{\link[=splsda]{splsda()}}, the bars are the weights of the
 features that the component keeps (its \code{selected} features). \code{scaling} and \code{links} don't apply: each scaling
@@ -288,12 +288,11 @@ plotted \code{groups} are labelled with the group and drawn in its colour.
 \item \code{target}: For \code{\link[=procrustes]{procrustes()}}, whether to draw an arrow from each sample
 to its place in the \code{target} attribute, the ordination it was fitted
 to. Default \code{TRUE}.
-\item \code{legend}: Where to draw the legend of \code{groups}, outside the plot, as
+\item \code{legend}: Where to draw the legend of \code{groups} (or, in a rank plot, of
+\code{numerator} and \code{denominator}), outside the plot, as
 \code{\link[=plot_composition]{plot_composition()}} draws its own: \code{"right"} (the default; below
 instead when it is too wide, as with long names) or \code{"bottom"}, or
-\code{NULL} (or \code{FALSE}) for none. Its keys are the points alone. In a rank
-plot, the legend of \code{numerator} and \code{denominator} is inside the plot:
-a keyword for \code{\link[graphics:legend]{graphics::legend()}}, by default \code{"topleft"}.
+\code{NULL} (or \code{FALSE}) for none. Its keys are the points alone.
 \item \code{colors}: The points' colours. Without \code{groups}, passed to \code{plot()} as
 given, so that \code{colors = iris$Species} works as for any matrix. With
 \code{groups}, one colour per group (in order, or named by group); for

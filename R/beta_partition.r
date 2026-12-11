@@ -667,8 +667,7 @@ print_mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
 #' * `colors`: colours: of the groups, or of the three components (for
 #'   [beta_partition_multi()]). Defaults to the Okabe-Ito palette
 #'   (see [mieco_plots]).
-#' * `legend`: where to put the legend: a position keyword for
-#'   [graphics::legend()] (`"topright"`, ...), or `NULL` for none.
+#' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot.default()], such as `main`,
 #'   `xlab`, `pch` or `cex`.
 #'
@@ -686,7 +685,7 @@ NULL
 
 
 # Draws a beta_partition() result (see ?beta_partition_plots).
-plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = NULL, legend = 'topright', ...) {
+plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = NULL, legend = 'right', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)
@@ -728,22 +727,19 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = N
       col  = if (length(pcol) > 1) pcol[ok] else pcol,
       main = paste('Partition of', fam$name),
       caption = sprintf('%d pairs of samples%s', sum(ok),
-                        if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ))
+                        if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ),
+    legend = if (!is.null(pair_grp)) plot_legend_spec(
+      legend, c(levels(pair_grp), 'Between groups'), col = c(colors, PLOT_MUTED), pch = 19 ))
 
   for (tot in c(0.25, 0.5, 0.75, 1))
     graphics::segments(0, tot, tot, 0, lty = 2, col = 'grey70')
-
-  if (!is.null(pair_grp))
-    plot_legend(
-      legend, c(levels(pair_grp), 'Between groups'),
-      c(colors, PLOT_MUTED), pch = 19 )
 
   invisible(x)
 }
 
 
 # Draws a beta_partition_multi() result (see ?beta_partition_plots).
-plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'topright', ...) {
+plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'right', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)
@@ -760,8 +756,8 @@ plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'toprigh
         col = colors[1:2], ylim = c(0, max(1, x$value[[3]], na.rm = TRUE)),
         ylab = 'Dissimilarity',
         main = paste('Multiple-site partition of', fam$name),
-        caption = sprintf('%d samples', attr(x, 'n_samples', exact = TRUE)) ))
-    plot_legend(legend, labs[2:1], colors[2:1], pch = 15)
+        caption = sprintf('%d samples', attr(x, 'n_samples', exact = TRUE)) ),
+      legend = plot_legend_spec(legend, labs[2:1], col = colors[2:1], pch = 15) )
     return (invisible(x))
   }
 
@@ -784,14 +780,13 @@ plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'toprigh
       xlab = 'Dissimilarity', ylab = 'Density',
       main = paste('Multiple-site partition of', fam$name),
       caption = sprintf('%d draws of %d samples',
-                        attr(x, 'n_draws', exact = TRUE), attr(x, 'n_sites', exact = TRUE)) ))
+                        attr(x, 'n_draws', exact = TRUE), attr(x, 'n_sites', exact = TRUE)) ),
+    legend = plot_legend_spec(legend, labs, col = colors, lty = 1, lwd = 2) )
 
   for (i in 1:3) {
     d <- dens[[i]]
     if (is.list(d)) graphics::lines(d, col = colors[[i]], lwd = 2)
     else if (length(d) && !is.na(d)) graphics::abline(v = d, col = colors[[i]], lwd = 2)
   }
-  plot_legend(legend, labs, colors, pch = NA, lty = 1)
-
   invisible(x)
 }

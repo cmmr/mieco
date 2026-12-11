@@ -779,14 +779,14 @@ plot_mieco_mirkat <- function (x, type = c('bar', 'null'), ...) {
     list(
       main = test_title(x), sub = test_subtitle(x),
       ylab = '-log10(p-value)', col = 'grey85',
-      ylim = c(0, 1.15 * top), las = 1 ))
+      ylim = c(0, 1.15 * top), las = 1 ),
+    legend = if (nrow(x$kernels) > 1 && !is.na(x$p_value)) plot_legend_spec(
+      'right', c('Omnibus p-value', 'p = 0.05'), col = c(PLOT_HIGHLIGHT, 'black'),
+      lty = c(1, 2), lwd = c(2, 1) ))
 
   graphics::abline(h = -log10(0.05), lty = 2)
   if (nrow(x$kernels) > 1 && !is.na(x$p_value)) {
     graphics::abline(h = -log10(max(x$p_value, 1e-300)), col = PLOT_HIGHLIGHT, lwd = 2)
-    plot_legend(
-      'topright', c('Omnibus p-value', 'p = 0.05'),
-      col = c(PLOT_HIGHLIGHT, 'black'), pch = NULL, lty = c(1, 2) )
   }
 
   invisible(x)

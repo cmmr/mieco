@@ -601,9 +601,8 @@ fv_stats <- function (rel, st) {
 #'   Default: `20`.
 #' * `spaghetti`: draw each subject's trajectory. Default: `TRUE`.
 #' * `limits`: draw the global mean and control limits. Default: `TRUE`.
-#' * `legend`: where to put the legend of groups (a keyword of
-#'   [graphics::legend()], such as `"topright"`), or `NULL` for none. Only
-#'   drawn for two or more groups.
+#' * `legend`: where to put the legend of groups, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
+#'   Only drawn for two or more groups.
 #' * `colors`: the groups' colours. Default: the Okabe-Ito palette
 #'   (see [mieco_plots]).
 #' * `...`: passed to [graphics::plot.default()] for the chart, such as
@@ -632,7 +631,7 @@ NULL
 # Draws a feature_volatility() result (see ?feature_volatility_plots).
 plot_mieco_feature_volatility <- function (
     x, feature = 1L, n_bars = 20L, spaghetti = TRUE, limits = TRUE,
-    legend = 'topright', colors = NULL, ... ) {
+    legend = 'right', colors = NULL, ... ) {
 
   ft <- x$features
   if (nrow(ft) == 0) stop_input('`x` has no features to draw.', arg = 'x') # nocov

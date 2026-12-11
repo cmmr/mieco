@@ -197,7 +197,7 @@ rank_layout <- function (effect, feature, reject = NULL, num = NULL, den = NULL,
 # to its effect, a line at 0, the labelled features named at their bars'
 # ends, and with a selection, a legend of the numerator and denominator at
 # `legend`. `args` are the user's arguments for graphics::plot.default().
-plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft', caption = NULL) {
+plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'right', caption = NULL) {
 
   m <- nrow(lay)
   if (m == 0)
@@ -207,12 +207,16 @@ plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft
   ylim <- range(0, lay$effect)
   if (any(lay$labelled)) ylim <- ylim + c(-1, 1) * 0.05 * diff(ylim)
 
+  k <- c(sum(lay$class == 'Numerator'), sum(lay$class == 'Denominator'))
   plot_do(
     graphics::plot.default, c(list(NA_real_, NA_real_), args),
     list(
       xlim = c(0.5, m + 0.5), ylim = ylim, las = 1,
       xaxs = 'i', main = main, sub = sub, caption = caption, ylab = ylab,
-      xlab = sprintf('Feature rank (of %d)', m) ))
+      xlab = sprintf('Feature rank (of %d)', m) ),
+    legend = if (any(k > 0)) plot_legend_spec(
+      plot_legend_side(legend), sprintf(c('Numerator (%d)', 'Denominator (%d)'), k),
+      col = c(PLOT_HIGHLIGHT, 'royalblue3'), pch = 15 ))
 
   graphics::rect(lay$x - 0.5, 0, lay$x + 0.5, lay$effect, col = lay$col, border = NA)
   graphics::abline(h = 0, col = 'grey40')
@@ -222,12 +226,6 @@ plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'topleft
     plot_label(
       lay$x[i], lay$effect[i], lay$feature[i], col = 'black', cex = 0.7,
       pos = ifelse(lay$effect[i] >= 0, 3, 1) )
-
-  k <- c(sum(lay$class == 'Numerator'), sum(lay$class == 'Denominator'))
-  if (any(k > 0))
-    plot_legend(
-      legend, sprintf(c('Numerator (%d)', 'Denominator (%d)'), k),
-      c(PLOT_HIGHLIGHT, 'royalblue3'), 15 )
 
   invisible()
 }

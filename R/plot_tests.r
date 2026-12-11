@@ -106,13 +106,13 @@ plot_mieco_mrpp <- function (x, type = c('bar', 'null'), ...) {
     list(
       main = test_title(x), sub = test_subtitle(x),
       ylab = 'Mean within-group distance', col = 'grey85',
-      ylim = c(0, 1.5 * top), las = 1 ))
+      ylim = c(0, 1.5 * top), las = 1 ),
+    legend = plot_legend_spec(
+      'right', c('Observed delta', 'Expected delta'),
+      col = c(PLOT_HIGHLIGHT, 'black'), lty = c(1, 2), lwd = 2 ))
 
   graphics::abline(h = obs, col = PLOT_HIGHLIGHT, lwd = 2)
   graphics::abline(h = exp_, lty = 2, lwd = 2)
-  plot_legend(
-    'topright', c('Observed delta', 'Expected delta'),
-    col = c(PLOT_HIGHLIGHT, 'black'), pch = NULL, lty = c(1, 2) )
 
   invisible(x)
 }

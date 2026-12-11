@@ -934,8 +934,7 @@ print_mieco_power <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' @section Arguments:
 #' Given to `plot()` or to [plot_curve()], after `x`:
 #'
-#' * `legend`: where to put the legend of metrics: a keyword of
-#'   [graphics::legend()], or `NULL` for none. Default: `"bottomright"`.
+#' * `legend`: where to put the legend of metrics, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `colors`: colours of the lines, one per metric. Default: the Okabe-Ito
 #'   palette (see [mieco_plots]).
 #' * `...`: passed on to [graphics::plot.default()], such as `main`,
@@ -956,7 +955,7 @@ NULL
 
 
 # Draws a power result (see ?power_plots).
-plot_mieco_power <- function (x, legend = 'bottomright', colors = NULL, ...) {
+plot_mieco_power <- function (x, legend = 'right', colors = NULL, ...) {
 
   pos <- plot_legend_pos(legend)
   if (nrow(x) == 0)
@@ -986,7 +985,8 @@ plot_mieco_power <- function (x, legend = 'bottomright', colors = NULL, ...) {
     list(
       type = 'n', xlim = range(xs), ylim = c(0, 1),
       main = plot_title(x, 'Power'), sub = sub,
-      xlab = xlab, ylab = 'Power' ))
+      xlab = xlab, ylab = 'Power' ),
+    legend = if (k > 1) plot_legend_spec(pos, lev, col = cols, pch = 19, lty = 1) )
 
   if (is.numeric(alpha)) graphics::abline(h = alpha, lty = 2, col = PLOT_MUTED)
   if (is.numeric(tgt))   graphics::abline(h = tgt, lty = 3, col = PLOT_MUTED)
@@ -1006,7 +1006,5 @@ plot_mieco_power <- function (x, legend = 'bottomright', colors = NULL, ...) {
       graphics::points(req[[i]], tgt, pch = 4, cex = 1.5, col = cols[[i]], lwd = 2)
     }
   }
-  if (k > 1) plot_legend(pos, lev, cols, 19, lty = 1)
-
   invisible(x)
 }

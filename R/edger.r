@@ -512,16 +512,16 @@ edger_plot_ql <- function (x, args) {
       sub  = sprintf(
         'NB dispersion %s; prior df %s',
         format(attr(x, 'dispersion', exact = TRUE), digits = 3),
-        edger_df_label(attr(x, 'df_prior', exact = TRUE)) ) ))
+        edger_df_label(attr(x, 'df_prior', exact = TRUE)) ) ),
+    legend = plot_legend_spec(
+      'right', c('Raw', 'Squeezed', 'Trend'), col = c('black', 'red', 'blue'),
+      pch = c(16, 16, NA), lty = c(NA, NA, 1), lwd = c(NA, NA, 2) ))
   graphics::points(a[i], qr(sp[i]), pch = 16, cex = 0.45, col = 'red')
   if (length(pr) > 1L) {
     o <- order(a[i])
     graphics::lines(a[i][o], qr(pr[i][o]), col = 'blue', lwd = 2)
   }
   else graphics::abline(h = qr(pr), col = 'blue', lwd = 2)
-  graphics::legend(
-    'topright', legend = c('Raw', 'Squeezed', 'Trend'), bty = 'n',
-    col = c('black', 'red', 'blue'), pch = c(16, 16, NA), lty = c(NA, NA, 1) )
   invisible()
 }
 

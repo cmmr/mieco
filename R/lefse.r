@@ -902,7 +902,8 @@ plot_mieco_lefse <- function (
     list(
       type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(kk, 1) + 0.5),
       main = plot_title(x, paste('LDA scores of', da_method_name(attr(x, 'method', exact = TRUE)))),
-      xlab = 'LDA score (log 10)', ylab = '', sub = sub, caption = cap ))
+      xlab = 'LDA score (log 10)', ylab = '', sub = sub, caption = cap ),
+    legend = plot_legend_spec('right', grp, fill = col) )
 
   if (kk) {
     graphics::rect(0, y - 0.4, val, y + 0.4, col = col[cls], border = NA)
@@ -914,8 +915,5 @@ plot_mieco_lefse <- function (
   graphics::abline(v = 0, col = 'grey70')
   if (is.finite(th) && th > 0)
     graphics::abline(v = if (two) c(-th, th) else th, lty = 2, col = 'grey50')
-  graphics::legend(
-    'bottomright', legend = grp, fill = col, border = NA, bty = 'n', cex = 0.8 )
-
   invisible(x)
 }

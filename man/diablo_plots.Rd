@@ -48,10 +48,9 @@ component).
 \item \code{blocks}: which blocks to plot (names or numbers). Default: all.
 \item \code{cutoff}: for \code{\link[=plot_circos]{plot_circos()}}, the smallest absolute similarity to
 link. Default: \code{0.7}.
-\item \code{legend}: where to put the legend: a keyword for \code{\link[graphics:legend]{graphics::legend()}}
-(default \code{"topright"}), or \code{NULL} for none. \code{\link[=plot_scatter]{plot_scatter()}}'s legend,
-on the first block's panel, is outside the plot, as for an ordination
-(see \link{ord_plots}): below it for \code{"bottom"}, else on the right.
+\item \code{legend}: where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none. On
+\code{\link[=plot_scatter]{plot_scatter()}}, it is on the first block's panel; on
+\code{\link[=plot_diablo]{plot_diablo()}} and \code{\link[=plot_bar]{plot_bar()}}, beside all the panels.
 \item \code{colors}: colours of the groups (or, for \code{\link[=plot_variables]{plot_variables()}} and
 \code{\link[=plot_circos]{plot_circos()}}, of the blocks).
 \item \code{...}: graphical parameters such as \code{main}.

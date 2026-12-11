@@ -754,9 +754,7 @@ sa_interval <- function (obs, est, se, z) {
 #'   first.
 #' * `estimators`: for [species_pool_accumulation()]: which estimators to
 #'   draw. Default: all.
-#' * `legend`: where to put the legend: a keyword for
-#'   [graphics::legend()], such as `"bottomright"` (the default), or `NULL`
-#'   for none.
+#' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `colors`: the lines' colours, one per group (or estimator). Defaults to
 #'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `...`: passed on to [graphics::plot.default()] (or
@@ -788,7 +786,7 @@ NULL
 
 # Draws a species_accumulation() result (see ?species_accumulation_plots).
 plot_mieco_species_accumulation <- function (
-    x, type = c('curve', 'box'), ci = 2, group = NULL, legend = 'bottomright',
+    x, type = c('curve', 'box'), ci = 2, group = NULL, legend = 'right',
     colors = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
@@ -832,7 +830,8 @@ plot_mieco_species_accumulation <- function (
       type = 'n',
       xlim = range(x$sites),
       ylim = range(c(x$richness, if (ci > 0) c(lo, hi)), finite = TRUE),
-      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ))
+      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ),
+    legend = if (grouped) plot_legend_spec(pos, lev, col = cols, lty = 1, lwd = 2) )
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
@@ -844,7 +843,6 @@ plot_mieco_species_accumulation <- function (
     if (length(j) > 1) graphics::lines(x$sites[j], x$richness[j], col = cols[[i]], lwd = lwd)
     else               graphics::points(x$sites[j], x$richness[j], col = cols[[i]], pch = 19)
   }
-  if (grouped) plot_legend(pos, lev, cols, NA, lty = 1)
 
   invisible(x)
 }
@@ -852,7 +850,7 @@ plot_mieco_species_accumulation <- function (
 
 # Draws a species_pool_accumulation() result (see ?species_accumulation_plots).
 plot_mieco_species_pool_accumulation <- function (
-    x, group = NULL, estimators = NULL, legend = 'bottomright',
+    x, group = NULL, estimators = NULL, legend = 'right',
     colors = NULL, ... ) {
 
   pos <- plot_legend_pos(legend)
@@ -889,7 +887,8 @@ plot_mieco_species_pool_accumulation <- function (
       caption = if (!is.null(n_perm))
                   sprintf('Mean of %s orders; bands: %g%% of orders',
                           format(n_perm, scientific = FALSE), 100 * conf),
-      xlab = 'Samples', ylab = 'Features' ))
+      xlab = 'Samples', ylab = 'Features' ),
+    legend = plot_legend_spec(pos, estimators, col = cols, lty = 1, lwd = 2) )
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
@@ -903,8 +902,6 @@ plot_mieco_species_pool_accumulation <- function (
     if (length(j) > 1) graphics::lines(x$sites[j], x$mean[j], col = cols[[i]], lwd = lwd)
     else if (length(j)) graphics::points(x$sites[j], x$mean[j], col = cols[[i]], pch = 19)
   }
-  plot_legend(pos, estimators, cols, NA, lty = 1)
-
   invisible(x0)
 }
 

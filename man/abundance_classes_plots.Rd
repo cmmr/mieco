@@ -32,8 +32,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{group}: for a result made with \code{groups}: which group to draw (a name
 or position). Default: the first.
-\item \code{legend}: where the legend goes, as a \code{\link[graphics:legend]{graphics::legend()}} keyword
-(\code{"topleft"}, ...), or \code{NULL} for none. Default: \code{"bottomright"}.
+\item \code{legend}: where the legend goes, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{pch}, \code{cex}
 or \code{caption}. The axes of relative abundance are drawn in log10 units,
 labelled in percent: an \code{xlim} of \code{c(-4, -1)} runs from 0.01\% to 10\%.

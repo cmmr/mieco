@@ -17,9 +17,7 @@ the unknown source last, in grey.
 Given to \code{plot()} or to \code{\link[=plot_bar]{plot_bar()}}, after \code{x}:
 \itemize{
 \item \code{horiz}: Draw the bars horizontally. Default: \code{FALSE}.
-\item \code{legend}: Where to put the legend of sources: a position keyword for
-\code{\link[graphics:legend]{graphics::legend()}} (such as \code{"topright"}), or \code{NULL} for none.
-Default: \code{"right"}, outside the plot.
+\item \code{legend}: Where to put the legend of sources, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: Passed on to \code{\link[graphics:barplot]{graphics::barplot()}}, such as \code{main}, \code{col},
 \code{names.arg}, \code{las} or \code{border}.
 }

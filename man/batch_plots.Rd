@@ -40,9 +40,7 @@ before and after (see the examples of \code{\link[=mmuphin]{mmuphin()}}).
 
 Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
-\item \code{legend}: Where to put the legend: a position keyword for
-\code{\link[graphics:legend]{graphics::legend()}} (such as \code{"topleft"}), or \code{NULL} for none.
-Default: \code{"topleft"}.
+\item \code{legend}: Where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: Passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{xlab}, \code{ylab},
 \code{log}, \code{pch}, \code{cex}, \code{col} (\code{\link[=plot_shrinkage]{plot_shrinkage()}}: one colour per batch;
 \code{\link[=plot_means]{plot_means()}}: before and after).

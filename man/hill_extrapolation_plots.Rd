@@ -31,9 +31,8 @@ against coverage (type 3). A prefix is enough.
 \item \code{q}: which order to draw, one of \code{x}'s. Default: the first.
 \item \code{samples}: which samples (or groups) to draw, by name or position.
 Default: all.
-\item \code{legend}: where to put the legend of samples (drawn for up to 10): a
-keyword for \code{\link[graphics:legend]{graphics::legend()}}, or \code{NULL} for none. Default:
-\code{"bottomright"}.
+\item \code{legend}: where to put the legend of samples (drawn for up to 10),
+outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{colors}: the samples' colours, one per sample drawn. Default:
 the Okabe-Ito palette (see \link{mieco_plots}).
 \item \code{x_max}: the x axis's upper limit, in its own units (depth; coverage

@@ -115,8 +115,8 @@ STR      <- arg('string')
 CHOICE   <- arg('choice', choices = FORMALS)
 COL      <- arg('string', note = 'A color, as R names them (see grDevices::colors()) or "#RRGGBB".')
 COLS     <- arg('string', max_n = NA, note = 'Colors, as R names them (see grDevices::colors()) or "#RRGGBB".')
-LEGEND   <- arg('choice', choices = c('bottomright', 'bottom', 'bottomleft', 'left', 'topleft', 'top', 'topright', 'right', 'center'),
-                null = 'No legend.', note = 'A position keyword of graphics::legend().')
+LEGEND   <- arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'),
+                null = 'No legend.', note = 'Outside the plot: on the right, or below it.')
 PCH      <- arg('integer', max_n = NA, forms = c('integer', 'string'))
 OBJ      <- arg('object', r_only = TRUE)
 RESULT   <- arg('result', r_only = TRUE)

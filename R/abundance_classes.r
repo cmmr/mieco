@@ -360,8 +360,7 @@ print_mieco_abundance_classes <- function (x, ...) print_table_result(x, ...)
 #'
 #' * `group`: for a result made with `groups`: which group to draw (a name
 #'   or position). Default: the first.
-#' * `legend`: where the legend goes, as a [graphics::legend()] keyword
-#'   (`"topleft"`, ...), or `NULL` for none. Default: `"bottomright"`.
+#' * `legend`: where the legend goes, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot()], such as `main`, `pch`, `cex`
 #'   or `caption`. The axes of relative abundance are drawn in log10 units,
 #'   labelled in percent: an `xlim` of `c(-4, -1)` runs from 0.01% to 10%.
@@ -387,7 +386,7 @@ AC_COLS <- c(
 
 # Draws an abundance_classes() result (see ?abundance_classes_plots).
 plot_mieco_abundance_classes <- function (
-    x, type = c('occurrence', 'scatter'), group = NULL, legend = 'bottomright', ...) {
+    x, type = c('occurrence', 'scatter'), group = NULL, legend = 'right', ...) {
 
   type <- match.arg(type)
   pos  <- plot_legend_pos(legend)
@@ -433,6 +432,17 @@ plot_mieco_abundance_classes <- function (
     if (n_absent) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's') ),
     collapse = '; ' )
 
+  # The legend of the classes, outside the plot.
+  leg <- NULL
+  if (!is.null(pos)) {
+    levs <- if (by == 'class') AC_CLASSES else AC_POOLED
+    levs <- levs[levs %in% cl]
+    tab  <- table(factor(cl, levels = levs))
+    lab  <- if (by == 'class') sprintf('%s (%d)', levs, as.integer(tab))
+            else sprintf('%s (%d)', plot_cap(levs), as.integer(tab))
+    leg  <- plot_legend_spec(pos, lab, col = AC_COLS[levs], pch = 16)
+  }
+
   if (type == 'occurrence') {
     # log10 of the abundances on a linear axis, labelled in percent.
     xv   <- log10(x$mean)
@@ -445,7 +455,7 @@ plot_mieco_abundance_classes <- function (
         las = 1, pch = 16, xlim = xlim, ylim = c(0, 1),
         col = grDevices::adjustcolor(AC_COLS[cl], 0.75),
         xlab = 'Mean relative abundance', ylab = 'Occurrence (share of samples)' ),
-      xcat = ac_pct_ticks(xlim, c(r, a)) )
+      xcat = ac_pct_ticks(xlim, c(r, a)), legend = leg )
     graphics::abline(v = log10(c(r, a)), lty = 2, col = PLOT_MUTED)
   }
   else {
@@ -465,20 +475,11 @@ plot_mieco_abundance_classes <- function (
         col = grDevices::adjustcolor(AC_COLS[cl], 0.75),
         xlab = 'Smallest relative abundance', ylab = 'Largest relative abundance' ),
       xcat = ac_pct_ticks(xlim, c(r, a), zero = if (any(x$min == 0)) log10(flr)),
-      ycat = ac_pct_ticks(ylim, c(r, a)) )
+      ycat = ac_pct_ticks(ylim, c(r, a)), legend = leg )
     graphics::abline(v = log10(c(r, a)), h = log10(c(r, a)), lty = 2, col = PLOT_MUTED)
     graphics::abline(0, 1, col = 'grey80')
   }
 
-  if (!is.null(pos)) {
-    levs <- if (by == 'class') AC_CLASSES else AC_POOLED
-    levs <- levs[levs %in% cl]
-    tab  <- table(factor(cl, levels = levs))
-    lab  <- if (by == 'class') sprintf('%s (%d)', levs, as.integer(tab))
-            else sprintf('%s (%d)', plot_cap(levs), as.integer(tab))
-    graphics::legend(
-      pos, legend = lab, col = AC_COLS[levs], pch = 16, bg = 'white', cex = 0.8, inset = 0.01 )
-  }
   invisible(res)
 }
 

@@ -16,7 +16,7 @@ coda_dendrogram(
   type = c("boxplot", "mean"),
   horiz = TRUE,
   labels = TRUE,
-  legend = "topright",
+  legend = "right",
   colors = NULL,
   cpus = n_cpus(),
   ...
@@ -91,9 +91,7 @@ the variances vertical, growing upwards.}
 \code{FALSE}, or a number, to label only the first that many (from the
 numerator end).}
 
-\item{legend}{Where to put the legend of the groups: one of
-\code{"topright"} (the default), \code{"topleft"}, \code{"bottomright"}, ...
-(as \code{\link[graphics:legend]{graphics::legend()}} takes them), or \code{NULL} for none.}
+\item{legend}{Where to put the legend of the groups, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.}
 
 \item{colors}{The colours: one per group, in the order of the groups'
 levels (or named by level), else one for everything. Default

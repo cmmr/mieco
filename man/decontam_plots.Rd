@@ -29,8 +29,7 @@ above the diagonal.
 
 Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
-\item \code{legend}: Where the legend goes, as a \code{\link[graphics:legend]{graphics::legend()}} keyword
-(\code{"topleft"}, ...), or \code{NULL} for none.
+\item \code{legend}: Where the legend goes, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: Passed on to \code{\link[graphics:hist]{graphics::hist()}} (\code{\link[=plot_histogram]{plot_histogram()}}; such as
 \code{breaks}, \code{main} or \code{col}) or \code{\link[graphics:plot]{graphics::plot()}}
 (\code{\link[=plot_scatter]{plot_scatter()}}; such as \code{main}, \code{pch} or \code{cex}).

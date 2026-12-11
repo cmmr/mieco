@@ -84,9 +84,7 @@
 #'        `FALSE`, or a number, to label only the first that many (from the
 #'        numerator end).
 #'
-#' @param legend  Where to put the legend of the groups: one of
-#'        `"topright"` (the default), `"topleft"`, `"bottomright"`, ...
-#'        (as [graphics::legend()] takes them), or `NULL` for none.
+#' @param legend  Where to put the legend of the groups, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'
 #' @param colors  The colours: one per group, in the order of the groups'
 #'        levels (or named by level), else one for everything. Default
@@ -238,7 +236,7 @@ coda_dendrogram <- function (
     counts, basis = NULL, tree = NULL, groups = NULL, data = NULL,
     margin = 1L, pseudocount = 'auto', limits = NULL,
     type = c('boxplot', 'mean'), horiz = TRUE, labels = TRUE,
-    legend = 'topright', colors = NULL, cpus = n_cpus(), ... ) {
+    legend = 'right', colors = NULL, cpus = n_cpus(), ... ) {
 
   data_from_counts(environment(), 'coda_dendrogram')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
@@ -625,6 +623,14 @@ cd_draw <- function (lay, st, at, g, pal, lay_k, u, fn, n_lab, type, horiz, pos,
   pts <- function (h, p, ...)
     if (horiz) graphics::points(h, p, ...) else graphics::points(p, h, ...)
 
+  # The groups' legend, with each group's total variance, outside the plot:
+  # its room first, as the layout below is fitted to the plot region.
+  tot <- vapply(st, function (s) sum(s$var), 0)
+  leg <- if (!is.null(g$f)) plot_legend_spec(
+    pos, ifelse(is.na(tot), g$lev, sprintf('%s (%s)', g$lev, vapply(tot, plot_num, ''))),
+    col = pal, lty = 1, title = g$title )
+  plot_legend_reserve(leg, environment())
+
   # Labels and the room they take.
   lab_i <- if (n_lab > 0) seq_len(min(D, n_lab)) else integer(0)
   lab_i <- order(-lay$leaf)[lab_i]
@@ -719,11 +725,7 @@ cd_draw <- function (lay, st, at, g, pal, lay_k, u, fn, n_lab, type, horiz, pos,
     else       graphics::text(lay$leaf[lab_i], -gap, fn[lab_i], adj = c(1, 0.5), srt = 90, cex = cex, xpd = NA)
   }
 
-  # Groups' legend, with each group's total variance.
-  if (!is.null(g$f))
-    plot_legend(
-      pos, ifelse(is.na(tot), g$lev, sprintf('%s (%s)', g$lev, vapply(tot, plot_num, ''))), pal,
-      pch = NA, title = g$title, lty = 1 )
+  plot_legend_outside(leg)
 
   invisible()
 }

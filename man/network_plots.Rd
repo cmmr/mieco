@@ -62,8 +62,7 @@ rather than straight lines. Default \code{FALSE}. Not used by
 \code{\link[=plot_scatter]{plot_scatter()}}.
 \item \code{labels}: whether to label the nodes with the features' names.
 Default \code{TRUE}.
-\item \code{legend}: where to put the legend: a keyword such as \code{"bottomright"}
-(the default; \code{"right"} for \code{\link[=plot_scatter]{plot_scatter()}}), or \code{NULL} for none.
+\item \code{legend}: where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main} or \code{sub}.
 }
 }

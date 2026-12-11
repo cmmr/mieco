@@ -463,12 +463,12 @@ edger_plot_bcv <- function (x, args) {
       ylab = 'Biological coefficient of variation',
       sub  = sprintf(
         'Common dispersion %s; prior df %s',
-        format(cm, digits = 3), format(attr(x, 'prior_df', exact = TRUE), digits = 3) ) ))
+        format(cm, digits = 3), format(attr(x, 'prior_df', exact = TRUE), digits = 3) ) ),
+    legend = plot_legend_spec(
+      'right', c('Tagwise', 'Trend', 'Common'), col = c('black', 'blue', 'red'),
+      pch = c(16, NA, NA), lty = c(NA, 1, 1), lwd = c(NA, 2, 2) ))
   o <- order(a[i])
   graphics::lines(a[i][o], sqrt(tr[i][o]), col = 'blue', lwd = 2)
   graphics::abline(h = sqrt(cm), col = 'red', lwd = 2)
-  graphics::legend(
-    'topright', legend = c('Tagwise', 'Trend', 'Common'), bty = 'n',
-    col = c('black', 'blue', 'red'), pch = c(16, NA, NA), lty = c(NA, 1, 1) )
   invisible()
 }

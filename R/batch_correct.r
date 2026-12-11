@@ -672,9 +672,7 @@ print_mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' @section Arguments:
 #' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' * `legend`: Where to put the legend: a position keyword for
-#'   [graphics::legend()] (such as `"topleft"`), or `NULL` for none.
-#'   Default: `"topleft"`.
+#' * `legend`: Where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: Passed on to [graphics::plot()], such as `main`, `xlab`, `ylab`,
 #'   `log`, `pch`, `cex`, `col` ([plot_shrinkage()]: one colour per batch;
 #'   [plot_means()]: before and after).
@@ -705,7 +703,7 @@ NULL
 
 
 # Draws a batch correction (see ?batch_plots).
-plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'topleft', ...) {
+plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'right', ...) {
 
   eff <- attr(x, 'batch_effects', exact = TRUE)
   m0  <- attr(x, 'batch_means', exact = TRUE)
@@ -749,9 +747,9 @@ plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
         col  = col[as.integer(eff$batch[ok])],
         xlim = rng, ylim = rng,
         xlab = 'Batch location effect (gamma hat)',
-        ylab = 'Shrunken (gamma star)' ))
+        ylab = 'Shrunken (gamma star)' ),
+      legend = plot_legend_spec(pos, lev, col = col, pch = 16, title = 'Batch') )
     graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-    plot_legend(pos, lev, col, pch = 16, title = 'Batch')
   }
 
   else {
@@ -780,7 +778,8 @@ plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
       list(
         main = main, type = 'n', las = 1,
         xlab = paste('Overall mean', what),
-        ylab = paste('Batch mean', what) ))
+        ylab = paste('Batch mean', what) ),
+      legend = plot_legend_spec(pos, c('Original', 'Adjusted'), col = col, pch = 16) )
     graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
 
     for (f in seq_len(D)) {
@@ -796,7 +795,6 @@ plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'tople
     graphics::points(
       xx[ok], yy[ok], col = rep(rep(col, each = D * B))[ok],
       pch = plot_arg(args, 'pch', 16), cex = plot_arg(args, 'cex', 0.7) )
-    plot_legend(pos, c('Original', 'Adjusted'), col, pch = 16)
   }
 
   invisible(x)

@@ -937,7 +937,12 @@
   expect_identical(plot_count(2.7, 'n'), 2)
   expect_null(plot_legend_pos(NULL))
   expect_null(plot_legend_pos(FALSE))
-  expect_identical(plot_legend_pos('topleft'), 'topleft')
+  # Legends are drawn outside the plot: the old keywords of a position
+  # inside it go to the nearest side.
+  expect_identical(plot_legend_pos('topleft'), 'right')
+  expect_identical(plot_legend_pos('bottomleft'), 'bottom')
+  expect_identical(plot_legend_pos('right'), 'right')
+  expect_error(plot_legend_pos('middle'), '`legend` must be "right", "bottom"')
 
   # Defaults give way to the user's arguments.
   # The title and subtitle are blanked for `fun`, and drawn after it at the

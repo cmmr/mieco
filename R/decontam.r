@@ -926,8 +926,7 @@ decontam_combine <- function (m, how) {
 #' @section Arguments:
 #' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
-#' * `legend`: Where the legend goes, as a [graphics::legend()] keyword
-#'   (`"topleft"`, ...), or `NULL` for none.
+#' * `legend`: Where the legend goes, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: Passed on to [graphics::hist()] ([plot_histogram()]; such as
 #'   `breaks`, `main` or `col`) or [graphics::plot()]
 #'   ([plot_scatter()]; such as `main`, `pch` or `cex`).
@@ -954,7 +953,7 @@ NULL
 
 
 # Draws a decontam() or decontam_not() result (see ?decontam_plots).
-plot_mieco_decontam <- function (x, type = c('histogram', 'scatter'), legend = 'topleft', ...) {
+plot_mieco_decontam <- function (x, type = c('histogram', 'scatter'), legend = 'right', ...) {
   type <- test_plot_type(type, c('histogram', 'scatter'))
   if (type == 'histogram') decontam_plot_scores(x, legend, ...)
   else                     decontam_plot_prevalence(x, legend, ...)
@@ -1025,13 +1024,12 @@ decontam_plot_scores <- function (x, legend, ...) {
     graphics::hist, c(list(vals[[1]], breaks = brk), args),
     list(
       main = main, sub = sub, caption = cap, xlab = xlab, ylim = c(0, ymax), las = 1,
-      col = grDevices::adjustcolor(cols[[1]], 0.5), border = cols[[1]] ))
+      col = grDevices::adjustcolor(cols[[1]], 0.5), border = cols[[1]] ),
+    legend = plot_legend_spec(pos, c('Frequency', 'Prevalence'), col = cols, pch = 15) )
   graphics::hist(
     vals[[2]], breaks = brk, add = TRUE,
     col = grDevices::adjustcolor(cols[[2]], 0.5), border = cols[[2]] )
   graphics::abline(v = thr, col = cols, lwd = 2, lty = 2)
-  if (!is.null(pos))
-    plot_legend(pos, c('Frequency', 'Prevalence'), cols, 15)
   invisible(NULL)
 }
 
@@ -1056,12 +1054,11 @@ decontam_plot_prevalence <- function (x, legend, ...) {
       main = plot_title(x, sprintf('Prevalence in controls and samples (%s)', info$name)),
       xlab = sprintf('Prevalence in true samples (of %d)', n_pos),
       ylab = sprintf('Prevalence in negative controls (of %d)', n_neg),
-      xlim = c(0, 1), ylim = c(0, 1), col = col, pch = 16, las = 1 ))
-  graphics::abline(0, 1, lty = 2, col = 'grey60')
-  if (!is.null(pos))
-    plot_legend(
+      xlim = c(0, 1), ylim = c(0, 1), col = col, pch = 16, las = 1 ),
+    legend = plot_legend_spec(
       pos, c(info$label, if (info$not) 'Contaminant' else 'Not a contaminant'),
-      c(PLOT_HIGHLIGHT, PLOT_MUTED), 16 )
+      col = c(PLOT_HIGHLIGHT, PLOT_MUTED), pch = 16 ))
+  graphics::abline(0, 1, lty = 2, col = 'grey60')
   invisible(NULL)
 }
 
@@ -1095,8 +1092,7 @@ decontam_plot_prevalence <- function (x, legend, ...) {
 #'
 #' @param log  Whether both axes are on a log scale. Default: `TRUE`.
 #'
-#' @param legend  Where the legend goes, as a [graphics::legend()] keyword,
-#'        or `NULL` for none. Default: `"topright"`.
+#' @param legend  Where the legend goes, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'
 #' @param ...  Passed on to [graphics::plot()], such as `main`, `pch` or
 #'        `cex`.
@@ -1144,7 +1140,7 @@ decontam_plot_prevalence <- function (x, legend, ...) {
 #'
 plot_frequency <- function (
     counts, features, conc, neg = NULL, data = NULL, margin = 1L,
-    norm = 'percent', models = TRUE, log = TRUE, legend = 'topright', ... ) {
+    norm = 'percent', models = TRUE, log = TRUE, legend = 'right', ... ) {
 
   data_from_counts(environment(), 'plot_frequency')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
@@ -1236,29 +1232,32 @@ plot_frequency <- function (
     if (length(yv)) yr <- range(yv)
     else            { yr <- c(0.1, 1); xr <- range(cval) }
 
+    # The legend, on the first panel, outside it.
+    leg <- NULL
+    if (!is.null(pos) && j == 1L && (lines_ok || any_neg)) {
+      lab <- c(if (any_neg) c('True sample', 'Negative control'),
+               if (lines_ok) c('Contaminant model', 'Non-contaminant model'))
+      cl  <- c(if (any_neg) c('black', ctrl_col), if (lines_ok) c(PLOT_HIGHLIGHT, 'black'))
+      leg <- plot_legend_spec(
+        pos, lab, col = cl,
+        pch = c(if (any_neg) c(16, 16), if (lines_ok) c(NA, NA)),
+        lty = c(if (any_neg) c(NA, NA), if (lines_ok) c(1, 2)),
+        lwd = c(if (any_neg) c(NA, NA), if (lines_ok) c(2, 2)) )
+    }
+
     plot_do(
       graphics::plot, c(list(cval[show], f[show]), args),
       list(
         main = fnames[[j]], xlab = 'DNA concentration', ylab = ylab,
         log = if (log) 'xy' else '', xlim = xr, ylim = yr, col = col[show],
-        pch = 16, las = 1 ))
+        pch = 16, las = 1 ),
+      legend = leg )
 
     if (lines_ok) {
       graphics::lines(cc, yc, col = PLOT_HIGHLIGHT, lwd = 2)
       graphics::abline(h = exp(a0), col = 'black', lwd = 2, lty = 2)
     }
 
-    if (!is.null(pos) && j == 1L && (lines_ok || any_neg)) {
-      lab <- c(if (any_neg) c('True sample', 'Negative control'),
-               if (lines_ok) c('Contaminant model', 'Non-contaminant model'))
-      cl  <- c(if (any_neg) c('black', ctrl_col), if (lines_ok) c(PLOT_HIGHLIGHT, 'black'))
-      graphics::legend(
-        pos, legend = lab, col = cl,
-        pch = c(if (any_neg) c(16, 16), if (lines_ok) c(NA, NA)),
-        lty = c(if (any_neg) c(NA, NA), if (lines_ok) c(1, 2)),
-        lwd = c(if (any_neg) c(NA, NA), if (lines_ok) c(2, 2)),
-        bg = 'white', cex = 0.8, inset = 0.01 )
-    }
   }
 
   out <- data.frame(

@@ -892,9 +892,8 @@ print_mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
 #' * `q`: which order to draw, one of `x`'s. Default: the first.
 #' * `samples`: which samples (or groups) to draw, by name or position.
 #'   Default: all.
-#' * `legend`: where to put the legend of samples (drawn for up to 10): a
-#'   keyword for [graphics::legend()], or `NULL` for none. Default:
-#'   `"bottomright"`.
+#' * `legend`: where to put the legend of samples (drawn for up to 10),
+#'   outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `colors`: the samples' colours, one per sample drawn. Default:
 #'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `x_max`: the x axis's upper limit, in its own units (depth; coverage
@@ -934,7 +933,7 @@ NULL
 
 # Draws a hill_extrapolation() result (see ?hill_extrapolation_plots).
 plot_mieco_hill_extrapolation <- function (
-    x, by = 'depth', q = NULL, samples = NULL, legend = 'bottomright',
+    x, by = 'depth', q = NULL, samples = NULL, legend = 'right',
     colors = NULL, x_max = NULL, x_scale = 'linear', ... ) {
 
   pos  <- plot_legend_pos(legend)
@@ -1001,7 +1000,8 @@ plot_mieco_hill_extrapolation <- function (
     c(list(
       type = 'n',
       ylim = yr,
-      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ), cx$defaults))
+      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ), cx$defaults),
+    legend = if (k <= 10) plot_legend_spec(pos, keep, col = cols, lty = 1, lwd = 2) )
   cx$axis()
 
   lwd <- plot_arg(args, 'lwd', 2)
@@ -1023,8 +1023,6 @@ plot_mieco_hill_extrapolation <- function (
     o <- j[tab$method[j] == 'observed']
     if (length(o)) graphics::points(xv[o], yv[o], col = cols[[i]], pch = 19)
   }
-
-  if (k <= 10) plot_legend(pos, keep, cols, NA, lty = 1)
 
   invisible(x0)
 }

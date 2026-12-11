@@ -31,8 +31,7 @@ columns: a data frame of the samples' metadata, one row per sample
 \item \code{colors}: colours: of the groups, or of the three components (for
 \code{\link[=beta_partition_multi]{beta_partition_multi()}}). Defaults to the Okabe-Ito palette
 (see \link{mieco_plots}).
-\item \code{legend}: where to put the legend: a position keyword for
-\code{\link[graphics:legend]{graphics::legend()}} (\code{"topright"}, ...), or \code{NULL} for none.
+\item \code{legend}: where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
 \code{xlab}, \code{pch} or \code{cex}.
 }

@@ -1021,11 +1021,16 @@ tree_code_legend <- function (cl, x, y) {
 }
 
 
-# The legend of categories, top left.
-tree_cat_legend <- function (st, bg = 'grey40') {
+# The legend of categories, outside the tree, on the right: its top-left
+# corner at (x, y). Its width (inches), for the room it takes.
+tree_cat_legend <- function (st, x, y, bg = 'grey40') {
   graphics::legend(
-    'topleft', legend = st$levels, pch = 21, pt.bg = st$lcol, col = bg,
-    pt.cex = 1.4, bty = 'n', cex = 0.8, inset = 0.01 )
+    x, y, legend = st$levels, pch = 21, pt.bg = st$lcol, col = bg,
+    pt.cex = 1.4, bty = 'n', cex = 0.8, xjust = 0, yjust = 1, xpd = NA )
+}
+
+tree_cat_width <- function (st) {
+  max(graphics::strwidth(st$levels, 'inches', cex = 0.8), 0) + 0.45
 }
 
 
@@ -1095,6 +1100,8 @@ tree_draw <- function (d, args, defaults) {
   lab_in <- if (length(lab_i)) max(graphics::strwidth(lay$label[lab_i], 'inches', cex = 0.7)) + 0.08 else 0
   key_in <- 0
   if (d$legend && !is.null(st$key)) key_in <- 1
+  # The categories' legend, in the same room on the right, above the codes.
+  if (d$legend && d$cat) key_in <- max(key_in, tree_cat_width(st))
   if (d$legend && !is.null(cl) && any(!is.na(cl$key))) key_in <- tree_code_width(cl)
 
   # The tree's bounding box, with its shading.
@@ -1205,9 +1212,13 @@ tree_draw <- function (d, args, defaults) {
         st$key$pal, st$key$brk, d$key,
         x = kx + c(0.2, 0.4) * win$sx,
         y = usr[[3]] + c(0.2, 0.75) * diff(usr[3:4]) )
-    if (d$cat) tree_cat_legend(st)
+    top <- usr[[4]]
+    if (d$cat) {
+      r   <- tree_cat_legend(st, kx, top)
+      top <- r$rect$top - r$rect$h
+    }
     if (!is.null(cl) && any(!is.na(cl$key)))
-      tree_code_legend(cl, kx, usr[[4]])
+      tree_code_legend(cl, kx, top)
   }
 
   out <- data.frame(

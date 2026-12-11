@@ -14,7 +14,7 @@ plot_frequency(
   norm = "percent",
   models = TRUE,
   log = TRUE,
-  legend = "topright",
+  legend = "right",
   ...
 )
 }
@@ -59,8 +59,7 @@ allowed.}
 
 \item{log}{Whether both axes are on a log scale. Default: \code{TRUE}.}
 
-\item{legend}{Where the legend goes, as a \code{\link[graphics:legend]{graphics::legend()}} keyword,
-or \code{NULL} for none. Default: \code{"topright"}.}
+\item{legend}{Where the legend goes, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.}
 
 \item{...}{Passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{pch} or
 \code{cex}.}

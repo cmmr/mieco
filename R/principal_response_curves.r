@@ -634,8 +634,7 @@ print_mieco_prc <- function (x, digits = 4L, ...) {
 #' * `species`: How many features' weights to label: the ones with the
 #'   largest absolute weights. Every feature's weight is drawn as a tick
 #'   unless `species = FALSE`. `TRUE` labels them all. Default: `10`.
-#' * `legend`: Where to put the legend: a position keyword for
-#'   [graphics::legend()], or `NULL` for none. Default: `'topleft'`.
+#' * `legend`: Where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `colors`: The treatments' colours, in the order of their levels, the
 #'   control's included. Default: `NULL`, grey for the control and a
 #'   palette for the others.
@@ -668,7 +667,7 @@ NULL
 
 # Draws a principal_response_curves() result: plot_prc() (?prc_plots).
 plot_mieco_prc <- function (
-    x, axis = 1L, species = 10L, legend = 'topleft', colors = NULL, ... ) {
+    x, axis = 1L, species = 10L, legend = 'right', colors = NULL, ... ) {
 
   k <- ncol(x$weights)
   if (!is.numeric(axis) || length(axis) != 1 || !is.finite(axis) ||
@@ -712,7 +711,8 @@ plot_mieco_prc <- function (
     list(
       type = 'n', xlim = xlim, ylim = yr, xaxt = 'n',
       xlab = 'Time', ylab = sprintf('Canonical coefficient (%s)', nm),
-      main = 'Principal Response Curves', sub = sub, las = 1 ))
+      main = 'Principal Response Curves', sub = sub, las = 1 ),
+    legend = plot_legend_spec(pos, tlev, col = colors, pch = 16, lty = 1, title = 'Treatment') )
 
   if (plot_x_axis(args)) plot_axis(1, at = xt, labels = wlev)
   graphics::abline(h = 0, col = 'grey85')
@@ -740,8 +740,6 @@ plot_mieco_prc <- function (
       plot_label(x0 + 0.06 * span, ly, lab, col = 'grey20', pos = 4, cex = 0.7)
     }
   }
-
-  plot_legend(pos, tlev, colors, 16, 'Treatment', lty = 1)
 
   invisible(x)
 }

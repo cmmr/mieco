@@ -345,7 +345,7 @@
   expect_error(tp(x, parts = 1:3, center = NA), '`center` must be TRUE or FALSE')
   expect_error(tp(x, parts = 1:3, grid = 'yes'), '`grid` must be TRUE or FALSE')
   expect_error(tp(x, parts = 1:3, labels = -1), '`labels` must be a number')
-  expect_error(tp(x, parts = 1:3, legend = 'nowhere'), '`legend` must be one of')
+  expect_error(tp(x, parts = 1:3, legend = 'nowhere'), '`legend` must be "right", "bottom"')
   expect_error(tp(x, parts = 1:3, groups = grp[-1]), 'has 23 values')
   expect_error(tp(-x, parts = 1:3), 'negative')
   x0 <- x
