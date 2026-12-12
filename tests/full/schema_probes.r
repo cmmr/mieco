@@ -99,8 +99,8 @@ SCHEMA_PROBES <- list(
   balance = quote(balance(counts, c('F1', 'F2'), 3:5)),
   batch_correct = quote(batch_correct(counts, 'combat_seq', 'grp', ~ x, meta, cpus = cpus)),
   berger = quote(berger(counts, cpus = cpus)),
-  beta_div = quote(beta_div(ec, 'bray', tree = tree, cpus = cpus)),
-  beta_div_rarefied = quote(beta_div_rarefied(ec, 'bray', tree = tree, depth = 40, times = 3, cpus = cpus)),
+  beta_div = quote(beta_div(ec, 'euclidean', tree = tree, cpus = cpus)),
+  beta_div_rarefied = quote(beta_div_rarefied(ec, 'euclidean', tree = tree, depth = 40, times = 3, cpus = cpus)),
   beta_mntd = quote(beta_mntd(ec, tree, cpus = cpus)),
   beta_mpd = quote(beta_mpd(ec, tree, cpus = cpus)),
   beta_nti = quote(beta_nti(ec, tree, n_draws = 9L, cpus = cpus)),
@@ -556,9 +556,10 @@ SCHEMA_RULE_SETUP <- list(
   'dist_test#3' = list(groups = 'day'),
   'envfit#3'    = list(counts = quote(t(counts))),
   'plot_tree'   = list(tree = quote(philr(ec, tree))),
-  # Mahalanobis distances need more samples than features.
-  'beta_div#3'  = list(counts = quote(counts), tree = NULL),
-  'beta_div_rarefied#2' = list(counts = quote(counts), tree = NULL),
+  # Mahalanobis distances need more samples than features (their rule, the
+  # last of beta_norm_rules()).
+  'beta_div#15' = list(counts = quote(counts), tree = NULL),
+  'beta_div_rarefied#14' = list(counts = quote(counts), tree = NULL),
   # The sets as a web form gives them (mieco_check() can't give `...`).
   'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
