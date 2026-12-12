@@ -709,7 +709,7 @@ plot_mieco_feature_volatility <- function (
   # The chart.
   graphics::par(mai = old$mai)
   plot_mieco_volatility(vol, spaghetti = spaghetti, limits = limits, legend = legend,
-                          col = colors, ...)
+                          colors = colors, ...)
 
   invisible(x)
 }
