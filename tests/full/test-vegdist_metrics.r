@@ -225,7 +225,7 @@
   expect_error(mahalanobis_distance(e), 'more samples than features')
   expect_error(mahalanobis_distance(cbind(xm, xm[, 1] + xm[, 2])), 'collinear')
   expect_error(mahalanobis_distance(cbind(xm, 3)), 'collinear')
-  expect_error(mahalanobis_distance(xm, norm = 'percent'), 'collinear')
+  expect_error(mahalanobis_distance(xm, norm = 'percent'), 'singular when every sample', class = 'mieco_input_error')
   expect_error(normalize(neg, 'chisq'), 'chi-square')
   expect_error(random_forest(e, 1:nrow(e), norm = 'chisq'), 'chisq')
 
