@@ -34,11 +34,7 @@ AUTO_CASES <- list(
   list('log_ratio',            'pseudocount', quote(log_ratio(cz, 'F1', 'F2'))),
   list('beta_div',             'pseudocount', quote(beta_div(cz, 'aitchison', cpus = cpus))),
   list('beta_div_rarefied',    'pseudocount', quote(beta_div_rarefied(ec, 'aitchison', depth = 40, times = 2, cpus = cpus))),
-  list('binomial_deviance',    'pseudocount', quote(binomial_deviance(cz, norm = 'clr', cpus = cpus))),
-  list('bray',                 'pseudocount', quote(bray(cz, norm = 'clr', cpus = cpus))),
-  list('canberra',             'pseudocount', quote(canberra(cz, norm = 'clr', cpus = cpus))),
   list('chebyshev',            'pseudocount', quote(chebyshev(cz, norm = 'clr', cpus = cpus))),
-  list('clark',                'pseudocount', quote(clark(cz, norm = 'clr', cpus = cpus))),
   list('coda_dendrogram',      'pseudocount', quote(coda_dendrogram(cz, cpus = cpus))),
   list('coda_lasso',           'pseudocount', quote(coda_lasso(cz, 'x', meta, n_folds = 3, cpus = cpus))),
   list('coda_lasso_pairwise',  'pseudocount', quote(coda_lasso_pairwise(cz, 'x', meta, n_folds = 3, cpus = cpus))),
@@ -57,9 +53,7 @@ AUTO_CASES <- list(
   list('first_differences',    'pseudocount', quote(first_differences(cz, 'subj', 'day', meta, norm = 'clr'))),
   list('forward_select',       'pseudocount', quote(forward_select(cz, ~ grp + x, meta, norm = 'clr', permutations = 9, alpha = 1, cpus = cpus))),
   list('gower',                'pseudocount', quote(gower(cz, norm = 'clr', cpus = cpus))),
-  list('horn',                 'pseudocount', quote(horn(cz, norm = 'log', cpus = cpus))),
   list('ilr',                  'pseudocount', quote(ilr(cz, cpus = cpus))),
-  list('kulczynski',           'pseudocount', quote(kulczynski(cz, norm = 'log', cpus = cpus))),
   list('lda',                  'pseudocount', quote(lda(cz5, 'grp', meta, norm = 'log', cpus = cpus))),
   list('limma',                'pseudocount', quote(limma(xm, groups = g12, cpus = cpus))),
   list('linda',                'pseudocount', quote(linda(cz, ~ grp, meta, zero_handling = 'pseudocount', cpus = cpus))),
@@ -68,7 +62,6 @@ AUTO_CASES <- list(
   list('manhattan',            'pseudocount', quote(manhattan(cz, norm = 'clr', cpus = cpus))),
   list('minkowski',            'pseudocount', quote(minkowski(cz, norm = 'clr', cpus = cpus))),
   list('mmuphin',              'pseudocount', quote(mmuphin(cz, 'grp', ~ x, meta, cpus = cpus)), ignore = 'pseudocount', exact = TRUE),
-  list('motyka',               'pseudocount', quote(motyka(cz, norm = 'log', cpus = cpus))),
   list('nmit',                 'pseudocount', quote(nmit(cz, 'subj', meta, norm = 'clr', cpus = cpus))),
   list('normalize',            'pseudocount', quote(normalize(cz, 'clr', cpus = cpus))),
   list('oplsda',               'pseudocount', quote(oplsda(cz, 'grp', meta, norm = 'clr', cpus = cpus))),
@@ -86,14 +79,12 @@ AUTO_CASES <- list(
   list('random_forest',        'pseudocount', quote(random_forest(cz, 'grp', meta, norm = 'clr', n_trees = 25, n_folds = 2, cpus = cpus))),
   list('rda',                  'pseudocount', quote(rda(cz, norm = 'clr', cpus = cpus))),
   list('rho_p',                'pseudocount', quote(rho_p(cz, cpus = cpus))),
-  list('soergel',              'pseudocount', quote(soergel(cz, norm = 'log', cpus = cpus))),
   list('splsda',               'pseudocount', quote(splsda(cz, 'grp', meta, norm = 'clr', cpus = cpus))),
   list('splsda_tune',          'pseudocount', quote(splsda_tune(cz, 'grp', meta, norm = 'clr', n_features = 2:3, n_folds = 2, n_repeats = 1, cpus = cpus))),
   list('squared_euclidean',    'pseudocount', quote(squared_euclidean(cz, norm = 'clr', cpus = cpus))),
   list('variation_array',      'pseudocount', quote(variation_array(cz, cpus = cpus))),
   list('varpart',              'pseudocount', quote(varpart(cz, ~ grp, ~ x, data = meta, norm = 'clr', cpus = cpus))),
   list('vlr',                  'pseudocount', quote(vlr(cz, cpus = cpus))),
-  list('wave_hedges',          'pseudocount', quote(wave_hedges(cz, norm = 'log', cpus = cpus))),
 
   # Chosen from `y`.
   list('coda_lasso',           'family',           quote(coda_lasso(counts, 'grp', meta, n_folds = 3, cpus = cpus))),
@@ -138,7 +129,10 @@ AUTO_ELSEWHERE <- c(
   'diablo_tune$n_folds', 'feature_volatility$rfe_folds', 'log_ratio_features$n',
   'alpha_div_rarefied$depth', 'beta_div_rarefied$depth', 'decontam$method',
   # Unused: the metric compares proportions, so no pseudocount is ever chosen.
-  'divergence$pseudocount' )
+  'divergence$pseudocount',
+  # Unused: these metrics of abundances refuse the norms that take logs
+  # (test-metric_values.r).
+  'binomial_deviance$pseudocount', 'bray$pseudocount', 'canberra$pseudocount', 'clark$pseudocount', 'horn$pseudocount', 'kulczynski$pseudocount', 'motyka$pseudocount', 'soergel$pseudocount', 'wave_hedges$pseudocount' )
 
 
 # A result without its histories (the order in which they list the

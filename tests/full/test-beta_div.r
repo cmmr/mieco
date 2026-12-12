@@ -144,11 +144,14 @@
   # Other metrics with norm = 'clr' ====
   # Same normalization code path as aitchison().
 
-  # bray and motyka are omitted: they divide by sum(x + y), which is ~0
-  # for CLR data, so their results are dominated by rounding error.
-  for (f in c('canberra', 'chebyshev', 'clark', 'euclidean',
-              'gower', 'lorentzian', 'manhattan', 'minkowski',
-              'soergel', 'squared_euclidean', 'wave_hedges')) {
+  # The metrics for any values. Those for abundances refuse CLR values,
+  # which are negative (bray and motyka divide by sum(x + y), which is ~0
+  # for them): see test-metric_values.r.
+  for (f in c('canberra', 'clark', 'soergel', 'wave_hedges', 'bray', 'motyka'))
+    expect_error(get(f)(counts, norm = 'clr', pseudocount = 0.5), 'needs non-negative values',
+                 class = 'mieco_input_error', info = f)
+  for (f in c('chebyshev', 'euclidean', 'gower', 'lorentzian', 'manhattan',
+              'minkowski', 'squared_euclidean')) {
     fn <- get(f)
     expect_equal(
       current = as.vector(fn(counts, norm = 'clr', pseudocount = 0.5)),

@@ -251,6 +251,9 @@
       pcl <- cl
       if (length(p$when)) {
         if (any(vapply(p$when, function (w) isTRUE(w$not_null), logical(1)))) next
+        # A `when` that never holds (`is` none: the `pseudocount` of a metric
+        # that refuses every norm that takes logs) leaves nothing to check.
+        if (any(vapply(p$when, function (w) !is.null(w[['is']]) && !length(w[['is']]), logical(1)))) next
         for (w in p$when) {
           if (!is.null(w$any)) w <- w$any[[1L]]   # any one will do: the first
           # `is_null` and `not` come from rules turned round (another
