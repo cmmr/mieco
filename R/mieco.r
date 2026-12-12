@@ -220,7 +220,7 @@ RESULT_TITLES <- list(
   assoc_network_compare = 'Comparison of Association Networks',
   assoc_network_diff = 'Differential Associations', assoc_network_robustness = 'Robustness',
   assoc_network_vulnerability = 'Vulnerability', assoc_cohesion = 'Cohesion',
-  cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables',
+  cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', varpart = 'Variation Partitioning',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',

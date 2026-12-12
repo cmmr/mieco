@@ -276,12 +276,31 @@ plot_axes <- function (axes, n) {
 # The factor that scales arrows `a` (a matrix with two columns: their tips)
 # so that the longest reaches `frac` of the extent `ext` (two half-widths,
 # measured from the origin) on each axis. As biplots do, only the arrows'
-# directions and relative lengths are kept.
+# directions and relative lengths are kept. `ext` may instead be a 2 x 2
+# matrix of each axis's extents (rows) below and above the origin
+# (columns; plot_arrow_ext()), for samples that lie more on one side.
 plot_arrow_mul <- function (a, ext, frac = 0.8) {
-  top <- c(max(abs(a[, 1])), max(abs(a[, 2])))
-  m   <- ext / top
+  if (is.matrix(ext)) {
+    top <- c(max(-a[, 1], 0), max(a[, 1], 0), max(-a[, 2], 0), max(a[, 2], 0))
+    m   <- as.vector(t(ext)) / top
+  }
+  else {
+    top <- c(max(abs(a[, 1])), max(abs(a[, 2])))
+    m   <- ext / top
+  }
   m   <- m[is.finite(m) & m > 0]
   if (length(m)) frac * min(m) else 1
+}
+
+
+# The extents of points `p` (two columns) below and above the origin on
+# each axis, for plot_arrow_mul(): a side the points hardly reach counts as
+# a third of the other.
+plot_arrow_ext <- function (p) {
+  t(vapply(1:2, function (j) {
+    e <- c(max(-p[, j], 0, na.rm = TRUE), max(p[, j], 0, na.rm = TRUE))
+    pmax(e, max(e) / 3)
+  }, numeric(2)))
 }
 
 

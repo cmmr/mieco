@@ -237,7 +237,12 @@ results of some methods use, their ids: of an ordination, \code{biplot}
 draws the constraints of \code{dbrda}, \code{capscale}, \code{rda} and \code{cca};
 \code{centroids} theirs and the groups of \code{plsda}, \code{splsda} and \code{oplsda};
 \code{links} joins features of \code{pca}, \code{rpca} and \code{rpca_phylo}; \code{target}, a
-\code{\link[=procrustes]{procrustes()}} result's, none of \code{\link[=dist_ord]{dist_ord()}}'s or \code{\link[=count_ord]{count_ord()}}'s.
+\code{\link[=procrustes]{procrustes()}} result's, none of \code{\link[=dist_ord]{dist_ord()}}'s or \code{\link[=count_ord]{count_ord()}}'s;
+\code{arrows} takes the \code{\link[=ord_biplot]{ord_biplot()}} of every method but the embeddings
+(\code{tsne}, \code{umap}, \code{pacmap}, \code{isomap} and \code{diffusion_map}).
+\item \code{made_by}: For an argument of type \code{"result"}: the functions whose
+results it takes, which a program runs as a step before, such as
+\code{"ord_biplot"} for the \code{arrows} of an ordination's \code{\link[=plot_scatter]{plot_scatter()}}.
 \item \code{note}: Anything else a caller needs to know.
 }
 }

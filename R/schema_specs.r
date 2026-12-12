@@ -59,6 +59,7 @@
 #              forbid it (rule_as_when()).
 #   methods    For an argument of a kind's drawing function that only the
 #              results of some methods use: their ids (PLOT_ARG_METHODS).
+#   made_by    For a result: the functions whose results it takes.
 #   note       Anything else a caller needs to know.
 #------------------------------------------------------------------------------
 
@@ -794,6 +795,9 @@ FN_PARAMS <- list(
   plot_mieco_ord     = list(groups = SAMPLES('any'),
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             centroids = LGL, target = LGL,
+                            arrows = arg('result', r_only = TRUE, made_by = c('ord_biplot', 'pcoa_biplot'),
+                                         null = 'The ordination\'s own loadings, if it has any.',
+                                         note = 'Made by ord_biplot() from this ordination and a count table (such as count_rollup(counts, rank)), as a step before the plot.'),
                             scaling = arg('choice', choices = c('form', 'covariance', 'contribution', 'sites', 'species', 'symmetric'), forms = c('choice', 'integer'))),
   plot_mieco_diablo  = list(cutoff = PROB),
   plot_mieco_lefse   = list(layout = CHOICE),
@@ -1057,7 +1061,7 @@ FN_COUNT_VALUES <- list(
     'variation_array', 'varpart', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
     'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'first_differences',
-    'forward_select', 'pcoa_biplot', 'plot_abundance', 'simper',
+    'forward_select', 'ord_biplot', 'pcoa_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros' ) )
 
 
@@ -1295,6 +1299,7 @@ FN_RETURNS <- list(
   pca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   pcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   pcoa_biplot = list(class = c('matrix', 'array')),
+  ord_biplot = list(class = c('mieco', 'matrix', 'array'), kind = 'ord_biplot'),
   permanova = list(class = 'mieco', kind = c('permanova', 'test')),
   permanova_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
   permdisp = list(class = 'mieco', kind = c('permdisp', 'test')),
@@ -1792,15 +1797,19 @@ NULL_NOTES <- list(
 # groups of a supervised one), `links` joins features in a covariance
 # biplot (whose features carry loadings in the clr space), and `target`
 # draws a procrustes() result's `target`, which no method of the two
-# wrappers makes. Checked by tests/full/test-schema_needs.r against each
-# method's result.
+# wrappers makes. `arrows` takes the ord_biplot() of an ordination, which
+# refuses the embeddings (ORD_BIPLOT_EMBEDDINGS). Checked by
+# tests/full/test-schema_needs.r against each method's result.
 #------------------------------------------------------------------------------
 PLOT_ARG_METHODS <- list(
   ord = list(
     biplot    = c('dbrda', 'capscale', 'rda', 'cca'),
     centroids = c('dbrda', 'capscale', 'rda', 'cca', 'plsda', 'splsda', 'oplsda'),
     links     = c('pca', 'rpca', 'rpca_phylo'),
-    target    = character(0) ) )
+    target    = character(0),
+    arrows    = c('capda', 'capscale', 'dbrda', 'mds', 'nmds', 'pcoa',
+                  'ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
+                  'rpca', 'rpca_phylo', 'splsda') ) )
 
 for (k in names(PLOT_ARG_METHODS)) {
   fn <- paste0('plot_mieco_', k)

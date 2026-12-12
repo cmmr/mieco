@@ -574,7 +574,7 @@ pseudocount_when <- function (fn) {
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
   'null', 'auto', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
-  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'note' )
+  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'made_by', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
 
@@ -1057,7 +1057,12 @@ schema_wrapper <- function (fn) {
 #'   draws the constraints of `dbrda`, `capscale`, `rda` and `cca`;
 #'   `centroids` theirs and the groups of `plsda`, `splsda` and `oplsda`;
 #'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
-#'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s.
+#'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s;
+#'   `arrows` takes the [ord_biplot()] of every method but the embeddings
+#'   (`tsne`, `umap`, `pacmap`, `isomap` and `diffusion_map`).
+#' * `made_by`: For an argument of type `"result"`: the functions whose
+#'   results it takes, which a program runs as a step before, such as
+#'   `"ord_biplot"` for the `arrows` of an ordination's [plot_scatter()].
 #' * `note`: Anything else a caller needs to know.
 #'
 #' @section Models:

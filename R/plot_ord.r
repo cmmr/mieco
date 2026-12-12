@@ -57,7 +57,20 @@
 #'   Drawn as arrows for [pca()], [rpca()], [rpca_phylo()], [rda()],
 #'   [plsda()] and [oplsda()], and as labelled points for the species scores
 #'   of [ca()] and [cca()]. With `scaling = 'contribution'`, those
-#'   contributing most to the plane first.
+#'   contributing most to the plane first. With `arrows`, how many of them
+#'   to draw.
+#' * `arrows`: Features of a table to draw as arrows in place of the
+#'   loadings: the result of [ord_biplot()] (or [pcoa_biplot()]) for this
+#'   ordination, such as `ord_biplot(ord, count_rollup(counts, "Genus"))`
+#'   for genera over an ordination of OTUs. The `loadings` longest on the
+#'   plotted axes (in the plotted `scaling`) are drawn, labelled with the
+#'   features' names and scaled to fit among the samples, and the caption
+#'   says "arrows: features fitted to the axes". They show which features
+#'   change along the axes, and which way; they are not the
+#'   decomposition's loadings, and don't change the ordination (see
+#'   [ord_biplot()]). Not with `links`, `scaling = 'contribution'` or a
+#'   rank plot; not drawn on one axis. Default `NULL`: the loadings, if
+#'   any.
 #' * `biplot`: Whether to draw the arrows of the constraints in the `biplot`
 #'   attribute of [dbrda()], [capscale()], [rda()] and [cca()]. Those of
 #'   factor levels are left out when `centroids` are drawn. Default `TRUE`.
@@ -420,7 +433,7 @@ plot_mieco_ord <- function (
     biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'right',
     colors = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
-    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, arrows = NULL, ... ) {
 
   if (identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
@@ -435,6 +448,8 @@ plot_mieco_ord <- function (
   # The rank plot of the loadings on axes[[1]], or else any other `type`
   # is plot.default()'s, such as type = "n".
   if (identical(type, 'rank')) {
+    if (!is.null(arrows))
+      stop_input('`arrows` are drawn over the samples, not in a rank plot.', arg = 'arrows')
     if (overlays)
       stop_input('`ellipses`, `hulls` and `spiders` are drawn around samples, not in a rank plot.', arg = 'ellipses')
     if (!is.numeric(axes) || length(axes) < 1L)
@@ -507,7 +522,7 @@ plot_mieco_ord <- function (
   # The samples and features in the chosen scaling (see
   # ord_plot_scaling()): `load` holds the features to draw, in the plot's
   # coordinates.
-  sc   <- ord_plot_scaling(x, axes, scaling, loadings, links)
+  sc   <- ord_plot_scaling(x, axes, scaling, loadings, links, arrows)
   pts  <- sc$rows
   load <- sc$cols
   ov   <- plot_overlays(pts, g, look, colors, kind, conf_level, hulls, spiders, w)
@@ -561,7 +576,7 @@ plot_mieco_ord <- function (
 
   plot_overlay_lines(ov, pts)
 
-  ext <- c(max(abs(pts[, 1])), max(abs(pts[, 2])))
+  ext <- plot_arrow_ext(pts)
 
   if (!is.null(load) && nrow(load)) {
     if (sc$style == 'points') {
@@ -590,6 +605,39 @@ plot_mieco_ord <- function (
   invisible(x)
 }
 
+
+
+# The `arrows` of an ordination plot, from ord_biplot() or pcoa_biplot()
+# (or any numeric matrix of features by axes): the columns of the plotted
+# `axes` of `x`, by name (by position when `arrows` has no column names),
+# with a row name for each feature, and without rows that aren't finite.
+ord_plot_arrows <- function (arrows, x, axes) {
+  a  <- arrows
+  if (is.data.frame(a) && all(vapply(a, is.numeric, logical(1)))) a <- as.matrix(a)
+  if (!is.matrix(a) || !is.numeric(a) || nrow(a) == 0L)
+    stop_input(
+      '`arrows` must be the result of ord_biplot() (or pcoa_biplot()) for ',
+      'this ordination: a numeric matrix of features by axes.', arg = 'arrows' )
+  cn <- colnames(x)[axes]
+  if (!is.null(colnames(a))) {
+    miss <- setdiff(cn, colnames(a))
+    if (length(miss))
+      stop_input(
+        '`arrows` has no column for the axes ', name_list(miss), ': give ',
+        'ord_biplot() this ordination, with those axes.', arg = 'arrows' )
+    a <- a[, cn, drop = FALSE]
+  }
+  else {
+    if (ncol(a) < max(axes))
+      stop_input('`arrows` must have a column for each axis of the ordination.', arg = 'arrows')
+    a <- a[, axes, drop = FALSE]
+  }
+  rn <- rownames(a)
+  a  <- unclass(a)
+  attributes(a) <- list(dim = dim(a), dimnames = list(rn, cn))
+  if (is.null(rownames(a))) rownames(a) <- as.character(seq_len(nrow(a)))
+  a[rowSums(!is.finite(a)) == 0L, , drop = FALSE]
+}
 
 
 # The samples' weights for the overlays: the `weights` attribute (cca()'s
@@ -974,7 +1022,7 @@ ord_scaling_arg <- function (scaling) {
 # and sqrt(eig) for cca and ca, vegan's scaling 1 multiplies the sites
 # (and centroids and constraints) by f and the species by 1 / f, and its
 # scaling 3 by sqrt(f) and 1 / sqrt(f).
-ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL) {
+ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL, arrows = NULL) {
 
   att    <- attributes(x)
   method <- as.character(att$method)
@@ -995,6 +1043,8 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
     stop_input(
       "`scaling = 'contribution'` is for pca(), rpca() and rpca_phylo(). ",
       "An ", method, "() result takes vegan's scaling 1, 2 or 3.", arg = 'scaling' )
+  if (!is.null(links) && !is.null(arrows))
+    stop_input('`links` join the loadings, which `arrows` replace: give one or the other.', arg = 'links')
   if (!is.null(links)) {
     if (!pca_f)
       stop_input('`links` are drawn only for the results of pca(), rpca() and rpca_phylo().', arg = 'links')
@@ -1025,7 +1075,8 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   }
   rows <- sweep(rows, 2, rmul, '*')
 
-  style <- if (veg_f && method != 'rda') 'points'
+  style <- if (!is.null(arrows)) 'arrows'
+           else if (veg_f && method != 'rda') 'points'
            else if (pca_f && s != 'form') 'rays'
            else 'arrows'
 
@@ -1034,11 +1085,21 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   load <- att$loadings
   if (is.null(load) || !is.matrix(load) || nrow(load) == 0 || ncol(load) < max(axes))
     load <- NULL
+  # Arrows given (ord_biplot()): slopes per unit of each axis as stored,
+  # so per unit of the axis as drawn, divided by its multiplier.
+  if (!is.null(arrows)) {
+    if (s == 'contribution')
+      stop_input(
+        "`scaling = 'contribution'` draws the loadings' contributions, which ",
+        "`arrows` replace: use 'form' or 'covariance'.", arg = 'scaling' )
+    load <- ord_plot_arrows(arrows, x, axes)
+    cmul <- 1 / rmul
+  }
   pairs <- NULL
   cols  <- NULL
   sel   <- integer(0)
   if (!is.null(load)) {
-    v <- load[, axes, drop = FALSE]
+    v <- if (is.null(arrows)) load[, axes, drop = FALSE] else load
     if (is.null(rownames(v))) rownames(v) <- as.character(seq_len(nrow(v)))
     if (!is.null(links)) pairs <- ord_link_pairs(links, rownames(v))
     v <- sweep(v, 2, cmul, '*')
@@ -1052,7 +1113,7 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   # round factor that fits them.
   mult <- 1
   if (!is.null(cols) && nrow(cols) && (style == 'arrows' || s == 'contribution')) {
-    ext  <- c(max(abs(rows[, 1])), max(abs(rows[, 2])))
+    ext  <- plot_arrow_ext(rows)
     mult <- plot_arrow_mul(cols, ext)
     if (s == 'contribution') mult <- ord_round_mult(mult)
     cols <- cols * mult
@@ -1063,7 +1124,7 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   nc    <- if (is.null(cols)) 0L else nrow(cols)
   colv  <- rep(PLOT_MUTED, nc)
   label <- rep(TRUE, nc)
-  if (s == 'contribution' && nc) {
+  if (s == 'contribution' && nc && is.null(arrows)) {
     hi <- unname(rowSums(load[sel, axes, drop = FALSE] ^ 2 > 1 / nrow(load)) > 0)
     colv[hi] <- PLOT_HIGHLIGHT
     label    <- hi
@@ -1106,6 +1167,8 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   else if (given && veg_f) {
     cap <- sprintf('scaling %d', match(s, c('form', 'covariance', 'symmetric')))
   }
+  if (!is.null(arrows))
+    cap <- plot_join_notes(c(cap, 'arrows: features fitted to the axes'))
 
   list(
     rows = rows, cols = cols, mult = mult, style = style, col = colv, label = label,

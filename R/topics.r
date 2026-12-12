@@ -229,6 +229,7 @@ TOPICS <- utils::read.csv(
     count_ord,                        count_ord,                        ordination,                                             \"Ordination of counts\",        0, 
     pcoa,                             pcoa,                             ordination,                                             \"Ordination\",                  1, 
     pcoa_biplot,                      pcoa_biplot,                      ordination,                                             \"Biplots\",                     1, 
+    ord_biplot,                       ord_biplot,                       ordination,                                             \"Biplots\",                     2, 
     mds,                              mds,                              ordination,                                             \"Ordination\",                  2, 
     nmds,                             nmds,                             ordination,                                             \"Ordination\",                  3, 
     isomap,                           isomap,                           ordination,                                             \"Ordination\",                  4, 

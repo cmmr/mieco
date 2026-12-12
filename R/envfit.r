@@ -319,7 +319,9 @@ envfit <- function (
 #------------------------------------------------------------------------------
 # Fits one set of variables (from envfit_vars() or envfit_table()). `fit`
 # holds the coordinates, their basis, and the permutations. Returns
-# list(out = data frame, rn = its row names, r2_perm).
+# list(out = data frame, rn = its row names, r2_perm, coef): `coef`, for
+# the vectors, their regression coefficients on the axes (vectors x axes;
+# 0 for a constant one), which ord_biplot() returns.
 #------------------------------------------------------------------------------
 envfit_fit <- function (vars, fit) {
 
@@ -383,12 +385,15 @@ envfit_fit <- function (vars, fit) {
     coef[qx$pivot[seq_len(rk)], ] <- backsolve(
       qr.R(qx)[seq_len(rk), seq_len(rk), drop = FALSE], res$qtv )
     len  <- pmax(sqrt(colSums(coef^2)), .Machine$double.eps)
-    arr  <- t(coef) / len
+    coef <- t(coef)
+    coef[const, ] <- 0
+    colnames(coef) <- axis_names
+    arr  <- coef / len
     arr[const, ] <- 0
-    colnames(arr) <- axis_names
 
     vec <- list(
       names = vars$vec_names,
+      coef  = coef,
       rows  = data.frame(
         variable = vars$vec_names, level = NA_character_, arr,
         r2 = r2, p_value = p, z = z, check.names = FALSE, stringsAsFactors = FALSE ),
@@ -457,7 +462,7 @@ envfit_fit <- function (vars, fit) {
 
   colnames(r2_perm) <- vapply(vars$order, `[[`, character(1), 'name')
 
-  list(out = out, rn = rn, r2_perm = r2_perm)
+  list(out = out, rn = rn, r2_perm = r2_perm, coef = vec$coef)
 }
 
 

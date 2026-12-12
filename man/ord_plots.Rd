@@ -277,7 +277,20 @@ largest loadings (among \code{numerator} and \code{denominator}, when given).
 Drawn as arrows for \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}},
 \code{\link[=plsda]{plsda()}} and \code{\link[=oplsda]{oplsda()}}, and as labelled points for the species scores
 of \code{\link[=ca]{ca()}} and \code{\link[=cca]{cca()}}. With \code{scaling = 'contribution'}, those
-contributing most to the plane first.
+contributing most to the plane first. With \code{arrows}, how many of them
+to draw.
+\item \code{arrows}: Features of a table to draw as arrows in place of the
+loadings: the result of \code{\link[=ord_biplot]{ord_biplot()}} (or \code{\link[=pcoa_biplot]{pcoa_biplot()}}) for this
+ordination, such as \code{ord_biplot(ord, count_rollup(counts, "Genus"))}
+for genera over an ordination of OTUs. The \code{loadings} longest on the
+plotted axes (in the plotted \code{scaling}) are drawn, labelled with the
+features' names and scaled to fit among the samples, and the caption
+says "arrows: features fitted to the axes". They show which features
+change along the axes, and which way; they are not the
+decomposition's loadings, and don't change the ordination (see
+\code{\link[=ord_biplot]{ord_biplot()}}). Not with \code{links}, \code{scaling = 'contribution'} or a
+rank plot; not drawn on one axis. Default \code{NULL}: the loadings, if
+any.
 \item \code{biplot}: Whether to draw the arrows of the constraints in the \code{biplot}
 attribute of \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=rda]{rda()}} and \code{\link[=cca]{cca()}}. Those of
 factor levels are left out when \code{centroids} are drawn. Default \code{TRUE}.

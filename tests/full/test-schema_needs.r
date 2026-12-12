@@ -51,6 +51,8 @@
       expect_false(has('target'), info = ch$id)
       expect_identical(as.character(attr(x, 'method')) %in% ORD_PCA_FAMILY, ch$id %in% PLOT_ARG_METHODS$ord$links,
                        info = paste(ch$id, 'links'))
+      fits <- !inherits(try(suppressWarnings(ord_biplot(x, d$counts, cpus = 1L)), silent = TRUE), 'try-error')
+      expect_identical(fits, ch$id %in% PLOT_ARG_METHODS$ord$arrows, info = paste(ch$id, 'arrows'))
     }
   }
 
