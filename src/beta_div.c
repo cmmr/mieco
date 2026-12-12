@@ -1063,7 +1063,7 @@ static pthread_func_t mahalanobis_setup(int n_threads) {
 
   if (d >= n) {
     free_all();
-    error(
+    mieco_input_error("counts", NULL, 
       "Mahalanobis distances need more samples than features and no "
       "collinear features; reduce the features first (e.g. pca()).");
   }
@@ -1129,7 +1129,7 @@ static pthread_func_t mahalanobis_setup(int n_threads) {
 
   if (bad) {
     free_all();
-    error(
+    mieco_input_error("counts", NULL, 
       "Mahalanobis distances need more samples than features and no "
       "collinear features; reduce the features first (e.g. pca()).");
   }

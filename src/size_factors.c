@@ -454,17 +454,21 @@ static const char *sf_label(int norm) {
   return "size-factor";                   // # nocov
 }
 
-static void sf_fail(ecomatrix_t *em, int s, const char *fmt, const char *what) {
-  char name[128], msg[512];
+static void sf_fail(ecomatrix_t *em, int s, const char *fmt, const char *what, const char *arg) {
+  char name[128], raw[128], msg[512];
   SEXP nm = em->sexp_sample_names;
   if (nm != R_NilValue && TYPEOF(nm) == STRSXP && s < XLENGTH(nm) &&
-      STRING_ELT(nm, s) != NA_STRING)
+      STRING_ELT(nm, s) != NA_STRING) {
     snprintf(name, sizeof(name), "'%s'", CHAR(STRING_ELT(nm, s)));
-  else
+    snprintf(raw,  sizeof(raw),  "%s",   CHAR(STRING_ELT(nm, s)));
+  }
+  else {
     snprintf(name, sizeof(name), "%d", s + 1);
+    snprintf(raw,  sizeof(raw),  "%d", s + 1);
+  }
   snprintf(msg, sizeof(msg), fmt, name, what);
   free_all();
-  error("%s", msg);
+  mieco_input_error(arg, raw, "%s", msg);
 }
 
 
@@ -505,14 +509,14 @@ void sf_compute(
     end[k] = pos[s + 1];
     for (int e = beg[k]; e < end[k]; e++) {
       if (!R_FINITE(val[e]))
-        sf_fail(em, s, "Sample %s has NA, NaN, or infinite values; cannot perform %s normalization.", what);
+        sf_fail(em, s, "Sample %s has NA, NaN, or infinite values; cannot perform %s normalization.", what, "counts");
       if (val[e] < 0)  // R refuses them first (validate_pseudocount()).
-        sf_fail(em, s, "Sample %s has negative values; cannot perform %s normalization.", what); // # nocov
+        sf_fail(em, s, "Sample %s has negative values; cannot perform %s normalization.", what, "counts"); // # nocov
     }
     if (end[k] == beg[k])
       sf_fail(em, s,
         "Sample %s has no counts; cannot perform %s normalization. Remove it, or choose another `norm`.",
-        what);
+        what, "norm");
   }
 
   // Compact copies, so that sample k's entries are contiguous
@@ -545,11 +549,11 @@ void sf_compute(
     if (rc == CSS_ERR_ONE)
       sf_fail(em, map[bad],
         "Sample %s has only one non-zero value; cannot perform %s normalization. Choose another `norm`.",
-        what);
+        what, "norm");
     if (rc == CSS_ERR_FACTOR)
       sf_fail(em, map[bad],
         "Sample %s's values are too small for %s normalization (its factor is not positive). Scale them up, or choose another `norm`.",
-        what);
+        what, "norm");
     for (int k = 0; k < n; k++) sf_out[k] = nf[k] / 1000;
     if (info) {
       info->quantile = p;
@@ -574,8 +578,9 @@ void sf_compute(
   else if (norm == NORM_RLE || norm == NORM_RLE_POSCOUNTS) {
     if (sf_rle(n_threads, norm == NORM_RLE_POSCOUNTS)) {
       free_all();
-      error("No feature is non-zero in every sample, so RLE normalization is undefined; "
-            "use norm = 'rle_poscounts' or 'gmpr' instead.");
+      mieco_input_error("norm", NULL,
+        "No feature is non-zero in every sample, so RLE normalization is undefined; "
+        "use norm = 'rle_poscounts' or 'gmpr' instead.");
     }
   }
 
@@ -584,7 +589,7 @@ void sf_compute(
     if (bad >= 0)
       sf_fail(em, map[bad],
         "Sample %s shares fewer than 4 features counting at least 2 with every other sample; "
-        "cannot perform %s normalization. Choose another `norm`.", what);
+        "cannot perform %s normalization. Choose another `norm`.", what, "norm");
   }
 
   for (int s = 0; s < ns; s++) sf[s] = NA_REAL;

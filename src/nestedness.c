@@ -392,8 +392,8 @@ static void nd_read (SEXP sexp_counts, SEXP sexp_margin, nd_table_t *t) {
   int n = em->n_samples, D = em->n_otus, F = 0;
   for (int e = 0; e < em->nnz; e++) {
     double x = em->val_vec[e];
-    if (ISNAN(x) || !R_FINITE(x)) STOP("`counts` must not contain NA, NaN, or infinite values.");
-    if (x < 0)                    STOP("`counts` must not contain negative values.");
+    if (ISNAN(x) || !R_FINITE(x)) do { free_all(); mieco_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
+    if (x < 0)                    do { free_all(); mieco_input_error("counts", NULL, "`counts` must not contain negative values."); } while (0);
     if (x > 0) F++;
   }
   t->n = n; t->D = D; t->F = F;

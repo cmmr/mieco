@@ -353,7 +353,7 @@ double gower_init(gower_t *g, const double *dist, int n, int max_m, int n_thread
   double total = 0;
   for (int j = 0; j < n - 1; j++) total += g_ss[j];
   if (!R_FINITE(total))  // # nocov start: dist_vector() caps distances at 1e150
-    error("`dm` must not contain NA, NaN, or infinite values.");
+    mieco_input_error("dm", NULL, "`dm` must not contain NA, NaN, or infinite values.");
   // # nocov end
 
   for (int j = 0; j < n - 1; j++)

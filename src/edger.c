@@ -357,7 +357,7 @@ SEXP C_edger(
       if ((double) t >= 5) rows[n_top++] = g;
     }
     if (n_top == 0)
-      error("Too few counts to estimate the dispersion: no feature among the most abundant has 5 or more.");
+      mieco_input_error("counts", NULL, "Too few counts to estimate the dispersion: no feature among the most abundant has 5 or more.");
     for (int k = 0; k < n_top; k++) {
       da_table_column(&pp.tab, rows[k], y);
       for (int i = 0; i < n; i++) Y[k + (size_t) n_top * i] = y[i];

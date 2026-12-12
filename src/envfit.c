@@ -444,7 +444,7 @@ SEXP C_envfit(
         for (int e = em->pos_vec[j]; e < em->pos_vec[j + 1]; e++)
           if (!R_FINITE(em->val_vec[e])) {
             free_all();
-            error(pass == 0
+            mieco_input_error("counts", NULL, pass == 0
               ? "`counts` must not contain NA, NaN, or infinite values."
               : "`counts` must not contain NA, NaN, or infinite values (after `norm`).");
           }

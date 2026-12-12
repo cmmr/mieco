@@ -713,7 +713,7 @@ SEXP C_edger_disp(
     }
   }
   if (Gs == 0)
-    error("Too few counts to estimate the dispersions: no feature has 5 or more.");
+    mieco_input_error("counts", NULL, "Too few counts to estimate the dispersions: no feature has 5 or more.");
   s->sel = sel; s->Gs = Gs;
   s->l0  = (double *) R_alloc((size_t) Gs * DG_NGRID, sizeof(double));
 

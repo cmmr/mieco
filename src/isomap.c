@@ -694,7 +694,7 @@ SEXP C_isomap(
     // reach if its path length overflowed, which distances
     // of at most 1e150 (from dist_vector()) can't do.
     if (!iso_reach[s]) // # nocov start
-      error("`dm` is too large: its geodesic distances overflow. Rescale `dm`.");
+      mieco_input_error("dm", NULL, "`dm` is too large: its geodesic distances overflow. Rescale `dm`.");
     // # nocov end
     if (iso_max[s] > mx) mx = iso_max[s];
   }

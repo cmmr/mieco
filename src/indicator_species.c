@@ -317,7 +317,7 @@ SEXP C_indicator_species(
   for (int e = 0; e < nnz; e++) {
     double v = tab.fval[e];
     if (ISNAN(v) || v < 0 || !R_FINITE(v))
-      error("`counts` must not contain NAs, negative or infinite values.");
+      mieco_input_error("counts", NULL, "`counts` must not contain NAs, negative or infinite values.");
   }
 
   if (LENGTH(sexp_grp) != n) error("Invalid arguments to C_indicator_species()."); // # nocov

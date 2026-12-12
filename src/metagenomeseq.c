@@ -1218,7 +1218,7 @@ SEXP C_metagenomeseq_zig(
       else
         snprintf(name, sizeof(name), "%d", s + 1);
       free_all();
-      error("Sample %s has no counts: the zero model needs log(library size).", name);
+      mieco_input_error("counts", NULL, "Sample %s has no counts: the zero model needs log(library size).", name);
     }
   }
   free_all();

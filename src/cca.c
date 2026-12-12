@@ -153,11 +153,11 @@ double cca_table_init(
     double x = em->val_vec[e];
     if (!R_FINITE(x)) {
       free_all();
-      error("`counts` must not contain NA, NaN, or infinite values.");
+      mieco_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
     }
     if (x < 0) {
       free_all();
-      error("`counts` must not contain negative values.");
+      mieco_input_error("counts", NULL, "`counts` must not contain negative values.");
     }
   }
 

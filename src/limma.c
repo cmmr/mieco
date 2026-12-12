@@ -367,7 +367,7 @@ void lim_prepare (
   for (int f = 0; f < D; f++) newid[f] = keep[f] ? G++ : -1;
   if (G == 0) {
     free_all();
-    error("No feature passed the filter (filter = TRUE): every feature has too few counts.");
+    mieco_input_error("counts", NULL, "No feature passed the filter (filter = TRUE): every feature has too few counts.");
   }
 
 
@@ -401,7 +401,7 @@ void lim_prepare (
     Nk[s] = (double) t;
     if (!(Nk[s] > 0)) {
       free_all();
-      error("Sample %d has no counts%s; remove it.", s + 1,
+      mieco_input_error("counts", NULL, "Sample %d has no counts%s; remove it.", s + 1,
             filter ? " in the features that pass the filter" : "");
     }
   }

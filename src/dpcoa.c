@@ -462,8 +462,8 @@ SEXP C_dpcoa(
 
   for (int e = 0; e < nnz; e++) {
     double x = val[e];
-    if (!R_FINITE(x)) STOP("`counts` must not contain NA, NaN, or infinite values.");
-    if (x < 0)        STOP("`counts` must not contain negative values.");
+    if (!R_FINITE(x)) do { free_all(); mieco_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
+    if (x < 0)        do { free_all(); mieco_input_error("counts", NULL, "`counts` must not contain negative values."); } while (0);
   }
 
 

@@ -118,8 +118,8 @@ static void read_csr (SEXP sexp_counts, SEXP sexp_margin, csr_t *x) {
   int n = em->n_samples, D = em->n_otus, nnz = 0;
   for (int e = 0; e < em->nnz; e++) {
     double v = em->val_vec[e];
-    if (ISNAN(v) || !R_FINITE(v)) STOP("`counts` must not contain NA, NaN, or infinite values.");
-    if (v < 0)                    STOP("`counts` must not contain negative values.");
+    if (ISNAN(v) || !R_FINITE(v)) do { free_all(); mieco_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
+    if (v < 0)                    do { free_all(); mieco_input_error("counts", NULL, "`counts` must not contain negative values."); } while (0);
     if (v > 0) nnz++;
   }
   x->n = n; x->D = D; x->nnz = nnz;

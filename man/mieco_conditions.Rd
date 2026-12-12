@@ -9,6 +9,7 @@
 \alias{mieco_warning}
 \alias{mieco_na_dropped}
 \alias{mieco_sinks_dropped}
+\alias{mieco_invalid_distances}
 \alias{mieco_auto}
 \title{Errors and Warnings mieco Raises}
 \description{
@@ -44,15 +45,20 @@ samples at fault.
 Messages name the argument in backticks, say what is wrong, and, where
 it isn't plain, what to do. \code{arg} is set wherever one argument is at
 fault; it is \code{NULL} for errors about the data as a whole (too few
-samples for a method, a design that can't be fitted). Errors from mieco's
-C code, and from checks of internal arguments that only the tests use,
-are plain errors, as R's own are.
+samples for a method, a design that can't be fitted). The C code's errors
+about the data or the arguments (a normalization undefined for the data,
+such as \code{norm = 'rle'} with no feature in every sample, or values a
+method can't take) are input errors too, with their \code{arg} (and
+\code{samples}, where one sample is at fault). Errors from checks of internal
+arguments that only the tests use, and from failed computations, are
+plain errors, as R's own are.
 
 \strong{Warnings}\tabular{lll}{
    Class \tab Raised when \tab Fields \cr
    \code{mieco_warning} \tab The parent of mieco's classed warnings. \tab \code{message} \cr
    \code{mieco_na_dropped} \tab Samples with a missing value in a variable the call uses were left out (see \link{mieco_missing}). A \code{mieco_warning}. \tab \code{samples}, \code{columns}, \code{n_dropped}, \code{n_used} \cr
    \code{mieco_sinks_dropped} \tab Sinks with fewer reads than \code{\link[=sourcetracker]{sourcetracker()}}'s \code{sink_depth} were left out. A \code{mieco_warning}. \tab \code{samples} \cr
+   \code{mieco_invalid_distances} \tab Distances computed by a metric (see \code{\link[=beta_div]{beta_div()}}) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A \code{mieco_warning}. \tab \code{samples} \cr
 }
 
 

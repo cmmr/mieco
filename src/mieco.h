@@ -103,6 +103,10 @@ ecotree_t* new_ecotree(SEXP sexp_phylo_tree);
 
 /* --- get.c --- */
 SEXP get(SEXP, const char *);
+
+// A mieco input error (stop_input()) from C, with the argument at fault
+// and the sample, either NULL (conditions.c).
+NORET void mieco_input_error(const char *arg, const char *sample, const char *fmt, ...);
 void set(SEXP, const char *, SEXP);
 
 /* --- lanczos.c --- */

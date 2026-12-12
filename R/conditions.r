@@ -38,9 +38,13 @@
 #' Messages name the argument in backticks, say what is wrong, and, where
 #' it isn't plain, what to do. `arg` is set wherever one argument is at
 #' fault; it is `NULL` for errors about the data as a whole (too few
-#' samples for a method, a design that can't be fitted). Errors from mieco's
-#' C code, and from checks of internal arguments that only the tests use,
-#' are plain errors, as R's own are.
+#' samples for a method, a design that can't be fitted). The C code's errors
+#' about the data or the arguments (a normalization undefined for the data,
+#' such as `norm = 'rle'` with no feature in every sample, or values a
+#' method can't take) are input errors too, with their `arg` (and
+#' `samples`, where one sample is at fault). Errors from checks of internal
+#' arguments that only the tests use, and from failed computations, are
+#' plain errors, as R's own are.
 #'
 #' **Warnings**
 #'
@@ -49,11 +53,11 @@
 #' | `mieco_warning` | The parent of mieco's classed warnings. | `message` |
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
 #' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
+#' | `mieco_invalid_distances` | Distances computed by a metric (see [beta_div()]) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A `mieco_warning`. | `samples` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
 #' `n_dropped` and `n_used` the numbers left out and analysed. Other
-#' | `mieco_invalid_distances` | Distances computed by a metric (see [beta_div()]) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A `mieco_warning`. | `samples` |
 #' warnings are plain.
 #'
 #' **Messages**

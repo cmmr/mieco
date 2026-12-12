@@ -437,7 +437,7 @@ double pca_table_init(
   for (int e = 0; e < em->nnz; e++)
     if (!R_FINITE(em->val_vec[e])) {
       free_all();
-      error("`counts` must not contain NA, NaN, or infinite values.");
+      mieco_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
     }
 
   if (norm) normalize(em, norm, n_threads, pseudocount, NULL);
@@ -569,7 +569,7 @@ double pca_table_init(
 
   if (!R_FINITE(total)) {
     free_all();
-    error("`counts` must not contain NA, NaN, or infinite values.");
+    mieco_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
   }
 
   s->xn        = (double *) R_alloc((size_t) n * PCA_W, sizeof(double));
