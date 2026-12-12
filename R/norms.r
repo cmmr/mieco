@@ -12,6 +12,9 @@
 #                each sample's counts by a library-size factor).
 #   pseudocount  Whether `pseudocount` is used.
 #   dense        Whether zeros get a value, so the result is dense.
+#   negative     Whether it can give negative values (from non-negative
+#                counts): the logs. The metrics for abundances refuse them
+#                (METRICS$values).
 #   alt_ids      Other names, space separated (lower case, letters only).
 #------------------------------------------------------------------------------
 NORMS <- utils::read.csv(
@@ -20,21 +23,21 @@ NORMS <- utils::read.csv(
   stringsAsFactors = FALSE,
   na.strings       = "",
   text             = "
-    name,                               id,            kind,        pseudocount, dense, alt_ids
-    None,                               none,          none,        FALSE,       FALSE, raw counts identity
-    Relative Abundance,                 percent,       scaling,     FALSE,       FALSE, tss totalsumscaling proportion proportions relative
-    Chord,                              chord,         scaling,     FALSE,       FALSE,
-    Hellinger,                          hellinger,     scaling,     FALSE,       FALSE,
-    Presence/Absence,                   binary,        presence,    FALSE,       FALSE, presenceabsence pa
-    Centered Log Ratio,                 clr,           log_ratio,   TRUE,        TRUE,  centeredlogratio
-    Robust Centered Log Ratio,          rclr,          log_ratio,   FALSE,       FALSE, robustcenteredlogratio robustclr
-    Log Relative Abundance,             log,           log_ratio,   TRUE,        TRUE,  logtss logrelativeabundance
-    Chi-Square,                         chisq,         scaling,     FALSE,       FALSE, chisquare
-    Cumulative Sum Scaling,             css,           size_factor, FALSE,       FALSE, cumulativesumscaling cumnorm
-    Trimmed Mean of M-values,           tmm,           size_factor, FALSE,       FALSE, trimmedmeanofmvalues
-    Relative Log Expression,            rle,           size_factor, FALSE,       FALSE, relativelogexpression medianofratios
-    Relative Log Expression (poscounts), rle_poscounts, size_factor, FALSE,      FALSE, poscounts
-    Geometric Mean of Pairwise Ratios,  gmpr,          size_factor, FALSE,       FALSE, geometricmeanofpairwiseratios
+    name,                               id,            kind,        pseudocount, dense, negative, alt_ids
+    None,                               none,          none,        FALSE,       FALSE, FALSE,    raw counts identity
+    Relative Abundance,                 percent,       scaling,     FALSE,       FALSE, FALSE,    tss totalsumscaling proportion proportions relative
+    Chord,                              chord,         scaling,     FALSE,       FALSE, FALSE,
+    Hellinger,                          hellinger,     scaling,     FALSE,       FALSE, FALSE,
+    Presence/Absence,                   binary,        presence,    FALSE,       FALSE, FALSE,    presenceabsence pa
+    Centered Log Ratio,                 clr,           log_ratio,   TRUE,        TRUE,  TRUE,     centeredlogratio
+    Robust Centered Log Ratio,          rclr,          log_ratio,   FALSE,       FALSE, TRUE,     robustcenteredlogratio robustclr
+    Log Relative Abundance,             log,           log_ratio,   TRUE,        TRUE,  TRUE,     logtss logrelativeabundance
+    Chi-Square,                         chisq,         scaling,     FALSE,       FALSE, FALSE,    chisquare
+    Cumulative Sum Scaling,             css,           size_factor, FALSE,       FALSE, FALSE,    cumulativesumscaling cumnorm
+    Trimmed Mean of M-values,           tmm,           size_factor, FALSE,       FALSE, FALSE,    trimmedmeanofmvalues
+    Relative Log Expression,            rle,           size_factor, FALSE,       FALSE, FALSE,    relativelogexpression medianofratios
+    Relative Log Expression (poscounts), rle_poscounts, size_factor, FALSE,      FALSE, FALSE,    poscounts
+    Geometric Mean of Pairwise Ratios,  gmpr,          size_factor, FALSE,       FALSE, FALSE,    geometricmeanofpairwiseratios
   " )
 
 
@@ -72,6 +75,9 @@ NORMS <- utils::read.csv(
 #' * `pseudocount` : Whether it uses `pseudocount`
 #' * `dense` : Whether zeros get a value, so that a sparse table becomes
 #'   dense
+#' * `negative` : Whether it can give negative values (`'clr'`, `'rclr'`
+#'   and `'log'`), which the metrics for abundances (see [list_metrics()]'s
+#'   `values`) can't take
 #'
 #' **`list_norms()`**
 #'
@@ -119,7 +125,7 @@ list_norms <- function (
     df <- df[df$kind == kind, , drop = FALSE]
   }
 
-  df <- df[, c('id', 'name', 'kind', 'pseudocount', 'dense'), drop = FALSE]
+  df <- df[, c('id', 'name', 'kind', 'pseudocount', 'dense', 'negative'), drop = FALSE]
   if (val == 'data.frame') df <- method_info_cols(df, 'normalize')
   rownames(df) <- NULL
 

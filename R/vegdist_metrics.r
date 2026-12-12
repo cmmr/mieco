@@ -58,6 +58,7 @@ kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto'
   mieco_begin('kulczynski')
 
   validate_args()
+  metric_values_check('kulczynski')
   vd_nonneg(counts)
   dist_result(.Call(C_beta_div, BDIV_KULCZYNSKI, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'kulczynski')
 }
@@ -115,6 +116,7 @@ binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount =
   mieco_begin('binomial_deviance')
 
   validate_args()
+  metric_values_check('binomial_deviance')
   vd_nonneg(counts)
   dist_result(.Call(C_beta_div, BDIV_BINOMIAL, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'binomial_deviance')
 }
@@ -356,6 +358,7 @@ mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocoun
   mieco_begin('mahalanobis_distance')
 
   validate_args()
+  metric_values_check('mahalanobis_distance')
   dist_result(.Call(C_beta_div, BDIV_MAHALANOBIS, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'mahalanobis_distance')
 }
 

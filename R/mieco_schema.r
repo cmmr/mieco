@@ -922,7 +922,11 @@ schema_wrapper <- function (fn) {
 #'   Rules whose conditions are about the data say what a method needs of
 #'   a column of the metadata: [alpha_wilcoxon()]'s `groups` must have
 #'   exactly 2 levels unless `contrast` or `pairwise` is given. A wrapper
-#'   applies the rules of the method chosen, as [mieco_resolve()] does.
+#'   applies the rules of the method chosen, as [mieco_resolve()] does. A
+#'   rule may have `why`, the reason, as plain text, which the problem's
+#'   message gives after its conditions: [beta_div()]'s rule that
+#'   `metric = "bray"` forbids `norm` `"clr"`, `"rclr"` and `"log"` says
+#'   that Bray-Curtis needs non-negative values, and what to use instead.
 #' * `params`: One entry per argument, in the order of [formals()]. A plot
 #'   function's `...` (see `kinds`) has `to`, `"x"`.
 #'

@@ -402,6 +402,7 @@ bray <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pair
   mieco_begin('bray')
   
   validate_args()
+  metric_values_check('bray')
   dist_result(.Call(C_beta_div, BDIV_BRAY, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'bray')
 }
 
@@ -441,6 +442,7 @@ canberra <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', 
   mieco_begin('canberra')
   
   validate_args()
+  metric_values_check('canberra')
   dist_result(.Call(C_beta_div, BDIV_CANBERRA, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'canberra')
 }
 
@@ -558,6 +560,7 @@ clark <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pai
   mieco_begin('clark')
   
   validate_args()
+  metric_values_check('clark')
   dist_result(.Call(C_beta_div, BDIV_CLARK, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'clark')
 }
 
@@ -601,6 +604,7 @@ divergence <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto'
   check_limits(pseudocount, 'pseudocount', 'divergence', auto_ok = TRUE)
   norm <- 'percent'
   validate_args()
+  metric_values_check('divergence')
   
   dist_result(.Call(C_beta_div, BDIV_DIVERGENCE, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'divergence')
 }
@@ -769,6 +773,7 @@ horn <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pair
   mieco_begin('horn')
   
   validate_args()
+  metric_values_check('horn')
   dist_result(.Call(C_beta_div, BDIV_HORN, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'horn')
 }
 
@@ -1110,6 +1115,7 @@ motyka <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pa
   mieco_begin('motyka')
   
   validate_args()
+  metric_values_check('motyka')
   dist_result(.Call(C_beta_div, BDIV_MOTYKA, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'motyka')
 }
 
@@ -1252,6 +1258,7 @@ soergel <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', p
   mieco_begin('soergel')
   
   validate_args()
+  metric_values_check('soergel')
   dist_result(.Call(C_beta_div, BDIV_SOERGEL, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'soergel')
 }
 
@@ -1458,6 +1465,7 @@ wave_hedges <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto
   mieco_begin('wave_hedges')
   
   validate_args()
+  metric_values_check('wave_hedges')
   dist_result(.Call(C_beta_div, BDIV_WAVE_HEDGES, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'wave_hedges')
 }
 

@@ -24,6 +24,7 @@
 # function's frame `env`.
 dist_result <- function (d, metric, env = parent.frame(), norm = dist_norm_of(env)) {
   attr(d, 'method') <- metric
+  dist_values_check(d, metric)
   d <- new_mieco(
     d, 'dist', title = METRICS$name[match(metric, METRICS$id)],
     norm = norm, base = 'dist' )
@@ -89,10 +90,7 @@ dist_clust <- function (d, clust, cpus = 1L) {
       stop_input(
         '`clust` needs every distance, so it cannot be used with `pairs` ',
         '(or distances that are NA).', arg = 'clust' )
-    if (!all(is.finite(d)))
-      stop_input(
-        '`clust` needs finite distances: some are infinite (as a metric for ',
-        'abundances gives with the negative values of a log-ratio `norm`).', arg = 'clust' )
+    dist_finite_check(d, arg = 'clust')
     ord <- dist_clust_order(d, clust, cpus)
     d   <- dist_reorder(d, ord)
     attr(d, 'order') <- ord
@@ -127,6 +125,7 @@ dist_clust_order <- function (d, clust, cpus = 1L) {
 
   n <- attr(d, 'Size', exact = TRUE)
   if (n < 3 || identical(clust, 'none')) return (seq_len(n))
+  dist_finite_check(d)
 
   if (is_similarity(d)) {
     a <- attributes(d)

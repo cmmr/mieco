@@ -41,6 +41,9 @@ divided by a library-size factor; see \code{\link[=size_factors]{size_factors()}
 \item \code{pseudocount} : Whether it uses \code{pseudocount}
 \item \code{dense} : Whether zeros get a value, so that a sparse table becomes
 dense
+\item \code{negative} : Whether it can give negative values (\code{'clr'}, \code{'rclr'}
+and \code{'log'}), which the metrics for abundances (see \code{\link[=list_metrics]{list_metrics()}}'s
+\code{values}) can't take
 }
 
 \strong{\code{list_norms()}}

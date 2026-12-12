@@ -67,6 +67,7 @@ A \code{list} with the following elements.
 \item \code{weighted} : \code{TRUE} if metric takes relative abundance into account; \code{FALSE} if it only uses presence/absence.
 \item \code{int_only} : \code{TRUE} if metric requires integer counts; \code{FALSE} otherwise.
 \item \code{true_metric} : \code{TRUE} if metric is a true metric and satisfies the triangle inequality; \code{FALSE} if it is a non-metric dissimilarity; \code{NA} for alpha diversity metrics.
+\item \code{values} : The values the metric is defined for: \code{"counts"} (whole numbers), \code{"presence"} (it reads only which features are present), \code{"nonneg"} (abundances, none below 0, as its sums, ratios, square roots or logs need) or \code{"any"} (any real values: Euclidean, Manhattan, Chebyshev, Minkowski, Gower, Lorentzian, chord and Mahalanobis distances). A \code{"nonneg"} metric refuses a \code{norm} that gives negative values (\code{'clr'}, \code{'rclr'}, \code{'log'}; see \code{\link[=list_norms]{list_norms()}}), and a table with negative values: for log ratios, use Euclidean distance (the Aitchison distance, on CLR values), or \code{metric = "aitchison"} or \code{"robust_aitchison"}.
 \item \code{func} : The function for this metric, e.g. \code{mieco::faith}
 \item \code{params} : Formal args for \code{func}, e.g. \code{c("counts", "norm", "tree", "cpus")}
 }

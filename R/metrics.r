@@ -113,6 +113,20 @@ METRICS <- local({
   for (i in c('int_only', 'phylo', 'weighted', 'true_metric'))
     df[[i]] <- unname(c('YES' = TRUE, 'NO' = FALSE, 'NA' = NA)[df[[i]]])
 
+  # The values each metric is defined for (`values`): 'counts' (whole
+  # numbers), 'presence' (it reads only which features are present),
+  # 'nonneg' (abundances: no value below 0, as its sums, ratios, square
+  # roots and logs need), or 'any' (any real values: the geometric
+  # distances). A metric that takes a `norm` refuses those that can give
+  # negative values (list_norms()'s `negative`) unless its values are
+  # 'any' (FN_NORMS in schema_specs.r; metric_values_check()).
+  df$values <- ifelse(
+    df$int_only %in% TRUE, 'counts',
+    ifelse(df$weighted %in% FALSE, 'presence', 'nonneg') )
+  df$values[df$id %in% c(
+    'alt_gower', 'chebyshev', 'chord', 'euclidean', 'gower', 'lorentzian',
+    'mahalanobis_distance', 'manhattan', 'minkowski', 'squared_euclidean' )] <- 'any'
+
   return (df)
 })
 
@@ -187,6 +201,7 @@ ENV <- environment()
 #' * `weighted` : `TRUE` if metric takes relative abundance into account; `FALSE` if it only uses presence/absence.
 #' * `int_only` : `TRUE` if metric requires integer counts; `FALSE` otherwise.
 #' * `true_metric` : `TRUE` if metric is a true metric and satisfies the triangle inequality; `FALSE` if it is a non-metric dissimilarity; `NA` for alpha diversity metrics.
+#' * `values` : The values the metric is defined for: `"counts"` (whole numbers), `"presence"` (it reads only which features are present), `"nonneg"` (abundances, none below 0, as its sums, ratios, square roots or logs need) or `"any"` (any real values: Euclidean, Manhattan, Chebyshev, Minkowski, Gower, Lorentzian, chord and Mahalanobis distances). A `"nonneg"` metric refuses a `norm` that gives negative values (`'clr'`, `'rclr'`, `'log'`; see [list_norms()]), and a table with negative values: for log ratios, use Euclidean distance (the Aitchison distance, on CLR values), or `metric = "aitchison"` or `"robust_aitchison"`.
 #' * `func` : The function for this metric, e.g. `mieco::faith`
 #' * `params` : Formal args for `func`, e.g. `c("counts", "norm", "tree", "cpus")`
 #' 

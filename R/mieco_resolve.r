@@ -757,6 +757,9 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
     if (any(vapply(unlist(lapply(when, names_of)), r_only, logical(1)))) next
     if (!all(vapply(when, holds, logical(1)))) next
     while_ <- if (length(when)) paste0(' when ', paste(vapply(when, rule_text, ''), collapse = ' and '))
+    # The rule's reason, after its conditions: "...: Bray-Curtis needs ...".
+    if (is.character(r$why) && length(r$why) == 1L && nzchar(r$why))
+      while_ <- paste0(while_, ': ', r$why)
 
     for (key in c('one_of', 'any_of')) {
       el <- as.list(r[[key]])

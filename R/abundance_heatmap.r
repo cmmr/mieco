@@ -648,6 +648,7 @@ ah_order <- function (d, clust, cpus) {
     d <- 1 - d
     attributes(d) <- a
   }
+  dist_finite_check(d, arg = 'dm')
   dd <- d
   class(dd) <- 'dist'
   hc <- stats::hclust(dd, method = clust)

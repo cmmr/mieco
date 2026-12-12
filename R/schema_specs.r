@@ -1501,10 +1501,17 @@ norms_but <- function (...) {
   ex <- c(...)
   function () setdiff(NORMS$id, ex)
 }
-# The norms whose values are never negative (no logs).
-NORMS_NONNEG <- norms_but('clr', 'rclr', 'log')
+# The norms whose values are never negative (no logs): list_norms()'s
+# `negative`.
+NORMS_NONNEG <- function () NORMS$id[!NORMS$negative]
+# The metrics that take a `norm` and need non-negative values (METRICS
+# `values` "nonneg"): they refuse the others (metric_values_check()).
+# tests/full/test-metric_values.r checks this list against the registry.
+METRICS_NONNEG_NORM <- c(
+  'binomial_deviance', 'bray', 'canberra', 'clark', 'horn', 'kulczynski',
+  'motyka', 'soergel', 'wave_hedges' )
 
-FN_NORMS <- list(
+FN_NORMS <- c(stats::setNames(rep(list(NORMS_NONNEG), length(METRICS_NONNEG_NORM)), METRICS_NONNEG_NORM), list(
   # Abundance partitions and SIMPER's Bray-Curtis need values of at least 0.
   beta_partition       = NORMS_NONNEG,
   beta_partition_multi = NORMS_NONNEG,
@@ -1548,7 +1555,7 @@ FN_NORMS <- list(
   feature_volatility   = NORMS_SAMPLEWISE,
   random_forest        = NORMS_SAMPLEWISE,
   splsda_tune          = NORMS_SAMPLEWISE,
-  diablo_tune          = NORMS_SAMPLEWISE )
+  diablo_tune          = NORMS_SAMPLEWISE ))
 
 for (fn in names(FN_NORMS))
   FN_PARAMS[[fn]]$norm <- arg('choice', from = 'norms', subset = FN_NORMS[[fn]])
@@ -1559,18 +1566,21 @@ for (fn in c('beta_partition', 'beta_partition_multi'))
 FN_PARAMS$indicator_species$negative <- list(when = list(when_is('index', 'r', 'r_g')))
 
 # The wrappers' own `norm` (beta_div() normalizes, then calls the metric):
-# a metric that takes only some norms refuses the others, by rule.
-BETA_METRIC_NORMS <- c('bray_balanced', 'bray_gradient', 'soergel_balanced', 'soergel_gradient',
-                       'mahalanobis_distance')
+# a metric that takes only some norms refuses the others, by rule, one
+# rule per metric, with `why`, the reason (rule_problems() adds it to the
+# message).
+BETA_METRIC_NORMS <- c(METRICS_NONNEG_NORM, 'bray_balanced', 'bray_gradient', 'soergel_balanced',
+                       'soergel_gradient', 'mahalanobis_distance')
 # `rarefied`: rarefied samples all add up to the depth, so the Mahalanobis
 # distance of their counts (`norm = "none"`) is singular too.
 beta_norm_rules <- function (rarefied = FALSE) {
-  sets <- lapply(FN_NORMS[BETA_METRIC_NORMS], function (ids) if (is.function(ids)) ids() else ids)
-  lapply(unique(sets), function (ids) {
-    metrics <- BETA_METRIC_NORMS[vapply(sets, identical, logical(1), ids)]
-    if (rarefied && 'mahalanobis_distance' %in% metrics) ids <- setdiff(ids, 'none')
-    list(when    = list(when_is('metric', metrics)),
-         forbids = list(when_is('norm', setdiff(NORMS$id, ids))))
+  lapply(BETA_METRIC_NORMS, function (m) {
+    ids <- FN_NORMS[[m]]
+    if (is.function(ids)) ids <- ids()
+    if (rarefied && m == 'mahalanobis_distance') ids <- setdiff(ids, 'none')
+    list(when    = list(when_is('metric', m)),
+         forbids = list(when_is('norm', setdiff(NORMS$id, ids))),
+         why     = metric_norm_why(m))
   })
 }
 FN_RULES$beta_div          <- c(FN_RULES$beta_div, beta_norm_rules())

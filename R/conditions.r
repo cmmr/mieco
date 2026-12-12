@@ -53,6 +53,7 @@
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
 #' `n_dropped` and `n_used` the numbers left out and analysed. Other
+#' | `mieco_invalid_distances` | Distances computed by a metric (see [beta_div()]) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A `mieco_warning`. | `samples` |
 #' warnings are plain.
 #'
 #' **Messages**
@@ -81,7 +82,7 @@
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_sinks_dropped mieco_auto
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_warning mieco_na_dropped mieco_sinks_dropped mieco_invalid_distances mieco_auto
 #'
 #' @examples
 #'

@@ -100,7 +100,11 @@ default. For example, \code{\link[=rarefy]{rarefy()}}'s
 Rules whose conditions are about the data say what a method needs of
 a column of the metadata: \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}'s \code{groups} must have
 exactly 2 levels unless \code{contrast} or \code{pairwise} is given. A wrapper
-applies the rules of the method chosen, as \code{\link[=mieco_resolve]{mieco_resolve()}} does.
+applies the rules of the method chosen, as \code{\link[=mieco_resolve]{mieco_resolve()}} does. A
+rule may have \code{why}, the reason, as plain text, which the problem's
+message gives after its conditions: \code{\link[=beta_div]{beta_div()}}'s rule that
+\code{metric = "bray"} forbids \code{norm} \code{"clr"}, \code{"rclr"} and \code{"log"} says
+that Bray-Curtis needs non-negative values, and what to use instead.
 \item \code{params}: One entry per argument, in the order of \code{\link[=formals]{formals()}}. A plot
 function's \code{...} (see \code{kinds}) has \code{to}, \code{"x"}.
 }
