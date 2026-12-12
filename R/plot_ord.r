@@ -60,7 +60,7 @@
 #'   contributing most to the plane first. With `arrows`, how many of them
 #'   to draw.
 #' * `arrows`: Features of a table to draw as arrows in place of the
-#'   loadings: the result of [ord_biplot()] (or [pcoa_biplot()]) for this
+#'   loadings: the result of [ord_biplot()] for this
 #'   ordination, such as `ord_biplot(ord, count_rollup(counts, "Genus"))`
 #'   for genera over an ordination of OTUs. The `loadings` longest on the
 #'   plotted axes (in the plotted `scaling`) are drawn, labelled with the
@@ -607,7 +607,7 @@ plot_mieco_ord <- function (
 
 
 
-# The `arrows` of an ordination plot, from ord_biplot() or pcoa_biplot()
+# The `arrows` of an ordination plot, from ord_biplot()
 # (or any numeric matrix of features by axes): the columns of the plotted
 # `axes` of `x`, by name (by position when `arrows` has no column names),
 # with a row name for each feature, and without rows that aren't finite.
@@ -616,7 +616,7 @@ ord_plot_arrows <- function (arrows, x, axes) {
   if (is.data.frame(a) && all(vapply(a, is.numeric, logical(1)))) a <- as.matrix(a)
   if (!is.matrix(a) || !is.numeric(a) || nrow(a) == 0L)
     stop_input(
-      '`arrows` must be the result of ord_biplot() (or pcoa_biplot()) for ',
+      '`arrows` must be the result of ord_biplot() for ',
       'this ordination: a numeric matrix of features by axes.', arg = 'arrows' )
   cn <- colnames(x)[axes]
   if (!is.null(colnames(a))) {

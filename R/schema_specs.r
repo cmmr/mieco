@@ -795,7 +795,7 @@ FN_PARAMS <- list(
   plot_mieco_ord     = list(groups = SAMPLES('any'),
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             centroids = LGL, target = LGL,
-                            arrows = arg('result', r_only = TRUE, made_by = c('ord_biplot', 'pcoa_biplot'),
+                            arrows = arg('result', r_only = TRUE, made_by = 'ord_biplot',
                                          null = 'The ordination\'s own loadings, if it has any.',
                                          note = 'Made by ord_biplot() from this ordination and a count table (such as count_rollup(counts, rank)), as a step before the plot.'),
                             scaling = arg('choice', choices = c('form', 'covariance', 'contribution', 'sites', 'species', 'symmetric'), forms = c('choice', 'integer'))),
@@ -1061,7 +1061,7 @@ FN_COUNT_VALUES <- list(
     'variation_array', 'varpart', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
     'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'first_differences',
-    'forward_select', 'ord_biplot', 'pcoa_biplot', 'plot_abundance', 'simper',
+    'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros' ) )
 
 
@@ -1298,7 +1298,6 @@ FN_RETURNS <- list(
   pacmap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   pca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   pcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
-  pcoa_biplot = list(class = c('matrix', 'array')),
   ord_biplot = list(class = c('mieco', 'matrix', 'array'), kind = 'ord_biplot'),
   permanova = list(class = 'mieco', kind = c('permanova', 'test')),
   permanova_power = list(class = c('mieco', 'data.frame'), kind = 'power'),

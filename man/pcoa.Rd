@@ -234,6 +234,6 @@ Lingoes, J. C. (1971). Some boundary conditions for a monotone analysis of symme
 Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large symmetric eigenvalue problems. \emph{SIAM Journal on Matrix Analysis and Applications}, 22(2), 602-616. \doi{10.1137/S0895479898334605}
 }
 \seealso{
-\code{\link[=pcoa_biplot]{pcoa_biplot()}}, \code{\link[=pca]{pca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}},
+\code{\link[=ord_biplot]{ord_biplot()}}, \code{\link[=pca]{pca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}},
 \code{\link[=beta_div]{beta_div()}}, \code{stats::cmdscale()}
 }

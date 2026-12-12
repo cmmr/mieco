@@ -306,7 +306,7 @@ that take the count table itself, run by name with `count_ord()`.
 | `oplsda()`   | Orthogonal PLS Discriminant Analysis (OPLS-DA)  |
 | `splsda()`   | Sparse PLS Discriminant Analysis (sPLS-DA)      |
 
-`pcoa_biplot()` and `envfit()` add arrows for the features or metadata that
+`ord_biplot()` and `envfit()` add arrows for the features or metadata that
 drive the axes. `procrustes()` and `procrustes_test()` compare two ordinations of the
 same samples. `varpart()` splits the variation that two to four sets of
 metadata explain into the parts each explains alone and the parts they

@@ -488,13 +488,17 @@ attr(ord, 'rao')
 
 ## What drives the axes?
 
-`pcoa_biplot()` projects each feature of a table onto a PCoA, giving an
-arrow for each one, as scikit-bio does.
+`ord_biplot()` fits each feature of a table onto the axes of an
+ordination, giving an arrow for each one: for a PCoA, the biplot scores
+of scikit-bio's `pcoa_biplot()`. `plot(ord, arrows = )` draws them. The
+table can differ from the one the ordination came from, such as its
+genera (`count_rollup(counts, "Genus")`) over an ordination of OTUs.
 
 ```{r}
 ord    <- pcoa(dm)
-scores <- pcoa_biplot(ord, iris[, 1:4])
+scores <- ord_biplot(ord, iris[, 1:4])
 scores
+plot(ord, 'Species', iris, arrows = scores)
 ```
 
 `envfit()` fits sample metadata, or a feature table, onto any ordination.

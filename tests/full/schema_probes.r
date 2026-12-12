@@ -286,7 +286,6 @@ SCHEMA_PROBES <- list(
   pacmap = quote(pacmap(dm, n_neighbors = 5, n_iters = 20, cpus = cpus)),
   pca = quote(pca(counts, cpus = cpus)),
   pcoa = quote(pcoa(dm, cpus = cpus)),
-  pcoa_biplot = quote(pcoa_biplot(ord, counts, cpus = cpus)),
   ord_biplot = quote(ord_biplot(ord, counts, cpus = cpus)),
   permanova = quote(permanova(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   permanova_power = quote(permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 10, permutations = 29, cpus = cpus)),

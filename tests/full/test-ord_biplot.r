@@ -19,7 +19,9 @@
   ord <- pcoa(bray(m), n_axes = 4)
 
 
-  # A pcoa() result: pcoa_biplot()'s scores, as a mieco result.
+  # A pcoa() result: the internal pcoa_biplot()'s scores (scikit-bio's),
+  # as a mieco result. pcoa_biplot() itself is not exported.
+  expect_false('pcoa_biplot' %in% getNamespaceExports('mieco'))
   a <- ord_biplot(ord, g, norm = 'percent', cpus = 1L)
   expect_true(is_mieco(a, 'ord_biplot'))
   expect_identical(dimnames(a), list(colnames(g), colnames(ord)))
@@ -99,7 +101,7 @@
   s1 <- ord_plot_scaling(p, 1:2, 'covariance', Inf, NULL, ap)
   s0 <- ord_plot_scaling(p, 1:2, 'covariance', Inf)
   expect_equal(s1$cols / s1$mult, s0$cols[rownames(s1$cols), ] / s0$mult, tolerance = 1e-10)
-  # A pcoa_biplot() matrix works too; by position without column names.
+  # A plain matrix of scores works too; by position without column names.
   pb <- pcoa_biplot(ord, g)
   expect_identical(rownames(ord_plot_scaling(ord, 2:3, NULL, 1, NULL, pb)$cols),
                    names(which.max(rowSums(pb[, 2:3] ^ 2))))
@@ -130,7 +132,7 @@
   sa <- mieco_schema('plot_scatter')$kinds$ord$args
   ar <- sa[[which(vapply(sa, `[[`, '', 'name') == 'arrows')]]
   expect_identical(ar$type, 'result')
-  expect_identical(ar$made_by, c('ord_biplot', 'pcoa_biplot'))
+  expect_identical(ar$made_by, 'ord_biplot')
   expect_true(isTRUE(ar$r_only))
   expect_true('pcoa' %in% ar$methods && !'tsne' %in% ar$methods)
 

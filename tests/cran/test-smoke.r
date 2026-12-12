@@ -665,7 +665,7 @@
   expect_identical(match_count_ord('prcomp')$id, 'pca')
 
   o  <- pcoa(dm, cpus = cpus)
-  bp <- pcoa_biplot(o, counts, cpus = cpus)
+  bp <- ord_biplot(o, counts, cpus = cpus)
   expect_identical(dim(bp), c(ncol(counts), ncol(o)))
   expect_true(all(is.finite(bp)))
 

@@ -203,7 +203,6 @@ reference:
   - dist_ord
   - count_ord
   - pcoa
-  - pcoa_biplot
   - ord_biplot
   - mds
   - nmds

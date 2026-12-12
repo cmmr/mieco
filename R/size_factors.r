@@ -72,7 +72,7 @@
 #' **Every sample counts.** Each sample's factor depends on the other
 #' samples in the table (CSS's percentile, TMM's reference sample, RLE's
 #' geometric means, GMPR's pairs), so adding or removing samples changes
-#' it. [envfit()] and [pcoa_biplot()] compute the factors from the samples
+#' it. [envfit()] and [ord_biplot()] compute the factors from the samples
 #' they analyse; other functions use every sample of `counts`.
 #'
 #' **The methods**, with \eqn{x_{nf}} the count of feature \eqn{f} in

@@ -255,7 +255,7 @@ selbal table.
 
 4. **Aitchison and robust Aitchison ordination.**
    `ait <- aitchison(counts, pseudocount = 1)`; `pcoa(ait)`;
-   `rpca(counts)` (no zero replacement needed) and `pcoa_biplot()` or
+   `rpca(counts)` (no zero replacement needed) and `ord_biplot()` or
    the RPCA loadings; `plot_scatter(..., groups = 'disease', data =
    meta)`. Then `permanova(ait, ~ antibiotics + disease, data = meta, by
    = 'terms')` and `permdisp(ait, 'disease', data = meta)`, beside the

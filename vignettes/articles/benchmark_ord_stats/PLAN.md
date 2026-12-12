@@ -283,8 +283,8 @@ in the local probe and work as written, unless a note says otherwise.
 - + `ncf::mantel.test(M1 = dmm, M2 = as.matrix(age_dm), resamp = 999, quiet = TRUE)`: 29 s.
 - These two are slow, so use `iterations = 2` for this method.
 
-**No R competitor, so not timed:** `pcoa_biplot()` (its reference is
-scikit-bio) and `rpca()` (its reference is gemelli). The test-suite table
+**No R competitor, so not timed:** `ord_biplot()` of a PCoA (its
+reference is scikit-bio's `pcoa_biplot()`) and `rpca()` (its reference is gemelli). The test-suite table
 covers both.
 
 ### 5.3 Determinism (already in the script; extend it)

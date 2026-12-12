@@ -2,6 +2,7 @@
 % Please edit documentation in R/ord_biplot.r
 \name{ord_biplot}
 \alias{ord_biplot}
+\alias{pcoa_biplot}
 \title{Biplot Arrows of a Feature Table on Any Ordination}
 \usage{
 ord_biplot(
@@ -15,7 +16,8 @@ ord_biplot(
 )
 }
 \arguments{
-\item{ord}{An ordination of samples: a result of \code{\link[=pcoa]{pcoa()}}, \code{\link[=mds]{mds()}},
+\item{ord}{An ordination of samples: a result of \code{\link[=pcoa]{pcoa()}} (with any
+\code{correction}), \code{\link[=mds]{mds()}},
 \code{\link[=nmds]{nmds()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=capda]{capda()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}},
 \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
 \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=procrustes]{procrustes()}} (or of
@@ -34,12 +36,28 @@ Types" below. Must not contain \code{NA}s.}
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
 
-\item{norm}{How to transform each sample's values before fitting them,
-as in \code{\link[=pcoa_biplot]{pcoa_biplot()}}: \code{'none'} (the default), \code{'percent'},
-\code{'chord'}, \code{'hellinger'}, \code{'binary'}, \code{'clr'}, \code{'rclr'}, \code{'log'},
-\code{'chisq'}, or a library-size normalization (\code{'css'}, \code{'tmm'}, \code{'rle'},
-\code{'rle_poscounts'} or \code{'gmpr'}; see \code{\link[=size_factors]{size_factors()}}), whose factors
-come from the samples that match \code{ord}.}
+\item{norm}{How to transform each sample's values before fitting them:
+\itemize{
+\item \code{'none'}: As given, as in scikit-bio.
+\item \code{'percent'}: Relative abundance (sample abundances sum to 1).
+\item \code{'chord'}: Each sample scaled to unit length (Euclidean norm 1).
+\item \code{'hellinger'}: Square root of relative abundance (the Hellinger
+transformation).
+\item \code{'binary'}: Presence/absence (each count is either 0 or 1).
+\item \code{'clr'}: Centered log ratio.
+\item \code{'rclr'}: Robust centered log ratio. Zeros stay 0.
+\item \code{'log'}: Log relative abundance (log-TSS), with \code{pseudocount} added
+to every value first.
+\item \code{'chisq'}: The chi-square transformation, which uses the feature
+totals of the samples that match \code{ord} (see \code{\link[=normalize]{normalize()}}).
+\item \code{'css'}, \code{'tmm'}, \code{'rle'}, \code{'rle_poscounts'}, \code{'gmpr'}: Library-size
+normalizations (cumulative-sum scaling, trimmed mean of M-values,
+relative log expression, and geometric mean of pairwise ratios):
+each sample divided by its size factor, computed from the samples
+that match \code{ord} (see \code{\link[=size_factors]{size_factors()}} and \code{\link[=normalize]{normalize()}}).
+}
+
+Default: \code{'none'}. See \strong{Which table to use} below.}
 
 \item{pseudocount}{Value added to counts to handle zeros when
 \code{norm = 'clr'} or \code{'log'}; ignored for other normalizations.
@@ -89,9 +107,60 @@ Where the axes are uncorrelated, as those of \code{\link[=pcoa]{pcoa()}}, \code{
 \code{\link[=rpca]{rpca()}} and \code{\link[=nmds]{nmds()}} (which mieco rotates to principal axes), each
 coefficient is the slope of the feature on that axis alone, so the
 arrows on any two axes are the same whether or not the other axes are
-fitted. For a \code{\link[=pcoa]{pcoa()}} result, the arrows are those of \code{\link[=pcoa_biplot]{pcoa_biplot()}},
-which is called for them: the scores of \code{pcoa_biplot()} in scikit-bio
-(Legendre and Legendre 1998).
+fitted.
+
+\strong{A PCoA: scikit-bio's \code{pcoa_biplot()}}
+
+For a \code{\link[=pcoa]{pcoa()}} result the arrows are computed as scikit-bio's
+\code{pcoa_biplot()} computes its scores, and equal them: Legendre and
+Legendre's (1998) equations 9.44 and 9.55. With \eqn{Y} the table
+(\eqn{n} samples by \eqn{p} features) with each feature centered,
+\eqn{Z} the PCoA coordinates with each axis standardized (centered and
+divided by its standard deviation), and \eqn{\lambda_j} axis \eqn{j}'s
+eigenvalue (\code{attr(ord, 'eig')}),
+\deqn{S = \frac{1}{n-1} Y^T Z, \qquad
+      U_{proj} = \sqrt{n-1}\, S\, \mathrm{diag}(\lambda_j^{-1/2})}{S = Y' Z / (n - 1),   U_proj = sqrt(n - 1) S diag(lambda_j^(-1/2))}
+
+A PCoA axis \eqn{x_j} has \eqn{\|x_j\|^2 = \lambda_j}, so this is
+\eqn{Y^T x_j / \lambda_j}, the least-squares slope of the feature on the
+axis: the regression above. The work is \eqn{O(\mathrm{nnz} \times
+k)}{O(nnz * k)} for a table with \eqn{\mathrm{nnz}}{nnz} non-zero values
+and \eqn{k} axes: sparse tables stay sparse, features are processed in
+parallel, and the results are identical for any number of \code{cpus} and
+for dense and sparse versions of the same table. Axes that \code{\link[=pcoa]{pcoa()}}
+dropped (eigenvalues that aren't positive, after any \code{correction}) are
+absent; scikit-bio returns columns of zeros for them. Differences from
+scikit-bio:
+\itemize{
+\item scikit-bio adds the scores to its ordination object; \code{ord_biplot()}
+returns them as a result of their own, with each feature's \eqn{R^2}.
+\item scikit-bio multiplies the uncentered table. The two are the same in
+exact arithmetic (the columns of \eqn{Z} sum to 0); centering keeps
+rounding error proportional to each feature's spread rather than to its
+mean, and a feature with the same value in every sample scores exactly
+0.
+\item \code{norm} optionally transforms the table first; scikit-bio uses it as
+given.
+\item scikit-bio replaces \code{NaN} scores (from \code{NaN}s in the table) with 0;
+here a table with \code{NA}, \code{NaN}, or infinite values is an error.
+\item As in scikit-bio, an axis whose coordinates have zero standard
+deviation is divided by 1.
+}
+
+This function was \code{pcoa_biplot()} in earlier versions of mieco, for
+PCoA only.
+
+\strong{Which table to use}
+
+Pass the table in the form the ordination saw: the rarefied table if the
+distances came from one (see \code{\link[=rarefy]{rarefy()}}), and the \code{norm} the distances
+or the method used. Raw counts give long arrows to abundant taxa, while
+\code{norm = 'percent'} or \code{'clr'} put taxa on a more even footing. With a
+phylogenetic metric, such as UniFrac, the axes reflect the tree as well
+as the counts; the arrows still show how each feature varies along the
+axes, but not how much it contributes to the distances. Environmental
+variables in different units should be standardized first, e.g. with
+\code{scale()}.
 
 \strong{What the arrows mean}
 
@@ -126,7 +195,7 @@ by a feature's abundance instead.
 
 \strong{Samples}
 
-Samples are matched by name, as in \code{\link[=envfit]{envfit()}} and \code{\link[=pcoa_biplot]{pcoa_biplot()}}:
+Samples are matched by name, as in \code{\link[=envfit]{envfit()}}:
 \code{counts} must have every sample of \code{ord}, in any order; others are
 ignored. If either has no sample names, they are matched by position,
 and must be equal in number. Samples with missing coordinates (\code{NA})
@@ -212,8 +281,10 @@ See \code{\link{aitchison}} for references.
 \references{
 Legendre, P., & Legendre, L. (1998). \emph{Numerical Ecology} (2nd English ed., chap. 9). Elsevier.
 
+scikit-bio development team. scikit-bio: A Bioinformatics Library for Data Scientists, Students, and Developers. \url{https://scikit.bio}
+
 Dargie, T. C. D. (1984). On the integrated interpretation of indirect site ordinations: a case study using semi-arid vegetation in southeastern Spain. \emph{Vegetatio}, 55, 37-55. \doi{10.1007/BF00039980}
 }
 \seealso{
-\code{\link[=pcoa_biplot]{pcoa_biplot()}}, \code{\link[=envfit]{envfit()}}, \link{ord_plots}, \code{\link[=count_rollup]{count_rollup()}}
+\code{\link[=envfit]{envfit()}}, \link{ord_plots}, \code{\link[=count_rollup]{count_rollup()}}, \code{\link[=pcoa]{pcoa()}}
 }

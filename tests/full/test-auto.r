@@ -73,7 +73,6 @@ AUTO_CASES <- list(
   list('normalize',            'pseudocount', quote(normalize(cz, 'clr', cpus = cpus))),
   list('oplsda',               'pseudocount', quote(oplsda(cz, 'grp', meta, norm = 'clr', cpus = cpus))),
   list('pca',                  'pseudocount', quote(pca(cz, norm = 'clr', cpus = cpus))),
-  list('pcoa_biplot',          'pseudocount', quote(pcoa_biplot(ord_c, cz, norm = 'clr', cpus = cpus))),
   list('ord_biplot',           'pseudocount', quote(ord_biplot(ord_c, cz, norm = 'clr', cpus = cpus))),
   list('ord_biplot',           'pseudocount', quote(ord_biplot(unclass(ord_c)[, , drop = FALSE], cz, norm = 'clr', cpus = cpus))),
   list('phi_s',                'pseudocount', quote(phi_s(cz, cpus = cpus))),

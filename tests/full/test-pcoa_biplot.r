@@ -1,5 +1,15 @@
 #test_that("pcoa_biplot", {
 
+  # ord_biplot()'s path for a pcoa() result: the internal pcoa_biplot(),
+  # scikit-bio's pcoa_biplot() scores. What a user gets is tested through
+  # ord_biplot() (`ob()`); the internal function's own contract (a plain
+  # matrix; refusing anything but a pcoa() result) through it directly.
+  ob <- function (...) {
+    r <- ord_biplot(...)
+    attributes(r) <- list(dim = dim(r), dimnames = dimnames(r))
+    r
+  }
+
   # The same biplot from base R's matrix algebra, as scikit-bio computes it,
   # with each feature centered.
   direct <- function (ord, y) {
@@ -72,21 +82,21 @@
 
   for (nm in norms)
     expect_equal(
-      unclass(pcoa_biplot(ord, m, norm = nm, pseudocount = pc(nm))), direct(ord, trans(m, nm)),
+      ob(ord, m, norm = nm, pseudocount = pc(nm)), direct(ord, trans(m, nm)),
       tolerance = 1e-12, check.attributes = FALSE, info = nm )
-  expect_message(pcoa_biplot(ord, m, norm = 'clr'), 'pseudocount = ', class = 'mieco_auto')
+  expect_message(ord_biplot(ord, m, norm = 'clr'), 'pseudocount = ', class = 'mieco_auto')
 
   # A corrected ordination uses its corrected coordinates and eigenvalues.
   for (corr in c('lingoes', 'cailliez')) {
     oc <- pcoa(bray(m), n_axes = 4, correction = corr)
-    expect_equal(unclass(pcoa_biplot(oc, m)), direct(oc, m), tolerance = 1e-12, check.attributes = FALSE)
+    expect_equal(ob(oc, m), direct(oc, m), tolerance = 1e-12, check.attributes = FALSE)
   }
 
   # Variables with large means lose no precision: rounding error is
   # relative to their spread (a few units), not to their means (1e8).
   env <- cbind(a = 1e8 + m[, 2], b = -1e8 + m[, 3] / 7)
   expect_equal(
-    unclass(pcoa_biplot(ord, env)), direct(ord, env),
+    ob(ord, env), direct(ord, env),
     tolerance = 1e-14, check.attributes = FALSE )
 
   # Features with the same value in every sample, or all zeros, score
@@ -224,14 +234,14 @@
       sweep(unclass(ord), 2, sgn, '*'), fit$coords,
       tolerance = 1e-12, check.attributes = FALSE, info = nm )
 
-    # Its pcoa_biplot(), for counts, proportions, and variables. Samples
-    # are matched by name.
+    # Its pcoa_biplot(), as ord_biplot() gives it, for counts,
+    # proportions, and variables. Samples are matched by name.
     for (lab in names(fit$biplot)) {
 
       ref    <- fit$biplot[[lab]]
       y      <- if (lab == 'env') ex$env else ex$counts
       y      <- y[c(10:1, 11:nrow(y)), ]
-      scores <- pcoa_biplot(ord, y, norm = if (lab == 'percent') 'percent' else 'none', cpus = 2)
+      scores <- ob(ord, y, norm = if (lab == 'percent') 'percent' else 'none', cpus = 2)
 
       expect_identical(dimnames(scores), list(colnames(y), colnames(ord)))
       expect_equal(
@@ -243,7 +253,7 @@
   # An all-zero feature and one with the same count everywhere score
   # exactly 0.
   ord    <- pcoa(ex$fits$bray$dist, n_axes = 5)
-  scores <- pcoa_biplot(ord, ex$counts)
+  scores <- ob(ord, ex$counts)
   expect_identical(unname(scores['OTU11', ]), rep(0, 5))
   expect_identical(unname(scores['OTU12', ]), rep(0, 5))
 
@@ -253,7 +263,7 @@
   set.seed(1)
   big <- matrix(stats::rpois(30, 5), 6)
   expect_error(
-    pcoa_biplot(pcoa(bray(big)), big * 1e307),
+    ord_biplot(pcoa(bray(big)), big * 1e307),
     'scores beyond the range of double precision numbers' )
 
 #})

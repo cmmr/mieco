@@ -111,7 +111,7 @@ Tolerances are relative differences.
 |:---------|:----------|:-----------------|:----------|:-----|
 | `pcoa()` | `stats::cmdscale()`, `ape::pcoa()`, `vegan::wcmdscale()` | Scores (up to sign), eigenvalues, proportions, total inertia | 1e-9 scores; 1e-10 the rest | `r gh('tests/full/test-pcoa.r', 'test-pcoa.r')` |
 | `pcoa(correction =)` | `ape::pcoa()`, `vegan::wcmdscale()`, `cmdscale(add = TRUE)` | Lingoes and Cailliez constants, corrected eigenvalues, scores | 1e-10; 1e-8 scores | `r gh('tests/full/test-pcoa_correct.r', 'test-pcoa_correct.r')` |
-| `pcoa_biplot()` | scikit-bio 0.7.4 | Eigenvalues, coordinates, biplot scores | 1e-12; 1e-10 scores | `r gh('tests/full/test-pcoa_biplot.r', 'test-pcoa_biplot.r')` |
+| `ord_biplot()` of a `pcoa()` | scikit-bio 0.7.4 (`pcoa_biplot()`) | Eigenvalues, coordinates, biplot scores | 1e-12; 1e-10 scores | `r gh('tests/full/test-pcoa_biplot.r', 'test-pcoa_biplot.r')` |
 | `mds()` | scikit-learn 1.9.1 (SMACOF) | From the same start: iteration count (exact), stress at every 10th iteration, final layout. Quality: stress no worse than scikit-learn's best | 1e-10 stress; 1e-8 layout | `r gh('tests/full/test-mds.r', 'test-mds.r')` |
 | `nmds()` | scikit-learn 1.9.1; `vegan::metaMDS()` | As `mds()`; and stress no worse than vegan's | 1e-10 stress; 1e-8 layout | `r gh('tests/full/test-nmds.r', 'test-nmds.r')` |
 | `isomap()` | scikit-learn 1.9.1 | Neighbour graph (exact), geodesic distances, embedding, eigenvalues | 1e-12 geodesics; 1e-9 embedding | `r gh('tests/full/test-isomap.r', 'test-isomap.r')` |

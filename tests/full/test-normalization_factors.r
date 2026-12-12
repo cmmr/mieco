@@ -231,7 +231,7 @@
                  cross_assoc(n12, meta[, c('v', 'w')], norm = 'none')$estimate, info = nm)
   }
 
-  # envfit() and pcoa_biplot(): only the samples that match `ord` set the
+  # envfit() and ord_biplot(): only the samples that match `ord` set the
   # factors, so an extra one (even with NA) changes nothing.
   ord   <- pcoa(bray(x), n_axes = 2)
   extra <- rbind(x, other = c(NA, 1:29))
@@ -239,9 +239,9 @@
     r1 <- envfit(ord, counts = x, norm = nm, permutations = 9, cpus = 1)
     expect_equal(no_mieco(r1), no_mieco(envfit(ord, counts = normalize(x, nm), permutations = 9, cpus = 1)), info = nm)
     expect_identical(envfit(ord, counts = extra, norm = nm, permutations = 9, cpus = 1), r1, info = nm)
-    b1 <- pcoa_biplot(ord, x, norm = nm)
-    expect_equal(unclass(b1), unclass(pcoa_biplot(ord, normalize(x, nm))), info = nm)
-    expect_identical(pcoa_biplot(ord, extra, norm = nm), b1, info = nm)
+    b1 <- no_mieco(ord_biplot(ord, x, norm = nm))
+    expect_equal(b1, no_mieco(ord_biplot(ord, normalize(x, nm))), info = nm)
+    expect_identical(no_mieco(ord_biplot(ord, extra, norm = nm)), b1, info = nm)
   }
   # As for 'chisq' (whose feature totals now leave out unmatched samples).
   r1 <- envfit(ord, counts = x, norm = 'chisq', permutations = 9, cpus = 1)

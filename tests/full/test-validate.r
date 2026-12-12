@@ -170,7 +170,7 @@
   expect_identical(no_mieco(bray(rb, cpus = 1)), no_mieco(bray(rb_m, margin = 2, cpus = 1)))
   expect_identical(no_mieco(shannon(rb, cpus = 1)), no_mieco(shannon(rb_m, margin = 2, cpus = 1)))
   rb_o <- pcoa(bray(rb_m, margin = 2, cpus = 1), cpus = 1)
-  expect_identical(pcoa_biplot(rb_o, rb, cpus = 1), pcoa_biplot(rb_o, rb_m, margin = 2, cpus = 1))
+  expect_identical(no_mieco(ord_biplot(rb_o, rb, cpus = 1)), no_mieco(ord_biplot(rb_o, rb_m, margin = 2, cpus = 1)))
   expect_identical(
     no_mieco(envfit(rb_o, counts = rb, permutations = 9, cpus = 1)),
     no_mieco(envfit(rb_o, counts = rb_m, margin = 2, permutations = 9, cpus = 1)) )

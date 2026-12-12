@@ -76,7 +76,7 @@ sample by its factor.
 \strong{Every sample counts.} Each sample's factor depends on the other
 samples in the table (CSS's percentile, TMM's reference sample, RLE's
 geometric means, GMPR's pairs), so adding or removing samples changes
-it. \code{\link[=envfit]{envfit()}} and \code{\link[=pcoa_biplot]{pcoa_biplot()}} compute the factors from the samples
+it. \code{\link[=envfit]{envfit()}} and \code{\link[=ord_biplot]{ord_biplot()}} compute the factors from the samples
 they analyse; other functions use every sample of \code{counts}.
 
 \strong{The methods}, with \eqn{x_{nf}} the count of feature \eqn{f} in

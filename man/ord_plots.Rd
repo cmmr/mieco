@@ -280,7 +280,7 @@ of \code{\link[=ca]{ca()}} and \code{\link[=cca]{cca()}}. With \code{scaling = '
 contributing most to the plane first. With \code{arrows}, how many of them
 to draw.
 \item \code{arrows}: Features of a table to draw as arrows in place of the
-loadings: the result of \code{\link[=ord_biplot]{ord_biplot()}} (or \code{\link[=pcoa_biplot]{pcoa_biplot()}}) for this
+loadings: the result of \code{\link[=ord_biplot]{ord_biplot()}} for this
 ordination, such as \code{ord_biplot(ord, count_rollup(counts, "Genus"))}
 for genera over an ordination of OTUs. The \code{loadings} longest on the
 plotted axes (in the plotted \code{scaling}) are drawn, labelled with the

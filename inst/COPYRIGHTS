@@ -396,7 +396,8 @@ License:
 
 Files: src/pcoa_biplot.c R/pcoa_biplot.r
 Copyright: 2013-- scikit-bio development team
-Comment: pcoa_biplot() follows pcoa_biplot() from scikit-bio
+Comment: the internal pcoa_biplot(), ord_biplot()'s path for a pcoa() result,
+ follows pcoa_biplot() from scikit-bio
  (skbio/stats/ordination/_principal_coordinate_analysis.py).
 License:
    Copyright (c) 2013--, scikit-bio development team.

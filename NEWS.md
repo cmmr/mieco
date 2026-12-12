@@ -642,7 +642,7 @@
   `normFactors` and percentile, as attributes), matching metagenomeSeq,
   edgeR, DESeq2 and GUniFrac. The CSS code is ported from metagenomeSeq
   (Artistic-2.0); TMM, RLE and GMPR are written from the papers.
-  `envfit()` and `pcoa_biplot()` compute the factors from the samples that
+  `envfit()` and `ord_biplot()` compute the factors from the samples that
   match the ordination only (and `norm = 'chisq'`'s feature totals now
   leave out unmatched samples too). `da_wilcoxon()`, `da_ttest()` and
   `da_lm()` accept them; `random_forest()` and `feature_volatility()` refuse
@@ -698,12 +698,15 @@
   seconds where `cmdscale(add = TRUE)` takes 2 minutes. Every result has
   `correction` and `constant` attributes.
 
-* New `pcoa_biplot()` projects the features of a table (taxa counts, or
-  environmental variables) onto the axes of a `pcoa()` result, for drawing
-  arrows on a PCoA plot. It computes the same scores as scikit-bio's
-  `pcoa_biplot()`, in parallel C, keeps sparse tables sparse, and takes every
-  table type and `norm` that `pca()` does. `envfit()` gives the same
-  directions with permutation tests.
+* New `ord_biplot()` fits the features of a table (taxa counts, or
+  environmental variables) onto the axes of a finished ordination (PCoA,
+  NMDS, PCA, RPCA, RDA, CCA, db-RDA and the other linear ones, not the
+  embeddings), for arrows drawn by `plot(ord, arrows = )`: the table can
+  be another than the ordination's, such as its genera over an ordination
+  of OTUs. For a `pcoa()` result it computes the same scores as
+  scikit-bio's `pcoa_biplot()`, in parallel C, keeping sparse tables
+  sparse; it takes every table type and `norm` that `pca()` does.
+  `envfit()` gives the same directions with permutation tests.
 
 * Every ordination function takes the number of axes to return as `n_axes`
   (3 by default for the methods whose axes have eigenvalues: `pcoa()`,
@@ -2819,7 +2822,7 @@
   functions with a `norm` argument avoid that copy.
 
 * New `norm = 'hellinger'` option, wherever `norm` is offered (beta
-  diversity metrics, `pca()`, `pcoa_biplot()`, `envfit()` and
+  diversity metrics, `pca()`, `ord_biplot()`, `envfit()` and
   `normalize()`): the square root of each sample's relative abundances.
   Euclidean distances of the result are Hellinger distances, and
   `pca(counts, norm = 'hellinger')` is the usual Hellinger PCA. Negative

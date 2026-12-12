@@ -172,7 +172,7 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
-#' @seealso [pcoa_biplot()], [pca()], [dbrda()], [nmds()], [dist_ord()],
+#' @seealso [ord_biplot()], [pca()], [dbrda()], [nmds()], [dist_ord()],
 #'   [beta_div()], `stats::cmdscale()`
 #'
 #' @export
