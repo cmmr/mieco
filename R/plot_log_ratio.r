@@ -84,7 +84,7 @@ log_ratio_what <- function (x) {
 #'   their own: see [mieco_missing].
 #' * `legend`: For groups: where to put the legend of the samples' colours,
 #'   outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
-#' * `colors`: The points' colours: with groups, one per group (in order, or
+#' * `col`: The points' colours: with groups, one per group (in order, or
 #'   named by group), as for [ord_plots]; else for all the points.
 #' * `pch`: The points' symbols. Default `16` (filled circles) with groups,
 #'   else `1`.
@@ -139,7 +139,7 @@ NULL
 
 # Draws a log_ratio() or balance() result (see ?log_ratio_plots).
 plot_mieco_log_ratio <- function (
-    x, groups = NULL, data = NULL, legend = 'right', colors = NULL, pch = NULL, ... ) {
+    x, groups = NULL, data = NULL, legend = 'right', col = NULL, pch = NULL, ... ) {
 
   args <- list(...)
   pos  <- plot_legend_pos(legend)
@@ -150,7 +150,7 @@ plot_mieco_log_ratio <- function (
   if (n == 0) stop_input('`x` has no samples to plot.', arg = 'x')
 
   g    <- draw_groups(n, nms, groups, data)
-  look <- ord_plot_look(g, colors, pch)
+  look <- ord_plot_look(g, col, pch)
   ok   <- is.finite(v)
   main <- plot_title(x, log_ratio_what(x))
   ylab <- log_ratio_ylab(x)
@@ -161,7 +161,7 @@ plot_mieco_log_ratio <- function (
 
   # A numeric variable: a scatter plot.
   if (isTRUE(g$numeric)) {
-    pc <- if (is.null(colors)) graphics::par('fg') else colors
+    pc <- if (is.null(col)) graphics::par('fg') else col
     pp <- if (is.null(pch)) 1 else pch
     plot_do(
       graphics::plot.default, c(list(g$values[ok], v[ok]), args),
@@ -178,7 +178,7 @@ plot_mieco_log_ratio <- function (
   if (is.null(g$f)) {
     box  <- rep(1L, n)
     labs <- 'All samples'
-    pcol <- if (is.null(colors)) PLOT_MUTED else colors
+    pcol <- if (is.null(col)) PLOT_MUTED else col
     pcol <- rep_len(pcol, n)
     ppch <- rep_len(if (is.null(pch)) 1 else pch, n)
   }

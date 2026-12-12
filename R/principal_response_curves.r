@@ -635,7 +635,7 @@ print_mieco_prc <- function (x, digits = 4L, ...) {
 #'   largest absolute weights. Every feature's weight is drawn as a tick
 #'   unless `species = FALSE`. `TRUE` labels them all. Default: `10`.
 #' * `legend`: Where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
-#' * `colors`: The treatments' colours, in the order of their levels, the
+#' * `col`: The treatments' colours, in the order of their levels, the
 #'   control's included. Default: `NULL`, grey for the control and a
 #'   palette for the others.
 #' * `...`: Passed to [graphics::plot.default()], such as `main`, `xlab`,
@@ -667,7 +667,7 @@ NULL
 
 # Draws a principal_response_curves() result: plot_prc() (?prc_plots).
 plot_mieco_prc <- function (
-    x, axis = 1L, species = 10L, legend = 'right', colors = NULL, ... ) {
+    x, axis = 1L, species = 10L, legend = 'right', col = NULL, ... ) {
 
   k <- ncol(x$weights)
   if (!is.numeric(axis) || length(axis) != 1 || !is.finite(axis) ||
@@ -688,12 +688,12 @@ plot_mieco_prc <- function (
   xv <- xt[as.integer(cf$time)]
   yv <- cf[[nm]]
 
-  if (is.null(colors)) {
-    colors <- rep(PLOT_MUTED, length(tlev))
+  if (is.null(col)) {
+    col <- rep(PLOT_MUTED, length(tlev))
     oth <- which(tlev != x$control)
-    colors[oth] <- plot_palette(length(oth))
+    col[oth] <- plot_palette(length(oth))
   }
-  colors <- rep_len(colors, length(tlev))
+  col <- rep_len(col, length(tlev))
 
   w    <- x$weights[, axis]
   xr   <- range(xt)
@@ -712,7 +712,7 @@ plot_mieco_prc <- function (
       type = 'n', xlim = xlim, ylim = yr, xaxt = 'n',
       xlab = 'Time', ylab = sprintf('Canonical coefficient (%s)', nm),
       main = 'Principal Response Curves', sub = sub, las = 1 ),
-    legend = plot_legend_spec(pos, tlev, col = colors, pch = 16, lty = 1, title = 'Treatment') )
+    legend = plot_legend_spec(pos, tlev, col = col, pch = 16, lty = 1, title = 'Treatment') )
 
   if (plot_x_axis(args)) plot_axis(1, at = xt, labels = wlev)
   graphics::abline(h = 0, col = 'grey85')
@@ -722,8 +722,8 @@ plot_mieco_prc <- function (
   for (i in seq_along(tlev)) {
     j <- which(cf$treatment == tlev[[i]])
     j <- j[order(xv[j])]
-    graphics::lines(xv[j], yv[j], col = colors[[i]], lwd = lwd, lty = lty)
-    graphics::points(xv[j], yv[j], col = colors[[i]], pch = 16, cex = 0.7)
+    graphics::lines(xv[j], yv[j], col = col[[i]], lwd = lwd, lty = lty)
+    graphics::points(xv[j], yv[j], col = col[[i]], pch = 16, cex = 0.7)
   }
 
   # The weights: ticks on a scale at the right, the largest labelled.

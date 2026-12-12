@@ -90,13 +90,13 @@
 #'
 #' @param legend  Where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'
-#' @param colors  The points' colours. Samples mode: as for an
+#' @param col  The points' colours. Samples mode: as for an
 #'        ordination's plots ([ord_plots]); without `groups`, one colour or one per
 #'        sample; with them, one per group (in order, or named by group),
 #'        or the colours of a numeric gradient. Features mode: one colour
 #'        for all, one per feature of `counts`, or colours named by feature
 #'        to replace those features' defaults (to mark the results of
-#'        [da_test()], say). With `colors`, features mode draws no legend.
+#'        [da_test()], say). With `col`, features mode draws no legend.
 #'
 #' @param pch  The points' symbols, as for `plot()`. Default `1` (open
 #'        circles), or `16` (filled circles) with `groups` and in features
@@ -197,7 +197,7 @@
 #' mean relative abundance over the three groups' samples (`cex` from 0.4
 #' to 3). A point takes its group's colour when at least half its share is
 #' in that group ("mostly in" it), and is grey otherwise. This is a visual
-#' convention, not a test: give `colors` to colour by differential abundance
+#' convention, not a test: give `col` to colour by differential abundance
 #' instead. The `labels` most abundant features are named.
 #'
 #' @inheritSection documentation Input Types
@@ -258,7 +258,7 @@ plot_ternary <- function (
     counts, parts = NULL, groups = NULL, data = NULL, margin = 1L,
     pseudocount = 'auto', center = FALSE, ellipses = 'none',
     conf_level = 0.95, grid = TRUE, labels = 10, legend = 'right',
-    colors = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
+    col = NULL, pch = NULL, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   args <- list(...)
   data_from_counts(environment(), 'plot_ternary')  # an object's metadata, for a column named
@@ -304,12 +304,12 @@ plot_ternary <- function (
     if (ellipses != 'none' || hulls || !is.null(spiders))
       stop_input('`ellipses`, `hulls` and `spiders` apply to samples mode only (with `parts`): ',
            'in features mode, group means are often 0.', arg = 'ellipses')
-    res <- tp_features(counts, margin, n, D, snames, fnames, groups, data, colors, pch)
+    res <- tp_features(counts, margin, n, D, snames, fnames, groups, data, col, pch)
   }
   else {
     res <- tp_samples(
       counts, margin, n, D, snames, fnames, parts, groups, data,
-      pseudocount, center, ellipses, conf_level, colors, pch, hulls, spiders )
+      pseudocount, center, ellipses, conf_level, col, pch, hulls, spiders )
   }
 
   tp_draw(res, grid, labels, pos, args, fill)
@@ -619,13 +619,13 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
 
   if (!is.null(col)) {
     if (!is.character(col) && !is.numeric(col))
-      stop_input('`colors` must be a vector of colours.', arg = 'colors')
+      stop_input('`col` must be a vector of colours.', arg = 'col')
     cn <- names(col)
     if (!is.null(cn) && all(nzchar(cn))) {
       all_names <- tp_feature_name(seq_len(D), fnames)
       bad <- setdiff(cn, all_names)
       if (length(bad))
-        stop_input('`colors` names features not in `counts`: ', name_list(bad), '.', arg = 'colors')
+        stop_input('`col` names features not in `counts`: ', name_list(bad), '.', arg = 'col')
       hit <- match(cn, nms)
       pcol[hit[!is.na(hit)]] <- col[!is.na(hit)]
     }
@@ -633,7 +633,7 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
     else if (length(col) == D)  pcol <- col[keep]
     else
       stop_input(sprintf(
-        'In features mode, `colors` must be one colour, one per feature (%d), or named by feature.', D) )
+        'In features mode, `col` must be one colour, one per feature (%d), or named by feature.', D) )
     legend <- NULL
   }
 

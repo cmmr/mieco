@@ -80,7 +80,7 @@
 #' @param legend  Where to draw the legend, outside the plot: `"right"` (the
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'
-#' @param colors  Colours to replace the defaults: one per drawn segment, in
+#' @param col  Colours to replace the defaults: one per drawn segment, in
 #'        stack order (bottom to top), or named by segment (see Value) to
 #'        replace only those.
 #'
@@ -124,7 +124,7 @@
 #' hue per group, shades from dark to light, the group's "Other" lightest),
 #' re-derived in HCL rather than copied. Distinct hues with a luminance ramp
 #' are reasonably robust to colour-vision deficiencies; for strict needs,
-#' give `colors`.
+#' give `col`.
 #'
 #' **Sample order.** By `clust`, from the samples' [aitchison()] distances
 #' (with `pseudocount`), as [beta_div()] orders them (`clust = "pcoa"` is
@@ -206,7 +206,7 @@ plot_composition <- function (
     counts, groups = NULL, data = NULL, feature_groups = NULL,
     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
     heatmap = FALSE, margin = 1L, pseudocount = 'auto',
-    legend = 'right', colors = NULL, cpus = n_cpus(), ... ) {
+    legend = 'right', col = NULL, cpus = n_cpus(), ... ) {
 
   args <- list(...)
   data_from_counts(environment(), 'plot_composition')  # an object's metadata, for a column named
@@ -331,7 +331,7 @@ plot_composition <- function (
     dimnames(clr) <- list(seg$label[seg$heat], cnames)
   }
 
-  cols <- cb_colours(seg, colors)
+  cols <- cb_colours(seg, col)
 
 
   #--------------------------------------------------
@@ -502,7 +502,7 @@ cb_feature_groups <- function (fg, fnames, p, named) {
 
 
 # The segments' colours, named by segment: microshades' scheme in HCL,
-# then the user's `colors`.
+# then the user's `col`.
 cb_colours <- function (seg, col) {
 
   K    <- length(seg$label)
@@ -525,12 +525,12 @@ cb_colours <- function (seg, col) {
 
   if (!is.null(col)) {
     if (!is.character(col) && !is.numeric(col))
-      stop_input('`colors` must be a vector of colours.', arg = 'colors')
+      stop_input('`col` must be a vector of colours.', arg = 'col')
     nm <- names(col)
     if (!is.null(nm) && all(nzchar(nm))) {
       bad <- setdiff(nm, seg$label)
       if (length(bad))
-        stop_input('`colors` names segments that are not drawn: ', name_list(bad), '.', arg = 'colors')
+        stop_input('`col` names segments that are not drawn: ', name_list(bad), '.', arg = 'col')
       cols[nm] <- col
     }
     else if (length(col) == K) {
@@ -538,7 +538,7 @@ cb_colours <- function (seg, col) {
     }
     else {
       stop_input(
-        sprintf('`colors` must have one colour per segment (%d), or be named by segment.', K), arg = 'colors' )
+        sprintf('`col` must have one colour per segment (%d), or be named by segment.', K), arg = 'col' )
     }
   }
 

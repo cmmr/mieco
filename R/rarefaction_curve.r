@@ -488,7 +488,7 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 #'   with how many of the samples have at least that many observations.
 #'   Default: `NULL` (none).
 #' * `legend`: where to put the legend of `groups`, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
-#' * `colors`: the lines' colours: one colour for every sample, or with
+#' * `col`: the lines' colours: one colour for every sample, or with
 #'   `groups`, one per group (in order, or named by group). Defaults to
 #'   grey without groups, and to the Okabe-Ito palette
 #'   (see [mieco_plots]) with them.
@@ -535,7 +535,7 @@ NULL
 # Draws a rarefaction_curve() result (see ?rarefaction_curve_plots).
 plot_mieco_rarefaction_curve <- function (
     x, metric = NULL, groups = NULL, data = NULL, by = 'depth',
-    depth = NULL, legend = 'right', colors = NULL, x_max = NULL, x_scale = 'linear', ... ) {
+    depth = NULL, legend = 'right', col = NULL, x_max = NULL, x_scale = 'linear', ... ) {
 
   pos  <- plot_legend_pos(legend)
   type <- rc_plot_type(by)
@@ -580,9 +580,9 @@ plot_mieco_rarefaction_curve <- function (
 
   g    <- draw_groups(n, if (unnamed) NULL else labs, groups, data)
   if (!is.null(g$values)) g <- list(f = factor(g$values), values = NULL, title = g$title)
-  look <- ord_plot_look(g, colors, NULL)
+  look <- ord_plot_look(g, col, NULL)
   lcol <- if (is.null(g$f)) {
-            if (is.null(colors)) rep(PLOT_MUTED, n) else rep_len(colors, n)
+            if (is.null(col)) rep(PLOT_MUTED, n) else rep_len(col, n)
           } else look$col
 
   args <- list(...)

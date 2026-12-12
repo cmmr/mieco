@@ -19,7 +19,7 @@ at \code{alpha} (the power when there is no effect), and, when a target
 Given to \code{plot()} or to \code{\link[=plot_curve]{plot_curve()}}, after \code{x}:
 \itemize{
 \item \code{legend}: where to put the legend of metrics, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
-\item \code{colors}: colours of the lines, one per metric. Default: the Okabe-Ito
+\item \code{col}: colours of the lines, one per metric. Default: the Okabe-Ito
 palette (see \link{mieco_plots}).
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main},
 \code{sub}, \code{xlab} or \code{ylim}.

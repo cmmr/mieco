@@ -88,9 +88,9 @@ GRADIENT_DEFAULT <- c(diverging = 'bluered', sequential = 'ylorrd')
 #' Colour Gradients for Continuous Scales
 #'
 #' The named colour gradients that the plots' continuous scales take as
-#' `colors`: heat maps ([plot_heatmap()], [plot_abundance()]), numeric
+#' `col`: heat maps ([plot_heatmap()], [plot_abundance()]), numeric
 #' values on a tree ([plot_tree()]) and a numeric gradient of points
-#' ([plot_scatter()]). Give a name, such as `colors = "roma"`, or the
+#' ([plot_scatter()]). Give a name, such as `col = "roma"`, or the
 #' name with a `"-"` before it to reverse it (`"-roma"`); a vector of
 #' colours is still taken as a ramp.
 #'
@@ -106,7 +106,7 @@ GRADIENT_DEFAULT <- c(diverging = 'bluered', sequential = 'ylorrd')
 #' @param kind  `"sequential"`, `"diverging"`, both (the default, `NULL`).
 #'
 #' @return A data frame with a row per gradient: `id` (its name, as
-#'   `colors` takes it), `name`, `kind` (`"sequential"` or `"diverging"`)
+#'   `col` takes it), `name`, `kind` (`"sequential"` or `"diverging"`)
 #'   and `colors`, its ramp of hex colours, from the smallest value to the
 #'   largest, separated by commas. The defaults come first in each kind.
 #'
@@ -122,7 +122,7 @@ GRADIENT_DEFAULT <- c(diverging = 'bluered', sequential = 'ylorrd')
 #'     image(t(seq_len(9)), col = strsplit(g$colors[[1]], ',')[[1]], axes = FALSE)
 #'     par(op)
 #'
-#'     plot_heatmap(bray(ex_counts), colors = 'davos')
+#'     plot_heatmap(bray(ex_counts), col = 'davos')
 #'
 list_gradients <- function (kind = NULL) {
   if (!is.null(kind) && (!is.character(kind) || !all(kind %in% c('sequential', 'diverging'))))
@@ -147,7 +147,7 @@ is_gradient <- function (x) {
 # colours (a ramp, interpolated); NULL for the default of `kind`
 # ("diverging" or "sequential", GRADIENT_DEFAULT), or `default`, a ramp
 # of the plot's own.
-gradient_colors <- function (colors, n = NULL, kind = 'sequential', default = NULL, arg = 'colors') {
+gradient_colors <- function (colors, n = NULL, kind = 'sequential', default = NULL, arg = 'col') {
   ramp <- if (is.null(colors)) {
     if (!is.null(default)) default else gradient_ramp(GRADIENT_DEFAULT[[kind]])
   }
@@ -176,7 +176,7 @@ gradient_colors <- function (colors, n = NULL, kind = 'sequential', default = NU
 # The colours of a heat map's scale: `n` steps of a gradient (`colors` a
 # name, or NULL for the default of `kind`), or `colors` as given, a ramp
 # of colours, for the scale to divide.
-scale_colors <- function (colors, n, kind = 'sequential', name = GRADIENT_DEFAULT[[kind]], arg = 'colors') {
+scale_colors <- function (colors, n, kind = 'sequential', name = GRADIENT_DEFAULT[[kind]], arg = 'col') {
   if (is.null(colors)) colors <- name
   if (is_gradient(colors)) gradient_colors(colors, n, kind, arg = arg)
   else gradient_colors(colors, arg = arg)

@@ -26,7 +26,7 @@ second's, and so on.
 Given to \code{plot()} or to \code{\link[=plot_venn]{plot_venn()}}, after \code{x}:
 \itemize{
 \item \code{digits}: The number of decimal places of the fractions. Default \code{2}.
-\item \code{colors}: The sets' colours, one per set. Defaults to
+\item \code{col}: The sets' colours, one per set. Defaults to
 the Okabe-Ito palette (see \link{mieco_plots}).
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub}
 or \code{cex}; and \code{caption}, which replaces the caption (what the

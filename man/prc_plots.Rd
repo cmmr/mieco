@@ -29,7 +29,7 @@ Given to \code{plot()} or to \code{\link[=plot_prc]{plot_prc()}}, after \code{x}
 largest absolute weights. Every feature's weight is drawn as a tick
 unless \code{species = FALSE}. \code{TRUE} labels them all. Default: \code{10}.
 \item \code{legend}: Where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
-\item \code{colors}: The treatments' colours, in the order of their levels, the
+\item \code{col}: The treatments' colours, in the order of their levels, the
 control's included. Default: \code{NULL}, grey for the control and a
 palette for the others.
 \item \code{...}: Passed to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{xlab},

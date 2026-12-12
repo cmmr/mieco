@@ -16,7 +16,7 @@ plot_composition(
   margin = 1L,
   pseudocount = "auto",
   legend = "right",
-  colors = NULL,
+  col = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -83,7 +83,7 @@ same.}
 \item{legend}{Where to draw the legend, outside the plot: \code{"right"} (the
 default), \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.}
 
-\item{colors}{Colours to replace the defaults: one per drawn segment, in
+\item{col}{Colours to replace the defaults: one per drawn segment, in
 stack order (bottom to top), or named by segment (see Value) to
 replace only those.}
 
@@ -164,7 +164,7 @@ groups, the features take the Okabe-Ito palette
 hue per group, shades from dark to light, the group's "Other" lightest),
 re-derived in HCL rather than copied. Distinct hues with a luminance ramp
 are reasonably robust to colour-vision deficiencies; for strict needs,
-give \code{colors}.
+give \code{col}.
 
 \strong{Sample order.} By \code{clust}, from the samples' \code{\link[=aitchison]{aitchison()}} distances
 (with \code{pseudocount}), as \code{\link[=beta_div]{beta_div()}} orders them (\code{clust = "pcoa"} is

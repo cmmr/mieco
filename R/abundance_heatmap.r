@@ -115,7 +115,7 @@
 #'        default), `"bottom"`, or `NULL` (or `FALSE`) for none. The colour
 #'        key is always on the right.
 #'
-#' @param colors  The colour scale, from the smallest value to the largest:
+#' @param col  The colour scale, from the smallest value to the largest:
 #'        a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours.
 #'        Default: [grDevices::hcl.colors()]'s `"YlOrRd"` palette (light for
 #'        low, dark for high) for percentages, and its `"Blue-Red 3"`
@@ -259,7 +259,7 @@ plot_abundance <- function (
     metric = 'bray', dm = NULL, clust = 'average', norm = 'percent',
     col_scale = 'log', dendrogram = TRUE, group_means = FALSE,
     cell_values = FALSE, other = FALSE, margin = 1L, pseudocount = 'auto',
-    legend = 'right', colors = NULL, key = TRUE, cpus = n_cpus(), ... ) {
+    legend = 'right', col = NULL, key = TRUE, cpus = n_cpus(), ... ) {
 
   args        <- list(...)
   scale_given <- !missing(col_scale)
@@ -293,8 +293,8 @@ plot_abundance <- function (
     stop_input('`dm` orders samples, but with `group_means = TRUE` the columns are groups, in their order.', arg = 'dm')
 
   zlim <- ah_zlim(args[['zlim']], col_scale)
-  if (!is.null(colors) && !is_gradient(colors) && (!(is.character(colors) || is.numeric(colors)) || length(colors) < 2))
-    stop_input('`colors` must be a gradient\'s name (list_gradients()) or a vector of at least 2 colours.', arg = 'colors')
+  if (!is.null(col) && !is_gradient(col) && (!(is.character(col) || is.numeric(col)) || length(col) < 2))
+    stop_input('`col` must be a gradient\'s name (list_gradients()) or a vector of at least 2 colours.', arg = 'col')
 
   if (is.character(n_features)) {
     if (length(n_features) == 0 || anyNA(n_features) || anyDuplicated(n_features))
@@ -440,7 +440,7 @@ plot_abundance <- function (
   #--------------------------------------------------
   # The colour scale, and the features' order on it.
   #--------------------------------------------------
-  sc <- ah_scale(V, col_scale, zlim, colors)
+  sc <- ah_scale(V, col_scale, zlim, col)
   Z  <- sc$z
 
   base_f <- seq_len(R)

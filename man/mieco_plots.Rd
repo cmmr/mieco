@@ -130,7 +130,7 @@ plot_circos(x, ...)
 data of the right shape.}
 
 \item{...}{Arguments for the figure of this kind of result, which the
-page linked in the table describes (\code{colors}, for the plots'
+page linked in the table describes (\code{col}, for the plots'
 colors, among them); and graphical parameters, such as \code{main},
 \code{xlab}, \code{col} and \code{cex}, which replace mieco's own.}
 }
@@ -216,7 +216,7 @@ distinguishable to everyone: for 9 or more categories, the plots use
 take sequential palettes of one hue's lightness (\code{"YlOrRd"},
 \code{"YlGnBu"}, \code{"Blues 3"}), and values around 0 the diverging
 \code{"Blue-Red 3"}, which are readable without telling red from green. A
-plot's \code{colors} argument, where it has one, replaces them.
+plot's \code{col} argument, where it has one, replaces them.
 }
 
 \examples{

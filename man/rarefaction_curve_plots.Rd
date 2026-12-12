@@ -46,7 +46,7 @@ Fig. 4). A prefix is enough.
 with how many of the samples have at least that many observations.
 Default: \code{NULL} (none).
 \item \code{legend}: where to put the legend of \code{groups}, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
-\item \code{colors}: the lines' colours: one colour for every sample, or with
+\item \code{col}: the lines' colours: one colour for every sample, or with
 \code{groups}, one per group (in order, or named by group). Defaults to
 grey without groups, and to the Okabe-Ito palette
 (see \link{mieco_plots}) with them.

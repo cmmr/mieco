@@ -664,7 +664,7 @@ print_mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
 #' * `data`: for [beta_partition()], with `groups` naming one of its
 #'   columns: a data frame of the samples' metadata, one row per sample
 #'   (matched by row name when it has the samples' names).
-#' * `colors`: colours: of the groups, or of the three components (for
+#' * `col`: colours: of the groups, or of the three components (for
 #'   [beta_partition_multi()]). Defaults to the Okabe-Ito palette
 #'   (see [mieco_plots]).
 #' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
@@ -685,7 +685,7 @@ NULL
 
 
 # Draws a beta_partition() result (see ?beta_partition_plots).
-plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = NULL, legend = 'right', ...) {
+plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL, legend = 'right', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)
@@ -710,11 +710,11 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = N
   pcol <- PLOT_MUTED
   if (!is.null(pair_grp)) {
     k <- nlevels(pair_grp)
-    if (is.null(colors)) colors <- plot_palette(k)
-    colors  <- rep_len(colors, k)
-    pcol <- ifelse(is.na(pair_grp), PLOT_MUTED, colors[as.integer(pair_grp)])
+    if (is.null(col)) col <- plot_palette(k)
+    col  <- rep_len(col, k)
+    pcol <- ifelse(is.na(pair_grp), PLOT_MUTED, col[as.integer(pair_grp)])
   }
-  else if (!is.null(colors)) pcol <- colors[[1]]
+  else if (!is.null(col)) pcol <- col[[1]]
 
   ok  <- is.finite(tu) & is.finite(ne)
   lim <- c(0, max(1, tu[ok], ne[ok]))
@@ -729,7 +729,7 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = N
       caption = sprintf('%d pairs of samples%s', sum(ok),
                         if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ),
     legend = if (!is.null(pair_grp)) plot_legend_spec(
-      legend, c(levels(pair_grp), 'Between groups'), col = c(colors, PLOT_MUTED), pch = 19 ))
+      legend, c(levels(pair_grp), 'Between groups'), col = c(col, PLOT_MUTED), pch = 19 ))
 
   for (tot in c(0.25, 0.5, 0.75, 1))
     graphics::segments(0, tot, tot, 0, lty = 2, col = 'grey70')
@@ -739,13 +739,13 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, colors = N
 
 
 # Draws a beta_partition_multi() result (see ?beta_partition_plots).
-plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'right', ...) {
+plot_mieco_beta_partition_multi <- function (x, col = NULL, legend = 'right', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))
   legend <- plot_legend_pos(legend)
   labs   <- c(fam$label1, fam$label2, 'Total')
-  if (is.null(colors)) colors <- plot_palette(3L)
-  colors  <- rep_len(colors, 3L)
+  if (is.null(col)) col <- plot_palette(3L)
+  col  <- rep_len(col, 3L)
   args <- list(...)
 
   if (is.null(x$draws)) {
@@ -753,11 +753,11 @@ plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'right',
     plot_do(
       graphics::barplot, c(list(v), plot_drop(args, 'col')),
       list(
-        col = colors[1:2], ylim = c(0, max(1, x$value[[3]], na.rm = TRUE)),
+        col = col[1:2], ylim = c(0, max(1, x$value[[3]], na.rm = TRUE)),
         ylab = 'Dissimilarity',
         main = paste('Multiple-site partition of', fam$name),
         caption = sprintf('%d samples', attr(x, 'n_samples', exact = TRUE)) ),
-      legend = plot_legend_spec(legend, labs[2:1], col = colors[2:1], pch = 15) )
+      legend = plot_legend_spec(legend, labs[2:1], col = col[2:1], pch = 15) )
     return (invisible(x))
   }
 
@@ -781,12 +781,12 @@ plot_mieco_beta_partition_multi <- function (x, colors = NULL, legend = 'right',
       main = paste('Multiple-site partition of', fam$name),
       caption = sprintf('%d draws of %d samples',
                         attr(x, 'n_draws', exact = TRUE), attr(x, 'n_sites', exact = TRUE)) ),
-    legend = plot_legend_spec(legend, labs, col = colors, lty = 1, lwd = 2) )
+    legend = plot_legend_spec(legend, labs, col = col, lty = 1, lwd = 2) )
 
   for (i in 1:3) {
     d <- dens[[i]]
-    if (is.list(d)) graphics::lines(d, col = colors[[i]], lwd = 2)
-    else if (length(d) && !is.na(d)) graphics::abline(v = d, col = colors[[i]], lwd = 2)
+    if (is.list(d)) graphics::lines(d, col = col[[i]], lwd = 2)
+    else if (length(d) && !is.na(d)) graphics::abline(v = d, col = col[[i]], lwd = 2)
   }
   invisible(x)
 }

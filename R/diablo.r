@@ -1322,7 +1322,7 @@ as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
 #' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none. On
 #'   [plot_scatter()], it is on the first block's panel; on
 #'   [plot_diablo()] and [plot_bar()], beside all the panels.
-#' * `colors`: colours of the groups (or, for [plot_variables()] and
+#' * `col`: colours of the groups (or, for [plot_variables()] and
 #'   [plot_circos()], of the blocks).
 #' * `...`: graphical parameters such as `main`.
 #'
@@ -1359,7 +1359,7 @@ NULL
 plot_mieco_diablo <- function (
     x, type = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
     axes = c(1, 2), axis = NULL, blocks = NULL,
-    cutoff = 0.7, legend = 'right', colors = NULL, ... ) {
+    cutoff = 0.7, legend = 'right', col = NULL, ... ) {
 
   if (missing(type)) type <- type[[1]]
   type <- splsda_match(type, 'type', c('scatter', 'diablo', 'variables', 'bar', 'circos'))
@@ -1382,9 +1382,9 @@ plot_mieco_diablo <- function (
   args$main <- NULL
   grp   <- attr(sc[[1]], 'groups')
   lev   <- levels(grp)
-  gcol  <- if (!is.null(colors) && type %in% c('scatter', 'diablo', 'bar')) rep_len(colors, length(lev))
+  gcol  <- if (!is.null(col) && type %in% c('scatter', 'diablo', 'bar')) rep_len(col, length(lev))
            else plot_palette(length(lev))
-  bcol  <- if (!is.null(colors) && type %in% c('variables', 'circos')) rep_len(colors, length(bn))
+  bcol  <- if (!is.null(col) && type %in% c('variables', 'circos')) rep_len(col, length(bn))
            else plot_palette(length(lev) + length(bn))[length(lev) + seq_along(bn)]
   names(bcol) <- bn
 
@@ -1407,7 +1407,7 @@ plot_mieco_diablo <- function (
       side <- if (is.null(pos)) NULL else if (pos == 'bottom') 'bottom' else 'right'
       do.call(plot_route, c(list(
         'scatter', s, axes = axes, legend = if (b == use[[1]]) side,
-        col = if (is.null(colors)) NULL else gcol, main = b ), args))
+        col = if (is.null(col)) NULL else gcol, main = b ), args))
     }
     graphics::mtext(title, outer = TRUE, font = 2, cex = 1.2)
     return (invisible(x))

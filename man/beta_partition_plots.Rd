@@ -28,7 +28,7 @@ within a group are coloured by group; pairs between groups are grey.
 \item \code{data}: for \code{\link[=beta_partition]{beta_partition()}}, with \code{groups} naming one of its
 columns: a data frame of the samples' metadata, one row per sample
 (matched by row name when it has the samples' names).
-\item \code{colors}: colours: of the groups, or of the three components (for
+\item \code{col}: colours: of the groups, or of the three components (for
 \code{\link[=beta_partition_multi]{beta_partition_multi()}}). Defaults to the Okabe-Ito palette
 (see \link{mieco_plots}).
 \item \code{legend}: where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.

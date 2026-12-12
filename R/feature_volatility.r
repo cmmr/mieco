@@ -603,7 +603,7 @@ fv_stats <- function (rel, st) {
 #' * `limits`: draw the global mean and control limits. Default: `TRUE`.
 #' * `legend`: where to put the legend of groups, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #'   Only drawn for two or more groups.
-#' * `colors`: the groups' colours. Default: the Okabe-Ito palette
+#' * `col`: the groups' colours. Default: the Okabe-Ito palette
 #'   (see [mieco_plots]).
 #' * `...`: passed to [graphics::plot.default()] for the chart, such as
 #'   `main`, `xlab`, `ylab` or `ylim`.
@@ -631,7 +631,7 @@ NULL
 # Draws a feature_volatility() result (see ?feature_volatility_plots).
 plot_mieco_feature_volatility <- function (
     x, feature = 1L, n_bars = 20L, spaghetti = TRUE, limits = TRUE,
-    legend = 'right', colors = NULL, ... ) {
+    legend = 'right', col = NULL, ... ) {
 
   ft <- x$features
   if (nrow(ft) == 0) stop_input('`x` has no features to draw.', arg = 'x') # nocov
@@ -709,7 +709,7 @@ plot_mieco_feature_volatility <- function (
   # The chart.
   graphics::par(mai = old$mai)
   plot_mieco_volatility(vol, spaghetti = spaghetti, limits = limits, legend = legend,
-                          colors = colors, ...)
+                          col = col, ...)
 
   invisible(x)
 }

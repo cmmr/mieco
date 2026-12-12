@@ -13,7 +13,7 @@
 #' Given to `plot()` or to [plot_venn()], after `x`:
 #'
 #' * `digits`: The number of decimal places of the fractions. Default `2`.
-#' * `colors`: The sets' colours, one per set. Defaults to
+#' * `col`: The sets' colours, one per set. Defaults to
 #'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   or `cex`; and `caption`, which replaces the caption (what the
@@ -47,7 +47,7 @@ NULL
 
 
 # Draws a varpart() result: plot_venn() (?varpart_plots).
-plot_mieco_varpart <- function (x, digits = 2L, colors = NULL, ...) {
+plot_mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
 
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
     stop_input('`digits` must be a number of at least 0.', arg = 'digits')
@@ -58,8 +58,8 @@ plot_mieco_varpart <- function (x, digits = 2L, colors = NULL, ...) {
   if (is.null(lay))
     stop_input('`x` must partition 2, 3 or 4 sets.', arg = 'x')
 
-  if (is.null(colors)) colors <- plot_palette(k)
-  colors <- rep_len(colors, k)
+  if (is.null(col)) col <- plot_palette(k)
+  col <- rep_len(col, k)
 
   method <- attr(x, 'method', exact = TRUE)
   how    <- switch(
@@ -79,7 +79,7 @@ plot_mieco_varpart <- function (x, digits = 2L, colors = NULL, ...) {
         as.integer(attr(x, 'n', exact = TRUE)) ) ))
 
   # The sets' shapes, then their names.
-  plot_venn_shapes(lay, names(labs), colors)
+  plot_venn_shapes(lay, names(labs), col)
 
   # The fractions, each in its region.
   fmt <- function (v) {

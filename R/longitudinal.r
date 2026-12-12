@@ -698,7 +698,7 @@ nmit <- function (
 #'   Default: `TRUE`.
 #' * `legend`: for volatility, where to put the legend of groups,
 #'   outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none. Only drawn for two or more groups.
-#' * `colors`: for volatility, the groups' colours. Default:
+#' * `col`: for volatility, the groups' colours. Default:
 #'   the Okabe-Ito palette (see [mieco_plots]).
 #' * `...`: passed to [graphics::plot.default()], such as `main`, `xlab`,
 #'   `ylab` or `ylim`.
@@ -801,7 +801,7 @@ long_plot_pairs <- function (x, v, zero, main, note, ylab, ...) {
 
 # Draws a volatility() result (see ?longitudinal_plots): its control chart.
 plot_mieco_volatility <- function (
-    x, spaghetti = TRUE, limits = TRUE, legend = 'right', colors = NULL, ... ) {
+    x, spaghetti = TRUE, limits = TRUE, legend = 'right', col = NULL, ... ) {
 
   pos  <- plot_legend_pos(legend)
   m    <- x$means
@@ -809,7 +809,7 @@ plot_mieco_volatility <- function (
   tr   <- if (isTRUE(spaghetti)) x$trajectories
   lev  <- levels(m$group)
   k    <- length(lev)
-  pal  <- if (is.null(colors)) plot_palette(k) else rep_len(colors, k)
+  pal  <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
 
   ys <- c(m$mean, m$lower, m$upper, if (!is.null(tr)) tr$value,
           if (isTRUE(limits)) gl[c('lower_3sd', 'upper_3sd')])

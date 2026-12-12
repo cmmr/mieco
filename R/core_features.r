@@ -647,7 +647,7 @@ core_det <- function (d, norm) {
 #'   name or position). Default: the first.
 #' * `n_features`: the most features to draw in the heatmaps. Default
 #'   `30`.
-#' * `colors`: the heatmaps' scale of prevalence, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default:
+#' * `col`: the heatmaps' scale of prevalence, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default:
 #'   `"ylgnbu"`.
 #' * `...`: passed on to [graphics::image()] (heatmaps) or
 #'   [graphics::plot()], such as `main`, `sub` or `caption`.
@@ -674,11 +674,11 @@ NULL
 # Draws a core_features() result (see ?core_features_plots).
 plot_mieco_core_features <- function (
     x, type = c('detection', 'groups', 'curve', 'scatter'), group = NULL,
-    n_features = 30L, colors = NULL, ...) {
+    n_features = 30L, col = NULL, ...) {
 
   args <- list(...)
   # The heat maps' gradient (list_gradients()).
-  if (!is.null(colors)) args$colors <- colors
+  if (!is.null(col)) args$col <- col
   need <- c('n_samples', 'detections', 'prevalences', 'n_present_grid', 'core_sizes', 'core_abundance')
   if (any(vapply(need, function (a) is.null(attr(x, a, exact = TRUE)), logical(1))) ||
       !is.matrix(attr(x, 'n_present_grid', exact = TRUE)) ||
@@ -742,7 +742,7 @@ core_heatmap <- function (z, rlab, bold, clab, main, caption, xlab, args) {
 
   R   <- nrow(z)
   C   <- ncol(z)
-  pal <- scale_colors(plot_arg(args, 'colors', plot_arg(args, 'col', NULL)), 64L, name = 'ylgnbu')
+  pal <- scale_colors(plot_arg(args, 'col', NULL), 64L, name = 'ylgnbu')
   brk <- seq(0, 1, length.out = length(pal) + 1L)
 
   opar <- graphics::par('mai')
@@ -760,7 +760,7 @@ core_heatmap <- function (z, rlab, bold, clab, main, caption, xlab, args) {
   graphics::par(mai = mai)
 
   plot_do(
-    graphics::image, c(list(seq_len(C), seq_len(R), t(z[rev(seq_len(R)), , drop = FALSE])), plot_drop(args, c('col', 'colors', 'caption'))),
+    graphics::image, c(list(seq_len(C), seq_len(R), t(z[rev(seq_len(R)), , drop = FALSE])), plot_drop(args, c('col', 'caption'))),
     list(
       col = pal, breaks = brk, axes = FALSE, xlab = '', ylab = '',
       main = main ))

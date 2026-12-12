@@ -134,7 +134,7 @@
 #'
 #' @param legend  Whether to draw the colour key or legends. Default `TRUE`.
 #'
-#' @param colors  Colours: for numeric values, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours
+#' @param col  Colours: for numeric values, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours
 #'        (a ramp of two or more; default the diverging `"bluered"`,
 #'        `hcl.colors(65, 'Blue-Red 3')`); for categorical values,
 #'        one colour per level, named by level or in level order (default
@@ -279,7 +279,7 @@ plot_tree <- function (
     tree, values = NULL,
     type = c('circular', 'phylogram', 'cladogram', 'slanted', 'dendrogram', 'radial', 'unrooted'),
     groups = NULL, data = NULL, axes = 1L, labels = NULL, node_labels = 5L,
-    clade_labels = NULL, legend = TRUE, colors = NULL, ... ) {
+    clade_labels = NULL, legend = TRUE, col = NULL, ... ) {
 
   # A mieco result with a tree plot (a lefse() result run with `taxonomy`)
   # is drawn by its own drawer, as plot(x, type = 'tree') draws it, which
@@ -298,7 +298,7 @@ plot_tree <- function (
   tree_plot_draw(
     tree, values, type = if (!missing(type)) type, groups = groups, data = sample_data(data),
     axes = axes, labels = labels, node_labels = node_labels,
-    clade_labels = clade_labels, legend = legend, col = colors, ... )
+    clade_labels = clade_labels, legend = legend, col = col, ... )
 }
 
 
@@ -671,7 +671,7 @@ tree_style <- function (d) {
     else {
       if (!is.null(names(pal)) && all(lev %in% names(pal))) pal <- pal[lev]
       else if (length(pal) < k)
-        stop_input('`colors` must have a colour per level of `values` (', k, '), or be named by level.', arg = 'colors')
+        stop_input('`col` must have a colour per level of `values` (', k, '), or be named by level.', arg = 'col')
       pal <- unname(pal[seq_len(k)])
     }
     code <- as.integer(val)
@@ -684,7 +684,7 @@ tree_style <- function (d) {
   else if (!is.null(val)) {
     pal <- d$col
     if (!is.null(pal) && !is_gradient(pal) && length(pal) < 2L)
-      stop_input('`colors` must be two or more colours for numeric values, or a gradient\'s name (list_gradients()).', arg = 'colors')
+      stop_input('`col` must be two or more colours for numeric values, or a gradient\'s name (list_gradients()).', arg = 'col')
     pal <- gradient_colors(pal, 65L, 'diverging')
     ok <- is.finite(val)
     m  <- if (any(ok)) max(abs(val[ok])) else 0

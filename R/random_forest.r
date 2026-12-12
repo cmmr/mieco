@@ -1438,7 +1438,7 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
 #' * `importance`: for [plot_bar()], `'impurity'` or
 #'   `'permutation'`; `NULL` for the one the result was sorted by. Default:
 #'   `NULL`.
-#' * `colors`: for [plot_heatmap()], the scale of the confusion matrix's
+#' * `col`: for [plot_heatmap()], the scale of the confusion matrix's
 #'   shares: a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default: white to red.
 #' * `...`: passed on to the base plotting function (e.g. `main`, `xlab`,
 #'   `col`).
@@ -1461,7 +1461,7 @@ NULL
 # Draws a random_forest() result (see ?random_forest_plots).
 plot_mieco_random_forest <- function (
     x, type = c('bar', 'roc', 'heatmap', 'scatter', 'curve'),
-    n_features = 20, importance = NULL, colors = NULL, ... ) {
+    n_features = 20, importance = NULL, col = NULL, ... ) {
 
   type <- match.arg(type)
   args <- list(...)
@@ -1479,7 +1479,7 @@ plot_mieco_random_forest <- function (
   switch(type,
     bar     = rf_plot_importance(x, n_features, importance, args),
     roc     = rf_plot_roc(x, how, args),
-    heatmap = rf_plot_confusion(x, how, args, colors),
+    heatmap = rf_plot_confusion(x, how, args, col),
     scatter = rf_plot_predictions(x, cv, how, args),
     curve   = rf_plot_tuning(x, args) )
 
@@ -1578,7 +1578,7 @@ rf_plot_roc <- function (x, how, args) {
 }
 
 
-rf_plot_confusion <- function (x, how, args, colors = NULL) {
+rf_plot_confusion <- function (x, how, args, col = NULL) {
   cm   <- x$confusion
   k    <- nrow(cm)
   rs   <- rowSums(cm)
@@ -1588,9 +1588,9 @@ rf_plot_confusion <- function (x, how, args, colors = NULL) {
   sub  <- sprintf('Accuracy %s; baseline %s; ratio %s', plot_num(acc),
     plot_num(perf[['baseline_accuracy']]), plot_num(acc / perf[['baseline_accuracy']]))
 
-  # White to red by default; a gradient (list_gradients()) as `colors`.
-  pal <- if (is.null(colors)) grDevices::colorRampPalette(c('white', PLOT_HIGHLIGHT))(101)
-         else scale_colors(colors, 101L)
+  # White to red by default; a gradient (list_gradients()) as `col`.
+  pal <- if (is.null(col)) grDevices::colorRampPalette(c('white', PLOT_HIGHLIGHT))(101)
+         else scale_colors(col, 101L)
   # image() draws column 1 at the left and row 1 at the bottom: observed
   # classes from the top.
   z <- t(prop[rev(seq_len(k)), , drop = FALSE])

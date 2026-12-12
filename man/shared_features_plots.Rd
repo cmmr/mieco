@@ -44,7 +44,7 @@ default, as UpSetR's \code{order.by = "freq"} and ComplexUpset's
 \code{"cardinality"}): largest first, ties by degree; \code{"degree"} (as
 UpSetPlot's default): intersections of fewer groups first, then the
 largest. Remaining ties go by the groups' order.
-\item \code{colors}: the groups' colours, one per group: the Venn diagram's shapes,
+\item \code{col}: the groups' colours, one per group: the Venn diagram's shapes,
 or the UpSet plot's set-size bars. Default: \code{NULL},
 the Okabe-Ito palette (see \link{mieco_plots}) for the Venn diagram
 and dark grey for the UpSet plot.

@@ -34,6 +34,11 @@
     and `'curve'`; LEfSe's tree is `type = 'tree'` with `layout =`; the x
     axis of rarefaction and extrapolation curves is `by =`. Each result's
     `<name>_plots` help page lists its plots.
+  * Every plot takes its colours as `col`, as base graphics do: one per
+    group (in order, or named by group), or, for a continuous scale (heat
+    maps, numeric values on a tree, a gradient of points), a gradient's
+    name from `list_gradients()` (`"-"` before it reverses it) or a
+    vector of colours.
   * The functions that draw a table of counts or a tree are named the same
     way: `abundance_plot()`, `composition_plot()`, `frequency_plot()`,
     `ternary_plot()` and `tree_plot()` are now `plot_abundance()`,

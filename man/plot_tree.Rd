@@ -16,7 +16,7 @@ plot_tree(
   node_labels = 5L,
   clade_labels = NULL,
   legend = TRUE,
-  colors = NULL,
+  col = NULL,
   ...
 )
 }
@@ -104,7 +104,7 @@ not fit in the key at the device's size; else none.}
 
 \item{legend}{Whether to draw the colour key or legends. Default \code{TRUE}.}
 
-\item{colors}{Colours: for numeric values, a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours
+\item{col}{Colours: for numeric values, a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such as \code{"roma"}; \code{"-roma"} reverses it) or colours
 (a ramp of two or more; default the diverging \code{"bluered"},
 \code{hcl.colors(65, 'Blue-Red 3')}); for categorical values,
 one colour per level, named by level or in level order (default

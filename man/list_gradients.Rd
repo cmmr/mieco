@@ -11,15 +11,15 @@ list_gradients(kind = NULL)
 }
 \value{
 A data frame with a row per gradient: \code{id} (its name, as
-\code{colors} takes it), \code{name}, \code{kind} (\code{"sequential"} or \code{"diverging"})
+\code{col} takes it), \code{name}, \code{kind} (\code{"sequential"} or \code{"diverging"})
 and \code{colors}, its ramp of hex colours, from the smallest value to the
 largest, separated by commas. The defaults come first in each kind.
 }
 \description{
 The named colour gradients that the plots' continuous scales take as
-\code{colors}: heat maps (\code{\link[=plot_heatmap]{plot_heatmap()}}, \code{\link[=plot_abundance]{plot_abundance()}}), numeric
+\code{col}: heat maps (\code{\link[=plot_heatmap]{plot_heatmap()}}, \code{\link[=plot_abundance]{plot_abundance()}}), numeric
 values on a tree (\code{\link[=plot_tree]{plot_tree()}}) and a numeric gradient of points
-(\code{\link[=plot_scatter]{plot_scatter()}}). Give a name, such as \code{colors = "roma"}, or the
+(\code{\link[=plot_scatter]{plot_scatter()}}). Give a name, such as \code{col = "roma"}, or the
 name with a \code{"-"} before it to reverse it (\code{"-roma"}); a vector of
 colours is still taken as a ramp.
 }
@@ -42,7 +42,7 @@ and \code{"ylorrd"} (sequential, for the others), from
     image(t(seq_len(9)), col = strsplit(g$colors[[1]], ',')[[1]], axes = FALSE)
     par(op)
 
-    plot_heatmap(bray(ex_counts), colors = 'davos')
+    plot_heatmap(bray(ex_counts), col = 'davos')
 
 }
 \seealso{

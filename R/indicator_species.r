@@ -647,7 +647,7 @@ indsp_label <- function (x) {
 #'
 #' * `n_features`: How many features to show, those with the largest
 #'   (absolute) index. Default: `30`.
-#' * `colors`: For [plot_heatmap()]: its scale, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default:
+#' * `col`: For [plot_heatmap()]: its scale, a gradient's name ([list_gradients()], such as `"roma"`; `"-roma"` reverses it) or colours. Default:
 #'   `"blues"`.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `xlab`
 #'   or `sub`.
@@ -671,7 +671,7 @@ NULL
 
 
 # The plots of indicator_species() results (?indicator_species_plots).
-plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_features = 30, colors = NULL, ...) {
+plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_features = 30, col = NULL, ...) {
 
   type  <- match.arg(type)
   n     <- plot_count(n_features, 'n_features')
@@ -689,7 +689,7 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
   rows <- rows[order(x$combination_id[rows], -abs(x$stat[rows]))]
   kk   <- length(rows)
   cmbs <- unique(x$combination[rows])
-  col  <- plot_palette(length(cmbs))[match(x$combination[rows], cmbs)]
+  bcol <- plot_palette(length(cmbs))[match(x$combination[rows], cmbs)]
 
   sub <- sprintf('%d of %d features', n_rep, nrow(x))
   cap <- sprintf('Alpha = %s', format(alpha))
@@ -719,7 +719,7 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
       legend = if (kk) plot_legend_spec('right', cmbs, fill = plot_palette(length(cmbs))) )
 
     if (kk) {
-      graphics::rect(0, y - 0.4, val, y + 0.4, col = col, border = NA)
+      graphics::rect(0, y - 0.4, val, y + 0.4, col = bcol, border = NA)
       plot_axis(2, at = y, labels = x$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
     }
     else {
@@ -732,7 +732,7 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
 
   # Heatmap.
   k  <- length(grp)
-  pal <- scale_colors(colors, 65L, name = 'blues')
+  pal <- scale_colors(col, 65L, name = 'blues')
 
   plot_do(
     graphics::plot.default, c(list(0, 0), list(...)),

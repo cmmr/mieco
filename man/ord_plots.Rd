@@ -306,8 +306,8 @@ to. Default \code{TRUE}.
 \code{\link[=plot_composition]{plot_composition()}} draws its own: \code{"right"} (the default; below
 instead when it is too wide, as with long names) or \code{"bottom"}, or
 \code{NULL} (or \code{FALSE}) for none. Its keys are the points alone.
-\item \code{colors}: The points' colours. Without \code{groups}, passed to \code{plot()} as
-given, so that \code{colors = iris$Species} works as for any matrix. With
+\item \code{col}: The points' colours. Without \code{groups}, passed to \code{plot()} as
+given, so that \code{col = iris$Species} works as for any matrix. With
 \code{groups}, one colour per group (in order, or named by group); for
 numeric \code{groups}, the colours of the gradient, from low to high.
 Defaults to the Okabe-Ito palette (see \link{mieco_plots}) for groups
@@ -417,7 +417,7 @@ as for any matrix.
     plot_rank(ord, axes = 2)
 
     # Any argument of plot() still works.
-    plot(nmds(bray(iris[, 1:4]), seed = 1), colors = 'grey40', main = 'NMDS')
+    plot(nmds(bray(iris[, 1:4]), seed = 1), col = 'grey40', main = 'NMDS')
 
     # A matrix from anywhere.
     plot_scatter(stats::cmdscale(dist(iris[, 1:4])), iris$Species)

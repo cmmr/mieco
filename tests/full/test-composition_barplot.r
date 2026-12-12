@@ -207,10 +207,10 @@
   expect_identical(r2$col[['Other']], 'black')
   expect_identical(r2$col[['F1']], 'red')
   expect_identical(r2$col[setdiff(names(r2$col), c('Other', 'F1'))], r$col[setdiff(names(r$col), c('Other', 'F1'))])
-  r3 <- cb(x, n_features = 2, colors = c('red', 'green', 'blue'))
+  r3 <- cb(x, n_features = 2, col = c('red', 'green', 'blue'))
   expect_identical(unname(r3$col), c('red', 'green', 'blue'))
-  expect_error(cb(x, n_features = 2, colors = c('red', 'green')), 'one colour per segment \\(3\\)')
-  expect_error(cb(x, n_features = 2, colors = c(Nope = 'red')), "not drawn: 'Nope'")
+  expect_error(cb(x, n_features = 2, col = c('red', 'green')), 'one colour per segment \\(3\\)')
+  expect_error(cb(x, n_features = 2, col = c(Nope = 'red')), "not drawn: 'Nope'")
 
 
 
@@ -311,7 +311,7 @@
   xn <- x; xn[1, 1] <- NA
   expect_error(cb(xn), 'must not contain NA, NaN, or infinite values')
   expect_error(cb(x, groups = 'g', data = list(g = 1)), '`data` must be a data.frame')
-  expect_error(cb(x, n_features = 2, colors = list('red')), '`colors` must be a vector of colours')
+  expect_error(cb(x, n_features = 2, col = list('red')), '`col` must be a vector of colours')
 
   # A logical table: presence as 1.
   expect_identical(cb(x > 0, n_features = 3)$proportions, cb((x > 0) * 1, n_features = 3)$proportions)

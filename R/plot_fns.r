@@ -82,14 +82,14 @@
 #' take sequential palettes of one hue's lightness (`"YlOrRd"`,
 #' `"YlGnBu"`, `"Blues 3"`), and values around 0 the diverging
 #' `"Blue-Red 3"`, which are readable without telling red from green. A
-#' plot's `colors` argument, where it has one, replaces them.
+#' plot's `col` argument, where it has one, replaces them.
 #'
 #' @param x  A mieco result that lists the plot in
 #'        `attr(x, ".mieco")$plots`; or, for the functions named above,
 #'        data of the right shape.
 #'
 #' @param ...  Arguments for the figure of this kind of result, which the
-#'        page linked in the table describes (`colors`, for the plots'
+#'        page linked in the table describes (`col`, for the plots'
 #'        colors, among them); and graphical parameters, such as `main`,
 #'        `xlab`, `col` and `cex`, which replace mieco's own.
 #'
