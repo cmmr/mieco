@@ -31,6 +31,10 @@ NetCoMi's netConstruct() and netAnalyze() do."><meta property="og:image" content
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -65,7 +69,7 @@ NetCoMi's <code>netConstruct()</code> and <code>netAnalyze()</code> do.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">assoc_network</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  threshold <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  threshold <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
 <span>  sign <span class="op">=</span> <span class="st">"signed"</span>,</span>
@@ -91,11 +95,13 @@ from <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stat
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
 <dd><p>An edge needs an association of at least this in
-absolute value (\(|r| \ge\) <code>threshold</code>). <code>NULL</code> (the default)
-is the result's own cutoff when its method chooses one (for a
-method whose result is a selected graph, its non-zero entries;
-for one that returns a <code>threshold</code> attribute, that), and
-otherwise <code>0.3</code>, NetCoMi's default and the SparCC paper's cutoff.
+absolute value (\(|r| \ge\) <code>threshold</code>). <code>"auto"</code> (the
+default) is the result's own cutoff when its method chooses one
+(for a method whose result is a selected graph, its non-zero
+entries; for one that returns a <code>threshold</code> attribute, that), and
+otherwise <code>0.3</code>, NetCoMi's default and the SparCC paper's cutoff;
+a message says which (see <a href="mieco_conditions.html">mieco_conditions</a>), and <code>NULL</code> is the
+same.
 <code>0</code> makes every pair with a non-zero association an edge (with
 <code>alpha</code>, every significant pair).</p></dd>
 
@@ -103,7 +109,8 @@ otherwise <code>0.3</code>, NetCoMi's default and the SparCC paper's cutoff.
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
 <dd><p>Also make edges only of pairs whose adjusted p-value is at
 most this. <code>NULL</code> (the default) for no p-value filter. Needs
-p-values: a <code><a href="sparcc.html">sparcc()</a></code> result made with <code>permutations</code>.</p></dd>
+p-values: an <code><a href="assoc_spearman.html">assoc_spearman()</a></code> or <code><a href="assoc_spearman.html">assoc_pearson()</a></code> result, or a
+<code><a href="sparcc.html">sparcc()</a></code> result made with <code>permutations</code>.</p></dd>
 
 
 <dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
@@ -352,6 +359,7 @@ colours.</p></li>
 <span class="r-in"><span>      dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">'OTU'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">net</span> <span class="op">&lt;-</span> <span class="fu">assoc_network</span><span class="op">(</span><span class="fu"><a href="sparcc.html">sparcc</a></span><span class="op">(</span><span class="va">counts</span>, n_draws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> threshold = 0.3.</span>
 <span class="r-in"><span>    <span class="va">net</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Association Network of SparCC Correlation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 20 features, 14 edges (100% positive) with |r| &gt;= 0.3</span>

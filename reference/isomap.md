@@ -12,7 +12,7 @@ arch or horseshoe. A parallel C port of scikit-learn's `Isomap` with
 ## Usage
 
 ``` r
-isomap(dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_cpus())
+isomap(dm, n_axes = 3L, n_neighbors = "auto", radius = NULL, cpus = n_cpus())
 ```
 
 ## Arguments
@@ -34,7 +34,10 @@ isomap(dm, n_axes = 3L, n_neighbors = 5L, radius = NULL, cpus = n_cpus())
 - n_neighbors:
 
   How many nearest neighbors to link each sample to. Values larger than
-  \\n - 1\\ are reduced to \\n - 1\\. Default: `5`
+  \\n - 1\\ are reduced to \\n - 1\\, with a warning. `"auto"` uses 5,
+  or \\n - 1\\ when that is smaller, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  Not used with `radius`. Default: `"auto"`
 
 - radius:
 

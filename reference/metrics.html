@@ -25,6 +25,10 @@ functions."><meta property="og:image" content="https://cmmr.github.io/mieco/logo
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -134,6 +138,7 @@ Supports partial matching. All non-alpha characters are ignored.</p></dd>
 <li><p><code>weighted</code> : <code>TRUE</code> if metric takes relative abundance into account; <code>FALSE</code> if it only uses presence/absence.</p></li>
 <li><p><code>int_only</code> : <code>TRUE</code> if metric requires integer counts; <code>FALSE</code> otherwise.</p></li>
 <li><p><code>true_metric</code> : <code>TRUE</code> if metric is a true metric and satisfies the triangle inequality; <code>FALSE</code> if it is a non-metric dissimilarity; <code>NA</code> for alpha diversity metrics.</p></li>
+<li><p><code>values</code> : The values the metric is defined for: <code>"counts"</code> (whole numbers), <code>"presence"</code> (it reads only which features are present), <code>"nonneg"</code> (abundances, none below 0, as its sums, ratios, square roots or logs need) or <code>"any"</code> (any real values: Euclidean, Manhattan, Chebyshev, Minkowski, Gower, Lorentzian, chord and Mahalanobis distances). A <code>"nonneg"</code> metric refuses a <code>norm</code> that gives negative values (<code>'clr'</code>, <code>'rclr'</code>, <code>'log'</code>; see <code><a href="norms.html">list_norms()</a></code>), and a table with negative values: for log ratios, use Euclidean distance (the Aitchison distance, on CLR values), or <code>metric = "aitchison"</code> or <code>"robust_aitchison"</code>.</p></li>
 <li><p><code>func</code> : The function for this metric, e.g. <code><a href="faith.html">mieco::faith</a></code></p></li>
 <li><p><code>params</code> : Formal args for <code>func</code>, e.g. <code>c("counts", "norm", "tree", "cpus")</code></p></li>
 </ul><p><strong><code>list_metrics()</code></strong></p>
@@ -249,98 +254,98 @@ applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="exter
 <span class="r-out co"><span class="r-pr">#&gt;</span> 89                  Variance-Adjusted Weighted UniFrac</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 90                                Wave Hedges Distance</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 91                                    Weighted UniFrac</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                           id phylo weighted int_only true_metric   div</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                        ace FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2         weighted_beta_mntd  TRUE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3          weighted_beta_mpd  TRUE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4              weighted_mntd  TRUE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5               weighted_mpd  TRUE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6                  aitchison FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7                  alt_gower FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8                  beta_mntd  TRUE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9                   beta_mpd  TRUE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10                      bwpd  TRUE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11                    berger FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12             bhattacharyya FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13         binomial_deviance FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14             bray_gradient FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15             bray_balanced FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16                      bray FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17                 brillouin FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18                  canberra FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19                       cao FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20                     chao1 FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21              chao_jaccard FALSE     TRUE     TRUE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22                 chebyshev FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23            chisq_distance FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24                     chord FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25                     clark FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 26                  sorensen FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27                divergence FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28                 euclidean FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29                     faith  TRUE    FALSE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30                    fisher FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 31       generalized_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32                      gini FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 33                   simpson FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 34            goods_coverage FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 35                     gower FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 36                   hamming FALSE    FALSE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 37                      heip FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 38                 hellinger FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 39                      hill FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 40                      horn FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 41               inv_simpson FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 42                   jaccard FALSE    FALSE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 43        jaccard_nestedness FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 44          jaccard_turnover FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 45                    jensen FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 46                       jsd FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 47                kulczynski FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 48                lorentzian FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 49      mahalanobis_distance FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 50                 manhattan FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 51                  margalef FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 52                  matusita FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 53                  mcintosh FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 54         mcintosh_evenness FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 55                      mntd  TRUE    FALSE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 56                       mpd  TRUE    FALSE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 57                 menhinick FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 58                 minkowski FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 59                  morisita FALSE     TRUE     TRUE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 60                    motyka FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 61                 mountford FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 62        normalized_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 63                  observed FALSE    FALSE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 64                    ochiai FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 65            philr_distance  TRUE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 66             shannon_phylo  TRUE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 67                hill_phylo  TRUE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 68                    pielou FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 69                psym_chisq FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 70                raup_crick FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 71          robust_aitchison FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 72                     renyi FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 73          soergel_gradient FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 74          soergel_balanced FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 75                   shannon FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 76         sorensen_turnover FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 77                 dominance FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 78          simpson_evenness FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 79                   soergel FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 80       sorensen_nestedness FALSE    FALSE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 81             squared_chisq FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 82             squared_chord FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 83         squared_euclidean FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 84                   squares FALSE     TRUE     TRUE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 85                    strong FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 86                    topsoe FALSE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 87                   tsallis FALSE     TRUE    FALSE          NA alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 88        unweighted_unifrac  TRUE    FALSE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 89 variance_adjusted_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 90               wave_hedges FALSE     TRUE    FALSE       FALSE  beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 91          weighted_unifrac  TRUE     TRUE    FALSE        TRUE  beta</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                           id phylo weighted int_only true_metric   div   values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                        ace FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         weighted_beta_mntd  TRUE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          weighted_beta_mpd  TRUE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4              weighted_mntd  TRUE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5               weighted_mpd  TRUE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                  aitchison FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                  alt_gower FALSE     TRUE    FALSE       FALSE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                  beta_mntd  TRUE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                   beta_mpd  TRUE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10                      bwpd  TRUE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                    berger FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12             bhattacharyya FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13         binomial_deviance FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14             bray_gradient FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15             bray_balanced FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                      bray FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17                 brillouin FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18                  canberra FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                       cao FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20                     chao1 FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21              chao_jaccard FALSE     TRUE     TRUE       FALSE  beta   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22                 chebyshev FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23            chisq_distance FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24                     chord FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25                     clark FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26                  sorensen FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27                divergence FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28                 euclidean FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29                     faith  TRUE    FALSE    FALSE          NA alpha presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30                    fisher FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31       generalized_unifrac  TRUE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32                      gini FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33                   simpson FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34            goods_coverage FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35                     gower FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36                   hamming FALSE    FALSE    FALSE        TRUE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37                      heip FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38                 hellinger FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39                      hill FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40                      horn FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41               inv_simpson FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42                   jaccard FALSE    FALSE    FALSE        TRUE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43        jaccard_nestedness FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44          jaccard_turnover FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45                    jensen FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46                       jsd FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47                kulczynski FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48                lorentzian FALSE     TRUE    FALSE       FALSE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49      mahalanobis_distance FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50                 manhattan FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51                  margalef FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52                  matusita FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53                  mcintosh FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54         mcintosh_evenness FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55                      mntd  TRUE    FALSE    FALSE          NA alpha presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56                       mpd  TRUE    FALSE    FALSE          NA alpha presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57                 menhinick FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58                 minkowski FALSE     TRUE    FALSE        TRUE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59                  morisita FALSE     TRUE     TRUE       FALSE  beta   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60                    motyka FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61                 mountford FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62        normalized_unifrac  TRUE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63                  observed FALSE    FALSE    FALSE          NA alpha presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64                    ochiai FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65            philr_distance  TRUE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66             shannon_phylo  TRUE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67                hill_phylo  TRUE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68                    pielou FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69                psym_chisq FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70                raup_crick FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71          robust_aitchison FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72                     renyi FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73          soergel_gradient FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74          soergel_balanced FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75                   shannon FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76         sorensen_turnover FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77                 dominance FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78          simpson_evenness FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79                   soergel FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80       sorensen_nestedness FALSE    FALSE    FALSE       FALSE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81             squared_chisq FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82             squared_chord FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83         squared_euclidean FALSE     TRUE    FALSE       FALSE  beta      any</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84                   squares FALSE     TRUE     TRUE          NA alpha   counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85                    strong FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86                    topsoe FALSE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87                   tsallis FALSE     TRUE    FALSE          NA alpha   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88        unweighted_unifrac  TRUE    FALSE    FALSE        TRUE  beta presence</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89 variance_adjusted_unifrac  TRUE     TRUE    FALSE        TRUE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90               wave_hedges FALSE     TRUE    FALSE       FALSE  beta   nonneg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91          weighted_unifrac  TRUE     TRUE    FALSE        TRUE  beta   nonneg</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          input continuous covariates blocked random  cost draws cpus</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       counts      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
@@ -433,98 +438,190 @@ applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="exter
 <span class="r-out co"><span class="r-pr">#&gt;</span> 89  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 90  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 91 proportions      FALSE      FALSE   FALSE   none n^2 p FALSE TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                   citation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 chao1992</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      webb2008 stegen2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 webb2008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4                 webb2002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5         webb2002 rao1982</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6            aitchison1986</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7            anderson2006b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8      webb2008 stegen2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9                 webb2008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10               mccoy2013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11              berger1970</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12       bhattacharyya1943</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13            anderson2004</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14             baselga2013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15             baselga2013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16                bray1957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17           brillouin1956</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18               lance1966</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19                 cao1997</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20                chao1984</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21                chao2005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22            cantrell2000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23            legendre2001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24              orloci1967</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25               clark1952</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 26   sorensen1948 dice1945</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27                 cha2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28            legendre2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29               faith1992</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30              fisher1943</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 31                chen2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32 gini1912 wittebolle2009</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 33             simpson1949</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 34                good1953</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 35               gower1971</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 36             hamming1950</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 37               heip1974a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 38                 rao1995</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 39                hill1973</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 40                horn1966</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 41             simpson1949</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 42             jaccard1912</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 43            baselga2012a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 44            baselga2012a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 45              endres2003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 46                 lin1991</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 47          kulczynski1927</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 48                 cha2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 49         mahalanobis1936</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 50              krause1987</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 51            margalef1958</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 52            matusita1955</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 53            mcintosh1967</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 54               heip1974b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 55                webb2002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 56                webb2002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 57           menhinick1964</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 58           minkowski1896</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 59            morisita1959</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 60              motyka1947</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 61           mountford1962</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 62            lozupone2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 63                        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 64              ochiai1957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 65           silverman2017</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 66               allen2009</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 67                chao2010</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 68              pielou1966</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 69                 cha2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 70      raup1979 chase2011</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 71            martino2019a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 72               renyi1961</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 73             baselga2013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 74             baselga2013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 75             shannon1948</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 76             baselga2010</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 77             simpson1949</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 78               smith1996</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 79                 cha2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 80             baselga2010</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 81                 cha2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 82            legendre2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 83            legendre2012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 84               alroy2018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 85              strong2002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 86              topsoe2000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 87             tsallis1988</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 88            lozupone2005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 89               chang2011</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 90                 cha2007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 91            lozupone2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   citation        tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 chao1992    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      webb2008 stegen2012  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 webb2008  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                 webb2002  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         webb2002 rao1982    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6            aitchison1986 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7            anderson2006b  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8      webb2008 stegen2012  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                 webb2008  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10               mccoy2013  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11              berger1970    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12       bhattacharyya1943  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13            anderson2004  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14             baselga2013  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15             baselga2013  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                bray1957 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17           brillouin1956  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18               lance1966    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                 cao1997  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20                chao1984    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21                chao2005  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22            cantrell2000  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23            legendre2001    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24              orloci1967    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25               clark1952  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26   sorensen1948 dice1945    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27                 cha2007  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28            legendre2012    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29               faith1992 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30              fisher1943  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31                chen2012    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32 gini1912 wittebolle2009  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33             simpson1949 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34                good1953    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35               gower1971    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36             hamming1950  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37               heip1974a  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38                 rao1995    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39                hill1973 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40                horn1966    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41             simpson1949    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42             jaccard1912 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43            baselga2012a  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44            baselga2012a  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45              endres2003    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46                 lin1991    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47          kulczynski1927    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48                 cha2007  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49         mahalanobis1936  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50              krause1987    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51            margalef1958  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52            matusita1955  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53            mcintosh1967  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54               heip1974b  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55                webb2002    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56                webb2002    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57           menhinick1964  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58           minkowski1896  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59            morisita1959  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60              motyka1947  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61           mountford1962  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62            lozupone2007    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63                         recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64              ochiai1957    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65           silverman2017  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66               allen2009  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67                chao2010    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68              pielou1966    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69                 cha2007  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70      raup1979 chase2011  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71            martino2019a    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72               renyi1961  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73             baselga2013  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74             baselga2013  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75             shannon1948 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76             baselga2010  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77             simpson1949    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78               smith1996    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79                 cha2007    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80             baselga2010  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81                 cha2007  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82            legendre2012  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83            legendre2012  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84               alroy2018  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85              strong2002  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86              topsoe2000  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87             tsallis1988  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88            lozupone2005 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89               chang2011  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90                 cha2007  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91            lozupone2007 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                   use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                              Estimate total richness from the rare features, as an alternative to Chao1.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                                             Compute abundance-weighted beta MNTD, the input to beta NTI.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                     Compare samples by abundance-weighted phylogenetic distances between their features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                                  Measure abundance-weighted nearest-relative distances, for community assembly analyses.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                                          Measure phylogenetic diversity weighted by abundance (Rao's quadratic entropy).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                             Compare compositions by their log ratios, so that sequencing depth and closure don't matter.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                                                    Use Anderson's modified Gower distance on log-transformed abundances.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                                    Compare samples by nearest-relative phylogenetic distances, as in Stegen's framework.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                      Compare samples by the average phylogenetic distance between their features, for assembly analyses.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10                                   Measure phylogenetic diversity weighted by how balanced each branch's abundances are.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                                            Measure dominance as the share of the most abundant feature.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12                                     Compare samples' profiles as probability distributions by Bhattacharyya's distance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13                                           Compare samples with a binomial deviance, suited to counts of unequal totals.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14                                           Separate the part of Bray-Curtis due to one sample having more of everything.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15                         Separate the part of Bray-Curtis due to features that rise in one sample and fall in the other.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                                Compare samples' compositions by abundance, the most common choice in microbial ecology.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17                                   Measure diversity of a fully censused collection, where every individual was counted.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18                                                     Compare samples giving rare features as much weight as common ones.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                                              Compare samples with Cao's index, designed for strongly uneven abundances.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20          Estimate total richness including unseen features, when singletons are counted reliably (not after denoising).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21                                        Compare samples by shared features, correcting for shared features not yet seen.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22                                                          Measure the largest single-feature difference between samples.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23                                                 Measure the chi-square distance that correspondence analysis preserves.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24                                                                   Compare samples' profiles regardless of their totals.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25                                                                 Compare samples with Clark's coefficient of divergence.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26                                         Compare samples by shared features, counting shared ones twice (Dice-Sorensen).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27                                                       Use the divergence distance of the information-theory literature.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28                          Measure straight-line distances on a table already transformed (for example clr or Hellinger).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29                               Measure richness as the total branch length of a phylogeny that a sample's features span.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30                                      Estimate diversity with Fisher's log-series model, as in older ecological surveys.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31                       Balance between unweighted and weighted UniFrac, giving moderately abundant lineages more weight.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32                                             Measure inequality of abundances, with the Gini index known from economics.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33 Measure diversity as the chance that two reads drawn at random belong to different features, weighting the common ones.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34                                              Check how completely each sample was sequenced before comparing diversity.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35                                                                Compare samples with each feature rescaled to its range.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36                                                             Count the features present in one sample but not the other.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37                                  Measure evenness by Heip's index, which stays sensitive when few features are present.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38                             Compare compositions after a square-root transform, which damps the most abundant features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39         Compare samples on one scale of effective numbers, from richness (q = 0) to the dominant features only (q = 2).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40                                   Compare compositions with the Morisita-Horn index, little affected by sampling depth.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41                                            Express Simpson diversity as an effective number of equally common features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42                                                       Compare samples by which features they share, ignoring abundance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43                     Separate how much of the difference comes from one sample holding a subset of the other's features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44                              Separate how much of the difference between samples is replacement of features (turnover).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45                                                    Use the square root of the Jensen-Shannon divergence, a true metric.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46                                              Compare samples' relative abundance profiles as probability distributions.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47                               Compare compositions with Kulczynski's quantitative index, which works well on gradients.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48                                      Compare samples with the Lorentzian distance from the distance-measure literature.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49                                Measure distances that account for correlated features, with more samples than features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50                                                                   Sum the absolute differences between samples' values.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51                                     Compare richness corrected for sample size by a logarithm, as in classical ecology.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52                                                      Compare profiles with Matusita's distance, related to Hellinger's.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53                            Measure diversity by McIntosh's Euclidean index, for comparison with studies that report it.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54                                       Measure evenness by McIntosh's index, for comparison with studies that report it.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55                                      Measure how closely related each feature is to its nearest relative in the sample.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56                                      Measure how distantly related a sample's features are, on average, on a phylogeny.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57                                   Compare richness corrected for sample size by a square root, as in classical ecology.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58                                       Use a Minkowski distance of a chosen power, generalising Manhattan and Euclidean.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59                                                            Compare samples with Morisita's overlap index on raw counts.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60                                                    Compare samples with Motyka's index, half the quantitative Sorensen.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61                                  Compare presence and absence with Mountford's index, robust to differing sample sizes.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62                                                                     Use weighted UniFrac scaled to lie between 0 and 1.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63                                              Count how many features each sample has, the simplest measure of richness.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64                                                      Compare samples by shared features with the Ochiai (cosine) index.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65                                 Compare compositions in phylogenetic balances (PhILR), a tree-aware log-ratio distance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66                                              Measure phylogenetic entropy, Shannon's index over the branches of a tree.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67                                       Compare phylogenetic diversity as effective numbers of lineages, across orders q.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68                          Measure how evenly reads are spread over the observed features, apart from how many there are.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69                                                   Compare samples with the probabilistic symmetric chi-square distance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70                                            Ask whether two samples share more or fewer features than chance would give.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71                                      Compare compositions by log ratios of the non-zero values only, for sparse tables.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72                              Report diversity as Renyi entropy of a chosen order, when a study needs the entropy scale.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73                                                      Separate the abundance-gradient part of the Ruzicka dissimilarity.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74                                                      Separate the balanced-variation part of the Ruzicka dissimilarity.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75                             Measure diversity counting both how many features there are and how evenly they are spread.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76                              Separate how much of the difference between samples is replacement of features (turnover).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77                              Measure dominance as the chance that two reads drawn at random belong to the same feature.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78                                                      Measure evenness as inverse Simpson diversity divided by richness.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79                                                  Compare compositions with the Ruzicka index, the quantitative Jaccard.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80                     Separate how much of the difference comes from one sample holding a subset of the other's features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 81                                                                   Compare samples with the squared chi-square distance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 82                                                                   Use the squared chord distance, common in palynology.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 83                                                                Use squared Euclidean distances, as some methods expect.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 84                 Estimate total richness with Alroy's squares estimator, which handles uneven samples better than Chao1.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85                                     Measure dominance as the largest gap between the observed and an even distribution.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 86                                                                    Compare profiles with Topsoe's symmetric divergence.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 87                                           Report diversity as Tsallis entropy of a chosen order, when a study needs it.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 88                                            Compare samples by the phylogenetic branches they share, ignoring abundance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 89                                                Use weighted UniFrac with each branch weighted by its sampling variance.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 90                                     Compare samples with the Wave Hedges distance from the distance-measure literature.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91                                                         Compare samples by phylogenetic branches weighted by abundance.</span>
 <span class="r-in"><span>    </span></span>
 <span class="r-in"><span>    <span class="co"># All alpha diversity function names.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_metrics</span><span class="op">(</span><span class="st">'alpha'</span>, val <span class="op">=</span> <span class="st">'id'</span><span class="op">)</span></span></span>
@@ -545,7 +642,7 @@ applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="exter
 <span class="r-in"><span>    </span></span>
 <span class="r-in"><span>    <span class="co"># The result is a list that includes the function.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> List of 9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> List of 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ name       : chr "Observed Features"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ id         : chr "observed"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ phylo      : logi FALSE</span>
@@ -553,6 +650,7 @@ applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="exter
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ int_only   : logi FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ true_metric: logi NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ div        : chr "alpha"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ values     : chr "presence"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ func       :function (counts, margin = 1L, cpus = n_cpus())  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ params     : chr [1:3] "counts" "margin" "cpus"</span>
 <span class="r-in"><span></span></span>

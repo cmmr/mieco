@@ -31,6 +31,10 @@ with no groups, as one box of all the samples."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -101,8 +105,7 @@ x axis. Default <code>NULL</code>: one box of all the samples.</p></li>
 columns. Samples with a missing group (<code>NA</code>) are drawn as a group of
 their own: see <a href="mieco_missing.html">mieco_missing</a>.</p></li>
 <li><p><code>legend</code>: For groups: where to put the legend of the samples' colours,
-a keyword for <code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, such as <code>"topright"</code> (the
-default), or <code>NULL</code> for none.</p></li>
+outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>col</code>: The points' colours: with groups, one per group (in order, or
 named by group), as for <a href="ord_plots.html">ord_plots</a>; else for all the points.</p></li>
 <li><p><code>pch</code>: The points' symbols. Default <code>16</code> (filled circles) with groups,

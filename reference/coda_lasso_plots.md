@@ -1,16 +1,17 @@
-# Plots of a Compositional Lasso
+# Plots of a Compositional Lasso or Elastic Net
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of a
-[`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
-or
+[`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
 [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+or
+[`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md)
 result draws
 [`plot_signature()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
 coda4microbiome's two standard figures side by side, the selected
-features' coefficients as bars (numerator, positive, in red;
-denominator, negative, in blue), and the signature score (the linear
-predictor) by outcome: a box per class for binomial `y`, against the
-observed value for gaussian `y`.
+features' coefficients as bars (positive, the numerator of a log
+contrast, in red; negative, its denominator, in blue), and the signature
+score (the linear predictor) by outcome: a box per class for binomial
+`y`, against the observed value for gaussian `y`.
 [`plot_path()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 draws the coefficients along the \\\lambda\\ path (for a fit with more
 than one \\\lambda\\), and
@@ -40,6 +41,7 @@ the `plot_*()` function, after `x`:
 ## See also
 
 [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+[`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md),
 [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 
 ## Examples
@@ -49,6 +51,8 @@ the `plot_*()` function, after `x`:
     counts <- matrix(rpois(240, 50), 30, 8, dimnames = list(NULL, LETTERS[1:8]))
     y      <- log(counts[, 'A'] / counts[, 'B']) + rnorm(30, sd = 0.1)
     fit    <- coda_lasso(counts, y, n_folds = 5, cpus = 1)
+#> family = gaussian: `y` is numeric.
+#> lambda_min_ratio = 1e-04: 30 samples, at least 8 coefficients.
     plot(fit)
 #> Plotting with plot_signature(). Also available for this object: plot_path(), plot_cv().
 

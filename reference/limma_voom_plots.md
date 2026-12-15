@@ -114,6 +114,7 @@ caption; for a model result, the bars are `covariate`'s effects.
     x   <- matrix(rnbinom(12 * 80, mu = rep(mu, each = 12), size = 2), 12, 80)
     x[7:12, 1:6] <- x[7:12, 1:6] * 4
     res <- limma_voom(x, groups = rep(c('a', 'b'), each = 6), cpus = 1)
+#> span = 0.938: limma 4's rule for 66 features.
     plot(res)
 #> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank(), plot_voom().
 

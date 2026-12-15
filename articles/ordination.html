@@ -45,6 +45,10 @@
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -382,6 +386,8 @@ run them all.</p>
 <span>  <span class="st">'Isomap'</span> <span class="op">=</span> <span class="fu"><a href="../reference/dist_ord.html">dist_ord</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'isomap'</span>, n_neighbors <span class="op">=</span> <span class="fl">50</span><span class="op">)</span>,</span>
 <span>  <span class="st">'t-SNE'</span>  <span class="op">=</span> <span class="fu"><a href="../reference/dist_ord.html">dist_ord</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'tsne'</span>,   seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  <span class="st">'UMAP'</span>   <span class="op">=</span> <span class="fu"><a href="../reference/dist_ord.html">dist_ord</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'umap'</span>,   seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="co">#&gt; perplexity = 30.gradient = exact: 150 samples.learning_rate = 50: the larger of</span></span>
+<span><span class="co">#&gt; 150 / 48 and 50.n_neighbors = 15.n_epochs = 500: up to 10,000 samples.</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">nm</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ords</span><span class="op">)</span><span class="op">)</span></span>
@@ -417,18 +423,42 @@ names shown by <code>list_dist_ords('id')</code>.</p>
 <span><span class="co">#&gt; 9    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
 <span><span class="co">#&gt; 10   none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
 <span><span class="co">#&gt; 11   none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
-<span><span class="co">#&gt;                    citation  seed  tree added</span></span>
-<span><span class="co">#&gt; 1              anderson2003  TRUE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 2              legendre1999 FALSE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 3  mcardle2001 legendre1999 FALSE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 4               coifman2006 FALSE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 5             tenenbaum2000 FALSE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 6                 leeuw1977  TRUE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 7               kruskal1964  TRUE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 8                  wang2021  TRUE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 9                 gower1966 FALSE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 10               maaten2008  TRUE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 11              mcinnes2018  TRUE FALSE 0.1.0</span></span></code></pre></div>
+<span><span class="co">#&gt;                    citation        tier</span></span>
+<span><span class="co">#&gt; 1              anderson2003    standard</span></span>
+<span><span class="co">#&gt; 2              legendre1999    standard</span></span>
+<span><span class="co">#&gt; 3  mcardle2001 legendre1999 recommended</span></span>
+<span><span class="co">#&gt; 4               coifman2006  specialist</span></span>
+<span><span class="co">#&gt; 5             tenenbaum2000  specialist</span></span>
+<span><span class="co">#&gt; 6                 leeuw1977    standard</span></span>
+<span><span class="co">#&gt; 7               kruskal1964 recommended</span></span>
+<span><span class="co">#&gt; 8                  wang2021  specialist</span></span>
+<span><span class="co">#&gt; 9                 gower1966 recommended</span></span>
+<span><span class="co">#&gt; 10               maaten2008    standard</span></span>
+<span><span class="co">#&gt; 11              mcinnes2018    standard</span></span>
+<span><span class="co">#&gt;                                                                              use_when</span></span>
+<span><span class="co">#&gt; 1    Find axes of distances that best separate known groups, and test the separation.</span></span>
+<span><span class="co">#&gt; 2                   Run a constrained ordination of distances, as vegan's capscale().</span></span>
+<span><span class="co">#&gt; 3       Show how much of the distances metadata explain, on axes constrained by them.</span></span>
+<span><span class="co">#&gt; 4          Show samples along continuous trajectories, such as development over time.</span></span>
+<span><span class="co">#&gt; 5     Show samples along a curved gradient, by distances along their neighbour graph.</span></span>
+<span><span class="co">#&gt; 6            Show samples with metric MDS (SMACOF), keeping the distances themselves.</span></span>
+<span><span class="co">#&gt; 7  Show samples so that their rank order of distances is preserved, for any distance.</span></span>
+<span><span class="co">#&gt; 8            Show both local and global structure in two dimensions, for exploration.</span></span>
+<span><span class="co">#&gt; 9            Show samples in a few axes that preserve their beta diversity distances.</span></span>
+<span><span class="co">#&gt; 10            Show local clusters of samples in two dimensions, for exploration only.</span></span>
+<span><span class="co">#&gt; 11        Show clusters and some global structure in two dimensions, for exploration.</span></span>
+<span><span class="co">#&gt;     seed  tree added</span></span>
+<span><span class="co">#&gt; 1   TRUE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 2  FALSE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 3  FALSE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 4  FALSE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 5  FALSE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 6   TRUE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 7   TRUE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 8   TRUE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 9  FALSE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 10  TRUE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 11  TRUE FALSE 0.1.0</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="non-euclidean-distances">Non-Euclidean distances<a class="anchor" aria-label="anchor" href="#non-euclidean-distances"></a>
@@ -908,11 +938,16 @@ entropy, a phylogenetic diversity.</p>
 <div class="section level2">
 <h2 id="what-drives-the-axes">What drives the axes?<a class="anchor" aria-label="anchor" href="#what-drives-the-axes"></a>
 </h2>
-<p><code><a href="../reference/pcoa_biplot.html">pcoa_biplot()</a></code> projects each feature of a table onto a
-PCoA, giving an arrow for each one, as scikit-bio does.</p>
+<p><code><a href="../reference/ord_biplot.html">ord_biplot()</a></code> fits each feature of a table onto the axes
+of an ordination, giving an arrow for each one: for a PCoA, the biplot
+scores of scikit-bio’s <code><a href="../reference/ord_biplot.html">pcoa_biplot()</a></code>.
+<code>plot(ord, arrows = )</code> draws them. The table can differ from
+the one the ordination came from, such as its genera
+(<code>count_rollup(counts, "Genus")</code>) over an ordination of
+OTUs.</p>
 <div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pcoa.html">pcoa</a></span><span class="op">(</span><span class="va">dm</span><span class="op">)</span></span>
-<span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pcoa_biplot.html">pcoa_biplot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ord_biplot.html">ord_biplot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">scores</span></span>
 <span><span class="co">#&gt;                   PCoA1     PCoA2     PCoA3</span></span>
 <span><span class="co">#&gt; Sepal.Length  -5.778706 -7.266865 -1.034818</span></span>
@@ -920,7 +955,12 @@ PCoA, giving an arrow for each one, as scikit-bio does.</p>
 <span><span class="co">#&gt; Petal.Length -13.945894 -1.840953  4.618196</span></span>
 <span><span class="co">#&gt; Petal.Width   -5.827864 -1.679216  2.596898</span></span>
 <span><span class="co">#&gt; attr(,"method")</span></span>
-<span><span class="co">#&gt; [1] "pcoa_biplot"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "ord_biplot"</span></span>
+<span><span class="co">#&gt; attr(,"r2")</span></span>
+<span><span class="co">#&gt; Sepal.Length  Sepal.Width Petal.Length  Petal.Width </span></span>
+<span><span class="co">#&gt;    0.8951005    0.9377558    0.9884977    0.9348862</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, arrows <span class="op">=</span> <span class="va">scores</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ordination_files/figure-html/unnamed-chunk-33-1.png" class="r-plt" alt="" width="480"></p>
 <p><code><a href="../reference/envfit.html">envfit()</a></code> fits sample metadata, or a feature table, onto
 any ordination. Numeric variables get an arrow and r-squared, factors a
 centroid per level, and each one a permutation p-value, as

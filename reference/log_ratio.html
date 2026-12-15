@@ -25,6 +25,10 @@ features over that of the denominator features, as Qurro plots it."><meta proper
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -54,7 +58,7 @@ features over that of the <code>denominator</code> features, as Qurro plots it.<
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">log_ratio</span><span class="op">(</span><span class="va">counts</span>, <span class="va">numerator</span>, <span class="va">denominator</span>, margin <span class="op">=</span> <span class="fl">1L</span>, pseudocount <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">log_ratio</span><span class="op">(</span><span class="va">counts</span>, <span class="va">numerator</span>, <span class="va">denominator</span>, margin <span class="op">=</span> <span class="fl">1L</span>, pseudocount <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -85,10 +89,16 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 
 <dt id="arg-pseudocount">pseudocount<a class="anchor" aria-label="anchor" href="#arg-pseudocount"></a></dt>
 <dd><p>Added to every selected value before summing, so
-\(r c\) is added to a numerator of \(r\) features. <code>0</code> (the
-default) adds nothing; <code>NULL</code> applies the rule of the other
-log-ratio functions (half the smallest non-zero value of the whole
-table, with a warning, when it has zeros). See <strong>Zeros</strong>.</p></dd>
+\(r c\) is added to a numerator of \(r\) features.
+<code>"auto"</code> (the default; <code>NULL</code> is the same) adds nothing when
+every sample's numerator and denominator sum to more than 0 (a
+sum is positive unless all of its features are zero, so zeros in
+single features need no pseudocount here, unlike in <code><a href="balance.html">balance()</a></code>'s
+geometric means); otherwise it adds, to every sample, the other
+log-ratio functions' pseudocount: half the smallest value above
+zero of the whole table, to two significant digits (0.5 for
+counts), and says so (see <a href="mieco_conditions.html">mieco_conditions</a>). <code>0</code> adds nothing,
+leaving those samples <code>NA</code>. See <strong>Zeros</strong>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -139,12 +149,21 @@ but a zero in any one of its features needs replacing first.</p>
 
 
 <p>Zeros in single features are harmless as long as each sum is positive,
-so no pseudocount is needed in almost every case, and none is used by
-default (unlike the other log-ratio functions, whose default is
-<code>NULL</code>). A sample whose numerator or denominator sums to 0 has no
-defined ratio: its value is <code>NA</code>, with one warning naming such samples.
-(Qurro drops those samples; mieco keeps their place, so the result
-lines up with <code>counts</code>.) A positive <code>pseudocount</code> gives them a value.</p>
+so <code>pseudocount = "auto"</code> (the default) uses none when every sample's
+sums are: the result is that of <code>pseudocount = 0</code>, with no message.
+(The other log-ratio functions' <code>"auto"</code> adds a pseudocount whenever
+the table has a zero, which geometric means need.) A sample whose
+numerator or denominator sums to 0 has no defined ratio; then <code>"auto"</code>
+adds half the smallest value above zero of the whole table (every
+sample's value of <code>counts</code>, as given; the stored values of a sparse
+table) to every selected value of every sample, as a given
+<code>pseudocount</code> would be, and says how many samples needed it. A
+selection whose features are zero in every sample then has a value
+for every sample too, from the pseudocount alone. The pseudocount used
+is the result's <code>pseudocount</code> attribute, and the methods text gives it.</p>
+<p>With <code>pseudocount = 0</code>, those samples' values are <code>NA</code>, with one
+warning naming them. (Qurro drops those samples; mieco keeps their
+place, so the result lines up with <code>counts</code>.)</p>
     </div>
     <div class="section level2">
     <h2 id="input-types">Input Types<a class="anchor" aria-label="anchor" href="#input-types"></a></h2>
@@ -156,7 +175,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
@@ -188,14 +227,23 @@ numerator and denominator from the two ends of a ranking, and
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Saliva      Gums      Nose     Stool </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  5.834811  6.086775 -3.714588  0.000000 </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>    <span class="co"># The same, by index; zero sums give NA</span></span></span>
+<span class="r-in"><span>    <span class="co"># The same, by index</span></span></span>
 <span class="r-in"><span>    <span class="fu">log_ratio</span><span class="op">(</span><span class="va">ex_counts</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Log ratio of 2 over 3 features; pseudocount 0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Numerator:   'Streptococcus', 'Haemophilus'</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Denominator: 'Corynebacterium', 'Propionibacterium', 'Staphylococcus'</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Saliva      Gums      Nose     Stool </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  5.834811  6.086775 -3.714588  0.000000 </span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu">log_ratio</span><span class="op">(</span><span class="va">ex_counts</span>, <span class="fl">2</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Zero sums: a pseudocount for every sample ("auto"), or NA (0)</span></span></span>
+<span class="r-in"><span>    <span class="fu">log_ratio</span><span class="op">(</span><span class="va">ex_counts</span>, <span class="fl">2</span>, <span class="fl">6</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> pseudocount = 0.5: half the smallest value above zero; 1 of 4 samples has a zero sum.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Log ratio of 1 over 1 feature; pseudocount 0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Numerator:   'Bacteroides'</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Denominator: 'Staphylococcus'</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Saliva      Gums      Nose     Stool </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.609438  1.098612 -4.549657  6.010450 </span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu">log_ratio</span><span class="op">(</span><span class="va">ex_counts</span>, <span class="fl">2</span>, <span class="fl">6</span>, pseudocount <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Log ratio of 1 over 1 feature; pseudocount 0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Numerator:   'Bacteroides'</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Denominator: 'Staphylococcus'</span>

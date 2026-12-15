@@ -31,6 +31,10 @@ MMUPHin's diagnostic figure for a corrected table, in base graphics."><meta prop
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -92,9 +96,7 @@ before and after (see the examples of <code><a href="mmuphin.html">mmuphin()</a>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>legend</code>: Where to put the legend: a position keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code> (such as <code>"topleft"</code>), or <code>NULL</code> for none.
-Default: <code>"topleft"</code>.</p></li>
+<p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>legend</code>: Where to put the legend, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>...</code>: Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot()</a></code>, such as <code>main</code>, <code>xlab</code>, <code>ylab</code>,
 <code>log</code>, <code>pch</code>, <code>cex</code>, <code>col</code> (<code><a href="mieco_plots.html">plot_shrinkage()</a></code>: one colour per batch;
 <code><a href="mieco_plots.html">plot_means()</a></code>: before and after).</p></li>
@@ -113,6 +115,7 @@ Default: <code>"topleft"</code>.</p></li>
 <span class="r-in"><span>    <span class="va">counts</span><span class="op">[</span><span class="fl">11</span><span class="op">:</span><span class="fl">20</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="fl">11</span><span class="op">:</span><span class="fl">20</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span> <span class="op">*</span> <span class="fl">3</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="mmuphin.html">mmuphin</a></span><span class="op">(</span><span class="va">counts</span>, <span class="va">batch</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> pseudocount = 4: half the smallest value above zero.</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_shrinkage(). Also available for this object: plot_means().</span>
 <span class="r-plt img"><img src="batch_plots-1.png" alt="" width="700" height="433"></span>

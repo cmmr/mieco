@@ -17,7 +17,8 @@ fastancom(
   groups = NULL,
   term = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
+  zeros = NULL,
   alpha = 0.05,
   detect_rate = 0.7,
   ref_rate = 0.05,
@@ -72,11 +73,25 @@ fastancom(
 
 - pseudocount:
 
-  The value added to every abundance before taking logs. `NULL` (the
-  default) follows the shared rule: nothing is added when `counts` has
-  no zeros, else half its smallest non-zero value (0.5 for counts), with
-  a warning. fastANCOM adds 0.5 always. `0` is allowed for a table
-  without zeros.
+  The value added to every abundance before taking logs. `"auto"` (the
+  default) adds nothing when `counts` has no zeros, else half the
+  smallest value above zero, to two significant digits (0.5 for counts),
+  and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. fastANCOM adds 0.5 always. `0` is allowed for a
+  table without zeros.
+
+- zeros:
+
+  A zero replacement to use instead of a pseudocount: the name of a
+  method of
+  [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md)
+  (`"mult"`, `"czm"`, `"gbm"`, `"sq"` or `"bl"`; flexible matching). The
+  method is then given `replace_zeros(counts, zeros, margin = margin)`,
+  proportions without zeros, which need no pseudocount; so `zeros` can't
+  be given with `pseudocount`.
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  varies it. Default: `NULL` (no replacement).
 
 - alpha:
 
@@ -233,8 +248,8 @@ that:
   (`struc_zero`), outlier removal (`outlier`) and random effects
   (`rand`) are not carried over: filter `counts` first.
 
-- `pseudocount = NULL` adds nothing to a table without zeros (fastANCOM
-  adds `pseudo = 0.5` always).
+- `pseudocount = "auto"` adds nothing to a table without zeros
+  (fastANCOM adds `pseudo = 0.5` always).
 
 - Covariates may be any columns of `data` (fastANCOM: a numeric matrix
   `Z`), coded as in
@@ -276,6 +291,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)

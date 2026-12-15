@@ -43,12 +43,12 @@ given. One metric is plotted at a time.
   a box per group. The brackets join the pairs that were compared,
   labelled with their p-values (adjusted, when the result has
   `p_adjusted`): the two groups of a two-group test, or every pair of a
-  pairwise result. With more than 10 pairs, only those with a p-value of
-  0.05 or less are drawn. Brackets that don't overlap share a level;
-  when the levels need more than 60% of the plot's height, only the
-  pairs with a p-value of 0.05 or less are drawn, and the caption says
-  so. The groups' names are drawn level, wrapped onto two lines, or
-  turned 45 or 90 degrees, whichever fits first.
+  pairwise result, those with a p-value of `p_max` (0.05) or less.
+  Brackets that don't overlap share a level; when the levels need more
+  than 60% of the plot's height, only the pairs with a p-value of 0.05
+  or less are drawn, and the caption says so. The groups' names are
+  drawn level, wrapped onto two lines, or turned 45 or 90 degrees,
+  whichever fits first.
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
   pairs at chosen days (`at`) or of slopes (`trend`) aren't differences
   between the boxes, and have no brackets: see them with
@@ -91,8 +91,17 @@ given. One metric is plotted at a time.
 Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 the `plot_*()` function, after `x`:
 
-- `metric`: which metric to plot: a column name of the tested `x`, or
-  its number. Default: the first.
+- `metric`: which metric to plot, for a result of several (a test of a
+  table of alpha diversities, such as
+  [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md)'s
+  of several metrics): a column name of the tested `x`, or its number. A
+  result of one metric has nothing to choose. Default: the first.
+
+- `p_max`:
+  [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  only: the largest p-value (adjusted, when the result has `p_adjusted`)
+  that a pair's bracket is drawn for; the caption says when pairs are
+  left out. `1` draws every pair compared. Default: `0.05`.
 
 - `...`: passed on to
   [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html)

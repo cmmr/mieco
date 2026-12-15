@@ -10,7 +10,7 @@ exactly those that these functions compute internally.
 ## Usage
 
 ``` r
-normalize(counts, norm, margin = 1L, pseudocount = NULL, cpus = n_cpus())
+normalize(counts, norm, margin = 1L, pseudocount = "auto", cpus = n_cpus())
 ```
 
 ## Arguments
@@ -96,8 +96,12 @@ normalize(counts, norm, margin = 1L, pseudocount = NULL, cpus = n_cpus())
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - cpus:
 
@@ -119,8 +123,8 @@ form where zeros stay zero:
   `simple_triplet_matrix`. Zeros are not stored.
 
 - A `phyloseq`, `rbiom`, or `SummarizedExperiment` object gives its
-  normalized count matrix (not the object), in that object's
-  orientation.
+  normalized count matrix (not the object), with the samples in rows,
+  however the object stores them.
 
 `norm = 'clr'` (and `'log'`) always gives a dense base `matrix`, since
 every zero becomes a (usually negative) value, which can take far more
@@ -165,12 +169,15 @@ The `pseudocount` parameter is only relevant when `norm = 'clr'` or
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If `norm` is `'clr'` or `'log'`,
-`pseudocount` is `NULL` (the default), and zeros are detected, the
-function uses half the minimum non-zero value (`min(x[x>0]) / 2`) and
-issues a warning.
+`pseudocount` is `"auto"` (the default), and zeros are detected, the
+function uses half the smallest value above zero, to two significant
+digits (`signif(min(x[x > 0]) / 2, 2)`, 0.5 for counts), and says so in
+one line, a message of class `mieco_auto` (see
+[`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+Without zeros nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., `1`), or
-replace the zeros first with
+To choose it yourself, give a value (e.g., `1`), or replace the zeros
+first with
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
 whose result needs no pseudocount.
 

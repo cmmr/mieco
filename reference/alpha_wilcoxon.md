@@ -29,6 +29,9 @@ alpha_wilcoxon(
   data = NULL,
   contrast = NULL,
   pairwise = FALSE,
+  subjects = NULL,
+  strata = NULL,
+  strata_method = c("coin", "within", "van_elteren"),
   p_adjust = "holm",
   conf_level = 0.95,
   cpus = n_cpus()
@@ -41,6 +44,7 @@ alpha_ttest(
   contrast = NULL,
   var_equal = FALSE,
   pairwise = FALSE,
+  subjects = NULL,
   p_adjust = "holm",
   conf_level = 0.95,
   cpus = n_cpus()
@@ -136,6 +140,40 @@ alpha_cor(
   `pairwise` attribute (`alpha_lm()`: and each group's model mean in its
   `means` attribute; see "Model means, slopes and pairs" below).
   Default: `FALSE`.
+
+- subjects:
+
+  `alpha_wilcoxon()`, `alpha_ttest()`: for a paired test (before and
+  after, two body sites of one person, twins), each sample's subject:
+  the name of a column of `data`, or a vector with one value per sample,
+  by the same rule as `groups`. Each subject must have at most one
+  sample in each group compared; subjects with a sample in only one of
+  them are left out, with a message. Then `alpha_wilcoxon()` is
+  Wilcoxon's signed rank test and `alpha_ttest()` the paired t-test, of
+  the differences between each subject's two samples (see "Paired and
+  stratified tests" below). `NULL` (the default) for independent groups.
+
+- strata:
+
+  `alpha_wilcoxon()`: for a stratified (blocked) test, each sample's
+  stratum (study, batch, country, sex), as `subjects`: the groups are
+  compared within each stratum, and the strata's statistics combined, so
+  that a difference between strata can't pass for a difference between
+  groups (see "Paired and stratified tests" below). Not with `subjects`.
+  For a t-test within strata, use `alpha_lm()` with the strata in
+  `formula`, such as `~ group + study`. `NULL` (the default) for none.
+
+- strata_method:
+
+  `alpha_wilcoxon()`, with `strata`: which stratified test. `'coin'`
+  (the default), coin's `wilcox_test(y ~ g | stratum)`, as in the
+  meta-analyses of Wirbel et al. (2019): the ranks of all the values,
+  their permutations restricted to within strata. `'within'`: ranks
+  within each stratum, the strata's rank sums added. `'van_elteren'`:
+  ranks within each stratum, each stratum's statistic weighted by \\1 /
+  (N_b + 1)\\, \\N_b\\ its number of samples, van Elteren's (1960) test,
+  which weighs small strata more. See "Paired and stratified tests"
+  below.
 
 - p_adjust:
 
@@ -278,6 +316,28 @@ metric) are `NaN`.
   `cohen_d` (`diff` divided by the pooled standard deviation, with
   \\n_1 + n_2 - 2\\ degrees of freedom), `p_value`.
 
+- `alpha_wilcoxon()` with `subjects`: `group1`, `group2`, `n_pairs` (the
+  subjects with a value in both groups), `v` (Wilcoxon's \\V\\: the sum
+  of the ranks of the absolute differences that are positive; see
+  "Paired and stratified tests" for zeros), `median_diff` (the median of
+  the differences, `group1` minus `group2`), `pseudo_median` (the
+  Hodges-Lehmann estimate: the median of the \\n (n + 1) / 2\\ Walsh
+  averages of the differences), `ci_lower`, `ci_upper` (its interval),
+  `p_value`.
+
+- `alpha_ttest()` with `subjects`: `group1`, `group2`, `n_pairs`,
+  `mean1`, `mean2` (the paired samples' means), `diff` (the mean
+  difference), `ci_lower`, `ci_upper`, `t`, `dof` (\\n - 1\\), `cohen_d`
+  (`diff` divided by the differences' standard deviation, \\d_z\\),
+  `p_value`.
+
+- `alpha_wilcoxon()` with `strata`: `group1`, `group2`, `n1`, `n2`, `w`
+  (`'coin'`: the unstratified \\W\\; else the strata's Mann-Whitney
+  \\U\\, weighted and summed), `z`, `auc` (the strata's \\U\\ summed,
+  over their \\n_1 n_2\\ summed: the probability that a `group1` value
+  is above a `group2` value of the same stratum), `median_diff`,
+  `p_value`.
+
 - `alpha_kruskal()`: `n`, `n_groups` (the groups with values), `h`
   (Kruskal-Wallis' \\H\\, corrected for ties), `dof`, `epsilon_squared`
   (\\H (n + 1) / (n^2 - 1)\\, Tomczak & Tomczak 2014's effect size),
@@ -317,7 +377,8 @@ samples' values as tested, a matrix with a column per metric, and
 `groups`, their groups or variable, for
 [plot()](https://cmmr.github.io/mieco/reference/alpha_test_plots.md));
 and as they apply, `contrast` (the two groups compared, when not
-pairwise), `conf_level`, `var_equal`, `p_adjust` and `posthoc` (with
+pairwise), `conf_level`, `var_equal`, `paired` (`TRUE` with `subjects`),
+`strata_method` (with `strata`), `p_adjust` and `posthoc` (with
 `pairwise = TRUE`), `pairwise` (the pairs' table, `alpha_kruskal()` and
 `alpha_lm()`), and for `alpha_lm()`: `formula`, `groups` (the term of
 interest, or `NULL`), `by`, `mu` and `alternative` (when not `0` and
@@ -419,6 +480,63 @@ effects, or the correlation of `var1`'s and `var2`'s) and `singular`
   \rho \sqrt{(n - 2) / (1 - \rho^2)}\\ (as SciPy's `spearmanr()` and
   QIIME 2's `alpha-correlation`; R's exact p-value for small samples
   without ties isn't computed).
+
+**Paired and stratified tests.** With `subjects`, each subject's two
+samples are paired, and the tests are of the differences \\d\\
+(`group1`'s value minus `group2`'s), as
+`wilcox.test(a, b, paired = TRUE, conf.int = TRUE)` and
+`t.test(a, b, paired = TRUE)` of the subjects' values in the same order.
+A pair with a missing value is left out of that metric's test.
+
+- The signed rank test, as
+  [`wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html) from R
+  4.6.0: with fewer than 50 pairs, the exact p-value, from the
+  distribution of \\V\\ over the \\2^n\\ signs of the ranks; with ties
+  or zero differences, given them, the zeros ranked with the others and
+  then left out (Pratt's ranks, which `v` then sums). With 50 pairs or
+  more, the normal approximation of the ranks without the zeros, with
+  tie and continuity corrections. Without ties or zeros and under 50
+  pairs, the interval is the exact one (as
+  [`wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html)'s);
+  otherwise, the Walsh averages that the normal approximation (with
+  continuity correction) doesn't reject, as order statistics. Where
+  [`wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html) finds the
+  approximate interval and estimate with
+  [`stats::uniroot()`](https://rdrr.io/r/stats/uniroot.html), they
+  differ from these by up to about \\10^{-4}\\ of the data's scale; with
+  ties or zeros and under 50 pairs, R 4.6.0 and later invert the exact
+  test given the ties instead, as for the rank-sum test above.
+
+- The paired t-test: the one-sample t-test of the differences.
+
+With `strata`, `alpha_wilcoxon()` compares the groups within strata, by
+one of three tests (`strata_method`), each with the two-sided normal
+p-value of \\z = (W - E W) / \sqrt{\mathrm{Var}\\ W}\\, without
+continuity correction:
+
+- `'coin'`, as coin's
+  `wilcox_test(y ~ g | stratum, distribution = 'asymptotic')`: \\W\\ is
+  the unstratified statistic, from the ranks \\r\\ of all the values,
+  and its mean and variance are those of permutations within the strata:
+  \\E W = \sum_b n\_{1b} \bar r_b - n_1 (n_1 + 1) / 2\\ and
+  \\\mathrm{Var}\\ W = \sum_b n\_{1b} n\_{2b} \sum\_{i \in b} (r_i -
+  \bar r_b)^2 / (N_b (N_b - 1))\\.
+
+- `'within'` and `'van_elteren'`: the values are ranked within each
+  stratum, and the strata's Mann-Whitney \\U_b = R\_{1b} - n\_{1b}
+  (n\_{1b} + 1) / 2\\ (\\R\_{1b}\\ `group1`'s rank sum in the stratum)
+  summed with weights \\w_b\\ (1, or van Elteren's \\1 / (N_b + 1)\\):
+  \\W = \sum_b w_b U_b\\, with mean \\\sum_b w_b n\_{1b} n\_{2b} / 2\\
+  and variance \\\sum_b w_b^2 n\_{1b} n\_{2b} / 12 \\ ((N_b + 1) - \sum
+  (t^3 - t) / (N_b (N_b - 1)))\\.
+
+The ranks of all the values carry the strata's differences in level into
+\\W\\, which the permutations within strata then allow for; ranks within
+strata leave them out, and are the classical stratified test (Hollander,
+Wolfe & Chicken 2014). Strata with samples of only one group add nothing
+to the statistic's variance (a message counts them). With one stratum,
+all three are the unstratified test's normal approximation without
+continuity correction, with its `w` and `auc`.
 
 **Which test.** Wilcoxon's and Kruskal-Wallis' tests need no assumption
 about the values' distribution; the t-test and linear models assume
@@ -661,6 +779,10 @@ Statistical Software*, 82(13), 1-26.
 Tomczak, M., & Tomczak, E. (2014). The need to report effect size
 estimates revisited. *Trends in Sport Sciences*, 21, 19-25.
 
+van Elteren, P. H. (1960). On the combination of independent two-sample
+tests of Wilcoxon. *Bulletin of the International Statistical
+Institute*, 37, 351-361.
+
 ## See also
 
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
@@ -709,6 +831,41 @@ for the same tests of each feature of a count table.
 #> 6 observed B      C          8     8 29.4  21.4   8       7.1     8.9     19.2
 #> # … 4 more columns: dof <dbl>, cohen_d <dbl>, p_value <dbl>, p_adjusted <dbl>
 #> # Attributes: method, n_samples, var_equal, conf_level, p_adjust, values
+
+    # The same 8 subjects on every diet: paired tests.
+    alpha_wilcoxon(adiv, 'diet', meta, contrast = c('A', 'C'), subjects = 'subject')
+#> # A data.frame: 2 × 10
+#> # Wilcoxon Rank-Sum Test
+#>   metric   group1 group2 n_pairs     v median_diff pseudo_median ci_lower
+#>   <chr>    <chr>  <chr>    <int> <dbl>       <dbl>         <dbl>    <dbl>
+#> 1 shannon  A      C            8    36       0.295         0.296    0.232
+#> 2 observed A      C            8    36       7.5           7.5      6
+#> # … 2 more columns: ci_upper <dbl>, p_value <dbl>
+#> # Attributes: method, n_samples, contrast, paired, conf_level, values
+    alpha_ttest(adiv, 'diet', meta, pairwise = TRUE, subjects = 'subject')
+#> # A data.frame: 6 × 14
+#> # Welch t-test
+#>   metric   group1 group2 n_pairs mean1 mean2   diff ci_lower ci_upper     t
+#>   <chr>    <chr>  <chr>    <int> <dbl> <dbl>  <dbl>    <dbl>    <dbl> <dbl>
+#> 1 shannon  A      B            8  3.22  3.26 -0.04   -0.0866   0.0067 -2.03
+#> 2 shannon  A      C            8  3.22  2.93  0.289   0.239    0.338  13.8
+#> 3 shannon  B      C            8  3.26  2.93  0.329   0.285    0.373  17.7
+#> 4 observed A      B            8 28.9  29.4  -0.5    -1.5      0.499  -1.18
+#> 5 observed A      C            8 28.9  21.4   7.5     6.32     8.68   15
+#> 6 observed B      C            8 29.4  21.4   8       7.37     8.63   29.9
+#> # … 4 more columns: dof <dbl>, cohen_d <dbl>, p_value <dbl>, p_adjusted <dbl>
+#> # Attributes: method, n_samples, paired, conf_level, p_adjust, values
+
+    # Samples sequenced in two runs: compared within each run.
+    run <- rep(c('run1', 'run2'), 12)
+    alpha_wilcoxon(adiv, 'diet', meta, contrast = c('A', 'C'), strata = run)
+#> # A data.frame: 2 × 10
+#> # Wilcoxon Rank-Sum Test
+#>   metric   group1 group2    n1    n2     w     z   auc median_diff  p_value
+#>   <chr>    <chr>  <chr>  <int> <int> <dbl> <dbl> <dbl>       <dbl>    <dbl>
+#> 1 shannon  A      C          8     8    64  3.31     1       0.287 0.000944
+#> 2 observed A      C          8     8    64  3.37     1       7     0.000764
+#> # Attributes: method, n_samples, contrast, strata_method, values
 
     # All groups, with Dunn's tests of each pair.
     res <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE)

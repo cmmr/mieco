@@ -45,6 +45,10 @@ plsda(), oplsda(), or procrustes()."><meta property="og:image" content="https://
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -260,8 +264,8 @@ axis, and their log ratio (Morton et al. 2019,
 ) follows the axis without depending on
 the samples' totals: pick them with <code><a href="log_ratio_features.html">log_ratio_features()</a></code> and plot it
 with <code><a href="mieco_plots.html">plot_log_ratio()</a></code>. The bars are grey; <code>numerator</code> and
-<code>denominator</code> colour theirs, with a legend in the top-left corner
-(<code>legend</code> moves it, and <code>NULL</code> leaves it out). The title is "Rank plot
+<code>denominator</code> colour theirs, with a legend outside the plot, on the
+right (<code>legend = "bottom"</code> moves it, and <code>NULL</code> leaves it out). The title is "Rank plot
 of" the ordination's title. The loadings of <code><a href="rpca_phylo.html">rpca_phylo()</a></code> include the
 tree's internal nodes. For <code><a href="splsda.html">splsda()</a></code>, the bars are the weights of the
 features that the component keeps (its <code>selected</code> features). <code>scaling</code> and <code>links</code> don't apply: each scaling
@@ -284,8 +288,10 @@ are left out of the legend. By default, the groups that <code><a href="lda.html"
 <code>plot(ord, "Species", iris)</code> gives it as the first argument after <code>x</code>.</p></li>
 <li><p><code>data</code>: A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when <code>groups</code> names one of its
-columns. Samples with a missing group (<code>NA</code>) are drawn as a group of
-their own: see <a href="mieco_missing.html">mieco_missing</a>.</p></li>
+columns. rbiom's metadata (<code>biom$metadata</code>) is matched by its
+<code>.sample</code> column, and an rbiom or phyloseq object gives its metadata
+(see <strong>Input Types</strong> in <code><a href="bray.html">bray()</a></code>). Samples with a missing group (<code>NA</code>)
+are drawn as a group of their own: see <a href="mieco_missing.html">mieco_missing</a>.</p></li>
 <li><p><code>axes</code>: Which two axes to plot, by number, as in <code><a href="envfit.html">envfit()</a></code>. Default
 <code>c(1, 2)</code>. A result with only one axis (such as <code><a href="lda.html">lda()</a></code> of two groups)
 is drawn as a strip chart, with one strip per group (in which case
@@ -299,7 +305,20 @@ largest loadings (among <code>numerator</code> and <code>denominator</code>, whe
 Drawn as arrows for <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="rda.html">rda()</a></code>,
 <code><a href="plsda.html">plsda()</a></code> and <code><a href="oplsda.html">oplsda()</a></code>, and as labelled points for the species scores
 of <code><a href="ca.html">ca()</a></code> and <code><a href="cca.html">cca()</a></code>. With <code>scaling = 'contribution'</code>, those
-contributing most to the plane first.</p></li>
+contributing most to the plane first. With <code>arrows</code>, how many of them
+to draw.</p></li>
+<li><p><code>arrows</code>: Features of a table to draw as arrows in place of the
+loadings: the result of <code><a href="ord_biplot.html">ord_biplot()</a></code> for this
+ordination, such as <code>ord_biplot(ord, count_rollup(counts, "Genus"))</code>
+for genera over an ordination of OTUs. The <code>loadings</code> longest on the
+plotted axes (in the plotted <code>scaling</code>) are drawn, labelled with the
+features' names and scaled to fit among the samples, and the caption
+says "arrows: features fitted to the axes". They show which features
+change along the axes, and which way; they are not the
+decomposition's loadings, and don't change the ordination (see
+<code><a href="ord_biplot.html">ord_biplot()</a></code>). Not with <code>links</code>, <code>scaling = 'contribution'</code> or a
+rank plot; not drawn on one axis. Default <code>NULL</code>: the loadings, if
+any.</p></li>
 <li><p><code>biplot</code>: Whether to draw the arrows of the constraints in the <code>biplot</code>
 attribute of <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="capscale.html">capscale()</a></code>, <code><a href="rda.html">rda()</a></code> and <code><a href="cca.html">cca()</a></code>. Those of
 factor levels are left out when <code>centroids</code> are drawn. Default <code>TRUE</code>.</p></li>
@@ -310,15 +329,16 @@ plotted <code>groups</code> are labelled with the group and drawn in its colour.
 <li><p><code>target</code>: For <code><a href="procrustes.html">procrustes()</a></code>, whether to draw an arrow from each sample
 to its place in the <code>target</code> attribute, the ordination it was fitted
 to. Default <code>TRUE</code>.</p></li>
-<li><p><code>legend</code>: Where to put the legend of <code>groups</code>: a keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, such as <code>"topright"</code> (the default) or
-<code>"bottomleft"</code>, or <code>NULL</code> for none. In a rank plot, the legend of
-<code>numerator</code> and <code>denominator</code>, by default <code>"topleft"</code>.</p></li>
+<li><p><code>legend</code>: Where to draw the legend of <code>groups</code> (or, in a rank plot, of
+<code>numerator</code> and <code>denominator</code>), outside the plot, as
+<code><a href="plot_composition.html">plot_composition()</a></code> draws its own: <code>"right"</code> (the default; below
+instead when it is too wide, as with long names) or <code>"bottom"</code>, or
+<code>NULL</code> (or <code>FALSE</code>) for none. Its keys are the points alone.</p></li>
 <li><p><code>col</code>: The points' colours. Without <code>groups</code>, passed to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> as
 given, so that <code>col = iris$Species</code> works as for any matrix. With
 <code>groups</code>, one colour per group (in order, or named by group); for
 numeric <code>groups</code>, the colours of the gradient, from low to high.
-Defaults to <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s <code>"Dark 3"</code> palette for groups
+Defaults to the Okabe-Ito palette (see <a href="mieco_plots.html">mieco_plots</a>) for groups
 and its <code>"Viridis"</code> palette for a gradient.</p></li>
 <li><p><code>pch</code>: The points' symbols, as for <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>. Default <code>1</code> (open
 circles), or <code>16</code> (filled circles) with <code>groups</code>.</p></li>
@@ -366,9 +386,9 @@ polygon holding its samples. Default <code>FALSE</code>.</p></li>
 <li><p><code>spiders</code>: Whether to join each sample to its group's centre: <code>FALSE</code>
 (the default), <code>TRUE</code> or <code>"centroid"</code> for the mean, or <code>"median"</code> for
 the spatial median.</p></li>
-<li><p><code>fill</code>: Whether to fill the ellipses and hulls with their group's
-colour, under the samples: <code>FALSE</code> (the default), <code>TRUE</code> (opacity
-0.25), or an opacity from 0 to 1.</p></li>
+<li><p><code>fill</code>: The opacity of the group's colour that fills the ellipses and
+hulls, under the samples: from 0 (the default: no fill) to 1. <code>TRUE</code>
+is 0.25, and <code>FALSE</code> is 0.</p></li>
 <li><p><code>...</code>: Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>, <code>sub</code>,
 <code>xlab</code>, <code>xlim</code>, <code>asp</code> or <code>cex</code>; and <code>caption</code>, the notes under the
 plot. They replace the defaults made from <code>x</code> (<code>caption = ""</code> leaves

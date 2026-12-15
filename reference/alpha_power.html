@@ -33,6 +33,10 @@ resampling the pilot's values for any of the tests, rank tests included
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -70,9 +74,9 @@ resampling the pilot's values for any of the tests, rank tests included
 <span>  x <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  test <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  test <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  effect_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sizes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sizes <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  power <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  analytic <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -111,9 +115,10 @@ left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p
 <dd><p>The test to plan for: an id or alias of <code><a href="alpha_test.html">alpha_test()</a></code>'s
 tests (see <code><a href="alpha_tests.html">list_alpha_tests()</a></code>). Supported: <code>"alpha_ttest"</code>,
 <code>"alpha_wilcoxon"</code> (two groups), <code>"alpha_kruskal"</code> and a one-way
-<code>"alpha_lm"</code> (any number of groups). Default (<code>NULL</code>): as Evident,
-the t-test for two groups and the one-way ANOVA (<code>"alpha_lm"</code>) for
-more.</p></dd>
+<code>"alpha_lm"</code> (any number of groups). <code>"auto"</code> chooses as Evident
+does: the t-test for two groups and the one-way ANOVA
+(<code>"alpha_lm"</code>) for more. A message says which (see
+<a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the same. Default: <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-effect-size">effect_size<a class="anchor" aria-label="anchor" href="#arg-effect-size"></a></dt>
@@ -126,9 +131,11 @@ or \(f\) (one-way ANOVA). Default: estimated from <code>x</code> (see
 <dd><p>The study sizes to evaluate: the number of samples in
 <strong>each</strong> group. A vector gives the same number in every group; a
 matrix with one column per group gives unequal designs, one row
-per study size. Default: 10 evenly spaced whole numbers, from 3 to
-the smallest group's size when resampling, and from 2 to the size
-that reaches a power of 0.95 (or <code>power</code>) in closed form.</p></dd>
+per study size. <code>"auto"</code> (the default) uses 10 evenly spaced whole
+numbers, from 3 (or 2) to one less than the smallest group's size
+when resampling (which needs groups of 3 or more), and from 2 to
+the size that reaches a power of 0.95 (or <code>power</code>) in closed form,
+and says which (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the same.</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>
@@ -248,6 +255,8 @@ leaves out its upper end; the default <code>sizes</code> includes it.</p></li>
 <span class="r-in"><span>    <span class="co"># Power of the t-test from the pilot's effect size, and the samples</span></span></span>
 <span class="r-in"><span>    <span class="co"># per group for 80% power.</span></span></span>
 <span class="r-in"><span>    <span class="va">pwr</span> <span class="op">&lt;-</span> <span class="fu">alpha_power</span><span class="op">(</span><span class="va">shannon</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, power <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> test = alpha_ttest: there are 2 groups.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> sizes = 2, 3, 4, 6, 7, 8, 9, 11, 12, 13: to a power of 0.8.</span>
 <span class="r-in"><span>    <span class="va">pwr</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 10 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Power of Student's t-test (alpha = 0.05; d = 1.19)</span>
@@ -273,6 +282,7 @@ leaves out its upper end; the default <code>sizes</code> includes it.</p></li>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The Wilcoxon test, by resampling the pilot.</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_power</span><span class="op">(</span><span class="va">shannon</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, test <span class="op">=</span> <span class="st">'wilcoxon'</span>, n_draws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> sizes = 3, 4, 5, 6, 7, 8, 9: to one less than the smallest group.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 7 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Power of Wilcoxon Rank-Sum Test (alpha = 0.05; d = 1.19)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    size n_total power lower  upper</span>
@@ -289,6 +299,8 @@ leaves out its upper end; the default <code>sizes</code> includes it.</p></li>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Planning with no pilot: a medium effect (d = 0.5).</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_power</span><span class="op">(</span>effect_size <span class="op">=</span> <span class="fl">0.5</span>, power <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> test = alpha_ttest: there are 2 groups.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> sizes = 2, 9, 16, 23, 30, 36, 43, 50, 57, 64: to a power of 0.8.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 10 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Power of Student's t-test (alpha = 0.05; d = 0.5)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     size n_total  power lower upper</span>
@@ -308,6 +320,7 @@ leaves out its upper end; the default <code>sizes</code> includes it.</p></li>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Three groups, one-way ANOVA, f = 0.25.</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_power</span><span class="op">(</span>effect_size <span class="op">=</span> <span class="fl">0.25</span>, groups <span class="op">=</span> <span class="fl">3</span>, sizes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> test = alpha_lm: there are 3 groups.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Power of One-Way ANOVA (alpha = 0.05; f = 0.25)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    size n_total power lower upper</span>

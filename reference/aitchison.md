@@ -9,7 +9,7 @@ transformed abundances.
 aitchison(
   counts,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   pairs = NULL,
   clust = NULL,
   cpus = n_cpus()
@@ -32,8 +32,12 @@ aitchison(
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - pairs:
 
@@ -99,11 +103,13 @@ Base R Equivalent:
 ## Pseudocount
 
 Zeros are undefined in the Aitchison (CLR) transformation. If
-`pseudocount` is `NULL` (the default) and zeros are detected, the
-function uses half the minimum non-zero value (`min(x[x>0]) / 2`) and
-issues a warning.
+`pseudocount` is `"auto"` (the default) and zeros are detected, the
+function uses half the smallest value above zero, to two significant
+digits (`signif(min(x[x > 0]) / 2, 2)`, 0.5 for counts), and says so in
+one line (a message of class `mieco_auto`; see
+[`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
 
-To suppress the warning, provide an explicit value (e.g., `1`).
+To choose it yourself, give a value (e.g., `1`).
 
 **Why this matters:** The choice of pseudocount is not neutral; it acts
 as a weighting factor that can significantly distort downstream results,
@@ -124,6 +130,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)

@@ -105,8 +105,9 @@ plot_circos(x, ...)
 - ...:
 
   Arguments for the figure of this kind of result, which the page linked
-  in the table describes; and graphical parameters, such as `main`,
-  `xlab`, `col` and `cex`, which replace mieco's own.
+  in the table describes (`col`, for the plots' colors, among them); and
+  graphical parameters, such as `main`, `xlab`, `col` and `cex`, which
+  replace mieco's own.
 
 ## Value
 
@@ -126,10 +127,10 @@ anything else.
 |  |  |  |
 |----|----|----|
 | Function | Draws | For |
-| `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)), [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md), [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md); alpha diversity tests against a number ([alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md)); [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md), [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md), [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md), [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md), network roles ([network_plots](https://cmmr.github.io/mieco/reference/network_plots.md)), [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) predictions |
+| `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)), [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md), [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md); alpha diversity tests against a number ([alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md)); [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md), [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md), [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md), [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md), [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md), network roles ([network_plots](https://cmmr.github.io/mieco/reference/network_plots.md)), [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) predictions |
 | `plot_heatmap()` | A grid of coloured cells | distance matrices ([dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md)); [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md), [`variation_array()`](https://cmmr.github.io/mieco/reference/variation_array.md), [`zero_pattern()`](https://cmmr.github.io/mieco/reference/zero_pattern.md), [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md), [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md), [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md), [`ancombc_dunnett()`](https://cmmr.github.io/mieco/reference/ancombc_global.md), [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md), a [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) confusion matrix; a table of counts (as [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)) |
 | `plot_bar()` | Bars: a value per feature, sample, group or type | [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md), [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md), [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md), [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md), [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md), [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md), [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md), [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md), [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) importances, [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) weights, community types ([types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)) |
-| `plot_dotchart()` | A dot per feature, sample or term, in order | [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md), [`ancombc_global()`](https://cmmr.github.io/mieco/reference/ancombc_global.md), [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md), [`simper()`](https://cmmr.github.io/mieco/reference/simper.md), [`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md), [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md), [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md), [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md) |
+| `plot_dotchart()` | A dot per feature, sample or term, in order | [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md), [`ancombc_global()`](https://cmmr.github.io/mieco/reference/ancombc_global.md), [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md), [`simper()`](https://cmmr.github.io/mieco/reference/simper.md), [`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md), [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md), [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md), [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md), [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md) |
 | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md)); [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md), [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), community types ([types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)) |
 | `plot_curve()` | Lines against depth, size, a setting or a step | [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md), [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md), [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md), [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md), [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md), [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md), [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md), [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md), [`assoc_network_robustness()`](https://cmmr.github.io/mieco/reference/assoc_network_robustness.md), [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md), [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md), [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md), [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md), [`spiec_easi_glasso()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md), [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md), [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md), community types ([types_plots](https://cmmr.github.io/mieco/reference/types_plots.md)) |
 | `plot_histogram()` | The distribution of a score | [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md), [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md) |
@@ -150,10 +151,10 @@ anything else.
 | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md) |
 | `plot_binomial()` | The same, with the binomial fit | [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md) |
 | `plot_breadth()` | Niche breadth against mean abundance | [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md) |
-| `plot_occurrence()` | Occurrence against mean abundance, by class | [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md) |
-| `plot_signature()` | The selected features' coefficients, and the signature score | [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
-| `plot_path()` | The coefficients along the penalty path | [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
-| `plot_cv()` | The cross-validated error along the penalty path | [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md) |
+| `plot_occurrence()` | Occurrence against mean abundance, by class | [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md), [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md) |
+| `plot_signature()` | The selected features' coefficients, and the signature score | [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md) |
+| `plot_path()` | The coefficients along the penalty path | [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md) |
+| `plot_cv()` | The cross-validated error along the penalty path | [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md) |
 | `plot_roc()` | ROC curves | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) |
 | `plot_network()` | A network on a circular layout | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md), [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md), [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md) |
 | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) |
@@ -176,6 +177,28 @@ result on its taxonomy), and the plots of a table of counts,
 [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
 and
 [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md).
+
+## Colors
+
+Groups, samples and other categories take, by default, the Okabe-Ito
+palette, which people with any common color vision deficiency can tell
+apart: `"#E69F00"` (orange), `"#56B4E9"` (sky blue), `"#009E73"` (bluish
+green), `"#0072B2"` (blue), `"#D55E00"` (vermilion), `"#CC79A7"`
+(reddish purple), `"#F0E442"` (yellow) and `"#000000"` (black), in that
+order (Okabe & Ito 2008). No palette of more colors is distinguishable
+to everyone: for 9 or more categories, the plots use
+[`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
+`"Dark 3"`, even hues at one lightness. Values take sequential palettes
+of one hue's lightness (`"YlOrRd"`, `"YlGnBu"`, `"Blues 3"`), and values
+around 0 the diverging `"Blue-Red 3"`, which are readable without
+telling red from green. A plot's `col` argument, where it has one,
+replaces them.
+
+## References
+
+Okabe, M., & Ito, K. (2008). Color Universal Design (CUD): how to make
+figures and presentations that are friendly to colorblind people. Jfly,
+University of Tokyo. <https://jfly.uni-koeln.de/color/>
 
 ## See also
 

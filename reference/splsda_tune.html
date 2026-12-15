@@ -31,6 +31,10 @@ mixOmics::tune.splsda(); Rohart et al. 2017)."><meta property="og:image" content
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -70,12 +74,12 @@ for each component and the number of components (as
 <span>  n_features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">15</span>, <span class="fl">20</span>, <span class="fl">30</span>, <span class="fl">50</span><span class="op">)</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"none"</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_axes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  prediction <span class="op">=</span> <span class="st">"max"</span>,</span>
 <span>  measure <span class="op">=</span> <span class="st">"ber"</span>,</span>
-<span>  n_folds <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  n_folds <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  folds <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_repeats <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.01</span>,</span>
@@ -132,29 +136,19 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 
 
 <dt id="arg-norm">norm<a class="anchor" aria-label="anchor" href="#arg-norm"></a></dt>
-<dd><p>Normalize the incoming counts. Options are:</p><ul><li><p><code>'none'</code>: No transformation.</p></li>
-<li><p><code>'percent'</code>: Relative abundance (sample abundances sum to 1).</p></li>
-<li><p><code>'hellinger'</code>: Square root of relative abundance (the Hellinger
-transformation).</p></li>
-<li><p><code>'binary'</code>: Unweighted presence/absence (each count is either 0 or 1).</p></li>
-<li><p><code>'clr'</code>: Centered log ratio.</p></li>
-<li><p><code>'rclr'</code>: Robust centered log ratio.</p></li>
-<li><p><code>'log'</code>: Log relative abundance (log-TSS), with <code>pseudocount</code> added
-to every value first.</p></li>
-<li><p><code>'chisq'</code>: The chi-square transformation, which uses the whole
-table's feature totals (see <code><a href="normalize.html">normalize()</a></code>).</p></li>
-<li><p><code>'css'</code>, <code>'tmm'</code>, <code>'rle'</code>, <code>'rle_poscounts'</code>, <code>'gmpr'</code>: Library-size
-normalizations (cumulative-sum scaling, trimmed mean of M-values,
-relative log expression, and geometric mean of pairwise ratios):
-each sample divided by its size factor, which depends on every
-sample in the table (see <code><a href="size_factors.html">size_factors()</a></code> and <code><a href="normalize.html">normalize()</a></code>).</p></li>
-</ul><p>Default: <code>'none'</code>.</p></dd>
+<dd><p>As for <code><a href="splsda.html">splsda()</a></code>, a normalization that treats each sample
+on its own, so that held-out samples are normalized as the
+training ones: <code>"none"</code> (the default), <code>"percent"</code>, <code>"chord"</code>,
+<code>"hellinger"</code>, <code>"binary"</code>, <code>"clr"</code>, <code>"rclr"</code> or <code>"log"</code>.</p></dd>
 
 
 <dt id="arg-pseudocount">pseudocount<a class="anchor" aria-label="anchor" href="#arg-pseudocount"></a></dt>
 <dd><p>Value added to counts to handle zeros when
-<code>norm = 'clr'</code> or <code>'log'</code>. Ignored for other normalization methods. See
-<strong>Pseudocount</strong> section.</p></dd>
+<code>norm = 'clr'</code> or <code>'log'</code>; ignored for other normalizations.
+<code>"auto"</code> (the default) adds nothing when <code>counts</code> has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. See <strong>Pseudocount</strong> section.</p></dd>
 
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
@@ -190,7 +184,10 @@ misclassified. Default: <code>"ber"</code>.</p></dd>
 <code>n_folds</code> folds with about the same share of each group (stratified;
 drawn with <code>seed</code>). <code>n_folds</code> equal to the number of samples is
 leave-one-out cross-validation, which is run once whatever
-<code>n_repeats</code>. Default: <code>5</code>.</p></dd>
+<code>n_repeats</code>. <code>"auto"</code> uses 5, or fewer where the data have
+fewer: as many as the smallest group has samples, but at least 2.
+A message says which (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. Default: <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-folds">folds<a class="anchor" aria-label="anchor" href="#arg-folds"></a></dt>

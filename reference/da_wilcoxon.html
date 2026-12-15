@@ -41,6 +41,10 @@ random slopes, (day | subject), and F-tests of whole terms (by)."><meta property
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -83,9 +87,14 @@ random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>b
 <span>  <span class="va">groups</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  subjects <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  strata <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  strata_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coin"</span>, <span class="st">"within"</span>, <span class="st">"van_elteren"</span><span class="op">)</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"clr"</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>  zeros <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  gfc_probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -96,9 +105,11 @@ random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>b
 <span>  <span class="va">groups</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  subjects <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"clr"</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>  zeros <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  var_equal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -115,7 +126,8 @@ random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>b
 <span>  by <span class="op">=</span> <span class="st">"onedf"</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"clr"</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>  zeros <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
@@ -159,6 +171,38 @@ or a factor's first level) and the reference is all other samples,
 as for <code><a href="dirmult_ttest.html">dirmult_ttest()</a></code>.</p></dd>
 
 
+<dt id="arg-subjects">subjects<a class="anchor" aria-label="anchor" href="#arg-subjects"></a></dt>
+<dd><p><code>da_wilcoxon()</code>, <code>da_ttest()</code>: for a paired test (before
+and after, two body sites of one person, twins), each sample's
+subject: the name of a column of <code>data</code>, or a vector with one
+value per sample, by the same rule as <code>groups</code>. Each subject must
+have at most one sample on each side of <code>contrast</code>; subjects with
+a sample on only one side are left out, with a message. Then
+<code>da_wilcoxon()</code> is Wilcoxon's signed rank test and <code>da_ttest()</code>
+the paired t-test, of each feature's differences between each
+subject's two samples (see <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>'s "Paired and
+stratified tests"). <code>NULL</code> (the default) for independent groups.</p></dd>
+
+
+<dt id="arg-strata">strata<a class="anchor" aria-label="anchor" href="#arg-strata"></a></dt>
+<dd><p><code>da_wilcoxon()</code>: for a stratified (blocked) test, each
+sample's stratum (study, batch, country), as <code>subjects</code>: each
+feature is ranked within each stratum, and the strata's statistics
+combined, so that a difference between studies can't pass for a
+difference between groups, as in the meta-analyses of Wirbel et al.
+(2019). Not with <code>subjects</code>. For a t-test within strata, use
+<code>da_lm()</code> with the strata in <code>formula</code>. <code>NULL</code> (the default) for
+none.</p></dd>
+
+
+<dt id="arg-strata-method">strata_method<a class="anchor" aria-label="anchor" href="#arg-strata-method"></a></dt>
+<dd><p><code>da_wilcoxon()</code>, with <code>strata</code>: which stratified
+test, as <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>'s: <code>'coin'</code> (the default; coin's
+<code>wilcox_test(y ~ g | stratum)</code>, as Wirbel et al. 2019), <code>'within'</code>
+(ranks within strata) or <code>'van_elteren'</code> (ranks within strata,
+weighted by \(1 / (N_b + 1)\)).</p></dd>
+
+
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
 <dd><p>The margin containing samples. <code>1</code> if samples are rows,
 <code>2</code> if samples are columns. Ignored when <code>counts</code> is a special object
@@ -177,10 +221,27 @@ of their feature's test. See <strong>Normalization</strong>.</p></dd>
 
 <dt id="arg-pseudocount">pseudocount<a class="anchor" aria-label="anchor" href="#arg-pseudocount"></a></dt>
 <dd><p>For <code>norm = 'clr'</code> or <code>'log'</code>: the value added to
-every abundance before taking logs. <code>NULL</code> (the default) follows
-the shared rule: nothing is added when <code>counts</code> has no zeros, else
-half the smallest non-zero value, with a warning (see
-<strong>Pseudocount</strong> below). Ignored for other norms.</p></dd>
+every abundance before taking logs. <code>"auto"</code> (the default) adds nothing when <code>counts</code> has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. See
+<strong>Pseudocount</strong> below. Ignored for other norms.</p></dd>
+
+
+<dt id="arg-zeros">zeros<a class="anchor" aria-label="anchor" href="#arg-zeros"></a></dt>
+<dd><p>A zero replacement to use instead of a pseudocount: the
+name of a method of <code><a href="replace_zeros.html">replace_zeros()</a></code> (<code>"mult"</code>, <code>"czm"</code>, <code>"gbm"</code>,
+<code>"sq"</code> or <code>"bl"</code>; flexible matching). The method is then given
+<code>replace_zeros(counts, zeros, margin = margin)</code>, proportions
+without zeros, which need no pseudocount; so <code>zeros</code> can't be
+given with <code>pseudocount</code>. <code><a href="da_sensitivity.html">da_sensitivity()</a></code> varies it. Default:
+<code>NULL</code> (no replacement).</p></dd>
+
+
+<dt id="arg-gfc-probs">gfc_probs<a class="anchor" aria-label="anchor" href="#arg-gfc-probs"></a></dt>
+<dd><p><code>da_wilcoxon()</code>: the quantiles of the generalized fold
+change (<code>gfc</code>), probabilities from 0 to 1. Default:
+<code>seq(0.1, 0.9, 0.05)</code>, SIAMCAT's <code>probs.fc</code>.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -262,12 +323,21 @@ statistic: the treatment's rank sum minus its smallest possible
 value); <code>auc</code>, \(W / (n_1 n_2)\), the probability that a
 treatment sample's value is above a reference sample's (ties count
 half); <code>median_diff</code>, the treatment's median minus the
-reference's; and <code>mean</code>, the mean of both groups' values.</p></li>
+reference's; <code>gfc</code>, the generalized fold change (see <strong>Generalized
+fold change</strong>); and <code>mean</code>, the mean of both groups' values. With
+<code>strata</code>, <code>w</code> is the stratified test's statistic (see
+<code>strata_method</code>), followed by its <code>z</code>, and <code>auc</code> is within strata
+(the strata's \(U\) summed, over their \(n_1 n_2\) summed). With
+<code>subjects</code>: <code>v</code>, Wilcoxon's signed rank statistic \(V\) (the sum of
+the ranks of the absolute differences that are positive);
+<code>median_diff</code>, the median of the differences; <code>gfc</code>; <code>mean</code>.</p></li>
 <li><p><code>da_ttest()</code>: <code>diff</code>, the treatment's mean minus the reference's;
 <code>ci_lower</code>, <code>ci_upper</code>, its confidence interval; <code>t</code>; <code>dof</code>, the
 degrees of freedom (Welch-Satterthwaite's, or \(n_1 + n_2 - 2\));
 <code>pooled_sd</code>, the pooled within-group standard deviation; and <code>mean</code>,
-the mean of both groups' values.</p></li>
+the mean of both groups' values. With <code>subjects</code>: <code>diff</code> is the mean
+difference, <code>dof</code> is \(n - 1\), and <code>sd_diff</code>, the differences'
+standard deviation, replaces <code>pooled_sd</code>.</p></li>
 <li><p><code>da_lm()</code>: by <code>'onedf'</code>, <code>covariate</code>, the design column
 (<code>'(Intercept)'</code> first, then as <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> names them);
 <code>estimate</code>, its coefficient; <code>se</code>; <code>t</code>; for mixed models <code>dof</code>
@@ -290,7 +360,9 @@ relative to each sample's geometric mean), of proportions for
 <code>alpha</code>, <code>p_adjust</code>, <code>log_base</code> (<code>exp(1)</code> for the log norms, <code>NA</code>
 otherwise), and for <code>da_wilcoxon()</code> and <code>da_ttest()</code>: <code>contrast</code> (the
 treatment and reference groups; the reference is <code>NA</code> when all other
-samples were pooled) and <code>n</code> (the number of samples on each side);
+samples were pooled) and <code>n</code> (the number of samples on each side; with
+<code>subjects</code>, of pairs), <code>paired</code> (<code>TRUE</code> with <code>subjects</code>) and
+<code>strata_method</code> (with <code>strata</code>); <code>da_wilcoxon()</code>: <code>gfc_probs</code>;
 <code>da_ttest()</code> and <code>da_lm()</code>: <code>conf_level</code>; <code>da_ttest()</code>: <code>var_equal</code>;
 <code>da_lm()</code>: <code>formula</code>, <code>groups</code> (the term of interest, or <code>NULL</code>),
 <code>by</code>, <code>design</code> (the model matrix), and per feature (named by feature):
@@ -317,6 +389,14 @@ Ties are equal values (with <code>norm = 'clr'</code>, all of a sample's zeros
 are one value, and zeros tie across samples only with <code>'percent'</code> or
 <code>'none'</code>). A feature whose values are all equal gets a p-value of 1.</p></li>
 <li><p><code>da_ttest()</code>: <code>t.test(trt, ref, var.equal = var_equal, conf.level = conf_level)</code>.</p></li>
+<li><p>With <code>subjects</code>: <code>wilcox.test(trt, ref, paired = TRUE)</code> and
+<code>t.test(trt, ref, paired = TRUE)</code> of the subjects' values, as
+<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code> and <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code> with <code>subjects</code> (exact p-values
+under 50 pairs, also given ties and zeros, as R 4.6.0 and later). A
+pair with a missing value (with <code>'rclr'</code>) is left out of that
+feature's test.</p></li>
+<li><p>With <code>strata</code>: the stratified rank-sum test of <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, on
+each feature (normal approximation, as coin's <code>wilcox_test(y ~ g | stratum)</code>).</p></li>
 <li><p><code>da_lm()</code>: <code>lm(y ~ ...)</code> of the feature's values <code>y</code> on the design of
 <code>formula</code>, every coefficient tested against 0 with its t statistic
 (<code><a href="https://rdrr.io/r/stats/summary.lm.html" class="external-link">summary.lm()</a></code>), with intervals as <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint()</a></code>. A factor with
@@ -355,6 +435,21 @@ abundances (<code>norm = 'percent'</code>) and the t-test among the most
 replicable methods across 69 gut datasets. The default (<code>'clr'</code>)
 follows the compositional reading of the other DA methods; try the
 others with <code><a href="da_test.html">da_test()</a></code>.</p>
+<p><strong>Generalized fold change.</strong> <code>gfc</code> is SIAMCAT's effect size (Wirbel et
+al. 2019, 2021): the mean, over the quantiles \(q\) of <code>gfc_probs</code>, of
+the treatment's quantile minus the reference's, \(\frac{1}{|Q|}
+\sum_q (Q_{trt}(q) - Q_{ref}(q))\), each by R's <code>quantile(type = 7)</code> of
+the side's values in the units of <code>norm</code>. Unlike a difference of
+medians, it still moves when most values are zeros. SIAMCAT's
+<code>check.associations()</code> takes it of \(\log_{10}\) relative abundances
+plus 1e-6: give those values, <code>log10(rel + 1e-6)</code>, with <code>norm = 'none'</code>
+for SIAMCAT's <code>fc</code> and <code>auc</code>. (<code>norm = 'log'</code> with <code>pseudocount = 1e-6</code>
+gives the same <code>gfc</code> times \(\log 10\), to rounding, but its zeros
+may not tie exactly across samples, which changes <code>auc</code> and the
+p-values a little.) SIAMCAT's p-values are always the normal
+approximation's (<code>wilcox.test(exact = FALSE)</code>); these are exact for small
+groups. With <code>strata</code>, the quantiles are of each side's values over all
+strata; with <code>subjects</code>, of the paired samples.</p>
 <p><strong>Computation.</strong> The table is transformed per sample in C, without a
 dense copy, and each feature is tested in parallel; each feature's
 result depends only on its own values, so results are identical for any
@@ -372,12 +467,15 @@ functions, reading the transformed table feature by feature.</p>
 or <code>norm = 'log'</code>.</p>
 <p>Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If <code>norm</code> is <code>'clr'</code> or
-<code>'log'</code>, <code>pseudocount</code> is <code>NULL</code> (the default), and
-zeros are detected, the function uses half the minimum non-zero value
-(<code>min(x[x&gt;0]) / 2</code>) and issues a warning.</p>
-<p>To suppress the warning, provide an explicit value (e.g., <code>1</code>), or
-replace the zeros first with <code><a href="replace_zeros.html">replace_zeros()</a></code>, whose
-result needs no pseudocount.</p>
+<code>'log'</code>, <code>pseudocount</code> is <code>"auto"</code> (the default), and
+zeros are detected, the function uses half the smallest value above
+zero, to two significant digits (<code>signif(min(x[x &gt; 0]) / 2, 2)</code>,
+0.5 for counts), and says so in one line, a message of class
+<code>mieco_auto</code> (see <code><a href="mieco_conditions.html">mieco_conditions</a></code>). Without zeros
+nothing is added, and nothing is said.</p>
+<p>To choose it yourself, give a value (e.g., <code>1</code>), or replace the
+zeros first with <code><a href="replace_zeros.html">replace_zeros()</a></code>, whose result needs no
+pseudocount.</p>
 <p><strong>Why this matters:</strong> The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,
 especially for sparse datasets. See Gloor et al. (2017) and Kaul et al.
@@ -395,13 +493,36 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Streitberg, B., &amp; Rohmel, J. (1986). Exact distributions for permutation and rank tests: an introduction to some recently published algorithms. <em>Statistical Software Newsletter</em>, 12, 10-17.</p>
+<p>van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. <em>Bulletin of the International Statistical Institute</em>, 37, 351-361.</p>
+<p>Wirbel, J., Pyl, P. T., Kartal, E., et al. (2019). Meta-analysis of fecal metagenomes reveals global microbial signatures that are specific for colorectal cancer. <em>Nature Medicine</em>, 25, 679-689. <a href="https://doi.org/10.1038/s41591-019-0406-6" class="external-link">doi:10.1038/s41591-019-0406-6</a></p>
+<p>Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis and cross-disease comparison enabled by the SIAMCAT machine learning toolbox. <em>Genome Biology</em>, 22, 93. <a href="https://doi.org/10.1186/s13059-021-02306-1" class="external-link">doi:10.1186/s13059-021-02306-1</a></p>
 <p>Wirbel, J., Essex, M., Forslund, S. K., &amp; Zeller, G. (2024). A realistic benchmark for differential abundance testing and confounder adjustment in human microbiome studies. <em>Genome Biology</em>, 25, 247. <a href="https://doi.org/10.1186/s13059-024-03390-9" class="external-link">doi:10.1186/s13059-024-03390-9</a></p>
 <p>Pelto, J., Auranen, K., Kujala, J. V., &amp; Lahti, L. (2025). Elementary methods provide more replicable results in microbial differential abundance analysis. <em>Briefings in Bioinformatics</em>, 26, bbaf130. <a href="https://doi.org/10.1093/bib/bbaf130" class="external-link">doi:10.1093/bib/bbaf130</a></p>
     </div>
@@ -442,19 +563,68 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># With relative abundances (TSS), as the benchmarks.</span></span></span>
 <span class="r-in"><span>    <span class="fu">da_wilcoxon</span><span class="op">(</span><span class="va">x</span>, <span class="va">grp</span>, norm <span class="op">=</span> <span class="st">'percent'</span>, p_adjust <span class="op">=</span> <span class="st">'BH'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 7 × 9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Wilcoxon Rank-Sum Test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature     w   auc median_diff    gfc   mean p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;dbl&gt; &lt;dbl&gt;       &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 b1          9     1       0.408  0.407 0.237      0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 b2          9     1       0.27   0.266 0.308      0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 b3          0     0      -0.153 -0.149 0.0973     0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 b4          0     0      -0.136 -0.142 0.0944     0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 b5          0     0      -0.135 -0.136 0.0926     0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 b6          0     0      -0.126 -0.115 0.0789     0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7          0     0      -0.133 -0.134 0.0909     0.1        0.1  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, norm, pseudocount, gfc_probs, alpha,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, n_samples</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Three subjects, sampled under treatment and placebo: paired tests.</span></span></span>
+<span class="r-in"><span>    <span class="va">subj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'s1'</span>, <span class="st">'s2'</span>, <span class="st">'s3'</span>, <span class="st">'s1'</span>, <span class="st">'s2'</span>, <span class="st">'s3'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">da_wilcoxon</span><span class="op">(</span><span class="va">x</span>, <span class="va">grp</span>, subjects <span class="op">=</span> <span class="va">subj</span>, norm <span class="op">=</span> <span class="st">'log'</span>, pseudocount <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 7 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Wilcoxon Rank-Sum Test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   feature     w   auc median_diff   mean p_value p_adjusted reject</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;dbl&gt; &lt;dbl&gt;       &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 b1          9     1       0.408 0.237      0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 b2          9     1       0.27  0.308      0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 b3          0     0      -0.153 0.0973     0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 b4          0     0      -0.136 0.0944     0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 b5          0     0      -0.135 0.0926     0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 b6          0     0      -0.126 0.0789     0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7          0     0      -0.133 0.0909     0.1        0.1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, norm, pseudocount, alpha, p_adjust,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_base, n_samples</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature     v median_diff    gfc  mean p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;dbl&gt;       &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 b1          6       2.6    2.58  -2.12    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 b2          6       0.935  0.917 -1.28    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 b3          0      -1.98  -1.93  -2.72    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 b4          0      -1.89  -1.93  -2.77    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 b5          0      -1.88  -1.85  -2.75    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 b6          0      -1.82  -1.64  -2.84    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7          0      -1.83  -1.81  -2.75    0.25       0.25  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, paired, norm, pseudocount, gfc_probs,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, n_samples</span>
+<span class="r-in"><span>    <span class="fu">da_ttest</span><span class="op">(</span><span class="va">x</span>, <span class="va">grp</span>, subjects <span class="op">=</span> <span class="va">subj</span>, contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'treatment'</span>, <span class="st">'placebo'</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 7 × 11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Welch t-test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature   diff ci_lower ci_upper      t   dof sd_diff   mean  p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 b1      -3.47   -4.32      -2.62 -17.5      2  0.343   0.358 0.00325</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 b2      -1.76   -2.23      -1.29 -16.2      2  0.188   1.21  0.0038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 b3       1.13    0.898      1.37  20.9      2  0.094  -0.269 0.00229</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 b4       1.18    0.59       1.78   8.59     2  0.239  -0.32  0.0133</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 b5       1.06    0.314      1.81   6.11     2  0.302  -0.292 0.0258</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 b6       0.808  -0.0597     1.68   4.01     2  0.349  -0.389 0.057</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7       1.04    0.97       1.11  63.7      2  0.0283 -0.299 0.000247</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, paired, norm, pseudocount, conf_level,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, n_samples</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Two studies: compared within each.</span></span></span>
+<span class="r-in"><span>    <span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'A'</span>, <span class="st">'A'</span>, <span class="st">'B'</span>, <span class="st">'A'</span>, <span class="st">'B'</span>, <span class="st">'B'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">da_wilcoxon</span><span class="op">(</span><span class="va">x</span>, <span class="va">grp</span>, strata <span class="op">=</span> <span class="va">study</span>, pseudocount <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 7 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Wilcoxon Rank-Sum Test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature     w     z   auc median_diff    gfc   mean p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;       &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 b1          9  1.94     1       3.41   3.39   0.346  0.0522     0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 b2          9  1.73     1       1.76   1.72   1.18   0.0833     0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 b3          0 -1.94     0      -1.16  -1.12  -0.26   0.0522     0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 b4          0 -1.73     0      -1.08  -1.12  -0.308  0.0833     0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 b5          0 -1.8      0      -1.04  -1.04  -0.284  0.0714     0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 b6          0 -1.74     0      -0.869 -0.815 -0.38   0.082      0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 b7          0 -1.73     0      -1.01  -1.01  -0.291  0.0833     0.0833  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, contrast, n, strata_method, norm, pseudocount,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   gfc_probs, alpha, p_adjust, log_base, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A linear model, adjusted for a covariate.</span></span></span>
 <span class="r-in"><span>    <span class="va">meta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt <span class="op">=</span> <span class="va">grp</span>, age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">41</span>, <span class="fl">52</span>, <span class="fl">33</span>, <span class="fl">45</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></span>

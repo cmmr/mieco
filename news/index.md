@@ -55,6 +55,12 @@
     and `'curve'`; LEfSe’s tree is `type = 'tree'` with `layout =`; the
     x axis of rarefaction and extrapolation curves is `by =`. Each
     result’s `<name>_plots` help page lists its plots.
+  - Every plot takes its colours as `col`, as base graphics do: one per
+    group (in order, or named by group), or, for a continuous scale
+    (heat maps, numeric values on a tree, a gradient of points), a
+    gradient’s name from
+    [`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md)
+    (`"-"` before it reverses it) or a vector of colours.
   - The functions that draw a table of counts or a tree are named the
     same way: `abundance_plot()`, `composition_plot()`,
     `frequency_plot()`, `ternary_plot()` and `tree_plot()` are now
@@ -109,6 +115,524 @@
 
 - For packages that build on mieco:
 
+  - Every result has a title (`.mieco$title`). One that is only the
+    method’s name is also `.mieco$auto_title`, which plots don’t use for
+    their own titles; `mieco_title(x)` gives a title set by the function
+    or by hand.
+  - [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+    has a sentence naming the method, its key settings and its
+    references for every function that returns a result, not only the
+    methods of the registries.
+  - A result’s `history` records the arguments that `...` passes on
+    (such as
+    [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)’s
+    `groups`), and results given through `...`
+    ([`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)’s
+    distance matrices) as inputs, so that the call can be run again from
+    it.
+  - [`core_abundance()`](https://cmmr.github.io/mieco/reference/core_features.md)
+    returns a result (kinds `core_abundance` and `alpha`), as
+    [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
+    does.
+  - [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives
+    every result as a table in the same way
+    ([`?as.data.frame.mieco`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)):
+    what each row is about is in a column (`sample`, `feature`, or
+    `item1` and `item2` for a pair), never only in the row names, and
+    value columns are named for what they hold (`shannon`, `bray`,
+    `log_ratio`). Distances are one row per pair.
+    [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md) and
+    [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md)
+    are one row;
+    [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md)
+    has its pairs. Results of several tables
+    ([`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
+    [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md),
+    [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
+    [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md),
+    tests, ordinations, networks, …) give the others with
+    `as.data.frame(x, part = )`; `result_parts(x)` lists a result’s
+    parts, and
+    [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)’s
+    `returns$parts` a kind’s. A test’s `part = "table"` has plain column
+    names (`df`, `sum_sq`, `r_squared`, `f`, `p_value`). Count tables
+    are unchanged (samples as row names), and a result of one value per
+    sample is still one column in
+    [`data.frame()`](https://rdrr.io/r/base/data.frame.html) and
+    [`cbind()`](https://rdrr.io/r/base/cbind.html).
+  - Fixed: pairwise PERMANOVA (and its fast path) on a column whose name
+    has spaces, such as `` ~ `Body Site` ``.
+  - [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+    says more, and
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    catches more:
+    - More `when`s: `bias_corrected` (Chao1 only),
+      [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md)’s
+      `permutations` and `seed` (`method = "random"`), `conditioned` and
+      `gamma`,
+      [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)’s
+      `depth` for a rarefaction curve (`by = "depth"` or
+      `"completeness"`).
+    - A condition `any` holds when any of its conditions does. The
+      `pseudocount` of a function with a `norm` has an effect when the
+      norm takes logs (`"clr"` or `"log"`, from
+      [`list_norms()`](https://cmmr.github.io/mieco/reference/norms.md)’s
+      `pseudocount`; it said `"clr"` only), and for
+      [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
+      also when the metric takes logs itself (`"aitchison"`,
+      `"philr_distance"`).
+    - A kind of result’s plot arguments can have `rules`
+      (`kinds[[k]]$rules`), which `mieco_check(kind = )` applies:
+      [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+      of a rarefaction curve refuses `depth` with `by = "coverage"`.
+    - Conditions `is_null`, `n_levels` and `max_levels`, counted from
+      the columns’ levels in `data`:
+      [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
+      without `parts` needs `groups` of exactly 3 levels;
+      [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md)
+      (and `dist_test(test = "mirkat")`) a numeric or two-level
+      `groups`.
+      [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
+      needs distances in `...` or a `formula`;
+      [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)
+      sets in `...` or `sets`.
+    - The wrappers
+      ([`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
+      [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
+      [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
+      [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
+      [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md))
+      are checked against the method chosen: its `design` (no `given`
+      for a method of one variable) and `random` (the random effects it
+      can fit).
+    - [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)’s
+      rules name the tests that can vary each setting; its help lists
+      them all.
+    - `choices_in`: an argument whose choices are in the result drawn
+      names the column of `as.data.frame(x)` that holds them (`simper`‘s
+      `pairs`, an alpha test’s `metric`, a model’s `covariate`, …);
+      `choices_attr`, one whose choices are the names of an attribute of
+      the result (the settings
+      [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+      varied, for its plots’ `parameter`, now a choice of every
+      setting).
+    - Every argument that takes `NULL` says what it does (no
+      “Allowed.”);
+      [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)’s
+      `criterion` says what `NULL` chooses.
+    - New argument types: `"rank"`, a rank of the counts’ taxonomy
+      (`mieco_check(data = list(ranks = ))`), for `feature_groups`; and
+      `"column_sets"`, for
+      [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)’s
+      new `sets`.
+  - The schema says what each method needs of the data, and one
+    evaluator judges a request against it:
+    - New `mieco_resolve(fn, args, data, kind)`: everything a form needs
+      for the values chosen so far and a summary of the data, without
+      stopping on a bad request: `ok`, the checked `args`, every problem
+      (`arg`, `message`, `type`: `"missing"`, `"invalid"` or `"data"`),
+      each argument’s state (`active`, `why`, `required`, `default`),
+      and why the data rule out each registry choice.
+      [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+      is built on it, and fails with its first problem.
+    - New `mieco_data(counts, data, tree)` makes the summary of the data
+      they take, which gains, all optional: per column `n` (the samples
+      of each level) and `n_missing`; `n_features`, `tree` and `values`
+      (what the table holds: `"counts"`, `"proportions"` or
+      `"abundances"`). A data frame given as `data` fills `n` and
+      `n_missing` itself.
+    - Entries and registry choices have `needs`: `values` (whole-number
+      counts, from `input`), `tree`, `min_samples`, `min_features`,
+      `more_samples_than_features`
+      ([`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
+      [`mahalanobis_distance()`](https://cmmr.github.io/mieco/reference/mahalanobis_distance.md)).
+    - New conditions about the data, for rules on a samples argument:
+      `class`, `min_levels`, `min_per_level`, `complete` and
+      `levels_below_samples`. With them: the two-group methods
+      ([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+      [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+      without `contrast` or `pairwise`;
+      [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+      [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md)
+      without `contrast`;
+      [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md);
+      [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md)’s
+      two-sample tests) need two levels;
+      [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+      [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+      and
+      [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md)
+      an outcome of two classes or numbers;
+      [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+      (as the wrapper checks it) a numeric variable;
+      [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) fewer
+      groups than a bootstrap subsample’s samples;
+      [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md)
+      two samples per group;
+      [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md)
+      three without `sizes`; the longitudinal functions that pair
+      samples and `envfit(na.rm = FALSE)` no missing values. A condition
+      `any` is judged in rules too. `inst/schema/conditions.json` holds
+      test cases of every condition, from mieco’s own evaluator, for
+      programs that evaluate them.
+    - A wrapper applies the rules and needs of the method chosen (with
+      the wrapper’s names:
+      [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md)’s
+      `groups` is
+      [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md)’s
+      `y`), and checks its design fully: a method of one variable needs
+      `groups` (or, for
+      [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+      and
+      [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
+      a formula of one), a model `groups` or `formula`; `mantel_partial`
+      needs `given`. A method’s arguments are accepted when the method
+      is the selector’s default too.
+    - An argument’s `when` now holds the conditions under which it has
+      an effect and may be given: the rules that forbid it are turned
+      round into it, so a form can hide controls from `when` alone.
+    - Registry choices’ `settings` and `default_settings` are character
+      vectors
+      ([`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
+      still prints them as text);
+      [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+      reads its settings from them rather than from a list of its own.
+    - The ordination plots’ `biplot`, `centroids`, `links` and `target`
+      list in `methods` the methods whose results they draw.
+    - [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)’s
+      `metric` no longer offers the metrics that need a tree, which it
+      can’t compute.
+  - `"auto"`: arguments that the function can choose from the data take
+    `"auto"`, their default, and the function says what it chose, in one
+    short line such as `n_folds = 2: the smallest class has 2 samples.`
+    This is a message of class `mieco_auto` (`fn`, `arg`, `value`,
+    `columns`;
+    [`?mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)),
+    printed to the standard output and muffled by
+    [`suppressMessages()`](https://rdrr.io/r/base/message.html); a call
+    says each line once, however many fits it makes. The result’s
+    history records the value chosen, not `"auto"`, so
+    [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+    gives it. `NULL`, where it meant the same, still does. A value given
+    is never changed. The schema gives such an argument `auto` (what
+    `"auto"` chooses), and
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    and
+    [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+    accept `"auto"` for it.
+    - Cross-validation folds, `n_folds`: 5 for
+      [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
+      [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
+      and
+      [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md)
+      and 10 for
+      [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+      [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+      and
+      [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md),
+      or as many as the smallest class of the outcome has samples (for
+      numbers, as there are samples) when that is fewer, but at least 2.
+      With 6 groups of 2, or 4 samples, they no longer stop with
+      “`n_folds` (5) is larger than every class”.
+      [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)’s
+      `rfe_folds`: 5, or as many as leave two training samples in each.
+    - [`log_ratio_features()`](https://cmmr.github.io/mieco/reference/log_ratio_features.md)’s
+      `n`: 5 of each end of the ranking, or, when fewer than 10 features
+      are ranked, half of them. It stopped with “`n` must be at most 2”
+      on a ranking of 5 features.
+    - [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)’s,
+      [`alpha_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md)’s
+      and
+      [`beta_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md)’s
+      `depth` (was `NULL`, chosen the same way), and
+      [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md)’s
+      `test` (was `NULL`: the t-test for two groups, else the one-way
+      ANOVA).
+    - Already `"auto"`, and now said:
+      [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md)’s
+      `learning_rate` and `gradient`, and
+      [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)’s
+      `method`.
+    - `pseudocount`, in every function that has one and had `NULL` (68
+      exports: the log-ratio methods, the functions with a `norm`, the
+      plots): `"auto"` adds nothing to a table without zeros (and says
+      nothing), else half the smallest value above zero, now to two
+      significant digits (0.5 for counts, as before), so that the value
+      said is the value used;
+      [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)
+      keeps MMUPHin’s unrounded value, added with or without zeros. It
+      was a warning of class `mieco_pseudocount` (gone), and
+      [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
+      and
+      [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
+      said nothing. One helper, `auto_pseudocount()`, chooses and says
+      it everywhere;
+      [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)
+      says its blocks’ values in one line. Defaults that are a
+      reference’s own
+      ([`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+      the SECOM methods: 0;
+      [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md),
+      [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md):
+      0.5; the SPIEC-EASI methods: 1) are unchanged.
+    - From the outcome: the `family` of
+      [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+      [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+      and
+      [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md)
+      (binomial for two classes, gaussian for numbers), and
+      [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)’s
+      `criterion` (gini, or squared error) and `max_features` (`'sqrt'`,
+      or `'all'`), which were `NULL`.
+    - From the number of samples or features, where a fixed default was
+      cut silently or a rule applied without a word:
+      [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md)‘s
+      `perplexity` (30, or (n - 1) / 3 for n samples); the `n_neighbors`
+      of [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) (15,
+      or n),
+      [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md) (5)
+      and
+      [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md)
+      (15, or n - 1), which now warn only when a number given is cut;
+      [`umap()`](https://cmmr.github.io/mieco/reference/umap.md)’s
+      `n_epochs` (500, or 200 over 10,000 samples);
+      [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md)’s and
+      [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md)’s
+      `n_types` (`1:7` and `2:10`, or fewer); `lambda_min_ratio` of the
+      lasso functions (0.01 with fewer samples than coefficients, else
+      1e-4);
+      [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md)’s
+      `span`;
+      [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md)’s
+      `n_swaps`;
+      [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md)’s
+      `n_classes` (Sturges’ rule).
+    - The study sizes of
+      [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md),
+      [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md)
+      and
+      [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md),
+      and the `threshold` of
+      [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md)
+      and
+      [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md)
+      (the method’s own cutoff, else 0.3).
+    - Where a value is not a round number (`perplexity`,
+      `learning_rate`, `span`,
+      [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)’s
+      pseudocount), the message and `value` show it to 3 or 4 digits,
+      and the history keeps it whole.
+    - `fn` of the message is the outermost function running that takes
+      the argument
+      ([`beta_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md),
+      not the
+      [`aitchison()`](https://cmmr.github.io/mieco/reference/aitchison.md)
+      it calls), and each argument is said once per call.
+    - The schema’s rules on a study size not given are
+      `any(is_null, is "auto")`, so that an evaluator that knows nothing
+      of `"auto"` still applies them.
+    - Candidate columns: without `formula`,
+      [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+      and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md)
+      leave out the columns of `data` that can’t be a term, with one
+      value among the samples (a level only in samples that aren’t in
+      the input, such as controls; a constant) or none, and say so in
+      the same way (`Left out 2 columns with one value: Kind, Site.`).
+      [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+      no longer stops with “contrasts can be applied only to factors
+      with 2 or more levels”, nor
+      [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md)
+      with “The same value for every sample”.
+      [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md)
+      leaves out samples for a missing value only in the numeric columns
+      it searches, not in the others
+      ([`?mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
+  - [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)’s
+    `na.rm` defaults to `TRUE`: samples with a missing value in `ord`,
+    `data` or `strata` are left out with a warning of class
+    `mieco_na_dropped` that names them, as the rest of mieco does
+    ([`?mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
+    It stopped with “use na.rm = TRUE”.
+  - [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
+    and
+    [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)
+    leave out samples with a missing subject, state or group, with the
+    same warning, rather than stop: they compare means, and pair no
+    samples. It is still an error when no sample is left. The schema no
+    longer refuses them for missing values.
+  - Distances between coordinates (the Mantel functions’ `coords`) have
+    a correctly rounded square root on every build: the C library’s
+    [`sqrt()`](https://rdrr.io/r/base/MathFun.html), which a build at
+    `-O0` (`devtools::load_all()`, covr) calls on Windows, rounds
+    `sqrt(3.9999999999999996)` to 2, which tied distances that should
+    not tie and moved the ranks of `method = "spearman"`.
+  - [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md)
+    and
+    [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md)’s
+    resampling have no default `sizes` when a group has 2 samples or
+    fewer: a study of the whole group would be the pilot itself, and
+    `replace = TRUE`, which would give one, overstates power, so it
+    isn’t chosen for you. The error says so (with `arg = "sizes"`; it
+    said “2 sample”), and the help gives the default as it is: up to one
+    less than the smallest group. The schema now refuses
+    [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md)’s
+    resampling (`alpha_wilcoxon`, `alpha_kruskal`, `analytic = FALSE`)
+    without `sizes` for groups of fewer than 3, as it did
+    [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md).
+  - The data summary
+    ([`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md);
+    `data` of
+    [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+    and
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md))
+    gains, optionally, `n_distinct` for a numeric column: its number of
+    distinct values. The conditions about groups count them where a
+    function reads numbers as groups, `n_levels` and
+    `levels_below_samples`:
+    [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
+    with a numeric column of 4 values, or
+    [`lda()`](https://cmmr.github.io/mieco/reference/lda.md) with one of
+    as many values as samples, is refused up front (“"conc" has 4
+    distinct values”). `min_levels` and `max_levels`, which are about an
+    outcome that may be numbers, don’t. `inst/schema/conditions.json`
+    has cases for it.
+  - [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
+    follows the rule for missing values, as its help said: samples with
+    a missing `groups` are left out, with a `mieco_na_dropped` warning,
+    from `counts` or from the given `beta_nti` and `rc_bray`. It stopped
+    with “Missing values (NA) in `data` column”.
+  - [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+    and
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md),
+    as atima uses them:
+    - [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)’s
+      `...` takes
+      [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)’s
+      `groups`, `data`, `given` and `formula` (its schema’s
+      `via = "da_test"`), with
+      [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)’s
+      rules and design check.
+    - `params` lists the arguments only an R caller gives too, with
+      `r_only = TRUE` (every entry has `r_only`), so that a rule
+      forbidding or requiring `data` shows.
+    - New `supplies`: the R-only arguments the caller will give. A rule
+      that needs one of a set asks for one the caller can give: `...` is
+      never a web caller’s, so
+      [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
+      needs `formula` and
+      [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)
+      `sets` (a “missing” problem, and `required`).
+    - The wrappers’ design check refuses `groups` with a formula for a
+      method of one grouping, and for the model methods of
+      [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
+      [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md)
+      and
+      [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)
+      (`mirkat`, whose formula is of covariates, needs `groups`), as the
+      functions do.
+  - A one-term formula of a column whose name needs backticks, such as
+    `` ~ `Body Site` ``, is that column for the one-grouping methods of
+    [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+    and [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)
+    (it was refused), and for
+    [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md)
+    (it failed in
+    [`solve()`](https://rdrr.io/pkg/Matrix/man/solve-methods.html)).
+  - [`bhattacharyya()`](https://cmmr.github.io/mieco/reference/bhattacharyya.md)
+    of two samples that share no feature is an input error that names
+    them, rather than an infinite distance that stopped clustering and
+    ordinations with “NA/NaN/Inf in foreign function call”.
+  - `dist_test(test = "mirkat")` no longer counts a missing value as a
+    category of `groups`.
+  - [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
+    and the ordination scatter plots take `fill = 0` by default (was
+    `FALSE`, which is still accepted, as is `TRUE`).
+  - [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md)’s
+    scatter plot takes `groups` as a column of `data`.
+  - [`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+    [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
+    and
+    [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
+    take `feature_groups` as the name of a rank (`"Phylum"`) when
+    `counts` is a phyloseq, rbiom or SummarizedExperiment object with a
+    taxonomy.
+  - `varpart(sets = )`: the sets as named lists of column names, for
+    programs that don’t write formulas.
+  - Messages a page can show as they are:
+    - [`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
+      [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+      [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+      [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+      and
+      [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+      name a sample with no counts left
+      (`Sample "HMP12" has no counts ...`, not `Sample 12`), as an input
+      error with its `samples`. The size factors’ errors that already
+      named the sample (DESeq2’s, CSS, …) are input errors too.
+    - The pseudocount chosen because the counts have zeros is said in a
+      message of class `mieco_auto` (see `"auto"` above); the warning of
+      class `mieco_pseudocount` is gone.
+    - Plots show a model term as `Body Site = Saliva`, not R’s
+      `` `Body Site`Saliva ``: the subtitles of the differential
+      abundance plots, and a constrained ordination’s arrows and
+      centroids (`Sex = Male`, not `SexMale`). The tables keep R’s
+      names, which `covariate` takes.
+    - [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)
+      leaves out sinks with fewer reads than `sink_depth`, with a
+      warning of class `mieco_sinks_dropped` (was an error), as
+      [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)
+      leaves out shallow samples. It is still an error when no sink has
+      enough.
+  - Plots at about 800 x 600 pixels:
+    - The margin for a numeric axis is sized to the ticks
+      [`axis()`](https://rdrr.io/r/graphics/axis.html) draws
+      (`0.0, 0.5, ...` where
+      [`pretty()`](https://rdrr.io/r/base/pretty.html) gives
+      `0, 1, ...`): the y-axis title of
+      [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+      and others no longer covers the tick labels.
+    - A long default title wraps onto as few lines as fit, as evenly as
+      it can
+      ([`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)’s
+      were often three lines).
+    - [`simper()`](https://cmmr.github.io/mieco/reference/simper.md)’s
+      dot chart is fitted to the figure when neither `n_taxa` nor
+      `pairs` is given: fewer taxa per pair (down to 5), then the first
+      pairs, as the caption says.
+    - Centroid labels
+      ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+      constrained ordinations) are spread so that none covers another,
+      with a line to a label that had to move.
+    - [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)’s
+      vertex labels sit clear of the triangle, and the tick labels clear
+      of its edges at any resolution.
+    - A distance or association heatmap with more rows than the figure
+      can name legibly (hundreds of features) names none, and says so in
+      the caption.
+    - [`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+      leaves out features without edges by default (`isolated = FALSE`;
+      was `TRUE`), with a note in the caption; the legend’s lines are as
+      wide as the edges, so their colours match.
+    - The title over side-by-side panels
+      ([`assoc_network_robustness()`](https://cmmr.github.io/mieco/reference/assoc_network_robustness.md),
+      [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md))
+      starts at the first panel’s left edge.
+    - New plot for
+      [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md):
+      a dot chart of the strongest pairs (`n_pairs`, default 30),
+      coloured by sign
+      ([`?assoc_pairs_plots`](https://cmmr.github.io/mieco/reference/assoc_pairs_plots.md)).
+  - [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md)’s
+    `pseudocount` defaults to `"auto"`, a rule of its own: none when
+    every sample’s numerator and denominator sum to more than 0 (a sum
+    is positive unless all of its features are zero, so zeros in single
+    features need none; the result is that of `pseudocount = 0`), else
+    the shared pseudocount (half the smallest value above zero of the
+    whole table) for every sample, saying how many samples needed it.
+    Its default was 0, which left those samples `NA` (29% of one
+    dataset’s); `pseudocount = 0` still does, with its warning.
+    [`balance()`](https://cmmr.github.io/mieco/reference/balance.md)’s
+    geometric means keep the shared `"auto"`.
   - [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
     [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md),
     [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
@@ -214,6 +738,9 @@
   so, instead of failing with R’s “missing value where TRUE/FALSE
   needed”.
 
+- `plot(x)`’s note naming a result’s other plots is a condition of class
+  `mieco_plot_note`; `options(mieco.plot_note = FALSE)` turns it off.
+
   - Every list of methods also says what each method takes and costs:
     `input` (counts, any abundances, proportions, absolute abundances,
     distances or values), whether it takes a numeric variable,
@@ -221,7 +748,9 @@
     grows with samples and features (`cost`), whether it takes
     permutations or draws, and `cpus`, with `citation` keys into the new
     [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md),
-    the one table of every reference the help pages cite.
+    the one table of every reference the help pages cite, and, for a
+    newcomer, a `tier` (recommended, standard or specialist) and a
+    `use_when` sentence.
   - New
     [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
     returns the same six columns (`metric`, `comparison`, `effect`,
@@ -536,7 +1065,7 @@
   CSS code is ported from metagenomeSeq (Artistic-2.0); TMM, RLE and
   GMPR are written from the papers.
   [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) and
-  [`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md)
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
   compute the factors from the samples that match the ordination only
   (and `norm = 'chisq'`’s feature totals now leave out unmatched samples
   too).
@@ -623,14 +1152,16 @@
   and `constant` attributes.
 
 - New
-  [`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md)
-  projects the features of a table (taxa counts, or environmental
-  variables) onto the axes of a
-  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) result, for
-  drawing arrows on a PCoA plot. It computes the same scores as
-  scikit-bio’s
-  [`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md),
-  in parallel C, keeps sparse tables sparse, and takes every table type
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+  fits the features of a table (taxa counts, or environmental variables)
+  onto the axes of a finished ordination (PCoA, NMDS, PCA, RPCA, RDA,
+  CCA, db-RDA and the other linear ones, not the embeddings), for arrows
+  drawn by `plot(ord, arrows = )`: the table can be another than the
+  ordination’s, such as its genera over an ordination of OTUs. For a
+  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) result it
+  computes the same scores as scikit-bio’s
+  [`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md),
+  in parallel C, keeping sparse tables sparse; it takes every table type
   and `norm` that
   [`pca()`](https://cmmr.github.io/mieco/reference/pca.md) does.
   [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) gives
@@ -1774,6 +2305,33 @@
   sorted. All three join
   [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md).
 
+- New
+  [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  and
+  [`assoc_pearson()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  correlate every pair of features of one table, with a p-value for
+  each: the plain co-occurrence network that most environmental and
+  host-associated studies build with `Hmisc::rcorr()`.
+  `assoc_network(assoc_spearman(counts), threshold = 0.6, alpha = 0.01)`
+  is the whole recipe (\|rho\| \>= 0.6 and a Benjamini-Hochberg adjusted
+  p-value \<= 0.01). Spearman correlates relative abundances by default
+  (`norm = "percent"`), Pearson clr values (`norm = "clr"`). P-values
+  are Student’s t, as SciPy’s `spearmanr()` and `pearsonr()`,
+  `Hmisc::rcorr()`, `psych::corr.test()` and `WGCNA::corAndPvalue()`
+  give them (all agree to 1e-10), or from `permutations`, within
+  `strata`. They are
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)’s
+  kernel on the table’s own pairs, stored as a packed triangle, so the
+  results equal `cross_assoc(x, x)`’s lower triangle exactly, and are
+  identical for any `cpus`; sparse tables stay sparse. On 200 samples of
+  2,000 taxa,
+  [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  takes 1.1 s on one core; `Hmisc::rcorr()` 26 s. Both join
+  [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md)
+  (aliases `"spearman"`, `"rcorr"`, `"Hmisc"` and `"pearson"`), and
+  [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md)
+  accepts them (Fisher’s z, an approximation for Spearman).
+
 - [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md)
   accepts results with a sample count per pair (an `n_pairs` attribute,
   as
@@ -2075,25 +2633,89 @@
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws their
   volcano and MA plots.
 
+- Paired and stratified two-sample tests.
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  and
+  [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  take `subjects`, for before/after and other matched designs: each
+  subject’s two samples are paired, and the tests are Wilcoxon’s signed
+  rank test and the paired t-test of the differences, as
+  `wilcox.test(paired = TRUE)` and `t.test(paired = TRUE)` of R 4.6.2
+  (exact p-values under 50 pairs, also given ties and zeros, from
+  mieco’s own distributions), with the Hodges-Lehmann pseudo-median and
+  its interval
+  ([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
+  Subjects with a sample in only one group are left out, with a message;
+  with `pairwise = TRUE`, each pair of groups uses its own subjects.
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  and
+  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  take `strata` (study, batch, country), comparing the groups within
+  strata, by `strata_method`: `'coin'` (the default), coin’s
+  `wilcox_test(y ~ g | stratum)` as in the meta-analyses of Wirbel et
+  al. (2019), `'within'` (ranks within strata) or `'van_elteren'` (van
+  Elteren’s 1960 weights).
+  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  adds a `gfc` column, SIAMCAT’s generalized fold change (the mean
+  difference of the groups’ quantiles, at `gfc_probs`, by default
+  SIAMCAT’s `seq(0.1, 0.9, 0.05)`), which matches
+  `check.associations()`’s `fc` and `auc` to rounding. All of them run
+  in parallel C, identical for any `cpus`.
+
 - New
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
   reruns any
   [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)
-  method over the settings that have no right value, `pseudocounts`,
-  zero replacements (`zeros`, through
-  [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md))
+  method over the settings that have no right value, one at a time or
+  `crossed`, and reports each feature’s decision in every run: one tidy
+  table, a per-feature `summary` (`passed` when every run agrees,
+  ANCOMBC’s `passed_ss` generalised, and `robust`), and two plots, tiles
+  of the decisions and traces of the effects against a setting (for
+  `scale_sd`, the display of ALDEx2’s `plotGamma()`). The settings are
+  the method’s own arguments, given in `...` with several values (or
+  `TRUE` for the default values): `pseudocount = c(0.1, 1)`,
+  `zeros = TRUE`, `norm = c('tmm', 'css')`, `scale_sd`, `zero_handling`,
+  `transform`, `scale_model`, `fit_type`. With none given, it varies the
+  method’s default settings, so it runs on defaults for every method but
+  [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md)
   and
-  [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md)’s
-  scale uncertainty (`scale_sds`), one at a time or `crossed`, and
-  reports each feature’s decision in every run: one tidy table, a
-  per-feature `summary` (`passed` when every run agrees, ANCOMBC’s
-  `passed_ss` generalised, and `robust`), and two plots, tiles of the
-  decisions and traces of the effects against a setting (for
-  `scale_sds`, the display of ALDEx2’s `plotGamma()`). Every run is
-  identical to the direct call with its setting, keeps the base run’s
-  `seed`, and is the same for any `cpus`; ANCOM-BC’s pseudocount runs
-  are the fits behind its `passed_ss`, reused when the base run made
-  them.
+  [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md):
+  the pseudocount for ANCOM-BC, the pseudocount and the zero
+  replacements for the log-ratio tests, the scale uncertainty for
+  [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md)
+  and
+  [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md),
+  the size factors for DESeq2, edgeR, limma-voom and metagenomeSeq
+  ([`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md)’s
+  `settings`, `default_settings` and `setting_values`). A run with a
+  value it chose that fails on the data (the `gbm` zero replacement with
+  a feature found in only one sample, `gmpr` size factors) is skipped
+  with a warning and listed in `attr(x, "skipped")`; one with a value
+  given is an error. Every run is identical to the direct call with its
+  setting, keeps the base run’s `seed`, and is the same for any `cpus`;
+  ANCOM-BC’s pseudocount runs are the fits behind its `passed_ss`,
+  reused when the base run made them.
+
+- The DA methods that take a table without zeros
+  ([`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md),
+  [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+  [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md),
+  [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md),
+  [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+  [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),
+  [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md))
+  take `zeros`, a zero replacement of
+  [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md)
+  to use instead of a pseudocount:
+  `da_ttest(counts, 'status', meta, zeros = 'gbm')` is the test of
+  `replace_zeros(counts, 'gbm')`. Not with `pseudocount`; with ANCOM-BC,
+  it turns off the pseudocount sensitivity analysis.
 
 - New [`linda()`](https://cmmr.github.io/mieco/reference/linda.md):
   LinDA (Zhou et al. 2022), linear models of each feature’s centred log2
@@ -2163,7 +2785,7 @@
   [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)’s
   methods (also as `"ALDEx3"`) and
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)’s
-  (`scale_sds`), with volcano, effect, MA, forest and rank plots.
+  (`scale_sd`), with volcano, effect, MA, forest and rank plots.
 
 - New
   [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md):
@@ -2459,6 +3081,28 @@
   One threaded pass over a sparse table, shared with
   [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md).
 
+- New
+  [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md)
+  classes each feature as always abundant (`AAT`), always rare (`ART`),
+  moderate (`MT`), conditionally rare (`CRT`), conditionally abundant
+  (`CAT`) or conditionally rare or abundant (`CRAT`) by its relative
+  abundance in every sample, at the thresholds `abundant` (default 1%,
+  inclusive) and `rare` (default 0.01%, strict) of Dai et al. (2016) and
+  Chen et al. (2019), and pools them into the abundant, moderate and
+  rare sub-communities that environmental studies repeat their analyses
+  on. `rule = "mean"` classes by mean relative abundance instead;
+  `groups` classes within each group. Features absent from every sample
+  keep their row, with class `NA`.
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+  abundance-occupancy plot
+  ([`plot_occurrence()`](https://cmmr.github.io/mieco/reference/mieco_plots.md))
+  or each feature’s largest against its smallest relative abundance,
+  where the thresholds mark the six classes’ regions
+  ([`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
+  One threaded pass over a sparse table, by
+  [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)’
+  kernel.
+
 - New [`mpd()`](https://cmmr.github.io/mieco/reference/mpd.md),
   [`mntd()`](https://cmmr.github.io/mieco/reference/mpd.md),
   [`weighted_mpd()`](https://cmmr.github.io/mieco/reference/mpd.md) and
@@ -2549,10 +3193,10 @@
 
 - New
   [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
-  draws a rooted tree as a phylogram, cladogram, slanted tree,
-  dendrogram, circular or radial tree, or unrooted (equal-angle)
-  (`type`), with values on its tips and internal nodes: numeric values
-  on a diverging colour scale (the clade loadings of an
+  draws a rooted tree as a circular tree (the default), phylogram,
+  cladogram, slanted tree, dendrogram, radial tree, or unrooted
+  (equal-angle) (`type`), with values on its tips and internal nodes:
+  numeric values on a diverging colour scale (the clade loadings of an
   [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md)
   ordination, the mean balances of a
   [`philr()`](https://cmmr.github.io/mieco/reference/philr.md) result or
@@ -2897,6 +3541,27 @@
   samples, and [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
   draws the signature (the coefficients, and the score by outcome), the
   coefficient path or the CV curve.
+
+- New
+  [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md):
+  the lasso (by default), elastic net or ridge regression on log
+  relative abundances (`norm = 'log'`), CLR values (the clr-lasso) or
+  any other per-sample normalization, for a measurement or one of two
+  classes: SIAMCAT’s default classifier (Wirbel et al. 2021), and the
+  L1-regularized logistic regression of Topçuoğlu et al. (2020). It fits
+  glmnet’s model (standardized by default) by glmnet’s algorithm as
+  Friedman et al. (2010) describe it, written for mieco: coefficients
+  match glmnet 5.2’s to about 1e-9 at a tight tolerance, the default
+  path is glmnet’s, and fits are as fast as glmnet’s on one thread for
+  gaussian `y` (binomial: about 1.5 times its CPU, at a tighter default
+  tolerance) and faster with threads, the same for any `cpus`. `lambda`
+  is chosen by cross-validation as in
+  [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  whose settings, `given` covariates, folds,
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and plots it
+  shares. With `norm = 'log'` and `pseudocount = 1e-6` on proportions it
+  fits the model of SIAMCAT’s `normalize.features('log.std')` and
+  `train.model('lasso')`.
 
 - New [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md):
   Moran’s I test of spatial autocorrelation, whether a variable (a
@@ -3470,7 +4135,7 @@
 - New `norm = 'hellinger'` option, wherever `norm` is offered (beta
   diversity metrics,
   [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
-  [`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md),
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md),
   [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) and
   [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md)):
   the square root of each sample’s relative abundances. Euclidean

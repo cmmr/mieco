@@ -102,6 +102,14 @@ also has these columns, for a program that offers the methods:
   [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md),
   space separated (empty for textbook statistics)
 
+- `tier` : Where to start, for a newcomer: `"recommended"` (a good first
+  choice, widely used and well understood), `"standard"` (established,
+  for when its particular property is wanted) or `"specialist"` (for a
+  particular question, or for comparison with other software and older
+  studies)
+
+- `use_when` : One plain sentence on what the method is for
+
 ## Details
 
 **The design: `groups`, `data` and `given`**

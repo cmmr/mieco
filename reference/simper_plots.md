@@ -31,6 +31,10 @@ after `x`:
 - `pairs`: Which pairs of groups to show, by name (such as
   `"setosa-virginica"`). Default: all of them.
 
+When neither `n_taxa` nor `pairs` is given, the chart is fitted to the
+figure: fewer taxa for each pair (down to 5) when all of them don't fit,
+then only the first pairs, as the caption says.
+
 - `alpha`: Taxa with a `p_adjusted` at most `alpha` are drawn with
   filled points. Default `0.05`.
 

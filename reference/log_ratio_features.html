@@ -31,6 +31,10 @@ denominator of log_ratio() or balance(): Qurro's &quot;autoselection&quot;
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -63,7 +67,7 @@ abundance result or of an ordination's loadings, as the <code>numerator</code> a
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">log_ratio_features</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fl">5L</span>, covariate <span class="op">=</span> <span class="cn">NULL</span>, axes <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">log_ratio_features</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="st">"auto"</span>, covariate <span class="op">=</span> <span class="cn">NULL</span>, axes <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,8 +87,10 @@ column <code><a href="da_tests.html">list_da_tests()</a></code> names); its effe
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
 <dd><p>How many features on each side: a whole number of at least 1,
-with <code>2 * n</code> no more than the number of ranked features. Default
-<code>5</code>.</p></dd>
+with <code>2 * n</code> no more than the number of ranked features.
+<code>"auto"</code> takes 5, or, when fewer than 10 features are ranked, half
+of them (rounded down, at least 1). A message says which (see
+<a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the same. Default: <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-covariate">covariate<a class="anchor" aria-label="anchor" href="#arg-covariate"></a></dt>

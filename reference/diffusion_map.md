@@ -15,7 +15,7 @@ arches. A parallel C port of the diffusion maps of pydiffmap
 diffusion_map(
   dm,
   n_axes = 3L,
-  n_neighbors = 15L,
+  n_neighbors = "auto",
   kernel = "gaussian",
   epsilon = "bgh",
   alpha = 0.5,
@@ -43,9 +43,11 @@ diffusion_map(
 
   How many nearest neighbours of each sample (not counting the sample
   itself) the kernel links it to. Values larger than \\n - 1\\ are
-  reduced to \\n - 1\\. Default: `15`. (In pydiffmap's `k` and scanpy's
-  `n_neighbors`, the sample counts among its own neighbours: give them
-  `n_neighbors + 1`.)
+  reduced to \\n - 1\\, with a warning. `"auto"` uses 15, or \\n - 1\\
+  when that is smaller, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  Default: `"auto"`. (In pydiffmap's `k` and scanpy's `n_neighbors`, the
+  sample counts among its own neighbours: give them `n_neighbors + 1`.)
 
 - kernel:
 

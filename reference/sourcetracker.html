@@ -29,6 +29,10 @@ SourceTracker2 implements it."><meta property="og:image" content="https://cmmr.g
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -118,7 +122,8 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 
 <dt id="arg-sink-depth">sink_depth<a class="anchor" aria-label="anchor" href="#arg-sink-depth"></a></dt>
 <dd><p>The rarefaction depth of the sinks, or <code>NULL</code> not to
-rarefy them. Default: <code>depth</code>.</p></dd>
+rarefy them. Sinks with fewer reads are left out, with a
+warning. Default: <code>depth</code>.</p></dd>
 
 
 <dt id="arg-alpha-">alpha1<a class="anchor" aria-label="anchor" href="#arg-alpha-"></a></dt>
@@ -233,8 +238,11 @@ SourceTracker also tended to underestimate the unknown source.</p>
 whole numbers (as SourceTracker2 does, although its README says
 "rounded").</p></li>
 <li><p>The pooled environments are rarefied to <code>depth</code>, and the sinks to
-<code>sink_depth</code>, without replacement. A source environment or sink with
-fewer reads than its depth is an error. With <code>loo = TRUE</code>, the
+<code>sink_depth</code>, without replacement. A source environment with fewer
+reads than <code>depth</code> is an error. Sinks with fewer reads than
+<code>sink_depth</code> are left out with a warning (class
+<code>mieco_sinks_dropped</code>, see <a href="mieco_conditions.html">mieco_conditions</a>), as <code><a href="rarefy.html">rarefy()</a></code> leaves
+out samples; it is an error only when no sink has enough. With <code>loo = TRUE</code>, the
 held-out environment is already rarefied, and <code>sink_depth</code> is unused.</p></li>
 <li><p>For each sink, <code>n_restarts</code> chains each start from a uniform random
 assignment of the reads, run <code>n_burnin + (n_draws - 1) * thin + 1</code>
@@ -320,7 +328,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>

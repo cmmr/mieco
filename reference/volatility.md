@@ -35,19 +35,19 @@ volatility(
 - subjects:
 
   Optional: the subject of each sample, for the trajectories (q2's
-  `individual_id_column`), given as `x` is. No `NA`s. `NULL` for none.
+  `individual_id_column`), given as `x` is. `NULL` for none.
 
 - states:
 
   The time point of each sample, as a number (days, weeks, or visit
-  numbers): given as `subjects` is (q2's `state_column`). At least two
-  distinct values; no `NA`s.
+  numbers): given as `x` is (q2's `state_column`). At least two distinct
+  values.
 
 - groups:
 
   Optional: the group of each sample (q2's `default_group_column`),
-  given as `x` is: a mean line per group. No `NA`s. Default: `NULL`, one
-  group of every sample.
+  given as `x` is: a mean line per group. Default: `NULL`, one group of
+  every sample.
 
 - data:
 
@@ -55,8 +55,8 @@ volatility(
   holding the columns named in `x`, `subjects`, `states` and `groups`.
   When `x` names one of its columns, its rows are the samples; otherwise
   they are matched to the names of `x` by row name, or else taken in
-  order. Default: `NULL`. A missing value (`NA`) in a variable the call
-  uses is an error, not left out: see
+  order. Default: `NULL`. Samples with a missing value (`NA`) in
+  `subjects`, `states` or `groups` are left out, with a warning: see
   [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - conf_level:

@@ -46,7 +46,17 @@ is_mieco(x, kind = NULL)
   [`print()`](https://rdrr.io/r/base/print.html) give the result, unless
   `main` is given. It is the method's name, then " of " and the title of
   the result it was computed from, when that has one, such as
-  `"Principal Coordinates Analysis of Bray-Curtis Dissimilarity"`.
+  `"Principal Coordinates Analysis of Bray-Curtis Dissimilarity"`. Every
+  result has a title. Where the function gives none of its own, the
+  title is the method's name (such as `"SIMPER"` or
+  `"Rarefied Counts"`), and `auto_title` holds the same string:
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  [`print()`](https://rdrr.io/r/base/print.html) then give each plot or
+  table a more specific title of their own (`"Volcano plot of DESeq2"`),
+  and the results made from it don't take it into theirs. A title set by
+  hand is always used.
+
+- `auto_title`: the default title, as above, when `title` is one.
 
 - `plots`: the plots that can draw the result, as the suffixes of
   mieco's `plot_*()` functions, the default first:
@@ -99,7 +109,11 @@ The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 `rarefy`, `bray`, `pcoa`. The record follows a result only while mieco
 makes it: passing it through another package usually gives a plain
-object, and what is made from that starts a new history.
+object, and what is made from that starts a new history. An rbiom object
+given as `counts` carries the record of its count table: the `.mieco`
+attribute of `biom$counts`, which `rbiom::rarefy()` keeps from
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), so a
+result made from it continues that history.
 
 ## Arithmetic and subsetting
 

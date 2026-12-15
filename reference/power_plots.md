@@ -23,12 +23,13 @@ Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
 after `x`:
 
-- `legend`: where to put the legend of metrics: a keyword of
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), or
-  `NULL` for none. Default: `"bottomright"`.
+- `legend`: where to put the legend of metrics, outside the plot:
+  `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for
+  none.
 
-- `col`: colours of the lines, one per metric. Default: the "Dark 3"
-  palette.
+- `col`: colours of the lines, one per metric. Default: the Okabe-Ito
+  palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
 - `...`: passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
@@ -45,6 +46,8 @@ after `x`:
 
 ``` r
     pwr <- alpha_power(effect_size = 0.5, power = 0.8)
+#> test = alpha_ttest: there are 2 groups.
+#> sizes = 2, 9, 16, 23, 30, 36, 43, 50, 57, 64: to a power of 0.8.
     plot(pwr)
 
     plot_curve(pwr, legend = NULL)

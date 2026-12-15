@@ -16,10 +16,12 @@ assoc_network_diff(x, y, alpha = 0.05, p_adjust = "BH", n_samples = NULL)
 
   The two groups' correlations between the same features: two results of
   the same method, one whose values are Pearson-type correlations
-  (today,
-  [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md)), or
-  two symmetric matrices of Pearson correlations with 1 on the diagonal
-  (with `n_samples`). Features are matched by name.
+  ([`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md),
+  [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md),
+  [`assoc_pearson()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md),
+  [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)),
+  or two symmetric matrices of Pearson correlations with 1 on the
+  diagonal (with `n_samples`). Features are matched by name.
 
 - alpha:
 
@@ -83,8 +85,12 @@ which is standard normal when the two population correlations are equal.
 Pairs with \\\|r\| \ge 1\\ in either group, or a missing correlation,
 get `NA` (with a warning for \\\|r\| \ge 1\\).
 
-For [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) this
-is an approximation: its correlations are medians over Dirichlet draws
+For
+[`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+this is an approximation: the variance of \\\mathrm{atanh}\\\rho\\ is a
+little above \\1/(n - 3)\\, so the test is slightly anticonservative.
+For [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) it is
+an approximation too: its correlations are medians over Dirichlet draws
 of an estimate, not sample Pearson correlations, so their sampling
 variance isn't exactly \\1/(n - 3)\\.
 [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md) isn't

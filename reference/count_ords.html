@@ -25,6 +25,10 @@ runs, and their associated functions."><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -135,18 +139,42 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9  proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 11  abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         citation  seed  tree added</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  greenacre2007 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      braak1986  TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    pavoine2004 FALSE  TRUE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     fisher1936 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      trygg2002 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    pearson1901 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7     barker2003 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8        rao1964 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9   martino2019a FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   martino2022 FALSE  TRUE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11       cao2011 FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         citation        tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  greenacre2007    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      braak1986    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    pavoine2004  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     fisher1936    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      trygg2002  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    pearson1901 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     barker2003    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8        rao1964 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   martino2019a recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   martino2022  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11       cao2011    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                          Show samples and features together along unimodal gradients.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                             Relate a count table to environmental variables along unimodal gradients.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                       Show samples and phylogenetic lineages together (double principal coordinates).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Find the linear combinations of features that best separate groups, with more samples than features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                  Separate two groups with one predictive axis and remove variation unrelated to them.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    Show the main axes of variation in a transformed table, such as clr (Aitchison PCA), with biplots.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                             Find axes of the features that separate known groups, for classification.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                             Show how much of the table metadata explain, on axes constrained by them.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9          Show compositional variation in sparse tables, with feature loadings (robust Aitchison PCA).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10                                          Run robust Aitchison PCA on phylogenetically summed counts.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                                Find a few features whose axes separate known groups.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE  TRUE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 FALSE  TRUE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 FALSE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for 'prcomp'.</span></span></span>
 <span class="r-in"><span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">match_count_ord</span><span class="op">(</span><span class="st">'prcomp'</span><span class="op">)</span></span></span>

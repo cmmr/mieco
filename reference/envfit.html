@@ -39,6 +39,10 @@ biplot."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.pn
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -81,9 +85,9 @@ biplot.</p>
 <span>  counts <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"none"</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  axes <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  na.rm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  na.rm <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  permutations <span class="op">=</span> <span class="fl">999L</span>,</span>
 <span>  strata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
@@ -142,8 +146,11 @@ normalization (<code>'css'</code>, <code>'tmm'</code>, <code>'rle'</code>, <code
 
 <dt id="arg-pseudocount">pseudocount<a class="anchor" aria-label="anchor" href="#arg-pseudocount"></a></dt>
 <dd><p>Value added to counts to handle zeros when
-<code>norm = 'clr'</code> or <code>'log'</code>. Ignored for other normalization methods. See
-<strong>Pseudocount</strong> section.</p></dd>
+<code>norm = 'clr'</code> or <code>'log'</code>; ignored for other normalizations.
+<code>"auto"</code> (the default) adds nothing when <code>counts</code> has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. See <strong>Pseudocount</strong> section.</p></dd>
 
 
 <dt id="arg-axes">axes<a class="anchor" aria-label="anchor" href="#arg-axes"></a></dt>
@@ -153,10 +160,11 @@ first two by default (its <code>choices = c(1, 2)</code>), so give <code>axes = 
 
 
 <dt id="arg-na-rm">na.rm<a class="anchor" aria-label="anchor" href="#arg-na-rm"></a></dt>
-<dd><p>Leave out samples with missing values (<code>NA</code>) in <code>ord</code> or in
-any column of <code>data</code>, as <code>vegan::envfit()</code> does. <code>counts</code> must not
-have any.
-Default: <code>FALSE</code>, which stops with an error if there are any.</p></dd>
+<dd><p>Leave out samples with missing values (<code>NA</code>) in <code>ord</code>, in
+any column of <code>data</code> or in <code>strata</code>, as <code>vegan::envfit(na.rm = TRUE)</code> does, with a warning of class <code>mieco_na_dropped</code> that names
+them (see <a href="mieco_missing.html">mieco_missing</a>). <code>FALSE</code> stops with an error of class
+<code>mieco_na_error</code> if there are any. <code>counts</code> must not have any.
+Default: <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-permutations">permutations<a class="anchor" aria-label="anchor" href="#arg-permutations"></a></dt>

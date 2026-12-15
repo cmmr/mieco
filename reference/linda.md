@@ -17,7 +17,8 @@ linda(
   term = NULL,
   margin = 1L,
   zero_handling = "adaptive",
-  pseudocount = NULL,
+  pseudocount = "auto",
+  zeros = NULL,
   corr_cut = 0.1,
   outlier_pct = 0.03,
   standardize = TRUE,
@@ -87,10 +88,24 @@ linda(
 - pseudocount:
 
   For `zero_handling = 'pseudocount'` (or `'adaptive'` choosing it): the
-  value added to every count. `NULL` (the default) follows the shared
-  rule: nothing is added when the (winsorized) table has no zeros, else
-  half its smallest non-zero value (0.5 for counts), with a warning.
-  LinDA adds 0.5 always.
+  value added to every count. `"auto"` (the default) adds nothing when
+  the (winsorized) table has no zeros, else half its smallest value
+  above zero, to two significant digits (0.5 for counts), and says so
+  (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. LinDA adds 0.5 always.
+
+- zeros:
+
+  A zero replacement to use instead of a pseudocount: the name of a
+  method of
+  [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md)
+  (`"mult"`, `"czm"`, `"gbm"`, `"sq"` or `"bl"`; flexible matching). The
+  method is then given `replace_zeros(counts, zeros, margin = margin)`,
+  proportions without zeros, which need no pseudocount; so `zeros` can't
+  be given with `pseudocount`.
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  varies it. Default: `NULL` (no replacement).
 
 - corr_cut:
 
@@ -233,9 +248,10 @@ non-zero value is an error).
   choice, but then adds the pseudocount whatever it chose; `linda()`
   does what it reports.
 
-- LinDA always adds `pseudo.cnt = 0.5`; `linda()`'s `pseudocount = NULL`
-  adds nothing to a table without zeros, and half the smallest non-zero
-  value (0.5 for counts with ones) to one with zeros.
+- LinDA always adds `pseudo.cnt = 0.5`; `linda()`'s
+  `pseudocount = "auto"` adds nothing to a table without zeros, and half
+  the smallest value above zero (0.5 for counts with ones) to one with
+  zeros.
 
 - LinDA's feature filters (`prev.filter`, `mean.abund.filter`,
   `max.abund.filter`) are not carried over: filter `counts` first, for
@@ -298,6 +314,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)

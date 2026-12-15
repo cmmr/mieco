@@ -56,9 +56,8 @@ before and after (see the examples of
 Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 the `plot_*()` function, after `x`:
 
-- `legend`: Where to put the legend: a position keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html) (such
-  as `"topleft"`), or `NULL` for none. Default: `"topleft"`.
+- `legend`: Where to put the legend, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `...`: Passed on to
   [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),
@@ -86,6 +85,7 @@ the `plot_*()` function, after `x`:
     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 
     x <- mmuphin(counts, batch)
+#> pseudocount = 4: half the smallest value above zero.
     plot(x)
 #> Plotting with plot_shrinkage(). Also available for this object: plot_means().
 

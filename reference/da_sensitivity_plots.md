@@ -35,9 +35,12 @@ the same decision (`summary$passed`).
 **Curves.** For one setting, a line per feature (those rejected in the
 base run, else in any run, the largest effects first) through its effect
 at each of the setting's values, with filled points where the run
-rejects it and hollow ones where it doesn't, and a dotted line at 0.
-Names are bold as in the heatmap. Against `scale_sd`, this is the
-display of ALDEx2's `plotGamma()`. ANCOM has no effects to draw.
+rejects it and hollow ones where it doesn't, and a dotted line at 0. The
+base run is a point of the curve at its own value of the setting
+(`attr(x, "settings")`), when it has one: not for a pseudocount the
+method worked out from the data. Names are bold as in the heatmap.
+Against `scale_sd`, this is the display of ALDEx2's `plotGamma()`. ANCOM
+has no effects to draw.
 
 ## Arguments
 
@@ -48,15 +51,18 @@ the `plot_*()` function, after `x`:
   `x$covariate`. Default: the covariate of the term of interest
   (`attr(x, "covariate")`).
 
-- `parameter`: Which runs to show. For
+- `parameter`: One of the settings varied
+  (`names(attr(x, "settings"))`), such as `"pseudocount"`, `"zeros"`,
+  `"norm"` or `"scale_sd"`. For
   [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
-  the base run and the runs of one `parameter` (`"pseudocount"`,
-  `"zeros"`, `"scale_sd"` or `"crossed"`); default: every run. For
+  the runs to show: the base run and those that set it (with
+  `crossed = TRUE`, alone or with other settings); default: every run.
+  For
   [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
-  the setting to draw the effects against (`"pseudocount"`, `"zeros"` or
-  `"scale_sd"`); default: the first numeric one varied. With
-  `crossed = TRUE`, the curves hold the other setting at its first
-  value, as the caption says.
+  the setting to draw the effects against; default: the first numeric
+  one varied. With `crossed = TRUE`, the curves hold the other settings
+  at their values in the first run that sets this one, as the caption
+  says.
 
 - `n_features`: The most features to show. Default: `30`.
 
@@ -87,7 +93,7 @@ the `plot_*()` function, after `x`:
     grp <- rep(c('treatment', 'placebo'), each = 3)
 
     res <- da_sensitivity(
-      x, 'da_ttest', grp, pseudocounts = c(0.01, 0.1, 0.5, 1, 5),
+      x, 'da_ttest', grp, pseudocount = c(0.01, 0.1, 0.5, 1, 5),
       zeros = TRUE, cpus = 1 )
     plot(res)
 #> Plotting with plot_heatmap(). Also available for this object: plot_curve().

@@ -294,6 +294,7 @@ statistic), and those with distant petals dissimilar ones.
 ``` r
 
 res <- mantel_correlogram(sepals, iris[, 3:4])
+#> n_classes = 15: Sturges' rule for 11,175 pairs of samples.
 res
 #> # A data.frame: 15 × 7
 #> # Mantel correlogram of Bray-Curtis Dissimilarity
@@ -423,6 +424,7 @@ compared on their sepals alone.
 pilot <- iris[c(51:62, 101:112), ]
 pwr   <- permanova_power(bray(pilot[, 1:2]), 'Species', pilot,
                          n_draws = 100, permutations = 199)
+#> sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.
 pwr
 #> # A data.frame: 9 × 8
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.067)
@@ -457,6 +459,8 @@ solves for the samples per group.
 ``` r
 
 alpha_power(pilot$Sepal.Width, 'Species', pilot, power = 0.8)
+#> test = alpha_ttest: there are 2 groups.sizes = 2, 15, 28, 41, 54, 67, 80, 93,
+#> 106, 119: to a power of 0.8.
 #> # A data.frame: 10 × 5
 #> # Power of Student's t-test (alpha = 0.05; d = 0.366)
 #>     size n_total  power lower upper
@@ -474,6 +478,7 @@ alpha_power(pilot$Sepal.Width, 'Species', pilot, power = 0.8)
 #> # Attributes: method, test, analytic, alpha, n_draws, conf_level, effect_size,
 #> #   effect_type, power_target, size_required
 alpha_power(pilot$Sepal.Width, 'Species', pilot, test = 'wilcoxon', n_draws = 200)
+#> sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.
 #> # A data.frame: 9 × 5
 #> # Power of Wilcoxon Rank-Sum Test (alpha = 0.05; d = 0.366)
 #>    size n_total power    lower  upper

@@ -25,6 +25,10 @@ alpha_test() runs, and their associated functions."><meta property="og:image" co
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -127,11 +131,23 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4       alpha_lm           Linear Model  model categorical numeric values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5      alpha_cor       Correlation Test groups             numeric values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   continuous covariates blocked random cost draws cpus             citation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      FALSE      FALSE   FALSE   none    n FALSE TRUE        hollander2014</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      FALSE      FALSE    TRUE   none    n FALSE TRUE        hollander2014</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2      FALSE      FALSE   FALSE   none    n FALSE TRUE kruskal1952 dunn1964</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      FALSE      FALSE   FALSE   none    n FALSE TRUE                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      FALSE      FALSE    TRUE   none    n FALSE TRUE                     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4       TRUE       TRUE   FALSE slopes    n FALSE TRUE       kuznetsova2017</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5       TRUE      FALSE   FALSE   none    n FALSE TRUE                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          Compare alpha diversity between two groups without assuming normality.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Compare alpha diversity among three or more groups without assuming normality.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                Compare mean alpha diversity between two groups.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Model alpha diversity with several variables, covariates, or repeated measures.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5            Test whether alpha diversity rises or falls with a numeric variable.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    seed  tree added</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 FALSE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 FALSE FALSE 0.1.0</span>

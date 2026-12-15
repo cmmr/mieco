@@ -45,14 +45,13 @@ the `plot_*()` function, after `x`:
 - `limits`: for volatility, draw the global mean and control limits.
   Default: `TRUE`.
 
-- `legend`: for volatility, where to put the legend of groups (a keyword
-  of [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html),
-  such as `"topright"`), or `NULL` for none. Only drawn for two or more
-  groups.
+- `legend`: for volatility, where to put the legend of groups, outside
+  the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or
+  `FALSE`) for none. Only drawn for two or more groups.
 
-- `col`: for volatility, the groups' colours. Default:
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  "Dark 3" palette.
+- `col`: for volatility, the groups' colours. Default: the Okabe-Ito
+  palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
 - `...`: passed to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),

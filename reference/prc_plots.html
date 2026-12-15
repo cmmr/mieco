@@ -33,6 +33,10 @@ change in its (normalized) abundance relative to the control."><meta property="o
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -84,8 +88,7 @@ and, when the tests were run, the first axis's p-value.</p>
 <li><p><code>species</code>: How many features' weights to label: the ones with the
 largest absolute weights. Every feature's weight is drawn as a tick
 unless <code>species = FALSE</code>. <code>TRUE</code> labels them all. Default: <code>10</code>.</p></li>
-<li><p><code>legend</code>: Where to put the legend: a position keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, or <code>NULL</code> for none. Default: <code>'topleft'</code>.</p></li>
+<li><p><code>legend</code>: Where to put the legend, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>col</code>: The treatments' colours, in the order of their levels, the
 control's included. Default: <code>NULL</code>, grey for the control and a
 palette for the others.</p></li>

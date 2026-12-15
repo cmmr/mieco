@@ -29,6 +29,10 @@ modes:"><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -66,18 +70,18 @@ modes:</p>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  center <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  ellipses <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  grid <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  legend <span class="op">=</span> <span class="st">"topright"</span>,</span>
+<span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
 <span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pch <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  hulls <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  spiders <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  fill <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  fill <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -110,9 +114,9 @@ vector with one value per sample (matched to the samples by name
 when both are named, as for <code><a href="permanova.html">permanova()</a></code>). In samples mode they
 colour the points, with a legend, and give one ellipse each; a
 numeric vector gives a colour gradient, and no ellipses. In
-features mode, required, with exactly 3 values or levels (<code>NA</code>
-is in none): the vertices, in the order of a factor's levels, else
-sorted.</p></dd>
+features mode, required, with exactly 3 values among the samples
+(<code>NA</code> is in none; a factor's levels without samples don't count):
+the vertices, in the order of a factor's levels, else sorted.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -131,10 +135,11 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 
 <dt id="arg-pseudocount">pseudocount<a class="anchor" aria-label="anchor" href="#arg-pseudocount"></a></dt>
 <dd><p>Samples mode, with <code>center = TRUE</code> or <code>ellipses</code>:
-added to each of the three part sums before taking logs. Default
-<code>NULL</code>, by the rule every log-ratio method in mieco shares: none
-when <code>counts</code> has no zeros, else half its smallest non-zero value
-(with a warning). It is added to the points too, so that they
+added to each of the three part sums before taking logs.
+<code>"auto"</code> (the default) adds nothing when <code>counts</code> has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. It is added to the points too, so that they
 match the ellipses. Not used otherwise: zeros are then drawn on
 the edges.</p></dd>
 
@@ -175,9 +180,7 @@ abundant first: a number, <code>Inf</code> (or <code>TRUE</code>) for all, or <c
 
 
 <dt id="arg-legend">legend<a class="anchor" aria-label="anchor" href="#arg-legend"></a></dt>
-<dd><p>Where to put the legend: a keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, such as <code>"topright"</code> (the default) or
-<code>"topleft"</code>, or <code>NULL</code> for none.</p></dd>
+<dd><p>Where to put the legend, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></dd>
 
 
 <dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
@@ -209,9 +212,9 @@ geometric mean), or <code>"median"</code> for their spatial median.</p></dd>
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
-<dd><p>Samples mode: whether to fill the ellipses and hulls with
-their group's colour, under the points: <code>FALSE</code> (the default),
-<code>TRUE</code> (opacity 0.25), or an opacity from 0 to 1.</p></dd>
+<dd><p>Samples mode: the opacity of the group's colour that fills
+the ellipses and hulls, under the points: from 0 (the default: no
+fill) to 1. <code>TRUE</code> is 0.25, and <code>FALSE</code> is 0.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -342,7 +345,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>

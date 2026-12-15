@@ -139,6 +139,12 @@ the `plot_*()` function, after `x`:
 - `digits`: For the heatmap: the number of decimal places of the log
   fold changes written in its cells. Default `2`.
 
+- `col`: For the heatmap: its scale, from most negative to most
+  positive: a gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Default: the
+  diverging `"bluered"`.
+
 - `...`: Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
   for the volcano, effect, MA and forest plots,
@@ -228,7 +234,7 @@ variation in large datasets: plotting a visual summary of effect sizes.
     plot_rank(fit, numerator = sel$numerator, denominator = sel$denominator)
 
     plot(do.call(log_ratio, c(list(x), sel)), 'status', meta)
-#> Warning: 1 sample ('S14') has a numerator or denominator that sums to 0, so its log ratio is NA. A positive `pseudocount` gives it a value.
+#> pseudocount = 0.5: half the smallest value above zero; 1 of 15 samples has a zero sum.
 
 
     # Every pair of groups.

@@ -33,6 +33,10 @@ eig)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -95,7 +99,14 @@ also requires <code>x</code> to be of that kind.</p></dd>
 <li><p><code>title</code>: the title that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> give the result, unless
 <code>main</code> is given. It is the method's name, then " of " and the title of
 the result it was computed from, when that has one, such as
-<code>"Principal Coordinates Analysis of Bray-Curtis Dissimilarity"</code>.</p></li>
+<code>"Principal Coordinates Analysis of Bray-Curtis Dissimilarity"</code>.
+Every result has a title. Where the function gives none of its own,
+the title is the method's name (such as <code>"SIMPER"</code> or
+<code>"Rarefied Counts"</code>), and <code>auto_title</code> holds the same string: <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
+and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> then give each plot or table a more specific title of
+their own (<code>"Volcano plot of DESeq2"</code>), and the results made from it
+don't take it into theirs. A title set by hand is always used.</p></li>
+<li><p><code>auto_title</code>: the default title, as above, when <code>title</code> is one.</p></li>
 <li><p><code>plots</code>: the plots that can draw the result, as the suffixes of
 mieco's <code>plot_*()</code> functions, the default first:
 <code>c("volcano", "ma", "rank")</code> means <code><a href="mieco_plots.html">plot_volcano()</a></code>, <code><a href="mieco_plots.html">plot_ma()</a></code> and
@@ -129,7 +140,10 @@ result's history.</p></li>
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 <code>rarefy</code>, <code>bray</code>, <code>pcoa</code>. The record follows a result only while mieco
 makes it: passing it through another package usually gives a plain
-object, and what is made from that starts a new history.</p>
+object, and what is made from that starts a new history. An rbiom
+object given as <code>counts</code> carries the record of its count table: the
+<code>.mieco</code> attribute of <code>biom$counts</code>, which <code>rbiom::rarefy()</code> keeps from
+<code><a href="rarefy.html">rarefy()</a></code>, so a result made from it continues that history.</p>
     </div>
     <div class="section level2">
     <h2 id="arithmetic-and-subsetting">Arithmetic and subsetting<a class="anchor" aria-label="anchor" href="#arithmetic-and-subsetting"></a></h2>

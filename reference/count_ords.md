@@ -111,18 +111,42 @@ will be applied to the
 #> 9  proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE
 #> 10 proportions      FALSE      FALSE   FALSE   none   n p FALSE TRUE
 #> 11  abundances      FALSE      FALSE   FALSE   none   n p FALSE TRUE
-#>         citation  seed  tree added
-#> 1  greenacre2007 FALSE FALSE 0.1.0
-#> 2      braak1986  TRUE FALSE 0.1.0
-#> 3    pavoine2004 FALSE  TRUE 0.1.0
-#> 4     fisher1936 FALSE FALSE 0.1.0
-#> 5      trygg2002 FALSE FALSE 0.1.0
-#> 6    pearson1901 FALSE FALSE 0.1.0
-#> 7     barker2003 FALSE FALSE 0.1.0
-#> 8        rao1964 FALSE FALSE 0.1.0
-#> 9   martino2019a FALSE FALSE 0.1.0
-#> 10   martino2022 FALSE  TRUE 0.1.0
-#> 11       cao2011 FALSE FALSE 0.1.0
+#>         citation        tier
+#> 1  greenacre2007    standard
+#> 2      braak1986    standard
+#> 3    pavoine2004  specialist
+#> 4     fisher1936    standard
+#> 5      trygg2002  specialist
+#> 6    pearson1901 recommended
+#> 7     barker2003    standard
+#> 8        rao1964 recommended
+#> 9   martino2019a recommended
+#> 10   martino2022  specialist
+#> 11       cao2011    standard
+#>                                                                                                use_when
+#> 1                                          Show samples and features together along unimodal gradients.
+#> 2                             Relate a count table to environmental variables along unimodal gradients.
+#> 3                       Show samples and phylogenetic lineages together (double principal coordinates).
+#> 4  Find the linear combinations of features that best separate groups, with more samples than features.
+#> 5                  Separate two groups with one predictive axis and remove variation unrelated to them.
+#> 6    Show the main axes of variation in a transformed table, such as clr (Aitchison PCA), with biplots.
+#> 7                             Find axes of the features that separate known groups, for classification.
+#> 8                             Show how much of the table metadata explain, on axes constrained by them.
+#> 9          Show compositional variation in sparse tables, with feature loadings (robust Aitchison PCA).
+#> 10                                          Run robust Aitchison PCA on phylogenetically summed counts.
+#> 11                                                Find a few features whose axes separate known groups.
+#>     seed  tree added
+#> 1  FALSE FALSE 0.1.0
+#> 2   TRUE FALSE 0.1.0
+#> 3  FALSE  TRUE 0.1.0
+#> 4  FALSE FALSE 0.1.0
+#> 5  FALSE FALSE 0.1.0
+#> 6  FALSE FALSE 0.1.0
+#> 7  FALSE FALSE 0.1.0
+#> 8  FALSE FALSE 0.1.0
+#> 9  FALSE FALSE 0.1.0
+#> 10 FALSE  TRUE 0.1.0
+#> 11 FALSE FALSE 0.1.0
 
     # Find the method for 'prcomp'.
     m <- match_count_ord('prcomp')

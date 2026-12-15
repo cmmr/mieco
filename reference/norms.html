@@ -25,6 +25,10 @@ normalize() and in every function with a norm argument."><meta property="og:imag
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -100,13 +104,16 @@ divided by a library-size factor; see <code><a href="size_factors.html">size_fac
 <li><p><code>pseudocount</code> : Whether it uses <code>pseudocount</code></p></li>
 <li><p><code>dense</code> : Whether zeros get a value, so that a sparse table becomes
 dense</p></li>
+<li><p><code>negative</code> : Whether it can give negative values (<code>'clr'</code>, <code>'rclr'</code>
+and <code>'log'</code>), which the metrics for abundances (see <code><a href="metrics.html">list_metrics()</a></code>'s
+<code>values</code>) can't take</p></li>
 </ul><p><strong><code>list_norms()</code></strong></p><ul><li><p><code>val = "data.frame"</code> : A data.frame with the columns above.</p></li>
 <li><p><code>val = "list"</code> : A list of objects as returned by <code>match_norm()</code>.</p></li>
 <li><p><code>val = "id"</code> : A character vector of IDs.</p></li>
 <li><p><code>val = "name"</code> : A character vector of names.</p></li>
 </ul><p>Not every function takes every normalization: each function's <code>norm</code>
-argument says which it accepts, and <code><a href="normalize.html">normalize()</a></code> takes all but
-<code>"none"</code>.</p>
+argument says which it accepts, as do its choices in <code><a href="mieco_schema.html">mieco_schema()</a></code>.
+<code><a href="normalize.html">normalize()</a></code> takes them all.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -133,36 +140,51 @@ argument says which it accepts, and <code><a href="normalize.html">normalize()</
 <span class="r-out co"><span class="r-pr">#&gt;</span> 12           rle             Relative Log Expression size_factor       FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 13 rle_poscounts Relative Log Expression (poscounts) size_factor       FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 14          gmpr   Geometric Mean of Pairwise Ratios size_factor       FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    dense       input continuous covariates blocked random  cost draws  cpus</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE        &lt;NA&gt;      FALSE      FALSE   FALSE   none  &lt;NA&gt; FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8   TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14 FALSE  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         citation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     orloci1967</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4        rao1995</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  aitchison1986</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7   martino2019a</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9   legendre2001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   paulson2013</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 robinson2010b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12    anders2010</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13      love2014</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14      chen2018</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    dense negative       input continuous covariates blocked random  cost draws</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE    FALSE        &lt;NA&gt;      FALSE      FALSE   FALSE   none  &lt;NA&gt; FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   TRUE     TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  FALSE     TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   TRUE     TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     cpus      citation        tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE                      &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  FALSE               recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE    orloci1967    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  FALSE       rao1995    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  FALSE                  standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  FALSE aitchison1986 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  FALSE  martino2019a    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  FALSE                  standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  FALSE  legendre2001  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 FALSE   paulson2013    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 FALSE robinson2010b    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 FALSE    anders2010    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 FALSE      love2014    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 FALSE      chen2018  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                  use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                                                                                    &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                   Turn counts into relative abundances, so samples of different depths can be compared.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                                 Scale each sample to unit length before linear methods.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                      Take square roots of relative abundances before linear methods such as PCA or RDA.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                                                                  Reduce counts to presence and absence.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                             Take centred log ratios, the standard transform for compositional analyses.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  Take centred log ratios of the non-zero values only, for sparse tables (as robust Aitchison PCA does).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                                         Take logs of relative abundances, with a pseudocount for zeros.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                 Apply the chi-square transform, so Euclidean methods reproduce correspondence analysis.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10            Scale samples by cumulative-sum scaling (metagenomeSeq), robust to a few dominant features.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                            Scale samples by trimmed means of log ratios (edgeR's TMM).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12                 Scale samples by DESeq2's median of ratios, when no feature has zeros in every sample.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13                Scale samples by DESeq2's median of ratios over positive counts, which tolerates zeros.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14        Scale samples by geometric means of pairwise ratios, designed for zero-heavy microbiome tables.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The log-ratio ones.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_norms</span><span class="op">(</span><span class="st">'id'</span>, kind <span class="op">=</span> <span class="st">'log_ratio'</span><span class="op">)</span></span></span>

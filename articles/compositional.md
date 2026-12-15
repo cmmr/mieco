@@ -558,6 +558,7 @@ either ordination still follows sequencing depth:
 ``` r
 
 dm_rare  <- beta_div_rarefied(counts, 'bray', times = 20)
+#> depth = 5838: the smallest that keeps 10% of the observations.
 dm_rare
 #> # A dist: 40 samples (lower triangle)
 #> # Bray-Curtis Dissimilarity (rarefied 20×)
@@ -622,6 +623,7 @@ cor(ord, log_depth[rownames(ord), , drop = FALSE])
 
 ord_rait  <- pcoa(dm_rait, n_axes = 2)
 ord_rrare <- pcoa(beta_div_rarefied(counts, 'robust_aitchison', times = 20), n_axes = 2)
+#> depth = 5838: the smallest that keeps 10% of the observations.
 envfit(ord_rait, log_depth, seed = 1)
 #> # A data.frame: 1 × 7
 #> # Fitted variables on Principal Coordinates Analysis of Robust Aitchison Distance

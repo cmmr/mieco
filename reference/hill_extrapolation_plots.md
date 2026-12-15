@@ -37,14 +37,23 @@ after `x`:
 - `samples`: which samples (or groups) to draw, by name or position.
   Default: all.
 
-- `legend`: where to put the legend of samples (drawn for up to 10): a
-  keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), or
-  `NULL` for none. Default: `"bottomright"`.
+- `legend`: where to put the legend of samples (drawn for up to 10),
+  outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or
+  `FALSE`) for none.
 
-- `col`: the samples' colours, one per sample drawn. Default:
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  `"Dark 3"` palette.
+- `col`: the samples' colours, one per sample drawn. Default: the
+  Okabe-Ito palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
+
+- `x_max`: the x axis's upper limit, in its own units (depth; coverage
+  for `by = "coverage"`), so that the shallower samples' curves can be
+  seen, not only the deepest sample's. Curves that go past it are cut at
+  the plot's edge, and the y axis fits what is shown. Default: `NULL`,
+  the largest x.
+
+- `x_scale`: the x axis: `"linear"` (the default), `"log"` or `"sqrt"`
+  (a square-root axis, labelled in x's units). Both spread out the low
+  depths; on a log axis, x values of 0 are left out.
 
 - `...`: passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),

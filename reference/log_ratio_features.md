@@ -11,7 +11,7 @@ frames of Morton et al. (2019).
 ## Usage
 
 ``` r
-log_ratio_features(x, n = 5L, covariate = NULL, axes = 1L)
+log_ratio_features(x, n = "auto", covariate = NULL, axes = 1L)
 ```
 
 ## Arguments
@@ -44,7 +44,11 @@ log_ratio_features(x, n = 5L, covariate = NULL, axes = 1L)
 - n:
 
   How many features on each side: a whole number of at least 1, with
-  `2 * n` no more than the number of ranked features. Default `5`.
+  `2 * n` no more than the number of ranked features. `"auto"` takes 5,
+  or, when fewer than 10 features are ranked, half of them (rounded
+  down, at least 1). A message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`.
 
 - covariate:
 

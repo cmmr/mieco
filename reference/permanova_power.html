@@ -33,6 +33,10 @@ with permanova()'s own kernel."><meta property="og:image" content="https://cmmr.
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -70,7 +74,7 @@ with <code><a href="permanova.html">permanova()</a></code>'s own kernel.</p>
 <span>  <span class="va">dm</span>,</span>
 <span>  <span class="va">groups</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sizes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sizes <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  n_draws <span class="op">=</span> <span class="fl">500L</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  permutations <span class="op">=</span> <span class="fl">999L</span>,</span>
@@ -116,9 +120,13 @@ left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p
 from <strong>each</strong> group. A vector of whole numbers gives the same
 number in every group; a matrix with one column per group (named
 by the groups' levels, or in their order) gives unequal designs,
-one row per study size. Default: 10 evenly spaced whole numbers
-from 3 to the size of the smallest group (twice that with
-<code>replace = TRUE</code>).</p></dd>
+one row per study size. <code>"auto"</code> (the default) uses 10 evenly
+spaced whole numbers from 3 (or 2) to one less than the size of
+the smallest group (a study of the whole group would be the pilot
+itself; twice its size with <code>replace = TRUE</code>), and says which (see
+<a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the same. There is no such default
+for a smallest group of 2 samples or fewer without <code>replace = TRUE</code>, which isn't chosen for you because it overstates power (see
+<code>replace</code>).</p></dd>
 
 
 <dt id="arg-n-draws">n_draws<a class="anchor" aria-label="anchor" href="#arg-n-draws"></a></dt>
@@ -253,6 +261,7 @@ theirs only up to Monte Carlo error.</p></li>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Power at 3 to 12 subjects per group (few draws, for speed).</span></span></span>
 <span class="r-in"><span>    <span class="va">pwr</span> <span class="op">&lt;-</span> <span class="fu">permanova_power</span><span class="op">(</span><span class="va">dm</span>, <span class="va">grp</span>, n_draws <span class="op">=</span> <span class="fl">50</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.</span>
 <span class="r-in"><span>    <span class="va">pwr</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 9 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)</span>

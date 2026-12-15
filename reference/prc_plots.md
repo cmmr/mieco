@@ -33,9 +33,8 @@ after `x`:
   largest absolute weights. Every feature's weight is drawn as a tick
   unless `species = FALSE`. `TRUE` labels them all. Default: `10`.
 
-- `legend`: Where to put the legend: a position keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), or
-  `NULL` for none. Default: `'topleft'`.
+- `legend`: Where to put the legend, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `col`: The treatments' colours, in the order of their levels, the
   control's included. Default: `NULL`, grey for the control and a

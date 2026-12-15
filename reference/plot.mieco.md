@@ -10,7 +10,11 @@ functions' suffixes, the default first: for
 [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
 and `plot(x, type = "ma")` calls
 [`plot_ma()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
-When there are others, a message names the one used and the rest.
+When there are others, a message names the one used and the rest: a
+condition of class `mieco_plot_note`, which
+`options(mieco.plot_note = FALSE)` turns off (for a server that draws
+many figures, say), as does
+[`suppressMessages()`](https://rdrr.io/r/base/message.html).
 
 ## Usage
 

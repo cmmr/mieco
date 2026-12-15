@@ -52,6 +52,11 @@ the `plot_*()` function, after `x`:
 
 - `n_features`: the most features to draw in the heatmaps. Default `30`.
 
+- `col`: the heatmaps' scale of prevalence, a gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Default:
+  `"ylgnbu"`.
+
 - `...`: passed on to
   [`graphics::image()`](https://rdrr.io/r/graphics/image.html)
   (heatmaps) or

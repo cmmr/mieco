@@ -23,6 +23,10 @@
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -1068,10 +1072,10 @@
 
         <dt>
 
-          <code><a href="pcoa_biplot.html">pcoa_biplot()</a></code>
+          <code><a href="ord_biplot.html">ord_biplot()</a></code>
 
         </dt>
-        <dd>PCoA Biplot Scores</dd>
+        <dd>Biplot Arrows of a Feature Table on Any Ordination</dd>
 
         <dt>
 
@@ -1749,7 +1753,7 @@
       </dl></div><div class="section level2">
       <h2 id="associations-and-networks">Associations and Networks<a class="anchor" aria-label="anchor" href="#associations-and-networks"></a></h2>
 
-      <div class="section-desc"><p>Correlations between features’ absolute abundances, estimated from relative abundances (a dist over the features) or after removing the samples’ sequencing biases (SECOM), sparse networks of conditional dependence (SPIEC-EASI), the pairs above a cutoff, the networks they make (with Zi-Pi roles), their robustness and vulnerability, and cohesion. feature_assoc() runs any association measure by name.</p></div>
+      <div class="section-desc"><p>Plain Spearman and Pearson correlations between features, with p-values; correlations between their absolute abundances, estimated from relative abundances (a dist over the features) or after removing the samples’ sequencing biases (SECOM), sparse networks of conditional dependence (SPIEC-EASI), the pairs above a cutoff, the networks they make (with Zi-Pi roles), their robustness and vulnerability, and cohesion. feature_assoc() runs any association measure by name.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -1776,6 +1780,13 @@
 
         </dt>
         <dd>SECOM: Bias-Corrected Correlations</dd>
+
+        <dt>
+
+          <code><a href="assoc_spearman.html">assoc_spearman()</a></code> <code><a href="assoc_spearman.html">assoc_pearson()</a></code>
+
+        </dt>
+        <dd>Spearman and Pearson Correlation Networks</dd>
 
         <dt>
 
@@ -2084,6 +2095,20 @@
 
         </dt>
         <dd>Plots of Shared Features</dd>
+
+        <dt>
+
+          <code><a href="abundance_classes.html">abundance_classes()</a></code>
+
+        </dt>
+        <dd>Abundant, Rare and Conditionally Rare or Abundant Taxa</dd>
+
+        <dt>
+
+          <code><a href="abundance_classes_plots.html">abundance_classes_plots</a></code>
+
+        </dt>
+        <dd>Plots of Abundance Classes</dd>
       </dl></div><div class="section level2">
 
       <h3 id="spatial-structure">Spatial structure<a class="anchor" aria-label="anchor" href="#spatial-structure"></a></h3>
@@ -2198,7 +2223,7 @@
       </dl></div><div class="section level2">
       <h2 id="prediction">Prediction<a class="anchor" aria-label="anchor" href="#prediction"></a></h2>
 
-      <div class="section-desc"><p>Predict each sample’s class or a number from its features with a random forest (q2-sample-classifier’s workflow on scikit-learn’s trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum’s and coda4microbiome’s), which picks out the features whose log ratio predicts the outcome.</p></div>
+      <div class="section-desc"><p>Predict each sample’s class or a number from its features with a random forest (q2-sample-classifier’s workflow on scikit-learn’s trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum’s and coda4microbiome’s), which picks out the features whose log ratio predicts the outcome; or with the lasso or elastic net on log or CLR abundances (the default classifier of SIAMCAT).</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -2238,7 +2263,14 @@
           <code><a href="coda_lasso_plots.html">coda_lasso_plots</a></code>
 
         </dt>
-        <dd>Plots of a Compositional Lasso</dd>
+        <dd>Plots of a Compositional Lasso or Elastic Net</dd>
+
+        <dt>
+
+          <code><a href="elastic_net.html">elastic_net()</a></code>
+
+        </dt>
+        <dd>Elastic net: lasso and ridge regression on normalized features</dd>
       </dl></div><div class="section level2">
       <h2 id="plotting-and-printing">Plotting and Printing<a class="anchor" aria-label="anchor" href="#plotting-and-printing"></a></h2>
 
@@ -2276,6 +2308,13 @@
 
         </dt>
         <dd>Plots of Network Robustness and Vulnerability</dd>
+
+        <dt>
+
+          <code><a href="assoc_pairs_plots.html">assoc_pairs_plots</a></code>
+
+        </dt>
+        <dd>Plots of Associated Pairs</dd>
 
         <dt>
 
@@ -2531,6 +2570,13 @@
 
         <dt>
 
+          <code><a href="as.data.frame.mieco.html">as.data.frame(<i>&lt;mieco&gt;</i>)</a></code> <code><a href="as.data.frame.mieco.html">result_parts()</a></code>
+
+        </dt>
+        <dd>A Result as a Data Frame</dd>
+
+        <dt>
+
           <code><a href="mieco_plots.html">plot_scatter()</a></code> <code><a href="mieco_plots.html">plot_heatmap()</a></code> <code><a href="mieco_plots.html">plot_bar()</a></code> <code><a href="mieco_plots.html">plot_dotchart()</a></code> <code><a href="mieco_plots.html">plot_box()</a></code> <code><a href="mieco_plots.html">plot_curve()</a></code> <code><a href="mieco_plots.html">plot_histogram()</a></code> <code><a href="mieco_plots.html">plot_null()</a></code> <code><a href="mieco_plots.html">plot_volcano()</a></code> <code><a href="mieco_plots.html">plot_ma()</a></code> <code><a href="mieco_plots.html">plot_effect()</a></code> <code><a href="mieco_plots.html">plot_forest()</a></code> <code><a href="mieco_plots.html">plot_rank()</a></code> <code><a href="mieco_plots.html">plot_dispersion()</a></code> <code><a href="mieco_plots.html">plot_voom()</a></code> <code><a href="mieco_plots.html">plot_log_ratio()</a></code> <code><a href="mieco_plots.html">plot_partition()</a></code> <code><a href="mieco_plots.html">plot_detection()</a></code> <code><a href="mieco_plots.html">plot_groups()</a></code> <code><a href="mieco_plots.html">plot_venn()</a></code> <code><a href="mieco_plots.html">plot_upset()</a></code> <code><a href="mieco_plots.html">plot_neutral()</a></code> <code><a href="mieco_plots.html">plot_binomial()</a></code> <code><a href="mieco_plots.html">plot_breadth()</a></code> <code><a href="mieco_plots.html">plot_occurrence()</a></code> <code><a href="mieco_plots.html">plot_signature()</a></code> <code><a href="mieco_plots.html">plot_path()</a></code> <code><a href="mieco_plots.html">plot_cv()</a></code> <code><a href="mieco_plots.html">plot_roc()</a></code> <code><a href="mieco_plots.html">plot_network()</a></code> <code><a href="mieco_plots.html">plot_envfit()</a></code> <code><a href="mieco_plots.html">plot_correlogram()</a></code> <code><a href="mieco_plots.html">plot_map()</a></code> <code><a href="mieco_plots.html">plot_prc()</a></code> <code><a href="mieco_plots.html">plot_shrinkage()</a></code> <code><a href="mieco_plots.html">plot_means()</a></code> <code><a href="mieco_plots.html">plot_volatility()</a></code> <code><a href="mieco_plots.html">plot_diablo()</a></code> <code><a href="mieco_plots.html">plot_variables()</a></code> <code><a href="mieco_plots.html">plot_circos()</a></code>
 
         </dt>
@@ -2619,6 +2665,13 @@
 
         <dt>
 
+          <code><a href="list_gradients.html">list_gradients()</a></code>
+
+        </dt>
+        <dd>Colour Gradients for Continuous Scales</dd>
+
+        <dt>
+
           <code><a href="wrappers.html">list_wrappers()</a></code> <code><a href="wrappers.html">list_methods()</a></code>
 
         </dt>
@@ -2637,6 +2690,20 @@
 
         </dt>
         <dd>Check a Request Against mieco's Function Descriptions</dd>
+
+        <dt>
+
+          <code><a href="mieco_resolve.html">mieco_resolve()</a></code>
+
+        </dt>
+        <dd>Resolve a Request Against mieco's Function Descriptions</dd>
+
+        <dt>
+
+          <code><a href="mieco_data.html">mieco_data()</a></code>
+
+        </dt>
+        <dd>Summarize Data for mieco_check() and mieco_resolve()</dd>
 
         <dt>
 
@@ -2668,7 +2735,7 @@
 
         <dt>
 
-          <code><a href="mieco_conditions.html">mieco_conditions</a></code> <code><a href="mieco_conditions.html">mieco_error</a></code> <code><a href="mieco_conditions.html">mieco_input_error</a></code> <code><a href="mieco_conditions.html">mieco_match_error</a></code> <code><a href="mieco_conditions.html">mieco_na_error</a></code> <code><a href="mieco_conditions.html">mieco_warning</a></code> <code><a href="mieco_conditions.html">mieco_na_dropped</a></code>
+          <code><a href="mieco_conditions.html">mieco_conditions</a></code> <code><a href="mieco_conditions.html">mieco_error</a></code> <code><a href="mieco_conditions.html">mieco_input_error</a></code> <code><a href="mieco_conditions.html">mieco_match_error</a></code> <code><a href="mieco_conditions.html">mieco_na_error</a></code> <code><a href="mieco_conditions.html">mieco_warning</a></code> <code><a href="mieco_conditions.html">mieco_na_dropped</a></code> <code><a href="mieco_conditions.html">mieco_sinks_dropped</a></code> <code><a href="mieco_conditions.html">mieco_invalid_distances</a></code> <code><a href="mieco_conditions.html">mieco_auto</a></code>
 
         </dt>
         <dd>Errors and Warnings mieco Raises</dd>

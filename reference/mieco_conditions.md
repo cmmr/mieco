@@ -37,9 +37,13 @@ Fields, which are `NULL` when they don't apply:
 Messages name the argument in backticks, say what is wrong, and, where
 it isn't plain, what to do. `arg` is set wherever one argument is at
 fault; it is `NULL` for errors about the data as a whole (too few
-samples for a method, a design that can't be fitted). Errors from
-mieco's C code, and from checks of internal arguments that only the
-tests use, are plain errors, as R's own are.
+samples for a method, a design that can't be fitted). The C code's
+errors about the data or the arguments (a normalization undefined for
+the data, such as `norm = 'rle'` with no feature in every sample, or
+values a method can't take) are input errors too, with their `arg` (and
+`samples`, where one sample is at fault). Errors from checks of internal
+arguments that only the tests use, and from failed computations, are
+plain errors, as R's own are.
 
 **Warnings**
 
@@ -48,11 +52,42 @@ tests use, are plain errors, as R's own are.
 | Class | Raised when | Fields |
 | `mieco_warning` | The parent of mieco's classed warnings. | `message` |
 | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md)). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
+| `mieco_sinks_dropped` | Sinks with fewer reads than [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
+| `mieco_invalid_distances` | Distances computed by a metric (see [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A `mieco_warning`. | `samples` |
 
 `samples` are the samples left out, `columns` the variables (columns of
 `data`, or argument names) whose missing values left them out, and
 `n_dropped` and `n_used` the numbers left out and analysed. Other
 warnings are plain.
+
+**Messages**
+
+|  |  |  |
+|----|----|----|
+| Class | Signalled when | Fields |
+| `mieco_auto` | An argument given as `"auto"` (its default, where it has one) was chosen from the data, such as [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)'s `n_folds`, or the `pseudocount` of a table with zeros; or the default candidates of [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md) and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) left columns out. Of class `c("mieco_auto", "message", "condition")`. | `fn`, `arg`, `value`, `columns` |
+
+Saying what `"auto"` chose is what it is for, not a sign of trouble: the
+`message` is one short line, such as
+`"n_folds = 2: the smallest class has 2 samples."`, which mieco prints
+to the standard output (not, as
+[`message()`](https://rdrr.io/r/base/message.html) does, to the standard
+error). `fn` is the function whose argument it is (the outermost one
+running that takes the argument, so a wrapper's name rather than its
+method's), `arg` the argument, `value` the value chosen, ready to show
+(one value, or a few; a number that isn't round, such as
+[`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md)'s
+`perplexity`, to 3 or 4 digits, which the history keeps whole), and
+`columns` the columns of `data` left out (`NULL` otherwise). Each
+argument is said once per call, however many fits the call makes.
+Nothing is said where the choice changes nothing (no pseudocount for a
+table without zeros). As for any message,
+[`suppressMessages()`](https://rdrr.io/r/base/message.html) silences it,
+and a calling handler for `"mieco_auto"` (or `"message"`) can take it
+and muffle it with
+[`invokeRestart()`](https://rdrr.io/r/base/conditions.html)`("muffleMessage")`.
+The result records the value chosen, not `"auto"`, in its history (see
+[`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)).
 
 ## See also
 

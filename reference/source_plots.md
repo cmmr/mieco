@@ -20,10 +20,9 @@ after `x`:
 
 - `horiz`: Draw the bars horizontally. Default: `FALSE`.
 
-- `legend`: Where to put the legend of sources: a position keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html) (such
-  as `"topright"`), or `NULL` for none. Default: `"right"`, outside the
-  plot.
+- `legend`: Where to put the legend of sources, outside the plot:
+  `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for
+  none.
 
 - `...`: Passed on to
   [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html), such

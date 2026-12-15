@@ -13,7 +13,7 @@ evidence.
 ``` r
 dmm(
   counts,
-  n_types = 1:7,
+  n_types = "auto",
   criterion = c("laplace", "aic", "bic"),
   n_starts = 1L,
   max_iters = 1000L,
@@ -36,8 +36,10 @@ dmm(
 - n_types:
 
   The numbers of types to fit (each from 1 to the number of samples); a
-  single value fixes it. Default `1:7`, cut to `1:n` for fewer than 7
-  samples.
+  single value fixes it. `"auto"` fits 1 to 7, or 1 to \\n\\ for fewer
+  than 7 samples, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - criterion:
 

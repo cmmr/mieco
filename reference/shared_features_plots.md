@@ -56,10 +56,10 @@ the `plot_*()` function, after `x`:
   go by the groups' order.
 
 - `col`: the groups' colours, one per group: the Venn diagram's shapes,
-  or the UpSet plot's set-size bars. Default: `NULL`,
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  `"Dark 3"` palette for the Venn diagram and dark grey for the UpSet
-  plot.
+  or the UpSet plot's set-size bars. Default: `NULL`, the Okabe-Ito
+  palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md))
+  for the Venn diagram and dark grey for the UpSet plot.
 
 - `...`: passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),

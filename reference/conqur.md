@@ -149,8 +149,8 @@ conqur(
 ## Value
 
 The corrected table: a dense numeric `matrix` of whole counts, a mieco
-result of kind `batch`, in the orientation of `counts`, with its names.
-Attributes:
+result of kind `batch`, in the orientation of `counts` (an object's:
+samples in rows), with its names. Attributes:
 
 - `method`:
 
@@ -275,6 +275,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -331,7 +359,7 @@ ConQuR estimates no batch effects).
 #>     T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13 T14 T15 T16 T17 T18 T19 T20 T21
 #> S1   6  6 41  2 55  9 17 57 36   1   9  65   0   7  17  22  23  24  15   8  53
 #> S2   2 53  4  2 41 69  3  2 21   3  61   9   3  23  14  41  10   5  27   3   4
-#> S3  12 20 23 11  7 45 18 16  8   2   3  26   2  13   8   0  31  16  46  40  41
+#> S3  12 20 23 11  7 45 18 16  8   2   3  26   2  13   8   1  31  16  46  40  41
 #> S4   8 76 45 36  0  7  1 16 33  72  42  62  15  86  17  37   2  16  19  64  18
 #> S5  66  2 20 32 26  5 27 39 62  23   3   1   5  15  64   7   8  34  15  23  16
 #> S6   1  2 45 50  8  1  3  4  7  63   7  76  15  86  12  31   9  15  19  10  27
@@ -351,7 +379,7 @@ ConQuR estimates no batch effects).
 #> 3.870219 
     permanova(bray(x), batch)$statistic
 #>          F 
-#> -0.6850582 
+#> -0.6864944 
 
     plot(x)
 ```

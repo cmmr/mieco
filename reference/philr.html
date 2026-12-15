@@ -31,6 +31,10 @@ clade against its sister clade&quot;."><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -67,7 +71,7 @@ clade against its sister clade".</p>
 <span>  <span class="va">counts</span>,</span>
 <span>  tree <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  part_weights <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>  ilr_weights <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -100,10 +104,11 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 
 
 <dt id="arg-pseudocount">pseudocount<a class="anchor" aria-label="anchor" href="#arg-pseudocount"></a></dt>
-<dd><p>Added to every value before taking logs. <code>NULL</code> (the
-default) adds nothing when <code>counts</code> has no zeros, and otherwise
-uses half the smallest non-zero value, with a warning. See
-<strong>Pseudocount</strong>.</p></dd>
+<dd><p>Added to every value before taking logs.
+<code>"auto"</code> (the default) adds nothing when <code>counts</code> has no zeros, else
+half the smallest value above zero, to two significant digits (0.5
+for counts), and says so (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. See <strong>Pseudocount</strong>.</p></dd>
 
 
 <dt id="arg-part-weights">part_weights<a class="anchor" aria-label="anchor" href="#arg-part-weights"></a></dt>
@@ -149,7 +154,7 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A dense numeric <code>matrix</code> of the \(D - 1\) coordinates, one per
-internal node of the tree, in the orientation of <code>counts</code>: samples
+internal node of the tree, in the orientation of <code>counts</code> (an object's: samples in rows): samples
 \(\times\) coordinates for <code>margin = 1</code>, coordinates \(\times\)
 samples for <code>margin = 2</code>. Sample names are kept. Coordinates are named
 by the tree's node labels when every node has a distinct one (nodes
@@ -233,7 +238,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
@@ -243,9 +268,10 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 
 <p>Logs of zero are undefined, so zeros need replacing first. The
 pseudocount is added to every value (not only to zeros), as in
-<code>normalize(norm = 'clr')</code>. With <code>pseudocount = NULL</code> (the default), no
-pseudocount is used when <code>counts</code> has no zeros; otherwise half the
-smallest non-zero value is, with a warning. To avoid a pseudocount,
+<code>normalize(norm = 'clr')</code>. With <code>pseudocount = "auto"</code> (the default),
+no pseudocount is used when <code>counts</code> has no zeros; otherwise half the
+smallest value above zero, to two significant digits, is, and a
+message says so. To avoid a pseudocount,
 replace the zeros first with <code><a href="replace_zeros.html">replace_zeros()</a></code>: its result has none.</p>
 <p>The choice of pseudocount is not neutral: it can distort the results,
 especially for sparse tables. See <code><a href="aitchison.html">aitchison()</a></code> for references.</p>

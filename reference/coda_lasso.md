@@ -18,15 +18,15 @@ coda_lasso(
   y,
   data = NULL,
   given = NULL,
-  family = NULL,
+  family = "auto",
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   l1_ratio = 1,
   lambda = NULL,
   n_lambdas = 100L,
-  lambda_min_ratio = NULL,
+  lambda_min_ratio = "auto",
   standardize = FALSE,
-  n_folds = 10L,
+  n_folds = "auto",
   folds = NULL,
   select = c("min", "1se"),
   tol = 1e-08,
@@ -40,15 +40,15 @@ coda_lasso_pairwise(
   y,
   data = NULL,
   given = NULL,
-  family = NULL,
+  family = "auto",
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   l1_ratio = 0.9,
   lambda = NULL,
   n_lambdas = 100L,
-  lambda_min_ratio = NULL,
+  lambda_min_ratio = "auto",
   standardize = TRUE,
-  n_folds = 10L,
+  n_folds = "auto",
   folds = NULL,
   select = c("1se", "min"),
   tol = 1e-07,
@@ -99,8 +99,11 @@ coda_lasso_pairwise(
 
 - family:
 
-  `'gaussian'` (least squares) or `'binomial'` (logistic regression), or
-  `NULL` to choose from `y` (see `y`). Default: `NULL`
+  `'gaussian'` (least squares) or `'binomial'` (logistic regression).
+  `"auto"` chooses from `y`: `'binomial'` for two classes, `'gaussian'`
+  for numbers (see `y`), and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - margin:
 
@@ -110,8 +113,12 @@ coda_lasso_pairwise(
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - l1_ratio:
 
@@ -134,8 +141,11 @@ coda_lasso_pairwise(
 - lambda_min_ratio:
 
   The smallest penalty of the default path, as a fraction of the
-  largest; `NULL` for 0.01 when there are fewer samples than
-  coefficients, else 1e-4 (zeroSum's and glmnet's rule). Default: `NULL`
+  largest. `"auto"` uses 0.01 when there are fewer samples than
+  coefficients, else 1e-4 (zeroSum's and glmnet's rule), and says which
+  (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - standardize:
 
@@ -149,7 +159,12 @@ coda_lasso_pairwise(
 - n_folds:
 
   The number of cross-validation folds, which choose \\\lambda\\; `0` or
-  `1` for none (then `lambda` must be a single value). Default: `10`
+  `1` for none (then `lambda` must be a single value). `"auto"` uses 10,
+  or fewer where the data have fewer: as many as the smallest class of
+  `y` has samples (for numbers, as there are samples), but at least 2. A
+  message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - folds:
 
@@ -401,6 +416,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -413,12 +456,15 @@ The `pseudocount` parameter is only relevant when `norm = 'clr'` or
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If `norm` is `'clr'` or `'log'`,
-`pseudocount` is `NULL` (the default), and zeros are detected, the
-function uses half the minimum non-zero value (`min(x[x>0]) / 2`) and
-issues a warning.
+`pseudocount` is `"auto"` (the default), and zeros are detected, the
+function uses half the smallest value above zero, to two significant
+digits (`signif(min(x[x > 0]) / 2, 2)`, 0.5 for counts), and says so in
+one line, a message of class `mieco_auto` (see
+[`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+Without zeros nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., `1`), or
-replace the zeros first with
+To choose it yourself, give a value (e.g., `1`), or replace the zeros
+first with
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
 whose result needs no pseudocount.
 
@@ -481,6 +527,8 @@ Statistical Society B*, 74, 245-266.
     counts <- matrix(rpois(240, 50), 30, 8, dimnames = list(NULL, LETTERS[1:8]))
     y      <- log(counts[, 'A'] / counts[, 'B']) + rnorm(30, sd = 0.1)
     fit    <- coda_lasso(counts, y, n_folds = 5, cpus = 1)
+#> family = gaussian: `y` is numeric.
+#> lambda_min_ratio = 1e-04: 30 samples, at least 8 coefficients.
     fit
 #> Compositional Lasso, gaussian y: a data.frame 8 × 3
 #> lambda = 1.25e-06 (min), l1_ratio = 1: 8 of 8 features selected
@@ -494,6 +542,8 @@ Statistical Society B*, 74, 245-266.
 
     # The same with all pairwise log ratios.
     coda_lasso_pairwise(counts, y, n_folds = 5, cpus = 1)
+#> family = gaussian: `y` is numeric.
+#> lambda_min_ratio = 1e-04: 30 samples, at least 28 coefficients.
 #> Compositional Lasso (pairwise log ratios), gaussian y: a data.frame 8 × 3
 #> lambda = 0.0417 (1se), l1_ratio = 0.9: 3 of 8 features selected
 #> Apparent R^2 0.787; cross-validated MSE 0.0132 +/- 0.00323

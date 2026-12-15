@@ -35,6 +35,10 @@ one line per estimator (its mean over the orders) with its envelope."><meta prop
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -90,11 +94,9 @@ half-width, in standard deviations. Default: <code>2</code>; <code>0</code> draw
 first.</p></li>
 <li><p><code>estimators</code>: for <code><a href="species_pool.html">species_pool_accumulation()</a></code>: which estimators to
 draw. Default: all.</p></li>
-<li><p><code>legend</code>: where to put the legend: a keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, such as <code>"bottomright"</code> (the default), or <code>NULL</code>
-for none.</p></li>
+<li><p><code>legend</code>: where to put the legend, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>col</code>: the lines' colours, one per group (or estimator). Defaults to
-<code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s <code>"Dark 3"</code> palette.</p></li>
+the Okabe-Ito palette (see <a href="mieco_plots.html">mieco_plots</a>).</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code> (or
 <code><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">graphics::boxplot()</a></code>), such as <code>main</code>, <code>sub</code>, <code>caption</code>, <code>xlab</code>,
 <code>ylab</code>, <code>xlim</code> or <code>ylim</code>. They replace the defaults made from <code>x</code>.</p></li>

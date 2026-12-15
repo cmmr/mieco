@@ -29,6 +29,10 @@ to compare them with."><meta property="og:image" content="https://cmmr.github.io
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -80,8 +84,7 @@ above the diagonal.</p></li>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>legend</code>: Where the legend goes, as a <code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code> keyword
-(<code>"topleft"</code>, ...), or <code>NULL</code> for none.</p></li>
+<p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>legend</code>: Where the legend goes, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>...</code>: Passed on to <code><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">graphics::hist()</a></code> (<code><a href="mieco_plots.html">plot_histogram()</a></code>; such as
 <code>breaks</code>, <code>main</code> or <code>col</code>) or <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot()</a></code>
 (<code><a href="mieco_plots.html">plot_scatter()</a></code>; such as <code>main</code>, <code>pch</code> or <code>cex</code>).</p></li>
@@ -101,6 +104,7 @@ above the diagonal.</p></li>
 <span class="r-in"><span>    <span class="va">counts</span><span class="op">[</span><span class="fl">11</span><span class="op">:</span><span class="fl">12</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">8</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="decontam.html">decontam</a></span><span class="op">(</span><span class="va">counts</span>, <span class="va">conc</span>, <span class="va">neg</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> method = combined: `conc` and `neg` are given.</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_histogram(). Also available for this object: plot_scatter().</span>
 <span class="r-plt img"><img src="decontam_plots-1.png" alt="" width="700" height="433"></span>

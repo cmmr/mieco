@@ -25,6 +25,10 @@ draws plot_box(), and of a volatility() result plot_volatility()."><meta propert
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -79,11 +83,10 @@ feature to draw (a column name). Default: the first.</p></li>
 <code>TRUE</code>.</p></li>
 <li><p><code>limits</code>: for volatility, draw the global mean and control limits.
 Default: <code>TRUE</code>.</p></li>
-<li><p><code>legend</code>: for volatility, where to put the legend of groups (a keyword
-of <code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, such as <code>"topright"</code>), or <code>NULL</code> for none.
-Only drawn for two or more groups.</p></li>
+<li><p><code>legend</code>: for volatility, where to put the legend of groups,
+outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none. Only drawn for two or more groups.</p></li>
 <li><p><code>col</code>: for volatility, the groups' colours. Default:
-<code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s "Dark 3" palette.</p></li>
+the Okabe-Ito palette (see <a href="mieco_plots.html">mieco_plots</a>).</p></li>
 <li><p><code>...</code>: passed to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>, <code>xlab</code>,
 <code>ylab</code> or <code>ylim</code>.</p></li>
 </ul></div>

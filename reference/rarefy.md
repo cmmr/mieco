@@ -9,7 +9,7 @@ without replacement.
 ``` r
 rarefy(
   counts,
-  depth = NULL,
+  depth = "auto",
   seed = 0L,
   times = NULL,
   drop = TRUE,
@@ -33,8 +33,11 @@ rarefy(
   sample, or one per sample (matched to the samples by name when both
   are named, else in the samples' order), as
   [`qmp_rarefy()`](https://cmmr.github.io/mieco/reference/qmp.md) uses.
-  If `NULL` (the default), a depth is auto-selected to maximize data
-  retention.
+  `"auto"` chooses one depth for every sample: the smallest that keeps
+  10% of the observations (see "Auto-Depth Selection"). A message says
+  which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - seed:
 
@@ -83,15 +86,18 @@ rarefy(
 ## Value
 
 A rarefied matrix. The output class (`matrix`, `dgCMatrix`, etc.)
-matches the input class. It records `"rarefy"` in
-`attr(x, ".mieco")$norm` (see
+matches the input class, and so does its orientation (`margin`); a
+`phyloseq`, `rbiom` or `SummarizedExperiment` object gives its rarefied
+count matrix with the samples in rows, however the object stores them.
+(`rarefy(biom$counts, margin = 2)` keeps rbiom's own taxa-by-samples
+layout.) It records `"rarefy"` in `attr(x, ".mieco")$norm` (see
 [mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)); a
 base `matrix` has the class `c("mieco", "matrix", "array")`, and prints
 as a plain matrix. With `times`, a list of such matrices.
 
 ## Auto-Depth Selection
 
-If `depth` is `NULL`, the depth is the smallest library size at which
+If `depth` is `"auto"`, the depth is the smallest library size at which
 the observations kept (that depth times the number of samples with at
 least that many) make up at least 10% of all the observations in the
 table.
@@ -156,6 +162,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+`rarefy()`,
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
@@ -238,6 +272,7 @@ why a normalized table can't be rarefied.
     
     # Perform 3 independent rarefactions.
     r_list <- rarefy(counts, times = 3)
+#> depth = 13: the smallest that keeps 10% of the observations.
     length(r_list)
 #> [1] 3
     
@@ -246,6 +281,7 @@ why a normalized table can't be rarefied.
       counts_dgC <- Matrix::Matrix(counts, sparse = TRUE)
       str(rarefy(counts_dgC))
     }
+#> depth = 13: the smallest that keeps 10% of the observations.
 #> Formal class 'dgCMatrix' [package "Matrix"] with 6 slots
 #>   ..@ i       : int [1:11] 1 2 3 0 1 2 3 0 0 1 ...
 #>   ..@ p       : int [1:6] 0 0 3 7 8 11
@@ -255,12 +291,16 @@ why a normalized table can't be rarefied.
 #>   .. ..$ : chr [1:5] "OTU1" "OTU2" "OTU3" "OTU4" ...
 #>   ..@ x       : num [1:11] 8 6 9 5 2 3 4 2 6 3 ...
 #>   ..@ factors : list()
-#>   ..$ .mieco:List of 4
-#>   .. ..$ fn     : chr "rarefy"
-#>   .. ..$ kind   : chr "table"
-#>   .. ..$ norm   : chr "rarefy"
-#>   .. ..$ history:List of 1
-#>   .. .. ..$ :List of 2
+#>   ..$ .mieco:List of 6
+#>   .. ..$ fn        : chr "rarefy"
+#>   .. ..$ kind      : chr "table"
+#>   .. ..$ title     : chr "Rarefied Counts"
+#>   .. ..$ norm      : chr "rarefy"
+#>   .. ..$ history   :List of 1
+#>   .. .. ..$ :List of 3
 #>   .. .. .. ..$ fn     : chr "rarefy"
 #>   .. .. .. ..$ omitted: chr "counts"
+#>   .. .. .. ..$ args   :List of 1
+#>   .. .. .. .. ..$ depth: int 13
+#>   .. ..$ auto_title: chr "Rarefied Counts"
 ```

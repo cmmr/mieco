@@ -62,9 +62,8 @@ after `x`:
   [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - `legend`: For groups: where to put the legend of the samples' colours,
-  a keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), such
-  as `"topright"` (the default), or `NULL` for none.
+  outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or
+  `FALSE`) for none.
 
 - `col`: The points' colours: with groups, one per group (in order, or
   named by group), as for

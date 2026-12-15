@@ -31,6 +31,10 @@ reports, with LEfSe's overlays (its cladogram, in any layout)."><meta property="
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -66,7 +70,7 @@ reports, with LEfSe's overlays (its cladogram, in any layout).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_tree</span><span class="op">(</span></span>
 <span>  <span class="va">tree</span>,</span>
 <span>  values <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"phylogram"</span>, <span class="st">"cladogram"</span>, <span class="st">"slanted"</span>, <span class="st">"dendrogram"</span>, <span class="st">"circular"</span>, <span class="st">"radial"</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"circular"</span>, <span class="st">"phylogram"</span>, <span class="st">"cladogram"</span>, <span class="st">"slanted"</span>, <span class="st">"dendrogram"</span>, <span class="st">"radial"</span>,</span>
 <span>    <span class="st">"unrooted"</span><span class="op">)</span>,</span>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -117,7 +121,7 @@ on any tree (see <strong>LEfSe overlays</strong>). Default <code>NULL</code>: th
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>The layout (for a <code><a href="lefse.html">lefse()</a></code> result given as <code>tree</code>, give
-it as <code>layout</code> instead; <code>type</code> is then an error):</p><ul><li><p><code>'phylogram'</code> (the default): rectangular, root at the left, each
+it as <code>layout</code> instead; <code>type</code> is then an error):</p><ul><li><p><code>'phylogram'</code>: rectangular, root at the left, each
 node at its distance from the root (summed branch lengths);</p></li>
 <li><p><code>'cladogram'</code>: rectangular, branch lengths ignored, all tips aligned
 at the right and each internal node placed by its height (the most
@@ -126,9 +130,9 @@ edges from it down to a tip);</p></li>
 parent to child;</p></li>
 <li><p><code>'dendrogram'</code>: a phylogram turned so that the root is at the top
 and the tips at the bottom, as <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code> trees are drawn;</p></li>
-<li><p><code>'circular'</code>: the phylogram wrapped around a circle, root at the
-centre, the first tip at 12 o'clock and the others clockwise (a fan;
-the default for a <code><a href="lefse.html">lefse()</a></code> result, LEfSe's cladogram);</p></li>
+<li><p><code>'circular'</code> (the default): the phylogram wrapped around a circle,
+root at the centre, the first tip at 12 o'clock and the others
+clockwise (a fan; for a <code><a href="lefse.html">lefse()</a></code> result, LEfSe's cladogram);</p></li>
 <li><p><code>'radial'</code>: the cladogram wrapped around a circle, all tips on the
 outer ring;</p></li>
 <li><p><code>'unrooted'</code>: each clade spread over a share of the full circle in
@@ -169,9 +173,10 @@ Default <code>5</code>.</p></dd>
 <dt id="arg-clade-labels">clade_labels<a class="anchor" aria-label="anchor" href="#arg-clade-labels"></a></dt>
 <dd><p>With categorical values: the depths (edges from the
 root; for a taxonomy tree, the ranks) whose highlighted clades are
-shaded and named. Default: <code>2:5</code> for a <code><a href="lefse.html">lefse()</a></code> result's clade tree
-(phylum to family when the first rank is the kingdom, as LEfSe),
-else none.</p></dd>
+shaded and named. Default: for a <code><a href="lefse.html">lefse()</a></code> result's clade tree,
+<code>2:5</code> (phylum to family when the first rank is the kingdom, as
+LEfSe), or <code>2:4</code> or <code>2:3</code> when the codes of that many clades would
+not fit in the key at the device's size; else none.</p></dd>
 
 
 <dt id="arg-legend">legend<a class="anchor" aria-label="anchor" href="#arg-legend"></a></dt>
@@ -179,10 +184,11 @@ else none.</p></dd>
 
 
 <dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
-<dd><p>Colours: for numeric values, a ramp of two or more colours
-(default <code>hcl.colors(65, 'Blue-Red 3')</code>); for categorical values,
+<dd><p>Colours: for numeric values, a gradient's name (<code><a href="list_gradients.html">list_gradients()</a></code>, such as <code>"roma"</code>; <code>"-roma"</code> reverses it) or colours
+(a ramp of two or more; default the diverging <code>"bluered"</code>,
+<code>hcl.colors(65, 'Blue-Red 3')</code>); for categorical values,
 one colour per level, named by level or in level order (default
-<code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>' "Dark 3", as mieco's other plots).</p></dd>
+the Okabe-Ito palette, as mieco's other plots).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -257,9 +263,9 @@ in when it is reported (<code>reject</code>) and white otherwise; an edge whose 
 are reported for the same class drawn in its colour; reported clades at
 the depths in <code>clade_labels</code> shaded past the tree, the shallower ones
 farther, each labelled in its own band: the shallowest labelled depth
-with its name, the deeper ones with a code (<code>a</code> to <code>z</code>, then <code>a0</code> to
-<code>z9</code>, then <code>0</code>, <code>1</code>, ...) listed on the right; and a legend of the
-classes. The shading is a wedge in the circular types, a band across
+with its name (or a code, when the name is longer than its band), the
+deeper ones with a code (<code>a</code> to <code>z</code>, then <code>a0</code> to <code>z9</code>, then <code>0</code>, <code>1</code>,
+...) listed in the key on the right; and a legend of the classes. The shading is a wedge in the circular types, a band across
 the rectangular ones (below a dendrogram), and, unrooted, a wedge from
 the clade's parent over the clade's share of the circle. LEfSe's own
 figure is <code>type = 'circular'</code> on a clade tree (each rank one ring, as all
@@ -270,6 +276,16 @@ clades (LEfSe's <code>clade_sep</code>), clades not reported are white rather th
 yellow, a clade whose lineage stops early ends there (LEfSe extends it to
 the outer ring; <code>type = 'radial'</code> aligns its tip with the others), and
 the colours are mieco's palette, the same as <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>'s bar chart.</p>
+<p><strong>The key.</strong> The legend and the key of codes are in the right margin,
+outside the plot region; the tree has the plot region's full height
+(and, for the rectangular layouts, at least 60% of the figure's width).
+The key holds as many rows as the plot region's height holds under the
+legend, in as many columns, each as wide as its widest entry, as the
+figure's width spares beside the tree. When the coded clades don't all
+fit, the key holds those with the largest LDA scores (with other
+values, the first in the tree's order), its last row says how many more
+there are, and the others are shaded with no code: all are in the
+<code><a href="lefse.html">lefse()</a></code> result. A larger device holds more.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -286,12 +302,12 @@ the colours are mieco's palette, the same as <code><a href="https://rdrr.io/r/gr
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="co"># A tree in each layout.</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="co"># A tree in each layout: circular by default.</span></span></span>
 <span class="r-in"><span>    <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_tree-1.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span>, type <span class="op">=</span> <span class="st">'cladogram'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span>, type <span class="op">=</span> <span class="st">'phylogram'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_tree-2.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span>    <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span>, type <span class="op">=</span> <span class="st">'circular'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span>, type <span class="op">=</span> <span class="st">'cladogram'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_tree-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span>, type <span class="op">=</span> <span class="st">'unrooted'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_tree-4.png" alt="" width="700" height="433"></span>
@@ -305,18 +321,30 @@ the colours are mieco's palette, the same as <code><a href="https://rdrr.io/r/gr
 <span class="r-in"><span>    <span class="va">lay</span> <span class="op">&lt;-</span> <span class="fu">plot_tree</span><span class="op">(</span><span class="va">ex_tree</span>, values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Bacteroides <span class="op">=</span> <span class="fl">2</span>, Haemophilus <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_tree-6.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="va">lay</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    node             label parent is_tip  x   y value shaded</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1       Haemophilus      8   TRUE 46 6.0    -1  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2       Bacteroides      8   TRUE 70 5.0     2  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     3     Streptococcus     10   TRUE 41 4.0    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     4    Staphylococcus     10   TRUE 34 3.0    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     5   Corynebacterium     11   TRUE 47 2.0    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     6 Propionibacterium     11   TRUE 36 1.0    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7     7                       NA  FALSE  0 4.0    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8     8                        7  FALSE  2 5.5    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9     9                        7  FALSE 11 2.5    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   10                        9  FALSE 23 3.5    NA  FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11   11                        9  FALSE 23 1.5    NA  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    node             label parent is_tip             x             y value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1       Haemophilus      8   TRUE  0.000000e+00  6.571429e-01    -1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2       Bacteroides      8   TRUE  8.660254e-01  5.000000e-01     2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     3     Streptococcus     10   TRUE  5.072435e-01 -2.928571e-01    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     4    Staphylococcus     10   TRUE  5.948284e-17 -4.857143e-01    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     5   Corynebacterium     11   TRUE -5.814742e-01 -3.357143e-01    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     6 Propionibacterium     11   TRUE -4.453845e-01  2.571429e-01    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     7                       NA  FALSE  0.000000e+00  0.000000e+00    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     8                        7  FALSE  1.428571e-02  2.474358e-02    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9     9                        7  FALSE -7.857143e-02 -1.360897e-01    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   10                        9  FALSE  1.642857e-01 -2.845512e-01    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   11                        9  FALSE -3.285714e-01 -6.035759e-17    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    shaded     theta          r</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   FALSE 0.0000000 0.65714286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   FALSE 1.0471976 1.00000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   FALSE 2.0943951 0.58571429</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   FALSE 3.1415927 0.48571429</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   FALSE 4.1887902 0.67142857</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   FALSE 5.2359878 0.51428571</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   FALSE 2.0943951 0.00000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   FALSE 0.5235988 0.02857143</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   FALSE 3.6651914 0.15714286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10  FALSE 2.6179939 0.32857143</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11  FALSE 4.7123890 0.32857143</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A taxonomy table.</span></span></span>
 <span class="r-in"><span>    <span class="va">tax</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>

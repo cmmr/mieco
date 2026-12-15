@@ -48,11 +48,14 @@ Each entry has:
   and `as_data_frame` and `predict`, whether
   [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) and
   [`predict()`](https://rdrr.io/r/stats/predict.html) give more than the
-  plain values. Where `plots_depend` is `TRUE`, the function chooses a
-  result's plots, and their order, from what it holds: `plots` lists
-  every one it can have, and the result's own `attr(x, ".mieco")$plots`
-  the ones it has, the default first. A function that draws has
-  `figure`, `TRUE`.
+  plain values; and `parts`, for a result made of several tables, the
+  tables `as.data.frame(x, part = )` gives, the default first (see
+  [`as.data.frame.mieco()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md):
+  a result may lack some). Where `plots_depend` is `TRUE`, the function
+  chooses a result's plots, and their order, from what it holds: `plots`
+  lists every one it can have, and the result's own
+  `attr(x, ".mieco")$plots` the ones it has, the default first. A
+  function that draws has `figure`, `TRUE`.
 
 - `input`: The type of the first argument, when it is an R object:
   `"counts"`, `"dist"`, `"alpha"`, `"result"`, ....
@@ -69,6 +72,17 @@ Each entry has:
   [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
   `"method"`: the method chosen decides, and `count_values_by` names the
   argument that chooses it, whose choices each have an `input`.
+
+- `needs`: What the function needs of the data, beyond its arguments,
+  when it needs anything: `values` (what the count table must hold:
+  `"counts"` for a method that models whole-number counts), `tree`
+  (`TRUE`: a phylogenetic tree of the features), `min_samples`,
+  `min_features`, and `more_samples_than_features` (`TRUE`). A wrapper's
+  depend on the method chosen: each of its choices has its own `needs`.
+  What it needs of a column of the metadata is a rule on the argument
+  that names it (see `rules`).
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  says which needs a summary of the data meets.
 
 - `wrapper`: For a method that a wrapper runs: the `wrapper` (such as
   `"da_test"`) and the method's `id` there.
@@ -88,7 +102,14 @@ Each entry has:
   `mieco_schema("plot_scatter")$kinds$ord$args` for an ordination. A
   result is drawn as the first of its kinds (`attr(x, ".mieco")$kind`)
   that has plots at all; when `kinds` doesn't name that one, the
-  function can't draw the result.
+  function can't draw the result. A kind's `rules`, when it has any, are
+  rules between those arguments, as the entry's own `rules` are
+  ([`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of a
+  [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md)
+  can't take `depth` with `by = "coverage"`);
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  applies them when given the `kind`.
 
 - `rules`: Constraints between arguments, when there are any: a list of
   rules, each with `when` (conditions, as for an argument, all of which
@@ -101,7 +122,19 @@ Each entry has:
   default. For example,
   [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)'s
   `list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")`
-  says that `depth` and `coverage` can't both be given.
+  says that `depth` and `coverage` can't both be given. Rules whose
+  conditions are about the data say what a method needs of a column of
+  the metadata:
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  `groups` must have exactly 2 levels unless `contrast` or `pairwise` is
+  given. A wrapper applies the rules of the method chosen, as
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  does. A rule may have `why`, the reason, as plain text, which the
+  problem's message gives after its conditions:
+  [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)'s
+  rule that `metric = "bray"` forbids `norm` `"clr"`, `"rclr"` and
+  `"log"` says that Bray-Curtis needs non-negative values, and what to
+  use instead.
 
 - `params`: One entry per argument, in the order of
   [`formals()`](https://rdrr.io/r/base/formals.html). A plot function's
@@ -138,6 +171,16 @@ sub- and superscripts), never as markup.
     [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
     also builds from parts (see "Models");
 
+  - `"rank"`: the name of a rank of the taxonomy held by the counts (a
+    phyloseq, rbiom or SummarizedExperiment object), such as `"Phylum"`;
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    checks it against `data$ranks`;
+
+  - `"column_sets"`: named sets of columns of `data`, as a list of
+    character vectors, such as
+    `list(env = c("ph", "temp"), space = c("x", "y"))` (a JSON object of
+    arrays), at most `max_n` sets;
+
   - `"counts"`, `"dist"`, `"tree"`, `"ordination"`, `"alpha"` (alpha
     diversity values), `"result"` (a result of another function),
     `"table"`, `"list"`, `"function"`, `"metadata"`, `"object"`,
@@ -158,15 +201,49 @@ sub- and superscripts), never as markup.
 - `null`: Present when `NULL` is accepted: what it means (the sentence
   of the help text that says so, where there is one).
 
+- `auto`: Present when the argument takes `"auto"`, which is then its
+  `default`: what `"auto"` chooses from the data (the sentence of the
+  help text that says so), as plain text.
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  accept `"auto"` for it whatever its `type` and limits (and `NULL`,
+  which means the same). The function says what it chose in a message of
+  class `mieco_auto` (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+
 - `choices`: The fixed choices, or, for a method, metric or
   normalization chosen by name, the rows of its registry
   ([`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md),
   [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md),
   [`list_norms()`](https://cmmr.github.io/mieco/reference/norms.md)),
   each a list of the registry's columns with `fn`, the function that
-  runs it (`NA` for a normalization). `from` then names the registry.
+  runs it (`NA` for a normalization), `aliases`, the other names it is
+  known by and matched by (lower case, letters only, such as `"aldex"`
+  for `dirmult_ttest` or `"adonis"` for `permanova`; `[]` for none:
+  compare a query folded the same way), and `needs`, what it needs of
+  the data (as an entry's `needs`; absent when nothing). The columns
+  that list settings (`settings`, `default_settings` of the DA methods)
+  are character vectors, `[]` for none. `from` then names the registry.
   Matching ignores case and accepts an unambiguous prefix (and, for a
-  registry, its aliases).
+  registry, its aliases). An argument whose `null` is present also
+  accepts `NULL`, which is not among the `choices`: a form offers it as
+  one more option, described by `null` (such as
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)'s
+  `criterion`, chosen from `y`).
+
+- `choices_in`: For an argument of a plot whose choices are in the
+  result drawn: the column of `as.data.frame(x)` whose distinct values
+  they are, such as `"pair"` for the pairs of groups of
+  [`simper()`](https://cmmr.github.io/mieco/reference/simper.md)
+  (`unique(as.data.frame(x)$pair)`).
+
+- `choices_attr`: For an argument of a plot whose choices are the names
+  of an attribute of the result drawn: that attribute, such as
+  `"settings"` for the settings
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  varied (`names(attr(x, "settings"))`). The `choices` are then every
+  value the argument can take, of which a result has some.
 
 - `min`, `max`, `exclusive_min`, `exclusive_max`: Numeric limits,
   inclusive unless the `exclusive_` field is `TRUE`.
@@ -191,16 +268,79 @@ sub- and superscripts), never as markup.
   method's `fn`. For the `...` of a plot function, `"x"`: the arguments
   are those of the kind of `x`, in the entry's `kinds`.
 
+- `vary`: For the `...` of
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
+  `TRUE`: the method's settings that it can vary (the `settings` of its
+  choice of `test`) take several values, or `TRUE`, as well as the
+  method's one value.
+
+- `via`: For the `...` of
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
+  `"da_test"`: the wrapper whose arguments after its selector (`groups`,
+  `data`, `given`, `formula`) the `...` takes too, as the base run.
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  take them, with that wrapper's rules and its check of the method's
+  design.
+
 - `r_only`: `TRUE` when only an R caller can give it: an R object, or a
   setting of the host, such as `cpus`.
   [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
   refuses it.
 
-- `when`: Conditions under which the argument has any effect, all of
-  which must hold: each names a `param` and `is` (its value is one of
-  these), `not` (it is none of these), `not_null` (it is not `NULL`), or
-  `min` and `max` (it is a number within these, inclusive unless
-  `exclusive_min` or `exclusive_max` is `TRUE`).
+- `when`: Conditions under which the argument has an effect and may be
+  given, all of which must hold, so that a form can hide a control from
+  its `when` alone. They include the entry's rules that forbid the
+  argument, turned round:
+  [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md)'s
+  `n_neighbors` has `list(param = "radius", is_null = TRUE)`, as
+  `radius` rules it out; and a rule that, when the argument is given,
+  requires others to have some values. Each names a `param` and `is`
+  (its value is one of these), `not` (it is none of these), `not_null`
+  (it is not `NULL`), `is_null` (it is `NULL`), or `min` and `max` (it
+  is a number within these, inclusive unless `exclusive_min` or
+  `exclusive_max` is `TRUE`). A condition `any` instead holds when any
+  of its conditions does: `pseudocount` of
+  [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md) has
+  an effect when `norm` takes logs or the `metric` does,
+  `list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))`.
+  Conditions about the data, for an argument of type `"samples"` (the
+  column it names, as `data` describes it, or the values): `n_levels`
+  (exactly this many distinct values, a numeric column's `n_distinct`
+  too), `max_levels` (numeric, or at most this many levels),
+  `min_levels` (at least this many levels; a numeric column holds),
+  `class` (`"categorical"` or `"numeric"`), `min_per_level` (every level
+  has at least this many samples), `complete` (`TRUE`: no missing
+  values; on `data`, in no column of it) and `levels_below_samples`
+  (fewer levels, or a numeric column's distinct values, than this share
+  of the samples, rounded down: a number, or the name of the argument
+  that holds it, such as
+  [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md)'s
+  `boot_fraction`). A condition about the data that a summary of the
+  data can't settle holds. `inst/schema/conditions.json` holds test
+  cases of every kind (see
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)).
+
+- `methods`: For an argument of a kind's drawing function that only the
+  results of some methods use, their ids: of an ordination, `biplot`
+  draws the constraints of `dbrda`, `capscale`, `rda` and `cca`;
+  `centroids` theirs and the groups of `plsda`, `splsda` and `oplsda`;
+  `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
+  [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)
+  result's, none of
+  [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md)'s
+  or
+  [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)'s;
+  `arrows` takes the
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+  of every method but the embeddings (`tsne`, `umap`, `pacmap`, `isomap`
+  and `diffusion_map`).
+
+- `made_by`: For an argument of type `"result"`: the functions whose
+  results it takes, which a program runs as a step before, such as
+  `"ord_biplot"` for the `arrows` of an ordination's
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 - `note`: Anything else a caller needs to know.
 
@@ -226,8 +366,13 @@ the parts instead of a formula:
 
 ## See also
 
+[`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+for the state of a form (which arguments apply, which methods the data
+rule out, every problem);
 [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
 to check a request;
+[`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
+to summarize data;
 [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
 and
 [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
@@ -248,7 +393,7 @@ for the methods each wrapper runs.
 #> [1] "heatmap"
 #> 
 #> $as_data_frame
-#> [1] FALSE
+#> [1] TRUE
 #> 
 #> $predict
 #> [1] FALSE
@@ -282,7 +427,10 @@ for the methods each wrapper runs.
 #> [1] "scatter"
 #> 
 #> $as_data_frame
-#> [1] FALSE
+#> [1] TRUE
+#> 
+#> $parts
+#> [1] "scores"   "axes"     "loadings" "biplot"  
 #> 
 #> $predict
 #> [1] FALSE
@@ -291,16 +439,18 @@ for the methods each wrapper runs.
     # The kinds of result plot_scatter() draws, and the form of one.
     p <- mieco_schema('plot_scatter')
     names(p$kinds)
-#>  [1] "alpha_test"      "assembly"        "beta_partition"  "cohesion"       
-#>  [5] "core_features"   "decontam"        "decontam_not"    "diablo"         
-#>  [9] "network"         "ord"             "procrustes_test" "random_forest"  
+#>  [1] "abundance_classes" "alpha_test"        "assembly"         
+#>  [4] "beta_partition"    "cohesion"          "core_features"    
+#>  [7] "decontam"          "decontam_not"      "diablo"           
+#> [10] "network"           "ord"               "procrustes_test"  
+#> [13] "random_forest"    
     vapply(p$kinds$ord$args, `[[`, '', 'name')
 #>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    
 #>  [6] "centroids"  "target"     "legend"     "col"        "pch"       
 #> [11] "scaling"    "links"      "ellipses"   "conf_level" "hulls"     
-#> [16] "spiders"    "fill"       "..."       
+#> [16] "spiders"    "fill"       "arrows"     "..."       
 
     # Every function described.
     length(mieco_schema())
-#> [1] 344
+#> [1] 352
 ```

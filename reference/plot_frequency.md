@@ -22,7 +22,7 @@ plot_frequency(
   norm = "percent",
   models = TRUE,
   log = TRUE,
-  legend = "topright",
+  legend = "right",
   ...
 )
 ```
@@ -88,9 +88,8 @@ plot_frequency(
 
 - legend:
 
-  Where the legend goes, as a
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html)
-  keyword, or `NULL` for none. Default: `"topright"`.
+  Where the legend goes, outside the plot: `"right"` (the default) or
+  `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - ...:
 

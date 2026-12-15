@@ -27,6 +27,10 @@ replacement."><meta property="og:image" content="https://cmmr.github.io/mieco/lo
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -59,7 +63,7 @@ replacement.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">rarefy</span><span class="op">(</span></span>
 <span>  <span class="va">counts</span>,</span>
-<span>  depth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  depth <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  times <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -83,8 +87,10 @@ Counts must be integers.</p></dd>
 <dd><p>The number of observations to keep per sample: one number
 for every sample, or one per sample (matched to the samples by name
 when both are named, else in the samples' order), as
-<code><a href="qmp.html">qmp_rarefy()</a></code> uses. If <code>NULL</code> (the default), a depth is
-auto-selected to maximize data retention.</p></dd>
+<code><a href="qmp.html">qmp_rarefy()</a></code> uses. <code>"auto"</code> chooses one depth for every sample:
+the smallest that keeps 10% of the observations (see "Auto-Depth
+Selection"). A message says which (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code>
+is the same. Default: <code>"auto"</code></p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -134,7 +140,11 @@ reaches it (see "Coverage-Based Rarefaction"). Give <code>depth</code> or
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A rarefied matrix. The output class (<code>matrix</code>, <code>dgCMatrix</code>, etc.)
-matches the input class. It records <code>"rarefy"</code> in
+matches the input class, and so does its orientation (<code>margin</code>);
+a <code>phyloseq</code>, <code>rbiom</code> or <code>SummarizedExperiment</code> object gives its
+rarefied count matrix with the samples in rows, however the
+object stores them. (<code>rarefy(biom$counts, margin = 2)</code> keeps
+rbiom's own taxa-by-samples layout.) It records <code>"rarefy"</code> in
 <code>attr(x, ".mieco")$norm</code> (see <a href="mieco_norm.html">mieco_norm</a>); a base <code>matrix</code> has
 the class <code>c("mieco", "matrix", "array")</code>, and prints as a plain
 matrix. With <code>times</code>, a list of such matrices.</p>
@@ -143,7 +153,7 @@ matrix. With <code>times</code>, a list of such matrices.</p>
     <h2 id="auto-depth-selection">Auto-Depth Selection<a class="anchor" aria-label="anchor" href="#auto-depth-selection"></a></h2>
 
 
-<p>If <code>depth</code> is <code>NULL</code>, the depth is the smallest library size at which
+<p>If <code>depth</code> is <code>"auto"</code>, the depth is the smallest library size at which
 the observations kept (that depth times the number of samples with at
 least that many) make up at least 10% of all the observations in the
 table. <code><a href="rarefied_diversity.html">beta_div_rarefied()</a></code> and <code><a href="rarefied_diversity.html">alpha_div_rarefied()</a></code> choose their
@@ -202,7 +212,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code>rarefy()</code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
@@ -272,6 +302,7 @@ rarefied.</p></div>
 <span class="r-in"><span>    </span></span>
 <span class="r-in"><span>    <span class="co"># Perform 3 independent rarefactions.</span></span></span>
 <span class="r-in"><span>    <span class="va">r_list</span> <span class="op">&lt;-</span> <span class="fu">rarefy</span><span class="op">(</span><span class="va">counts</span>, times <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> depth = 13: the smallest that keeps 10% of the observations.</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">r_list</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3</span>
 <span class="r-in"><span>    </span></span>
@@ -280,6 +311,7 @@ rarefied.</p></div>
 <span class="r-in"><span>      <span class="va">counts_dgC</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="va">counts</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span>      <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="fu">rarefy</span><span class="op">(</span><span class="va">counts_dgC</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="op">}</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> depth = 13: the smallest that keeps 10% of the observations.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Formal class 'dgCMatrix' [package "Matrix"] with 6 slots</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ i       : int [1:11] 1 2 3 0 1 2 3 0 0 1 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ p       : int [1:6] 0 0 3 7 8 11</span>
@@ -289,14 +321,18 @@ rarefied.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:5] "OTU1" "OTU2" "OTU3" "OTU4" ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ x       : num [1:11] 8 6 9 5 2 3 4 2 6 3 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ factors : list()</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ .mieco:List of 4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ fn     : chr "rarefy"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ kind   : chr "table"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ norm   : chr "rarefy"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ history:List of 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ :List of 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ .mieco:List of 6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ fn        : chr "rarefy"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ kind      : chr "table"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ title     : chr "Rarefied Counts"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ norm      : chr "rarefy"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ history   :List of 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. ..$ :List of 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ fn     : chr "rarefy"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ omitted: chr "counts"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. ..$ args   :List of 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. .. .. .. ..$ depth: int 13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ auto_title: chr "Rarefied Counts"</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -35,6 +35,10 @@ sample by its factor."><meta property="og:image" content="https://cmmr.github.io
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -133,7 +137,7 @@ which <code><a href="normalize.html">normalize()</a></code> leaves as it is).</p
     <p><strong>Every sample counts.</strong> Each sample's factor depends on the other
 samples in the table (CSS's percentile, TMM's reference sample, RLE's
 geometric means, GMPR's pairs), so adding or removing samples changes
-it. <code><a href="envfit.html">envfit()</a></code> and <code><a href="pcoa_biplot.html">pcoa_biplot()</a></code> compute the factors from the samples
+it. <code><a href="envfit.html">envfit()</a></code> and <code><a href="ord_biplot.html">ord_biplot()</a></code> compute the factors from the samples
 they analyse; other functions use every sample of <code>counts</code>.</p>
 <p><strong>The methods</strong>, with \(x_{nf}\) the count of feature \(f\) in
 sample \(n\) and \(N_n\) the sample's total:</p><ul><li><p><strong>CSS</strong>: \(p\) is chosen from the data: each sample's non-zero

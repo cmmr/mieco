@@ -59,6 +59,13 @@ the `plot_*()` function, after `x`:
   `'impurity'` or `'permutation'`; `NULL` for the one the result was
   sorted by. Default: `NULL`.
 
+- `col`: for
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  the scale of the confusion matrix's shares: a gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Default: white to
+  red.
+
 - `...`: passed on to the base plotting function (e.g. `main`, `xlab`,
   `col`).
 
@@ -73,6 +80,9 @@ the `plot_*()` function, after `x`:
     counts <- ex_counts[rep(1:4, each = 5), ] + outer(1:20, 1:6) %% 7
     site   <- rep(rownames(ex_counts), each = 5)
     fit    <- random_forest(counts, site, n_trees = 50, cpus = 1)
+#> max_features = sqrt: classification.
+#> criterion = gini: classification.
+#> n_folds = 5.
     plot(fit)
 #> Plotting with plot_bar(). Also available for this object: plot_roc(), plot_heatmap().
 

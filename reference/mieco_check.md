@@ -11,7 +11,14 @@ summary of the data.
 ## Usage
 
 ``` r
-mieco_check(fn, args = list(), data = NULL, kind = NULL)
+mieco_check(
+  fn,
+  args = list(),
+  data = NULL,
+  kind = NULL,
+  supplies = NULL,
+  labels = NULL
+)
 ```
 
 ## Arguments
@@ -32,11 +39,17 @@ mieco_check(fn, args = list(), data = NULL, kind = NULL)
 
   What is known of the data: `NULL` (the default) for nothing, so that
   only the arguments themselves are checked; a data frame of sample
-  metadata; or a list with any of `columns` (named by column, each a
-  list with `class`, `"numeric"` or `"categorical"`, and for a
-  categorical column its `levels`), `features` (the feature names),
-  `tips` (the tree's tip labels) and `n_samples`, which can come from
-  JSON.
+  metadata; or a list, which can come from JSON, as
+  [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
+  makes it, with any of `columns` (named by column, each a list with
+  `class`, `"numeric"` or `"categorical"`; for a categorical column its
+  `levels` and `n`, the samples of each level; for a numeric column
+  `n_distinct`, its number of distinct values; and `n_missing`, the
+  samples without a value), `features` (the feature names) and
+  `n_features`, `tips` (the tree's tip labels) and `tree` (whether there
+  is a tree), `ranks` (the ranks of the counts' taxonomy, for an
+  argument of type `"rank"`), `n_samples` and `values` (what the count
+  table holds: `"counts"`, `"proportions"` or `"abundances"`).
 
 - kind:
 
@@ -52,6 +65,26 @@ mieco_check(fn, args = list(), data = NULL, kind = NULL)
   default) checks each argument against every kind of result that the
   function draws, and accepts it when one accepts it.
 
+- supplies:
+
+  The arguments only an R caller gives (`r_only` in the schema) that the
+  caller will give the function itself, such as
+  `c("counts", "data", "tree")`; the others are taken as not given. A
+  rule that needs one of a set (`any_of`, `one_of`) then asks for one
+  the caller can give, and a rule on one of them is judged. `NULL` (the
+  default): whether such an argument is given is not known, and a rule
+  that depends on one is left to the function; but `...`, which a web
+  caller can't give, is never given (so
+  [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
+  needs `formula`).
+
+- labels:
+
+  The caller's words for the arguments and their choices, for the
+  error's message, as for
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  (see its "Labels"). `NULL` (the default): R's names.
+
 ## Value
 
 The arguments in `args`, as the function would read them: a method,
@@ -66,18 +99,30 @@ names it.
 The checks: each argument's type, number of values, choices and limits;
 column names against `data`, and their kind; levels; features; whether a
 model's parts are ones the function accepts; and the `rules` between
-arguments. For a wrapper, such as
+arguments, the method's among them; and the `needs` of the function, or
+of the method, metric or normalization chosen, that `data` can settle (a
+tree, whole-number counts, the samples and features, a column's levels
+and missing values). For a wrapper, such as
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
-arguments beyond its own are checked against the chosen method's entry;
-for a plot function, against the arguments of the kind of result in
-`kind`. A phylogenetic metric or method with no tree is left to the
-function, which knows whether the data carry one; so is a rule that
-depends on an argument only an R caller gives (such as `tree`, or
-`counts`), and such an argument in what a rule requires or forbids.
+arguments beyond its own are checked against the chosen method's entry,
+and its rules apply too; for a plot function, against the arguments of
+the kind of result in `kind`. What `data` doesn't say is left to the
+function, as is a rule that depends on an argument only an R caller
+gives (such as `tree`, or `counts`), and such an argument in what a rule
+requires or forbids.
+
+`mieco_check()` and
+[`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+share one evaluator: `mieco_check()` fails with the first of the
+problems that
+[`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+reports.
 
 ## See also
 
-[`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+[`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md),
+[`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md),
+[`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
 
 ## Examples
 

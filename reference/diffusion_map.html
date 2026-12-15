@@ -35,6 +35,10 @@ pydiffmap (kernel = &quot;gaussian&quot;) and scanpy's tl.diffmap()
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -72,7 +76,7 @@ pydiffmap (<code>kernel = "gaussian"</code>) and scanpy's <code>tl.diffmap()</co
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">diffusion_map</span><span class="op">(</span></span>
 <span>  <span class="va">dm</span>,</span>
 <span>  n_axes <span class="op">=</span> <span class="fl">3L</span>,</span>
-<span>  n_neighbors <span class="op">=</span> <span class="fl">15L</span>,</span>
+<span>  n_neighbors <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  kernel <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
 <span>  epsilon <span class="op">=</span> <span class="st">"bgh"</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -100,7 +104,9 @@ trivial first one. Default: <code>3</code>. Reduced to \(n - 1\) for
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
 <dd><p>How many nearest neighbours of each sample (not
 counting the sample itself) the kernel links it to. Values larger
-than \(n - 1\) are reduced to \(n - 1\). Default: <code>15</code>. (In
+than \(n - 1\) are reduced to \(n - 1\), with a warning.
+<code>"auto"</code> uses 15, or \(n - 1\) when that is smaller, and says
+which (see <a href="mieco_conditions.html">mieco_conditions</a>). Default: <code>"auto"</code>. (In
 pydiffmap's <code>k</code> and scanpy's <code>n_neighbors</code>, the sample counts
 among its own neighbours: give them <code>n_neighbors + 1</code>.)</p></dd>
 

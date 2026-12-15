@@ -31,9 +31,8 @@ the `plot_*()` function, after `x`:
 
 - `legend`: for a
   [`niche_breadth_test()`](https://cmmr.github.io/mieco/reference/niche_breadth.md)
-  result: where the legend goes, as a
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html) keyword
-  (`"topleft"`, ...), or `NULL` for none. Default: `"bottomright"`.
+  result: where the legend goes, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `...`: passed on to
   [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),

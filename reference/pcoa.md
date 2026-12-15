@@ -290,7 +290,7 @@ Applications*, 22(2), 602-616.
 
 ## See also
 
-[`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md),
+[`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md),
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),

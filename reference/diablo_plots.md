@@ -75,9 +75,14 @@ the `plot_*()` function, after `x`:
   [`plot_circos()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
   the smallest absolute similarity to link. Default: `0.7`.
 
-- `legend`: where to put the legend, as for an ordination (see
-  [ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)), or
-  `NULL` for none.
+- `legend`: where to put the legend, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none. On
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  it is on the first block's panel; on
+  [`plot_diablo()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  beside all the panels.
 
 - `col`: colours of the groups (or, for
   [`plot_variables()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)

@@ -16,7 +16,7 @@ mmuphin(
   data = NULL,
   margin = 1L,
   zero_inflation = TRUE,
-  pseudocount = NULL,
+  pseudocount = "auto",
   tol = 1e-04,
   max_iters = 1000L,
   cpus = n_cpus()
@@ -67,9 +67,12 @@ mmuphin(
 
 - pseudocount:
 
-  Added to every value before the log transform. Default `NULL`: half
-  the smallest non-zero value (0.5 for counts), as MMUPHin. With
-  `zero_inflation = TRUE`, `0` is allowed: zeros never enter the fits.
+  Added to every value before the log transform. `"auto"` (the default)
+  uses half the smallest value above zero (0.5 for counts), as MMUPHin
+  does (zeros or none), and says so, to 3 digits (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. With `zero_inflation = TRUE`, `0` is allowed:
+  zeros never enter the fits.
 
 - tol:
 
@@ -93,9 +96,10 @@ mmuphin(
 The corrected table: a dense numeric `matrix`, a mieco result of kind
 `batch` (class `c("mieco", "matrix", "array")`; see
 [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), in the
-orientation of `counts`, with its names. Each sample keeps its total,
-zeros stay zero, and a table of whole numbers (that is not all \\\le
-1\\) gives whole numbers (rounded) back. Attributes:
+orientation of `counts` (an object's: samples in rows), with its names.
+Each sample keeps its total, zeros stay zero, and a table of whole
+numbers (that is not all \\\le 1\\) gives whole numbers (rounded) back.
+Attributes:
 
 - `method`:
 
@@ -116,7 +120,7 @@ zeros stay zero, and a table of whole numbers (that is not all \\\le
 
 - `pseudocount`:
 
-  The pseudocount chosen, when `pseudocount = NULL`.
+  The pseudocount chosen, when `pseudocount = "auto"`.
 
 - `n_iters`:
 
@@ -250,6 +254,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -292,6 +324,7 @@ correction.
     counts[11:20, 1:10] <- counts[11:20, 1:10] * 3
 
     x <- mmuphin(counts, batch)
+#> pseudocount = 4: half the smallest value above zero.
     x
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (MMUPHin Batch Correction)
@@ -336,6 +369,7 @@ correction.
     # Keep a covariate's effect: name it in `formula`.
     meta <- data.frame(run = batch, sex = rep(c('F', 'M'), 10))
     mmuphin(counts, 'run', ~ sex, meta)
+#> pseudocount = 4: half the smallest value above zero.
 #> # A matrix: 20 samples × 30 features
 #> # Batch-corrected (MMUPHin Batch Correction)
 #> # 30 of 30 features adjusted

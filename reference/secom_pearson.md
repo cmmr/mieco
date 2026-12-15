@@ -408,6 +408,7 @@ correction).
     attr(r, 'threshold')
 #> [1] 0.6481467
     assoc_pairs(r)
+#> threshold = 0.6481467: the method's own cutoff.
 #> # A data.frame: 2 × 5
 #> # SECOM (Pearson): pairs with |r| > 0.6481467
 #>   from  to    association  p_value p_adjusted

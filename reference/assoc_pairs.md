@@ -13,7 +13,7 @@ network: one row per pair, strongest first.
 ## Usage
 
 ``` r
-assoc_pairs(x, threshold = NULL, alpha = NULL, p_adjust = "BH")
+assoc_pairs(x, threshold = "auto", alpha = NULL, p_adjust = "BH")
 ```
 
 ## Arguments
@@ -32,20 +32,26 @@ assoc_pairs(x, threshold = NULL, alpha = NULL, p_adjust = "BH")
 - threshold:
 
   Keep the pairs whose correlation is at least this in absolute value
-  (\\\|r\| \ge\\ `threshold`), both positive and negative ones. `NULL`
+  (\\\|r\| \ge\\ `threshold`), both positive and negative ones. `"auto"`
   (the default) is the result's own cutoff when its method chooses one,
   as for
   [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md):
   the non-zero entries of a selected network
   ([`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md),
   [`spiec_easi_glasso()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md));
-  otherwise `0.3`, the SparCC paper's cutoff for a network. `0` keeps
-  every pair.
+  otherwise `0.3`, the SparCC paper's cutoff for a network. A message
+  says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. `0` keeps every pair.
 
 - alpha:
 
   Also keep only the pairs whose adjusted p-value is at most this.
-  `NULL` (the default) for no p-value filter. Needs p-values: a
+  `NULL` (the default) for no p-value filter. Needs p-values: an
+  [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  or
+  [`assoc_pearson()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  result, or a
   [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) result
   made with `permutations`.
 
@@ -112,6 +118,8 @@ fraction of StARS's subsamples in which they are linked (see the
 
 ## See also
 
+[assoc_pairs_plots](https://cmmr.github.io/mieco/reference/assoc_pairs_plots.md)
+to plot the pairs;
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md),
 [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md),
 [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md),
@@ -131,6 +139,7 @@ fraction of StARS's subsamples in which they are linked (see the
 
     r <- sparcc(counts, n_draws = 20)
     assoc_pairs(r)
+#> threshold = 0.3.
 #> # A data.frame: 11 × 3
 #> # SparCC Correlation: pairs with |r| >= 0.3
 #>    from  to    association
@@ -164,6 +173,7 @@ fraction of StARS's subsamples in which they are linked (see the
     # Significant pairs, from 999 null datasets
     r <- sparcc(counts, n_draws = 10, permutations = 999)
     assoc_pairs(r, alpha = 0.05)
+#> threshold = 0.3.
 #> # A data.frame: 5 × 5
 #> # SparCC Correlation: pairs with |r| >= 0.3 and BH-adjusted p <= 0.05
 #>   from  to    association p_value p_adjusted

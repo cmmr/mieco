@@ -33,6 +33,10 @@ result plot_dotchart():"><meta property="og:image" content="https://cmmr.github.
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -141,6 +145,9 @@ highlight as the numerator (red) and denominator (blue) of a log ratio
 (see <a href="da_ttest_plots.html">da_plots</a>).</p></li>
 <li><p><code>digits</code>: For the heatmap: the number of decimal places of the log fold
 changes written in its cells. Default <code>2</code>.</p></li>
+<li><p><code>col</code>: For the heatmap: its scale, from most negative to most
+positive: a gradient's name (<code><a href="list_gradients.html">list_gradients()</a></code>, such as <code>"roma"</code>; <code>"-roma"</code> reverses it) or colours. Default:
+the diverging <code>"bluered"</code>.</p></li>
 <li><p><code>...</code>: Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code> for the volcano, effect,
 MA and forest plots, <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">graphics::image()</a></code> for the heatmap (where <code>col</code>
 is the colour scale, from most negative to most positive), and
@@ -223,7 +230,7 @@ variation in large datasets: plotting a visual summary of effect sizes.
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_rank</a></span><span class="op">(</span><span class="va">fit</span>, numerator <span class="op">=</span> <span class="va">sel</span><span class="op">$</span><span class="va">numerator</span>, denominator <span class="op">=</span> <span class="va">sel</span><span class="op">$</span><span class="va">denominator</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="ancombc_plots-6.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">log_ratio</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="va">sel</span><span class="op">)</span><span class="op">)</span>, <span class="st">'status'</span>, <span class="va">meta</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>1 sample ('S14') has a numerator or denominator that sums to 0, so its log ratio is NA. A positive `pseudocount` gives it a value.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> pseudocount = 0.5: half the smallest value above zero; 1 of 15 samples has a zero sum.</span>
 <span class="r-plt img"><img src="ancombc_plots-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every pair of groups.</span></span></span>

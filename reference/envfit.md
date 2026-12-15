@@ -19,9 +19,9 @@ envfit(
   counts = NULL,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   axes = NULL,
-  na.rm = FALSE,
+  na.rm = TRUE,
   permutations = 999L,
   strata = NULL,
   seed = 0L,
@@ -83,8 +83,12 @@ envfit(
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - axes:
 
@@ -95,9 +99,12 @@ envfit(
 
 - na.rm:
 
-  Leave out samples with missing values (`NA`) in `ord` or in any column
-  of `data`, as `vegan::envfit()` does. `counts` must not have any.
-  Default: `FALSE`, which stops with an error if there are any.
+  Leave out samples with missing values (`NA`) in `ord`, in any column
+  of `data` or in `strata`, as `vegan::envfit(na.rm = TRUE)` does, with
+  a warning of class `mieco_na_dropped` that names them (see
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
+  `FALSE` stops with an error of class `mieco_na_error` if there are
+  any. `counts` must not have any. Default: `TRUE`.
 
 - permutations:
 

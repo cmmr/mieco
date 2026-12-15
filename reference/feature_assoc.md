@@ -22,8 +22,9 @@ feature_assoc(counts, method, ...)
 
   The name of an association measure: `"vlr"`, `"rho_p"`, `"phi_s"`,
   `"sparcc"`, `"spiec_easi_mb"`, `"spiec_easi_glasso"`,
-  `"secom_pearson"`, `"secom_spearman"` or `"secom_dcor"`. Flexible
-  matching is supported (see below). Programmatic access via
+  `"secom_pearson"`, `"secom_spearman"`, `"secom_dcor"`,
+  `"assoc_spearman"` or `"assoc_pearson"`. Flexible matching is
+  supported (see below). Programmatic access via
   [`list_feature_assocs()`](https://cmmr.github.io/mieco/reference/feature_assocs.md).
 
 - ...:
@@ -38,10 +39,13 @@ feature_assoc(counts, method, ...)
   [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md)'s
   `n_subsamples` and `max_instability`, or
   [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)'s
-  `bias_counts` and `n_splits`. Each method keeps its own defaults.
-  `seed` is ignored by the methods that have no random parts (all but
+  `bias_counts` and `n_splits`, or
+  [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)'s
+  `norm`, `permutations` and `strata`. Each method keeps its own
+  defaults. `seed` is ignored by the methods that have no random parts
+  (all but
   [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md), the
-  `spiec_easi_*()` pair and the `secom_*()` trio).
+  `spiec_easi_*()` pair, the `secom_*()` trio and the `assoc_*()` pair).
   [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) takes
   no `pseudocount`: it handles zeros itself.
 
@@ -69,16 +73,21 @@ with attribute `method` set to the method's ID.
 | `secom_pearson` | SECOM, Pearson correlation | similarity | \\\[-1, 1\]\\ |
 | `secom_spearman` | SECOM, Spearman correlation | similarity | \\\[-1, 1\]\\ |
 | `secom_dcor` | SECOM, distance correlation | similarity | \\\[0, 1\]\\ |
+| `assoc_spearman` | Spearman correlation, with p-values | similarity | \\\[-1, 1\]\\ |
+| `assoc_pearson` | Pearson correlation, with p-values | similarity | \\\[-1, 1\]\\ |
 
 The similarities
 ([`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md),
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md), the
-`spiec_easi_*()` pair and the `secom_*()` trio) can be made into
-networks with
+`spiec_easi_*()` pair, the `secom_*()` trio and the `assoc_*()` pair)
+can be made into networks with
 [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md),
 or listed with
 [`assoc_pairs()`](https://cmmr.github.io/mieco/reference/assoc_pairs.md).
-The SPIEC-EASI networks are sparse: their zeros mean "no edge", and
+The `assoc_*()` pair also give every pair a p-value, for
+[`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md)'s
+`alpha`. The SPIEC-EASI networks are sparse: their zeros mean "no edge",
+and
 [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md)
 links the pairs whose weight is not 0.
 
@@ -90,10 +99,11 @@ Other names also work: `'rho'` or `'propr'` for `rho_p`; `'phi'` or
 for `vlr`; `'neighbourhood selection'`, `'Meinshausen-Buhlmann'` or
 `'SE(MB)'` for `spiec_easi_mb`; `'glasso'`, `'graphical lasso'` or
 `'SE glasso'` for `spiec_easi_glasso`; `'SECOM linear'` (ANCOMBC's
-`secom_linear()`) or `'SECOM (Pearson1)'` for `secom_pearson`.
-`'proportionality'` matches both `rho_p` and `phi_s`, `'spiec_easi'`
-both SPIEC-EASI methods, and `'secom'` all three SECOM methods, and so
-they are errors.
+`secom_linear()`) or `'SECOM (Pearson1)'` for `secom_pearson`;
+`'spearman'`, `'rcorr'` or `'Hmisc'` for `assoc_spearman`; `'pearson'`
+for `assoc_pearson`. `'proportionality'` matches both `rho_p` and
+`phi_s`, `'spiec_easi'` both SPIEC-EASI methods, and `'secom'` all three
+SECOM methods, and so they are errors.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -112,6 +122,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -125,6 +163,7 @@ parallel processing.
 [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md),
 [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md),
 [`secom_pearson()`](https://cmmr.github.io/mieco/reference/secom_pearson.md),
+[`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md),
 [`list_feature_assocs()`](https://cmmr.github.io/mieco/reference/feature_assocs.md);
 [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md);
 [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)

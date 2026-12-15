@@ -75,9 +75,11 @@ alpha_test(
 - ...:
 
   Further arguments for the test's function, such as `pairwise`,
-  `p_adjust`, `conf_level`, `cpus`, `contrast`
+  `p_adjust`, `conf_level`, `cpus`, `contrast` and `subjects`
   ([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
   [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
+  `strata`
+  ([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
   `posthoc`
   ([`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
   `by`, `at`, `trend`, `mu`, `alternative`

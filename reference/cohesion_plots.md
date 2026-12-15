@@ -28,8 +28,9 @@ after `x`:
 - `labels`: whether to label the points with the samples' names. Default
   `FALSE`.
 
-- `legend`: where to put the legend of `groups`: a keyword such as
-  `"topright"` (the default), or `NULL` for none.
+- `legend`: where to put the legend of `groups`, outside the plot:
+  `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for
+  none.
 
 - `...`: passed on to
   [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),

@@ -14,13 +14,13 @@ q2-boots.
 beta_div_rarefied(
   counts,
   metric,
-  depth = NULL,
+  depth = "auto",
   times = 100L,
   average = "mean",
   sd = FALSE,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   power = 1.5,
   alpha = 0.5,
   tree = NULL,
@@ -33,7 +33,7 @@ beta_div_rarefied(
 alpha_div_rarefied(
   counts,
   metric,
-  depth = NULL,
+  depth = "auto",
   times = 100L,
   average = "mean",
   sd = FALSE,
@@ -72,9 +72,12 @@ alpha_div_rarefied(
   The number of observations to rarefy every sample to: a single whole
   number of at least 1. Samples with fewer observations are dropped
   (with a warning), and are listed in the result's `dropped` attribute.
-  `NULL` (the default) chooses the depth as
-  [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md) does
-  (see "Choosing the depth").
+  `"auto"` chooses the depth as
+  [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md) does:
+  the smallest that keeps 10% of the observations (see "Choosing the
+  depth"). A message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`.
 
 - times:
 
@@ -137,8 +140,12 @@ alpha_div_rarefied(
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - power:
 
@@ -317,7 +324,7 @@ both and test their agreement (see the examples).
 
 Every sample with fewer than `depth` observations is dropped, the same
 samples from every iteration. A higher depth keeps more of each sample's
-information; a lower one keeps more samples. With `depth = NULL`, the
+information; a lower one keeps more samples. With `depth = "auto"`, the
 depth is the smallest library size at which the observations kept (that
 depth times the number of samples with at least that many) make up at
 least 10% of all the observations in the table, as in
@@ -426,6 +433,7 @@ to choose a depth.
     # Bray-Curtis dissimilarity, averaged over 100 rarefactions to the
     # automatically chosen depth.
     dm <- beta_div_rarefied(ex_counts, 'bray')
+#> depth = 345: the smallest that keeps 10% of the observations.
     dm
 #> # A dist: 4 samples (lower triangle)
 #> # Bray-Curtis Dissimilarity (rarefied 100×)

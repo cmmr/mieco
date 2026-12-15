@@ -29,6 +29,10 @@ interval bands when x has them."><meta property="og:image" content="https://cmmr
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -83,11 +87,18 @@ against coverage (type 3). A prefix is enough.</p></li>
 <li><p><code>q</code>: which order to draw, one of <code>x</code>'s. Default: the first.</p></li>
 <li><p><code>samples</code>: which samples (or groups) to draw, by name or position.
 Default: all.</p></li>
-<li><p><code>legend</code>: where to put the legend of samples (drawn for up to 10): a
-keyword for <code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, or <code>NULL</code> for none. Default:
-<code>"bottomright"</code>.</p></li>
+<li><p><code>legend</code>: where to put the legend of samples (drawn for up to 10),
+outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>col</code>: the samples' colours, one per sample drawn. Default:
-<code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s <code>"Dark 3"</code> palette.</p></li>
+the Okabe-Ito palette (see <a href="mieco_plots.html">mieco_plots</a>).</p></li>
+<li><p><code>x_max</code>: the x axis's upper limit, in its own units (depth; coverage
+for <code>by = "coverage"</code>), so that the shallower samples' curves can be
+seen, not only the deepest sample's. Curves that go past it are cut
+at the plot's edge, and the y axis fits what is shown. Default:
+<code>NULL</code>, the largest x.</p></li>
+<li><p><code>x_scale</code>: the x axis: <code>"linear"</code> (the default), <code>"log"</code> or <code>"sqrt"</code>
+(a square-root axis, labelled in x's units). Both spread out the low
+depths; on a log axis, x values of 0 are left out.</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>,
 <code>xlab</code>, <code>ylab</code>, <code>xlim</code>, <code>ylim</code> or <code>log</code>.</p></li>
 </ul></div>

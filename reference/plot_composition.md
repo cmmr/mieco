@@ -21,7 +21,7 @@ plot_composition(
   clust = "pcoa",
   heatmap = FALSE,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   legend = "right",
   col = NULL,
   cpus = n_cpus(),
@@ -59,7 +59,10 @@ plot_composition(
   Each feature's higher-level group, such as its phylum: a vector with
   one value per feature, matched to the features by name when its values
   are named by every feature of `counts`, else by position. `NA` is the
-  group `"Unassigned"`. Default: `NULL`, no grouping.
+  group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
+  (Tree)SummarizedExperiment object with a taxonomy, the name of one of
+  its ranks, such as `"Phylum"` (ignoring case). Default: `NULL`, no
+  grouping.
 
 - n_features:
 
@@ -104,11 +107,12 @@ plot_composition(
 - pseudocount:
 
   Added to every count before taking logs, for the ordering and the
-  heatmap only: the bars show the proportions themselves. Default:
-  `NULL`, by the rule every log-ratio method in mieco shares: none when
-  `counts` has no zeros, else half its smallest non-zero value. Unlike
-  elsewhere, no warning is given, since the pseudocount only orders the
-  bars and colours the heatmap.
+  heatmap only: the bars show the proportions themselves. `"auto"` (the
+  default) adds nothing when `counts` has no zeros, else half the
+  smallest value above zero, to two significant digits (0.5 for counts),
+  and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same.
 
 - legend:
 
@@ -206,13 +210,13 @@ under its name in bold.
 (g - 1) / G\\; its \\k\\ drawn members are shaded
 `hcl(h_g, c = 55, l = seq(35, 80, length.out = k + 1))`, darkest for the
 most abundant, and its `"Other <group>"` takes the lightest. Without
-groups, the features take
-[`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-`"Dark 3"` palette. `"Other"` is `"grey80"`. These follow microshades'
-scheme (one hue per group, shades from dark to light, the group's
-"Other" lightest), re-derived in HCL rather than copied. Distinct hues
-with a luminance ramp are reasonably robust to colour-vision
-deficiencies; for strict needs, give `col`.
+groups, the features take the Okabe-Ito palette (see
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
+`"Other"` is `"grey80"`. These follow microshades' scheme (one hue per
+group, shades from dark to light, the group's "Other" lightest),
+re-derived in HCL rather than copied. Distinct hues with a luminance
+ramp are reasonably robust to colour-vision deficiencies; for strict
+needs, give `col`.
 
 **Sample order.** By `clust`, from the samples'
 [`aitchison()`](https://cmmr.github.io/mieco/reference/aitchison.md)
@@ -294,6 +298,7 @@ Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J.
 ``` r
     # Four body sites (ex_counts has samples in rows).
     plot_composition(ex_counts)
+#> pseudocount = 0.5: half the smallest value above zero.
 
 
     # A larger table: 30 samples along a gradient, 40 features in 5 phyla.

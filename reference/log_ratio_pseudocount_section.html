@@ -23,6 +23,10 @@
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -56,9 +60,10 @@
 
 <p>Logs of zero are undefined, so zeros need replacing first. The
 pseudocount is added to every value (not only to zeros), as in
-<code>normalize(norm = 'clr')</code>. With <code>pseudocount = NULL</code> (the default), no
-pseudocount is used when <code>counts</code> has no zeros; otherwise half the
-smallest non-zero value is, with a warning. To avoid a pseudocount,
+<code>normalize(norm = 'clr')</code>. With <code>pseudocount = "auto"</code> (the default),
+no pseudocount is used when <code>counts</code> has no zeros; otherwise half the
+smallest value above zero, to two significant digits, is, and a
+message says so. To avoid a pseudocount,
 replace the zeros first with <code><a href="replace_zeros.html">replace_zeros()</a></code>: its result has none.</p>
 <p>The choice of pseudocount is not neutral: it can distort the results,
 especially for sparse tables. See <code><a href="aitchison.html">aitchison()</a></code> for references.</p>

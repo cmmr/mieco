@@ -30,9 +30,9 @@ after `x`:
 
 - `digits`: The number of decimal places of the fractions. Default `2`.
 
-- `col`: The sets' colours, one per set. Defaults to
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  `"Dark 3"` palette.
+- `col`: The sets' colours, one per set. Defaults to the Okabe-Ito
+  palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
 - `...`: Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),

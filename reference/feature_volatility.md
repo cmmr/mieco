@@ -21,11 +21,11 @@ feature_volatility(
   test_size = 0.2,
   rfe = FALSE,
   rfe_step = 0.05,
-  rfe_folds = 5L,
+  rfe_folds = "auto",
   importance = "impurity",
   margin = 1L,
   norm = "percent",
-  pseudocount = NULL,
+  pseudocount = "auto",
   n_trees = 100L,
   conf_level = 0.95,
   n_bootstraps = 1000L,
@@ -46,20 +46,19 @@ feature_volatility(
 
   Optional: the subject (individual) of each sample, for the chart's
   trajectories (q2's `individual_id_column`): one value per sample, or a
-  column name of `data`. No `NA`s. `NULL` for none.
+  column name of `data`. `NULL` for none.
 
 - states:
 
   The state (time point) of each sample, the forest's target: numeric,
   such as days or visit numbers (q2's `state_column`), one value per
-  sample or a column name of `data`. No `NA`s; at least two distinct
-  values.
+  sample or a column name of `data`. At least two distinct values.
 
 - groups:
 
   Optional: the group of each sample, a mean line per group in the
-  chart, given as `states` is. No `NA`s. Default: `NULL`, one group of
-  every sample.
+  chart, given as `states` is. Default: `NULL`, one group of every
+  sample.
 
 - data:
 
@@ -67,8 +66,8 @@ feature_volatility(
   holding the columns named in `subjects`, `states` and `groups`. Rows
   are matched to the samples in `counts` by row name, and rows for other
   samples are ignored; without row names, they must be in the samples'
-  order. Default: `NULL`. A missing value (`NA`) in a variable the call
-  uses is an error, not left out: see
+  order. Default: `NULL`. Samples with a missing value (`NA`) in
+  `subjects`, `states` or `groups` are left out, with a warning: see
   [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - n_features:
@@ -102,7 +101,11 @@ feature_volatility(
 - rfe_folds:
 
   The number of cross-validation folds that choose how many features to
-  keep. Default: `5`, as q2.
+  keep. `"auto"` uses 5, as q2, or fewer when the training set is too
+  small for each fold to keep two samples (but at least 2). A message
+  says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`.
 
 - importance:
 
@@ -130,8 +133,12 @@ feature_volatility(
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - n_trees:
 
@@ -325,6 +332,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -337,12 +372,15 @@ The `pseudocount` parameter is only relevant when `norm = 'clr'` or
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If `norm` is `'clr'` or `'log'`,
-`pseudocount` is `NULL` (the default), and zeros are detected, the
-function uses half the minimum non-zero value (`min(x[x>0]) / 2`) and
-issues a warning.
+`pseudocount` is `"auto"` (the default), and zeros are detected, the
+function uses half the smallest value above zero, to two significant
+digits (`signif(min(x[x > 0]) / 2, 2)`, 0.5 for counts), and says so in
+one line, a message of class `mieco_auto` (see
+[`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+Without zeros nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., `1`), or
-replace the zeros first with
+To choose it yourself, give a value (e.g., `1`), or replace the zeros
+first with
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
 whose result needs no pseudocount.
 

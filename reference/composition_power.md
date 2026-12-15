@@ -19,7 +19,7 @@ composition_power(
   pi = NULL,
   theta = NULL,
   depths = NULL,
-  sizes = NULL,
+  sizes = "auto",
   n_draws = 1000L,
   alpha = 0.05,
   df = "hmp",
@@ -73,8 +73,10 @@ composition_power(
 
   The study sizes to evaluate: the number of samples in **each** group
   (a vector), or a matrix with one column per group for unequal designs.
-  Default, with `counts`: 10 evenly spaced whole numbers from 2 to twice
-  the largest pilot group. Required with `pi`.
+  `"auto"` (the default), with `counts`, uses 10 evenly spaced whole
+  numbers from 2 to twice the largest pilot group, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Required with `pi`.
 
 - n_draws:
 

@@ -27,6 +27,10 @@ correlation, with stars on the cells whose adjusted p-values are small."><meta p
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -74,8 +78,8 @@ their profiles of correlations in the shown block; any other method of
 <li><p><code>stars</code>: thresholds of the adjusted p-values for <code>*</code>, <code>**</code>, <code>***</code>
 (any number of them, largest first). Default: <code>c(0.05, 0.01, 0.001)</code>.
 <code>NULL</code> marks the cells with <code>reject</code> by a dot instead.</p></li>
-<li><p><code>col</code>: colours for the scale from -1 to 1. Default: the diverging
-<code>hcl.colors(65, "Blue-Red 3")</code>.</p></li>
+<li><p><code>col</code>: the scale from -1 to 1: a gradient's name (<code><a href="list_gradients.html">list_gradients()</a></code>, such as <code>"roma"</code>; <code>"-roma"</code> reverses it) or colours.
+Default: the diverging <code>"bluered"</code>, <code>hcl.colors(65, "Blue-Red 3")</code>.</p></li>
 <li><p><code>key</code>: whether to draw the colour key. Default: <code>TRUE</code>.</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/image.html" class="external-link">graphics::image()</a></code>, such as <code>main</code>, <code>xlab</code> and
 <code>ylab</code>.</p></li>

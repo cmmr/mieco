@@ -64,6 +64,17 @@ A `list` with the following elements.
   and rank plots: `FALSE` for LEfSe's LDA scores (a magnitude, with the
   class in `enriched`) and for ANCOM
 
+- `settings` : The method's settings that
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  can vary, e.g. `"pseudocount, zeros, norm"`, or `NA` for none
+
+- `default_settings` : Those it varies when the call varies none, e.g.
+  `"pseudocount, zeros"`
+
+- `setting_values` : The values each setting is varied over, when the
+  call varies none or gives the setting `TRUE`, e.g.
+  `"pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl"`, or `NA`
+
 - `func` : The function for this method, e.g.
   [`mieco::da_ttest`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
 
@@ -128,78 +139,174 @@ will be applied to the
 #> 21 indicator_species               Indicator Species Analysis groups
 #> 22     metagenomeseq metagenomeSeq (zero-inflated log-normal) groups
 #> 23 metagenomeseq_zig   metagenomeSeq (zero-inflated Gaussian)  model
-#>            effect base zero_free_ok signed       input continuous covariates
-#> 1            <NA> <NA>         TRUE  FALSE proportions      FALSE      FALSE
-#> 2          log_fc    e         TRUE   TRUE  abundances       TRUE       TRUE
-#> 3          log_fc    e         TRUE   TRUE  abundances       TRUE       TRUE
-#> 4         log2_fc    2        FALSE   TRUE      counts      FALSE      FALSE
-#> 5        estimate    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 6     median_diff norm         TRUE   TRUE proportions      FALSE      FALSE
-#> 7            diff norm         TRUE   TRUE proportions      FALSE      FALSE
-#> 8        estimate norm         TRUE   TRUE proportions       TRUE       TRUE
-#> 9         log2_fc    2         TRUE   TRUE proportions       TRUE       TRUE
-#> 10        log2_fc    2         TRUE   TRUE  abundances       TRUE       TRUE
-#> 11           coef    2         TRUE   TRUE proportions       TRUE       TRUE
-#> 12 coef_abundance    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 13        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 14        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 15        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 16       estimate norm         TRUE   TRUE proportions       TRUE       TRUE
-#> 17        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 18        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
-#> 19        log2_fc    2        FALSE   TRUE      counts      FALSE      FALSE
-#> 20      lda_score <NA>         TRUE  FALSE  abundances      FALSE      FALSE
-#> 21           stat <NA>        FALSE  FALSE      counts      FALSE      FALSE
-#> 22         log_fc    e        FALSE   TRUE      counts      FALSE      FALSE
-#> 23        log2_fc    2        FALSE   TRUE      counts       TRUE       TRUE
-#>    blocked    random  cost draws cpus                    citation  seed  tree
-#> 1    FALSE      none n p^2 FALSE TRUE                  mandal2015 FALSE FALSE
-#> 2    FALSE      none   n p FALSE TRUE                     lin2020 FALSE FALSE
-#> 3    FALSE      none   n p FALSE TRUE                     lin2024 FALSE FALSE
-#> 4    FALSE      none   n p  TRUE TRUE fernandes2013 fernandes2014  TRUE FALSE
-#> 5    FALSE intercept   n p  TRUE TRUE                mcgovern2026  TRUE FALSE
-#> 6    FALSE      none   n p FALSE TRUE                             FALSE FALSE
-#> 7    FALSE      none   n p FALSE TRUE                             FALSE FALSE
-#> 8    FALSE    slopes   n p FALSE TRUE                             FALSE FALSE
-#> 9    FALSE      none n p^2 FALSE TRUE                   zhou2022a FALSE FALSE
-#> 10   FALSE intercept   n p FALSE TRUE                   zhou2022b FALSE FALSE
-#> 11   FALSE intercept   n p FALSE TRUE                 mallick2021 FALSE FALSE
-#> 12   FALSE intercept   n p  TRUE TRUE                 nickols2026  TRUE FALSE
-#> 13   FALSE      none   n p FALSE TRUE                    love2014 FALSE FALSE
-#> 14   FALSE      none   n p FALSE TRUE                    love2014 FALSE FALSE
-#> 15   FALSE      none   n p FALSE TRUE                     law2014 FALSE FALSE
-#> 16   FALSE      none   n p FALSE TRUE                   smyth2004 FALSE FALSE
-#> 17   FALSE      none   n p FALSE TRUE                    chen2025 FALSE FALSE
-#> 18   FALSE      none   n p FALSE TRUE                mccarthy2012 FALSE FALSE
-#> 19   FALSE      none   n p FALSE TRUE                robinson2008 FALSE FALSE
-#> 20   FALSE      none   n p  TRUE TRUE                  segata2011  TRUE FALSE
-#> 21    TRUE      none   n p  TRUE TRUE   dufrene1997 decaceres2010  TRUE FALSE
-#> 22   FALSE      none   n p FALSE TRUE                 paulson2013 FALSE FALSE
-#> 23   FALSE      none   n p FALSE TRUE                 paulson2013 FALSE FALSE
-#>    added
-#> 1  0.1.0
-#> 2  0.1.0
-#> 3  0.1.0
-#> 4  0.1.0
-#> 5  0.1.0
-#> 6  0.1.0
-#> 7  0.1.0
-#> 8  0.1.0
-#> 9  0.1.0
-#> 10 0.1.0
-#> 11 0.1.0
-#> 12 0.1.0
-#> 13 0.1.0
-#> 14 0.1.0
-#> 15 0.1.0
-#> 16 0.1.0
-#> 17 0.1.0
-#> 18 0.1.0
-#> 19 0.1.0
-#> 20 0.1.0
-#> 21 0.1.0
-#> 22 0.1.0
-#> 23 0.1.0
+#>            effect base zero_free_ok signed                           settings
+#> 1            <NA> <NA>         TRUE  FALSE                 pseudocount, zeros
+#> 2          log_fc    e         TRUE   TRUE                 pseudocount, zeros
+#> 3          log_fc    e         TRUE   TRUE                 pseudocount, zeros
+#> 4         log2_fc    2        FALSE   TRUE              scale_sd, pseudocount
+#> 5        estimate    2        FALSE   TRUE scale_sd, pseudocount, scale_model
+#> 6     median_diff norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 7            diff norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 8        estimate norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 9         log2_fc    2         TRUE   TRUE                 pseudocount, zeros
+#> 10        log2_fc    2         TRUE   TRUE  zero_handling, zeros, pseudocount
+#> 11           coef    2         TRUE   TRUE             norm, zeros, transform
+#> 12 coef_abundance    2        FALSE   TRUE                               norm
+#> 13        log2_fc    2        FALSE   TRUE                     norm, fit_type
+#> 14        log2_fc    2        FALSE   TRUE                     norm, fit_type
+#> 15        log2_fc    2        FALSE   TRUE                               norm
+#> 16       estimate norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 17        log2_fc    2        FALSE   TRUE                               norm
+#> 18        log2_fc    2        FALSE   TRUE                               norm
+#> 19        log2_fc    2        FALSE   TRUE                               norm
+#> 20      lda_score <NA>         TRUE  FALSE                              zeros
+#> 21           stat <NA>        FALSE  FALSE                               <NA>
+#> 22         log_fc    e        FALSE   TRUE                               norm
+#> 23        log2_fc    2        FALSE   TRUE                               <NA>
+#>        default_settings
+#> 1    pseudocount, zeros
+#> 2           pseudocount
+#> 3           pseudocount
+#> 4              scale_sd
+#> 5              scale_sd
+#> 6    pseudocount, zeros
+#> 7    pseudocount, zeros
+#> 8    pseudocount, zeros
+#> 9    pseudocount, zeros
+#> 10 zero_handling, zeros
+#> 11          norm, zeros
+#> 12                 norm
+#> 13                 norm
+#> 14                 norm
+#> 15                 norm
+#> 16   pseudocount, zeros
+#> 17                 norm
+#> 18                 norm
+#> 19                 norm
+#> 20                zeros
+#> 21                 <NA>
+#> 22                 norm
+#> 23                 <NA>
+#>                                                                                     setting_values
+#> 1                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl
+#> 2                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl
+#> 3                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl
+#> 4                                              scale_sd: 0, 0.25, 0.5, 1; pseudocount: 0.1, 0.5, 1
+#> 5                       scale_sd: 0, 0.25, 0.5, 1; pseudocount: 0.1, 0.5, 1; scale_model: clr, tss
+#> 6                    pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl; norm: clr, rclr, log
+#> 7                    pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl; norm: clr, rclr, log
+#> 8                    pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl; norm: clr, rclr, log
+#> 9                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl
+#> 10 zero_handling: pseudocount, imputation; zeros: mult, czm, gbm, sq, bl; pseudocount: 0.1, 0.5, 1
+#> 11              norm: percent, css, tmm; zeros: mult, czm, gbm, sq, bl; transform: log, logit, ast
+#> 12                                                                             norm: percent, none
+#> 13                          norm: rle_poscounts, tmm, css, gmpr; fit_type: parametric, local, mean
+#> 14                          norm: rle_poscounts, tmm, css, gmpr; fit_type: parametric, local, mean
+#> 15                                                       norm: tmm, rle_poscounts, css, gmpr, none
+#> 16                   pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl; norm: log, clr, rclr
+#> 17                                                       norm: tmm, rle_poscounts, css, gmpr, none
+#> 18                                                       norm: tmm, rle_poscounts, css, gmpr, none
+#> 19                                                       norm: tmm, rle_poscounts, css, gmpr, none
+#> 20                                                                   zeros: mult, czm, gbm, sq, bl
+#> 21                                                                                            <NA>
+#> 22                                                    norm: css, tmm, rle_poscounts, gmpr, percent
+#> 23                                                                                            <NA>
+#>          input continuous covariates blocked    random  cost draws cpus
+#> 1  proportions      FALSE      FALSE   FALSE      none n p^2 FALSE TRUE
+#> 2   abundances       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 3   abundances       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 4       counts      FALSE      FALSE   FALSE      none   n p  TRUE TRUE
+#> 5       counts       TRUE       TRUE   FALSE intercept   n p  TRUE TRUE
+#> 6  proportions      FALSE      FALSE    TRUE      none   n p FALSE TRUE
+#> 7  proportions      FALSE      FALSE    TRUE      none   n p FALSE TRUE
+#> 8  proportions       TRUE       TRUE   FALSE    slopes   n p FALSE TRUE
+#> 9  proportions       TRUE       TRUE   FALSE      none n p^2 FALSE TRUE
+#> 10  abundances       TRUE       TRUE   FALSE intercept   n p FALSE TRUE
+#> 11 proportions       TRUE       TRUE   FALSE intercept   n p FALSE TRUE
+#> 12      counts       TRUE       TRUE   FALSE intercept   n p  TRUE TRUE
+#> 13      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 14      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 15      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 16 proportions       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 17      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 18      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 19      counts      FALSE      FALSE   FALSE      none   n p FALSE TRUE
+#> 20  abundances      FALSE      FALSE   FALSE      none   n p  TRUE TRUE
+#> 21      counts      FALSE      FALSE    TRUE      none   n p  TRUE TRUE
+#> 22      counts      FALSE      FALSE   FALSE      none   n p FALSE TRUE
+#> 23      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#>                       citation        tier
+#> 1                   mandal2015    standard
+#> 2                      lin2020    standard
+#> 3                      lin2024 recommended
+#> 4  fernandes2013 fernandes2014    standard
+#> 5                 mcgovern2026    standard
+#> 6                              recommended
+#> 7                                 standard
+#> 8                              recommended
+#> 9                    zhou2022a    standard
+#> 10                   zhou2022b recommended
+#> 11                 mallick2021 recommended
+#> 12                 nickols2026    standard
+#> 13                    love2014    standard
+#> 14                    love2014  specialist
+#> 15                     law2014    standard
+#> 16                   smyth2004    standard
+#> 17                    chen2025    standard
+#> 18                mccarthy2012  specialist
+#> 19                robinson2008  specialist
+#> 20                  segata2011    standard
+#> 21   dufrene1997 decaceres2010    standard
+#> 22                 paulson2013  specialist
+#> 23                 paulson2013  specialist
+#>                                                                                             use_when
+#> 1         Find features whose log ratios to most others differ between groups, without effect sizes.
+#> 2                Find differentially abundant features with bias correction (the original ANCOM-BC).
+#> 3      Find differentially abundant features with bias correction, covariates and repeated measures.
+#> 4                       Compare two groups while accounting for sampling uncertainty (ALDEx2-style).
+#> 5                  Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3).
+#> 6             Compare each feature between two groups with a simple rank test of transformed values.
+#> 7                                  Compare each feature's mean transformed value between two groups.
+#> 8        Fit a linear model to each feature's transformed values, with covariates or random effects.
+#> 9                                          Run ANCOM quickly on large tables, with log fold changes.
+#> 10 Find differentially abundant features fast with linear models of log ratios, with random effects.
+#> 11                                 Find features associated with several metadata variables at once.
+#> 12                             Find associations with both abundance and prevalence of each feature.
+#> 13                                     Test raw counts with negative binomial models, as in RNA-seq.
+#> 14           Test whether a whole term of a negative binomial model matters, with likelihood ratios.
+#> 15                             Test counts with linear models weighted by their mean-variance trend.
+#> 16                          Test transformed values with moderated t-tests, stable with few samples.
+#> 17                                   Test raw counts with negative binomial quasi-likelihood models.
+#> 18                                        Test negative binomial models with likelihood ratio tests.
+#> 19                                             Compare two groups of counts with edgeR's exact test.
+#> 20                Find biomarkers that distinguish classes and rank them by effect size (LDA score).
+#> 21                                 Find features characteristic of a group or combination of groups.
+#> 22                                              Test features with a zero-inflated log-normal model.
+#> 23                                        Test features with a zero-inflated Gaussian mixture model.
+#>     seed  tree added
+#> 1  FALSE FALSE 0.1.0
+#> 2  FALSE FALSE 0.1.0
+#> 3  FALSE FALSE 0.1.0
+#> 4   TRUE FALSE 0.1.0
+#> 5   TRUE FALSE 0.1.0
+#> 6  FALSE FALSE 0.1.0
+#> 7  FALSE FALSE 0.1.0
+#> 8  FALSE FALSE 0.1.0
+#> 9  FALSE FALSE 0.1.0
+#> 10 FALSE FALSE 0.1.0
+#> 11 FALSE FALSE 0.1.0
+#> 12  TRUE FALSE 0.1.0
+#> 13 FALSE FALSE 0.1.0
+#> 14 FALSE FALSE 0.1.0
+#> 15 FALSE FALSE 0.1.0
+#> 16 FALSE FALSE 0.1.0
+#> 17 FALSE FALSE 0.1.0
+#> 18 FALSE FALSE 0.1.0
+#> 19 FALSE FALSE 0.1.0
+#> 20  TRUE FALSE 0.1.0
+#> 21  TRUE FALSE 0.1.0
+#> 22 FALSE FALSE 0.1.0
+#> 23 FALSE FALSE 0.1.0
 
     # Find the method for 'Mann-Whitney'.
     m <- match_da_test('Mann-Whitney')

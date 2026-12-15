@@ -70,7 +70,13 @@ da_test(
   ([`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
   [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
   [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md)),
-  `norm` and `pseudocount`. Each method keeps its own defaults; see
+  `subjects`
+  ([`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)),
+  `strata`
+  ([`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)),
+  `norm`, `pseudocount` and `zeros` (the methods that take a table
+  without zeros). Each method keeps its own defaults; see
   [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md),
   [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
   [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
@@ -228,6 +234,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -278,26 +312,27 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md)
 for the zeros;
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
-to rerun a method over pseudocounts, zero replacements and scale
-uncertainties.
+to rerun a method over pseudocounts, zero replacements, normalizations
+and scale uncertainties.
 
 ## Examples
 
 ``` r
     grp <- c('oral', 'oral', 'other', 'other')
     da_test(ex_counts, 'da_wilcoxon', grp, pseudocount = 1)
-#> # A data.frame: 6 × 8
+#> # A data.frame: 6 × 9
 #> # Wilcoxon Rank-Sum Test
-#>   feature               w   auc median_diff   mean p_value p_adjusted reject
-#>   <chr>             <dbl> <dbl>       <dbl>  <dbl>   <dbl>      <dbl>  <lgl>
-#> 1 Streptococcus         4  1           4.43  1.48    0.333        0.5  FALSE
-#> 2 Bacteroides           2  0.5        -1.95  0.141   1            1    FALSE
-#> 3 Corynebacterium       0  0          -2.99 -0.689   0.333        0.5  FALSE
-#> 4 Haemophilus           4  1           4.4   0.452   0.333        0.5  FALSE
-#> 5 Propionibacterium     1  0.25       -1.61 -0.686   0.667        0.8  FALSE
-#> 6 Staphylococcus        0  0          -2.28 -0.702   0.333        0.5  FALSE
-#> # Attributes: method, contrast, n, norm, pseudocount, alpha, p_adjust,
-#> #   log_base, n_samples
+#>   feature               w   auc median_diff   gfc   mean p_value p_adjusted
+#>   <chr>             <dbl> <dbl>       <dbl> <dbl>  <dbl>   <dbl>      <dbl>
+#> 1 Streptococcus         4  1           4.43  4.43  1.48    0.333        0.5
+#> 2 Bacteroides           2  0.5        -1.95 -1.95  0.141   1            1
+#> 3 Corynebacterium       0  0          -2.99 -2.99 -0.689   0.333        0.5
+#> 4 Haemophilus           4  1           4.4   4.4   0.452   0.333        0.5
+#> 5 Propionibacterium     1  0.25       -1.61 -1.61 -0.686   0.667        0.8
+#> 6 Staphylococcus        0  0          -2.28 -2.28 -0.702   0.333        0.5
+#> # … 1 more column: reject <lgl>
+#> # Attributes: method, contrast, n, norm, pseudocount, gfc_probs, alpha,
+#> #   p_adjust, log_base, n_samples
 
     # The same comparison by every method, with a model method's covariate.
     meta <- data.frame(site = grp, depth = rowSums(ex_counts))

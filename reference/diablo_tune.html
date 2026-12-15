@@ -31,6 +31,10 @@ number of components (as mixOmics::tune.block.splsda())."><meta property="og:ima
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -71,13 +75,13 @@ number of components (as <code>mixOmics::tune.block.splsda()</code>).</p>
 <span>  design <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"none"</span>,</span>
-<span>  pseudocount <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_axes <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  prediction <span class="op">=</span> <span class="st">"max"</span>,</span>
 <span>  vote <span class="op">=</span> <span class="st">"weighted"</span>,</span>
 <span>  measure <span class="op">=</span> <span class="st">"ber"</span>,</span>
-<span>  n_folds <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  n_folds <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  folds <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_repeats <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.01</span>,</span>
@@ -139,7 +143,11 @@ between 0 and 1 for every pair of blocks, <code>"full"</code> (1) or <code>"null
 <dt id="arg-margin-norm-pseudocount-scale">margin, norm, pseudocount, scale<a class="anchor" aria-label="anchor" href="#arg-margin-norm-pseudocount-scale"></a></dt>
 <dd><p>As for <code><a href="plsda.html">plsda()</a></code>: one value for
 every block, or a list (or vector) with one per block. <code>scale</code>
-scales each block's features to unit variance.</p></dd>
+scales each block's features to unit variance. A <code>pseudocount</code> of
+<code>"auto"</code> (the default) adds nothing to a block without zeros, else
+half its smallest value above zero, to two significant digits, and
+one message gives the blocks' values (see <a href="mieco_conditions.html">mieco_conditions</a>);
+<code>NULL</code> is the same.</p></dd>
 
 
 <dt id="arg-n-axes">n_axes<a class="anchor" aria-label="anchor" href="#arg-n-axes"></a></dt>
@@ -170,7 +178,10 @@ default, as <code>mixOmics</code>' <code>weighted = TRUE</code>) or <code>"major
 <code>n_folds</code> folds with about the same share of each group (stratified;
 drawn with <code>seed</code>). <code>n_folds</code> equal to the number of samples is
 leave-one-out cross-validation, which is run once whatever
-<code>n_repeats</code>. Default: <code>5</code>.</p></dd>
+<code>n_repeats</code>. <code>"auto"</code> uses 5, or fewer where the data have
+fewer: as many as the smallest group has samples, but at least 2.
+A message says which (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code> is the
+same. Default: <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-folds">folds<a class="anchor" aria-label="anchor" href="#arg-folds"></a></dt>
@@ -246,7 +257,10 @@ votes combined (<code>vote</code>), and the error (<code>measure</code>) is comp
 samples for each repeat. The combination with the smallest mean error
 over repeats is chosen (the first in the order of <code>error</code>, where the
 first block's candidates vary fastest, on ties). Each fold is normalized,
-centred and scaled on its own training samples. Held-out samples that
+centred and scaled on its own training samples, so only normalizations
+that treat each sample on its own can be used (<code>norm</code> of <code>"none"</code>,
+<code>"percent"</code>, <code>"chord"</code>, <code>"hellinger"</code>, <code>"binary"</code>, <code>"clr"</code>, <code>"rclr"</code> or
+<code>"log"</code>; see <code><a href="splsda.html">splsda()</a></code>). Held-out samples that
 can't be classified (a tied majority vote, or a fold that can't fit the
 components) count as errors.</p>
 <p>The number of components is chosen as by <code><a href="splsda_tune.html">splsda_tune()</a></code>: from
@@ -303,6 +317,7 @@ the chosen combination marked. Arguments after <code>x</code> (<code>...</code>)
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">tn</span> <span class="op">&lt;-</span> <span class="fu">diablo_tune</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>micro <span class="op">=</span> <span class="va">micro</span>, metab <span class="op">=</span> <span class="va">metab</span><span class="op">)</span>, <span class="va">grp</span>,</span></span>
 <span class="r-in"><span>                      n_features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, n_repeats <span class="op">=</span> <span class="fl">3</span>, cpus <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> n_folds = 5.</span>
 <span class="r-in"><span>    <span class="va">tn</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> DIABLO tuning: 2 components, 5 folds, 3 repeats; balanced error rate, "max" prediction, weighted vote</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  component micro metab error error_sd</span>

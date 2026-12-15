@@ -33,6 +33,10 @@ the arguments and a summary of the data."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -66,7 +70,14 @@ the arguments and a summary of the data.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mieco_check</span><span class="op">(</span><span class="va">fn</span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, data <span class="op">=</span> <span class="cn">NULL</span>, kind <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mieco_check</span><span class="op">(</span></span>
+<span>  <span class="va">fn</span>,</span>
+<span>  args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  kind <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  supplies <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -87,11 +98,17 @@ take their defaults. Arguments that only an R caller can give
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>What is known of the data: <code>NULL</code> (the default) for
 nothing, so that only the arguments themselves are checked; a
-data frame of sample metadata; or a list with any of <code>columns</code>
-(named by column, each a list with <code>class</code>, <code>"numeric"</code> or
-<code>"categorical"</code>, and for a categorical column its <code>levels</code>),
-<code>features</code> (the feature names), <code>tips</code> (the tree's tip labels) and
-<code>n_samples</code>, which can come from JSON.</p></dd>
+data frame of sample metadata; or a list, which can come from
+JSON, as <code><a href="mieco_data.html">mieco_data()</a></code> makes it, with any of <code>columns</code> (named by
+column, each a list with <code>class</code>, <code>"numeric"</code> or <code>"categorical"</code>;
+for a categorical column its <code>levels</code> and <code>n</code>, the samples of
+each level; for a numeric column <code>n_distinct</code>, its number of
+distinct values; and <code>n_missing</code>, the samples without a value),
+<code>features</code> (the feature names) and <code>n_features</code>, <code>tips</code> (the
+tree's tip labels) and <code>tree</code> (whether there is a tree), <code>ranks</code>
+(the ranks of the counts' taxonomy, for an argument of type
+<code>"rank"</code>), <code>n_samples</code> and <code>values</code> (what the count table holds:
+<code>"counts"</code>, <code>"proportions"</code> or <code>"abundances"</code>).</p></dd>
 
 
 <dt id="arg-kind">kind<a class="anchor" aria-label="anchor" href="#arg-kind"></a></dt>
@@ -103,6 +120,24 @@ checked against. A plot that the result doesn't have is an
 error. <code>NULL</code> (the default) checks each argument against every
 kind of result that the function draws, and accepts it when one
 accepts it.</p></dd>
+
+
+<dt id="arg-supplies">supplies<a class="anchor" aria-label="anchor" href="#arg-supplies"></a></dt>
+<dd><p>The arguments only an R caller gives (<code>r_only</code> in the
+schema) that the caller will give the function itself, such as
+<code>c("counts", "data", "tree")</code>; the others are taken as not
+given. A rule that needs one of a set (<code>any_of</code>, <code>one_of</code>) then
+asks for one the caller can give, and a rule on one of them is
+judged. <code>NULL</code> (the default): whether such an argument is given is
+not known, and a rule that depends on one is left to the function;
+but <code>...</code>, which a web caller can't give, is never given (so
+<code><a href="mantel_regression.html">mantel_regression()</a></code> needs <code>formula</code>).</p></dd>
+
+
+<dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
+<dd><p>The caller's words for the arguments and their choices,
+for the error's message, as for <code><a href="mieco_resolve.html">mieco_resolve()</a></code> (see its
+"Labels"). <code>NULL</code> (the default): R's names.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -119,17 +154,23 @@ whose <code>arg</code> names it.</p>
     <p>The checks: each argument's type, number of values, choices and limits;
 column names against <code>data</code>, and their kind; levels; features; whether
 a model's parts are ones the function accepts; and the <code>rules</code> between
-arguments. For a wrapper, such as <code><a href="da_test.html">da_test()</a></code>, arguments beyond its own
-are checked against the chosen method's entry; for a plot function,
-against the arguments of the kind of result in <code>kind</code>. A phylogenetic
-metric or method with no tree is left to the function, which knows
-whether the data carry one; so is a rule that depends on an argument
-only an R caller gives (such as <code>tree</code>, or <code>counts</code>), and such an
-argument in what a rule requires or forbids.</p>
+arguments, the method's among them; and the <code>needs</code> of the function, or
+of the method, metric or normalization chosen, that <code>data</code> can settle
+(a tree, whole-number counts, the samples and features, a column's
+levels and missing values). For a wrapper, such as <code><a href="da_test.html">da_test()</a></code>,
+arguments beyond its own are checked against the chosen method's
+entry, and its rules apply too; for a plot function, against the
+arguments of the kind of result in <code>kind</code>. What <code>data</code> doesn't say is
+left to the function, as is a rule that depends on an argument only an
+R caller gives (such as <code>tree</code>, or <code>counts</code>), and such an argument in
+what a rule requires or forbids.</p>
+<p><code>mieco_check()</code> and <code><a href="mieco_resolve.html">mieco_resolve()</a></code> share one evaluator:
+<code>mieco_check()</code> fails with the first of the problems that
+<code><a href="mieco_resolve.html">mieco_resolve()</a></code> reports.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="mieco_schema.html">mieco_schema()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="mieco_schema.html">mieco_schema()</a></code>, <code><a href="mieco_resolve.html">mieco_resolve()</a></code>, <code><a href="mieco_data.html">mieco_data()</a></code></p></div>
     </div>
 
     <div class="section level2">

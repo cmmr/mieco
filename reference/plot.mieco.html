@@ -5,13 +5,19 @@ can draw a result are listed in its .mieco attribute (see mieco), as
 the functions' suffixes, the default first: for
 c(&quot;volcano&quot;, &quot;ma&quot;, &quot;rank&quot;), plot(x) calls plot_volcano(), and
 plot(x, type = &quot;ma&quot;) calls plot_ma(). When there are others, a
-message names the one used and the rest."><meta property="og:description" content="plot() draws a mieco result with one of mieco's plot_*() functions:
+message names the one used and the rest: a condition of class
+mieco_plot_note, which options(mieco.plot_note = FALSE) turns off
+(for a server that draws many figures, say), as does
+suppressMessages()."><meta property="og:description" content="plot() draws a mieco result with one of mieco's plot_*() functions:
 the one that type names, or else the result's default. The plots that
 can draw a result are listed in its .mieco attribute (see mieco), as
 the functions' suffixes, the default first: for
 c(&quot;volcano&quot;, &quot;ma&quot;, &quot;rank&quot;), plot(x) calls plot_volcano(), and
 plot(x, type = &quot;ma&quot;) calls plot_ma(). When there are others, a
-message names the one used and the rest."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
+message names the one used and the rest: a condition of class
+mieco_plot_note, which options(mieco.plot_note = FALSE) turns off
+(for a server that draws many figures, say), as does
+suppressMessages()."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -35,6 +41,10 @@ message names the one used and the rest."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -64,7 +74,10 @@ can draw a result are listed in its <code>.mieco</code> attribute (see <a href="
 the functions' suffixes, the default first: for
 <code>c("volcano", "ma", "rank")</code>, <code>plot(x)</code> calls <code><a href="mieco_plots.html">plot_volcano()</a></code>, and
 <code>plot(x, type = "ma")</code> calls <code><a href="mieco_plots.html">plot_ma()</a></code>. When there are others, a
-message names the one used and the rest.</p>
+message names the one used and the rest: a condition of class
+<code>mieco_plot_note</code>, which <code>options(mieco.plot_note = FALSE)</code> turns off
+(for a server that draws many figures, say), as does
+<code><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages()</a></code>.</p>
     </div>
 
     <div class="section level2">

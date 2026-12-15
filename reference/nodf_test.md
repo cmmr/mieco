@@ -15,7 +15,7 @@ nodf_test(
   order = TRUE,
   null_model = "curveball",
   n_draws = 999L,
-  n_swaps = NULL,
+  n_swaps = "auto",
   alternative = "greater",
   wbinary = FALSE,
   margin = 1L,
@@ -66,12 +66,15 @@ nodf_test(
 
   For the sequential models, the steps each null table takes from the
   observed table: curveball trades, successful swaps
-  (`"independent_swap"`) or attempted swaps (`"trial_swap"`). `NULL`
-  (default) picks 20 \\\times\\ the number of samples (curveball
+  (`"independent_swap"`) or attempted swaps (`"trial_swap"`). `"auto"`
+  (the default) picks 20 \\\times\\ the number of samples (curveball
   trades), 10 \\\times\\ the number of presences (independent swaps) or
-  1,000 \\\times\\ it (trial swaps), and at least 1,000: enough for
-  NODF's null mean and sd to settle in mieco's tests, where FALCON's 5
-  \\\times\\ the number of samples was not.
+  1,000 \\\times\\ it (trial swaps), and at least 1,000, and says how
+  many (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. That is enough for NODF's null mean and sd to
+  settle in mieco's tests, where FALCON's 5 \\\times\\ the number of
+  samples was not.
 
 - alternative:
 
@@ -224,6 +227,7 @@ composition. *Oecologia*, 113, 1–20.
 ``` r
     # Are richer samples' features a superset of poorer ones'?
     res <- nodf_test(ex_counts, n_draws = 99)
+#> n_swaps = 1000: 20 times the samples, and at least 1,000.
     res
 #> Nestedness (NODF)
 #> 
@@ -249,6 +253,7 @@ composition. *Oecologia*, 113, 1–20.
 
     # Weighted NODF, the values shuffled onto curveball tables.
     nodf_test(ex_counts, weighted = TRUE, n_draws = 99)
+#> n_swaps = 1000: 20 times the samples, and at least 1,000.
 #> Weighted Nestedness (WNODF)
 #> 
 #> nodf = 28.73, p = 0.61, z = -0.2259

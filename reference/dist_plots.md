@@ -64,8 +64,10 @@ are sorted by group, keeping that order within each group.
 The rows run from the first sample at the top to the last at the bottom,
 and the columns from left to right in the same order, so the matrix is
 symmetric about the diagonal from the top left; only the rows are
-labelled. The diagonal, which a `dist` object doesn't store, is left
-blank.
+labelled. With more rows than the figure's height can name legibly
+(hundreds of features), they aren't named, as the caption says: plot
+fewer, or a taller figure. The diagonal, which a `dist` object doesn't
+store, is left blank.
 
 The heatmap has one cell per pair of samples, so it needs memory for an
 \\n \times n\\ matrix: subset or summarize thousands of samples first.
@@ -94,8 +96,10 @@ the `plot_*()` function, after `x`:
   are drawn as a group of their own: see
   [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
-- `col`: The colour scale, from the smallest value to the largest.
-  Defaults to
+- `col`: The colour scale, from the smallest value to the largest: a
+  gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Defaults to
   [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
   `"YlOrRd"` palette, light for near and dark for far; or, for
   correlations such as

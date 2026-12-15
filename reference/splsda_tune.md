@@ -17,12 +17,12 @@ splsda_tune(
   n_features = c(5, 10, 15, 20, 30, 50),
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   scale = TRUE,
   n_axes = NULL,
   prediction = "max",
   measure = "ber",
-  n_folds = 5L,
+  n_folds = "auto",
   folds = NULL,
   n_repeats = 10L,
   alpha = 0.01,
@@ -75,44 +75,20 @@ splsda_tune(
 
 - norm:
 
-  Normalize the incoming counts. Options are:
-
-  - `'none'`: No transformation.
-
-  - `'percent'`: Relative abundance (sample abundances sum to 1).
-
-  - `'hellinger'`: Square root of relative abundance (the Hellinger
-    transformation).
-
-  - `'binary'`: Unweighted presence/absence (each count is either 0 or
-    1).
-
-  - `'clr'`: Centered log ratio.
-
-  - `'rclr'`: Robust centered log ratio.
-
-  - `'log'`: Log relative abundance (log-TSS), with `pseudocount` added
-    to every value first.
-
-  - `'chisq'`: The chi-square transformation, which uses the whole
-    table's feature totals (see
-    [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md)).
-
-  - `'css'`, `'tmm'`, `'rle'`, `'rle_poscounts'`, `'gmpr'`: Library-size
-    normalizations (cumulative-sum scaling, trimmed mean of M-values,
-    relative log expression, and geometric mean of pairwise ratios):
-    each sample divided by its size factor, which depends on every
-    sample in the table (see
-    [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md)
-    and
-    [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md)).
-
-  Default: `'none'`.
+  As for [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
+  a normalization that treats each sample on its own, so that held-out
+  samples are normalized as the training ones: `"none"` (the default),
+  `"percent"`, `"chord"`, `"hellinger"`, `"binary"`, `"clr"`, `"rclr"`
+  or `"log"`.
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - scale:
 
@@ -146,8 +122,11 @@ splsda_tune(
   The number of folds. Each repeat splits the samples into `n_folds`
   folds with about the same share of each group (stratified; drawn with
   `seed`). `n_folds` equal to the number of samples is leave-one-out
-  cross-validation, which is run once whatever `n_repeats`. Default:
-  `5`.
+  cross-validation, which is run once whatever `n_repeats`. `"auto"`
+  uses 5, or fewer where the data have fewer: as many as the smallest
+  group has samples, but at least 2. A message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`.
 
 - folds:
 

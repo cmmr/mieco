@@ -61,6 +61,11 @@ A `list` with the following elements.
 - `dense` : Whether zeros get a value, so that a sparse table becomes
   dense
 
+- `negative` : Whether it can give negative values (`'clr'`, `'rclr'`
+  and `'log'`), which the metrics for abundances (see
+  [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md)'s
+  `values`) can't take
+
 **`list_norms()`**
 
 - `val = "data.frame"` : A data.frame with the columns above.
@@ -72,9 +77,10 @@ A `list` with the following elements.
 - `val = "name"` : A character vector of names.
 
 Not every function takes every normalization: each function's `norm`
-argument says which it accepts, and
+argument says which it accepts, as do its choices in
+[`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md).
 [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md)
-takes all but `"none"`.
+takes them all.
 
 ## See also
 
@@ -102,36 +108,51 @@ takes all but `"none"`.
 #> 12           rle             Relative Log Expression size_factor       FALSE
 #> 13 rle_poscounts Relative Log Expression (poscounts) size_factor       FALSE
 #> 14          gmpr   Geometric Mean of Pairwise Ratios size_factor       FALSE
-#>    dense       input continuous covariates blocked random  cost draws  cpus
-#> 1  FALSE        <NA>      FALSE      FALSE   FALSE   none  <NA> FALSE FALSE
-#> 2  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 3  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 4  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 5  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 6   TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 7  FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 8   TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 9  FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 10 FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 11 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 12 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 13 FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE FALSE
-#> 14 FALSE  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE FALSE
-#>         citation
-#> 1               
-#> 2               
-#> 3     orloci1967
-#> 4        rao1995
-#> 5               
-#> 6  aitchison1986
-#> 7   martino2019a
-#> 8               
-#> 9   legendre2001
-#> 10   paulson2013
-#> 11 robinson2010b
-#> 12    anders2010
-#> 13      love2014
-#> 14      chen2018
+#>    dense negative       input continuous covariates blocked random  cost draws
+#> 1  FALSE    FALSE        <NA>      FALSE      FALSE   FALSE   none  <NA> FALSE
+#> 2  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 3  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 4  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 5  FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 6   TRUE     TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 7  FALSE     TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 8   TRUE     TRUE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 9  FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE
+#> 10 FALSE    FALSE proportions      FALSE      FALSE   FALSE   none   n p FALSE
+#> 11 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE
+#> 12 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE
+#> 13 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none   n p FALSE
+#> 14 FALSE    FALSE  abundances      FALSE      FALSE   FALSE   none n^2 p FALSE
+#>     cpus      citation        tier
+#> 1  FALSE                      <NA>
+#> 2  FALSE               recommended
+#> 3  FALSE    orloci1967    standard
+#> 4  FALSE       rao1995    standard
+#> 5  FALSE                  standard
+#> 6  FALSE aitchison1986 recommended
+#> 7  FALSE  martino2019a    standard
+#> 8  FALSE                  standard
+#> 9  FALSE  legendre2001  specialist
+#> 10 FALSE   paulson2013    standard
+#> 11 FALSE robinson2010b    standard
+#> 12 FALSE    anders2010    standard
+#> 13 FALSE      love2014    standard
+#> 14 FALSE      chen2018  specialist
+#>                                                                                                  use_when
+#> 1                                                                                                    <NA>
+#> 2                   Turn counts into relative abundances, so samples of different depths can be compared.
+#> 3                                                 Scale each sample to unit length before linear methods.
+#> 4                      Take square roots of relative abundances before linear methods such as PCA or RDA.
+#> 5                                                                  Reduce counts to presence and absence.
+#> 6                             Take centred log ratios, the standard transform for compositional analyses.
+#> 7  Take centred log ratios of the non-zero values only, for sparse tables (as robust Aitchison PCA does).
+#> 8                                         Take logs of relative abundances, with a pseudocount for zeros.
+#> 9                 Apply the chi-square transform, so Euclidean methods reproduce correspondence analysis.
+#> 10            Scale samples by cumulative-sum scaling (metagenomeSeq), robust to a few dominant features.
+#> 11                                            Scale samples by trimmed means of log ratios (edgeR's TMM).
+#> 12                 Scale samples by DESeq2's median of ratios, when no feature has zeros in every sample.
+#> 13                Scale samples by DESeq2's median of ratios over positive counts, which tolerates zeros.
+#> 14        Scale samples by geometric means of pairwise ratios, designed for zero-heavy microbiome tables.
 
     # The log-ratio ones.
     list_norms('id', kind = 'log_ratio')

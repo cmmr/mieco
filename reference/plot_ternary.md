@@ -14,18 +14,18 @@ plot_ternary(
   groups = NULL,
   data = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   center = FALSE,
   ellipses = "none",
   conf_level = 0.95,
   grid = TRUE,
   labels = 10,
-  legend = "topright",
+  legend = "right",
   col = NULL,
   pch = NULL,
   hulls = FALSE,
   spiders = FALSE,
-  fill = FALSE,
+  fill = 0,
   ...
 )
 ```
@@ -62,9 +62,9 @@ plot_ternary(
   [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)).
   In samples mode they colour the points, with a legend, and give one
   ellipse each; a numeric vector gives a colour gradient, and no
-  ellipses. In features mode, required, with exactly 3 values or levels
-  (`NA` is in none): the vertices, in the order of a factor's levels,
-  else sorted.
+  ellipses. In features mode, required, with exactly 3 values among the
+  samples (`NA` is in none; a factor's levels without samples don't
+  count): the vertices, in the order of a factor's levels, else sorted.
 
 - data:
 
@@ -83,11 +83,12 @@ plot_ternary(
 - pseudocount:
 
   Samples mode, with `center = TRUE` or `ellipses`: added to each of the
-  three part sums before taking logs. Default `NULL`, by the rule every
-  log-ratio method in mieco shares: none when `counts` has no zeros,
-  else half its smallest non-zero value (with a warning). It is added to
-  the points too, so that they match the ellipses. Not used otherwise:
-  zeros are then drawn on the edges.
+  three part sums before taking logs. `"auto"` (the default) adds
+  nothing when `counts` has no zeros, else half the smallest value above
+  zero, to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. It is added to the points too, so that they match
+  the ellipses. Not used otherwise: zeros are then drawn on the edges.
 
 - center:
 
@@ -126,9 +127,8 @@ plot_ternary(
 
 - legend:
 
-  Where to put the legend: a keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), such
-  as `"topright"` (the default) or `"topleft"`, or `NULL` for none.
+  Where to put the legend, outside the plot: `"right"` (the default) or
+  `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - col:
 
@@ -163,9 +163,9 @@ plot_ternary(
 
 - fill:
 
-  Samples mode: whether to fill the ellipses and hulls with their
-  group's colour, under the points: `FALSE` (the default), `TRUE`
-  (opacity 0.25), or an opacity from 0 to 1.
+  Samples mode: the opacity of the group's colour that fills the
+  ellipses and hulls, under the points: from 0 (the default: no fill)
+  to 1. `TRUE` is 0.25, and `FALSE` is 0.
 
 - ...:
 
@@ -316,6 +316,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)

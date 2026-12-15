@@ -261,9 +261,9 @@ plausible changes in load are rejected; it controls false discoveries
 when the assumed scale is wrong, at a cost in power (Nixon et al. 2025;
 Dos Santos et al. 2026). Check how the results depend on it:
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
-with `scale_sds = TRUE` reruns the model at `scale_sd = 0`, `0.25`,
-`0.5` and `1`. With a scale model, use many draws: the p-values average
-over the rare large shifts.
+with `scale_sd = TRUE` (its default) reruns the model at `scale_sd = 0`,
+`0.25`, `0.5` and `1`. With a scale model, use many draws: the p-values
+average over the rare large shifts.
 
 **Units.** Every estimate is in log2 units of absolute abundance, as the
 scale model defines it (the `log_base` attribute). With `'clr'` and
@@ -353,6 +353,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
@@ -452,7 +480,7 @@ loads.
 #> #   resid_sd, n_samples
 
     # Which decisions hold over a range of scale uncertainties.
-    sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sds = TRUE, n_draws = 100)
+    sens <- da_sensitivity(x, 'dirmult_lm', 'trt', meta, scale_sd = TRUE, n_draws = 100)
     plot(sens, 'curve')
 
 ```

@@ -31,6 +31,10 @@ samples), and each subject's trajectory."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -88,20 +92,20 @@ features of a count table, call <code>volatility()</code> for each.</p></dd>
 
 <dt id="arg-subjects">subjects<a class="anchor" aria-label="anchor" href="#arg-subjects"></a></dt>
 <dd><p>Optional: the subject of each sample, for the
-trajectories (q2's <code>individual_id_column</code>), given as <code>x</code> is. No
-<code>NA</code>s. <code>NULL</code> for none.</p></dd>
+trajectories (q2's <code>individual_id_column</code>), given as <code>x</code> is.
+<code>NULL</code> for none.</p></dd>
 
 
 <dt id="arg-states">states<a class="anchor" aria-label="anchor" href="#arg-states"></a></dt>
 <dd><p>The time point of each sample, as a number (days, weeks,
-or visit numbers): given as <code>subjects</code> is (q2's <code>state_column</code>).
-At least two distinct values; no <code>NA</code>s.</p></dd>
+or visit numbers): given as <code>x</code> is (q2's <code>state_column</code>). At
+least two distinct values.</p></dd>
 
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
 <dd><p>Optional: the group of each sample (q2's
 <code>default_group_column</code>), given as <code>x</code> is: a mean line per group.
-No <code>NA</code>s. Default: <code>NULL</code>, one group of every sample.</p></dd>
+Default: <code>NULL</code>, one group of every sample.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -110,8 +114,8 @@ sample, holding the columns named in <code>x</code>, <code>subjects</code>, <cod
 and <code>groups</code>. When <code>x</code> names one of its columns, its rows are the
 samples; otherwise they are matched to the names of <code>x</code> by row
 name, or else taken in order. Default: <code>NULL</code>.
-A missing value (<code>NA</code>) in a variable the call uses is an error, not
-left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
+Samples with a missing value (<code>NA</code>) in <code>subjects</code>, <code>states</code> or
+<code>groups</code> are left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>

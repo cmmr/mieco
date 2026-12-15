@@ -34,9 +34,8 @@ is also available when the result was made with negative controls
 Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 the `plot_*()` function, after `x`:
 
-- `legend`: Where the legend goes, as a
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html) keyword
-  (`"topleft"`, ...), or `NULL` for none.
+- `legend`: Where the legend goes, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `...`: Passed on to
   [`graphics::hist()`](https://rdrr.io/r/graphics/hist.html)
@@ -63,6 +62,7 @@ the `plot_*()` function, after `x`:
     counts[11:12, 3:8] <- 0
 
     res <- decontam(counts, conc, neg)
+#> method = combined: `conc` and `neg` are given.
     plot(res)
 #> Plotting with plot_histogram(). Also available for this object: plot_scatter().
 

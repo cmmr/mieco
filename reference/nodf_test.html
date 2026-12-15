@@ -29,6 +29,10 @@ random tables that keep some of the observed table's properties."><meta property
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -66,7 +70,7 @@ random tables that keep some of the observed table's properties.</p>
 <span>  order <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  null_model <span class="op">=</span> <span class="st">"curveball"</span>,</span>
 <span>  n_draws <span class="op">=</span> <span class="fl">999L</span>,</span>
-<span>  n_swaps <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_swaps <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="st">"greater"</span>,</span>
 <span>  wbinary <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
@@ -117,11 +121,12 @@ accepted too (<code>"swap"</code>, <code>"tswap"</code>, <code>"r00_samp"</code>
 <dd><p>For the sequential models, the steps each null table
 takes from the observed table: curveball trades, successful swaps
 (<code>"independent_swap"</code>) or attempted swaps (<code>"trial_swap"</code>).
-<code>NULL</code> (default) picks 20 \(\times\) the number of samples
+<code>"auto"</code> (the default) picks 20 \(\times\) the number of samples
 (curveball trades), 10 \(\times\) the number of presences
 (independent swaps) or 1,000 \(\times\) it (trial swaps), and
-at least 1,000: enough for NODF's null mean and sd to settle in
-mieco's tests, where FALCON's 5 \(\times\) the number of
+at least 1,000, and says how many (see <a href="mieco_conditions.html">mieco_conditions</a>); <code>NULL</code>
+is the same. That is enough for NODF's null mean and sd to settle
+in mieco's tests, where FALCON's 5 \(\times\) the number of
 samples was not.</p></dd>
 
 
@@ -228,6 +233,7 @@ many draws take time on one thread.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="co"># Are richer samples' features a superset of poorer ones'?</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">nodf_test</span><span class="op">(</span><span class="va">ex_counts</span>, n_draws <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> n_swaps = 1000: 20 times the samples, and at least 1,000.</span>
 <span class="r-in"><span>    <span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nestedness (NODF)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -253,6 +259,7 @@ many draws take time on one thread.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Weighted NODF, the values shuffled onto curveball tables.</span></span></span>
 <span class="r-in"><span>    <span class="fu">nodf_test</span><span class="op">(</span><span class="va">ex_counts</span>, weighted <span class="op">=</span> <span class="cn">TRUE</span>, n_draws <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> n_swaps = 1000: 20 times the samples, and at least 1,000.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Weighted Nestedness (WNODF)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 28.73, p = 0.61, z = -0.2259</span>

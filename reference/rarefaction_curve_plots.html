@@ -27,6 +27,10 @@ against depth."><meta property="og:image" content="https://cmmr.github.io/mieco/
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -95,13 +99,19 @@ Fig. 4). A prefix is enough.</p></li>
 <code>"completeness"</code>), such as one you plan to rarefy to. It is labelled
 with how many of the samples have at least that many observations.
 Default: <code>NULL</code> (none).</p></li>
-<li><p><code>legend</code>: where to put the legend of <code>groups</code>: a keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>, such as <code>"bottomright"</code> (the default), or
-<code>NULL</code> for none.</p></li>
+<li><p><code>legend</code>: where to put the legend of <code>groups</code>, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>col</code>: the lines' colours: one colour for every sample, or with
 <code>groups</code>, one per group (in order, or named by group). Defaults to
-grey without groups, and to <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s <code>"Dark 3"</code>
-palette with them.</p></li>
+grey without groups, and to the Okabe-Ito palette
+(see <a href="mieco_plots.html">mieco_plots</a>) with them.</p></li>
+<li><p><code>x_max</code>: the x axis's upper limit, in its own units (depth; coverage
+for <code>by = "coverage"</code>), so that the shallower samples' curves can be
+seen, not only the deepest sample's. Curves that go past it are cut
+at the plot's edge, and the y axis fits what is shown. Default:
+<code>NULL</code>, the largest x.</p></li>
+<li><p><code>x_scale</code>: the x axis: <code>"linear"</code> (the default), <code>"log"</code> or <code>"sqrt"</code>
+(a square-root axis, labelled in x's units). Both spread out the low
+depths; on a log axis, x values of 0 are left out.</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>,
 <code>sub</code>, <code>xlab</code>, <code>ylab</code>, <code>xlim</code>, <code>ylim</code> or <code>log</code>. They replace the
 defaults made from <code>x</code>.</p></li>

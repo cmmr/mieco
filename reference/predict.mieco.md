@@ -4,6 +4,7 @@ Predictions from a model fitted by
 [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
 [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
 [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+[`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md),
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) or
 [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md). Each
 model's page describes its arguments and what it returns.

@@ -378,8 +378,8 @@ take the count table.
   Count Table Ordination
 - [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) : Principal
   Coordinates Analysis (PCoA)
-- [`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md)
-  : PCoA Biplot Scores
+- [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+  : Biplot Arrows of a Feature Table on Any Ordination
 - [`mds()`](https://cmmr.github.io/mieco/reference/mds.md) : Metric
   Multidimensional Scaling (MDS)
 - [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) :
@@ -644,12 +644,13 @@ together, before choosing a pseudocount or replace_zeros() method.
 
 ## Associations and Networks
 
-Correlations between features’ absolute abundances, estimated from
-relative abundances (a dist over the features) or after removing the
-samples’ sequencing biases (SECOM), sparse networks of conditional
-dependence (SPIEC-EASI), the pairs above a cutoff, the networks they
-make (with Zi-Pi roles), their robustness and vulnerability, and
-cohesion. feature_assoc() runs any association measure by name.
+Plain Spearman and Pearson correlations between features, with p-values;
+correlations between their absolute abundances, estimated from relative
+abundances (a dist over the features) or after removing the samples’
+sequencing biases (SECOM), sparse networks of conditional dependence
+(SPIEC-EASI), the pairs above a cutoff, the networks they make (with
+Zi-Pi roles), their robustness and vulnerability, and cohesion.
+feature_assoc() runs any association measure by name.
 
 - [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) :
   SparCC Correlation
@@ -660,6 +661,9 @@ cohesion. feature_assoc() runs any association measure by name.
   [`secom_spearman()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   [`secom_dcor()`](https://cmmr.github.io/mieco/reference/secom_pearson.md)
   : SECOM: Bias-Corrected Correlations
+- [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  [`assoc_pearson()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  : Spearman and Pearson Correlation Networks
 - [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md)
   : Associations Between Features
 - [`list_feature_assocs()`](https://cmmr.github.io/mieco/reference/feature_assocs.md)
@@ -799,6 +803,10 @@ Which features most samples, or each group of samples, have in common.
   : Shared Features of Groups (Venn and UpSet)
 - [`shared_features_plots`](https://cmmr.github.io/mieco/reference/shared_features_plots.md)
   : Plots of Shared Features
+- [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md)
+  : Abundant, Rare and Conditionally Rare or Abundant Taxa
+- [`abundance_classes_plots`](https://cmmr.github.io/mieco/reference/abundance_classes_plots.md)
+  : Plots of Abundance Classes
 
 ### Spatial structure
 
@@ -858,7 +866,9 @@ forest (q2-sample-classifier’s workflow on scikit-learn’s trees), with
 cross-validated and out-of-bag accuracy, ROC curves and feature
 importances; or with a compositional lasso (penalized log-contrast
 regression, zeroSum’s and coda4microbiome’s), which picks out the
-features whose log ratio predicts the outcome.
+features whose log ratio predicts the outcome; or with the lasso or
+elastic net on log or CLR abundances (the default classifier of
+SIAMCAT).
 
 - [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
   : Random forests
@@ -870,7 +880,9 @@ features whose log ratio predicts the outcome.
   [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
   : Compositional lasso: penalized log-contrast regression
 - [`coda_lasso_plots`](https://cmmr.github.io/mieco/reference/coda_lasso_plots.md)
-  : Plots of a Compositional Lasso
+  : Plots of a Compositional Lasso or Elastic Net
+- [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md)
+  : Elastic net: lasso and ridge regression on normalized features
 
 ## Plotting and Printing
 
@@ -888,6 +900,8 @@ than every value.
   : Plots of Association Networks
 - [`network_robustness_plots`](https://cmmr.github.io/mieco/reference/network_robustness_plots.md)
   : Plots of Network Robustness and Vulnerability
+- [`assoc_pairs_plots`](https://cmmr.github.io/mieco/reference/assoc_pairs_plots.md)
+  : Plots of Associated Pairs
 - [`cohesion_plots`](https://cmmr.github.io/mieco/reference/cohesion_plots.md)
   : Plots of Cohesion
 - [`envfit_plots`](https://cmmr.github.io/mieco/reference/envfit_plots.md)
@@ -961,6 +975,9 @@ than every value.
   mieco Results
 - [`plot(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco.md)
   : Plot a mieco Result
+- [`as.data.frame(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
+  [`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
+  : A Result as a Data Frame
 - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
@@ -1033,6 +1050,8 @@ Tools for programmatic access and configuration.
 - [`list_norms()`](https://cmmr.github.io/mieco/reference/norms.md)
   [`match_norm()`](https://cmmr.github.io/mieco/reference/norms.md) :
   Find and Browse the Normalizations
+- [`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md)
+  : Colour Gradients for Continuous Scales
 - [`list_wrappers()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
   : Find and Browse the Wrappers and Their Methods
@@ -1040,6 +1059,10 @@ Tools for programmatic access and configuration.
   : Describe mieco's Functions for Other Programs
 - [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
   : Check a Request Against mieco's Function Descriptions
+- [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  : Resolve a Request Against mieco's Function Descriptions
+- [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
+  : Summarize Data for mieco_check() and mieco_resolve()
 - [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md)
   : The References mieco Cites
 - [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
@@ -1056,6 +1079,9 @@ Tools for programmatic access and configuration.
   [`mieco_na_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_warning`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_na_dropped`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_sinks_dropped`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_invalid_distances`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_auto`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   : Errors and Warnings mieco Raises
 - [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md) :
   Number of CPU Cores

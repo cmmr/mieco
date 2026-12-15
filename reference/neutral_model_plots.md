@@ -30,9 +30,8 @@ the `plot_*()` function, after `x`:
 - `group`: with `groups`, which groups to draw (names or positions), one
   panel each. Default: `NULL`, all of them.
 
-- `legend`: where the legend goes, as a
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html) keyword
-  (`"topleft"`, ...), or `NULL` for none. Default: `"bottomright"`.
+- `legend`: where the legend goes, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `...`: passed on to
   [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),
@@ -57,8 +56,7 @@ the `plot_*()` function, after `x`:
     plot(res)
 #> Plotting with plot_neutral(). Also available for this object: plot_binomial().
 
-    plot(res, type = 'binomial', legend = 'topleft')
+    plot(res, type = 'binomial', legend = 'right')
 
     plot_binomial(res)
-
 ```

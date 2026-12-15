@@ -34,8 +34,10 @@ after `x`:
   number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.
   `NULL` marks the cells with `reject` by a dot instead.
 
-- `col`: colours for the scale from -1 to 1. Default: the diverging
-  `hcl.colors(65, "Blue-Red 3")`.
+- `col`: the scale from -1 to 1: a gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Default: the
+  diverging `"bluered"`, `hcl.colors(65, "Blue-Red 3")`.
 
 - `key`: whether to draw the colour key. Default: `TRUE`.
 

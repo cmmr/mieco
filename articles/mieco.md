@@ -313,7 +313,7 @@ take the count table itself, run by name with
 | [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) | Orthogonal PLS Discriminant Analysis (OPLS-DA) |
 | [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) | Sparse PLS Discriminant Analysis (sPLS-DA) |
 
-[`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md)
+[`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
 and [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) add
 arrows for the features or metadata that drive the axes.
 [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)

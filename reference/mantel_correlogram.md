@@ -15,7 +15,7 @@ mantel_correlogram(
   y,
   data = NULL,
   breaks = NULL,
-  n_classes = NULL,
+  n_classes = "auto",
   cutoff = TRUE,
   method = "pearson",
   permutations = 999L,
@@ -72,8 +72,11 @@ mantel_correlogram(
 - n_classes:
 
   The number of classes of equal width, when `breaks` isn't given.
-  Default: `NULL`, for Sturges' rule, \\\lceil \log_2 N + 1 \rceil\\ for
-  \\N\\ pairs of samples, as in `vegan::mantel.correlog()`.
+  `"auto"` (the default) uses Sturges' rule, \\\lceil \log_2 N + 1
+  \rceil\\ for \\N\\ pairs of samples, as `vegan::mantel.correlog()`
+  does, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same.
 
 - cutoff:
 
@@ -300,6 +303,7 @@ American Statistical Association*, 21(153), 65-66.
 
     # Are nearby samples more similar, and distant ones less?
     res <- mantel_correlogram(dm, c('x', 'y'), meta)
+#> n_classes = 11: Sturges' rule for 780 pairs of samples.
     res
 #> # A data.frame: 11 × 7
 #> # Mantel correlogram of Bray-Curtis Dissimilarity

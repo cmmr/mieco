@@ -15,10 +15,13 @@ in any variable the call uses are left out, with one warning.
   `(1 | subject)` included), or values given directly, such as
   `groups = meta$site`. Other columns of `data` don't matter, and
   neither do rows of `data` for samples that aren't in the input.
-  Functions that search the columns of `data` without a `formula`
-  ([`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
-  [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md))
-  use every column.
+  Functions that search the columns of `data` without a `formula` use
+  every column they search:
+  [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+  every column,
+  [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) every
+  numeric one; but not a column with no value, or only one, among the
+  samples, which they leave out first, with a warning.
 
 - Those samples are left out of everything: the count table or distance
   matrix is subset to the samples kept, as are `data` and every other
@@ -63,7 +66,7 @@ in the values, first.
 |  |  |
 |----|----|
 | Functions | Why |
-| [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md), [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md), [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md) | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
+| [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md), [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md) | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
 | [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) and its methods ([`combat()`](https://cmmr.github.io/mieco/reference/combat.md), [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md), [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md), [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md), [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)) | A corrected table has every sample of the input. |
 | [`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md), [`qmp_rarefy()`](https://cmmr.github.io/mieco/reference/qmp.md) | Absolute abundances are returned for every sample of the input. |
 | [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md) | It compares two ordinations of the same samples, which were computed with every sample. |
@@ -73,9 +76,10 @@ in the values, first.
 And three that are not errors:
 
 - [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) has its
-  own `na.rm`: with `na.rm = FALSE` (the default), a missing value in
-  `ord` or `data` is an error of class `mieco_na_error`; with
-  `na.rm = TRUE`, those samples are left out.
+  own `na.rm`, as vegan's: with `na.rm = TRUE` (the default) samples
+  with a missing value in `ord`, `data` or `strata` are left out, with
+  the same warning; with `na.rm = FALSE`, a missing value is an error of
+  class `mieco_na_error`.
 
 - In
   [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md),

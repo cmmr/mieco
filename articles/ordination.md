@@ -186,6 +186,8 @@ ords <- list(
   'Isomap' = dist_ord(dm, 'isomap', n_neighbors = 50),
   't-SNE'  = dist_ord(dm, 'tsne',   seed = 1),
   'UMAP'   = dist_ord(dm, 'umap',   seed = 1) )
+#> perplexity = 30.gradient = exact: 150 samples.learning_rate = 50: the larger of
+#> 150 / 48 and 50.n_neighbors = 15.n_epochs = 500: up to 10,000 samples.
 
 par(mfrow = c(2, 3), mar = c(2, 2, 2, 1))
 for (nm in names(ords))
@@ -225,18 +227,42 @@ list_dist_ords()
 #> 9    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
 #> 10   none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
 #> 11   none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
-#>                    citation  seed  tree added
-#> 1              anderson2003  TRUE FALSE 0.1.0
-#> 2              legendre1999 FALSE FALSE 0.1.0
-#> 3  mcardle2001 legendre1999 FALSE FALSE 0.1.0
-#> 4               coifman2006 FALSE FALSE 0.1.0
-#> 5             tenenbaum2000 FALSE FALSE 0.1.0
-#> 6                 leeuw1977  TRUE FALSE 0.1.0
-#> 7               kruskal1964  TRUE FALSE 0.1.0
-#> 8                  wang2021  TRUE FALSE 0.1.0
-#> 9                 gower1966 FALSE FALSE 0.1.0
-#> 10               maaten2008  TRUE FALSE 0.1.0
-#> 11              mcinnes2018  TRUE FALSE 0.1.0
+#>                    citation        tier
+#> 1              anderson2003    standard
+#> 2              legendre1999    standard
+#> 3  mcardle2001 legendre1999 recommended
+#> 4               coifman2006  specialist
+#> 5             tenenbaum2000  specialist
+#> 6                 leeuw1977    standard
+#> 7               kruskal1964 recommended
+#> 8                  wang2021  specialist
+#> 9                 gower1966 recommended
+#> 10               maaten2008    standard
+#> 11              mcinnes2018    standard
+#>                                                                              use_when
+#> 1    Find axes of distances that best separate known groups, and test the separation.
+#> 2                   Run a constrained ordination of distances, as vegan's capscale().
+#> 3       Show how much of the distances metadata explain, on axes constrained by them.
+#> 4          Show samples along continuous trajectories, such as development over time.
+#> 5     Show samples along a curved gradient, by distances along their neighbour graph.
+#> 6            Show samples with metric MDS (SMACOF), keeping the distances themselves.
+#> 7  Show samples so that their rank order of distances is preserved, for any distance.
+#> 8            Show both local and global structure in two dimensions, for exploration.
+#> 9            Show samples in a few axes that preserve their beta diversity distances.
+#> 10            Show local clusters of samples in two dimensions, for exploration only.
+#> 11        Show clusters and some global structure in two dimensions, for exploration.
+#>     seed  tree added
+#> 1   TRUE FALSE 0.1.0
+#> 2  FALSE FALSE 0.1.0
+#> 3  FALSE FALSE 0.1.0
+#> 4  FALSE FALSE 0.1.0
+#> 5  FALSE FALSE 0.1.0
+#> 6   TRUE FALSE 0.1.0
+#> 7   TRUE FALSE 0.1.0
+#> 8   TRUE FALSE 0.1.0
+#> 9  FALSE FALSE 0.1.0
+#> 10  TRUE FALSE 0.1.0
+#> 11  TRUE FALSE 0.1.0
 ```
 
 ## Non-Euclidean distances
@@ -831,14 +857,18 @@ attr(ord, 'rao')
 
 ## What drives the axes?
 
-[`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md)
-projects each feature of a table onto a PCoA, giving an arrow for each
-one, as scikit-bio does.
+[`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+fits each feature of a table onto the axes of an ordination, giving an
+arrow for each one: for a PCoA, the biplot scores of scikit-bio’s
+[`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md).
+`plot(ord, arrows = )` draws them. The table can differ from the one the
+ordination came from, such as its genera
+(`count_rollup(counts, "Genus")`) over an ordination of OTUs.
 
 ``` r
 
 ord    <- pcoa(dm)
-scores <- pcoa_biplot(ord, iris[, 1:4])
+scores <- ord_biplot(ord, iris[, 1:4])
 scores
 #>                   PCoA1     PCoA2     PCoA3
 #> Sepal.Length  -5.778706 -7.266865 -1.034818
@@ -846,8 +876,14 @@ scores
 #> Petal.Length -13.945894 -1.840953  4.618196
 #> Petal.Width   -5.827864 -1.679216  2.596898
 #> attr(,"method")
-#> [1] "pcoa_biplot"
+#> [1] "ord_biplot"
+#> attr(,"r2")
+#> Sepal.Length  Sepal.Width Petal.Length  Petal.Width 
+#>    0.8951005    0.9377558    0.9884977    0.9348862
+plot(ord, 'Species', iris, arrows = scores)
 ```
+
+![](ordination_files/figure-html/unnamed-chunk-33-1.png)
 
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) fits
 sample metadata, or a feature table, onto any ordination. Numeric

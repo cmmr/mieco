@@ -11,7 +11,7 @@ philr_distance(
   counts,
   tree = NULL,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   pairs = NULL,
   clust = NULL,
   cpus = n_cpus()
@@ -41,9 +41,11 @@ philr_distance(
 
 - pseudocount:
 
-  Added to every value before taking logs. `NULL` (the default) adds
-  nothing when `counts` has no zeros, and otherwise uses half the
-  smallest non-zero value, with a warning. See **Pseudocount**.
+  Added to every value before taking logs. `"auto"` (the default) adds
+  nothing when `counts` has no zeros, else half the smallest value above
+  zero, to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount**.
 
 - pairs:
 
@@ -135,6 +137,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -144,10 +174,10 @@ parallel processing.
 
 Logs of zero are undefined, so zeros need replacing first. The
 pseudocount is added to every value (not only to zeros), as in
-`normalize(norm = 'clr')`. With `pseudocount = NULL` (the default), no
+`normalize(norm = 'clr')`. With `pseudocount = "auto"` (the default), no
 pseudocount is used when `counts` has no zeros; otherwise half the
-smallest non-zero value is, with a warning. To avoid a pseudocount,
-replace the zeros first with
+smallest value above zero, to two significant digits, is, and a message
+says so. To avoid a pseudocount, replace the zeros first with
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md):
 its result has none.
 

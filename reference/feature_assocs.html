@@ -25,6 +25,10 @@ feature_assoc() runs, and their associated functions."><meta property="og:image"
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -115,36 +119,66 @@ will be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" clas
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A data.frame of all available measures.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_feature_assocs</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  id                                 name design          kind</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1               vlr               Variance of Log Ratios   none dissimilarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2             rho_p              Proportionality (rho_p)   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3             phi_s              Proportionality (phi_s)   none dissimilarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4            sparcc                   SparCC Correlation   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     spiec_easi_mb SPIEC-EASI (neighbourhood selection)   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 spiec_easi_glasso         SPIEC-EASI (graphical lasso)   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7     secom_pearson                      SECOM (Pearson)   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8    secom_spearman                     SECOM (Spearman)   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9        secom_dcor         SECOM (distance correlation)   none    similarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   lower upper fisher_z sparse strict       input continuous covariates blocked</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    -1     1    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    -1     1     TRUE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7    -1     1     TRUE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8    -1     1    FALSE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9     0     1    FALSE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   random  cost draws cpus                 citation  seed  tree added</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   none n p^2 FALSE TRUE aitchison1986 lovell2015 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   none n p^2 FALSE TRUE       erb2016 lovell2015 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   none n p^2 FALSE TRUE               lovell2015 FALSE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   none n p^2  TRUE TRUE             friedman2012  TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   none n p^2 FALSE TRUE                kurtz2015  TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   none n p^3 FALSE TRUE                kurtz2015  TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7   none n p^2 FALSE TRUE                  lin2022  TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8   none n p^2 FALSE TRUE                  lin2022  TRUE FALSE 0.1.0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9   none n p^2  TRUE TRUE      lin2022 szekely2007  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   id                                 name design          kind</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                vlr               Variance of Log Ratios   none dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2              rho_p              Proportionality (rho_p)   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3              phi_s              Proportionality (phi_s)   none dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4             sparcc                   SparCC Correlation   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      spiec_easi_mb SPIEC-EASI (neighbourhood selection)   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  spiec_easi_glasso         SPIEC-EASI (graphical lasso)   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7      secom_pearson                      SECOM (Pearson)   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     secom_spearman                     SECOM (Spearman)   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9         secom_dcor         SECOM (distance correlation)   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10    assoc_spearman                 Spearman Correlation   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11     assoc_pearson                  Pearson Correlation   none    similarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    lower upper fisher_z sparse strict       input continuous covariates blocked</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     -1     1    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     -1     1     TRUE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     -1     1     TRUE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     -1     1    FALSE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9      0     1    FALSE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10    -1     1     TRUE  FALSE  FALSE proportions      FALSE      FALSE    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11    -1     1     TRUE  FALSE  FALSE proportions      FALSE      FALSE    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    random  cost draws cpus                 citation        tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    none n p^2 FALSE TRUE aitchison1986 lovell2015  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    none n p^2 FALSE TRUE       erb2016 lovell2015    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    none n p^2 FALSE TRUE               lovell2015  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    none n p^2  TRUE TRUE             friedman2012 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    none n p^2 FALSE TRUE                kurtz2015 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    none n p^3 FALSE TRUE                kurtz2015    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7    none n p^2 FALSE TRUE                  lin2022    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8    none n p^2 FALSE TRUE                  lin2022  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9    none n p^2  TRUE TRUE      lin2022 szekely2007  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   none n p^2  TRUE TRUE             spearman1904    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   none n p^2  TRUE TRUE              pearson1896  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                    use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                                 Measure how much each pair of features' log ratio varies.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                Find features whose ratio stays constant across samples (proportionality).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                                 Measure proportionality with the symmetric phi statistic.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                         Estimate correlations between features' underlying abundances from relative data.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                 Build a sparse network of direct associations between features (neighbourhood selection).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                                   Build a sparse network of direct associations with the graphical lasso.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                               Estimate correlations after removing each sample's sequencing bias (SECOM).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                                      Estimate rank correlations after removing sequencing biases (SECOM).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                    Detect nonlinear dependence between features after removing sequencing biases (SECOM).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Build the common Spearman co-occurrence network, with a p-value for every pair (Hmisc's rcorr() recipe).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                Correlate features' clr-transformed values with Pearson's r and a p-value for every pair.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     seed  tree added</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11  TRUE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the measure for 'propr'.</span></span></span>
 <span class="r-in"><span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">match_feature_assoc</span><span class="op">(</span><span class="st">'propr'</span><span class="op">)</span></span></span>

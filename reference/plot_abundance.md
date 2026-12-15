@@ -28,7 +28,7 @@ plot_abundance(
   cell_values = FALSE,
   other = FALSE,
   margin = 1L,
-  pseudocount = NULL,
+  pseudocount = "auto",
   legend = "right",
   col = NULL,
   key = TRUE,
@@ -78,7 +78,9 @@ plot_abundance(
   colour bar left of the rows: a vector with one value per feature,
   matched to the features by name when its values are named by every
   feature of `counts`, else by position. `NA` is the group
-  `"Unassigned"`. Default: `NULL`.
+  `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
+  (Tree)SummarizedExperiment object with a taxonomy, the name of one of
+  its ranks, such as `"Phylum"` (ignoring case). Default: `NULL`.
 
 - n_features:
 
@@ -166,11 +168,11 @@ plot_abundance(
 - pseudocount:
 
   Added to every count before taking logs: for `norm = "clr"`, and for a
-  log-ratio `metric` such as `"aitchison"`. Default: `NULL`, by the rule
-  every log-ratio method in mieco shares: none when `counts` has no
-  zeros, else half its smallest non-zero value. For `norm = "clr"` no
-  warning is given, as in
-  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md).
+  log-ratio `metric` such as `"aitchison"`. `"auto"` (the default) adds
+  nothing when `counts` has no zeros, else half the smallest value above
+  zero, to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same.
 
 - legend:
 
@@ -180,7 +182,10 @@ plot_abundance(
 
 - col:
 
-  The colour scale, from the smallest value to the largest. Default:
+  The colour scale, from the smallest value to the largest: a gradient's
+  name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Default:
   [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
   `"YlOrRd"` palette (light for low, dark for high) for percentages, and
   its `"Blue-Red 3"` palette, symmetric about 0, for `norm = "clr"`.
@@ -384,6 +389,7 @@ alternatives in R. *BMC Bioinformatics*, 11, 45.
     plot_abundance(ex_counts, dm = unweighted_unifrac(ex_counts, ex_tree))
 
     res <- plot_abundance(ex_counts, norm = 'clr')
+#> pseudocount = 0.5: half the smallest value above zero.
 
     round(res$values, 2)
 #>                   Stool  Nose Saliva  Gums

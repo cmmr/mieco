@@ -6,13 +6,17 @@ articles:
   articles/bdiv_guide: bdiv_guide.html
   bdiv: bdiv.html
   articles/benchmark: benchmark.html
+  articles/case_animal_elephants: case_animal_elephants.html
+  articles/case_aquatic_saline_lakes: case_aquatic_saline_lakes.html
+  articles/case_human_macs_hiv: case_human_macs_hiv.html
+  articles/case_soil_succession: case_soil_succession.html
   articles/compositional: compositional.html
   mieco: mieco.html
   ordination: ordination.html
   performance: performance.html
   stat_tests: stat_tests.html
   articles/unifrac: unifrac.html
-last_built: 2026-12-03T23:06Z
+last_built: 2026-12-15T15:21Z
 urls:
   reference: https://cmmr.github.io/mieco/reference
   article: https://cmmr.github.io/mieco/articles

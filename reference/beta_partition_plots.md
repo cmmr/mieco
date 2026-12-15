@@ -29,19 +29,24 @@ after `x`:
 
 - `groups`: optional, for
   [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md):
-  a vector or factor with each sample's group, in the input order of the
-  samples. Pairs within a group are coloured by group; pairs between
-  groups are grey.
+  each sample's group, the name of a column of `data` or a vector with
+  one value per sample (in the input order of the samples, or matched to
+  them by name). Pairs within a group are coloured by group; pairs
+  between groups are grey.
+
+- `data`: for
+  [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md),
+  with `groups` naming one of its columns: a data frame of the samples'
+  metadata, one row per sample (matched by row name when it has the
+  samples' names).
 
 - `col`: colours: of the groups, or of the three components (for
   [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md)).
-  Defaults to
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  `"Dark 3"` palette.
+  Defaults to the Okabe-Ito palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
-- `legend`: where to put the legend: a position keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html)
-  (`"topright"`, ...), or `NULL` for none.
+- `legend`: where to put the legend, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `...`: passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),

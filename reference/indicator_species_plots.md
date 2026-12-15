@@ -35,6 +35,13 @@ the `plot_*()` function, after `x`:
 - `n_features`: How many features to show, those with the largest
   (absolute) index. Default: `30`.
 
+- `col`: For
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+  its scale, a gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours. Default:
+  `"blues"`.
+
 - `...`: Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
   such as `main`, `xlab` or `sub`.

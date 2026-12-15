@@ -16,7 +16,7 @@ permanova_power(
   dm,
   groups,
   data = NULL,
-  sizes = NULL,
+  sizes = "auto",
   n_draws = 500L,
   alpha = 0.05,
   permutations = 999L,
@@ -63,8 +63,14 @@ permanova_power(
   **each** group. A vector of whole numbers gives the same number in
   every group; a matrix with one column per group (named by the groups'
   levels, or in their order) gives unequal designs, one row per study
-  size. Default: 10 evenly spaced whole numbers from 3 to the size of
-  the smallest group (twice that with `replace = TRUE`).
+  size. `"auto"` (the default) uses 10 evenly spaced whole numbers from
+  3 (or 2) to one less than the size of the smallest group (a study of
+  the whole group would be the pilot itself; twice its size with
+  `replace = TRUE`), and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. There is no such default for a smallest group of 2
+  samples or fewer without `replace = TRUE`, which isn't chosen for you
+  because it overstates power (see `replace`).
 
 - n_draws:
 
@@ -237,6 +243,7 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 
     # Power at 3 to 12 subjects per group (few draws, for speed).
     pwr <- permanova_power(dm, grp, n_draws = 50, permutations = 199)
+#> sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.
     pwr
 #> # A data.frame: 9 × 8
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)

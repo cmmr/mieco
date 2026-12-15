@@ -13,7 +13,7 @@ gradients, that never copies `dm` into an \\n \times n\\ matrix.
 tsne(
   dm,
   n_axes = 2L,
-  perplexity = 30,
+  perplexity = "auto",
   theta = 0.5,
   gradient = "auto",
   init = "pcoa",
@@ -42,9 +42,12 @@ tsne(
 - perplexity:
 
   Roughly, how many neighbors each sample's neighborhood counts. Must be
-  at least 1; values above \\(n - 1) / 3\\ are reduced to that (see
-  "Perplexity and small datasets" below). Typical values are 5 to 50.
-  Default: `30`
+  at least 1; values above \\(n - 1) / 3\\ are reduced to that, with a
+  warning (see "Perplexity and small datasets" below). Typical values
+  are 5 to 50. `"auto"` uses 30, or \\(n - 1) / 3\\ when that is
+  smaller, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  Default: `"auto"`
 
 - theta:
 
@@ -57,8 +60,10 @@ tsne(
 
   How to compute the gradient: `"exact"`, `"barnes_hut"`, or `"auto"`
   (the default), which uses `"exact"` for up to 500 samples, or when
-  `k > 3`, and `"barnes_hut"` otherwise. (scikit-learn calls it
-  `method`.)
+  `k > 3`, and `"barnes_hut"` otherwise, and says which in a message
+  (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  (scikit-learn calls it `method`.)
 
 - init:
 
@@ -82,7 +87,9 @@ tsne(
 - learning_rate:
 
   The step size: a positive number, or `"auto"` (the default) for
-  \\\max(n / early\\exaggeration / 4, 50)\\, as in scikit-learn.
+  \\\max(n / early\\exaggeration / 4, 50)\\, as in scikit-learn, said in
+  a message (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
 
 - seed:
 
@@ -163,9 +170,9 @@ up to 500 samples, where it is fast enough, and Barnes-Hut for more.
 
 Each sample needs at least \\3 \times perplexity\\ neighbors, so
 `perplexity` is reduced to \\(n - 1) / 3\\ when it is larger (but not
-below 1), with a warning if you set `perplexity` yourself. For example,
-40 samples allow a perplexity of up to 13. `n_axes` is used as given,
-even when it is \\n\\ or more.
+below 1): `"auto"` says so in its message, a number you set with a
+warning. For example, 40 samples allow a perplexity of up to 13.
+`n_axes` is used as given, even when it is \\n\\ or more.
 
 **Scale**
 
@@ -405,6 +412,9 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
 ``` r
     dm  <- bray(iris[, 1:4])
     ord <- tsne(dm)
+#> perplexity = 30.
+#> gradient = exact: 150 samples.
+#> learning_rate = 50: the larger of 150 / 48 and 50.
     plot(ord, 'Species', iris)
 
     ord
@@ -448,6 +458,10 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
 #>   .. ..$ :List of 2
 #>   .. .. ..$ fn     : chr "bray"
 #>   .. .. ..$ omitted: chr "counts"
-#>   .. ..$ :List of 1
-#>   .. .. ..$ fn: chr "tsne"
+#>   .. ..$ :List of 2
+#>   .. .. ..$ fn  : chr "tsne"
+#>   .. .. ..$ args:List of 3
+#>   .. .. .. ..$ perplexity   : num 30
+#>   .. .. .. ..$ gradient     : chr "exact"
+#>   .. .. .. ..$ learning_rate: num 50
 ```

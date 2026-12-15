@@ -15,9 +15,9 @@ alpha_power(
   x = NULL,
   groups = NULL,
   data = NULL,
-  test = NULL,
+  test = "auto",
   effect_size = NULL,
-  sizes = NULL,
+  sizes = "auto",
   power = NULL,
   alpha = 0.05,
   analytic = NULL,
@@ -58,8 +58,10 @@ alpha_power(
   [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)).
   Supported: `"alpha_ttest"`, `"alpha_wilcoxon"` (two groups),
   `"alpha_kruskal"` and a one-way `"alpha_lm"` (any number of groups).
-  Default (`NULL`): as Evident, the t-test for two groups and the
-  one-way ANOVA (`"alpha_lm"`) for more.
+  `"auto"` chooses as Evident does: the t-test for two groups and the
+  one-way ANOVA (`"alpha_lm"`) for more. A message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`.
 
 - effect_size:
 
@@ -71,9 +73,12 @@ alpha_power(
   The study sizes to evaluate: the number of samples in **each** group.
   A vector gives the same number in every group; a matrix with one
   column per group gives unequal designs, one row per study size.
-  Default: 10 evenly spaced whole numbers, from 3 to the smallest
-  group's size when resampling, and from 2 to the size that reaches a
-  power of 0.95 (or `power`) in closed form.
+  `"auto"` (the default) uses 10 evenly spaced whole numbers, from 3
+  (or 2) to one less than the smallest group's size when resampling
+  (which needs groups of 3 or more), and from 2 to the size that reaches
+  a power of 0.95 (or `power`) in closed form, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same.
 
 - power:
 
@@ -220,6 +225,8 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
     # Power of the t-test from the pilot's effect size, and the samples
     # per group for 80% power.
     pwr <- alpha_power(shannon, 'diet', meta, power = 0.8)
+#> test = alpha_ttest: there are 2 groups.
+#> sizes = 2, 3, 4, 6, 7, 8, 9, 11, 12, 13: to a power of 0.8.
     pwr
 #> # A data.frame: 10 × 5
 #> # Power of Student's t-test (alpha = 0.05; d = 1.19)
@@ -245,6 +252,7 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 
     # The Wilcoxon test, by resampling the pilot.
     alpha_power(shannon, 'diet', meta, test = 'wilcoxon', n_draws = 200)
+#> sizes = 3, 4, 5, 6, 7, 8, 9: to one less than the smallest group.
 #> # A data.frame: 7 × 5
 #> # Power of Wilcoxon Rank-Sum Test (alpha = 0.05; d = 1.19)
 #>    size n_total power lower  upper
@@ -261,6 +269,8 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 
     # Planning with no pilot: a medium effect (d = 0.5).
     alpha_power(effect_size = 0.5, power = 0.8)
+#> test = alpha_ttest: there are 2 groups.
+#> sizes = 2, 9, 16, 23, 30, 36, 43, 50, 57, 64: to a power of 0.8.
 #> # A data.frame: 10 × 5
 #> # Power of Student's t-test (alpha = 0.05; d = 0.5)
 #>     size n_total  power lower upper
@@ -280,6 +290,7 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 
     # Three groups, one-way ANOVA, f = 0.25.
     alpha_power(effect_size = 0.25, groups = 3, sizes = c(10, 20, 40, 60))
+#> test = alpha_lm: there are 3 groups.
 #> # A data.frame: 4 × 5
 #> # Power of One-Way ANOVA (alpha = 0.05; f = 0.25)
 #>    size n_total power lower upper

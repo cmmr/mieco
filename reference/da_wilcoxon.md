@@ -25,9 +25,14 @@ da_wilcoxon(
   groups,
   data = NULL,
   contrast = NULL,
+  subjects = NULL,
+  strata = NULL,
+  strata_method = c("coin", "within", "van_elteren"),
   margin = 1L,
   norm = "clr",
-  pseudocount = NULL,
+  pseudocount = "auto",
+  zeros = NULL,
+  gfc_probs = seq(0.1, 0.9, 0.05),
   alpha = 0.05,
   p_adjust = "BH",
   cpus = n_cpus()
@@ -38,9 +43,11 @@ da_ttest(
   groups,
   data = NULL,
   contrast = NULL,
+  subjects = NULL,
   margin = 1L,
   norm = "clr",
-  pseudocount = NULL,
+  pseudocount = "auto",
+  zeros = NULL,
   var_equal = FALSE,
   conf_level = 0.95,
   alpha = 0.05,
@@ -57,7 +64,8 @@ da_lm(
   by = "onedf",
   margin = 1L,
   norm = "clr",
-  pseudocount = NULL,
+  pseudocount = "auto",
+  zeros = NULL,
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
@@ -99,6 +107,38 @@ da_lm(
   reference is all other samples, as for
   [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md).
 
+- subjects:
+
+  `da_wilcoxon()`, `da_ttest()`: for a paired test (before and after,
+  two body sites of one person, twins), each sample's subject: the name
+  of a column of `data`, or a vector with one value per sample, by the
+  same rule as `groups`. Each subject must have at most one sample on
+  each side of `contrast`; subjects with a sample on only one side are
+  left out, with a message. Then `da_wilcoxon()` is Wilcoxon's signed
+  rank test and `da_ttest()` the paired t-test, of each feature's
+  differences between each subject's two samples (see
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  "Paired and stratified tests"). `NULL` (the default) for independent
+  groups.
+
+- strata:
+
+  `da_wilcoxon()`: for a stratified (blocked) test, each sample's
+  stratum (study, batch, country), as `subjects`: each feature is ranked
+  within each stratum, and the strata's statistics combined, so that a
+  difference between studies can't pass for a difference between groups,
+  as in the meta-analyses of Wirbel et al. (2019). Not with `subjects`.
+  For a t-test within strata, use `da_lm()` with the strata in
+  `formula`. `NULL` (the default) for none.
+
+- strata_method:
+
+  `da_wilcoxon()`, with `strata`: which stratified test, as
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s:
+  `'coin'` (the default; coin's `wilcox_test(y ~ g | stratum)`, as
+  Wirbel et al. 2019), `'within'` (ranks within strata) or
+  `'van_elteren'` (ranks within strata, weighted by \\1 / (N_b + 1)\\).
+
 - margin:
 
   The margin containing samples. `1` if samples are rows, `2` if samples
@@ -120,10 +160,30 @@ da_lm(
 - pseudocount:
 
   For `norm = 'clr'` or `'log'`: the value added to every abundance
-  before taking logs. `NULL` (the default) follows the shared rule:
-  nothing is added when `counts` has no zeros, else half the smallest
-  non-zero value, with a warning (see **Pseudocount** below). Ignored
-  for other norms.
+  before taking logs. `"auto"` (the default) adds nothing when `counts`
+  has no zeros, else half the smallest value above zero, to two
+  significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** below. Ignored for other
+  norms.
+
+- zeros:
+
+  A zero replacement to use instead of a pseudocount: the name of a
+  method of
+  [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md)
+  (`"mult"`, `"czm"`, `"gbm"`, `"sq"` or `"bl"`; flexible matching). The
+  method is then given `replace_zeros(counts, zeros, margin = margin)`,
+  proportions without zeros, which need no pseudocount; so `zeros` can't
+  be given with `pseudocount`.
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  varies it. Default: `NULL` (no replacement).
+
+- gfc_probs:
+
+  `da_wilcoxon()`: the quantiles of the generalized fold change (`gfc`),
+  probabilities from 0 to 1. Default: `seq(0.1, 0.9, 0.05)`, SIAMCAT's
+  `probs.fc`.
 
 - alpha:
 
@@ -211,14 +271,23 @@ and `reject` (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
   statistic: the treatment's rank sum minus its smallest possible
   value); `auc`, \\W / (n_1 n_2)\\, the probability that a treatment
   sample's value is above a reference sample's (ties count half);
-  `median_diff`, the treatment's median minus the reference's; and
-  `mean`, the mean of both groups' values.
+  `median_diff`, the treatment's median minus the reference's; `gfc`,
+  the generalized fold change (see **Generalized fold change**); and
+  `mean`, the mean of both groups' values. With `strata`, `w` is the
+  stratified test's statistic (see `strata_method`), followed by its
+  `z`, and `auc` is within strata (the strata's \\U\\ summed, over their
+  \\n_1 n_2\\ summed). With `subjects`: `v`, Wilcoxon's signed rank
+  statistic \\V\\ (the sum of the ranks of the absolute differences that
+  are positive); `median_diff`, the median of the differences; `gfc`;
+  `mean`.
 
 - `da_ttest()`: `diff`, the treatment's mean minus the reference's;
   `ci_lower`, `ci_upper`, its confidence interval; `t`; `dof`, the
   degrees of freedom (Welch-Satterthwaite's, or \\n_1 + n_2 - 2\\);
   `pooled_sd`, the pooled within-group standard deviation; and `mean`,
-  the mean of both groups' values.
+  the mean of both groups' values. With `subjects`: `diff` is the mean
+  difference, `dof` is \\n - 1\\, and `sd_diff`, the differences'
+  standard deviation, replaces `pooled_sd`.
 
 - `da_lm()`: by `'onedf'`, `covariate`, the design column
   (`'(Intercept)'` first, then as
@@ -245,7 +314,9 @@ Attributes: `method` (the function's name), `norm`, `pseudocount`,
 `alpha`, `p_adjust`, `log_base` (`exp(1)` for the log norms, `NA`
 otherwise), and for `da_wilcoxon()` and `da_ttest()`: `contrast` (the
 treatment and reference groups; the reference is `NA` when all other
-samples were pooled) and `n` (the number of samples on each side);
+samples were pooled) and `n` (the number of samples on each side; with
+`subjects`, of pairs), `paired` (`TRUE` with `subjects`) and
+`strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
 `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`), `by`,
 `design` (the model matrix), and per feature (named by feature): `dof`
@@ -280,6 +351,20 @@ and reference samples are compared:
 
 - `da_ttest()`:
   `t.test(trt, ref, var.equal = var_equal, conf.level = conf_level)`.
+
+- With `subjects`: `wilcox.test(trt, ref, paired = TRUE)` and
+  `t.test(trt, ref, paired = TRUE)` of the subjects' values, as
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  and
+  [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  with `subjects` (exact p-values under 50 pairs, also given ties and
+  zeros, as R 4.6.0 and later). A pair with a missing value (with
+  `'rclr'`) is left out of that feature's test.
+
+- With `strata`: the stratified rank-sum test of
+  [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  on each feature (normal approximation, as coin's
+  `wilcox_test(y ~ g | stratum)`).
 
 - `da_lm()`: `lm(y ~ ...)` of the feature's values `y` on the design of
   `formula`, every coefficient tested against 0 with its t statistic
@@ -334,6 +419,22 @@ the most replicable methods across 69 gut datasets. The default
 the others with
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md).
 
+**Generalized fold change.** `gfc` is SIAMCAT's effect size (Wirbel et
+al. 2019, 2021): the mean, over the quantiles \\q\\ of `gfc_probs`, of
+the treatment's quantile minus the reference's, \\\frac{1}{\|Q\|} \sum_q
+(Q\_{trt}(q) - Q\_{ref}(q))\\, each by R's `quantile(type = 7)` of the
+side's values in the units of `norm`. Unlike a difference of medians, it
+still moves when most values are zeros. SIAMCAT's `check.associations()`
+takes it of \\\log\_{10}\\ relative abundances plus 1e-6: give those
+values, `log10(rel + 1e-6)`, with `norm = 'none'` for SIAMCAT's `fc` and
+`auc`. (`norm = 'log'` with `pseudocount = 1e-6` gives the same `gfc`
+times \\\log 10\\, to rounding, but its zeros may not tie exactly across
+samples, which changes `auc` and the p-values a little.) SIAMCAT's
+p-values are always the normal approximation's
+(`wilcox.test(exact = FALSE)`); these are exact for small groups. With
+`strata`, the quantiles are of each side's values over all strata; with
+`subjects`, of the paired samples.
+
 **Computation.** The table is transformed per sample in C, without a
 dense copy, and each feature is tested in parallel; each feature's
 result depends only on its own values, so results are identical for any
@@ -351,12 +452,15 @@ The `pseudocount` parameter is only relevant when `norm = 'clr'` or
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If `norm` is `'clr'` or `'log'`,
-`pseudocount` is `NULL` (the default), and zeros are detected, the
-function uses half the minimum non-zero value (`min(x[x>0]) / 2`) and
-issues a warning.
+`pseudocount` is `"auto"` (the default), and zeros are detected, the
+function uses half the smallest value above zero, to two significant
+digits (`signif(min(x[x > 0]) / 2, 2)`, 0.5 for counts), and says so in
+one line, a message of class `mieco_auto` (see
+[`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+Without zeros nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., `1`), or
-replace the zeros first with
+To choose it yourself, give a value (e.g., `1`), or replace the zeros
+first with
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
 whose result needs no pseudocount.
 
@@ -383,6 +487,34 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -393,6 +525,20 @@ parallel processing.
 Streitberg, B., & Rohmel, J. (1986). Exact distributions for permutation
 and rank tests: an introduction to some recently published algorithms.
 *Statistical Software Newsletter*, 12, 10-17.
+
+van Elteren, P. H. (1960). On the combination of independent two-sample
+tests of Wilcoxon. *Bulletin of the International Statistical
+Institute*, 37, 351-361.
+
+Wirbel, J., Pyl, P. T., Kartal, E., et al. (2019). Meta-analysis of
+fecal metagenomes reveals global microbial signatures that are specific
+for colorectal cancer. *Nature Medicine*, 25, 679-689.
+[doi:10.1038/s41591-019-0406-6](https://doi.org/10.1038/s41591-019-0406-6)
+
+Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis
+and cross-disease comparison enabled by the SIAMCAT machine learning
+toolbox. *Genome Biology*, 22, 93.
+[doi:10.1186/s13059-021-02306-1](https://doi.org/10.1186/s13059-021-02306-1)
 
 Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic
 benchmark for differential abundance testing and confounder adjustment
@@ -445,19 +591,68 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 
     # With relative abundances (TSS), as the benchmarks.
     da_wilcoxon(x, grp, norm = 'percent', p_adjust = 'BH')
+#> # A data.frame: 7 × 9
+#> # Wilcoxon Rank-Sum Test
+#>   feature     w   auc median_diff    gfc   mean p_value p_adjusted reject
+#>   <chr>   <dbl> <dbl>       <dbl>  <dbl>  <dbl>   <dbl>      <dbl>  <lgl>
+#> 1 b1          9     1       0.408  0.407 0.237      0.1        0.1  FALSE
+#> 2 b2          9     1       0.27   0.266 0.308      0.1        0.1  FALSE
+#> 3 b3          0     0      -0.153 -0.149 0.0973     0.1        0.1  FALSE
+#> 4 b4          0     0      -0.136 -0.142 0.0944     0.1        0.1  FALSE
+#> 5 b5          0     0      -0.135 -0.136 0.0926     0.1        0.1  FALSE
+#> 6 b6          0     0      -0.126 -0.115 0.0789     0.1        0.1  FALSE
+#> 7 b7          0     0      -0.133 -0.134 0.0909     0.1        0.1  FALSE
+#> # Attributes: method, contrast, n, norm, pseudocount, gfc_probs, alpha,
+#> #   p_adjust, log_base, n_samples
+
+    # Three subjects, sampled under treatment and placebo: paired tests.
+    subj <- c('s1', 's2', 's3', 's1', 's2', 's3')
+    da_wilcoxon(x, grp, subjects = subj, norm = 'log', pseudocount = 1)
 #> # A data.frame: 7 × 8
 #> # Wilcoxon Rank-Sum Test
-#>   feature     w   auc median_diff   mean p_value p_adjusted reject
-#>   <chr>   <dbl> <dbl>       <dbl>  <dbl>   <dbl>      <dbl>  <lgl>
-#> 1 b1          9     1       0.408 0.237      0.1        0.1  FALSE
-#> 2 b2          9     1       0.27  0.308      0.1        0.1  FALSE
-#> 3 b3          0     0      -0.153 0.0973     0.1        0.1  FALSE
-#> 4 b4          0     0      -0.136 0.0944     0.1        0.1  FALSE
-#> 5 b5          0     0      -0.135 0.0926     0.1        0.1  FALSE
-#> 6 b6          0     0      -0.126 0.0789     0.1        0.1  FALSE
-#> 7 b7          0     0      -0.133 0.0909     0.1        0.1  FALSE
-#> # Attributes: method, contrast, n, norm, pseudocount, alpha, p_adjust,
-#> #   log_base, n_samples
+#>   feature     v median_diff    gfc  mean p_value p_adjusted reject
+#>   <chr>   <dbl>       <dbl>  <dbl> <dbl>   <dbl>      <dbl>  <lgl>
+#> 1 b1          6       2.6    2.58  -2.12    0.25       0.25  FALSE
+#> 2 b2          6       0.935  0.917 -1.28    0.25       0.25  FALSE
+#> 3 b3          0      -1.98  -1.93  -2.72    0.25       0.25  FALSE
+#> 4 b4          0      -1.89  -1.93  -2.77    0.25       0.25  FALSE
+#> 5 b5          0      -1.88  -1.85  -2.75    0.25       0.25  FALSE
+#> 6 b6          0      -1.82  -1.64  -2.84    0.25       0.25  FALSE
+#> 7 b7          0      -1.83  -1.81  -2.75    0.25       0.25  FALSE
+#> # Attributes: method, contrast, n, paired, norm, pseudocount, gfc_probs,
+#> #   alpha, p_adjust, log_base, n_samples
+    da_ttest(x, grp, subjects = subj, contrast = c('treatment', 'placebo'))
+#> # A data.frame: 7 × 11
+#> # Welch t-test
+#>   feature   diff ci_lower ci_upper      t   dof sd_diff   mean  p_value
+#>   <chr>    <dbl>    <dbl>    <dbl>  <dbl> <dbl>   <dbl>  <dbl>    <dbl>
+#> 1 b1      -3.47   -4.32      -2.62 -17.5      2  0.343   0.358 0.00325
+#> 2 b2      -1.76   -2.23      -1.29 -16.2      2  0.188   1.21  0.0038
+#> 3 b3       1.13    0.898      1.37  20.9      2  0.094  -0.269 0.00229
+#> 4 b4       1.18    0.59       1.78   8.59     2  0.239  -0.32  0.0133
+#> 5 b5       1.06    0.314      1.81   6.11     2  0.302  -0.292 0.0258
+#> 6 b6       0.808  -0.0597     1.68   4.01     2  0.349  -0.389 0.057
+#> 7 b7       1.04    0.97       1.11  63.7      2  0.0283 -0.299 0.000247
+#> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
+#> # Attributes: method, contrast, n, paired, norm, pseudocount, conf_level,
+#> #   alpha, p_adjust, log_base, n_samples
+
+    # Two studies: compared within each.
+    study <- c('A', 'A', 'B', 'A', 'B', 'B')
+    da_wilcoxon(x, grp, strata = study, pseudocount = 1)
+#> # A data.frame: 7 × 10
+#> # Wilcoxon Rank-Sum Test
+#>   feature     w     z   auc median_diff    gfc   mean p_value p_adjusted reject
+#>   <chr>   <dbl> <dbl> <dbl>       <dbl>  <dbl>  <dbl>   <dbl>      <dbl>  <lgl>
+#> 1 b1          9  1.94     1       3.41   3.39   0.346  0.0522     0.0833  FALSE
+#> 2 b2          9  1.73     1       1.76   1.72   1.18   0.0833     0.0833  FALSE
+#> 3 b3          0 -1.94     0      -1.16  -1.12  -0.26   0.0522     0.0833  FALSE
+#> 4 b4          0 -1.73     0      -1.08  -1.12  -0.308  0.0833     0.0833  FALSE
+#> 5 b5          0 -1.8      0      -1.04  -1.04  -0.284  0.0714     0.0833  FALSE
+#> 6 b6          0 -1.74     0      -0.869 -0.815 -0.38   0.082      0.0833  FALSE
+#> 7 b7          0 -1.73     0      -1.01  -1.01  -0.291  0.0833     0.0833  FALSE
+#> # Attributes: method, contrast, n, strata_method, norm, pseudocount,
+#> #   gfc_probs, alpha, p_adjust, log_base, n_samples
 
     # A linear model, adjusted for a covariate.
     meta <- data.frame(trt = grp, age = c(30, 41, 52, 33, 45, 50))

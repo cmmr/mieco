@@ -35,6 +35,10 @@ metric = &quot;precomputed&quot;."><meta property="og:image" content="https://cm
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -69,7 +73,7 @@ arch or horseshoe. A parallel C port of scikit-learn's <code>Isomap</code> with
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">isomap</span><span class="op">(</span><span class="va">dm</span>, n_axes <span class="op">=</span> <span class="fl">3L</span>, n_neighbors <span class="op">=</span> <span class="fl">5L</span>, radius <span class="op">=</span> <span class="cn">NULL</span>, cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">isomap</span><span class="op">(</span><span class="va">dm</span>, n_axes <span class="op">=</span> <span class="fl">3L</span>, n_neighbors <span class="op">=</span> <span class="st">"auto"</span>, radius <span class="op">=</span> <span class="cn">NULL</span>, cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -90,8 +94,10 @@ them, must not exceed \(10^{150}\), since they are squared.</p></dd>
 
 <dt id="arg-n-neighbors">n_neighbors<a class="anchor" aria-label="anchor" href="#arg-n-neighbors"></a></dt>
 <dd><p>How many nearest neighbors to link each sample to.
-Values larger than \(n - 1\) are reduced to \(n - 1\).
-Default: <code>5</code></p></dd>
+Values larger than \(n - 1\) are reduced to \(n - 1\), with a
+warning. <code>"auto"</code> uses 5, or \(n - 1\) when that is smaller, and
+says which (see <a href="mieco_conditions.html">mieco_conditions</a>). Not used with <code>radius</code>.
+Default: <code>"auto"</code></p></dd>
 
 
 <dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>

@@ -1,0 +1,223 @@
+vegan         2.7.8
+permute       0.10.1
+adespatial    0.3.30
+indicspecies  1.8.0
+geosphere     1.6.8
+R version 4.3.3 (2024-02-29) 
+
+md5 V4_otutable99.shared 7a9d54506a25418b52eca0c593e1e0c2 
+md5 V4_meta.csv          eccc5f7aef2331ac7ed2a5c28bea47af 
+
+Samples x OTUs: 375 23097 
+Same sample order in both files: FALSE 
+Reads per sample: 2557 
+OTUs with no reads: 1428 
+OTUs kept: 21669 
+Samples per ionic composition type:
+
+ freshwater      saline        soda soda-saline 
+         37          64         246          28 
+Samples per continent:
+
+ Africa America    Asia  Europe 
+      4      25      84     262 
+Distinct SiteID values: 131 
+Distinct Region values: 10 
+
+== metaMDS (Bray-Curtis on Wisconsin + sqrt transformed counts)
+stress: 0.1942048  converged: 0 
+
+Samples with all 16 variables: 58 
+1001 warnings 'the standard deviation is zero' (SamplingDepth) muffled
+== envfit on the metaMDS ordination (1000 permutations)
+                  r2           p
+Salinity      0.3808 0.000999001
+pH            0.5094 0.000999001
+Na            0.4539 0.000999001
+K             0.1703 0.006993007
+Ca            0.1665 0.004995005
+Mg            0.3184 0.001998002
+Cl            0.1780 0.001998002
+SO4           0.2482 0.000999001
+HCO3_CO3      0.4162 0.000999001
+Depth         0.2485 0.001998002
+SamplingDepth 0.0000 1.000000000
+Temperature   0.1872 0.004995005
+DO            0.0353 0.357642358
+Chl.a         0.0090 0.813186813
+TOC           0.2862 0.000999001
+DOC           0.1424 0.010989011
+
+1000 warnings 'the standard deviation is zero' (SamplingDepth) muffled
+== envfit on PCoA axes 1-2 of Bray-Curtis(wisconsin(sqrt(counts)))
+ [1] "Salinity      0.2349948189" "pH            0.2822583218" "Na            0.4293108953" "K             0.2453890165"
+ [5] "Ca            0.0751423817" "Mg            0.3605831701" "Cl            0.1730958019" "SO4           0.3866926841"
+ [9] "HCO3_CO3      0.4760013790" "Depth         0.2572696606" "SamplingDepth 0.0000000000" "Temperature   0.3430848916"
+[13] "DO            0.0218605234" "Chl.a         0.0540405563" "TOC           0.1391738213" "DOC           0.0329090209"
+
+== adonis2(bray ~ type * Region * Salinity, by = "terms"), n = 367 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = bc ~ type * Region * Salinity, data = ms, permutations = 999, by = "terms")
+                      Df SumOfSqs      R2      F Pr(>F)    
+type                   3    9.175 0.05757 8.8764  0.001 ***
+Region                 9   17.343 0.10883 5.5926  0.001 ***
+Salinity               1    1.970 0.01236 5.7169  0.001 ***
+type:Region            9    5.301 0.03326 1.7095  0.001 ***
+type:Salinity          3    3.275 0.02055 3.1681  0.001 ***
+Region:Salinity        8    4.360 0.02736 1.5818  0.001 ***
+type:Region:Salinity   6    5.270 0.03307 2.5492  0.001 ***
+Residual             327  112.671 0.70700                  
+Total                366  159.366 1.00000                  
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+R2 (10 digits):
+[1] "type                   0.0575744246" "Region                 0.1088253507" "Salinity               0.0123603411"
+[4] "type:Region            0.0332640508" "type:Salinity          0.0205488886" "Region:Salinity        0.0273589587"
+[7] "type:Region:Salinity   0.0330697718" "Residual               0.7069982136" "Total                  1.0000000000"
+F (10 digits):
+[1] "type                   8.8764188621" "Region                 5.5926417699" "Salinity               5.7168907555"
+[4] "type:Region            1.7094722777" "type:Salinity          3.1680827720" "Region:Salinity        1.5817542604"
+[7] "type:Region:Salinity   2.5492321342" "Residual               NA"           "Total                  NA"          
+
+R2 with the files' own (mismatched) row orders: 0.0320 0.0613 0.0031 0.0286 0.0157 0.0288 0.0321 0.7984 1.0000 
+R2 with the two Kazakhstan spellings merged:   0.0576 0.1060 0.0125 0.0333 0.0206 0.0275 0.0331 0.7095 1.0000 
+
+== Mantel: Bray-Curtis vs Haversine distance (km), samples aligned
+r = 0.3293604914  p = 0.0010
+Distance-decay slope (similarity per 1000 km) = -0.0090423325, intercept = 0.0967144826
+Same test with the files' own (mismatched) row orders: r = 0.2397
+
+== vif.cca of the environmental variables, n = 115 
+
+The model is overfitted with no unconstrained (residual) component
+ [1] "Salinity     2.2263009261"      "pH           3.5915744155"      "Na           326787.0913155944"
+ [4] "K            1401.4403338800"   "Ca           36530.6880075884"  "Mg           235638.5805393147"
+ [7] "Cl           83035.5146550796"  "SO4          141384.7477422739" "HCO3_CO3     219436.3771154369"
+[10] "Depth        1.7388254500"      "Temperature  1.5800245073"      "DO           1.4159582783"     
+[13] "Chl.a        1.4488154083"      "DOC          1.2377534390"     
+
+== Variance partitioning, n = 332 
+vif.cca, environment:
+     Salinity            pH SamplingDepth 
+     1.072772      1.071194      1.107141 
+vif.cca, seven ions:
+        Na          K         Ca         Mg         Cl        SO4   HCO3_CO3 
+1690.83130   17.87556  217.40352 1029.76870  817.91136  891.15534 1698.32576 
+vif.cca, five ions kept:
+      Na        K       Ca       Cl HCO3_CO3 
+2.399250 1.511402 1.749671 2.660759 3.178127 
+dbMEM truncation threshold: 136.0405202328 
+dbMEM: number of positive MEMs: 3 
+dbMEM eigenvalues (first 5): 0.1360334520 0.0221607721 0.0014006453 
+varpart(Hellinger counts, environment, ions, dbMEM):
+
+Partition of variance in RDA 
+
+Call: varpart(Y = y, X = env_c, ionic_c, geo_mem)
+
+Explanatory tables:
+X1:  env_c
+X2:  ionic_c
+X3:  geo_mem 
+
+No. of explanatory tables: 3 
+Total variation (SS): 285.13 
+            Variance: 0.86141 
+No. of observations: 332 
+
+Partition table:
+                      Df R.square Adj.R.square Testable
+[a+d+f+g] = X1         3  0.10182      0.09360     TRUE
+[b+d+e+g] = X2         5  0.11623      0.10268     TRUE
+[c+e+f+g] = X3         3  0.08104      0.07264     TRUE
+[a+b+d+e+f+g] = X1+X2  8  0.16602      0.14537     TRUE
+[a+c+d+e+f+g] = X1+X3  6  0.15627      0.14070     TRUE
+[b+c+d+e+f+g] = X2+X3  8  0.17216      0.15165     TRUE
+[a+b+c+d+e+f+g] = All 11  0.20749      0.18024     TRUE
+Individual fractions                                   
+[a] = X1 | X2+X3       3               0.02859     TRUE
+[b] = X2 | X1+X3       5               0.03955     TRUE
+[c] = X3 | X1+X2       3               0.03488     TRUE
+[d]                    0               0.03947    FALSE
+[e]                    0               0.01221    FALSE
+[f]                    0               0.01410    FALSE
+[g]                    0               0.01145    FALSE
+[h] = Residuals                        0.81976    FALSE
+Controlling 1 table X                                  
+[a+d] = X1 | X3        3               0.06806     TRUE
+[a+f] = X1 | X2        3               0.04269     TRUE
+[b+d] = X2 | X3        5               0.07902     TRUE
+[b+e] = X2 | X1        5               0.05176     TRUE
+[c+e] = X3 | X1        3               0.04709     TRUE
+[c+f] = X3 | X2        3               0.04897     TRUE
+---
+Use function ‘rda’ to test significance of fractions of interest
+Individual fractions, adjusted R2 (10 digits):
+[1] "[a] = X1 | X2+X3             0.0285916031" "[b] = X2 | X1+X3             0.0395483280"
+[3] "[c] = X3 | X1+X2             0.0348788812" "[d]                          0.0394676581"
+[5] "[e]                          0.0122137412" "[f]                          0.0140956718"
+[7] "[g]                          0.0114486639" "[h] = Residuals              0.8197554526"
+Testable unions, adjusted R2 (10 digits):
+[1] "[a+d+f+g] = X1               0.0936035970" "[b+d+e+g] = X2               0.1026783913"
+[3] "[c+e+f+g] = X3               0.0726369582" "[a+b+d+e+f+g] = X1+X2        0.1453656662"
+[5] "[a+c+d+e+f+g] = X1+X3        0.1406962194" "[b+c+d+e+f+g] = X2+X3        0.1516529443"
+[7] "[a+b+c+d+e+f+g] = All        0.1802445474"
+Largest difference of the fractions computed from the PC scores: 3.441691e-15 
+
+Fractions [a]..[h] with subsets of the MEMs:
+  MEM 1     0.0338 0.0487 0.0170 0.0485 0.0031 0.0089 0.0025 0.8377 
+  MEM 2     0.0407 0.0478 0.0071 0.0499 0.0039 0.0019 0.0010 0.8475 
+  MEM 3     0.0404 0.0472 0.0116 0.0426 0.0046 0.0023 0.0083 0.8431 
+  MEM 1,2   0.0320 0.0447 0.0242 0.0473 0.0070 0.0107 0.0036 0.8304 
+  MEM 1,3   0.0306 0.0435 0.0278 0.0407 0.0083 0.0121 0.0102 0.8269 
+  MEM 2,3   0.0382 0.0432 0.0185 0.0416 0.0085 0.0045 0.0093 0.8361 
+  file order 0.0202 0.0295 0.0164 0.0170 0.0065 0.0097 0.0045 0.8962 
+
+anova.cca environment            Df  3  F = 12.3941282537  p = 0.001
+anova.cca ions                   Df  5  F = 8.5751095716  p = 0.001
+anova.cca dbMEM                  Df  3  F = 9.6420068052  p = 0.001
+anova.cca environment | ions     Df  3  F = 6.4276825620  p = 0.001
+anova.cca ions | dbMEM           Df  5  F = 7.1100567947  p = 0.001
+anova.cca dbMEM | environment    Df  3  F = 6.9918197794  p = 0.001
+
+== ordiR2step (forward selection by adjusted R2, Blanchet et al. 2008)
+environment, selected: Salinity pH SamplingDepth 
+                  R2.adj Df     AIC       F Pr(>F)    
++ Salinity      0.044309  1 -62.583 16.3463  0.001 ***
++ pH            0.071700  1 -71.245 10.7371  0.001 ***
++ SamplingDepth 0.093604  1 -78.184  8.9505  0.001 ***
+<All variables> 0.093604                              
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+ions, selected: Na HCO3_CO3 Cl K Ca 
+                  R2.adj Df     AIC       F Pr(>F)    
++ Na            0.053669  1 -65.851 19.7721  0.001 ***
++ HCO3_CO3      0.075795  1 -72.713  8.9003  0.001 ***
++ Cl            0.090192  1 -76.936  6.2063  0.001 ***
++ K             0.098618  1 -79.039  4.0658  0.001 ***
++ Ca            0.102678  1 -79.555  2.4798  0.001 ***
+<All variables> 0.102678                              
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+== multipatt(func = "r.g", 999 permutations) on 1275 OTUs
+Indicator OTUs (p <= 0.05): 481 
+  of one type: 392   of several types: 89 
+  by best combination:
+
+  1   2   3   4   5   6   7   9  10  13  14 
+171 115  33  73   2   4   3   2  75   1   2 
+Combinations (index): 1 freshwater; 2 saline; 3 soda; 4 soda-saline; 5 freshwater+saline; 6 freshwater+soda; 7 freshwater+soda-saline; 8 saline+soda; 9 saline+soda-saline; 10 soda+soda-saline; 11 freshwater+saline+soda; 12 freshwater+saline+soda-saline; 13 freshwater+soda+soda-saline; 14 saline+soda+soda-saline 
+Best combination of every OTU (all p-values):
+
+  1   2   3   4   5   6   7   8   9  10  11  13  14 
+230 266 392 106  12  30   8  37  13 153   3   4  21 
+Sum of the statistic over all OTUs: 206.5038725122
+Statistic of the 5 most abundant OTUs (10 digits):
+[1] "Otu00002   saline+soda+soda-saline 0.3721010450" "Otu00003   soda+soda-saline 0.3601521944"       
+[3] "Otu00001   freshwater 0.3207562360"              "Otu00004   saline+soda+soda-saline 0.1770919861"
+[5] "Otu00005   soda+soda-saline 0.2345524337"       

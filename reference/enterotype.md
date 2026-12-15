@@ -10,7 +10,7 @@ index, and each sample's fit given by its silhouette.
 ``` r
 enterotype(
   x,
-  n_types = 2:10,
+  n_types = "auto",
   ch = c("medoids", "centroids"),
   counts = NULL,
   margin = 1L,
@@ -32,8 +32,10 @@ enterotype(
 - n_types:
 
   The numbers of types to try (each from 2 to the number of samples
-  minus 1); a single value fixes it. Default `2:10`, cut to `2:(n - 1)`
-  for fewer than 11 samples.
+  minus 1); a single value fixes it. `"auto"` tries 2 to 10, or 2 to
+  \\n - 1\\ for fewer than 11 samples, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - ch:
 
@@ -226,6 +228,7 @@ Other community types:
     # Types of iris flowers, from the proportions of their four
     # measurements (a stand-in for a table of genus abundances).
     et <- enterotype(iris[, 1:4])
+#> n_types = 2 to 10.
     et
 #> # Enterotypes of Jensen-Shannon Distance
 #> # 150 samples in 2 types, chosen by the Calinski-Harabasz index from 2 to 10

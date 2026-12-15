@@ -37,6 +37,10 @@ the reverse)."><meta property="og:image" content="https://cmmr.github.io/mieco/l
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -213,7 +217,7 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The corrected table: a dense numeric <code>matrix</code> of whole counts,
-a mieco result of kind <code>batch</code>, in the orientation of <code>counts</code>, with its
+a mieco result of kind <code>batch</code>, in the orientation of <code>counts</code> (an object's: samples in rows), with its
 names. Attributes:</p><dl><dt><code>method</code></dt>
 <dd><p><code>"conqur"</code>.</p></dd>
 
@@ -319,7 +323,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
@@ -355,7 +379,7 @@ estimates no batch effects).</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13 T14 T15 T16 T17 T18 T19 T20 T21</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> S1   6  6 41  2 55  9 17 57 36   1   9  65   0   7  17  22  23  24  15   8  53</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> S2   2 53  4  2 41 69  3  2 21   3  61   9   3  23  14  41  10   5  27   3   4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> S3  12 20 23 11  7 45 18 16  8   2   3  26   2  13   8   0  31  16  46  40  41</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> S3  12 20 23 11  7 45 18 16  8   2   3  26   2  13   8   1  31  16  46  40  41</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> S4   8 76 45 36  0  7  1 16 33  72  42  62  15  86  17  37   2  16  19  64  18</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> S5  66  2 20 32 26  5 27 39 62  23   3   1   5  15  64   7   8  34  15  23  16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> S6   1  2 45 50  8  1  3  4  7  63   7  76  15  86  12  31   9  15  19  10  27</span>
@@ -375,7 +399,7 @@ estimates no batch effects).</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3.870219 </span>
 <span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="va">batch</span><span class="op">)</span><span class="op">$</span><span class="va">statistic</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          F </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> -0.6850582 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -0.6864944 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="conqur-1.png" alt="" width="700" height="433"></span>

@@ -111,18 +111,42 @@ will be applied to the
 #> 9    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
 #> 10   none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
 #> 11   none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
-#>                    citation  seed  tree added
-#> 1              anderson2003  TRUE FALSE 0.1.0
-#> 2              legendre1999 FALSE FALSE 0.1.0
-#> 3  mcardle2001 legendre1999 FALSE FALSE 0.1.0
-#> 4               coifman2006 FALSE FALSE 0.1.0
-#> 5             tenenbaum2000 FALSE FALSE 0.1.0
-#> 6                 leeuw1977  TRUE FALSE 0.1.0
-#> 7               kruskal1964  TRUE FALSE 0.1.0
-#> 8                  wang2021  TRUE FALSE 0.1.0
-#> 9                 gower1966 FALSE FALSE 0.1.0
-#> 10               maaten2008  TRUE FALSE 0.1.0
-#> 11              mcinnes2018  TRUE FALSE 0.1.0
+#>                    citation        tier
+#> 1              anderson2003    standard
+#> 2              legendre1999    standard
+#> 3  mcardle2001 legendre1999 recommended
+#> 4               coifman2006  specialist
+#> 5             tenenbaum2000  specialist
+#> 6                 leeuw1977    standard
+#> 7               kruskal1964 recommended
+#> 8                  wang2021  specialist
+#> 9                 gower1966 recommended
+#> 10               maaten2008    standard
+#> 11              mcinnes2018    standard
+#>                                                                              use_when
+#> 1    Find axes of distances that best separate known groups, and test the separation.
+#> 2                   Run a constrained ordination of distances, as vegan's capscale().
+#> 3       Show how much of the distances metadata explain, on axes constrained by them.
+#> 4          Show samples along continuous trajectories, such as development over time.
+#> 5     Show samples along a curved gradient, by distances along their neighbour graph.
+#> 6            Show samples with metric MDS (SMACOF), keeping the distances themselves.
+#> 7  Show samples so that their rank order of distances is preserved, for any distance.
+#> 8            Show both local and global structure in two dimensions, for exploration.
+#> 9            Show samples in a few axes that preserve their beta diversity distances.
+#> 10            Show local clusters of samples in two dimensions, for exploration only.
+#> 11        Show clusters and some global structure in two dimensions, for exploration.
+#>     seed  tree added
+#> 1   TRUE FALSE 0.1.0
+#> 2  FALSE FALSE 0.1.0
+#> 3  FALSE FALSE 0.1.0
+#> 4  FALSE FALSE 0.1.0
+#> 5  FALSE FALSE 0.1.0
+#> 6   TRUE FALSE 0.1.0
+#> 7   TRUE FALSE 0.1.0
+#> 8   TRUE FALSE 0.1.0
+#> 9  FALSE FALSE 0.1.0
+#> 10  TRUE FALSE 0.1.0
+#> 11  TRUE FALSE 0.1.0
 
     # Find the method for 'MDS'.
     m <- match_dist_ord('MDS')

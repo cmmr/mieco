@@ -327,9 +327,9 @@ with
 and plot it with
 [`plot_log_ratio()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 The bars are grey; `numerator` and `denominator` colour theirs, with a
-legend in the top-left corner (`legend` moves it, and `NULL` leaves it
-out). The title is "Rank plot of" the ordination's title. The loadings
-of
+legend outside the plot, on the right (`legend = "bottom"` moves it, and
+`NULL` leaves it out). The title is "Rank plot of" the ordination's
+title. The loadings of
 [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md)
 include the tree's internal nodes. For
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md), the bars
@@ -361,8 +361,11 @@ the `plot_*()` function, after `x`:
 
 - `data`: A data frame of sample metadata, with one row per sample
   (matched by row name, else in order), when `groups` names one of its
-  columns. Samples with a missing group (`NA`) are drawn as a group of
-  their own: see
+  columns. rbiom's metadata (`biom$metadata`) is matched by its
+  `.sample` column, and an rbiom or phyloseq object gives its metadata
+  (see **Input Types** in
+  [`bray()`](https://cmmr.github.io/mieco/reference/bray.md)). Samples
+  with a missing group (`NA`) are drawn as a group of their own: see
   [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
 
 - `axes`: Which two axes to plot, by number, as in
@@ -390,7 +393,22 @@ the `plot_*()` function, after `x`:
   [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) and
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md). With
   `scaling = 'contribution'`, those contributing most to the plane
-  first.
+  first. With `arrows`, how many of them to draw.
+
+- `arrows`: Features of a table to draw as arrows in place of the
+  loadings: the result of
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+  for this ordination, such as
+  `ord_biplot(ord, count_rollup(counts, "Genus"))` for genera over an
+  ordination of OTUs. The `loadings` longest on the plotted axes (in the
+  plotted `scaling`) are drawn, labelled with the features' names and
+  scaled to fit among the samples, and the caption says "arrows:
+  features fitted to the axes". They show which features change along
+  the axes, and which way; they are not the decomposition's loadings,
+  and don't change the ordination (see
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)).
+  Not with `links`, `scaling = 'contribution'` or a rank plot; not drawn
+  on one axis. Default `NULL`: the loadings, if any.
 
 - `biplot`: Whether to draw the arrows of the constraints in the
   `biplot` attribute of
@@ -413,20 +431,21 @@ the `plot_*()` function, after `x`:
   whether to draw an arrow from each sample to its place in the `target`
   attribute, the ordination it was fitted to. Default `TRUE`.
 
-- `legend`: Where to put the legend of `groups`: a keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), such
-  as `"topright"` (the default) or `"bottomleft"`, or `NULL` for none.
-  In a rank plot, the legend of `numerator` and `denominator`, by
-  default `"topleft"`.
+- `legend`: Where to draw the legend of `groups` (or, in a rank plot, of
+  `numerator` and `denominator`), outside the plot, as
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
+  draws its own: `"right"` (the default; below instead when it is too
+  wide, as with long names) or `"bottom"`, or `NULL` (or `FALSE`) for
+  none. Its keys are the points alone.
 
 - `col`: The points' colours. Without `groups`, passed to
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) as given, so
   that `col = iris$Species` works as for any matrix. With `groups`, one
   colour per group (in order, or named by group); for numeric `groups`,
-  the colours of the gradient, from low to high. Defaults to
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  `"Dark 3"` palette for groups and its `"Viridis"` palette for a
-  gradient.
+  the colours of the gradient, from low to high. Defaults to the
+  Okabe-Ito palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md))
+  for groups and its `"Viridis"` palette for a gradient.
 
 - `pch`: The points' symbols, as for
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html). Default `1`
@@ -499,9 +518,9 @@ the `plot_*()` function, after `x`:
   (the default), `TRUE` or `"centroid"` for the mean, or `"median"` for
   the spatial median.
 
-- `fill`: Whether to fill the ellipses and hulls with their group's
-  colour, under the samples: `FALSE` (the default), `TRUE` (opacity
-  0.25), or an opacity from 0 to 1.
+- `fill`: The opacity of the group's colour that fills the ellipses and
+  hulls, under the samples: from 0 (the default: no fill) to 1. `TRUE`
+  is 0.25, and `FALSE` is 0.
 
 - `...`: Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),

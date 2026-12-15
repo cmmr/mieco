@@ -87,18 +87,24 @@ will be applied to the
 #> 3  gbm     Geometric Bayesian-Multiplicative   none proportions      FALSE
 #> 4   sq   Square-Root Bayesian-Multiplicative   none proportions      FALSE
 #> 5   bl Bayes-Laplace Bayesian-Multiplicative   none proportions      FALSE
-#>   covariates blocked random cost draws  cpus            citation  seed  tree
-#> 1      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2003 FALSE FALSE
-#> 2      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
-#> 3      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
-#> 4      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
-#> 5      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 FALSE FALSE
-#>   added
-#> 1 0.1.0
-#> 2 0.1.0
-#> 3 0.1.0
-#> 4 0.1.0
-#> 5 0.1.0
+#>   covariates blocked random cost draws  cpus            citation        tier
+#> 1      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2003    standard
+#> 2      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015    standard
+#> 3      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015 recommended
+#> 4      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015  specialist
+#> 5      FALSE   FALSE   none  n p FALSE FALSE martinfernandez2015  specialist
+#>                                                                                                    use_when
+#> 1                          Replace zeros with a small fixed proportion, keeping the other ratios unchanged.
+#> 2                                                       Replace zeros with a fraction of a detection limit.
+#> 3 Replace zeros before log ratios with a Bayesian-multiplicative estimate (the usual zCompositions choice).
+#> 4                                      Replace zeros with the square-root Bayesian-multiplicative estimate.
+#> 5                                     Replace zeros with Bayes-Laplace estimates, for very sparse features.
+#>    seed  tree added
+#> 1 FALSE FALSE 0.1.0
+#> 2 FALSE FALSE 0.1.0
+#> 3 FALSE FALSE 0.1.0
+#> 4 FALSE FALSE 0.1.0
+#> 5 FALSE FALSE 0.1.0
 
     # Find the method for zCompositions' 'multRepl'.
     m <- match_zero_replacement('multRepl')

@@ -13,10 +13,10 @@ ever copying `dm` into an \\n \times n\\ matrix.
 umap(
   dm,
   n_axes = 2L,
-  n_neighbors = 15L,
+  n_neighbors = "auto",
   min_dist = 0.1,
   spread = 1,
-  n_epochs = NULL,
+  n_epochs = "auto",
   learning_rate = 1,
   negative_sample_rate = 5,
   repulsion_strength = 1,
@@ -47,7 +47,10 @@ umap(
   How many nearest neighbours of each sample (counting the sample
   itself) to use. Larger values preserve more of the global structure;
   smaller ones more of the local detail. Values larger than the number
-  of samples are reduced to it. Default: `15`
+  of samples are reduced to it. `"auto"` uses 15, or the number of
+  samples when there are fewer, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  Default: `"auto"`
 
 - min_dist:
 
@@ -61,9 +64,11 @@ umap(
 
 - n_epochs:
 
-  The number of optimization epochs. `NULL`, the default, uses 500 for
-  up to 10,000 samples and 200 for more, as `uwot::umap()` does; `0`
-  returns the starting layout.
+  The number of optimization epochs; `0` returns the starting layout.
+  `"auto"` uses 500 for up to 10,000 samples and 200 for more, as
+  `uwot::umap()` does, and says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`
 
 - learning_rate:
 
@@ -348,6 +353,8 @@ Applications*, 22(2), 602-616.
 ``` r
     dm  <- bray(iris[, 1:4])
     ord <- umap(dm)
+#> n_neighbors = 15.
+#> n_epochs = 500: up to 10,000 samples.
     plot(ord, 'Species', iris)
 
     ord
@@ -389,6 +396,9 @@ Applications*, 22(2), 602-616.
 #>   .. ..$ :List of 2
 #>   .. .. ..$ fn     : chr "bray"
 #>   .. .. ..$ omitted: chr "counts"
-#>   .. ..$ :List of 1
-#>   .. .. ..$ fn: chr "umap"
+#>   .. ..$ :List of 2
+#>   .. .. ..$ fn  : chr "umap"
+#>   .. .. ..$ args:List of 2
+#>   .. .. .. ..$ n_neighbors: int 15
+#>   .. .. .. ..$ n_epochs   : int 500
 ```

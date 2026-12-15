@@ -47,13 +47,12 @@ the `plot_*()` function, after `x`:
   [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md):
   which estimators to draw. Default: all.
 
-- `legend`: where to put the legend: a keyword for
-  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), such
-  as `"bottomright"` (the default), or `NULL` for none.
+- `legend`: where to put the legend, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `col`: the lines' colours, one per group (or estimator). Defaults to
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'s
-  `"Dark 3"` palette.
+  the Okabe-Ito palette (see
+  [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
 - `...`: passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)

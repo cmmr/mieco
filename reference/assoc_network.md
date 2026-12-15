@@ -12,7 +12,7 @@ the hubs and clusters, and summarises the whole network, as NetCoMi's
 ``` r
 assoc_network(
   x,
-  threshold = NULL,
+  threshold = "auto",
   alpha = NULL,
   p_adjust = "BH",
   sign = "signed",
@@ -40,17 +40,23 @@ assoc_network(
 - threshold:
 
   An edge needs an association of at least this in absolute value
-  (\\\|r\| \ge\\ `threshold`). `NULL` (the default) is the result's own
-  cutoff when its method chooses one (for a method whose result is a
+  (\\\|r\| \ge\\ `threshold`). `"auto"` (the default) is the result's
+  own cutoff when its method chooses one (for a method whose result is a
   selected graph, its non-zero entries; for one that returns a
   `threshold` attribute, that), and otherwise `0.3`, NetCoMi's default
-  and the SparCC paper's cutoff. `0` makes every pair with a non-zero
+  and the SparCC paper's cutoff; a message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)),
+  and `NULL` is the same. `0` makes every pair with a non-zero
   association an edge (with `alpha`, every significant pair).
 
 - alpha:
 
   Also make edges only of pairs whose adjusted p-value is at most this.
-  `NULL` (the default) for no p-value filter. Needs p-values: a
+  `NULL` (the default) for no p-value filter. Needs p-values: an
+  [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  or
+  [`assoc_pearson()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+  result, or a
   [`sparcc()`](https://cmmr.github.io/mieco/reference/sparcc.md) result
   made with `permutations`.
 
@@ -379,6 +385,7 @@ connectivity of complex networks. *Chinese Physics Letters*, 27, 078902.
       dimnames = list(NULL, paste0('OTU', 1:20)) )
 
     net <- assoc_network(sparcc(counts, n_draws = 20))
+#> threshold = 0.3.
     net
 #> Association Network of SparCC Correlation
 #> 20 features, 14 edges (100% positive) with |r| >= 0.3

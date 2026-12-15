@@ -31,6 +31,10 @@ failure of the computation, and re-word a message in their own terms."><meta pro
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -75,13 +79,32 @@ samples at fault.</p></li>
 </ul><p>Messages name the argument in backticks, say what is wrong, and, where
 it isn't plain, what to do. <code>arg</code> is set wherever one argument is at
 fault; it is <code>NULL</code> for errors about the data as a whole (too few
-samples for a method, a design that can't be fitted). Errors from mieco's
-C code, and from checks of internal arguments that only the tests use,
-are plain errors, as R's own are.</p>
-<p><strong>Warnings</strong></p><table class="table table"><tr><td>Class</td><td>Raised when</td><td>Fields</td></tr><tr><td><code>mieco_warning</code></td><td>The parent of mieco's classed warnings.</td><td><code>message</code></td></tr><tr><td><code>mieco_na_dropped</code></td><td>Samples with a missing value in a variable the call uses were left out (see <a href="mieco_missing.html">mieco_missing</a>). A <code>mieco_warning</code>.</td><td><code>samples</code>, <code>columns</code>, <code>n_dropped</code>, <code>n_used</code></td></tr></table><p><code>samples</code> are the samples left out, <code>columns</code> the variables (columns of
+samples for a method, a design that can't be fitted). The C code's errors
+about the data or the arguments (a normalization undefined for the data,
+such as <code>norm = 'rle'</code> with no feature in every sample, or values a
+method can't take) are input errors too, with their <code>arg</code> (and
+<code>samples</code>, where one sample is at fault). Errors from checks of internal
+arguments that only the tests use, and from failed computations, are
+plain errors, as R's own are.</p>
+<p><strong>Warnings</strong></p><table class="table table"><tr><td>Class</td><td>Raised when</td><td>Fields</td></tr><tr><td><code>mieco_warning</code></td><td>The parent of mieco's classed warnings.</td><td><code>message</code></td></tr><tr><td><code>mieco_na_dropped</code></td><td>Samples with a missing value in a variable the call uses were left out (see <a href="mieco_missing.html">mieco_missing</a>). A <code>mieco_warning</code>.</td><td><code>samples</code>, <code>columns</code>, <code>n_dropped</code>, <code>n_used</code></td></tr><tr><td><code>mieco_sinks_dropped</code></td><td>Sinks with fewer reads than <code><a href="sourcetracker.html">sourcetracker()</a></code>'s <code>sink_depth</code> were left out. A <code>mieco_warning</code>.</td><td><code>samples</code></td></tr><tr><td><code>mieco_invalid_distances</code></td><td>Distances computed by a metric (see <code><a href="beta_div.html">beta_div()</a></code>) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A <code>mieco_warning</code>.</td><td><code>samples</code></td></tr></table><p><code>samples</code> are the samples left out, <code>columns</code> the variables (columns of
 <code>data</code>, or argument names) whose missing values left them out, and
 <code>n_dropped</code> and <code>n_used</code> the numbers left out and analysed. Other
 warnings are plain.</p>
+<p><strong>Messages</strong></p><table class="table table"><tr><td>Class</td><td>Signalled when</td><td>Fields</td></tr><tr><td><code>mieco_auto</code></td><td>An argument given as <code>"auto"</code> (its default, where it has one) was chosen from the data, such as <code><a href="random_forest.html">random_forest()</a></code>'s <code>n_folds</code>, or the <code>pseudocount</code> of a table with zeros; or the default candidates of <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code> left columns out. Of class <code>c("mieco_auto", "message", "condition")</code>.</td><td><code>fn</code>, <code>arg</code>, <code>value</code>, <code>columns</code></td></tr></table><p>Saying what <code>"auto"</code> chose is what it is for, not a sign of trouble: the
+<code>message</code> is one short line, such as <code>"n_folds = 2: the smallest class has 2 samples."</code>, which mieco prints to the standard output (not, as
+<code><a href="https://rdrr.io/r/base/message.html" class="external-link">message()</a></code> does, to the standard error). <code>fn</code> is the function whose
+argument it is (the outermost one running that takes the argument, so a
+wrapper's name rather than its method's), <code>arg</code> the argument, <code>value</code>
+the value chosen, ready to show (one value, or a few; a number that
+isn't round, such as <code><a href="tsne.html">tsne()</a></code>'s <code>perplexity</code>, to 3 or 4 digits, which
+the history keeps whole), and <code>columns</code> the columns of <code>data</code> left out
+(<code>NULL</code> otherwise). Each argument is said once per call, however many
+fits the call makes. Nothing is said where the choice changes nothing
+(no pseudocount for a table without zeros). As for any message,
+<code><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages()</a></code> silences it, and a calling handler for
+<code>"mieco_auto"</code> (or <code>"message"</code>) can take it and muffle it with
+<code><a href="https://rdrr.io/r/base/conditions.html" class="external-link">invokeRestart()</a></code><code>("muffleMessage")</code>. The result records the value
+chosen, not <code>"auto"</code>, in its history (see <code><a href="methods_text.html">methods_text()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

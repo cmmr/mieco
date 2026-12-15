@@ -27,6 +27,10 @@ numeric variable, explain differences in alpha diversity?"><meta property="og:im
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -116,8 +120,9 @@ term of interest. Default: <code>NULL</code>.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments for the test's function, such as
-<code>pairwise</code>, <code>p_adjust</code>, <code>conf_level</code>, <code>cpus</code>, <code>contrast</code>
-(<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>), <code>posthoc</code>
+<code>pairwise</code>, <code>p_adjust</code>, <code>conf_level</code>, <code>cpus</code>, <code>contrast</code> and
+<code>subjects</code> (<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>), <code>strata</code>
+(<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>), <code>posthoc</code>
 (<code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>), <code>by</code>, <code>at</code>, <code>trend</code>, <code>mu</code>,
 <code>alternative</code> (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>), or <code>method</code>
 (<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>). Each test keeps its own defaults.</p></dd>

@@ -42,6 +42,7 @@ after `x`:
     counts[, 1:3] <- counts[, 1:3] + round(2 * xy[, 1])
 
     res <- mantel_correlogram(bray(counts), xy)
+#> n_classes = 10: Sturges' rule for 435 pairs of samples.
     plot(res)
 
     plot_correlogram(res, alpha = 0.01, main = 'Distance decay')

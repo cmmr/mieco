@@ -106,11 +106,23 @@ will be applied to the
 #> 4       alpha_lm           Linear Model  model categorical numeric values
 #> 5      alpha_cor       Correlation Test groups             numeric values
 #>   continuous covariates blocked random cost draws cpus             citation
-#> 1      FALSE      FALSE   FALSE   none    n FALSE TRUE        hollander2014
+#> 1      FALSE      FALSE    TRUE   none    n FALSE TRUE        hollander2014
 #> 2      FALSE      FALSE   FALSE   none    n FALSE TRUE kruskal1952 dunn1964
-#> 3      FALSE      FALSE   FALSE   none    n FALSE TRUE                     
+#> 3      FALSE      FALSE    TRUE   none    n FALSE TRUE                     
 #> 4       TRUE       TRUE   FALSE slopes    n FALSE TRUE       kuznetsova2017
 #> 5       TRUE      FALSE   FALSE   none    n FALSE TRUE                     
+#>          tier
+#> 1 recommended
+#> 2 recommended
+#> 3    standard
+#> 4 recommended
+#> 5    standard
+#>                                                                          use_when
+#> 1          Compare alpha diversity between two groups without assuming normality.
+#> 2  Compare alpha diversity among three or more groups without assuming normality.
+#> 3                                Compare mean alpha diversity between two groups.
+#> 4 Model alpha diversity with several variables, covariates, or repeated measures.
+#> 5            Test whether alpha diversity rises or falls with a numeric variable.
 #>    seed  tree added
 #> 1 FALSE FALSE 0.1.0
 #> 2 FALSE FALSE 0.1.0

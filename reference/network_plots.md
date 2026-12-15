@@ -76,7 +76,8 @@ after `x`:
   [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 - `isolated`: whether to draw the features that have no edges. Default
-  `TRUE`. Not used by
+  `FALSE`: the caption says how many were left out (all are drawn when
+  there are no edges at all). Not used by
   [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 - `curved`: whether to draw edges as curves bowed toward the centre,
@@ -86,10 +87,8 @@ after `x`:
 - `labels`: whether to label the nodes with the features' names. Default
   `TRUE`.
 
-- `legend`: where to put the legend: a keyword such as `"bottomright"`
-  (the default; `"right"` for
-  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)),
-  or `NULL` for none.
+- `legend`: where to put the legend, outside the plot: `"right"` (the
+  default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 
 - `...`: passed on to
   [`graphics::plot()`](https://rdrr.io/r/graphics/plot.default.html),
@@ -111,10 +110,11 @@ after `x`:
     counts <- matrix(rpois(1200, exp(basis + 4)), 60, 20,
                      dimnames = list(NULL, paste0('OTU', 1:20)))
     net <- assoc_network(sparcc(counts, n_draws = 10))
+#> threshold = 0.3.
     plot(net)
 #> Plotting with plot_network(). Also available for this object: plot_scatter().
 
-    plot(net, curved = TRUE, isolated = FALSE)
+    plot(net, curved = TRUE, isolated = TRUE)
 #> Plotting with plot_network(). Also available for this object: plot_scatter().
 
     plot_scatter(net)

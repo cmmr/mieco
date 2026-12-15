@@ -27,6 +27,10 @@ returns a dist over the features."><meta property="og:image" content="https://cm
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -72,7 +76,8 @@ features), or any of the objects listed under <strong>Input Types</strong>.</p><
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>The name of an association measure: <code>"vlr"</code>, <code>"rho_p"</code>,
 <code>"phi_s"</code>, <code>"sparcc"</code>, <code>"spiec_easi_mb"</code>, <code>"spiec_easi_glasso"</code>,
-<code>"secom_pearson"</code>, <code>"secom_spearman"</code> or <code>"secom_dcor"</code>.
+<code>"secom_pearson"</code>, <code>"secom_spearman"</code>, <code>"secom_dcor"</code>,
+<code>"assoc_spearman"</code> or <code>"assoc_pearson"</code>.
 Flexible matching is supported (see below). Programmatic access
 via <code><a href="feature_assocs.html">list_feature_assocs()</a></code>.</p></dd>
 
@@ -83,10 +88,12 @@ via <code><a href="feature_assocs.html">list_feature_assocs()</a></code>.</p></d
 <code><a href="phi_s.html">phi_s()</a></code>'s <code>denominator</code>, <code><a href="sparcc.html">sparcc()</a></code>'s <code>n_draws</code>,
 <code>permutations</code> and <code>seed</code>, <code><a href="spiec_easi_mb.html">spiec_easi_mb()</a></code>'s <code>n_subsamples</code>
 and <code>max_instability</code>, or <code><a href="secom_pearson.html">secom_pearson()</a></code>'s <code>bias_counts</code> and
-<code>n_splits</code>. Each method keeps its own defaults. <code>seed</code> is ignored
+<code>n_splits</code>, or <code><a href="assoc_spearman.html">assoc_spearman()</a></code>'s <code>norm</code>, <code>permutations</code> and
+<code>strata</code>. Each method keeps its own defaults. <code>seed</code> is ignored
 by the methods that have no random parts (all but <code><a href="sparcc.html">sparcc()</a></code>, the
-<code>spiec_easi_*()</code> pair and the <code>secom_*()</code> trio). <code><a href="sparcc.html">sparcc()</a></code> takes
-no <code>pseudocount</code>: it handles zeros itself.</p></dd>
+<code>spiec_easi_*()</code> pair, the <code>secom_*()</code> trio and the <code>assoc_*()</code>
+pair). <code><a href="sparcc.html">sparcc()</a></code> takes no <code>pseudocount</code>: it handles zeros
+itself.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -98,9 +105,10 @@ the method's ID. <code>feature_assoc(counts, 'sparcc', ...)</code> is the same a
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>List of Association Measures</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Measure</td><td>Kind</td><td>Range</td></tr><tr><td><code>vlr</code></td><td>Variance of log ratios</td><td>dissimilarity</td><td>\([0, \infty)\)</td></tr><tr><td><code>rho_p</code></td><td>Proportionality \(\rho_p\)</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>phi_s</code></td><td>Symmetric proportionality \(\phi_s\)</td><td>dissimilarity</td><td>\([0, \infty)\)</td></tr><tr><td><code>sparcc</code></td><td>SparCC correlation</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>spiec_easi_mb</code></td><td>SPIEC-EASI, neighbourhood selection</td><td>similarity (sparse)</td><td>\([-1, 1]\)</td></tr><tr><td><code>spiec_easi_glasso</code></td><td>SPIEC-EASI, graphical lasso</td><td>similarity (sparse)</td><td>\([-1, 1]\)</td></tr><tr><td><code>secom_pearson</code></td><td>SECOM, Pearson correlation</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>secom_spearman</code></td><td>SECOM, Spearman correlation</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>secom_dcor</code></td><td>SECOM, distance correlation</td><td>similarity</td><td>\([0, 1]\)</td></tr></table><p>The similarities (<code><a href="rho_p.html">rho_p()</a></code>, <code><a href="sparcc.html">sparcc()</a></code>, the <code>spiec_easi_*()</code> pair and
-the <code>secom_*()</code> trio) can be made into networks with <code><a href="assoc_network.html">assoc_network()</a></code>,
-or listed with <code><a href="assoc_pairs.html">assoc_pairs()</a></code>. The SPIEC-EASI networks are sparse: their zeros mean
+    <p><strong>List of Association Measures</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Measure</td><td>Kind</td><td>Range</td></tr><tr><td><code>vlr</code></td><td>Variance of log ratios</td><td>dissimilarity</td><td>\([0, \infty)\)</td></tr><tr><td><code>rho_p</code></td><td>Proportionality \(\rho_p\)</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>phi_s</code></td><td>Symmetric proportionality \(\phi_s\)</td><td>dissimilarity</td><td>\([0, \infty)\)</td></tr><tr><td><code>sparcc</code></td><td>SparCC correlation</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>spiec_easi_mb</code></td><td>SPIEC-EASI, neighbourhood selection</td><td>similarity (sparse)</td><td>\([-1, 1]\)</td></tr><tr><td><code>spiec_easi_glasso</code></td><td>SPIEC-EASI, graphical lasso</td><td>similarity (sparse)</td><td>\([-1, 1]\)</td></tr><tr><td><code>secom_pearson</code></td><td>SECOM, Pearson correlation</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>secom_spearman</code></td><td>SECOM, Spearman correlation</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>secom_dcor</code></td><td>SECOM, distance correlation</td><td>similarity</td><td>\([0, 1]\)</td></tr><tr><td><code>assoc_spearman</code></td><td>Spearman correlation, with p-values</td><td>similarity</td><td>\([-1, 1]\)</td></tr><tr><td><code>assoc_pearson</code></td><td>Pearson correlation, with p-values</td><td>similarity</td><td>\([-1, 1]\)</td></tr></table><p>The similarities (<code><a href="rho_p.html">rho_p()</a></code>, <code><a href="sparcc.html">sparcc()</a></code>, the <code>spiec_easi_*()</code> pair, the
+<code>secom_*()</code> trio and the <code>assoc_*()</code> pair) can be made into networks
+with <code><a href="assoc_network.html">assoc_network()</a></code>, or listed with <code><a href="assoc_pairs.html">assoc_pairs()</a></code>. The <code>assoc_*()</code>
+pair also give every pair a p-value, for <code><a href="assoc_network.html">assoc_network()</a></code>'s <code>alpha</code>. The SPIEC-EASI networks are sparse: their zeros mean
 "no edge", and <code><a href="assoc_network.html">assoc_network()</a></code> links the pairs whose weight is not 0.</p>
 <p><strong>Flexible name matching</strong></p>
 <p>Case insensitive and partial matching, ignoring anything but letters.
@@ -109,7 +117,9 @@ Other names also work: <code>'rho'</code> or <code>'propr'</code> for <code>rho_
 for <code>vlr</code>; <code>'neighbourhood selection'</code>, <code>'Meinshausen-Buhlmann'</code> or
 <code>'SE(MB)'</code> for <code>spiec_easi_mb</code>; <code>'glasso'</code>, <code>'graphical lasso'</code> or
 <code>'SE glasso'</code> for <code>spiec_easi_glasso</code>; <code>'SECOM linear'</code> (ANCOMBC's
-<code>secom_linear()</code>) or <code>'SECOM (Pearson1)'</code> for <code>secom_pearson</code>.
+<code>secom_linear()</code>) or <code>'SECOM (Pearson1)'</code> for <code>secom_pearson</code>;
+<code>'spearman'</code>, <code>'rcorr'</code> or <code>'Hmisc'</code> for <code>assoc_spearman</code>; <code>'pearson'</code>
+for <code>assoc_pearson</code>.
 <code>'proportionality'</code> matches both <code>rho_p</code> and <code>phi_s</code>, <code>'spiec_easi'</code>
 both SPIEC-EASI methods, and <code>'secom'</code> all three SECOM methods, and so
 they are errors.</p>
@@ -126,14 +136,34 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="vlr.html">vlr()</a></code>, <code><a href="rho_p.html">rho_p()</a></code>, <code><a href="phi_s.html">phi_s()</a></code>, <code><a href="sparcc.html">sparcc()</a></code>, <code><a href="spiec_easi_mb.html">spiec_easi_mb()</a></code>,
-<code><a href="secom_pearson.html">secom_pearson()</a></code>, <code><a href="feature_assocs.html">list_feature_assocs()</a></code>; <code><a href="assoc_network.html">assoc_network()</a></code>; <code><a href="cross_assoc.html">cross_assoc()</a></code> for the
+<code><a href="secom_pearson.html">secom_pearson()</a></code>, <code><a href="assoc_spearman.html">assoc_spearman()</a></code>, <code><a href="feature_assocs.html">list_feature_assocs()</a></code>; <code><a href="assoc_network.html">assoc_network()</a></code>; <code><a href="cross_assoc.html">cross_assoc()</a></code> for the
 associations between the features of two tables.</p></div>
     </div>
 

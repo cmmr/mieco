@@ -41,6 +41,10 @@ plot_curve(), the path of its instability."><meta property="og:image" content="h
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -102,7 +106,9 @@ each group.</p>
 <p>The rows run from the first sample at the top to the last at the bottom,
 and the columns from left to right in the same order, so the matrix is
 symmetric about the diagonal from the top left; only the rows are
-labelled. The diagonal, which a <code>dist</code> object doesn't store, is left
+labelled. With more rows than the figure's height can name legibly
+(hundreds of features), they aren't named, as the caption says: plot
+fewer, or a taller figure. The diagonal, which a <code>dist</code> object doesn't store, is left
 blank.</p>
 <p>The heatmap has one cell per pair of samples, so it needs memory for an
 \(n \times n\) matrix: subset or summarize thousands of samples
@@ -124,7 +130,8 @@ smallest to largest.</p></li>
 <li><p><code>data</code>: A data frame of sample metadata, with one row per sample, when
 <code>groups</code> names one of its columns. Samples with a missing group (<code>NA</code>)
 are drawn as a group of their own: see <a href="mieco_missing.html">mieco_missing</a>.</p></li>
-<li><p><code>col</code>: The colour scale, from the smallest value to the largest.
+<li><p><code>col</code>: The colour scale, from the smallest value to the largest:
+a gradient's name (<code><a href="list_gradients.html">list_gradients()</a></code>, such as <code>"roma"</code>; <code>"-roma"</code> reverses it) or colours.
 Defaults to <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s <code>"YlOrRd"</code> palette, light for
 near and dark for far; or, for correlations such as <code><a href="rho_p.html">rho_p()</a></code> and
 <code><a href="sparcc.html">sparcc()</a></code> (at least from -1 to 1, with the diagonal at 1), and when

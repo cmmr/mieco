@@ -94,36 +94,66 @@ will be applied to the
 
     # A data.frame of all available measures.
     list_feature_assocs()
-#>                  id                                 name design          kind
-#> 1               vlr               Variance of Log Ratios   none dissimilarity
-#> 2             rho_p              Proportionality (rho_p)   none    similarity
-#> 3             phi_s              Proportionality (phi_s)   none dissimilarity
-#> 4            sparcc                   SparCC Correlation   none    similarity
-#> 5     spiec_easi_mb SPIEC-EASI (neighbourhood selection)   none    similarity
-#> 6 spiec_easi_glasso         SPIEC-EASI (graphical lasso)   none    similarity
-#> 7     secom_pearson                      SECOM (Pearson)   none    similarity
-#> 8    secom_spearman                     SECOM (Spearman)   none    similarity
-#> 9        secom_dcor         SECOM (distance correlation)   none    similarity
-#>   lower upper fisher_z sparse strict       input continuous covariates blocked
-#> 1     0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
-#> 2    -1     1    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
-#> 3     0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
-#> 4    -1     1     TRUE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE
-#> 5    -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE
-#> 6    -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE
-#> 7    -1     1     TRUE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE
-#> 8    -1     1    FALSE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE
-#> 9     0     1    FALSE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE
-#>   random  cost draws cpus                 citation  seed  tree added
-#> 1   none n p^2 FALSE TRUE aitchison1986 lovell2015 FALSE FALSE 0.1.0
-#> 2   none n p^2 FALSE TRUE       erb2016 lovell2015 FALSE FALSE 0.1.0
-#> 3   none n p^2 FALSE TRUE               lovell2015 FALSE FALSE 0.1.0
-#> 4   none n p^2  TRUE TRUE             friedman2012  TRUE FALSE 0.1.0
-#> 5   none n p^2 FALSE TRUE                kurtz2015  TRUE FALSE 0.1.0
-#> 6   none n p^3 FALSE TRUE                kurtz2015  TRUE FALSE 0.1.0
-#> 7   none n p^2 FALSE TRUE                  lin2022  TRUE FALSE 0.1.0
-#> 8   none n p^2 FALSE TRUE                  lin2022  TRUE FALSE 0.1.0
-#> 9   none n p^2  TRUE TRUE      lin2022 szekely2007  TRUE FALSE 0.1.0
+#>                   id                                 name design          kind
+#> 1                vlr               Variance of Log Ratios   none dissimilarity
+#> 2              rho_p              Proportionality (rho_p)   none    similarity
+#> 3              phi_s              Proportionality (phi_s)   none dissimilarity
+#> 4             sparcc                   SparCC Correlation   none    similarity
+#> 5      spiec_easi_mb SPIEC-EASI (neighbourhood selection)   none    similarity
+#> 6  spiec_easi_glasso         SPIEC-EASI (graphical lasso)   none    similarity
+#> 7      secom_pearson                      SECOM (Pearson)   none    similarity
+#> 8     secom_spearman                     SECOM (Spearman)   none    similarity
+#> 9         secom_dcor         SECOM (distance correlation)   none    similarity
+#> 10    assoc_spearman                 Spearman Correlation   none    similarity
+#> 11     assoc_pearson                  Pearson Correlation   none    similarity
+#>    lower upper fisher_z sparse strict       input continuous covariates blocked
+#> 1      0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
+#> 2     -1     1    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
+#> 3      0   Inf    FALSE  FALSE  FALSE proportions      FALSE      FALSE   FALSE
+#> 4     -1     1     TRUE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE
+#> 5     -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE
+#> 6     -1     1    FALSE   TRUE  FALSE proportions      FALSE      FALSE   FALSE
+#> 7     -1     1     TRUE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE
+#> 8     -1     1    FALSE  FALSE   TRUE  abundances      FALSE      FALSE   FALSE
+#> 9      0     1    FALSE  FALSE  FALSE  abundances      FALSE      FALSE   FALSE
+#> 10    -1     1     TRUE  FALSE  FALSE proportions      FALSE      FALSE    TRUE
+#> 11    -1     1     TRUE  FALSE  FALSE proportions      FALSE      FALSE    TRUE
+#>    random  cost draws cpus                 citation        tier
+#> 1    none n p^2 FALSE TRUE aitchison1986 lovell2015  specialist
+#> 2    none n p^2 FALSE TRUE       erb2016 lovell2015    standard
+#> 3    none n p^2 FALSE TRUE               lovell2015  specialist
+#> 4    none n p^2  TRUE TRUE             friedman2012 recommended
+#> 5    none n p^2 FALSE TRUE                kurtz2015 recommended
+#> 6    none n p^3 FALSE TRUE                kurtz2015    standard
+#> 7    none n p^2 FALSE TRUE                  lin2022    standard
+#> 8    none n p^2 FALSE TRUE                  lin2022  specialist
+#> 9    none n p^2  TRUE TRUE      lin2022 szekely2007  specialist
+#> 10   none n p^2  TRUE TRUE             spearman1904    standard
+#> 11   none n p^2  TRUE TRUE              pearson1896  specialist
+#>                                                                                                    use_when
+#> 1                                                 Measure how much each pair of features' log ratio varies.
+#> 2                                Find features whose ratio stays constant across samples (proportionality).
+#> 3                                                 Measure proportionality with the symmetric phi statistic.
+#> 4                         Estimate correlations between features' underlying abundances from relative data.
+#> 5                 Build a sparse network of direct associations between features (neighbourhood selection).
+#> 6                                   Build a sparse network of direct associations with the graphical lasso.
+#> 7                               Estimate correlations after removing each sample's sequencing bias (SECOM).
+#> 8                                      Estimate rank correlations after removing sequencing biases (SECOM).
+#> 9                    Detect nonlinear dependence between features after removing sequencing biases (SECOM).
+#> 10 Build the common Spearman co-occurrence network, with a p-value for every pair (Hmisc's rcorr() recipe).
+#> 11                Correlate features' clr-transformed values with Pearson's r and a p-value for every pair.
+#>     seed  tree added
+#> 1  FALSE FALSE 0.1.0
+#> 2  FALSE FALSE 0.1.0
+#> 3  FALSE FALSE 0.1.0
+#> 4   TRUE FALSE 0.1.0
+#> 5   TRUE FALSE 0.1.0
+#> 6   TRUE FALSE 0.1.0
+#> 7   TRUE FALSE 0.1.0
+#> 8   TRUE FALSE 0.1.0
+#> 9   TRUE FALSE 0.1.0
+#> 10  TRUE FALSE 0.1.0
+#> 11  TRUE FALSE 0.1.0
 
     # Find the measure for 'propr'.
     m <- match_feature_assoc('propr')

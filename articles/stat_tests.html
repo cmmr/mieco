@@ -45,6 +45,10 @@
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -383,6 +387,7 @@ similar sepals (a positive statistic), and those with distant petals
 dissimilar ones.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mantel_correlogram.html">mantel_correlogram</a></span><span class="op">(</span><span class="va">sepals</span>, <span class="va">iris</span><span class="op">[</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; n_classes = 15: Sturges' rule for 11,175 pairs of samples.</span></span>
 <span><span class="va">res</span></span>
 <span><span class="co">#&gt; # A data.frame: 15 × 7</span></span>
 <span><span class="co">#&gt; # Mantel correlogram of Bray-Curtis Dissimilarity</span></span>
@@ -495,6 +500,7 @@ their sepals alone.</p>
 <code class="sourceCode R"><span><span class="va">pilot</span> <span class="op">&lt;-</span> <span class="va">iris</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">51</span><span class="op">:</span><span class="fl">62</span>, <span class="fl">101</span><span class="op">:</span><span class="fl">112</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">pwr</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permanova_power.html">permanova_power</a></span><span class="op">(</span><span class="fu"><a href="../reference/bray.html">bray</a></span><span class="op">(</span><span class="va">pilot</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">pilot</span>,</span>
 <span>                         n_draws <span class="op">=</span> <span class="fl">100</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span>
+<span><span class="co">#&gt; sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.</span></span>
 <span><span class="va">pwr</span></span>
 <span><span class="co">#&gt; # A data.frame: 9 × 8</span></span>
 <span><span class="co">#&gt; # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.067)</span></span>
@@ -523,6 +529,8 @@ for rank tests. <code>power = 0.8</code> solves for the samples per
 group.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/alpha_power.html">alpha_power</a></span><span class="op">(</span><span class="va">pilot</span><span class="op">$</span><span class="va">Sepal.Width</span>, <span class="st">'Species'</span>, <span class="va">pilot</span>, power <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
+<span><span class="co">#&gt; test = alpha_ttest: there are 2 groups.sizes = 2, 15, 28, 41, 54, 67, 80, 93,</span></span>
+<span><span class="co">#&gt; 106, 119: to a power of 0.8.</span></span>
 <span><span class="co">#&gt; # A data.frame: 10 × 5</span></span>
 <span><span class="co">#&gt; # Power of Student's t-test (alpha = 0.05; d = 0.366)</span></span>
 <span><span class="co">#&gt;     size n_total  power lower upper</span></span>
@@ -540,6 +548,7 @@ group.</p>
 <span><span class="co">#&gt; # Attributes: method, test, analytic, alpha, n_draws, conf_level, effect_size,</span></span>
 <span><span class="co">#&gt; #   effect_type, power_target, size_required</span></span>
 <span><span class="fu"><a href="../reference/alpha_power.html">alpha_power</a></span><span class="op">(</span><span class="va">pilot</span><span class="op">$</span><span class="va">Sepal.Width</span>, <span class="st">'Species'</span>, <span class="va">pilot</span>, test <span class="op">=</span> <span class="st">'wilcoxon'</span>, n_draws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span><span class="co">#&gt; sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.</span></span>
 <span><span class="co">#&gt; # A data.frame: 9 × 5</span></span>
 <span><span class="co">#&gt; # Power of Wilcoxon Rank-Sum Test (alpha = 0.05; d = 0.366)</span></span>
 <span><span class="co">#&gt;    size n_total power    lower  upper</span></span>

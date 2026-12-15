@@ -25,6 +25,10 @@ default; plot_heatmap() is also available."><meta property="og:image" content="h
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -73,6 +77,8 @@ feature's largest group mean, with the groups of the feature's
 
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>n_features</code>: How many features to show, those with the largest
 (absolute) index. Default: <code>30</code>.</p></li>
+<li><p><code>col</code>: For <code><a href="mieco_plots.html">plot_heatmap()</a></code>: its scale, a gradient's name (<code><a href="list_gradients.html">list_gradients()</a></code>, such as <code>"roma"</code>; <code>"-roma"</code> reverses it) or colours. Default:
+<code>"blues"</code>.</p></li>
 <li><p><code>...</code>: Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>, <code>xlab</code>
 or <code>sub</code>.</p></li>
 </ul></div>

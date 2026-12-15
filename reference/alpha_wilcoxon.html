@@ -45,6 +45,10 @@ alpha_test() runs any of them by name."><meta property="og:image" content="https
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -90,6 +94,9 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pairwise <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subjects <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  strata <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  strata_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coin"</span>, <span class="st">"within"</span>, <span class="st">"van_elteren"</span><span class="op">)</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -102,6 +109,7 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  contrast <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  var_equal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  pairwise <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subjects <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -195,6 +203,40 @@ samples); for <code>alpha_kruskal()</code> and <code>alpha_lm()</code>, the pair
 the result's <code>pairwise</code> attribute (<code>alpha_lm()</code>: and each group's
 model mean in its <code>means</code> attribute; see "Model means, slopes and
 pairs" below). Default: <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-subjects">subjects<a class="anchor" aria-label="anchor" href="#arg-subjects"></a></dt>
+<dd><p><code>alpha_wilcoxon()</code>, <code>alpha_ttest()</code>: for a paired test
+(before and after, two body sites of one person, twins), each
+sample's subject: the name of a column of <code>data</code>, or a vector with
+one value per sample, by the same rule as <code>groups</code>. Each subject
+must have at most one sample in each group compared; subjects with
+a sample in only one of them are left out, with a message. Then
+<code>alpha_wilcoxon()</code> is Wilcoxon's signed rank test and
+<code>alpha_ttest()</code> the paired t-test, of the differences between each
+subject's two samples (see "Paired and stratified tests" below).
+<code>NULL</code> (the default) for independent groups.</p></dd>
+
+
+<dt id="arg-strata">strata<a class="anchor" aria-label="anchor" href="#arg-strata"></a></dt>
+<dd><p><code>alpha_wilcoxon()</code>: for a stratified (blocked) test, each
+sample's stratum (study, batch, country, sex), as <code>subjects</code>: the
+groups are compared within each stratum, and the strata's
+statistics combined, so that a difference between strata can't
+pass for a difference between groups (see "Paired and stratified
+tests" below). Not with <code>subjects</code>. For a t-test within strata,
+use <code>alpha_lm()</code> with the strata in <code>formula</code>, such as <code>~ group + study</code>. <code>NULL</code> (the default) for none.</p></dd>
+
+
+<dt id="arg-strata-method">strata_method<a class="anchor" aria-label="anchor" href="#arg-strata-method"></a></dt>
+<dd><p><code>alpha_wilcoxon()</code>, with <code>strata</code>: which stratified
+test. <code>'coin'</code> (the default), coin's <code>wilcox_test(y ~ g | stratum)</code>, as in the meta-analyses of Wirbel et al. (2019): the
+ranks of all the values, their permutations restricted to within
+strata. <code>'within'</code>: ranks within each stratum, the strata's rank
+sums added. <code>'van_elteren'</code>: ranks within each stratum, each
+stratum's statistic weighted by \(1 / (N_b + 1)\), \(N_b\) its
+number of samples, van Elteren's (1960) test, which weighs small
+strata more. See "Paired and stratified tests" below.</p></dd>
 
 
 <dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
@@ -324,6 +366,24 @@ counting half), <code>median_diff</code> (<code>group1</code>'s median minus <co
 <code>diff</code> (<code>mean1 - mean2</code>), <code>ci_lower</code>, <code>ci_upper</code>, <code>t</code>, <code>dof</code>,
 <code>cohen_d</code> (<code>diff</code> divided by the pooled standard deviation, with
 \(n_1 + n_2 - 2\) degrees of freedom), <code>p_value</code>.</p></li>
+<li><p><code>alpha_wilcoxon()</code> with <code>subjects</code>: <code>group1</code>, <code>group2</code>, <code>n_pairs</code>
+(the subjects with a value in both groups), <code>v</code> (Wilcoxon's \(V\):
+the sum of the ranks of the absolute differences that are positive;
+see "Paired and stratified tests" for zeros), <code>median_diff</code> (the
+median of the differences, <code>group1</code> minus <code>group2</code>),
+<code>pseudo_median</code> (the Hodges-Lehmann estimate: the median of the
+\(n (n + 1) / 2\) Walsh averages of the differences), <code>ci_lower</code>,
+<code>ci_upper</code> (its interval), <code>p_value</code>.</p></li>
+<li><p><code>alpha_ttest()</code> with <code>subjects</code>: <code>group1</code>, <code>group2</code>, <code>n_pairs</code>,
+<code>mean1</code>, <code>mean2</code> (the paired samples' means), <code>diff</code> (the mean
+difference), <code>ci_lower</code>, <code>ci_upper</code>, <code>t</code>, <code>dof</code> (\(n - 1\)),
+<code>cohen_d</code> (<code>diff</code> divided by the differences' standard deviation,
+\(d_z\)), <code>p_value</code>.</p></li>
+<li><p><code>alpha_wilcoxon()</code> with <code>strata</code>: <code>group1</code>, <code>group2</code>, <code>n1</code>, <code>n2</code>, <code>w</code>
+(<code>'coin'</code>: the unstratified \(W\); else the strata's Mann-Whitney
+\(U\), weighted and summed), <code>z</code>, <code>auc</code> (the strata's \(U\) summed, over their \(n_1 n_2\)
+summed: the probability that a <code>group1</code> value is above a <code>group2</code>
+value of the same stratum), <code>median_diff</code>, <code>p_value</code>.</p></li>
 <li><p><code>alpha_kruskal()</code>: <code>n</code>, <code>n_groups</code> (the groups with values), <code>h</code>
 (Kruskal-Wallis' \(H\), corrected for ties), <code>dof</code>,
 <code>epsilon_squared</code> (\(H (n + 1) / (n^2 - 1)\), Tomczak &amp; Tomczak
@@ -356,7 +416,8 @@ z; <code>NaN</code> for Spearman's), <code>p_value</code>.</p></li>
 the samples' values as tested, a matrix with a column per metric, and
 <code>groups</code>, their groups or variable, for <a href="alpha_test_plots.html">plot()</a>); and as they apply,
 <code>contrast</code> (the two groups compared, when not pairwise), <code>conf_level</code>,
-<code>var_equal</code>, <code>p_adjust</code> and <code>posthoc</code> (with <code>pairwise = TRUE</code>),
+<code>var_equal</code>, <code>paired</code> (<code>TRUE</code> with <code>subjects</code>), <code>strata_method</code> (with
+<code>strata</code>), <code>p_adjust</code> and <code>posthoc</code> (with <code>pairwise = TRUE</code>),
 <code>pairwise</code> (the pairs' table, <code>alpha_kruskal()</code> and <code>alpha_lm()</code>),
 and for <code>alpha_lm()</code>: <code>formula</code>, <code>groups</code> (the term of interest, or
 <code>NULL</code>), <code>by</code>, <code>mu</code> and <code>alternative</code> (when not <code>0</code> and
@@ -438,7 +499,48 @@ or Spearman's \(\rho\) of the average ranks, with the p-value of
 \(t = \rho \sqrt{(n - 2) / (1 - \rho^2)}\) (as SciPy's <code>spearmanr()</code>
 and QIIME 2's <code>alpha-correlation</code>; R's exact p-value for small samples
 without ties isn't computed).</p></li>
-</ul><p><strong>Which test.</strong> Wilcoxon's and Kruskal-Wallis' tests need no assumption
+</ul><p><strong>Paired and stratified tests.</strong> With <code>subjects</code>, each subject's two
+samples are paired, and the tests are of the differences \(d\)
+(<code>group1</code>'s value minus <code>group2</code>'s), as <code>wilcox.test(a, b, paired = TRUE, conf.int = TRUE)</code> and <code>t.test(a, b, paired = TRUE)</code> of the
+subjects' values in the same order. A pair with a missing value is left
+out of that metric's test.</p><ul><li><p>The signed rank test, as <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> from R 4.6.0: with fewer than
+50 pairs, the exact p-value, from the distribution of \(V\) over the
+\(2^n\) signs of the ranks; with ties or zero differences, given
+them, the zeros ranked with the others and then left out (Pratt's
+ranks, which <code>v</code> then sums). With 50 pairs or more, the normal
+approximation of the ranks without the zeros, with tie and continuity
+corrections. Without ties or zeros and under 50 pairs, the interval is
+the exact one (as <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code>'s); otherwise, the Walsh averages
+that the normal approximation (with continuity correction) doesn't
+reject, as order statistics. Where <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> finds the
+approximate interval and estimate with <code><a href="https://rdrr.io/r/stats/uniroot.html" class="external-link">stats::uniroot()</a></code>, they
+differ from these by up to about \(10^{-4}\) of the data's scale;
+with ties or zeros and under 50 pairs, R 4.6.0 and later invert the
+exact test given the ties instead, as for the rank-sum test above.</p></li>
+<li><p>The paired t-test: the one-sample t-test of the differences.</p></li>
+</ul><p>With <code>strata</code>, <code>alpha_wilcoxon()</code> compares the groups within strata, by
+one of three tests (<code>strata_method</code>), each with the two-sided normal
+p-value of \(z = (W - E W) / \sqrt{\mathrm{Var}\, W}\), without
+continuity correction:</p><ul><li><p><code>'coin'</code>, as coin's <code>wilcox_test(y ~ g | stratum, distribution = 'asymptotic')</code>: \(W\) is the unstratified statistic, from the ranks
+\(r\) of all the values, and its mean and variance are those of
+permutations within the strata: \(E W = \sum_b n_{1b} \bar r_b -
+  n_1 (n_1 + 1) / 2\) and \(\mathrm{Var}\, W = \sum_b n_{1b} n_{2b}
+  \sum_{i \in b} (r_i - \bar r_b)^2 / (N_b (N_b - 1))\).</p></li>
+<li><p><code>'within'</code> and <code>'van_elteren'</code>: the values are ranked within each
+stratum, and the strata's Mann-Whitney \(U_b = R_{1b} - n_{1b}
+  (n_{1b} + 1) / 2\) (\(R_{1b}\) <code>group1</code>'s rank sum in the stratum)
+summed with weights \(w_b\) (1, or van Elteren's \(1 / (N_b +
+  1)\)): \(W = \sum_b w_b U_b\), with mean \(\sum_b w_b n_{1b}
+  n_{2b} / 2\) and variance \(\sum_b w_b^2 n_{1b} n_{2b} / 12 \,
+  ((N_b + 1) - \sum (t^3 - t) / (N_b (N_b - 1)))\).</p></li>
+</ul><p>The ranks of all the values carry the strata's differences in level into
+\(W\), which the permutations within strata then allow for; ranks
+within strata leave them out, and are the classical stratified test
+(Hollander, Wolfe &amp; Chicken 2014). Strata with samples of only one group
+add nothing to the statistic's variance (a message counts them). With
+one stratum, all three are the unstratified test's normal approximation
+without continuity correction, with its <code>w</code> and <code>auc</code>.</p>
+<p><strong>Which test.</strong> Wilcoxon's and Kruskal-Wallis' tests need no assumption
 about the values' distribution; the t-test and linear models assume
 roughly normal residuals, which Shannon diversity often has and
 richness less often. Use <code>alpha_lm()</code> for covariates, and its random
@@ -611,6 +713,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <p>Kruskal, W. H., &amp; Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. <em>Journal of the American Statistical Association</em>, 47, 583-621. <a href="https://doi.org/10.1080/01621459.1952.10483441" class="external-link">doi:10.1080/01621459.1952.10483441</a></p>
 <p>Kuznetsova, A., Brockhoff, P. B., &amp; Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. <em>Journal of Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v082.i13" class="external-link">doi:10.18637/jss.v082.i13</a></p>
 <p>Tomczak, M., &amp; Tomczak, E. (2014). The need to report effect size estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
+<p>van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. <em>Bulletin of the International Statistical Institute</em>, 37, 351-361.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -657,6 +760,41 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C          8     8 29.4  21.4   8       7.1     8.9     19.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 4 more columns: dof &lt;dbl&gt;, cohen_d &lt;dbl&gt;, p_value &lt;dbl&gt;, p_adjusted &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, var_equal, conf_level, p_adjust, values</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># The same 8 subjects on every diet: paired tests.</span></span></span>
+<span class="r-in"><span>    <span class="fu">alpha_wilcoxon</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'A'</span>, <span class="st">'C'</span><span class="op">)</span>, subjects <span class="op">=</span> <span class="st">'subject'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 2 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Wilcoxon Rank-Sum Test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   group1 group2 n_pairs     v median_diff pseudo_median ci_lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;  &lt;chr&gt;    &lt;int&gt; &lt;dbl&gt;       &lt;dbl&gt;         &lt;dbl&gt;    &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A      C            8    36       0.295         0.296    0.232</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed A      C            8    36       7.5           7.5      6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: ci_upper &lt;dbl&gt;, p_value &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, contrast, paired, conf_level, values</span>
+<span class="r-in"><span>    <span class="fu">alpha_ttest</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>, subjects <span class="op">=</span> <span class="st">'subject'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Welch t-test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   group1 group2 n_pairs mean1 mean2   diff ci_lower ci_upper     t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;  &lt;chr&gt;    &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A      B            8  3.22  3.26 -0.04   -0.0866   0.0067 -2.03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  A      C            8  3.22  2.93  0.289   0.239    0.338  13.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon  B      C            8  3.26  2.93  0.329   0.285    0.373  17.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed A      B            8 28.9  29.4  -0.5    -1.5      0.499  -1.18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed A      C            8 28.9  21.4   7.5     6.32     8.68   15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C            8 29.4  21.4   8       7.37     8.63   29.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 4 more columns: dof &lt;dbl&gt;, cohen_d &lt;dbl&gt;, p_value &lt;dbl&gt;, p_adjusted &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, paired, conf_level, p_adjust, values</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Samples sequenced in two runs: compared within each run.</span></span></span>
+<span class="r-in"><span>    <span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'run1'</span>, <span class="st">'run2'</span><span class="op">)</span>, <span class="fl">12</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">alpha_wilcoxon</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'A'</span>, <span class="st">'C'</span><span class="op">)</span>, strata <span class="op">=</span> <span class="va">run</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 2 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Wilcoxon Rank-Sum Test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   group1 group2    n1    n2     w     z   auc median_diff  p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;  &lt;chr&gt;  &lt;int&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;       &lt;dbl&gt;    &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  A      C          8     8    64  3.31     1       0.287 0.000944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed A      C          8     8    64  3.37     1       7     0.000764</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, contrast, strata_method, values</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># All groups, with Dunn's tests of each pair.</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_kruskal</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>

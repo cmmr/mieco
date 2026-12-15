@@ -37,6 +37,10 @@ without calling the function."><meta property="og:image" content="https://cmmr.g
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -106,7 +110,10 @@ instance).</p>
 and <code>plots</code>, the <code>plot_*()</code> functions that can draw it (their
 suffixes, the default first: <code>"scatter"</code> is <code><a href="mieco_plots.html">plot_scatter()</a></code>); and
 <code>as_data_frame</code> and <code>predict</code>, whether <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> and
-<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> give more than the plain values. Where <code>plots_depend</code> is
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> give more than the plain values; and <code>parts</code>, for a
+result made of several tables, the tables <code>as.data.frame(x, part = )</code>
+gives, the default first (see <code><a href="as.data.frame.mieco.html">as.data.frame.mieco()</a></code>: a result may
+lack some). Where <code>plots_depend</code> is
 <code>TRUE</code>, the function chooses a result's plots, and their order, from
 what it holds: <code>plots</code> lists every one it can have, and the result's
 own <code>attr(x, ".mieco")$plots</code> the ones it has, the default first. A
@@ -123,6 +130,15 @@ matter), <code>"abundances"</code> (any non-negative values, read as they are) o
 function with its defaults. For a wrapper, such as <code><a href="da_test.html">da_test()</a></code>,
 <code>"method"</code>: the method chosen decides, and <code>count_values_by</code> names the
 argument that chooses it, whose choices each have an <code>input</code>.</p></li>
+<li><p><code>needs</code>: What the function needs of the data, beyond its arguments,
+when it needs anything: <code>values</code> (what the count table must hold:
+<code>"counts"</code> for a method that models whole-number counts),
+<code>tree</code> (<code>TRUE</code>: a phylogenetic tree of the features), <code>min_samples</code>,
+<code>min_features</code>, and <code>more_samples_than_features</code> (<code>TRUE</code>). A
+wrapper's depend on the method chosen: each of its choices has its
+own <code>needs</code>. What it needs of a column of the metadata is a rule on
+the argument that names it (see <code>rules</code>). <code><a href="mieco_resolve.html">mieco_resolve()</a></code> says
+which needs a summary of the data meets.</p></li>
 <li><p><code>wrapper</code>: For a method that a wrapper runs: the <code>wrapper</code> (such as
 <code>"da_test"</code>) and the method's <code>id</code> there.</p></li>
 <li><p><code>plot</code>, <code>kinds</code>: For a function that draws results, <code><a href="mieco_plots.html">plot_scatter()</a></code>
@@ -135,7 +151,11 @@ arguments it takes after <code>x</code> for this kind and this plot, described
 as <code>params</code> are: <code>mieco_schema("plot_scatter")$kinds$ord$args</code> for an
 ordination. A result is drawn as the first of its kinds
 (<code>attr(x, ".mieco")$kind</code>) that has plots at all; when <code>kinds</code> doesn't
-name that one, the function can't draw the result.</p></li>
+name that one, the function can't draw the result. A kind's <code>rules</code>,
+when it has any, are rules between those arguments, as the entry's
+own <code>rules</code> are (<code><a href="mieco_plots.html">plot_curve()</a></code> of a <code><a href="rarefaction_curve.html">rarefaction_curve()</a></code> can't
+take <code>depth</code> with <code>by = "coverage"</code>); <code><a href="mieco_check.html">mieco_check()</a></code> applies them
+when given the <code>kind</code>.</p></li>
 <li><p><code>rules</code>: Constraints between arguments, when there are any: a list of
 rules, each with <code>when</code> (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one
@@ -145,7 +165,15 @@ elements are argument names, or conditions. A name is set when it is
 given, or its default is, other than <code>NULL</code>; for <code>forbids</code>, only a
 value given counts. A condition is met by the value given, else the
 default. For example, <code><a href="rarefy.html">rarefy()</a></code>'s
-<code>list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")</code> says that <code>depth</code> and <code>coverage</code> can't both be given.</p></li>
+<code>list(when = list(list(param = "depth", not_null = TRUE)), forbids = "coverage")</code> says that <code>depth</code> and <code>coverage</code> can't both be given.
+Rules whose conditions are about the data say what a method needs of
+a column of the metadata: <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>'s <code>groups</code> must have
+exactly 2 levels unless <code>contrast</code> or <code>pairwise</code> is given. A wrapper
+applies the rules of the method chosen, as <code><a href="mieco_resolve.html">mieco_resolve()</a></code> does. A
+rule may have <code>why</code>, the reason, as plain text, which the problem's
+message gives after its conditions: <code><a href="beta_div.html">beta_div()</a></code>'s rule that
+<code>metric = "bray"</code> forbids <code>norm</code> <code>"clr"</code>, <code>"rclr"</code> and <code>"log"</code> says
+that Bray-Curtis needs non-negative values, and what to use instead.</p></li>
 <li><p><code>params</code>: One entry per argument, in the order of <code><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals()</a></code>. A plot
 function's <code>...</code> (see <code>kinds</code>) has <code>to</code>, <code>"x"</code>.</p></li>
 </ul></div>
@@ -171,6 +199,11 @@ index, or a logical vector;</p></li>
 names, such as <code>contrast</code>'s two groups;</p></li>
 <li><p><code>"model"</code>: a model formula, which <code><a href="mieco_check.html">mieco_check()</a></code> also builds from
 parts (see "Models");</p></li>
+<li><p><code>"rank"</code>: the name of a rank of the taxonomy held by the counts (a
+phyloseq, rbiom or SummarizedExperiment object), such as
+<code>"Phylum"</code>; <code><a href="mieco_check.html">mieco_check()</a></code> checks it against <code>data$ranks</code>;</p></li>
+<li><p><code>"column_sets"</code>: named sets of columns of <code>data</code>, as a list of
+character vectors, such as <code>list(env = c("ph", "temp"), space = c("x", "y"))</code> (a JSON object of arrays), at most <code>max_n</code> sets;</p></li>
 <li><p><code>"counts"</code>, <code>"dist"</code>, <code>"tree"</code>, <code>"ordination"</code>, <code>"alpha"</code> (alpha
 diversity values), <code>"result"</code> (a result of another function),
 <code>"table"</code>, <code>"list"</code>, <code>"function"</code>, <code>"metadata"</code>, <code>"object"</code>,
@@ -184,13 +217,37 @@ default lists the choices, as <code><a href="https://rdrr.io/r/base/match.arg.ht
 as <code><a href="n_cpus.html">n_cpus()</a></code>, and what it means.</p></li>
 <li><p><code>null</code>: Present when <code>NULL</code> is accepted: what it means (the sentence
 of the help text that says so, where there is one).</p></li>
+<li><p><code>auto</code>: Present when the argument takes <code>"auto"</code>, which is then its
+<code>default</code>: what <code>"auto"</code> chooses from the data (the sentence of the
+help text that says so), as plain text. <code><a href="mieco_check.html">mieco_check()</a></code> and
+<code><a href="mieco_resolve.html">mieco_resolve()</a></code> accept <code>"auto"</code> for it whatever its <code>type</code> and
+limits (and <code>NULL</code>, which means the same). The function says what it
+chose in a message of class <code>mieco_auto</code> (see <a href="mieco_conditions.html">mieco_conditions</a>).</p></li>
 <li><p><code>choices</code>: The fixed choices, or, for a method, metric or
 normalization chosen by name, the rows of its registry
 (<code><a href="wrappers.html">list_methods()</a></code>, <code><a href="metrics.html">list_metrics()</a></code>, <code><a href="norms.html">list_norms()</a></code>), each a list of
 the registry's columns with <code>fn</code>, the function that runs it (<code>NA</code> for
-a normalization). <code>from</code> then names the registry. Matching ignores
+a normalization), <code>aliases</code>, the other names it is known by and
+matched by (lower case, letters only, such as <code>"aldex"</code> for
+<code>dirmult_ttest</code> or <code>"adonis"</code> for <code>permanova</code>; <code>[]</code> for none: compare
+a query folded the same way), and <code>needs</code>, what it needs of the data (as an
+entry's <code>needs</code>; absent when nothing). The columns that list settings
+(<code>settings</code>, <code>default_settings</code> of the DA methods) are character
+vectors, <code>[]</code> for none. <code>from</code> then names the registry. Matching ignores
 case and accepts an unambiguous prefix (and, for a registry, its
-aliases).</p></li>
+aliases).
+An argument whose <code>null</code> is present also accepts <code>NULL</code>, which is not
+among the <code>choices</code>: a form offers it as one more option, described
+by <code>null</code> (such as <code><a href="random_forest.html">random_forest()</a></code>'s <code>criterion</code>, chosen from <code>y</code>).</p></li>
+<li><p><code>choices_in</code>: For an argument of a plot whose choices are in the
+result drawn: the column of <code>as.data.frame(x)</code> whose distinct values
+they are, such as <code>"pair"</code> for the pairs of groups of <code><a href="simper.html">simper()</a></code>
+(<code>unique(as.data.frame(x)$pair)</code>).</p></li>
+<li><p><code>choices_attr</code>: For an argument of a plot whose choices are the names
+of an attribute of the result drawn: that attribute, such as
+<code>"settings"</code> for the settings <code><a href="da_sensitivity.html">da_sensitivity()</a></code> varied
+(<code>names(attr(x, "settings"))</code>). The <code>choices</code> are then every value the
+argument can take, of which a result has some.</p></li>
 <li><p><code>min</code>, <code>max</code>, <code>exclusive_min</code>, <code>exclusive_max</code>: Numeric limits,
 inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li>
 <li><p><code>max_n</code>: How many values may be given; absent, any number.</p></li>
@@ -207,13 +264,54 @@ inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li
 whose own arguments <code>...</code> takes, as listed by <code>mieco_schema()</code> for the
 method's <code>fn</code>. For the <code>...</code> of a plot function, <code>"x"</code>: the arguments
 are those of the kind of <code>x</code>, in the entry's <code>kinds</code>.</p></li>
+<li><p><code>vary</code>: For the <code>...</code> of <code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <code>TRUE</code>: the method's
+settings that it can vary (the <code>settings</code> of its choice of <code>test</code>)
+take several values, or <code>TRUE</code>, as well as the method's one value.</p></li>
+<li><p><code>via</code>: For the <code>...</code> of <code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <code>"da_test"</code>: the wrapper
+whose arguments after its selector (<code>groups</code>, <code>data</code>, <code>given</code>,
+<code>formula</code>) the <code>...</code> takes too, as the base run. <code><a href="mieco_check.html">mieco_check()</a></code> and
+<code><a href="mieco_resolve.html">mieco_resolve()</a></code> take them, with that wrapper's rules and its
+check of the method's design.</p></li>
 <li><p><code>r_only</code>: <code>TRUE</code> when only an R caller can give it: an R object, or a
 setting of the host, such as <code>cpus</code>. <code><a href="mieco_check.html">mieco_check()</a></code> refuses it.</p></li>
-<li><p><code>when</code>: Conditions under which the argument has any effect, all of
-which must hold: each names a <code>param</code> and <code>is</code> (its value is one of
-these), <code>not</code> (it is none of these), <code>not_null</code> (it is not <code>NULL</code>), or
-<code>min</code> and <code>max</code> (it is a number within these, inclusive unless
-<code>exclusive_min</code> or <code>exclusive_max</code> is <code>TRUE</code>).</p></li>
+<li><p><code>when</code>: Conditions under which the argument has an effect and may be
+given, all of which must hold, so that a form can hide a control from
+its <code>when</code> alone. They include the entry's rules that forbid the
+argument, turned round: <code><a href="isomap.html">isomap()</a></code>'s <code>n_neighbors</code> has
+<code>list(param = "radius", is_null = TRUE)</code>, as <code>radius</code> rules it out;
+and a rule that, when the argument is given, requires others to have
+some values. Each names a <code>param</code> and <code>is</code> (its value is one of
+these), <code>not</code> (it is none of these), <code>not_null</code> (it is not <code>NULL</code>),
+<code>is_null</code> (it is <code>NULL</code>), or <code>min</code> and <code>max</code> (it is a number within
+these, inclusive unless <code>exclusive_min</code> or <code>exclusive_max</code> is
+<code>TRUE</code>). A condition <code>any</code> instead holds when any of its conditions
+does: <code>pseudocount</code> of <code><a href="beta_div.html">beta_div()</a></code> has an effect when <code>norm</code> takes
+logs or the <code>metric</code> does, <code>list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))</code>. Conditions about the data, for an argument of
+type <code>"samples"</code> (the column it names, as <code>data</code> describes it, or the
+values): <code>n_levels</code> (exactly this many distinct values, a numeric
+column's <code>n_distinct</code> too), <code>max_levels</code> (numeric, or at most this
+many levels), <code>min_levels</code> (at least this many levels; a numeric column
+holds),
+<code>class</code> (<code>"categorical"</code> or <code>"numeric"</code>), <code>min_per_level</code> (every
+level has at least this many samples), <code>complete</code> (<code>TRUE</code>: no missing
+values; on <code>data</code>, in no column of it) and <code>levels_below_samples</code>
+(fewer levels, or a numeric column's distinct values, than this share
+of the samples, rounded down: a number,
+or the name of the argument that holds it, such as <code><a href="lefse.html">lefse()</a></code>'s
+<code>boot_fraction</code>). A condition about the data that a summary of the
+data can't settle holds. <code>inst/schema/conditions.json</code> holds test
+cases of every kind (see <code><a href="mieco_resolve.html">mieco_resolve()</a></code>).</p></li>
+<li><p><code>methods</code>: For an argument of a kind's drawing function that only the
+results of some methods use, their ids: of an ordination, <code>biplot</code>
+draws the constraints of <code>dbrda</code>, <code>capscale</code>, <code>rda</code> and <code>cca</code>;
+<code>centroids</code> theirs and the groups of <code>plsda</code>, <code>splsda</code> and <code>oplsda</code>;
+<code>links</code> joins features of <code>pca</code>, <code>rpca</code> and <code>rpca_phylo</code>; <code>target</code>, a
+<code><a href="procrustes.html">procrustes()</a></code> result's, none of <code><a href="dist_ord.html">dist_ord()</a></code>'s or <code><a href="count_ord.html">count_ord()</a></code>'s;
+<code>arrows</code> takes the <code><a href="ord_biplot.html">ord_biplot()</a></code> of every method but the embeddings
+(<code>tsne</code>, <code>umap</code>, <code>pacmap</code>, <code>isomap</code> and <code>diffusion_map</code>).</p></li>
+<li><p><code>made_by</code>: For an argument of type <code>"result"</code>: the functions whose
+results it takes, which a program runs as a step before, such as
+<code>"ord_biplot"</code> for the <code>arrows</code> of an ordination's <code><a href="mieco_plots.html">plot_scatter()</a></code>.</p></li>
 <li><p><code>note</code>: Anything else a caller needs to know.</p></li>
 </ul></div>
     <div class="section level2">
@@ -239,8 +337,11 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="mieco_check.html">mieco_check()</a></code> to check a request; <code><a href="wrappers.html">list_wrappers()</a></code> and
-<code><a href="wrappers.html">list_methods()</a></code> for the methods each wrapper runs.</p></div>
+    <div class="dont-index"><p><code><a href="mieco_resolve.html">mieco_resolve()</a></code> for the state of a form (which arguments
+apply, which methods the data rule out, every problem);
+<code><a href="mieco_check.html">mieco_check()</a></code> to check a request; <code><a href="mieco_data.html">mieco_data()</a></code> to summarize data;
+<code><a href="wrappers.html">list_wrappers()</a></code> and <code><a href="wrappers.html">list_methods()</a></code> for the methods each wrapper
+runs.</p></div>
     </div>
 
     <div class="section level2">
@@ -257,7 +358,7 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "heatmap"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $as_data_frame</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $predict</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
@@ -291,7 +392,10 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scatter"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $as_data_frame</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $parts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scores"   "axes"     "loadings" "biplot"  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $predict</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
@@ -300,18 +404,20 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
 <span class="r-in"><span>    <span class="co"># The kinds of result plot_scatter() draws, and the form of one.</span></span></span>
 <span class="r-in"><span>    <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">mieco_schema</span><span class="op">(</span><span class="st">'plot_scatter'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">kinds</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "alpha_test"      "assembly"        "beta_partition"  "cohesion"       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "core_features"   "decontam"        "decontam_not"    "diablo"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "network"         "ord"             "procrustes_test" "random_forest"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "abundance_classes" "alpha_test"        "assembly"         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "beta_partition"    "cohesion"          "core_features"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "decontam"          "decontam_not"      "diablo"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "network"           "ord"               "procrustes_test"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "random_forest"    </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">kinds</span><span class="op">$</span><span class="va">ord</span><span class="op">$</span><span class="va">args</span>, <span class="va">`[[`</span>, <span class="st">''</span>, <span class="st">'name'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [6] "centroids"  "target"     "legend"     "col"        "pch"       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [11] "scaling"    "links"      "ellipses"   "conf_level" "hulls"     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "spiders"    "fill"       "..."       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "spiders"    "fill"       "arrows"     "..."       </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 344</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 352</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

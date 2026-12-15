@@ -39,6 +39,10 @@ al. 2025)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -299,7 +303,7 @@ common tools, and that a scale model (ALDEx2, ALDEx3) reduced the
 unacceptably high FDRs at a cost in sensitivity: no tool offered both.
 Larger <code>scale_sd</code> raises the smallest change that can be called. The
 package website's article "Compositional Analysis of Microbiome Data"
-runs such a comparison, and <code><a href="da_sensitivity.html">da_sensitivity()</a></code> (<code>scale_sds = TRUE</code>) runs
+runs such a comparison, and <code><a href="da_sensitivity.html">da_sensitivity()</a></code> (<code>scale_sd = TRUE</code>, its default) runs
 it in one call and plots each feature's effect against <code>scale_sd</code>.</p>
 <p>A side with a single sample has no variance: its features' <code>t</code>,
 <code>p_value</code>, intervals and <code>p_adjusted</code> are <code>NaN</code>, with a warning, and none
@@ -366,7 +370,27 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
-</ul><p>For large datasets, standard matrix operations may be slow. See
+</ul><p>From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+is not given, and its taxonomy where a function reads one
+(<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
+another argument names a column of it, such as
+<code>random_forest(biom, y = "Body Site")</code> or a formula's variables; the
+call records no <code>data</code>, since the object carries it. Not for
+<code><a href="envfit.html">envfit()</a></code>, <code><a href="forward_select.html">forward_select()</a></code> and <code><a href="bioenv.html">bioenv()</a></code>, whose defaults read
+"every column of <code>data</code>": give <code>data</code> to them. A result made from the
+object (a distance matrix, an ordination) doesn't carry the metadata:
+to plot it by a column, give <code>data</code> too, which can be the object
+itself (<code>data = biom</code>) or rbiom's <code>biom$metadata</code>, whose samples are
+its column <code>.sample</code> rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.</p>
+<p>A table that a function returns from such an object (<code><a href="normalize.html">normalize()</a></code>,
+<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="count_rollup.html">count_rollup()</a></code>, the log-ratio transforms, zero
+replacements, QMP and batch corrections) has the samples in rows,
+mieco's default orientation, however the object stores them; a table
+given as such keeps its orientation (<code>margin</code>).</p>
+<p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
@@ -446,7 +470,7 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Which decisions hold over a range of scale uncertainties (ALDEx2's</span></span></span>
 <span class="r-in"><span>    <span class="co"># gamma): see da_sensitivity().</span></span></span>
-<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="da_sensitivity.html">da_sensitivity</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">'dirmult_ttest'</span>, <span class="va">grp</span>, scale_sds <span class="op">=</span> <span class="cn">TRUE</span>, n_draws <span class="op">=</span> <span class="fl">32</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="da_sensitivity.html">da_sensitivity</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">'dirmult_ttest'</span>, <span class="va">grp</span>, scale_sd <span class="op">=</span> <span class="cn">TRUE</span>, n_draws <span class="op">=</span> <span class="fl">32</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'curve'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="dirmult_ttest-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>

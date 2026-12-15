@@ -47,13 +47,16 @@ what the history holds:
   through another package, is not in it either.
 
 - Arguments left at their defaults are not shown, apart from the number
-  of permutations.
+  of permutations and each method's key settings (such as the orders `q`
+  of
+  [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)),
+  which are shown whether given or not.
 
 - Methods that
   [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md)
-  lists are named and cited from their registry rows. Other functions
-  are named by their help page's title, without a citation: add the
-  references from that page.
+  lists are named and cited from their registry rows. Every other
+  function that returns a result has a sentence of its own, citing the
+  method's main references from its help page (that page may cite more).
 
 ## See also
 
@@ -65,16 +68,18 @@ history,
 
 ``` r
     counts <- rarefy(ex_counts, seed = 1)
+#> depth = 345: the smallest that keeps 10% of the observations.
     dm     <- bray(counts)
     meta   <- data.frame(
       row.names = rownames(ex_counts),
       depth     = rowSums(ex_counts) )
 
     methods_text(pcoa(dm))
-#> Counts were rarefied (rarefy(seed = 1)). Dissimilarities between samples were
-#> measured by Bray-Curtis Dissimilarity (bray(); Bray & Curtis 1957). Samples
-#> were ordinated by Principal Coordinates Analysis (pcoa(); Gower 1966). Analyses
-#> were run with the R package mieco (version 0.1.0) in R 4.6.2.
+#> Counts were rarefied to an even sampling depth (rarefy(seed = 1, depth = 345)).
+#> Dissimilarities between samples were measured by Bray-Curtis Dissimilarity
+#> (bray(); Bray & Curtis 1957). Samples were ordinated by Principal Coordinates
+#> Analysis (pcoa(); Gower 1966). Analyses were run with the R package mieco
+#> (version 0.1.0) in R 4.6.2.
 #> 
 #> References
 #> 
@@ -88,7 +93,7 @@ history,
     test <- permanova(dm ~ depth, meta, permutations = 199, seed = 1)
     txt  <- methods_text(test, format = 'markdown')
     txt[['text']]
-#> [1] "Counts were rarefied (`rarefy(seed = 1)`). Dissimilarities between samples were measured by Bray-Curtis Dissimilarity (`bray()`; Bray & Curtis 1957). Dissimilarities were tested by Permutational Multivariate Analysis of Variance (`permanova(dm = dm ~ depth, permutations = 199, seed = 1)`; Anderson 2001; McArdle & Anderson 2001), with 199 permutations. Analyses were run with the R package mieco (version 0.1.0) in R 4.6.2."
+#> [1] "Counts were rarefied to an even sampling depth (`rarefy(seed = 1, depth = 345)`). Dissimilarities between samples were measured by Bray-Curtis Dissimilarity (`bray()`; Bray & Curtis 1957). Dissimilarities were tested by Permutational Multivariate Analysis of Variance (`permanova(dm = dm ~ depth, permutations = 199, seed = 1)`; Anderson 2001; McArdle & Anderson 2001), with 199 permutations. Analyses were run with the R package mieco (version 0.1.0) in R 4.6.2."
     names(txt)
 #> [1] "text"         "anderson2001" "bray1957"     "mcardle2001" 
 ```

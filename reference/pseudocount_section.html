@@ -23,6 +23,10 @@
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -58,12 +62,15 @@
 or <code>norm = 'log'</code>.</p>
 <p>Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If <code>norm</code> is <code>'clr'</code> or
-<code>'log'</code>, <code>pseudocount</code> is <code>NULL</code> (the default), and
-zeros are detected, the function uses half the minimum non-zero value
-(<code>min(x[x&gt;0]) / 2</code>) and issues a warning.</p>
-<p>To suppress the warning, provide an explicit value (e.g., <code>1</code>), or
-replace the zeros first with <code><a href="replace_zeros.html">replace_zeros()</a></code>, whose
-result needs no pseudocount.</p>
+<code>'log'</code>, <code>pseudocount</code> is <code>"auto"</code> (the default), and
+zeros are detected, the function uses half the smallest value above
+zero, to two significant digits (<code>signif(min(x[x &gt; 0]) / 2, 2)</code>,
+0.5 for counts), and says so in one line, a message of class
+<code>mieco_auto</code> (see <code><a href="mieco_conditions.html">mieco_conditions</a></code>). Without zeros
+nothing is added, and nothing is said.</p>
+<p>To choose it yourself, give a value (e.g., <code>1</code>), or replace the
+zeros first with <code><a href="replace_zeros.html">replace_zeros()</a></code>, whose result needs no
+pseudocount.</p>
 <p><strong>Why this matters:</strong> The choice of pseudocount is not neutral; it acts as
 a weighting factor that can significantly distort downstream results,
 especially for sparse datasets. See Gloor et al. (2017) and Kaul et al.

@@ -18,13 +18,13 @@ diablo_tune(
   design = 0.1,
   margin = 1L,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   scale = TRUE,
   n_axes = 2L,
   prediction = "max",
   vote = "weighted",
   measure = "ber",
-  n_folds = 5L,
+  n_folds = "auto",
   folds = NULL,
   n_repeats = 10L,
   alpha = 0.01,
@@ -84,7 +84,12 @@ diablo_tune(
 
   As for [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md):
   one value for every block, or a list (or vector) with one per block.
-  `scale` scales each block's features to unit variance.
+  `scale` scales each block's features to unit variance. A `pseudocount`
+  of `"auto"` (the default) adds nothing to a block without zeros, else
+  half its smallest value above zero, to two significant digits, and one
+  message gives the blocks' values (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same.
 
 - n_axes:
 
@@ -115,8 +120,11 @@ diablo_tune(
   The number of folds. Each repeat splits the samples into `n_folds`
   folds with about the same share of each group (stratified; drawn with
   `seed`). `n_folds` equal to the number of samples is leave-one-out
-  cross-validation, which is run once whatever `n_repeats`. Default:
-  `5`.
+  cross-validation, which is run once whatever `n_repeats`. `"auto"`
+  uses 5, or fewer where the data have fewer: as many as the smallest
+  group has samples, but at least 2. A message says which (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. Default: `"auto"`.
 
 - folds:
 
@@ -201,9 +209,13 @@ votes combined (`vote`), and the error (`measure`) is computed over all
 samples for each repeat. The combination with the smallest mean error
 over repeats is chosen (the first in the order of `error`, where the
 first block's candidates vary fastest, on ties). Each fold is
-normalized, centred and scaled on its own training samples. Held-out
-samples that can't be classified (a tied majority vote, or a fold that
-can't fit the components) count as errors.
+normalized, centred and scaled on its own training samples, so only
+normalizations that treat each sample on its own can be used (`norm` of
+`"none"`, `"percent"`, `"chord"`, `"hellinger"`, `"binary"`, `"clr"`,
+`"rclr"` or `"log"`; see
+[`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)).
+Held-out samples that can't be classified (a tied majority vote, or a
+fold that can't fit the components) count as errors.
 
 The number of components is chosen as by
 [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md):
@@ -276,6 +288,7 @@ identifying key molecular drivers from multi-omics assays.
 
     tn <- diablo_tune(list(micro = micro, metab = metab), grp,
                       n_features = c(2, 5, 10), n_repeats = 3, cpus = 2)
+#> n_folds = 5.
     tn
 #> DIABLO tuning: 2 components, 5 folds, 3 repeats; balanced error rate, "max" prediction, weighted vote
 #>  component micro metab error error_sd

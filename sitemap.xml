@@ -8,6 +8,10 @@
 <url><loc>https://cmmr.github.io/mieco/articles/bdiv.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/articles/bdiv_guide.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/articles/benchmark.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/articles/case_animal_elephants.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/articles/case_aquatic_saline_lakes.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/articles/case_human_macs_hiv.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/articles/case_soil_succession.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/articles/compositional.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/articles/index.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/articles/mieco.html</loc></url>
@@ -18,6 +22,8 @@
 <url><loc>https://cmmr.github.io/mieco/authors.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/index.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/news/index.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/abundance_classes.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/abundance_classes_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ace.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/adiv_assert_integer.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/adiv_binary_normalized.html</loc></url>
@@ -38,6 +44,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/ancombc_global.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ancombc_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/anosim.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/as.data.frame.mieco.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assembly_processes.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_cohesion.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network.html</loc></url>
@@ -46,6 +53,8 @@
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_robustness.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_pairs.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/assoc_pairs_plots.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/assoc_spearman.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/balance.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/batch_correct.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/batch_corrections.html</loc></url>
@@ -133,6 +142,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/edger_lrt.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/edger_lrt_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/edger_plots.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/elastic_net.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/enterotype.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/envfit.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/envfit_plots.html</loc></url>
@@ -180,6 +190,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/limma_voom_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/linda.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/linda_plots.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/list_gradients.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/list_references.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/log_ratio.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/log_ratio_features.html</loc></url>
@@ -213,10 +224,12 @@
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_alpha.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_check.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_conditions.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_data.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_kinds.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_missing.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_norm.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_plots.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_resolve.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_schema.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_types.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/minkowski.html</loc></url>
@@ -248,13 +261,13 @@
 <url><loc>https://cmmr.github.io/mieco/reference/observed.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ochiai.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/oplsda.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/ord_biplot.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ord_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/ordination_section.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/pacmap.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/pairwise_section.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/pca.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/pcoa.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/reference/pcoa_biplot.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/permanova.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/permanova_power.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/permdisp.html</loc></url>

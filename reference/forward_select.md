@@ -20,7 +20,7 @@ forward_select(
   formula = NULL,
   data,
   norm = "none",
-  pseudocount = NULL,
+  pseudocount = "auto",
   margin = 1L,
   alpha = 0.05,
   max_vars = NULL,
@@ -52,8 +52,13 @@ forward_select(
   becomes a candidate only once the terms it contains are chosen.
   Variables wrapped in `Condition()` are not candidates: every model,
   test, and adjusted \\R^2\\ is conditioned on them (partial RDA), as
-  when `ordiR2step()` starts from a partial model. Default: `NULL`,
-  every column of `data` (except `strata`) as a candidate.
+  when `ordiR2step()` starts from a partial model. `NULL` makes every
+  column of `data` (except `strata`) a candidate, but those that can't
+  be a term: a column with only one value among the samples (a factor of
+  one level, a constant), or none, is left out, and a message names it
+  (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  Default: `NULL`.
 
 - data:
 
@@ -103,8 +108,12 @@ forward_select(
 
 - pseudocount:
 
-  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`.
-  Ignored for other normalization methods. See **Pseudocount** section.
+  Value added to counts to handle zeros when `norm = 'clr'` or `'log'`;
+  ignored for other normalizations. `"auto"` (the default) adds nothing
+  when `counts` has no zeros, else half the smallest value above zero,
+  to two significant digits (0.5 for counts), and says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+  `NULL` is the same. See **Pseudocount** section.
 
 - margin:
 
@@ -302,6 +311,33 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+`forward_select()` and
+[`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md), whose
+defaults read "every column of `data`": give `data` to them. A result
+made from the object (a distance matrix, an ordination) doesn't carry
+the metadata: to plot it by a column, give `data` too, which can be the
+object itself (`data = biom`) or rbiom's `biom$metadata`, whose samples
+are its column `.sample` rather than row names; either is matched to the
+samples by name, so it serves a result of some of the samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
+
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
@@ -314,12 +350,15 @@ The `pseudocount` parameter is only relevant when `norm = 'clr'` or
 
 Zeros are undefined in the centered log-ratio (CLR) transformation and
 in the log of proportions. If `norm` is `'clr'` or `'log'`,
-`pseudocount` is `NULL` (the default), and zeros are detected, the
-function uses half the minimum non-zero value (`min(x[x>0]) / 2`) and
-issues a warning.
+`pseudocount` is `"auto"` (the default), and zeros are detected, the
+function uses half the smallest value above zero, to two significant
+digits (`signif(min(x[x > 0]) / 2, 2)`, 0.5 for counts), and says so in
+one line, a message of class `mieco_auto` (see
+[`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+Without zeros nothing is added, and nothing is said.
 
-To suppress the warning, provide an explicit value (e.g., `1`), or
-replace the zeros first with
+To choose it yourself, give a value (e.g., `1`), or replace the zeros
+first with
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
 whose result needs no pseudocount.
 
@@ -384,7 +423,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(bray(counts), ~ ph + temp + depth + site, meta)
     attr(fs, 'selected')
 #> ~ph + temp
-#> <environment: 0x555ba223ca18>
+#> <environment: 0x5b18717a9128>
     varpart(bray(counts), env = attr(fs, 'selected'), site = ~ site, data = meta)
 #> Variation partitioning by db-RDA: 40 samples, 2 sets
 #> Total inertia: 1.5469

@@ -6,7 +6,7 @@ features over that of the `denominator` features, as Qurro plots it.
 ## Usage
 
 ``` r
-log_ratio(counts, numerator, denominator, margin = 1L, pseudocount = 0)
+log_ratio(counts, numerator, denominator, margin = 1L, pseudocount = "auto")
 ```
 
 ## Arguments
@@ -35,10 +35,17 @@ log_ratio(counts, numerator, denominator, margin = 1L, pseudocount = 0)
 - pseudocount:
 
   Added to every selected value before summing, so \\r c\\ is added to a
-  numerator of \\r\\ features. `0` (the default) adds nothing; `NULL`
-  applies the rule of the other log-ratio functions (half the smallest
-  non-zero value of the whole table, with a warning, when it has zeros).
-  See **Zeros**.
+  numerator of \\r\\ features. `"auto"` (the default; `NULL` is the
+  same) adds nothing when every sample's numerator and denominator sum
+  to more than 0 (a sum is positive unless all of its features are zero,
+  so zeros in single features need no pseudocount here, unlike in
+  [`balance()`](https://cmmr.github.io/mieco/reference/balance.md)'s
+  geometric means); otherwise it adds, to every sample, the other
+  log-ratio functions' pseudocount: half the smallest value above zero
+  of the whole table, to two significant digits (0.5 for counts), and
+  says so (see
+  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  `0` adds nothing, leaving those samples `NA`. See **Zeros**.
 
 ## Value
 
@@ -102,12 +109,22 @@ zero in any one of its features needs replacing first.
 ## Zeros
 
 Zeros in single features are harmless as long as each sum is positive,
-so no pseudocount is needed in almost every case, and none is used by
-default (unlike the other log-ratio functions, whose default is `NULL`).
-A sample whose numerator or denominator sums to 0 has no defined ratio:
-its value is `NA`, with one warning naming such samples. (Qurro drops
-those samples; mieco keeps their place, so the result lines up with
-`counts`.) A positive `pseudocount` gives them a value.
+so `pseudocount = "auto"` (the default) uses none when every sample's
+sums are: the result is that of `pseudocount = 0`, with no message. (The
+other log-ratio functions' `"auto"` adds a pseudocount whenever the
+table has a zero, which geometric means need.) A sample whose numerator
+or denominator sums to 0 has no defined ratio; then `"auto"` adds half
+the smallest value above zero of the whole table (every sample's value
+of `counts`, as given; the stored values of a sparse table) to every
+selected value of every sample, as a given `pseudocount` would be, and
+says how many samples needed it. A selection whose features are zero in
+every sample then has a value for every sample too, from the pseudocount
+alone. The pseudocount used is the result's `pseudocount` attribute, and
+the methods text gives it.
+
+With `pseudocount = 0`, those samples' values are `NA`, with one warning
+naming them. (Qurro drops those samples; mieco keeps their place, so the
+result lines up with `counts`.)
 
 ## Input Types
 
@@ -122,6 +139,34 @@ packages:
 - `SummarizedExperiment`
 
 - `TreeSummarizedExperiment`
+
+From such an object mieco takes its count table (the samples are its
+columns in rbiom and SummarizedExperiment objects; phyloseq's
+`taxa_are_rows` says), its tree where a function takes `tree` and it is
+not given, and its taxonomy where a function reads one (`feature_groups`
+naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
+metadata is `data` when `data` is not given and another argument names a
+column of it, such as `random_forest(biom, y = "Body Site")` or a
+formula's variables; the call records no `data`, since the object
+carries it. Not for
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+whose defaults read "every column of `data`": give `data` to them. A
+result made from the object (a distance matrix, an ordination) doesn't
+carry the metadata: to plot it by a column, give `data` too, which can
+be the object itself (`data = biom`) or rbiom's `biom$metadata`, whose
+samples are its column `.sample` rather than row names; either is
+matched to the samples by name, so it serves a result of some of the
+samples too.
+
+A table that a function returns from such an object
+([`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md),
+[`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md),
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md),
+the log-ratio transforms, zero replacements, QMP and batch corrections)
+has the samples in rows, mieco's default orientation, however the object
+stores them; a table given as such keeps its orientation (`margin`).
 
 For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
@@ -171,14 +216,23 @@ to plot the result.
 #>    Saliva      Gums      Nose     Stool 
 #>  5.834811  6.086775 -3.714588  0.000000 
 
-    # The same, by index; zero sums give NA
+    # The same, by index
     log_ratio(ex_counts, c(1, 4), c(3, 5, 6))
 #> Log ratio of 2 over 3 features; pseudocount 0
 #> Numerator:   'Streptococcus', 'Haemophilus'
 #> Denominator: 'Corynebacterium', 'Propionibacterium', 'Staphylococcus'
 #>    Saliva      Gums      Nose     Stool 
 #>  5.834811  6.086775 -3.714588  0.000000 
-    suppressWarnings(log_ratio(ex_counts, 2, 6))
+
+    # Zero sums: a pseudocount for every sample ("auto"), or NA (0)
+    log_ratio(ex_counts, 2, 6)
+#> pseudocount = 0.5: half the smallest value above zero; 1 of 4 samples has a zero sum.
+#> Log ratio of 1 over 1 feature; pseudocount 0.5
+#> Numerator:   'Bacteroides'
+#> Denominator: 'Staphylococcus'
+#>    Saliva      Gums      Nose     Stool 
+#>  1.609438  1.098612 -4.549657  6.010450 
+    suppressWarnings(log_ratio(ex_counts, 2, 6, pseudocount = 0))
 #> Log ratio of 1 over 1 feature; pseudocount 0
 #> Numerator:   'Bacteroides'
 #> Denominator: 'Staphylococcus'

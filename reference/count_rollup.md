@@ -26,7 +26,10 @@ count_rollup(counts, feature_groups, margin = 1L, cpus = n_cpus())
   Each feature's group, such as its phylum: a character, numeric, factor
   or logical vector with one value per feature, matched to the features
   by name when its values are named by every feature of `counts`, else
-  by position. `NA` is the group `"Unassigned"`. Required.
+  by position. `NA` is the group `"Unassigned"`. Or, when `counts` is a
+  phyloseq, rbiom or (Tree)SummarizedExperiment object with a taxonomy,
+  the name of one of its ranks, such as `"Phylum"` (ignoring case).
+  Required.
 
 - margin:
 
@@ -44,12 +47,16 @@ count_rollup(counts, feature_groups, margin = 1L, cpus = n_cpus())
 ## Value
 
 The summed table, with a feature for each group: the same class
-(`matrix`, `dgCMatrix`, ...) and orientation as `counts`, with the same
-samples. An object such as a `phyloseq` gives its count table (samples
-as columns for `rbiom` and `SummarizedExperiment`, as stored for
-`phyloseq`). A base `matrix` has the class
-`c("mieco", "matrix", "array")` and prints as a plain matrix; every
-result carries the `.mieco` record of the table it was made from (see
+(`matrix`, `dgCMatrix`, ...) as `counts`, with the same samples. A table
+keeps its orientation (`margin`). An object (`rbiom`, `phyloseq`,
+`SummarizedExperiment`) gives its summed count table with the samples in
+rows, as every mieco function takes a table by default, whichever way
+the object stores it: `bray(count_rollup(biom, "Genus"))` needs no
+`margin`. The table doesn't carry the object's sample metadata: give
+`data = biom` to the functions that read it. A base `matrix` has the
+class `c("mieco", "matrix", "array")` and prints as a plain matrix;
+every result carries the `.mieco` record of the table it was made from
+(see
 [mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)), and
 no tree.
 
@@ -60,7 +67,8 @@ The groups are named by `feature_groups`' values and come in this order:
 - a factor: its levels, all of them, so a level without features is a
   feature of zeros (use
   [`droplevels()`](https://rdrr.io/r/base/droplevels.html) to leave it
-  out);
+  out). For the order in which the groups first appear, give
+  `factor(x, levels = unique(x))`;
 
 - numbers: increasing, so `2` comes before `10`;
 

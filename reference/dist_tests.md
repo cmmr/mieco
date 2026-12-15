@@ -113,14 +113,30 @@ will be applied to the
 #> 5         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE
 #> 6 categorical numeric distances       TRUE       TRUE    TRUE   none  n^2  TRUE
 #> 7         categorical distances      FALSE      FALSE    TRUE   none  n^2  TRUE
-#>   cpus                 citation seed  tree added
-#> 1 TRUE              clarke1993a TRUE FALSE 0.1.0
-#> 2 TRUE               mantel1967 TRUE FALSE 0.1.0
-#> 3 TRUE               smouse1986 TRUE FALSE 0.1.0
-#> 4 TRUE                 zhao2015 TRUE FALSE 0.1.0
-#> 5 TRUE               mielke1976 TRUE FALSE 0.1.0
-#> 6 TRUE anderson2001 mcardle2001 TRUE FALSE 0.1.0
-#> 7 TRUE            anderson2006a TRUE FALSE 0.1.0
+#>   cpus                 citation        tier
+#> 1 TRUE              clarke1993a    standard
+#> 2 TRUE               mantel1967    standard
+#> 3 TRUE               smouse1986    standard
+#> 4 TRUE                 zhao2015  specialist
+#> 5 TRUE               mielke1976    standard
+#> 6 TRUE anderson2001 mcardle2001 recommended
+#> 7 TRUE            anderson2006a recommended
+#>                                                                                                use_when
+#> 1                         Test whether distances within groups are smaller than between them, by ranks.
+#> 2        Test whether two distance matrices are correlated, such as community and geographic distances.
+#> 3                   Test a correlation between distances while controlling for a third distance matrix.
+#> 4 Test an outcome against several distance matrices at once, with covariates (kernel association test).
+#> 5                 Test whether groups are more homogeneous than random, by mean within-group distances.
+#> 6                               Test whether groups or variables explain differences in beta diversity.
+#> 7          Test whether groups differ in how spread out their samples are, to read PERMANOVA correctly.
+#>   seed  tree added
+#> 1 TRUE FALSE 0.1.0
+#> 2 TRUE FALSE 0.1.0
+#> 3 TRUE FALSE 0.1.0
+#> 4 TRUE FALSE 0.1.0
+#> 5 TRUE FALSE 0.1.0
+#> 6 TRUE FALSE 0.1.0
+#> 7 TRUE FALSE 0.1.0
 
     # The tests of a numeric variable.
     list_dist_tests(val = 'id', groups = 'numeric')

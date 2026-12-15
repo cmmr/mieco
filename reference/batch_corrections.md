@@ -89,16 +89,21 @@ will be applied to the
 #> 2     combat                   ComBat  batch              value abundances
 #> 3 combat_seq               ComBat-seq  batch              count     counts
 #> 4     conqur                   ConQuR  batch              count     counts
-#>   continuous covariates blocked random cost draws cpus    citation  seed  tree
-#> 1      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022 FALSE FALSE
-#> 2      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007 FALSE FALSE
-#> 3      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020  TRUE FALSE
-#> 4      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022  TRUE FALSE
-#>   added
-#> 1 0.1.0
-#> 2 0.1.0
-#> 3 0.1.0
-#> 4 0.1.0
+#>   continuous covariates blocked random cost draws cpus    citation        tier
+#> 1      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022 recommended
+#> 2      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007    standard
+#> 3      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020    standard
+#> 4      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022 recommended
+#>                                                                                              use_when
+#> 1           Remove study or batch effects from microbiome tables before pooling them (meta-analysis).
+#> 2                    Remove batch effects from continuous values, such as log-transformed abundances.
+#> 3                                    Remove batch effects from counts with a negative binomial model.
+#> 4 Remove batch effects from counts while keeping their zeros and distributions (quantile regression).
+#>    seed  tree added
+#> 1 FALSE FALSE 0.1.0
+#> 2 FALSE FALSE 0.1.0
+#> 3  TRUE FALSE 0.1.0
+#> 4  TRUE FALSE 0.1.0
 
     # Find the method for MMUPHin's adjust_batch().
     match_batch_correction('adjust_batch')$id

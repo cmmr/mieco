@@ -100,7 +100,7 @@ leaves as it is).
 samples in the table (CSS's percentile, TMM's reference sample, RLE's
 geometric means, GMPR's pairs), so adding or removing samples changes
 it. [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) and
-[`pcoa_biplot()`](https://cmmr.github.io/mieco/reference/pcoa_biplot.md)
+[`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
 compute the factors from the samples they analyse; other functions use
 every sample of `counts`.
 

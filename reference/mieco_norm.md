@@ -88,6 +88,7 @@ table again.
 
 ``` r
     x <- rarefy(ex_counts)
+#> depth = 345: the smallest that keeps 10% of the observations.
     attr(x, '.mieco')$norm
 #> [1] "rarefy"
 

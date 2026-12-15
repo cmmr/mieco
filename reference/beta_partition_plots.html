@@ -37,6 +37,10 @@ all the samples."><meta property="og:image" content="https://cmmr.github.io/miec
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -80,14 +84,17 @@ all the samples.</p>
 
 
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to <code><a href="mieco_plots.html">plot_scatter()</a></code> or <code><a href="mieco_plots.html">plot_partition()</a></code>, after
-<code>x</code>:</p><ul><li><p><code>groups</code>: optional, for <code><a href="beta_partition.html">beta_partition()</a></code>: a vector or factor with
-each sample's group, in the input order of the samples. Pairs within a
-group are coloured by group; pairs between groups are grey.</p></li>
+<code>x</code>:</p><ul><li><p><code>groups</code>: optional, for <code><a href="beta_partition.html">beta_partition()</a></code>: each sample's group, the
+name of a column of <code>data</code> or a vector with one value per sample (in
+the input order of the samples, or matched to them by name). Pairs
+within a group are coloured by group; pairs between groups are grey.</p></li>
+<li><p><code>data</code>: for <code><a href="beta_partition.html">beta_partition()</a></code>, with <code>groups</code> naming one of its
+columns: a data frame of the samples' metadata, one row per sample
+(matched by row name when it has the samples' names).</p></li>
 <li><p><code>col</code>: colours: of the groups, or of the three components (for
-<code><a href="beta_partition_multi.html">beta_partition_multi()</a></code>). Defaults to <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code>'s
-<code>"Dark 3"</code> palette.</p></li>
-<li><p><code>legend</code>: where to put the legend: a position keyword for
-<code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code> (<code>"topright"</code>, ...), or <code>NULL</code> for none.</p></li>
+<code><a href="beta_partition_multi.html">beta_partition_multi()</a></code>). Defaults to the Okabe-Ito palette
+(see <a href="mieco_plots.html">mieco_plots</a>).</p></li>
+<li><p><code>legend</code>: where to put the legend, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>,
 <code>xlab</code>, <code>pch</code> or <code>cex</code>.</p></li>
 </ul></div>

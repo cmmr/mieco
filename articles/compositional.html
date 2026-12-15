@@ -45,6 +45,10 @@
     <li><a class="dropdown-item" href="../articles/bdiv_guide.html">Selecting a Beta Diversity Metric</a></li>
     <li><a class="dropdown-item" href="../articles/bdiv.html">Beta Diversity</a></li>
     <li><a class="dropdown-item" href="../articles/benchmark.html">Benchmarks</a></li>
+    <li><a class="dropdown-item" href="../articles/case_animal_elephants.html">Case Study: Elephant Gut Microbiomes in North American Zoos</a></li>
+    <li><a class="dropdown-item" href="../articles/case_aquatic_saline_lakes.html">Case study: salt composition and lake bacterioplankton</a></li>
+    <li><a class="dropdown-item" href="../articles/case_human_macs_hiv.html">Case Study: Sexual Behavior, HIV-1 and the Gut Microbiome in Men Who Have Sex with Men</a></li>
+    <li><a class="dropdown-item" href="../articles/case_soil_succession.html">Case study: soil microbes across tropical forest succession</a></li>
     <li><a class="dropdown-item" href="../articles/compositional.html">Compositional Analysis of Microbiome Data</a></li>
     <li><a class="dropdown-item" href="../articles/ordination.html">Ordination</a></li>
     <li><a class="dropdown-item" href="../articles/performance.html">Performance Guide</a></li>
@@ -684,6 +688,7 @@ these samples, and <code><a href="../reference/envfit.html">envfit()</a></code> 
 follows sequencing depth:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dm_rare</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rarefied_diversity.html">beta_div_rarefied</a></span><span class="op">(</span><span class="va">counts</span>, <span class="st">'bray'</span>, times <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="co">#&gt; depth = 5838: the smallest that keeps 10% of the observations.</span></span>
 <span><span class="va">dm_rare</span></span>
 <span><span class="co">#&gt; # A dist: 40 samples (lower triangle)</span></span>
 <span><span class="co">#&gt; # Bray-Curtis Dissimilarity (rarefied 20×)</span></span>
@@ -743,6 +748,7 @@ of the zeros), as it is and averaged over rarefactions:</p>
 <span></span>
 <span><span class="va">ord_rait</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pcoa.html">pcoa</a></span><span class="op">(</span><span class="va">dm_rait</span>, n_axes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">ord_rrare</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pcoa.html">pcoa</a></span><span class="op">(</span><span class="fu"><a href="../reference/rarefied_diversity.html">beta_div_rarefied</a></span><span class="op">(</span><span class="va">counts</span>, <span class="st">'robust_aitchison'</span>, times <span class="op">=</span> <span class="fl">20</span><span class="op">)</span>, n_axes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; depth = 5838: the smallest that keeps 10% of the observations.</span></span>
 <span><span class="fu"><a href="../reference/envfit.html">envfit</a></span><span class="op">(</span><span class="va">ord_rait</span>, <span class="va">log_depth</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A data.frame: 1 × 7</span></span>
 <span><span class="co">#&gt; # Fitted variables on Principal Coordinates Analysis of Robust Aitchison Distance</span></span>

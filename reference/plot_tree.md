@@ -16,7 +16,7 @@ with LEfSe's overlays (its cladogram, in any layout).
 plot_tree(
   tree,
   values = NULL,
-  type = c("phylogram", "cladogram", "slanted", "dendrogram", "circular", "radial",
+  type = c("circular", "phylogram", "cladogram", "slanted", "dendrogram", "radial",
     "unrooted"),
   groups = NULL,
   data = NULL,
@@ -82,8 +82,8 @@ plot_tree(
   given as `tree`, give it as `layout` instead; `type` is then an
   error):
 
-  - `'phylogram'` (the default): rectangular, root at the left, each
-    node at its distance from the root (summed branch lengths);
+  - `'phylogram'`: rectangular, root at the left, each node at its
+    distance from the root (summed branch lengths);
 
   - `'cladogram'`: rectangular, branch lengths ignored, all tips aligned
     at the right and each internal node placed by its height (the most
@@ -97,9 +97,9 @@ plot_tree(
     [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html) trees are
     drawn;
 
-  - `'circular'`: the phylogram wrapped around a circle, root at the
-    centre, the first tip at 12 o'clock and the others clockwise (a fan;
-    the default for a
+  - `'circular'` (the default): the phylogram wrapped around a circle,
+    root at the centre, the first tip at 12 o'clock and the others
+    clockwise (a fan; for a
     [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) result,
     LEfSe's cladogram);
 
@@ -146,10 +146,11 @@ plot_tree(
 
   With categorical values: the depths (edges from the root; for a
   taxonomy tree, the ranks) whose highlighted clades are shaded and
-  named. Default: `2:5` for a
+  named. Default: for a
   [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) result's
-  clade tree (phylum to family when the first rank is the kingdom, as
-  LEfSe), else none.
+  clade tree, `2:5` (phylum to family when the first rank is the
+  kingdom, as LEfSe), or `2:4` or `2:3` when the codes of that many
+  clades would not fit in the key at the device's size; else none.
 
 - legend:
 
@@ -157,11 +158,13 @@ plot_tree(
 
 - col:
 
-  Colours: for numeric values, a ramp of two or more colours (default
+  Colours: for numeric values, a gradient's name
+  ([`list_gradients()`](https://cmmr.github.io/mieco/reference/list_gradients.md),
+  such as `"roma"`; `"-roma"` reverses it) or colours (a ramp of two or
+  more; default the diverging `"bluered"`,
   `hcl.colors(65, 'Blue-Red 3')`); for categorical values, one colour
-  per level, named by level or in level order (default
-  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)'
-  "Dark 3", as mieco's other plots).
+  per level, named by level or in level order (default the Okabe-Ito
+  palette, as mieco's other plots).
 
 - ...:
 
@@ -251,20 +254,33 @@ of the class it is enriched in when it is reported (`reject`) and white
 otherwise; an edge whose ends are reported for the same class drawn in
 its colour; reported clades at the depths in `clade_labels` shaded past
 the tree, the shallower ones farther, each labelled in its own band: the
-shallowest labelled depth with its name, the deeper ones with a code
-(`a` to `z`, then `a0` to `z9`, then `0`, `1`, ...) listed on the right;
-and a legend of the classes. The shading is a wedge in the circular
-types, a band across the rectangular ones (below a dendrogram), and,
-unrooted, a wedge from the clade's parent over the clade's share of the
-circle. LEfSe's own figure is `type = 'circular'` on a clade tree (each
-rank one ring, as all branches have length 1). Differences from LEfSe's
-script: branches are radial segments and arcs at every rank (LEfSe joins
-the outermost ranks by straight lines), tips are spaced evenly with no
-extra gaps between clades (LEfSe's `clade_sep`), clades not reported are
-white rather than yellow, a clade whose lineage stops early ends there
-(LEfSe extends it to the outer ring; `type = 'radial'` aligns its tip
-with the others), and the colours are mieco's palette, the same as
+shallowest labelled depth with its name (or a code, when the name is
+longer than its band), the deeper ones with a code (`a` to `z`, then
+`a0` to `z9`, then `0`, `1`, ...) listed in the key on the right; and a
+legend of the classes. The shading is a wedge in the circular types, a
+band across the rectangular ones (below a dendrogram), and, unrooted, a
+wedge from the clade's parent over the clade's share of the circle.
+LEfSe's own figure is `type = 'circular'` on a clade tree (each rank one
+ring, as all branches have length 1). Differences from LEfSe's script:
+branches are radial segments and arcs at every rank (LEfSe joins the
+outermost ranks by straight lines), tips are spaced evenly with no extra
+gaps between clades (LEfSe's `clade_sep`), clades not reported are white
+rather than yellow, a clade whose lineage stops early ends there (LEfSe
+extends it to the outer ring; `type = 'radial'` aligns its tip with the
+others), and the colours are mieco's palette, the same as
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html)'s bar chart.
+
+**The key.** The legend and the key of codes are in the right margin,
+outside the plot region; the tree has the plot region's full height
+(and, for the rectangular layouts, at least 60% of the figure's width).
+The key holds as many rows as the plot region's height holds under the
+legend, in as many columns, each as wide as its widest entry, as the
+figure's width spares beside the tree. When the coded clades don't all
+fit, the key holds those with the largest LDA scores (with other values,
+the first in the tree's order), its last row says how many more there
+are, and the others are shaded with no code: all are in the
+[`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) result. A
+larger device holds more.
 
 ## References
 
@@ -299,12 +315,12 @@ Felsenstein, J. (2004). *Inferring Phylogenies*. Sinauer.
 ## Examples
 
 ``` r
-    # A tree in each layout.
+    # A tree in each layout: circular by default.
     plot_tree(ex_tree)
 
-    plot_tree(ex_tree, type = 'cladogram')
+    plot_tree(ex_tree, type = 'phylogram')
 
-    plot_tree(ex_tree, type = 'circular')
+    plot_tree(ex_tree, type = 'cladogram')
 
     plot_tree(ex_tree, type = 'unrooted')
 
@@ -318,18 +334,30 @@ Felsenstein, J. (2004). *Inferring Phylogenies*. Sinauer.
     lay <- plot_tree(ex_tree, values = c(Bacteroides = 2, Haemophilus = -1))
 
     lay
-#>    node             label parent is_tip  x   y value shaded
-#> 1     1       Haemophilus      8   TRUE 46 6.0    -1  FALSE
-#> 2     2       Bacteroides      8   TRUE 70 5.0     2  FALSE
-#> 3     3     Streptococcus     10   TRUE 41 4.0    NA  FALSE
-#> 4     4    Staphylococcus     10   TRUE 34 3.0    NA  FALSE
-#> 5     5   Corynebacterium     11   TRUE 47 2.0    NA  FALSE
-#> 6     6 Propionibacterium     11   TRUE 36 1.0    NA  FALSE
-#> 7     7                       NA  FALSE  0 4.0    NA  FALSE
-#> 8     8                        7  FALSE  2 5.5    NA  FALSE
-#> 9     9                        7  FALSE 11 2.5    NA  FALSE
-#> 10   10                        9  FALSE 23 3.5    NA  FALSE
-#> 11   11                        9  FALSE 23 1.5    NA  FALSE
+#>    node             label parent is_tip             x             y value
+#> 1     1       Haemophilus      8   TRUE  0.000000e+00  6.571429e-01    -1
+#> 2     2       Bacteroides      8   TRUE  8.660254e-01  5.000000e-01     2
+#> 3     3     Streptococcus     10   TRUE  5.072435e-01 -2.928571e-01    NA
+#> 4     4    Staphylococcus     10   TRUE  5.948284e-17 -4.857143e-01    NA
+#> 5     5   Corynebacterium     11   TRUE -5.814742e-01 -3.357143e-01    NA
+#> 6     6 Propionibacterium     11   TRUE -4.453845e-01  2.571429e-01    NA
+#> 7     7                       NA  FALSE  0.000000e+00  0.000000e+00    NA
+#> 8     8                        7  FALSE  1.428571e-02  2.474358e-02    NA
+#> 9     9                        7  FALSE -7.857143e-02 -1.360897e-01    NA
+#> 10   10                        9  FALSE  1.642857e-01 -2.845512e-01    NA
+#> 11   11                        9  FALSE -3.285714e-01 -6.035759e-17    NA
+#>    shaded     theta          r
+#> 1   FALSE 0.0000000 0.65714286
+#> 2   FALSE 1.0471976 1.00000000
+#> 3   FALSE 2.0943951 0.58571429
+#> 4   FALSE 3.1415927 0.48571429
+#> 5   FALSE 4.1887902 0.67142857
+#> 6   FALSE 5.2359878 0.51428571
+#> 7   FALSE 2.0943951 0.00000000
+#> 8   FALSE 0.5235988 0.02857143
+#> 9   FALSE 3.6651914 0.15714286
+#> 10  FALSE 2.6179939 0.32857143
+#> 11  FALSE 4.7123890 0.32857143
 
     # A taxonomy table.
     tax <- data.frame(
