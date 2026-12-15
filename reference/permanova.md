@@ -454,14 +454,14 @@ community data: a comment on distance-based redundancy analysis.
     res <- permanova(dm, 'treatment', meta, pairwise = TRUE)
     res$pairwise
 #>                   F         R2         z  n n_perm p_value p_adjusted
-#> ctrl-high 5.9754504 0.24923204 10.864373 20    999   0.001      0.003
-#> ctrl-low  0.6324614 0.03394406 -1.091117 20    999   0.859      0.859
-#> high-low  4.6962047 0.20691586  8.573431 20    999   0.001      0.003
+#> ctrl-high 5.9754504 0.24923204 11.391141 20    999   0.001      0.003
+#> ctrl-low  0.6324614 0.03394406 -1.071792 20    999   0.861      0.861
+#> high-low  4.6962047 0.20691586  8.714752 20    999   0.001      0.003
 
     # False discovery rate instead.
     permanova(dm, 'treatment', meta, pairwise = TRUE, p_adjust = 'BH')$pairwise
 #>                   F         R2         z  n n_perm p_value p_adjusted
-#> ctrl-high 5.9754504 0.24923204 10.864373 20    999   0.001     0.0015
-#> ctrl-low  0.6324614 0.03394406 -1.091117 20    999   0.859     0.8590
-#> high-low  4.6962047 0.20691586  8.573431 20    999   0.001     0.0015
+#> ctrl-high 5.9754504 0.24923204 11.391141 20    999   0.001     0.0015
+#> ctrl-low  0.6324614 0.03394406 -1.071792 20    999   0.861     0.8610
+#> high-low  4.6962047 0.20691586  8.714752 20    999   0.001     0.0015
 ```

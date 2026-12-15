@@ -334,7 +334,7 @@ in Ecology and Evolution*, 3(1), 89-101.
     # Each pair of treatments, with Holm-adjusted p-values.
     anosim(dm, 'treatment', meta, pairwise = TRUE)$pairwise
 #>                     R         z  n n_perm p_value p_adjusted
-#> ctrl-high  0.56455556  8.928828 20    999   0.001      0.003
-#> ctrl-low  -0.08133333 -1.223469 20    999   0.889      0.889
-#> high-low   0.45800000  7.884991 20    999   0.001      0.003
+#> ctrl-high  0.56455556  9.391044 20    999   0.001      0.003
+#> ctrl-low  -0.08133333 -1.210986 20    999   0.888      0.888
+#> high-low   0.45800000  8.204433 20    999   0.001      0.003
 ```

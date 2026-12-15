@@ -258,11 +258,11 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 #>    size n_total power lower  upper
 #>   <int>   <int> <dbl> <dbl>  <dbl>
 #> 1     3       6 0     0     0.0188
-#> 2     4       8 0.175 0.129 0.234
-#> 3     5      10 0.26  0.204 0.325
-#> 4     6      12 0.31  0.25  0.377
-#> 5     7      14 0.365 0.301 0.434
-#> 6     8      16 0.575 0.506 0.641
+#> 2     4       8 0.235 0.182 0.298
+#> 3     5      10 0.28  0.222 0.346
+#> 4     6      12 0.325 0.264 0.393
+#> 5     7      14 0.47  0.402 0.539
+#> 6     8      16 0.61  0.541 0.675
 #> 7     9      18 1     0.981 1
 #> # Attributes: method, test, analytic, alpha, n_draws, conf_level, effect_size,
 #> #   effect_type

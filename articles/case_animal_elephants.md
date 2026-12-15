@@ -54,7 +54,8 @@ only roughly.
 | [Co-housed zoos](#cohoused) | PERMANOVA with interaction | no: the published files hold 12 of the 15 elephants |
 | [Health and hormones](#hormones) | Tables 3 and 4 | yes: R² and pseudo-F of all 81 terms |
 | [TITAN](#titan) | threshold indicator taxa along prolactin (Fig. 5) | yes, within the run-to-run variation of TITAN2 itself |
-| Mixed models | linear mixed models | not attempted: not in mieco |
+| [Mixed models](#lmm) | richness and PD on health and hormones, zoo random (Tables S5, S6) | Asian elephants yes, exactly (zoo was dropped by the authors’ selection, leaving linear models); African elephants no: fitted by maximum likelihood, and mieco fits mixed models by REML only |
+| Per-ASV mixed models | Additional files 4 and 5 | no: maximum likelihood and Wald chi-square tests, not in mieco |
 
 ## Download and read the data
 
@@ -948,6 +949,365 @@ Total T3 lines up with the first axis (r² = 0.24); free T4, though
 significant in the PERMANOVA, explains almost none of the variation on
 these two axes.
 
+## Health and hormones: mixed models of richness and PD
+
+The paper also modelled the alpha diversity of the same elephants (zoos
+with at least two elephants: 61 African, 38 Asian) on the same 13 or 14
+variables, with zoo as a random intercept, using `lmer()` from the
+lmerTest package. The models are in the authors’ code (chunks “African
+Full Models” and “Asian Full models”) and their results in Additional
+file 2, Tables S5 and S6:
+
+- The response is the log of richness for African elephants (`log(SR)`;
+  the square root “not passing” a Shapiro-Wilk test), richness itself
+  for Asian elephants, and the `PD` column for both.
+- Zoo is a random intercept, `(1 | ZooID)` (`(1 | ZooNo)` in one model:
+  the same zoos under another name).
+- The models are fitted by maximum likelihood (`REML = FALSE`), not by
+  `lmer()`’s default, REML.
+- Each model is reduced by `lmerTest::step()`. First the random
+  intercept is dropped if a likelihood ratio test (`ranova()`) gives p
+  \> 0.1. Then the fixed term with the largest p-value is dropped, one
+  at a time, while any p-value is above 0.05. The tests are lmerTest’s
+  F-tests with Satterthwaite’s degrees of freedom while zoo is in the
+  model, and `drop1(test = 'F')` once the model is an ordinary linear
+  model.
+
+The reference is lme4 2.1.0 and lmerTest 3.2.1, run the authors’ way by
+[`reference_lmm.r`](https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_lmm.r)
+(output in
+[`reference_lmm_output.txt`](https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_lmm_output.txt)).
+It reproduces every F statistic, degrees of freedom and p-value of
+Tables S5 and S6 to the three decimals printed.
+
+mieco’s
+[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+fits a model with `(1 | zoo)` by REML, as `lmer()` does by default. It
+has no maximum likelihood fit and no likelihood ratio test of the random
+intercept. So:
+
+- In the Asian elephants the zoo random intercept was dropped at the
+  first step (likelihood ratio test p = 0.486 for richness and p = 1 for
+  PD, from the reference; mieco can’t compute these). Every model after
+  that is an ordinary linear model, which
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  fits. That part is reproduced below.
+- In the African elephants zoo stays in both models (p \< 0.0001), so
+  every test of Table S5 is on a maximum likelihood fit, which mieco
+  can’t make. Table S5 is not reproduced. As a check of mieco’s mixed
+  model on these data, the paper’s final model is fitted by REML below,
+  next to lmerTest’s REML fit; neither is the paper’s fit.
+
+### Asian elephants: backward selection of linear models
+
+`alpha_lm(by = 'margin')` gives `drop1(test = 'F')`, the test that
+[`step()`](https://rdrr.io/r/stats/step.html) uses once zoo is out. A
+loop drops the term with the largest p-value until every p-value is 0.05
+or less:
+
+``` r
+
+asian <- meta[as, ]
+asian_terms <- c(health, 'BCS_new', 'GI_6wks', 'LameStiff_6wks',
+                 'Age.July.2012', 'NSAID_Anti')
+
+backward <- function (y, terms, data, alpha = 0.05) {
+  y <- setNames(y, rownames(data))
+  steps <- NULL
+  while (length(terms) > 0) {
+    tab   <- alpha_lm(y, reformulate(terms), data = data, by = 'margin')
+    worst <- which.max(tab$p_value)
+    kept  <- tab$p_value[worst] <= alpha
+    rows  <- if (kept) seq_len(nrow(tab)) else worst
+    steps <- rbind(steps, data.frame(term = tab$term[rows], df = tab$df[rows],
+                                     F = tab$f[rows], p = tab$p_value[rows],
+                                     dropped = !kept))
+    if (kept) break
+    terms <- terms[terms != tab$term[worst]]
+  }
+  steps
+}
+sr_steps <- backward(asian$SR, asian_terms, asian)
+pd_steps <- backward(asian$PD, asian_terms, asian)
+```
+
+Table S6 and the reference
+([`step()`](https://rdrr.io/r/stats/step.html)’s table, in its order:
+the terms dropped, then the terms kept):
+
+``` r
+
+ref_s6 <- read.table(header = TRUE, text = '
+model term                df ref_F          ref_p         pub_F pub_p
+SR    GI_6wks              1 0.01964083841  0.88988031565 0.020 0.890
+SR    TSH.ng.ml            1 0.04693156017  0.83048758685 0.047 0.830
+SR    LameStiff_6wks       1 0.26062239781  0.61455794383 0.261 0.615
+SR    P4.ng.ml             1 0.16892402106  0.68471662735 0.169 0.685
+SR    LH.ng.ml             1 0.29538533782  0.59160389065 0.295 0.592
+SR    BCS_new              3 0.68648173716  0.56842688081 0.686 0.568
+SR    Fecal.Cort.day.ng.g  1 0.60713171498  0.44218229303 0.607 0.442
+SR    NSAID_Anti           1 0.92339261828  0.34426733237 0.923 0.344
+SR    tot.T4.ug.dl         1 1.42526433825  0.24159484114 1.425 0.242
+SR    Age.July.2012        1 1.03887948009  0.31572672168 1.039 0.316
+SR    free.t4.ng.dl        1 1.29681977589  0.26299458361 1.297 0.263
+SR    PRL.ng.ml            1 1.97066044985  0.16944620303 1.971 0.169
+SR    FSH.ng.ml            1 3.61560094470  0.06549774979 3.616 0.065
+SR    tot.t3.ng.dl         1 4.35070667091  0.04414159236 4.351 0.044
+PD    LameStiff_6wks       1 0.007582697237 0.93143395926 0.008 0.931
+PD    LH.ng.ml             1 0.044112320694 0.83557771061 0.044 0.836
+PD    TSH.ng.ml            1 0.082763917738 0.77616248463 0.083 0.776
+PD    tot.T4.ug.dl         1 0.461688330827 0.50333727295 0.462 0.503
+PD    free.t4.ng.dl        1 0.194710301803 0.66281767120 0.195 0.663
+PD    PRL.ng.ml            1 0.419445118112 0.52289222499 0.419 0.523
+PD    Fecal.Cort.day.ng.g  1 0.358819780179 0.55415567725 0.359 0.554
+PD    BCS_new              3 1.081591153928 0.37295018280 1.082 0.373
+PD    NSAID_Anti           1 0.615957084276 0.43851054766 0.616 0.439
+PD    GI_6wks              1 0.111124735772 0.74104171948 0.111 0.741
+PD    FSH.ng.ml            1 0.809861845761 0.37468157326 0.810 0.375
+PD    P4.ng.ml             1 3.093601852771 0.08759888902 3.094 0.088
+PD    Age.July.2012        1 2.515848585220 0.12170166675 2.516 0.122
+PD    tot.t3.ng.dl         1 3.862755471357 0.05712060116 3.863 0.057
+')
+mieco_s6 <- rbind(cbind(model = 'SR', sr_steps), cbind(model = 'PD', pd_steps))
+s6 <- cbind(ref_s6[, c('model', 'term', 'df', 'pub_F', 'ref_F')],
+            mieco_F = mieco_s6$F,
+            ref_s6[, c('pub_p', 'ref_p')],
+            mieco_p = mieco_s6$p,
+            mieco_dropped = mieco_s6$dropped)
+s6$same_term <- mieco_s6$term == ref_s6$term & mieco_s6$df == ref_s6$df
+s6$difference_F <- signif(s6$mieco_F - s6$ref_F, 2)
+s6
+#>    model                term df pub_F       ref_F     mieco_F pub_p      ref_p
+#> 1     SR             GI_6wks  1 0.020 0.019640838 0.019640838 0.890 0.88988032
+#> 2     SR           TSH.ng.ml  1 0.047 0.046931560 0.046931560 0.830 0.83048759
+#> 3     SR      LameStiff_6wks  1 0.261 0.260622398 0.260622398 0.615 0.61455794
+#> 4     SR            P4.ng.ml  1 0.169 0.168924021 0.168924021 0.685 0.68471663
+#> 5     SR            LH.ng.ml  1 0.295 0.295385338 0.295385338 0.592 0.59160389
+#> 6     SR             BCS_new  3 0.686 0.686481737 0.686481737 0.568 0.56842688
+#> 7     SR Fecal.Cort.day.ng.g  1 0.607 0.607131715 0.607131715 0.442 0.44218229
+#> 8     SR          NSAID_Anti  1 0.923 0.923392618 0.923392618 0.344 0.34426733
+#> 9     SR        tot.T4.ug.dl  1 1.425 1.425264338 1.425264338 0.242 0.24159484
+#> 10    SR       Age.July.2012  1 1.039 1.038879480 1.038879480 0.316 0.31572672
+#> 11    SR       free.t4.ng.dl  1 1.297 1.296819776 1.296819776 0.263 0.26299458
+#> 12    SR           PRL.ng.ml  1 1.971 1.970660450 1.970660450 0.169 0.16944620
+#> 13    SR           FSH.ng.ml  1 3.616 3.615600945 3.615600945 0.065 0.06549775
+#> 14    SR        tot.t3.ng.dl  1 4.351 4.350706671 4.350706671 0.044 0.04414159
+#> 15    PD      LameStiff_6wks  1 0.008 0.007582697 0.007582697 0.931 0.93143396
+#> 16    PD            LH.ng.ml  1 0.044 0.044112321 0.044112321 0.836 0.83557771
+#> 17    PD           TSH.ng.ml  1 0.083 0.082763918 0.082763918 0.776 0.77616248
+#> 18    PD        tot.T4.ug.dl  1 0.462 0.461688331 0.461688331 0.503 0.50333727
+#> 19    PD       free.t4.ng.dl  1 0.195 0.194710302 0.194710302 0.663 0.66281767
+#> 20    PD           PRL.ng.ml  1 0.419 0.419445118 0.419445118 0.523 0.52289222
+#> 21    PD Fecal.Cort.day.ng.g  1 0.359 0.358819780 0.358819780 0.554 0.55415568
+#> 22    PD             BCS_new  3 1.082 1.081591154 1.081591154 0.373 0.37295018
+#> 23    PD          NSAID_Anti  1 0.616 0.615957084 0.615957084 0.439 0.43851055
+#> 24    PD             GI_6wks  1 0.111 0.111124736 0.111124736 0.741 0.74104172
+#> 25    PD           FSH.ng.ml  1 0.810 0.809861846 0.809861846 0.375 0.37468157
+#> 26    PD            P4.ng.ml  1 3.094 3.093601853 3.093601853 0.088 0.08759889
+#> 27    PD       Age.July.2012  1 2.516 2.515848585 2.515848585 0.122 0.12170167
+#> 28    PD        tot.t3.ng.dl  1 3.863 3.862755471 3.862755471 0.057 0.05712060
+#>       mieco_p mieco_dropped same_term difference_F
+#> 1  0.88988032          TRUE      TRUE      2.5e-12
+#> 2  0.83048759          TRUE      TRUE     -1.1e-12
+#> 3  0.61455794          TRUE      TRUE      1.6e-12
+#> 4  0.68471663          TRUE      TRUE     -6.6e-14
+#> 5  0.59160389          TRUE      TRUE      2.0e-12
+#> 6  0.56842688          TRUE      TRUE     -4.1e-12
+#> 7  0.44218229          TRUE      TRUE      1.1e-12
+#> 8  0.34426733          TRUE      TRUE      1.4e-12
+#> 9  0.24159484          TRUE      TRUE      4.2e-12
+#> 10 0.31572672          TRUE      TRUE      3.9e-12
+#> 11 0.26299458          TRUE      TRUE      2.1e-12
+#> 12 0.16944620          TRUE      TRUE     -3.4e-12
+#> 13 0.06549775          TRUE      TRUE     -2.1e-12
+#> 14 0.04414159         FALSE      TRUE      2.6e-12
+#> 15 0.93143396          TRUE      TRUE     -1.1e-13
+#> 16 0.83557771          TRUE      TRUE      4.8e-13
+#> 17 0.77616248          TRUE      TRUE      3.0e-13
+#> 18 0.50333727          TRUE      TRUE      2.8e-13
+#> 19 0.66281767          TRUE      TRUE      2.3e-13
+#> 20 0.52289222          TRUE      TRUE     -5.4e-14
+#> 21 0.55415568          TRUE      TRUE     -1.4e-13
+#> 22 0.37295018          TRUE      TRUE      2.2e-13
+#> 23 0.43851055          TRUE      TRUE     -4.6e-13
+#> 24 0.74104172          TRUE      TRUE      6.5e-14
+#> 25 0.37468157          TRUE      TRUE      4.7e-13
+#> 26 0.08759889          TRUE      TRUE     -9.3e-15
+#> 27 0.12170167          TRUE      TRUE      7.2e-14
+#> 28 0.05712060          TRUE      TRUE     -3.2e-13
+```
+
+mieco drops the same terms in the same order, keeps total T3 for
+richness and nothing for PD, and every F agrees with R’s
+[`drop1()`](https://rdrr.io/r/stats/add1.html) to rounding. The richness
+model the selection ends with is the paper’s Figure 4B,
+`SR ~ tot.t3.ng.dl`, an ordinary linear model:
+
+``` r
+
+t3_fit <- alpha_lm(setNames(asian$SR, rownames(asian)), ~ tot.t3.ng.dl,
+                   data = asian, by = 'onedf')
+t3_fit
+#> # A data.frame: 2 × 9
+#> # Linear Model: coefficients
+#>   metric covariate    estimate     se     t   dof ci_lower ci_upper  p_value
+#>   <chr>  <chr>           <dbl>  <dbl> <dbl> <dbl>    <dbl>    <dbl>    <dbl>
+#> 1 x      (Intercept)    411    67.9    6.05    36 273        549    5.87e-07
+#> 2 x      tot.t3.ng.dl     1.39  0.667  2.09    36   0.0385     2.74   0.0441
+#> # Attributes: method, n_samples, formula, by, conf_level, r_squared,
+#> #   adj_r_squared, values
+slope <- t3_fit[t3_fit$covariate == 'tot.t3.ng.dl', ]
+
+t3_tab <- data.frame(
+  row.names = c('slope (ASVs per ng/dl)', 'standard error', 'F (t squared)', 'p', 'adjusted R2'),
+  published = c(NA, NA, 4.351, 0.0441, 0.083),
+  reference = c(1.3906787792, 0.6667252852, 4.350706671, 0.04414159236, 0.0830396032),
+  mieco     = c(slope$estimate, slope$se, slope$t^2, slope$p_value,
+                attr(t3_fit, 'adj_r_squared')) )
+t3_tab$difference <- signif(t3_tab$mieco - t3_tab$reference, 2)
+t3_tab
+#>                        published  reference      mieco difference
+#> slope (ASVs per ng/dl)        NA 1.39067878 1.39067878    1.5e-11
+#> standard error                NA 0.66672529 0.66672529   -1.9e-12
+#> F (t squared)             4.3510 4.35070667 4.35070667   -8.7e-11
+#> p                         0.0441 0.04414159 0.04414159   -4.0e-12
+#> adjusted R2               0.0830 0.08303960 0.08303960    3.0e-12
+
+plot(asian$tot.t3.ng.dl, asian$SR, xlab = 'Total T3 (ng/dl)',
+     ylab = 'ASV richness', main = 'Asian elephants')
+abline(t3_fit$estimate[1], slope$estimate, col = 'red')
+```
+
+![ASV richness of 38 Asian elephants against total T3, with the
+least-squares line rising from about 480 to
+640.](case_animal_elephants_files/figure-html/lmm-asian-final-1.png)
+
+These agree with [`lm()`](https://rdrr.io/r/stats/lm.html) (through
+[`step()`](https://rdrr.io/r/stats/step.html)) to the 10 significant
+digits the reference was printed with, and with the paper: richness
+rises by about 1.4 ASVs per ng/dl of total T3 (p = 0.044, adjusted R² =
+8.3%).
+
+### African elephants: a REML check, not the paper’s fit
+
+The paper’s final model of the African elephants’ richness is
+`log(SR) ~ GI_6wks + (1 | ZooID)`, fitted by maximum likelihood: lower
+richness after a recent GI issue, t(54.81) = -2.082, p = 0.042 (Fig.
+4A). mieco fits the same model by REML only, so the comparison here is
+with lmerTest’s REML fit of it (reference script, “Check, not the
+paper”), and the paper’s maximum likelihood values are shown for
+context:
+
+``` r
+
+african <- meta[af, ]
+sr_log  <- setNames(log(african$SR), rownames(african))
+gi_fit  <- alpha_lm(sr_log, ~ GI_6wks + (1 | ZooID), data = african, by = 'onedf')
+gi_fit
+#> # A data.frame: 2 × 9
+#> # Linear Mixed Model: coefficients
+#>   metric covariate   estimate     se      t   dof ci_lower ci_upper  p_value
+#>   <chr>  <chr>          <dbl>  <dbl>  <dbl> <dbl>    <dbl>    <dbl>    <dbl>
+#> 1 sr_log (Intercept)    6.08  0.0436 139     22.2     5.99  6.18    3.12e-34
+#> 2 sr_log GI_6wksY      -0.147 0.0713  -2.06  53.2    -0.29 -0.00358   0.0447
+#> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,
+#> #   resid_sd, values
+gi <- gi_fit[gi_fit$covariate == 'GI_6wksY', ]
+
+gi_tab <- data.frame(
+  row.names      = c('GI issue: estimate', 'standard error', 'df', 't', 'p',
+                     'zoo sd', 'residual sd'),
+  published_ML   = c(NA, NA, 54.81, -2.082, 0.042, NA, NA),
+  reference_ML   = c(-0.1464777695, 0.07034332465, 54.80945509, -2.082326506,
+                     0.04199379397, 0.1716178217, 0.1406073087),
+  reference_REML = c(-0.1466164039, 0.07131971498, 53.20288925, -2.055762617,
+                     0.04472697260, 0.1774152707, 0.1420381897),
+  mieco_REML     = c(gi$estimate, gi$se, gi$dof, gi$t, gi$p_value,
+                     attr(gi_fit, 'random_sd'), attr(gi_fit, 'resid_sd')) )
+gi_tab$difference_REML <- signif(gi_tab$mieco_REML - gi_tab$reference_REML, 2)
+gi_tab
+#>                    published_ML reference_ML reference_REML  mieco_REML
+#> GI issue: estimate           NA  -0.14647777    -0.14661640 -0.14661640
+#> standard error               NA   0.07034332     0.07131971  0.07131972
+#> df                       54.810  54.80945509    53.20288925 53.20288918
+#> t                        -2.082  -2.08232651    -2.05576262 -2.05576261
+#> p                         0.042   0.04199379     0.04472697  0.04472697
+#> zoo sd                       NA   0.17161782     0.17741527  0.17741527
+#> residual sd                  NA   0.14060731     0.14203819  0.14203819
+#>                    difference_REML
+#> GI issue: estimate         1.8e-10
+#> standard error             2.7e-10
+#> df                        -6.8e-08
+#> t                          1.1e-08
+#> p                          1.1e-09
+#> zoo sd                    -4.0e-09
+#> residual sd                1.3e-09
+
+boxplot(african$SR ~ african$GI_6wks, names = c('no', 'yes'),
+        xlab = 'GI issue in the 6 weeks before sampling',
+        ylab = 'ASV richness', col = c('#003f5c', '#ffa600'))
+```
+
+![Box plots of ASV richness of 61 African elephants with and without a
+GI issue in the six weeks before sampling. Richness is lower after a GI
+issue.](case_animal_elephants_files/figure-html/lmm-african-1.png)
+
+And the marginal F-tests of the full models (all 13 variables), by REML,
+against lmerTest’s [`drop1()`](https://rdrr.io/r/stats/add1.html) with
+Satterthwaite’s degrees of freedom, which `alpha_lm(by = 'margin')`
+gives for a mixed model:
+
+``` r
+
+ref_drop1 <- read.table(header = TRUE, text = '
+term                SR_F          SR_den_df   SR_p         PD_F            PD_den_df   PD_p
+P4.ng.ml            0.00386400442 37.14598601 0.9507678047 5.574393621e-02 39.92804994 0.81456084731
+PRL.ng.ml           2.03481009755 32.73796071 0.1632009815 5.939614360e-01 36.17109599 0.44589641982
+LH.ng.ml            2.06868154715 44.56902342 0.1573368465 2.923354265e-02 45.85001985 0.86499323704
+FSH.ng.ml           0.33641981582 34.99965691 0.5656186872 3.187049449e+00 38.27866513 0.08214966533
+Fecal.Cort.day.ng.g 0.65475562770 35.91843440 0.4237454408 1.947740603e-03 39.43550991 0.96502093591
+tot.T4.ug.dl        0.78043754232 43.46491278 0.3818677262 1.755101222e-03 41.08682921 0.96678618574
+tot.t3.ng.dl        2.16341433175 43.15239231 0.1485852989 6.390605341e-01 45.19564897 0.42823274505
+free.t4.ng.dl       0.27890481135 44.43649355 0.6000475551 2.084722212e-05 42.39554097 0.99637838831
+TSH.ng.ml           0.58822304001 38.76706251 0.4477528713 1.991250263e-02 42.23265840 0.88845267804
+BCS                 0.40420582426 31.16214386 0.6709559473 7.333052858e-01 34.33414247 0.48768985826
+GI_6wks             1.90319550734 37.22344735 0.1759528966 5.903991672e-01 40.09312264 0.44676727300
+LameStiff_6wks      0.57550396039 37.08895487 0.4528742297 2.827252510e-01 40.06594058 0.59785658253
+Age.July.2012       0.14080885882 36.02339401 0.7096786547 2.397519129e+00 38.85478096 0.12963539389
+')
+f_full <- update(f_af, ~ . + (1 | ZooID))
+full_sr <- alpha_lm(sr_log, f_full, data = african, by = 'margin')
+full_pd <- alpha_lm(setNames(african$PD, rownames(african)), f_full,
+                    data = african, by = 'margin')
+stopifnot(identical(full_sr$term, ref_drop1$term), identical(full_pd$term, ref_drop1$term))
+dif <- function (a, b) signif(max(abs(a - b)), 2)
+rel <- function (a, b) signif(max(abs(a / b - 1)), 2)
+drop1_tab <- data.frame(
+  row.names = c('log(SR)', 'PD'),
+  max_difference_F   = c(dif(full_sr$f, ref_drop1$SR_F), dif(full_pd$f, ref_drop1$PD_F)),
+  max_difference_p   = c(dif(full_sr$p_value, ref_drop1$SR_p), dif(full_pd$p_value, ref_drop1$PD_p)),
+  max_relative_difference_den_df = c(rel(full_sr$den_df, ref_drop1$SR_den_df),
+                                     rel(full_pd$den_df, ref_drop1$PD_den_df)) )
+drop1_tab
+#>         max_difference_F max_difference_p max_relative_difference_den_df
+#> log(SR)          5.7e-08          1.1e-08                        4.1e-09
+#> PD               8.3e-07          2.0e-07                        5.2e-08
+```
+
+mieco’s REML fits agree with lme4’s and lmerTest’s. In the final model,
+the estimates, standard errors, degrees of freedom and standard
+deviations agree to 7 significant digits or better; in the full models,
+the F statistics and p-values to within 10^-6 and the degrees of freedom
+to 7 significant digits. Closer agreement isn’t expected: the REML
+criterion is flat near its minimum, and lme4’s derivative-free optimizer
+(BOBYQA) stops once it changes by less than 10^-8, which leaves the
+ratio of the zoo and residual standard deviations uncertain in about the
+7th digit (1.4334084 in lme4’s fit of the full PD model, 1.4334080 in
+mieco’s). By REML the GI effect is t(53.2) = -2.06, p = 0.045, so the
+paper’s conclusion doesn’t hinge on maximum likelihood; but its numbers,
+and the backward selection of Table S5 that leads to them, come from
+maximum likelihood fits that mieco doesn’t make.
+
 ## Threshold indicator taxa: prolactin
 
 The paper also looked for ASVs whose abundance changes sharply at some
@@ -1093,9 +1453,27 @@ below.](case_animal_elephants_files/figure-html/titan-plot-2.png)
 
 ## What was not reproduced
 
-- **Linear mixed models** of richness and PD on health and hormones,
-  with zoo as a random effect (lmerTest), and the per-ASV mixed models.
-  mieco has no mixed models.
+- **The African elephants’ mixed models of richness and PD** (Table S5,
+  and Fig. 4A: t(54.81) = -2.082, p = 0.042). The authors fitted them by
+  maximum likelihood (`lmer(..., REML = FALSE)`) and kept zoo as a
+  random intercept, and
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  fits mixed models by REML only. The same model by REML is
+  [checked](#lmm) against lmerTest, but that is not the paper’s fit.
+- **The likelihood ratio tests of the zoo random intercept**
+  (`lmerTest::ranova()`, the first step of the authors’ backward
+  selection, in both species): mieco reports no likelihood for a mixed
+  model. For the Asian elephants, the decision to drop zoo is taken from
+  the reference.
+- **The per-ASV mixed models** (Additional files 4 and 5):
+  `lme4::lmer()` of log(relative abundance + 1) of each ASV on all the
+  variables, with zoo as a random intercept, fitted by maximum
+  likelihood and tested with `car::Anova()`’s Wald chi-square tests,
+  then Benjamini-Hochberg adjusted.
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  takes a random intercept, but fits by REML and tests with F and t
+  statistics on Satterthwaite’s degrees of freedom; it has neither
+  maximum likelihood nor Wald chi-square tests.
 - **TITAN of the other hormones** (Additional file 2, Tables S7 and S8;
   Figs. S27 to S34): the authors’ code has only the prolactin run, so
   the inputs of the others aren’t known. The [prolactin run](#titan) is
@@ -1147,6 +1525,18 @@ stopifnot(
   all(hormone_summary$max_diff_F_paper <= 0.0005 + 1e-9),
   # envfit
   all.equal(unname(fit$r2), c(0.2377, 0.0045), tolerance = 1e-3),
+  # mixed models: the Asian elephants' backward selection (linear models)
+  all(s6$same_term),
+  identical(s6$mieco_dropped, c(rep(TRUE, 13), FALSE, rep(TRUE, 14))),
+  all.equal(s6$mieco_F, s6$ref_F, tolerance = 1e-9),
+  all.equal(s6$mieco_p, s6$ref_p, tolerance = 1e-9),
+  all(abs(s6$mieco_F - s6$pub_F) <= 0.0005 + 1e-9),
+  all(abs(s6$mieco_p - s6$pub_p) <= 0.0005 + 1e-9),
+  all.equal(t3_tab$mieco, t3_tab$reference, tolerance = 1e-9),
+  # mixed models: the African elephants' REML check (not the paper's fit)
+  all.equal(gi_tab$mieco_REML, gi_tab$reference_REML, tolerance = 1e-6),
+  all(drop1_tab$max_difference_F < 1e-5), all(drop1_tab$max_difference_p < 1e-5),
+  all(drop1_tab$max_relative_difference_den_df < 1e-6),
   # TITAN: the authors' 257 ASVs; community change points within TITAN2's
   # bootstrap ranges; most of its indicators found, the others borderline
   identical(dim(prl_x), c(61L, 257L)),

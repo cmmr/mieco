@@ -292,8 +292,8 @@ identifying key molecular drivers from multi-omics assays.
     tn
 #> DIABLO tuning: 2 components, 5 folds, 3 repeats; balanced error rate, "max" prediction, weighted vote
 #>  component micro metab error error_sd
-#>  DIABLO1   2     2     0.000 0.000   
-#>  DIABLO2   2     2     0.000 0.000   
+#>  DIABLO1    2    2     0.000 0.000   
+#>  DIABLO2   10    2     0.000 0.000   
 #> Number of components: 1
     plot(tn)
 

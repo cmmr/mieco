@@ -488,12 +488,12 @@ permutations, no adjustment), as in the paper’s Supplementary Figure
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Pairwise comparisons (p-values not adjusted):</span></span>
 <span><span class="co">#&gt;            F       R2       z   n n_perm p_value p_adjusted</span></span>
-<span><span class="co">#&gt; G1-G2 0.5168 0.004807 -0.5481 109    999   0.671      0.671</span></span>
-<span><span class="co">#&gt; G1-G3 2.6274 0.019961  1.5113 131    999   0.070      0.070</span></span>
-<span><span class="co">#&gt; G1-G4 2.4670 0.027270  1.3253  90    999   0.094      0.094</span></span>
-<span><span class="co">#&gt; G2-G3 1.8688 0.014847  0.9803 126    999   0.127      0.127</span></span>
-<span><span class="co">#&gt; G2-G4 2.0573 0.024187  0.9845  85    999   0.122      0.122</span></span>
-<span><span class="co">#&gt; G3-G4 0.2199 0.002090 -0.7303 107    999   0.925      0.925</span></span></code></pre></div>
+<span><span class="co">#&gt; G1-G2 0.5168 0.004807 -0.4999 109    999   0.648      0.648</span></span>
+<span><span class="co">#&gt; G1-G3 2.6274 0.019961  1.5796 131    999   0.070      0.070</span></span>
+<span><span class="co">#&gt; G1-G4 2.4670 0.027270  1.4270  90    999   0.083      0.083</span></span>
+<span><span class="co">#&gt; G2-G3 1.8688 0.014847  0.8682 126    999   0.129      0.129</span></span>
+<span><span class="co">#&gt; G2-G4 2.0573 0.024187  1.0609  85    999   0.106      0.106</span></span>
+<span><span class="co">#&gt; G3-G4 0.2199 0.002090 -0.7438 107    999   0.910      0.910</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'group'</span>, <span class="va">adiv</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_human_macs_hiv_files/figure-html/pcoa-plot-1.png" class="r-plt" alt="" width="624"></p>
@@ -518,9 +518,9 @@ of G2, G3 and G4 against G1.</p>
 <span><span class="co">#&gt;          quantity published reference  mieco</span></span>
 <span><span class="co">#&gt; 1 PCoA axis 1 (%)     68.10    68.110 68.140</span></span>
 <span><span class="co">#&gt; 2 PCoA axis 2 (%)      8.10     8.130  8.040</span></span>
-<span><span class="co">#&gt; 3     p, G1 vs G2      0.66     0.657  0.671</span></span>
+<span><span class="co">#&gt; 3     p, G1 vs G2      0.66     0.657  0.648</span></span>
 <span><span class="co">#&gt; 4     p, G1 vs G3      0.07     0.068  0.070</span></span>
-<span><span class="co">#&gt; 5     p, G1 vs G4      0.09     0.088  0.094</span></span></code></pre></div>
+<span><span class="co">#&gt; 5     p, G1 vs G4      0.09     0.088  0.083</span></span></code></pre></div>
 <p>As in the paper, no pair of groups differs at the 5% level; G3 and G4
 are close to it against G1 in every draw.</p>
 <p><strong>The same subsample.</strong> vegan’s <code>vegdist()</code>,
@@ -549,7 +549,7 @@ subsample:</p>
 <span><span class="co">#&gt; mieco     68.14419 8.035097 5.645058</span></span></code></pre></div>
 <p>The reference script’s permutation p-values on this subsample were
 0.115 overall and 0.632, 0.076 and 0.068 for the three pairs; mieco’s,
-with its own permutations, are 0.129 and 0.671, 0.07, 0.094.</p>
+with its own permutations, are 0.129 and 0.648, 0.07, 0.083.</p>
 </div>
 <div class="section level2">
 <h2 id="status">ANCOM-BC2: HIV-1 status<a class="anchor" aria-label="anchor" href="#status"></a>
@@ -1456,7 +1456,7 @@ same subsample</td>
 <td align="left">Beta diversity</td>
 <td align="left">PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07,
 0.09</td>
-<td align="left">68.1% and 8.0%; p = 0.671, 0.07, 0.094; F and R²
+<td align="left">68.1% and 8.0%; p = 0.648, 0.07, 0.083; F and R²
 identical to vegan on the same subsample</td>
 </tr>
 <tr class="odd">

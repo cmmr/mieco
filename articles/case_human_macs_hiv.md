@@ -406,12 +406,12 @@ pm
 #> 
 #> Pairwise comparisons (p-values not adjusted):
 #>            F       R2       z   n n_perm p_value p_adjusted
-#> G1-G2 0.5168 0.004807 -0.5481 109    999   0.671      0.671
-#> G1-G3 2.6274 0.019961  1.5113 131    999   0.070      0.070
-#> G1-G4 2.4670 0.027270  1.3253  90    999   0.094      0.094
-#> G2-G3 1.8688 0.014847  0.9803 126    999   0.127      0.127
-#> G2-G4 2.0573 0.024187  0.9845  85    999   0.122      0.122
-#> G3-G4 0.2199 0.002090 -0.7303 107    999   0.925      0.925
+#> G1-G2 0.5168 0.004807 -0.4999 109    999   0.648      0.648
+#> G1-G3 2.6274 0.019961  1.5796 131    999   0.070      0.070
+#> G1-G4 2.4670 0.027270  1.4270  90    999   0.083      0.083
+#> G2-G3 1.8688 0.014847  0.8682 126    999   0.129      0.129
+#> G2-G4 2.0573 0.024187  1.0609  85    999   0.106      0.106
+#> G3-G4 0.2199 0.002090 -0.7438 107    999   0.910      0.910
 ```
 
 ``` r
@@ -448,9 +448,9 @@ beta_cmp
 #>          quantity published reference  mieco
 #> 1 PCoA axis 1 (%)     68.10    68.110 68.140
 #> 2 PCoA axis 2 (%)      8.10     8.130  8.040
-#> 3     p, G1 vs G2      0.66     0.657  0.671
+#> 3     p, G1 vs G2      0.66     0.657  0.648
 #> 4     p, G1 vs G3      0.07     0.068  0.070
-#> 5     p, G1 vs G4      0.09     0.088  0.094
+#> 5     p, G1 vs G4      0.09     0.088  0.083
 ```
 
 As in the paper, no pair of groups differs at the 5% level; G3 and G4
@@ -485,7 +485,7 @@ rbind(reference = ref_prop, mieco = 100 * attr(ord, 'prop')[1:3])
 
 The reference script’s permutation p-values on this subsample were 0.115
 overall and 0.632, 0.076 and 0.068 for the three pairs; mieco’s, with
-its own permutations, are 0.129 and 0.671, 0.07, 0.094.
+its own permutations, are 0.129 and 0.648, 0.07, 0.083.
 
 ## ANCOM-BC2: HIV-1 status
 
@@ -1441,7 +1441,7 @@ test depend on the draws for taxa this close to the edge.
 | Samples, groups, reads | 243 samples, 13,073,544 reads | identical |
 | Species table for diversity | 128 species | identical to `microbiome::aggregate_taxa()` |
 | Alpha diversity | no group differences; antibiotics p = 0.04 for richness | same conclusions from mieco’s own rarefaction (antibiotics p = 0.1); identical to vegan and [`lm()`](https://rdrr.io/r/stats/lm.html) on the same subsample |
-| Beta diversity | PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07, 0.09 | 68.1% and 8.0%; p = 0.671, 0.07, 0.094; F and R² identical to vegan on the same subsample |
+| Beta diversity | PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07, 0.09 | 68.1% and 8.0%; p = 0.648, 0.07, 0.083; F and R² identical to vegan on the same subsample |
 | ANCOM-BC2, HIV-1 status | 38 taxa with p \< 0.05 (30 genera and species), 10 after BY adjustment | with the ASVs as `bias_counts`, the authors’ saved result to 5e-07 (fold changes); 38 with p \< 0.05 (30 genera and species), 10 after BY, 10 of them the authors’; identical to ANCOMBC 2.4.0 on the species table alone |
 | ANCOM-BC2 trend test | 20 genera and species with p \< 0.05, 3 after BY | W within 4e-05 of the published values; 20 of the 20 with p \< 0.05, all in the same direction, and no others; 2 of the 3 after BY (the p-values are bootstrap estimates); W within 9e-05 of ANCOMBC 2.4.0 on the species table alone |
 | CLME trend tests | not significant | not in mieco |

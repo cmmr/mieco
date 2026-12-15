@@ -854,13 +854,13 @@ centroid, so <code>type = 'median'</code> is given here.
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">pw_tab</span>, digits <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    community  site        pair R2_vegan R2_mieco p_bonferroni_mieco</span></span>
 <span><span class="co">## 1   Bacteria Moist OSF-Pasture  0.15493  0.15493              0.003</span></span>
-<span><span class="co">## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.027</span></span>
+<span><span class="co">## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.033</span></span>
 <span><span class="co">## 3   Bacteria Moist Pasture-YSF  0.10539  0.10539              0.003</span></span>
 <span><span class="co">## 4   Bacteria   Dry OSF-Pasture  0.17592  0.17592              0.003</span></span>
 <span><span class="co">## 5   Bacteria   Dry     OSF-YSF  0.14321  0.14321              0.003</span></span>
 <span><span class="co">## 6   Bacteria   Dry Pasture-YSF  0.17188  0.17188              0.003</span></span>
 <span><span class="co">## 7      Fungi Moist OSF-Pasture  0.12229  0.12229              0.003</span></span>
-<span><span class="co">## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.003</span></span>
+<span><span class="co">## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.006</span></span>
 <span><span class="co">## 9      Fungi Moist Pasture-YSF  0.09153  0.09153              0.003</span></span>
 <span><span class="co">## 10     Fungi   Dry OSF-Pasture  0.11144  0.11144              0.003</span></span>
 <span><span class="co">## 11     Fungi   Dry     OSF-YSF  0.16089  0.16089              0.003</span></span>
@@ -881,14 +881,14 @@ communities, as the paper reports. At the moist site:</p>
 <strong>Bacteria.</strong> The paper: pastures differ from both
 forest stages, and young and old forests “had similar composition”.
 Pastures do differ from both, with the largest R². But young and old
-forests also differ (R² = 0.075, Bonferroni p = 0.027). vegan’s p-value
+forests also differ (R² = 0.075, Bonferroni p = 0.033). vegan’s p-value
 for this pair is 0.030 (<code>reference_output.txt</code>). The
 difference is about half as large as the pasture contrasts, but it is
 below 0.05.</li>
 <li>
 <strong>Fungi.</strong> The paper: pastures differ from old forests
 but not from young forests. Here all three pairs differ (each Bonferroni
-p at most 0.003, and 0.006 or less in vegan). This may be related to the
+p at most 0.006, and 0.006 or less in vegan). This may be related to the
 fungal Table S4 differences above.</li>
 <li>
 <strong>AMF.</strong> The paper: pastures had unique communities.

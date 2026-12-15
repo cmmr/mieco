@@ -247,17 +247,17 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
     pwr
 #> # A data.frame: 9 × 8
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)
-#>    size n_total power lower  upper statistic r_squared omega_squared
-#>   <int>   <int> <dbl> <dbl>  <dbl>     <dbl>     <dbl>         <dbl>
-#> 1     3       6  0    0     0.0713      1.45     0.259        0.0631
-#> 2     4       8  0.24 0.143 0.374       1.53     0.201        0.0598
-#> 3     5      10  0.28 0.175 0.417       1.75     0.178        0.0683
-#> 4     6      12  0.44 0.312 0.577       1.85     0.155        0.0652
-#> 5     7      14  0.62 0.482 0.741       1.92     0.137        0.0607
-#> 6     8      16  0.9  0.786 0.957       2.24     0.137        0.0714
-#> 7     9      18  0.92 0.812 0.968       2.25     0.123        0.0646
-#> 8    10      20  1    0.929 1           2.51     0.122        0.07
-#> 9    11      22  1    0.929 1           2.64     0.117        0.0694
+#>    size n_total power  lower  upper statistic r_squared omega_squared
+#>   <int>   <int> <dbl>  <dbl>  <dbl>     <dbl>     <dbl>         <dbl>
+#> 1     3       6  0    0      0.0713      1.26     0.237        0.0388
+#> 2     4       8  0.1  0.0435 0.214       1.52     0.201        0.0599
+#> 3     5      10  0.4  0.276  0.538       1.8      0.182        0.0721
+#> 4     6      12  0.72 0.583  0.825       1.95     0.162        0.0724
+#> 5     7      14  0.66 0.522  0.776       1.99     0.141        0.0651
+#> 6     8      16  0.86 0.738  0.93        2.16     0.133        0.067
+#> 7     9      18  0.98 0.895  0.996       2.34     0.127        0.0688
+#> 8    10      20  1    0.929  1           2.43     0.119        0.0666
+#> 9    11      22  1    0.929  1           2.56     0.114        0.0663
 #> # Attributes: method, alpha, n_draws, permutations, replace, conf_level,
 #> #   statistic, r_squared, omega_squared
     plot(pwr)
@@ -270,10 +270,10 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)
 #>   n_control n_treated n_total power lower upper statistic r_squared
 #>       <int>     <int>   <int> <dbl> <dbl> <dbl>     <dbl>     <dbl>
-#> 1         3         6       9  0.36 0.241 0.499      1.73     0.195
-#> 2         4         8      12  0.6  0.462 0.724      2.02     0.166
-#> 3         5        10      15  0.84 0.715 0.917      2.21     0.144
-#> 4         6        12      18  1    0.929 1          2.38     0.129
+#> 1         3         6       9  0.28 0.175 0.417      1.61     0.185
+#> 2         4         8      12  0.5  0.366 0.634      1.88     0.157
+#> 3         5        10      15  0.82 0.692 0.902      2.27     0.148
+#> 4         6        12      18  1    0.929 1          2.41     0.131
 #> # … 1 more column: omega_squared <dbl>
 #> # Attributes: method, alpha, n_draws, permutations, replace, conf_level,
 #> #   statistic, r_squared, omega_squared

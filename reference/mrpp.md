@@ -357,7 +357,7 @@ Function Approach*. Springer, New York.
     # Each pair of treatments, with Holm-adjusted p-values.
     mrpp(dm, 'treatment', meta, pairwise = TRUE)$pairwise
 #>               delta           A         z  n n_perm p_value p_adjusted
-#> ctrl-high 0.2100255  0.11073465 -9.180235 20    999   0.001      0.003
-#> ctrl-low  0.2487199 -0.01162824  1.182126 20    999   0.892      0.892
-#> high-low  0.2144254  0.08957766 -7.820948 20    999   0.001      0.003
+#> ctrl-high 0.2100255  0.11073465 -9.679099 20    999   0.001      0.003
+#> ctrl-low  0.2487199 -0.01162824  1.159584 20    999   0.883      0.883
+#> high-low  0.2144254  0.08957766 -8.180607 20    999   0.001      0.003
 ```

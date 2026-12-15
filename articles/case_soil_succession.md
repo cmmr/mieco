@@ -882,13 +882,13 @@ print(pw_tab, digits = 4)
 
     ##    community  site        pair R2_vegan R2_mieco p_bonferroni_mieco
     ## 1   Bacteria Moist OSF-Pasture  0.15493  0.15493              0.003
-    ## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.027
+    ## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.033
     ## 3   Bacteria Moist Pasture-YSF  0.10539  0.10539              0.003
     ## 4   Bacteria   Dry OSF-Pasture  0.17592  0.17592              0.003
     ## 5   Bacteria   Dry     OSF-YSF  0.14321  0.14321              0.003
     ## 6   Bacteria   Dry Pasture-YSF  0.17188  0.17188              0.003
     ## 7      Fungi Moist OSF-Pasture  0.12229  0.12229              0.003
-    ## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.003
+    ## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.006
     ## 9      Fungi Moist Pasture-YSF  0.09153  0.09153              0.003
     ## 10     Fungi   Dry OSF-Pasture  0.11144  0.11144              0.003
     ## 11     Fungi   Dry     OSF-YSF  0.16089  0.16089              0.003
@@ -913,12 +913,12 @@ as the paper reports. At the moist site:
 - **Bacteria.** The paper: pastures differ from both forest stages, and
   young and old forests “had similar composition”. Pastures do differ
   from both, with the largest R². But young and old forests also differ
-  (R² = 0.075, Bonferroni p = 0.027). vegan’s p-value for this pair is
+  (R² = 0.075, Bonferroni p = 0.033). vegan’s p-value for this pair is
   0.030 (`reference_output.txt`). The difference is about half as large
   as the pasture contrasts, but it is below 0.05.
 - **Fungi.** The paper: pastures differ from old forests but not from
   young forests. Here all three pairs differ (each Bonferroni p at most
-  0.003, and 0.006 or less in vegan). This may be related to the fungal
+  0.006, and 0.006 or less in vegan). This may be related to the fungal
   Table S4 differences above.
 - **AMF.** The paper: pastures had unique communities. They do, and
   young and old forests also differ from each other, with a smaller R².

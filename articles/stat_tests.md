@@ -208,9 +208,9 @@ discovery rate instead). The overall result is unchanged.
 res <- permanova(dm, 'Species', iris, pairwise = TRUE)
 res$pairwise
 #>                               F        R2         z   n n_perm p_value
-#> setosa-versicolor     552.51266 0.8493496 412.88785 100    999   0.001
-#> setosa-virginica     1001.54509 0.9108722 688.94049 100    999   0.001
-#> versicolor-virginica   91.82959 0.4837475  75.54295 100    999   0.001
+#> setosa-versicolor     552.51266 0.8493496 459.96187 100    999   0.001
+#> setosa-virginica     1001.54509 0.9108722 751.77446 100    999   0.001
+#> versicolor-virginica   91.82959 0.4837475  83.49969 100    999   0.001
 #>                      p_adjusted
 #> setosa-versicolor         0.003
 #> setosa-virginica          0.003
@@ -428,17 +428,17 @@ pwr   <- permanova_power(bray(pilot[, 1:2]), 'Species', pilot,
 pwr
 #> # A data.frame: 9 × 8
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.067)
-#>    size n_total power  lower upper statistic r_squared omega_squared
-#>   <int>   <int> <dbl>  <dbl> <dbl>     <dbl>     <dbl>         <dbl>
-#> 1     3       6  0    0      0.037      1.98     0.27         0.0824
-#> 2     4       8  0.05 0.0215 0.112      2.07     0.209        0.0725
-#> 3     5      10  0.05 0.0215 0.112      1.87     0.163        0.055
-#> 4     6      12  0.13 0.0776 0.21       2.32     0.166        0.0777
-#> 5     7      14  0.13 0.0776 0.21       2.34     0.15         0.0748
-#> 6     8      16  0.13 0.0776 0.21       2.41     0.137        0.0713
-#> 7     9      18  0.14 0.0853 0.221      2.65     0.135        0.0768
-#> 8    10      20  0.07 0.0343 0.137      2.39     0.115        0.0625
-#> 9    11      22  0.1  0.0552 0.174      2.74     0.119        0.0716
+#>    size n_total power  lower  upper statistic r_squared omega_squared
+#>   <int>   <int> <dbl>  <dbl>  <dbl>     <dbl>     <dbl>         <dbl>
+#> 1     3       6  0    0      0.037       1.77     0.237        0.0469
+#> 2     4       8  0.03 0.0103 0.0845      1.84     0.195        0.0573
+#> 3     5      10  0.06 0.0278 0.125       1.95     0.174        0.0659
+#> 4     6      12  0.11 0.0625 0.186       2.44     0.166        0.0776
+#> 5     7      14  0.09 0.0481 0.162       2.11     0.135        0.0592
+#> 6     8      16  0.11 0.0625 0.186       2.22     0.129        0.063
+#> 7     9      18  0.07 0.0343 0.137       2.14     0.113        0.055
+#> 8    10      20  0.15 0.0931 0.233       2.57     0.121        0.0689
+#> 9    11      22  0.04 0.0157 0.0984      2.55     0.112        0.0645
 #> # Attributes: method, alpha, n_draws, permutations, replace, conf_level,
 #> #   statistic, r_squared, omega_squared
 plot(pwr)
@@ -481,17 +481,17 @@ alpha_power(pilot$Sepal.Width, 'Species', pilot, test = 'wilcoxon', n_draws = 20
 #> sizes = 3, 4, 5, 6, 7, 8, 9, 10, 11: to one less than the smallest group.
 #> # A data.frame: 9 × 5
 #> # Power of Wilcoxon Rank-Sum Test (alpha = 0.05; d = 0.366)
-#>    size n_total power    lower  upper
-#>   <int>   <int> <dbl>    <dbl>  <dbl>
-#> 1     3       6 0     0        0.0188
-#> 2     4       8 0.005 0.000883 0.0278
-#> 3     5      10 0.005 0.000883 0.0278
-#> 4     6      12 0.005 0.000883 0.0278
-#> 5     7      14 0     0        0.0188
-#> 6     8      16 0     0        0.0188
-#> 7     9      18 0     0        0.0188
-#> 8    10      20 0     0        0.0188
-#> 9    11      22 0     0        0.0188
+#>    size n_total power   lower  upper
+#>   <int>   <int> <dbl>   <dbl>  <dbl>
+#> 1     3       6 0     0       0.0188
+#> 2     4       8 0.025 0.0107  0.0572
+#> 3     5      10 0.015 0.00511 0.0432
+#> 4     6      12 0.025 0.0107  0.0572
+#> 5     7      14 0     0       0.0188
+#> 6     8      16 0     0       0.0188
+#> 7     9      18 0     0       0.0188
+#> 8    10      20 0     0       0.0188
+#> 9    11      22 0     0       0.0188
 #> # Attributes: method, test, analytic, alpha, n_draws, conf_level, effect_size,
 #> #   effect_type
 ```

@@ -278,8 +278,8 @@ R package for 'omics feature selection and multiple data integration.
 #> sPLS-DA tuning: 3 components, 5 folds, 3 repeats; balanced error rate, "max" prediction
 #>  component n_features error error_sd
 #>  sPLSDA1   1          0.333 0.000   
-#>  sPLSDA2   1          0.191 0.004   
-#>  sPLSDA3   1          0.169 0.014   
+#>  sPLSDA2   3          0.191 0.004   
+#>  sPLSDA3   1          0.167 0.018   
 #> Number of components: 2
     plot(tune)
 
@@ -288,18 +288,18 @@ R package for 'omics feature selection and multiple data integration.
     splsda(counts, 'Species', iris, n_features = tune$n_features)
 #> # A matrix: 150 samples × 3 axes
 #> # Sparse Partial Least Squares Discriminant Analysis
-#> # % of variance: 71.8, 22.5, 2.2
-#>    sPLSDA1 sPLSDA2  sPLSDA3
-#>  1   -1.34   0.443 -0.0501
-#>  2   -1.34  -0.704  0.0151
-#>  3   -1.39  -0.269  0.0449
-#>  4   -1.28  -0.45  -0.0539
-#>  5   -1.34   0.673 -0.0631
-#>  6   -1.17   1.43  -0.00765
-#>  7   -1.34   0.214  0.0941
-#>  8   -1.28   0.238 -0.093
-#>  9   -1.34  -0.933  0.0281
-#> 10   -1.28  -0.45  -0.185
+#> # % of variance: 71.8, 22.8, 2.3
+#>    sPLSDA1 sPLSDA2 sPLSDA3
+#>  1   -1.34   0.483 -0.0533
+#>  2   -1.34  -0.668  0.0143
+#>  3   -1.39  -0.292  0.0468
+#>  4   -1.28  -0.538 -0.0478
+#>  5   -1.34   0.672 -0.0643
+#>  6   -1.17   1.5   -0.014
+#>  7   -1.34   0.14   0.0981
+#>  8   -1.28   0.236 -0.0933
+#>  9   -1.34  -1.04   0.0359
+#> 10   -1.28  -0.473 -0.183
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, loadings, weights, y_loadings, vip,
