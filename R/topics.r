@@ -288,6 +288,7 @@ TOPICS <- utils::read.csv(
     list_alpha_tests,                 list_alpha_tests,                 hypothesis_tests,                                       \"Programmatic access\",         0, 
     match_alpha_test,                 list_alpha_tests,                 hypothesis_tests,                                       \"Programmatic access\",         0, 
     alpha_table,                      alpha_table,                      hypothesis_tests,                                       \"Alpha diversity tests\",       0, 
+    pairwise_letters,                 pairwise_letters,                 hypothesis_tests,                                       \"Statistical tests\",           8, 
     permanova_power,                  permanova_power,                  hypothesis_tests/power_analysis,                        \"Power analysis\",              1, 
     alpha_power,                      alpha_power,                      hypothesis_tests/power_analysis,                        \"Power analysis\",              2, 
     composition_power,                composition_power,                hypothesis_tests/power_analysis,                        \"Power analysis\",              3, 

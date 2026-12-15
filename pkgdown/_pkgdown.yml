@@ -265,6 +265,7 @@ reference:
   - alpha_wilcoxon
   - list_alpha_tests
   - alpha_table
+  - pairwise_letters
 - subtitle: Power analysis
   desc: How many samples a study needs, from a pilot study or an effect size. Power by subsampling a pilot distance matrix for PERMANOVA, in closed form or by resampling for tests of alpha diversity, and by Dirichlet-multinomial simulation for mean compositions.
   contents:

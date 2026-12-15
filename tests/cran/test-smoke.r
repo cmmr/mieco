@@ -580,6 +580,8 @@
   expect_true(is_mieco(z, 'alpha_cor') && all(abs(z$estimate) <= 1) && all(z$ci_lower <= z$estimate))
   at <- alpha_table(z)
   expect_true(is.data.frame(at) && nrow(at) == nrow(z) && identical(at$metric, as.character(z$metric)))
+  z <- pairwise_letters(alpha_kruskal(adiv, 'a3', ameta, pairwise = TRUE, cpus = cpus), order_by = 'mean')
+  expect_true(is_mieco(z, 'pairwise_letters') && nrow(z) == 6L && all(nzchar(z$letters)))
 
   # Zero replacement.
   cz <- counts; cz[cz < 4] <- 0L

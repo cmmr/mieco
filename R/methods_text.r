@@ -203,6 +203,9 @@ METHODS_FNS <- list(
   simper        = mf('The contribution of each feature to the Bray-Curtis dissimilarity between groups was measured by similarity percentages (SIMPER)', 'clarke1993a', 'p_adjust'),
   titan         = mf('Change points of each feature, and of the community, along the gradient were found by threshold indicator taxa analysis (TITAN), with bootstrap purity and reliability', c('baker2010', 'baker2013'), c('permutations', 'n_bootstraps')),
 
+  # Presentation.
+  pairwise_letters = mf('Pairwise comparisons were summarized by compact letter displays (groups that share a letter do not differ), built by Piepho\'s insert-absorb algorithm', 'piepho2004', c('alpha', 'sweep')),
+
   # Power.
   alpha_power   = mf('The power of tests of alpha diversity was estimated', c('cohen1988', 'rahman2023'), c('test', 'alpha')),
   composition_power = mf('The power to detect differences in mean composition was estimated by simulating Dirichlet-multinomial counts', 'larosa2012', c('alpha', 'n_draws')),

@@ -29,6 +29,9 @@
 #'   result has `p_adjusted`) that a pair's bracket is drawn for; the
 #'   caption says when pairs are left out. `1` draws every pair compared.
 #'   Default: `0.05`.
+#' * `letters`: [plot_box()] only: `TRUE` draws each box's compact letter
+#'   display ([pairwise_letters()] at level `p_max`) above it, instead of
+#'   the brackets: boxes that share no letter differ. Default: `FALSE`.
 #' * `...`: passed on to [graphics::boxplot()] ([plot_box()]) or
 #'   [graphics::plot.default()] ([plot_forest()], [plot_scatter()]), such
 #'   as `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`; they replace the
@@ -94,15 +97,16 @@ NULL
 
 
 # Draws one metric of an alpha test (see ?alpha_test_plots).
-plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, ...) {
+plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) {
   if (missing(type)) type <- NULL
   p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_test')
-  alpha_plot(x, metric, type, p_max = p_max, ...)
+  if (!isTRUE(letters) && !isFALSE(letters)) stop_input('`letters` must be TRUE or FALSE.', arg = 'letters')
+  alpha_plot(x, metric, type, p_max = p_max, letters = letters, ...)
 }
 
 
 
-alpha_plot <- function (x, metric, type, p_max = 0.05, ...) {
+alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
 
   id   <- attr(x, 'method', exact = TRUE)
   vals <- attr(x, 'values', exact = TRUE)
@@ -139,7 +143,7 @@ alpha_plot <- function (x, metric, type, p_max = 0.05, ...) {
   ok    <- !is.na(y)
 
   switch(type,
-    box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), p_max = p_max, ...),
+    box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), p_max = p_max, letters = letters, ...),
     forest  = alpha_plot_forest(pairs, title, label, ...),
     scatter = alpha_plot_scatter(y[ok], g[ok], title, label, vals$name, alpha_plot_sub(x, id, mname), ...) )
 
@@ -254,7 +258,7 @@ alpha_fmt_p <- function (p) {
 }
 
 
-alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, ...) {
+alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letters = FALSE, ...) {
 
   g <- droplevels(as.factor(g))
   if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
@@ -273,6 +277,8 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, ...) {
 
   lev <- levels(g)
   args <- list(...)
+  # Letters instead of brackets (R/pairwise_letters.r), from all the pairs.
+  lt <- if (letters) box_letters(pairs, lev, p_max)
   # Brackets for the pairs with a p-value of at most `p_max`; the caption
   # says when some are left out.
   note <- NULL
@@ -283,6 +289,7 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, ...) {
       note  <- paste('Brackets for p <=', format(p_max), 'only')
     }
   }
+  if (!is.null(lt)) { pairs <- NULL; note <- lt$caption }
   nb <- if (is.null(pairs)) 0L else nrow(pairs)
 
   rng  <- range(y)
@@ -303,6 +310,7 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, ...) {
   # The brackets' levels, and the room above the boxes they need.
   rg <- plot_region()
   br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
+  if (!is.null(lt)) br$height <- lt$height
 
   # Too many brackets for the plot's height (with `p_max` above 0.05): those
   # with p <= 0.05 only, as the caption then says.
@@ -334,6 +342,8 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, ...) {
     off <- if (length(v) > 1) seq(-0.15, 0.15, length.out = length(v))[rank(v, ties.method = 'first')] else 0
     graphics::points(b + off, v, pch = 16, cex = 0.6, col = '#00000099')
   }
+
+  if (!is.null(lt)) box_letters_draw(lt, rng[[2]])
 
   # The brackets, each level a line of text above the last.
   if (nrow(br$pairs)) {

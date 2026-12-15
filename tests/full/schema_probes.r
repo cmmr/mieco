@@ -284,6 +284,7 @@ SCHEMA_PROBES <- list(
   ochiai = quote(ochiai(counts, cpus = cpus)),
   oplsda = quote(oplsda(dm, "grp", meta, cpus = cpus)),
   pacmap = quote(pacmap(dm, n_neighbors = 5, n_iters = 20, cpus = cpus)),
+  pairwise_letters = quote(pairwise_letters(alpha_kruskal(adiv, 'g3', meta, pairwise = TRUE, cpus = cpus))),
   pca = quote(pca(counts, cpus = cpus)),
   pcoa = quote(pcoa(dm, cpus = cpus)),
   ord_biplot = quote(ord_biplot(ord, counts, cpus = cpus)),

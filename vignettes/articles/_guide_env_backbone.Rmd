@@ -46,7 +46,7 @@ To publish: finish it, then git mv to vignettes/articles/guide_env_backbone.Rmd.
 | Guide extra: rank five confounded variables | hierarchical partitioning of R2 (rdacca.hp) | 113 `varpart_hierarchical()` ([varpart_hierarchical.md](../../plans/varpart_hierarchical.md)) | No |
 | Guide extra: abundance-occupancy core | Shade & Stopnisek core | 121 `core_occupancy()` ([core_occupancy.md](../../plans/core_occupancy.md)) | No |
 | 5-6. Great-circle (haversine) distances from latitude and longitude | geographic `dist` | Not implemented, not planned; in scope but trivial (the 114 plan says to pass a `dist`). Base R helper in the article (4 lines). | No |
-| 2. Compact letter display of Dunn results | letters from pairwise p | Not implemented, not planned; presentation only (rcompanion `cldList()`); the article prints the pairwise table instead. | No |
+| 2. Compact letter display of Dunn results | letters from pairwise p | `pairwise_letters(alpha_kruskal(..., pairwise = TRUE))` (added 2026-12-15, item 126; rcompanion's `cldList()`), and `plot_box(letters = TRUE)`. | No |
 
 ## Source
 

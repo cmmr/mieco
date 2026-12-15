@@ -656,6 +656,13 @@ FN_PARAMS <- list(
   alpha_power        = list(x = ALPHA_VALUES, power = PROB_OPEN,
                             test = arg('choice', from = 'alpha_tests', subset = c('alpha_ttest', 'alpha_wilcoxon', 'alpha_kruskal', 'alpha_lm'))),
   alpha_table        = x_result,
+  pairwise_letters   = list(
+    x        = arg('object', r_only = TRUE, forms = c('result', 'list', 'table', 'matrix', 'values'),
+                   note = 'A result with pairwise comparisons (or a list of them), a table of pairs, a matrix of p-values, or p-values named "a-b".'),
+    column   = arg('string', null = 'p_adjusted, else p_value.', note = 'A column of the table of pairs.'),
+    order_by = arg('choice', choices = c('mean', 'median'), forms = c('choice', 'string', 'values'),
+                   null = 'The groups\' own order.', note = 'Or group names, or values named by group.'),
+    decreasing = LGL, sweep = LGL ),
   subject_summary    = list(x = ALPHA_VALUES, measure = arg('choice', choices = c('mean', 'slope', 'auc', 'change'))),
 
   # Differential abundance.
@@ -825,7 +832,7 @@ FN_PARAMS <- list(
   plot_mieco_mntd_ses = list(groups = SAMPLES('categorical')),
   plot_mieco_random_forest = list(importance = arg('choice', choices = c('impurity', 'permutation')), col = GRADIENT),
   plot_mieco_simper  = list(pairs = arg('string', max_n = NA)),
-  plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer'))),
+  plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
   titan = list(
@@ -1311,6 +1318,7 @@ FN_RETURNS <- list(
   ochiai = list(class = c('mieco', 'dist'), kind = 'dist'),
   oplsda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   pacmap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  pairwise_letters = list(class = c('mieco', 'data.frame'), kind = 'pairwise_letters'),
   pca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   pcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   ord_biplot = list(class = c('mieco', 'matrix', 'array'), kind = 'ord_biplot'),
@@ -1620,7 +1628,7 @@ DA_PLOT_ARGS <- list(
   covariate = DA_COEF, model = DA_COEF, shrunk = DA_COEF )
 
 PLOT_ARG_PLOTS <- list(
-  alpha_test    = list(p_max = 'box'),
+  alpha_test    = list(p_max = 'box', letters = 'box'),
   indicator_species = list(col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(

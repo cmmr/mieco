@@ -150,7 +150,7 @@ outline gives a workaround.
 | ROC results and `plot_roc()` for `coda_lasso()` / `elastic_net()`; repeated CV folds; SIAMCAT's lambda rule | machine_learning, meta_analysis | Base R on out-of-fold predictions; loop over seeds |
 | One-sided `alternative` in `da_wilcoxon()` | low_biomass | Halve the two-sided p |
 | Great-circle (haversine) distances between sites | env_backbone | A 4-line helper |
-| Compact letter display for pairwise tests | env_backbone | Presentation only; leave out |
+| ~~Compact letter display for pairwise tests~~ **Closed 2026-12-15: `pairwise_letters()` (item 126), and `plot_box(letters = TRUE)`** | env_backbone | Was: presentation only; leave out |
 | Time-lagged associations (LSA) | freshwater_networks | SparCC and SPIEC-EASI instead |
 | mdFDR for pooled pairwise tests | global_survey | `alpha_kruskal(pairwise =)` |
 | Simulation-based DA power; repeated-measures power | power | Named as a gap in the article |
@@ -199,7 +199,7 @@ GitHub raw URLs pinned to a commit). Switch them to atima with the guides.
 
 | Slug | Paper | Data | Methods checked |
 |:-----|:------|:-----|:----------------|
-| `soil_succession` | Saltonstall 2025, Microbiol Spectr, doi:10.1128/spectrum.01931-24 | figshare 10.25573/data.27934533.v1, CC BY 4.0 | rarefaction, Shannon, Kruskal-Wallis, PCoA, PERMANOVA with soil terms, pairwise PERMANOVA, PERMDISP, ANOSIM |
+| `soil_succession` | Saltonstall 2025, Microbiol Spectr, doi:10.1128/spectrum.01931-24 | figshare 10.25573/data.27934533.v1, CC BY 4.0 | rarefaction, Shannon, Kruskal-Wallis, compact letters, PCoA, PERMANOVA with soil terms, pairwise PERMANOVA, PERMDISP, ANOSIM |
 | `animal_elephants` | Keady 2021, Anim Microbiome, doi:10.1186/s42523-021-00146-9 | figshare collection 5433837, CC BY 4.0 | core ASVs, PERMANOVA with strata, PERMDISP, PCoA, Mantel, envfit, Faith PD, UniFrac, TITAN |
 | `aquatic_saline_lakes` | Szabo 2025, Limnol Oceanogr Lett, doi:10.1002/lol2.70088 | GitHub attiszabo/MatterOfSalt, MIT | PERMANOVA, Mantel, NMDS, envfit, dbMEM, forward selection, varpart, indicator species |
 | `human_macs_hiv` | Lin 2024, Commun Biol, doi:10.1038/s42003-024-06816-z | GitHub FrederickHuangLin/Gut-Microbiome-and-Sexual-Behavior, MIT | richness models, PCoA, pairwise PERMANOVA, ANCOM-BC2 (status and trend) |
@@ -219,5 +219,6 @@ None is a wrong result. Each article works around its gap in base R.
 | No permutation `anova()` for `rda()` | aquatic_saline_lakes | `permanova(euclidean(x, norm = 'hellinger'), ~ X + Condition(Z))` gives the same F. |
 | `envfit()` returns p = NA for a constant column; vegan gives 1 | aquatic_saline_lakes | |
 | `alpha_kruskal(unname(x), ...)` labels the metric "x" | soil_succession | |
+| ~~No compact letter display~~ **Closed 2026-12-15: `pairwise_letters()` (item 126)** | soil_succession | Fig. 3a's letters (a, ab, b) disagree with the text and the FDR-adjusted pairwise Wilcoxon tests (a, a, b). The article now shows mieco's letters next to the figure's, and that Bonferroni adjustment (the paper's choice for pairwise PERMANOVA) gives the figure's letters. |
 | `alpha_lm()` and `da_lm()` fit mixed models by REML only: no maximum likelihood, no likelihood for `ranova`-style tests of the random term, no Wald chi-square tests | animal_elephants | The paper's `lmer(REML = FALSE)` fits, its likelihood-ratio tests of zoo and its per-ASV `car::Anova` tests are not reproduced. The article repeats the Asian elephants' backward selection (linear models once zoo is dropped) and checks the African model against lmerTest's REML fit. |
 | CLME constrained trend tests | human_macs_hiv | Not in mieco; not planned. |

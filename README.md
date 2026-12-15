@@ -51,7 +51,7 @@ with large datasets. `mieco` addresses this by providing:
 | Biplots                  |                   | `ord_biplot()`, `envfit()` |
 | Comparing ordinations    |                   | `procrustes()`, `procrustes_test()` |
 | Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()` |
-| Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()` |
+| Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()`, `pairwise_letters()` |
 | Power analysis           |                   | `permanova_power()`, `alpha_power()`, `composition_power()` |
 | Interpreting differences |                   | `simper()`, `titan()` (TITAN: change points along a gradient) |
 | Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()` |

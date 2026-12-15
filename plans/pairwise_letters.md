@@ -59,7 +59,7 @@ breaking the display), which is what is claimed and tested.
   (checked).
 - Arguments, reusing the glossary: `alpha` (a significance level, as in
   every test), `column` (new: which column of a pairwise table holds the
-  p-values or the logical "differs"), `order_by` (as `plot_upset`'s: what
+  p-values or the logical "differs"), `order_by` (as the UpSet plot's: what
   things are ordered by), `decreasing` (new, `sort()`'s and
   `multcomp::cld()`'s name), `sweep` (new, Piepho's step).
 
@@ -202,3 +202,72 @@ succession case study shows mieco's letters next to the paper's Fig. 3a.
   Schmid, R. (2007). Algorithms for compact letter displays: comparison
   and evaluation. *Computational Statistics & Data Analysis*, 52(2),
   725-736. doi:10.1016/j.csda.2006.09.035
+
+
+## Decisions made while implementing (2026-12-15)
+
+- **Groups' own order** is `unique(c(group1, group2))` over the pairs as
+  given: the levels for mieco's tables (pairs in `combn()` order), the
+  rows then columns of a matrix's dimnames, and multcompView's order for
+  its named-vector input (checked: for `"g1-g2", "g1-g3", "g3-g2"`
+  multcompView orders g1, g3, g2, not by first appearance).
+- **Column naming** is the lexicographic sort of the letters' groups in
+  that order (TRUE first). It reproduces multcompView's strings in 1320
+  of the 1360 fixture cases; in the other 40 (6 to 12 groups, 4 or more
+  letters) multcompView names the same sets of groups in an order that is
+  not lexicographic in any group order (shown on one case: two pairs of
+  columns need opposite orders of two groups). Not pursued further: the
+  sets are identical in all 1360.
+- **multcomp's `cld()`** sweeps too (none of its 72 displays has a
+  redundant letter, while mieco without the sweep differs from it in 7)
+  and names its letters in an order of its own (not the means' order, not
+  lexicographic). Its `decreasing` reverses the letters' names, which
+  `order_by` doesn't imitate.
+- **`<=` against `alpha`**, mieco's `reject` rule, not the references'
+  `<` (documented under "Differences").
+- **The beta tests' "a-b" row names** are split by finding the one reading
+  that gives back all the labels in `combn()` order; `permdisp()` and
+  `mrpp()` keep the levels as names (`dispersions`, `class_n`) and use
+  them. Two groups whose names both contain "-" can be ambiguous: an
+  error asks for a data frame.
+- **Named vectors** need one "-" per name (no `combn()` order to lean on).
+- **`ancombc_pairwise()`'s comparisons "b - a"** are read as pairs
+  (a, b), so the groups come in level order.
+- **alpha_lm()'s `at` columns** are found as the pairwise table's columns
+  other than its own (the list `alpha_plot_pairs()` uses).
+- **A plain data frame with a `metric` column** is split by metric, so
+  that `as.data.frame()` of an alpha test's pairs gives the same letters.
+- **Plot:** `letters = TRUE` on `plot_box()` of alpha tests (an argument of
+  `plot_mieco_alpha_test()`, registered in the schema for `'box'`), at
+  level `p_max`; the letters sit in one row above the data, in the room
+  the brackets would take, with the caption "Groups differ (p <= 0.05)
+  when they share no letter". `R/plot_alpha.r` changed in 15 lines (the
+  argument passed through three functions, six lines in
+  `alpha_plot_box()`); the drawing helpers are in `R/pairwise_letters.r`.
+- **The soil succession case study** shows that FDR-adjusted Wilcoxon
+  tests (the paper's methods) give a, a, b for pastures, young and old
+  forests, while Fig. 3a has a, ab, b, which is what Bonferroni-adjusted
+  p-values give (the paper's adjustment for its pairwise PERMANOVA); the
+  article says this is a guess. Letters for every community and site
+  follow, from a list of per-site tests.
+
+
+## Outcome
+
+- Fixtures (`data-raw/expected/pairwise_letters.r`): multcompView
+  0.1-12 on 1360 logical patterns (264 random, k = 2 to 12, densities
+  0.05 to 0.95, pairs shuffled and flipped; every pattern of 3, 4 and 5
+  groups); multcomp 1.4-32 `cld()` on 72 Tukey `glht()` fits (k = 3 to 8).
+- multcompView, `sweep = FALSE`: the same letters (as sets of groups) in
+  1360 of 1360 cases, the same strings in 1320 (97%). With the sweep: 150
+  of multcompView's displays have redundant letters, which mieco removes;
+  on the other 1210 mieco's strings are identical in 1208 (the 2 others
+  among the 40 naming differences).
+- multcomp: mieco's letters (levels' order, with the sweep) are the same
+  sets in 71 of 72 cases and the same strings in 63; the other case is a
+  different irredundant display (the sweep removed other letters). Both
+  references' displays are valid in every case.
+- Validity, in the tests: every pattern of 2 to 5 groups (1,098) and 600
+  random ones of up to 10: shared letter iff not significant, every group
+  lettered, every letter needed after the sweep, and without it exactly
+  the maximal cliques (brute force, k <= 8).

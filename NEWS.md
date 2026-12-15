@@ -2188,6 +2188,22 @@
   tree looks unrooted: its root (node `Ntip + 1`) has three or more
   children and isn't at the midpoint.
 
+* New `pairwise_letters()`: the compact letter display of pairwise tests
+  (groups share a letter if and only if they don't differ), by Piepho's
+  (2004) insert-absorb algorithm with its sweep. It reads the pairs of
+  `alpha_wilcoxon()`, `alpha_ttest()`, `alpha_kruskal()`, `alpha_lm()`
+  (letters per metric and per `at` value), `permanova()`, `anosim()`,
+  `mrpp()`, `permdisp()` and `ancombc_pairwise()` (per feature), lists of
+  them (per site), and plain p-values: a data frame of pairs, a matrix or
+  `dist`, `pairwise.wilcox.test()` and `pairwise.t.test()` results, or a
+  vector named `"a-b"`. Adjusted p-values decide by default (`column`);
+  `order_by` gives "a" to the first group, or to the largest or smallest
+  mean or median; missing comparisons count as not significant, with a
+  warning. Without the sweep (`sweep = FALSE`) the letters are those of
+  `multcompView::multcompLetters()`. `plot_box()` of an alpha diversity
+  test draws them above the boxes with `letters = TRUE`, instead of the
+  brackets.
+
 * New `prune_tree()` prunes a tree to some of its tips, given as labels or
   as a count table's features. Nodes left with one child are merged into
   it; multifurcations and node labels are kept. With `root = "mrca"` (the
