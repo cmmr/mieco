@@ -108,20 +108,30 @@ void perm_source_get(const perm_source_t *ps, int k, int *p) {
 
 //======================================================
 // The seed for pair `pair` (1, 2, ...) of a pairwise test
-// (pairwise = TRUE), from the test's own seed: a 31-bit
-// draw from PCG, seeded with (seed ^ a constant, pair).
-// The constant keeps these draws apart from the streams of
-// any test's own permutations, whose states are seed
-// values sign-extended to 64 bits.
+// (pairwise = TRUE), from the test's own seed: the top 31
+// bits of a 64-bit mix (splitmix64's finalizer, Steele et
+// al. 2014) of the two numbers side by side, seed in the
+// high 32 bits and pair in the low 32. The mix is a
+// bijection, so two (seed, pair) get the same value only
+// by chance (one in 2^31).
+//
+// Until 2026-12 this was the first draw of PCG seeded with
+// (seed ^ a constant, pair). That draw doesn't depend on
+// the low 27 bits of PCG's state, which is where the
+// stream number lands, so it depended only on
+// (seed ^ constant) + 2 * pair: seed 3's pair 1 was seed
+// 1's pair 2, and so on.
 //======================================================
 int pair_seed(int seed, int pair) {
 
-  pcg32_random_t rng;
-  uint64_t       state = (uint64_t) seed ^ 0x9E3779B97F4A7C15ULL;
+  uint64_t z = ((uint64_t) (uint32_t) seed << 32) | (uint64_t) (uint32_t) pair;
 
-  pcg32_srandom_r(&rng, state, (uint64_t) pair);
+  z ^= 0x9E3779B97F4A7C15ULL;
+  z  = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+  z  = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+  z ^= z >> 31;
 
-  return (int) (pcg32_random_r(&rng) >> 1);
+  return (int) (z >> 33);
 }
 
 // Also the seed of each simulated study (1, 2, ...) of

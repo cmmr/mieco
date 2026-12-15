@@ -164,7 +164,10 @@ adonis <- lapply(1:3, function (b) {
   i  <- idx[, b]
   sd <- mieco:::pair_seed(7L, 1L * 50L + b)
   pm <- .Call(mieco:::C_perm_indices, 10L, 199L, NULL, sd)
-  a  <- vegan::adonis2(stats::as.dist(D[i, i]) ~ g, data.frame(g = grp[i]), permutations = t(pm))
+  # permute 0.10.1 takes a set of permutations only as a 'permutationMatrix'
+  # with its control (a bare matrix fails in getType()).
+  ps <- structure(t(pm), control = permute::how(), class = c('permutationMatrix', 'matrix'))
+  a  <- vegan::adonis2(stats::as.dist(D[i, i]) ~ g, data.frame(g = grp[i]), permutations = ps)
   list(idx = i, f = a$F[[1]], p = a$`Pr(>F)`[[1]], r2 = a$R2[[1]])
 })
 
