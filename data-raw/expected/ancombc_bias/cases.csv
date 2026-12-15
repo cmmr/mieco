@@ -1,0 +1,4 @@
+case,table,formula,grouping,pseudocount
+agg,agg,site + ph,site,0x0.0p+0
+agg_pc,agg,site + ph,site,0x1.0000000000000p+0
+sparse,sparse,trt + age,,0x0.0p+0

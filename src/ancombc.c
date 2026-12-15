@@ -47,8 +47,9 @@
 //
 // scikit-bio's implementation "is based on an analysis of the source code
 // of the R package ANCOMBC", whose ANCOM-BC and ANCOM-BC2 code it follows,
-// and ANCOMBC's source (version 2.8.1 and 2.14.0) was read to check this
-// port. ANCOMBC's notice:
+// and ANCOMBC's source (versions 2.8.1, 2.14.0 and 2.16.0) was read to
+// check this port, and for ancombc2(bias_counts), which follows ANCOMBC's
+// ancombc2() with an `aggregate_data` (or a `tax_level`). ANCOMBC's notice:
 //
 //   ANCOMBC: Copyright (c) Huang Lin.
 //   Licensed under the Artistic License 2.0. The full text of the license
@@ -118,6 +119,11 @@
 //   4. ANCOM-BC2 only: each sample's sampling fraction from the initial fit
 //      and the biases, subtracted from L, and a final, unbiased fit.
 //
+// ANCOM-BC2 with a bias table (R's `bias_counts`, ANCOMBC's `data` beside
+// its `aggregate_data`): steps 1 to 3 and the sampling fractions are of
+// the bias table (its samples in the order of counts'); then it is freed,
+// and steps 1 and 4 are of counts, with those sampling fractions.
+//
 // Threads: features are split into blocks of AB_BLK; a block's per-sample
 // sums (for theta and the sampling fractions) are kept separately and added
 // in block order, and every per-feature quantity depends on that feature
@@ -173,6 +179,16 @@ typedef struct {
 
   // Sampling fractions.
   const double *delta;    // P: the EM biases.
+
+  // The table being fitted (ab_load()): its threads, R's failed fits and
+  // feature-local references (sparse).
+  int           nt;       // Threads for the per-feature workers.
+  int          *valid_buf;// D (sparse), else NULL; ab.valid is NULL when all are 1.
+  SEXP          factors;  // As C_ancombc()'s `factors`.
+  int           n_fac;
+  int           intercept;
+  int         **rb_col;   // Per factor: D local reference columns (-1 none).
+  unsigned char **present;// Per factor: D x L, the levels observed.
 } ab_state_t;
 
 static ab_state_t ab;
@@ -918,6 +934,346 @@ static void swap_beta (void) {
 
 
 //======================================================
+// The table to fit: reads the em's samples (with `inv`,
+// em sample t is fitted sample inv[t], or left out when
+// inv[t] < 0; else t itself) into ab.data, the n x D
+// logs (NaN = missing), with ab.D, ab.nb, ab.nmiss,
+// ab.sparse and the buffers of a fit; mclr (if not NULL,
+// D) gets each feature's mean clr; ANCOM-BC2 centres
+// each feature's logs; with missing values, each
+// feature's masked-design SVD, R's failed fits and the
+// feature-local references (_r_fit_info()). `arg` names
+// the table in errors. The buffers of the table loaded
+// before must have been released (ab_release()).
+//======================================================
+static void ab_load (
+    ecomatrix_t *em, const int *inv, double pc, int v2, int n_thr,
+    const char *arg, double *mclr ) {
+
+  int n = ab.n, P = ab.P, D = em->n_otus, n_em = em->n_samples;
+  int nb = (D + AB_BLK - 1) / AB_BLK;
+  ab.D = D; ab.nb = nb;
+
+
+  //--------------------------------------------------------
+  // 1. The logs (_transform_data()).
+  //--------------------------------------------------------
+  double *data = (double *) safe_malloc((size_t) n * D * sizeof(double) + 1);
+  ab.data = data;
+
+  int miss_mode = (pc == 0);   // R refuses zeros with pc 0 for ANCOM-BC.
+  double lz = miss_mode ? R_NaN : log(pc);
+  for (size_t i = 0; i < (size_t) n * D; i++) data[i] = lz;
+  int any_missing = 0;
+  for (int t = 0; t < n_em; t++) {
+    int s = inv ? inv[t] : t;
+    if (s < 0) continue;
+    for (int e = em->pos_vec[t]; e < em->pos_vec[t + 1]; e++) {
+      double v = em->val_vec[e];
+      data[s + (size_t) em->otu_vec[e] * n] = (miss_mode && v == 0) ? R_NaN : log(v + pc);
+    }
+  }
+
+  int *nmiss = (int *) R_alloc((size_t) D + 1, sizeof(int));
+  for (int f = 0; f < D; f++) {
+    const double *y = data + (size_t) f * n;
+    int c = 0;
+    for (int s = 0; s < n; s++) if (ISNAN(y[s])) c++;
+    nmiss[f] = c;
+    if (c) any_missing = 1;
+  }
+  ab.nmiss  = nmiss;
+  ab.sparse = any_missing;
+
+  if (any_missing && !v2) {
+    free_all();
+    errorcall(R_NilValue, "`counts` has zeros, and `pseudocount = 0` leaves their logs undefined.");
+  }
+  if (any_missing)
+    for (int s = 0; s < n; s++) {
+      int obs = 0;
+      for (int f = 0; f < D && !obs; f++) if (!ISNAN(data[s + (size_t) f * n])) obs = 1;
+      if (!obs) {
+        free_all();
+        if (strcmp(arg, "counts") == 0)
+          errorcall(R_NilValue,
+            "A sample has only zeros: with zeros as missing values (`pseudocount = 0`), "
+            "every sample needs a non-zero value.");
+        mieco_input_error(arg, NULL,
+          "A sample has only zeros in `%s`: with zeros as missing values (`pseudocount = 0`), "
+          "every sample needs a non-zero value there.", arg);
+      }
+    }
+
+  // Each feature's mean clr (rclr with missing values): the mean over its
+  // observed samples of its log minus the sample's mean log over the
+  // features observed in it.
+  if (mclr) {
+    double *smean = (double *) R_alloc((size_t) n + 1, sizeof(double));
+    for (int s = 0; s < n; s++) {
+      double t = 0; int c = 0;
+      for (int f = 0; f < D; f++) {
+        double v = data[s + (size_t) f * n];
+        if (!ISNAN(v)) { t += v; c++; }
+      }
+      smean[s] = c ? t / c : R_NaN;
+    }
+    for (int f = 0; f < D; f++) {
+      const double *y = data + (size_t) f * n;
+      double t = 0; int c = 0;
+      for (int s = 0; s < n; s++) if (!ISNAN(y[s])) { t += y[s] - smean[s]; c++; }
+      mclr[f] = c ? t / c : R_NaN;
+    }
+  }
+
+  if (v2)
+    for (int f = 0; f < D; f++) {
+      double *y = data + (size_t) f * n, sum = 0;
+      int obs = n - nmiss[f];
+      for (int s = 0; s < n; s++) if (!ISNAN(y[s])) sum += y[s];
+      double mean = sum / (obs > 0 ? obs : 1);
+      for (int s = 0; s < n; s++) y[s] -= mean;
+    }
+
+
+  //--------------------------------------------------------
+  // Buffers.
+  //--------------------------------------------------------
+  int nt = threads_for(n_thr, (double) n * D * P * (any_missing ? 4 : 1), 2e5);
+  if (nt > nb) nt = nb > 0 ? nb : 1;
+  ab.nt = nt;
+
+  int scr = n + 2 * P;
+  if (scr < n + P * P) scr = n + P * P;
+  if (scr < n * P + P) scr = n * P + P;
+  ab.scr_len = scr;
+  ab.scratch = (double *) safe_malloc((size_t) nt * scr * sizeof(double));
+
+  ab.beta     = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
+  ab.beta_new = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
+  ab.part     = (double *) safe_malloc((size_t) 2 * nb * n * sizeof(double) + 1);
+  ab.part2    = (double *) safe_malloc((size_t) nb * sizeof(double) + 1);
+  // A fit's first pass (sparse) measures its step from beta before any
+  // pass has written it. That step is discarded, but valgrind reports the
+  // branch on it, so beta starts at 0.
+  for (size_t i = 0; i < (size_t) D * P; i++) ab.beta[i] = 0;
+
+
+  //--------------------------------------------------------
+  // Sparse: masked-design SVDs, R's failed fits and
+  // feature-local references (_r_fit_info()).
+  //--------------------------------------------------------
+  ab.V = NULL; ab.Sinv = NULL; ab.rank = NULL; ab.pinv = NULL;
+  ab.valid = NULL; ab.valid_buf = NULL; ab.rb_col = NULL; ab.present = NULL;
+
+  if (any_missing) {
+
+    int n_fac = ab.n_fac, intercept = ab.intercept;
+
+    ab.V    = (double *)  safe_malloc((size_t) D * P * P * sizeof(double) + 1);
+    ab.Sinv = (double *)  safe_malloc((size_t) D * P * sizeof(double) + 1);
+    ab.rank = (int *)     R_alloc((size_t) D + 1, sizeof(int));
+    ab.pinv = (double **) safe_malloc((size_t) D * sizeof(double *) + 1);
+    for (int f = 0; f < D; f++) ab.pinv[f] = NULL;
+
+    run_parallel(svd_worker, nt, D);
+
+    int *valid = (int *) R_alloc((size_t) D + 1, sizeof(int));
+    for (int f = 0; f < D; f++) valid[f] = nmiss[f] < n;
+
+    int          **rb_col  = (int **)           R_alloc((size_t) n_fac + 1, sizeof(int *));
+    unsigned char **present = (unsigned char **) R_alloc((size_t) n_fac + 1, sizeof(unsigned char *));
+
+    for (int k = 0; k < n_fac; k++) {
+      const int *fi       = INTEGER(VECTOR_ELT(ab.factors, k));
+      int        standard = fi[0], rebase = fi[1], L = fi[2];
+      const int *lcol     = fi + 3;
+      const int *codes    = fi + 3 + L;
+
+      unsigned char *pr = (unsigned char *) R_alloc((size_t) D * L + 1, 1);
+      memset(pr, 0, (size_t) D * L);
+      for (int f = 0; f < D; f++) {
+        const double *y = data + (size_t) f * n;
+        for (int s = 0; s < n; s++) if (!ISNAN(y[s])) pr[f * (size_t) L + codes[s]] = 1;
+      }
+      present[k] = pr;
+
+      int *rc = (int *) R_alloc((size_t) D + 1, sizeof(int));
+      for (int f = 0; f < D; f++) {
+        int np = 0;
+        for (int l = 0; l < L; l++) np += pr[f * (size_t) L + l];
+        if (np < 2) valid[f] = 0;
+        rc[f] = -1;
+        if (standard && rebase && intercept >= 0 && !pr[f * (size_t) L + 0])
+          for (int l = 1; l < L; l++)
+            if (pr[f * (size_t) L + l]) { rc[f] = lcol[l]; break; }
+      }
+      rb_col[k] = rc;
+    }
+
+    int all_valid = 1;
+    for (int f = 0; f < D; f++) if (!valid[f]) { all_valid = 0; break; }
+    ab.valid_buf = valid;
+    ab.valid     = all_valid ? NULL : valid;
+    ab.rb_col    = rb_col;
+    ab.present   = present;
+  }
+
+  if (ab.failed) { free_all(); errorcall(R_NilValue, "Out of memory."); }
+}
+
+
+
+//======================================================
+// Frees the buffers of the table loaded by ab_load()
+// (those not left to R or free_all()).
+//======================================================
+static void ab_release (void) {
+  if (ab.pinv)
+    for (int f = 0; f < ab.D; f++) if (ab.pinv[f]) { free(ab.pinv[f]); ab.pinv[f] = NULL; }
+  ab.data     = free_one(ab.data);
+  ab.scratch  = free_one(ab.scratch);
+  ab.beta     = free_one(ab.beta);
+  ab.beta_new = free_one(ab.beta_new);
+  ab.part     = free_one(ab.part);
+  ab.part2    = free_one(ab.part2);
+  ab.V        = maybe_free_one(ab.V);
+  ab.Sinv     = maybe_free_one(ab.Sinv);
+  ab.pinv     = maybe_free_one(ab.pinv);
+}
+
+
+
+//======================================================
+// Re-expresses each feature's coefficients of a factor
+// whose reference level it lacks against its first
+// observed level (_r_rebase_categorical()).
+//======================================================
+static void ab_rebase (void) {
+  if (!ab.sparse) return;
+  int D = ab.D, P = ab.P, intercept = ab.intercept;
+  for (int k = 0; k < ab.n_fac; k++) {
+    const int *fi = INTEGER(VECTOR_ELT(ab.factors, k));
+    int L = fi[2]; const int *lcol = fi + 3;
+    for (int f = 0; f < D; f++) {
+      int c = ab.rb_col[k][f];
+      if (c < 0 || (ab.valid && !ab.valid[f])) continue;
+      double *bt = ab.beta + (size_t) f * P, shift = bt[c];
+      bt[intercept] += shift;
+      for (int l = 1; l < L; l++) {
+        if (ab.present[k][f * (size_t) L + l]) bt[lcol[l]] -= shift;
+        else                                   bt[lcol[l]]  = 0;
+      }
+      bt[c] = 0;
+    }
+  }
+}
+
+
+
+//======================================================
+// A fit of the loaded table (initial: biased = 1, with
+// theta, n, the sample effects it estimates; ANCOM-BC2's
+// final: 0, theta set to 0), then its variances into
+// ab.var, ab.cov (if not NULL) and ab.rss. sums: n.
+//======================================================
+static void ab_fit (int biased, double *sums, double *theta) {
+
+  int n = ab.n, D = ab.D, nb = ab.nb, nt = ab.nt;
+  const double *data = ab.data;
+
+  ab.theta = NULL;
+  fit_pass(nt, sums);
+  swap_beta();
+
+  if (!biased) {
+    for (int s = 0; s < n; s++) theta[s] = 0;
+  }
+  else if (!ab.sparse) {
+    for (int s = 0; s < n; s++) theta[s] = sums[s] / D;
+  }
+  else {
+    int *nobs = (int *) R_alloc((size_t) n, sizeof(int));
+    for (int s = 0; s < n; s++) {
+      int c = 0;
+      for (int f = 0; f < D; f++)
+        if ((!ab.valid || ab.valid[f]) && !ISNAN(data[s + (size_t) f * n])) c++;
+      nobs[s] = c;
+      theta[s] = 0;
+    }
+    double eps = 100.0;
+    int    it  = 0;
+    while (eps > AB_SP_TOL && it < AB_SP_ITERS) {
+      ab.theta = theta;
+      fit_pass(nt, sums);
+      double bd = 0, td = 0;
+      for (int b = 0; b < nb; b++) bd += ab.part2[b];
+      for (int s = 0; s < n; s++) {
+        double tn = (nobs[s] == 0) ? R_NaN : sums[s] / nobs[s];
+        double d  = tn - theta[s];
+        d = d * d;
+        if (!ISNAN(d)) td += d;
+        theta[s] = tn;
+      }
+      eps = sqrt(bd + td);
+      swap_beta();
+      it++;
+    }
+  }
+
+  ab_rebase();
+  ab.theta = theta;
+  run_parallel(var_worker, nt, D);
+}
+
+
+
+//======================================================
+// ANCOM-BC2's sampling fractions (_sample_fractions()),
+// into th (n), from the loaded table's initial fit and
+// the biases delta (P).
+//======================================================
+static void ab_sample_fractions (const double *delta, double *th) {
+
+  int n = ab.n, D = ab.D, P = ab.P, nb = ab.nb;
+  const double *data = ab.data;
+  ab.delta = delta;
+
+  if (!ab.sparse) {
+    // mean(data) - X mean(beta) + X delta
+    double *mb = (double *) R_alloc((size_t) P, sizeof(double));
+    for (int p = 0; p < P; p++) {
+      double t = 0;
+      for (int f = 0; f < D; f++) t += ab.beta[p + (size_t) f * P];
+      mb[p] = t / D;
+    }
+    for (int s = 0; s < n; s++) {
+      double t = 0;
+      for (int f = 0; f < D; f++) t += data[s + (size_t) f * n];
+      double a = t / D, xm = 0, xd = 0;
+      for (int p = 0; p < P; p++) {
+        xm += ab.X[s + (size_t) p * n] * mb[p];
+        xd += ab.X[s + (size_t) p * n] * delta[p];
+      }
+      th[s] = a - xm + xd;
+    }
+  }
+  else {
+    run_parallel(sf_worker, ab.nt, D);
+    for (int s = 0; s < n; s++) {
+      double t = 0, c = 0;
+      for (int b = 0; b < nb; b++) {
+        t += ab.part[s + (size_t) b * n];
+        c += ab.part[s + (size_t) (nb + b) * n];
+      }
+      th[s] = (c > 0) ? t / c : R_NaN;
+    }
+  }
+}
+
+
+
+//======================================================
 // R interface.
 //
 //   counts, margin  The table.
@@ -941,6 +1297,13 @@ static void swap_beta (void) {
 //   intercept       0-based column of the intercept, or -1.
 //   max_iters, tol  The bias EM.
 //   n_threads
+//   bias_counts,    ANCOM-BC2 only: NULL, or the table (with its
+//   bias_margin,    margin) whose initial fit gives the biases and
+//   bias_idx        the sampling fractions (ANCOMBC's `data` with
+//                   `aggregate_data`, or `tax_level`), and the
+//                   1-based sample of it for each sample of
+//                   `counts`. `counts` then gets only the final
+//                   fit.
 //
 // Returns a list:
 //   beta       D x P coefficients before bias correction (initial fit
@@ -957,30 +1320,37 @@ static void swap_beta (void) {
 //   rss        D residual sums of squares of the fit whose variances
 //              these are (NaN for failed fits).
 //   mean       D mean clr values (rclr with missing values).
+// With bias_counts, bias, n_iters, n_used and theta are of its fit, the
+// rest of counts'; when a covariate has no features for its EM (n_used
+// 0), the rest are NULL.
 //======================================================
 SEXP C_ancombc(
     SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_pc, SEXP sexp_v2,
     SEXP sexp_X, SEXP sexp_Xinv, SEXP sexp_gsum, SEXP sexp_factors,
     SEXP sexp_intercept, SEXP sexp_max_iters, SEXP sexp_tol,
-    SEXP sexp_n_threads ) {
+    SEXP sexp_n_threads, SEXP sexp_bias_counts, SEXP sexp_bias_margin,
+    SEXP sexp_bias_idx ) {
 
-  double pc        = asReal(sexp_pc);
-  int    v2        = asLogical(sexp_v2);
-  int    intercept = asInteger(sexp_intercept);
-  int    n_thr     = asInteger(sexp_n_threads);
+  double pc       = asReal(sexp_pc);
+  int    v2       = asLogical(sexp_v2);
+  int    n_thr    = asInteger(sexp_n_threads);
+  int    has_bias = !isNull(sexp_bias_counts);
   if (n_thr < 1) n_thr = 1;
 
-  init_n_ptrs(40);
-  ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
+  init_n_ptrs(60);
+  ecomatrix_t *em  = new_ecomatrix(sexp_counts, sexp_margin);
+  ecomatrix_t *bem = has_bias ? new_ecomatrix(sexp_bias_counts, sexp_bias_margin) : NULL;
 
   int n = em->n_samples, D = em->n_otus, P = ncols(sexp_X);
-  int nb = (D + AB_BLK - 1) / AB_BLK;
 
   memset(&ab, 0, sizeof(ab));
-  ab.n = n; ab.D = D; ab.P = P; ab.nb = nb;
-  ab.X    = REAL(sexp_X);
-  ab.Xinv = REAL(sexp_Xinv);
-  ab.gsum = REAL(sexp_gsum);
+  ab.n = n; ab.P = P;
+  ab.X         = REAL(sexp_X);
+  ab.Xinv      = REAL(sexp_Xinv);
+  ab.gsum      = REAL(sexp_gsum);
+  ab.factors   = sexp_factors;
+  ab.n_fac     = length(sexp_factors);
+  ab.intercept = asInteger(sexp_intercept);
 
   double *H = (double *) R_alloc((size_t) n * P, sizeof(double));
   for (int s = 0; s < n; s++)
@@ -988,244 +1358,42 @@ SEXP C_ancombc(
       H[s + (size_t) p * n] = ab.Xinv[p + (size_t) s * P];
   ab.H = H;
 
-
-  //--------------------------------------------------------
-  // 1. The logs (_transform_data()).
-  //--------------------------------------------------------
-  double *data = (double *) safe_malloc((size_t) n * D * sizeof(double));
-  ab.data = data;
-
-  int miss_mode = (pc == 0);   // R refuses zeros with pc 0 for ANCOM-BC.
-  double lz = miss_mode ? R_NaN : log(pc);
-  for (size_t i = 0; i < (size_t) n * D; i++) data[i] = lz;
-  int any_missing = 0;
-  for (int s = 0; s < n; s++)
-    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) {
-      double v = em->val_vec[e];
-      data[s + (size_t) em->otu_vec[e] * n] = (miss_mode && v == 0) ? R_NaN : log(v + pc);
-    }
-
-  int *nmiss = (int *) R_alloc((size_t) D, sizeof(int));
-  for (int f = 0; f < D; f++) {
-    const double *y = data + (size_t) f * n;
-    int c = 0;
-    for (int s = 0; s < n; s++) if (ISNAN(y[s])) c++;
-    nmiss[f] = c;
-    if (c) any_missing = 1;
-  }
-  ab.nmiss  = nmiss;
-  ab.sparse = any_missing;
-
-  if (any_missing && !v2) {
-    free_all();
-    errorcall(R_NilValue, "`counts` has zeros, and `pseudocount = 0` leaves their logs undefined.");
-  }
-  if (any_missing)
-    for (int s = 0; s < n; s++) {
-      int obs = 0;
-      for (int f = 0; f < D && !obs; f++) if (!ISNAN(data[s + (size_t) f * n])) obs = 1;
-      if (!obs) {
-        free_all();
-        errorcall(R_NilValue,
-          "A sample has only zeros: with zeros as missing values (`pseudocount = 0`), "
-          "every sample needs a non-zero value.");
-      }
-    }
-
-  // Each feature's mean clr (rclr with missing values): the mean over its
-  // observed samples of its log minus the sample's mean log over the
-  // features observed in it.
-  SEXP sexp_mclr = PROTECT(allocVector(REALSXP, D));
-  {
-    double *smean = (double *) R_alloc((size_t) n + 1, sizeof(double));
-    for (int s = 0; s < n; s++) {
-      double t = 0; int c = 0;
-      for (int f = 0; f < D; f++) {
-        double v = data[s + (size_t) f * n];
-        if (!ISNAN(v)) { t += v; c++; }
-      }
-      smean[s] = c ? t / c : R_NaN;
-    }
-    for (int f = 0; f < D; f++) {
-      const double *y = data + (size_t) f * n;
-      double t = 0; int c = 0;
-      for (int s = 0; s < n; s++) if (!ISNAN(y[s])) { t += y[s] - smean[s]; c++; }
-      REAL(sexp_mclr)[f] = c ? t / c : R_NaN;
-    }
-  }
-
-  if (v2)
-    for (int f = 0; f < D; f++) {
-      double *y = data + (size_t) f * n, sum = 0;
-      int obs = n - nmiss[f];
-      for (int s = 0; s < n; s++) if (!ISNAN(y[s])) sum += y[s];
-      double mean = sum / (obs > 0 ? obs : 1);
-      for (int s = 0; s < n; s++) y[s] -= mean;
-    }
-
-
-  //--------------------------------------------------------
-  // Buffers.
-  //--------------------------------------------------------
-  int nt = threads_for(n_thr, (double) n * D * P * (any_missing ? 4 : 1), 2e5);
-  if (nt > nb) nt = nb > 0 ? nb : 1;
-
-  int scr = n + 2 * P;
-  if (scr < n + P * P) scr = n + P * P;
-  if (scr < n * P + P) scr = n * P + P;
-  ab.scr_len = scr;
-  ab.scratch = (double *) safe_malloc((size_t) nt * scr * sizeof(double));
-
-  ab.beta     = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
-  ab.beta_new = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
-  ab.part     = (double *) safe_malloc((size_t) 2 * nb * n * sizeof(double) + 1);
-  ab.part2    = (double *) safe_malloc((size_t) nb * sizeof(double) + 1);
-  // A fit's first pass (sparse) measures its step from beta before any
-  // pass has written it. That step is discarded, but valgrind reports the
-  // branch on it, so beta starts at 0.
-  for (size_t i = 0; i < (size_t) D * P; i++) ab.beta[i] = 0;
   double *sums  = (double *) R_alloc((size_t) n + 1, sizeof(double));
   double *theta = (double *) R_alloc((size_t) n + 1, sizeof(double));
 
-
-  //--------------------------------------------------------
-  // Sparse: masked-design SVDs, R's failed fits and
-  // feature-local references (_r_fit_info()).
-  //--------------------------------------------------------
-  int  *valid    = NULL;
-  int   n_fac    = length(sexp_factors);
-  int **rb_col   = NULL;      // per factor: D local reference columns (-1 none)
-  unsigned char **present = NULL;  // per factor: D x L
-
-  if (any_missing) {
-
-    ab.V    = (double *)  safe_malloc((size_t) D * P * P * sizeof(double) + 1);
-    ab.Sinv = (double *)  safe_malloc((size_t) D * P * sizeof(double) + 1);
-    ab.rank = (int *)     R_alloc((size_t) D, sizeof(int));
-    ab.pinv = (double **) safe_malloc((size_t) D * sizeof(double *) + 1);
-    for (int f = 0; f < D; f++) ab.pinv[f] = NULL;
-
-    run_parallel(svd_worker, nt, D);
-
-    valid = (int *) R_alloc((size_t) D, sizeof(int));
-    for (int f = 0; f < D; f++) valid[f] = nmiss[f] < n;
-
-    rb_col  = (int **)           R_alloc((size_t) n_fac + 1, sizeof(int *));
-    present = (unsigned char **) R_alloc((size_t) n_fac + 1, sizeof(unsigned char *));
-
-    for (int k = 0; k < n_fac; k++) {
-      const int *fi       = INTEGER(VECTOR_ELT(sexp_factors, k));
-      int        standard = fi[0], rebase = fi[1], L = fi[2];
-      const int *lcol     = fi + 3;
-      const int *codes    = fi + 3 + L;
-
-      unsigned char *pr = (unsigned char *) R_alloc((size_t) D * L + 1, 1);
-      memset(pr, 0, (size_t) D * L);
-      for (int f = 0; f < D; f++) {
-        const double *y = data + (size_t) f * n;
-        for (int s = 0; s < n; s++) if (!ISNAN(y[s])) pr[f * (size_t) L + codes[s]] = 1;
-      }
-      present[k] = pr;
-
-      int *rc = (int *) R_alloc((size_t) D, sizeof(int));
-      for (int f = 0; f < D; f++) {
-        int np = 0;
-        for (int l = 0; l < L; l++) np += pr[f * (size_t) L + l];
-        if (np < 2) valid[f] = 0;
-        rc[f] = -1;
-        if (standard && rebase && intercept >= 0 && !pr[f * (size_t) L + 0])
-          for (int l = 1; l < L; l++)
-            if (pr[f * (size_t) L + l]) { rc[f] = lcol[l]; break; }
-      }
-      rb_col[k] = rc;
-    }
-
-    int all_valid = 1;
-    for (int f = 0; f < D; f++) if (!valid[f]) { all_valid = 0; break; }
-    ab.valid = all_valid ? NULL : valid;
-  }
-
-  if (ab.failed) { free_all(); errorcall(R_NilValue, "Out of memory."); }
-
-
-  //--------------------------------------------------------
-  // A fit (initial: biased = 1; ANCOM-BC2's final: 0).
-  //--------------------------------------------------------
-  #define REBASE() if (any_missing) {                                          \
-    for (int k = 0; k < n_fac; k++) {                                          \
-      const int *fi = INTEGER(VECTOR_ELT(sexp_factors, k));                    \
-      int L = fi[2]; const int *lcol = fi + 3;                                 \
-      for (int f = 0; f < D; f++) {                                            \
-        int c = rb_col[k][f];                                                  \
-        if (c < 0 || (ab.valid && !ab.valid[f])) continue;                     \
-        double *bt = ab.beta + (size_t) f * P, shift = bt[c];                  \
-        bt[intercept] += shift;                                                \
-        for (int l = 1; l < L; l++) {                                          \
-          if (present[k][f * (size_t) L + l]) bt[lcol[l]] -= shift;            \
-          else                                bt[lcol[l]]  = 0;                \
-        }                                                                      \
-        bt[c] = 0;                                                             \
-      }                                                                        \
-    }                                                                          \
-  }
-
-  #define FIT(biased) {                                                        \
-    ab.theta = NULL;                                                           \
-    fit_pass(nt, sums);                                                        \
-    swap_beta();                                                               \
-    if (!(biased)) {                                                           \
-      for (int s = 0; s < n; s++) theta[s] = 0;                                \
-    }                                                                          \
-    else if (!any_missing) {                                                   \
-      for (int s = 0; s < n; s++) theta[s] = sums[s] / D;                      \
-    }                                                                          \
-    else {                                                                     \
-      int *nobs = (int *) R_alloc((size_t) n, sizeof(int));                   \
-      for (int s = 0; s < n; s++) {                                            \
-        int c = 0;                                                             \
-        for (int f = 0; f < D; f++)                                            \
-          if ((!ab.valid || ab.valid[f]) && !ISNAN(data[s + (size_t) f * n])) c++; \
-        nobs[s] = c;                                                           \
-        theta[s] = 0;                                                          \
-      }                                                                        \
-      double eps = 100.0;                                                      \
-      int    it  = 0;                                                          \
-      while (eps > AB_SP_TOL && it < AB_SP_ITERS) {                            \
-        ab.theta = theta;                                                      \
-        fit_pass(nt, sums);                                                    \
-        double bd = 0, td = 0;                                                 \
-        for (int b = 0; b < nb; b++) bd += ab.part2[b];                        \
-        for (int s = 0; s < n; s++) {                                          \
-          double tn = (nobs[s] == 0) ? R_NaN : sums[s] / nobs[s];              \
-          double d  = tn - theta[s];                                           \
-          d = d * d;                                                           \
-          if (!ISNAN(d)) td += d;                                              \
-          theta[s] = tn;                                                       \
-        }                                                                      \
-        eps = sqrt(bd + td);                                                   \
-        swap_beta();                                                           \
-        it++;                                                                  \
-      }                                                                        \
-    }                                                                          \
-    REBASE();                                                                  \
-    ab.theta = theta;                                                          \
-    run_parallel(var_worker, nt, D);                                           \
-  }
-
-
+  SEXP sexp_mclr = PROTECT(allocVector(REALSXP, D));
   SEXP sexp_var  = PROTECT(allocMatrix(REALSXP, D, P));
   SEXP sexp_cov  = PROTECT(alloc3DArray(REALSXP, D, P, P));
   SEXP sexp_rss  = PROTECT(allocVector(REALSXP, D));
-  ab.var = REAL(sexp_var);
-  ab.rss = REAL(sexp_rss);
   for (size_t i = 0; i < (size_t) D * P * P; i++) REAL(sexp_cov)[i] = R_NaN;
+
+
+  //--------------------------------------------------------
+  // 1. The table of the initial fit: bias_counts (its
+  // samples in the order of counts'), or counts.
+  //--------------------------------------------------------
+  if (has_bias) {
+    int  nb_s = bem->n_samples;
+    int *inv  = (int *) R_alloc((size_t) nb_s + 1, sizeof(int));
+    const int *idx = INTEGER(sexp_bias_idx);
+    for (int t = 0; t < nb_s; t++) inv[t] = -1;
+    for (int s = 0; s < n; s++) inv[idx[s] - 1] = s;
+    ab_load(bem, inv, pc, v2, n_thr, "bias_counts", NULL);
+    ab.var = (double *) safe_malloc((size_t) ab.D * P * sizeof(double) + 1);
+    ab.rss = (double *) safe_malloc((size_t) ab.D * sizeof(double) + 1);
+  }
+  else {
+    ab_load(em, NULL, pc, v2, n_thr, "counts", REAL(sexp_mclr));
+    ab.var = REAL(sexp_var);
+    ab.rss = REAL(sexp_rss);
+  }
 
 
   //--------------------------------------------------------
   // 2. The initial fit. ANCOM-BC keeps its covariances.
   //--------------------------------------------------------
   ab.cov = v2 ? NULL : REAL(sexp_cov);
-  FIT(1);
+  ab_fit(1, sums, theta);
 
 
   //--------------------------------------------------------
@@ -1245,7 +1413,7 @@ SEXP C_ancombc(
   em_max_iter = asInteger(sexp_max_iters);
   em_tol      = asReal(sexp_tol);
 
-  int nte = threads_for(n_thr < P ? n_thr : P, (double) D * P * 1e3, 1e6);
+  int nte = threads_for(n_thr < P ? n_thr : P, (double) ab.D * P * 1e3, 1e6);
   run_parallel(em_worker, nte, nte > 1 ? 100 : 1);
   if (ab.failed) { free_all(); errorcall(R_NilValue, "Out of memory."); }
 
@@ -1255,7 +1423,8 @@ SEXP C_ancombc(
 
 
   //--------------------------------------------------------
-  // 4. ANCOM-BC2: sampling fractions, then the final fit.
+  // 4. ANCOM-BC2: sampling fractions, then the final fit,
+  // of counts.
   //--------------------------------------------------------
   SEXP sexp_theta = R_NilValue;
   int  em_ok = 1;
@@ -1265,81 +1434,69 @@ SEXP C_ancombc(
 
     double *delta = (double *) R_alloc((size_t) P, sizeof(double));
     for (int i = 0; i < P; i++) delta[i] = bias3[3 * i];
-    ab.delta = delta;
 
     sexp_theta = PROTECT(allocVector(REALSXP, n));
     double *th = REAL(sexp_theta);
+    ab_sample_fractions(delta, th);
 
-    if (!any_missing) {
-      // mean(data) - X mean(beta) + X delta
-      double *mb = (double *) R_alloc((size_t) P, sizeof(double));
-      for (int p = 0; p < P; p++) {
-        double t = 0;
-        for (int f = 0; f < D; f++) t += ab.beta[p + (size_t) f * P];
-        mb[p] = t / D;
-      }
-      for (int s = 0; s < n; s++) {
-        double t = 0;
-        for (int f = 0; f < D; f++) t += data[s + (size_t) f * n];
-        double a = t / D, xm = 0, xd = 0;
-        for (int p = 0; p < P; p++) {
-          xm += ab.X[s + (size_t) p * n] * mb[p];
-          xd += ab.X[s + (size_t) p * n] * delta[p];
-        }
-        th[s] = a - xm + xd;
-      }
-    }
-    else {
-      run_parallel(sf_worker, nt, D);
-      for (int s = 0; s < n; s++) {
-        double t = 0, c = 0;
-        for (int b = 0; b < nb; b++) {
-          t += ab.part[s + (size_t) b * n];
-          c += ab.part[s + (size_t) (nb + b) * n];
-        }
-        th[s] = (c > 0) ? t / c : R_NaN;
-      }
+    if (has_bias) {
+      ab.var = free_one(ab.var);
+      ab.rss = free_one(ab.rss);
+      ab_release();
+      ab_load(em, NULL, pc, v2, n_thr, "counts", REAL(sexp_mclr));
+      ab.var = REAL(sexp_var);
+      ab.rss = REAL(sexp_rss);
     }
 
     for (int f = 0; f < D; f++) {
-      double *y = data + (size_t) f * n;
+      double *y = ab.data + (size_t) f * n;
       for (int s = 0; s < n; s++) y[s] -= th[s];
     }
 
     ab.cov = REAL(sexp_cov);
-    FIT(0);
+    ab_fit(0, sums, theta);
   }
   else {
     sexp_theta = PROTECT(R_NilValue);
   }
 
-  #undef FIT
-  #undef REBASE
+  // Without its final fit, counts has no results.
+  int counts_fit = !has_bias || (v2 && em_ok);
 
 
   //--------------------------------------------------------
   // Results.
   //--------------------------------------------------------
-  SEXP sexp_beta = PROTECT(allocMatrix(REALSXP, D, P));
-  for (int f = 0; f < D; f++)
-    for (int p = 0; p < P; p++)
-      REAL(sexp_beta)[f + (size_t) p * D] = ab.beta[p + (size_t) f * P];
+  SEXP sexp_beta = R_NilValue;
+  if (counts_fit) {
+    sexp_beta = allocMatrix(REALSXP, D, P);
+    for (int f = 0; f < D; f++)
+      for (int p = 0; p < P; p++)
+        REAL(sexp_beta)[f + (size_t) p * D] = ab.beta[p + (size_t) f * P];
+  }
+  PROTECT(sexp_beta);
 
   SEXP sexp_valid = R_NilValue, sexp_rank = R_NilValue, sexp_nmiss = R_NilValue;
-  if (any_missing) {
+  if (ab.sparse && counts_fit) {
     if (ab.valid) {
       sexp_valid = allocVector(LGLSXP, D);
-      for (int f = 0; f < D; f++) LOGICAL(sexp_valid)[f] = valid[f];
+      for (int f = 0; f < D; f++) LOGICAL(sexp_valid)[f] = ab.valid[f];
     }
     PROTECT(sexp_valid);
     sexp_rank = PROTECT(allocVector(INTSXP, D));
     for (int f = 0; f < D; f++) INTEGER(sexp_rank)[f] = ab.rank[f];
     sexp_nmiss = PROTECT(allocVector(INTSXP, D));
-    for (int f = 0; f < D; f++) INTEGER(sexp_nmiss)[f] = nmiss[f];
-    for (int f = 0; f < D; f++) if (ab.pinv[f]) free(ab.pinv[f]);
+    for (int f = 0; f < D; f++) INTEGER(sexp_nmiss)[f] = ab.nmiss[f];
   }
   else {
     PROTECT(sexp_valid); PROTECT(sexp_rank); PROTECT(sexp_nmiss);
+  }
+  if (ab.pinv)
+    for (int f = 0; f < ab.D; f++) if (ab.pinv[f]) { free(ab.pinv[f]); ab.pinv[f] = NULL; }
+
+  if (!counts_fit) {
+    sexp_var = R_NilValue; sexp_cov = R_NilValue;
+    sexp_rss = R_NilValue; sexp_mclr = R_NilValue;
   }
 
   const char *nms[] = {

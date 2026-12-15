@@ -996,6 +996,9 @@ FN_RULES$deseq2 <- c(FN_RULES$deseq2, list(
 # which ancombc2() drops with `zeros`.)
 for (fn in DA_PSEUDOCOUNT_ZEROS)
   FN_RULES[[fn]] <- c(FN_RULES[[fn]], list(at_most_one('zeros', 'pseudocount')))
+# ancombc2()'s `zeros` closes `counts` to proportions, on another scale
+# than `bias_counts`.
+FN_RULES$ancombc2 <- c(FN_RULES$ancombc2, list(at_most_one('zeros', 'bias_counts')))
 FN_RULES$dirmult_lm <- c(FN_RULES$dirmult_lm, list(
   list(when = list(when_set('load_sd')), requires = 'load'),
   list(when = list(when_set('load')), requires = 'load_sd') ))

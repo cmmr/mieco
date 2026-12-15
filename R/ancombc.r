@@ -11,10 +11,11 @@
 # (full text in inst/COPYRIGHTS). This file is a modified version of that
 # code (Artistic License 2.0, section 4): it builds the design with R's
 # model.matrix() rather than patsy, computes the per-covariate statistics
-# here and the fits in src/ancombc.c, and returns mieco's per-feature
-# table; the user-visible differences are listed under "Differences from
-# scikit-bio and ANCOMBC" in the documentation below, and the rest in
-# plans/ancombc.md.
+# here and the fits in src/ancombc.c, takes scikit-bio's `aggregator` (and
+# ANCOMBC's `aggregate_data`) as a second table, `bias_counts`, and returns
+# mieco's per-feature table; the user-visible differences are listed under
+# "Differences from scikit-bio and ANCOMBC" in the documentation below, and
+# the rest in plans/ancombc.md.
 
 
 
@@ -74,6 +75,22 @@
 #'        default `0` adds nothing and treats zeros as missing values, as
 #'        scikit-bio and ANCOMBC do; a positive value is added to every
 #'        value instead.
+#'
+#' @param bias_counts  `ancombc2()` only: the table to estimate the biases
+#'        and the sampling fractions from, when it isn't `counts`: `NULL`
+#'        (the default) for `counts` itself, or a table of the same samples
+#'        with other features, such as the ASVs that `counts`' genera were
+#'        summed from (ANCOMBC's `data`, with `counts` its `aggregate_data`
+#'        or `tax_level`; scikit-bio's `aggregator`). Its samples are matched
+#'        to those of `counts` by name when both have names (others are left
+#'        out), else by position; it is read with `margin`, unless it is an
+#'        object that sets its own. It must be on the scale of `counts`, as
+#'        the sampling fractions it gives are subtracted from the logs of
+#'        `counts`: the counts that `counts` was summed or filtered from,
+#'        not proportions or a table rarefied separately. Each `pseudocount`
+#'        (and each of `sensitivity`'s) is added to both tables. Not with
+#'        `zeros`, which closes `counts` to proportions. See **The bias
+#'        table**.
 #'
 #' @param var_quantile  `ancombc2()` only: the quantile of each covariate's
 #'        coefficient variances (over the features) added to every variance
@@ -162,7 +179,8 @@
 #'   * `bias`: covariates \eqn{\times} 3, each covariate's estimated bias
 #'     (`delta_em`, subtracted from the coefficients), its weighted least
 #'     squares estimate (`delta_wls`) and that estimate's variance
-#'     (`var_delta`); `n_iters`: the EM iterations run per covariate.
+#'     (`var_delta`); `n_iters`: the EM iterations run per covariate. With
+#'     `bias_counts`, these are of its fit.
 #'   * Per feature (named by feature), for the effect and MA plots
 #'     ([ancombc_plots]): `resid_sd`, the residual standard
 #'     deviation of the fit behind the variances, \eqn{\sqrt{\mathrm{RSS}
@@ -175,7 +193,7 @@
 #'     with `pseudocount`), or with zeros as missing values (`ancombc2()`,
 #'     `pseudocount = 0`) its mean rclr value, over its observed samples.
 #'   * `sample_fractions` (`ancombc2()`): each sample's estimated log
-#'     sampling fraction.
+#'     sampling fraction (from `bias_counts`, when given).
 #'   * With `sensitivity`: `sensitivity`, a list of `pseudocounts` and
 #'     `fits` (the result of the same call at each of them, without a
 #'     sensitivity analysis of its own), which the post-hoc tests repeat
@@ -218,6 +236,23 @@
 #' a little (by up to about 0.1 in `log_fc` in a test with 30 samples), as it
 #' does in scikit-bio and ANCOMBC; without missing values, any per-sample
 #' scaling is absorbed exactly.
+#'
+#' **The bias table.** The bias and the sampling fractions are estimated
+#' from the distribution of many features' coefficients: with few features
+#' (ANCOMBC warns below 50), such as the genera or species of a 16S study,
+#' the estimates are poor. `ancombc2()`'s `bias_counts` estimates them from
+#' a finer table of the same samples instead, the ASVs say, and fits
+#' `counts` with them, as ANCOMBC does with a `tax_level` or an
+#' `aggregate_data`: steps 1 and 2 and the sampling fractions are of
+#' `bias_counts`; then `counts`' logs, less those sampling fractions, are
+#' fitted, and their variances widened with the biases' `var_delta`. The
+#' features need not correspond: `counts` may be sums of `bias_counts`'
+#' features, some of them, or others measured in the same samples on the
+#' same scale. Aggregating first and calling `ancombc2()` on the sums
+#' instead gives other results, as the bias is then estimated from the few
+#' sums. `ancombc()` has no `bias_counts`: ANCOMBC's `ancombc()` estimates
+#' everything from the aggregated table, which is what `ancombc()` on the
+#' sums does.
 #'
 #' The EM stops after `max_iters` iterations even if it hasn't converged
 #' (`attr(, 'n_iters')` shows how many ran). Its estimate then depends on the
@@ -289,10 +324,17 @@
 #'     ordered as in R (patsy puts categorical terms before numeric ones).
 #'   * Zeros in `ancombc()`: scikit-bio refuses them; mieco applies its
 #'     shared pseudocount rule (see `pseudocount`).
+#'   * Aggregation (scikit-bio's `aggregator`, ANCOMBC's `tax_level` and
+#'     `aggregate_data`) is `bias_counts`: give the aggregated table as
+#'     `counts` and the table it came from as `bias_counts`. ANCOMBC's
+#'     `struc_zero` finds structural zeros in the aggregated table and
+#'     leaves those features out of it, not out of the table the bias comes
+#'     from: to do the same, find them with [structural_zeros()] on
+#'     `counts` and leave them out of `counts` only.
 #'   * Not carried over: random effects (ANCOMBC's `rand_formula`),
-#'     scikit-bio's `aggregator`, ANCOMBC's data preprocessing (`prv_cut`,
-#'     `lib_cut`, `tax_level`; see the examples) and its structural-zero
-#'     detection (see [structural_zeros()]).
+#'     ANCOMBC's data preprocessing (`prv_cut`, `lib_cut`; see the
+#'     examples) and its structural-zero detection (see
+#'     [structural_zeros()]).
 #'   * The sensitivity analysis is on by default for `ancombc2()`, as in
 #'     ANCOMBC (scikit-bio: not built in), and available for `ancombc()`
 #'     too (ANCOMBC: `ancombc2()` only).
@@ -353,6 +395,14 @@
 #'     res2 <- ancombc2(x, ~ status + age, meta, term = 'status')
 #'     res2[res2$reject, ]
 #'
+#'     # Features summed into groups (genera, say), with the biases and
+#'     # sampling fractions estimated from the features themselves (ANCOMBC's
+#'     # tax_level): give the sums as `counts` and the features as
+#'     # `bias_counts`.
+#'     genus <- c('G1', 'G1', 'G2', 'G2', 'G2', 'G3', 'G3', 'G4')
+#'     sums  <- t(rowsum(t(x), genus))
+#'     ancombc2(sums, ~ status + age, meta, bias_counts = x)
+#'
 #'     # ANCOMBC's preprocessing, done first: keep features present in at
 #'     # least 10% of samples (prv_cut = 0.1), and samples with at least 10
 #'     # reads (lib_cut = 10).
@@ -377,10 +427,14 @@ ancombc <- function (
 #' @export
 ancombc2 <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 0,
-    zeros = NULL, var_quantile = 0.05, max_iters = 100L, tol = 1e-5, alpha = 0.05,
-    p_adjust = 'BH', sensitivity = TRUE, cpus = n_cpus() ) {
+    zeros = NULL, bias_counts = NULL, var_quantile = 0.05, max_iters = 100L, tol = 1e-5,
+    alpha = 0.05, p_adjust = 'BH', sensitivity = TRUE, cpus = n_cpus() ) {
   mieco_begin('ancombc2')
   groups <- da_term(formula, groups, term)
+  if (!is.null(zeros) && !is.null(bias_counts))
+    stop_input(
+      '`zeros` closes each sample of `counts` to proportions, which puts it on ',
+      'another scale than `bias_counts`: give one of them.', arg = 'bias_counts' )
   da_zeros(environment())
   ancombc_zeros(environment())
 
@@ -415,8 +469,10 @@ ancombc_fit <- function (env, v2) {
       stop_input('`pseudocount` must be a single non-negative number.', arg = 'pseudocount')
   }
 
-  na_rule(env, 'counts', c('groups', 'formula'))
+  margin_arg <- env$margin  # before an object in `counts` sets its own
+  kept <- na_rule(env, 'counts', c('groups', 'formula'))
   info <- log_ratio_input(what, env = env, zero_ok = TRUE, dense_out = FALSE)
+  bias_in <- if (v2) ancombc_bias_input(env, info, kept, margin_arg)
   counts      <- env$counts
   margin      <- env$margin
   pseudocount <- env$pseudocount
@@ -453,7 +509,16 @@ ancombc_fit <- function (env, v2) {
   # The default pseudocounts are on the scale of counts.
   if (isTRUE(env$sensitivity)) {
     vals <- stored_values(counts)
-    if (any(vals != round(vals)))
+    if (!is.null(bias_in) && all(vals == round(vals))) {
+      vals <- stored_values(bias_in$counts)
+      if (any(vals != round(vals)))
+        warning(
+          '`bias_counts` are not whole numbers, but the sensitivity analysis\'s ',
+          'pseudocounts (0.1, 0.5, 1) are on the scale of counts: give ',
+          '`sensitivity` pseudocounts on the scale of your data, or ',
+          '`sensitivity = FALSE`.', call. = FALSE )
+    }
+    else if (any(vals != round(vals)))
       warning(
         '`counts` are not whole numbers, but the sensitivity analysis\'s ',
         'pseudocounts (0.1, 0.5, 1) are on the scale of counts: give ',
@@ -486,7 +551,8 @@ ancombc_fit <- function (env, v2) {
 
   res <- .Call(
     C_ancombc, counts, margin, as.double(pseudocount), v2, dX, Xinv, gsum,
-    des$factors, des$intercept, max_iters, tol, cpus )
+    des$factors, des$intercept, max_iters, tol, cpus,
+    bias_in$counts, bias_in$margin, bias_in$idx )
 
   bad <- which(res$n_used == 0L)
   if (length(bad))
@@ -615,9 +681,73 @@ ancombc_fit <- function (env, v2) {
   attr(out, 'n_samples') <- env_n_samples(env)
   out <- new_mieco(out, c('ancombc', 'da', 'features'), base = 'data.frame')
 
-  if (length(sens_pc)) out <- ancombc_sensitivity(out, env, v2, sens_pc)
+  if (length(sens_pc)) out <- ancombc_sensitivity(out, env, v2, sens_pc, bias_in)
 
   out
+}
+
+
+
+# `bias_counts` (ancombc2()), after na_rule() and log_ratio_input() have
+# read `counts`: NULL when not given, else list(counts, margin, idx, sens):
+# the table as the C code reads it, its margin, for each sample of `counts`
+# its row in the table (1-based), and the table to give the sensitivity
+# analysis's calls, which get `counts` as it is now (read with
+# env$margin, its samples left out). It is read with `margin` (the
+# argument, `margin_arg`), unless it is an object that sets its own (as
+# validate_counts()), and checked as `counts` is. Its samples are matched
+# to those of `counts` by name when both have names (others are left out),
+# else by position, after leaving out the samples na_rule() left out of
+# `counts` (`kept`).
+ancombc_bias_input <- function (env, info, kept, margin_arg) {
+
+  if (is.null(env$bias_counts)) return (NULL)
+
+  be <- new.env(parent = environment(ancombc_bias_input))
+  be$counts <- env$bias_counts
+  be$margin <- margin_arg
+  tryCatch(
+    validate_counts(be),
+    mieco_input_error = function (e)
+      stop_input(
+        '`bias_counts` must be a valid numeric matrix, with at least one ',
+        'sample and one feature.', arg = 'bias_counts' ) )
+  validate_margin(be)
+
+  x <- be$counts
+  if (is.logical(x) && is.matrix(x)) storage.mode(x) <- 'double'
+  pkg  <- get_matrix_package(x)
+  vals <- switch(pkg, base = x, slam = x$v, Matrix = x@x)
+  if (!is.numeric(vals))
+    stop_input('`bias_counts` must be numeric.', arg = 'bias_counts')
+  if (!all(is.finite(vals)))
+    stop_input('`bias_counts` must not contain NA, NaN, or infinite values.', arg = 'bias_counts')
+  if (any(vals < 0))
+    stop_input('`bias_counts` must not contain negative values.', arg = 'bias_counts')
+  remove('vals')
+
+  tab <- secom_table(x, '`bias_counts`', be)
+  if (tab$D < 2L)
+    stop_input('`bias_counts` must have at least 2 features for ANCOM-BC2.', arg = 'bias_counts')
+
+  # By position, the samples na_rule() left out of `counts` go too.
+  named <- !is.null(info$samples) && !is.null(tab$samples) &&
+    (!all(grepl('^[0-9]+$', tab$samples)) || all(info$samples %in% tab$samples))
+  sens <- env$bias_counts
+  if (!named && !is.null(kept) && tab$n == length(kept)) {
+    s <- na_input_samples(x, 'x', be, be$margin)
+    x <- na_input_subset(s, kept)
+    tab$n <- sum(kept)
+    sens  <- x
+  }
+
+  idx <- match_rows(
+    info$samples, info$n, tab$samples, tab$n,
+    ref = '`counts`', what = '`bias_counts`', unit = 'sample' )
+
+  if (be$margin != env$margin) sens <- table_t(x)
+
+  list(counts = x, margin = be$margin, idx = as.integer(idx), sens = sens)
 }
 
 
@@ -640,13 +770,14 @@ ancombc_sensitivity_arg <- function (x) {
 # every value), then `passed_ss` (the decision is the same in every fit,
 # the main one included) and `reject_robust` (reject & passed_ss). The fits
 # are kept for the post-hoc tests.
-ancombc_sensitivity <- function (out, env, v2, pcs) {
+ancombc_sensitivity <- function (out, env, v2, pcs, bias_in = NULL) {
 
   args <- list(
     counts = env$counts, formula = env$formula, data = env$data,
     margin = env$margin, max_iters = env$max_iters,
     tol = env$tol, alpha = env$alpha, p_adjust = env$p_adjust,
     sensitivity = FALSE, cpus = env$cpus )
+  if (!is.null(bias_in)) args$bias_counts <- bias_in$sens
   # env$groups is the term of interest: `term` with a formula, else `groups`.
   if (is.null(env$formula)) args$groups <- env$groups else args$term <- env$groups
   if (v2) args$var_quantile <- env$var_quantile

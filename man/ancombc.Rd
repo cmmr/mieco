@@ -31,6 +31,7 @@ ancombc2(
   margin = 1L,
   pseudocount = 0,
   zeros = NULL,
+  bias_counts = NULL,
   var_quantile = 0.05,
   max_iters = 100L,
   tol = 1e-05,
@@ -127,6 +128,22 @@ default.}
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
 
+\item{bias_counts}{\code{ancombc2()} only: the table to estimate the biases
+and the sampling fractions from, when it isn't \code{counts}: \code{NULL}
+(the default) for \code{counts} itself, or a table of the same samples
+with other features, such as the ASVs that \code{counts}' genera were
+summed from (ANCOMBC's \code{data}, with \code{counts} its \code{aggregate_data}
+or \code{tax_level}; scikit-bio's \code{aggregator}). Its samples are matched
+to those of \code{counts} by name when both have names (others are left
+out), else by position; it is read with \code{margin}, unless it is an
+object that sets its own. It must be on the scale of \code{counts}, as
+the sampling fractions it gives are subtracted from the logs of
+\code{counts}: the counts that \code{counts} was summed or filtered from,
+not proportions or a table rarefied separately. Each \code{pseudocount}
+(and each of \code{sensitivity}'s) is added to both tables. Not with
+\code{zeros}, which closes \code{counts} to proportions. See \strong{The bias
+table}.}
+
 \item{var_quantile}{\code{ancombc2()} only: the quantile of each covariate's
 coefficient variances (over the features) added to every variance
 of that covariate, which keeps rare features with tiny standard
@@ -189,7 +206,8 @@ of each factor).
 \item \code{bias}: covariates \eqn{\times} 3, each covariate's estimated bias
 (\code{delta_em}, subtracted from the coefficients), its weighted least
 squares estimate (\code{delta_wls}) and that estimate's variance
-(\code{var_delta}); \code{n_iters}: the EM iterations run per covariate.
+(\code{var_delta}); \code{n_iters}: the EM iterations run per covariate. With
+\code{bias_counts}, these are of its fit.
 \item Per feature (named by feature), for the effect and MA plots
 (\link{ancombc_plots}): \code{resid_sd}, the residual standard
 deviation of the fit behind the variances, \eqn{\sqrt{\mathrm{RSS}
@@ -202,7 +220,7 @@ deviation. And \code{mean}, the feature's mean clr value (natural logs,
 with \code{pseudocount}), or with zeros as missing values (\code{ancombc2()},
 \code{pseudocount = 0}) its mean rclr value, over its observed samples.
 \item \code{sample_fractions} (\code{ancombc2()}): each sample's estimated log
-sampling fraction.
+sampling fraction (from \code{bias_counts}, when given).
 \item With \code{sensitivity}: \code{sensitivity}, a list of \code{pseudocounts} and
 \code{fits} (the result of the same call at each of them, without a
 sensitivity analysis of its own), which the post-hoc tests repeat
@@ -257,6 +275,23 @@ that fit stops early, rescaling some samples' abundances moves the results
 a little (by up to about 0.1 in \code{log_fc} in a test with 30 samples), as it
 does in scikit-bio and ANCOMBC; without missing values, any per-sample
 scaling is absorbed exactly.
+
+\strong{The bias table.} The bias and the sampling fractions are estimated
+from the distribution of many features' coefficients: with few features
+(ANCOMBC warns below 50), such as the genera or species of a 16S study,
+the estimates are poor. \code{ancombc2()}'s \code{bias_counts} estimates them from
+a finer table of the same samples instead, the ASVs say, and fits
+\code{counts} with them, as ANCOMBC does with a \code{tax_level} or an
+\code{aggregate_data}: steps 1 and 2 and the sampling fractions are of
+\code{bias_counts}; then \code{counts}' logs, less those sampling fractions, are
+fitted, and their variances widened with the biases' \code{var_delta}. The
+features need not correspond: \code{counts} may be sums of \code{bias_counts}'
+features, some of them, or others measured in the same samples on the
+same scale. Aggregating first and calling \code{ancombc2()} on the sums
+instead gives other results, as the bias is then estimated from the few
+sums. \code{ancombc()} has no \code{bias_counts}: ANCOMBC's \code{ancombc()} estimates
+everything from the aggregated table, which is what \code{ancombc()} on the
+sums does.
 
 The EM stops after \code{max_iters} iterations even if it hasn't converged
 (\code{attr(, 'n_iters')} shows how many ran). Its estimate then depends on the
@@ -333,10 +368,17 @@ And unlike both:
 ordered as in R (patsy puts categorical terms before numeric ones).
 \item Zeros in \code{ancombc()}: scikit-bio refuses them; mieco applies its
 shared pseudocount rule (see \code{pseudocount}).
+\item Aggregation (scikit-bio's \code{aggregator}, ANCOMBC's \code{tax_level} and
+\code{aggregate_data}) is \code{bias_counts}: give the aggregated table as
+\code{counts} and the table it came from as \code{bias_counts}. ANCOMBC's
+\code{struc_zero} finds structural zeros in the aggregated table and
+leaves those features out of it, not out of the table the bias comes
+from: to do the same, find them with \code{\link[=structural_zeros]{structural_zeros()}} on
+\code{counts} and leave them out of \code{counts} only.
 \item Not carried over: random effects (ANCOMBC's \code{rand_formula}),
-scikit-bio's \code{aggregator}, ANCOMBC's data preprocessing (\code{prv_cut},
-\code{lib_cut}, \code{tax_level}; see the examples) and its structural-zero
-detection (see \code{\link[=structural_zeros]{structural_zeros()}}).
+ANCOMBC's data preprocessing (\code{prv_cut}, \code{lib_cut}; see the
+examples) and its structural-zero detection (see
+\code{\link[=structural_zeros]{structural_zeros()}}).
 \item The sensitivity analysis is on by default for \code{ancombc2()}, as in
 ANCOMBC (scikit-bio: not built in), and available for \code{ancombc()}
 too (ANCOMBC: \code{ancombc2()} only).
@@ -431,6 +473,14 @@ For large datasets, standard matrix operations may be slow. See
     # 0.5 and 1 too are kept in `reject_robust`.
     res2 <- ancombc2(x, ~ status + age, meta, term = 'status')
     res2[res2$reject, ]
+
+    # Features summed into groups (genera, say), with the biases and
+    # sampling fractions estimated from the features themselves (ANCOMBC's
+    # tax_level): give the sums as `counts` and the features as
+    # `bias_counts`.
+    genus <- c('G1', 'G1', 'G2', 'G2', 'G2', 'G3', 'G3', 'G4')
+    sums  <- t(rowsum(t(x), genus))
+    ancombc2(sums, ~ status + age, meta, bias_counts = x)
 
     # ANCOMBC's preprocessing, done first: keep features present in at
     # least 10\% of samples (prv_cut = 0.1), and samples with at least 10

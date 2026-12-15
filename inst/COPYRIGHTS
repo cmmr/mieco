@@ -571,7 +571,9 @@ Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  license below. scikit-bio's implementation "is based on an analysis of the
  source code of the R package ANCOMBC" (Bioconductor, by Huang Lin), which is
  under the Artistic License 2.0, so these files carry both notices. ANCOMBC's
- source (2.8.1 and 2.14.0) was also read, to check the port.
+ source (2.8.1, 2.14.0 and 2.16.0) was also read, to check the port, and for
+ ancombc2()'s bias_counts, which follows ANCOMBC's tax_level and
+ aggregate_data (scikit-bio's aggregator).
  How these files differ from the originals (Artistic License 2.0, section 4):
  they are a modified version, restructured for mieco. The per-feature fits,
  variances, the bias EM and the sampling fractions are threaded C over blocks

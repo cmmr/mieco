@@ -538,7 +538,8 @@ SCHEMA_RULE_VALUES <- list(
   'plot_ternary$parts'               = quote(list(1, 2, NA)),
   'plot_tree$groups'                 = quote(c('a', 'a', 'b', 'b')),
   'plot_tree$data'                   = quote(data.frame(row.names = rownames(ec))),
-  'envfit$counts'                    = quote(counts) )
+  'envfit$counts'                    = quote(counts),
+  'ancombc2$bias_counts'             = quote(counts) )
 
 SCHEMA_RULE_SETUP <- list(
   'deseq2'      = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),

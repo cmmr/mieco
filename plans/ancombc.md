@@ -630,6 +630,77 @@ columns are unchanged; the fixture comparisons pass `sensitivity = FALSE`.
 The default roughly quadruples `ancombc2()`'s time and fit memory.
 
 
+## `ancombc2(bias_counts =)` (2026-12-15, the human_macs_hiv gap)
+
+The case study found that ANCOMBC's `tax_level` estimates the bias and
+sampling fractions from one table and tests another, which aggregating
+first does not reproduce (plans/guides.md, "Gaps the case studies found").
+
+**What ANCOMBC does** (read in 2.4.0, 2.8.1, 2.10.1, 2.14.0 and 2.16.0, the
+newest, Bioconductor 3.24): `data_sanity_check()` gives the table
+(`feature_table`) and the aggregated one (`tax_level`, or a matrix's
+`aggregate_data`); structural zeros are found on the aggregated table
+only; `prv_cut` and `lib_cut` filter the first table (O1), whose samples
+are then kept in the aggregated one (O2, also `prv_cut`-filtered, minus
+the structural zeros). `.ancombc2_core(O1, O2, pseudo)` adds `pseudo` to
+both; the initial fit, the bias EM (`delta_em`, `delta_wls`,
+`var_delta`) and the sampling fractions come from O1; O2's centred logs,
+less those, are fitted; the variance is `(se + sqrt(var_delta))^2` with
+O1's `var_delta`, `s0_perc`'s quantile and the degrees of freedom are
+O2's, and the post-hoc tests (global, pairwise, Dunnett, trend) use O2's
+fit. This is the same in every version read; 2.14.0 to 2.16.0 changed
+only the speed of the fits (`.lm_fit_all()`, `.sandwich_vcov()`). The
+sensitivity analysis differs: 2.4.0 to 2.8.x replaced O2's zeros with
+pseudocounts 0.01 to 0.5, keeping the sampling fractions; 2.10.1 and later
+(`conservative = TRUE`, the only choice before 2.16.0, which adds
+`conservative = FALSE` for the old way) rerun `.ancombc2_core(O1, O2)`
+at 0.1, 0.5 and 1, added to both tables, with the global, pairwise and
+Dunnett tests, and the trend test takes the global test's `passed_ss`.
+mieco follows 2.10.1 and later, as before. ANCOMBC's `ancombc()` (v1)
+uses only the aggregated table, so `ancombc()` gets no `bias_counts`.
+scikit-bio 0.7.4's `ancombc2(aggregator =)` is the same computation (it
+sums the table's features after estimating the sampling fractions).
+
+**Done.** `ancombc2(bias_counts = NULL)`: the name confirmed for SECOM with
+this meaning (plans/parameter_names.md). Samples matched by name with
+`match_rows()` (extra ones left out), else by position, after
+`na_rule()`'s samples are dropped from an unnamed table; read with
+`margin` unless an object sets its own; checked as `counts` (numeric,
+finite, non-negative, at least 2 features); `zeros` refused (it closes
+`counts` to proportions, another scale), also a schema rule; the
+whole-number warning of the sensitivity analysis checks it too; the
+sensitivity refits get it (with `counts` as subset). `bias`, `n_iters` and
+`sample_fractions` are the bias table's; everything else is `counts`'. In
+C, `C_ancombc` takes the table, its margin and each sample's row in it:
+`ab_load()` reads a table (logs, centring, missing-value SVDs),
+`ab_fit()` is the former `FIT` macro, `ab_release()` frees one table's
+buffers; with a bias table, it is loaded, fitted, its EM and sampling
+fractions run, then freed before `counts` is loaded. No n x n matrices;
+identical for any `cpus`, dense or sparse, either margin. Without
+`bias_counts` the results are bit-identical to before (checked against
+the previous build on dense, sparse, pseudocount, sensitivity, `ancombc()`
+and post-hoc calls), and `bias_counts = counts` is identical to none.
+
+**Fixtures** (`data-raw/expected/ancombc_bias.py`, `.r`;
+`tests/full/expected/ancombc_bias.rds`, 37 KB): scikit-bio's `aggregator`
+on two simulated ASV tables (100 ASVs in 20 genera, 3 sites; 70 in 16, 2
+treatments with many zeros), three cases: fold changes ≤ 4e-10, biases
+≤ 4e-9, sampling fractions ≤ 5e-9, decisions identical, global and
+pairwise ≤ 1e-8, trend W ≤ 2.4e-7 (QP). ANCOMBC 2.16.0 (a copy with its
+`R (>= 4.5)` dependency relaxed to install on R 4.3.3) with
+`aggregate_data` = the genus sums or the prevalent ASVs, four cases,
+sensitivity analysis and global, pairwise and trend tests in two: fold
+changes ≤ 2.4e-9 where its EM matches (7.6e-6 in `agg_pc`, where both EMs
+run to 100 iterations on their own Nelder-Mead paths), `passed_ss` and
+`reject_robust` identical, global W ≤ 2e-7, trend W ≤ 5e-9.
+
+**Case study** (human_macs_hiv): with the ASVs as `bias_counts`, the
+authors' saved HIV-1 status result to 5e-7 (lfc), 5e-6 (se, p), the
+same 10 BY taxa and 38 with p < 0.05; sampling fractions to 5e-9. Trend:
+W within 4e-5 of the published values, all 20 published taxa with
+p < 0.05 and no others, 2 of the 3 BY taxa (bootstrap p-values).
+
+
 ## Outcome (from the implementing session's final report)
 
 ### Item 22 (`ancombc()`, `ancombc2()`), done 2026-11-19
