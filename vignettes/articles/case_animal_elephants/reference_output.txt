@@ -1,0 +1,418 @@
+R 4.3.3 
+phyloseq 1.46.0 
+vegan 2.7.8 
+picante 1.8.4 
+ape 5.8.1 
+geodist 0.1.1 
+permute 0.10.1 
+
+== Files
+feature table:  6927 117 (ASVs x samples)
+tree:  6927 tips; rooted = TRUE 
+metadata rows:  127 ; of type Sample: 117 
+
+== Data overview (paper: 117 samples, 69 African, 48 Asian, 6781 ASVs,
+   2,875,591 reads, 13,966-67,234 per sample)
+ASVs: 6781  samples: 117 
+
+African   Asian 
+     69      48 
+reads: 2875591  range: 13966 67234  mean: 24577.7 
+zoos (ZooNo): 50 
+
+== Subsets (ASVs, samples)
+Afr         5359   69
+Asian       4075   48
+AfrBlock    5078   61
+AsianBlock  3829   38
+psMix       2718   12
+
+== Core ASVs (count > 1 in more than 80% of samples)
+African: 7  Asian: 32  shared: ASV1 ASV2 ASV64 
+
+== Alpha diversity
+SR column == observed ASVs of the unfiltered 6927-ASV table: TRUE 
+picante::pd(), pruned 6781-tip tree, first 5: 24.10739151 26.19043306 21.47565208 26.67251376 24.10762507 
+picante::pd(), full 6927-tip tree,  first 5: 29.68093095 31.76397250 27.04919152 32.24605320 29.68116451 
+PD column,                          first 5: 31.44802862 57.62315072 26.28465997 34.78764554 43.71843241 
+pd(pruned) equals PD column: FALSE ; pd(full) equals PD column: FALSE 
+sample names, first 5: e00D7 e023A e062B e087E e0BA7 
+mean picante PD (pruned tree): 23.95966795 
+mean picante PD (full tree):   29.5332074 
+
+aov(sqrt(SR) ~ Species + ZooNo), metadata SR (paper: F1,66 = 48.49; F49,66 = 2.58)
+            Df  Sum Sq  Mean Sq F value     Pr(>F)    
+Species      1 175.749 175.7492 48.8935 1.6711e-09 ***
+ZooNo       49 454.578   9.2771  2.5809  0.0001783 ***
+Residuals   66 237.239   3.5945                       
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+aov(PD ~ Species + ZooNo), metadata PD (paper: F1,66 = 35.51; F49,66 = 2.81)
+            Df  Sum Sq  Mean Sq  F value     Pr(>F)    
+Species      1 2266.07 2266.071 35.51340 1.0892e-07 ***
+ZooNo       49 8775.26  179.087  2.80661 5.2274e-05 ***
+Residuals   66 4211.39   63.809                        
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+aov(PD ~ Species + ZooNo), picante PD on the pruned tree
+            Df  Sum Sq Mean Sq  F value     Pr(>F)    
+Species      1  61.575 61.5746 12.15642  0.0008751 ***
+ZooNo       49 758.137 15.4722  3.05461 1.3921e-05 ***
+Residuals   66 334.303  5.0652                        
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+== Distances, first 3 values
+Bray-Curtis (proportions): 0.900691472185 0.980648049963 0.694269361545 
+Jaccard (binary):          0.912631578947 0.975084937712 0.825848849945 
+unweighted UniFrac:        0.556417155032 0.643065872772 0.446914372935 
+phyloseq prunes the tree to the filtered table: tips = 6781 ; binary = TRUE 
+unweighted UniFrac, tree with polytomies (no multi2di): 0.831307415227 0.905748708593 0.753047352004 
+max |difference| between the two UniFrac matrices: 0.3696626 
+
+== PERMANOVA ~ Species + ZooNo (sequential; paper:
+   Bray F 27.36 R2 10.21%, zoo F 3.56 R2 65.15%; Jaccard 16.16 7.77%, 2.57 60.50%;
+   UniFrac 21.42 9.52%, 2.81 61.15%)
+
+-- brayProp 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species + ZooNo, data = df.ps, by = "terms")
+          Df SumOfSqs        R2        F Pr(>F)    
+Species    1  4.57045 0.1021202 27.35971  0.001 ***
+ZooNo     49 29.15984 0.6515346  3.56239  0.001 ***
+Residual  66 11.02533 0.2463452                    
+Total    116 44.75563 1.0000000                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- jaccProp 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species + ZooNo, data = df.ps, by = "terms")
+          Df SumOfSqs        R2        F Pr(>F)    
+Species    1  3.66434 0.0776861 16.15928  0.001 ***
+ZooNo     49 28.53779 0.6050175  2.56833  0.001 ***
+Residual  66 14.96641 0.3172964                    
+Total    116 47.16853 1.0000000                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- unifracProp 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species + ZooNo, data = df.ps, by = "terms")
+          Df  SumOfSqs        R2        F Pr(>F)    
+Species    1  2.514566 0.1377924 36.25605  0.001 ***
+ZooNo     49 11.156892 0.6113721  3.28295  0.001 ***
+Residual  66  4.577480 0.2508354                    
+Total    116 18.248938 1.0000000                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- unifracPoly 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species + ZooNo, data = df.ps, by = "terms")
+          Df SumOfSqs        R2        F Pr(>F)    
+Species    1  3.89026 0.0952016 21.41946  0.001 ***
+ZooNo     49 24.98603 0.6114526  2.80757  0.001 ***
+Residual  66 11.98710 0.2933458                    
+Total    116 40.86339 1.0000000                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+== PERMDISP by species, betadisper(type = "median") + anova()
+   (paper: Bray F1,115 = 70.99; Jaccard 80.89; UniFrac 60.29)
+brayProp     F = 70.997797  df = 1, 115  p = 1.17e-13  group dispersions: African 0.61553057, Asian 0.53549563
+jaccProp     F = 80.893374  df = 1, 115  p = 5.71e-15  group dispersions: African 0.62974934, Asian 0.57800743
+unifracProp  F = 118.834849  df = 1, 115  p = 1.96e-19  group dispersions: African 0.39155959, Asian 0.32390212
+unifracPoly  F = 60.287087  df = 1, 115  p = 3.72e-12  group dispersions: African 0.58408816, Asian 0.52551812
+
+   The same, with exact spatial medians (Weiszfeld iteration to convergence):
+brayProp     F = 71.00067433  (max relative difference of betadisper distances from exact: 1.2e-05)
+jaccProp     F = 80.91271242  (max relative difference of betadisper distances from exact: 3.8e-05)
+unifracProp  F = 118.83640370  (max relative difference of betadisper distances from exact: 0.0001)
+
+== PCoA of Bray-Curtis, eigenvalues of the first 2 axes (ape::pcoa via phyloseq::ordinate)
+[1] 5.497079542 2.400208902
+[1] 0.12282432243 0.05362920981
+
+== Mantel, zoo-merged samples, 10000 permutations
+   (paper, African: UniFrac r = 0.218, p = 0.0157; Asian: UniFrac p = 0.65)
+
+-- African : 30 zoos, 5359 ASVs
+first zoo names: Z10 Z11 Z14 Z16 Z19 Z20 
+bray  vs geo (Spearman): r = 0.1451773268  p = 0.06409
+bray  vs hav (Spearman): r = 0.1448463926  p = 0.06419
+jac   vs geo (Spearman): r = 0.1743133972  p = 0.03540
+jac   vs hav (Spearman): r = 0.1739792557  p = 0.03550
+unif  vs geo (Spearman): r = 0.1543404132  p = 0.04630
+unif  vs hav (Spearman): r = 0.1540336795  p = 0.04660
+unif_poly vs geo (Spearman): r = 0.2176094889  p = 0.01570
+unif_poly vs hav (Spearman): r = 0.2172059533  p = 0.01580
+
+-- Asian : 25 zoos, 4075 ASVs
+first zoo names: Z1 Z12 Z13 Z15 Z17 Z18 
+bray  vs geo (Spearman): r = -0.0441311570  p = 0.59884
+bray  vs hav (Spearman): r = -0.0439524884  p = 0.59844
+jac   vs geo (Spearman): r = -0.0039596000  p = 0.46875
+jac   vs hav (Spearman): r = -0.0038622656  p = 0.46815
+unif  vs geo (Spearman): r = -0.1040918232  p = 0.79592
+unif  vs hav (Spearman): r = -0.1040593784  p = 0.79592
+unif_poly vs geo (Spearman): r = -0.0580286448  p = 0.64834
+unif_poly vs hav (Spearman): r = -0.0579477550  p = 0.64824
+max |geodesic - haversine| / geodesic (African zoos): 0.004304 
+
+== Co-housed zoos (paper: 15 elephants, 6 African and 9 Asian;
+   interaction Bray F4,5 = 1.55 R2 23.7%; Jaccard 1.35 25.4%; UniFrac 1.56 26%)
+          
+           African Asian
+  MIXED_Z1       1     1
+  MIXED_Z2       1     3
+  MIXED_Z3       1     1
+  MIXED_Z4       2     2
+
+-- mixBray 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species * ZooNo, data = df.Mix, by = "terms")
+              Df SumOfSqs        R2       F Pr(>F)    
+Species        1 0.545322 0.1427569 2.95173  0.002 ** 
+ZooNo          3 1.634131 0.4277908 2.94842  0.001 ***
+Species:ZooNo  3 0.901492 0.2359968 1.62654  0.020 *  
+Residual       4 0.738987 0.1934555                   
+Total         11 3.819931 1.0000000                   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- mixJacc 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species * ZooNo, data = df.Mix, by = "terms")
+              Df SumOfSqs        R2       F Pr(>F)    
+Species        1 0.483521 0.1164139 1.93966  0.002 ** 
+ZooNo          3 1.686330 0.4060058 2.25492  0.001 ***
+Species:ZooNo  3 0.986485 0.2375091 1.31910  0.037 *  
+Residual       4 0.997127 0.2400713                   
+Total         11 4.153462 1.0000000                   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- mixUnif 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Permutation: free
+Number of permutations: 999
+
+adonis2(formula = get(nm) ~ Species * ZooNo, data = df.Mix, by = "terms")
+              Df  SumOfSqs        R2       F Pr(>F)    
+Species        1 0.2109444 0.1342323 2.88070  0.002 ** 
+ZooNo          3 0.7117781 0.4529327 3.24007  0.001 ***
+Species:ZooNo  3 0.3558583 0.2264468 1.61989  0.023 *  
+Residual       4 0.2929066 0.1863882                   
+Total         11 1.5714874 1.0000000                   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+== Jaccard in Tables 3 and 4 is vegdist(binary = FALSE) on raw counts:
+jaccAF equals 2B/(1+B), B = Bray-Curtis of raw counts: TRUE 
+
+== Table 3, African elephants in zoos with >= 2 elephants (n = 61 )
+
+-- brayAfProp 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Blocks:  with(df.AfrBlock, ZooNo) 
+Permutation: free
+Number of permutations: 1000
+
+adonis2(formula = as.formula(paste(nm, af_terms)), data = df.AfrBlock, permutations = perm, by = "terms")
+                    Df  SumOfSqs        R2       F  Pr(>F)
+P4.ng.ml             1  0.521581 0.0228319 1.49343 0.75624
+PRL.ng.ml            1  0.600084 0.0262684 1.71820 0.40060
+LH.ng.ml             1  0.457654 0.0200336 1.31039 0.48751
+FSH.ng.ml            1  0.438967 0.0192155 1.25688 0.67632
+Fecal.Cort.day.ng.g  1  0.435692 0.0190722 1.24751 0.13786
+tot.T4.ug.dl         1  0.454745 0.0199062 1.30206 0.96204
+tot.t3.ng.dl         1  0.627765 0.0274801 1.79746 0.99401
+free.t4.ng.dl        1  0.688886 0.0301556 1.97247 0.33367
+TSH.ng.ml            1  0.453862 0.0198676 1.29953 0.97403
+BCS                  2  0.928211 0.0406319 1.32886 0.10090
+GI_6wks              1  0.425674 0.0186337 1.21882 0.42258
+LameStiff_6wks       1  0.363279 0.0159024 1.04017 0.38262
+Age.July.2012        1  0.382421 0.0167403 1.09497 0.64436
+Residual            46 16.065539 0.7032607                
+Total               60 22.844359 1.0000000                
+
+-- jaccAF 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Blocks:  with(df.AfrBlock, ZooNo) 
+Permutation: free
+Number of permutations: 1000
+
+adonis2(formula = as.formula(paste(nm, af_terms)), data = df.AfrBlock, permutations = perm, by = "terms")
+                    Df  SumOfSqs        R2       F  Pr(>F)
+P4.ng.ml             1  0.532731 0.0204921 1.30692 0.85914
+PRL.ng.ml            1  0.565826 0.0217652 1.38811 0.38262
+LH.ng.ml             1  0.517791 0.0199175 1.27027 0.11389
+FSH.ng.ml            1  0.503228 0.0193573 1.23454 0.57942
+Fecal.Cort.day.ng.g  1  0.480825 0.0184955 1.17958 0.18781
+tot.T4.ug.dl         1  0.523622 0.0201418 1.28457 0.92208
+tot.t3.ng.dl         1  0.640477 0.0246367 1.57125 0.98901
+free.t4.ng.dl        1  0.672740 0.0258777 1.65039 0.26474
+TSH.ng.ml            1  0.496166 0.0190856 1.21722 0.97203
+BCS                  2  0.975866 0.0375379 1.19702 0.15684
+GI_6wks              1  0.473282 0.0182053 1.16108 0.54146
+LameStiff_6wks       1  0.411103 0.0158136 1.00854 0.58541
+Age.July.2012        1  0.452519 0.0174067 1.11014 0.38861
+Residual            46 18.750679 0.7212672                
+Total               60 25.996854 1.0000000                
+
+-- unifracAF 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Blocks:  with(df.AfrBlock, ZooNo) 
+Permutation: free
+Number of permutations: 1000
+
+adonis2(formula = as.formula(paste(nm, af_terms)), data = df.AfrBlock, permutations = perm, by = "terms")
+                    Df SumOfSqs        R2       F   Pr(>F)  
+P4.ng.ml             1 0.184710 0.0201038 1.32464 0.625375  
+PRL.ng.ml            1 0.252304 0.0274607 1.80938 0.516484  
+LH.ng.ml             1 0.183130 0.0199318 1.31330 0.206793  
+FSH.ng.ml            1 0.170392 0.0185455 1.22196 0.564436  
+Fecal.Cort.day.ng.g  1 0.171395 0.0186546 1.22915 0.012987 *
+tot.T4.ug.dl         1 0.175960 0.0191514 1.26188 0.584416  
+tot.t3.ng.dl         1 0.242098 0.0263499 1.73619 0.946054  
+free.t4.ng.dl        1 0.318846 0.0347031 2.28658 0.406593  
+TSH.ng.ml            1 0.189190 0.0205914 1.35676 0.608392  
+BCS                  2 0.375126 0.0408286 1.34510 0.159840  
+GI_6wks              1 0.174654 0.0190093 1.25252 0.486513  
+LameStiff_6wks       1 0.163623 0.0178086 1.17341 0.054945 .
+Age.July.2012        1 0.172061 0.0187271 1.23392 0.439560  
+Residual            46 6.414334 0.6981344                   
+Total               60 9.187822 1.0000000                   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+== Table 4, Asian elephants in zoos with >= 2 elephants (n = 38 )
+
+-- brayAsProp 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Blocks:  with(df.AsBlock, ZooNo) 
+Permutation: free
+Number of permutations: 1000
+
+adonis2(formula = as.formula(paste(nm, as_terms)), data = df.AsBlock, permutations = perm, by = "terms")
+                    Df  SumOfSqs        R2       F   Pr(>F)   
+P4.ng.ml             1  0.264003 0.0245152 1.02692 0.689311   
+PRL.ng.ml            1  0.307803 0.0285824 1.19729 0.175824   
+LH.ng.ml             1  0.513515 0.0476847 1.99746 0.646354   
+FSH.ng.ml            1  0.322280 0.0299267 1.25360 0.833167   
+Fecal.Cort.day.ng.g  1  0.463469 0.0430374 1.80280 0.664336   
+tot.T4.ug.dl         1  0.293559 0.0272597 1.14188 0.361638   
+tot.t3.ng.dl         1  0.476824 0.0442776 1.85474 0.003996 **
+free.t4.ng.dl        1  0.350952 0.0325892 1.36513 0.005994 **
+TSH.ng.ml            1  0.236800 0.0219891 0.92110 0.545455   
+BCS_new              3  0.890589 0.0826996 1.15473 0.363636   
+GI_6wks              1  0.319669 0.0296843 1.24345 0.081918 . 
+LameStiff_6wks       1  0.341250 0.0316883 1.32739 0.381618   
+Age.July.2012        1  0.257098 0.0238740 1.00006 0.797203   
+NSAID_Anti           1  0.332401 0.0308666 1.29297 0.467532   
+Residual            21  5.398755 0.5013251                    
+Total               37 10.768970 1.0000000                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- jaccAs 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Blocks:  with(df.AsBlock, ZooNo) 
+Permutation: free
+Number of permutations: 1000
+
+adonis2(formula = as.formula(paste(nm, as_terms)), data = df.AsBlock, permutations = perm, by = "terms")
+                    Df  SumOfSqs        R2       F   Pr(>F)    
+P4.ng.ml             1  0.375095 0.0270638 1.08749 0.350649    
+PRL.ng.ml            1  0.385946 0.0278467 1.11895 0.179820    
+LH.ng.ml             1  0.558044 0.0402639 1.61790 0.545455    
+FSH.ng.ml            1  0.398471 0.0287504 1.15526 0.830170    
+Fecal.Cort.day.ng.g  1  0.499749 0.0360578 1.44889 0.716284    
+tot.T4.ug.dl         1  0.373424 0.0269432 1.08265 0.420579    
+tot.t3.ng.dl         1  0.555184 0.0400575 1.60961 0.000999 ***
+free.t4.ng.dl        1  0.421708 0.0304270 1.22263 0.007992 ** 
+TSH.ng.ml            1  0.327138 0.0236036 0.94845 0.498501    
+BCS_new              3  1.144512 0.0825786 1.10607 0.387612    
+GI_6wks              1  0.407240 0.0293831 1.18069 0.052947 .  
+LameStiff_6wks       1  0.422815 0.0305069 1.22584 0.213786    
+Age.July.2012        1  0.343715 0.0247996 0.99651 0.687313    
+NSAID_Anti           1  0.403342 0.0291019 1.16939 0.589411    
+Residual            21  7.243276 0.5226158                     
+Total               37 13.859658 1.0000000                     
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+-- unifracAs 
+Permutation test for adonis under reduced model
+Terms added sequentially (first to last)
+Blocks:  with(df.AsBlock, ZooNo) 
+Permutation: free
+Number of permutations: 1000
+
+adonis2(formula = as.formula(paste(nm, as_terms)), data = df.AsBlock, permutations = perm, by = "terms")
+                    Df SumOfSqs        R2       F   Pr(>F)   
+P4.ng.ml             1 0.104415 0.0260979 1.04978 0.597403   
+PRL.ng.ml            1 0.115616 0.0288975 1.16239 0.106893   
+LH.ng.ml             1 0.169373 0.0423339 1.70286 0.717283   
+FSH.ng.ml            1 0.113736 0.0284277 1.14349 0.768232   
+Fecal.Cort.day.ng.g  1 0.136466 0.0341090 1.37202 0.902098   
+tot.T4.ug.dl         1 0.115122 0.0287742 1.15743 0.663337   
+tot.t3.ng.dl         1 0.185072 0.0462578 1.86070 0.005994 **
+free.t4.ng.dl        1 0.123733 0.0309263 1.24400 0.830170   
+TSH.ng.ml            1 0.095028 0.0237518 0.95540 0.553447   
+BCS_new              3 0.315557 0.0788718 1.05753 0.956044   
+GI_6wks              1 0.104874 0.0262128 1.05440 0.362637   
+LameStiff_6wks       1 0.128491 0.0321156 1.29184 0.162837   
+Age.July.2012        1 0.086690 0.0216678 0.87158 0.891109   
+NSAID_Anti           1 0.117975 0.0294871 1.18611 0.661339   
+Residual            21 2.088737 0.5220688                    
+Total               37 4.000885 1.0000000                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+== envfit of total T3 and free T4 on an unconstrained capscale() of Bray-Curtis, Asian (Fig. 4D)
+
+***VECTORS
+
+                  MDS1     MDS2     r2 Pr(>r)   
+tot.t3.ng.dl   0.92738  0.37412 0.2377  0.008 **
+free.t4.ng.dl -0.69577  0.71826 0.0045  0.919   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+Permutation: free
+Number of permutations: 999
+
+
