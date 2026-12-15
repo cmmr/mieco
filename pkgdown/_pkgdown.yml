@@ -60,10 +60,11 @@ reference:
   - batch_plots
   - list_batch_corrections
 - subtitle: Trees
-  desc: Read a phylogenetic tree and root it.
+  desc: Read a phylogenetic tree, root it, and prune it to the features of a count table.
   contents:
   - read_tree
   - root_midpoint
+  - prune_tree
 
 - title: Alpha Diversity
   desc: Calculate within-sample diversity using various indices.

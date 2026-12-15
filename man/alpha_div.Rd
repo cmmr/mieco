@@ -66,7 +66,12 @@ the \code{counts} object or as \code{attr(counts, 'tree')}. For \code{\link[=fai
 than \code{\link[=weighted_unifrac]{weighted_unifrac()}}, the result depends on where the tree is
 rooted; an unrooted tree (for example
 from FastTree) should be rooted first, e.g. with \code{\link[=root_midpoint]{root_midpoint()}},
-and gets a warning when its root isn't at the midpoint.}
+and gets a warning when its root isn't at the midpoint. Tips that
+aren't features of \code{counts} count as absent and don't move the
+root. phyloseq prunes the tree to the features (as picante's
+users do with \code{prune.sample()}), which moves the root to their
+most recent common ancestor: for its results, prune the tree
+first with \code{\link[=prune_tree]{prune_tree()}}.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object

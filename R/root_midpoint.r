@@ -74,6 +74,13 @@
 #' children and isn't at the tree's midpoint (to a relative tolerance of
 #' 1e-8), which is how an unrooted tree looks.
 #'
+#' Tips that aren't features of the count table don't move the root: the
+#' root-dependent functions use the tree's root as it is, with those tips
+#' absent. phyloseq prunes the tree to the table's features first (as
+#' picante's users do with `prune.sample()`), which moves the root down to
+#' the features' most recent common ancestor; [prune_tree()] does the
+#' same, for its results.
+#'
 #' **The method.** It ports scikit-bio's `TreeNode.root_at_midpoint()`,
 #' as QIIME 2 calls it (`reset = True`):
 #'
@@ -148,7 +155,7 @@
 #' @references
 #' `r mieco_refs('farris1972', 'hess2007', 'czech2017')`
 #'
-#' @seealso [read_tree()]
+#' @seealso [read_tree()], [prune_tree()]
 #'
 #' @export
 #' @examples

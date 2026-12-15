@@ -50,6 +50,13 @@ The root-dependent functions above warn when the root has three or more
 children and isn't at the tree's midpoint (to a relative tolerance of
 1e-8), which is how an unrooted tree looks.
 
+Tips that aren't features of the count table don't move the root: the
+root-dependent functions use the tree's root as it is, with those tips
+absent. phyloseq prunes the tree to the table's features first (as
+picante's users do with \code{prune.sample()}), which moves the root down to
+the features' most recent common ancestor; \code{\link[=prune_tree]{prune_tree()}} does the
+same, for its results.
+
 \strong{The method.} It ports scikit-bio's \code{TreeNode.root_at_midpoint()},
 as QIIME 2 calls it (\code{reset = True}):
 \enumerate{
@@ -139,5 +146,5 @@ Hess, P. N., & De Moraes Russo, C. A. (2007). An empirical test of the midpoint 
 Czech, L., Huerta-Cepas, J., & Stamatakis, A. (2017). A critical review on the use of support values in tree viewers and bioinformatics toolkits. \emph{Molecular Biology and Evolution}, 34(6), 1535-1542. \doi{10.1093/molbev/msx055}
 }
 \seealso{
-\code{\link[=read_tree]{read_tree()}}
+\code{\link[=read_tree]{read_tree()}}, \code{\link[=prune_tree]{prune_tree()}}
 }

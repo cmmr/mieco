@@ -170,6 +170,8 @@ PARAM_SPECS <- list(
   assoc_args   = arg('list', r_only = TRUE),
   network_args = arg('list', r_only = TRUE),
   newick       = arg('string', r_only = TRUE, note = 'A file path, URL or Newick string.'),
+  tips         = arg('string', max_n = NA, r_only = TRUE, forms = c('string', 'table'),
+                     note = 'Tip labels, or a count table whose feature names are the labels.'),
   taxonomy     = arg('object', r_only = TRUE, forms = c('table', 'string', 'logical')),
   values       = arg('object', r_only = TRUE),
   init         = arg('choice', choices = c('pcoa', 'random'), forms = c('choice', 'matrix')),
@@ -341,6 +343,7 @@ PARAM_SPECS <- list(
   clade_labels = arg('integer', min = 1, max_n = NA),
   node_labels  = INT0,
   edge_labels  = LGL,
+  root         = CHOICE,
   loadings     = arg('integer', min = 0, forms = c('integer', 'logical')),
 
   # One-off settings, by name.
@@ -1318,6 +1321,7 @@ FN_RETURNS <- list(
   principal_response_curves = list(class = 'mieco', kind = 'prc'),
   procrustes = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   procrustes_test = list(class = 'mieco', kind = c('procrustes_test', 'test')),
+  prune_tree = list(class = 'phylo'),
   psym_chisq = list(class = c('mieco', 'dist'), kind = 'dist'),
   qmp_rarefy = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   qmp_scale = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),

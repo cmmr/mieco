@@ -499,7 +499,7 @@ can't be mistaken for one another:
 | Summaries and figures | ✓ `core_features` (and `core_abundance`), `core_occupancy` (item 113), `abundance_classes` (item 103), ✓ `shared_features`, ✓ `plot_abundance` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |
 | Power analysis | ✓ `permanova_power`, ✓ `alpha_power`, ✓ `composition_power` (item 83) |
-| Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81) |
+| Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81), ✓ `prune_tree` (2026-12-15, from the animal_elephants case study) |
 
 The names added on 2026-11-28 (the second gap review's items) are proposals: several are
 open questions in their plans (`hill_phylo` or `phylo_hill`,

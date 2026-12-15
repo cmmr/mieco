@@ -139,56 +139,15 @@ root is, so this matters. mieco uses the tree it is given, with its root
 where it is, and treats ASVs that are in the tree but not in the table as
 absent. To get phyloseq's results, prune the tree first.
 
-mieco has no function for pruning a tree, so here is one in base R. It does
-what `ape::drop.tip()` does for these purposes: remove the tips, remove
-internal nodes left with no tips, and merge each node left with a single
-child into its child's branch (a root left with one child is removed).
+`prune_tree()` does what `ape::keep.tip()` does: it removes the tips that
+aren't features of the table, removes internal nodes left with no tips,
+merges each node left with a single child into its child's branch, and
+roots the tree at the most recent common ancestor of the tips that are
+left (its default, `root = "mrca"`; `root = "keep"` would keep the
+published root, and give the same results as the unpruned tree).
 
 ```{r prune-tree}
-prune_tree <- function (tree, tips) {
-  ntip <- length(tree$tip.label)
-  edge <- tree$edge
-  len  <- tree$edge.length
-
-  # Remove the tips not wanted, then any internal node left without children.
-  gone <- which(!tree$tip.label %in% tips)
-  while (length(gone)) {
-    keep <- !edge[, 2] %in% gone
-    edge <- edge[keep, , drop = FALSE]
-    len  <- len[keep]
-    gone <- setdiff(edge[edge[, 2] > ntip, 2], edge[, 1])
-  }
-
-  # Merge each node with a single child into the child's branch.
-  repeat {
-    node <- which(tabulate(edge[, 1], nbins = max(edge)) == 1)[1]
-    if (is.na(node)) break
-    down <- which(edge[, 1] == node)
-    up   <- which(edge[, 2] == node)
-    if (length(up)) {
-      edge[up, 2] <- edge[down, 2]
-      len[up]     <- len[up] + len[down]
-    }
-    edge <- edge[-down, , drop = FALSE]
-    len  <- len[-down]
-  }
-
-  # Number the tips 1..n, then the root, then the other internal nodes.
-  tip_ids  <- sort(edge[edge[, 2] <= ntip, 2])
-  root     <- setdiff(edge[, 1], edge[, 2])
-  node_ids <- c(root, setdiff(unique(edge[, 1]), root))
-  id <- integer(max(edge))
-  id[tip_ids]  <- seq_along(tip_ids)
-  id[node_ids] <- length(tip_ids) + seq_along(node_ids)
-  structure(class = 'phylo', list(
-    edge        = matrix(id[edge], ncol = 2),
-    edge.length = len,
-    tip.label   = tree$tip.label[tip_ids],
-    Nnode       = length(node_ids),
-    node.label  = tree$node.label[node_ids - ntip] ))
-}
-
-tree <- prune_tree(tree_all, colnames(counts))
+tree <- prune_tree(tree_all, counts)
 c(tips = length(tree$tip.label), internal_nodes = tree$Nnode)
 ```
 
@@ -199,7 +158,7 @@ same for UniFrac:
 ```{r unifrac-helper}
 unifrac <- function (x) {
   x <- x[, colSums(x) > 0, drop = FALSE]
-  unweighted_unifrac(x, prune_tree(tree_all, colnames(x)))
+  unweighted_unifrac(x, prune_tree(tree_all, x))
 }
 ```
 
@@ -253,6 +212,9 @@ rbind(PD_column = meta[names(ref_pd), 'PD'], mieco = faith_pd[names(ref_pd)])
 
 # On the full, unpruned tree, every sample's PD is larger by the same amount:
 range(faith(counts, tree_all) - faith_pd)
+
+# ... which is the stem that root = "keep" keeps above the pruned tree:
+all.equal(faith(counts, prune_tree(tree_all, counts, root = 'keep')), faith(counts, tree_all))
 ```
 
 mieco's Faith's PD agrees with picante's to rounding. But neither matches

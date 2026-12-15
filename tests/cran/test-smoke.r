@@ -611,6 +611,9 @@
   tr <- root_midpoint(mieco::ex_tree)
   expect_inherits(tr, 'phylo')
   expect_identical(length(tr$tip.label), 6L)
+  tr <- prune_tree(mieco::ex_tree, mieco::ex_counts[, 1:3])
+  expect_inherits(tr, 'phylo')
+  expect_identical(sort(tr$tip.label), sort(colnames(mieco::ex_counts)[1:3]))
 
 
 
