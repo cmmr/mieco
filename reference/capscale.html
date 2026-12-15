@@ -170,7 +170,7 @@ as <code>vegan::RsquareAdj(x)$r.squared</code>.</p></li>
 columns, as <code>vegan::RsquareAdj(x)$adj.r.squared</code> and as for
 <code><a href="dbrda.html">dbrda()</a></code>. With conditions, <code>vegan</code> takes their proportion of <code>trace</code>,
 not of the real inertia, and so does <code>capscale()</code>.</p></li>
-<li><p><code>biplot</code>, <code>centroids</code>: As for <code><a href="dbrda.html">dbrda()</a></code>.</p></li>
+<li><p><code>biplot</code>, <code>centroids</code>, <code>vif</code>: As for <code><a href="dbrda.html">dbrda()</a></code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -306,7 +306,7 @@ matrix or data frame without the attributes.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 140 more samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, eig, prop, trace, inertia, constrained_eig, r_squared,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   adj_r_squared, biplot, centroids</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   adj_r_squared, biplot, centroids, vif</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">ord</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  'mieco' num [1:150, 1:3] 0.507 0.505 0.557 0.535 0.528 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "dimnames")=List of 2</span>
@@ -329,6 +329,8 @@ matrix or data frame without the attributes.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..- attr(*, "dimnames")=List of 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:3] "Speciessetosa" "Speciesversicolor" "Speciesvirginica"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:3] "CAP1" "CAP2" "MDS1"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, "vif")= Named num [1:2] 1.33 1.33</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..- attr(*, "names")= chr [1:2] "Speciesversicolor" "Speciesvirginica"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - attr(*, ".mieco")=List of 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ fn     : chr "capscale"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ kind   : chr "ord"</span>

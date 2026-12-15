@@ -1917,6 +1917,20 @@
   table and 0.08 for Bray-Curtis distances, where `vegan::ordiR2step()`
   takes 58 and 85. Results are identical for any number of `cpus`.
 
+- New [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) gives the
+  variance inflation factors of the constraints of an
+  [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
+  [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+  [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) or
+  [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md)
+  result, for screening collinear explanatory variables before reporting
+  the ordination: one value per model column, conditions included and
+  first, weighted by the sample totals for CCA, `NA` for aliased
+  columns, the same values as `vegan::vif.cca()` (to 1e-10 on 18
+  models). [`print()`](https://rdrr.io/r/base/print.html) names the
+  values above 10. The four ordinations now compute them when fitted
+  (one QR of the model matrix) and keep them as their `vif` attribute.
+
 - New
   [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
   (PRC; van den Brink & ter Braak 1999) summarizes how treated

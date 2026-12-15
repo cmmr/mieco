@@ -133,7 +133,7 @@ attributes are:
   conditions, `vegan` takes their proportion of `trace`, not of the real
   inertia, and so does `capscale()`.
 
-- `biplot`, `centroids`: As for
+- `biplot`, `centroids`, `vif`: As for
   [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md).
 
 ## Details
@@ -335,7 +335,7 @@ Elsevier.
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, inertia, constrained_eig, r_squared,
-#> #   adj_r_squared, biplot, centroids
+#> #   adj_r_squared, biplot, centroids, vif
     str(ord)
 #>  'mieco' num [1:150, 1:3] 0.507 0.505 0.557 0.535 0.528 ...
 #>  - attr(*, "dimnames")=List of 2
@@ -358,6 +358,8 @@ Elsevier.
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:3] "Speciessetosa" "Speciesversicolor" "Speciesvirginica"
 #>   .. ..$ : chr [1:3] "CAP1" "CAP2" "MDS1"
+#>  - attr(*, "vif")= Named num [1:2] 1.33 1.33
+#>   ..- attr(*, "names")= chr [1:2] "Speciesversicolor" "Speciesvirginica"
 #>  - attr(*, ".mieco")=List of 5
 #>   ..$ fn     : chr "capscale"
 #>   ..$ kind   : chr "ord"

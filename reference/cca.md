@@ -156,6 +156,10 @@ meanings, but for inertia in place of variance:
   as `vegan::scores(x, display = "cn")`, or `NULL` if no variable is a
   factor.
 
+- `vif`: The variance inflation factors of the model's columns, weighted
+  by the samples' weights, as `vegan::vif.cca(x)`; see
+  [`vif()`](https://cmmr.github.io/mieco/reference/vif.md).
+
 - `loadings`: The species scores: one row per feature and one column per
   axis, `vegan::scores(x, display = "species")` (scaling 2). Features
   with no observations get `0`. `plot(x, scaling = 1)` (or `3`) draws
@@ -448,6 +452,8 @@ Chapman & Hall/CRC.
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr "Petal.Width"
 #>   .. ..$ : chr [1:2] "CCA1" "CA1"
+#>  - attr(*, "vif")= Named num 1
+#>   ..- attr(*, "names")= chr "Petal.Width"
 #>  - attr(*, "loadings")= num [1:4, 1:2] 0.1024 0.2762 -0.2453 -0.4347 -0.0141 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:4] "Sepal.Length" "Sepal.Width" "Petal.Length" "Petal.Width"

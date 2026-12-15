@@ -41,7 +41,7 @@ salt there is.
 | Environmental vectors fitted to the NMDS ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)) | Fig. 2B | [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) |
 | Three-way PERMANOVA of ionic type, region and salinity (`adonis2()`) | Fig. 3A | `permanova(by = 'terms')` |
 | Distance decay and Mantel test against great-circle distance | Fig. S8 | [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) |
-| Collinearity check (`vif.cca()`) | Results, Fig. S4 | base R (mieco has no VIF function) |
+| Collinearity check (`vif.cca()`) | Results, Fig. S4 | [`rda()`](https://cmmr.github.io/mieco/reference/rda.md), [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) |
 | Spatial eigenvectors (`adespatial::dbmem()`) and forward selection | Text S2 | [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md), [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md) |
 | Variance partitioning of Hellinger-transformed counts ([`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)) | Fig. 3B | `varpart(norm = 'hellinger')`, [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md) |
 | Indicator OTUs (`indicspecies::multipatt(func = 'r.g')`) | Fig. 4 | `indicator_species(index = 'r_g')` |
@@ -423,35 +423,42 @@ Before partitioning the variance, the authors checked the explanatory
 variables for collinearity with vegan’s `vif.cca()`. The variance
 inflation factor of a variable is 1 / (1 - R²) of its regression on the
 others, which is the diagonal of the inverse of their correlation
-matrix. mieco has no VIF function, so this is base R.
+matrix. mieco’s [`vif()`](https://cmmr.github.io/mieco/reference/vif.md)
+gives them for the constraints of a fitted RDA, CCA or db-RDA; they
+depend only on the constraints, not on the community table, so any of
+the three will do. Here the constraints are every measured variable, in
+the 115 samples that have them all:
 
 ``` r
-
-vif <- function (x) diag(solve(cor(x)))
 
 drop <- c('type', 'Continent', 'Region', 'SiteID', 'Lat', 'Long',
           'SamplingDepth', 'TOC', 'X16S_Region_Amplified')
 env_data <- na.omit(meta[, setdiff(names(meta), drop)])
 nrow(env_data)
 #> [1] 115
-round(vif(env_data), 1)
+vif_all <- vif(rda(counts[rownames(env_data), ], ~ ., data = env_data))
+vif_all
+#> Variance Inflation Factors of Redundancy Analysis
+#> 
 #>    Salinity          pH          Na           K          Ca          Mg 
-#>         2.2         3.6    326787.1      1401.4     36530.7    235638.6 
+#>       2.226       3.592  326787.091    1401.440   36530.688  235638.581 
 #>          Cl         SO4    HCO3_CO3       Depth Temperature          DO 
-#>     83035.5    141384.7    219436.4         1.7         1.6         1.4 
+#>   83035.515  141384.748  219436.377       1.739       1.580       1.416 
 #>       Chl.a         DOC 
-#>         1.4         1.2
+#>       1.449       1.238 
+#> 
+#> # Above 10 (collinear): Na, K, Ca, Mg, Cl, SO4, HCO3_CO3. Drop the largest and
+#> #   refit.
 ```
 
-    #> [1] 9.309509e-11
+    #> [1] 3.726552e-11
 
 As the paper reports for these 115 samples, the environmental variables
 are not collinear (all VIF below 4), while the ion percentages are
 extremely collinear with one another, because the cation and anion
-percentages each sum to 100. The base R values agree with `vif.cca()` to
-a relative difference of 9^{-11}; the largest VIFs come from a nearly
-singular matrix, so their last digits depend on rounding in the
-inversion.
+percentages each sum to 100. mieco’s values agree with `vif.cca()` to a
+relative difference of 4^{-11}; the largest VIFs come from a nearly
+singular matrix, so their last digits depend on rounding.
 
 ## Variance partitioning (Fig. 3B)
 
@@ -479,16 +486,28 @@ sum(keep)
 env   <- env[keep, ]
 ionic <- ionic[keep, ]
 
-round(vif(env), 2)
+vif_env <- vif(rda(counts[keep, ], ~ ., data = env))
+vif_env
+#> Variance Inflation Factors of Redundancy Analysis
+#> 
 #>      Salinity            pH SamplingDepth 
-#>          1.07          1.07          1.11
-round(vif(ionic), 0)
+#>         1.073         1.071         1.107
+vif_ion7 <- vif(rda(counts[keep, ], ~ ., data = ionic))
+vif_ion7
+#> Variance Inflation Factors of Redundancy Analysis
+#> 
 #>       Na        K       Ca       Mg       Cl      SO4 HCO3_CO3 
-#>     1691       18      217     1030      818      891     1698
+#>  1690.83    17.88   217.40  1029.77   817.91   891.16  1698.33 
+#> 
+#> # Above 10 (collinear): Na, K, Ca, Mg, Cl, SO4, HCO3_CO3. Drop the largest and
+#> #   refit.
 ionic <- ionic[, c('Na', 'K', 'Ca', 'Cl', 'HCO3_CO3')]
-round(vif(ionic), 2)
+vif_ion5 <- vif(rda(counts[keep, ], ~ ., data = ionic))
+vif_ion5
+#> Variance Inflation Factors of Redundancy Analysis
+#> 
 #>       Na        K       Ca       Cl HCO3_CO3 
-#>     2.40     1.51     1.75     2.66     3.18
+#>    2.399    1.511    1.750    2.661    3.178
 
 z <- function (x) (x - mean(x)) / sd(x)
 env <- data.frame(
@@ -507,7 +526,7 @@ ionic <- data.frame(
 
 These VIFs (1.07 to 1.11 for the environment; 1691 for Na and 1698 for
 carbonate among seven ions, 3.18 at most among five) are the same as
-`vif.cca()` gives in `reference.r`.
+`vif.cca()` gives in `reference.r` (checked at the end).
 
 For space, the authors computed distance-based Moran’s eigenvector maps
 (dbMEM) from the longitudes and latitudes, treated as plane coordinates
@@ -854,7 +873,7 @@ soda and soda-saline lakes, two of them with the saline lakes as well.
 | envfit r² on a fixed (PCoA) ordination |  |  | equal to ~1e-11 |
 | PERMANOVA R² (7 terms and residual) | 0.058 … 0.707 | matches the paper | equal to vegan to ~1e-11 |
 | Mantel r, Bray-Curtis vs great-circle distance | 0.33 | 0.3294 | equal to ~1e-11 |
-| VIF | below 10 for the environment |  | equal to base R’s 1e-10 relative |
+| VIF | below 10 for the environment | `vif.cca()` | equal to ~1e-10 relative |
 | dbMEM threshold and eigenvalues |  | adespatial | equal to ~1e-11 |
 | Forward selection | (ordistep, not reported) | ordiR2step keeps all 8 | the same order and values |
 | Variance partition | \[a\] 0.031, \[b\] 0.041, \[c\] 0.031, \[h\] 0.824 | 0.029, 0.040, 0.035, 0.820 | equal to vegan to ~1e-11; not to the paper |
@@ -870,9 +889,8 @@ before salinity in the PERMANOVA (5.8% against 1.2%), and ion
 percentages before the environmental variables in the partition (4.0%
 against 2.9% on their own).
 
-Along the way, mieco lacked three things the authors used: a variance
-inflation factor (`vif()`, planned), great-circle distances from
-longitudes and latitudes, and an
+Along the way, mieco lacked two things the authors used: great-circle
+distances from longitudes and latitudes, and an
 [`anova()`](https://rdrr.io/r/stats/anova.html) for RDA, for which
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md) on
 Euclidean distances of the transformed table stands in exactly.
@@ -897,8 +915,16 @@ stopifnot(all.equal(pm_tab$F_mieco[1:7], pm_tab$F_vegan[1:7], tolerance = tol))
 stopifnot(all.equal(unname(mt$statistic), ref_mantel_r, tolerance = tol))
 stopifnot(all.equal(slope, ref_slope, tolerance = 1e-8))
 
-# VIF (vegan::vif.cca); the largest come from a nearly singular matrix
-stopifnot(all.equal(vif(env_data), ref_vif, tolerance = 1e-8))
+# VIF (vegan::vif.cca); the largest come from a nearly singular matrix.
+# The 332-sample values are printed to 7 digits in reference_output.txt.
+plain <- function (v) v + 0  # arithmetic drops the mieco class
+stopifnot(all.equal(plain(vif_all), ref_vif, tolerance = 1e-8))
+stopifnot(all.equal(plain(vif_env), c(Salinity = 1.072772, pH = 1.071194,
+  SamplingDepth = 1.107141), tolerance = 1e-6))
+stopifnot(all.equal(plain(vif_ion7), c(Na = 1690.83130, K = 17.87556, Ca = 217.40352,
+  Mg = 1029.76870, Cl = 817.91136, SO4 = 891.15534, HCO3_CO3 = 1698.32576), tolerance = 1e-6))
+stopifnot(all.equal(plain(vif_ion5), c(Na = 2.399250, K = 1.511402, Ca = 1.749671,
+  Cl = 2.660759, HCO3_CO3 = 3.178127), tolerance = 1e-6))
 
 # dbMEM (adespatial::dbmem)
 stopifnot(all.equal(attr(mem, 'threshold'), ref_threshold, tolerance = tol))

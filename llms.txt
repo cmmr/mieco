@@ -59,7 +59,7 @@ especially with large datasets. `mieco` addresses this by providing:
 | Multi-omics integration |  | [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) (DIABLO: multi-block sparse PLS-DA), [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md) |
 | Biplots |  | [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md), [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) |
 | Comparing ordinations |  | [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md), [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md) |
-| Model building |  | [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md), [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md), [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md), [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md), [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md) |
+| Model building |  | [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md), [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md), [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md), [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md), [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md), [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) |
 | Statistical tests | [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md) | [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md), [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md), [`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md), [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md), [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md), [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md) |
 | Power analysis |  | [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md), [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md), [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md) |
 | Interpreting differences |  | [`simper()`](https://cmmr.github.io/mieco/reference/simper.md) |
@@ -840,6 +840,8 @@ take the count table.
   Variation Partitioning
 - [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
   : Forward Selection of Explanatory Variables
+- [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) : Variance
+  Inflation Factors of a Constrained Ordination
 - [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
   : Principal Response Curves (PRC)
 - [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)

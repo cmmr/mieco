@@ -199,6 +199,11 @@ same meanings, plus `loadings`:
   `vegan::scores(x, display = "cn")`, or `NULL` if no variable is a
   factor.
 
+- `vif`: The variance inflation factors of the model's columns, as
+  [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md)'s and
+  `vegan::vif.cca(x)`; see
+  [`vif()`](https://cmmr.github.io/mieco/reference/vif.md).
+
 - `loadings`: The species scores: one row per feature and one column per
   axis, `vegan::scores(x, display = "species")` (scaling 2). Unlike
   [`pca()`](https://cmmr.github.io/mieco/reference/pca.md)'s `loadings`,
@@ -526,6 +531,8 @@ Elsevier.
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:3] "Speciessetosa" "Speciesversicolor" "Speciesvirginica"
 #>   .. ..$ : chr [1:2] "RDA1" "RDA2"
+#>  - attr(*, "vif")= Named num [1:2] 1.33 1.33
+#>   ..- attr(*, "names")= chr [1:2] "Speciesversicolor" "Speciesvirginica"
 #>  - attr(*, "loadings")= num [1:4, 1:2] 0.2875 0.7705 -1.2005 -0.5678 0.0893 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:4] "Sepal.Length" "Sepal.Width" "Petal.Length" "Petal.Width"

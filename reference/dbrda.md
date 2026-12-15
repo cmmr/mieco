@@ -142,6 +142,12 @@ etc. The values are `vegan`'s site scores ("wa" scores, scaling 2): what
   `vegan::scores(x, display = "cn")`, or `NULL` if no variable is a
   factor.
 
+- `vif`: The variance inflation factor of each column of the model
+  matrix, conditions first, `NA` for the columns dropped as linear
+  combinations of earlier ones, as `vegan::vif.cca(x)`; absent without
+  constraints. [`vif()`](https://cmmr.github.io/mieco/reference/vif.md)
+  returns them as a result.
+
 ## Details
 
 **Method**
@@ -337,7 +343,7 @@ comparison of fractions. *Ecology*, 87(10), 2614-2625.
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, inertia, constrained_eig, r_squared,
-#> #   adj_r_squared, biplot, centroids
+#> #   adj_r_squared, biplot, centroids, vif
     str(ord)
 #>  'mieco' num [1:150, 1:3] 0.506 0.505 0.556 0.535 0.528 ...
 #>  - attr(*, "dimnames")=List of 2
@@ -360,6 +366,8 @@ comparison of fractions. *Ecology*, 87(10), 2614-2625.
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:3] "Speciessetosa" "Speciesversicolor" "Speciesvirginica"
 #>   .. ..$ : chr [1:3] "dbRDA1" "dbRDA2" "MDS1"
+#>  - attr(*, "vif")= Named num [1:2] 1.33 1.33
+#>   ..- attr(*, "names")= chr [1:2] "Speciesversicolor" "Speciesvirginica"
 #>  - attr(*, ".mieco")=List of 5
 #>   ..$ fn     : chr "dbrda"
 #>   ..$ kind   : chr "ord"

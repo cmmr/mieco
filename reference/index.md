@@ -423,6 +423,8 @@ take the count table.
   Variation Partitioning
 - [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
   : Forward Selection of Explanatory Variables
+- [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) : Variance
+  Inflation Factors of a Constrained Ordination
 - [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
   : Principal Response Curves (PRC)
 - [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)

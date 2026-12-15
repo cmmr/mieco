@@ -154,7 +154,9 @@ distance</td>
 <tr class="odd">
 <td align="left">Collinearity check (<code>vif.cca()</code>)</td>
 <td align="left">Results, Fig. S4</td>
-<td align="left">base R (mieco has no VIF function)</td>
+<td align="left">
+<code><a href="../reference/rda.html">rda()</a></code>, <code><a href="../reference/vif.html">vif()</a></code>
+</td>
 </tr>
 <tr class="even">
 <td align="left">Spatial eigenvectors (<code>adespatial::dbmem()</code>)
@@ -778,30 +780,38 @@ more alike than repeated samples of the same lake.</p>
 variables for collinearity with vegan’s <code>vif.cca()</code>. The
 variance inflation factor of a variable is 1 / (1 - R²) of its
 regression on the others, which is the diagonal of the inverse of their
-correlation matrix. mieco has no VIF function, so this is base R.</p>
+correlation matrix. mieco’s <code><a href="../reference/vif.html">vif()</a></code> gives them for the
+constraints of a fitted RDA, CCA or db-RDA; they depend only on the
+constraints, not on the community table, so any of the three will do.
+Here the constraints are every measured variable, in the 115 samples
+that have them all:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">vif</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/solve-methods.html" class="external-link">solve</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">drop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'type'</span>, <span class="st">'Continent'</span>, <span class="st">'Region'</span>, <span class="st">'SiteID'</span>, <span class="st">'Lat'</span>, <span class="st">'Long'</span>,</span>
+<code class="sourceCode R"><span><span class="va">drop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'type'</span>, <span class="st">'Continent'</span>, <span class="st">'Region'</span>, <span class="st">'SiteID'</span>, <span class="st">'Lat'</span>, <span class="st">'Long'</span>,</span>
 <span>          <span class="st">'SamplingDepth'</span>, <span class="st">'TOC'</span>, <span class="st">'X16S_Region_Amplified'</span><span class="op">)</span></span>
 <span><span class="va">env_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">meta</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">meta</span><span class="op">)</span>, <span class="va">drop</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">env_data</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 115</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">vif</span><span class="op">(</span><span class="va">env_data</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">vif_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vif.html">vif</a></span><span class="op">(</span><span class="fu"><a href="../reference/rda.html">rda</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">env_data</span><span class="op">)</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">env_data</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">vif_all</span></span>
+<span><span class="co">#&gt; Variance Inflation Factors of Redundancy Analysis</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Salinity          pH          Na           K          Ca          Mg </span></span>
-<span><span class="co">#&gt;         2.2         3.6    326787.1      1401.4     36530.7    235638.6 </span></span>
+<span><span class="co">#&gt;       2.226       3.592  326787.091    1401.440   36530.688  235638.581 </span></span>
 <span><span class="co">#&gt;          Cl         SO4    HCO3_CO3       Depth Temperature          DO </span></span>
-<span><span class="co">#&gt;     83035.5    141384.7    219436.4         1.7         1.6         1.4 </span></span>
+<span><span class="co">#&gt;   83035.515  141384.748  219436.377       1.739       1.580       1.416 </span></span>
 <span><span class="co">#&gt;       Chl.a         DOC </span></span>
-<span><span class="co">#&gt;         1.4         1.2</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; [1] 9.309509e-11</span></span></code></pre>
+<span><span class="co">#&gt;       1.449       1.238 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Above 10 (collinear): Na, K, Ca, Mg, Cl, SO4, HCO3_CO3. Drop the largest and</span></span>
+<span><span class="co">#&gt; #   refit.</span></span></code></pre></div>
+<pre><code><span><span class="co">#&gt; [1] 3.726552e-11</span></span></code></pre>
 <p>As the paper reports for these 115 samples, the environmental
 variables are not collinear (all VIF below 4), while the ion percentages
 are extremely collinear with one another, because the cation and anion
-percentages each sum to 100. The base R values agree with
-<code>vif.cca()</code> to a relative difference of 9^{-11}; the largest
+percentages each sum to 100. mieco’s values agree with
+<code>vif.cca()</code> to a relative difference of 4^{-11}; the largest
 VIFs come from a nearly singular matrix, so their last digits depend on
-rounding in the inversion.</p>
+rounding.</p>
 </div>
 <div class="section level2">
 <h2 id="variance-partitioning-fig--3b">Variance partitioning (Fig. 3B)<a class="anchor" aria-label="anchor" href="#variance-partitioning-fig--3b"></a>
@@ -829,16 +839,28 @@ it:</p>
 <span><span class="va">env</span>   <span class="op">&lt;-</span> <span class="va">env</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span></span>
 <span><span class="va">ionic</span> <span class="op">&lt;-</span> <span class="va">ionic</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">vif</span><span class="op">(</span><span class="va">env</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">vif_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vif.html">vif</a></span><span class="op">(</span><span class="fu"><a href="../reference/rda.html">rda</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">env</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">vif_env</span></span>
+<span><span class="co">#&gt; Variance Inflation Factors of Redundancy Analysis</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      Salinity            pH SamplingDepth </span></span>
-<span><span class="co">#&gt;          1.07          1.07          1.11</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">vif</span><span class="op">(</span><span class="va">ionic</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         1.073         1.071         1.107</span></span>
+<span><span class="va">vif_ion7</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vif.html">vif</a></span><span class="op">(</span><span class="fu"><a href="../reference/rda.html">rda</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">ionic</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">vif_ion7</span></span>
+<span><span class="co">#&gt; Variance Inflation Factors of Redundancy Analysis</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       Na        K       Ca       Mg       Cl      SO4 HCO3_CO3 </span></span>
-<span><span class="co">#&gt;     1691       18      217     1030      818      891     1698</span></span>
+<span><span class="co">#&gt;  1690.83    17.88   217.40  1029.77   817.91   891.16  1698.33 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Above 10 (collinear): Na, K, Ca, Mg, Cl, SO4, HCO3_CO3. Drop the largest and</span></span>
+<span><span class="co">#&gt; #   refit.</span></span>
 <span><span class="va">ionic</span> <span class="op">&lt;-</span> <span class="va">ionic</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Na'</span>, <span class="st">'K'</span>, <span class="st">'Ca'</span>, <span class="st">'Cl'</span>, <span class="st">'HCO3_CO3'</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">vif</span><span class="op">(</span><span class="va">ionic</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">vif_ion5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vif.html">vif</a></span><span class="op">(</span><span class="fu"><a href="../reference/rda.html">rda</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">ionic</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">vif_ion5</span></span>
+<span><span class="co">#&gt; Variance Inflation Factors of Redundancy Analysis</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       Na        K       Ca       Cl HCO3_CO3 </span></span>
-<span><span class="co">#&gt;     2.40     1.51     1.75     2.66     3.18</span></span>
+<span><span class="co">#&gt;    2.399    1.511    1.750    2.661    3.178</span></span>
 <span></span>
 <span><span class="va">z</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">(</span><span class="va">x</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -855,7 +877,8 @@ it:</p>
 <span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">ionic</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>These VIFs (1.07 to 1.11 for the environment; 1691 for Na and 1698
 for carbonate among seven ions, 3.18 at most among five) are the same as
-<code>vif.cca()</code> gives in <code>reference.r</code>.</p>
+<code>vif.cca()</code> gives in <code>reference.r</code> (checked at the
+end).</p>
 <p>For space, the authors computed distance-based Moran’s eigenvector
 maps (dbMEM) from the longitudes and latitudes, treated as plane
 coordinates (in degrees), and kept the MEMs with positive spatial
@@ -1471,8 +1494,8 @@ mothur.</li>
 <tr class="even">
 <td align="left">VIF</td>
 <td align="left">below 10 for the environment</td>
-<td align="left"></td>
-<td align="left">equal to base R’s 1e-10 relative</td>
+<td align="left"><code>vif.cca()</code></td>
+<td align="left">equal to ~1e-10 relative</td>
 </tr>
 <tr class="odd">
 <td align="left">dbMEM threshold and eigenvalues</td>
@@ -1514,11 +1537,10 @@ bacterioplankton composition than the amount of salt, holds in every
 analysis: ionic type before salinity in the PERMANOVA (5.8% against
 1.2%), and ion percentages before the environmental variables in the
 partition (4.0% against 2.9% on their own).</p>
-<p>Along the way, mieco lacked three things the authors used: a variance
-inflation factor (<code>vif()</code>, planned), great-circle distances
-from longitudes and latitudes, and an <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for RDA, for
-which <code><a href="../reference/permanova.html">permanova()</a></code> on Euclidean distances of the transformed
-table stands in exactly.</p>
+<p>Along the way, mieco lacked two things the authors used: great-circle
+distances from longitudes and latitudes, and an <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for
+RDA, for which <code><a href="../reference/permanova.html">permanova()</a></code> on Euclidean distances of the
+transformed table stands in exactly.</p>
 </div>
 <div class="section level2">
 <h2 id="checks">Checks<a class="anchor" aria-label="anchor" href="#checks"></a>
@@ -1539,8 +1561,16 @@ drift from the reference implementations.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">mt</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span>, <span class="va">ref_mantel_r</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">slope</span>, <span class="va">ref_slope</span>, tolerance <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># VIF (vegan::vif.cca); the largest come from a nearly singular matrix</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">vif</span><span class="op">(</span><span class="va">env_data</span><span class="op">)</span>, <span class="va">ref_vif</span>, tolerance <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># VIF (vegan::vif.cca); the largest come from a nearly singular matrix.</span></span>
+<span><span class="co"># The 332-sample values are printed to 7 digits in reference_output.txt.</span></span>
+<span><span class="va">plain</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="va">v</span> <span class="op">+</span> <span class="fl">0</span>  <span class="co"># arithmetic drops the mieco class</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">plain</span><span class="op">(</span><span class="va">vif_all</span><span class="op">)</span>, <span class="va">ref_vif</span>, tolerance <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">plain</span><span class="op">(</span><span class="va">vif_env</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Salinity <span class="op">=</span> <span class="fl">1.072772</span>, pH <span class="op">=</span> <span class="fl">1.071194</span>,</span>
+<span>  SamplingDepth <span class="op">=</span> <span class="fl">1.107141</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">plain</span><span class="op">(</span><span class="va">vif_ion7</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Na <span class="op">=</span> <span class="fl">1690.83130</span>, K <span class="op">=</span> <span class="fl">17.87556</span>, Ca <span class="op">=</span> <span class="fl">217.40352</span>,</span>
+<span>  Mg <span class="op">=</span> <span class="fl">1029.76870</span>, Cl <span class="op">=</span> <span class="fl">817.91136</span>, SO4 <span class="op">=</span> <span class="fl">891.15534</span>, HCO3_CO3 <span class="op">=</span> <span class="fl">1698.32576</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">plain</span><span class="op">(</span><span class="va">vif_ion5</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Na <span class="op">=</span> <span class="fl">2.399250</span>, K <span class="op">=</span> <span class="fl">1.511402</span>, Ca <span class="op">=</span> <span class="fl">1.749671</span>,</span>
+<span>  Cl <span class="op">=</span> <span class="fl">2.660759</span>, HCO3_CO3 <span class="op">=</span> <span class="fl">3.178127</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># dbMEM (adespatial::dbmem)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">mem</span>, <span class="st">'threshold'</span><span class="op">)</span>, <span class="va">ref_threshold</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>
