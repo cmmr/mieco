@@ -219,4 +219,5 @@ None is a wrong result. Each article works around its gap in base R.
 | No permutation `anova()` for `rda()` | aquatic_saline_lakes | `permanova(euclidean(x, norm = 'hellinger'), ~ X + Condition(Z))` gives the same F. |
 | `envfit()` returns p = NA for a constant column; vegan gives 1 | aquatic_saline_lakes | |
 | `alpha_kruskal(unname(x), ...)` labels the metric "x" | soil_succession | |
+| `alpha_lm()` and `da_lm()` fit mixed models by REML only: no maximum likelihood, no likelihood for `ranova`-style tests of the random term, no Wald chi-square tests | animal_elephants | The paper's `lmer(REML = FALSE)` fits, its likelihood-ratio tests of zoo and its per-ASV `car::Anova` tests are not reproduced. The article repeats the Asian elephants' backward selection (linear models once zoo is dropped) and checks the African model against lmerTest's REML fit. |
 | CLME constrained trend tests | human_macs_hiv | Not in mieco; not planned. |
