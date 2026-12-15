@@ -167,6 +167,7 @@ exception: it is historical and uses the survey's own numbering.
 | 122 | [ ] `rademu()` | [rademu.md](rademu.md) | port (radEmu, MIT) | High effort and little uptake so far (≤15 citations); methodologically strong, so kept for later. |
 | 123 | [ ] `dca()` | [dca.md](dca.md) | clean room; **superseded** (criticised; NMDS preferred) | Kept for users who expect it, written to match vegan. |
 | 124 | [ ] `largevis()` | [largevis.md](largevis.md) | port (uwot's BSD-2 headers); **superseded** by UMAP | Cheap, since `umap()` already uses these headers. |
+| 125 | [ ] `titan()` (Threshold Indicator Taxa ANalysis: per-taxon and community change points along a gradient, with bootstrap purity and reliability) | [titan.md](titan.md) | **clean room** (TITAN2 GPL-2) | Used by Keady et al. (2021), the paper behind the `animal_elephants` case study, which could not reproduce it; added 2026-12-15 out of score order (D − E = −2) because a case study needs it. Baker & King 2010: 384 citations 2022–26, rising. |
 
 
 ## Ranking inputs
@@ -267,6 +268,7 @@ changes.
 | 122 | `rademu()` | 1 | 5 | −4 | |
 | 123 | `dca()` | — | — | — | superseded: last |
 | 124 | `largevis()` | — | — | — | superseded: last |
+| 125 | `titan()` | 2 | 4 | −2 | (added 2026-12-15 for the animal_elephants case study) |
 
 Demand bands, roughly: 5 = over ~7,000 microbiome mentions (or the
 field's default figure or test); 4 = over ~2,000 recent citations or
