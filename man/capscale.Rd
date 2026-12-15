@@ -96,7 +96,7 @@ as \code{vegan::RsquareAdj(x)$r.squared}.
 columns, as \code{vegan::RsquareAdj(x)$adj.r.squared} and as for
 \code{\link[=dbrda]{dbrda()}}. With conditions, \code{vegan} takes their proportion of \code{trace},
 not of the real inertia, and so does \code{capscale()}.
-\item \code{biplot}, \code{centroids}: As for \code{\link[=dbrda]{dbrda()}}.
+\item \code{biplot}, \code{centroids}, \code{vif}: As for \code{\link[=dbrda]{dbrda()}}.
 }
 }
 \description{

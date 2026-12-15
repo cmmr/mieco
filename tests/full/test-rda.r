@@ -134,7 +134,7 @@
   expect_identical(
     names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'inertia',
-      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids',
+      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'vif',
       'loadings', 'class') )
   expect_identical(attr(ord, 'method'), 'rda')
   expect_identical(colnames(ord), c('RDA1', 'RDA2', 'RDA3'))

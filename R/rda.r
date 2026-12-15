@@ -102,6 +102,8 @@
 #'   * `centroids`: The centroid of each factor level on each axis, as
 #'     `vegan::scores(x, display = "cn")`, or `NULL` if no variable is a
 #'     factor.
+#'   * `vif`: The variance inflation factors of the model's columns, as
+#'     [dbrda()]'s and `vegan::vif.cca(x)`; see [vif()].
 #'   * `loadings`: The species scores: one row per feature and one column
 #'     per axis, `vegan::scores(x, display = "species")` (scaling 2). Unlike
 #'     [pca()]'s `loadings`, these are not unit-length: each axis's are

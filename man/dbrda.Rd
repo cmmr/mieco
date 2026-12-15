@@ -106,6 +106,10 @@ model matrix and one column per axis (\code{0} for unconstrained axes).
 \item \code{centroids}: The centroid of each factor level on each axis, as
 \code{vegan::scores(x, display = "cn")}, or \code{NULL} if no variable is a
 factor.
+\item \code{vif}: The variance inflation factor of each column of the model
+matrix, conditions first, \code{NA} for the columns dropped as linear
+combinations of earlier ones, as \code{vegan::vif.cca(x)}; absent
+without constraints. \code{\link[=vif]{vif()}} returns them as a result.
 }
 }
 \description{

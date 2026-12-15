@@ -223,6 +223,7 @@ RESULT_TITLES <- list(
   cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', varpart = 'Variation Partitioning',
+  vif = 'Variance Inflation Factors',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
   moran_i = "Moran's I", dbmem = 'Moran\'s Eigenvector Maps (dbMEM)',
   principal_response_curves = 'Principal Response Curves', simper = 'SIMPER',

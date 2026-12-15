@@ -20,7 +20,7 @@ same thing.
 |:-----|:--------|:--------|
 | `counts` | a count table (first argument) | metrics, `pca`, `rpca`, `normalize`, `rarefy`, `count_ord`, and all planned count-table methods |
 | `dm` | beta diversity distances (first argument) | `pcoa`, ..., all tests, `dist_ord`, `dist_test` |
-| `ord` | an ordination result (first argument) | `envfit`, `pcoa_biplot`; planned `procrustes` |
+| `ord` | an ordination result (first argument) | `envfit`, `pcoa_biplot`, `vif`; planned `procrustes` |
 | `x`, `y` | two inputs of equal standing, or a first argument that can be either `dm` or `counts`; also (2026-11-28, item 48) alpha diversity values: a vector, or a matrix or data frame with a column per metric | planned `coinertia(x, y)`, `varpart(x, ...)`, `forward_select(x, ...)`; `enterotype(x, ...)` (with `counts` as a later, optional argument when `x` is a dist); `mantel(dm, y)`; `alpha_test(x, ...)` and its tests |
 | `n_axes` | **the number of axes returned** (proposed rename of `k`; see §2.0) | every ordination |
 | `axes` | **which** axes of an input ordination to use (indices) | `envfit`; planned `procrustes`; `log_ratio_features` (one axis, 2026-11-24, item 46) |

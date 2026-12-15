@@ -92,7 +92,7 @@
   expect_identical(
     names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'inertia',
-      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'class') )
+      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'vif', 'class') )
   expect_identical(attr(ord, 'method'), 'capscale')
   expect_identical(colnames(ord), c('CAP1', 'CAP2', 'CAP3'))
   expect_identical(names(attr(ord, 'inertia')), c('conditional', 'constrained', 'unconstrained', 'imaginary'))

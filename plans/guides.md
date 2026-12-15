@@ -118,7 +118,7 @@ without the item.
 | 104 | `varpart_hierarchical()` | env_backbone, marine_gradient |
 | 105 | `distance_decay()` | env_backbone, env_assembly, freshwater_networks, marine_gradient |
 | 106 | `dysbiosis_score()` | coda |
-| 107 | `vif()` | env_backbone, marine_gradient |
+| 107 | ✓ `vif()` (done 2026-12-15) | env_backbone, marine_gradient |
 | 108 | `feast()` | low_biomass |
 | 109 | `assoc_rmt()` | env_assembly, freshwater_networks |
 | 110 | `stochasticity_ratio()` | env_assembly |
@@ -214,7 +214,7 @@ None is a wrong result. Each article works around its gap in base R.
 | No exported tree pruning; the root kept by `faith()` and UniFrac is undocumented | animal_elephants | **Done (2026-12-15):** `prune_tree()` (`root = "mrca"`, the default, roots at the kept tips' MRCA as ape, phyloseq and picante do; `"keep"` keeps the root and the stem), and the `tree` docs and `?root_midpoint` say that absent tips don't move the root; the article uses `prune_tree()`. Was: phyloseq prunes to the table's tips and re-roots, so results differ when the tree has extra tips. `read_tree('((A:1,B:1):1,C:5);')` with only A and B present: `unweighted_unifrac()` 0.667 against phyloseq's 1. |
 | `?permdisp` understates how far `vegan::betadisper()`'s spatial median is off | animal_elephants, soil_succession | Distances off by up to 1e-4 and F by 2.4e-4 here; the docs say about 1e-5. |
 | No great-circle distance helper (already listed above) | animal_elephants, aquatic_saline_lakes | Base-R haversine in both. |
-| No `vif()` (item 107) | aquatic_saline_lakes | `diag(solve(cor(x)))`. |
+| ~~No `vif()` (item 107)~~ **Closed 2026-12-15: `vif()`** | aquatic_saline_lakes | The article now takes the VIFs from `vif(rda(counts, ~ ., data = vars))` and checks all four sets against `vif.cca()` in `reference_output.txt`: the 14 variables of the 115 complete samples to 4e-11 relative (VIFs up to 3.3e5, from a nearly singular design), and the three sets of the 332 samples to the 7 digits printed there. Was: `diag(solve(cor(x)))`. |
 | No permutation `anova()` for `rda()` | aquatic_saline_lakes | `permanova(euclidean(x, norm = 'hellinger'), ~ X + Condition(Z))` gives the same F. |
 | `envfit()` returns p = NA for a constant column; vegan gives 1 | aquatic_saline_lakes | |
 | `alpha_kruskal(unname(x), ...)` labels the metric "x" | soil_succession | |

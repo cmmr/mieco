@@ -120,7 +120,7 @@
   expect_identical(
     names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'inertia',
-      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids',
+      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'vif',
       'loadings', 'weights', 'class') )
   expect_identical(attr(ord, 'method'), 'cca')
   expect_identical(colnames(ord), c('CCA1', 'CCA2', 'CCA3'))

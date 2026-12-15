@@ -309,6 +309,7 @@ export(tsne)
 export(umap)
 export(valencia)
 export(varpart)
+export(vif)
 
 # Partition of beta diversity (beta_partition.r)
 export(beta_partition)

@@ -88,7 +88,7 @@
   expect_identical(
     names(attributes(no_mieco(ord))),
     c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'inertia',
-      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'class') )
+      'constrained_eig', 'r_squared', 'adj_r_squared', 'biplot', 'centroids', 'vif', 'class') )
   expect_identical(attr(ord, 'method'), 'dbrda')
 
   # Inertia components add up.

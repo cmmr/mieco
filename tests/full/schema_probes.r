@@ -365,6 +365,7 @@ SCHEMA_PROBES <- list(
   variance_adjusted_unifrac = quote(variance_adjusted_unifrac(ec, tree, cpus = cpus)),
   variation_array = quote(variation_array(counts, cpus = cpus)),
   varpart = quote(varpart(counts, ~ grp, ~ x, data = meta, norm = 'hellinger', cpus = cpus)),
+  vif = quote(vif(rda(counts, ~ grp + x, data = meta, cpus = cpus))),
   vlr = quote(vlr(counts, cpus = cpus)),
   volatility = quote(volatility(shan, 'subj', 'day', 'grp', meta, n_bootstraps = 20L)),
   wave_hedges = quote(wave_hedges(counts, cpus = cpus)),

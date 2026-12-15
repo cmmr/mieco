@@ -1386,6 +1386,7 @@ FN_RETURNS <- list(
   variance_adjusted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
   variation_array = list(class = c('mieco', 'matrix', 'array'), kind = 'variation_array'),
   varpart = list(class = c('mieco', 'data.frame'), kind = 'varpart'),
+  vif = list(class = 'mieco', kind = 'vif'),
   vlr = list(class = c('mieco', 'dist'), kind = 'dist'),
   volatility = list(class = 'mieco', kind = 'volatility'),
   wave_hedges = list(class = c('mieco', 'dist'), kind = 'dist'),

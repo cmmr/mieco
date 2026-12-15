@@ -225,6 +225,7 @@ reference:
   - bioenv
   - varpart
   - forward_select
+  - vif
   - principal_response_curves
   - procrustes
   - procrustes_test

@@ -737,6 +737,11 @@
   expect_true(is.finite(attr(fs, 'global')$adj_r_squared))
   expect_true(any(grepl('Forward selection', capture.output(print(fs)), fixed = TRUE)))
 
+  vf <- vif(rda(counts, ~ grp + x, meta, norm = 'hellinger', cpus = cpus))
+  expect_true(is_mieco(vf, 'vif') && is.numeric(vf))
+  expect_identical(names(vf), c('grpb', 'x'))
+  expect_true(all(is.finite(vf) & vf >= 1))
+
   prc <- principal_response_curves(
     counts, rep(c('c', 'd1', 'd2', 'c'), 5), rep(1:5, each = 4), norm = 'hellinger',
     n_axes = 2, permutations = 9, cpus = cpus )

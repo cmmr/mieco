@@ -99,6 +99,10 @@
 #'   * `centroids`: The centroid of each factor level on each axis, as
 #'     `vegan::scores(x, display = "cn")`, or `NULL` if no variable is a
 #'     factor.
+#'   * `vif`: The variance inflation factor of each column of the model
+#'     matrix, conditions first, `NA` for the columns dropped as linear
+#'     combinations of earlier ones, as `vegan::vif.cca(x)`; absent
+#'     without constraints. [vif()] returns them as a result.
 #'
 #' @details
 #'
@@ -440,7 +444,40 @@ cord_result <- function (
     adj_r_squared   = r2[[2]],
     biplot          = biplot,
     centroids       = centroids,
+    vif             = if (ncol(x)) cord_vif(design, res$kept, sqrt_w),
     ... )
+}
+
+
+
+# Variance inflation factors of the model columns, conditions first, as
+# vegan's vif.cca() reports them: the diagonal of the inverse of the
+# columns' correlation matrix, weighted by sqrt_w ^ 2 (cca()'s row weights)
+# or uniform (NULL), from the QR of the weighted, centred design without
+# an explicit inverse. Columns that the solver dropped (`kept` FALSE) are
+# NA, and the rest are computed without them. NA throughout for n < 2.
+cord_vif <- function (design, kept, sqrt_w = NULL) {
+
+  n   <- nrow(design)
+  out <- stats::setNames(rep(NA_real_, ncol(design)), colnames(design))
+  if (n < 2 || !any(kept)) return (out)
+
+  w <- if (is.null(sqrt_w)) rep(1 / n, n) else as.vector(sqrt_w) ^ 2
+  w <- w / sum(w)
+
+  x  <- design[, kept, drop = FALSE]
+  xc <- sqrt(w) * (x - rep(colSums(x * w), each = n))
+  qx <- qr(xc)
+  r  <- qx$rank
+  if (r == 0) return (out)  # nocov: kept columns are never all zero
+
+  piv  <- qx$pivot[seq_len(r)]
+  rinv <- backsolve(qr.R(qx)[seq_len(r), seq_len(r), drop = FALSE], diag(r))
+  v    <- rep(NA_real_, ncol(x))
+  v[piv] <- rowSums(rinv ^ 2) * colSums(xc[, piv, drop = FALSE] ^ 2)
+
+  out[kept] <- v
+  out
 }
 
 

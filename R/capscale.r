@@ -47,7 +47,7 @@
 #'     columns, as `vegan::RsquareAdj(x)$adj.r.squared` and as for
 #'     [dbrda()]. With conditions, `vegan` takes their proportion of `trace`,
 #'     not of the real inertia, and so does `capscale()`.
-#'   * `biplot`, `centroids`: As for [dbrda()].
+#'   * `biplot`, `centroids`, `vif`: As for [dbrda()].
 #'
 #' @details
 #'

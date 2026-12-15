@@ -250,6 +250,7 @@ TOPICS <- utils::read.csv(
     bioenv,                           bioenv,                           ordination,                                             \"Model building\",              3, 
     varpart,                          varpart,                          ordination,                                             \"Model building\",              1, 
     forward_select,                   forward_select,                   ordination,                                             \"Model building\",              2, 
+    vif,                              vif,                              ordination,                                             \"Model building\",              6, 
     principal_response_curves,        principal_response_curves,        ordination,                                             \"Model building\",              4, 
     procrustes,                       procrustes,                       ordination,                                             \"Comparing ordinations\",       1, 
     procrustes_test,                  procrustes_test,                  ordination,                                             \"Comparing ordinations\",       2, 
