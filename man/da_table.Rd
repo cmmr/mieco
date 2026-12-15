@@ -21,7 +21,8 @@ tested (\code{NA} for \code{by = "overall"}).
 \item \code{effect}: the method's effect size, the column of \code{x} that
 \code{list_da_tests()} names in \code{effect} (\code{NA} for a method with none,
 \code{\link[=ancom]{ancom()}}). For the F-tests of \code{\link[=da_lm]{da_lm()}}, the F statistic (\code{f}),
-which has no direction.
+which has no direction; for its likelihood-ratio tests of the random
+effects (\code{by = "random"}), their statistic (\code{lrt}).
 \item \code{p_value}, \code{p_adjusted}: the p-value and its adjustment (\code{NA} for
 \code{\link[=ancom]{ancom()}}, which has neither).
 \item \code{reject}: the method's own decision.

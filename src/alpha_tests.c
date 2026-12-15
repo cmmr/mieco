@@ -32,8 +32,9 @@
 //                  column (the sequential sums of squares) and the unscaled
 //                  covariance (X'X)^-1 of the estimable coefficients.
 //   C_alpha_lmm    Per metric: the random-intercept model of feature_lmm.c
-//                  (REML), with what contrasts of its coefficients need for
-//                  Satterthwaite's degrees of freedom.
+//                  (REML or ML), with what contrasts of its coefficients
+//                  need for Satterthwaite's degrees of freedom, and the
+//                  criterion at the fit and without the random intercept.
 //   C_alpha_cor    Per metric: Pearson's correlation of the values with y,
 //                  or of their average ranks (Spearman's).
 
@@ -748,8 +749,8 @@ static const int    *amm_grp;    // n: 0-based groups
 static int           amm_n, amm_p, amm_m, amm_J;
 static double       *amm_mem;
 static double       *amm_coef, *amm_df, *amm_vc, *amm_dv, *amm_A;
-static double       *amm_theta, *amm_sigma, *amm_mean;
-static int          *amm_nobs, *amm_ngrp;
+static double       *amm_theta, *amm_sigma, *amm_mean, *amm_dev, *amm_dev0;
+static int          *amm_nobs, *amm_ngrp, amm_reml;
 
 static size_t amm_doubles (int n, int p, int J) {
   return (size_t) n * p + 2 * (size_t) n + lmm_design_doubles(n, p, J) + lmm_doubles(n, p, J)
@@ -806,7 +807,7 @@ static void *amm_worker (void *arg) {
     amm_nobs[c]  = n_obs;
     amm_ngrp[c]  = Jo;
     amm_mean[c]  = alm_rmean(yo, n_obs);
-    amm_theta[c] = amm_sigma[c] = R_NaN;
+    amm_theta[c] = amm_sigma[c] = amm_dev[c] = amm_dev0[c] = R_NaN;
     for (int k = 0; k < p; k++) {
       amm_coef[c + (size_t) m * k] = amm_df[c + (size_t) m * k] = R_NaN;
       for (int l = 0; l < p; l++) {
@@ -819,11 +820,13 @@ static void *amm_worker (void *arg) {
 
     lmm_design_t d;
     lmm_design_init_mem(&d, Xo, grp, n_obs, p, Jo, dmem, acc);
-    double sigma, dev;
-    double t = lmm_fit_ext(&d, yo, -1, fmem, coef, vc, df, &sigma, &dev, dv, amat);
+    double sigma, dev, dev0;
+    double t = lmm_fit_crit(&d, yo, -1, amm_reml, fmem, coef, vc, df, &sigma, &dev, &dev0, dv, amat);
 
     amm_theta[c] = t;
     amm_sigma[c] = sigma;
+    amm_dev[c]   = dev;
+    amm_dev0[c]  = dev0;
     for (int k = 0; k < p; k++) {
       amm_coef[c + (size_t) m * k] = coef[k];
       amm_df[c + (size_t) m * k]   = df[k];
@@ -855,14 +858,17 @@ static double *amm_array (SEXP result, int i, int m, int p) {
 // R interface. X: n x p design (full rank); Y: n x m
 // (NaN missing); groups: each sample's random-intercept
 // group, 1..J. Y may be a counts table, as for
-// C_alpha_lm(). Each metric is fitted to its observed
+// C_alpha_lm(). reml: TRUE for REML, FALSE for maximum
+// likelihood. Each metric is fitted to its observed
 // rows (and their groups). Returns list(coef, df (m x p:
 // Satterthwaite's, per coefficient), vcov, dvdt (m x p x
 // p: Var(b) and its derivative in theta), amat (m x 3:
 // 2 Hess^-1 in (theta, sigma), as tt, ts, ss), theta,
-// sigma, n, n_groups, mean (m each)).
+// sigma, n, n_groups, mean, deviance (the REML criterion
+// or -2 log-likelihood), deviance0 (the same without the
+// random intercept) (m each)).
 //======================================================
-SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads) {
+SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_reml, SEXP sexp_n_threads) {
 
   int n = nrows(sexp_X), p = ncols(sexp_X);
   int n_thr = asInteger(sexp_n_threads);
@@ -879,7 +885,8 @@ SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads
     if (grp[i] + 1 > J) J = grp[i] + 1;
   }
 
-  const char *nms[] = { "coef", "df", "vcov", "dvdt", "amat", "theta", "sigma", "n", "n_groups", "mean", "" };
+  const char *nms[] = { "coef", "df", "vcov", "dvdt", "amat", "theta", "sigma", "n", "n_groups", "mean",
+                        "deviance", "deviance0", "" };
   SEXP result = PROTECT(mkNamed(VECSXP, nms));
   SET_VECTOR_ELT(result, 0, allocMatrix(REALSXP, m, p));
   SET_VECTOR_ELT(result, 1, allocMatrix(REALSXP, m, p));
@@ -891,6 +898,8 @@ SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads
   SET_VECTOR_ELT(result, 7, allocVector(INTSXP, m));
   SET_VECTOR_ELT(result, 8, allocVector(INTSXP, m));
   SET_VECTOR_ELT(result, 9, allocVector(REALSXP, m));
+  SET_VECTOR_ELT(result, 10, allocVector(REALSXP, m));
+  SET_VECTOR_ELT(result, 11, allocVector(REALSXP, m));
 
   int nt = threads_for(n_thr, (double) m * n * p * p * 200, 1e6);
 
@@ -908,6 +917,9 @@ SEXP C_alpha_lmm(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_n_threads
   amm_nobs  = INTEGER(VECTOR_ELT(result, 7));
   amm_ngrp  = INTEGER(VECTOR_ELT(result, 8));
   amm_mean  = REAL(VECTOR_ELT(result, 9));
+  amm_dev   = REAL(VECTOR_ELT(result, 10));
+  amm_dev0  = REAL(VECTOR_ELT(result, 11));
+  amm_reml  = asLogical(sexp_reml) != FALSE;
   amm_mem   = (double *)      R_alloc((size_t) nt * amm_doubles(n, p, J), sizeof(double));
   amm_ld    = alloc_ldouble((size_t) nt * ((size_t) J + 1));
   amm_imem  = (int *)         R_alloc((size_t) nt * ((size_t) n + J + 2), sizeof(int));

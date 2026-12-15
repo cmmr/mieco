@@ -161,7 +161,16 @@
 #'        difference at all? (see "Curves over time" below);
 #'        `'overall'` for one F-test of the whole model; `'onedf'` for a
 #'        t-test of each coefficient ([stats::summary.lm()]). Mixed models take
-#'        `'margin'` (their default), `'joint'` or `'onedf'`.
+#'        `'margin'` (their default), `'joint'` or `'onedf'`, and `'random'`
+#'        for likelihood-ratio tests of the random effects, as lmerTest's
+#'        `ranova()` (see "Maximum likelihood, the likelihood and tests of
+#'        the random effects" below).
+#'
+#' @param reml  `alpha_lm()`, for mixed models: `TRUE` (the default) to fit
+#'        them by restricted maximum likelihood (REML), `FALSE` by maximum
+#'        likelihood (ML), as `lme4::lmer(REML = )`. Least squares is both
+#'        for a model without random effects, which `reml` leaves as it is.
+#'        With random slopes, ML fits give only `by = 'random'` (see below).
 #'
 #' @param method  `alpha_cor()`: `'spearman'` (the default; rank
 #'        correlation) or `'pearson'`.
@@ -224,7 +233,15 @@
 #'     group:splines::ns(day, 3)"`); by `'overall'`, `df`,
 #'     `den_df`, `f`, `p_value`; by `'onedf'`, `covariate` (the design
 #'     column, `'(Intercept)'` first), `estimate`, `se`, `t`, `dof`,
-#'     `ci_lower`, `ci_upper`, `p_value`. With `pairwise = TRUE`, the
+#'     `ci_lower`, `ci_upper`, `p_value`; by `'random'`, as lmerTest's
+#'     `ranova()`, a `"<none>"` row per metric (the model as fitted) and a
+#'     row per random term removed or reduced (`"(1 | subject)"`, `"day in
+#'     (day | subject)"`), with `term`, `n_params` (the model's number of
+#'     parameters), `log_lik` (its log-likelihood, by the fit's criterion),
+#'     `aic`, `lrt` (twice the difference of log-likelihoods from the full
+#'     model's), `df` (the difference of their numbers of parameters) and
+#'     `p_value` (`lrt` against \eqn{\chi^2} with `df` degrees of
+#'     freedom). With `pairwise = TRUE`, the
 #'     `pairwise` attribute has `metric`, a column per variable that `at`
 #'     sets (such as `day`), `group1`, `group2`, `estimate` (the difference
 #'     between the two groups' model means, or slopes with `trend`), `se`,
@@ -260,7 +277,11 @@
 #'   `metric`, `var1`, `var2` (`NA` for a standard deviation), `sd_cor` (the
 #'   standard deviation of `var1`'s random effects, or the correlation of
 #'   `var1`'s and `var2`'s) and `singular` (`TRUE` for a fit on the
-#'   boundary; see "Random slopes").
+#'   boundary; see "Random slopes"). Every `alpha_lm()` result also has,
+#'   per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()` fit: of a
+#'   REML fit, the REML log-likelihood), `n_params` (its number of
+#'   parameters, `attr(logLik(), 'df')`), `aic` and `bic` (`AIC()`,
+#'   `BIC()`); and mixed models `reml` (`TRUE` for REML fits).
 #'
 #' @details
 #' **The tests.** For each metric:
@@ -319,6 +340,9 @@
 #'   intercept's variance can't be estimated: that is an error. A fit whose
 #'   random intercept has no variance (a singular fit) is the linear
 #'   model's, with its standard errors.
+#' * `alpha_lm()` with `reml = FALSE`: the same models fitted by maximum
+#'   likelihood, as `lmerTest::lmer(REML = FALSE)`, with Satterthwaite's
+#'   degrees of freedom from the ML fit (as lmerTest's for such a fit).
 #' * `alpha_lm()` with random slopes, such as `(day | subject)`: the same
 #'   REML fit as `lme4::lmer()`, with Kenward & Roger's (1997) standard
 #'   errors and degrees of freedom (as lmerTest's `ddf = 'Kenward-Roger'`,
@@ -331,6 +355,55 @@
 #'   \eqn{t = \rho \sqrt{(n - 2) / (1 - \rho^2)}} (as SciPy's `spearmanr()`
 #'   and QIIME 2's `alpha-correlation`; R's exact p-value for small samples
 #'   without ties isn't computed).
+#'
+#' **Maximum likelihood, the likelihood and tests of the random effects**
+#' (`alpha_lm()`, [da_lm()]). REML, the default, estimates the variances
+#' without the bias that estimating the fixed effects puts into them, and
+#' is what lme4 and lmerTest fit by default. Maximum likelihood (`reml =
+#' FALSE`) estimates them a little smaller (at the same random-effect
+#' variances, the residual variance by a factor of \eqn{(n - p) / n}), and
+#' is needed to compare models with
+#' different fixed effects by their likelihood or AIC (as
+#' `lmerTest::step()` and `anova(m0, m1)` do).
+#'
+#' * *The fit.* The REML criterion (lme4's `REMLcrit()`) is
+#'   \eqn{\log|S| + \log|M| + (n - p)(1 + \log(2 \pi r^2 / (n - p)))}, the
+#'   deviance of ML (lme4's `deviance()`) \eqn{\log|S| + n (1 + \log(2
+#'   \pi r^2 / n))} (Bates et al. 2015), with \eqn{S} from the random
+#'   effects, \eqn{M} the fixed effects' information and \eqn{r^2} the
+#'   penalized residual sum of squares. The residual variance is \eqn{r^2
+#'   / (n - p)} or \eqn{r^2 / n}. With a random intercept, either is
+#'   minimized exactly; Satterthwaite's degrees of freedom then come from
+#'   the same criterion's derivatives (Kuznetsova et al. 2017), as
+#'   lmerTest's do for a fit of either kind. A singular ML fit (no subject
+#'   variance) has \eqn{n} degrees of freedom, as lmerTest's, where a
+#'   singular REML fit has the linear model's \eqn{n - p}.
+#' * *Random slopes.* Kenward and Roger's degrees of freedom and standard
+#'   errors are defined for REML fits only, and lmerTest refuses them for
+#'   an ML fit; so with random slopes and `reml = FALSE`, `by` must be
+#'   `'random'` (and `pairwise`, `at` and `trend` are not available).
+#' * *The likelihood.* `log_lik` is \eqn{-1/2} the criterion (for a REML
+#'   fit, the REML log-likelihood, as lme4's `logLik()`); `n_params` counts
+#'   the fixed effects, the random effects' variance parameters (1 for `(1
+#'   | subject)`, 3 for `(day | subject)`, 2 for `(day || subject)`) and
+#'   the residual variance; `aic` is \eqn{-2} `log_lik` \eqn{+ 2}
+#'   `n_params` and `bic` \eqn{-2} `log_lik` \eqn{+ \log(n)} `n_params`.
+#'   A linear model's are `logLik()`'s, `AIC()`'s and `BIC()`'s of its
+#'   `lm()` (maximum likelihood, whatever `reml`). Compare REML
+#'   likelihoods only between models with the same fixed effects.
+#' * *Tests of the random effects* (`by = 'random'`), as lmerTest's
+#'   `ranova()`: the model is refitted with the random term reduced or
+#'   removed, by the same criterion (REML likelihood-ratio tests for a
+#'   REML fit), and twice the difference in log-likelihood is compared
+#'   with \eqn{\chi^2} on the difference in the number of parameters. `(1
+#'   | subject)` is removed (leaving the linear model); `(day | subject)`
+#'   and `(splines::ns(day, 2) | subject)` are reduced to `(1 | subject)`
+#'   (2 and 5 degrees of freedom); `(day || subject)`, which lme4 writes as
+#'   `(1 | subject) + (0 + day | subject)`, gets a row for each part. A
+#'   variance of zero is on the boundary of its possible values, so the
+#'   \eqn{\chi^2} p-value is conservative (about twice too large for one
+#'   variance; Self & Liang 1987); like lmerTest, these make no correction.
+#'   A singular fit's likelihood ratio is 0, with p = 1.
 #'
 #' **Paired and stratified tests.** With `subjects`, each subject's two
 #' samples are paired, and the tests are of the differences \eqn{d}
@@ -547,6 +620,10 @@
 #'   of the studies, by more than \eqn{10^{-6}} in the deviance).
 #' * lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
 #'   the `singular` column of `random_effects`.
+#' * lmerTest's `ranova()` accepts any random part; `by = 'random'` takes
+#'   mieco's one random term, and with `||` only one variable's slope
+#'   (mieco's `(splines::ns(day, 2) || subject)` makes every random column
+#'   independent, which lme4's `||` doesn't, so lme4 has no such model).
 #' * emmeans holds a numeric variable that `groups` interacts with at its
 #'   mean, and averages over a categorical one (with a note that the
 #'   results may mislead); here the first is at its median, and the second
@@ -569,7 +646,7 @@
 #' are those of base R to rounding (about \eqn{10^{-12}}).
 #'
 #' @references
-#' `r mieco_refs('dunn1964', 'fai1996', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'tomczak2014', 'vanelteren1960')`
+#' `r mieco_refs('bates2015', 'dunn1964', 'fai1996', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'self1987', 'tomczak2014', 'vanelteren1960')`
 #'
 #' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
 #'   [da_wilcoxon()] for the same tests of each feature of a count table.
@@ -609,6 +686,12 @@
 #'
 #'     # Repeated measures of each subject: a random intercept.
 #'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)
+#'
+#'     # Fitted by maximum likelihood: does the subject matter (as
+#'     # lmerTest's ranova())? Then the F-tests, and the likelihood.
+#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'random', reml = FALSE)
+#'     res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, reml = FALSE)
+#'     attr(res, 'aic')
 #'
 #'     # A numeric variable.
 #'     alpha_cor(adiv, 'age', meta)
@@ -688,7 +771,7 @@ alpha_kruskal <- function (
 alpha_lm <- function (
     x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'terms',
     pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
-    alternative = 'two.sided', conf_level = 0.95, cpus = n_cpus() ) {
+    alternative = 'two.sided', conf_level = 0.95, reml = TRUE, cpus = n_cpus() ) {
   mieco_begin('alpha_lm')
   groups <- da_term(formula, groups, term)
 
@@ -1566,6 +1649,7 @@ alpha_lm_fit <- function (env, xname) {
   p_method   <- pairwise_method(pairwise, env$p_adjust, env$p_given)
   by         <- lm_by(env$by)
   emm        <- lm_emm_args(env$at, env$trend, env$mu, env$alternative)
+  reml       <- alpha_flag(env$reml, 'reml')
 
   na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
@@ -1647,7 +1731,7 @@ alpha_lm_fit <- function (env, xname) {
   des <- da_design(formula, al, groups, ss, nrow(Y), 'A linear model')
   alpha_missing_warning(Y, metrics)
 
-  res <- lm_models(Y, metrics, des, rnd, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm)
+  res <- lm_models(Y, metrics, des, rnd, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm, reml)
   fit <- res$fit
 
   # What plots show: the term of interest, or else the first term if it is
@@ -1675,6 +1759,11 @@ alpha_lm_fit <- function (env, xname) {
     random_sd     = if (mixed && is.null(rnd$rhs)) nm(fit$theta * fit$sigma),
     random_effects = if (!is.null(rnd$rhs)) random_effects_table(fit, metrics, 'metric'),
     resid_sd      = if (mixed) nm(fit$sigma),
+    reml          = if (mixed) reml,
+    log_lik       = nm(res$lik$log_lik),
+    n_params      = nm(res$lik$n_params),
+    aic           = nm(res$lik$aic),
+    bic           = nm(res$lik$bic),
     values        = list(
       x      = alpha_x(Y, metrics),
       groups = if (!is.null(pv)) des$data[[pv]],
@@ -1685,21 +1774,28 @@ alpha_lm_fit <- function (env, xname) {
 # `by` of alpha_lm() and da_lm(), checked.
 lm_by <- function (by) {
   if (!is.character(by) || length(by) != 1L || is.na(by) ||
-      !by %in% c('terms', 'margin', 'joint', 'overall', 'onedf'))
-    stop_input("`by` must be 'terms', 'margin', 'joint', 'overall', or 'onedf'.", arg = 'by')
+      !by %in% c('terms', 'margin', 'joint', 'overall', 'onedf', 'random'))
+    stop_input("`by` must be 'terms', 'margin', 'joint', 'overall', 'onedf', or 'random'.", arg = 'by')
   by
 }
 
 
 # `by` for a mixed model, which has no sequential ('terms') or 'overall'
-# tests: `default` when not given.
+# tests: `default` when not given. A linear model has no random effects to
+# test ('random').
 lm_by_mixed <- function (by, by_given, mixed, default) {
-  if (!mixed) return (by)
+  if (!mixed) {
+    if (by == 'random')
+      stop_input(
+        "`by = 'random'` tests the random effects of a mixed model, and ",
+        "`formula` has none (such as `(1 | subject)`).", arg = 'by' )
+    return (by)
+  }
   if (!by_given) return (default)
   if (by %in% c('terms', 'overall'))
     stop_input(
       "`by = '", by, "'` isn't available for mixed models (with a random ",
-      "intercept): use 'margin', 'joint', or 'onedf'.", arg = 'by' )
+      "intercept): use 'margin', 'joint', 'onedf', or 'random'.", arg = 'by' )
   by
 }
 
@@ -1718,12 +1814,15 @@ lm_by_mixed <- function (by, by_given, mixed, default) {
 #   unit        'metric' or 'feature', for messages.
 #   emm         lm_emm_args()'s list(at, trend, mu, alternative), or NULL
 #               for none.
+#   reml        TRUE to fit mixed models by REML, FALSE by maximum
+#               likelihood (no effect on linear models).
 #
 # Returns list(out (a row per column and term, its first column `metric`),
 # pairwise and means (or NULL), fit (the kernel's), r2, adj_r2, dfres
-# (linear models' residual degrees of freedom, per column)).
+# (linear models' residual degrees of freedom, per column), lik (per
+# column: log_lik, n_params, aic, bic)).
 #------------------------------------------------------------------------------
-lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit, emm = NULL) {
+lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit, emm = NULL, reml = TRUE) {
 
   if (is.null(emm)) emm <- list(at = NULL, trend = NULL, mu = 0, alternative = 'two.sided')
 
@@ -1778,11 +1877,23 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
         stop_input(
           'Random slopes `', paste(deparse(random$term), collapse = ' '), '` need more samples ',
           'than random effects (', J, ' subjects x ', q, ' = ', J * q, '; ', nk, ' samples).' )
-      fit <- .Call(C_alpha_lmm_slopes, dX, Y, codes, rz$Z, random$diag, NULL, cpus)
+      if (!reml && (by != 'random' || pairwise || !is.null(emm$at) || !is.null(emm$trend)))
+        stop_input(
+          "With random slopes, F- and t-tests use Kenward & Roger's degrees ",
+          "of freedom, which are defined for REML fits only (as lmerTest's ",
+          "`ddf = 'Kenward-Roger'`, which refuses a fit with `REML = FALSE`). ",
+          "Use `reml = TRUE`, or `by = 'random'` for likelihood-ratio tests of ",
+          "the random effects.", arg = 'reml' )
+      if (by == 'random' && random$diag && q > 2L)
+        stop_input(
+          "`by = 'random'` with `||` takes one variable's slope, such as ",
+          "`(day || subject)`: lme4 writes `", paste(deparse(random$term), collapse = ' '),
+          "` as other terms than these fits.", arg = 'by' )
+      fit <- .Call(C_alpha_lmm_slopes, dX, Y, codes, rz$Z, random$diag, NULL, reml, cpus)
       fit$z_names <- rz$names
       fit$diag    <- random$diag
     }
-    else fit <- .Call(C_alpha_lmm, dX, Y, codes, cpus)
+    else fit <- .Call(C_alpha_lmm, dX, Y, codes, reml, cpus)
     failed <- which(!is.finite(fit$sigma))
     if (length(failed))
       warning(
@@ -1790,7 +1901,12 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
         name_list(metrics[failed]), ' (too few values, or too few subjects, ',
         'left): its results are NaN.', call. = FALSE )
     coef <- fit$coef
-    if (slopes) {
+    if (slopes && !reml) {
+      # An ML fit with random slopes: no Kenward-Roger (only by = 'random').
+      V   <- fit$vcov
+      dof <- matrix(NaN, m, P)
+    }
+    else if (slopes) {
       # Kenward-Roger's: Var(b) adjusted, and each coefficient's df.
       V   <- fit$vcov_adj
       dof <- vapply(seq_len(P), function (j) lmm_kr_df(replace(numeric(P), j, 1), fit), numeric(m))
@@ -1815,6 +1931,30 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     r2      <- mss / (mss + fit$rss)
     adj_r2  <- 1 - (1 - r2) * ((fit$n - int) / dfres)
   }
+
+
+  #--------------------------------------------------------
+  # The likelihood, per column: lme4's logLik() (of a REML
+  # fit, the REML log-likelihood, -REMLcrit / 2), or
+  # logLik(lm); its parameters (fixed effects, variance
+  # parameters, sigma), AIC and BIC.
+  #--------------------------------------------------------
+  n_fit <- as.double(fit$n)
+  if (mixed) {
+    dev  <- fit$deviance
+    npar <- P + (if (slopes) ncol(fit$theta) else 1) + 1
+    npar <- rep(npar, m)
+  }
+  else {
+    dev  <- n_fit * (log(2 * pi) + 1 + log(fit$rss / n_fit))
+    npar <- as.double(fit$rank) + 1
+  }
+  dev[!is.finite(dev)] <- NaN
+  lik <- list(
+    log_lik  = -dev / 2,
+    n_params = as.integer(npar),
+    aic      = dev + 2 * npar,
+    bic      = dev + log(n_fit) * npar )
 
 
   #--------------------------------------------------------
@@ -1898,6 +2038,53 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     out   <- drop_test(paste(tl[tj], collapse = ' + '), which(asg %in% tj))
   }
 
+  else if (by == 'random') {
+    # Likelihood-ratio tests of the random term, as lmerTest's ranova():
+    # (1 | g) removed; (f | g) reduced to (1 | g); (f || g), lme4's (1 | g)
+    # + (0 + f | g), each part tested. The reduced models are fitted by the
+    # same criterion (REML or ML) to each column's own samples.
+    v    <- random$random
+    rows <- list()
+    if (!slopes) {
+      rows[[1]] <- list(term = paste0('(1 | ', v, ')'), dev = fit$deviance0, npar = P + 1)
+    }
+    else {
+      ri  <- .Call(C_alpha_lmm, dX, Y, codes, reml, cpus)
+      rhs <- attr(stats::terms(stats::as.formula(call('~', random$rhs))), 'term.labels')
+      rhs <- paste(rhs, collapse = ' + ')
+      if (!random$diag) {
+        rows[[1]] <- list(term = paste(rhs, 'in', paste(deparse(random$term), collapse = ' ')),
+                          dev = ri$deviance, npar = P + 2)
+      }
+      else {
+        sl <- .Call(C_alpha_lmm_slopes, dX, Y, codes, rz$Z[, -1L, drop = FALSE], TRUE, NULL, reml, cpus)
+        rows[[1]] <- list(term = paste0('(1 | ', v, ')'), dev = sl$deviance, npar = P + 2)
+        rows[[2]] <- list(term = paste0(rhs, ' in (0 + ', rhs, ' | ', v, ')'),
+                          dev = ri$deviance, npar = P + 2)
+      }
+    }
+    lr_row <- function (term, dev0, npar0) {
+      dev0[!is.finite(dev0)] <- NaN
+      lrt <- dev0 - dev
+      df  <- npar - npar0
+      data.frame(
+        metric   = metrics,
+        term     = rep(term, m),
+        n_params = as.integer(npar0),
+        log_lik  = -dev0 / 2,
+        aic      = dev0 + 2 * npar0,
+        lrt      = lrt,
+        df       = as.integer(df),
+        p_value  = stats::pchisq(lrt, df, lower.tail = FALSE),
+        stringsAsFactors = FALSE )
+    }
+    none <- lr_row('<none>', dev, npar)
+    none$lrt <- none$p_value <- NaN
+    none$df  <- NA_integer_
+    parts <- c(list(none), lapply(rows, function (r) lr_row(r$term, r$dev, rep(r$npar, m))))
+    out <- alpha_rows(parts)
+  }
+
   else if (by == 'overall') {
     df <- fit$rank - int
     f  <- (mss / df) / s2
@@ -1955,7 +2142,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     pw    <- tab$pairwise
   }
 
-  list(out = out, pairwise = pw, means = means, fit = fit, r2 = r2, adj_r2 = adj_r2, dfres = dfres)
+  list(out = out, pairwise = pw, means = means, fit = fit, r2 = r2, adj_r2 = adj_r2, dfres = dfres, lik = lik)
 }
 
 
@@ -2224,6 +2411,7 @@ alpha_print_label <- function (x) {
   if (m == 'alpha_lm') {
     mixed <- !is.null(attr(x, 'random', exact = TRUE))
     if (mixed) nm <- 'Linear Mixed Model'
+    if (mixed && isFALSE(attr(x, 'reml', exact = TRUE))) nm <- paste(nm, '(maximum likelihood)')
     by <- attr(x, 'by', exact = TRUE)
     if (!is.null(by))
       nm <- paste0(nm, ': ', switch(by,
@@ -2232,6 +2420,7 @@ alpha_print_label <- function (x) {
         joint   = 'joint F-test of a term and its interactions',
         overall = 'F-test of the model',
         onedf   = 'coefficients',
+        random  = 'likelihood-ratio tests of the random effects',
         by ))
   }
   nm

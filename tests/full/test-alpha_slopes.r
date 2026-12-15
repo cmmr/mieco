@@ -43,7 +43,7 @@
     expect_true(maxrel(X, r$X) < 1e-12, info = info)
     th   <- matrix(r$theta, 1)
     fit  <- .Call(C_alpha_lmm_slopes, unname(X) + 0, cbind(x[r$rows, k]), as.integer(factor(d$subject)),
-                  md$z(d) + 0, md$diag, th, 1L)
+                  md$z(d) + 0, md$diag, th, TRUE, 1L)
     expect_true(abs(fit$deviance - r$remlcrit) < 1e-9, info = paste(info, 'deviance'))
     expect_true(maxrel(fit$sigma, r$sigma) < 1e-10, info = paste(info, 'sigma'))
     expect_true(maxrel(fit$coef, r$fixef, floor = 1e-6) < 1e-9, info = paste(info, 'coef'))
@@ -72,7 +72,7 @@
     # Its own fit: at least as low a deviance as lme4's, which it reaches
     # from either start.
     own <- .Call(C_alpha_lmm_slopes, unname(X) + 0, cbind(x[r$rows, k]), as.integer(factor(d$subject)),
-                 md$z(d) + 0, md$diag, NULL, 1L)
+                 md$z(d) + 0, md$diag, NULL, TRUE, 1L)
     expect_true(own$deviance - r$remlcrit < 1e-9, info = paste(info, 'own deviance'))
     expect_true(r$remlcrit - own$deviance < 1e-7, info = paste(info, 'own deviance'))
   }

@@ -717,7 +717,8 @@ da_method_name <- function (id) {
 #'   * `effect`: the method's effect size, the column of `x` that
 #'     `list_da_tests()` names in `effect` (`NA` for a method with none,
 #'     [ancom()]). For the F-tests of [da_lm()], the F statistic (`f`),
-#'     which has no direction.
+#'     which has no direction; for its likelihood-ratio tests of the random
+#'     effects (`by = "random"`), their statistic (`lrt`).
 #'   * `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
 #'     [ancom()], which has neither).
 #'   * `reject`: the method's own decision.
@@ -750,7 +751,7 @@ da_table <- function (x) {
   id     <- attr(x, 'method', exact = TRUE)
   method <- match_da_test(id)
   ftest  <- da_ftests(x)
-  eff    <- if (ftest) 'f' else method$effect
+  eff    <- if (ftest) (if (identical(attr(x, 'by', exact = TRUE), 'random')) 'lrt' else 'f') else method$effect
   rows   <- if (ftest) 'term' else 'covariate'
 
   n    <- nrow(x)

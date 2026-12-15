@@ -812,6 +812,9 @@ SCHEMA_PROBE_SKIP <- list(
   'varpart$norm'                  = '"binary"',
   'principal_response_curves$norm' = '"binary"',
   'da_test$test'                  = c('"limma_voom"', '"edger"', '"edger_lrt"', '"edger_exact"'),
+  # Tests of the random effects: the probes' models have none.
+  'alpha_lm$by'                   = '"random"',
+  'da_lm$by'                      = '"random"',
 
   # vector
   'conqur_tune$prevalence'        = c('min', 'max'),

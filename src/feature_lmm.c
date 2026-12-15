@@ -1,9 +1,10 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// Linear mixed models with one random intercept, fitted by REML, for one
-// design and many responses (features): for linda(), dirmult_lm() and
-// maaslin3().
+// Linear mixed models with one random intercept, fitted by REML (or by
+// maximum likelihood), for one design and many responses (features): for
+// linda(), dirmult_lm(), maaslin2(), maaslin3() (REML), alpha_lm() and
+// da_lm() (either).
 //
 //   y = X b + Z u + e,  u ~ N(0, s^2 t^2 I_J),  e ~ N(0, s^2 I_n),
 //
@@ -39,6 +40,16 @@
 //
 // with Hess the Hessian of the (unprofiled) REML deviance in (t, s), all
 // derivatives analytic.
+//
+// Maximum likelihood (Bates et al. 2015, eq. 34, the profiled deviance):
+//
+//   d(t) = sum_j log(1 + n_j t^2) + n (1 + log(2 pi r2 / n)),
+//
+// without log|M| and with n for n - p; b and M are as above, s^2 = r2 / n
+// and Var(b) = s^2 M^-1. Its derivative is again t h(t), and the Hessian in
+// (t, s) of the unprofiled ML deviance (b profiled) drops log|M|'s second
+// derivative and has n for n - p; at a singular fit (t = 0) Satterthwaite's
+// df is then n, as lmerTest's for an ML fit.
 
 #include "mieco.h"
 
@@ -118,6 +129,7 @@ typedef struct {
   double *v;       // p scratch
   double  r2, logdetM;
   int     ok;
+  int     reml;    // 1: REML; 0: maximum likelihood
 } lmm_work_t;
 
 
@@ -204,8 +216,12 @@ static double lmm_dev (lmm_work_t *w, double t) {
   if (!lmm_eval(w, t)) return R_PosInf;
   long double s = 0;
   for (int j = 0; j < d->J; j++) s += log1p(d->nj[j] * t * t);
-  int np = d->n - d->p;
-  return (double) (s + w->logdetM + np * (1 + log(2 * M_PI * w->r2 / np)));
+  if (w->reml) {
+    int np = d->n - d->p;
+    return (double) (s + w->logdetM + np * (1 + log(2 * M_PI * w->r2 / np)));
+  }
+  int n = d->n;
+  return (double) (s + n * (1 + log(2 * M_PI * w->r2 / n)));
 }
 
 
@@ -224,23 +240,25 @@ static void lmm_inverse (lmm_work_t *w) {
 static double lmm_h (lmm_work_t *w, double t) {
 
   const lmm_design_t *d = w->d;
-  int p = d->p, J = d->J, np = d->n - d->p;
+  int p = d->p, J = d->J, np = w->reml ? d->n - d->p : d->n;
   double t2 = t * t;
 
-  lmm_inverse(w);
+  if (w->reml) lmm_inverse(w);
 
   long double s = 0, tr = 0, rr = 0;
   for (int j = 0; j < J; j++) {
     double nj = d->nj[j], aj = 1 + nj * t2;
     double vj = 2 * nj * nj / (aj * aj);           // -c_j' / t
     s += 2 * nj / aj;
-    long double q = 0;                             // xbar_j' Mi xbar_j
-    for (int a = 0; a < p; a++) {
-      long double r = 0;
-      for (int c = 0; c < p; c++) r += (long double) w->Mi[a + (size_t) p * c] * d->xbar[j + (size_t) J * c];
-      q += r * d->xbar[j + (size_t) J * a];
+    if (w->reml) {
+      long double q = 0;                           // xbar_j' Mi xbar_j
+      for (int a = 0; a < p; a++) {
+        long double r = 0;
+        for (int c = 0; c < p; c++) r += (long double) w->Mi[a + (size_t) p * c] * d->xbar[j + (size_t) J * c];
+        q += r * d->xbar[j + (size_t) J * a];
+      }
+      tr -= vj * q;
     }
-    tr -= vj * q;
     rr -= vj * (long double) w->e[j] * w->e[j];
   }
   return (double) (s + tr + np * rr / w->r2);
@@ -288,7 +306,7 @@ static double lmm_brent (lmm_work_t *w, double a, double b, double tol) {
 }
 
 
-// The REML estimate of t.
+// The REML (or ML) estimate of t.
 static double lmm_theta (lmm_work_t *w) {
 
   // An upper end at which the deviance increases.
@@ -370,10 +388,23 @@ double lmm_fit_ext(
     const lmm_design_t *d, const double *y, double theta, double *mem,
     double *coef, double *vcov, double *df, double *sigma, double *dev,
     double *dvdt, double *amat ) {
+  return lmm_fit_crit(d, y, theta, 1, mem, coef, vcov, df, sigma, dev, NULL, dvdt, amat);
+}
 
-  int n = d->n, p = d->p, J = d->J, np = n - p;
+
+// lmm_fit_ext() by REML (reml = 1) or maximum likelihood (0); *dev is then
+// the REML criterion or the deviance (-2 log-likelihood), and *dev0
+// (unless NULL) the same criterion at t = 0: the linear model's, for a
+// likelihood-ratio test of the random intercept.
+double lmm_fit_crit(
+    const lmm_design_t *d, const double *y, double theta, int reml, double *mem,
+    double *coef, double *vcov, double *df, double *sigma, double *dev,
+    double *dev0, double *dvdt, double *amat ) {
+
+  int n = d->n, p = d->p, J = d->J, np = reml ? n - p : n;
   lmm_work_t w;
   w.d    = d;
+  w.reml = reml;
   w.yc   = mem;            mem += n;
   w.ybar = mem;            mem += J;
   w.e    = mem;            mem += J;
@@ -392,6 +423,7 @@ double lmm_fit_ext(
   if (amat) amat[0] = amat[1] = amat[2] = R_NaN;
   *sigma = R_NaN;
   *dev   = R_NaN;
+  if (dev0) *dev0 = R_NaN;
 
   // Sums by group, compensated (Kahan; e holds the compensations).
   for (int j = 0; j < J; j++) { w.ybar[j] = 0; w.e[j] = 0; }
@@ -472,10 +504,11 @@ double lmm_fit_ext(
 
   if (dvdt) for (int k = 0; k < p * p; k++) dvdt[k] = -s2 * w.t3[k];
 
-  double Dtt = (double) (dHH + trMM2 - trMiM1sq + r2pp / s2);
+  double Dtt = reml ? (double) (dHH + trMM2 - trMiM1sq + r2pp / s2) : (double) (dHH + r2pp / s2);
   double Dts = (double) (-2 * r2p / (s2 * s));
   double Dss = -2.0 * np / s2 + 6 * w.r2 / (s2 * s2);
   double det = Dtt * Dss - Dts * Dts;
+  if (dev0) *dev0 = lmm_dev(&w, 0);   // last: it leaves w at t = 0
   if (!(det != 0) || !R_FINITE(det)) return t;
   // A = 2 Hess^-1
   double Att =  2 * Dss / det, Ats = -2 * Dts / det, Ass = 2 * Dtt / det;

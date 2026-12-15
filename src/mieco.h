@@ -646,7 +646,7 @@ int    cqr_fit_composite(int n, int p, const double *Z, const double *W, int K,
                          const double *taus, double lambda, double *B,
                          double *work, int *iwork);
 
-/* --- feature_lmm.c: REML random-intercept models for many responses --- */
+/* --- feature_lmm.c: REML (or ML) random-intercept models for many responses --- */
 typedef struct {
   int           n, p, J;
   const int    *grp;    // n: each sample's group, 0-based
@@ -668,6 +668,9 @@ double lmm_fit(const lmm_design_t *d, const double *y, double theta,
 double lmm_fit_ext(const lmm_design_t *d, const double *y, double theta,
                    double *mem, double *coef, double *vcov, double *df,
                    double *sigma, double *dev, double *dvdt, double *amat);
+double lmm_fit_crit(const lmm_design_t *d, const double *y, double theta, int reml,
+                    double *mem, double *coef, double *vcov, double *df,
+                    double *sigma, double *dev, double *dev0, double *dvdt, double *amat);
 
 /* --- rpca.c: shared with rpca_phylo.c --- */
 void rpca_filter(int N0, int P0, const int *tpos, const int *tidx, const double *tval,

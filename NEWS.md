@@ -2240,6 +2240,24 @@
   same for any `cpus`. TITAN2's 500 resamples of the Everglades data take
   an hour; mieco's about 5 minutes on one core.
 
+* `alpha_lm()` and `da_lm()` fit mixed models by maximum likelihood too:
+  `reml = FALSE`, as `lme4::lmer(REML = FALSE)` (the default, `TRUE`, is
+  REML, with results as before). Estimates, standard errors, variances and
+  lmerTest's Satterthwaite degrees of freedom and F-tests of ML fits match
+  lme4 and lmerTest (to about 1e-7, where lme4's optimizer stops); a
+  singular ML fit has n degrees of freedom, as lmerTest's. With random
+  slopes, whose tests use Kenward-Roger's degrees of freedom, ML fits give
+  only the tests below (lmerTest refuses Kenward-Roger for ML fits). Every
+  fit reports its likelihood, per metric or feature: `log_lik` (`logLik()`
+  of the `lm()` or `lmer()` fit; of a REML fit, the REML log-likelihood),
+  `n_params`, `aic` and `bic`, and mixed models `reml`. `by = 'random'`
+  tests the random effects by likelihood ratio, as lmerTest's `ranova()`:
+  `(1 | subject)` removed, `(day | subject)` reduced to `(1 | subject)`,
+  each part of `(day || subject)`, by the fit's own criterion, without a
+  boundary correction. The elephant case study now reproduces the paper's
+  likelihood-ratio tests of zoo and `lmerTest::step()` selections of both
+  species.
+
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted
   (equal-angle) (`type`), with values on its tips and internal nodes: numeric values on a

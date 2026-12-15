@@ -66,7 +66,8 @@ adjusted for testing many features).
 
 The F-tests of \code{\link[=da_lm]{da_lm()}} (\code{by} other than \code{"onedf"}) have no coefficient,
 direction or interval: they have the volcano and MA plots only, with the
-F statistic as the effect (it is never negative).
+F statistic as the effect (it is never negative); its likelihood-ratio
+tests of the random effects (\code{by = "random"}), with the likelihood ratio.
 
 Features whose values are \code{NaN} are left out. The subtitle names the
 comparison and counts the features rejected; the forest plot's caption

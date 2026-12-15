@@ -67,7 +67,15 @@
 #'        every term that contains it, such as `group` with
 #'        `group:splines::ns(day, 3)`: do the groups' curves differ at all?;
 #'        `'overall'` for one F-test of the whole model. Mixed models take
-#'        `'onedf'`, `'margin'` or `'joint'`.
+#'        `'onedf'`, `'margin'` or `'joint'`, and `'random'` for
+#'        likelihood-ratio tests of the random effects (as lmerTest's
+#'        `ranova()`; see [alpha_lm()]).
+#'
+#' @param reml  `da_lm()`, for mixed models: `TRUE` (the default) to fit
+#'        them by restricted maximum likelihood (REML), `FALSE` by maximum
+#'        likelihood (ML), as `lme4::lmer(REML = )`. With random slopes, ML
+#'        fits give only `by = 'random'` (see [alpha_lm()]). No effect on
+#'        models without random effects.
 #'
 #' @param norm  How to transform each sample before testing: `'clr'` (the
 #'        default), `'log'` (log relative abundance, "log-TSS"), `'rclr'`,
@@ -175,7 +183,10 @@
 #'     of freedom); by `'overall'`, `df`, `den_df` and `f`. Unlike
 #'     [alpha_lm()], `'terms'` has no `"Residuals"` rows: their degrees of
 #'     freedom and standard deviation are the `dof` and `resid_sd`
-#'     attributes.
+#'     attributes. By `'random'`, as [alpha_lm()]'s without its `"<none>"`
+#'     rows (the model's own likelihood is in the attributes): `term` (the
+#'     random term removed or reduced), `n_params`, `log_lik`, `aic` (of
+#'     the reduced model), `lrt`, `df`.
 #'
 #'   Effects are differences in the units of `norm`: of natural logs for
 #'   `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
@@ -194,11 +205,13 @@
 #'   `by`, `design` (the model matrix), and per feature (named by feature):
 #'   `dof` (the residual degrees of freedom; linear models), `mean` (the
 #'   mean of its transformed values) and `resid_sd` (the residual standard
-#'   deviation, `sigma()` of its `lm()` or `lmer()`); for mixed models also
-#'   `random` (the subjects' variable) and per feature `random_sd` (the
-#'   random intercept's standard deviation), or with random slopes
-#'   `random_effects` (a data frame as [alpha_lm()]'s, with a `feature`
-#'   column).
+#'   deviation, `sigma()` of its `lm()` or `lmer()`), `log_lik`, `n_params`,
+#'   `aic` and `bic` (as [alpha_lm()]'s: `logLik()`, its parameters,
+#'   `AIC()` and `BIC()` of the feature's `lm()` or `lmer()`); for mixed
+#'   models also `reml` (`TRUE` for REML fits), `random` (the subjects'
+#'   variable) and per feature `random_sd` (the random intercept's
+#'   standard deviation), or with random slopes `random_effects` (a data
+#'   frame as [alpha_lm()]'s, with a `feature` column).
 #'
 #' @details
 #' **The tests.** For each feature, the transformed values of the treatment
@@ -236,9 +249,10 @@
 #'   has none of them, its aliased coefficients) are its own.
 #' * `da_lm()` with one random intercept in `formula`, such as `~ group +
 #'   day + (1 | subject)`, for repeated samples of the same subjects:
-#'   `lmerTest::lmer(y ~ ...)` per feature, fitted by REML, with
-#'   Satterthwaite's degrees of freedom, as [alpha_lm()] (see there for
-#'   the F-tests and singular fits). Random slopes, such as `(day |
+#'   `lmerTest::lmer(y ~ ...)` per feature, fitted by REML (or with `reml =
+#'   FALSE`, by maximum likelihood), with Satterthwaite's degrees of
+#'   freedom, as [alpha_lm()] (see there for the F-tests, singular fits and
+#'   `by = 'random'`). Random slopes, such as `(day |
 #'   subject)`, give each subject a line (or curve) of its own, with
 #'   Kenward-Roger's degrees of freedom (see "Random slopes" in
 #'   [alpha_lm()]). A feature whose model can't be fitted (too few values or
@@ -352,6 +366,10 @@
 #'     res <- da_lm(y, ~ diet + day + (day | mouse), mice, by = 'margin')
 #'     attr(res, 'random_effects')
 #'
+#'     # Do the mice differ at all? Likelihood-ratio tests of the random
+#'     # intercept, of maximum likelihood fits.
+#'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'random', reml = FALSE)
+#'
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
     strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
@@ -387,7 +405,8 @@ da_ttest <- function (
 da_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
     by = 'onedf', margin = 1L, norm = 'clr', pseudocount = 'auto',
-    zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', reml = TRUE,
+    cpus = n_cpus() ) {
   mieco_begin('da_lm')
   groups <- da_term(formula, groups, term)
   da_zeros(environment())
@@ -725,6 +744,7 @@ da_two_sample <- function (env, id) {
 da_lm_fit <- function (env) {
 
   by   <- lm_by(env$by)
+  reml <- alpha_flag(env$reml, 'reml')
   info <- da_input(env)
 
   rnd   <- formula_random(env$formula, slopes = TRUE)
@@ -738,7 +758,7 @@ da_lm_fit <- function (env) {
   # missing).
   res <- lm_models(
     da_source(env), features, des, rnd, by, env$conf_level, FALSE,
-    NULL, env$cpus, 'feature' )
+    NULL, env$cpus, 'feature', reml = reml )
   fit <- res$fit
   out <- res$out
   names(out)[[1]] <- 'feature'
@@ -748,6 +768,7 @@ da_lm_fit <- function (env) {
   # F-tests, the residuals' rows of by = 'terms' are left out.
   if (by == 'onedf' && !mixed) out$dof <- NULL
   if (by == 'terms') out <- out[out$term != 'Residuals', , drop = FALSE]
+  if (by == 'random') out <- out[out$term != '<none>', , drop = FALSE]
 
   # p-values adjusted over the features, for each coefficient or term.
   key  <- if (!is.null(out$covariate)) out$covariate else if (!is.null(out$term)) out$term else character(nrow(out))
@@ -790,10 +811,15 @@ da_lm_fit <- function (env) {
   attr(out, 'mean')        <- stats::setNames(fit$mean, features)
   attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
   if (mixed) {
+    attr(out, 'reml')      <- reml
     attr(out, 'random')    <- rnd$random
     if (is.null(rnd$rhs)) attr(out, 'random_sd') <- stats::setNames(random_sd, features)
     else attr(out, 'random_effects') <- random_effects_table(fit, features, 'feature')
   }
+  attr(out, 'log_lik')   <- stats::setNames(res$lik$log_lik, features)
+  attr(out, 'n_params')  <- stats::setNames(res$lik$n_params, features)
+  attr(out, 'aic')       <- stats::setNames(res$lik$aic, features)
+  attr(out, 'bic')       <- stats::setNames(res$lik$bic, features)
   attr(out, 'n_samples') <- env_n_samples(env)
   out <- new_mieco(
     out, c('da_lm', 'da', 'features'), base = 'data.frame',

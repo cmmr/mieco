@@ -2,7 +2,8 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Linear mixed models with random slopes (or curves) per subject, fitted by
-// REML, for one design and many responses: alpha_lm() and da_lm() with
+// REML or maximum likelihood, for one design and many responses: alpha_lm()
+// and da_lm() with
 // `(day | subject)`, `(day || subject)` or `(ns(day, 2) | subject)`.
 //
 //   y = X b + Z u + e,  u_j ~ N(0, s^2 L L'),  e ~ N(0, s^2 I_n),
@@ -34,6 +35,12 @@
 // and d d / d L = 2 Q L. H_j^-1 Z_j = Z_j F_j with F_j = I - L S_j^-1 L'
 // Z_j'Z_j, so G_j = Z_j'Z_j F_j and B_j = F_j' Z_j'X_j: q x q and q x p
 // pieces only.
+//
+// Maximum likelihood (Bates et al. 2015, eq. 34): d(L) = sum_j log|S_j| +
+// n (1 + log(2 pi r2 / n)), without log|M| (so Q without B_j M^-1 B_j')
+// and with n for n - p; s^2 = r2 / n. Kenward-Roger's adjustment is
+// defined for REML fits only (lmerTest refuses it for ML fits), so an ML
+// fit returns Var(b) = s^2 M^-1 and no Kenward-Roger pieces.
 //
 // d depends on L L' alone, which flipping the sign of a column of L leaves
 // unchanged: lme4's bounds (a diagonal >= 0) only choose a sign. So d is
@@ -208,6 +215,7 @@ typedef struct {
   double *qp1, *qp2;      // q x p scratch
   long double *acc;       // p x p + p
   double r2;
+  int reml;               // 1: REML; 0: maximum likelihood
 } ls_t;
 
 
@@ -215,7 +223,7 @@ typedef struct {
 // +Inf where H or M isn't positive definite (or r2 = 0).
 static double ls_dev (ls_t *w, const double *L, double *gm) {
 
-  int n = w->n, p = w->p, q = w->q, J = w->J, np = n - p;
+  int n = w->n, p = w->p, q = w->q, J = w->J, np = w->reml ? n - p : n;
   size_t qq = (size_t) q * q, qp = (size_t) q * p, pp = (size_t) p * p;
   long double *Ma = w->acc, *ca = w->acc + pp;
   double A[LS_QMAX * LS_QMAX];
@@ -295,14 +303,15 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
   w->r2 = (double) r2;
   if (!(w->r2 > 0)) return R_PosInf;
 
-  double dev = (double) ldS + ldM + np * (1 + log(2 * M_PI * w->r2 / np));
+  double dev = w->reml ? (double) ldS + ldM + np * (1 + log(2 * M_PI * w->r2 / np))
+                       : (double) ldS + np * (1 + log(2 * M_PI * w->r2 / np));
   if (!gm) return dev;
 
   //--------------------------------------------------------
   // The gradient: 2 Q L.
   //--------------------------------------------------------
   double *Mi = w->Mi, *B = w->qp1, *BM = w->qp2;
-  ls_chol_inv(M, p, Mi);
+  if (w->reml) ls_chol_inv(M, p, Mi);
   long double Q[LS_QMAX * LS_QMAX] = { 0 };
   double F[LS_QMAX * LS_QMAX], G[LS_QMAX * LS_QMAX], T[LS_QMAX * LS_QMAX];
   double fac = np / w->r2;
@@ -314,9 +323,12 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
     for (size_t a = 0; a < qq; a++) F[a] = -F[a];
     for (int c = 0; c < q; c++) F[c + (size_t) q * c] += 1;
     mm(ZZ, 0, F, 0, G, q, q, q);
-    mm(F, 1, ZX, 0, B, q, q, p);
-    mm(B, 0, Mi, 0, BM, q, p, p);
-    mm(BM, 0, B, 1, T, q, p, q);
+    if (w->reml) {
+      mm(F, 1, ZX, 0, B, q, q, p);
+      mm(B, 0, Mi, 0, BM, q, p, p);
+      mm(BM, 0, B, 1, T, q, p, q);
+    }
+    else for (size_t a = 0; a < qq; a++) T[a] = 0;
     for (int r = 0; r < q; r++)
       for (int c = 0; c < q; c++)
         Q[r + (size_t) q * c] += (G[r + (size_t) q * c] + G[c + (size_t) q * r]) / 2
@@ -695,7 +707,7 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
 static ysrc_t        als_src;
 static const double *als_X, *als_Zt, *als_T, *als_Ti, *als_theta;
 static const int    *als_grp;
-static int           als_n, als_p, als_q, als_m, als_J, als_Kt, als_diag;
+static int           als_n, als_p, als_q, als_m, als_J, als_Kt, als_diag, als_reml;
 static int           als_pos[LS_TMAX], als_er[LS_TMAX], als_ec[LS_TMAX];
 static double       *als_mem;
 static long double  *als_ld;
@@ -789,7 +801,7 @@ static void *als_worker (void *arg) {
   int *start = map + J + 1;
   int *fill  = start + J + 2;
 
-  w.p = p; w.q = q; w.Kt = Kt;
+  w.p = p; w.q = q; w.Kt = Kt; w.reml = als_reml;
   for (int t = 0; t < Kt; t++) w.pos[t] = als_pos[t];
   w.X = Xo; w.Z = Zo; w.y = yo; w.start = start;
 
@@ -910,7 +922,7 @@ static void *als_worker (void *arg) {
     double Pr[LS_QMAX * LS_QMAX], TL[LS_QMAX * LS_QMAX];
     mm(als_T, 0, L, 0, TL, q, q, q);
     mm(TL, 0, TL, 1, Pr, q, q, q);
-    double s2 = w.r2 / (n_obs - p);
+    double s2 = w.r2 / (als_reml ? n_obs - p : n_obs);
     for (size_t a = 0; a < qq; a++) als_psi[c + m * a] = s2 * Pr[a];
     int sing = 0;
     if (als_theta) {
@@ -949,6 +961,12 @@ static void *als_worker (void *arg) {
     als_dev[c]   = dev;
     for (int a = 0; a < p; a++) als_coef[c + (size_t) m * a] = w.b[a];
 
+    if (!als_reml) {
+      // Var(b) = s^2 M^-1 (M holds its Cholesky factor); no Kenward-Roger.
+      ls_chol_inv(w.M, p, w.Mi);
+      for (size_t a = 0; a < pp; a++) als_vc[c + m * a] = s2 * w.Mi[a];
+      continue;
+    }
     double Wk[LS_KMAX * LS_KMAX];
     int ok = ls_kr(&w, &k, L, als_er, als_ec, Phi, PhiA, PP, Wk);
     for (size_t a = 0; a < pp; a++) als_vc[c + m * a] = Phi[a];
@@ -982,15 +1000,18 @@ static double *als_array (SEXP result, int i, const int *d, int nd) {
 // groups: each sample's subject, 1..J; Z: n x q, the
 // random columns (the first all ones); diag: TRUE for
 // `||`; theta: NULL to fit, or m x Kt (lme4's theta) to
-// evaluate there (for the tests). Each metric is fitted
+// evaluate there (for the tests); reml: TRUE for REML,
+// FALSE for maximum likelihood. Each metric is fitted
 // to its observed rows. Returns list(coef (m x p), vcov,
 // vcov_adj (m x p x p: Phi, Kenward-Roger's Phi_A),
 // kr_p (m x p x p x K: Phi P_k Phi), kr_w (m x K x K: W),
 // theta (m x Kt), psi (m x q x q: Var(u_j)), sigma,
-// deviance (REMLcrit), singular, n, n_groups, mean).
+// deviance (REMLcrit, or -2 log-likelihood), singular,
+// n, n_groups, mean). The Kenward-Roger pieces are NaN
+// for ML fits.
 //======================================================
 SEXP C_alpha_lmm_slopes(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_Z,
-                        SEXP sexp_diag, SEXP sexp_theta, SEXP sexp_n_threads) {
+                        SEXP sexp_diag, SEXP sexp_theta, SEXP sexp_reml, SEXP sexp_n_threads) {
 
   int n = nrows(sexp_X), p = ncols(sexp_X), q = ncols(sexp_Z);
   int diag = asLogical(sexp_diag) == TRUE;
@@ -1074,6 +1095,7 @@ SEXP C_alpha_lmm_slopes(SEXP sexp_X, SEXP sexp_Y, SEXP sexp_groups, SEXP sexp_Z,
   als_J     = J;
   als_Kt    = Kt;
   als_diag  = diag;
+  als_reml  = asLogical(sexp_reml) != FALSE;
   als_sigma = REAL(VECTOR_ELT(result, 7));
   als_dev   = REAL(VECTOR_ELT(result, 8));
   als_sing  = LOGICAL(VECTOR_ELT(result, 9));

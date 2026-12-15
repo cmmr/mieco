@@ -106,7 +106,8 @@
 #'
 #' The F-tests of [da_lm()] (`by` other than `"onedf"`) have no coefficient,
 #' direction or interval: they have the volcano and MA plots only, with the
-#' F statistic as the effect (it is never negative).
+#' F statistic as the effect (it is never negative); its likelihood-ratio
+#' tests of the random effects (`by = "random"`), with the likelihood ratio.
 #'
 #' Features whose values are `NaN` are left out. The subtitle names the
 #' comparison and counts the features rejected; the forest plot's caption
@@ -290,12 +291,13 @@ da_plot_ftests <- function (x, covariate, type, labels, args) {
     what <- covariate
   }
 
+  lr <- identical(attr(x, 'by', exact = TRUE), 'random')
   da_plot(
     x, type, labels, 30, args,
-    est = r$f, p = r$p_adjusted, reject = r$reject, feature = r$feature,
+    est = if (lr) r$lrt else r$f, p = r$p_adjusted, reject = r$reject, feature = r$feature,
     mean = attr(x, 'mean', exact = TRUE),
     what     = what,
-    est_lab  = 'F statistic',
+    est_lab  = if (lr) 'Likelihood ratio statistic' else 'F statistic',
     mean_lab = sprintf('Mean abundance (%s)', da_norm_units(x)) )
 
   invisible(x)

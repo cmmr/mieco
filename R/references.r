@@ -395,6 +395,7 @@ REFERENCES <- c(
   schloss2026 = "Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data analysis methods at controlling for uneven sequencing effort. *mSystems*, 11, e00930-26. \\doi{10.1128/msystems.00930-26}",
   scikitbio = "scikit-bio development team. scikit-bio: A Bioinformatics Library for Data Scientists, Students, and Developers. \\url{https://scikit.bio}",
   segata2011 = "Segata, N., Izard, J., Waldron, L., Gevers, D., Miropolsky, L., Garrett, W. S., & Huttenhower, C. (2011). Metagenomic biomarker discovery and explanation. *Genome Biology*, 12, R60. \\doi{10.1186/gb-2011-12-6-r60}",
+  self1987 = "Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. *Journal of the American Statistical Association*, 82(398), 605-610. \\doi{10.1080/01621459.1987.10478472}",
   shade2012 = "Shade, A., & Handelsman, J. (2012). Beyond the Venn diagram: the hunt for a core microbiome. *Environmental Microbiology*, 14, 4\u201312. \\doi{10.1111/j.1462-2920.2011.02585.x}",
   shannon1948 = "Shannon, C. E. (1948). A mathematical theory of communication. *Bell System Technical Journal*, 27, 379-423.",
   shannon1949 = "Shannon, C. E., & Weaver, W. (1949). *The Mathematical Theory of Communication*. University of Illinois Press.",

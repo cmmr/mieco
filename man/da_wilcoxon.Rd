@@ -55,6 +55,7 @@ da_lm(
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
+  reml = TRUE,
   cpus = n_cpus()
 )
 }
@@ -187,7 +188,15 @@ the term of interest (\code{term}, else the first term) together with
 every term that contains it, such as \code{group} with
 \code{group:splines::ns(day, 3)}: do the groups' curves differ at all?;
 \code{'overall'} for one F-test of the whole model. Mixed models take
-\code{'onedf'}, \code{'margin'} or \code{'joint'}.}
+\code{'onedf'}, \code{'margin'} or \code{'joint'}, and \code{'random'} for
+likelihood-ratio tests of the random effects (as lmerTest's
+\code{ranova()}; see \code{\link[=alpha_lm]{alpha_lm()}}).}
+
+\item{reml}{\code{da_lm()}, for mixed models: \code{TRUE} (the default) to fit
+them by restricted maximum likelihood (REML), \code{FALSE} by maximum
+likelihood (ML), as \code{lme4::lmer(REML = )}. With random slopes, ML
+fits give only \code{by = 'random'} (see \code{\link[=alpha_lm]{alpha_lm()}}). No effect on
+models without random effects.}
 }
 \value{
 A mieco result (see \link{mieco}): a data frame with a row per
@@ -232,7 +241,10 @@ such as \code{"group + group:splines::ns(day, 3)"}), \code{df}, \code{sum_sq},
 of freedom); by \code{'overall'}, \code{df}, \code{den_df} and \code{f}. Unlike
 \code{\link[=alpha_lm]{alpha_lm()}}, \code{'terms'} has no \code{"Residuals"} rows: their degrees of
 freedom and standard deviation are the \code{dof} and \code{resid_sd}
-attributes.
+attributes. By \code{'random'}, as \code{\link[=alpha_lm]{alpha_lm()}}'s without its \code{"<none>"}
+rows (the model's own likelihood is in the attributes): \code{term} (the
+random term removed or reduced), \code{n_params}, \code{log_lik}, \code{aic} (of
+the reduced model), \code{lrt}, \code{df}.
 }
 
 Effects are differences in the units of \code{norm}: of natural logs for
@@ -252,11 +264,13 @@ samples were pooled) and \code{n} (the number of samples on each side; with
 \code{by}, \code{design} (the model matrix), and per feature (named by feature):
 \code{dof} (the residual degrees of freedom; linear models), \code{mean} (the
 mean of its transformed values) and \code{resid_sd} (the residual standard
-deviation, \code{sigma()} of its \code{lm()} or \code{lmer()}); for mixed models also
-\code{random} (the subjects' variable) and per feature \code{random_sd} (the
-random intercept's standard deviation), or with random slopes
-\code{random_effects} (a data frame as \code{\link[=alpha_lm]{alpha_lm()}}'s, with a \code{feature}
-column).
+deviation, \code{sigma()} of its \code{lm()} or \code{lmer()}), \code{log_lik}, \code{n_params},
+\code{aic} and \code{bic} (as \code{\link[=alpha_lm]{alpha_lm()}}'s: \code{logLik()}, its parameters,
+\code{AIC()} and \code{BIC()} of the feature's \code{lm()} or \code{lmer()}); for mixed
+models also \code{reml} (\code{TRUE} for REML fits), \code{random} (the subjects'
+variable) and per feature \code{random_sd} (the random intercept's
+standard deviation), or with random slopes \code{random_effects} (a data
+frame as \code{\link[=alpha_lm]{alpha_lm()}}'s, with a \code{feature} column).
 }
 \description{
 Tests each feature of a normalized count table for differential
@@ -302,9 +316,9 @@ ANCOM-BC); \code{by = 'margin'} tests the factor as a whole (as \code{drop1(fit,
 samples it was observed in, so its degrees of freedom (and, if a level
 has none of them, its aliased coefficients) are its own.
 \item \code{da_lm()} with one random intercept in \code{formula}, such as \code{~ group + day + (1 | subject)}, for repeated samples of the same subjects:
-\code{lmerTest::lmer(y ~ ...)} per feature, fitted by REML, with
-Satterthwaite's degrees of freedom, as \code{\link[=alpha_lm]{alpha_lm()}} (see there for
-the F-tests and singular fits). Random slopes, such as \code{(day | subject)}, give each subject a line (or curve) of its own, with
+\code{lmerTest::lmer(y ~ ...)} per feature, fitted by REML (or with \code{reml = FALSE}, by maximum likelihood), with Satterthwaite's degrees of
+freedom, as \code{\link[=alpha_lm]{alpha_lm()}} (see there for the F-tests, singular fits and
+\code{by = 'random'}). Random slopes, such as \code{(day | subject)}, give each subject a line (or curve) of its own, with
 Kenward-Roger's degrees of freedom (see "Random slopes" in
 \code{\link[=alpha_lm]{alpha_lm()}}). A feature whose model can't be fitted (too few values or
 subjects left, with \code{'rclr'}) gets \code{NaN} results, with a warning. A
@@ -472,6 +486,10 @@ For large datasets, standard matrix operations may be slow. See
     # Each mouse its own slope over the days, too.
     res <- da_lm(y, ~ diet + day + (day | mouse), mice, by = 'margin')
     attr(res, 'random_effects')
+
+    # Do the mice differ at all? Likelihood-ratio tests of the random
+    # intercept, of maximum likelihood fits.
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'random', reml = FALSE)
 
 }
 \references{

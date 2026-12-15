@@ -59,6 +59,7 @@ alpha_lm(
   mu = 0,
   alternative = "two.sided",
   conf_level = 0.95,
+  reml = TRUE,
   cpus = n_cpus()
 )
 
@@ -188,7 +189,10 @@ first term) together with every term that contains it, such as
 difference at all? (see "Curves over time" below);
 \code{'overall'} for one F-test of the whole model; \code{'onedf'} for a
 t-test of each coefficient (\code{\link[stats:summary.lm]{stats::summary.lm()}}). Mixed models take
-\code{'margin'} (their default), \code{'joint'} or \code{'onedf'}.}
+\code{'margin'} (their default), \code{'joint'} or \code{'onedf'}, and \code{'random'}
+for likelihood-ratio tests of the random effects, as lmerTest's
+\code{ranova()} (see "Maximum likelihood, the likelihood and tests of
+the random effects" below).}
 
 \item{at}{\code{alpha_lm()}: where to compare the groups, or where to
 report the model's means: positions on the x-axis, such as \code{at = c(7, 28)} for days 7 and 28. The x-axis is \code{trend}'s variable;
@@ -213,6 +217,12 @@ differences are tested against. Default: \code{0}.}
 default), \code{'less'} (is the estimate below \code{mu}?) or \code{'greater'}.
 One-sided tests get one-sided p-values and confidence intervals
 (one end infinite), as \code{\link[stats:t.test]{stats::t.test()}}.}
+
+\item{reml}{\code{alpha_lm()}, for mixed models: \code{TRUE} (the default) to fit
+them by restricted maximum likelihood (REML), \code{FALSE} by maximum
+likelihood (ML), as \code{lme4::lmer(REML = )}. Least squares is both
+for a model without random effects, which \code{reml} leaves as it is.
+With random slopes, ML fits give only \code{by = 'random'} (see below).}
 
 \item{method}{\code{alpha_cor()}: \code{'spearman'} (the default; rank
 correlation) or \code{'pearson'}.}
@@ -272,7 +282,14 @@ then for Dunn's tests \code{mean_rank1}, \code{mean_rank2}, \code{z}, and for
 metric, whose \code{term} lists the terms tested, such as \code{"group + group:splines::ns(day, 3)"}); by \code{'overall'}, \code{df},
 \code{den_df}, \code{f}, \code{p_value}; by \code{'onedf'}, \code{covariate} (the design
 column, \code{'(Intercept)'} first), \code{estimate}, \code{se}, \code{t}, \code{dof},
-\code{ci_lower}, \code{ci_upper}, \code{p_value}. With \code{pairwise = TRUE}, the
+\code{ci_lower}, \code{ci_upper}, \code{p_value}; by \code{'random'}, as lmerTest's
+\code{ranova()}, a \code{"<none>"} row per metric (the model as fitted) and a
+row per random term removed or reduced (\code{"(1 | subject)"}, \code{"day in (day | subject)"}), with \code{term}, \code{n_params} (the model's number of
+parameters), \code{log_lik} (its log-likelihood, by the fit's criterion),
+\code{aic}, \code{lrt} (twice the difference of log-likelihoods from the full
+model's), \code{df} (the difference of their numbers of parameters) and
+\code{p_value} (\code{lrt} against \eqn{\chi^2} with \code{df} degrees of
+freedom). With \code{pairwise = TRUE}, the
 \code{pairwise} attribute has \code{metric}, a column per variable that \code{at}
 sets (such as \code{day}), \code{group1}, \code{group2}, \code{estimate} (the difference
 between the two groups' model means, or slopes with \code{trend}), \code{se},
@@ -308,7 +325,11 @@ standard deviation or correlation, as \code{as.data.frame(lme4::VarCorr())}:
 \code{metric}, \code{var1}, \code{var2} (\code{NA} for a standard deviation), \code{sd_cor} (the
 standard deviation of \code{var1}'s random effects, or the correlation of
 \code{var1}'s and \code{var2}'s) and \code{singular} (\code{TRUE} for a fit on the
-boundary; see "Random slopes").
+boundary; see "Random slopes"). Every \code{alpha_lm()} result also has,
+per metric, \code{log_lik} (\code{logLik()} of its \code{lm()} or \code{lmer()} fit: of a
+REML fit, the REML log-likelihood), \code{n_params} (its number of
+parameters, \code{attr(logLik(), 'df')}), \code{aic} and \code{bic} (\code{AIC()},
+\code{BIC()}); and mixed models \code{reml} (\code{TRUE} for REML fits).
 }
 \description{
 Classical tests of whether alpha diversity differs between groups of
@@ -379,6 +400,9 @@ effects (as when each has a group of its own), or the random
 intercept's variance can't be estimated: that is an error. A fit whose
 random intercept has no variance (a singular fit) is the linear
 model's, with its standard errors.
+\item \code{alpha_lm()} with \code{reml = FALSE}: the same models fitted by maximum
+likelihood, as \code{lmerTest::lmer(REML = FALSE)}, with Satterthwaite's
+degrees of freedom from the ML fit (as lmerTest's for such a fit).
 \item \code{alpha_lm()} with random slopes, such as \code{(day | subject)}: the same
 REML fit as \code{lme4::lmer()}, with Kenward & Roger's (1997) standard
 errors and degrees of freedom (as lmerTest's \code{ddf = 'Kenward-Roger'},
@@ -391,6 +415,53 @@ or Spearman's \eqn{\rho} of the average ranks, with the p-value of
 \eqn{t = \rho \sqrt{(n - 2) / (1 - \rho^2)}} (as SciPy's \code{spearmanr()}
 and QIIME 2's \code{alpha-correlation}; R's exact p-value for small samples
 without ties isn't computed).
+}
+
+\strong{Maximum likelihood, the likelihood and tests of the random effects}
+(\code{alpha_lm()}, \code{\link[=da_lm]{da_lm()}}). REML, the default, estimates the variances
+without the bias that estimating the fixed effects puts into them, and
+is what lme4 and lmerTest fit by default. Maximum likelihood (\code{reml = FALSE}) estimates them a little smaller (at the same random-effect
+variances, the residual variance by a factor of \eqn{(n - p) / n}), and
+is needed to compare models with
+different fixed effects by their likelihood or AIC (as
+\code{lmerTest::step()} and \code{anova(m0, m1)} do).
+\itemize{
+\item \emph{The fit.} The REML criterion (lme4's \code{REMLcrit()}) is
+\eqn{\log|S| + \log|M| + (n - p)(1 + \log(2 \pi r^2 / (n - p)))}, the
+deviance of ML (lme4's \code{deviance()}) \eqn{\log|S| + n (1 + \log(2
+  \pi r^2 / n))} (Bates et al. 2015), with \eqn{S} from the random
+effects, \eqn{M} the fixed effects' information and \eqn{r^2} the
+penalized residual sum of squares. The residual variance is \eqn{r^2
+  / (n - p)} or \eqn{r^2 / n}. With a random intercept, either is
+minimized exactly; Satterthwaite's degrees of freedom then come from
+the same criterion's derivatives (Kuznetsova et al. 2017), as
+lmerTest's do for a fit of either kind. A singular ML fit (no subject
+variance) has \eqn{n} degrees of freedom, as lmerTest's, where a
+singular REML fit has the linear model's \eqn{n - p}.
+\item \emph{Random slopes.} Kenward and Roger's degrees of freedom and standard
+errors are defined for REML fits only, and lmerTest refuses them for
+an ML fit; so with random slopes and \code{reml = FALSE}, \code{by} must be
+\code{'random'} (and \code{pairwise}, \code{at} and \code{trend} are not available).
+\item \emph{The likelihood.} \code{log_lik} is \eqn{-1/2} the criterion (for a REML
+fit, the REML log-likelihood, as lme4's \code{logLik()}); \code{n_params} counts
+the fixed effects, the random effects' variance parameters (1 for \code{(1 | subject)}, 3 for \code{(day | subject)}, 2 for \code{(day || subject)}) and
+the residual variance; \code{aic} is \eqn{-2} \code{log_lik} \eqn{+ 2}
+\code{n_params} and \code{bic} \eqn{-2} \code{log_lik} \eqn{+ \log(n)} \code{n_params}.
+A linear model's are \code{logLik()}'s, \code{AIC()}'s and \code{BIC()}'s of its
+\code{lm()} (maximum likelihood, whatever \code{reml}). Compare REML
+likelihoods only between models with the same fixed effects.
+\item \emph{Tests of the random effects} (\code{by = 'random'}), as lmerTest's
+\code{ranova()}: the model is refitted with the random term reduced or
+removed, by the same criterion (REML likelihood-ratio tests for a
+REML fit), and twice the difference in log-likelihood is compared
+with \eqn{\chi^2} on the difference in the number of parameters. \code{(1 | subject)} is removed (leaving the linear model); \code{(day | subject)}
+and \code{(splines::ns(day, 2) | subject)} are reduced to \code{(1 | subject)}
+(2 and 5 degrees of freedom); \code{(day || subject)}, which lme4 writes as
+\code{(1 | subject) + (0 + day | subject)}, gets a row for each part. A
+variance of zero is on the boundary of its possible values, so the
+\eqn{\chi^2} p-value is conservative (about twice too large for one
+variance; Self & Liang 1987); like lmerTest, these make no correction.
+A singular fit's likelihood ratio is 0, with p = 1.
 }
 
 \strong{Paired and stratified tests.} With \code{subjects}, each subject's two
@@ -611,6 +682,10 @@ where lme4 stopped short (in the simulations above, a sixth to a third
 of the studies, by more than \eqn{10^{-6}} in the deviance).
 \item lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
 the \code{singular} column of \code{random_effects}.
+\item lmerTest's \code{ranova()} accepts any random part; \code{by = 'random'} takes
+mieco's one random term, and with \code{||} only one variable's slope
+(mieco's \code{(splines::ns(day, 2) || subject)} makes every random column
+independent, which lme4's \code{||} doesn't, so lme4 has no such model).
 \item emmeans holds a numeric variable that \code{groups} interacts with at its
 mean, and averages over a categorical one (with a note that the
 results may mislead); here the first is at its median, and the second
@@ -668,6 +743,12 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     # Repeated measures of each subject: a random intercept.
     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 
+    # Fitted by maximum likelihood: does the subject matter (as
+    # lmerTest's ranova())? Then the F-tests, and the likelihood.
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'random', reml = FALSE)
+    res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, reml = FALSE)
+    attr(res, 'aic')
+
     # A numeric variable.
     alpha_cor(adiv, 'age', meta)
 
@@ -702,6 +783,8 @@ are those of base R to rounding (about \eqn{10^{-12}}).
 
 }
 \references{
+Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. \emph{Journal of Statistical Software}, 67(1), 1-48. \doi{10.18637/jss.v067.i01}
+
 Dunn, O. J. (1964). Multiple comparisons using rank sums. \emph{Technometrics}, 6, 241-252. \doi{10.1080/00401706.1964.10490181}
 
 Fai, A. H.-T., & Cornelius, P. L. (1996). Approximate F-tests of multiple degree of freedom hypotheses in generalized least squares analyses of unbalanced split-plot experiments. \emph{Journal of Statistical Computation and Simulation}, 54, 363-378. \doi{10.1080/00949659608811740}
@@ -713,6 +796,8 @@ Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed effects 
 Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. \emph{Journal of the American Statistical Association}, 47, 583-621. \doi{10.1080/01621459.1952.10483441}
 
 Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+
+Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. \emph{Journal of the American Statistical Association}, 82(398), 605-610. \doi{10.1080/01621459.1987.10478472}
 
 Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited. \emph{Trends in Sport Sciences}, 21, 19-25.
 

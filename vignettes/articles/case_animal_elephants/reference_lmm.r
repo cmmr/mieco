@@ -12,9 +12,9 @@
 # /opt/rlib-animal_elephants.
 #
 # The authors fitted every model by maximum likelihood (REML = FALSE) and
-# reduced it with lmerTest::step(). mieco fits mixed models by REML only,
-# so the script also refits some models by REML, which is NOT what the
-# authors did, to check mieco's REML fit against lme4's on the same data.
+# reduced it with lmerTest::step(). The script also refits some models by
+# REML, which is NOT what the authors did, to check mieco's REML fit
+# against lme4's on the same data.
 
 .libPaths(c('/opt/rlib-elephants_lmm', '/opt/rlib-animal_elephants', .libPaths()))
 

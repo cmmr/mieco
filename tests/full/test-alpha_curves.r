@@ -262,9 +262,9 @@
   dev.off()
 
   # Errors.
-  expect_error(alpha_lm(y, fint, meta, by = 'jointly'), "'terms', 'margin', 'joint', 'overall', or 'onedf'")
+  expect_error(alpha_lm(y, fint, meta, by = 'jointly'), "'terms', 'margin', 'joint', 'overall', 'onedf', or 'random'")
   expect_error(alpha_lm(y, ~ 1, meta, by = 'joint'), 'no terms to test')
-  expect_error(alpha_lm(y, fmm, meta, by = 'terms'), "use 'margin', 'joint', or 'onedf'")
+  expect_error(alpha_lm(y, fmm, meta, by = 'terms'), "use 'margin', 'joint', 'onedf', or 'random'")
 
 
 
