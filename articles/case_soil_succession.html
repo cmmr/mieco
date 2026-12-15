@@ -133,6 +133,11 @@ tests</td>
 </td>
 </tr>
 <tr class="odd">
+<td align="left">Compact letters of the pairwise tests</td>
+<td align="left">Fig. 3a</td>
+<td align="left"><code><a href="../reference/pairwise_letters.html">pairwise_letters()</a></code></td>
+</tr>
+<tr class="even">
 <td align="left">PCoA of Bray-Curtis distances between
 Hellinger-transformed samples</td>
 <td align="left">Fig. 2-3</td>
@@ -141,12 +146,12 @@ Hellinger-transformed samples</td>
 <code><a href="../reference/pcoa.html">pcoa()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">PERMANOVA of successional stage and soil chemistry</td>
 <td align="left">Table S4</td>
 <td align="left"><code>permanova(by = 'terms')</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Pairwise PERMANOVA, PERMDISP (<code>betadisper</code> +
 <code>permutest</code>), ANOSIM</td>
 <td align="left">Results</td>
@@ -405,9 +410,92 @@ same pairwise Wilcoxon tests, drawn as in Fig. 3a:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">mieco_wilcox_amf</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_wilcox_amf</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_wilcox_amf</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 4.917178e-13</span></span></code></pre>
 <p>Old forests differ from both pastures and young forests, as the text
-says. (The letters in Fig. 3a, <code>a</code>, <code>ab</code> and
-<code>b</code>, would instead put young forests with both other
-stages.)</p>
+says. The letters in Fig. 3a, <code>a</code>, <code>ab</code> and
+<code>b</code>, say otherwise: they put young forests with both other
+stages. <code><a href="../reference/pairwise_letters.html">pairwise_letters()</a></code> turns the same tests into
+letters (groups share a letter unless their adjusted p-value is at most
+0.05):</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">letters_amf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pairwise_letters.html">pairwise_letters</a></span><span class="op">(</span><span class="va">w_amf</span><span class="op">)</span></span>
+<span><span class="va">letters_amf</span><span class="op">$</span><span class="va">paper_fig3a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Pasture <span class="op">=</span> <span class="st">'a'</span>, YSF <span class="op">=</span> <span class="st">'ab'</span>, OSF <span class="op">=</span> <span class="st">'b'</span><span class="op">)</span><span class="op">[</span><span class="va">letters_amf</span><span class="op">$</span><span class="va">group</span><span class="op">]</span></span>
+<span><span class="va">letters_amf</span></span></code></pre></div>
+<pre><code><span><span class="co">## # A data.frame: 3 × 3</span></span>
+<span><span class="co">## # Compact Letter Display</span></span>
+<span><span class="co">##   group   letters paper_fig3a</span></span>
+<span><span class="co">##   &lt;chr&gt;   &lt;chr&gt;   &lt;chr&gt;</span></span>
+<span><span class="co">## 1 Pasture a       a</span></span>
+<span><span class="co">## 2 YSF     a       ab</span></span>
+<span><span class="co">## 3 OSF     b       b</span></span>
+<span><span class="co">## # Attributes: alpha, column, sweep</span></span></code></pre>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># The same letters from stats::pairwise.wilcox.test()'s FDR p-values</span></span>
+<span><span class="co"># (reference_output.txt), with "a" for pastures as above:</span></span>
+<span><span class="va">letters_ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pairwise_letters.html">pairwise_letters</a></span><span class="op">(</span><span class="va">ref_wilcox_amf</span>, order_by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Pasture'</span>, <span class="st">'YSF'</span>, <span class="st">'OSF'</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">letters_ref</span></span></code></pre></div>
+<pre><code><span><span class="co">## # A data.frame: 3 × 2</span></span>
+<span><span class="co">## # Compact Letter Display</span></span>
+<span><span class="co">##   group   letters</span></span>
+<span><span class="co">##   &lt;chr&gt;   &lt;chr&gt;</span></span>
+<span><span class="co">## 1 OSF     b</span></span>
+<span><span class="co">## 2 Pasture a</span></span>
+<span><span class="co">## 3 YSF     a</span></span>
+<span><span class="co">## # Attributes: alpha, column, sweep</span></span></code></pre>
+<p>With FDR adjustment, as the methods say, the letters are
+<code>a</code>, <code>a</code>, <code>b</code>: young forests go with
+pastures, apart from old forests. The figure’s letters are what
+Bonferroni adjustment gives, which multiplies the young against old
+forest p-value by 3, past 0.05 (the paper used Bonferroni for its
+pairwise PERMANOVA; whether the figure used it is a guess):</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_bonf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">p.adjust</a></span><span class="op">(</span><span class="va">w_amf</span><span class="op">$</span><span class="va">p_value</span>, <span class="st">'bonferroni'</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>group1 <span class="op">=</span> <span class="va">w_amf</span><span class="op">$</span><span class="va">group1</span>, group2 <span class="op">=</span> <span class="va">w_amf</span><span class="op">$</span><span class="va">group2</span>,</span>
+<span>           p_fdr <span class="op">=</span> <span class="va">w_amf</span><span class="op">$</span><span class="va">p_adjusted</span>, p_bonferroni <span class="op">=</span> <span class="va">p_bonf</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##    group1 group2       p_fdr p_bonferroni</span></span>
+<span><span class="co">## 1 Pasture    YSF 0.413411061  1.000000000</span></span>
+<span><span class="co">## 2 Pasture    OSF 0.008395965  0.008395965</span></span>
+<span><span class="co">## 3     YSF    OSF 0.030733804  0.061467608</span></span></code></pre>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">letters_bonf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pairwise_letters.html">pairwise_letters</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>group1 <span class="op">=</span> <span class="va">w_amf</span><span class="op">$</span><span class="va">group1</span>, group2 <span class="op">=</span> <span class="va">w_amf</span><span class="op">$</span><span class="va">group2</span>,</span>
+<span>                                            p_value <span class="op">=</span> <span class="va">p_bonf</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">letters_bonf</span></span></code></pre></div>
+<pre><code><span><span class="co">## # A data.frame: 3 × 2</span></span>
+<span><span class="co">## # Compact Letter Display</span></span>
+<span><span class="co">##   group   letters</span></span>
+<span><span class="co">##   &lt;chr&gt;   &lt;chr&gt;</span></span>
+<span><span class="co">## 1 Pasture a</span></span>
+<span><span class="co">## 2 YSF     ab</span></span>
+<span><span class="co">## 3 OSF     b</span></span>
+<span><span class="co">## # Attributes: alpha, column, sweep</span></span></code></pre>
+<p><code><a href="../reference/mieco_plots.html">plot_box()</a></code> draws the letters above the boxes in place of
+the brackets:</p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/mieco_plots.html">plot_box</a></span><span class="op">(</span><span class="va">w_amf</span>, letters <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'#a1dab4'</span>, <span class="st">'#41b6c4'</span>, <span class="st">'dodgerblue4'</span><span class="op">)</span>,</span>
+<span>         main <span class="op">=</span> <span class="st">'AMF, moist site'</span>, ylab <span class="op">=</span> <span class="st">'Shannon diversity'</span><span class="op">)</span></span></code></pre></div>
+<p><img src="case_soil_succession_files/figure-html/letters-amf-plot-1.png" class="r-plt" alt="Boxplots of AMF Shannon diversity at the moist site in pastures, young and old secondary forests, with the compact letters a, a and b above the boxes." width="700"></p>
+<p>The letters of every community and site, from the same pairwise
+Wilcoxon tests (FDR), one test per site. Only the moist-site AMF stages
+differ:</p>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">wilcoxon_by_site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span>recursive <span class="op">=</span> <span class="cn">FALSE</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sh</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">cm</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="va">comm</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sh</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>moist <span class="op">=</span> <span class="st">'AS'</span>, dry <span class="op">=</span> <span class="st">'LS'</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">i</span> <span class="op">&lt;-</span> <span class="va">m</span><span class="op">$</span><span class="va">Site</span> <span class="op">==</span> <span class="va">s</span></span>
+<span>    <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_wilcoxon</a></span><span class="op">(</span><span class="va">sh</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">Treatment</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Pasture'</span>, <span class="st">'YSF'</span>, <span class="st">'OSF'</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                   pairwise <span class="op">=</span> <span class="cn">TRUE</span>, p_adjust <span class="op">=</span> <span class="st">'fdr'</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">wilcoxon_by_site</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sh</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'moist'</span>, <span class="st">'dry'</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">letters_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pairwise_letters.html">pairwise_letters</a></span><span class="op">(</span><span class="va">wilcoxon_by_site</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">letters_all</span>, <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">letters</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">test</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">test</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                                        stage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">group</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Pasture'</span>, <span class="st">'YSF'</span>, <span class="st">'OSF'</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="va">c</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##                 stage</span></span>
+<span><span class="co">## test             Pasture YSF OSF</span></span>
+<span><span class="co">##   Bacteria moist "a"     "a" "a"</span></span>
+<span><span class="co">##   Bacteria dry   "a"     "a" "a"</span></span>
+<span><span class="co">##   Fungi moist    "a"     "a" "a"</span></span>
+<span><span class="co">##   Fungi dry      "a"     "a" "a"</span></span>
+<span><span class="co">##   AMF moist      "a"     "a" "b"</span></span>
+<span><span class="co">##   AMF dry        "a"     "a" "a"</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="ordination">Ordination<a class="anchor" aria-label="anchor" href="#ordination"></a>
@@ -417,7 +505,7 @@ dissimilarities between Hellinger-transformed samples (the square root
 of each ASV’s share of its sample), both sites together.
 <code><a href="../reference/bray.html">bray()</a></code> applies the transformation itself with
 <code>norm = 'hellinger'</code>:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dms</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">rare</span>, <span class="va">bray</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span><span class="op">)</span></span>
 <span><span class="va">ords</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dms</span>, <span class="va">pcoa</span><span class="op">)</span></span>
 <span></span>
@@ -436,19 +524,19 @@ of each ASV’s share of its sample), both sites together.
 <span><span class="co">## 4     Fungi    2       4.6  4.649986  4.649986</span></span>
 <span><span class="co">## 5       AMF    1      15.6 15.600620 15.600620</span></span>
 <span><span class="co">## 6       AMF    2       8.3  8.279479  8.279479</span></span></code></pre>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pcoa_pct</span><span class="op">$</span><span class="va">mieco</span> <span class="op">-</span> <span class="va">pcoa_pct</span><span class="op">$</span><span class="va">ape_5.8.1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 3.774048e-11</span></span></code></pre>
 <p>All six percentages match the figures, and mieco matches ape to
 rounding. The plots, in the paper’s colours (an axis may be mirrored
 relative to the paper’s, as the sign of a principal coordinate is
 arbitrary):</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ss_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Dry-OSF'</span> <span class="op">=</span> <span class="st">'firebrick3'</span>, <span class="st">'Dry-P'</span> <span class="op">=</span> <span class="st">'lightgoldenrod1'</span>, <span class="st">'Dry-YSF'</span> <span class="op">=</span> <span class="st">'#fd8d3c'</span>,</span>
 <span>             <span class="st">'Moist-OSF'</span> <span class="op">=</span> <span class="st">'dodgerblue4'</span>, <span class="st">'Moist-P'</span> <span class="op">=</span> <span class="st">'#a1dab4'</span>, <span class="st">'Moist-YSF'</span> <span class="op">=</span> <span class="st">'#41b6c4'</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ords</span><span class="op">$</span><span class="va">Bacteria</span>, <span class="st">'SS'</span>, <span class="va">comm</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">meta</span>, col <span class="op">=</span> <span class="va">ss_cols</span>, main <span class="op">=</span> <span class="st">'Bacteria'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_soil_succession_files/figure-html/pcoa-plots-1.png" class="r-plt" alt="PCoA of bacterial communities: pastures, young and old forests separate along axis 2 at the dry site, and moist and dry sites separate along axis 1." width="700"></p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ords</span><span class="op">$</span><span class="va">Fungi</span>,    <span class="st">'SS'</span>, <span class="va">comm</span><span class="op">$</span><span class="va">Fungi</span><span class="op">$</span><span class="va">meta</span>,    col <span class="op">=</span> <span class="va">ss_cols</span>, main <span class="op">=</span> <span class="st">'Fungi'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_soil_succession_files/figure-html/pcoa-plots-2.png" class="r-plt" alt="PCoA of fungal communities, with the same layout." width="700"></p>
 </div>
@@ -466,7 +554,7 @@ without a zinc value can’t be in the model; vegan drops it with
 <code>na.action = na.omit</code> and mieco with a warning, so here it is
 dropped first. That is why the dry-site bacteria have 22 residual
 degrees of freedom rather than 23.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fmla</span>  <span class="op">&lt;-</span> <span class="op">~</span> <span class="va">Treatment</span> <span class="op">+</span> <span class="va">pH</span> <span class="op">+</span> <span class="va">P</span> <span class="op">+</span> <span class="va">Al</span> <span class="op">+</span> <span class="va">Ca</span> <span class="op">+</span> <span class="va">Cu</span> <span class="op">+</span> <span class="va">Fe</span> <span class="op">+</span> <span class="va">K</span> <span class="op">+</span> <span class="va">Mg</span> <span class="op">+</span> <span class="va">Mn</span> <span class="op">+</span> <span class="va">Zn</span></span>
 <span><span class="va">sites</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Moist <span class="op">=</span> <span class="st">'AS'</span>, Dry <span class="op">=</span> <span class="st">'LS'</span><span class="op">)</span></span>
 <span></span>
@@ -502,7 +590,7 @@ degrees of freedom rather than 23.</p>
 <span><span class="co">## ---</span></span>
 <span><span class="co">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre>
 <p>The published values, typed in from Table S4:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Treatment'</span>, <span class="va">soil</span><span class="op">)</span></span>
 <span><span class="va">pub</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  Bacteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -535,7 +623,7 @@ degrees of freedom rather than 23.</p>
 <p>And vegan’s <code>adonis2()</code> on the same tables (from
 <code>reference_output.txt</code>, printed there to ten significant
 digits):</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># vegan 2.7.8: adonis2(dm ~ Treatment + pH + ... + Zn, by = 'terms',</span></span>
 <span><span class="co">#   na.action = na.omit), on the authors' rarefied tables.</span></span>
 <span><span class="va">ref_s4</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -562,7 +650,7 @@ digits):</p>
 <span>      F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">6.03202946595</span>, <span class="fl">1.38129939822</span>, <span class="fl">1.01616136381</span>, <span class="fl">0.826378052315</span>, <span class="fl">0.953235261292</span>, <span class="fl">1.94571416299</span>, <span class="fl">1.03146690925</span>, <span class="fl">0.953212828391</span>, <span class="fl">1.15065130203</span>, <span class="fl">0.977037114658</span>, <span class="fl">1.11817356509</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span></code></pre></div>
 <p>Side by side, one table per community. The published values have two
 decimals; vegan’s and mieco’s are rounded to three here:</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s4_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">s4</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">cm</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">tb</span> <span class="op">&lt;-</span> <span class="va">s4</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">table</span><span class="op">[</span><span class="va">terms</span>, <span class="op">]</span></span>
@@ -605,7 +693,7 @@ decimals; vegan’s and mieco’s are rounded to three here:</p>
 <span><span class="co">##    Dry        Mg   0.02    0.023    0.023  1.02   1.016   1.016  0.41   0.368</span></span>
 <span><span class="co">##    Dry        Mn   0.03    0.028    0.028  1.27   1.274   1.274  0.11   0.116</span></span>
 <span><span class="co">##    Dry        Zn   0.02    0.021    0.021  0.95   0.957   0.957  0.50   0.489</span></span></code></pre>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_s4</span><span class="op">(</span><span class="st">'Fungi'</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco</span></span>
 <span><span class="co">##  Moist Treatment   0.13    0.126    0.126  2.50   2.511   2.511 &lt;0.01   0.001</span></span>
@@ -630,7 +718,7 @@ decimals; vegan’s and mieco’s are rounded to three here:</p>
 <span><span class="co">##    Dry        Mg   0.03    0.027    0.027  1.00   0.985   0.985  0.44   0.491</span></span>
 <span><span class="co">##    Dry        Mn   0.03    0.027    0.027  0.97   0.971   0.971  0.53   0.513</span></span>
 <span><span class="co">##    Dry        Zn   0.03    0.026    0.026  0.95   0.952   0.952  0.65   0.622</span></span></code></pre>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_s4</span><span class="op">(</span><span class="st">'AMF'</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco</span></span>
 <span><span class="co">##  Moist Treatment   0.21    0.206    0.206  4.69   4.693   4.693 &lt;0.01   0.001</span></span>
@@ -657,7 +745,7 @@ decimals; vegan’s and mieco’s are rounded to three here:</p>
 <span><span class="co">##    Dry        Zn   0.02    0.025    0.025  1.12   1.118   1.118  0.28   0.250</span></span></code></pre>
 <p><strong>mieco against vegan.</strong> On the same tables, all 132
 values agree to rounding:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_mieco</span> <span class="op">-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_vegan</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">F_mieco</span>  <span class="op">-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">F_vegan</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##           R2            F </span></span>
@@ -667,7 +755,7 @@ reproduced: stage explains 14% (bacteria) and 13% (fungi) of the
 variation at the moist site, and 20% and 16% at the dry site, as the
 results text states. Counting the values that round to the published two
 decimals:</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_match</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_mieco</span>, <span class="fl">2</span><span class="op">)</span> <span class="op">-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_pub</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-9</span></span>
 <span><span class="va">s4_tab</span><span class="op">$</span><span class="va">F_match</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">F_mieco</span>, <span class="fl">2</span><span class="op">)</span>  <span class="op">-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">F_pub</span><span class="op">)</span>  <span class="op">&lt;</span> <span class="fl">1e-9</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">R2_match</span>, <span class="va">F_match</span><span class="op">)</span> <span class="op">~</span> <span class="va">community</span> <span class="op">+</span> <span class="va">site</span>, data <span class="op">=</span> <span class="va">s4_tab</span>, FUN <span class="op">=</span> <span class="va">sum</span><span class="op">)</span></span></code></pre></div>
@@ -678,7 +766,7 @@ decimals:</p>
 <span><span class="co">## 4       AMF Moist        7      11</span></span>
 <span><span class="co">## 5  Bacteria Moist       11      10</span></span>
 <span><span class="co">## 6     Fungi Moist       11       4</span></span></code></pre>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s4_tab</span><span class="op">[</span><span class="op">!</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_match</span> <span class="op">|</span> <span class="op">!</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">F_match</span>,</span>
 <span>       <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'community'</span>, <span class="st">'site'</span>, <span class="st">'term'</span>, <span class="st">'R2_pub'</span>, <span class="st">'R2_mieco'</span>, <span class="st">'F_pub'</span>, <span class="st">'F_mieco'</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##    community  site      term R2_pub   R2_mieco F_pub   F_mieco</span></span>
@@ -714,7 +802,7 @@ R² values (Ca, Cu, Fe, Mg) don’t, and they are inconsistent with the
 table’s own F values. In a sequential PERMANOVA each term’s R² is its F
 times the residual R² over the residual degrees of freedom, so the
 published F values imply these R²:</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="va">pub</span><span class="op">$</span><span class="va">AMF</span><span class="op">$</span><span class="va">Moist</span></span>
 <span><span class="va">implied</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>term <span class="op">=</span> <span class="va">terms</span>, R2_pub <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">R2</span>, F_pub <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="cn">F</span>,</span>
 <span>                      R2_implied_by_pub_F <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">a</span><span class="op">$</span><span class="cn">F</span> <span class="op">*</span> <span class="va">a</span><span class="op">$</span><span class="va">resid</span> <span class="op">/</span> <span class="fl">22</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -738,7 +826,7 @@ different random permutations than the authors’, so only the side of
 0.05 they fall on can be compared. The published value
 <code>'&lt;0.01'</code> or <code>'&lt;0.05'</code> counts as
 significant:</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pub_sig</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">'^&lt;'</span>, <span class="va">s4_tab</span><span class="op">$</span><span class="va">p_pub</span><span class="op">)</span> <span class="op">|</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">'^&lt;'</span>, <span class="st">''</span>, <span class="va">s4_tab</span><span class="op">$</span><span class="va">p_pub</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.05</span></span>
 <span><span class="va">mieco_sig</span> <span class="op">&lt;-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">p_mieco</span> <span class="op">&lt;</span> <span class="fl">0.05</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>published <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">pub_sig</span>, <span class="st">'p &lt; 0.05'</span>, <span class="st">'p &gt;= 0.05'</span><span class="op">)</span>,</span>
@@ -747,7 +835,7 @@ significant:</p>
 <span><span class="co">## published   p &lt; 0.05 p &gt;= 0.05</span></span>
 <span><span class="co">##   p &lt; 0.05        22         1</span></span>
 <span><span class="co">##   p &gt;= 0.05        0        43</span></span></code></pre>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s4_tab</span><span class="op">[</span><span class="va">pub_sig</span> <span class="op">!=</span> <span class="va">mieco_sig</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'community'</span>, <span class="st">'site'</span>, <span class="st">'term'</span>, <span class="st">'F_pub'</span>, <span class="st">'p_pub'</span>, <span class="st">'F_mieco'</span>, <span class="st">'p_mieco'</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##    community site term F_pub p_pub  F_mieco p_mieco</span></span>
 <span><span class="co">## 16  Bacteria  Dry   Ca   1.4 &lt;0.05 1.402283   0.058</span></span></code></pre>
@@ -771,7 +859,7 @@ median by default, while <code><a href="../reference/permdisp.html">permdisp()</
 centroid, so <code>type = 'median'</code> is given here.
 <code>bias_adjust = TRUE</code> is vegan’s
 <code>bias.adjust = TRUE</code>.</p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tests</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">cm</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">rare</span><span class="op">)</span><span class="op">)</span> <span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">m</span>  <span class="op">&lt;-</span> <span class="va">comm</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">rare</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -812,7 +900,7 @@ centroid, so <code>type = 'median'</code> is given here.
 <span><span class="co">## Pasture-YSF           0.498</span></span></code></pre>
 <p>Reference values from vegan, on the same tables
 (<code>reference_output.txt</code>):</p>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># pair_R2: adonis2(dm ~ Treatment) on each pair of stages; disp: betadisper()</span></span>
 <span><span class="co"># mean distance to the group's spatial median; disp_F: permutest() F;</span></span>
 <span><span class="co"># disp_F_centroid: the same F with betadisper(type = 'centroid');</span></span>
@@ -840,7 +928,7 @@ centroid, so <code>type = 'median'</code> is given here.
 <span>                 disp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>OSF <span class="op">=</span> <span class="fl">0.559086767664</span>, Pasture <span class="op">=</span> <span class="fl">0.596508935749</span>, YSF <span class="op">=</span> <span class="fl">0.511991953162</span><span class="op">)</span>,</span>
 <span>                 disp_F <span class="op">=</span> <span class="fl">4.49583114963</span>, disp_F_centroid <span class="op">=</span> <span class="fl">5.64563473396</span>, anosim_R <span class="op">=</span> <span class="fl">0.828399738122</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span></code></pre></div>
 <p><strong>Pairwise PERMANOVA.</strong></p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pw_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">tests</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">cm</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">pw</span>  <span class="op">&lt;-</span> <span class="va">tests</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">pairwise</span></span>
@@ -871,7 +959,7 @@ centroid, so <code>type = 'median'</code> is given here.
 <span><span class="co">## 16       AMF   Dry OSF-Pasture  0.19995  0.19995              0.003</span></span>
 <span><span class="co">## 17       AMF   Dry     OSF-YSF  0.25773  0.25773              0.003</span></span>
 <span><span class="co">## 18       AMF   Dry Pasture-YSF  0.18737  0.18737              0.003</span></span></code></pre>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pw_tab</span><span class="op">$</span><span class="va">R2_mieco</span> <span class="op">-</span> <span class="va">pw_tab</span><span class="op">$</span><span class="va">R2_vegan</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 4.120038e-13</span></span></code></pre>
 <p>At the dry site every pair of stages differs, for all three
@@ -901,7 +989,7 @@ search for each group’s spatial median early, while
 still agree to about eight digits (a mean distance changes little near
 its minimum), but each sample’s distance only to about five, so the F
 statistics agree to about four significant digits:</p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">tests</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">cm</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">pd</span> <span class="op">&lt;-</span> <span class="va">tests</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">permdisp</span></span>
@@ -931,7 +1019,7 @@ statistics agree to about four significant digits:</p>
 <p>With centroids instead of spatial medians
 (<code>type = 'centroid'</code> in both packages) nothing is
 approximated, and the F statistics agree to rounding:</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">F_centroid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">tests</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">cm</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="va">comm</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">rare</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span>
 <span>  <span class="va">in_site</span> <span class="op">&lt;-</span> <span class="va">m</span><span class="op">$</span><span class="va">Site</span> <span class="op">==</span> <span class="va">sites</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span></span>
@@ -944,7 +1032,7 @@ approximated, and the F statistics agree to rounding:</p>
 <pre><code><span><span class="co">##       Bacteria      Fungi      AMF</span></span>
 <span><span class="co">## Moist 1.124390  0.8151025 4.894073</span></span>
 <span><span class="co">## Dry   3.638104 19.3061448 5.645635</span></span></code></pre>
-<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">F_centroid</span> <span class="op">-</span> <span class="va">F_centroid_vegan</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 2.212275e-11</span></span></code></pre>
 <p>The results below use the spatial median, as the paper did.</p>
@@ -956,7 +1044,7 @@ and the overall test is significant. For bacteria, young forests are
 also the least dispersed, but the overall test is not significant (p =
 0.088; vegan: 0.091), and of the pairwise tests only young against old
 forests is below 0.05 before adjustment:</p>
-<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tests</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">Dry</span><span class="op">$</span><span class="va">permdisp</span><span class="op">$</span><span class="va">pairwise</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'t'</span>, <span class="st">'p_value_perm'</span>, <span class="st">'p_adjusted_perm'</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##                     t p_value_perm p_adjusted_perm</span></span>
 <span><span class="co">## OSF-Pasture 1.4255873        0.159           0.318</span></span>
@@ -966,7 +1054,7 @@ forests is below 0.05 before adjustment:</p>
 permutation p-values; for this pair vegan gives 0.037.</p>
 <p><strong>ANOSIM.</strong> The paper reports ANOSIM P &lt; 0.05 at the
 dry site, used there because dispersions differ. The R statistics:</p>
-<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">an_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">tests</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">cm</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">an</span> <span class="op">&lt;-</span> <span class="va">tests</span><span class="op">[[</span><span class="va">cm</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">anosim</span></span>
@@ -982,7 +1070,7 @@ dry site, used there because dispersions differ. The R statistics:</p>
 <span><span class="co">## 4     Fungi   Dry  0.7689  0.7689   0.001</span></span>
 <span><span class="co">## 5       AMF Moist  0.5661  0.5661   0.001</span></span>
 <span><span class="co">## 6       AMF   Dry  0.8284  0.8284   0.001</span></span></code></pre>
-<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">an_tab</span><span class="op">$</span><span class="va">R_mieco</span> <span class="op">-</span> <span class="va">an_tab</span><span class="op">$</span><span class="va">R_vegan</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 2.053913e-13</span></span></code></pre>
 <p>Every stage grouping is significant (p = 0.001, the smallest possible
@@ -998,7 +1086,7 @@ from the count tables would rarefy with <code><a href="../reference/rarefy.html"
 draws a different table. On mieco’s seed-1000 table, mieco and vegan
 again agree to rounding (<code>reference.r</code>, part B, runs vegan on
 that table):</p>
-<div class="sourceCode" id="cb71"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb82"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># vegan 2.7.8 adonis2() on the table from rarefy(seed = 1000), bacteria</span></span>
 <span><span class="co"># (reference_output.txt, part B):</span></span>
 <span><span class="va">ref_s4_mieco_draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -1026,7 +1114,7 @@ that table):</p>
 <p>To see the spread across draws, <code>rarefy(times = 20)</code> draws
 20 tables, and the bacterial model of Table S4 is refitted on each
 (without permutations, since only R² is needed):</p>
-<div class="sourceCode" id="cb73"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb84"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rarefy.html">rarefy</a></span><span class="op">(</span><span class="va">comm</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">counts</span>, depth <span class="op">=</span> <span class="fl">18000</span>, seed <span class="op">=</span> <span class="fl">1</span>, times <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="va">r2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">sites</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">draws</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span></span>
 <span>  <span class="fu">table_s4</span><span class="op">(</span><span class="va">r</span>, <span class="va">comm</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">meta</span>, <span class="va">s</span>, permutations <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">$</span><span class="va">R2</span><span class="op">)</span><span class="op">)</span></span>
@@ -1050,7 +1138,7 @@ that table):</p>
 <span><span class="co">## Mg                0.029     0.028     0.029       0.023   0.022   0.023</span></span>
 <span><span class="co">## Mn                0.026     0.026     0.026       0.028   0.028   0.029</span></span>
 <span><span class="co">## Zn                0.021     0.021     0.021       0.021   0.021   0.022</span></span></code></pre>
-<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb86"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Each draw's R2 minus the R2 of the authors' draw, in thousandths</span></span>
 <span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4.5</span>, <span class="fl">4.5</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, bg <span class="op">=</span> <span class="st">'white'</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sites</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -1061,7 +1149,7 @@ that table):</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0</span>, col <span class="op">=</span> <span class="st">'grey50'</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="case_soil_succession_files/figure-html/draws-1.png" class="r-plt" alt="Strip charts of how much the R-squared of each term of the bacterial Table S4 model differs from the authors' draw over 20 rarefactions, at the moist and the dry site; every difference is below 0.001." width="700"></p>
-<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb87"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>Across the 20 draws no R² moves by more than 0.0012. That is enough
 to change the second decimal of a value near a rounding boundary, but
@@ -1130,32 +1218,38 @@ was not checked.</li>
 <td align="left">identical</td>
 </tr>
 <tr class="even">
+<td align="left">AMF, moist: Fig. 3a letters</td>
+<td align="left">a, ab, b</td>
+<td align="left">a, a, b (FDR)</td>
+<td align="left">a, a, b (FDR); a, ab, b with Bonferroni</td>
+</tr>
+<tr class="odd">
 <td align="left">PCoA, % of variance, axes 1-2</td>
 <td align="left">6 values</td>
 <td align="left">agrees with mieco to rounding</td>
 <td align="left">all 6 match</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Table S4 PERMANOVA, R² and F</td>
 <td align="left">132 values</td>
 <td align="left">agrees with mieco to rounding</td>
 <td align="left">112 match to 2 decimals; misprints in moist AMF R²;
 fungal values differ by up to 0.03 (cause not found)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Pairwise PERMANOVA</td>
 <td align="left">P differs from forests; moist YSF ~ OSF</td>
 <td align="left">agrees with mieco to rounding</td>
 <td align="left">moist YSF and OSF also differ (bacteria, fungi)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">PERMDISP, dry YSF less dispersed</td>
 <td align="left">bacteria and fungi</td>
 <td align="left">F agrees to 4 digits (spatial median), to rounding
 (centroid)</td>
 <td align="left">fungi yes; bacteria only YSF vs OSF</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">ANOSIM at the dry site</td>
 <td align="left">P &lt; 0.05</td>
 <td align="left">agrees with mieco to rounding</td>
@@ -1169,7 +1263,7 @@ fungal values differ by up to 0.03 (cause not found)</td>
 </h2>
 <p>These assertions stop the site build if mieco’s results drift from
 the reference implementations.</p>
-<div class="sourceCode" id="cb77"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb88"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Rarefied tables: the authors' draw is reproduced.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">rare</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">24267</span>, <span class="fl">9983</span>, <span class="fl">1486</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -1180,6 +1274,12 @@ the reference implementations.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">kw</span><span class="op">$</span><span class="va">p</span>, <span class="va">kw</span><span class="op">$</span><span class="va">p_stats</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">mieco_wilcox_amf</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_wilcox_amf</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>                    <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">ref_wilcox_amf</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Fig. 3a letters: FDR (the methods) against Bonferroni (the figure).</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">letters_amf</span><span class="op">$</span><span class="va">letters</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'a'</span>, <span class="st">'a'</span>, <span class="st">'b'</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">letters_ref</span><span class="op">$</span><span class="va">letters</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">letters_amf</span><span class="op">$</span><span class="va">group</span>, <span class="va">letters_ref</span><span class="op">$</span><span class="va">group</span><span class="op">)</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'a'</span>, <span class="st">'a'</span>, <span class="st">'b'</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">letters_bonf</span><span class="op">$</span><span class="va">letters</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">letters_amf</span><span class="op">$</span><span class="va">paper_fig3a</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">letters_all</span><span class="op">$</span><span class="va">test</span><span class="op">[</span><span class="va">letters_all</span><span class="op">$</span><span class="va">letters</span> <span class="op">!=</span> <span class="st">'a'</span><span class="op">]</span><span class="op">)</span>, <span class="st">'AMF moist'</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># PCoA percentages (ape::pcoa)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pcoa_pct</span><span class="op">$</span><span class="va">mieco</span>, <span class="va">pcoa_pct</span><span class="op">$</span><span class="va">ape_5.8.1</span>, tolerance <span class="op">=</span> <span class="fl">1e-10</span><span class="op">)</span><span class="op">)</span></span>

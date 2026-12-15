@@ -3222,6 +3222,38 @@
   isn’t at the midpoint.
 
 - New
+  [`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md):
+  the compact letter display of pairwise tests (groups share a letter if
+  and only if they don’t differ), by Piepho’s
+
+  2004. insert-absorb algorithm with its sweep. It reads the pairs of
+        [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+        [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+        [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+        [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+        (letters per metric and per `at` value),
+        [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
+        [`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md),
+        [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md),
+        [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md)
+        and
+        [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md)
+        (per feature), lists of them (per site), and plain p-values: a
+        data frame of pairs, a matrix or `dist`,
+        [`pairwise.wilcox.test()`](https://rdrr.io/r/stats/pairwise.wilcox.test.html)
+        and
+        [`pairwise.t.test()`](https://rdrr.io/r/stats/pairwise.t.test.html)
+        results, or a vector named `"a-b"`. Adjusted p-values decide by
+        default (`column`); `order_by` gives “a” to the first group, or
+        to the largest or smallest mean or median; missing comparisons
+        count as not significant, with a warning. Without the sweep
+        (`sweep = FALSE`) the letters are those of
+        `multcompView::multcompLetters()`.
+        [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+        of an alpha diversity test draws them above the boxes with
+        `letters = TRUE`, instead of the brackets.
+
+- New
   [`prune_tree()`](https://cmmr.github.io/mieco/reference/prune_tree.md)
   prunes a tree to some of its tips, given as labels or as a count
   table’s features. Nodes left with one child are merged into it;

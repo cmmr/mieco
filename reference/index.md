@@ -515,6 +515,8 @@ name, and alpha_test() any test of alpha diversity.
   : Find and Browse Alpha Diversity Tests
 - [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
   : The Same Table from Any Alpha Diversity Test
+- [`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md)
+  : Compact Letter Display of Pairwise Tests
 
 ### Power analysis
 

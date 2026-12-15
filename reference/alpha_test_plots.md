@@ -103,6 +103,13 @@ the `plot_*()` function, after `x`:
   that a pair's bracket is drawn for; the caption says when pairs are
   left out. `1` draws every pair compared. Default: `0.05`.
 
+- `letters`:
+  [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  only: `TRUE` draws each box's compact letter display
+  ([`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md)
+  at level `p_max`) above it, instead of the brackets: boxes that share
+  no letter differ. Default: `FALSE`.
+
 - `...`: passed on to
   [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html)
   ([`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md))

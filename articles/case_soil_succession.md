@@ -33,6 +33,7 @@ were measured in every core.
 |:---|:---|:---|
 | Rarefaction to 18,000, 17,000 and 6,000 reads | Methods | [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md) |
 | Shannon diversity, Kruskal-Wallis and pairwise Wilcoxon tests | Results, Fig. 2-3 | [`shannon()`](https://cmmr.github.io/mieco/reference/shannon.md), [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md), [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md) |
+| Compact letters of the pairwise tests | Fig. 3a | [`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md) |
 | PCoA of Bray-Curtis distances between Hellinger-transformed samples | Fig. 2-3 | `bray(norm = 'hellinger')`, [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) |
 | PERMANOVA of successional stage and soil chemistry | Table S4 | `permanova(by = 'terms')` |
 | Pairwise PERMANOVA, PERMDISP (`betadisper` + `permutest`), ANOSIM | Results | `permanova(pairwise = TRUE)`, [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md), [`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md) |
@@ -350,8 +351,119 @@ max(abs(mieco_wilcox_amf[names(ref_wilcox_amf)] - ref_wilcox_amf))
     ## [1] 4.917178e-13
 
 Old forests differ from both pastures and young forests, as the text
-says. (The letters in Fig. 3a, `a`, `ab` and `b`, would instead put
-young forests with both other stages.)
+says. The letters in Fig. 3a, `a`, `ab` and `b`, say otherwise: they put
+young forests with both other stages.
+[`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md)
+turns the same tests into letters (groups share a letter unless their
+adjusted p-value is at most 0.05):
+
+``` r
+
+letters_amf <- pairwise_letters(w_amf)
+letters_amf$paper_fig3a <- c(Pasture = 'a', YSF = 'ab', OSF = 'b')[letters_amf$group]
+letters_amf
+```
+
+    ## # A data.frame: 3 × 3
+    ## # Compact Letter Display
+    ##   group   letters paper_fig3a
+    ##   <chr>   <chr>   <chr>
+    ## 1 Pasture a       a
+    ## 2 YSF     a       ab
+    ## 3 OSF     b       b
+    ## # Attributes: alpha, column, sweep
+
+``` r
+
+# The same letters from stats::pairwise.wilcox.test()'s FDR p-values
+# (reference_output.txt), with "a" for pastures as above:
+letters_ref <- pairwise_letters(ref_wilcox_amf, order_by = c('Pasture', 'YSF', 'OSF'))
+letters_ref
+```
+
+    ## # A data.frame: 3 × 2
+    ## # Compact Letter Display
+    ##   group   letters
+    ##   <chr>   <chr>
+    ## 1 OSF     b
+    ## 2 Pasture a
+    ## 3 YSF     a
+    ## # Attributes: alpha, column, sweep
+
+With FDR adjustment, as the methods say, the letters are `a`, `a`, `b`:
+young forests go with pastures, apart from old forests. The figure’s
+letters are what Bonferroni adjustment gives, which multiplies the young
+against old forest p-value by 3, past 0.05 (the paper used Bonferroni
+for its pairwise PERMANOVA; whether the figure used it is a guess):
+
+``` r
+
+p_bonf <- p.adjust(w_amf$p_value, 'bonferroni')
+data.frame(group1 = w_amf$group1, group2 = w_amf$group2,
+           p_fdr = w_amf$p_adjusted, p_bonferroni = p_bonf)
+```
+
+    ##    group1 group2       p_fdr p_bonferroni
+    ## 1 Pasture    YSF 0.413411061  1.000000000
+    ## 2 Pasture    OSF 0.008395965  0.008395965
+    ## 3     YSF    OSF 0.030733804  0.061467608
+
+``` r
+
+letters_bonf <- pairwise_letters(data.frame(group1 = w_amf$group1, group2 = w_amf$group2,
+                                            p_value = p_bonf))
+letters_bonf
+```
+
+    ## # A data.frame: 3 × 2
+    ## # Compact Letter Display
+    ##   group   letters
+    ##   <chr>   <chr>
+    ## 1 Pasture a
+    ## 2 YSF     ab
+    ## 3 OSF     b
+    ## # Attributes: alpha, column, sweep
+
+[`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws the letters above the boxes in place of the brackets:
+
+``` r
+
+plot_box(w_amf, letters = TRUE, col = c('#a1dab4', '#41b6c4', 'dodgerblue4'),
+         main = 'AMF, moist site', ylab = 'Shannon diversity')
+```
+
+![Boxplots of AMF Shannon diversity at the moist site in pastures, young
+and old secondary forests, with the compact letters a, a and b above the
+boxes.](case_soil_succession_files/figure-html/letters-amf-plot-1.png)
+
+The letters of every community and site, from the same pairwise Wilcoxon
+tests (FDR), one test per site. Only the moist-site AMF stages differ:
+
+``` r
+
+wilcoxon_by_site <- unlist(recursive = FALSE, lapply(names(sh), function (cm) {
+  m <- comm[[cm]]$meta[names(sh[[cm]]), ]
+  lapply(c(moist = 'AS', dry = 'LS'), function (s) {
+    i <- m$Site == s
+    alpha_wilcoxon(sh[[cm]][i], factor(m$Treatment[i], levels = c('Pasture', 'YSF', 'OSF')),
+                   pairwise = TRUE, p_adjust = 'fdr')
+  })
+}))
+names(wilcoxon_by_site) <- paste(rep(names(sh), each = 2), c('moist', 'dry'))
+letters_all <- pairwise_letters(wilcoxon_by_site)
+with(letters_all, tapply(letters, list(test = factor(test, unique(test)),
+                                        stage = factor(group, c('Pasture', 'YSF', 'OSF'))), c))
+```
+
+    ##                 stage
+    ## test             Pasture YSF OSF
+    ##   Bacteria moist "a"     "a" "a"
+    ##   Bacteria dry   "a"     "a" "a"
+    ##   Fungi moist    "a"     "a" "a"
+    ##   Fungi dry      "a"     "a" "a"
+    ##   AMF moist      "a"     "a" "b"
+    ##   AMF dry        "a"     "a" "a"
 
 ## Ordination
 
@@ -1172,6 +1284,7 @@ of the paper’s conclusions.
 | ASVs left after rarefying | 24,267; 9,983; 1,486 | 24,267; 9,983; 1,486 (phyloseq) | same, after redrawing the authors’ table |
 | Shannon, Kruskal-Wallis | 9 statements | agrees with mieco to rounding | 8 of 9 reproduced; bacteria at the moist site p = 0.049, no pair significant |
 | AMF, moist: OSF vs P and YSF | P \< 0.05 | FDR p = 0.008, 0.031 | identical |
+| AMF, moist: Fig. 3a letters | a, ab, b | a, a, b (FDR) | a, a, b (FDR); a, ab, b with Bonferroni |
 | PCoA, % of variance, axes 1-2 | 6 values | agrees with mieco to rounding | all 6 match |
 | Table S4 PERMANOVA, R² and F | 132 values | agrees with mieco to rounding | 112 match to 2 decimals; misprints in moist AMF R²; fungal values differ by up to 0.03 (cause not found) |
 | Pairwise PERMANOVA | P differs from forests; moist YSF ~ OSF | agrees with mieco to rounding | moist YSF and OSF also differ (bacteria, fungi) |
@@ -1195,6 +1308,12 @@ stopifnot(all.equal(kw$H, kw$H_stats, tolerance = 1e-10))
 stopifnot(all.equal(kw$p, kw$p_stats, tolerance = 1e-9))
 stopifnot(all.equal(unname(mieco_wilcox_amf[names(ref_wilcox_amf)]),
                     unname(ref_wilcox_amf), tolerance = 1e-9))
+
+# Fig. 3a letters: FDR (the methods) against Bonferroni (the figure).
+stopifnot(identical(letters_amf$letters, c('a', 'a', 'b')),
+          identical(letters_ref$letters[match(letters_amf$group, letters_ref$group)], c('a', 'a', 'b')),
+          identical(letters_bonf$letters, unname(letters_amf$paper_fig3a)))
+stopifnot(identical(unique(letters_all$test[letters_all$letters != 'a']), 'AMF moist'))
 
 # PCoA percentages (ape::pcoa)
 stopifnot(all.equal(pcoa_pct$mieco, pcoa_pct$ape_5.8.1, tolerance = 1e-10))
