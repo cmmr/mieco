@@ -1,0 +1,771 @@
+---
+title: "Case study: salt composition and lake bacterioplankton"
+resource_files:
+  - case_aquatic_saline_lakes/reference.r
+  - case_aquatic_saline_lakes/reference_output.txt
+output:
+  rmarkdown::html_vignette:
+    fig_width: 7
+    fig_height: 5
+vignette: >
+  %\VignetteIndexEntry{Case study: salt composition and lake bacterioplankton}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dev.args = list(bg = "white"))
+```
+
+This article repeats the community analyses of a published study of
+bacterioplankton along salinity and ionic gradients with mieco, step by step,
+and checks every number it can against the paper and against the packages the
+authors used.
+
+**The paper.** Szabó A, Székely AJ, Boros E, Márton Z, Csitári B, Barteneva N,
+Anda D, Dobosy P, Eiler A, Bertilsson S, Felföldi T (2025). A matter of salt:
+Global assessment of the effect of salt ionic composition as a driver of
+aquatic bacterial diversity. *Limnology and Oceanography Letters* 11: e70088.
+[doi:10.1002/lol2.70088](https://doi.org/10.1002/lol2.70088). Open access
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**The data.** The authors' GitHub repository
+[attiszabo/MatterOfSalt](https://github.com/attiszabo/MatterOfSalt), under the
+MIT licence, holds the OTU table, the sample metadata and the R scripts behind
+every figure. This article downloads two files from it, pinned to commit
+[`d53b466`](https://github.com/attiszabo/MatterOfSalt/tree/d53b46648f191dc1abd308e41afc7d10a68be8a1):
+the V4 OTU table (`V4_otutable99.shared`, mothur's text format, 17.5 MB) and
+the metadata (`V4_meta.csv`). The raw reads are in the NCBI SRA (accessions in
+the paper's Table S1).
+
+**The study.** The authors pooled 16S rRNA gene (V4 region) amplicon data from
+375 surface water samples of 130 inland lakes on four continents, from
+freshwater to hypersaline (up to 248 g/L). Saline lakes were classed by their
+dominant anions as *soda* (carbonate first), *soda-saline* (carbonate above 25
+equivalent percent, but not first) or *saline* (chloride or sulfate dominant).
+All reads were clustered into 99% OTUs with mothur and rarefied to the same
+depth. The question is whether the kind of salt matters to the community, not
+only how much salt there is.
+
+**What is reproduced here.**
+
+| Paper's analysis | Reported in | mieco |
+|:-----------------|:------------|:------|
+| NMDS of Bray-Curtis distances (`metaMDS()`) | Fig. 2 | `bray()`, `nmds()` |
+| Environmental vectors fitted to the NMDS (`envfit()`) | Fig. 2B | `envfit()` |
+| Three-way PERMANOVA of ionic type, region and salinity (`adonis2()`) | Fig. 3A | `permanova(by = 'terms')` |
+| Distance decay and Mantel test against great-circle distance | Fig. S8 | `bray()`, `mantel()` |
+| Collinearity check (`vif.cca()`) | Results, Fig. S4 | base R (mieco has no VIF function) |
+| Spatial eigenvectors (`adespatial::dbmem()`) and forward selection | Text S2 | `dbmem()`, `forward_select()` |
+| Variance partitioning of Hellinger-transformed counts (`varpart()`) | Fig. 3B | `varpart(norm = 'hellinger')`, `permanova()` |
+| Indicator OTUs (`indicspecies::multipatt(func = 'r.g')`) | Fig. 4 | `indicator_species(index = 'r_g')` |
+
+The reference values in the tables below come from
+[`reference.r`](case_aquatic_saline_lakes/reference.r), which runs the same
+analyses on the same files with vegan 2.7.8, adespatial 0.3.30,
+indicspecies 1.8.0 and geosphere 1.6.8 on R 4.3.3, following the authors'
+scripts. Its output is saved in
+[`reference_output.txt`](case_aquatic_saline_lakes/reference_output.txt).
+This article itself uses only base R and mieco.
+
+
+## Download the data
+
+```{r download}
+library(mieco)
+
+repo <- paste0('https://raw.githubusercontent.com/attiszabo/MatterOfSalt/',
+               'd53b46648f191dc1abd308e41afc7d10a68be8a1/data/')
+files <- c(otu = tempfile(fileext = '.shared'), meta = tempfile(fileext = '.csv'))
+download.file(paste0(repo, 'V4_otutable99.shared'), files[['otu']],  mode = 'wb', quiet = TRUE)
+download.file(paste0(repo, 'V4_meta.csv'),          files[['meta']], mode = 'wb', quiet = TRUE)
+
+# The same files as reference.r used:
+md5 <- c(otu = '7a9d54506a25418b52eca0c593e1e0c2', meta = 'eccc5f7aef2331ac7ed2a5c28bea47af')
+stopifnot(tools::md5sum(files) == md5[names(files)])
+```
+
+A mothur `.shared` file is a tab-separated table with one row per sample: the
+clustering label, the sample name, the number of OTUs, then one column per OTU.
+The metadata file is Latin-1 encoded (one lake name has an umlaut) and marks
+missing values with `?`. Reading it with `encoding = 'latin1'` rather than
+`fileEncoding = 'latin1'` keeps every row even where R runs in a non-UTF-8
+locale (with `fileEncoding`, R in the C locale silently stops reading at that
+row).
+
+```{r read}
+shared <- read.table(files[['otu']], header = TRUE, sep = '\t', row.names = 2,
+                     check.names = FALSE)
+counts <- as.matrix(shared[, -(1:2)])          # drop `label` and `numOtus`
+meta   <- read.csv(files[['meta']], na.strings = '?', row.names = 1,
+                   encoding = 'latin1')
+dim(counts)
+dim(meta)
+
+# The two files list the samples in different orders.
+identical(rownames(counts), rownames(meta))
+stopifnot(setequal(rownames(counts), rownames(meta)))
+counts <- counts[rownames(meta), ]
+
+# Every sample was rarefied to the same depth.
+unique(rowSums(counts))
+
+# Some OTUs lost all their reads to rarefaction.
+sum(colSums(counts) == 0)
+counts <- counts[, colSums(counts) > 0]
+ncol(counts)
+```
+
+The OTUs with no reads change nothing below, but the Wisconsin standardization
+used for the NMDS divides by each OTU's maximum, which is zero for them, so they
+are dropped here (and in `reference.r`).
+
+The order of the samples matters. mieco matches metadata rows to samples by
+name, but vegan's `adonis2()`, `mantel()` and `varpart()` match nothing: they
+pair rows by position. The authors' scripts pass the OTU table and the
+metadata to these functions in their file orders, which differ for 211 of the
+375 samples. The published PERMANOVA R² values and Mantel r are reproduced
+below only when the rows are aligned, so the authors must have run their
+analysis on aligned files; `reference.r` aligns them before calling vegan.
+
+
+## The samples
+
+```{r samples}
+table(meta$type)
+table(meta$Continent)
+length(unique(meta$SiteID))   # lakes
+length(unique(meta$Region))   # geographic regions
+```
+
+| | Paper | Data |
+|:--|--:|--:|
+| Samples | 375 | `r nrow(counts)` |
+| Lakes (sites) | 130 | `r length(unique(meta$SiteID))` |
+| Geographic regions | 10 | `r length(unique(meta$Region))` |
+| Freshwater / saline / soda / soda-saline | 35 / 66 / 246 / 28 | `r paste(table(meta$type)[c('freshwater', 'saline', 'soda', 'soda-saline')], collapse = ' / ')` |
+| Africa / Asia / Europe / America | 4 / 84 / 262 / 25 | `r paste(table(meta$Continent)[c('Africa', 'Asia', 'Europe', 'America')], collapse = ' / ')` |
+
+The sample and continent counts match. The repository's metadata has two more
+freshwater and two fewer saline samples than the paper's text, and 131
+distinct site names rather than 130. The paper does not say which samples it
+counted differently; the analyses below use the metadata as published. One
+region appears under two spellings (`North_Kazakhstan` and `North_Kazahstan`);
+it is left as it is, because the authors' PERMANOVA used the column as it is,
+and correcting it changes the published R² values.
+
+
+## NMDS of the communities (Fig. 2)
+
+The authors called `vegan::metaMDS(otu_table)` with its defaults. Those include
+an automatic transformation: because the largest count exceeds 50, metaMDS
+takes square roots, and because the largest root still exceeds 9, it then
+applies the Wisconsin double standardization (each OTU divided by its maximum,
+then each sample by its total). Bray-Curtis distances of that table are
+ordinated in two dimensions. Here the same transformation is written in base R
+and passed to `bray()` and `nmds()`. metaMDS tries 20 random starts; `nmds()`
+is given 20 random starts as well, after its start from the PCoA solution.
+
+```{r nmds}
+wisconsin <- sqrt(counts)
+wisconsin <- sweep(wisconsin, 2, apply(wisconsin, 2, max), '/')
+wisconsin <- wisconsin / rowSums(wisconsin)
+
+bc_w <- bray(wisconsin)
+ord  <- nmds(bc_w, n_starts = 20, seed = 1)
+attr(ord, 'stress')
+attr(ord, 'converged')
+```
+
+```{r nmds-table, echo = FALSE}
+ref_stress <- 0.1942048    # vegan 2.7.8 metaMDS(), set.seed(14560722) as the authors did
+knitr::kable(data.frame(
+  quantity = 'NMDS stress (Kruskal stress-1)',
+  published = '0.19',
+  vegan_2.7.8 = sprintf('%.4f', ref_stress),
+  mieco = sprintf('%.4f', attr(ord, 'stress'))))
+```
+
+NMDS starts from random configurations, so the stress is only compared
+loosely: both programs land at 0.19, as the paper reports. vegan's metaMDS did
+not find the same minimum twice in its 20 tries ("not converged"), which is
+common with this many samples; mieco's best start was its PCoA start.
+
+The paper's figure also rotates the NMDS so that salinity increases along the
+first axis (`MDSrotate()`) and draws salinity contours fitted by a GAM
+(`ordisurf()`). mieco has neither. A rotation does not change any distance on
+the plot or any fit below, so the plot here is drawn unrotated.
+
+### Fitted environmental vectors (Fig. 2B)
+
+`envfit()` fits each variable as the direction in which it increases fastest,
+with the squared correlation r² and a permutation p-value. The authors fitted
+columns 2 to 17 of the metadata (salinity, pH, the seven ions as equivalent
+percentages, depth, sampling depth, temperature, dissolved oxygen,
+chlorophyll a, TOC and DOC) with 1000 permutations and `na.rm = TRUE`.
+
+```{r envfit}
+env_vars <- meta[, 2:17]
+fit <- envfit(ord, env_vars, permutations = 1000, seed = 1)
+```
+
+The warning matters: with `na.rm = TRUE`, both vegan and mieco drop a sample
+that lacks *any* of the 16 variables, and TOC and DOC are missing for most
+samples. The published vectors therefore rest on 58 of the 375 samples. On
+those 58, the sampling depth is the same for every sample, so its r² is 0;
+vegan reports p = 1 for it, mieco reports no p-value (`NA`).
+
+```{r envfit-table, echo = FALSE}
+# vegan 2.7.8 envfit() on its own metaMDS ordination (reference_output.txt)
+ref_fit <- data.frame(
+  r2 = c(0.3808, 0.5094, 0.4539, 0.1703, 0.1665, 0.3184, 0.1780, 0.2482, 0.4162,
+         0.2485, 0.0000, 0.1872, 0.0353, 0.0090, 0.2862, 0.1424),
+  p  = c(0.000999001, 0.000999001, 0.000999001, 0.006993007, 0.004995005, 0.001998002,
+         0.001998002, 0.000999001, 0.000999001, 0.001998002, 1, 0.004995005,
+         0.357642358, 0.813186813, 0.000999001, 0.010989011),
+  row.names = names(env_vars))
+# Variables drawn in the paper's Fig. 2B as significant (p < 0.05); TOC was
+# fitted but left off the figure because it overlaps DOC.
+published_sig <- c('Salinity', 'pH', 'Na', 'K', 'Ca', 'Mg', 'Cl', 'SO4', 'HCO3_CO3',
+                   'Depth', 'Temperature', 'DOC')
+knitr::kable(data.frame(
+  variable = rownames(fit),
+  `Fig. 2B` = ifelse(rownames(fit) %in% published_sig, 'significant', ''),
+  r2_vegan = sprintf('%.3f', ref_fit$r2),
+  p_vegan = sprintf('%.3f', ref_fit$p),
+  r2_mieco = sprintf('%.3f', fit$r2),
+  p_mieco = sprintf('%.3f', fit$p_value),
+  check.names = FALSE), align = 'lrrrrr')
+```
+
+The two NMDS solutions differ a little, so their r² values differ in the
+second or third decimal, and the p-values differ by the permutations drawn.
+Both programs call the same twelve variables significant at p < 0.05 as the
+figure shows, plus TOC, and neither calls dissolved oxygen or chlorophyll a
+significant.
+
+To compare `envfit()` itself, without the randomness of NMDS, fit the same
+variables to the first two axes of a PCoA of the same distances, which is
+deterministic:
+
+```{r envfit-pcoa}
+pc <- pcoa(bc_w, n_axes = 2)
+fit_pc <- envfit(pc, env_vars, seed = 1)
+
+# vegan 2.7.8: envfit(cmdscale(vegdist(wisconsin(sqrt(otu))), k = 2), na.rm = TRUE)
+ref_fit_pc <- c(Salinity = 0.2349948189, pH = 0.2822583218, Na = 0.4293108953,
+  K = 0.2453890165, Ca = 0.0751423817, Mg = 0.3605831701, Cl = 0.1730958019,
+  SO4 = 0.3866926841, HCO3_CO3 = 0.4760013790, Depth = 0.2572696606,
+  SamplingDepth = 0, Temperature = 0.3430848916, DO = 0.0218605234,
+  Chl.a = 0.0540405563, TOC = 0.1391738213, DOC = 0.0329090209)
+max(abs(fit_pc$r2 - ref_fit_pc))
+```
+
+The r² values agree with vegan to the 10 digits printed.
+
+```{r nmds-plot, fig.height = 5.5, warning = FALSE}
+type_col <- c(freshwater = '#7CAE00', saline = '#00BFC4', soda = '#F8766D',
+              'soda-saline' = '#C77CFF')
+plot(ord, 'type', meta, col = type_col)
+plot(fit, add = TRUE, p_max = 0.05)
+```
+
+
+## PERMANOVA of ionic type, region and salinity (Fig. 3A)
+
+The authors tested Bray-Curtis distances of the rarefied counts against ionic
+composition type, geographic region and salinity, with all their interactions,
+using `adonis2()` with sequential (type I) sums of squares, the default of
+vegan 2.6-4. Samples without a salinity value (8) are left out.
+
+Their script names the region variable `Site`, but the metadata has no column
+of that name. The column `Region` (the ten geographic regions of the paper's
+Table 1) reproduces the published R² values to the three digits shown, so it is
+used here.
+
+```{r permanova}
+meta_sal <- meta[!is.na(meta$Salinity), ]
+bc_sal   <- bray(counts[rownames(meta_sal), ])
+pm <- permanova(bc_sal, ~ type * Region * Salinity, data = meta_sal,
+                by = 'terms', seed = 1)
+pm
+```
+
+```{r permanova-table, echo = FALSE}
+# Fig. 3A of the paper (R2, every term p < 0.01)
+pub_r2 <- c(0.058, 0.109, 0.012, 0.033, 0.021, 0.027, 0.033, 0.707)
+# vegan 2.7.8: adonis2(bc ~ type * Region * Salinity, by = 'terms')
+ref_r2 <- c(0.0575744246, 0.1088253507, 0.0123603411, 0.0332640508, 0.0205488886,
+            0.0273589587, 0.0330697718, 0.7069982136)
+ref_F  <- c(8.8764188621, 5.5926417699, 5.7168907555, 1.7094722777, 3.1680827720,
+            1.5817542604, 2.5492321342, NA)
+tab <- pm$table[1:8, ]
+pm_tab <- data.frame(
+  term = rownames(tab),
+  R2_published = pub_r2,
+  R2_vegan = ref_r2,
+  R2_mieco = tab$R2,
+  F_vegan = ref_F,
+  F_mieco = tab$F,
+  p_mieco = tab[['Pr(>F)']])
+knitr::kable(pm_tab, digits = c(0, 3, 6, 6, 4, 4, 3))
+```
+
+```{r permanova-diff}
+max(abs(pm_tab$R2_mieco - pm_tab$R2_vegan))
+max(abs(pm_tab$F_mieco - pm_tab$F_vegan), na.rm = TRUE)
+```
+
+Every R², sum of squares and F statistic agrees with vegan to about 1e-12, and
+all match the published values. Region explains the most (10.9%), ionic type
+5.8% and salinity, entered after both, 1.2%. All p-values are 0.001 with 999
+permutations, in both programs, as in the paper (p < 0.01).
+
+
+## Distance decay (Fig. S8)
+
+The authors related Bray-Curtis similarity to the great-circle distance between
+sampling sites, computed with the Haversine formula of the geosphere package,
+and tested the relation with a Mantel test. mieco has no function for
+great-circle distances; the Haversine formula is a few lines of base R. The
+radius 6,378,137 m is geosphere's default.
+
+```{r haversine}
+haversine_km <- function (lon, lat, radius = 6378137) {
+  lon <- lon * pi / 180
+  lat <- lat * pi / 180
+  a <- sin(outer(lat, lat, '-') / 2)^2 +
+       outer(cos(lat), cos(lat)) * sin(outer(lon, lon, '-') / 2)^2
+  d <- 2 * radius * atan2(sqrt(a), sqrt(1 - a)) / 1000
+  dimnames(d) <- list(rownames(meta), rownames(meta))
+  as.dist(d) }
+
+geo_km <- haversine_km(meta$Long, meta$Lat)
+bc     <- bray(counts)
+mt     <- mantel(bc, geo_km, seed = 1)
+mt
+```
+
+```{r mantel-table, echo = FALSE}
+# vegan 2.7.8 mantel(vegdist(otu), as.dist(distm(..., distHaversine) / 1000))
+ref_mantel_r <- 0.3293604914
+ref_slope    <- -0.0090423325   # lm(similarity ~ distance in 1000 km)
+sim  <- 1 - as.vector(bc)
+dist <- as.vector(geo_km) / 1000
+slope <- unname(coef(lm(sim ~ dist))[2])
+knitr::kable(data.frame(
+  quantity = c('Mantel r (Pearson)', 'Mantel p', 'Slope, similarity per 1000 km'),
+  published = c('0.33', '< 0.01', ''),
+  vegan_2.7.8 = c(sprintf('%.6f', ref_mantel_r), '0.001', sprintf('%.6f', ref_slope)),
+  mieco = c(sprintf('%.6f', mt$statistic), sprintf('%.3f', mt$p_value),
+            sprintf('%.6f', slope))))
+```
+
+```{r mantel-diff}
+mt$statistic - ref_mantel_r
+```
+
+The Mantel r agrees with vegan to 10 digits and with the paper's 0.33. The
+correlation is weak: similarity falls by less than 0.01 per 1000 km, and many
+pairs of samples thousands of kilometres apart are more alike than repeated
+samples of the same lake.
+
+```{r decay-plot, fig.height = 4.5}
+plot(dist, sim, pch = 16, cex = 0.3, col = '#00000022',
+     xlab = 'Distance (1000 km)', ylab = 'Bray-Curtis similarity',
+     main = 'Distance decay, all samples')
+abline(lm(sim ~ dist), col = 'blue', lwd = 2)
+```
+
+
+## Collinearity (Fig. S4)
+
+Before partitioning the variance, the authors checked the explanatory variables
+for collinearity with vegan's `vif.cca()`. The variance inflation factor of a
+variable is 1 / (1 - R²) of its regression on the others, which is the diagonal
+of the inverse of their correlation matrix. mieco has no VIF function, so this
+is base R.
+
+```{r vif}
+vif <- function (x) diag(solve(cor(x)))
+
+drop <- c('type', 'Continent', 'Region', 'SiteID', 'Lat', 'Long',
+          'SamplingDepth', 'TOC', 'X16S_Region_Amplified')
+env_data <- na.omit(meta[, setdiff(names(meta), drop)])
+nrow(env_data)
+round(vif(env_data), 1)
+```
+
+```{r vif-table, echo = FALSE}
+# vegan 2.7.8 vif.cca(rda(env_data ~ ., data = env_data))
+ref_vif <- c(Salinity = 2.2263009261, pH = 3.5915744155, Na = 326787.0913155944,
+  K = 1401.4403338800, Ca = 36530.6880075884, Mg = 235638.5805393147,
+  Cl = 83035.5146550796, SO4 = 141384.7477422739, HCO3_CO3 = 219436.3771154369,
+  Depth = 1.7388254500, Temperature = 1.5800245073, DO = 1.4159582783,
+  Chl.a = 1.4488154083, DOC = 1.2377534390)
+vif_rel <- max(abs(vif(env_data) / ref_vif - 1))
+vif_rel
+```
+
+As the paper reports for these 115 samples, the environmental variables are
+not collinear (all VIF below 4), while the ion percentages are extremely
+collinear with one another, because the cation and anion percentages each sum
+to 100. The base R values agree with `vif.cca()` to a relative difference of
+`r signif(vif_rel, 1)`; the largest VIFs come from a nearly singular matrix, so
+their last digits depend on rounding in the inversion.
+
+
+## Variance partitioning (Fig. 3B)
+
+The partitioning asks how much of the community variation is explained by
+three sets of variables, alone and together: the *environment* (salinity, pH
+and sampling depth, the three measured in nearly every sample), the *ionic
+composition* (ion equivalent percentages) and *space* (spatial eigenvectors of
+the sampling sites). The response is the Hellinger-transformed OTU table, so
+each fraction is an adjusted R² from redundancy analysis (RDA).
+
+### The explanatory sets
+
+The authors kept the samples with all three environmental variables and all
+seven ions (332 samples), dropped Mg and SO4 because of their VIFs, transformed
+each variable toward normality and standardized it:
+
+```{r vp-sets}
+env   <- meta[, c('Salinity', 'pH', 'SamplingDepth')]
+ionic <- meta[, c('Na', 'K', 'Ca', 'Mg', 'Cl', 'SO4', 'HCO3_CO3')]
+keep  <- complete.cases(env) & complete.cases(ionic)
+sum(keep)
+env   <- env[keep, ]
+ionic <- ionic[keep, ]
+
+round(vif(env), 2)
+round(vif(ionic), 0)
+ionic <- ionic[, c('Na', 'K', 'Ca', 'Cl', 'HCO3_CO3')]
+round(vif(ionic), 2)
+
+z <- function (x) (x - mean(x)) / sd(x)
+env <- data.frame(
+  Salinity      = z(log(env$Salinity + 1)),
+  pH            = z(log(env$pH + 1)),
+  SamplingDepth = z(1 / env$SamplingDepth),
+  row.names     = rownames(env))
+ionic <- data.frame(
+  Na        = z(log(max(ionic$Na + 1) - ionic$Na + 1)),
+  K         = z(log(ionic$K + 1)),
+  Ca        = z(log(ionic$Ca + 1)),
+  Cl        = z(sqrt(ionic$Cl)),
+  HCO3_CO3  = z(log(ionic$HCO3_CO3 + 1)),
+  row.names = rownames(ionic))
+```
+
+These VIFs (1.07 to 1.11 for the environment; 1691 for Na and 1698 for
+carbonate among seven ions, 3.18 at most among five) are the same as
+`vif.cca()` gives in `reference.r`.
+
+For space, the authors computed distance-based Moran's eigenvector maps
+(dbMEM) from the longitudes and latitudes, treated as plane coordinates (in
+degrees), and kept the MEMs with positive spatial autocorrelation, the default
+of `adespatial::dbmem()` and of mieco's `dbmem()`:
+
+```{r dbmem}
+geo <- meta[keep, c('Long', 'Lat')]
+mem <- dbmem(geo)
+ncol(mem)
+attr(mem, 'threshold')
+attr(mem, 'values')
+```
+
+```{r dbmem-check}
+# adespatial 0.3.30 dbmem(geo, silent = TRUE): give.thresh() and the eigenvalues
+ref_threshold <- 136.0405202328
+ref_values    <- c(0.1360334520, 0.0221607721, 0.0014006453)
+c(threshold = attr(mem, 'threshold') - ref_threshold,
+  values = max(abs(attr(mem, 'values') - ref_values)))
+```
+
+The truncation distance (the longest edge of the minimum spanning tree,
+136 degrees here, because the samples lie on four continents) and the three
+positive eigenvalues agree with adespatial to 10 digits. With so few MEMs, the
+spatial set describes only the broadest, continent-scale structure.
+
+### Forward selection
+
+The authors ran `ordistep()` on each set before partitioning, but then
+partitioned with every variable of each set. mieco's `forward_select()`
+follows vegan's `ordiR2step()` (selection by adjusted R² with the double
+stopping rule of Blanchet et al. 2008) rather than `ordistep()` (selection by
+p-value alone, forward and backward), so it is compared here with
+`ordiR2step()`.
+
+```{r forward-select}
+sel_env <- forward_select(counts[keep, ], ~ Salinity + pH + SamplingDepth,
+                          data = env, norm = 'hellinger', seed = 1)
+sel_env
+sel_ion <- forward_select(counts[keep, ], ~ Na + K + Ca + Cl + HCO3_CO3,
+                          data = ionic, norm = 'hellinger', seed = 1)
+sel_ion
+```
+
+```{r forward-select-table, echo = FALSE}
+# vegan 2.7.8 ordiR2step(), on the same table (reference_output.txt)
+ref_sel <- data.frame(
+  variable = c('Salinity', 'pH', 'SamplingDepth', 'Na', 'HCO3_CO3', 'Cl', 'K', 'Ca'),
+  adj_r2_cum = c(0.044309, 0.071700, 0.093604, 0.053669, 0.075795, 0.090192, 0.098618, 0.102678),
+  F = c(16.3463, 10.7371, 8.9505, 19.7721, 8.9003, 6.2063, 4.0658, 2.4798))
+sel <- rbind(as.data.frame(sel_env), as.data.frame(sel_ion))
+knitr::kable(data.frame(
+  step = c(1:3, 1:5),
+  ordiR2step = ref_sel$variable,
+  forward_select = sel$variable,
+  adj_R2_vegan = ref_sel$adj_r2_cum,
+  adj_R2_mieco = sel$adj_r_squared_cum,
+  F_vegan = ref_sel$F,
+  F_mieco = sel$F,
+  p_mieco = sel$p_value), digits = c(0, 0, 0, 6, 6, 4, 4, 3))
+```
+
+Both programs add the variables in the same order, with the same adjusted R²
+and F to the digits vegan prints, and keep every variable of both sets (all
+p = 0.001). So selection removes nothing, and partitioning with all the
+variables, as the authors did, is consistent with it.
+
+### The partition
+
+```{r varpart}
+vp <- varpart(counts[keep, ], env = env, ions = ionic, space = mem,
+              norm = 'hellinger')
+vp
+```
+
+```{r varpart-table, echo = FALSE}
+# Fig. 3B of the paper, read from the Venn diagram: [a] environment,
+# [b] ions, [c] space, [d] environment & ions, [e] ions & space,
+# [f] environment & space, [g] all three, [h] residuals.
+pub_vp <- c(0.031, 0.041, 0.031, 0.040, 0.011, 0.012, 0.011, 0.824)
+# vegan 2.7.8 varpart(Hellinger table, env, ions, dbMEM)$part$indfract
+ref_vp <- c(0.0285916031, 0.0395483280, 0.0348788812, 0.0394676581, 0.0122137412,
+            0.0140956718, 0.0114486639, 0.8197554526)
+vp_tab <- data.frame(
+  fraction = rownames(vp),
+  sets = vp$sets,
+  published = pub_vp,
+  vegan_2.7.8 = ref_vp,
+  mieco = vp$adj_r_squared,
+  `mieco - vegan` = vp$adj_r_squared - ref_vp,
+  check.names = FALSE)
+knitr::kable(vp_tab, digits = c(0, 0, 3, 6, 6, 13))
+```
+
+Each adjusted R² agrees with vegan's `varpart()` to about 1e-11 (the
+reference values are printed to 10 digits). They do not all agree with the
+paper. The paper's ordering holds: the ionic composition explains more on its
+own (4.0%; 4.1% in the paper) than the environment (2.9%; 3.1%), and about
+four fifths of the variation is unexplained. But the spatial fraction is 3.5%
+here and 3.1% in the paper, and the residual 82.0% rather than 82.4%.
+
+The cause could not be established. The same differences appear with vegan,
+so they are not mieco's. Fitting only one or two of the three MEMs does not
+give the published numbers either (see `reference_output.txt`), nor does
+the authors' code run with the two files' rows unaligned (it gives a residual
+of 0.896). Since the repository's metadata also differ from the paper's
+sample counts by two samples, the published partition may have been computed
+from a slightly different version of the metadata.
+
+```{r varpart-plot, fig.height = 4.5}
+plot(vp)
+```
+
+### Testing the fractions
+
+The authors tested each set with `anova.cca()`, a permutation test of the RDA.
+mieco has no `anova()` for `rda()`, but an RDA of a table is a PERMANOVA of
+the Euclidean distances between its rows, so `permanova()` on the Euclidean
+distances of the Hellinger-transformed table gives the same F statistic, and
+`Condition()` gives the partial test of a unique fraction:
+
+```{r vp-tests}
+hel  <- euclidean(counts[keep, ], norm = 'hellinger')
+sets <- cbind(env, ionic, mem)
+f_env <- 'Salinity + pH + SamplingDepth'
+f_ion <- 'Na + K + Ca + Cl + HCO3_CO3'
+f_mem <- 'MEM1 + MEM2 + MEM3'
+tests <- c(
+  'environment'         = f_env,
+  'ions'                = f_ion,
+  'dbMEM'               = f_mem,
+  'environment | ions'  = paste0(f_env, ' + Condition(', f_ion, ')'),
+  'ions | dbMEM'        = paste0(f_ion, ' + Condition(', f_mem, ')'),
+  'dbMEM | environment' = paste0(f_mem, ' + Condition(', f_env, ')'))
+vp_tests <- t(sapply(tests, function (f) {
+  pm <- permanova(hel, as.formula(paste('~', f)), data = sets, seed = 1)
+  c(F = unname(pm$statistic), p = pm$p_value) }))
+vp_tests
+```
+
+```{r vp-tests-table, echo = FALSE}
+# vegan 2.7.8 anova.cca(rda(Y, X, Z)), 999 permutations (reference_output.txt)
+ref_vp_F <- c(12.3941282537, 8.5751095716, 9.6420068052, 6.4276825620,
+              7.1100567947, 6.9918197794)
+knitr::kable(data.frame(
+  test = rownames(vp_tests),
+  F_vegan = ref_vp_F,
+  F_mieco = vp_tests[, 'F'],
+  difference = vp_tests[, 'F'] - ref_vp_F,
+  p_vegan = 0.001,
+  p_mieco = vp_tests[, 'p']), digits = c(0, 6, 6, 13, 3, 3), row.names = FALSE)
+```
+
+The F statistics agree with `anova.cca()` to about 1e-10. Every set is
+significant on its own and after another set (p = 0.001 in both programs),
+as the asterisks of the paper's Fig. 3B show.
+
+
+## Indicator OTUs (Fig. 4)
+
+The authors looked for OTUs that indicate each ionic composition type, or a
+combination of types, with `indicspecies::multipatt()` and the
+group-equalized point-biserial correlation (`func = 'r.g'`). They used the
+OTUs with more than 25 reads (1%) in at least one sample and present in at
+least three samples, and counted the OTUs with a permutation p-value of at most
+0.05, without adjustment for multiple testing (the default of `summary()` of
+multipatt).
+
+```{r indicators}
+abundant <- counts[, colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]
+ncol(abundant)
+ind <- indicator_species(abundant, meta$type, index = 'r_g',
+                         p_adjust = 'none', seed = 1)
+sig <- !is.na(ind$p_value) & ind$p_value <= 0.05
+table(ind$combination[sig])
+```
+
+```{r indicator-table, echo = FALSE}
+n_ind <- c(total = sum(sig), one = sum(sig & ind$n_groups == 1),
+           several = sum(sig & ind$n_groups > 1))
+knitr::kable(data.frame(
+  indicator_OTUs = c('p <= 0.05, any combination', 'of one type', 'of two or more types'),
+  published = c(470, 385, 85),
+  indicspecies_1.8.0 = c(481, 392, 89),
+  mieco = unname(n_ind)))
+```
+
+The counts depend on permutation p-values near 0.05, so they vary a little
+with the permutations drawn: a few OTUs cross the threshold one way or the
+other in each run. indicspecies with the reference script's seed finds 481,
+mieco 475, the paper 470. The statistics themselves are deterministic, and
+can be compared exactly:
+
+```{r indicator-check}
+# indicspecies 1.8.0 multipatt(func = 'r.g'): the r.g of the five most
+# abundant OTUs, and the sum of the statistic over all 1275 OTUs
+ref_ind_stat <- c(Otu00002 = 0.3721010450, Otu00003 = 0.3601521944,
+                  Otu00001 = 0.3207562360, Otu00004 = 0.1770919861,
+                  Otu00005 = 0.2345524337)
+ref_ind_comb <- c(Otu00002 = 'saline+soda+soda-saline', Otu00003 = 'soda+soda-saline',
+                  Otu00001 = 'freshwater', Otu00004 = 'saline+soda+soda-saline',
+                  Otu00005 = 'soda+soda-saline')
+ref_ind_sum <- 206.5038725122
+rownames(ind) <- ind$feature
+ind[names(ref_ind_stat), c('combination', 'stat', 'p_value')]
+max(abs(ind[names(ref_ind_stat), 'stat'] - ref_ind_stat))
+sum(ind$stat) - ref_ind_sum
+```
+
+The correlations and the combination each OTU is assigned to agree with
+indicspecies. The most abundant OTU, which the authors' taxonomy file (in the
+same repository, not used here) assigns to LD12, the freshwater clade of SAR11,
+indicates freshwater; the next four are shared by the soda and soda-saline
+lakes, two of them with the saline lakes as well.
+
+
+## What was not reproduced
+
+* **The variance partition (Fig. 3B)** is close to the paper's but not the
+  same (see above): mieco agrees with vegan, and neither gives the published
+  fractions from the repository's files. The cause was not found.
+* **The sample counts per type** in the repository's metadata (37 freshwater,
+  64 saline) differ from the paper's text (35 and 66), and there are 131 site
+  names, not 130. The PERMANOVA, which uses the types, still reproduces the
+  published R² values exactly, so the difference may lie only in the text.
+* **SIMPER (Fig. 2C)** was run by the authors in the PAST3 program, by hand,
+  over all four types at once. It is not scripted, so it was not attempted.
+* **The rotation and salinity contours of Fig. 2A** (`MDSrotate()`,
+  `ordisurf()`, a GAM) have no mieco equivalent; the rotation changes no
+  result.
+* **The Procrustes test of the V4 and V3-V4 datasets** (r = 0.989) needs the
+  V3-V4 table, another 14 MB, and was not attempted, nor were the Mantel
+  correlograms of Fig. S8 (the paper reports no numbers for them), the
+  per-type NMDS of the supplement, and the phylogenetic tree of indicator
+  OTUs (Fig. 4), which was built in mothur.
+
+
+## Summary
+
+| Result | Paper | vegan / adespatial / indicspecies | mieco |
+|:-------|:------|:----------------------------------|:------|
+| NMDS stress | 0.19 | 0.194 | 0.193 (random starts; loose) |
+| envfit: variables significant at p < 0.05 | 12 shown | the same 12, plus TOC | the same |
+| envfit r² on a fixed (PCoA) ordination | | | equal to ~1e-11 |
+| PERMANOVA R² (7 terms and residual) | 0.058 ... 0.707 | matches the paper | equal to vegan to ~1e-11 |
+| Mantel r, Bray-Curtis vs great-circle distance | 0.33 | 0.3294 | equal to ~1e-11 |
+| VIF | below 10 for the environment | | equal to base R's 1e-10 relative |
+| dbMEM threshold and eigenvalues | | adespatial | equal to ~1e-11 |
+| Forward selection | (ordistep, not reported) | ordiR2step keeps all 8 | the same order and values |
+| Variance partition | [a] 0.031, [b] 0.041, [c] 0.031, [h] 0.824 | 0.029, 0.040, 0.035, 0.820 | equal to vegan to ~1e-11; not to the paper |
+| Tests of the sets (anova.cca F) | all p < 0.01 | all p = 0.001 | F equal to ~1e-10 |
+| Indicator OTUs (p <= 0.05) | 470 (385 one type) | 481 (392) | 475 (387); statistics equal to ~1e-11 |
+
+Everything mieco computes deterministically here matches the reference
+implementations to rounding, so wherever this reproduction departs from the
+paper, vegan departs from it in the same way. The paper's central result, that
+the kind of salt explains more of the bacterioplankton composition than the
+amount of salt, holds in every analysis: ionic type before salinity in the
+PERMANOVA (5.8% against 1.2%), and ion percentages before the environmental
+variables in the partition (4.0% against 2.9% on their own).
+
+Along the way, mieco lacked three things the authors used: a variance
+inflation factor (`vif()`, planned), great-circle distances from longitudes
+and latitudes, and an `anova()` for RDA, for which `permanova()` on Euclidean
+distances of the transformed table stands in exactly.
+
+
+## Checks
+
+These assertions stop the site build if mieco's deterministic results drift
+from the reference implementations.
+
+```{r checks}
+tol <- 1e-9
+
+# envfit r2 on PCoA axes 1-2 (vegan::envfit)
+stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc), tolerance = tol))
+
+# PERMANOVA R2 and F (vegan::adonis2, by = 'terms')
+stopifnot(all.equal(pm_tab$R2_mieco, pm_tab$R2_vegan, tolerance = tol))
+stopifnot(all.equal(pm_tab$F_mieco[1:7], pm_tab$F_vegan[1:7], tolerance = tol))
+
+# Mantel r (vegan::mantel with geosphere::distHaversine)
+stopifnot(all.equal(unname(mt$statistic), ref_mantel_r, tolerance = tol))
+stopifnot(all.equal(slope, ref_slope, tolerance = 1e-8))
+
+# VIF (vegan::vif.cca); the largest come from a nearly singular matrix
+stopifnot(all.equal(vif(env_data), ref_vif, tolerance = 1e-8))
+
+# dbMEM (adespatial::dbmem)
+stopifnot(all.equal(attr(mem, 'threshold'), ref_threshold, tolerance = tol))
+stopifnot(all.equal(unname(attr(mem, 'values')), ref_values, tolerance = tol))
+
+# Forward selection (vegan::ordiR2step, printed to 6 and 4 decimals)
+stopifnot(identical(sel$variable, ref_sel$variable))
+stopifnot(all(abs(sel$adj_r_squared_cum - ref_sel$adj_r2_cum) < 1e-6))
+stopifnot(all(abs(sel$F - ref_sel$F) < 1e-4))
+
+# Variance partition (vegan::varpart) and tests of the sets (vegan::anova.cca)
+stopifnot(all.equal(vp$adj_r_squared, ref_vp, tolerance = tol))
+stopifnot(all.equal(unname(vp_tests[, 'F']), ref_vp_F, tolerance = tol))
+
+# Indicator statistics (indicspecies::multipatt, func = 'r.g')
+stopifnot(all.equal(ind[names(ref_ind_stat), 'stat'], unname(ref_ind_stat), tolerance = tol))
+stopifnot(identical(ind[names(ref_ind_comb), 'combination'], unname(ref_ind_comb)))
+stopifnot(all.equal(sum(ind$stat), ref_ind_sum, tolerance = tol))
+```
