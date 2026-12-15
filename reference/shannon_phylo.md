@@ -31,7 +31,12 @@ shannon_phylo(counts, tree = NULL, margin = 1L, cpus = n_cpus())
   the result depends on where the tree is rooted; an unrooted tree (for
   example from FastTree) should be rooted first, e.g. with
   [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md),
-  and gets a warning when its root isn't at the midpoint.
+  and gets a warning when its root isn't at the midpoint. Tips that
+  aren't features of `counts` count as absent and don't move the root.
+  phyloseq prunes the tree to the features (as picante's users do with
+  `prune.sample()`), which moves the root to their most recent common
+  ancestor: for its results, prune the tree first with
+  [`prune_tree()`](https://cmmr.github.io/mieco/reference/prune_tree.md).
 
 - margin:
 

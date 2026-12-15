@@ -102,6 +102,12 @@ children (a "basal trichotomy"), which only marks where the file starts.
 Root such a tree first, e.g. <code>tree &lt;- root_midpoint(read_tree(file))</code>.</p><table class="table table"><tr><td>Function</td><td>Depends on the root?</td></tr><tr><td><code><a href="faith.html">faith()</a></code></td><td>yes: each taxon's path up to the root is counted</td></tr><tr><td><code><a href="unweighted_unifrac.html">unweighted_unifrac()</a></code>, <code><a href="normalized_unifrac.html">normalized_unifrac()</a></code>, <code><a href="generalized_unifrac.html">generalized_unifrac()</a></code>, <code><a href="variance_adjusted_unifrac.html">variance_adjusted_unifrac()</a></code></td><td>yes</td></tr><tr><td><code><a href="weighted_unifrac.html">weighted_unifrac()</a></code></td><td>no (a branch's weight is the same seen from either end)</td></tr><tr><td><code><a href="philr.html">philr()</a></code>, <code><a href="philr_distance.html">philr_distance()</a></code></td><td>yes: each balance contrasts a node's two child clades</td></tr><tr><td><code><a href="rpca_phylo.html">rpca_phylo()</a></code></td><td>yes: rooting decides which tip sets are clades</td></tr><tr><td><code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="mpd.html">mpd()</a></code>, <code><a href="mpd.html">mntd()</a></code>, <code><a href="mpd.html">weighted_mpd()</a></code>, <code><a href="mpd.html">weighted_mntd()</a></code>, <code><a href="mpd_ses.html">mpd_ses()</a></code>, <code><a href="mpd_ses.html">mntd_ses()</a></code>, <code><a href="beta_mpd.html">beta_mpd()</a></code>, <code><a href="beta_mpd.html">beta_mntd()</a></code>, <code><a href="beta_nti.html">beta_nti()</a></code></td><td>no: they use distances along the tree</td></tr></table><p>The root-dependent functions above warn when the root has three or more
 children and isn't at the tree's midpoint (to a relative tolerance of
 1e-8), which is how an unrooted tree looks.</p>
+<p>Tips that aren't features of the count table don't move the root: the
+root-dependent functions use the tree's root as it is, with those tips
+absent. phyloseq prunes the tree to the table's features first (as
+picante's users do with <code>prune.sample()</code>), which moves the root down to
+the features' most recent common ancestor; <code><a href="prune_tree.html">prune_tree()</a></code> does the
+same, for its results.</p>
 <p><strong>The method.</strong> It ports scikit-bio's <code>TreeNode.root_at_midpoint()</code>,
 as QIIME 2 calls it (<code>reset = True</code>):</p><ol><li><p>A rooted tree is first unrooted: a root with two children is merged
 with one of them, and the two branches become one.</p></li>
@@ -166,7 +172,7 @@ same; <code>ape::root()</code> roots on an outgroup or a node. None is masked.</
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="read_tree.html">read_tree()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="read_tree.html">read_tree()</a></code>, <code><a href="prune_tree.html">prune_tree()</a></code></p></div>
     </div>
 
     <div class="section level2">

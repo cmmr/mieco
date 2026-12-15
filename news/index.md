@@ -3208,6 +3208,24 @@
   isn’t at the midpoint.
 
 - New
+  [`prune_tree()`](https://cmmr.github.io/mieco/reference/prune_tree.md)
+  prunes a tree to some of its tips, given as labels or as a count
+  table’s features. Nodes left with one child are merged into it;
+  multifurcations and node labels are kept. With `root = "mrca"` (the
+  default) the root moves to the kept tips’ most recent common ancestor,
+  as `ape::keep.tip()`, phyloseq and `picante::prune.sample()` prune,
+  and [`faith()`](https://cmmr.github.io/mieco/reference/faith.md) and
+  the UniFrac functions on the pruned tree match `picante::pd()` and
+  `phyloseq::UniFrac()`; with `root = "keep"` the root stays, with the
+  stem down to that ancestor, and they match their values on the whole
+  tree. The trees match `ape::keep.tip()`’s, branch lengths to rounding.
+  One O(n) pass in C (0.15 s for 100,000 tips). The docs of
+  [`faith()`](https://cmmr.github.io/mieco/reference/faith.md), the
+  UniFrac functions and
+  [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)
+  now say that tips absent from the table don’t move the root.
+
+- New
   [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
   draws a rooted tree as a circular tree (the default), phylogram,
   cladogram, slanted tree, dendrogram, radial tree, or unrooted

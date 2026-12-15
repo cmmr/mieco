@@ -95,12 +95,15 @@ ComBat-seq, ConQuR).
 
 ### Trees
 
-Read a phylogenetic tree and root it.
+Read a phylogenetic tree, root it, and prune it to the features of a
+count table.
 
 - [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md) :
   Read a newick formatted phylogenetic tree.
 - [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)
   : Root a phylogenetic tree at its midpoint
+- [`prune_tree()`](https://cmmr.github.io/mieco/reference/prune_tree.md)
+  : Prune a phylogenetic tree to some of its tips
 
 ## Alpha Diversity
 

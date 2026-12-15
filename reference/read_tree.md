@@ -68,6 +68,7 @@ depend on where the tree is rooted: root such a tree first, e.g. with
 ## See also
 
 [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md),
+[`prune_tree()`](https://cmmr.github.io/mieco/reference/prune_tree.md),
 [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
 
 ## Examples
