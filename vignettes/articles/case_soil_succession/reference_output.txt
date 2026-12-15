@@ -1,0 +1,660 @@
+R: R version 4.3.3 (2024-02-29) 
+phyloseq   1.46.0
+microbiome 1.24.0
+vegan      2.7.8
+ape        5.8.1
+permute    0.10.1
+mieco      0.1.0
+
+MD5 of downloaded files:
+/tmp/RtmpBOXBpC/meta_16S74e0339dab6a /tmp/RtmpBOXBpC/meta_AMF74e0494d383a /tmp/RtmpBOXBpC/meta_ITS74e020bae777 
+  "b5c30e1e3e09d4062ca138c4f2f5885e"   "0cd6785b947ddf2b553267e51bdd5323"   "174fae1be7e02278b450beeb7d6a59a5" 
+ /tmp/RtmpBOXBpC/tab_AMF74e06ae9df19  /tmp/RtmpBOXBpC/tab_ITS74e0497fb260  /tmp/RtmpBOXBpC/tab_16S74e037490ec2 
+  "4c65787d412d340b67350deb8fba4f97"   "08400991a9221d5af832b2a755f5ae69"   "afe758a35fd05ef9c7db266fb17865f5" 
+
+Bacteria 71 samples x 26266 ASVs; samples per site: AS 35, LS 36
+Fungi    69 samples x 10644 ASVs; samples per site: AS 35, LS 34
+AMF      71 samples x 1490 ASVs; samples per site: AS 35, LS 36
+
+
+##############################################################
+# A. phyloseq::rarefy_even_depth(rngseed = 1000) + vegan
+##############################################################
+
+Bacteria : base R sample() draw identical to rarefy_even_depth(): TRUE 
+===== Bacteria (phyloseq) =====
+Samples: 71  ASVs with reads after rarefying: 24267 
+
+Shannon (first 3): 6.008696652 5.630248706 5.789867708 
+Mean Shannon by site: 5.924470972 5.985021441 
+Kruskal-Wallis Shannon ~ Site: H = 2.375132275  p = 0.1232811553 
+Kruskal-Wallis Shannon ~ stage, Moist: H = 6.043506494  p = 0.04871573274
+Kruskal-Wallis Shannon ~ stage, Dry: H = 0.4339339339  p = 0.804956559
+Pairwise Wilcoxon (FDR), Moist:
+              OSF   Pasture
+Pasture 0.0658187        NA
+YSF     0.8873860 0.0658187
+microbiome::transform + phyloseq::distance equal to decostand + vegdist: TRUE 
+PCoA % variance, axes 1-3 (ape::pcoa Relative_eig): 22.56402414 6.202108515 5.009491874 
+
+--- Bacteria (phyloseq), Moist: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.1437733744  3.331155754 0.001
+        pH  1  0.1053760955  4.883020774 0.001
+         P  1 0.04176705417  1.935442684 0.006
+        Al  1 0.03886304012  1.800873635 0.012
+        Ca  1  0.0319163969  1.478973275 0.046
+        Cu  1 0.03003656142  1.391863616 0.060
+        Fe  1 0.03187932465  1.477255385 0.043
+         K  1  0.0259321588  1.201669786 0.179
+        Mg  1 0.02858958063  1.324812003 0.081
+        Mn  1 0.02575140359  1.193293774 0.175
+        Zn  1 0.02135272455 0.9894634739 0.450
+  Residual 22  0.4747622853           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.1437733744 F = 2.686641505 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair            R2           F     p p_bonferroni
+ OSF-Pasture  0.1549269031 3.849921359 0.001        0.003
+     OSF-YSF 0.07529505804 1.791372796 0.010        0.030
+ Pasture-YSF  0.1053940835 2.474023157 0.002        0.006
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.4799107517 Pasture 0.5080784149 YSF 0.5053217489 
+permutest F = 0.8034824649  p = 0.48 
+pairwise t: Overall (F) 0.8034824649 OSF-Pasture (t) -1.460154947 OSF-YSF (t) -0.9266194097 Pasture-YSF (t) 0.1056830767 
+pairwise permuted p: OSF-Pasture 0.166 OSF-YSF 0.38 Pasture-YSF 0.909 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 1.124390266 
+ANOSIM R = 0.3600975149  p = 0.001 
+
+--- Bacteria (phyloseq), Dry: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.2044220561  4.571079101 0.001
+        pH  1 0.04756537993   2.12721776 0.003
+         P  1  0.0307770042  1.376408431 0.075
+        Al  1 0.03972410656  1.776540524 0.003
+        Ca  1 0.03135556393  1.402282765 0.048
+        Cu  1 0.03101259745  1.386944626 0.059
+        Fe  1 0.03050958696  1.364449003 0.059
+         K  1 0.02009606826 0.8987358744 0.656
+        Mg  1 0.02272871416     1.016473 0.409
+        Mn  1 0.02847878828  1.273627674 0.108
+        Zn  1 0.02140195551 0.9571377319 0.499
+  Residual 22  0.4919281787           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.2071061277 F = 4.309846786 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair           R2           F     p p_bonferroni
+ OSF-Pasture 0.1759215518 4.696487512 0.001        0.003
+     OSF-YSF 0.1432075148  3.67716265 0.001        0.003
+ Pasture-YSF 0.1718756397 4.566058257 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.5293550618 Pasture 0.4836440773 YSF 0.4672785958 
+permutest F = 2.690254953  p = 0.091 
+pairwise t: Overall (F) 2.690254953 OSF-Pasture (t) 1.425549603 OSF-YSF (t) 2.299562584 Pasture-YSF (t) 0.6967437631 
+pairwise permuted p: OSF-Pasture 0.189 OSF-YSF 0.037 Pasture-YSF 0.49 
+betadisper(type = 'centroid', bias.adjust = TRUE) F =  3.63810383 
+ANOSIM R = 0.6218901983  p = 0.001 
+
+Fungi : base R sample() draw identical to rarefy_even_depth(): TRUE 
+===== Fungi (phyloseq) =====
+Samples: 68  ASVs with reads after rarefying: 9983 
+
+Shannon (first 3): 2.897589968 3.507093215 3.242135935 
+Mean Shannon by site: 3.842411368 3.198892618 
+Kruskal-Wallis Shannon ~ Site: H = 9.001355167  p = 0.002697794852 
+Kruskal-Wallis Shannon ~ stage, Moist: H = 2.846103896  p = 0.2409774428
+Kruskal-Wallis Shannon ~ stage, Dry: H = 2.315572841  p = 0.3141808761
+Pairwise Wilcoxon (FDR), Moist:
+             OSF  Pasture
+Pasture 0.390672       NA
+YSF     0.589876 0.353784
+microbiome::transform + phyloseq::distance equal to decostand + vegdist: TRUE 
+PCoA % variance, axes 1-3 (ape::pcoa Relative_eig): 7.668150512 4.649985954 4.133115492 
+
+--- Fungi (phyloseq), Moist: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.1261494014   2.51145691 0.001
+        pH  1  0.0491408234  1.956649166 0.001
+         P  1 0.04071131264  1.621009792 0.001
+        Al  1 0.03112055316  1.239132765 0.082
+        Ca  1 0.03129379375  1.246030717 0.063
+        Cu  1 0.03569909605  1.421437446 0.013
+        Fe  1 0.02952915367   1.17576772 0.108
+         K  1 0.02490517846 0.9916540521 0.519
+        Mg  1 0.02880508951  1.146937525 0.150
+        Mn  1 0.02611204393  1.039708036 0.363
+        Zn  1 0.02400828084 0.9559421155 0.597
+  Residual 22  0.5525252732           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.1261494014 F = 2.309766023 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair            R2           F     p p_bonferroni
+ OSF-Pasture  0.1222874983  2.92582988 0.001        0.003
+     OSF-YSF 0.08029128842 1.920617173 0.002        0.006
+ Pasture-YSF 0.09152631842 2.115694407 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.6297667296 Pasture 0.6299524817 YSF 0.6454266483 
+permutest F = 0.5949282906  p = 0.532 
+pairwise t: Overall (F) 0.5949282906 OSF-Pasture (t) -0.01300144426 OSF-YSF (t) -0.9715349922 Pasture-YSF (t) -0.8102827454 
+pairwise permuted p: OSF-Pasture 0.991 OSF-YSF 0.342 Pasture-YSF 0.426 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 0.8151024612 
+ANOSIM R = 0.5001310685  p = 0.001 
+
+--- Fungi (phyloseq), Dry: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.1645262301  2.976442637 0.001
+        pH  1 0.02550632423 0.9228693915 0.701
+         P  1  0.0300979789  1.089004563 0.219
+        Al  1 0.02660542457 0.9626370214 0.572
+        Ca  1 0.02796718022  1.011908041 0.400
+        Cu  1 0.03607472714  1.305255167 0.038
+        Fe  1 0.03102661602  1.122604496 0.171
+         K  1 0.02505529236 0.9065501638 0.788
+        Mg  1 0.02723244522 0.9853238718 0.476
+        Mn  1 0.02682912957 0.9707311121 0.533
+        Zn  1 0.02631735161 0.9522139704 0.635
+  Residual 20     0.5527613           NA    NA
+     Total 32             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.1645262301 F = 2.953885018 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair           R2           F     p p_bonferroni
+ OSF-Pasture 0.1114429068 2.633821799 0.001        0.003
+     OSF-YSF 0.1608900826 3.643040687 0.001        0.003
+ Pasture-YSF 0.1182863739  2.68310187 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.6435175001 Pasture 0.6638829608 YSF 0.5888183801 
+permutest F = 14.55498163  p = 0.001 
+pairwise t: Overall (F) 14.55498163 OSF-Pasture (t) -1.522833946 OSF-YSF (t) 3.253103837 Pasture-YSF (t) 6.100747264 
+pairwise permuted p: OSF-Pasture 0.158 OSF-YSF 0.003 Pasture-YSF 0.001 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 19.30614476 
+ANOSIM R = 0.7688877055  p = 0.001 
+
+AMF : base R sample() draw identical to rarefy_even_depth(): TRUE 
+===== AMF (phyloseq) =====
+Samples: 71  ASVs with reads after rarefying: 1486 
+
+Shannon (first 3): 2.729146326 3.115679792 3.297524471 
+Mean Shannon by site: 3.454252893 3.681178244 
+Kruskal-Wallis Shannon ~ Site: H = 7.939814815  p = 0.004835878318 
+Kruskal-Wallis Shannon ~ stage, Moist: H = 9.765295815  p = 0.007576924445
+Kruskal-Wallis Shannon ~ stage, Dry: H = 0.3288288288  p = 0.8483903638
+Pairwise Wilcoxon (FDR), Moist:
+               OSF  Pasture
+Pasture 0.00839597       NA
+YSF     0.03073380 0.413411
+microbiome::transform + phyloseq::distance equal to decostand + vegdist: TRUE 
+PCoA % variance, axes 1-3 (ape::pcoa Relative_eig): 15.60061952 8.279478746 6.417100661 
+
+--- AMF (phyloseq), Moist: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.2057173122  4.693219838 0.001
+        pH  1 0.05874043224   2.68019992 0.001
+         P  1 0.03862707564  1.762470604 0.019
+        Al  1  0.0313224397  1.429175734 0.096
+        Ca  1 0.02533017284  1.155761452 0.224
+        Cu  1 0.03564505808  1.626407539 0.037
+        Fe  1 0.02614366111  1.192879176 0.241
+         K  1 0.02007459397 0.9159606614 0.588
+        Mg  1 0.02452932929  1.119220678 0.289
+        Mn  1 0.03470001296  1.583287157 0.028
+        Zn  1 0.01700830176  0.776052325 0.778
+  Residual 22  0.4821616102           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.2057173122 F = 4.143961647 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair            R2           F     p p_bonferroni
+ OSF-Pasture  0.2257124592  6.12170724 0.001        0.003
+     OSF-YSF 0.09054327777 2.190265971 0.006        0.018
+ Pasture-YSF   0.170214072  4.30773214 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.4894704586 Pasture 0.5164624534 YSF 0.5447182369 
+permutest F = 3.762890596  p = 0.035 
+pairwise t: Overall (F) 3.762890596 OSF-Pasture (t) -1.347047903 OSF-YSF (t) -3.138783071 Pasture-YSF (t) -1.203067944 
+pairwise permuted p: OSF-Pasture 0.184 OSF-YSF 0.004 Pasture-YSF 0.24 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 4.894072553 
+ANOSIM R =  0.56613715  p = 0.001 
+
+--- AMF (phyloseq), Dry: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.2656264313  6.032029466 0.001
+        pH  1 0.03041344806  1.381299398 0.092
+         P  1 0.02237383937  1.016161364 0.410
+        Al  1 0.01819519071 0.8263780523 0.716
+        Ca  1 0.02098833254 0.9532352613 0.478
+        Cu  1  0.0428407315  1.945714163 0.007
+        Fe  1 0.02271083685  1.031466909 0.373
+         K  1 0.02098783862 0.9532128284 0.539
+        Mg  1 0.02533503863  1.150651302 0.247
+        Mn  1 0.02151240172 0.9770371147 0.449
+        Zn  1 0.02461994387  1.118173565 0.283
+  Residual 22  0.4843959668           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.2673402546 F = 6.020685904 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair           R2           F     p p_bonferroni
+ OSF-Pasture 0.1999502272 5.498289166 0.001        0.003
+     OSF-YSF 0.2577254186 7.638627742 0.001        0.003
+ Pasture-YSF 0.1873703426 5.072602876 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.5590867677 Pasture 0.5965089357 YSF 0.5119919532 
+permutest F =  4.49583115  p = 0.02 
+pairwise t: Overall (F)  4.49583115 OSF-Pasture (t) -1.376809925 OSF-YSF (t) 1.519578532 Pasture-YSF (t) 3.207350895 
+pairwise permuted p: OSF-Pasture 0.187 OSF-YSF 0.157 Pasture-YSF 0.015 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 5.645634734 
+ANOSIM R = 0.8283997381  p = 0.001 
+
+
+##############################################################
+# B. mieco::rarefy(seed = 1000) table + vegan / ape / stats
+##############################################################
+
+===== Bacteria (mieco table) =====
+Samples: 71  ASVs with reads after rarefying: 24260 
+
+Shannon (first 3): 6.048919886 5.633248685 5.786436767 
+Mean Shannon by site: 5.926870254 5.983600301 
+Kruskal-Wallis Shannon ~ Site: H = 2.133465608  p = 0.1441146014 
+Kruskal-Wallis Shannon ~ stage, Moist: H = 6.014935065  p = 0.04941666653
+Kruskal-Wallis Shannon ~ stage, Dry: H = 0.1546546547  p = 0.9255868342
+Pairwise Wilcoxon (FDR), Moist:
+              OSF   Pasture
+Pasture 0.0658187        NA
+YSF     1.0000000 0.0658187
+PCoA % variance, axes 1-3 (ape::pcoa Relative_eig): 22.60914029 6.209676719 5.012885254 
+
+--- Bacteria (mieco table), Moist: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.1440758669  3.342690319 0.001
+        pH  1  0.1057346706  4.906279831 0.001
+         P  1 0.04139886122  1.920981989 0.006
+        Al  1  0.0385322135  1.787964353 0.012
+        Ca  1  0.0316953979  1.470723752 0.046
+        Cu  1 0.03011649725  1.397459908 0.059
+        Fe  1 0.03231009723  1.499246912 0.036
+         K  1 0.02619446675  1.215470604 0.171
+        Mg  1 0.02868919876  1.331230678 0.081
+        Mn  1 0.02594705806  1.203990393 0.163
+        Zn  1 0.02118620993 0.9830784348 0.459
+  Residual 22  0.4741194619           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.1440758669 F = 2.693245558 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair            R2           F     p p_bonferroni
+ OSF-Pasture   0.155087059 3.854631738 0.001        0.003
+     OSF-YSF 0.07553171655 1.797463249 0.010        0.030
+ Pasture-YSF  0.1057183463  2.48253474 0.002        0.006
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.4794918795 Pasture 0.5078594811 YSF 0.5048396682 
+permutest F = 0.797882359  p = 0.482 
+pairwise t: Overall (F) 0.797882359 OSF-Pasture (t) -1.457519097 OSF-YSF (t) -0.9169368223 Pasture-YSF (t) 0.1153572832 
+pairwise permuted p: OSF-Pasture 0.166 OSF-YSF 0.383 Pasture-YSF 0.9 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 1.115781708 
+ANOSIM R =   0.3594946  p = 0.001 
+
+--- Bacteria (mieco table), Dry: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.2049766671  4.591071368 0.001
+        pH  1 0.04744302146  2.125259431 0.003
+         P  1 0.03089738594    1.3840805 0.073
+        Al  1 0.03984195951  1.784761965 0.002
+        Ca  1 0.03126749846  1.400660075 0.052
+        Cu  1 0.03113112542  1.394551102 0.060
+        Fe  1 0.03054471756  1.368282353 0.058
+         K  1  0.0200895768 0.8999334622 0.652
+        Mg  1 0.02259419027  1.012130224 0.417
+        Mn  1 0.02841357057   1.27281541 0.106
+        Zn  1 0.02168543428 0.9714215559 0.473
+  Residual 22  0.4911148526           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.2076214824 F = 4.323381294 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair           R2           F     p p_bonferroni
+ OSF-Pasture 0.1757335759 4.690399314 0.001        0.003
+     OSF-YSF 0.1438759981  3.69721203 0.001        0.003
+ Pasture-YSF 0.1727521313 4.594205716 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.5291594822 Pasture 0.4834076008 YSF 0.4662902379 
+permutest F = 2.769682639  p = 0.085 
+pairwise t: Overall (F) 2.769682639 OSF-Pasture (t) 1.431617054 OSF-YSF (t) 2.352473735 Pasture-YSF (t) 0.727842774 
+pairwise permuted p: OSF-Pasture 0.185 OSF-YSF 0.035 Pasture-YSF 0.464 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 3.745113033 
+ANOSIM R = 0.6229891508  p = 0.001 
+
+===== Fungi (mieco table) =====
+Samples: 68  ASVs with reads after rarefying: 9978 
+
+Shannon (first 3): 2.883204977 3.519520504 3.235569787 
+Mean Shannon by site: 3.839483968 3.199226352 
+Kruskal-Wallis Shannon ~ Site: H = 9.001355167  p = 0.002697794852 
+Kruskal-Wallis Shannon ~ stage, Moist: H = 2.668326118  p = 0.2633785155
+Kruskal-Wallis Shannon ~ stage, Dry: H = 2.342310809  p = 0.310008549
+Pairwise Wilcoxon (FDR), Moist:
+             OSF  Pasture
+Pasture 0.474578       NA
+YSF     0.589876 0.353784
+PCoA % variance, axes 1-3 (ape::pcoa Relative_eig): 7.660023735 4.631072995 4.133243584 
+
+--- Fungi (mieco table), Moist: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.1261076456  2.510955254 0.001
+        pH  1 0.04937558141  1.966254702 0.001
+         P  1 0.04057607637  1.615837195 0.002
+        Al  1 0.03139430141  1.250196778 0.077
+        Ca  1 0.03119506894   1.24226286 0.065
+        Cu  1 0.03551510981  1.414297304 0.013
+        Fe  1 0.02952273545  1.175666509 0.110
+         K  1 0.02487351991 0.9905235361 0.517
+        Mg  1  0.0288017587  1.146955476 0.150
+        Mn  1 0.02603904881  1.036937707 0.373
+        Zn  1 0.02414641705 0.9615685467 0.579
+  Residual 22  0.5524527365           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.1261076456 F = 2.308891157 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair            R2           F     p p_bonferroni
+ OSF-Pasture  0.1225289482 2.932413447 0.001        0.003
+     OSF-YSF  0.0800707122 1.914881602 0.002        0.006
+ Pasture-YSF 0.09143274828 2.113313803 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.6297242957 Pasture 0.6295012108 YSF 0.6458011627 
+permutest F = 0.6335891355  p = 0.519 
+pairwise t: Overall (F) 0.6335891355 OSF-Pasture (t) 0.01554533964 OSF-YSF (t) -0.9875169997 Pasture-YSF (t) -0.8480883647 
+pairwise permuted p: OSF-Pasture 0.987 OSF-YSF 0.334 Pasture-YSF 0.407 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 0.8684914996 
+ANOSIM R = 0.4974572717  p = 0.001 
+
+--- Fungi (mieco table), Dry: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.1637555382  2.960216182 0.001
+        pH  1 0.02575324753 0.9310852131 0.675
+         P  1 0.03005241384  1.086517656 0.222
+        Al  1 0.02664845708 0.9634506992 0.572
+        Ca  1 0.02824367975  1.021124522 0.380
+        Cu  1 0.03609125112  1.304846319 0.037
+        Fe  1 0.03098109209  1.120093173 0.176
+         K  1 0.02487362922 0.8992834142 0.808
+        Mg  1 0.02734934299  0.988790591 0.465
+        Mn  1 0.02700454931 0.9763248894 0.519
+        Zn  1 0.02605903121 0.9421405437 0.665
+  Residual 20  0.5531877677           NA    NA
+     Total 32             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.1637555382 F = 2.937338523 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair           R2           F     p p_bonferroni
+ OSF-Pasture 0.1109038791 2.619493445 0.001        0.003
+     OSF-YSF 0.1597517691 3.612365371 0.001        0.003
+ Pasture-YSF 0.1180166789 2.676165774 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.644433161 Pasture 0.6638527045 YSF 0.5893336732 
+permutest F =  14.6907552  p = 0.001 
+pairwise t: Overall (F)  14.6907552 OSF-Pasture (t) -1.462931274 OSF-YSF (t) 3.311626726 Pasture-YSF (t) 6.116205609 
+pairwise permuted p: OSF-Pasture 0.174 OSF-YSF 0.003 Pasture-YSF 0.001 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 19.46362458 
+ANOSIM R = 0.765725887  p = 0.001 
+
+===== AMF (mieco table) =====
+Samples: 71  ASVs with reads after rarefying: 1487 
+
+Shannon (first 3): 2.715357887 3.123632379 3.295891464 
+Mean Shannon by site: 3.454728627 3.682534252 
+Kruskal-Wallis Shannon ~ Site: H = 7.242857143  p = 0.007118361627 
+Kruskal-Wallis Shannon ~ stage, Moist: H = 9.900649351  p = 0.007081109494
+Kruskal-Wallis Shannon ~ stage, Dry: H = 0.4159159159  p = 0.8122411843
+Pairwise Wilcoxon (FDR), Moist:
+               OSF  Pasture
+Pasture 0.00839597       NA
+YSF     0.03073380 0.346999
+PCoA % variance, axes 1-3 (ape::pcoa Relative_eig): 15.55946796 8.301676304  6.42399427 
+
+--- AMF (mieco table), Moist: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.2056578975  4.694571059 0.001
+        pH  1 0.05889949315  2.689007903 0.001
+         P  1 0.03852711606  1.758923787 0.019
+        Al  1 0.03112313589  1.420901164 0.100
+        Ca  1 0.02552735299    1.1654303 0.216
+        Cu  1 0.03526642781  1.610059748 0.040
+        Fe  1  0.0261170884  1.192354185 0.240
+         K  1 0.02035131039  0.929122333 0.571
+        Mg  1 0.02434818026  1.111596139 0.296
+        Mn  1  0.0351710345  1.605704645 0.026
+        Zn  1 0.01712734802 0.7819349835 0.771
+  Residual 22   0.481883615           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.2056578975 F = 4.142454932 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair            R2           F     p p_bonferroni
+ OSF-Pasture  0.2256690981 6.120188474 0.001        0.003
+     OSF-YSF 0.09034171698 2.184905927 0.006        0.018
+ Pasture-YSF   0.170448828 4.314894017 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.4901664755 Pasture 0.5151525891 YSF 0.5447399284 
+permutest F = 3.632009892  p = 0.038 
+pairwise t: Overall (F) 3.632009892 OSF-Pasture (t) -1.238325461 OSF-YSF (t) -3.087122229 Pasture-YSF (t) -1.250456525 
+pairwise permuted p: OSF-Pasture 0.22 OSF-YSF 0.004 Pasture-YSF 0.224 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 4.726493957 
+ANOSIM R = 0.5650099612  p = 0.001 
+
+--- AMF (mieco table), Dry: adonis2(dm ~ Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn, by = 'terms')
+      term Df            R2            F     p
+ Treatment  2  0.2664568498  6.046561904 0.001
+        pH  1 0.03004915985  1.363778828 0.102
+         P  1 0.02215554065  1.005527523 0.432
+        Al  1 0.01847839344  0.838640477 0.690
+        Ca  1 0.02087946901 0.9476131089 0.490
+        Cu  1 0.04264485919  1.935433682 0.008
+        Fe  1  0.0226644346  1.028623636 0.373
+         K  1 0.02074336675 0.9414361181 0.567
+        Mg  1 0.02514214327  1.141074255 0.255
+        Mn  1   0.021487693 0.9752173082 0.446
+        Zn  1 0.02455562127  1.114454999 0.286
+  Residual 22  0.4847424692           NA    NA
+     Total 34             1           NA    NA
+adonis2(dm ~ Treatment): R2 = 0.2681689733 F = 6.046188119 p = 0.001
+Pairwise PERMANOVA (adonis2 on each pair):
+        pair           R2           F     p p_bonferroni
+ OSF-Pasture 0.2000835575 5.502872588 0.001        0.003
+     OSF-YSF 0.2580617416 7.652063025 0.001        0.003
+ Pasture-YSF  0.189137187 5.131593219 0.001        0.003
+betadisper(bias.adjust = TRUE) mean distance to median: OSF 0.5591873706 Pasture 0.5961322727 YSF 0.5115407307 
+permutest F = 4.510641759  p = 0.021 
+pairwise t: Overall (F) 4.510641759 OSF-Pasture (t) -1.358384747 OSF-YSF (t) 1.544616313 Pasture-YSF (t) 3.194828863 
+pairwise permuted p: OSF-Pasture 0.191 OSF-YSF 0.144 Pasture-YSF 0.016 
+betadisper(type = 'centroid', bias.adjust = TRUE) F = 5.664085027 
+ANOSIM R = 0.8325149645  p = 0.001 
+
+
+##############################################################
+# Values quoted in the article (dput, full precision)
+##############################################################
+
+ref_A <- list(Bacteria = list(n_asv = 24267L, shannon3 = c(`P1-1b-16s` = 6.0086966518460088, 
+`P1-2b-16s` = 5.6302487058647124, `P1-3b-16s` = 5.789867707974186
+), kw_H = c(Site = 2.3751322751322732, Moist = 6.0435064935064844, 
+Dry = 0.43393393393392898), kw_p = c(Site = 0.1232811553327286, 
+Moist = 0.048715732744953444, Dry = 0.8049565590224359), wilcox_fdr = c(`OSF-Pasture` = 0.065818687975102028, 
+`OSF-YSF` = 0.8873859348351204, `Pasture-YSF` = 0.065818687975102028
+), pcoa = c(22.564024140837713, 6.2021085146678088), Moist = list(
+    R2 = c(Treatment = 0.14377337437199794, pH = 0.10537609553571708, 
+    P = 0.041767054167767929, Al = 0.038863040117381786, Ca = 0.031916396899129333, 
+    Cu = 0.030036561423467806, Fe = 0.0318793246527014, K = 0.025932158801149779, 
+    Mg = 0.028589580629671433, Mn = 0.025751403594434796, Zn = 0.021352724548206432
+    ), F = c(Treatment = 3.3311557535184009, pH = 4.8830207743315786, 
+    P = 1.9354426841020573, Al = 1.8008736353543753, Ca = 1.4789732748015501, 
+    Cu = 1.3918636164552753, Fe = 1.4772553847189991, K = 1.2016697857851424, 
+    Mg = 1.3248120025171635, Mn = 1.1932937738920211, Zn = 0.98946347392546075
+    ), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.15492690311012672, 
+    `OSF-YSF` = 0.075295058043556018, `Pasture-YSF` = 0.1053940835092818
+    ), disp = structure(c(OSF = 0.47991075174726455, Pasture = 0.5080784148953349, 
+    YSF = 0.50532174886703096), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 0.80348246491626119, disp_F_centroid = 1.1243902664527494, 
+    anosim_R = 0.3600975149418057), Dry = list(R2 = c(Treatment = 0.20442205607468208, 
+pH = 0.047565379933164377, P = 0.030777004198863443, Al = 0.039724106561108953, 
+Ca = 0.031355563930569104, Cu = 0.031012597446685476, Fe = 0.030509586956131911, 
+K = 0.020096068264050648, Mg = 0.022728714159019697, Mn = 0.028478788276735452, 
+Zn = 0.02140195550893317), F = c(Treatment = 4.5710791010373955, 
+pH = 2.1272177603571176, P = 1.376408430551822, Al = 1.7765405240081309, 
+Ca = 1.4022827647512135, Cu = 1.3869446260303702, Fe = 1.3644490031497165, 
+K = 0.89873587438395608, Mg = 1.0164729998390341, Mn = 1.2736276741791073, 
+Zn = 0.95713773187445139), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.17592155183525024, 
+`OSF-YSF` = 0.14320751480471033, `Pasture-YSF` = 0.17187563968688579
+), disp = structure(c(OSF = 0.52935506180154768, Pasture = 0.48364407725934649, 
+YSF = 0.46727859578808989), dim = 3L, dimnames = list(c("OSF", 
+"Pasture", "YSF"))), disp_F = 2.6902549532220617, disp_F_centroid = 3.6381038298856279, 
+    anosim_R = 0.62189019827908709)), Fungi = list(n_asv = 9983L, 
+    shannon3 = c(`P1-1b-ITS` = 2.8975899677867658, `P1-2b-ITS` = 3.5070932151435441, 
+    `P1-3b-ITS` = 3.2421359348078247), kw_H = c(Site = 9.0013551665725515, 
+    Moist = 2.8461038961038696, Dry = 2.3155728407065368), kw_p = c(Site = 0.0026977948524028995, 
+    Moist = 0.24097744283865138, Dry = 0.31418087611008333), 
+    wilcox_fdr = c(`OSF-Pasture` = 0.39067198785868862, `OSF-YSF` = 0.58987573202137744, 
+    `Pasture-YSF` = 0.35378432309378605), pcoa = c(7.6681505123502109, 
+    4.6499859537132728), Moist = list(R2 = c(Treatment = 0.12614940138664169, 
+    pH = 0.049140823402821054, P = 0.040711312643082302, Al = 0.031120553161533077, 
+    Ca = 0.031293793752334369, Cu = 0.035699096050122725, Fe = 0.029529153670419622, 
+    K = 0.024905178457156143, Mg = 0.028805089508220989, Mn = 0.026112043927011819, 
+    Zn = 0.024008280841649687), F = c(Treatment = 2.5114569098692834, 
+    pH = 1.9566491657525995, P = 1.6210097919361945, Al = 1.2391327650764894, 
+    Ca = 1.2460307174100758, Cu = 1.4214374458484265, Fe = 1.1757677200681573, 
+    K = 0.99165405210358493, Mg = 1.1469375247068812, Mn = 1.0397080355586763, 
+    Zn = 0.95594211547686869), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.1222874982819637, 
+    `OSF-YSF` = 0.080291288419649817, `Pasture-YSF` = 0.091526318420638214
+    ), disp = structure(c(OSF = 0.62976672958152236, Pasture = 0.62995248170134743, 
+    YSF = 0.64542664834607344), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 0.59492829064925723, disp_F_centroid = 0.81510246124417152, 
+        anosim_R = 0.50013106847016875), Dry = list(R2 = c(Treatment = 0.1645262301311767, 
+    pH = 0.025506324229556995, P = 0.030097978902356742, Al = 0.026605424569177374, 
+    Ca = 0.027967180220683063, Cu = 0.036074727142294219, Fe = 0.031026616024554574, 
+    K = 0.025055292355275968, Mg = 0.027232445216703479, Mn = 0.026829129574646747, 
+    Zn = 0.026317351609280896), F = c(Treatment = 2.9764426367031476, 
+    pH = 0.92286939148728464, P = 1.0890045631282064, Al = 0.96263702136919127, 
+    Ca = 1.0119080412993435, Cu = 1.3052551667676002, Fe = 1.122604495763035, 
+    K = 0.90655016384739007, Mg = 0.98532387182339443, Mn = 0.9707311120900699, 
+    Zn = 0.95221397041089095), Df_resid = 20, pair_R2 = c(`OSF-Pasture` = 0.1114429067505882, 
+    `OSF-YSF` = 0.16089008262191859, `Pasture-YSF` = 0.11828637392480885
+    ), disp = structure(c(OSF = 0.64351750012872644, Pasture = 0.66388296083693399, 
+    YSF = 0.58881838012964649), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 14.554981630456044, disp_F_centroid = 19.306144761978164, 
+        anosim_R = 0.7688877055182054)), AMF = list(n_asv = 1486L, 
+    shannon3 = c(`KS-AMF-P1-1b` = 2.7291463261821263, `KS-AMF-P1-2b` = 3.1156797922812922, 
+    `KS-AMF-P1-3b` = 3.2975244705028102), kw_H = c(Site = 7.9398148148148096, 
+    Moist = 9.7652958152958007, Dry = 0.3288288288288328), kw_p = c(Site = 0.0048358783176379178, 
+    Moist = 0.0075769244454498485, Dry = 0.84839036382333533), 
+    wilcox_fdr = c(`OSF-Pasture` = 0.0083959653215273083, `OSF-YSF` = 0.030733803819010447, 
+    `Pasture-YSF` = 0.41341106060449173), pcoa = c(15.600619520493414, 
+    8.2794787461564763), Moist = list(R2 = c(Treatment = 0.20571731221069989, 
+    pH = 0.058740432239531348, P = 0.038627075641630454, Al = 0.031322439696573258, 
+    Ca = 0.025330172839730398, Cu = 0.035645058084028527, Fe = 0.026143661111110428, 
+    K = 0.020074593972366647, Mg = 0.024529329292269843, Mn = 0.034700012960781915, 
+    Zn = 0.01700830175613843), F = c(Treatment = 4.6932198384725599, 
+    pH = 2.6801999204098368, P = 1.7624706035222164, Al = 1.4291757343470877, 
+    Ca = 1.1557614515360002, Cu = 1.6264075390225541, Fe = 1.1928791763650624, 
+    K = 0.91596066143326249, Mg = 1.1192206783354925, Mn = 1.5832871572422396, 
+    Zn = 0.7760523250360134), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.22571245923767835, 
+    `OSF-YSF` = 0.090543277774988384, `Pasture-YSF` = 0.17021407196863927
+    ), disp = structure(c(OSF = 0.48947045862473032, Pasture = 0.51646245338040309, 
+    YSF = 0.54471823686252641), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 3.7628905960842061, disp_F_centroid = 4.8940725529298241, 
+        anosim_R = 0.56613715004718468), Dry = list(R2 = c(Treatment = 0.26562643134622504, 
+    pH = 0.030413448064292074, P = 0.022373839373953409, Al = 0.018195190708075348, 
+    Ca = 0.020988332543765482, Cu = 0.042840731502710616, Fe = 0.022710836850372021, 
+    K = 0.020987838616198143, Mg = 0.025335038630687388, Mn = 0.021512401715236606, 
+    Zn = 0.024619943867757274), F = c(Treatment = 6.032029465949579, 
+    pH = 1.3812993982200266, P = 1.016161363807953, Al = 0.82637805231532913, 
+    Ca = 0.95323526129163627, Cu = 1.9457141629882253, Fe = 1.0314669092493864, 
+    K = 0.95321282839122701, Mg = 1.1506513020316496, Mn = 0.97703711465757026, 
+    Zn = 1.1181735650904912), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.1999502271898275, 
+    `OSF-YSF` = 0.25772541862373749, `Pasture-YSF` = 0.18737034259302249
+    ), disp = structure(c(OSF = 0.55908676766363941, Pasture = 0.59650893574928088, 
+    YSF = 0.51199195316172874), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 4.4958311496257384, disp_F_centroid = 5.6456347339589543, 
+        anosim_R = 0.82839973812196044)))
+
+ref_B <- list(Bacteria = list(n_asv = 24260L, shannon3 = c(`P1-1b-16s` = 6.0489198857830919, 
+`P1-2b-16s` = 5.6332486854443555, `P1-3b-16s` = 5.7864367665239742
+), kw_H = c(Site = 2.1334656084656274, Moist = 6.0149350649350595, 
+Dry = 0.15465465465464945), kw_p = c(Site = 0.14411460140272089, 
+Moist = 0.049416666533482929, Dry = 0.92558683415129706), wilcox_fdr = c(`OSF-Pasture` = 0.065818687975102028, 
+`OSF-YSF` = 1, `Pasture-YSF` = 0.065818687975102028), pcoa = c(22.60914028868245, 
+6.2096767189533431), Moist = list(R2 = c(Treatment = 0.14407586686771601, 
+pH = 0.10573467061718611, P = 0.041398861221816859, Al = 0.038532213495962774, 
+Ca = 0.031695397901768702, Cu = 0.030116497254702803, Fe = 0.032310097232920221, 
+K = 0.026194466753095721, Mg = 0.028689198762375068, Mn = 0.025947058059341811, 
+Zn = 0.0211862099319019), F = c(Treatment = 3.3426903194180504, 
+pH = 4.9062798313535092, P = 1.9209819888594679, Al = 1.7879643529330813, 
+Ca = 1.4707237518636207, Cu = 1.3974599079873125, Fe = 1.4992469118940166, 
+K = 1.2154706036686169, Mg = 1.3312306781107444, Mn = 1.2039903930888618, 
+Zn = 0.9830784347742263), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.15508705896709404, 
+`OSF-YSF` = 0.07553171654733741, `Pasture-YSF` = 0.1057183463063481
+), disp = structure(c(OSF = 0.47949187953277767, Pasture = 0.50785948108592815, 
+YSF = 0.50483966819817827), dim = 3L, dimnames = list(c("OSF", 
+"Pasture", "YSF"))), disp_F = 0.79788235903291982, disp_F_centroid = 1.1157817080558849, 
+    anosim_R = 0.35949459997902911), Dry = list(R2 = c(Treatment = 0.20497666711994766, 
+pH = 0.047443021458319752, P = 0.030897385938320903, Al = 0.039841959513483821, 
+Ca = 0.03126749845688212, Cu = 0.031131125415234207, Fe = 0.03054471755737586, 
+K = 0.020089576803011648, Mg = 0.022594190273272148, Mn = 0.02841357057442017, 
+Zn = 0.021685434283260981), F = c(Treatment = 4.5910713682409146, 
+pH = 2.1252594307494634, P = 1.3840804997761618, Al = 1.7847619648331023, 
+Ca = 1.4006600745235604, Cu = 1.3945511024565762, Fe = 1.3682823532945116, 
+K = 0.89993346224535065, Mg = 1.0121302244758015, Mn = 1.2728154103254825, 
+Zn = 0.97142155587386492), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.17573357590341357, 
+`OSF-YSF` = 0.14387599813525601, `Pasture-YSF` = 0.1727521312500083
+), disp = structure(c(OSF = 0.52915948218959497, Pasture = 0.48340760084331319, 
+YSF = 0.4662902378907311), dim = 3L, dimnames = list(c("OSF", 
+"Pasture", "YSF"))), disp_F = 2.7696826391255169, disp_F_centroid = 3.7451130330366111, 
+    anosim_R = 0.62298915076692851)), Fungi = list(n_asv = 9978L, 
+    shannon3 = c(`P1-1b-ITS` = 2.8832049766959007, `P1-2b-ITS` = 3.5195205043552611, 
+    `P1-3b-ITS` = 3.2355697873886622), kw_H = c(Site = 9.0013551665725515, 
+    Moist = 2.6683261183261209, Dry = 2.3423108086209794), kw_p = c(Site = 0.0026977948524028995, 
+    Moist = 0.26337851547255947, Dry = 0.31000854904753999), 
+    wilcox_fdr = c(`OSF-Pasture` = 0.47457838970828609, `OSF-YSF` = 0.58987573202137744, 
+    `Pasture-YSF` = 0.35378432309378605), pcoa = c(7.6600237345647884, 
+    4.631072995007476), Moist = list(R2 = c(Treatment = 0.12610764560336685, 
+    pH = 0.049375581413588956, P = 0.040576076371783371, Al = 0.031394301414178392, 
+    Ca = 0.031195068936729194, Cu = 0.035515109810160046, Fe = 0.029522735452987288, 
+    K = 0.024873519913735161, Mg = 0.028801758704559654, Mn = 0.026039048807125514, 
+    Zn = 0.024146417045004424), F = c(Treatment = 2.5109552544858991, 
+    pH = 1.966254702489465, P = 1.615837195035706, Al = 1.2501967778350263, 
+    Ca = 1.2422628602089891, Cu = 1.4142973039389488, Fe = 1.1756665086846476, 
+    K = 0.99052353608107457, Mg = 1.1469554761986331, Mn = 1.036937706849409, 
+    Zn = 0.96156854671376102), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.12252894818679982, 
+    `OSF-YSF` = 0.080070712200435837, `Pasture-YSF` = 0.091432748282850029
+    ), disp = structure(c(OSF = 0.62972429568663812, Pasture = 0.62950121076276366, 
+    YSF = 0.64580116274896748), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 0.63358913547433227, disp_F_centroid = 0.86849149962417327, 
+        anosim_R = 0.49745727167872489), Dry = list(R2 = c(Treatment = 0.16375553816389349, 
+    pH = 0.02575324752967274, P = 0.030052413837654987, Al = 0.026648457079301326, 
+    Ca = 0.028243679747522472, Cu = 0.036091251117418982, Fe = 0.03098109208737659, 
+    K = 0.024873629221762672, Mg = 0.027349342989562056, Mn = 0.02700454930638211, 
+    Zn = 0.026059031211961507), F = c(Treatment = 2.9602161819760702, 
+    pH = 0.93108521312388359, P = 1.0865176561006602, Al = 0.96345069919883763, 
+    Ca = 1.0211245221335723, Cu = 1.3048463188905124, Fe = 1.1200931725503536, 
+    K = 0.89928341419563318, Mg = 0.98879059104660305, Mn = 0.97632488940577211, 
+    Zn = 0.94214054370561318), Df_resid = 20, pair_R2 = c(`OSF-Pasture` = 0.11090387908906874, 
+    `OSF-YSF` = 0.15975176906627361, `Pasture-YSF` = 0.11801667887903823
+    ), disp = structure(c(OSF = 0.6444331610310724, Pasture = 0.66385270450061074, 
+    YSF = 0.58933367321377439), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 14.690755203215458, disp_F_centroid = 19.463624575402172, 
+        anosim_R = 0.76572588697330746)), AMF = list(n_asv = 1487L, 
+    shannon3 = c(`KS-AMF-P1-1b` = 2.7153578869944086, `KS-AMF-P1-2b` = 3.123632378670786, 
+    `KS-AMF-P1-3b` = 3.2958914637635215), kw_H = c(Site = 7.2428571428571331, 
+    Moist = 9.9006493506493456, Dry = 0.41591591591591737), kw_p = c(Site = 0.0071183616273531539, 
+    Moist = 0.0070811094942633572, Dry = 0.81224118427213432), 
+    wilcox_fdr = c(`OSF-Pasture` = 0.0083959653215273083, `OSF-YSF` = 0.030733803819010447, 
+    `Pasture-YSF` = 0.34699921158394709), pcoa = c(15.559467963649467, 
+    8.3016763038257562), Moist = list(R2 = c(Treatment = 0.20565789752207206, 
+    pH = 0.058899493145355974, P = 0.038527116055775336, Al = 0.031123135893204056, 
+    Ca = 0.02552735298971601, Cu = 0.035266427809606267, Fe = 0.026117088403765379, 
+    K = 0.020351310391273185, Mg = 0.024348180260180652, Mn = 0.035171034500839776, 
+    Zn = 0.017127348024247813), F = c(Treatment = 4.6945710588731808, 
+    pH = 2.6890079032614, P = 1.7589237874794437, Al = 1.4209011643711058, 
+    Ca = 1.1654302995322494, Cu = 1.6100597481509236, Fe = 1.1923541846885841, 
+    K = 0.92912233300218683, Mg = 1.111596138664247, Mn = 1.6057046451187411, 
+    Zn = 0.7819349834717928), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.22566909812998756, 
+    `OSF-YSF` = 0.090341716984451245, `Pasture-YSF` = 0.17044882802405092
+    ), disp = structure(c(OSF = 0.49016647554914561, Pasture = 0.51515258909977613, 
+    YSF = 0.54473992836181195), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 3.6320098915553634, disp_F_centroid = 4.7264939570680573, 
+        anosim_R = 0.5650099612037327), Dry = list(R2 = c(Treatment = 0.26645684978363371, 
+    pH = 0.030049159848200054, P = 0.022155540651618014, Al = 0.018478393437024138, 
+    Ca = 0.020879469010494919, Cu = 0.042644859188857707, Fe = 0.022664434600277762, 
+    K = 0.020743366750112513, Mg = 0.025142143266440029, Mn = 0.0214876929997652, 
+    Zn = 0.024555621265281134), F = c(Treatment = 6.0465619042365537, 
+    pH = 1.3637788282791679, P = 1.0055275229788159, Al = 0.83864047704933598, 
+    Ca = 0.94761310885467609, Cu = 1.9354336823561524, Fe = 1.0286236360324765, 
+    K = 0.94143611814584649, Mg = 1.1410742549058797, Mn = 0.97521730822692554, 
+    Zn = 1.114454998609157), Df_resid = 22, pair_R2 = c(`OSF-Pasture` = 0.20008355746569342, 
+    `OSF-YSF` = 0.2580617415629558, `Pasture-YSF` = 0.18913718695276033
+    ), disp = structure(c(OSF = 0.55918737058398715, Pasture = 0.59613227266626145, 
+    YSF = 0.51154073071682937), dim = 3L, dimnames = list(c("OSF", 
+    "Pasture", "YSF"))), disp_F = 4.5106417585240184, disp_F_centroid = 5.6640850266499143, 
+        anosim_R = 0.83251496445940887)))
+
