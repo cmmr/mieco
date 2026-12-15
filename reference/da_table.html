@@ -89,7 +89,8 @@ tested (<code>NA</code> for <code>by = "overall"</code>).</p></li>
 <li><p><code>effect</code>: the method's effect size, the column of <code>x</code> that
 <code><a href="da_tests.html">list_da_tests()</a></code> names in <code>effect</code> (<code>NA</code> for a method with none,
 <code><a href="ancom.html">ancom()</a></code>). For the F-tests of <code><a href="da_wilcoxon.html">da_lm()</a></code>, the F statistic (<code>f</code>),
-which has no direction.</p></li>
+which has no direction; for its likelihood-ratio tests of the random
+effects (<code>by = "random"</code>), their statistic (<code>lrt</code>).</p></li>
 <li><p><code>p_value</code>, <code>p_adjusted</code>: the p-value and its adjustment (<code>NA</code> for
 <code><a href="ancom.html">ancom()</a></code>, which has neither).</p></li>
 <li><p><code>reject</code>: the method's own decision.</p></li>

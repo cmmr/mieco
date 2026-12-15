@@ -131,6 +131,7 @@ random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>b
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
+<span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -306,7 +307,17 @@ the term of interest (<code>term</code>, else the first term) together with
 every term that contains it, such as <code>group</code> with
 <code>group:splines::ns(day, 3)</code>: do the groups' curves differ at all?;
 <code>'overall'</code> for one F-test of the whole model. Mixed models take
-<code>'onedf'</code>, <code>'margin'</code> or <code>'joint'</code>.</p></dd>
+<code>'onedf'</code>, <code>'margin'</code> or <code>'joint'</code>, and <code>'random'</code> for
+likelihood-ratio tests of the random effects (as lmerTest's
+<code>ranova()</code>; see <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>).</p></dd>
+
+
+<dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
+<dd><p><code>da_lm()</code>, for mixed models: <code>TRUE</code> (the default) to fit
+them by restricted maximum likelihood (REML), <code>FALSE</code> by maximum
+likelihood (ML), as <code>lme4::lmer(REML = )</code>. With random slopes, ML
+fits give only <code>by = 'random'</code> (see <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>). No effect on
+models without random effects.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -351,7 +362,10 @@ such as <code>"group + group:splines::ns(day, 3)"</code>), <code>df</code>, <cod
 of freedom); by <code>'overall'</code>, <code>df</code>, <code>den_df</code> and <code>f</code>. Unlike
 <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, <code>'terms'</code> has no <code>"Residuals"</code> rows: their degrees of
 freedom and standard deviation are the <code>dof</code> and <code>resid_sd</code>
-attributes.</p></li>
+attributes. By <code>'random'</code>, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s without its <code>"&lt;none&gt;"</code>
+rows (the model's own likelihood is in the attributes): <code>term</code> (the
+random term removed or reduced), <code>n_params</code>, <code>log_lik</code>, <code>aic</code> (of
+the reduced model), <code>lrt</code>, <code>df</code>.</p></li>
 </ul><p>Effects are differences in the units of <code>norm</code>: of natural logs for
 <code>'clr'</code>, <code>'rclr'</code> and <code>'log'</code> (log fold changes; <code>'clr'</code> and <code>'rclr'</code>
 relative to each sample's geometric mean), of proportions for
@@ -368,11 +382,13 @@ samples were pooled) and <code>n</code> (the number of samples on each side; wit
 <code>by</code>, <code>design</code> (the model matrix), and per feature (named by feature):
 <code>dof</code> (the residual degrees of freedom; linear models), <code>mean</code> (the
 mean of its transformed values) and <code>resid_sd</code> (the residual standard
-deviation, <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code>); for mixed models also
-<code>random</code> (the subjects' variable) and per feature <code>random_sd</code> (the
-random intercept's standard deviation), or with random slopes
-<code>random_effects</code> (a data frame as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s, with a <code>feature</code>
-column).</p>
+deviation, <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code>), <code>log_lik</code>, <code>n_params</code>,
+<code>aic</code> and <code>bic</code> (as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s: <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, its parameters,
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of the feature's <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code>); for mixed
+models also <code>reml</code> (<code>TRUE</code> for REML fits), <code>random</code> (the subjects'
+variable) and per feature <code>random_sd</code> (the random intercept's
+standard deviation), or with random slopes <code>random_effects</code> (a data
+frame as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s, with a <code>feature</code> column).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -405,9 +421,9 @@ ANCOM-BC); <code>by = 'margin'</code> tests the factor as a whole (as <code>drop
 samples it was observed in, so its degrees of freedom (and, if a level
 has none of them, its aliased coefficients) are its own.</p></li>
 <li><p><code>da_lm()</code> with one random intercept in <code>formula</code>, such as <code>~ group + day + (1 | subject)</code>, for repeated samples of the same subjects:
-<code>lmerTest::lmer(y ~ ...)</code> per feature, fitted by REML, with
-Satterthwaite's degrees of freedom, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (see there for
-the F-tests and singular fits). Random slopes, such as <code>(day | subject)</code>, give each subject a line (or curve) of its own, with
+<code>lmerTest::lmer(y ~ ...)</code> per feature, fitted by REML (or with <code>reml = FALSE</code>, by maximum likelihood), with Satterthwaite's degrees of
+freedom, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> (see there for the F-tests, singular fits and
+<code>by = 'random'</code>). Random slopes, such as <code>(day | subject)</code>, give each subject a line (or curve) of its own, with
 Kenward-Roger's degrees of freedom (see "Random slopes" in
 <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>). A feature whose model can't be fitted (too few values or
 subjects left, with <code>'rclr'</code>) gets <code>NaN</code> results, with a warning. A
@@ -648,7 +664,8 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, n_samples</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   aic, bic, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="da_wilcoxon-1.png" alt="" width="700" height="433"></span>
@@ -688,7 +705,8 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 20 f10     day       1  0.00758  0.00758 0.233       20   0.635      0.924</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, mean, resid_sd, random, random_sd, n_samples</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, mean, resid_sd, reml, random, random_sd,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_lik, n_params, aic, bic, n_samples</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Each mouse its own slope over the days, too.</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">da_lm</span><span class="op">(</span><span class="va">y</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">day</span> <span class="op">+</span> <span class="op">(</span><span class="va">day</span> <span class="op">|</span> <span class="va">mouse</span><span class="op">)</span>, <span class="va">mice</span>, by <span class="op">=</span> <span class="st">'margin'</span><span class="op">)</span></span></span>
@@ -724,6 +742,28 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 28     f10 (Intercept) &lt;NA&gt;  0.113556668     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 29     f10         day &lt;NA&gt;  0.016115771     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 30     f10 (Intercept)  day -1.000000000     TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Do the mice differ at all? Likelihood-ratio tests of the random</span></span></span>
+<span class="r-in"><span>    <span class="co"># intercept, of maximum likelihood fits.</span></span></span>
+<span class="r-in"><span>    <span class="fu">da_lm</span><span class="op">(</span><span class="va">y</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">day</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">mouse</span><span class="op">)</span>, <span class="va">mice</span>, by <span class="op">=</span> <span class="st">'random'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 10 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature term        n_params log_lik    aic    lrt    df p_value p_adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;   &lt;chr&gt;          &lt;int&gt;   &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 f1      (1 | mouse)        5   15.9  -21.8  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 f2      (1 | mouse)        5   15.9  -21.8  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 f3      (1 | mouse)        5   17.8  -25.6  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 f4      (1 | mouse)        5   15.9  -21.8  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 f5      (1 | mouse)        5   18.6  -27.1  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 f6      (1 | mouse)        5   16.3  -22.5  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 f7      (1 | mouse)        5   14.6  -19.1  0.0324     1   0.857          1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 f8      (1 | mouse)        5   14.3  -18.7  0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 f9      (1 | mouse)        5   14.2  -18.3  0.101      1   0.751          1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 f10     (1 | mouse)        5    9.22  -8.44 0          1   1              1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, mean, resid_sd, reml, random, random_sd,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   log_lik, n_params, aic, bic, n_samples</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

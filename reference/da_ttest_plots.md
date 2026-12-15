@@ -109,7 +109,8 @@ The F-tests of
 [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md) (`by`
 other than `"onedf"`) have no coefficient, direction or interval: they
 have the volcano and MA plots only, with the F statistic as the effect
-(it is never negative).
+(it is never negative); its likelihood-ratio tests of the random effects
+(`by = "random"`), with the likelihood ratio.
 
 Features whose values are `NaN` are left out. The subtitle names the
 comparison and counts the features rejected; the forest plot's caption

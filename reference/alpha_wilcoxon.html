@@ -139,6 +139,7 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  mu <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="st">"two.sided"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -303,7 +304,10 @@ first term) together with every term that contains it, such as
 difference at all? (see "Curves over time" below);
 <code>'overall'</code> for one F-test of the whole model; <code>'onedf'</code> for a
 t-test of each coefficient (<code><a href="https://rdrr.io/r/stats/summary.lm.html" class="external-link">stats::summary.lm()</a></code>). Mixed models take
-<code>'margin'</code> (their default), <code>'joint'</code> or <code>'onedf'</code>.</p></dd>
+<code>'margin'</code> (their default), <code>'joint'</code> or <code>'onedf'</code>, and <code>'random'</code>
+for likelihood-ratio tests of the random effects, as lmerTest's
+<code>ranova()</code> (see "Maximum likelihood, the likelihood and tests of
+the random effects" below).</p></dd>
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
@@ -336,6 +340,14 @@ differences are tested against. Default: <code>0</code>.</p></dd>
 default), <code>'less'</code> (is the estimate below <code>mu</code>?) or <code>'greater'</code>.
 One-sided tests get one-sided p-values and confidence intervals
 (one end infinite), as <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code>.</p></dd>
+
+
+<dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
+<dd><p><code>alpha_lm()</code>, for mixed models: <code>TRUE</code> (the default) to fit
+them by restricted maximum likelihood (REML), <code>FALSE</code> by maximum
+likelihood (ML), as <code>lme4::lmer(REML = )</code>. Least squares is both
+for a model without random effects, which <code>reml</code> leaves as it is.
+With random slopes, ML fits give only <code>by = 'random'</code> (see below).</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -397,7 +409,14 @@ then for Dunn's tests <code>mean_rank1</code>, <code>mean_rank2</code>, <code>z<
 metric, whose <code>term</code> lists the terms tested, such as <code>"group + group:splines::ns(day, 3)"</code>); by <code>'overall'</code>, <code>df</code>,
 <code>den_df</code>, <code>f</code>, <code>p_value</code>; by <code>'onedf'</code>, <code>covariate</code> (the design
 column, <code>'(Intercept)'</code> first), <code>estimate</code>, <code>se</code>, <code>t</code>, <code>dof</code>,
-<code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>. With <code>pairwise = TRUE</code>, the
+<code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>; by <code>'random'</code>, as lmerTest's
+<code>ranova()</code>, a <code>"&lt;none&gt;"</code> row per metric (the model as fitted) and a
+row per random term removed or reduced (<code>"(1 | subject)"</code>, <code>"day in (day | subject)"</code>), with <code>term</code>, <code>n_params</code> (the model's number of
+parameters), <code>log_lik</code> (its log-likelihood, by the fit's criterion),
+<code>aic</code>, <code>lrt</code> (twice the difference of log-likelihoods from the full
+model's), <code>df</code> (the difference of their numbers of parameters) and
+<code>p_value</code> (<code>lrt</code> against \(\chi^2\) with <code>df</code> degrees of
+freedom). With <code>pairwise = TRUE</code>, the
 <code>pairwise</code> attribute has <code>metric</code>, a column per variable that <code>at</code>
 sets (such as <code>day</code>), <code>group1</code>, <code>group2</code>, <code>estimate</code> (the difference
 between the two groups' model means, or slopes with <code>trend</code>), <code>se</code>,
@@ -431,7 +450,11 @@ standard deviation or correlation, as <code>as.data.frame(lme4::VarCorr())</code
 <code>metric</code>, <code>var1</code>, <code>var2</code> (<code>NA</code> for a standard deviation), <code>sd_cor</code> (the
 standard deviation of <code>var1</code>'s random effects, or the correlation of
 <code>var1</code>'s and <code>var2</code>'s) and <code>singular</code> (<code>TRUE</code> for a fit on the
-boundary; see "Random slopes").</p>
+boundary; see "Random slopes"). Every <code>alpha_lm()</code> result also has,
+per metric, <code>log_lik</code> (<code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code> fit: of a
+REML fit, the REML log-likelihood), <code>n_params</code> (its number of
+parameters, <code>attr(logLik(), 'df')</code>), <code>aic</code> and <code>bic</code> (<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>,
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>); and mixed models <code>reml</code> (<code>TRUE</code> for REML fits).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -487,6 +510,9 @@ effects (as when each has a group of its own), or the random
 intercept's variance can't be estimated: that is an error. A fit whose
 random intercept has no variance (a singular fit) is the linear
 model's, with its standard errors.</p></li>
+<li><p><code>alpha_lm()</code> with <code>reml = FALSE</code>: the same models fitted by maximum
+likelihood, as <code>lmerTest::lmer(REML = FALSE)</code>, with Satterthwaite's
+degrees of freedom from the ML fit (as lmerTest's for such a fit).</p></li>
 <li><p><code>alpha_lm()</code> with random slopes, such as <code>(day | subject)</code>: the same
 REML fit as <code>lme4::lmer()</code>, with Kenward &amp; Roger's (1997) standard
 errors and degrees of freedom (as lmerTest's <code>ddf = 'Kenward-Roger'</code>,
@@ -499,6 +525,49 @@ or Spearman's \(\rho\) of the average ranks, with the p-value of
 \(t = \rho \sqrt{(n - 2) / (1 - \rho^2)}\) (as SciPy's <code>spearmanr()</code>
 and QIIME 2's <code>alpha-correlation</code>; R's exact p-value for small samples
 without ties isn't computed).</p></li>
+</ul><p><strong>Maximum likelihood, the likelihood and tests of the random effects</strong>
+(<code>alpha_lm()</code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>). REML, the default, estimates the variances
+without the bias that estimating the fixed effects puts into them, and
+is what lme4 and lmerTest fit by default. Maximum likelihood (<code>reml = FALSE</code>) estimates them a little smaller (at the same random-effect
+variances, the residual variance by a factor of \((n - p) / n\)), and
+is needed to compare models with
+different fixed effects by their likelihood or AIC (as
+<code>lmerTest::step()</code> and <code>anova(m0, m1)</code> do).</p><ul><li><p><em>The fit.</em> The REML criterion (lme4's <code>REMLcrit()</code>) is
+\(\log|S| + \log|M| + (n - p)(1 + \log(2 \pi r^2 / (n - p)))\), the
+deviance of ML (lme4's <code><a href="https://rdrr.io/r/stats/deviance.html" class="external-link">deviance()</a></code>) \(\log|S| + n (1 + \log(2
+  \pi r^2 / n))\) (Bates et al. 2015), with \(S\) from the random
+effects, \(M\) the fixed effects' information and \(r^2\) the
+penalized residual sum of squares. The residual variance is \(r^2
+  / (n - p)\) or \(r^2 / n\). With a random intercept, either is
+minimized exactly; Satterthwaite's degrees of freedom then come from
+the same criterion's derivatives (Kuznetsova et al. 2017), as
+lmerTest's do for a fit of either kind. A singular ML fit (no subject
+variance) has \(n\) degrees of freedom, as lmerTest's, where a
+singular REML fit has the linear model's \(n - p\).</p></li>
+<li><p><em>Random slopes.</em> Kenward and Roger's degrees of freedom and standard
+errors are defined for REML fits only, and lmerTest refuses them for
+an ML fit; so with random slopes and <code>reml = FALSE</code>, <code>by</code> must be
+<code>'random'</code> (and <code>pairwise</code>, <code>at</code> and <code>trend</code> are not available).</p></li>
+<li><p><em>The likelihood.</em> <code>log_lik</code> is \(-1/2\) the criterion (for a REML
+fit, the REML log-likelihood, as lme4's <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>); <code>n_params</code> counts
+the fixed effects, the random effects' variance parameters (1 for <code>(1 | subject)</code>, 3 for <code>(day | subject)</code>, 2 for <code>(day || subject)</code>) and
+the residual variance; <code>aic</code> is \(-2\) <code>log_lik</code> \(+ 2\)
+<code>n_params</code> and <code>bic</code> \(-2\) <code>log_lik</code> \(+ \log(n)\) <code>n_params</code>.
+A linear model's are <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>'s, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>'s and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>'s of its
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> (maximum likelihood, whatever <code>reml</code>). Compare REML
+likelihoods only between models with the same fixed effects.</p></li>
+<li><p><em>Tests of the random effects</em> (<code>by = 'random'</code>), as lmerTest's
+<code>ranova()</code>: the model is refitted with the random term reduced or
+removed, by the same criterion (REML likelihood-ratio tests for a
+REML fit), and twice the difference in log-likelihood is compared
+with \(\chi^2\) on the difference in the number of parameters. <code>(1 | subject)</code> is removed (leaving the linear model); <code>(day | subject)</code>
+and <code>(splines::ns(day, 2) | subject)</code> are reduced to <code>(1 | subject)</code>
+(2 and 5 degrees of freedom); <code>(day || subject)</code>, which lme4 writes as
+<code>(1 | subject) + (0 + day | subject)</code>, gets a row for each part. A
+variance of zero is on the boundary of its possible values, so the
+\(\chi^2\) p-value is conservative (about twice too large for one
+variance; Self &amp; Liang 1987); like lmerTest, these make no correction.
+A singular fit's likelihood ratio is 0, with p = 1.</p></li>
 </ul><p><strong>Paired and stratified tests.</strong> With <code>subjects</code>, each subject's two
 samples are paired, and the tests are of the differences \(d\)
 (<code>group1</code>'s value minus <code>group2</code>'s), as <code>wilcox.test(a, b, paired = TRUE, conf.int = TRUE)</code> and <code>t.test(a, b, paired = TRUE)</code> of the
@@ -684,6 +753,10 @@ where lme4 stopped short (in the simulations above, a sixth to a third
 of the studies, by more than \(10^{-6}\) in the deviance).</p></li>
 <li><p>lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
 the <code>singular</code> column of <code>random_effects</code>.</p></li>
+<li><p>lmerTest's <code>ranova()</code> accepts any random part; <code>by = 'random'</code> takes
+mieco's one random term, and with <code>||</code> only one variable's slope
+(mieco's <code>(splines::ns(day, 2) || subject)</code> makes every random column
+independent, which lme4's <code>||</code> doesn't, so lme4 has no such model).</p></li>
 <li><p>emmeans holds a numeric variable that <code>groups</code> interacts with at its
 mean, and averages over a categorical one (with a note that the
 results may mislead); here the first is at its median, and the second
@@ -706,12 +779,14 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Dunn, O. J. (1964). Multiple comparisons using rank sums. <em>Technometrics</em>, 6, 241-252. <a href="https://doi.org/10.1080/00401706.1964.10490181" class="external-link">doi:10.1080/00401706.1964.10490181</a></p>
+    <p>Bates, D., Maechler, M., Bolker, B., &amp; Walker, S. (2015). Fitting linear mixed-effects models using lme4. <em>Journal of Statistical Software</em>, 67(1), 1-48. <a href="https://doi.org/10.18637/jss.v067.i01" class="external-link">doi:10.18637/jss.v067.i01</a></p>
+<p>Dunn, O. J. (1964). Multiple comparisons using rank sums. <em>Technometrics</em>, 6, 241-252. <a href="https://doi.org/10.1080/00401706.1964.10490181" class="external-link">doi:10.1080/00401706.1964.10490181</a></p>
 <p>Fai, A. H.-T., &amp; Cornelius, P. L. (1996). Approximate F-tests of multiple degree of freedom hypotheses in generalized least squares analyses of unbalanced split-plot experiments. <em>Journal of Statistical Computation and Simulation</em>, 54, 363-378. <a href="https://doi.org/10.1080/00949659608811740" class="external-link">doi:10.1080/00949659608811740</a></p>
 <p>Hollander, M., Wolfe, D. A., &amp; Chicken, E. (2014). <em>Nonparametric Statistical Methods</em> (3rd ed.). Wiley.</p>
 <p>Kenward, M. G., &amp; Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood. <em>Biometrics</em>, 53, 983-997. <a href="https://doi.org/10.2307/2533558" class="external-link">doi:10.2307/2533558</a></p>
 <p>Kruskal, W. H., &amp; Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. <em>Journal of the American Statistical Association</em>, 47, 583-621. <a href="https://doi.org/10.1080/01621459.1952.10483441" class="external-link">doi:10.1080/01621459.1952.10483441</a></p>
 <p>Kuznetsova, A., Brockhoff, P. B., &amp; Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. <em>Journal of Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v082.i13" class="external-link">doi:10.18637/jss.v082.i13</a></p>
+<p>Self, S. G., &amp; Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. <em>Journal of the American Statistical Association</em>, 82(398), 605-610. <a href="https://doi.org/10.1080/01621459.1987.10478472" class="external-link">doi:10.1080/01621459.1987.10478472</a></p>
 <p>Tomczak, M., &amp; Tomczak, E. (2014). The need to report effect size estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <p>van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. <em>Bulletin of the International Statistical Institute</em>, 37, 351-361.</p>
     </div>
@@ -833,7 +908,8 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 observed diet      2 321        161        252         20 6.44e-15</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed age       1   3.9        3.9        6.12      20   0.0224</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   means, pairwise, random, random_sd, resid_sd, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   means, pairwise, random, random_sd, resid_sd, reml, log_lik, n_params,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   aic, bic, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Model means</span>
@@ -857,6 +933,24 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed A      C         7.5   0.399     20 18.8    6.67    8.33      9.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed B      C         8     0.399     20 20.1    7.17    8.83     10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_value &lt;dbl&gt;, p_adjusted &lt;dbl&gt;</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Fitted by maximum likelihood: does the subject matter (as</span></span></span>
+<span class="r-in"><span>    <span class="co"># lmerTest's ranova())? Then the F-tests, and the likelihood.</span></span></span>
+<span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">adiv</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, by <span class="op">=</span> <span class="st">'random'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model (maximum likelihood): likelihood-ratio tests of the random effects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   term          n_params log_lik   aic   lrt    df p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;            &lt;int&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  &lt;none&gt;               6    47.7 -83.3   NaN    NA     NaN</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  (1 | subject)        5    47.7 -85.3     0     1       1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 observed &lt;none&gt;               6   -26.4  64.9   NaN    NA     NaN</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed (1 | subject)        5   -26.4  62.9     0     1       1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, reml, log_lik, n_params, aic, bic, values</span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">adiv</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'aic'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shannon  observed </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -83.30674  64.88605 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_cor</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'age'</span>, <span class="va">meta</span><span class="op">)</span></span></span>
@@ -888,7 +982,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon group + group:splines::ns(day, 3)     4   3.48   0.869  11.9   19.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: p_value &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, random,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, resid_sd, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, resid_sd, reml, log_lik, n_params, aic, bic, values</span>
 <span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">shannon</span>, <span class="va">curves</span>, <span class="va">long</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 1 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model: F-tests of each term (marginal)</span>
@@ -896,7 +990,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;                     &lt;int&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon group:splines::ns(day, 3)     3   1.76   0.587  8.05     44 0.00022</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, reml, log_lik, n_params, aic, bic, values</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Then: on which days do the groups differ? And on day 7, is</span></span></span>
 <span class="r-in"><span>    <span class="co"># diversity changing faster in one group than the other?</span></span></span>
@@ -931,7 +1025,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon group + group:splines::ns(day, 3)     4   3.04    0.76  10.5   17.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: p_value &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, groups, by, conf_level, random,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_effects, resid_sd, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_effects, resid_sd, reml, log_lik, n_params, aic, bic, values</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'random_effects'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    metric        var1 var2       sd_cor singular</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon (Intercept) &lt;NA&gt;  0.205072339     TRUE</span>

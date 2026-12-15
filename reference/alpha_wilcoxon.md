@@ -74,6 +74,7 @@ alpha_lm(
   mu = 0,
   alternative = "two.sided",
   conf_level = 0.95,
+  reml = TRUE,
   cpus = n_cpus()
 )
 
@@ -246,7 +247,10 @@ alpha_cor(
   `'overall'` for one F-test of the whole model; `'onedf'` for a t-test
   of each coefficient
   ([`stats::summary.lm()`](https://rdrr.io/r/stats/summary.lm.html)).
-  Mixed models take `'margin'` (their default), `'joint'` or `'onedf'`.
+  Mixed models take `'margin'` (their default), `'joint'` or `'onedf'`,
+  and `'random'` for likelihood-ratio tests of the random effects, as
+  lmerTest's `ranova()` (see "Maximum likelihood, the likelihood and
+  tests of the random effects" below).
 
 - at:
 
@@ -279,6 +283,14 @@ alpha_cor(
   estimate below `mu`?) or `'greater'`. One-sided tests get one-sided
   p-values and confidence intervals (one end infinite), as
   [`stats::t.test()`](https://rdrr.io/r/stats/t.test.html).
+
+- reml:
+
+  `alpha_lm()`, for mixed models: `TRUE` (the default) to fit them by
+  restricted maximum likelihood (REML), `FALSE` by maximum likelihood
+  (ML), as `lme4::lmer(REML = )`. Least squares is both for a model
+  without random effects, which `reml` leaves as it is. With random
+  slopes, ML fits give only `by = 'random'` (see below).
 
 - method:
 
@@ -354,12 +366,20 @@ metric) are `NaN`.
   `"group + group:splines::ns(day, 3)"`); by `'overall'`, `df`,
   `den_df`, `f`, `p_value`; by `'onedf'`, `covariate` (the design
   column, `'(Intercept)'` first), `estimate`, `se`, `t`, `dof`,
-  `ci_lower`, `ci_upper`, `p_value`. With `pairwise = TRUE`, the
-  `pairwise` attribute has `metric`, a column per variable that `at`
-  sets (such as `day`), `group1`, `group2`, `estimate` (the difference
-  between the two groups' model means, or slopes with `trend`), `se`,
-  `dof`, `t`, `ci_lower`, `ci_upper`, `cohen_d` (`estimate` divided by
-  the residual standard deviation, as
+  `ci_lower`, `ci_upper`, `p_value`; by `'random'`, as lmerTest's
+  `ranova()`, a `"<none>"` row per metric (the model as fitted) and a
+  row per random term removed or reduced (`"(1 | subject)"`,
+  `"day in (day | subject)"`), with `term`, `n_params` (the model's
+  number of parameters), `log_lik` (its log-likelihood, by the fit's
+  criterion), `aic`, `lrt` (twice the difference of log-likelihoods from
+  the full model's), `df` (the difference of their numbers of
+  parameters) and `p_value` (`lrt` against \\\chi^2\\ with `df` degrees
+  of freedom). With `pairwise = TRUE`, the `pairwise` attribute has
+  `metric`, a column per variable that `at` sets (such as `day`),
+  `group1`, `group2`, `estimate` (the difference between the two groups'
+  model means, or slopes with `trend`), `se`, `dof`, `t`, `ci_lower`,
+  `ci_upper`, `cohen_d` (`estimate` divided by the residual standard
+  deviation, as
   `emmeans::eff_size(emm, sigma = sigma(fit), edf = ...)`), `p_value`,
   `p_adjusted`. With `pairwise`, `at` or `trend`, the `means` attribute
   has `metric`, the `at` columns, `group` (each level of `groups`, when
@@ -391,7 +411,15 @@ row per metric and standard deviation or correlation, as
 `as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a
 standard deviation), `sd_cor` (the standard deviation of `var1`'s random
 effects, or the correlation of `var1`'s and `var2`'s) and `singular`
-(`TRUE` for a fit on the boundary; see "Random slopes").
+(`TRUE` for a fit on the boundary; see "Random slopes"). Every
+`alpha_lm()` result also has, per metric, `log_lik`
+([`logLik()`](https://rdrr.io/r/stats/logLik.html) of its
+[`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()` fit: of a REML
+fit, the REML log-likelihood), `n_params` (its number of parameters,
+`attr(logLik(), 'df')`), `aic` and `bic`
+([`AIC()`](https://rdrr.io/r/stats/AIC.html),
+[`BIC()`](https://rdrr.io/r/stats/AIC.html)); and mixed models `reml`
+(`TRUE` for REML fits).
 
 ## Details
 
@@ -466,6 +494,10 @@ effects, or the correlation of `var1`'s and `var2`'s) and `singular`
   that is an error. A fit whose random intercept has no variance (a
   singular fit) is the linear model's, with its standard errors.
 
+- `alpha_lm()` with `reml = FALSE`: the same models fitted by maximum
+  likelihood, as `lmerTest::lmer(REML = FALSE)`, with Satterthwaite's
+  degrees of freedom from the ML fit (as lmerTest's for such a fit).
+
 - `alpha_lm()` with random slopes, such as `(day | subject)`: the same
   REML fit as `lme4::lmer()`, with Kenward & Roger's (1997) standard
   errors and degrees of freedom (as lmerTest's `ddf = 'Kenward-Roger'`,
@@ -480,6 +512,64 @@ effects, or the correlation of `var1`'s and `var2`'s) and `singular`
   \rho \sqrt{(n - 2) / (1 - \rho^2)}\\ (as SciPy's `spearmanr()` and
   QIIME 2's `alpha-correlation`; R's exact p-value for small samples
   without ties isn't computed).
+
+**Maximum likelihood, the likelihood and tests of the random effects**
+(`alpha_lm()`,
+[`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)).
+REML, the default, estimates the variances without the bias that
+estimating the fixed effects puts into them, and is what lme4 and
+lmerTest fit by default. Maximum likelihood (`reml = FALSE`) estimates
+them a little smaller (at the same random-effect variances, the residual
+variance by a factor of \\(n - p) / n\\), and is needed to compare
+models with different fixed effects by their likelihood or AIC (as
+`lmerTest::step()` and `anova(m0, m1)` do).
+
+- *The fit.* The REML criterion (lme4's `REMLcrit()`) is \\\log\|S\| +
+  \log\|M\| + (n - p)(1 + \log(2 \pi r^2 / (n - p)))\\, the deviance of
+  ML (lme4's [`deviance()`](https://rdrr.io/r/stats/deviance.html))
+  \\\log\|S\| + n (1 + \log(2 \pi r^2 / n))\\ (Bates et al. 2015), with
+  \\S\\ from the random effects, \\M\\ the fixed effects' information
+  and \\r^2\\ the penalized residual sum of squares. The residual
+  variance is \\r^2 / (n - p)\\ or \\r^2 / n\\. With a random intercept,
+  either is minimized exactly; Satterthwaite's degrees of freedom then
+  come from the same criterion's derivatives (Kuznetsova et al. 2017),
+  as lmerTest's do for a fit of either kind. A singular ML fit (no
+  subject variance) has \\n\\ degrees of freedom, as lmerTest's, where a
+  singular REML fit has the linear model's \\n - p\\.
+
+- *Random slopes.* Kenward and Roger's degrees of freedom and standard
+  errors are defined for REML fits only, and lmerTest refuses them for
+  an ML fit; so with random slopes and `reml = FALSE`, `by` must be
+  `'random'` (and `pairwise`, `at` and `trend` are not available).
+
+- *The likelihood.* `log_lik` is \\-1/2\\ the criterion (for a REML fit,
+  the REML log-likelihood, as lme4's
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html)); `n_params` counts
+  the fixed effects, the random effects' variance parameters (1 for
+  `(1 | subject)`, 3 for `(day | subject)`, 2 for `(day || subject)`)
+  and the residual variance; `aic` is \\-2\\ `log_lik` \\+ 2\\
+  `n_params` and `bic` \\-2\\ `log_lik` \\+ \log(n)\\ `n_params`. A
+  linear model's are
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html)'s,
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html)'s and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html)'s of its
+  [`lm()`](https://rdrr.io/r/stats/lm.html) (maximum likelihood,
+  whatever `reml`). Compare REML likelihoods only between models with
+  the same fixed effects.
+
+- *Tests of the random effects* (`by = 'random'`), as lmerTest's
+  `ranova()`: the model is refitted with the random term reduced or
+  removed, by the same criterion (REML likelihood-ratio tests for a REML
+  fit), and twice the difference in log-likelihood is compared with
+  \\\chi^2\\ on the difference in the number of parameters.
+  `(1 | subject)` is removed (leaving the linear model);
+  `(day | subject)` and `(splines::ns(day, 2) | subject)` are reduced to
+  `(1 | subject)` (2 and 5 degrees of freedom); `(day || subject)`,
+  which lme4 writes as `(1 | subject) + (0 + day | subject)`, gets a row
+  for each part. A variance of zero is on the boundary of its possible
+  values, so the \\\chi^2\\ p-value is conservative (about twice too
+  large for one variance; Self & Liang 1987); like lmerTest, these make
+  no correction. A singular fit's likelihood ratio is 0, with p = 1.
 
 **Paired and stratified tests.** With `subjects`, each subject's two
 samples are paired, and the tests are of the differences \\d\\
@@ -723,6 +813,11 @@ for missing metadata are left out before the knots are placed, where
 - lme4 warns of a boundary fit ("boundary (singular) fit"); here it is
   the `singular` column of `random_effects`.
 
+- lmerTest's `ranova()` accepts any random part; `by = 'random'` takes
+  mieco's one random term, and with `||` only one variable's slope
+  (mieco's `(splines::ns(day, 2) || subject)` makes every random column
+  independent, which lme4's `||` doesn't, so lme4 has no such model).
+
 - emmeans holds a numeric variable that `groups` interacts with at its
   mean, and averages over a categorical one (with a note that the
   results may mislead); here the first is at its median, and the second
@@ -748,6 +843,11 @@ so results are identical for any number of `cpus`. The p-values are
 those of base R to rounding (about \\10^{-12}\\).
 
 ## References
+
+Bates, D., Maechler, M., Bolker, B., & Walker, S. (2015). Fitting linear
+mixed-effects models using lme4. *Journal of Statistical Software*,
+67(1), 1-48.
+[doi:10.18637/jss.v067.i01](https://doi.org/10.18637/jss.v067.i01)
 
 Dunn, O. J. (1964). Multiple comparisons using rank sums.
 *Technometrics*, 6, 241-252.
@@ -775,6 +875,12 @@ Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017).
 lmerTest package: tests in linear mixed effects models. *Journal of
 Statistical Software*, 82(13), 1-26.
 [doi:10.18637/jss.v082.i13](https://doi.org/10.18637/jss.v082.i13)
+
+Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum
+likelihood estimators and likelihood ratio tests under nonstandard
+conditions. *Journal of the American Statistical Association*, 82(398),
+605-610.
+[doi:10.1080/01621459.1987.10478472](https://doi.org/10.1080/01621459.1987.10478472)
 
 Tomczak, M., & Tomczak, E. (2014). The need to report effect size
 estimates revisited. *Trends in Sport Sciences*, 21, 19-25.
@@ -904,7 +1010,8 @@ for the same tests of each feature of a count table.
 #> 3 observed diet      2 321        161        252         20 6.44e-15
 #> 4 observed age       1   3.9        3.9        6.12      20   0.0224
 #> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,
-#> #   means, pairwise, random, random_sd, resid_sd, values
+#> #   means, pairwise, random, random_sd, resid_sd, reml, log_lik, n_params,
+#> #   aic, bic, values
 #> 
 #> # A data.frame: 6 × 9
 #> # Model means
@@ -928,6 +1035,24 @@ for the same tests of each feature of a count table.
 #> 5 observed A      C         7.5   0.399     20 18.8    6.67    8.33      9.4
 #> 6 observed B      C         8     0.399     20 20.1    7.17    8.83     10
 #> # … 2 more columns: p_value <dbl>, p_adjusted <dbl>
+
+    # Fitted by maximum likelihood: does the subject matter (as
+    # lmerTest's ranova())? Then the F-tests, and the likelihood.
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'random', reml = FALSE)
+#> # A data.frame: 4 × 8
+#> # Linear Mixed Model (maximum likelihood): likelihood-ratio tests of the random effects
+#>   metric   term          n_params log_lik   aic   lrt    df p_value
+#>   <chr>    <chr>            <int>   <dbl> <dbl> <dbl> <int>   <dbl>
+#> 1 shannon  <none>               6    47.7 -83.3   NaN    NA     NaN
+#> 2 shannon  (1 | subject)        5    47.7 -85.3     0     1       1
+#> 3 observed <none>               6   -26.4  64.9   NaN    NA     NaN
+#> 4 observed (1 | subject)        5   -26.4  62.9     0     1       1
+#> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,
+#> #   resid_sd, reml, log_lik, n_params, aic, bic, values
+    res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, reml = FALSE)
+    attr(res, 'aic')
+#>   shannon  observed 
+#> -83.30674  64.88605 
 
     # A numeric variable.
     alpha_cor(adiv, 'age', meta)
@@ -959,7 +1084,7 @@ for the same tests of each feature of a count table.
 #> 1 shannon group + group:splines::ns(day, 3)     4   3.48   0.869  11.9   19.3
 #> # … 1 more column: p_value <dbl>
 #> # Attributes: method, n_samples, formula, groups, by, conf_level, random,
-#> #   random_sd, resid_sd, values
+#> #   random_sd, resid_sd, reml, log_lik, n_params, aic, bic, values
     alpha_lm(shannon, curves, long)
 #> # A data.frame: 1 × 8
 #> # Linear Mixed Model: F-tests of each term (marginal)
@@ -967,7 +1092,7 @@ for the same tests of each feature of a count table.
 #>   <chr>   <chr>                     <int>  <dbl>   <dbl> <dbl>  <dbl>   <dbl>
 #> 1 shannon group:splines::ns(day, 3)     3   1.76   0.587  8.05     44 0.00022
 #> # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,
-#> #   resid_sd, values
+#> #   resid_sd, reml, log_lik, n_params, aic, bic, values
 
     # Then: on which days do the groups differ? And on day 7, is
     # diversity changing faster in one group than the other?
@@ -1002,7 +1127,7 @@ for the same tests of each feature of a count table.
 #> 1 shannon group + group:splines::ns(day, 3)     4   3.04    0.76  10.5   17.2
 #> # … 1 more column: p_value <dbl>
 #> # Attributes: method, n_samples, formula, groups, by, conf_level, random,
-#> #   random_effects, resid_sd, values
+#> #   random_effects, resid_sd, reml, log_lik, n_params, aic, bic, values
     attr(res, 'random_effects')
 #>    metric        var1 var2       sd_cor singular
 #> 1 shannon (Intercept) <NA>  0.205072339     TRUE

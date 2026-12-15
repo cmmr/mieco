@@ -248,7 +248,7 @@ tests of distances and of count tables.
 #> 5 observed age           1   1.36     1.36      2.27     26    0.144
 #> 6 observed Residuals    26  15.5      0.598   NaN       NaN      NaN
 #> # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,
-#> #   adj_r_squared, values
+#> #   adj_r_squared, log_lik, n_params, aic, bic, values
 
     # A numeric variable.
     alpha_test(adiv, 'spearman', 'age', meta)

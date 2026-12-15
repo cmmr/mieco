@@ -184,15 +184,15 @@ itself</td>
 <td align="left"><a href="#lmm">Mixed models</a></td>
 <td align="left">richness and PD on health and hormones, zoo random
 (Tables S5, S6)</td>
-<td align="left">Asian elephants yes, exactly (zoo was dropped by the
-authors’ selection, leaving linear models); African elephants no: fitted
-by maximum likelihood, and mieco fits mixed models by REML only</td>
+<td align="left">yes: the likelihood ratio tests of zoo and the backward
+selections of both species, by maximum likelihood, to 6 or more
+digits</td>
 </tr>
 <tr class="even">
 <td align="left">Per-ASV mixed models</td>
 <td align="left">Additional files 4 and 5</td>
-<td align="left">no: maximum likelihood and Wald chi-square tests, not
-in mieco</td>
+<td align="left">no: their Wald chi-square tests
+(<code>car::Anova()</code>) are not in mieco</td>
 </tr>
 </tbody>
 </table>
@@ -384,7 +384,7 @@ values:</p>
 <span><span class="co">#&gt; 2 x      ZooNo        49    455    9.28   2.58     66 0.000178</span></span>
 <span><span class="co">#&gt; 3 x      Residuals    66    237    3.59 NaN       NaN      NaN</span></span>
 <span><span class="co">#&gt; # Attributes: method, n_samples, formula, by, conf_level, r_squared,</span></span>
-<span><span class="co">#&gt; #   adj_r_squared, values</span></span>
+<span><span class="co">#&gt; #   adj_r_squared, log_lik, n_params, aic, bic, values</span></span>
 <span></span>
 <span><span class="va">alpha_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'sqrt(SR column): species'</span>, <span class="st">'sqrt(SR column): zoo'</span>,</span>
@@ -1037,55 +1037,278 @@ by <a href="https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_anim
 (output in <a href="https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_lmm_output.txt" class="external-link"><code>reference_lmm_output.txt</code></a>).
 It reproduces every F statistic, degrees of freedom and p-value of
 Tables S5 and S6 to the three decimals printed.</p>
-<p>mieco’s <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> fits a model with
-<code>(1 | zoo)</code> by REML, as <code>lmer()</code> does by default.
-It has no maximum likelihood fit and no likelihood ratio test of the
-random intercept. So:</p>
-<ul>
-<li>In the Asian elephants the zoo random intercept was dropped at the
-first step (likelihood ratio test p = 0.486 for richness and p = 1 for
-PD, from the reference; mieco can’t compute these). Every model after
-that is an ordinary linear model, which <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> fits.
-That part is reproduced below.</li>
-<li>In the African elephants zoo stays in both models (p &lt; 0.0001),
-so every test of Table S5 is on a maximum likelihood fit, which mieco
-can’t make. Table S5 is not reproduced. As a check of mieco’s mixed
-model on these data, the paper’s final model is fitted by REML below,
-next to lmerTest’s REML fit; neither is the paper’s fit.</li>
-</ul>
-<div class="section level3">
-<h3 id="asian-elephants-backward-selection-of-linear-models">Asian elephants: backward selection of linear models<a class="anchor" aria-label="anchor" href="#asian-elephants-backward-selection-of-linear-models"></a>
-</h3>
-<p><code>alpha_lm(by = 'margin')</code> gives
-<code>drop1(test = 'F')</code>, the test that <code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code> uses
-once zoo is out. A loop drops the term with the largest p-value until
-every p-value is 0.05 or less:</p>
+<p>mieco’s <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> fits the same models:
+<code>reml = FALSE</code> fits them by maximum likelihood, as
+<code>lmer(REML = FALSE)</code>; <code>by = 'random'</code> gives
+<code>ranova()</code>’s likelihood ratio test of the random intercept;
+and <code>by = 'margin'</code> gives the F-tests <code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>
+uses, lmerTest’s <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> with Satterthwaite’s degrees of
+freedom while zoo is in the model and <code>drop1(test = 'F')</code>
+once the model is an ordinary linear model. So <code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code> is a
+short loop:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">asian</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">as</span>, <span class="op">]</span></span>
-<span><span class="va">asian_terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">health</span>, <span class="st">'BCS_new'</span>, <span class="st">'GI_6wks'</span>, <span class="st">'LameStiff_6wks'</span>,</span>
-<span>                 <span class="st">'Age.July.2012'</span>, <span class="st">'NSAID_Anti'</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">backward</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">y</span>, <span class="va">terms</span>, <span class="va">data</span>, <span class="va">alpha</span> <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">lmm_step</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">y</span>, <span class="va">terms</span>, <span class="va">random</span>, <span class="va">data</span>, <span class="va">alpha_random</span> <span class="op">=</span> <span class="fl">0.1</span>, <span class="va">alpha_fixed</span> <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># The random intercept: kept if ranova()'s p-value is at most 0.1.</span></span>
+<span>  <span class="va">rt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/stats/delete.response.html" class="external-link">reformulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">terms</span>, <span class="va">random</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>                 by <span class="op">=</span> <span class="st">'random'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="va">rt</span> <span class="op">&lt;-</span> <span class="va">rt</span><span class="op">[</span><span class="va">rt</span><span class="op">$</span><span class="va">term</span> <span class="op">!=</span> <span class="st">'&lt;none&gt;'</span>, <span class="op">]</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">rt</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&gt;</span> <span class="va">alpha_random</span><span class="op">)</span> <span class="va">random</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
+<span></span>
+<span>  <span class="co"># Then the fixed term with the largest p-value, while it is above 0.05.</span></span>
 <span>  <span class="va">steps</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
 <span>  <span class="kw">while</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">terms</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">tab</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/stats/delete.response.html" class="external-link">reformulate</a></span><span class="op">(</span><span class="va">terms</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span>, by <span class="op">=</span> <span class="st">'margin'</span><span class="op">)</span></span>
+<span>    <span class="va">tab</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/stats/delete.response.html" class="external-link">reformulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">terms</span>, <span class="va">random</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>                      by <span class="op">=</span> <span class="st">'margin'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span>    <span class="va">worst</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">tab</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span></span>
-<span>    <span class="va">kept</span>  <span class="op">&lt;-</span> <span class="va">tab</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">worst</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="va">alpha</span></span>
+<span>    <span class="va">kept</span>  <span class="op">&lt;-</span> <span class="va">tab</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">worst</span><span class="op">]</span> <span class="op">&lt;=</span> <span class="va">alpha_fixed</span></span>
 <span>    <span class="va">rows</span>  <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">kept</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span><span class="op">)</span> <span class="kw">else</span> <span class="va">worst</span></span>
 <span>    <span class="va">steps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">steps</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>term <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">term</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, df <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">df</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>,</span>
-<span>                                     F <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">f</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, p <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>,</span>
-<span>                                     dropped <span class="op">=</span> <span class="op">!</span><span class="va">kept</span><span class="op">)</span><span class="op">)</span></span>
+<span>                                     den_df <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">den_df</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, F <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">f</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>,</span>
+<span>                                     p <span class="op">=</span> <span class="va">tab</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, dropped <span class="op">=</span> <span class="op">!</span><span class="va">kept</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="va">kept</span><span class="op">)</span> <span class="kw">break</span></span>
 <span>    <span class="va">terms</span> <span class="op">&lt;-</span> <span class="va">terms</span><span class="op">[</span><span class="va">terms</span> <span class="op">!=</span> <span class="va">tab</span><span class="op">$</span><span class="va">term</span><span class="op">[</span><span class="va">worst</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">steps</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">sr_steps</span> <span class="op">&lt;-</span> <span class="fu">backward</span><span class="op">(</span><span class="va">asian</span><span class="op">$</span><span class="va">SR</span>, <span class="va">asian_terms</span>, <span class="va">asian</span><span class="op">)</span></span>
-<span><span class="va">pd_steps</span> <span class="op">&lt;-</span> <span class="fu">backward</span><span class="op">(</span><span class="va">asian</span><span class="op">$</span><span class="va">PD</span>, <span class="va">asian_terms</span>, <span class="va">asian</span><span class="op">)</span></span></code></pre></div>
-<p>Table S6 and the reference (<code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>’s table, in its
-order: the terms dropped, then the terms kept):</p>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>random <span class="op">=</span> <span class="va">rt</span>, zoo_kept <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">random</span><span class="op">)</span>, fixed <span class="op">=</span> <span class="va">steps</span>, terms <span class="op">=</span> <span class="va">terms</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="the-zoo-random-intercepts-likelihood-ratio-tests">The zoo random intercepts: likelihood ratio tests<a class="anchor" aria-label="anchor" href="#the-zoo-random-intercepts-likelihood-ratio-tests"></a>
+</h3>
+<p>The first step of each selection, <code>ranova()</code> of the full
+model fitted by maximum likelihood: twice the difference in
+log-likelihood between the model with and without
+<code>(1 | ZooID)</code>, against a chi-square with one degree of
+freedom:</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">african</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span></span>
+<span><span class="va">asian</span>   <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">as</span>, <span class="op">]</span></span>
+<span><span class="va">african</span><span class="op">$</span><span class="va">SRlog</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">SR</span><span class="op">)</span></span>
+<span><span class="va">african_terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">health</span>, <span class="st">'BCS'</span>, <span class="st">'GI_6wks'</span>, <span class="st">'LameStiff_6wks'</span>, <span class="st">'Age.July.2012'</span><span class="op">)</span></span>
+<span><span class="va">asian_terms</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">health</span>, <span class="st">'BCS_new'</span>, <span class="st">'GI_6wks'</span>, <span class="st">'LameStiff_6wks'</span>,</span>
+<span>                   <span class="st">'Age.July.2012'</span>, <span class="st">'NSAID_Anti'</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">af_sr</span> <span class="op">&lt;-</span> <span class="fu">lmm_step</span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">SRlog</span>, <span class="va">african_terms</span>, <span class="st">'(1 | ZooID)'</span>, <span class="va">african</span><span class="op">)</span></span>
+<span><span class="va">af_pd</span> <span class="op">&lt;-</span> <span class="fu">lmm_step</span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">PD</span>,    <span class="va">african_terms</span>, <span class="st">'(1 | ZooID)'</span>, <span class="va">african</span><span class="op">)</span></span>
+<span><span class="va">as_sr</span> <span class="op">&lt;-</span> <span class="fu">lmm_step</span><span class="op">(</span><span class="va">asian</span><span class="op">$</span><span class="va">SR</span>,      <span class="va">asian_terms</span>,   <span class="st">'(1 | ZooID)'</span>, <span class="va">asian</span><span class="op">)</span></span>
+<span><span class="va">as_pd</span> <span class="op">&lt;-</span> <span class="fu">lmm_step</span><span class="op">(</span><span class="va">asian</span><span class="op">$</span><span class="va">PD</span>,      <span class="va">asian_terms</span>,   <span class="st">'(1 | ZooNo)'</span>, <span class="va">asian</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">ranova_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  row.names    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'African log(SR)'</span>, <span class="st">'African PD'</span>, <span class="st">'Asian SR'</span>, <span class="st">'Asian PD'</span><span class="op">)</span>,</span>
+<span>  reference_logLik0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10.88356375</span>, <span class="op">-</span><span class="fl">226.5875670</span>, <span class="op">-</span><span class="fl">222.4086040</span>, <span class="op">-</span><span class="fl">125.0299324</span><span class="op">)</span>,</span>
+<span>  mieco_logLik0     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">af_sr</span>, <span class="va">af_pd</span>, <span class="va">as_sr</span>, <span class="va">as_pd</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">s</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">log_lik</span><span class="op">)</span>,</span>
+<span>  reference_LRT <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19.58029809</span>, <span class="fl">20.02896419</span>, <span class="fl">0.4843723874</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  mieco_LRT     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">af_sr</span>, <span class="va">af_pd</span>, <span class="va">as_sr</span>, <span class="va">as_pd</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">s</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">lrt</span><span class="op">)</span>,</span>
+<span>  reference_p   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">9.645878692e-06</span>, <span class="fl">7.627800093e-06</span>, <span class="fl">0.4864484515</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  mieco_p       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">af_sr</span>, <span class="va">af_pd</span>, <span class="va">as_sr</span>, <span class="va">as_pd</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">s</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span>,</span>
+<span>  zoo_kept      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">af_sr</span>, <span class="va">af_pd</span>, <span class="va">as_sr</span>, <span class="va">as_pd</span><span class="op">)</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="va">s</span><span class="op">$</span><span class="va">zoo_kept</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">ranova_tab</span></span>
+<span><span class="co">#&gt;                 reference_logLik0 mieco_logLik0 reference_LRT  mieco_LRT</span></span>
+<span><span class="co">#&gt; African log(SR)          10.88356      10.88356    19.5802981 19.5802981</span></span>
+<span><span class="co">#&gt; African PD             -226.58757    -226.58757    20.0289642 20.0289642</span></span>
+<span><span class="co">#&gt; Asian SR               -222.40860    -222.40860     0.4843724  0.4843724</span></span>
+<span><span class="co">#&gt; Asian PD               -125.02993    -125.02993     0.0000000  0.0000000</span></span>
+<span><span class="co">#&gt;                  reference_p      mieco_p zoo_kept</span></span>
+<span><span class="co">#&gt; African log(SR) 9.645879e-06 9.645879e-06     TRUE</span></span>
+<span><span class="co">#&gt; African PD      7.627800e-06 7.627800e-06     TRUE</span></span>
+<span><span class="co">#&gt; Asian SR        4.864485e-01 4.864485e-01    FALSE</span></span>
+<span><span class="co">#&gt; Asian PD        1.000000e+00 1.000000e+00    FALSE</span></span></code></pre></div>
+<p>These are the authors’ decisions: zoo stays in both African models (p
+&lt; 0.0001) and is dropped from both Asian models (p = 0.486 for
+richness; for PD the zoo variance is estimated as zero, a singular fit,
+so the two likelihoods are the same and p = 1). The log-likelihoods
+agree with lme4’s to the 10 digits printed in the reference output.</p>
+</div>
+<div class="section level3">
+<h3 id="african-elephants-table-s5">African elephants: Table S5<a class="anchor" aria-label="anchor" href="#african-elephants-table-s5"></a>
+</h3>
+<p>Zoo stays, so each step is an F-test of the maximum likelihood fit,
+with Satterthwaite’s degrees of freedom. The reference is
+<code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>’s table of the fixed part, in its order: the terms
+dropped, then the term kept.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ref_s5</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
+<span><span class="st">model  term                df ref_den_df  ref_F           ref_p</span></span>
+<span><span class="st">logSR  P4.ng.ml             1 50.09549592 0.02799475864   0.86779474024</span></span>
+<span><span class="st">logSR  Age.July.2012        1 47.17528049 0.18807675381   0.66649896558</span></span>
+<span><span class="st">logSR  free.t4.ng.dl        1 60.98337920 0.33685726291   0.56378747970</span></span>
+<span><span class="st">logSR  BCS                  2 41.80085967 0.68589835874   0.50921549805</span></span>
+<span><span class="st">logSR  FSH.ng.ml            1 46.81673138 0.47869577951   0.49243089777</span></span>
+<span><span class="st">logSR  TSH.ng.ml            1 51.35025771 0.73829083725   0.39420244879</span></span>
+<span><span class="st">logSR  LameStiff_6wks       1 47.90044303 0.68969284002   0.41038915727</span></span>
+<span><span class="st">logSR  Fecal.Cort.day.ng.g  1 48.13404807 0.87831383312   0.35334266016</span></span>
+<span><span class="st">logSR  tot.T4.ug.dl         1 54.54233466 1.03445217516   0.31360579829</span></span>
+<span><span class="st">logSR  tot.t3.ng.dl         1 60.72316814 1.74189219491   0.19185343384</span></span>
+<span><span class="st">logSR  LH.ng.ml             1 56.67005028 1.63881887089   0.20570308870</span></span>
+<span><span class="st">logSR  PRL.ng.ml            1 52.76276495 1.88448201218   0.17563251270</span></span>
+<span><span class="st">logSR  GI_6wks              1 54.80945509 4.33608367778   0.04199379397</span></span>
+<span><span class="st">PD     free.t4.ng.dl        1 55.08400183 0.0006686416633 0.97946396682</span></span>
+<span><span class="st">PD     LH.ng.ml             1 60.85906741 0.0065165472147 0.93592543139</span></span>
+<span><span class="st">PD     TSH.ng.ml            1 54.92420459 0.0046546277271 0.94585443043</span></span>
+<span><span class="st">PD     tot.T4.ug.dl         1 54.63473167 0.0125638570664 0.91116395652</span></span>
+<span><span class="st">PD     Fecal.Cort.day.ng.g  1 50.05345498 0.0222952921063 0.88190423603</span></span>
+<span><span class="st">PD     P4.ng.ml             1 47.55158001 0.1012252771674 0.75175730473</span></span>
+<span><span class="st">PD     LameStiff_6wks       1 49.41919467 0.2381128292616 0.62773051106</span></span>
+<span><span class="st">PD     PRL.ng.ml            1 51.57124132 0.6865116398788 0.41117176788</span></span>
+<span><span class="st">PD     tot.t3.ng.dl         1 60.21598589 0.6701924968012 0.41621259737</span></span>
+<span><span class="st">PD     GI_6wks              1 48.54186502 1.1596386946287 0.28686335290</span></span>
+<span><span class="st">PD     BCS                  2 42.47765777 1.2326436148381 0.30173673261</span></span>
+<span><span class="st">PD     Age.July.2012        1 46.76192405 2.2524353751293 0.14012679435</span></span>
+<span><span class="st">PD     FSH.ng.ml            1 52.20668973 3.2132587314613 0.07883873209</span></span>
+<span><span class="st">'</span><span class="op">)</span></span>
+<span><span class="va">mieco_s5</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">'logSR'</span>, <span class="va">af_sr</span><span class="op">$</span><span class="va">fixed</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">'PD'</span>, <span class="va">af_pd</span><span class="op">$</span><span class="va">fixed</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">s5</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ref_s5</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'model'</span>, <span class="st">'term'</span>, <span class="st">'df'</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>            ref_den_df <span class="op">=</span> <span class="va">ref_s5</span><span class="op">$</span><span class="va">ref_den_df</span>, mieco_den_df <span class="op">=</span> <span class="va">mieco_s5</span><span class="op">$</span><span class="va">den_df</span>,</span>
+<span>            ref_F <span class="op">=</span> <span class="va">ref_s5</span><span class="op">$</span><span class="va">ref_F</span>, mieco_F <span class="op">=</span> <span class="va">mieco_s5</span><span class="op">$</span><span class="cn">F</span>,</span>
+<span>            ref_p <span class="op">=</span> <span class="va">ref_s5</span><span class="op">$</span><span class="va">ref_p</span>, mieco_p <span class="op">=</span> <span class="va">mieco_s5</span><span class="op">$</span><span class="va">p</span>,</span>
+<span>            mieco_dropped <span class="op">=</span> <span class="va">mieco_s5</span><span class="op">$</span><span class="va">dropped</span><span class="op">)</span></span>
+<span><span class="va">s5</span><span class="op">$</span><span class="va">same_term</span> <span class="op">&lt;-</span> <span class="va">mieco_s5</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="va">ref_s5</span><span class="op">$</span><span class="va">term</span> <span class="op">&amp;</span> <span class="va">mieco_s5</span><span class="op">$</span><span class="va">df</span> <span class="op">==</span> <span class="va">ref_s5</span><span class="op">$</span><span class="va">df</span></span>
+<span><span class="va">s5</span><span class="op">$</span><span class="va">relative_difference_F</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">s5</span><span class="op">$</span><span class="va">mieco_F</span> <span class="op">/</span> <span class="va">s5</span><span class="op">$</span><span class="va">ref_F</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">s5</span></span>
+<span><span class="co">#&gt;    model                term df ref_den_df mieco_den_df        ref_F</span></span>
+<span><span class="co">#&gt; 1  logSR            P4.ng.ml  1   50.09550     50.09550 0.0279947586</span></span>
+<span><span class="co">#&gt; 2  logSR       Age.July.2012  1   47.17528     47.17528 0.1880767538</span></span>
+<span><span class="co">#&gt; 3  logSR       free.t4.ng.dl  1   60.98338     60.98338 0.3368572629</span></span>
+<span><span class="co">#&gt; 4  logSR                 BCS  2   41.80086     41.80086 0.6858983587</span></span>
+<span><span class="co">#&gt; 5  logSR           FSH.ng.ml  1   46.81673     46.81673 0.4786957795</span></span>
+<span><span class="co">#&gt; 6  logSR           TSH.ng.ml  1   51.35026     51.35026 0.7382908372</span></span>
+<span><span class="co">#&gt; 7  logSR      LameStiff_6wks  1   47.90044     47.90044 0.6896928400</span></span>
+<span><span class="co">#&gt; 8  logSR Fecal.Cort.day.ng.g  1   48.13405     48.13405 0.8783138331</span></span>
+<span><span class="co">#&gt; 9  logSR        tot.T4.ug.dl  1   54.54233     54.54233 1.0344521752</span></span>
+<span><span class="co">#&gt; 10 logSR        tot.t3.ng.dl  1   60.72317     60.72317 1.7418921949</span></span>
+<span><span class="co">#&gt; 11 logSR            LH.ng.ml  1   56.67005     56.67005 1.6388188709</span></span>
+<span><span class="co">#&gt; 12 logSR           PRL.ng.ml  1   52.76276     52.76276 1.8844820122</span></span>
+<span><span class="co">#&gt; 13 logSR             GI_6wks  1   54.80946     54.80946 4.3360836778</span></span>
+<span><span class="co">#&gt; 14    PD       free.t4.ng.dl  1   55.08400     55.08400 0.0006686417</span></span>
+<span><span class="co">#&gt; 15    PD            LH.ng.ml  1   60.85907     60.85907 0.0065165472</span></span>
+<span><span class="co">#&gt; 16    PD           TSH.ng.ml  1   54.92420     54.92420 0.0046546277</span></span>
+<span><span class="co">#&gt; 17    PD        tot.T4.ug.dl  1   54.63473     54.63473 0.0125638571</span></span>
+<span><span class="co">#&gt; 18    PD Fecal.Cort.day.ng.g  1   50.05345     50.05345 0.0222952921</span></span>
+<span><span class="co">#&gt; 19    PD            P4.ng.ml  1   47.55158     47.55158 0.1012252772</span></span>
+<span><span class="co">#&gt; 20    PD      LameStiff_6wks  1   49.41919     49.41919 0.2381128293</span></span>
+<span><span class="co">#&gt; 21    PD           PRL.ng.ml  1   51.57124     51.57124 0.6865116399</span></span>
+<span><span class="co">#&gt; 22    PD        tot.t3.ng.dl  1   60.21599     60.21599 0.6701924968</span></span>
+<span><span class="co">#&gt; 23    PD             GI_6wks  1   48.54187     48.54187 1.1596386946</span></span>
+<span><span class="co">#&gt; 24    PD                 BCS  2   42.47766     42.47766 1.2326436148</span></span>
+<span><span class="co">#&gt; 25    PD       Age.July.2012  1   46.76192     46.76192 2.2524353751</span></span>
+<span><span class="co">#&gt; 26    PD           FSH.ng.ml  1   52.20669     52.20669 3.2132587315</span></span>
+<span><span class="co">#&gt;         mieco_F      ref_p    mieco_p mieco_dropped same_term</span></span>
+<span><span class="co">#&gt; 1  0.0279947571 0.86779474 0.86779474          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 2  0.1880767539 0.66649897 0.66649897          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 3  0.3368572691 0.56378748 0.56378748          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 4  0.6858983359 0.50921550 0.50921551          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 5  0.4786957656 0.49243090 0.49243090          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 6  0.7382908260 0.39420245 0.39420245          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 7  0.6896928198 0.41038916 0.41038916          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 8  0.8783138302 0.35334266 0.35334266          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 9  1.0344521747 0.31360580 0.31360580          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 10 1.7418921813 0.19185343 0.19185344          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 11 1.6388188182 0.20570309 0.20570310          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 12 1.8844819864 0.17563251 0.17563252          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 13 4.3360836736 0.04199379 0.04199379         FALSE      TRUE</span></span>
+<span><span class="co">#&gt; 14 0.0006686415 0.97946397 0.97946397          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 15 0.0065165476 0.93592543 0.93592543          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 16 0.0046546290 0.94585443 0.94585442          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 17 0.0125638572 0.91116396 0.91116396          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 18 0.0222952918 0.88190424 0.88190424          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 19 0.1012252769 0.75175730 0.75175731          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 20 0.2381128320 0.62773051 0.62773051          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 21 0.6865116395 0.41117177 0.41117177          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 22 0.6701924974 0.41621260 0.41621260          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 23 1.1596386934 0.28686335 0.28686335          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 24 1.2326436062 0.30173673 0.30173674          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 25 2.2524353617 0.14012679 0.14012680          TRUE      TRUE</span></span>
+<span><span class="co">#&gt; 26 3.2132586436 0.07883873 0.07883874          TRUE      TRUE</span></span>
+<span><span class="co">#&gt;    relative_difference_F</span></span>
+<span><span class="co">#&gt; 1               -5.5e-08</span></span>
+<span><span class="co">#&gt; 2                5.3e-10</span></span>
+<span><span class="co">#&gt; 3                1.8e-08</span></span>
+<span><span class="co">#&gt; 4               -3.3e-08</span></span>
+<span><span class="co">#&gt; 5               -2.9e-08</span></span>
+<span><span class="co">#&gt; 6               -1.5e-08</span></span>
+<span><span class="co">#&gt; 7               -2.9e-08</span></span>
+<span><span class="co">#&gt; 8               -3.3e-09</span></span>
+<span><span class="co">#&gt; 9               -4.4e-10</span></span>
+<span><span class="co">#&gt; 10              -7.8e-09</span></span>
+<span><span class="co">#&gt; 11              -3.2e-08</span></span>
+<span><span class="co">#&gt; 12              -1.4e-08</span></span>
+<span><span class="co">#&gt; 13              -9.7e-10</span></span>
+<span><span class="co">#&gt; 14              -2.8e-07</span></span>
+<span><span class="co">#&gt; 15               6.6e-08</span></span>
+<span><span class="co">#&gt; 16               2.8e-07</span></span>
+<span><span class="co">#&gt; 17               8.6e-09</span></span>
+<span><span class="co">#&gt; 18              -1.5e-08</span></span>
+<span><span class="co">#&gt; 19              -2.8e-09</span></span>
+<span><span class="co">#&gt; 20               1.2e-08</span></span>
+<span><span class="co">#&gt; 21              -5.3e-10</span></span>
+<span><span class="co">#&gt; 22               8.4e-10</span></span>
+<span><span class="co">#&gt; 23              -1.1e-09</span></span>
+<span><span class="co">#&gt; 24              -7.0e-09</span></span>
+<span><span class="co">#&gt; 25              -5.9e-09</span></span>
+<span><span class="co">#&gt; 26              -2.7e-08</span></span></code></pre></div>
+<p>mieco drops the same terms in the same order: for richness every term
+but the GI issues (F(1, 54.81) = 4.34, p = 0.042, the paper’s values),
+and for PD all of them, FSH last (F(1, 52.21) = 3.21, p = 0.079, the
+paper’s F(1, 52.207) = 3.213). The final richness model is
+<code>log(SR) ~ GI_6wks + (1 | ZooID)</code>, the paper’s Figure 4A:
+lower richness after a recent GI issue, t(54.81) = -2.082, p =
+0.042.</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sr_log</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">SRlog</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">african</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">gi_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="va">sr_log</span>, <span class="op">~</span> <span class="va">GI_6wks</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">ZooID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">african</span>,</span>
+<span>                   by <span class="op">=</span> <span class="st">'onedf'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">gi_fit</span></span>
+<span><span class="co">#&gt; # A data.frame: 2 × 9</span></span>
+<span><span class="co">#&gt; # Linear Mixed Model (maximum likelihood): coefficients</span></span>
+<span><span class="co">#&gt;   metric covariate   estimate     se      t   dof ci_lower ci_upper  p_value</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;          &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 sr_log (Intercept)    6.08  0.0424 143     23.4    6       6.17   6.28e-36</span></span>
+<span><span class="co">#&gt; 2 sr_log GI_6wksY      -0.146 0.0703  -2.08  54.8   -0.287  -0.0055    0.042</span></span>
+<span><span class="co">#&gt; # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,</span></span>
+<span><span class="co">#&gt; #   resid_sd, reml, log_lik, n_params, aic, bic, values</span></span>
+<span><span class="va">gi</span> <span class="op">&lt;-</span> <span class="va">gi_fit</span><span class="op">[</span><span class="va">gi_fit</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'GI_6wksY'</span>, <span class="op">]</span></span>
+<span></span>
+<span><span class="va">gi_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'GI issue: estimate'</span>, <span class="st">'standard error'</span>, <span class="st">'df'</span>, <span class="st">'t'</span>, <span class="st">'p'</span>,</span>
+<span>                <span class="st">'zoo sd'</span>, <span class="st">'residual sd'</span>, <span class="st">'log-likelihood'</span><span class="op">)</span>,</span>
+<span>  published <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fl">54.81</span>, <span class="op">-</span><span class="fl">2.082</span>, <span class="fl">0.042</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>  reference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.1464777695</span>, <span class="fl">0.07034332465</span>, <span class="fl">54.80945509</span>, <span class="op">-</span><span class="fl">2.082326506</span>,</span>
+<span>                <span class="fl">0.04199379397</span>, <span class="fl">0.1716178217</span>, <span class="fl">0.1406073087</span>, <span class="fl">15.5506108645</span><span class="op">)</span>,</span>
+<span>  mieco     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gi</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">gi</span><span class="op">$</span><span class="va">se</span>, <span class="va">gi</span><span class="op">$</span><span class="va">dof</span>, <span class="va">gi</span><span class="op">$</span><span class="va">t</span>, <span class="va">gi</span><span class="op">$</span><span class="va">p_value</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_fit</span>, <span class="st">'random_sd'</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_fit</span>, <span class="st">'resid_sd'</span><span class="op">)</span>,</span>
+<span>                <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_fit</span>, <span class="st">'log_lik'</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">gi_tab</span><span class="op">$</span><span class="va">relative_difference</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">gi_tab</span><span class="op">$</span><span class="va">mieco</span> <span class="op">/</span> <span class="va">gi_tab</span><span class="op">$</span><span class="va">reference</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">gi_tab</span></span>
+<span><span class="co">#&gt;                    published   reference       mieco relative_difference</span></span>
+<span><span class="co">#&gt; GI issue: estimate        NA -0.14647777 -0.14647777            -4.5e-10</span></span>
+<span><span class="co">#&gt; standard error            NA  0.07034332  0.07034332             4.3e-10</span></span>
+<span><span class="co">#&gt; df                    54.810 54.80945509 54.80945508            -1.7e-10</span></span>
+<span><span class="co">#&gt; t                     -2.082 -2.08232651 -2.08232651            -4.6e-10</span></span>
+<span><span class="co">#&gt; p                      0.042  0.04199379  0.04199379             2.4e-09</span></span>
+<span><span class="co">#&gt; zoo sd                    NA  0.17161782  0.17161782            -1.9e-09</span></span>
+<span><span class="co">#&gt; residual sd               NA  0.14060731  0.14060731             9.1e-10</span></span>
+<span><span class="co">#&gt; log-likelihood            NA 15.55061086 15.55061086             1.5e-12</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">boxplot</a></span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">SR</span> <span class="op">~</span> <span class="va">african</span><span class="op">$</span><span class="va">GI_6wks</span>, names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'no'</span>, <span class="st">'yes'</span><span class="op">)</span>,</span>
+<span>        xlab <span class="op">=</span> <span class="st">'GI issue in the 6 weeks before sampling'</span>,</span>
+<span>        ylab <span class="op">=</span> <span class="st">'ASV richness'</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'#003f5c'</span>, <span class="st">'#ffa600'</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="case_animal_elephants_files/figure-html/lmm-african-final-1.png" class="r-plt" alt="Box plots of ASV richness of 61 African elephants with and without a GI issue in the six weeks before sampling. Richness is lower after a GI issue." width="576"></p>
+<p>Every F statistic, degree of freedom and p-value agrees with
+lmerTest’s to 6 or more significant digits, and the final model’s
+estimates to 9. Closer agreement isn’t expected: mieco finds the exact
+maximum of the likelihood, while lme4’s derivative-free optimizer
+(BOBYQA) stops once the deviance changes by less than 10^-8, and
+lmerTest’s degrees of freedom come from numerical derivatives. The
+log-likelihoods agree to all 12 digits printed.</p>
+</div>
+<div class="section level3">
+<h3 id="asian-elephants-table-s6">Asian elephants: Table S6<a class="anchor" aria-label="anchor" href="#asian-elephants-table-s6"></a>
+</h3>
+<p>Zoo was dropped (above), so every step is
+<code>drop1(test = 'F')</code> of a linear model. Table S6 and the
+reference (<code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>’s table, in its order: the terms dropped,
+then the terms kept):</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_s6</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">model term                df ref_F          ref_p         pub_F pub_p</span></span>
 <span><span class="st">SR    GI_6wks              1 0.01964083841  0.88988031565 0.020 0.890</span></span>
@@ -1117,7 +1340,7 @@ order: the terms dropped, then the terms kept):</p>
 <span><span class="st">PD    Age.July.2012        1 2.515848585220 0.12170166675 2.516 0.122</span></span>
 <span><span class="st">PD    tot.t3.ng.dl         1 3.862755471357 0.05712060116 3.863 0.057</span></span>
 <span><span class="st">'</span><span class="op">)</span></span>
-<span><span class="va">mieco_s6</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">'SR'</span>, <span class="va">sr_steps</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">'PD'</span>, <span class="va">pd_steps</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">mieco_s6</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">'SR'</span>, <span class="va">as_sr</span><span class="op">$</span><span class="va">fixed</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model <span class="op">=</span> <span class="st">'PD'</span>, <span class="va">as_pd</span><span class="op">$</span><span class="va">fixed</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">s6</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ref_s6</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'model'</span>, <span class="st">'term'</span>, <span class="st">'df'</span>, <span class="st">'pub_F'</span>, <span class="st">'ref_F'</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>            mieco_F <span class="op">=</span> <span class="va">mieco_s6</span><span class="op">$</span><span class="cn">F</span>,</span>
 <span>            <span class="va">ref_s6</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'pub_p'</span>, <span class="st">'ref_p'</span><span class="op">)</span><span class="op">]</span>,</span>
@@ -1189,7 +1412,7 @@ richness and nothing for PD, and every F agrees with R’s
 <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> to rounding. The richness model the selection ends
 with is the paper’s Figure 4B, <code>SR ~ tot.t3.ng.dl</code>, an
 ordinary linear model:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">t3_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">asian</span><span class="op">$</span><span class="va">SR</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">asian</span><span class="op">)</span><span class="op">)</span>, <span class="op">~</span> <span class="va">tot.t3.ng.dl</span>,</span>
 <span>                   data <span class="op">=</span> <span class="va">asian</span>, by <span class="op">=</span> <span class="st">'onedf'</span><span class="op">)</span></span>
 <span><span class="va">t3_fit</span></span>
@@ -1200,7 +1423,7 @@ ordinary linear model:</p>
 <span><span class="co">#&gt; 1 x      (Intercept)    411    67.9    6.05    36 273        549    5.87e-07</span></span>
 <span><span class="co">#&gt; 2 x      tot.t3.ng.dl     1.39  0.667  2.09    36   0.0385     2.74   0.0441</span></span>
 <span><span class="co">#&gt; # Attributes: method, n_samples, formula, by, conf_level, r_squared,</span></span>
-<span><span class="co">#&gt; #   adj_r_squared, values</span></span>
+<span><span class="co">#&gt; #   adj_r_squared, log_lik, n_params, aic, bic, values</span></span>
 <span><span class="va">slope</span> <span class="op">&lt;-</span> <span class="va">t3_fit</span><span class="op">[</span><span class="va">t3_fit</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'tot.t3.ng.dl'</span>, <span class="op">]</span></span>
 <span></span>
 <span><span class="va">t3_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -1228,68 +1451,14 @@ paper: richness rises by about 1.4 ASVs per ng/dl of total T3 (p =
 0.044, adjusted R² = 8.3%).</p>
 </div>
 <div class="section level3">
-<h3 id="african-elephants-a-reml-check-not-the-papers-fit">African elephants: a REML check, not the paper’s fit<a class="anchor" aria-label="anchor" href="#african-elephants-a-reml-check-not-the-papers-fit"></a>
+<h3 id="by-reml-a-check-not-the-papers-fit">By REML: a check, not the paper’s fit<a class="anchor" aria-label="anchor" href="#by-reml-a-check-not-the-papers-fit"></a>
 </h3>
-<p>The paper’s final model of the African elephants’ richness is
-<code>log(SR) ~ GI_6wks + (1 | ZooID)</code>, fitted by maximum
-likelihood: lower richness after a recent GI issue, t(54.81) = -2.082, p
-= 0.042 (Fig. 4A). mieco fits the same model by REML only, so the
-comparison here is with lmerTest’s REML fit of it (reference script,
-“Check, not the paper”), and the paper’s maximum likelihood values are
-shown for context:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">african</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span></span>
-<span><span class="va">sr_log</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">SR</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">african</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">gi_fit</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="va">sr_log</span>, <span class="op">~</span> <span class="va">GI_6wks</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">ZooID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">african</span>, by <span class="op">=</span> <span class="st">'onedf'</span><span class="op">)</span></span>
-<span><span class="va">gi_fit</span></span>
-<span><span class="co">#&gt; # A data.frame: 2 × 9</span></span>
-<span><span class="co">#&gt; # Linear Mixed Model: coefficients</span></span>
-<span><span class="co">#&gt;   metric covariate   estimate     se      t   dof ci_lower ci_upper  p_value</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;          &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 sr_log (Intercept)    6.08  0.0436 139     22.2     5.99  6.18    3.12e-34</span></span>
-<span><span class="co">#&gt; 2 sr_log GI_6wksY      -0.147 0.0713  -2.06  53.2    -0.29 -0.00358   0.0447</span></span>
-<span><span class="co">#&gt; # Attributes: method, n_samples, formula, by, conf_level, random, random_sd,</span></span>
-<span><span class="co">#&gt; #   resid_sd, values</span></span>
-<span><span class="va">gi</span> <span class="op">&lt;-</span> <span class="va">gi_fit</span><span class="op">[</span><span class="va">gi_fit</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'GI_6wksY'</span>, <span class="op">]</span></span>
-<span></span>
-<span><span class="va">gi_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  row.names      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'GI issue: estimate'</span>, <span class="st">'standard error'</span>, <span class="st">'df'</span>, <span class="st">'t'</span>, <span class="st">'p'</span>,</span>
-<span>                     <span class="st">'zoo sd'</span>, <span class="st">'residual sd'</span><span class="op">)</span>,</span>
-<span>  published_ML   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fl">54.81</span>, <span class="op">-</span><span class="fl">2.082</span>, <span class="fl">0.042</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
-<span>  reference_ML   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.1464777695</span>, <span class="fl">0.07034332465</span>, <span class="fl">54.80945509</span>, <span class="op">-</span><span class="fl">2.082326506</span>,</span>
-<span>                     <span class="fl">0.04199379397</span>, <span class="fl">0.1716178217</span>, <span class="fl">0.1406073087</span><span class="op">)</span>,</span>
-<span>  reference_REML <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.1466164039</span>, <span class="fl">0.07131971498</span>, <span class="fl">53.20288925</span>, <span class="op">-</span><span class="fl">2.055762617</span>,</span>
-<span>                     <span class="fl">0.04472697260</span>, <span class="fl">0.1774152707</span>, <span class="fl">0.1420381897</span><span class="op">)</span>,</span>
-<span>  mieco_REML     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gi</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">gi</span><span class="op">$</span><span class="va">se</span>, <span class="va">gi</span><span class="op">$</span><span class="va">dof</span>, <span class="va">gi</span><span class="op">$</span><span class="va">t</span>, <span class="va">gi</span><span class="op">$</span><span class="va">p_value</span>,</span>
-<span>                     <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_fit</span>, <span class="st">'random_sd'</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_fit</span>, <span class="st">'resid_sd'</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
-<span><span class="va">gi_tab</span><span class="op">$</span><span class="va">difference_REML</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">gi_tab</span><span class="op">$</span><span class="va">mieco_REML</span> <span class="op">-</span> <span class="va">gi_tab</span><span class="op">$</span><span class="va">reference_REML</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">gi_tab</span></span>
-<span><span class="co">#&gt;                    published_ML reference_ML reference_REML  mieco_REML</span></span>
-<span><span class="co">#&gt; GI issue: estimate           NA  -0.14647777    -0.14661640 -0.14661640</span></span>
-<span><span class="co">#&gt; standard error               NA   0.07034332     0.07131971  0.07131972</span></span>
-<span><span class="co">#&gt; df                       54.810  54.80945509    53.20288925 53.20288918</span></span>
-<span><span class="co">#&gt; t                        -2.082  -2.08232651    -2.05576262 -2.05576261</span></span>
-<span><span class="co">#&gt; p                         0.042   0.04199379     0.04472697  0.04472697</span></span>
-<span><span class="co">#&gt; zoo sd                       NA   0.17161782     0.17741527  0.17741527</span></span>
-<span><span class="co">#&gt; residual sd                  NA   0.14060731     0.14203819  0.14203819</span></span>
-<span><span class="co">#&gt;                    difference_REML</span></span>
-<span><span class="co">#&gt; GI issue: estimate         1.8e-10</span></span>
-<span><span class="co">#&gt; standard error             2.7e-10</span></span>
-<span><span class="co">#&gt; df                        -6.8e-08</span></span>
-<span><span class="co">#&gt; t                          1.1e-08</span></span>
-<span><span class="co">#&gt; p                          1.1e-09</span></span>
-<span><span class="co">#&gt; zoo sd                    -4.0e-09</span></span>
-<span><span class="co">#&gt; residual sd                1.3e-09</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">boxplot</a></span><span class="op">(</span><span class="va">african</span><span class="op">$</span><span class="va">SR</span> <span class="op">~</span> <span class="va">african</span><span class="op">$</span><span class="va">GI_6wks</span>, names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'no'</span>, <span class="st">'yes'</span><span class="op">)</span>,</span>
-<span>        xlab <span class="op">=</span> <span class="st">'GI issue in the 6 weeks before sampling'</span>,</span>
-<span>        ylab <span class="op">=</span> <span class="st">'ASV richness'</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'#003f5c'</span>, <span class="st">'#ffa600'</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="case_animal_elephants_files/figure-html/lmm-african-1.png" class="r-plt" alt="Box plots of ASV richness of 61 African elephants with and without a GI issue in the six weeks before sampling. Richness is lower after a GI issue." width="576"></p>
-<p>And the marginal F-tests of the full models (all 13 variables), by
-REML, against lmerTest’s <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> with Satterthwaite’s
-degrees of freedom, which <code>alpha_lm(by = 'margin')</code> gives for
-a mixed model:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<p><code>lmer()</code> fits by REML by default, and so does
+<code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code>. As a check of mieco’s REML fit on these data,
+the full African models (all 13 variables), by REML, against lmerTest’s
+<code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> of the same REML fits (reference script, “Check,
+not the paper”):</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_drop1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">term                SR_F          SR_den_df   SR_p         PD_F            PD_den_df   PD_p</span></span>
 <span><span class="st">P4.ng.ml            0.00386400442 37.14598601 0.9507678047 5.574393621e-02 39.92804994 0.81456084731</span></span>
@@ -1318,24 +1487,41 @@ a mixed model:</p>
 <span>  max_difference_F   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">dif</span><span class="op">(</span><span class="va">full_sr</span><span class="op">$</span><span class="va">f</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">SR_F</span><span class="op">)</span>, <span class="fu">dif</span><span class="op">(</span><span class="va">full_pd</span><span class="op">$</span><span class="va">f</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">PD_F</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  max_difference_p   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">dif</span><span class="op">(</span><span class="va">full_sr</span><span class="op">$</span><span class="va">p_value</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">SR_p</span><span class="op">)</span>, <span class="fu">dif</span><span class="op">(</span><span class="va">full_pd</span><span class="op">$</span><span class="va">p_value</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">PD_p</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  max_relative_difference_den_df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">rel</span><span class="op">(</span><span class="va">full_sr</span><span class="op">$</span><span class="va">den_df</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">SR_den_df</span><span class="op">)</span>,</span>
-<span>                                     <span class="fu">rel</span><span class="op">(</span><span class="va">full_pd</span><span class="op">$</span><span class="va">den_df</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">PD_den_df</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
+<span>                                     <span class="fu">rel</span><span class="op">(</span><span class="va">full_pd</span><span class="op">$</span><span class="va">den_df</span>, <span class="va">ref_drop1</span><span class="op">$</span><span class="va">PD_den_df</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  reference_logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">21.5814070031</span>, <span class="op">-</span><span class="fl">200.197237124</span><span class="op">)</span>,</span>
+<span>  mieco_logLik     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">full_sr</span>, <span class="st">'log_lik'</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">full_pd</span>, <span class="st">'log_lik'</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">drop1_tab</span></span>
 <span><span class="co">#&gt;         max_difference_F max_difference_p max_relative_difference_den_df</span></span>
 <span><span class="co">#&gt; log(SR)          5.7e-08          1.1e-08                        4.1e-09</span></span>
-<span><span class="co">#&gt; PD               8.3e-07          2.0e-07                        5.2e-08</span></span></code></pre></div>
-<p>mieco’s REML fits agree with lme4’s and lmerTest’s. In the final
-model, the estimates, standard errors, degrees of freedom and standard
-deviations agree to 7 significant digits or better; in the full models,
-the F statistics and p-values to within 10^-6 and the degrees of freedom
-to 7 significant digits. Closer agreement isn’t expected: the REML
-criterion is flat near its minimum, and lme4’s derivative-free optimizer
-(BOBYQA) stops once it changes by less than 10^-8, which leaves the
-ratio of the zoo and residual standard deviations uncertain in about the
-7th digit (1.4334084 in lme4’s fit of the full PD model, 1.4334080 in
-mieco’s). By REML the GI effect is t(53.2) = -2.06, p = 0.045, so the
-paper’s conclusion doesn’t hinge on maximum likelihood; but its numbers,
-and the backward selection of Table S5 that leads to them, come from
-maximum likelihood fits that mieco doesn’t make.</p>
+<span><span class="co">#&gt; PD               8.3e-07          2.0e-07                        5.2e-08</span></span>
+<span><span class="co">#&gt;         reference_logLik mieco_logLik</span></span>
+<span><span class="co">#&gt; log(SR)        -21.58141    -21.58141</span></span>
+<span><span class="co">#&gt; PD            -200.19724   -200.19724</span></span>
+<span></span>
+<span><span class="co"># The final richness model, by REML.</span></span>
+<span><span class="va">gi_reml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_lm</a></span><span class="op">(</span><span class="va">sr_log</span>, <span class="op">~</span> <span class="va">GI_6wks</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">ZooID</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">african</span>, by <span class="op">=</span> <span class="st">'onedf'</span><span class="op">)</span></span>
+<span><span class="va">gi_r</span>    <span class="op">&lt;-</span> <span class="va">gi_reml</span><span class="op">[</span><span class="va">gi_reml</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'GI_6wksY'</span>, <span class="op">]</span></span>
+<span><span class="va">gi_reml_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'GI issue: estimate'</span>, <span class="st">'standard error'</span>, <span class="st">'df'</span>, <span class="st">'t'</span>, <span class="st">'p'</span>, <span class="st">'zoo sd'</span>, <span class="st">'residual sd'</span><span class="op">)</span>,</span>
+<span>  reference_REML <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.1466164039</span>, <span class="fl">0.07131971498</span>, <span class="fl">53.20288925</span>, <span class="op">-</span><span class="fl">2.055762617</span>,</span>
+<span>                     <span class="fl">0.04472697260</span>, <span class="fl">0.1774152707</span>, <span class="fl">0.1420381897</span><span class="op">)</span>,</span>
+<span>  mieco_REML     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gi_r</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">gi_r</span><span class="op">$</span><span class="va">se</span>, <span class="va">gi_r</span><span class="op">$</span><span class="va">dof</span>, <span class="va">gi_r</span><span class="op">$</span><span class="va">t</span>, <span class="va">gi_r</span><span class="op">$</span><span class="va">p_value</span>,</span>
+<span>                     <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_reml</span>, <span class="st">'random_sd'</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">gi_reml</span>, <span class="st">'resid_sd'</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">gi_reml_tab</span></span>
+<span><span class="co">#&gt;                    reference_REML  mieco_REML</span></span>
+<span><span class="co">#&gt; GI issue: estimate    -0.14661640 -0.14661640</span></span>
+<span><span class="co">#&gt; standard error         0.07131971  0.07131972</span></span>
+<span><span class="co">#&gt; df                    53.20288925 53.20288918</span></span>
+<span><span class="co">#&gt; t                     -2.05576262 -2.05576261</span></span>
+<span><span class="co">#&gt; p                      0.04472697  0.04472697</span></span>
+<span><span class="co">#&gt; zoo sd                 0.17741527  0.17741527</span></span>
+<span><span class="co">#&gt; residual sd            0.14203819  0.14203819</span></span></code></pre></div>
+<p>They agree as the maximum likelihood fits do: F statistics and
+p-values to within 10^-6, degrees of freedom to 7 significant digits,
+and the REML log-likelihoods (lme4’s <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a REML
+fit) to the digits printed. By REML the GI effect of the final model is
+t(53.2) = -2.06, p = 0.045, so the paper’s conclusion doesn’t hinge on
+maximum likelihood.</p>
 </div>
 </div>
 <div class="section level2">
@@ -1358,7 +1544,7 @@ proportions sum to more than 0.05 and that are in at least five samples
 (the paper’s 257 ASVs), and runs <code><a href="../reference/titan.html">titan()</a></code> with its defaults:
 250 permutations and 500 bootstrap resamples. The same here, with
 mieco’s <code><a href="../reference/titan.html">titan()</a></code>, whose defaults are TITAN2’s:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span></span>
 <span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
 <span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span></span>
@@ -1380,7 +1566,7 @@ The z scores come from random permutations and the diagnostics from
 random resamples, so two runs of TITAN2 differ too: the comparison is of
 the community change points with their bootstrap ranges, and of which
 ASVs come out as pure and reliable indicators.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># TITAN2's sumz.cp and its pure and reliable ASVs (reference_titan_output.txt).</span></span>
 <span><span class="va">ref_cp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">row     cp        q05       q50       q95</span></span>
@@ -1447,11 +1633,11 @@ within 0.02 of the 0.95 cutoff, where the run-to-run variation decides
 bootstrap intervals (the paper’s Figure 5A, as TITAN2’s
 <code>plot_taxa()</code> draws it), and the sums of z along
 prolactin:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">prl</span>, xlab <span class="op">=</span> <span class="st">'Prolactin (ng/ml)'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Plotting with plot_forest(). Also available for this object: plot_curve().</span></span></code></pre></div>
 <p><img src="case_animal_elephants_files/figure-html/titan-plot-1.png" class="r-plt" alt="Change points of the pure and reliable ASVs along prolactin, with their 5% to 95% bootstrap intervals, decreasing ASVs above and increasing ones below." width="576"></p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mieco_plots.html">plot_curve</a></span><span class="op">(</span><span class="va">prl</span>, xlab <span class="op">=</span> <span class="st">'Prolactin (ng/ml)'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_animal_elephants_files/figure-html/titan-plot-2.png" class="r-plt" alt="Change points of the pure and reliable ASVs along prolactin, with their 5% to 95% bootstrap intervals, decreasing ASVs above and increasing ones below." width="576"></p>
 </div>
@@ -1460,28 +1646,16 @@ prolactin:</p>
 </h2>
 <ul>
 <li>
-<strong>The African elephants’ mixed models of richness and
-PD</strong> (Table S5, and Fig. 4A: t(54.81) = -2.082, p = 0.042). The
-authors fitted them by maximum likelihood
-(<code>lmer(..., REML = FALSE)</code>) and kept zoo as a random
-intercept, and <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> fits mixed models by REML only.
-The same model by REML is <a href="#lmm">checked</a> against lmerTest,
-but that is not the paper’s fit.</li>
-<li>
-<strong>The likelihood ratio tests of the zoo random
-intercept</strong> (<code>lmerTest::ranova()</code>, the first step of
-the authors’ backward selection, in both species): mieco reports no
-likelihood for a mixed model. For the Asian elephants, the decision to
-drop zoo is taken from the reference.</li>
-<li>
 <strong>The per-ASV mixed models</strong> (Additional files 4 and
 5): <code>lme4::lmer()</code> of log(relative abundance + 1) of each ASV
 on all the variables, with zoo as a random intercept, fitted by maximum
 likelihood and tested with <code>car::Anova()</code>’s Wald chi-square
-tests, then Benjamini-Hochberg adjusted. <code><a href="../reference/da_wilcoxon.html">da_lm()</a></code> takes a
-random intercept, but fits by REML and tests with F and t statistics on
-Satterthwaite’s degrees of freedom; it has neither maximum likelihood
-nor Wald chi-square tests.</li>
+tests, then Benjamini-Hochberg adjusted.
+<code>da_lm(reml = FALSE)</code> makes the same maximum likelihood fits
+of every ASV, but tests them with F-tests on Satterthwaite’s degrees of
+freedom (<code>by = 'margin'</code>, lmerTest’s), not Wald chi-square
+tests, which mieco doesn’t have; the p-values, and so the ASVs called,
+would differ.</li>
 <li>
 <strong>TITAN of the other hormones</strong> (Additional file 2,
 Tables S7 and S8; Figs. S27 to S34): the authors’ code has only the
@@ -1504,7 +1678,7 @@ a tree with polytomies. mieco gives the corrected values.</li>
 </h2>
 <p>These assertions stop the site build if mieco’s results ever drift
 from the reference values above.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="co"># data and filtering</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">6781</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">2875591</span>,</span>
@@ -1537,6 +1711,19 @@ from the reference values above.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">hormone_summary</span><span class="op">$</span><span class="va">max_diff_F_paper</span> <span class="op">&lt;=</span> <span class="fl">0.0005</span> <span class="op">+</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="co"># envfit</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">r2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2377</span>, <span class="fl">0.0045</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span>,</span>
+<span>  <span class="co"># mixed models: ranova() of zoo, both species</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">ranova_tab</span><span class="op">$</span><span class="va">mieco_logLik0</span>, <span class="va">ranova_tab</span><span class="op">$</span><span class="va">reference_logLik0</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">ranova_tab</span><span class="op">$</span><span class="va">mieco_LRT</span> <span class="op">-</span> <span class="va">ranova_tab</span><span class="op">$</span><span class="va">reference_LRT</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">ranova_tab</span><span class="op">$</span><span class="va">mieco_p</span> <span class="op">-</span> <span class="va">ranova_tab</span><span class="op">$</span><span class="va">reference_p</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-7</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">ranova_tab</span><span class="op">$</span><span class="va">zoo_kept</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="co"># mixed models: the African elephants' backward selection (ML fits)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">s5</span><span class="op">$</span><span class="va">same_term</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">s5</span><span class="op">$</span><span class="va">mieco_dropped</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fl">12</span><span class="op">)</span>, <span class="cn">FALSE</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fl">13</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">s5</span><span class="op">$</span><span class="va">mieco_F</span>, <span class="va">s5</span><span class="op">$</span><span class="va">ref_F</span>, tolerance <span class="op">=</span> <span class="fl">1e-5</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">s5</span><span class="op">$</span><span class="va">mieco_den_df</span>, <span class="va">s5</span><span class="op">$</span><span class="va">ref_den_df</span>, tolerance <span class="op">=</span> <span class="fl">1e-5</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">s5</span><span class="op">$</span><span class="va">mieco_p</span>, <span class="va">s5</span><span class="op">$</span><span class="va">ref_p</span>, tolerance <span class="op">=</span> <span class="fl">1e-5</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">gi_tab</span><span class="op">$</span><span class="va">mieco</span>, <span class="va">gi_tab</span><span class="op">$</span><span class="va">reference</span>, tolerance <span class="op">=</span> <span class="fl">1e-7</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">gi</span><span class="op">$</span><span class="va">dof</span> <span class="op">-</span> <span class="fl">54.81</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.005</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">gi</span><span class="op">$</span><span class="va">t</span> <span class="op">+</span> <span class="fl">2.082</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.0005</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">gi</span><span class="op">$</span><span class="va">p_value</span> <span class="op">-</span> <span class="fl">0.042</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.0005</span>,</span>
 <span>  <span class="co"># mixed models: the Asian elephants' backward selection (linear models)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">s6</span><span class="op">$</span><span class="va">same_term</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">s6</span><span class="op">$</span><span class="va">mieco_dropped</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fl">13</span><span class="op">)</span>, <span class="cn">FALSE</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fl">14</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -1546,9 +1733,10 @@ from the reference values above.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s6</span><span class="op">$</span><span class="va">mieco_p</span> <span class="op">-</span> <span class="va">s6</span><span class="op">$</span><span class="va">pub_p</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">0.0005</span> <span class="op">+</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">t3_tab</span><span class="op">$</span><span class="va">mieco</span>, <span class="va">t3_tab</span><span class="op">$</span><span class="va">reference</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="co"># mixed models: the African elephants' REML check (not the paper's fit)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">gi_tab</span><span class="op">$</span><span class="va">mieco_REML</span>, <span class="va">gi_tab</span><span class="op">$</span><span class="va">reference_REML</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">gi_reml_tab</span><span class="op">$</span><span class="va">mieco_REML</span>, <span class="va">gi_reml_tab</span><span class="op">$</span><span class="va">reference_REML</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">max_difference_F</span> <span class="op">&lt;</span> <span class="fl">1e-5</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">max_difference_p</span> <span class="op">&lt;</span> <span class="fl">1e-5</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">max_relative_difference_den_df</span> <span class="op">&lt;</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">mieco_logLik</span>, <span class="va">drop1_tab</span><span class="op">$</span><span class="va">reference_logLik</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="co"># TITAN: the authors' 257 ASVs; community change points within TITAN2's</span></span>
 <span>  <span class="co"># bootstrap ranges; most of its indicators found, the others borderline</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">61L</span>, <span class="fl">257L</span><span class="op">)</span><span class="op">)</span>,</span>

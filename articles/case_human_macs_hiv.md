@@ -256,7 +256,7 @@ alm
 #>  9 Shannon  groupG4      -0.0298 0.0499 -0.598   211  -0.128    0.0685    0.551
 #> 10 Shannon  abx_useyes    0.0217 0.0313  0.693   211  -0.04     0.0834    0.489
 #> # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,
-#> #   adj_r_squared, values
+#> #   adj_r_squared, log_lik, n_params, aic, bic, values
 ```
 
 ``` r

@@ -42,7 +42,9 @@ methods, the intercept left out), in the order of `x`:
   [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md)). For the
   F-tests of
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
-  the F statistic (`f`), which has no direction.
+  the F statistic (`f`), which has no direction; for its
+  likelihood-ratio tests of the random effects (`by = "random"`), their
+  statistic (`lrt`).
 
 - `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
   [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), which

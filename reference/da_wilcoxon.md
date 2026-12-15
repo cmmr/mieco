@@ -69,6 +69,7 @@ da_lm(
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
+  reml = TRUE,
   cpus = n_cpus()
 )
 ```
@@ -250,7 +251,19 @@ da_lm(
   together with every term that contains it, such as `group` with
   `group:splines::ns(day, 3)`: do the groups' curves differ at all?;
   `'overall'` for one F-test of the whole model. Mixed models take
-  `'onedf'`, `'margin'` or `'joint'`.
+  `'onedf'`, `'margin'` or `'joint'`, and `'random'` for
+  likelihood-ratio tests of the random effects (as lmerTest's
+  `ranova()`; see
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
+
+- reml:
+
+  `da_lm()`, for mixed models: `TRUE` (the default) to fit them by
+  restricted maximum likelihood (REML), `FALSE` by maximum likelihood
+  (ML), as `lme4::lmer(REML = )`. With random slopes, ML fits give only
+  `by = 'random'` (see
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
+  No effect on models without random effects.
 
 ## Value
 
@@ -303,7 +316,12 @@ and `reject` (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
   degrees of freedom); by `'overall'`, `df`, `den_df` and `f`. Unlike
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
   `'terms'` has no `"Residuals"` rows: their degrees of freedom and
-  standard deviation are the `dof` and `resid_sd` attributes.
+  standard deviation are the `dof` and `resid_sd` attributes. By
+  `'random'`, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  without its `"<none>"` rows (the model's own likelihood is in the
+  attributes): `term` (the random term removed or reduced), `n_params`,
+  `log_lik`, `aic` (of the reduced model), `lrt`, `df`.
 
 Effects are differences in the units of `norm`: of natural logs for
 `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
@@ -323,10 +341,16 @@ samples were pooled) and `n` (the number of samples on each side; with
 (the residual degrees of freedom; linear models), `mean` (the mean of
 its transformed values) and `resid_sd` (the residual standard deviation,
 [`sigma()`](https://rdrr.io/r/stats/sigma.html) of its
+[`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`), `log_lik`,
+`n_params`, `aic` and `bic` (as
+[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s:
+[`logLik()`](https://rdrr.io/r/stats/logLik.html), its parameters,
+[`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) of the feature's
 [`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`); for mixed models
-also `random` (the subjects' variable) and per feature `random_sd` (the
-random intercept's standard deviation), or with random slopes
-`random_effects` (a data frame as
+also `reml` (`TRUE` for REML fits), `random` (the subjects' variable)
+and per feature `random_sd` (the random intercept's standard deviation),
+or with random slopes `random_effects` (a data frame as
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s,
 with a `feature` column).
 
@@ -380,12 +404,14 @@ and reference samples are compared:
 
 - `da_lm()` with one random intercept in `formula`, such as
   `~ group + day + (1 | subject)`, for repeated samples of the same
-  subjects: `lmerTest::lmer(y ~ ...)` per feature, fitted by REML, with
-  Satterthwaite's degrees of freedom, as
+  subjects: `lmerTest::lmer(y ~ ...)` per feature, fitted by REML (or
+  with `reml = FALSE`, by maximum likelihood), with Satterthwaite's
+  degrees of freedom, as
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-  (see there for the F-tests and singular fits). Random slopes, such as
-  `(day | subject)`, give each subject a line (or curve) of its own,
-  with Kenward-Roger's degrees of freedom (see "Random slopes" in
+  (see there for the F-tests, singular fits and `by = 'random'`). Random
+  slopes, such as `(day | subject)`, give each subject a line (or curve)
+  of its own, with Kenward-Roger's degrees of freedom (see "Random
+  slopes" in
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
   A feature whose model can't be fitted (too few values or subjects
   left, with `'rclr'`) gets `NaN` results, with a warning. A natural
@@ -676,7 +702,8 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,
-#> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, n_samples
+#> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params,
+#> #   aic, bic, n_samples
     plot(res)
 #> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
@@ -716,7 +743,8 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 20 f10     day       1  0.00758  0.00758 0.233       20   0.635      0.924
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,
-#> #   p_adjust, log_base, design, mean, resid_sd, random, random_sd, n_samples
+#> #   p_adjust, log_base, design, mean, resid_sd, reml, random, random_sd,
+#> #   log_lik, n_params, aic, bic, n_samples
 
     # Each mouse its own slope over the days, too.
     res <- da_lm(y, ~ diet + day + (day | mouse), mice, by = 'margin')
@@ -752,4 +780,26 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 28     f10 (Intercept) <NA>  0.113556668     TRUE
 #> 29     f10         day <NA>  0.016115771     TRUE
 #> 30     f10 (Intercept)  day -1.000000000     TRUE
+
+    # Do the mice differ at all? Likelihood-ratio tests of the random
+    # intercept, of maximum likelihood fits.
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'random', reml = FALSE)
+#> # A data.frame: 10 × 10
+#> # Linear Model
+#>    feature term        n_params log_lik    aic    lrt    df p_value p_adjusted
+#>    <chr>   <chr>          <int>   <dbl>  <dbl>  <dbl> <int>   <dbl>      <dbl>
+#>  1 f1      (1 | mouse)        5   15.9  -21.8  0          1   1              1
+#>  2 f2      (1 | mouse)        5   15.9  -21.8  0          1   1              1
+#>  3 f3      (1 | mouse)        5   17.8  -25.6  0          1   1              1
+#>  4 f4      (1 | mouse)        5   15.9  -21.8  0          1   1              1
+#>  5 f5      (1 | mouse)        5   18.6  -27.1  0          1   1              1
+#>  6 f6      (1 | mouse)        5   16.3  -22.5  0          1   1              1
+#>  7 f7      (1 | mouse)        5   14.6  -19.1  0.0324     1   0.857          1
+#>  8 f8      (1 | mouse)        5   14.3  -18.7  0          1   1              1
+#>  9 f9      (1 | mouse)        5   14.2  -18.3  0.101      1   0.751          1
+#> 10 f10     (1 | mouse)        5    9.22  -8.44 0          1   1              1
+#> # … 1 more column: reject <lgl>
+#> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,
+#> #   p_adjust, log_base, design, mean, resid_sd, reml, random, random_sd,
+#> #   log_lik, n_params, aic, bic, n_samples
 ```
