@@ -595,6 +595,8 @@ don’t matter.
   LDA Effect Size Biomarker Discovery
 - [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md)
   : Indicator Species Analysis
+- [`titan()`](https://cmmr.github.io/mieco/reference/titan.md) :
+  Threshold Indicator Taxa Analysis (TITAN)
 
 ### Contributions to dissimilarity
 
@@ -950,6 +952,8 @@ than every value.
   : Plots of LEfSe Results
 - [`indicator_species_plots`](https://cmmr.github.io/mieco/reference/indicator_species_plots.md)
   : Plots of Indicator Species Analyses
+- [`titan_plots`](https://cmmr.github.io/mieco/reference/titan_plots.md)
+  : Plots of TITAN Results
 - [`da_sensitivity_plots`](https://cmmr.github.io/mieco/reference/da_sensitivity_plots.md)
   : Plots of Differential Abundance Sensitivity Analyses
 - [`varpart_plots`](https://cmmr.github.io/mieco/reference/varpart_plots.md)

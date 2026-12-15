@@ -3239,6 +3239,33 @@
   [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)
   now say that tips absent from the table don’t move the root.
 
+- New [`titan()`](https://cmmr.github.io/mieco/reference/titan.md):
+  Threshold Indicator Taxa ANalysis (TITAN; Baker & King 2010), as
+  `TITAN2::titan()`. Each feature’s indicator value at every split of
+  the samples along a gradient, standardized by permutation into z
+  scores; each feature’s change point (z or IndVal maximum) and
+  direction (z- or z+); sum(z-) and sum(z+) and their community change
+  points; bootstrap purity, reliability, change-point quantiles and the
+  filtered sums of the pure and reliable indicators. IndVals, groups and
+  IndVal maxima match TITAN2’s to 1e-15 (given its order of tied
+  gradient values, which it draws at random), and z scores to 1e-13 with
+  its own permutations; with mieco’s random numbers, z, purity,
+  reliability and the change points agree in distribution (on TITAN2’s
+  Everglades example, 159 of its 164 taxa are classified alike, and the
+  community change points’ bootstrap quantiles are within a split or
+  two). `permute = 'gradient'` reads every split off one permutation of
+  the samples, which is about 10 times faster there and has less Monte
+  Carlo noise in where z peaks; the default, `'split'`, is TITAN2’s.
+  Features in fewer than 3 samples are left out (TITAN2 stops).
+  [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draws the change points with their bootstrap intervals,
+  [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  the sums of z. Threaded C, one pass over the samples per feature and
+  permutation (or over a feature’s occurrences per split, for
+  `'split'`); results are the same for any `cpus`. TITAN2’s 500
+  resamples of the Everglades data take an hour; mieco’s about 5 minutes
+  on one core.
+
 - New
   [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
   draws a rooted tree as a circular tree (the default), phylogram,

@@ -175,8 +175,14 @@ elephants</td>
 <td align="left">yes: R² and pseudo-F of all 81 terms</td>
 </tr>
 <tr class="even">
-<td align="left">Mixed models, TITAN</td>
-<td align="left">linear mixed models, threshold indicator taxa</td>
+<td align="left"><a href="#titan">TITAN</a></td>
+<td align="left">threshold indicator taxa along prolactin (Fig. 5)</td>
+<td align="left">yes, within the run-to-run variation of TITAN2
+itself</td>
+</tr>
+<tr class="odd">
+<td align="left">Mixed models</td>
+<td align="left">linear mixed models</td>
 <td align="left">not attempted: not in mieco</td>
 </tr>
 </tbody>
@@ -990,6 +996,123 @@ significant in the PERMANOVA, explains almost none of the variation on
 these two axes.</p>
 </div>
 <div class="section level2">
+<h2 id="titan">Threshold indicator taxa: prolactin<a class="anchor" aria-label="anchor" href="#titan"></a>
+</h2>
+<p>The paper also looked for ASVs whose abundance changes sharply at
+some hormone concentration, with TITAN (threshold indicator taxa
+analysis, TITAN2 package): for every split of the elephants along the
+hormone, each ASV’s indicator value for the two sides, standardized by
+permutation into a z score; each ASV’s change point is the split of its
+largest z, and the sums of z over the ASVs that decrease (z−) and
+increase (z+) locate change points of the whole community. Bootstrap
+resamples tell which ASVs respond reliably and in a consistent direction
+(purity and reliability of at least 0.95). Its Figure 5 shows prolactin
+in the African elephants of zoos with two or more elephants: “a
+collective positive changepoint identified at 17.7 ng/ml”.</p>
+<p>The authors’ code (chunk “Titan African block”) takes the 61 African
+elephants, turns each sample into proportions, keeps the ASVs whose
+proportions sum to more than 0.05 and that are in at least five samples
+(the paper’s 257 ASVs), and runs <code><a href="../reference/titan.html">titan()</a></code> with its defaults:
+250 permutations and 500 bootstrap resamples. The same here, with
+mieco’s <code><a href="../reference/titan.html">titan()</a></code>, whose defaults are TITAN2’s:</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span></span>
+<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
+<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span></span>
+<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.05</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1]  61 257</span></span>
+<span></span>
+<span><span class="va">prl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/titan.html">titan</a></span><span class="op">(</span><span class="va">prl_x</span>, <span class="st">'PRL.ng.ml'</span>, <span class="va">meta</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">prl</span>, <span class="st">'community'</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        change_point       q05       q10       q50       q90       q95</span></span>
+<span><span class="co">#&gt; sumz-      7.544692  5.036366  6.220469  7.544692  9.972813 11.458731</span></span>
+<span><span class="co">#&gt; sumz+     18.668800 14.071560 17.412954 18.800133 33.165716 45.607692</span></span>
+<span><span class="co">#&gt; fsumz-     7.544692  6.927445  7.360427  7.625385  9.943889  9.972813</span></span>
+<span><span class="co">#&gt; fsumz+    20.852415 15.902500 18.138731 20.228815 22.663177 23.162429</span></span></code></pre></div>
+<p>The reference is TITAN2 2.4.4 run the authors’ way (its output is in
+<a href="https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_titan_output.txt" class="external-link"><code>reference_titan_output.txt</code></a>,
+from <a href="https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_titan.r" class="external-link"><code>reference_titan.r</code></a>).
+The z scores come from random permutations and the diagnostics from
+random resamples, so two runs of TITAN2 differ too: the comparison is of
+the community change points with their bootstrap ranges, and of which
+ASVs come out as pure and reliable indicators.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># TITAN2's sumz.cp and its pure and reliable ASVs (reference_titan_output.txt).</span></span>
+<span><span class="va">ref_cp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
+<span><span class="st">row     cp        q05       q50       q95</span></span>
+<span><span class="st">sumz-   7.544692  4.757085  7.544692  11.45873</span></span>
+<span><span class="st">sumz+  17.723531 14.067906 18.800133  39.69503</span></span>
+<span><span class="st">fsumz-  9.943889  6.987699  7.696038  10.00529</span></span>
+<span><span class="st">fsumz+ 22.425652  9.943889 19.215333  23.16243</span></span>
+<span><span class="st">'</span><span class="op">)</span></span>
+<span><span class="va">ref_minus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ASV292'</span>, <span class="st">'ASV575'</span>, <span class="st">'ASV92'</span>, <span class="st">'ASV452'</span>, <span class="st">'ASV65'</span><span class="op">)</span></span>
+<span><span class="va">ref_plus</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ASV108'</span>, <span class="st">'ASV20'</span>, <span class="st">'ASV300'</span>, <span class="st">'ASV64'</span>, <span class="st">'ASV334'</span>, <span class="st">'ASV160'</span>, <span class="st">'ASV177'</span>,</span>
+<span>               <span class="st">'ASV135'</span>, <span class="st">'ASV219'</span>, <span class="st">'ASV1'</span>, <span class="st">'ASV28'</span>, <span class="st">'ASV228'</span>, <span class="st">'ASV85'</span>, <span class="st">'ASV26'</span>,</span>
+<span>               <span class="st">'ASV76'</span>, <span class="st">'ASV138'</span>, <span class="st">'ASV61'</span>, <span class="st">'ASV583'</span>, <span class="st">'ASV180'</span>, <span class="st">'ASV414'</span>, <span class="st">'ASV44'</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">prl</span>, <span class="st">'community'</span><span class="op">)</span></span>
+<span><span class="va">titan_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  row.names       <span class="op">=</span> <span class="va">ref_cp</span><span class="op">$</span><span class="va">row</span>,</span>
+<span>  paper           <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">17.7</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>  TITAN2          <span class="op">=</span> <span class="va">ref_cp</span><span class="op">$</span><span class="va">cp</span>,</span>
+<span>  TITAN2_5_to_95  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.1f-%.1f'</span>, <span class="va">ref_cp</span><span class="op">$</span><span class="va">q05</span>, <span class="va">ref_cp</span><span class="op">$</span><span class="va">q95</span><span class="op">)</span>,</span>
+<span>  mieco           <span class="op">=</span> <span class="va">cm</span><span class="op">$</span><span class="va">change_point</span>,</span>
+<span>  mieco_5_to_95   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.1f-%.1f'</span>, <span class="va">cm</span><span class="op">$</span><span class="va">q05</span>, <span class="va">cm</span><span class="op">$</span><span class="va">q95</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">titan_tab</span></span>
+<span><span class="co">#&gt;        paper    TITAN2 TITAN2_5_to_95     mieco mieco_5_to_95</span></span>
+<span><span class="co">#&gt; sumz-     NA  7.544692       4.8-11.5  7.544692      5.0-11.5</span></span>
+<span><span class="co">#&gt; sumz+   17.7 17.723531      14.1-39.7 18.668800     14.1-45.6</span></span>
+<span><span class="co">#&gt; fsumz-    NA  9.943889       7.0-10.0  7.544692      6.9-10.0</span></span>
+<span><span class="co">#&gt; fsumz+    NA 22.425652       9.9-23.2 20.852415     15.9-23.2</span></span>
+<span></span>
+<span><span class="va">ind</span> <span class="op">&lt;-</span> <span class="va">prl</span><span class="op">$</span><span class="va">feature</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">indicator</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="cn">TRUE</span><span class="op">]</span></span>
+<span><span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">prl</span><span class="op">$</span><span class="va">group</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">indicator</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="cn">TRUE</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">indicators</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'z- (decreasing)'</span>, <span class="st">'z+ (increasing)'</span><span class="op">)</span>,</span>
+<span>  TITAN2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ref_minus</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ref_plus</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  mieco  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">grp</span> <span class="op">==</span> <span class="st">'z-'</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">grp</span> <span class="op">==</span> <span class="st">'z+'</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  both   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">ref_minus</span>, <span class="va">ind</span><span class="op">[</span><span class="va">grp</span> <span class="op">==</span> <span class="st">'z-'</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>             <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">ref_plus</span>,  <span class="va">ind</span><span class="op">[</span><span class="va">grp</span> <span class="op">==</span> <span class="st">'z+'</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">indicators</span></span>
+<span><span class="co">#&gt;                 TITAN2 mieco both</span></span>
+<span><span class="co">#&gt; z- (decreasing)      5     5    4</span></span>
+<span><span class="co">#&gt; z+ (increasing)     21    23   19</span></span>
+<span></span>
+<span><span class="co"># The ASVs that are indicators in one run and not the other.</span></span>
+<span><span class="va">differ</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">union</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ref_minus</span>, <span class="va">ref_plus</span><span class="op">)</span>, <span class="va">ind</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ref_minus</span>, <span class="va">ref_plus</span><span class="op">)</span>, <span class="va">ind</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">prl</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">differ</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'feature'</span>, <span class="st">'group'</span>, <span class="st">'change_point'</span>, <span class="st">'purity'</span>, <span class="st">'reliability'</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     feature group change_point purity reliability</span></span>
+<span><span class="co">#&gt; 20   ASV286    z-     8.427738  0.992       0.968</span></span>
+<span><span class="co">#&gt; 40   ASV334    z+    10.286488  0.972       0.936</span></span>
+<span><span class="co">#&gt; 69   ASV135    z+    19.114800  0.966       0.932</span></span>
+<span><span class="co">#&gt; 71    ASV92    z-     9.776852  0.988       0.944</span></span>
+<span><span class="co">#&gt; 73     ASV5    z+    20.852415  0.958       0.970</span></span>
+<span><span class="co">#&gt; 95   ASV297    z+    41.153034  0.982       0.964</span></span>
+<span><span class="co">#&gt; 128  ASV437    z+    20.852415  0.986       0.966</span></span>
+<span><span class="co">#&gt; 151   ASV88    z+    23.764377  0.994       0.954</span></span></code></pre></div>
+<p>The community change points agree: TITAN2 run the authors’ way puts
+the increasing ASVs’ change point at 17.7 ng/ml, the paper’s value, and
+mieco at the next split up, 18.7 ng/ml; the bootstrap medians are the
+same split (18.8), and so is the decreasing ASVs’ change point (7.5). Of
+TITAN2’s 26 pure and reliable ASVs, mieco finds 23; each ASV that only
+one of the two runs calls an indicator has a purity or a reliability
+within 0.02 of the 0.95 cutoff, where the run-to-run variation decides
+(with 500 resamples, a reliability of 0.95 has a standard error of
+0.01).</p>
+<p>The pure and reliable ASVs’ change points with their 5% to 95%
+bootstrap intervals (the paper’s Figure 5A, as TITAN2’s
+<code>plot_taxa()</code> draws it), and the sums of z along
+prolactin:</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">prl</span>, xlab <span class="op">=</span> <span class="st">'Prolactin (ng/ml)'</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Plotting with plot_forest(). Also available for this object: plot_curve().</span></span></code></pre></div>
+<p><img src="case_animal_elephants_files/figure-html/titan-plot-1.png" class="r-plt" alt="Change points of the pure and reliable ASVs along prolactin, with their 5% to 95% bootstrap intervals, decreasing ASVs above and increasing ones below." width="576"></p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/mieco_plots.html">plot_curve</a></span><span class="op">(</span><span class="va">prl</span>, xlab <span class="op">=</span> <span class="st">'Prolactin (ng/ml)'</span><span class="op">)</span></span></code></pre></div>
+<p><img src="case_animal_elephants_files/figure-html/titan-plot-2.png" class="r-plt" alt="Change points of the pure and reliable ASVs along prolactin, with their 5% to 95% bootstrap intervals, decreasing ASVs above and increasing ones below." width="576"></p>
+</div>
+<div class="section level2">
 <h2 id="what-was-not-reproduced">What was not reproduced<a class="anchor" aria-label="anchor" href="#what-was-not-reproduced"></a>
 </h2>
 <ul>
@@ -998,8 +1121,9 @@ these two axes.</p>
 and hormones, with zoo as a random effect (lmerTest), and the per-ASV
 mixed models. mieco has no mixed models.</li>
 <li>
-<strong>TITAN</strong> (threshold indicator taxa analysis). Not in
-mieco.</li>
+<strong>TITAN of the other hormones</strong> (Additional file 2,
+Tables S7 and S8; Figs. S27 to S34): the authors’ code has only the
+prolactin run, so the inputs of the others aren’t known. The <a href="#titan">prolactin run</a> is reproduced.</li>
 <li>
 <strong>The paper’s PD values</strong>, which don’t match the
 published tree and table (see <a href="#alpha">Alpha
@@ -1018,7 +1142,7 @@ a tree with polytomies. mieco gives the corrected values.</li>
 </h2>
 <p>These assertions stop the site build if mieco’s results ever drift
 from the reference values above.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="co"># data and filtering</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">6781</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">2875591</span>,</span>
@@ -1050,7 +1174,15 @@ from the reference values above.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">hormone_summary</span><span class="op">$</span><span class="va">max_diff_R2_paper</span> <span class="op">&lt;=</span> <span class="fl">0.0005</span> <span class="op">+</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">hormone_summary</span><span class="op">$</span><span class="va">max_diff_F_paper</span> <span class="op">&lt;=</span> <span class="fl">0.0005</span> <span class="op">+</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="co"># envfit</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">r2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2377</span>, <span class="fl">0.0045</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span> <span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">r2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2377</span>, <span class="fl">0.0045</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span>,</span>
+<span>  <span class="co"># TITAN: the authors' 257 ASVs; community change points within TITAN2's</span></span>
+<span>  <span class="co"># bootstrap ranges; most of its indicators found, the others borderline</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">61L</span>, <span class="fl">257L</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">cm</span><span class="op">$</span><span class="va">change_point</span> <span class="op">&gt;=</span> <span class="va">ref_cp</span><span class="op">$</span><span class="va">q05</span> <span class="op">&amp;</span> <span class="va">cm</span><span class="op">$</span><span class="va">change_point</span> <span class="op">&lt;=</span> <span class="va">ref_cp</span><span class="op">$</span><span class="va">q95</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">cm</span><span class="op">[</span><span class="st">'sumz+'</span>, <span class="st">'change_point'</span><span class="op">]</span> <span class="op">-</span> <span class="fl">17.7</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1.5</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">indicators</span><span class="op">$</span><span class="va">both</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">20</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">prl</span><span class="op">$</span><span class="va">purity</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">differ</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.95</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.03</span> <span class="op">|</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">prl</span><span class="op">$</span><span class="va">reliability</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">differ</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.95</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.03</span><span class="op">)</span> <span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

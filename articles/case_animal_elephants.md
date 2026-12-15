@@ -53,7 +53,8 @@ only roughly.
 | [Zoo distance](#mantel) | Mantel test | Bray-Curtis and Jaccard yes, to the distance formula; UniFrac no, same reason |
 | [Co-housed zoos](#cohoused) | PERMANOVA with interaction | no: the published files hold 12 of the 15 elephants |
 | [Health and hormones](#hormones) | Tables 3 and 4 | yes: R² and pseudo-F of all 81 terms |
-| Mixed models, TITAN | linear mixed models, threshold indicator taxa | not attempted: not in mieco |
+| [TITAN](#titan) | threshold indicator taxa along prolactin (Fig. 5) | yes, within the run-to-run variation of TITAN2 itself |
+| Mixed models | linear mixed models | not attempted: not in mieco |
 
 ## Download and read the data
 
@@ -947,12 +948,158 @@ Total T3 lines up with the first axis (r² = 0.24); free T4, though
 significant in the PERMANOVA, explains almost none of the variation on
 these two axes.
 
+## Threshold indicator taxa: prolactin
+
+The paper also looked for ASVs whose abundance changes sharply at some
+hormone concentration, with TITAN (threshold indicator taxa analysis,
+TITAN2 package): for every split of the elephants along the hormone,
+each ASV’s indicator value for the two sides, standardized by
+permutation into a z score; each ASV’s change point is the split of its
+largest z, and the sums of z over the ASVs that decrease (z−) and
+increase (z+) locate change points of the whole community. Bootstrap
+resamples tell which ASVs respond reliably and in a consistent direction
+(purity and reliability of at least 0.95). Its Figure 5 shows prolactin
+in the African elephants of zoos with two or more elephants: “a
+collective positive changepoint identified at 17.7 ng/ml”.
+
+The authors’ code (chunk “Titan African block”) takes the 61 African
+elephants, turns each sample into proportions, keeps the ASVs whose
+proportions sum to more than 0.05 and that are in at least five samples
+(the paper’s 257 ASVs), and runs
+[`titan()`](https://cmmr.github.io/mieco/reference/titan.md) with its
+defaults: 250 permutations and 500 bootstrap resamples. The same here,
+with mieco’s
+[`titan()`](https://cmmr.github.io/mieco/reference/titan.md), whose
+defaults are TITAN2’s:
+
+``` r
+
+prl_x <- counts[af, ]
+prl_x <- prl_x[, colSums(prl_x) > 0]
+prl_x <- prl_x / rowSums(prl_x)
+prl_x <- prl_x[, colSums(prl_x) > 0.05 & colSums(prl_x > 0) >= 5]
+dim(prl_x)
+#> [1]  61 257
+
+prl <- titan(prl_x, 'PRL.ng.ml', meta[af, ], seed = 1)
+attr(prl, 'community')
+#>        change_point       q05       q10       q50       q90       q95
+#> sumz-      7.544692  5.036366  6.220469  7.544692  9.972813 11.458731
+#> sumz+     18.668800 14.071560 17.412954 18.800133 33.165716 45.607692
+#> fsumz-     7.544692  6.927445  7.360427  7.625385  9.943889  9.972813
+#> fsumz+    20.852415 15.902500 18.138731 20.228815 22.663177 23.162429
+```
+
+The reference is TITAN2 2.4.4 run the authors’ way (its output is in
+[`reference_titan_output.txt`](https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_titan_output.txt),
+from
+[`reference_titan.r`](https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_titan.r)).
+The z scores come from random permutations and the diagnostics from
+random resamples, so two runs of TITAN2 differ too: the comparison is of
+the community change points with their bootstrap ranges, and of which
+ASVs come out as pure and reliable indicators.
+
+``` r
+
+# TITAN2's sumz.cp and its pure and reliable ASVs (reference_titan_output.txt).
+ref_cp <- read.table(header = TRUE, text = '
+row     cp        q05       q50       q95
+sumz-   7.544692  4.757085  7.544692  11.45873
+sumz+  17.723531 14.067906 18.800133  39.69503
+fsumz-  9.943889  6.987699  7.696038  10.00529
+fsumz+ 22.425652  9.943889 19.215333  23.16243
+')
+ref_minus <- c('ASV292', 'ASV575', 'ASV92', 'ASV452', 'ASV65')
+ref_plus  <- c('ASV108', 'ASV20', 'ASV300', 'ASV64', 'ASV334', 'ASV160', 'ASV177',
+               'ASV135', 'ASV219', 'ASV1', 'ASV28', 'ASV228', 'ASV85', 'ASV26',
+               'ASV76', 'ASV138', 'ASV61', 'ASV583', 'ASV180', 'ASV414', 'ASV44')
+
+cm <- attr(prl, 'community')
+titan_tab <- data.frame(
+  row.names       = ref_cp$row,
+  paper           = c(NA, 17.7, NA, NA),
+  TITAN2          = ref_cp$cp,
+  TITAN2_5_to_95  = sprintf('%.1f-%.1f', ref_cp$q05, ref_cp$q95),
+  mieco           = cm$change_point,
+  mieco_5_to_95   = sprintf('%.1f-%.1f', cm$q05, cm$q95) )
+titan_tab
+#>        paper    TITAN2 TITAN2_5_to_95     mieco mieco_5_to_95
+#> sumz-     NA  7.544692       4.8-11.5  7.544692      5.0-11.5
+#> sumz+   17.7 17.723531      14.1-39.7 18.668800     14.1-45.6
+#> fsumz-    NA  9.943889       7.0-10.0  7.544692      6.9-10.0
+#> fsumz+    NA 22.425652       9.9-23.2 20.852415     15.9-23.2
+
+ind <- prl$feature[prl$indicator %in% TRUE]
+grp <- as.character(prl$group[prl$indicator %in% TRUE])
+indicators <- data.frame(
+  row.names = c('z- (decreasing)', 'z+ (increasing)'),
+  TITAN2 = c(length(ref_minus), length(ref_plus)),
+  mieco  = c(sum(grp == 'z-'), sum(grp == 'z+')),
+  both   = c(length(intersect(ref_minus, ind[grp == 'z-'])),
+             length(intersect(ref_plus,  ind[grp == 'z+']))) )
+indicators
+#>                 TITAN2 mieco both
+#> z- (decreasing)      5     5    4
+#> z+ (increasing)     21    23   19
+
+# The ASVs that are indicators in one run and not the other.
+differ <- setdiff(union(c(ref_minus, ref_plus), ind), intersect(c(ref_minus, ref_plus), ind))
+prl[prl$feature %in% differ, c('feature', 'group', 'change_point', 'purity', 'reliability')]
+#>     feature group change_point purity reliability
+#> 20   ASV286    z-     8.427738  0.992       0.968
+#> 40   ASV334    z+    10.286488  0.972       0.936
+#> 69   ASV135    z+    19.114800  0.966       0.932
+#> 71    ASV92    z-     9.776852  0.988       0.944
+#> 73     ASV5    z+    20.852415  0.958       0.970
+#> 95   ASV297    z+    41.153034  0.982       0.964
+#> 128  ASV437    z+    20.852415  0.986       0.966
+#> 151   ASV88    z+    23.764377  0.994       0.954
+```
+
+The community change points agree: TITAN2 run the authors’ way puts the
+increasing ASVs’ change point at 17.7 ng/ml, the paper’s value, and
+mieco at the next split up, 18.7 ng/ml; the bootstrap medians are the
+same split (18.8), and so is the decreasing ASVs’ change point (7.5). Of
+TITAN2’s 26 pure and reliable ASVs, mieco finds 23; each ASV that only
+one of the two runs calls an indicator has a purity or a reliability
+within 0.02 of the 0.95 cutoff, where the run-to-run variation decides
+(with 500 resamples, a reliability of 0.95 has a standard error of
+0.01).
+
+The pure and reliable ASVs’ change points with their 5% to 95% bootstrap
+intervals (the paper’s Figure 5A, as TITAN2’s `plot_taxa()` draws it),
+and the sums of z along prolactin:
+
+``` r
+
+plot(prl, xlab = 'Prolactin (ng/ml)')
+#> Plotting with plot_forest(). Also available for this object: plot_curve().
+```
+
+![Change points of the pure and reliable ASVs along prolactin, with
+their 5% to 95% bootstrap intervals, decreasing ASVs above and
+increasing ones
+below.](case_animal_elephants_files/figure-html/titan-plot-1.png)
+
+``` r
+
+plot_curve(prl, xlab = 'Prolactin (ng/ml)')
+```
+
+![Change points of the pure and reliable ASVs along prolactin, with
+their 5% to 95% bootstrap intervals, decreasing ASVs above and
+increasing ones
+below.](case_animal_elephants_files/figure-html/titan-plot-2.png)
+
 ## What was not reproduced
 
 - **Linear mixed models** of richness and PD on health and hormones,
   with zoo as a random effect (lmerTest), and the per-ASV mixed models.
   mieco has no mixed models.
-- **TITAN** (threshold indicator taxa analysis). Not in mieco.
+- **TITAN of the other hormones** (Additional file 2, Tables S7 and S8;
+  Figs. S27 to S34): the authors’ code has only the prolactin run, so
+  the inputs of the others aren’t known. The [prolactin run](#titan) is
+  reproduced.
 - **The paper’s PD values**, which don’t match the published tree and
   table (see [Alpha diversity](#alpha)).
 - **The co-housed zoo analysis**, whose 15 elephants aren’t all in the
@@ -999,7 +1146,15 @@ stopifnot(
   all(hormone_summary$max_diff_R2_paper <= 0.0005 + 1e-9),
   all(hormone_summary$max_diff_F_paper <= 0.0005 + 1e-9),
   # envfit
-  all.equal(unname(fit$r2), c(0.2377, 0.0045), tolerance = 1e-3) )
+  all.equal(unname(fit$r2), c(0.2377, 0.0045), tolerance = 1e-3),
+  # TITAN: the authors' 257 ASVs; community change points within TITAN2's
+  # bootstrap ranges; most of its indicators found, the others borderline
+  identical(dim(prl_x), c(61L, 257L)),
+  all(cm$change_point >= ref_cp$q05 & cm$change_point <= ref_cp$q95),
+  abs(cm['sumz+', 'change_point'] - 17.7) < 1.5,
+  sum(indicators$both) >= 20,
+  all(abs(prl$purity[prl$feature %in% differ] - 0.95) < 0.03 |
+      abs(prl$reliability[prl$feature %in% differ] - 0.95) < 0.03) )
 ```
 
 ## References
