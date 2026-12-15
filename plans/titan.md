@@ -177,16 +177,20 @@ and sizes n1 = g, n2 = n − g:
   P1) and once backward (suffix S2, P2; no S − S1 cancellation), and
   evaluate every split: O(n) per taxon and replicate, against TITAN2's
   O(n) per taxon, split and replicate (n splits times faster).
-- **Permutations shared across splits.** TITAN2 draws each split's
-  permutations separately ✱ (replayed exactly: for split k in order,
-  `sample(group vector)` n_perm times). mieco draws one permutation of the
-  samples per permutation and reads every split off it: the first g of
-  the permuted order are a uniformly random group of g, so each split's
-  permuted IndVals have exactly TITAN2's distribution (the z scores'
-  expectation and variance are the same); only the correlation across
-  splits differs, which no statistic uses. This is what makes the
-  cumulative pass possible. A supplied `permutations` matrix is read the
-  same way (the samples' order along the gradient permuted).
+- **Permutations: two schemes** (decided while implementing; see
+  below). TITAN2 draws each split's permutations separately ✱ (replayed
+  exactly: for split k in order, `sample(group vector)` n_perm times).
+  `permute = 'split'` (the default) does the same with PCG: for
+  permutation q of split k, each sample that has the taxon is put in
+  group 1 with probability (group 1's places left) / (samples left), in
+  turn (selection sampling: a uniformly random group 1 of g samples,
+  visiting only the taxon's occurrences), so it costs splits × occurrences
+  per permutation. `permute = 'gradient'` draws one permutation of the
+  samples per permutation and reads every split off it with the
+  cumulative pass (the first g of the permuted order are a uniformly
+  random group of g): each split's permuted IndVals have TITAN2's
+  distribution, only their correlation across splits differs. A supplied
+  `permutations` matrix is read this way (it needs `'gradient'`).
 - **Per taxon and replicate**, the permuted maxima for all splits are kept
   (n_perm × splits doubles in a per-thread buffer) for exact two-pass means
   and sds (long double), and exceedance counts.
@@ -202,9 +206,11 @@ and sizes n1 = g, n2 = n − g:
 - **Filtered bootstrap sums** need the indicator taxa, known only after
   every bootstrap. TITAN2 keeps every bootstrap's z profiles (taxa ×
   splits × bootstraps: 400 MB for 1000 taxa, 200 samples, 500 resamples).
-  mieco reruns the bootstraps (same streams, so the same resamples) for
-  the indicator taxa only: at most the cost of the first pass, usually
-  less, and memory stays O(taxa × splits).
+  mieco keeps them while they take at most 256 MB (option
+  `mieco.titan_store`), judges purity and reliability in C, and sums the
+  indicators' profiles; beyond that it reruns the bootstraps (same
+  streams, so the same resamples) for the indicator taxa only. Both give
+  identical sums (same values, same order); the tests check it.
 - Memory: taxa × splits for each of IndVal, z, p, group (the profiles
   kept in the result), taxa × bootstraps for the bootstrap change points,
   and per thread n_perm × splits doubles plus O(n_perm × n) ints.
@@ -304,9 +310,109 @@ tolerance; z for sd 0; low-occurrence features left out instead of an
 error; no `memory`; results not rounded; `sumz.cp` as `community`.
 
 
-## Decisions made while implementing
+## Decisions made while implementing (2026-12-15)
 
-(To be filled in.)
+- **TITAN2's permutation scheme is the default.** The first version
+  shared permutations across splits (the plan's design). On fixture `b`
+  its z scores matched TITAN2's in distribution (mean over 10 seeds each,
+  standardized differences: median 0.03, 1% beyond 3), but its bootstrap
+  change-point intervals were a third narrower (mean 5-95% width over 12
+  clear-cut taxa: TITAN2 15.1, shared 10.3). An R replay showed why:
+  where z peaks depends on the joint noise across splits, independent in
+  TITAN2's scheme and correlated in the shared one. Both converge to the
+  same limit as permutations grow (replay with 500 permutations: 8.1
+  per-split, 7.4 shared; with 100: 13.3 and 10.0), so the shared scheme
+  is closer to the many-permutation answer, but it is not TITAN2's
+  numbers. So `permute = c('split', 'gradient')`, default `'split'`
+  (14.1 on the same comparison), with `'gradient'` documented as the fast,
+  lower-noise option. **Ask** the user whether `'gradient'` should be the
+  default instead (about 10 times faster on glades).
+- **p-values** (1 + #) / (1 + n_perm), not TITAN2's (1 + #) / n_perm;
+  ties within a relative 1e-12 count. With TITAN2's own draws mieco's
+  counts equal an exact R count of ≥, and TITAN2's lie between the > and
+  ≥ counts (its rounding noise), at all three stored splits.
+- **z = 0 when sd is 0** (TITAN2 gives 0 for an absent taxon and rounding
+  noise for a constant one); ±Inf if sd is 0 but the observed IndVal
+  differs from the permuted mean (never seen).
+- **Ties in the gradient**: random order from PCG stream (seed, 0), as
+  TITAN2's random order; bootstrap duplicates are ties too.
+- **Bootstrap seeds**: SplitMix64 of (seed, b). A first version took
+  PCG's first output of (seed ^ c, b), and seeds 1 and 3 gave the same
+  resamples shifted by one: (s, b + 1) and (s - 2, b) seed PCG to states
+  2 apart, whose first outputs are equal. `pair_seed()` in
+  `src/permute.c` has the same flaw (`pair_seed(3, 1) == pair_seed(1, 2)`);
+  left as is, raised as a separate task.
+- **TITAN2's bootstrap resampling**: replaying `tboot()` showed its
+  resample is `sample(1:n, replace = TRUE)` about half the time, and
+  otherwise the same draws shifted by one (the first dropped, one more at
+  the end): something consumes one draw first, conditionally. The
+  resample's distribution is the same; mieco draws n indices from PCG.
+- **Filtered sums** use every split of the indicator taxa, whatever their
+  group there (TITAN2's `ivz.f`, confirmed on `glades.titan`); the same
+  rule is used for the bootstraps (not separately confirmed: TITAN2's
+  bootstrap z profiles aren't returned).
+- **Low occurrence**: features in fewer than 3 samples are left out (NA
+  rows, `n_present` kept), where TITAN2 stops. No argument.
+- **Splits** n − 2 `min_split` + 1, as TITAN2 (its documentation says n −
+  2 `minSplt`). `min_split` ≥ 1 and n ≥ 2 `min_split` (TITAN2's vignette
+  advises at least 3).
+- **Result**: as planned, plus `permute`. `indicator` is `NA` without
+  bootstraps and for features left out. The change point and the
+  indicators are computed in C (the observed change point there too), so
+  R never re-derives a decision C made.
+- **Plots**: `plot_forest()` (default; indicator taxa, or p ≤ `alpha`
+  without bootstraps; observed change point and 5-95% interval) and
+  `plot_curve()` (sums of z, `filter = TRUE` for the filtered sums, with
+  the community change points and their 5-95% bootstrap intervals).
+- **Name `gradient`** kept (also `tsne()`'s choice of gradient method,
+  recorded in parameter_names.md); **ask** if the user prefers another.
+
+
+## Outcome
+
+- **Commits**: the plan (b132150), the implementation (47a5b92), the
+  elephant case study's TITAN section (16c00a1), then the ticks.
+- **Agreement, fixture `a`** (60 samples with tied gradient values, 24
+  taxa; TITAN2 runs with default, `ivTot`, `imax`, `minSplt = 3`): IndVal
+  at every split to 3e-16 relative, groups identical, IndVal maxima at the
+  same splits, `ienv.cp` to the nudge (1e-7); with `imax`, change point,
+  group and rounded IndVal identical. z with TITAN2's own permutations at
+  splits 1, 23 and 51: to 4e-14.
+- **Fixture `b`** (50 samples, 20 taxa, no ties): z over 10 seeds of each,
+  standardized mean differences beyond 3 for 1% of taxon-splits, sd ratio
+  0.99. Bootstrap (100 permutations, 200 resamples) against two TITAN2
+  runs: purity and reliability within binomial error, indicators
+  identical, median change points within 2, interval widths within 30%,
+  community change points inside TITAN2's 5-95% ranges.
+- **glades** (`data-raw/expected/titan_glades.r`, not in the tests; final
+  code): IndVal to 6e-16, groups and IndVal maxima identical; z over 10
+  seeds each: median standardized difference -0.01, 0.8% beyond 3, sd
+  ratio 1.00. Against `glades.titan` (250 × 500, seed 1): indicators 85
+  vs TITAN2's 90, the same classification for 159 of 164 taxa; purity and
+  reliability mean absolute differences 0.011 and 0.011; median 5-95%
+  change-point width over indicators 20.7 vs 22.1; median |q50
+  difference| 0.15; community change points: sumz- 14.55 (TITAN2 14.75),
+  sumz+ 32.45 (32.45), fsumz- 14.55 (14.75), fsumz+ 32.45 (29.85, within
+  TITAN2's 5-95% range 21.9-33.7), bootstrap quantiles within a split or
+  two. With `permute = 'gradient'`: 86 indicators, 158 of 164 alike.
+  Time: TITAN2 about an hour single-threaded (its vignette; 3.0 s for
+  the observed analysis alone, mieco 0.3 s); mieco `'split'` 65 s per 100
+  resamples on one core, 147 s for 500 on four threads (with another job
+  running), `'gradient'` 10 s for 500 on four.
+- **The elephant case study** (`case_animal_elephants.Rmd`, section
+  "Threshold indicator taxa: prolactin"): the TITAN inputs are settled by
+  the authors' Rmd on figshare (chunks "subset" and "Titan African
+  block": African elephants of zoos with two or more elephants,
+  proportions, ASVs summing to more than 0.05 and in at least 5 samples,
+  `titan(Afr.PRL, Afr.Block.abund)` with defaults; the paper's 257 ASVs
+  and 61 elephants, the same ASVs here). TITAN2 run that way
+  (`reference_titan.r`, seed 311, 543 s) gives the paper's z+ community
+  change point, 17.7 ng/ml, and 5 z- and 21 z+ indicators. mieco (seed 1,
+  about a minute on four threads): z+ at the next split, 18.7 (bootstrap
+  median 18.8, the same as TITAN2's), z- 7.5 (the same), 5 z- and 23 z+
+  indicators, 23 of TITAN2's 26 among them; every ASV called by one run
+  only has purity or reliability within 0.02 of 0.95. The other hormones'
+  TITAN runs (Tables S7, S8) are not in the authors' code.
 
 
 ## References

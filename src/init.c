@@ -205,6 +205,7 @@ extern SEXP C_read_tree(SEXP, SEXP);
 extern SEXP C_root_midpoint(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_root_balance(SEXP, SEXP, SEXP);
 extern SEXP C_prune_tree(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_titan(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_tree_layout(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_medoid_accum(SEXP, SEXP, SEXP);
 extern SEXP C_row_medians(SEXP, SEXP);
@@ -410,6 +411,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_root_midpoint", (DL_FUNC) &C_root_midpoint, 4},
   {"C_root_balance",  (DL_FUNC) &C_root_balance,  3},
   {"C_prune_tree",    (DL_FUNC) &C_prune_tree,    5},
+  {"C_titan",         (DL_FUNC) &C_titan,         16},
   {"C_tree_layout",   (DL_FUNC) &C_tree_layout,   4},
   {"C_medoid_accum", (DL_FUNC) &C_medoid_accum, 3},
   {"C_row_medians",  (DL_FUNC) &C_row_medians,  2},

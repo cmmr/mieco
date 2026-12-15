@@ -325,6 +325,7 @@ TOPICS <- utils::read.csv(
     maaslin3,                         maaslin3,                         differential_abundance,                                 \"Differential abundance\",      6, 
     lefse,                            lefse,                            differential_abundance,                                 \"Differential abundance\",     17, 
     indicator_species,                indicator_species,                differential_abundance,                                 \"Differential abundance\",     18, 
+    titan,                            titan,                            differential_abundance,                                 \"Interpreting differences\",     2, \"TITAN: change points along a gradient\"
     simper,                           simper,                           differential_abundance/contributions_to_dissimilarity,  \"Interpreting differences\",     1, 
     log_ratio,                        log_ratio,                        compositional_data/log_ratios,                          \"Compositional data\",          9, 
     balance,                          balance,                          compositional_data/log_ratios,                          \"Compositional data\",         10, 
@@ -435,6 +436,7 @@ TOPICS <- utils::read.csv(
     maaslin3_plots,                   maaslin3_plots,                   plotting_and_printing,                                  ,                                0, 
     lefse_plots,                      lefse_plots,                      plotting_and_printing,                                  ,                                0, 
     indicator_species_plots,          indicator_species_plots,          plotting_and_printing,                                  ,                                0, 
+    titan_plots,                      titan_plots,                      plotting_and_printing,                                  ,                                0, 
     da_sensitivity_plots,             da_sensitivity_plots,             plotting_and_printing,                                  ,                                0, 
     varpart_plots,                    varpart_plots,                    plotting_and_printing,                                  ,                                0, 
     forward_select_plots,             forward_select_plots,             plotting_and_printing,                                  ,                                0, 

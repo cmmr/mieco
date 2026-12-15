@@ -298,6 +298,7 @@ reference:
   - maaslin3
   - lefse
   - indicator_species
+  - titan
 - subtitle: Contributions to dissimilarity
   desc: Which taxa contribute most to the Bray-Curtis dissimilarity between groups (SIMPER).
   contents:
@@ -454,6 +455,7 @@ reference:
   - maaslin3_plots
   - lefse_plots
   - indicator_species_plots
+  - titan_plots
   - da_sensitivity_plots
   - varpart_plots
   - forward_select_plots

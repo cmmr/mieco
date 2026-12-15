@@ -439,6 +439,9 @@ PARAM_SPECS <- list(
   min_feature_count = NUM0,
   min_feature_frequency = arg('number', min = 0, max = 100),
   min_order    = INT1,
+  min_purity   = PROB,
+  min_reliability = PROB,
+  min_split    = INT1,
   min_prevalence = PROB,
   min_replicates = INT1,
   min_sample_count = NUM0,
@@ -470,6 +473,8 @@ PARAM_SPECS <- list(
   natural_connectivity = LGL,
   neg_lb       = LGL,
   negative     = LGL,
+  permute      = CHOICE,
+  change_point = CHOICE,
   negative_sample_rate = POS,
   node_counts  = LGL,
   nti_threshold = NUM0,
@@ -822,7 +827,11 @@ FN_PARAMS <- list(
   plot_mieco_simper  = list(pairs = arg('string', max_n = NA)),
   plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer'))),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
-  plot_mieco_mantel_regression  = list(alpha = PROB)
+  plot_mieco_mantel_regression  = list(alpha = PROB),
+  titan = list(
+    gradient     = SAMPLES('numeric'),
+    permutations = arg('integer', min = 2, forms = c('integer', 'matrix')),
+    n_bootstraps = INT0 )
 )
 
 
@@ -1068,7 +1077,7 @@ FN_COUNT_VALUES <- list(
   abundances = c(
     'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
-    'size_factors', 'splsda_tune', 'structural_zeros' ) )
+    'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
 
 
 
@@ -1322,6 +1331,7 @@ FN_RETURNS <- list(
   procrustes = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   procrustes_test = list(class = 'mieco', kind = c('procrustes_test', 'test')),
   prune_tree = list(class = 'phylo'),
+  titan = list(class = c('mieco', 'data.frame'), kind = c('titan', 'features')),
   psym_chisq = list(class = c('mieco', 'dist'), kind = 'dist'),
   qmp_rarefy = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   qmp_scale = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
@@ -1612,6 +1622,7 @@ DA_PLOT_ARGS <- list(
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box'),
   indicator_species = list(col = 'heatmap'),
+  titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
     numerator = 'rank', denominator = 'rank',
     groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',

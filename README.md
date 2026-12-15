@@ -53,7 +53,7 @@ with large datasets. `mieco` addresses this by providing:
 | Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()` |
 | Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()` |
 | Power analysis           |                   | `permanova_power()`, `alpha_power()`, `composition_power()` |
-| Interpreting differences |                   | `simper()` |
+| Interpreting differences |                   | `simper()`, `titan()` (TITAN: change points along a gradient) |
 | Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()` |
 | Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 10 more |
 | Compositional data       | `replace_zeros()` | `replace_zeros_mult()`, `replace_zeros_gbm()`, `replace_zeros_sq()`, `replace_zeros_bl()`, `replace_zeros_czm()`, `alr()`, `ilr()`, `philr()`, `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()`, `zero_pattern()`, `coda_dendrogram()` |

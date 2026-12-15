@@ -309,6 +309,7 @@ SCHEMA_PROBES <- list(
   raup_crick_null = quote(raup_crick_null(ec, n_draws = 9L, cpus = cpus)),
   rda = quote(rda(counts, cpus = cpus)),
   prune_tree = quote(prune_tree(tree, ec[, 1:4])),
+  titan = quote(titan(counts, 'x', meta, permutations = 9L, n_bootstraps = 3L, cpus = cpus)),
   read_tree = quote(read_tree('((A:1,B:2):1,C:3);')),
   renyi = quote(renyi(counts, cpus = cpus)),
   replace_zeros = quote(replace_zeros(cz, 'mult')),

@@ -201,6 +201,7 @@ METHODS_FNS <- list(
   dbmem         = mf('Spatial predictors were made by distance-based Moran\'s eigenvector maps (dbMEM)', c('borcard2002', 'dray2006')),
   principal_response_curves = mf('Treatment effects over time were summarized by principal response curves (PRC)', 'brink1999', 'scaling'),
   simper        = mf('The contribution of each feature to the Bray-Curtis dissimilarity between groups was measured by similarity percentages (SIMPER)', 'clarke1993a', 'p_adjust'),
+  titan         = mf('Change points of each feature, and of the community, along the gradient were found by threshold indicator taxa analysis (TITAN), with bootstrap purity and reliability', c('baker2010', 'baker2013'), c('permutations', 'n_bootstraps')),
 
   # Power.
   alpha_power   = mf('The power of tests of alpha diversity was estimated', c('cohen1988', 'rahman2023'), c('test', 'alpha')),

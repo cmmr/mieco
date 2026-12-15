@@ -227,6 +227,7 @@ RESULT_TITLES <- list(
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
   moran_i = "Moran's I", dbmem = 'Moran\'s Eigenvector Maps (dbMEM)',
   principal_response_curves = 'Principal Response Curves', simper = 'SIMPER',
+  titan = 'Threshold Indicator Taxa Analysis (TITAN)',
   alpha_power = 'Power of Alpha Diversity Tests', composition_power = 'Power to Compare Compositions',
   permanova_power = 'PERMANOVA Power',
   ancombc_global = 'ANCOM-BC Global Test', ancombc_pairwise = 'ANCOM-BC Pairwise Tests',

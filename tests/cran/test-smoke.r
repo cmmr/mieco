@@ -614,6 +614,10 @@
   tr <- prune_tree(mieco::ex_tree, mieco::ex_counts[, 1:3])
   expect_inherits(tr, 'phylo')
   expect_identical(sort(tr$tip.label), sort(colnames(mieco::ex_counts)[1:3]))
+  tt <- titan(mieco::ex_counts, seq_len(nrow(mieco::ex_counts)), min_split = 2L,
+               permutations = 9L, n_bootstraps = 3L, cpus = 2)
+  expect_inherits(tt, 'data.frame')
+  expect_identical(nrow(tt), ncol(mieco::ex_counts))
 
 
 

@@ -108,6 +108,7 @@ export(pielou)
 export(renyi)
 export(simpson_evenness)
 export(strong)
+export(titan)
 export(tsallis)
 
 export(beta_div)
