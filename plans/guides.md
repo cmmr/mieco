@@ -180,3 +180,42 @@ curve fits (global_survey: base `nls()`), functional prediction
   analysis.
 - `R/data.r` documents `ex_counts` as "4 samples (columns) x 6 genera
   (rows)", but the matrix is 4 samples (rows) x 6 genera (columns).
+
+
+## Case studies (published 2026-12-15)
+
+Four articles, `vignettes/articles/case_<slug>.Rmd`, each repeat a recent
+CC BY paper's analysis with mieco and check it against the paper and the
+reference packages the authors used. They are separate from the sixteen
+guides above. Each has a `case_<slug>/reference.r` (any package; run once)
+and its `reference_output.txt`, the provenance of the reference values
+hard-coded in the article. The articles use only base R and mieco, and end
+with `stopifnot(all.equal())` checks, so the site build fails if mieco
+drifts from the reference.
+
+**Data hosting.** atima does not serve files yet, so these articles
+download from the original deposits at build time (figshare file URLs,
+GitHub raw URLs pinned to a commit). Switch them to atima with the guides.
+
+| Slug | Paper | Data | Methods checked |
+|:-----|:------|:-----|:----------------|
+| `soil_succession` | Saltonstall 2025, Microbiol Spectr, doi:10.1128/spectrum.01931-24 | figshare 10.25573/data.27934533.v1, CC BY 4.0 | rarefaction, Shannon, Kruskal-Wallis, PCoA, PERMANOVA with soil terms, pairwise PERMANOVA, PERMDISP, ANOSIM |
+| `animal_elephants` | Keady 2021, Anim Microbiome, doi:10.1186/s42523-021-00146-9 | figshare collection 5433837, CC BY 4.0 | core ASVs, PERMANOVA with strata, PERMDISP, PCoA, Mantel, envfit, Faith PD, UniFrac |
+| `aquatic_saline_lakes` | Szabo 2025, Limnol Oceanogr Lett, doi:10.1002/lol2.70088 | GitHub attiszabo/MatterOfSalt, MIT | PERMANOVA, Mantel, NMDS, envfit, dbMEM, forward selection, varpart, indicator species |
+| `human_macs_hiv` | Lin 2024, Commun Biol, doi:10.1038/s42003-024-06816-z | GitHub FrederickHuangLin/Gut-Microbiome-and-Sexual-Behavior, MIT | richness models, PCoA, pairwise PERMANOVA, ANCOM-BC2 (status and trend) |
+
+### Gaps the case studies found
+
+None is a wrong result. Each article works around its gap in base R.
+
+| Gap | Case study | Note |
+|:----|:-----------|:-----|
+| `ancombc2()` cannot take sampling fractions or a bias estimate from another table | human_macs_hiv | ANCOMBC's `tax_level` estimates both from the ASV table and fits the aggregated table with them, and estimates bias before dropping structural zeros. Aggregating first, as the docs advise, moved lfc by about 0.11 here and changed the significant taxa (15 against the paper's 10, 9 shared). |
+| No exported tree pruning; the root kept by `faith()` and UniFrac is undocumented | animal_elephants | phyloseq prunes to the table's tips and re-roots, so results differ when the tree has extra tips. `read_tree('((A:1,B:1):1,C:5);')` with only A and B present: `unweighted_unifrac()` 0.667 against phyloseq's 1. |
+| `?permdisp` understates how far `vegan::betadisper()`'s spatial median is off | animal_elephants, soil_succession | Distances off by up to 1e-4 and F by 2.4e-4 here; the docs say about 1e-5. |
+| No great-circle distance helper (already listed above) | animal_elephants, aquatic_saline_lakes | Base-R haversine in both. |
+| No `vif()` (item 107) | aquatic_saline_lakes | `diag(solve(cor(x)))`. |
+| No permutation `anova()` for `rda()` | aquatic_saline_lakes | `permanova(euclidean(x, norm = 'hellinger'), ~ X + Condition(Z))` gives the same F. |
+| `envfit()` returns p = NA for a constant column; vegan gives 1 | aquatic_saline_lakes | |
+| `alpha_kruskal(unname(x), ...)` labels the metric "x" | soil_succession | |
+| CLME constrained trend tests | human_macs_hiv | Not in mieco; not planned. |

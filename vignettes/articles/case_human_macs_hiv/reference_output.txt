@@ -1,0 +1,534 @@
+R 4.3.3  collation: en_US.UTF-8 
+ANCOMBC        2.4.0
+phyloseq       1.46.0
+microbiome     1.24.0
+mia            1.10.0
+CLME           2.0.13
+RVAideMemoire  0.9.83.12
+vegan          2.7.8
+ape            5.8.1
+CVXR           1.0.15
+mieco          0.1.0
+
+==== Samples and reads ====
+samples: 243  reads total: 13073544  median: 51125  range: 67 126903 
+
+     g1      g2      g3      g4 missing 
+     63      57      86      35       2 
+
+ nc  sc 
+156  87 
+
+ no yes 
+128 115 
+New names:
+• `NA` -> `NA...253`
+• `NA` -> `NA...266`
+
+phyloseq object: 6111 ASVs x 243 samples
+
+==== Species table for diversity (microbiome::aggregate_taxa) ====
+species: 128  samples: 243  total count: 7931164 
+NA species pooled as "Unknown": TRUE  count: 4615454 
+fingerprint sum(colSums^2): 24174296540094 
+rarefaction depth (10% quantile): 12158.2 
+samples kept: 218  species left: 113 
+
+==== Alpha diversity, authors' pipeline (phyloseq rarefaction, seed 1) ====
+n = 216 
+
+Observed:
+            Estimate Std. Error t value Pr(>|t|)
+(Intercept)  22.3947     0.6088 36.7821   0.0000
+groupG2       0.2569     0.8167  0.3146   0.7534
+groupG3      -0.1951     0.7543 -0.2587   0.7961
+groupG4      -1.0766     0.9463 -1.1377   0.2565
+abx_useyes   -1.2044     0.5940 -2.0275   0.0439
+F = 1.906 on 4 and 211 df; R2 = 0.0349 
+
+Shannon:
+            Estimate Std. Error t value Pr(>|t|)
+(Intercept)   1.2161     0.0323 37.6880   0.0000
+groupG2       0.0307     0.0433  0.7089   0.4792
+groupG3      -0.0183     0.0400 -0.4579   0.6475
+groupG4      -0.0277     0.0502 -0.5522   0.5814
+abx_useyes    0.0203     0.0315  0.6435   0.5206
+F = 0.503 on 4 and 211 df; R2 = 0.0095 
+
+==== CLME trend tests (seed 123) ====
+increasing Observed trend p = 0.793
+increasing Shannon  trend p = 0.806
+decreasing Observed trend p = 0.121
+decreasing Shannon  trend p = 0.300
+Warning message:
+the ‘findbars’ function has moved to the reformulas package. Please update your imports, or ask an upstream package maintainer to do so. 
+
+==== Beta diversity, authors' pipeline ====
+Axis.1, Axis.2, Axis.3 (% of variance): 68.11 8.13 5.71 
+      g1    g2    g3
+g2 0.657    NA    NA
+g3 0.068 0.132    NA
+g4 0.088 0.117 0.907
+BH q, G1 vs G2, G3, G4: 0.657 0.132 0.132 
+
+==== Same rarefied table as the article (mieco::rarefy, seed 1) ====
+rarefied: 218 samples
+n = 216 
+Observed (first 6): 25 20 24 16 25 24 
+Shannon  (first 6): 1.147488144406 1.212267904494 1.376891246591 0.951492215226 1.521359227570 1.271414103599 
+sum Observed: 4694  sum Shannon: 263.977781589905 
+
+Observed: estimate, std. error, p (lm)
+               Estimate Std. Error     Pr(>|t|)
+(Intercept) 22.28021980  0.6209054 8.875914e-92
+gG2          0.35393933  0.8328704 6.712965e-01
+gG3         -0.07815832  0.7692001 9.191628e-01
+gG4         -0.91741590  0.9650087 3.428538e-01
+abxyes      -0.99875129  0.6058024 1.007091e-01
+
+Shannon: estimate, std. error, p (lm)
+               Estimate Std. Error     Pr(>|t|)
+(Intercept)  1.21783076 0.03209978 3.356589e-96
+gG2          0.02362975 0.04305801 5.837308e-01
+gG3         -0.02041121 0.03976637 6.082937e-01
+gG4         -0.02982273 0.04988934 5.506294e-01
+abxyes       0.02170464 0.03131898 4.890597e-01
+
+ape::pcoa relative eigenvalues (%): 68.1441865413 8.0350968233 5.6450581792 
+adonis2, all four groups: F = 1.6286110319  R2 = 0.0225272118  p = 0.115 
+adonis2 G1 vs G2: F = 0.5168011908  R2 = 0.0048067017  p = 0.632
+adonis2 G1 vs G3: F = 2.6273587647  R2 = 0.0199605826  p = 0.076
+adonis2 G1 vs G4: F = 2.4669956122  R2 = 0.0272695649  p = 0.068
+
+==== ANCOM-BC2, HIV status, the authors' call (tax_level = "Species") ====
+time: 5.247906 mins 
+taxa: 119  samples: 236 
+structural zeros: 171 
+                  delta_em      delta_wls
+(Intercept)  0.05512679313  0.05254580475
+statussc    -0.15359211342 -0.09357455937
+abx_useyes   0.04677279622  0.07554969988
+largest difference from the authors' saved result (status_ancombc2_species.rds):
+lfc_statussc  se_statussc   p_statussc 
+1.167699e-09 9.273138e-14 9.024497e-09 
+
+==== ANCOM-BC2, HIV status, on the table aggregated first (tax_level = NULL) ====
+aggregated table: 322 taxa
+time: 3.627048 mins 
+taxa: 119  samples: 237 
+                  delta_em     delta_wls
+(Intercept)  0.02701344566 0.08794376638
+statussc    -0.05274294501 0.06825282582
+abx_useyes   0.07235990502 0.17675648988
+
+All taxa, HIV status coefficient (tax_level = NULL run):
+                        taxon       lfc       se           p           q passed_ss
+   Family:Christensenellaceae  0.381070 0.220087   0.0850754           1      TRUE
+        Family:Clostridiaceae  0.007003 0.163601    0.965929           1      TRUE
+     Family:Coriobacteriaceae  0.056948 0.212224    0.788736           1     FALSE
+   Family:Desulfovibrionaceae -0.036511 0.128288    0.776626           1      TRUE
+    Family:Enterobacteriaceae -0.502356 0.245181   0.0424823    0.797206      TRUE
+   Family:Erysipelotrichaceae -0.580341 0.186002   0.0022381   0.0679852     FALSE
+      Family:Fusobacteriaceae -0.180049 0.143079    0.216822           1      TRUE
+       Family:Lachnospiraceae -0.045347 0.129730    0.726993           1      TRUE
+        Family:Peptococcaceae -0.691527 0.106207 9.83182e-07 0.000152085     FALSE
+ Family:Peptostreptococcaceae -0.152693 0.193876    0.431945           1      TRUE
+        Family:Prevotellaceae  0.051961 0.120732    0.668968           1     FALSE
+         Family:Rikenellaceae -0.623968 0.169400 0.000319355   0.0176289      TRUE
+       Family:Ruminococcaceae  0.169865 0.165662    0.306254           1      TRUE
+                 Family:S24-7 -0.029033 0.171285    0.865662           1     FALSE
+        Family:Victivallaceae  1.326364 0.136760 3.62474e-13 2.31223e-10     FALSE
+     Family:[Barnesiellaceae] -0.338777 0.166708   0.0446869    0.814455     FALSE
+     Family:[Cerasicoccaceae]  0.748207 0.122836 9.47089e-07 0.000152085     FALSE
+    Family:[Mogibacteriaceae]  0.224460 0.161610    0.166401           1      TRUE
+  Family:[Paraprevotellaceae] -0.183408 0.149133    0.221209           1     FALSE
+                  Genus:02d06 -0.036396 0.135877    0.789494           1     FALSE
+        Genus:Acidaminococcus -0.074332 0.147005    0.614846           1      TRUE
+            Genus:Actinomyces -0.150970 0.122269    0.220786           1      TRUE
+              Genus:Alistipes -0.440427 0.120800 0.000966803   0.0474406     FALSE
+           Genus:Anaerostipes -0.551962 0.126541 3.56427e-05  0.00324809     FALSE
+          Genus:Anaerotruncus  0.161121 0.103698    0.133899           1      TRUE
+           Genus:Anaerovibrio -0.372659 0.127879  0.00724189    0.200853     FALSE
+            Genus:Bacteroides -0.893508 0.235100 0.000186305    0.013205      TRUE
+        Genus:Bifidobacterium -0.115594 0.193896    0.552374           1      TRUE
+              Genus:Bilophila -0.579233 0.156115 0.000331629   0.0176289     FALSE
+                Genus:Blautia -0.007708 0.152643    0.959772           1      TRUE
+              Genus:Bulleidia -0.188658 0.113140    0.101005           1     FALSE
+          Genus:Butyricimonas -0.580130 0.156320  0.00028596   0.0176289     FALSE
+           Genus:Butyrivibrio  0.233375 0.113810   0.0494435    0.876117      TRUE
+        Genus:Catenibacterium -0.070696 0.176977    0.690068           1     FALSE
+        Genus:Christensenella  0.217814 0.111411   0.0633996           1      TRUE
+            Genus:Clostridium  0.165271 0.143916    0.252968           1     FALSE
+            Genus:Coprococcus  0.011759 0.153117    0.938851           1      TRUE
+        Genus:Dehalobacterium  0.349211 0.113470  0.00318415   0.0923264      TRUE
+          Genus:Desulfovibrio  0.017748 0.196046    0.927993           1     FALSE
+              Genus:Dialister -0.255054 0.250615    0.310332           1     FALSE
+                  Genus:Dorea  0.033060 0.146525    0.821704           1      TRUE
+             Genus:Holdemania  0.138958 0.113375    0.224687           1     FALSE
+        Genus:Lachnobacterium  0.010015 0.136706    0.941833           1      TRUE
+            Genus:Lachnospira -0.455516 0.181199   0.0127624     0.28073      TRUE
+            Genus:Megasphaera -0.220199 0.178922    0.221351           1      TRUE
+     Genus:Methanobrevibacter  0.514403 0.200680   0.0119044     0.28073      TRUE
+         Genus:Methanosphaera -0.763890 0.120235 1.19207e-06 0.000152085     FALSE
+            Genus:Mitsuokella -0.069586 0.163704    0.671681           1      TRUE
+          Genus:Mogibacterium  0.130977 0.158790    0.410881           1     FALSE
+            Genus:Odoribacter -0.488790 0.155758  0.00206004   0.0678283      TRUE
+           Genus:Oribacterium -0.174275 0.139755    0.216275           1     FALSE
+           Genus:Oscillospira -0.046737 0.186988    0.802851           1      TRUE
+            Genus:Oxalobacter -0.040277 0.103798    0.700102           1      TRUE
+        Genus:Parabacteroides -0.120946 0.179673    0.501633           1      TRUE
+         Genus:Paraprevotella -0.433873 0.162571  0.00862174     0.22916      TRUE
+            Genus:Peptococcus  0.026067 0.145719    0.858301           1     FALSE
+  Genus:Phascolarctobacterium  0.337583 0.203523   0.0987132           1     FALSE
+             Genus:Prevotella  0.185025 0.222140    0.406087           1     FALSE
+                  Genus:RFN20 -0.165147 0.143872    0.260735           1     FALSE
+              Genus:Roseburia -0.054677 0.183310    0.765809           1      TRUE
+           Genus:Ruminococcus -0.080267 0.178313    0.653058           1      TRUE
+                  Genus:SMB53  0.197982 0.125545    0.120433           1      TRUE
+                Genus:Slackia  0.033319 0.141798    0.814666           1      TRUE
+          Genus:Streptococcus -0.298587 0.161266    0.066594           1      TRUE
+          Genus:Succinivibrio -0.047282 0.254380    0.852937           1     FALSE
+             Genus:Sutterella  0.130576 0.224193    0.560929           1      TRUE
+           Genus:Turicibacter  0.167695 0.137266    0.224949           1      TRUE
+           Genus:[Prevotella]  0.006855 0.211977    0.974246           1     FALSE
+         Genus:[Ruminococcus]  0.042429 0.151702    0.779983           1      TRUE
+                Genus:p-75-a5 -0.255593 0.122770   0.0424907    0.797206     FALSE
+             Kingdom:Bacteria -0.005745 0.125762    0.963678           1     FALSE
+          Order:Bacteroidales  0.440987 0.203357   0.0316045    0.650343     FALSE
+          Order:Clostridiales  0.138829 0.182497    0.447615           1      TRUE
+              Order:ML615J-28 -0.834016 0.107806 1.56858e-08   5.003e-06     FALSE
+                   Order:RF32  0.004656 0.131689    0.972049           1      TRUE
+                   Order:RF39  0.325774 0.199471    0.104795           1      TRUE
+                    Order:YS2 -0.242989 0.166680    0.149782           1     FALSE
+       Species:A.indistinctus -0.202646 0.147149    0.171094           1      TRUE
+       Species:A.massiliensis -0.040608 0.129564    0.755876           1      TRUE
+        Species:A.muciniphila -0.124450 0.190040    0.514903           1     FALSE
+        Species:A.onderdonkii -0.227607 0.126254   0.0782771           1      TRUE
+         Species:A.putredinis -0.102375 0.159464    0.522527           1     FALSE
+       Species:B.adolescentis -0.029012 0.177657    0.870702           1      TRUE
+             Species:B.caccae -0.444639 0.132048  0.00124459   0.0567092     FALSE
+          Species:B.crossotus  0.036236 0.151844    0.812184           1     FALSE
+          Species:B.eggerthii -0.421355 0.124354  0.00183484   0.0650249      TRUE
+           Species:B.fragilis -0.439335 0.134360  0.00177163   0.0650249     FALSE
+              Species:B.obeum -0.155948 0.150326    0.300768           1      TRUE
+             Species:B.ovatus -0.435916 0.175268   0.0139801    0.297265     FALSE
+          Species:B.p-1630-c5 -0.048499 0.129234    0.708461           1     FALSE
+           Species:B.producta -0.119796 0.141777    0.400479           1      TRUE
+      Species:B.pullicaecorum  0.097160 0.114288    0.398746           1      TRUE
+          Species:B.uniformis -0.639743 0.205134   0.0021266   0.0678283     FALSE
+        Species:C.aerofaciens -0.208274 0.190570    0.275957           1     FALSE
+              Species:C.catus  0.000058 0.117659    0.999605           1      TRUE
+            Species:C.celatum  0.076849 0.164037    0.640348           1      TRUE
+          Species:C.citroniae -0.119867 0.110430    0.285355           1      TRUE
+           Species:C.eutactus -0.415759 0.163956   0.0124615     0.28073      TRUE
+            Species:C.ramosum -0.382114 0.107832  0.00158234   0.0650249      TRUE
+         Species:C.spiroforme  0.534242 0.119891 6.57516e-05   0.0052429     FALSE
+               Species:D.D168 -0.022830 0.113119    0.841291           1      TRUE
+    Species:D.formicigenerans  0.106888 0.142014    0.452526           1      TRUE
+            Species:E.biforme  0.212613 0.161789     0.19032           1     FALSE
+       Species:E.cylindroides -0.688637 0.130148 4.11712e-06 0.000437721     FALSE
+           Species:E.dolichum -0.337123 0.125768   0.0108108    0.265241     FALSE
+        Species:F.prausnitzii  0.054892 0.162449    0.735744           1      TRUE
+         Species:G.formicilis -0.019232 0.145163    0.894721           1      TRUE
+     Species:H.parainfluenzae  0.179041 0.138939     0.20346           1      TRUE
+              Species:P.copri  0.295056 0.328705    0.370529           1     FALSE
+         Species:P.distasonis -0.062142 0.119868     0.60604           1      TRUE
+          Species:P.stercorea -0.004701 0.202051     0.98147           1     FALSE
+             Species:R.bromii -0.186739 0.165958     0.26238           1      TRUE
+           Species:R.callidus -0.419843 0.131144  0.00176127   0.0650249      TRUE
+             Species:R.faecis -0.196211 0.146399    0.181587           1      TRUE
+       Species:R.flavefaciens  0.121140 0.114403    0.297835           1      TRUE
+             Species:R.gnavus  0.055323 0.145999    0.705105           1      TRUE
+            Species:R.torques  0.249202 0.117260   0.0376282    0.750099     FALSE
+             Species:V.dispar  0.195628 0.110342   0.0884282           1      TRUE
+            Species:V.parvula -0.296107 0.107048   0.0105112    0.265241      TRUE
+
+All taxa, HIV status coefficient (authors' saved result):
+                        taxon       lfc       se           p           q passed_ss
+   Family:Christensenellaceae  0.490278 0.221236   0.0279323    0.556816      TRUE
+        Family:Clostridiaceae  0.139686 0.161723    0.389548           1      TRUE
+     Family:Coriobacteriaceae  0.158380 0.216226    0.464804           1     FALSE
+   Family:Desulfovibrionaceae  0.066586 0.123257    0.590422           1     FALSE
+    Family:Enterobacteriaceae -0.419874 0.240488   0.0832051           1      TRUE
+   Family:Erysipelotrichaceae -0.465328 0.179134   0.0104947    0.278941      TRUE
+      Family:Fusobacteriaceae -0.040103 0.136697    0.771023           1      TRUE
+       Family:Lachnospiraceae  0.074861 0.126988    0.556095           1      TRUE
+        Family:Peptococcaceae -0.539921 0.099333 1.38583e-05  0.00126289     FALSE
+ Family:Peptostreptococcaceae -0.071908 0.188819    0.703768           1      TRUE
+        Family:Prevotellaceae  0.189993 0.117623    0.113243           1     FALSE
+         Family:Rikenellaceae -0.508770 0.166550  0.00266055   0.0998338     FALSE
+       Family:Ruminococcaceae  0.309614 0.170136   0.0700841     0.99258     FALSE
+                 Family:S24-7  0.100698 0.168146    0.550291           1     FALSE
+        Family:Victivallaceae  1.430423 0.131739 7.23413e-15 4.61468e-12     FALSE
+     Family:[Barnesiellaceae] -0.271310 0.163989    0.101082           1     FALSE
+     Family:[Cerasicoccaceae]  0.816076 0.116303 7.06813e-08 1.50293e-05     FALSE
+    Family:[Mogibacteriaceae]  0.314874 0.161657   0.0528327    0.842554     FALSE
+  Family:[Paraprevotellaceae] -0.053590 0.147322    0.716689           1     FALSE
+                  Genus:02d06  0.071290 0.130961    0.587706           1     FALSE
+        Genus:Acidaminococcus  0.015013 0.139789    0.914811           1      TRUE
+            Genus:Actinomyces -0.004839 0.117487    0.967254           1      TRUE
+              Genus:Alistipes -0.394859 0.115525  0.00178407   0.0758708      TRUE
+           Genus:Anaerostipes -0.394498 0.121130  0.00161331   0.0735096      TRUE
+          Genus:Anaerotruncus  0.311100 0.097487  0.00406312    0.143993      TRUE
+           Genus:Anaerovibrio -0.228319 0.121546   0.0715762     0.99258     FALSE
+            Genus:Bacteroides -0.775363 0.229563 0.000862842   0.0500373     FALSE
+        Genus:Bifidobacterium -0.071118 0.187755    0.705632           1      TRUE
+              Genus:Bilophila -0.499071 0.147076 0.000972104   0.0516757      TRUE
+                Genus:Blautia  0.125938 0.147112    0.392851           1      TRUE
+              Genus:Bulleidia -0.099320 0.108616    0.364419           1     FALSE
+          Genus:Butyricimonas -0.487609 0.150216  0.00143046   0.0701918      TRUE
+           Genus:Butyrivibrio  0.228787 0.108496   0.0437251    0.753848     FALSE
+        Genus:Catenibacterium  0.047604 0.174186     0.78497           1     FALSE
+        Genus:Christensenella  0.379268 0.107689   0.0019205   0.0765684      TRUE
+            Genus:Clostridium  0.198397 0.138258    0.153772           1     FALSE
+            Genus:Coprococcus  0.131055 0.152425     0.39079           1      TRUE
+        Genus:Dehalobacterium  0.481787 0.107220 3.39966e-05  0.00271082     FALSE
+          Genus:Desulfovibrio  0.115080 0.192417    0.550727           1     FALSE
+              Genus:Dialister -0.141420 0.248822     0.57058           1     FALSE
+                  Genus:Dorea  0.145485 0.143011    0.310149           1      TRUE
+             Genus:Holdemania  0.221310 0.105157   0.0391408    0.713373      TRUE
+        Genus:Lachnobacterium  0.091471 0.132313    0.491946           1      TRUE
+            Genus:Lachnospira -0.330953 0.175769   0.0612283    0.929947      TRUE
+            Genus:Megasphaera -0.105667 0.174891    0.547099           1      TRUE
+     Genus:Methanobrevibacter  0.547387 0.195817  0.00626051    0.190171     FALSE
+         Genus:Methanosphaera -0.686517 0.112390 2.19728e-06 0.000350412     FALSE
+            Genus:Mitsuokella  0.032816 0.157976    0.835854           1      TRUE
+          Genus:Mogibacterium  0.235786 0.156812    0.134963           1     FALSE
+            Genus:Odoribacter -0.381212 0.152283   0.0134122    0.316877      TRUE
+           Genus:Oribacterium -0.024977 0.136842    0.855665           1     FALSE
+           Genus:Oscillospira  0.090600 0.189068    0.632254           1      TRUE
+            Genus:Oxalobacter  0.028777 0.098165    0.770964           1      TRUE
+        Genus:Parabacteroides  0.006486 0.177769     0.97093           1      TRUE
+         Genus:Paraprevotella -0.303430 0.157135   0.0557452    0.867319      TRUE
+            Genus:Peptococcus  0.131566 0.142802    0.358554           1     FALSE
+  Genus:Phascolarctobacterium  0.479536 0.199080   0.0169003    0.371751     FALSE
+             Genus:Prevotella  0.314957 0.220872    0.155755           1     FALSE
+                  Genus:RFN20 -0.052248 0.140358    0.712508           1     FALSE
+              Genus:Roseburia  0.073159 0.178394    0.682182           1      TRUE
+           Genus:Ruminococcus  0.033968 0.179290    0.849914           1      TRUE
+                  Genus:SMB53  0.273298 0.120554   0.0272699    0.556816      TRUE
+                Genus:Slackia  0.145014 0.136402    0.290047           1     FALSE
+          Genus:Streptococcus -0.197000 0.155019    0.206294           1      TRUE
+          Genus:Succinivibrio  0.088957 0.254248    0.727193           1     FALSE
+             Genus:Sutterella  0.244688 0.218510    0.264128           1      TRUE
+           Genus:Turicibacter  0.246794 0.133423   0.0675653    0.979549      TRUE
+           Genus:[Prevotella]  0.138752 0.207869    0.505487           1     FALSE
+         Genus:[Ruminococcus]  0.156678 0.148492    0.292548           1      TRUE
+                Genus:p-75-a5 -0.188228 0.117300    0.114865           1     FALSE
+             Kingdom:Bacteria  0.086696 0.120347    0.473441           1     FALSE
+          Order:Bacteroidales  0.535776 0.204242  0.00955747    0.265076     FALSE
+          Order:Clostridiales  0.257182 0.187736    0.172073           1     FALSE
+              Order:ML615J-28 -0.740585 0.101405 4.81514e-08 1.50293e-05     FALSE
+                   Order:RF32  0.091687 0.125721    0.471884           1      TRUE
+                   Order:RF39  0.400243 0.202394   0.0500631    0.818857      TRUE
+                    Order:YS2 -0.174601 0.162954     0.28798           1     FALSE
+       Species:A.indistinctus -0.145619 0.145817     0.32003           1      TRUE
+       Species:A.massiliensis  0.126254 0.125166    0.320249           1      TRUE
+        Species:A.muciniphila -0.371862 0.180359   0.0433584    0.753848     FALSE
+        Species:A.onderdonkii -0.224474 0.118513   0.0647976     0.96127      TRUE
+         Species:A.putredinis -0.043869 0.154004    0.776416           1     FALSE
+       Species:B.adolescentis  0.017250 0.171328     0.92006           1      TRUE
+             Species:B.caccae -0.502628 0.124416 0.000136804  0.00872676      TRUE
+          Species:B.crossotus  0.117378 0.148689    0.432925           1     FALSE
+          Species:B.eggerthii -0.636283 0.113062 3.19727e-06  0.00040791     FALSE
+           Species:B.fragilis -0.324374 0.128808   0.0144327     0.32881      TRUE
+              Species:B.obeum -0.049565 0.145488    0.733692           1      TRUE
+             Species:B.ovatus -0.354759 0.169585   0.0381422    0.713373     FALSE
+          Species:B.p-1630-c5  0.076684 0.126553     0.54629           1     FALSE
+           Species:B.producta -0.027581 0.136864     0.84077           1      TRUE
+      Species:B.pullicaecorum  0.179210 0.107959    0.102316           1      TRUE
+          Species:B.uniformis -0.548790 0.197396  0.00603503    0.190171     FALSE
+        Species:C.aerofaciens -0.102138 0.193276    0.597859           1     FALSE
+              Species:C.catus  0.085568 0.111178    0.443114           1      TRUE
+            Species:C.celatum  0.158988 0.163219    0.332117           1      TRUE
+          Species:C.citroniae  0.042868 0.102149    0.677371           1      TRUE
+           Species:C.eutactus -0.286927 0.160826   0.0768554           1     FALSE
+            Species:C.ramosum -0.288961 0.100640   0.0082088    0.238019      TRUE
+         Species:C.spiroforme  0.578648 0.113413  8.5464e-06  0.00090863     FALSE
+               Species:D.D168  0.022826 0.106680    0.831892           1      TRUE
+    Species:D.formicigenerans  0.200451 0.136069    0.142258           1     FALSE
+            Species:E.biforme  0.358260 0.160347   0.0265885    0.556816     FALSE
+       Species:E.cylindroides -0.558723 0.125475 6.15298e-05  0.00436112     FALSE
+           Species:E.dolichum -0.260641 0.117486   0.0325707    0.629606     FALSE
+        Species:F.prausnitzii  0.200134 0.159720    0.211478           1      TRUE
+         Species:G.formicilis  0.087670 0.142177    0.538135           1      TRUE
+     Species:H.parainfluenzae  0.392349 0.132730   0.0047452    0.159315      TRUE
+              Species:P.copri  0.464500 0.325332    0.155024           1     FALSE
+         Species:P.distasonis  0.083560 0.112263    0.459537           1      TRUE
+          Species:P.stercorea  0.125293 0.197275    0.526332           1     FALSE
+             Species:R.bromii -0.048191 0.163927    0.769201           1      TRUE
+           Species:R.callidus -0.327780 0.126911   0.0110446    0.281817      TRUE
+             Species:R.faecis -0.072374 0.143789    0.615246           1      TRUE
+       Species:R.flavefaciens  0.177144 0.107791    0.110407           1      TRUE
+             Species:R.gnavus  0.173708 0.143126    0.226169           1     FALSE
+            Species:R.torques  0.282792 0.110797   0.0132198    0.316877     FALSE
+             Species:V.dispar  0.216749 0.103901   0.0473302    0.794529      TRUE
+            Species:V.parvula -0.122233 0.100011    0.233034           1      TRUE
+samp_frac (authors' saved result), first 6:
+         F-163          F-165          F-167          F-169          F-171          F-173 
+-0.28981080677 -0.41710139729 -0.02076529345 -0.42426814012  0.17476499991  0.16817748384 
+
+==== ANCOM-BC2, sexual exposure groups, the authors' call, without the trend test ====
+time: 6.47678 mins 
+taxa: 109  samples: 236 
+                  delta_em       delta_wls
+(Intercept)  0.03896768404 -0.001432901527
+group1g2    -0.05047246968 -0.034021732973
+group1g3    -0.19981628847 -0.174271016662
+group1g4    -0.08692648667 -0.050733931498
+abx_useyes   0.07435819486  0.093160585410
+taxa with a structural zero (left out of the fit): 211 
+taxa that pass prv_cut but have a structural zero:
+ [1] "Genus:Alistipes"       "Order:RF32"            "Family:Peptococcaceae" "Genus:Christensenella"
+ [5] "Species:V.dispar"      "Species:E.dolichum"    "Species:B.eggerthii"   "Species:C.spiroforme" 
+ [9] "Species:C.ramosum"     "Genus:Methanosphaera" 
+largest difference from the authors' saved result (primary_ancombc2_species.rds):
+lfc_group1g2 lfc_group1g3 lfc_group1g4  se_group1g2  se_group1g3  se_group1g4 
+2.664535e-15 3.219647e-15 1.688984e-09 1.110223e-15 5.551115e-16 4.282963e-12 
+
+Trend test, genus- and species-level taxa with p < 0.05 (authors' saved result, B = 1000):
+                    taxon    lfc_g2    lfc_g3    lfc_g4        W     p      q
+       Genus:Anaerovibrio -0.904019 -0.904019 -0.904019 0.904019 0.009 0.5748
+        Genus:Bacteroides -0.338244 -0.651302 -1.397268 1.397268 0.000      0
+    Genus:Bifidobacterium -0.000000 -0.094062 -1.276894 1.276894 0.000      0
+      Genus:Butyricimonas -0.000000 -0.271583 -0.754357 0.754357 0.034 0.8143
+    Genus:Dehalobacterium  0.451706  0.670598  0.833042 0.833042 0.013 0.6227
+    Genus:Lachnobacterium -0.184278 -0.184278 -0.769517 0.769517 0.029 0.7497
+        Genus:Lachnospira -0.208024 -0.208024 -0.894534 0.894534 0.006 0.4927
+        Genus:Megasphaera -0.238353 -0.238353 -1.099092 1.099092 0.006 0.4927
+ Genus:Methanobrevibacter  0.957491  0.957491  0.957491 0.957491 0.016 0.6569
+        Genus:Odoribacter -0.154968 -0.352949 -0.814380 0.814380 0.015 0.6569
+     Genus:Paraprevotella -0.000000 -0.000000 -0.843522 0.843522 0.020 0.6706
+              Genus:RFN20  0.608397  0.608397  0.891558 0.891558 0.021 0.6706
+      Genus:Succinivibrio -1.028166 -1.028166 -1.028166 1.028166 0.024 0.7116
+    Species:A.muciniphila  0.000000 -0.384801 -1.261724 1.261724 0.001  0.115
+    Species:A.onderdonkii -0.000000 -0.000000 -0.935820 0.935820 0.007 0.5029
+   Species:B.adolescentis  0.000000 -0.000000 -0.899100 0.899100 0.021 0.6706
+         Species:B.caccae -0.000000 -0.226207 -0.786293 0.786293 0.030 0.7497
+       Species:B.fragilis -0.000000 -0.849186 -0.849186 0.849186 0.026 0.7116
+      Species:B.uniformis -0.219243 -0.892158 -1.053507 1.053507 0.000      0
+        Species:C.celatum  0.157833  0.157833  0.842996 0.842996 0.018 0.6706
+
+==== ANCOM-BC2 trend test on the table aggregated first (tax_level = NULL, B = 100) ====
+time: 19.6626 mins 
+taxa: 109  samples: 237 
+                  delta_em      delta_wls
+(Intercept)  0.13210738100  0.09866005865
+group1g2     0.03041704564  0.06698501482
+group1g3    -0.17023822562 -0.12575994916
+group1g4    -0.26798465627 -0.26654104842
+abx_useyes   0.05182623715  0.16566445652
+
+All taxa:
+                        taxon    lfc_g2    lfc_g3    lfc_g4        W     p      q
+   Family:Christensenellaceae  0.331979  0.647823  1.243046 1.243046 0.000      0
+        Family:Clostridiaceae  0.626432  0.653457  0.653457 0.653457 0.180      1
+     Family:Coriobacteriaceae  0.108077  0.108077  0.145751 0.145751 0.920      1
+   Family:Desulfovibrionaceae  0.150953  0.150953  0.950433 0.950433 0.010 0.4421
+    Family:Enterobacteriaceae  0.000000 -0.027701 -0.572521 0.572521 0.200      1
+   Family:Erysipelotrichaceae -0.251350 -0.251350 -0.646478 0.646478 0.110      1
+      Family:Fusobacteriaceae -1.041372 -1.539148 -1.539148 1.539148 0.000      0
+       Family:Lachnospiraceae -0.031501 -0.031501 -0.031501 0.031501 1.000      1
+ Family:Peptostreptococcaceae -0.000000 -0.092842 -0.249221 0.249221 0.620      1
+        Family:Prevotellaceae -0.000000  0.000000  0.418234 0.418234 0.270      1
+         Family:Rikenellaceae -0.373179 -0.633293 -0.633293 0.633293 0.070      1
+       Family:Ruminococcaceae  0.213706  0.373941  0.680901 0.680901 0.050      1
+                 Family:S24-7 -0.000000 -0.126459 -0.126459 0.126459 0.930      1
+        Family:Victivallaceae  0.000000  0.641387  0.641387 0.641387 0.080      1
+     Family:[Barnesiellaceae]  0.000000  0.000000  0.570372 0.570372 0.120      1
+     Family:[Cerasicoccaceae]  0.000000  0.399618  0.861916 0.861916 0.000      0
+    Family:[Mogibacteriaceae]  0.343026  0.487929  0.487929 0.487929 0.110      1
+  Family:[Paraprevotellaceae]  0.000000  0.000000  0.213993 0.213993 0.740      1
+                  Genus:02d06 -0.246822 -0.246822 -0.246822 0.246822 0.710      1
+        Genus:Acidaminococcus  0.000000  0.187928  0.423892 0.423892 0.430      1
+            Genus:Actinomyces  0.340276  0.394436  0.394436 0.394436 0.340      1
+           Genus:Anaerostipes -0.000000 -0.375282 -0.375282 0.375282 0.350      1
+          Genus:Anaerotruncus  0.000000  0.326875  0.534225 0.534225 0.150      1
+           Genus:Anaerovibrio -0.931166 -0.931166 -0.931166 0.931166 0.010 0.4421
+            Genus:Bacteroides -0.420609 -0.674163 -1.236802 1.236802 0.000      0
+        Genus:Bifidobacterium -0.000000 -0.057793 -1.051980 1.051980 0.010 0.4421
+              Genus:Bilophila -0.289624 -0.289624 -0.289624 0.289624 0.560      1
+                Genus:Blautia  0.069700  0.069700  0.069700 0.069700 0.990      1
+              Genus:Bulleidia -0.547915 -0.547915 -0.547915 0.547915 0.080      1
+          Genus:Butyricimonas -0.008532 -0.258260 -0.557092 0.557092 0.120      1
+           Genus:Butyrivibrio  0.023490  0.311941  0.470696 0.470696 0.230      1
+        Genus:Catenibacterium  0.152666  0.152666  0.166142 0.166142 0.830      1
+            Genus:Clostridium  0.000000  0.000000  0.611042 0.611042 0.060      1
+            Genus:Coprococcus  0.094340  0.094340  0.094340 0.094340 0.950      1
+        Genus:Dehalobacterium  0.373663  0.608563  0.997350 0.997350 0.000      0
+          Genus:Desulfovibrio -0.000000  0.000000  0.437480 0.437480 0.300      1
+              Genus:Dialister  0.000000  0.339916  0.956255 0.956255 0.040      1
+                  Genus:Dorea -0.139370 -0.228308 -0.228308 0.228308 0.570      1
+             Genus:Holdemania -0.000000 -0.206471 -0.206471 0.206471 0.700      1
+        Genus:Lachnobacterium -0.156544 -0.156544 -0.554995 0.554995 0.100      1
+            Genus:Lachnospira -0.242690 -0.242690 -0.699470 0.699470 0.050      1
+            Genus:Megasphaera -0.326679 -0.326679 -0.972510 0.972510 0.030      1
+     Genus:Methanobrevibacter  0.997150  0.997150  0.997150 0.997150 0.010 0.4421
+            Genus:Mitsuokella  0.000000  0.150385  0.253495 0.253495 0.610      1
+          Genus:Mogibacterium  0.398365  0.398365  0.407582 0.407582 0.300      1
+            Genus:Odoribacter -0.225075 -0.387977 -0.641613 0.641613 0.030      1
+           Genus:Oribacterium  0.000000  0.178303  0.577355 0.577355 0.150      1
+           Genus:Oscillospira  0.110900  0.110900  0.500694 0.500694 0.190      1
+            Genus:Oxalobacter -0.000000 -0.000000  0.284537 0.284537 0.530      1
+        Genus:Parabacteroides -0.246375 -0.318968 -0.318968 0.318968 0.430      1
+         Genus:Paraprevotella -0.000000 -0.000000 -0.616624 0.616624 0.120      1
+            Genus:Peptococcus -0.000000 -0.037970 -0.312912 0.312912 0.510      1
+  Genus:Phascolarctobacterium -0.000000 -0.000000  0.423213 0.423213 0.370      1
+             Genus:Prevotella  0.000000  0.213172  0.605168 0.605168 0.210      1
+                  Genus:RFN20  0.495369  0.495369  1.049147 1.049147 0.000      0
+              Genus:Roseburia -0.241715 -0.280069 -0.280069 0.280069 0.520      1
+           Genus:Ruminococcus -0.000000 -0.051290 -0.133616 0.133616 0.900      1
+                  Genus:SMB53  0.000000  0.213025  0.213025 0.213025 0.690      1
+                Genus:Slackia -0.000000 -0.111991 -0.214736 0.214736 0.640      1
+          Genus:Streptococcus  0.310683  0.310683  0.310683 0.310683 0.550      1
+          Genus:Succinivibrio -1.057104 -1.057104 -1.057104 1.057104 0.040      1
+             Genus:Sutterella  0.000000  0.046015  0.502300 0.502300 0.340      1
+           Genus:Turicibacter  0.411302  0.556792  0.660970 0.660970 0.050      1
+           Genus:[Prevotella]  0.000000  0.261604  0.261604 0.261604 0.600      1
+         Genus:[Ruminococcus]  0.025738  0.031763  0.112231 0.112231 0.940      1
+                Genus:p-75-a5 -0.000000 -0.267608 -0.267608 0.267608 0.670      1
+             Kingdom:Bacteria  0.000000  0.141237  0.141237 0.141237 0.890      1
+          Order:Bacteroidales  0.433356  0.433356  0.810995 0.810995 0.040      1
+          Order:Clostridiales  0.109432  0.199821  0.605431 0.605431 0.080      1
+              Order:ML615J-28 -0.000000 -0.000000 -0.644869 0.644869 0.110      1
+                   Order:RF39  0.000000  0.502972  0.502972 0.502972 0.270      1
+                    Order:YS2  0.000000  0.975962  0.975962 0.975962 0.010 0.4421
+       Species:A.indistinctus -0.000000 -0.040586 -0.293282 0.293282 0.430      1
+       Species:A.massiliensis -0.000000  0.182759  0.742469 0.742469 0.040      1
+        Species:A.muciniphila -0.000000 -0.370234 -0.984639 0.984639 0.030      1
+        Species:A.onderdonkii -0.000000 -0.000000 -0.720048 0.720048 0.050      1
+         Species:A.putredinis  0.000000  0.000000  0.661969 0.661969 0.050      1
+       Species:B.adolescentis  0.000000 -0.000000 -0.636570 0.636570 0.100      1
+             Species:B.caccae -0.000000 -0.246681 -0.563454 0.563454 0.170      1
+          Species:B.crossotus  0.000000  0.511326  0.511326 0.511326 0.220      1
+           Species:B.fragilis -0.055692 -0.863281 -0.863281 0.863281 0.040      1
+              Species:B.obeum  0.000000 -0.068987 -0.068987 0.068987 0.990      1
+             Species:B.ovatus -0.127427 -0.368304 -0.368304 0.368304 0.370      1
+          Species:B.p-1630-c5 -0.000000 -0.000000 -0.233014 0.233014 0.590      1
+           Species:B.producta  0.019835  0.019835  0.106437 0.106437 0.960      1
+      Species:B.pullicaecorum  0.000000  0.000000  0.402712 0.402712 0.310      1
+          Species:B.uniformis -0.284053 -0.904458 -0.904458 0.904458 0.000      0
+        Species:C.aerofaciens  0.000000  0.000000  0.108539 0.108539 0.940      1
+              Species:C.catus -0.034763 -0.034763 -0.034763 0.034763 1.000      1
+            Species:C.celatum  0.116349  0.116349  0.998907 0.998907 0.000      0
+          Species:C.citroniae -0.111260 -0.111260 -0.322066 0.322066 0.500      1
+           Species:C.eutactus -0.000000 -0.000000 -0.183815 0.183815 0.760      1
+               Species:D.D168 -0.173524 -0.371548 -0.371548 0.371548 0.340      1
+    Species:D.formicigenerans  0.286970  0.286970  0.286970 0.286970 0.330      1
+            Species:E.biforme -0.000000 -0.136793 -0.194690 0.194690 0.700      1
+       Species:E.cylindroides  0.419729  0.419729  0.419729 0.419729 0.320      1
+        Species:F.prausnitzii  0.000000  0.094617  0.255636 0.255636 0.480      1
+         Species:G.formicilis  0.107926  0.107926  0.117174 0.117174 0.910      1
+     Species:H.parainfluenzae  0.000000  0.232393  0.232393 0.232393 0.690      1
+              Species:P.copri  0.103414  0.673399  1.066722 1.066722 0.080      1
+         Species:P.distasonis -0.000000 -0.000000  0.505352 0.505352 0.170      1
+          Species:P.stercorea  0.155384  0.249406  0.249406 0.249406 0.770      1
+             Species:R.bromii  0.224718  0.224718  0.313378 0.313378 0.360      1
+           Species:R.callidus -0.000000 -0.316899 -0.316899 0.316899 0.480      1
+             Species:R.faecis -0.030946 -0.030946 -0.102724 0.102724 0.900      1
+       Species:R.flavefaciens  0.000000  0.308110  0.308110 0.308110 0.520      1
+             Species:R.gnavus -0.000000 -0.114964 -0.134393 0.134393 0.770      1
+            Species:R.torques  0.151701  0.165519  0.165519 0.165519 0.840      1
+            Species:V.parvula -0.537393 -0.537393 -0.537393 0.537393 0.180      1
+
+total time: 35.59899 mins 
