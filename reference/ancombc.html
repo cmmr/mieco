@@ -102,6 +102,7 @@ follow scikit-bio's <code>ancombc()</code> and <code>ancombc2()</code>.</p>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  pseudocount <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  zeros <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  bias_counts <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  var_quantile <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  max_iters <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-05</span>,</span>
@@ -230,6 +231,24 @@ default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this 
 within any limits set on it. Results are the same for any <code>cpus</code>.</p></dd>
 
 
+<dt id="arg-bias-counts">bias_counts<a class="anchor" aria-label="anchor" href="#arg-bias-counts"></a></dt>
+<dd><p><code>ancombc2()</code> only: the table to estimate the biases
+and the sampling fractions from, when it isn't <code>counts</code>: <code>NULL</code>
+(the default) for <code>counts</code> itself, or a table of the same samples
+with other features, such as the ASVs that <code>counts</code>' genera were
+summed from (ANCOMBC's <code>data</code>, with <code>counts</code> its <code>aggregate_data</code>
+or <code>tax_level</code>; scikit-bio's <code>aggregator</code>). Its samples are matched
+to those of <code>counts</code> by name when both have names (others are left
+out), else by position; it is read with <code>margin</code>, unless it is an
+object that sets its own. It must be on the scale of <code>counts</code>, as
+the sampling fractions it gives are subtracted from the logs of
+<code>counts</code>: the counts that <code>counts</code> was summed or filtered from,
+not proportions or a table rarefied separately. Each <code>pseudocount</code>
+(and each of <code>sensitivity</code>'s) is added to both tables. Not with
+<code>zeros</code>, which closes <code>counts</code> to proportions. See <strong>The bias
+table</strong>.</p></dd>
+
+
 <dt id="arg-var-quantile">var_quantile<a class="anchor" aria-label="anchor" href="#arg-var-quantile"></a></dt>
 <dd><p><code>ancombc2()</code> only: the quantile of each covariate's
 coefficient variances (over the features) added to every variance
@@ -288,7 +307,8 @@ of each factor).</p></li>
 <li><p><code>bias</code>: covariates \(\times\) 3, each covariate's estimated bias
 (<code>delta_em</code>, subtracted from the coefficients), its weighted least
 squares estimate (<code>delta_wls</code>) and that estimate's variance
-(<code>var_delta</code>); <code>n_iters</code>: the EM iterations run per covariate.</p></li>
+(<code>var_delta</code>); <code>n_iters</code>: the EM iterations run per covariate. With
+<code>bias_counts</code>, these are of its fit.</p></li>
 <li><p>Per feature (named by feature), for the effect and MA plots
 (<a href="ancombc_plots.html">ancombc_plots</a>): <code>resid_sd</code>, the residual standard
 deviation of the fit behind the variances, \(\sqrt{\mathrm{RSS}
@@ -301,7 +321,7 @@ deviation. And <code>mean</code>, the feature's mean clr value (natural logs,
 with <code>pseudocount</code>), or with zeros as missing values (<code>ancombc2()</code>,
 <code>pseudocount = 0</code>) its mean rclr value, over its observed samples.</p></li>
 <li><p><code>sample_fractions</code> (<code>ancombc2()</code>): each sample's estimated log
-sampling fraction.</p></li>
+sampling fraction (from <code>bias_counts</code>, when given).</p></li>
 <li><p>With <code>sensitivity</code>: <code>sensitivity</code>, a list of <code>pseudocounts</code> and
 <code>fits</code> (the result of the same call at each of them, without a
 sensitivity analysis of its own), which the post-hoc tests repeat
@@ -341,6 +361,22 @@ that fit stops early, rescaling some samples' abundances moves the results
 a little (by up to about 0.1 in <code>log_fc</code> in a test with 30 samples), as it
 does in scikit-bio and ANCOMBC; without missing values, any per-sample
 scaling is absorbed exactly.</p>
+<p><strong>The bias table.</strong> The bias and the sampling fractions are estimated
+from the distribution of many features' coefficients: with few features
+(ANCOMBC warns below 50), such as the genera or species of a 16S study,
+the estimates are poor. <code>ancombc2()</code>'s <code>bias_counts</code> estimates them from
+a finer table of the same samples instead, the ASVs say, and fits
+<code>counts</code> with them, as ANCOMBC does with a <code>tax_level</code> or an
+<code>aggregate_data</code>: steps 1 and 2 and the sampling fractions are of
+<code>bias_counts</code>; then <code>counts</code>' logs, less those sampling fractions, are
+fitted, and their variances widened with the biases' <code>var_delta</code>. The
+features need not correspond: <code>counts</code> may be sums of <code>bias_counts</code>'
+features, some of them, or others measured in the same samples on the
+same scale. Aggregating first and calling <code>ancombc2()</code> on the sums
+instead gives other results, as the bias is then estimated from the few
+sums. <code>ancombc()</code> has no <code>bias_counts</code>: ANCOMBC's <code>ancombc()</code> estimates
+everything from the aggregated table, which is what <code>ancombc()</code> on the
+sums does.</p>
 <p>The EM stops after <code>max_iters</code> iterations even if it hasn't converged
 (<code>attr(, 'n_iters')</code> shows how many ran). Its estimate then depends on the
 exact path of its minimisations, so it can differ from ANCOMBC's by much
@@ -411,10 +447,17 @@ choice), so such features' coefficients differ from ANCOMBC's.</p></li>
 ordered as in R (patsy puts categorical terms before numeric ones).</p></li>
 <li><p>Zeros in <code>ancombc()</code>: scikit-bio refuses them; mieco applies its
 shared pseudocount rule (see <code>pseudocount</code>).</p></li>
+<li><p>Aggregation (scikit-bio's <code>aggregator</code>, ANCOMBC's <code>tax_level</code> and
+<code>aggregate_data</code>) is <code>bias_counts</code>: give the aggregated table as
+<code>counts</code> and the table it came from as <code>bias_counts</code>. ANCOMBC's
+<code>struc_zero</code> finds structural zeros in the aggregated table and
+leaves those features out of it, not out of the table the bias comes
+from: to do the same, find them with <code><a href="structural_zeros.html">structural_zeros()</a></code> on
+<code>counts</code> and leave them out of <code>counts</code> only.</p></li>
 <li><p>Not carried over: random effects (ANCOMBC's <code>rand_formula</code>),
-scikit-bio's <code>aggregator</code>, ANCOMBC's data preprocessing (<code>prv_cut</code>,
-<code>lib_cut</code>, <code>tax_level</code>; see the examples) and its structural-zero
-detection (see <code><a href="structural_zeros.html">structural_zeros()</a></code>).</p></li>
+ANCOMBC's data preprocessing (<code>prv_cut</code>, <code>lib_cut</code>; see the
+examples) and its structural-zero detection (see
+<code><a href="structural_zeros.html">structural_zeros()</a></code>).</p></li>
 <li><p>The sensitivity analysis is on by default for <code>ancombc2()</code>, as in
 ANCOMBC (scikit-bio: not built in), and available for <code>ancombc()</code>
 too (ANCOMBC: <code>ancombc2()</code> only).</p></li>
@@ -537,6 +580,38 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, alpha, p_adjust, log_base, max_iters,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   tol, var_quantile, pseudocount, coef, var, vcov, dof, design, bias,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_iters, resid_sd, mean, sample_fractions, n_samples, sensitivity</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Features summed into groups (genera, say), with the biases and</span></span></span>
+<span class="r-in"><span>    <span class="co"># sampling fractions estimated from the features themselves (ANCOMBC's</span></span></span>
+<span class="r-in"><span>    <span class="co"># tax_level): give the sums as `counts` and the features as</span></span></span>
+<span class="r-in"><span>    <span class="co"># `bias_counts`.</span></span></span>
+<span class="r-in"><span>    <span class="va">genus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'G1'</span>, <span class="st">'G1'</span>, <span class="st">'G2'</span>, <span class="st">'G2'</span>, <span class="st">'G2'</span>, <span class="st">'G3'</span>, <span class="st">'G3'</span>, <span class="st">'G4'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">sums</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rowsum.html" class="external-link">rowsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="va">genus</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">ancombc2</span><span class="op">(</span><span class="va">sums</span>, <span class="op">~</span> <span class="va">status</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">meta</span>, bias_counts <span class="op">=</span> <span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 16 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # ANCOM-BC2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature covariate       log_fc     se       w p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;   &lt;chr&gt;            &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 G1      (Intercept)    -0.816  0.877  -0.93    0.372      0.745   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 G1      statusmoderate  1.71   0.597   2.86    0.0154     0.0617  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 G1      statussevere    2.43   0.843   2.88    0.0149     0.0594  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 G1      age            -0.0232 0.0331 -0.7     0.499      0.854   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 G2      (Intercept)    -1.78   0.993  -1.79    0.101      0.405   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 G2      statusmoderate  0.868  0.752   1.15    0.273      0.546   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 G2      statussevere   -0.0122 0.865  -0.0141  0.989      0.989   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 G2      age             0.0403 0.0363  1.11    0.291      0.854   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 G3      (Intercept)    -0.0442 0.996  -0.0444  0.965      0.965   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 G3      statusmoderate  0.256  0.723   0.354   0.731      0.731   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 G3      statussevere   -0.0766 0.992  -0.0772  0.94       0.989   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 G3      age            -0.0077 0.0407 -0.189   0.854      0.854   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 G4      (Intercept)     0.62   1.23    0.504   0.632      0.843   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 G4      statusmoderate -0.831  1.03   -0.806   0.451      0.601   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 G4      statussevere   -0.351  1.48   -0.238   0.82       0.989   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 G4      age            -0.0121 0.0573 -0.211   0.84       0.854   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: passed_ss &lt;lgl&gt;, reject_robust &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, alpha, p_adjust, log_base, max_iters, tol,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   var_quantile, pseudocount, coef, var, vcov, dof, design, bias, n_iters,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, mean, sample_fractions, n_samples, sensitivity</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># ANCOMBC's preprocessing, done first: keep features present in at</span></span></span>
 <span class="r-in"><span>    <span class="co"># least 10% of samples (prv_cut = 0.1), and samples with at least 10</span></span></span>

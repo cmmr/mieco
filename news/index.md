@@ -2532,6 +2532,22 @@
   which neither reference offers it. The help page says plainly that
   without it the decisions can include many false discoveries.
 
+- [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md)
+  gains `bias_counts`, a second table of the same samples (such as the
+  ASVs that `counts`’ genera were summed from) from which the biases and
+  sampling fractions are estimated, while `counts` is tested: as
+  ANCOMBC’s `tax_level` or `aggregate_data`, and scikit-bio’s
+  `aggregator`. Its samples are matched by name; its features need not
+  correspond to those of `counts`. Aggregating first and fitting the
+  sums, which the help page used to advise, estimates the bias from the
+  few sums instead and gives other results. Pseudocounts, including the
+  sensitivity analysis’s, are added to both tables; `zeros` is refused
+  with it, as it puts `counts` on another scale. The post-hoc tests use
+  the fit as before. Agrees with scikit-bio’s `aggregator` to about 1e-9
+  and with ANCOMBC 2.16.0’s `aggregate_data` (sensitivity analysis and
+  post-hoc tests included) to about 1e-8 where its EM ends at the same
+  estimate.
+
 - New post-hoc tests on an
   [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md) or
   [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md) fit,

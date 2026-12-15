@@ -167,15 +167,14 @@ draw</td>
 <td align="left"><a href="#status">ANCOM-BC2, HIV-1 status</a></td>
 <td align="left">taxa that differ between men who did and did not become
 infected</td>
-<td align="left">the same as ANCOMBC 2.4.0 on the same table; the
-published numbers estimate the bias from the ASVs, which mieco can do
-but can’t then apply to the species (explained below)</td>
+<td align="left">yes: the authors’ result, with the bias estimated from
+the ASVs (<code>bias_counts</code>), and ANCOMBC 2.4.0’s on the species
+table alone</td>
 </tr>
 <tr class="odd">
 <td align="left"><a href="#trend">ANCOM-BC2 trend test</a></td>
 <td align="left">taxa that rise or fall from G1 to G4</td>
-<td align="left">the same as ANCOMBC on the same table; partly the
-published result, for the same reason</td>
+<td align="left">yes, to the bootstrap draws behind the p-values</td>
 </tr>
 <tr class="even">
 <td align="left">Trend tests of alpha diversity</td>
@@ -785,15 +784,14 @@ pseudocounts 0.1, 0.5 and 1). The paper did not filter on it.</p>
 </h3>
 <p>The authors’ own call, <code>tax_level = 'Species'</code>, gives
 other numbers (the reference script reproduces the authors’ saved result
-to 1e-9). With <code>tax_level</code>, ANCOMBC 2.4.0 does something that
-aggregating first doesn’t: it estimates each sample’s sampling fraction
-(the bias that ANCOM-BC corrects) from the <strong>ASV</strong> table,
-after the same prevalence filter, and chooses the samples by
-<code>lib_cut</code> on that table; then it fits the
-<strong>species</strong> table with those sampling fractions. mieco’s
-<code><a href="../reference/ancombc.html">ancombc2()</a></code> takes one table, and estimates the sampling
-fractions from the taxa it tests.</p>
-<p>With the authors’ 236 samples:</p>
+to 1e-9). With <code>tax_level</code>, ANCOMBC does something that
+aggregating first doesn’t: it estimates the bias and each sample’s
+sampling fraction from the <strong>ASV</strong> table, after the same
+prevalence filter, and chooses the samples by <code>lib_cut</code> on
+that table; then it fits the <strong>species</strong> table with those
+sampling fractions. <code><a href="../reference/ancombc.html">ancombc2()</a></code> does the same when it is
+given the ASV table as <code>bias_counts</code>. With the authors’ 236
+samples:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">asv_core</span> <span class="op">&lt;-</span> <span class="va">asv</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">asv</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">0.1</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">asv_core</span><span class="op">)</span></span>
@@ -802,23 +800,188 @@ fractions from the taxa it tests.</p>
 <span><span class="va">m</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span></span>
 <span><span class="va">m</span><span class="op">$</span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">status</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'nc'</span>, <span class="st">'sc'</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit_status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">status</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span>, p_adjust <span class="op">=</span> <span class="st">'BY'</span><span class="op">)</span></span>
+<span><span class="va">fit_status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">status</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span>, p_adjust <span class="op">=</span> <span class="st">'BY'</span>,</span>
+<span>                       bias_counts <span class="op">=</span> <span class="va">asv_core</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">st</span> <span class="op">&lt;-</span> <span class="va">fit_status</span><span class="op">[</span><span class="va">fit_status</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'statussc'</span>, <span class="op">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'statussc'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span></span></code></pre></div>
 <p><img src="case_human_macs_hiv_files/figure-html/ancombc-volcano-1.png" class="r-plt" alt="" width="624"></p>
 <p>The volcano plot’s subtitle counts the taxa robust to the
-pseudocount: none of the 15. mieco’s sensitivity analysis refits the
-whole model with 0.1, 0.5 and 1 added to every count, which turns the
-many zeros of these taxa from missing values into small counts; each of
-the decisions changes in at least one of the refits. The paper did not
-use the sensitivity filter, so the comparisons below don’t either.</p>
+pseudocount: none of the 10. mieco’s sensitivity analysis refits the
+whole model with 0.1, 0.5 and 1 added to every count, of both tables,
+which turns the many zeros of these taxa from missing values into small
+counts; each of the decisions changes in at least one of the refits. The
+paper did not use the sensitivity filter, so the comparisons below don’t
+either. (ANCOMBC 2.4.0’s own filter, the <code>passed_ss</code> column
+of the authors’ result file, replaced the zeros of the species table
+with pseudocounts from 0.01 to 0.5 and kept the sampling fractions;
+ANCOMBC 2.10.1 and later, and mieco, refit as described.)</p>
+<p>The biases, against those of the authors’ call:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ref_bias</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>        <span class="co"># reference: ANCOMBC 2.4.0, tax_level = 'Species'</span></span>
+<span>  delta_em  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05512679313</span>, <span class="op">-</span><span class="fl">0.15359211342</span>, <span class="fl">0.04677279622</span><span class="op">)</span>,</span>
+<span>  delta_wls <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05254580475</span>, <span class="op">-</span><span class="fl">0.09357455937</span>, <span class="fl">0.07554969988</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">bias_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ref_bias</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'delta_em'</span>, <span class="st">'delta_wls'</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ANCOMBC_em'</span>, <span class="st">'ANCOMBC_wls'</span>, <span class="st">'mieco_em'</span>, <span class="st">'mieco_wls'</span><span class="op">)</span></span>
+<span><span class="va">bias_cmp</span></span>
+<span><span class="co">#&gt;              ANCOMBC_em ANCOMBC_wls   mieco_em   mieco_wls</span></span>
+<span><span class="co">#&gt; (Intercept)  0.05512679  0.05254580  0.0551268  0.05254580</span></span>
+<span><span class="co">#&gt; statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357458</span></span>
+<span><span class="co">#&gt; abx_useyes   0.04677280  0.07554970  0.0467728  0.07554969</span></span></code></pre></div>
+<p>And the HIV-1 status coefficient of all 119 taxa, against the result
+file the authors saved (<code>status_ancombc2_species.rds</code>;
+<code>q</code> is the BY-adjusted p-value):</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'taxon'</span>, <span class="st">'lfc'</span>, <span class="st">'se'</span>, <span class="st">'p'</span>, <span class="st">'q'</span><span class="op">)</span>, text <span class="op">=</span> <span class="st">'</span></span>
+<span><span class="st">Family:Christensenellaceae     0.490278  0.221236   0.0279323    0.556816</span></span>
+<span><span class="st">Family:Clostridiaceae          0.139686  0.161723    0.389548           1</span></span>
+<span><span class="st">Family:Coriobacteriaceae       0.158380  0.216226    0.464804           1</span></span>
+<span><span class="st">Family:Desulfovibrionaceae     0.066586  0.123257    0.590422           1</span></span>
+<span><span class="st">Family:Enterobacteriaceae     -0.419874  0.240488   0.0832051           1</span></span>
+<span><span class="st">Family:Erysipelotrichaceae    -0.465328  0.179134   0.0104947    0.278941</span></span>
+<span><span class="st">Family:Fusobacteriaceae       -0.040103  0.136697    0.771023           1</span></span>
+<span><span class="st">Family:Lachnospiraceae         0.074861  0.126988    0.556095           1</span></span>
+<span><span class="st">Family:Peptococcaceae         -0.539921  0.099333 1.38583e-05  0.00126289</span></span>
+<span><span class="st">Family:Peptostreptococcaceae  -0.071908  0.188819    0.703768           1</span></span>
+<span><span class="st">Family:Prevotellaceae          0.189993  0.117623    0.113243           1</span></span>
+<span><span class="st">Family:Rikenellaceae          -0.508770  0.166550  0.00266055   0.0998338</span></span>
+<span><span class="st">Family:Ruminococcaceae         0.309614  0.170136   0.0700841     0.99258</span></span>
+<span><span class="st">Family:S24-7                   0.100698  0.168146    0.550291           1</span></span>
+<span><span class="st">Family:Victivallaceae          1.430423  0.131739 7.23413e-15 4.61468e-12</span></span>
+<span><span class="st">Family:[Barnesiellaceae]      -0.271310  0.163989    0.101082           1</span></span>
+<span><span class="st">Family:[Cerasicoccaceae]       0.816076  0.116303 7.06813e-08 1.50293e-05</span></span>
+<span><span class="st">Family:[Mogibacteriaceae]      0.314874  0.161657   0.0528327    0.842554</span></span>
+<span><span class="st">Family:[Paraprevotellaceae]   -0.053590  0.147322    0.716689           1</span></span>
+<span><span class="st">Genus:02d06                    0.071290  0.130961    0.587706           1</span></span>
+<span><span class="st">Genus:Acidaminococcus          0.015013  0.139789    0.914811           1</span></span>
+<span><span class="st">Genus:Actinomyces             -0.004839  0.117487    0.967254           1</span></span>
+<span><span class="st">Genus:Alistipes               -0.394859  0.115525  0.00178407   0.0758708</span></span>
+<span><span class="st">Genus:Anaerostipes            -0.394498  0.121130  0.00161331   0.0735096</span></span>
+<span><span class="st">Genus:Anaerotruncus            0.311100  0.097487  0.00406312    0.143993</span></span>
+<span><span class="st">Genus:Anaerovibrio            -0.228319  0.121546   0.0715762     0.99258</span></span>
+<span><span class="st">Genus:Bacteroides             -0.775363  0.229563 0.000862842   0.0500373</span></span>
+<span><span class="st">Genus:Bifidobacterium         -0.071118  0.187755    0.705632           1</span></span>
+<span><span class="st">Genus:Bilophila               -0.499071  0.147076 0.000972104   0.0516757</span></span>
+<span><span class="st">Genus:Blautia                  0.125938  0.147112    0.392851           1</span></span>
+<span><span class="st">Genus:Bulleidia               -0.099320  0.108616    0.364419           1</span></span>
+<span><span class="st">Genus:Butyricimonas           -0.487609  0.150216  0.00143046   0.0701918</span></span>
+<span><span class="st">Genus:Butyrivibrio             0.228787  0.108496   0.0437251    0.753848</span></span>
+<span><span class="st">Genus:Catenibacterium          0.047604  0.174186     0.78497           1</span></span>
+<span><span class="st">Genus:Christensenella          0.379268  0.107689   0.0019205   0.0765684</span></span>
+<span><span class="st">Genus:Clostridium              0.198397  0.138258    0.153772           1</span></span>
+<span><span class="st">Genus:Coprococcus              0.131055  0.152425     0.39079           1</span></span>
+<span><span class="st">Genus:Dehalobacterium          0.481787  0.107220 3.39966e-05  0.00271082</span></span>
+<span><span class="st">Genus:Desulfovibrio            0.115080  0.192417    0.550727           1</span></span>
+<span><span class="st">Genus:Dialister               -0.141420  0.248822     0.57058           1</span></span>
+<span><span class="st">Genus:Dorea                    0.145485  0.143011    0.310149           1</span></span>
+<span><span class="st">Genus:Holdemania               0.221310  0.105157   0.0391408    0.713373</span></span>
+<span><span class="st">Genus:Lachnobacterium          0.091471  0.132313    0.491946           1</span></span>
+<span><span class="st">Genus:Lachnospira             -0.330953  0.175769   0.0612283    0.929947</span></span>
+<span><span class="st">Genus:Megasphaera             -0.105667  0.174891    0.547099           1</span></span>
+<span><span class="st">Genus:Methanobrevibacter       0.547387  0.195817  0.00626051    0.190171</span></span>
+<span><span class="st">Genus:Methanosphaera          -0.686517  0.112390 2.19728e-06 0.000350412</span></span>
+<span><span class="st">Genus:Mitsuokella              0.032816  0.157976    0.835854           1</span></span>
+<span><span class="st">Genus:Mogibacterium            0.235786  0.156812    0.134963           1</span></span>
+<span><span class="st">Genus:Odoribacter             -0.381212  0.152283   0.0134122    0.316877</span></span>
+<span><span class="st">Genus:Oribacterium            -0.024977  0.136842    0.855665           1</span></span>
+<span><span class="st">Genus:Oscillospira             0.090600  0.189068    0.632254           1</span></span>
+<span><span class="st">Genus:Oxalobacter              0.028777  0.098165    0.770964           1</span></span>
+<span><span class="st">Genus:Parabacteroides          0.006486  0.177769     0.97093           1</span></span>
+<span><span class="st">Genus:Paraprevotella          -0.303430  0.157135   0.0557452    0.867319</span></span>
+<span><span class="st">Genus:Peptococcus              0.131566  0.142802    0.358554           1</span></span>
+<span><span class="st">Genus:Phascolarctobacterium    0.479536  0.199080   0.0169003    0.371751</span></span>
+<span><span class="st">Genus:Prevotella               0.314957  0.220872    0.155755           1</span></span>
+<span><span class="st">Genus:RFN20                   -0.052248  0.140358    0.712508           1</span></span>
+<span><span class="st">Genus:Roseburia                0.073159  0.178394    0.682182           1</span></span>
+<span><span class="st">Genus:Ruminococcus             0.033968  0.179290    0.849914           1</span></span>
+<span><span class="st">Genus:SMB53                    0.273298  0.120554   0.0272699    0.556816</span></span>
+<span><span class="st">Genus:Slackia                  0.145014  0.136402    0.290047           1</span></span>
+<span><span class="st">Genus:Streptococcus           -0.197000  0.155019    0.206294           1</span></span>
+<span><span class="st">Genus:Succinivibrio            0.088957  0.254248    0.727193           1</span></span>
+<span><span class="st">Genus:Sutterella               0.244688  0.218510    0.264128           1</span></span>
+<span><span class="st">Genus:Turicibacter             0.246794  0.133423   0.0675653    0.979549</span></span>
+<span><span class="st">Genus:[Prevotella]             0.138752  0.207869    0.505487           1</span></span>
+<span><span class="st">Genus:[Ruminococcus]           0.156678  0.148492    0.292548           1</span></span>
+<span><span class="st">Genus:p-75-a5                 -0.188228  0.117300    0.114865           1</span></span>
+<span><span class="st">Kingdom:Bacteria               0.086696  0.120347    0.473441           1</span></span>
+<span><span class="st">Order:Bacteroidales            0.535776  0.204242  0.00955747    0.265076</span></span>
+<span><span class="st">Order:Clostridiales            0.257182  0.187736    0.172073           1</span></span>
+<span><span class="st">Order:ML615J-28               -0.740585  0.101405 4.81514e-08 1.50293e-05</span></span>
+<span><span class="st">Order:RF32                     0.091687  0.125721    0.471884           1</span></span>
+<span><span class="st">Order:RF39                     0.400243  0.202394   0.0500631    0.818857</span></span>
+<span><span class="st">Order:YS2                     -0.174601  0.162954     0.28798           1</span></span>
+<span><span class="st">Species:A.indistinctus        -0.145619  0.145817     0.32003           1</span></span>
+<span><span class="st">Species:A.massiliensis         0.126254  0.125166    0.320249           1</span></span>
+<span><span class="st">Species:A.muciniphila         -0.371862  0.180359   0.0433584    0.753848</span></span>
+<span><span class="st">Species:A.onderdonkii         -0.224474  0.118513   0.0647976     0.96127</span></span>
+<span><span class="st">Species:A.putredinis          -0.043869  0.154004    0.776416           1</span></span>
+<span><span class="st">Species:B.adolescentis         0.017250  0.171328     0.92006           1</span></span>
+<span><span class="st">Species:B.caccae              -0.502628  0.124416 0.000136804  0.00872676</span></span>
+<span><span class="st">Species:B.crossotus            0.117378  0.148689    0.432925           1</span></span>
+<span><span class="st">Species:B.eggerthii           -0.636283  0.113062 3.19727e-06  0.00040791</span></span>
+<span><span class="st">Species:B.fragilis            -0.324374  0.128808   0.0144327     0.32881</span></span>
+<span><span class="st">Species:B.obeum               -0.049565  0.145488    0.733692           1</span></span>
+<span><span class="st">Species:B.ovatus              -0.354759  0.169585   0.0381422    0.713373</span></span>
+<span><span class="st">Species:B.p-1630-c5            0.076684  0.126553     0.54629           1</span></span>
+<span><span class="st">Species:B.producta            -0.027581  0.136864     0.84077           1</span></span>
+<span><span class="st">Species:B.pullicaecorum        0.179210  0.107959    0.102316           1</span></span>
+<span><span class="st">Species:B.uniformis           -0.548790  0.197396  0.00603503    0.190171</span></span>
+<span><span class="st">Species:C.aerofaciens         -0.102138  0.193276    0.597859           1</span></span>
+<span><span class="st">Species:C.catus                0.085568  0.111178    0.443114           1</span></span>
+<span><span class="st">Species:C.celatum              0.158988  0.163219    0.332117           1</span></span>
+<span><span class="st">Species:C.citroniae            0.042868  0.102149    0.677371           1</span></span>
+<span><span class="st">Species:C.eutactus            -0.286927  0.160826   0.0768554           1</span></span>
+<span><span class="st">Species:C.ramosum             -0.288961  0.100640   0.0082088    0.238019</span></span>
+<span><span class="st">Species:C.spiroforme           0.578648  0.113413  8.5464e-06  0.00090863</span></span>
+<span><span class="st">Species:D.D168                 0.022826  0.106680    0.831892           1</span></span>
+<span><span class="st">Species:D.formicigenerans      0.200451  0.136069    0.142258           1</span></span>
+<span><span class="st">Species:E.biforme              0.358260  0.160347   0.0265885    0.556816</span></span>
+<span><span class="st">Species:E.cylindroides        -0.558723  0.125475 6.15298e-05  0.00436112</span></span>
+<span><span class="st">Species:E.dolichum            -0.260641  0.117486   0.0325707    0.629606</span></span>
+<span><span class="st">Species:F.prausnitzii          0.200134  0.159720    0.211478           1</span></span>
+<span><span class="st">Species:G.formicilis           0.087670  0.142177    0.538135           1</span></span>
+<span><span class="st">Species:H.parainfluenzae       0.392349  0.132730   0.0047452    0.159315</span></span>
+<span><span class="st">Species:P.copri                0.464500  0.325332    0.155024           1</span></span>
+<span><span class="st">Species:P.distasonis           0.083560  0.112263    0.459537           1</span></span>
+<span><span class="st">Species:P.stercorea            0.125293  0.197275    0.526332           1</span></span>
+<span><span class="st">Species:R.bromii              -0.048191  0.163927    0.769201           1</span></span>
+<span><span class="st">Species:R.callidus            -0.327780  0.126911   0.0110446    0.281817</span></span>
+<span><span class="st">Species:R.faecis              -0.072374  0.143789    0.615246           1</span></span>
+<span><span class="st">Species:R.flavefaciens         0.177144  0.107791    0.110407           1</span></span>
+<span><span class="st">Species:R.gnavus               0.173708  0.143126    0.226169           1</span></span>
+<span><span class="st">Species:R.torques              0.282792  0.110797   0.0132198    0.316877</span></span>
+<span><span class="st">Species:V.dispar               0.216749  0.103901   0.0473302    0.794529</span></span>
+<span><span class="st">Species:V.parvula             -0.122233  0.100011    0.233034           1</span></span>
+<span><span class="st">'</span><span class="op">)</span></span>
+<span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">st</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
+<span><span class="va">saved_diff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  lfc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">log_fc</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">saved</span><span class="op">$</span><span class="va">lfc</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  se  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">se</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">saved</span><span class="op">$</span><span class="va">se</span><span class="op">)</span> <span class="op">/</span> <span class="va">saved</span><span class="op">$</span><span class="va">se</span><span class="op">)</span>,</span>
+<span>  p   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">saved</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">/</span> <span class="va">saved</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="va">saved_diff</span></span>
+<span><span class="co">#&gt;          lfc           se            p </span></span>
+<span><span class="co">#&gt; 5.180666e-07 4.721324e-06 4.385931e-06</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>mieco <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, published <span class="op">=</span> <span class="va">saved</span><span class="op">$</span><span class="va">q</span> <span class="op">&lt;=</span> <span class="fl">0.05</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        published</span></span>
+<span><span class="co">#&gt; mieco   FALSE TRUE</span></span>
+<span><span class="co">#&gt;   FALSE   109    0</span></span>
+<span><span class="co">#&gt;   TRUE      0   10</span></span></code></pre></div>
+<p>The fold changes agree to 5e-07 (the file’s values are rounded to six
+decimals), the standard errors and p-values to a relative 5e-06, and the
+same ten taxa pass the BY adjustment. The sampling fractions agree
+too:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ref_sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`F-163` <span class="op">=</span> <span class="op">-</span><span class="fl">0.28981080677</span>, `F-165` <span class="op">=</span> <span class="op">-</span><span class="fl">0.41710139729</span>, `F-167` <span class="op">=</span> <span class="op">-</span><span class="fl">0.02076529345</span>,</span>
+<span>            `F-169` <span class="op">=</span> <span class="op">-</span><span class="fl">0.42426814012</span>, `F-171` <span class="op">=</span>  <span class="fl">0.17476499991</span>, `F-173` <span class="op">=</span>  <span class="fl">0.16817748384</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'sample_fractions'</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_sf</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_sf</span></span>
+<span><span class="co">#&gt;        F-163        F-165        F-167        F-169        F-171        F-173 </span></span>
+<span><span class="co">#&gt; 5.984895e-09 5.977263e-09 2.248640e-09 2.249325e-09 5.980590e-09 2.258494e-09</span></span></code></pre></div>
 <p>The paper names nine species and genera that differ by HIV-1 status
 and also follow the sexual exposure groups. Their p-values in the paper,
 and the coefficients and p-values in the authors’ result file, against
 mieco:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">status_pub</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">taxon                    paper_p  lfc        p</span></span>
 <span><span class="st">Species:A.muciniphila    0.043   -0.3718620  4.335843e-02</span></span>
@@ -837,27 +1000,27 @@ mieco:</p>
 <span>            <span class="st">'Species:B.caccae'</span><span class="op">)</span>   <span class="co"># BY-adjusted p &lt;= 0.05 in the authors' result file</span></span>
 <span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">status_pub</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">st</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>taxon <span class="op">=</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">taxon</span>, paper_p <span class="op">=</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">paper_p</span>,</span>
-<span>           published_lfc <span class="op">=</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">lfc</span>, mieco_lfc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">log_fc</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>           published_lfc <span class="op">=</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">lfc</span>, mieco_lfc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">log_fc</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, <span class="fl">7</span><span class="op">)</span>,</span>
 <span>           published_p <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">status_pub</span><span class="op">$</span><span class="va">p</span>, <span class="fl">2</span><span class="op">)</span>, mieco_p <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>           published_BY <span class="op">=</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">taxon</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">pub_by</span>, mieco_BY <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">[</span><span class="va">k</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                      taxon paper_p published_lfc mieco_lfc published_p mieco_p</span></span>
-<span><span class="co">#&gt; 1    Species:A.muciniphila   0.043    -0.3718620   -0.3526     4.3e-02 0.06500</span></span>
-<span><span class="co">#&gt; 2         Species:B.caccae   0.043    -0.5026284   -0.4522     1.4e-04 0.00110</span></span>
-<span><span class="co">#&gt; 3       Species:B.fragilis   0.001    -0.3243738   -0.4456     1.4e-02 0.00160</span></span>
-<span><span class="co">#&gt; 4      Species:B.uniformis   0.006    -0.5487902   -0.6698     6.0e-03 0.00140</span></span>
-<span><span class="co">#&gt; 5        Genus:Bacteroides   0.001    -0.7753632   -0.8992     8.6e-04 0.00019</span></span>
-<span><span class="co">#&gt; 6      Genus:Butyricimonas   0.001    -0.4876095   -0.5861     1.4e-03 0.00028</span></span>
-<span><span class="co">#&gt; 7    Genus:Dehalobacterium   0.001     0.4817867    0.3423     3.4e-05 0.00400</span></span>
-<span><span class="co">#&gt; 8 Genus:Methanobrevibacter   0.006     0.5473868    0.4615     6.3e-03 0.02400</span></span>
-<span><span class="co">#&gt; 9        Genus:Odoribacter   0.013    -0.3812116   -0.4946     1.3e-02 0.00200</span></span>
+<span><span class="co">#&gt;                      taxon paper_p published_lfc  mieco_lfc published_p mieco_p</span></span>
+<span><span class="co">#&gt; 1    Species:A.muciniphila   0.043    -0.3718620 -0.3718620     4.3e-02 4.3e-02</span></span>
+<span><span class="co">#&gt; 2         Species:B.caccae   0.043    -0.5026284 -0.5026284     1.4e-04 1.4e-04</span></span>
+<span><span class="co">#&gt; 3       Species:B.fragilis   0.001    -0.3243738 -0.3243737     1.4e-02 1.4e-02</span></span>
+<span><span class="co">#&gt; 4      Species:B.uniformis   0.006    -0.5487902 -0.5487902     6.0e-03 6.0e-03</span></span>
+<span><span class="co">#&gt; 5        Genus:Bacteroides   0.001    -0.7753632 -0.7753632     8.6e-04 8.6e-04</span></span>
+<span><span class="co">#&gt; 6      Genus:Butyricimonas   0.001    -0.4876095 -0.4876094     1.4e-03 1.4e-03</span></span>
+<span><span class="co">#&gt; 7    Genus:Dehalobacterium   0.001     0.4817867  0.4817867     3.4e-05 3.4e-05</span></span>
+<span><span class="co">#&gt; 8 Genus:Methanobrevibacter   0.006     0.5473868  0.5473869     6.3e-03 6.3e-03</span></span>
+<span><span class="co">#&gt; 9        Genus:Odoribacter   0.013    -0.3812116 -0.3812115     1.3e-02 1.3e-02</span></span>
 <span><span class="co">#&gt;   published_BY mieco_BY</span></span>
 <span><span class="co">#&gt; 1        FALSE    FALSE</span></span>
 <span><span class="co">#&gt; 2         TRUE     TRUE</span></span>
 <span><span class="co">#&gt; 3        FALSE    FALSE</span></span>
 <span><span class="co">#&gt; 4        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 5        FALSE     TRUE</span></span>
-<span><span class="co">#&gt; 6        FALSE     TRUE</span></span>
-<span><span class="co">#&gt; 7         TRUE    FALSE</span></span>
+<span><span class="co">#&gt; 5        FALSE    FALSE</span></span>
+<span><span class="co">#&gt; 6        FALSE    FALSE</span></span>
+<span><span class="co">#&gt; 7         TRUE     TRUE</span></span>
 <span><span class="co">#&gt; 8        FALSE    FALSE</span></span>
 <span><span class="co">#&gt; 9        FALSE    FALSE</span></span></code></pre></div>
 <p>(The paper prints <code>p &lt; 0.001</code>, entered as 0.001 here,
@@ -865,99 +1028,41 @@ for four taxa. Its 0.043 for <em>B. caccae</em> and
 <code>&lt; 0.001</code> for <em>B. fragilis</em> don’t match the
 authors’ result file, 1.4e-4 and 0.014; they look like slips in the
 text.)</p>
-<p>For most of these taxa mieco’s fold change is about 0.11 lower. That
-is the difference between the two estimates of the status coefficient’s
-bias (<code>delta_em</code>), which is subtracted from every taxon’s
-coefficient: ANCOMBC estimated it from the ASVs, mieco from the species.
-The sampling fractions differ too, which moves each taxon a little more.
-Given the same ASV table, mieco’s estimates are ANCOMBC’s:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_asv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">asv_core</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">status</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span>,</span>
-<span>                    p_adjust <span class="op">=</span> <span class="st">'BY'</span>, sensitivity <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">ref_bias</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>        <span class="co"># reference: ANCOMBC 2.4.0, tax_level = 'Species'</span></span>
-<span>  delta_em  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05512679313</span>, <span class="op">-</span><span class="fl">0.15359211342</span>, <span class="fl">0.04677279622</span><span class="op">)</span>,</span>
-<span>  delta_wls <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05254580475</span>, <span class="op">-</span><span class="fl">0.09357455937</span>, <span class="fl">0.07554969988</span><span class="op">)</span> <span class="op">)</span></span>
-<span><span class="va">bias_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ref_bias</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_asv</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'delta_em'</span>, <span class="st">'delta_wls'</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ANCOMBC_em'</span>, <span class="st">'ANCOMBC_wls'</span>, <span class="st">'mieco_em'</span>, <span class="st">'mieco_wls'</span><span class="op">)</span></span>
-<span><span class="va">bias_cmp</span></span>
-<span><span class="co">#&gt;              ANCOMBC_em ANCOMBC_wls   mieco_em   mieco_wls</span></span>
-<span><span class="co">#&gt; (Intercept)  0.05512679  0.05254580  0.0551268  0.05254580</span></span>
-<span><span class="co">#&gt; statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357458</span></span>
-<span><span class="co">#&gt; abx_useyes   0.04677280  0.07554970  0.0467728  0.07554969</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span>   <span class="co"># mieco, from the species table</span></span>
-<span><span class="co">#&gt;  (Intercept)     statussc   abx_useyes </span></span>
-<span><span class="co">#&gt;  0.007424022 -0.039465570  0.066258479</span></span></code></pre></div>
-<p>mieco has no option to use those sampling fractions for the species
-table. The last step of ANCOM-BC2 is a least-squares fit, though, which
-base R can do: each sample’s log counts, centred per taxon over the
-nonzero values, minus mieco’s ASV-based sampling fraction, regressed on
-the design. This gives the authors’ fold changes:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.infinite</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">y</span>, <span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">y</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_asv</span>, <span class="st">'sample_fractions'</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">status</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span><span class="op">)</span></span>
-<span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">y</span>, <span class="fl">2</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">ok</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr.coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/qr-methods.html" class="external-link">qr</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="va">ok</span>, <span class="op">]</span><span class="op">)</span>, <span class="va">v</span><span class="op">[</span><span class="va">ok</span><span class="op">]</span><span class="op">)</span><span class="op">[[</span><span class="st">'statussc'</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>published <span class="op">=</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">lfc</span>, refit <span class="op">=</span> <span class="va">refit</span><span class="op">[</span><span class="va">status_pub</span><span class="op">$</span><span class="va">taxon</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                           published      refit</span></span>
-<span><span class="co">#&gt; Species:A.muciniphila    -0.3718620 -0.3718620</span></span>
-<span><span class="co">#&gt; Species:B.caccae         -0.5026284 -0.5026284</span></span>
-<span><span class="co">#&gt; Species:B.fragilis       -0.3243738 -0.3243737</span></span>
-<span><span class="co">#&gt; Species:B.uniformis      -0.5487902 -0.5487902</span></span>
-<span><span class="co">#&gt; Genus:Bacteroides        -0.7753632 -0.7753632</span></span>
-<span><span class="co">#&gt; Genus:Butyricimonas      -0.4876095 -0.4876094</span></span>
-<span><span class="co">#&gt; Genus:Dehalobacterium     0.4817867  0.4817867</span></span>
-<span><span class="co">#&gt; Genus:Methanobrevibacter  0.5473868  0.5473869</span></span>
-<span><span class="co">#&gt; Genus:Odoribacter        -0.3812116 -0.3812115</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">refit</span><span class="op">[</span><span class="va">status_pub</span><span class="op">$</span><span class="va">taxon</span><span class="op">]</span> <span class="op">-</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">lfc</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 6.604439e-08</span></span></code></pre></div>
-<p>So mieco computes what ANCOMBC computes, and the published result
-differs from mieco’s only in where the sampling fractions come from.
-Neither choice is wrong, but they are different analyses: one estimates
-the bias from 370 ASVs, the other from 119 species and higher taxa. Here
-the choice matters for the conclusions:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">'^(Species|Genus):'</span>, <span class="va">st</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
+<p>The paper’s counts of significant taxa:</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gs_st</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">'^(Species|Genus):'</span>, <span class="va">st</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>published <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>p_genus_species <span class="op">=</span> <span class="fl">30</span>, p_all <span class="op">=</span> <span class="fl">38</span>, BY <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
-<span>      mieco     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">gs</span> <span class="op">&amp;</span> <span class="va">st</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>      mieco     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">gs_st</span> <span class="op">&amp;</span> <span class="va">st</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           p_genus_species p_all BY</span></span>
 <span><span class="co">#&gt; published              30    38 10</span></span>
-<span><span class="co">#&gt; mieco                  26    35 15</span></span>
+<span><span class="co">#&gt; mieco                  30    38 10</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>published_BY <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">pub_by</span>, mieco_BY <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             mieco_BY</span></span>
 <span><span class="co">#&gt; published_BY FALSE TRUE</span></span>
-<span><span class="co">#&gt;        FALSE   103    6</span></span>
-<span><span class="co">#&gt;        TRUE      1    9</span></span>
-<span><span class="va">by_cmp</span> <span class="op">&lt;-</span> <span class="va">st</span><span class="op">[</span><span class="va">st</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">pub_by</span> <span class="op">|</span> <span class="va">st</span><span class="op">$</span><span class="va">reject</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'feature'</span>, <span class="st">'log_fc'</span>, <span class="st">'p_adjusted'</span>, <span class="st">'reject'</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">by_cmp</span><span class="op">$</span><span class="va">published_BY</span> <span class="op">&lt;-</span> <span class="va">by_cmp</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">pub_by</span></span>
-<span><span class="va">by_cmp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">by_cmp</span><span class="op">$</span><span class="va">p_adjusted</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="co">#&gt;                      feature     log_fc   p_adjusted reject published_BY</span></span>
-<span><span class="co">#&gt; 311    Family:Victivallaceae  1.3206985 3.659087e-10   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 350          Order:ML615J-28 -0.8401817 4.948511e-06   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 5       Genus:Methanosphaera -0.7704759 1.598155e-04   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 209    Family:Peptococcaceae -0.6980405 1.598155e-04   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 353 Family:[Cerasicoccaceae]  0.7422984 1.598155e-04   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 47       Species:B.eggerthii -0.7033400 1.875188e-04   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 275   Species:E.cylindroides -0.6938622 3.741825e-04   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 152       Genus:Anaerostipes -0.5583395 2.683031e-03   TRUE        FALSE</span></span>
-<span><span class="co">#&gt; 293     Species:C.spiroforme  0.5269187 6.235645e-03   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 59         Genus:Bacteroides -0.8992038 1.239528e-02   TRUE        FALSE</span></span>
-<span><span class="co">#&gt; 29       Genus:Butyricimonas -0.5860795 1.555114e-02   TRUE        FALSE</span></span>
-<span><span class="co">#&gt; 98      Family:Rikenellaceae -0.6300340 1.555114e-02   TRUE        FALSE</span></span>
-<span><span class="co">#&gt; 326          Genus:Bilophila -0.5859311 1.555114e-02   TRUE        FALSE</span></span>
-<span><span class="co">#&gt; 95           Genus:Alistipes -0.4474016 4.057242e-02   TRUE        FALSE</span></span>
-<span><span class="co">#&gt; 44          Species:B.caccae -0.4521526 4.767370e-02   TRUE         TRUE</span></span>
-<span><span class="co">#&gt; 140    Genus:Dehalobacterium  0.3422861 1.163718e-01  FALSE         TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt;        FALSE   109    0</span></span>
+<span><span class="co">#&gt;        TRUE      0   10</span></span></code></pre></div>
 <p>(The paper’s Figure 4b shows the 30 genus- and species-level taxa
-with an unadjusted p &lt; 0.05.) Of the authors’ ten taxa that pass the
-BY adjustment, mieco finds 9, and 6 more. The strongest signals
-(<em>Victivallaceae</em>, ML615J-28, <em>Methanosphaera</em>) don’t
-depend on where the bias is estimated; the taxa near the thresholds,
-such as <em>A. muciniphila</em> and <em>Dehalobacterium</em>, do.</p>
+with an unadjusted p &lt; 0.05.)</p>
+<p>Where the bias is estimated matters here. Aggregating first, and
+fitting the species table on its own, estimates the bias from the 119
+species and higher taxa rather than the 370 ASVs:</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_agg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">status</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span>, p_adjust <span class="op">=</span> <span class="st">'BY'</span>,</span>
+<span>                    sensitivity <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">st_agg</span> <span class="op">&lt;-</span> <span class="va">fit_agg</span><span class="op">[</span><span class="va">fit_agg</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'statussc'</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>ASVs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span>, species <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_agg</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                   ASVs      species</span></span>
+<span><span class="co">#&gt; (Intercept)  0.0551268  0.007424022</span></span>
+<span><span class="co">#&gt; statussc    -0.1535921 -0.039465570</span></span>
+<span><span class="co">#&gt; abx_useyes   0.0467728  0.066258479</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>median_lfc_shift <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">st_agg</span><span class="op">$</span><span class="va">log_fc</span> <span class="op">-</span> <span class="va">st</span><span class="op">$</span><span class="va">log_fc</span><span class="op">)</span>,</span>
+<span>  BY <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">st_agg</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span>, BY_published <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">st_agg</span><span class="op">$</span><span class="va">reject</span> <span class="op">&amp;</span> <span class="va">st_agg</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">pub_by</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; median_lfc_shift               BY     BY_published </span></span>
+<span><span class="co">#&gt;       -0.1133972       15.0000000        9.0000000</span></span></code></pre></div>
+<p>The status bias differs by about 0.1, which moves every taxon’s fold
+change by as much, and 15 taxa pass the BY adjustment, 9 of them the
+authors’. Neither choice is wrong, but they are different analyses; the
+paper’s is the one with <code>bias_counts</code>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -970,7 +1075,7 @@ for antibiotic use. First, ANCOMBC’s
 look absent from a group (no reads there, or a prevalence whose 95%
 lower bound is at or below zero). <code><a href="../reference/structural_zeros.html">structural_zeros()</a></code>
 computes the same, on all 241 samples:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sz</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/structural_zeros.html">structural_zeros</a></span><span class="op">(</span><span class="va">sp2</span>, <span class="va">meta</span><span class="op">$</span><span class="va">group1</span><span class="op">[</span><span class="va">keep</span><span class="op">]</span>, neg_lb <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">absent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">sz</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">sz</span>, <span class="fl">1</span>, <span class="va">any</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">absent</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">)</span><span class="op">)</span></span>
@@ -981,10 +1086,11 @@ computes the same, on all 241 samples:</p>
 <p>These ten taxa are the ones missing from the authors’ result, which
 has 109. (For HIV-1 status, no taxon that passes the prevalence filter
 is a structural zero.) ANCOMBC drops them after it has estimated the
-bias: the bias comes from all 119 taxa, and the 109 others are fitted
-with it. mieco fits the table it is given, so the same is done here by
-fitting all 119 and leaving the ten out of the result. (Dropping them
-first, which <code><a href="../reference/structural_zeros.html">structural_zeros()</a></code>’s help suggests, gives
+bias: the bias comes from the table it estimates it from (the ASVs, or
+with <code>tax_level = NULL</code> all 119 taxa), and the 109 others are
+fitted with it. <code>bias_counts</code> does the same: the 109 taxa are
+<code>counts</code>, and the table the bias comes from is
+<code>bias_counts</code>. (Dropping them and fitting the 109 alone gives
 other estimates of the bias, as shown below.)</p>
 <p>The authors tested two patterns, increasing and decreasing, each with
 G4 as the node; this is <code><a href="../reference/ancombc_global.html">ancombc_trend()</a></code>’s default. They
@@ -995,37 +1101,37 @@ used 1,000 bootstrap draws for the null distribution.</p>
 <p>As for HIV-1 status, the reference script first ran ANCOMBC on the
 aggregated table, so that both programs see the same data (237
 samples):</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m_sp</span><span class="op">$</span><span class="va">group1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">m_sp</span><span class="op">$</span><span class="va">group1</span><span class="op">)</span></span>
-<span><span class="va">fit_group_same</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">m_sp</span><span class="op">)</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">group1</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m_sp</span>,</span>
-<span>                           term <span class="op">=</span> <span class="st">'group1'</span>, p_adjust <span class="op">=</span> <span class="st">'BY'</span><span class="op">)</span></span>
+<span><span class="va">x_109</span> <span class="op">&lt;-</span> <span class="va">x_sp</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">)</span>, <span class="va">absent</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">fit_group_same</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_109</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">m_sp</span><span class="op">)</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">group1</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m_sp</span>,</span>
+<span>                           term <span class="op">=</span> <span class="st">'group1'</span>, p_adjust <span class="op">=</span> <span class="st">'BY'</span>,</span>
+<span>                           bias_counts <span class="op">=</span> <span class="va">x_sp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">m_sp</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">trend_same</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc_global.html">ancombc_trend</a></span><span class="op">(</span><span class="va">fit_group_same</span>, n_bootstraps <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">trend_same</span> <span class="op">&lt;-</span> <span class="va">trend_same</span><span class="op">[</span><span class="op">!</span><span class="va">trend_same</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">absent</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">trend_same</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 109</span></span></code></pre></div>
 <p>The biases, against those of ANCOMBC’s run, and those mieco estimates
-when the ten taxa are dropped first:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+from the 109 taxa alone:</p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_same_bias</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>   <span class="co"># reference: ANCOMBC 2.4.0, tax_level = NULL, delta_em</span></span>
 <span>  <span class="fl">0.13210738100</span>, <span class="fl">0.03041704564</span>, <span class="op">-</span><span class="fl">0.17023822562</span>, <span class="op">-</span><span class="fl">0.26798465627</span>, <span class="fl">0.05182623715</span><span class="op">)</span></span>
-<span><span class="va">fit_dropped</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">m_sp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">)</span>, <span class="va">absent</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>                        <span class="op">~</span> <span class="va">group1</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m_sp</span>, term <span class="op">=</span> <span class="st">'group1'</span>, sensitivity <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_dropped</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_109</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">m_sp</span><span class="op">)</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">group1</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m_sp</span>,</span>
+<span>                        term <span class="op">=</span> <span class="st">'group1'</span>, sensitivity <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>ANCOMBC <span class="op">=</span> <span class="va">ref_same_bias</span>,</span>
-<span>      mieco_119 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group_same</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span>,</span>
+<span>      mieco_bias_119 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group_same</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span>,</span>
 <span>      mieco_109 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_dropped</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                 ANCOMBC   mieco_119   mieco_109</span></span>
-<span><span class="co">#&gt; (Intercept)  0.13210738  0.13210739  0.13595639</span></span>
-<span><span class="co">#&gt; group1g2     0.03041705  0.03041705  0.02135507</span></span>
-<span><span class="co">#&gt; group1g3    -0.17023823 -0.17023823 -0.17024113</span></span>
-<span><span class="co">#&gt; group1g4    -0.26798466 -0.26798466 -0.25077039</span></span>
-<span><span class="co">#&gt; abx_useyes   0.05182624  0.05182623  0.06993591</span></span></code></pre></div>
-<p>mieco’s fit of the 119 taxa has ANCOMBC’s biases; the fit of the 109
-alone differs by up to 0.018, enough to move W by a few hundredths
-(below).</p>
+<span><span class="co">#&gt;                 ANCOMBC mieco_bias_119   mieco_109</span></span>
+<span><span class="co">#&gt; (Intercept)  0.13210738     0.13210739  0.13595639</span></span>
+<span><span class="co">#&gt; group1g2     0.03041705     0.03041705  0.02135507</span></span>
+<span><span class="co">#&gt; group1g3    -0.17023823    -0.17023823 -0.17024113</span></span>
+<span><span class="co">#&gt; group1g4    -0.26798466    -0.26798466 -0.25077039</span></span>
+<span><span class="co">#&gt; abx_useyes   0.05182624     0.05182623  0.06993591</span></span></code></pre></div>
+<p>With the 119 taxa as <code>bias_counts</code>, mieco has ANCOMBC’s
+biases; the fit of the 109 alone differs by up to 0.018.</p>
 <p>ANCOMBC’s trend statistic W and p-values, for all 109 taxa (with 100
 null draws, not 1,000, to keep the reference run to 20 minutes on 4
 cores; W doesn’t depend on the number of draws):</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_trend</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'taxon'</span>, <span class="st">'W'</span>, <span class="st">'p'</span><span class="op">)</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">Family:Christensenellaceae   1.243046 0.000</span></span>
 <span><span class="st">Family:Clostridiaceae        0.653457 0.180</span></span>
@@ -1140,54 +1246,50 @@ cores; W doesn’t depend on the number of draws):</p>
 <span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">ref_trend</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">trend_same</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="va">trend_w_diff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">trend_same</span><span class="op">$</span><span class="va">w</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_trend</span><span class="op">$</span><span class="va">W</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">trend_w_diff</span></span>
-<span><span class="co">#&gt; [1] 0.0007273985</span></span>
+<span><span class="co">#&gt; [1] 9.202936e-05</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>mieco <span class="op">=</span> <span class="va">trend_same</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">0.05</span>, ANCOMBC <span class="op">=</span> <span class="va">ref_trend</span><span class="op">$</span><span class="va">p</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        ANCOMBC</span></span>
 <span><span class="co">#&gt; mieco   FALSE TRUE</span></span>
-<span><span class="co">#&gt;   FALSE    86    2</span></span>
-<span><span class="co">#&gt;   TRUE      2   19</span></span></code></pre></div>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;   FALSE    86    1</span></span>
+<span><span class="co">#&gt;   TRUE      2   20</span></span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ref_trend</span><span class="op">$</span><span class="va">p</span>, <span class="va">trend_same</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, xlab <span class="op">=</span> <span class="st">'ANCOMBC 2.4.0 (100 null draws)'</span>,</span>
 <span>     ylab <span class="op">=</span> <span class="st">'mieco (1,000 bootstrap draws)'</span>, main <span class="op">=</span> <span class="st">'Trend test p-values, same table'</span>,</span>
 <span>     pch <span class="op">=</span> <span class="fl">16</span>, col <span class="op">=</span> <span class="st">'#00000080'</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, col <span class="op">=</span> <span class="st">'grey'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_human_macs_hiv_files/figure-html/trend-p-plot-1.png" class="r-plt" alt="" width="480"></p>
-<p>W agrees to 7e-04. What is left comes from <code>var_quantile</code>:
-the small variance added to every taxon’s is the 5% quantile over the
-taxa fitted, 119 in mieco’s fit and 109 in ANCOMBC’s. (ANCOMBC finds the
-constrained estimates with the CVXR solver, mieco solves the small
-quadratic programs exactly.) The p-values come from different random
-null draws, 100 of them in the reference, and agree as well as that
-allows. The BY-adjusted p-values are not compared, as mieco’s are
-adjusted over 119 taxa.</p>
+<p>W agrees to 9e-05. That is about the precision of ANCOMBC’s
+constrained estimates, which it finds with a numerical solver (CVXR’s
+ECOS), where mieco solves the small quadratic programs exactly: the
+largest differences are those of taxa whose estimates sit on a
+constraint (equal fold changes in neighbouring groups). The p-values
+come from different random null draws, 100 of them in the reference, and
+agree as well as that allows.</p>
 </div>
 <div class="section level3">
 <h3 id="against-the-published-result-1">Against the published result<a class="anchor" aria-label="anchor" href="#against-the-published-result-1"></a>
 </h3>
 <p>With the authors’ 236 samples:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span><span class="op">$</span><span class="va">group1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">group1</span><span class="op">)</span></span>
-<span><span class="va">fit_group</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">group1</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span>,</span>
-<span>                      term <span class="op">=</span> <span class="st">'group1'</span>, p_adjust <span class="op">=</span> <span class="st">'BY'</span><span class="op">)</span></span>
+<span><span class="va">fit_group</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc.html">ancombc2</a></span><span class="op">(</span><span class="va">x_109</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">group1</span> <span class="op">+</span> <span class="va">abx_use</span>, <span class="va">m</span>, term <span class="op">=</span> <span class="st">'group1'</span>,</span>
+<span>                      p_adjust <span class="op">=</span> <span class="st">'BY'</span>, bias_counts <span class="op">=</span> <span class="va">asv_core</span><span class="op">[</span><span class="va">samples</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">trend</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ancombc_global.html">ancombc_trend</a></span><span class="op">(</span><span class="va">fit_group</span>, n_bootstraps <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">trend</span> <span class="op">&lt;-</span> <span class="va">trend</span><span class="op">[</span><span class="op">!</span><span class="va">trend</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">absent</span>, <span class="op">]</span></span>
-<span><span class="va">trend</span><span class="op">$</span><span class="va">p_adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">p.adjust</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">p_value</span>, <span class="st">'BY'</span><span class="op">)</span>   <span class="co"># over the 109, as ANCOMBC</span></span>
-<span><span class="va">trend</span><span class="op">$</span><span class="va">reject</span> <span class="op">&lt;-</span> <span class="va">trend</span><span class="op">$</span><span class="va">p_adjusted</span> <span class="op">&lt;=</span> <span class="fl">0.05</span></span>
 <span><span class="va">trend</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span>, <span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt; # A data.frame: 10 × 8</span></span>
 <span><span class="co">#&gt; # ANCOM-BC2 trend test</span></span>
 <span><span class="co">#&gt;     feature                    pattern        w p_value p_adjusted reject</span></span>
 <span><span class="co">#&gt;     &lt;chr&gt;                      &lt;chr&gt;      &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span></span>
-<span><span class="co">#&gt; 20  Genus:Bacteroides          decreasing 1.24    0          0       TRUE</span></span>
-<span><span class="co">#&gt; 103 Family:Fusobacteriaceae    decreasing 1.54    0          0       TRUE</span></span>
-<span><span class="co">#&gt; 41  Family:Christensenellaceae increasing 1.24    0.002      0.383  FALSE</span></span>
-<span><span class="co">#&gt; 5   Genus:Bifidobacterium      decreasing 1.04    0.003      0.431  FALSE</span></span>
-<span><span class="co">#&gt; 47  Genus:Dehalobacterium      increasing 0.998   0.006      0.575  FALSE</span></span>
-<span><span class="co">#&gt; 43  Species:C.celatum          increasing 1       0.007      0.575  FALSE</span></span>
-<span><span class="co">#&gt; 112 Family:Desulfovibrionaceae increasing 0.951   0.007      0.575  FALSE</span></span>
-<span><span class="co">#&gt; 102 Genus:RFN20                increasing 1.05    0.012      0.862  FALSE</span></span>
-<span><span class="co">#&gt; 84  Genus:Anaerovibrio         decreasing 0.933   0.015      0.862  FALSE</span></span>
-<span><span class="co">#&gt; 35  Order:YS2                  increasing 0.984   0.016      0.862  FALSE</span></span>
+<span><span class="co">#&gt; 4   Genus:Bifidobacterium      decreasing 1.28    0          0       TRUE</span></span>
+<span><span class="co">#&gt; 18  Genus:Bacteroides          decreasing 1.4     0          0       TRUE</span></span>
+<span><span class="co">#&gt; 94  Family:Fusobacteriaceae    decreasing 1.45    0          0       TRUE</span></span>
+<span><span class="co">#&gt; 109 Species:A.muciniphila      decreasing 1.26    0.001      0.144  FALSE</span></span>
+<span><span class="co">#&gt; 17  Species:B.uniformis        decreasing 1.05    0.002      0.23   FALSE</span></span>
+<span><span class="co">#&gt; 60  Genus:Lachnospira          decreasing 0.895   0.005      0.479  FALSE</span></span>
+<span><span class="co">#&gt; 37  Family:Christensenellaceae increasing 1.07    0.006      0.493  FALSE</span></span>
+<span><span class="co">#&gt; 81  Genus:Megasphaera          decreasing 1.1     0.008      0.575  FALSE</span></span>
+<span><span class="co">#&gt; 10  Genus:Odoribacter          decreasing 0.814   0.009      0.575  FALSE</span></span>
+<span><span class="co">#&gt; 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE</span></span>
 <span><span class="co">#&gt; # … 2 more columns: passed_ss &lt;lgl&gt;, reject_robust &lt;lgl&gt;</span></span>
 <span><span class="co">#&gt; # Attributes: method, groups, alpha, p_adjust, n_bootstraps, seed,</span></span>
 <span><span class="co">#&gt; #   sensitivity, patterns, nodes, coef</span></span></code></pre></div>
@@ -1200,7 +1302,7 @@ authors’ result file. (The reference script reran the authors’ call and
 reproduced their saved estimates to 2e-9, but without the trend test:
 ANCOMBC 2.4.0 solves a small CVXR problem for every taxon, pattern and
 null draw, which with 1,000 draws would take about ten hours.)</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trend_pub</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">taxon                    pattern     W          p</span></span>
 <span><span class="st">Species:A.muciniphila    decreasing  1.2617245  0.001</span></span>
@@ -1228,88 +1330,91 @@ null draw, which with 1,000 draws would take about ten hours.)</p>
 <span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">trend_pub</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">trend</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>taxon <span class="op">=</span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">taxon</span>, published_pattern <span class="op">=</span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">pattern</span>,</span>
 <span>           mieco_pattern <span class="op">=</span> <span class="va">trend</span><span class="op">$</span><span class="va">pattern</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>,</span>
-<span>           published_W <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">trend_pub</span><span class="op">$</span><span class="va">W</span>, <span class="fl">3</span><span class="op">)</span>, mieco_W <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">w</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>           published_W <span class="op">=</span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">W</span>, mieco_W <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">w</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, <span class="fl">7</span><span class="op">)</span>,</span>
 <span>           published_p <span class="op">=</span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">p</span>, mieco_p <span class="op">=</span> <span class="va">trend</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                       taxon published_pattern mieco_pattern published_W mieco_W</span></span>
-<span><span class="co">#&gt; 1     Species:A.muciniphila        decreasing    decreasing       1.262   0.948</span></span>
-<span><span class="co">#&gt; 2     Species:A.onderdonkii        decreasing    decreasing       0.936   0.713</span></span>
-<span><span class="co">#&gt; 3        Genus:Anaerovibrio        decreasing    decreasing       0.904   0.933</span></span>
-<span><span class="co">#&gt; 4    Species:B.adolescentis        decreasing    decreasing       0.899   0.630</span></span>
-<span><span class="co">#&gt; 5          Species:B.caccae        decreasing    decreasing       0.786   0.555</span></span>
-<span><span class="co">#&gt; 6        Species:B.fragilis        decreasing    decreasing       0.849   0.862</span></span>
-<span><span class="co">#&gt; 7       Species:B.uniformis        decreasing    decreasing       1.054   0.905</span></span>
-<span><span class="co">#&gt; 8         Genus:Bacteroides        decreasing    decreasing       1.397   1.237</span></span>
-<span><span class="co">#&gt; 9     Genus:Bifidobacterium        decreasing    decreasing       1.277   1.044</span></span>
-<span><span class="co">#&gt; 10      Genus:Butyricimonas        decreasing    decreasing       0.754   0.557</span></span>
-<span><span class="co">#&gt; 11        Species:C.celatum        increasing    increasing       0.843   1.000</span></span>
-<span><span class="co">#&gt; 12    Genus:Dehalobacterium        increasing    increasing       0.833   0.998</span></span>
-<span><span class="co">#&gt; 13    Genus:Lachnobacterium        decreasing    decreasing       0.770   0.553</span></span>
-<span><span class="co">#&gt; 14        Genus:Lachnospira        decreasing    decreasing       0.895   0.699</span></span>
-<span><span class="co">#&gt; 15        Genus:Megasphaera        decreasing    decreasing       1.099   0.970</span></span>
-<span><span class="co">#&gt; 16 Genus:Methanobrevibacter        increasing    increasing       0.957   0.972</span></span>
-<span><span class="co">#&gt; 17        Genus:Odoribacter        decreasing    decreasing       0.814   0.641</span></span>
-<span><span class="co">#&gt; 18     Genus:Paraprevotella        decreasing    decreasing       0.844   0.612</span></span>
-<span><span class="co">#&gt; 19              Genus:RFN20        increasing    increasing       0.892   1.049</span></span>
-<span><span class="co">#&gt; 20      Genus:Succinivibrio        decreasing    decreasing       1.028   1.058</span></span>
-<span><span class="co">#&gt;    published_p mieco_p</span></span>
-<span><span class="co">#&gt; 1        0.001   0.027</span></span>
-<span><span class="co">#&gt; 2        0.007   0.061</span></span>
-<span><span class="co">#&gt; 3        0.009   0.015</span></span>
-<span><span class="co">#&gt; 4        0.021   0.130</span></span>
-<span><span class="co">#&gt; 5        0.030   0.140</span></span>
-<span><span class="co">#&gt; 6        0.026   0.025</span></span>
-<span><span class="co">#&gt; 7        0.000   0.020</span></span>
-<span><span class="co">#&gt; 8        0.000   0.000</span></span>
-<span><span class="co">#&gt; 9        0.000   0.003</span></span>
-<span><span class="co">#&gt; 10       0.034   0.115</span></span>
-<span><span class="co">#&gt; 11       0.018   0.007</span></span>
-<span><span class="co">#&gt; 12       0.013   0.006</span></span>
-<span><span class="co">#&gt; 13       0.029   0.142</span></span>
-<span><span class="co">#&gt; 14       0.006   0.049</span></span>
-<span><span class="co">#&gt; 15       0.006   0.023</span></span>
-<span><span class="co">#&gt; 16       0.016   0.019</span></span>
-<span><span class="co">#&gt; 17       0.015   0.071</span></span>
-<span><span class="co">#&gt; 18       0.020   0.118</span></span>
-<span><span class="co">#&gt; 19       0.021   0.012</span></span>
-<span><span class="co">#&gt; 20       0.024   0.020</span></span></code></pre></div>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;                       taxon published_pattern mieco_pattern published_W</span></span>
+<span><span class="co">#&gt; 1     Species:A.muciniphila        decreasing    decreasing   1.2617245</span></span>
+<span><span class="co">#&gt; 2     Species:A.onderdonkii        decreasing    decreasing   0.9358203</span></span>
+<span><span class="co">#&gt; 3        Genus:Anaerovibrio        decreasing    decreasing   0.9040192</span></span>
+<span><span class="co">#&gt; 4    Species:B.adolescentis        decreasing    decreasing   0.8990999</span></span>
+<span><span class="co">#&gt; 5          Species:B.caccae        decreasing    decreasing   0.7862926</span></span>
+<span><span class="co">#&gt; 6        Species:B.fragilis        decreasing    decreasing   0.8491864</span></span>
+<span><span class="co">#&gt; 7       Species:B.uniformis        decreasing    decreasing   1.0535069</span></span>
+<span><span class="co">#&gt; 8         Genus:Bacteroides        decreasing    decreasing   1.3972676</span></span>
+<span><span class="co">#&gt; 9     Genus:Bifidobacterium        decreasing    decreasing   1.2768939</span></span>
+<span><span class="co">#&gt; 10      Genus:Butyricimonas        decreasing    decreasing   0.7543569</span></span>
+<span><span class="co">#&gt; 11        Species:C.celatum        increasing    increasing   0.8429956</span></span>
+<span><span class="co">#&gt; 12    Genus:Dehalobacterium        increasing    increasing   0.8330418</span></span>
+<span><span class="co">#&gt; 13    Genus:Lachnobacterium        decreasing    decreasing   0.7695167</span></span>
+<span><span class="co">#&gt; 14        Genus:Lachnospira        decreasing    decreasing   0.8945345</span></span>
+<span><span class="co">#&gt; 15        Genus:Megasphaera        decreasing    decreasing   1.0990921</span></span>
+<span><span class="co">#&gt; 16 Genus:Methanobrevibacter        increasing    increasing   0.9574910</span></span>
+<span><span class="co">#&gt; 17        Genus:Odoribacter        decreasing    decreasing   0.8143802</span></span>
+<span><span class="co">#&gt; 18     Genus:Paraprevotella        decreasing    decreasing   0.8435218</span></span>
+<span><span class="co">#&gt; 19              Genus:RFN20        increasing    increasing   0.8915581</span></span>
+<span><span class="co">#&gt; 20      Genus:Succinivibrio        decreasing    decreasing   1.0281661</span></span>
+<span><span class="co">#&gt;      mieco_W published_p mieco_p</span></span>
+<span><span class="co">#&gt; 1  1.2617257       0.001   0.001</span></span>
+<span><span class="co">#&gt; 2  0.9358046       0.007   0.020</span></span>
+<span><span class="co">#&gt; 3  0.9040153       0.009   0.017</span></span>
+<span><span class="co">#&gt; 4  0.8990944       0.021   0.019</span></span>
+<span><span class="co">#&gt; 5  0.7862843       0.030   0.031</span></span>
+<span><span class="co">#&gt; 6  0.8491824       0.026   0.029</span></span>
+<span><span class="co">#&gt; 7  1.0535065       0.000   0.002</span></span>
+<span><span class="co">#&gt; 8  1.3972681       0.000   0.000</span></span>
+<span><span class="co">#&gt; 9  1.2768940       0.000   0.000</span></span>
+<span><span class="co">#&gt; 10 0.7543524       0.034   0.026</span></span>
+<span><span class="co">#&gt; 11 0.8429960       0.018   0.018</span></span>
+<span><span class="co">#&gt; 12 0.8330419       0.013   0.015</span></span>
+<span><span class="co">#&gt; 13 0.7695176       0.029   0.039</span></span>
+<span><span class="co">#&gt; 14 0.8945358       0.006   0.005</span></span>
+<span><span class="co">#&gt; 15 1.0990896       0.006   0.008</span></span>
+<span><span class="co">#&gt; 16 0.9575138       0.016   0.019</span></span>
+<span><span class="co">#&gt; 17 0.8143817       0.015   0.009</span></span>
+<span><span class="co">#&gt; 18 0.8435416       0.020   0.021</span></span>
+<span><span class="co">#&gt; 19 0.8915584       0.021   0.023</span></span>
+<span><span class="co">#&gt; 20 1.0282102       0.024   0.022</span></span>
+<span><span class="va">pub_w_diff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">w</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">W</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">pub_w_diff</span></span>
+<span><span class="co">#&gt; [1] 4.408107e-05</span></span></code></pre></div>
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">'^(Species|Genus):'</span>, <span class="va">trend</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>published <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>p_genus_species <span class="op">=</span> <span class="fl">20</span>, BY <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
 <span>      mieco     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">gs</span> <span class="op">&amp;</span> <span class="va">trend</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">gs</span> <span class="op">&amp;</span> <span class="va">trend</span><span class="op">$</span><span class="va">reject</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           p_genus_species BY</span></span>
 <span><span class="co">#&gt; published              20  3</span></span>
-<span><span class="co">#&gt; mieco                  15  1</span></span>
+<span><span class="co">#&gt; mieco                  20  2</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>published <span class="op">=</span> <span class="va">trend</span><span class="op">$</span><span class="va">feature</span><span class="op">[</span><span class="va">gs</span><span class="op">]</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">taxon</span>,</span>
 <span>      mieco <span class="op">=</span> <span class="va">trend</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">gs</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          mieco</span></span>
 <span><span class="co">#&gt; published FALSE TRUE</span></span>
-<span><span class="co">#&gt;     FALSE    63    2</span></span>
-<span><span class="co">#&gt;     TRUE      7   13</span></span>
+<span><span class="co">#&gt;     FALSE    65    0</span></span>
+<span><span class="co">#&gt;     TRUE      0   20</span></span>
 <span><span class="va">trend</span><span class="op">[</span><span class="va">gs</span> <span class="op">&amp;</span> <span class="va">trend</span><span class="op">$</span><span class="va">reject</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'feature'</span>, <span class="st">'pattern'</span>, <span class="st">'w'</span>, <span class="st">'p_adjusted'</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;              feature    pattern       w p_adjusted</span></span>
-<span><span class="co">#&gt; 20 Genus:Bacteroides decreasing 1.23651          0</span></span></code></pre></div>
-<p>Every one of the 20 published taxa has the same direction in mieco,
-and 13 of them have p &lt; 0.05, as do 2 other genera or species. Of the
-three that pass the BY adjustment in the paper, mieco keeps
-<em>Bacteroides</em>. The pattern of the differences is the one seen for
-HIV-1 status: most falling taxa have a smaller W in mieco, and the
-rising ones a larger W, because each group’s coefficients are shifted by
-a different estimated bias, from the species here and from the ASVs in
-the paper:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;                  feature    pattern        w p_adjusted</span></span>
+<span><span class="co">#&gt; 4  Genus:Bifidobacterium decreasing 1.276894          0</span></span>
+<span><span class="co">#&gt; 18     Genus:Bacteroides decreasing 1.397268          0</span></span></code></pre></div>
+<p>The biases are those of the authors’ call:</p>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_primary_bias</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>   <span class="co"># reference: ANCOMBC 2.4.0, tax_level = 'Species', delta_em</span></span>
 <span>  <span class="fl">0.03896768404</span>, <span class="op">-</span><span class="fl">0.05047246968</span>, <span class="op">-</span><span class="fl">0.19981628847</span>, <span class="op">-</span><span class="fl">0.08692648667</span>, <span class="fl">0.07435819486</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>ANCOMBC_asv <span class="op">=</span> <span class="va">ref_primary_bias</span>, mieco_species <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;             ANCOMBC_asv mieco_species</span></span>
-<span><span class="co">#&gt; (Intercept)  0.03896768    0.12830532</span></span>
-<span><span class="co">#&gt; group1g2    -0.05047247    0.05749534</span></span>
-<span><span class="co">#&gt; group1g3    -0.19981629   -0.17022378</span></span>
-<span><span class="co">#&gt; group1g4    -0.08692649   -0.26721907</span></span>
-<span><span class="co">#&gt; abx_useyes   0.07435819    0.04854337</span></span></code></pre></div>
-<p>The bias is subtracted from every taxon’s coefficient, so mieco’s
-bias for G4, more negative by 0.18, makes every G4 coefficient larger by
-as much. G4 is the end of both patterns, so this weakens the falling
-trends and strengthens the rising ones.</p>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>ANCOMBC <span class="op">=</span> <span class="va">ref_primary_bias</span>, mieco <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                 ANCOMBC       mieco</span></span>
+<span><span class="co">#&gt; (Intercept)  0.03896768  0.03896769</span></span>
+<span><span class="co">#&gt; group1g2    -0.05047247 -0.05047246</span></span>
+<span><span class="co">#&gt; group1g3    -0.19981629 -0.19981631</span></span>
+<span><span class="co">#&gt; group1g4    -0.08692649 -0.08692648</span></span>
+<span><span class="co">#&gt; abx_useyes   0.07435819  0.07435820</span></span></code></pre></div>
+<p>Every one of the 20 published taxa has the same direction in mieco
+and W within 4e-05 of the published value (the solver’s precision, as
+above), and 20 of them have p &lt; 0.05, as do 0 other genera or
+species. Of the three that pass the BY adjustment in the paper, mieco
+keeps Bacteroides and Bifidobacterium. The p-values are bootstrap
+estimates, from 1,000 null draws in both programs but different ones:
+<em>B. uniformis</em>, with a published p of 0 (no draw as extreme), has
+0.002 here, which is too large to pass an adjustment over 109 taxa. The
+BY decisions of the trend test depend on the draws for taxa this close
+to the edge.</p>
 </div>
 </div>
 <div class="section level2">
@@ -1356,18 +1461,20 @@ identical to vegan on the same subsample</td>
 </tr>
 <tr class="odd">
 <td align="left">ANCOM-BC2, HIV-1 status</td>
-<td align="left">10 taxa after BY adjustment</td>
-<td align="left">identical to ANCOMBC 2.4.0 on the same table; the
-published estimates use sampling fractions from the ASVs, which mieco
-reproduces (bias to 1e-7) but can’t apply to the species table; 15 taxa
-after BY adjustment, 9 of them the authors’</td>
+<td align="left">38 taxa with p &lt; 0.05 (30 genera and species), 10
+after BY adjustment</td>
+<td align="left">with the ASVs as <code>bias_counts</code>, the authors’
+saved result to 5e-07 (fold changes); 38 with p &lt; 0.05 (30 genera and
+species), 10 after BY, 10 of them the authors’; identical to ANCOMBC
+2.4.0 on the species table alone</td>
 </tr>
 <tr class="even">
 <td align="left">ANCOM-BC2 trend test</td>
 <td align="left">20 genera and species with p &lt; 0.05, 3 after BY</td>
-<td align="left">W within 7e-04 of ANCOMBC 2.4.0 on the same table; with
-the species-based sampling fractions, 13 of the 20, all in the same
-direction, 1 after BY</td>
+<td align="left">W within 4e-05 of the published values; 20 of the 20
+with p &lt; 0.05, all in the same direction, and no others; 2 of the 3
+after BY (the p-values are bootstrap estimates); W within 9e-05 of
+ANCOMBC 2.4.0 on the species table alone</td>
 </tr>
 <tr class="odd">
 <td align="left">CLME trend tests</td>
@@ -1376,24 +1483,14 @@ direction, 1 after BY</td>
 </tr>
 </tbody>
 </table>
-<p><strong>What mieco can’t do here.</strong> ANCOMBC’s
-<code>tax_level</code> estimates the sampling fractions from one table
-(the ASVs) and tests another (the species). mieco’s
-<code><a href="../reference/ancombc.html">ancombc2()</a></code> estimates them from the table it tests, and its
-documentation suggests aggregating first in place of
-<code>tax_level</code>. For these data the two give fold changes about
-0.1 apart and different lists of significant taxa, so aggregating first
-does not reproduce an analysis made with <code>tax_level</code>. A way
-to fit one table with the sampling fractions of another, as the base R
-refit above does, would close the gap.</p>
-<p>In the same way, ANCOMBC estimates the bias before it drops the
-structural zeros, from all the taxa that pass <code>prv_cut</code>. With
-mieco the user drops them, and if that is done before the fit, as
-<code><a href="../reference/structural_zeros.html">structural_zeros()</a></code>’s help suggests, the bias is estimated
-from fewer taxa than ANCOMBC uses. Fitting all the taxa and dropping the
-structural zeros from the result, as above, matches ANCOMBC, apart from
-the <code>var_quantile</code> term and the multiple-testing adjustment,
-which then run over the larger set.</p>
+<p><strong>What mieco can’t do here.</strong> ANCOMBC’s preprocessing
+(<code>prv_cut</code>, <code>lib_cut</code>, <code>struc_zero</code>) is
+done by hand, as above, and <code>tax_level</code> is
+<code>bias_counts</code> with a table aggregated by
+<code><a href="../reference/count_rollup.html">count_rollup()</a></code>. ANCOMBC 2.4.0’s own sensitivity filter
+(pseudocounts in place of the species table’s zeros, with the sampling
+fractions kept) is not offered: mieco’s follows ANCOMBC 2.10.1 and
+later. The CLME trend tests of alpha diversity are not in mieco.</p>
 <p>The paper’s other analyses (cytokines, mediation analysis, SECOM
 correlation networks) were not attempted.</p>
 </div>
@@ -1402,7 +1499,7 @@ correlation networks) were not attempted.</p>
 </h2>
 <p>The deterministic agreements above, as assertions (the page fails to
 build if any of them breaks):</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">data_check</span><span class="op">$</span><span class="va">published</span>, <span class="va">data_check</span><span class="op">$</span><span class="va">mieco</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">mieco_sp</span>, <span class="va">ref_sp</span><span class="op">)</span>,</span>
@@ -1421,9 +1518,16 @@ build if any of them breaks):</p>
 <span>  <span class="va">status_diff</span><span class="op">[[</span><span class="st">'p'</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">1e-4</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">[</span>, <span class="st">'mieco_em'</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">[</span>, <span class="st">'ANCOMBC_em'</span><span class="op">]</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">[</span>, <span class="st">'mieco_wls'</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">[</span>, <span class="st">'ANCOMBC_wls'</span><span class="op">]</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">refit</span><span class="op">[</span><span class="va">status_pub</span><span class="op">$</span><span class="va">taxon</span><span class="op">]</span> <span class="op">-</span> <span class="va">status_pub</span><span class="op">$</span><span class="va">lfc</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-6</span>,</span>
-<span>  <span class="va">trend_w_diff</span> <span class="op">&lt;</span> <span class="fl">2e-3</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group_same</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span>, <span class="va">ref_same_bias</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span></span>
+<span>  <span class="va">saved_diff</span><span class="op">[[</span><span class="st">'lfc'</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">1e-5</span>,</span>
+<span>  <span class="va">saved_diff</span><span class="op">[[</span><span class="st">'se'</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">1e-4</span>,</span>
+<span>  <span class="va">saved_diff</span><span class="op">[[</span><span class="st">'p'</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">1e-4</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">st</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span><span class="op">]</span>, <span class="va">saved</span><span class="op">$</span><span class="va">q</span> <span class="op">&lt;=</span> <span class="fl">0.05</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'sample_fractions'</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_sf</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_sf</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-7</span>,</span>
+<span>  <span class="va">trend_w_diff</span> <span class="op">&lt;</span> <span class="fl">2e-4</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group_same</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span>, <span class="va">ref_same_bias</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_group</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span>, <span class="va">ref_primary_bias</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
+<span>  <span class="va">pub_w_diff</span> <span class="op">&lt;</span> <span class="fl">1e-4</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">pattern</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">trend_pub</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">trend</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span><span class="op">]</span>, <span class="va">trend_pub</span><span class="op">$</span><span class="va">pattern</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

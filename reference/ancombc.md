@@ -38,6 +38,7 @@ ancombc2(
   margin = 1L,
   pseudocount = 0,
   zeros = NULL,
+  bias_counts = NULL,
   var_quantile = 0.05,
   max_iters = 100L,
   tol = 1e-05,
@@ -173,6 +174,23 @@ ancombc2(
   CPU cores this R process may use, within any limits set on it. Results
   are the same for any `cpus`.
 
+- bias_counts:
+
+  `ancombc2()` only: the table to estimate the biases and the sampling
+  fractions from, when it isn't `counts`: `NULL` (the default) for
+  `counts` itself, or a table of the same samples with other features,
+  such as the ASVs that `counts`' genera were summed from (ANCOMBC's
+  `data`, with `counts` its `aggregate_data` or `tax_level`;
+  scikit-bio's `aggregator`). Its samples are matched to those of
+  `counts` by name when both have names (others are left out), else by
+  position; it is read with `margin`, unless it is an object that sets
+  its own. It must be on the scale of `counts`, as the sampling
+  fractions it gives are subtracted from the logs of `counts`: the
+  counts that `counts` was summed or filtered from, not proportions or a
+  table rarefied separately. Each `pseudocount` (and each of
+  `sensitivity`'s) is added to both tables. Not with `zeros`, which
+  closes `counts` to proportions. See **The bias table**.
+
 - var_quantile:
 
   `ancombc2()` only: the quantile of each covariate's coefficient
@@ -253,7 +271,8 @@ Attributes:
 - `bias`: covariates \\\times\\ 3, each covariate's estimated bias
   (`delta_em`, subtracted from the coefficients), its weighted least
   squares estimate (`delta_wls`) and that estimate's variance
-  (`var_delta`); `n_iters`: the EM iterations run per covariate.
+  (`var_delta`); `n_iters`: the EM iterations run per covariate. With
+  `bias_counts`, these are of its fit.
 
 - Per feature (named by feature), for the effect and MA plots
   ([ancombc_plots](https://cmmr.github.io/mieco/reference/ancombc_plots.md)):
@@ -269,7 +288,7 @@ Attributes:
   observed samples.
 
 - `sample_fractions` (`ancombc2()`): each sample's estimated log
-  sampling fraction.
+  sampling fraction (from `bias_counts`, when given).
 
 - With `sensitivity`: `sensitivity`, a list of `pseudocounts` and `fits`
   (the result of the same call at each of them, without a sensitivity
@@ -316,6 +335,23 @@ rescaling some samples' abundances moves the results a little (by up to
 about 0.1 in `log_fc` in a test with 30 samples), as it does in
 scikit-bio and ANCOMBC; without missing values, any per-sample scaling
 is absorbed exactly.
+
+**The bias table.** The bias and the sampling fractions are estimated
+from the distribution of many features' coefficients: with few features
+(ANCOMBC warns below 50), such as the genera or species of a 16S study,
+the estimates are poor. `ancombc2()`'s `bias_counts` estimates them from
+a finer table of the same samples instead, the ASVs say, and fits
+`counts` with them, as ANCOMBC does with a `tax_level` or an
+`aggregate_data`: steps 1 and 2 and the sampling fractions are of
+`bias_counts`; then `counts`' logs, less those sampling fractions, are
+fitted, and their variances widened with the biases' `var_delta`. The
+features need not correspond: `counts` may be sums of `bias_counts`'
+features, some of them, or others measured in the same samples on the
+same scale. Aggregating first and calling `ancombc2()` on the sums
+instead gives other results, as the bias is then estimated from the few
+sums. `ancombc()` has no `bias_counts`: ANCOMBC's `ancombc()` estimates
+everything from the aggregated table, which is what `ancombc()` on the
+sums does.
 
 The EM stops after `max_iters` iterations even if it hasn't converged
 (`attr(, 'n_iters')` shows how many ran). Its estimate then depends on
@@ -400,10 +436,18 @@ And unlike both:
 - Zeros in `ancombc()`: scikit-bio refuses them; mieco applies its
   shared pseudocount rule (see `pseudocount`).
 
-- Not carried over: random effects (ANCOMBC's `rand_formula`),
-  scikit-bio's `aggregator`, ANCOMBC's data preprocessing (`prv_cut`,
-  `lib_cut`, `tax_level`; see the examples) and its structural-zero
-  detection (see
+- Aggregation (scikit-bio's `aggregator`, ANCOMBC's `tax_level` and
+  `aggregate_data`) is `bias_counts`: give the aggregated table as
+  `counts` and the table it came from as `bias_counts`. ANCOMBC's
+  `struc_zero` finds structural zeros in the aggregated table and leaves
+  those features out of it, not out of the table the bias comes from: to
+  do the same, find them with
+  [`structural_zeros()`](https://cmmr.github.io/mieco/reference/structural_zeros.md)
+  on `counts` and leave them out of `counts` only.
+
+- Not carried over: random effects (ANCOMBC's `rand_formula`), ANCOMBC's
+  data preprocessing (`prv_cut`, `lib_cut`; see the examples) and its
+  structural-zero detection (see
   [`structural_zeros()`](https://cmmr.github.io/mieco/reference/structural_zeros.md)).
 
 - The sensitivity analysis is on by default for `ancombc2()`, as in
@@ -556,6 +600,38 @@ methods for human gut 16S rRNA microbiome data (2026). *bioRxiv*
 #> # Attributes: method, formula, groups, alpha, p_adjust, log_base, max_iters,
 #> #   tol, var_quantile, pseudocount, coef, var, vcov, dof, design, bias,
 #> #   n_iters, resid_sd, mean, sample_fractions, n_samples, sensitivity
+
+    # Features summed into groups (genera, say), with the biases and
+    # sampling fractions estimated from the features themselves (ANCOMBC's
+    # tax_level): give the sums as `counts` and the features as
+    # `bias_counts`.
+    genus <- c('G1', 'G1', 'G2', 'G2', 'G2', 'G3', 'G3', 'G4')
+    sums  <- t(rowsum(t(x), genus))
+    ancombc2(sums, ~ status + age, meta, bias_counts = x)
+#> # A data.frame: 16 × 10
+#> # ANCOM-BC2
+#>    feature covariate       log_fc     se       w p_value p_adjusted reject
+#>    <chr>   <chr>            <dbl>  <dbl>   <dbl>   <dbl>      <dbl>  <lgl>
+#>  1 G1      (Intercept)    -0.816  0.877  -0.93    0.372      0.745   FALSE
+#>  2 G1      statusmoderate  1.71   0.597   2.86    0.0154     0.0617  FALSE
+#>  3 G1      statussevere    2.43   0.843   2.88    0.0149     0.0594  FALSE
+#>  4 G1      age            -0.0232 0.0331 -0.7     0.499      0.854   FALSE
+#>  5 G2      (Intercept)    -1.78   0.993  -1.79    0.101      0.405   FALSE
+#>  6 G2      statusmoderate  0.868  0.752   1.15    0.273      0.546   FALSE
+#>  7 G2      statussevere   -0.0122 0.865  -0.0141  0.989      0.989   FALSE
+#>  8 G2      age             0.0403 0.0363  1.11    0.291      0.854   FALSE
+#>  9 G3      (Intercept)    -0.0442 0.996  -0.0444  0.965      0.965   FALSE
+#> 10 G3      statusmoderate  0.256  0.723   0.354   0.731      0.731   FALSE
+#> 11 G3      statussevere   -0.0766 0.992  -0.0772  0.94       0.989   FALSE
+#> 12 G3      age            -0.0077 0.0407 -0.189   0.854      0.854   FALSE
+#> 13 G4      (Intercept)     0.62   1.23    0.504   0.632      0.843   FALSE
+#> 14 G4      statusmoderate -0.831  1.03   -0.806   0.451      0.601   FALSE
+#> 15 G4      statussevere   -0.351  1.48   -0.238   0.82       0.989   FALSE
+#> 16 G4      age            -0.0121 0.0573 -0.211   0.84       0.854   FALSE
+#> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
+#> # Attributes: method, formula, alpha, p_adjust, log_base, max_iters, tol,
+#> #   var_quantile, pseudocount, coef, var, vcov, dof, design, bias, n_iters,
+#> #   resid_sd, mean, sample_fractions, n_samples, sensitivity
 
     # ANCOMBC's preprocessing, done first: keep features present in at
     # least 10% of samples (prv_cut = 0.1), and samples with at least 10

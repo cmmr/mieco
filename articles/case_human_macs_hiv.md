@@ -60,8 +60,8 @@ random permutations, so they agree only roughly in any case.
 | [Samples and reads](#data) | 243 samples, 13,073,544 reads | yes, exactly |
 | [Alpha diversity](#alpha) | linear models of richness and Shannon index | yes, to the rarefaction draw; exactly on the same draw |
 | [Beta diversity](#beta) | PCoA and pairwise PERMANOVA, Bray-Curtis | yes, to the rarefaction draw; exactly on the same draw |
-| [ANCOM-BC2, HIV-1 status](#status) | taxa that differ between men who did and did not become infected | the same as ANCOMBC 2.4.0 on the same table; the published numbers estimate the bias from the ASVs, which mieco can do but can’t then apply to the species (explained below) |
-| [ANCOM-BC2 trend test](#trend) | taxa that rise or fall from G1 to G4 | the same as ANCOMBC on the same table; partly the published result, for the same reason |
+| [ANCOM-BC2, HIV-1 status](#status) | taxa that differ between men who did and did not become infected | yes: the authors’ result, with the bias estimated from the ASVs (`bias_counts`), and ANCOMBC 2.4.0’s on the species table alone |
+| [ANCOM-BC2 trend test](#trend) | taxa that rise or fall from G1 to G4 | yes, to the bootstrap draws behind the p-values |
 | Trend tests of alpha diversity | constrained linear models (CLME) | not in mieco; the reference values are listed |
 | Cytokines, mediation, SECOM networks |  | not attempted |
 
@@ -737,15 +737,14 @@ mieco follows ANCOMBC 2.10.1 and later (the whole fit at pseudocounts
 
 The authors’ own call, `tax_level = 'Species'`, gives other numbers (the
 reference script reproduces the authors’ saved result to 1e-9). With
-`tax_level`, ANCOMBC 2.4.0 does something that aggregating first
-doesn’t: it estimates each sample’s sampling fraction (the bias that
-ANCOM-BC corrects) from the **ASV** table, after the same prevalence
-filter, and chooses the samples by `lib_cut` on that table; then it fits
-the **species** table with those sampling fractions. mieco’s
-[`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md) takes
-one table, and estimates the sampling fractions from the taxa it tests.
-
-With the authors’ 236 samples:
+`tax_level`, ANCOMBC does something that aggregating first doesn’t: it
+estimates the bias and each sample’s sampling fraction from the **ASV**
+table, after the same prevalence filter, and chooses the samples by
+`lib_cut` on that table; then it fits the **species** table with those
+sampling fractions.
+[`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md) does
+the same when it is given the ASV table as `bias_counts`. With the
+authors’ 236 samples:
 
 ``` r
 
@@ -756,7 +755,8 @@ samples <- rownames(asv_core)[rowSums(asv_core) >= 1000]
 m <- meta[samples, ]
 m$status <- factor(m$status, levels = c('nc', 'sc'))
 
-fit_status <- ancombc2(x_sp[samples, ], ~ status + abx_use, m, p_adjust = 'BY')
+fit_status <- ancombc2(x_sp[samples, ], ~ status + abx_use, m, p_adjust = 'BY',
+                       bias_counts = asv_core[samples, ])
 st <- fit_status[fit_status$covariate == 'statussc', ]
 ```
 
@@ -769,11 +769,186 @@ plot(fit_status, 'statussc')
 ![](case_human_macs_hiv_files/figure-html/ancombc-volcano-1.png)
 
 The volcano plot’s subtitle counts the taxa robust to the pseudocount:
-none of the 15. mieco’s sensitivity analysis refits the whole model with
-0.1, 0.5 and 1 added to every count, which turns the many zeros of these
-taxa from missing values into small counts; each of the decisions
-changes in at least one of the refits. The paper did not use the
-sensitivity filter, so the comparisons below don’t either.
+none of the 10. mieco’s sensitivity analysis refits the whole model with
+0.1, 0.5 and 1 added to every count, of both tables, which turns the
+many zeros of these taxa from missing values into small counts; each of
+the decisions changes in at least one of the refits. The paper did not
+use the sensitivity filter, so the comparisons below don’t either.
+(ANCOMBC 2.4.0’s own filter, the `passed_ss` column of the authors’
+result file, replaced the zeros of the species table with pseudocounts
+from 0.01 to 0.5 and kept the sampling fractions; ANCOMBC 2.10.1 and
+later, and mieco, refit as described.)
+
+The biases, against those of the authors’ call:
+
+``` r
+
+ref_bias <- cbind(        # reference: ANCOMBC 2.4.0, tax_level = 'Species'
+  delta_em  = c(0.05512679313, -0.15359211342, 0.04677279622),
+  delta_wls = c(0.05254580475, -0.09357455937, 0.07554969988) )
+bias_cmp <- cbind(ref_bias, attr(fit_status, 'bias')[, c('delta_em', 'delta_wls')])
+colnames(bias_cmp) <- c('ANCOMBC_em', 'ANCOMBC_wls', 'mieco_em', 'mieco_wls')
+bias_cmp
+#>              ANCOMBC_em ANCOMBC_wls   mieco_em   mieco_wls
+#> (Intercept)  0.05512679  0.05254580  0.0551268  0.05254580
+#> statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357458
+#> abx_useyes   0.04677280  0.07554970  0.0467728  0.07554969
+```
+
+And the HIV-1 status coefficient of all 119 taxa, against the result
+file the authors saved (`status_ancombc2_species.rds`; `q` is the
+BY-adjusted p-value):
+
+``` r
+
+saved <- read.table(col.names = c('taxon', 'lfc', 'se', 'p', 'q'), text = '
+Family:Christensenellaceae     0.490278  0.221236   0.0279323    0.556816
+Family:Clostridiaceae          0.139686  0.161723    0.389548           1
+Family:Coriobacteriaceae       0.158380  0.216226    0.464804           1
+Family:Desulfovibrionaceae     0.066586  0.123257    0.590422           1
+Family:Enterobacteriaceae     -0.419874  0.240488   0.0832051           1
+Family:Erysipelotrichaceae    -0.465328  0.179134   0.0104947    0.278941
+Family:Fusobacteriaceae       -0.040103  0.136697    0.771023           1
+Family:Lachnospiraceae         0.074861  0.126988    0.556095           1
+Family:Peptococcaceae         -0.539921  0.099333 1.38583e-05  0.00126289
+Family:Peptostreptococcaceae  -0.071908  0.188819    0.703768           1
+Family:Prevotellaceae          0.189993  0.117623    0.113243           1
+Family:Rikenellaceae          -0.508770  0.166550  0.00266055   0.0998338
+Family:Ruminococcaceae         0.309614  0.170136   0.0700841     0.99258
+Family:S24-7                   0.100698  0.168146    0.550291           1
+Family:Victivallaceae          1.430423  0.131739 7.23413e-15 4.61468e-12
+Family:[Barnesiellaceae]      -0.271310  0.163989    0.101082           1
+Family:[Cerasicoccaceae]       0.816076  0.116303 7.06813e-08 1.50293e-05
+Family:[Mogibacteriaceae]      0.314874  0.161657   0.0528327    0.842554
+Family:[Paraprevotellaceae]   -0.053590  0.147322    0.716689           1
+Genus:02d06                    0.071290  0.130961    0.587706           1
+Genus:Acidaminococcus          0.015013  0.139789    0.914811           1
+Genus:Actinomyces             -0.004839  0.117487    0.967254           1
+Genus:Alistipes               -0.394859  0.115525  0.00178407   0.0758708
+Genus:Anaerostipes            -0.394498  0.121130  0.00161331   0.0735096
+Genus:Anaerotruncus            0.311100  0.097487  0.00406312    0.143993
+Genus:Anaerovibrio            -0.228319  0.121546   0.0715762     0.99258
+Genus:Bacteroides             -0.775363  0.229563 0.000862842   0.0500373
+Genus:Bifidobacterium         -0.071118  0.187755    0.705632           1
+Genus:Bilophila               -0.499071  0.147076 0.000972104   0.0516757
+Genus:Blautia                  0.125938  0.147112    0.392851           1
+Genus:Bulleidia               -0.099320  0.108616    0.364419           1
+Genus:Butyricimonas           -0.487609  0.150216  0.00143046   0.0701918
+Genus:Butyrivibrio             0.228787  0.108496   0.0437251    0.753848
+Genus:Catenibacterium          0.047604  0.174186     0.78497           1
+Genus:Christensenella          0.379268  0.107689   0.0019205   0.0765684
+Genus:Clostridium              0.198397  0.138258    0.153772           1
+Genus:Coprococcus              0.131055  0.152425     0.39079           1
+Genus:Dehalobacterium          0.481787  0.107220 3.39966e-05  0.00271082
+Genus:Desulfovibrio            0.115080  0.192417    0.550727           1
+Genus:Dialister               -0.141420  0.248822     0.57058           1
+Genus:Dorea                    0.145485  0.143011    0.310149           1
+Genus:Holdemania               0.221310  0.105157   0.0391408    0.713373
+Genus:Lachnobacterium          0.091471  0.132313    0.491946           1
+Genus:Lachnospira             -0.330953  0.175769   0.0612283    0.929947
+Genus:Megasphaera             -0.105667  0.174891    0.547099           1
+Genus:Methanobrevibacter       0.547387  0.195817  0.00626051    0.190171
+Genus:Methanosphaera          -0.686517  0.112390 2.19728e-06 0.000350412
+Genus:Mitsuokella              0.032816  0.157976    0.835854           1
+Genus:Mogibacterium            0.235786  0.156812    0.134963           1
+Genus:Odoribacter             -0.381212  0.152283   0.0134122    0.316877
+Genus:Oribacterium            -0.024977  0.136842    0.855665           1
+Genus:Oscillospira             0.090600  0.189068    0.632254           1
+Genus:Oxalobacter              0.028777  0.098165    0.770964           1
+Genus:Parabacteroides          0.006486  0.177769     0.97093           1
+Genus:Paraprevotella          -0.303430  0.157135   0.0557452    0.867319
+Genus:Peptococcus              0.131566  0.142802    0.358554           1
+Genus:Phascolarctobacterium    0.479536  0.199080   0.0169003    0.371751
+Genus:Prevotella               0.314957  0.220872    0.155755           1
+Genus:RFN20                   -0.052248  0.140358    0.712508           1
+Genus:Roseburia                0.073159  0.178394    0.682182           1
+Genus:Ruminococcus             0.033968  0.179290    0.849914           1
+Genus:SMB53                    0.273298  0.120554   0.0272699    0.556816
+Genus:Slackia                  0.145014  0.136402    0.290047           1
+Genus:Streptococcus           -0.197000  0.155019    0.206294           1
+Genus:Succinivibrio            0.088957  0.254248    0.727193           1
+Genus:Sutterella               0.244688  0.218510    0.264128           1
+Genus:Turicibacter             0.246794  0.133423   0.0675653    0.979549
+Genus:[Prevotella]             0.138752  0.207869    0.505487           1
+Genus:[Ruminococcus]           0.156678  0.148492    0.292548           1
+Genus:p-75-a5                 -0.188228  0.117300    0.114865           1
+Kingdom:Bacteria               0.086696  0.120347    0.473441           1
+Order:Bacteroidales            0.535776  0.204242  0.00955747    0.265076
+Order:Clostridiales            0.257182  0.187736    0.172073           1
+Order:ML615J-28               -0.740585  0.101405 4.81514e-08 1.50293e-05
+Order:RF32                     0.091687  0.125721    0.471884           1
+Order:RF39                     0.400243  0.202394   0.0500631    0.818857
+Order:YS2                     -0.174601  0.162954     0.28798           1
+Species:A.indistinctus        -0.145619  0.145817     0.32003           1
+Species:A.massiliensis         0.126254  0.125166    0.320249           1
+Species:A.muciniphila         -0.371862  0.180359   0.0433584    0.753848
+Species:A.onderdonkii         -0.224474  0.118513   0.0647976     0.96127
+Species:A.putredinis          -0.043869  0.154004    0.776416           1
+Species:B.adolescentis         0.017250  0.171328     0.92006           1
+Species:B.caccae              -0.502628  0.124416 0.000136804  0.00872676
+Species:B.crossotus            0.117378  0.148689    0.432925           1
+Species:B.eggerthii           -0.636283  0.113062 3.19727e-06  0.00040791
+Species:B.fragilis            -0.324374  0.128808   0.0144327     0.32881
+Species:B.obeum               -0.049565  0.145488    0.733692           1
+Species:B.ovatus              -0.354759  0.169585   0.0381422    0.713373
+Species:B.p-1630-c5            0.076684  0.126553     0.54629           1
+Species:B.producta            -0.027581  0.136864     0.84077           1
+Species:B.pullicaecorum        0.179210  0.107959    0.102316           1
+Species:B.uniformis           -0.548790  0.197396  0.00603503    0.190171
+Species:C.aerofaciens         -0.102138  0.193276    0.597859           1
+Species:C.catus                0.085568  0.111178    0.443114           1
+Species:C.celatum              0.158988  0.163219    0.332117           1
+Species:C.citroniae            0.042868  0.102149    0.677371           1
+Species:C.eutactus            -0.286927  0.160826   0.0768554           1
+Species:C.ramosum             -0.288961  0.100640   0.0082088    0.238019
+Species:C.spiroforme           0.578648  0.113413  8.5464e-06  0.00090863
+Species:D.D168                 0.022826  0.106680    0.831892           1
+Species:D.formicigenerans      0.200451  0.136069    0.142258           1
+Species:E.biforme              0.358260  0.160347   0.0265885    0.556816
+Species:E.cylindroides        -0.558723  0.125475 6.15298e-05  0.00436112
+Species:E.dolichum            -0.260641  0.117486   0.0325707    0.629606
+Species:F.prausnitzii          0.200134  0.159720    0.211478           1
+Species:G.formicilis           0.087670  0.142177    0.538135           1
+Species:H.parainfluenzae       0.392349  0.132730   0.0047452    0.159315
+Species:P.copri                0.464500  0.325332    0.155024           1
+Species:P.distasonis           0.083560  0.112263    0.459537           1
+Species:P.stercorea            0.125293  0.197275    0.526332           1
+Species:R.bromii              -0.048191  0.163927    0.769201           1
+Species:R.callidus            -0.327780  0.126911   0.0110446    0.281817
+Species:R.faecis              -0.072374  0.143789    0.615246           1
+Species:R.flavefaciens         0.177144  0.107791    0.110407           1
+Species:R.gnavus               0.173708  0.143126    0.226169           1
+Species:R.torques              0.282792  0.110797   0.0132198    0.316877
+Species:V.dispar               0.216749  0.103901   0.0473302    0.794529
+Species:V.parvula             -0.122233  0.100011    0.233034           1
+')
+k <- match(saved$taxon, st$feature)
+saved_diff <- c(
+  lfc = max(abs(st$log_fc[k] - saved$lfc)),
+  se  = max(abs(st$se[k] - saved$se) / saved$se),
+  p   = max(abs(st$p_value[k] - saved$p) / saved$p) )
+saved_diff
+#>          lfc           se            p 
+#> 5.180666e-07 4.721324e-06 4.385931e-06
+table(mieco = st$reject[k], published = saved$q <= 0.05)
+#>        published
+#> mieco   FALSE TRUE
+#>   FALSE   109    0
+#>   TRUE      0   10
+```
+
+The fold changes agree to 5e-07 (the file’s values are rounded to six
+decimals), the standard errors and p-values to a relative 5e-06, and the
+same ten taxa pass the BY adjustment. The sampling fractions agree too:
+
+``` r
+
+ref_sf <- c(`F-163` = -0.28981080677, `F-165` = -0.41710139729, `F-167` = -0.02076529345,
+            `F-169` = -0.42426814012, `F-171` =  0.17476499991, `F-173` =  0.16817748384)
+attr(fit_status, 'sample_fractions')[names(ref_sf)] - ref_sf
+#>        F-163        F-165        F-167        F-169        F-171        F-173 
+#> 5.984895e-09 5.977263e-09 2.248640e-09 2.249325e-09 5.980590e-09 2.258494e-09
+```
 
 The paper names nine species and genera that differ by HIV-1 status and
 also follow the sexual exposure groups. Their p-values in the paper, and
@@ -800,27 +975,27 @@ pub_by <- c('Family:Victivallaceae', 'Order:ML615J-28', 'Family:[Cerasicoccaceae
             'Species:B.caccae')   # BY-adjusted p <= 0.05 in the authors' result file
 k <- match(status_pub$taxon, st$feature)
 data.frame(taxon = status_pub$taxon, paper_p = status_pub$paper_p,
-           published_lfc = status_pub$lfc, mieco_lfc = round(st$log_fc[k], 4),
+           published_lfc = status_pub$lfc, mieco_lfc = round(st$log_fc[k], 7),
            published_p = signif(status_pub$p, 2), mieco_p = signif(st$p_value[k], 2),
            published_BY = status_pub$taxon %in% pub_by, mieco_BY = st$reject[k])
-#>                      taxon paper_p published_lfc mieco_lfc published_p mieco_p
-#> 1    Species:A.muciniphila   0.043    -0.3718620   -0.3526     4.3e-02 0.06500
-#> 2         Species:B.caccae   0.043    -0.5026284   -0.4522     1.4e-04 0.00110
-#> 3       Species:B.fragilis   0.001    -0.3243738   -0.4456     1.4e-02 0.00160
-#> 4      Species:B.uniformis   0.006    -0.5487902   -0.6698     6.0e-03 0.00140
-#> 5        Genus:Bacteroides   0.001    -0.7753632   -0.8992     8.6e-04 0.00019
-#> 6      Genus:Butyricimonas   0.001    -0.4876095   -0.5861     1.4e-03 0.00028
-#> 7    Genus:Dehalobacterium   0.001     0.4817867    0.3423     3.4e-05 0.00400
-#> 8 Genus:Methanobrevibacter   0.006     0.5473868    0.4615     6.3e-03 0.02400
-#> 9        Genus:Odoribacter   0.013    -0.3812116   -0.4946     1.3e-02 0.00200
+#>                      taxon paper_p published_lfc  mieco_lfc published_p mieco_p
+#> 1    Species:A.muciniphila   0.043    -0.3718620 -0.3718620     4.3e-02 4.3e-02
+#> 2         Species:B.caccae   0.043    -0.5026284 -0.5026284     1.4e-04 1.4e-04
+#> 3       Species:B.fragilis   0.001    -0.3243738 -0.3243737     1.4e-02 1.4e-02
+#> 4      Species:B.uniformis   0.006    -0.5487902 -0.5487902     6.0e-03 6.0e-03
+#> 5        Genus:Bacteroides   0.001    -0.7753632 -0.7753632     8.6e-04 8.6e-04
+#> 6      Genus:Butyricimonas   0.001    -0.4876095 -0.4876094     1.4e-03 1.4e-03
+#> 7    Genus:Dehalobacterium   0.001     0.4817867  0.4817867     3.4e-05 3.4e-05
+#> 8 Genus:Methanobrevibacter   0.006     0.5473868  0.5473869     6.3e-03 6.3e-03
+#> 9        Genus:Odoribacter   0.013    -0.3812116 -0.3812115     1.3e-02 1.3e-02
 #>   published_BY mieco_BY
 #> 1        FALSE    FALSE
 #> 2         TRUE     TRUE
 #> 3        FALSE    FALSE
 #> 4        FALSE    FALSE
-#> 5        FALSE     TRUE
-#> 6        FALSE     TRUE
-#> 7         TRUE    FALSE
+#> 5        FALSE    FALSE
+#> 6        FALSE    FALSE
+#> 7         TRUE     TRUE
 #> 8        FALSE    FALSE
 #> 9        FALSE    FALSE
 ```
@@ -830,111 +1005,50 @@ data.frame(taxon = status_pub$taxon, paper_p = status_pub$paper_p,
 authors’ result file, 1.4e-4 and 0.014; they look like slips in the
 text.)
 
-For most of these taxa mieco’s fold change is about 0.11 lower. That is
-the difference between the two estimates of the status coefficient’s
-bias (`delta_em`), which is subtracted from every taxon’s coefficient:
-ANCOMBC estimated it from the ASVs, mieco from the species. The sampling
-fractions differ too, which moves each taxon a little more. Given the
-same ASV table, mieco’s estimates are ANCOMBC’s:
+The paper’s counts of significant taxa:
 
 ``` r
 
-fit_asv <- ancombc2(asv_core[samples, ], ~ status + abx_use, m,
-                    p_adjust = 'BY', sensitivity = FALSE)
-ref_bias <- cbind(        # reference: ANCOMBC 2.4.0, tax_level = 'Species'
-  delta_em  = c(0.05512679313, -0.15359211342, 0.04677279622),
-  delta_wls = c(0.05254580475, -0.09357455937, 0.07554969988) )
-bias_cmp <- cbind(ref_bias, attr(fit_asv, 'bias')[, c('delta_em', 'delta_wls')])
-colnames(bias_cmp) <- c('ANCOMBC_em', 'ANCOMBC_wls', 'mieco_em', 'mieco_wls')
-bias_cmp
-#>              ANCOMBC_em ANCOMBC_wls   mieco_em   mieco_wls
-#> (Intercept)  0.05512679  0.05254580  0.0551268  0.05254580
-#> statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357458
-#> abx_useyes   0.04677280  0.07554970  0.0467728  0.07554969
-attr(fit_status, 'bias')[, 'delta_em']   # mieco, from the species table
-#>  (Intercept)     statussc   abx_useyes 
-#>  0.007424022 -0.039465570  0.066258479
-```
-
-mieco has no option to use those sampling fractions for the species
-table. The last step of ANCOM-BC2 is a least-squares fit, though, which
-base R can do: each sample’s log counts, centred per taxon over the
-nonzero values, minus mieco’s ASV-based sampling fraction, regressed on
-the design. This gives the authors’ fold changes:
-
-``` r
-
-y <- log(x_sp[samples, ])
-y[is.infinite(y)] <- NA
-y <- sweep(y, 2, colMeans(y, na.rm = TRUE))
-y <- y - attr(fit_asv, 'sample_fractions')[rownames(y)]
-X <- model.matrix(~ status + abx_use, m)
-refit <- apply(y, 2, function (v) {
-  ok <- !is.na(v)
-  qr.coef(qr(X[ok, ]), v[ok])[['statussc']]
-})
-cbind(published = status_pub$lfc, refit = refit[status_pub$taxon])
-#>                           published      refit
-#> Species:A.muciniphila    -0.3718620 -0.3718620
-#> Species:B.caccae         -0.5026284 -0.5026284
-#> Species:B.fragilis       -0.3243738 -0.3243737
-#> Species:B.uniformis      -0.5487902 -0.5487902
-#> Genus:Bacteroides        -0.7753632 -0.7753632
-#> Genus:Butyricimonas      -0.4876095 -0.4876094
-#> Genus:Dehalobacterium     0.4817867  0.4817867
-#> Genus:Methanobrevibacter  0.5473868  0.5473869
-#> Genus:Odoribacter        -0.3812116 -0.3812115
-max(abs(refit[status_pub$taxon] - status_pub$lfc))
-#> [1] 6.604439e-08
-```
-
-So mieco computes what ANCOMBC computes, and the published result
-differs from mieco’s only in where the sampling fractions come from.
-Neither choice is wrong, but they are different analyses: one estimates
-the bias from 370 ASVs, the other from 119 species and higher taxa. Here
-the choice matters for the conclusions:
-
-``` r
-
-gs <- grepl('^(Species|Genus):', st$feature)
+gs_st <- grepl('^(Species|Genus):', st$feature)
 rbind(published = c(p_genus_species = 30, p_all = 38, BY = 10),
-      mieco     = c(sum(gs & st$p_value < 0.05), sum(st$p_value < 0.05), sum(st$reject)))
+      mieco     = c(sum(gs_st & st$p_value < 0.05), sum(st$p_value < 0.05), sum(st$reject)))
 #>           p_genus_species p_all BY
 #> published              30    38 10
-#> mieco                  26    35 15
+#> mieco                  30    38 10
 table(published_BY = st$feature %in% pub_by, mieco_BY = st$reject)
 #>             mieco_BY
 #> published_BY FALSE TRUE
-#>        FALSE   103    6
-#>        TRUE      1    9
-by_cmp <- st[st$feature %in% pub_by | st$reject, c('feature', 'log_fc', 'p_adjusted', 'reject')]
-by_cmp$published_BY <- by_cmp$feature %in% pub_by
-by_cmp[order(by_cmp$p_adjusted), ]
-#>                      feature     log_fc   p_adjusted reject published_BY
-#> 311    Family:Victivallaceae  1.3206985 3.659087e-10   TRUE         TRUE
-#> 350          Order:ML615J-28 -0.8401817 4.948511e-06   TRUE         TRUE
-#> 5       Genus:Methanosphaera -0.7704759 1.598155e-04   TRUE         TRUE
-#> 209    Family:Peptococcaceae -0.6980405 1.598155e-04   TRUE         TRUE
-#> 353 Family:[Cerasicoccaceae]  0.7422984 1.598155e-04   TRUE         TRUE
-#> 47       Species:B.eggerthii -0.7033400 1.875188e-04   TRUE         TRUE
-#> 275   Species:E.cylindroides -0.6938622 3.741825e-04   TRUE         TRUE
-#> 152       Genus:Anaerostipes -0.5583395 2.683031e-03   TRUE        FALSE
-#> 293     Species:C.spiroforme  0.5269187 6.235645e-03   TRUE         TRUE
-#> 59         Genus:Bacteroides -0.8992038 1.239528e-02   TRUE        FALSE
-#> 29       Genus:Butyricimonas -0.5860795 1.555114e-02   TRUE        FALSE
-#> 98      Family:Rikenellaceae -0.6300340 1.555114e-02   TRUE        FALSE
-#> 326          Genus:Bilophila -0.5859311 1.555114e-02   TRUE        FALSE
-#> 95           Genus:Alistipes -0.4474016 4.057242e-02   TRUE        FALSE
-#> 44          Species:B.caccae -0.4521526 4.767370e-02   TRUE         TRUE
-#> 140    Genus:Dehalobacterium  0.3422861 1.163718e-01  FALSE         TRUE
+#>        FALSE   109    0
+#>        TRUE      0   10
 ```
 
 (The paper’s Figure 4b shows the 30 genus- and species-level taxa with
-an unadjusted p \< 0.05.) Of the authors’ ten taxa that pass the BY
-adjustment, mieco finds 9, and 6 more. The strongest signals
-(*Victivallaceae*, ML615J-28, *Methanosphaera*) don’t depend on where
-the bias is estimated; the taxa near the thresholds, such as *A.
-muciniphila* and *Dehalobacterium*, do.
+an unadjusted p \< 0.05.)
+
+Where the bias is estimated matters here. Aggregating first, and fitting
+the species table on its own, estimates the bias from the 119 species
+and higher taxa rather than the 370 ASVs:
+
+``` r
+
+fit_agg <- ancombc2(x_sp[samples, ], ~ status + abx_use, m, p_adjust = 'BY',
+                    sensitivity = FALSE)
+st_agg <- fit_agg[fit_agg$covariate == 'statussc', ]
+cbind(ASVs = attr(fit_status, 'bias')[, 'delta_em'], species = attr(fit_agg, 'bias')[, 'delta_em'])
+#>                   ASVs      species
+#> (Intercept)  0.0551268  0.007424022
+#> statussc    -0.1535921 -0.039465570
+#> abx_useyes   0.0467728  0.066258479
+c(median_lfc_shift = median(st_agg$log_fc - st$log_fc),
+  BY = sum(st_agg$reject), BY_published = sum(st_agg$reject & st_agg$feature %in% pub_by))
+#> median_lfc_shift               BY     BY_published 
+#>       -0.1133972       15.0000000        9.0000000
+```
+
+The status bias differs by about 0.1, which moves every taxon’s fold
+change by as much, and 15 taxa pass the BY adjustment, 9 of them the
+authors’. Neither choice is wrong, but they are different analyses; the
+paper’s is the one with `bias_counts`.
 
 ## ANCOM-BC2 trend test across the exposure groups
 
@@ -960,12 +1074,11 @@ intersect(absent, colnames(x_sp))
 These ten taxa are the ones missing from the authors’ result, which has
 109. (For HIV-1 status, no taxon that passes the prevalence filter is a
 structural zero.) ANCOMBC drops them after it has estimated the bias:
-the bias comes from all 119 taxa, and the 109 others are fitted with it.
-mieco fits the table it is given, so the same is done here by fitting
-all 119 and leaving the ten out of the result. (Dropping them first,
-which
-[`structural_zeros()`](https://cmmr.github.io/mieco/reference/structural_zeros.md)’s
-help suggests, gives other estimates of the bias, as shown below.)
+the bias comes from the table it estimates it from (the ASVs, or with
+`tax_level = NULL` all 119 taxa), and the 109 others are fitted with it.
+`bias_counts` does the same: the 109 taxa are `counts`, and the table
+the bias comes from is `bias_counts`. (Dropping them and fitting the 109
+alone gives other estimates of the bias, as shown below.)
 
 The authors tested two patterns, increasing and decreasing, each with G4
 as the node; this is
@@ -980,37 +1093,37 @@ aggregated table, so that both programs see the same data (237 samples):
 ``` r
 
 m_sp$group1 <- factor(m_sp$group1)
-fit_group_same <- ancombc2(x_sp[rownames(m_sp), ], ~ group1 + abx_use, m_sp,
-                           term = 'group1', p_adjust = 'BY')
+x_109 <- x_sp[, setdiff(colnames(x_sp), absent)]
+fit_group_same <- ancombc2(x_109[rownames(m_sp), ], ~ group1 + abx_use, m_sp,
+                           term = 'group1', p_adjust = 'BY',
+                           bias_counts = x_sp[rownames(m_sp), ])
 trend_same <- ancombc_trend(fit_group_same, n_bootstraps = 1000, seed = 123)
-trend_same <- trend_same[!trend_same$feature %in% absent, ]
 nrow(trend_same)
 #> [1] 109
 ```
 
 The biases, against those of ANCOMBC’s run, and those mieco estimates
-when the ten taxa are dropped first:
+from the 109 taxa alone:
 
 ``` r
 
 ref_same_bias <- c(   # reference: ANCOMBC 2.4.0, tax_level = NULL, delta_em
   0.13210738100, 0.03041704564, -0.17023822562, -0.26798465627, 0.05182623715)
-fit_dropped <- ancombc2(x_sp[rownames(m_sp), setdiff(colnames(x_sp), absent)],
-                        ~ group1 + abx_use, m_sp, term = 'group1', sensitivity = FALSE)
+fit_dropped <- ancombc2(x_109[rownames(m_sp), ], ~ group1 + abx_use, m_sp,
+                        term = 'group1', sensitivity = FALSE)
 cbind(ANCOMBC = ref_same_bias,
-      mieco_119 = attr(fit_group_same, 'bias')[, 'delta_em'],
+      mieco_bias_119 = attr(fit_group_same, 'bias')[, 'delta_em'],
       mieco_109 = attr(fit_dropped, 'bias')[, 'delta_em'])
-#>                 ANCOMBC   mieco_119   mieco_109
-#> (Intercept)  0.13210738  0.13210739  0.13595639
-#> group1g2     0.03041705  0.03041705  0.02135507
-#> group1g3    -0.17023823 -0.17023823 -0.17024113
-#> group1g4    -0.26798466 -0.26798466 -0.25077039
-#> abx_useyes   0.05182624  0.05182623  0.06993591
+#>                 ANCOMBC mieco_bias_119   mieco_109
+#> (Intercept)  0.13210738     0.13210739  0.13595639
+#> group1g2     0.03041705     0.03041705  0.02135507
+#> group1g3    -0.17023823    -0.17023823 -0.17024113
+#> group1g4    -0.26798466    -0.26798466 -0.25077039
+#> abx_useyes   0.05182624     0.05182623  0.06993591
 ```
 
-mieco’s fit of the 119 taxa has ANCOMBC’s biases; the fit of the 109
-alone differs by up to 0.018, enough to move W by a few hundredths
-(below).
+With the 119 taxa as `bias_counts`, mieco has ANCOMBC’s biases; the fit
+of the 109 alone differs by up to 0.018.
 
 ANCOMBC’s trend statistic W and p-values, for all 109 taxa (with 100
 null draws, not 1,000, to keep the reference run to 20 minutes on 4
@@ -1132,12 +1245,12 @@ Species:V.parvula            0.537393 0.180
 k <- match(ref_trend$taxon, trend_same$feature)
 trend_w_diff <- max(abs(trend_same$w[k] - ref_trend$W))
 trend_w_diff
-#> [1] 0.0007273985
+#> [1] 9.202936e-05
 table(mieco = trend_same$p_value[k] < 0.05, ANCOMBC = ref_trend$p < 0.05)
 #>        ANCOMBC
 #> mieco   FALSE TRUE
-#>   FALSE    86    2
-#>   TRUE      2   19
+#>   FALSE    86    1
+#>   TRUE      2   20
 ```
 
 ``` r
@@ -1150,14 +1263,13 @@ abline(0, 1, col = 'grey')
 
 ![](case_human_macs_hiv_files/figure-html/trend-p-plot-1.png)
 
-W agrees to 7e-04. What is left comes from `var_quantile`: the small
-variance added to every taxon’s is the 5% quantile over the taxa fitted,
-119 in mieco’s fit and 109 in ANCOMBC’s. (ANCOMBC finds the constrained
-estimates with the CVXR solver, mieco solves the small quadratic
-programs exactly.) The p-values come from different random null draws,
-100 of them in the reference, and agree as well as that allows. The
-BY-adjusted p-values are not compared, as mieco’s are adjusted over 119
-taxa.
+W agrees to 9e-05. That is about the precision of ANCOMBC’s constrained
+estimates, which it finds with a numerical solver (CVXR’s ECOS), where
+mieco solves the small quadratic programs exactly: the largest
+differences are those of taxa whose estimates sit on a constraint (equal
+fold changes in neighbouring groups). The p-values come from different
+random null draws, 100 of them in the reference, and agree as well as
+that allows.
 
 ### Against the published result
 
@@ -1166,27 +1278,24 @@ With the authors’ 236 samples:
 ``` r
 
 m$group1 <- factor(m$group1)
-fit_group <- ancombc2(x_sp[samples, ], ~ group1 + abx_use, m,
-                      term = 'group1', p_adjust = 'BY')
+fit_group <- ancombc2(x_109[samples, ], ~ group1 + abx_use, m, term = 'group1',
+                      p_adjust = 'BY', bias_counts = asv_core[samples, ])
 trend <- ancombc_trend(fit_group, n_bootstraps = 1000, seed = 123)
-trend <- trend[!trend$feature %in% absent, ]
-trend$p_adjusted <- p.adjust(trend$p_value, 'BY')   # over the 109, as ANCOMBC
-trend$reject <- trend$p_adjusted <= 0.05
 trend[order(trend$p_value), ][1:10, ]
 #> # A data.frame: 10 × 8
 #> # ANCOM-BC2 trend test
 #>     feature                    pattern        w p_value p_adjusted reject
 #>     <chr>                      <chr>      <dbl>   <dbl>      <dbl>  <lgl>
-#> 20  Genus:Bacteroides          decreasing 1.24    0          0       TRUE
-#> 103 Family:Fusobacteriaceae    decreasing 1.54    0          0       TRUE
-#> 41  Family:Christensenellaceae increasing 1.24    0.002      0.383  FALSE
-#> 5   Genus:Bifidobacterium      decreasing 1.04    0.003      0.431  FALSE
-#> 47  Genus:Dehalobacterium      increasing 0.998   0.006      0.575  FALSE
-#> 43  Species:C.celatum          increasing 1       0.007      0.575  FALSE
-#> 112 Family:Desulfovibrionaceae increasing 0.951   0.007      0.575  FALSE
-#> 102 Genus:RFN20                increasing 1.05    0.012      0.862  FALSE
-#> 84  Genus:Anaerovibrio         decreasing 0.933   0.015      0.862  FALSE
-#> 35  Order:YS2                  increasing 0.984   0.016      0.862  FALSE
+#> 4   Genus:Bifidobacterium      decreasing 1.28    0          0       TRUE
+#> 18  Genus:Bacteroides          decreasing 1.4     0          0       TRUE
+#> 94  Family:Fusobacteriaceae    decreasing 1.45    0          0       TRUE
+#> 109 Species:A.muciniphila      decreasing 1.26    0.001      0.144  FALSE
+#> 17  Species:B.uniformis        decreasing 1.05    0.002      0.23   FALSE
+#> 60  Genus:Lachnospira          decreasing 0.895   0.005      0.479  FALSE
+#> 37  Family:Christensenellaceae increasing 1.07    0.006      0.493  FALSE
+#> 81  Genus:Megasphaera          decreasing 1.1     0.008      0.575  FALSE
+#> 10  Genus:Odoribacter          decreasing 0.814   0.009      0.575  FALSE
+#> 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE
 #> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
 #> # Attributes: method, groups, alpha, p_adjust, n_bootstraps, seed,
 #> #   sensitivity, patterns, nodes, coef
@@ -1231,50 +1340,53 @@ pub_trend_by <- c('Species:B.uniformis', 'Genus:Bacteroides', 'Genus:Bifidobacte
 k <- match(trend_pub$taxon, trend$feature)
 data.frame(taxon = trend_pub$taxon, published_pattern = trend_pub$pattern,
            mieco_pattern = trend$pattern[k],
-           published_W = round(trend_pub$W, 3), mieco_W = round(trend$w[k], 3),
+           published_W = trend_pub$W, mieco_W = round(trend$w[k], 7),
            published_p = trend_pub$p, mieco_p = trend$p_value[k])
-#>                       taxon published_pattern mieco_pattern published_W mieco_W
-#> 1     Species:A.muciniphila        decreasing    decreasing       1.262   0.948
-#> 2     Species:A.onderdonkii        decreasing    decreasing       0.936   0.713
-#> 3        Genus:Anaerovibrio        decreasing    decreasing       0.904   0.933
-#> 4    Species:B.adolescentis        decreasing    decreasing       0.899   0.630
-#> 5          Species:B.caccae        decreasing    decreasing       0.786   0.555
-#> 6        Species:B.fragilis        decreasing    decreasing       0.849   0.862
-#> 7       Species:B.uniformis        decreasing    decreasing       1.054   0.905
-#> 8         Genus:Bacteroides        decreasing    decreasing       1.397   1.237
-#> 9     Genus:Bifidobacterium        decreasing    decreasing       1.277   1.044
-#> 10      Genus:Butyricimonas        decreasing    decreasing       0.754   0.557
-#> 11        Species:C.celatum        increasing    increasing       0.843   1.000
-#> 12    Genus:Dehalobacterium        increasing    increasing       0.833   0.998
-#> 13    Genus:Lachnobacterium        decreasing    decreasing       0.770   0.553
-#> 14        Genus:Lachnospira        decreasing    decreasing       0.895   0.699
-#> 15        Genus:Megasphaera        decreasing    decreasing       1.099   0.970
-#> 16 Genus:Methanobrevibacter        increasing    increasing       0.957   0.972
-#> 17        Genus:Odoribacter        decreasing    decreasing       0.814   0.641
-#> 18     Genus:Paraprevotella        decreasing    decreasing       0.844   0.612
-#> 19              Genus:RFN20        increasing    increasing       0.892   1.049
-#> 20      Genus:Succinivibrio        decreasing    decreasing       1.028   1.058
-#>    published_p mieco_p
-#> 1        0.001   0.027
-#> 2        0.007   0.061
-#> 3        0.009   0.015
-#> 4        0.021   0.130
-#> 5        0.030   0.140
-#> 6        0.026   0.025
-#> 7        0.000   0.020
-#> 8        0.000   0.000
-#> 9        0.000   0.003
-#> 10       0.034   0.115
-#> 11       0.018   0.007
-#> 12       0.013   0.006
-#> 13       0.029   0.142
-#> 14       0.006   0.049
-#> 15       0.006   0.023
-#> 16       0.016   0.019
-#> 17       0.015   0.071
-#> 18       0.020   0.118
-#> 19       0.021   0.012
-#> 20       0.024   0.020
+#>                       taxon published_pattern mieco_pattern published_W
+#> 1     Species:A.muciniphila        decreasing    decreasing   1.2617245
+#> 2     Species:A.onderdonkii        decreasing    decreasing   0.9358203
+#> 3        Genus:Anaerovibrio        decreasing    decreasing   0.9040192
+#> 4    Species:B.adolescentis        decreasing    decreasing   0.8990999
+#> 5          Species:B.caccae        decreasing    decreasing   0.7862926
+#> 6        Species:B.fragilis        decreasing    decreasing   0.8491864
+#> 7       Species:B.uniformis        decreasing    decreasing   1.0535069
+#> 8         Genus:Bacteroides        decreasing    decreasing   1.3972676
+#> 9     Genus:Bifidobacterium        decreasing    decreasing   1.2768939
+#> 10      Genus:Butyricimonas        decreasing    decreasing   0.7543569
+#> 11        Species:C.celatum        increasing    increasing   0.8429956
+#> 12    Genus:Dehalobacterium        increasing    increasing   0.8330418
+#> 13    Genus:Lachnobacterium        decreasing    decreasing   0.7695167
+#> 14        Genus:Lachnospira        decreasing    decreasing   0.8945345
+#> 15        Genus:Megasphaera        decreasing    decreasing   1.0990921
+#> 16 Genus:Methanobrevibacter        increasing    increasing   0.9574910
+#> 17        Genus:Odoribacter        decreasing    decreasing   0.8143802
+#> 18     Genus:Paraprevotella        decreasing    decreasing   0.8435218
+#> 19              Genus:RFN20        increasing    increasing   0.8915581
+#> 20      Genus:Succinivibrio        decreasing    decreasing   1.0281661
+#>      mieco_W published_p mieco_p
+#> 1  1.2617257       0.001   0.001
+#> 2  0.9358046       0.007   0.020
+#> 3  0.9040153       0.009   0.017
+#> 4  0.8990944       0.021   0.019
+#> 5  0.7862843       0.030   0.031
+#> 6  0.8491824       0.026   0.029
+#> 7  1.0535065       0.000   0.002
+#> 8  1.3972681       0.000   0.000
+#> 9  1.2768940       0.000   0.000
+#> 10 0.7543524       0.034   0.026
+#> 11 0.8429960       0.018   0.018
+#> 12 0.8330419       0.013   0.015
+#> 13 0.7695176       0.029   0.039
+#> 14 0.8945358       0.006   0.005
+#> 15 1.0990896       0.006   0.008
+#> 16 0.9575138       0.016   0.019
+#> 17 0.8143817       0.015   0.009
+#> 18 0.8435416       0.020   0.021
+#> 19 0.8915584       0.021   0.023
+#> 20 1.0282102       0.024   0.022
+pub_w_diff <- max(abs(trend$w[k] - trend_pub$W))
+pub_w_diff
+#> [1] 4.408107e-05
 ```
 
 ``` r
@@ -1284,43 +1396,43 @@ rbind(published = c(p_genus_species = 20, BY = 3),
       mieco     = c(sum(gs & trend$p_value < 0.05), sum(gs & trend$reject)))
 #>           p_genus_species BY
 #> published              20  3
-#> mieco                  15  1
+#> mieco                  20  2
 table(published = trend$feature[gs] %in% trend_pub$taxon,
       mieco = trend$p_value[gs] < 0.05)
 #>          mieco
 #> published FALSE TRUE
-#>     FALSE    63    2
-#>     TRUE      7   13
+#>     FALSE    65    0
+#>     TRUE      0   20
 trend[gs & trend$reject, c('feature', 'pattern', 'w', 'p_adjusted')]
-#>              feature    pattern       w p_adjusted
-#> 20 Genus:Bacteroides decreasing 1.23651          0
+#>                  feature    pattern        w p_adjusted
+#> 4  Genus:Bifidobacterium decreasing 1.276894          0
+#> 18     Genus:Bacteroides decreasing 1.397268          0
 ```
 
-Every one of the 20 published taxa has the same direction in mieco, and
-13 of them have p \< 0.05, as do 2 other genera or species. Of the three
-that pass the BY adjustment in the paper, mieco keeps *Bacteroides*. The
-pattern of the differences is the one seen for HIV-1 status: most
-falling taxa have a smaller W in mieco, and the rising ones a larger W,
-because each group’s coefficients are shifted by a different estimated
-bias, from the species here and from the ASVs in the paper:
+The biases are those of the authors’ call:
 
 ``` r
 
 ref_primary_bias <- c(   # reference: ANCOMBC 2.4.0, tax_level = 'Species', delta_em
   0.03896768404, -0.05047246968, -0.19981628847, -0.08692648667, 0.07435819486)
-cbind(ANCOMBC_asv = ref_primary_bias, mieco_species = attr(fit_group, 'bias')[, 'delta_em'])
-#>             ANCOMBC_asv mieco_species
-#> (Intercept)  0.03896768    0.12830532
-#> group1g2    -0.05047247    0.05749534
-#> group1g3    -0.19981629   -0.17022378
-#> group1g4    -0.08692649   -0.26721907
-#> abx_useyes   0.07435819    0.04854337
+cbind(ANCOMBC = ref_primary_bias, mieco = attr(fit_group, 'bias')[, 'delta_em'])
+#>                 ANCOMBC       mieco
+#> (Intercept)  0.03896768  0.03896769
+#> group1g2    -0.05047247 -0.05047246
+#> group1g3    -0.19981629 -0.19981631
+#> group1g4    -0.08692649 -0.08692648
+#> abx_useyes   0.07435819  0.07435820
 ```
 
-The bias is subtracted from every taxon’s coefficient, so mieco’s bias
-for G4, more negative by 0.18, makes every G4 coefficient larger by as
-much. G4 is the end of both patterns, so this weakens the falling trends
-and strengthens the rising ones.
+Every one of the 20 published taxa has the same direction in mieco and W
+within 4e-05 of the published value (the solver’s precision, as above),
+and 20 of them have p \< 0.05, as do 0 other genera or species. Of the
+three that pass the BY adjustment in the paper, mieco keeps Bacteroides
+and Bifidobacterium. The p-values are bootstrap estimates, from 1,000
+null draws in both programs but different ones: *B. uniformis*, with a
+published p of 0 (no draw as extreme), has 0.002 here, which is too
+large to pass an adjustment over 109 taxa. The BY decisions of the trend
+test depend on the draws for taxa this close to the edge.
 
 ## Summary
 
@@ -1330,29 +1442,18 @@ and strengthens the rising ones.
 | Species table for diversity | 128 species | identical to `microbiome::aggregate_taxa()` |
 | Alpha diversity | no group differences; antibiotics p = 0.04 for richness | same conclusions from mieco’s own rarefaction (antibiotics p = 0.1); identical to vegan and [`lm()`](https://rdrr.io/r/stats/lm.html) on the same subsample |
 | Beta diversity | PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07, 0.09 | 68.1% and 8.0%; p = 0.671, 0.07, 0.094; F and R² identical to vegan on the same subsample |
-| ANCOM-BC2, HIV-1 status | 10 taxa after BY adjustment | identical to ANCOMBC 2.4.0 on the same table; the published estimates use sampling fractions from the ASVs, which mieco reproduces (bias to 1e-7) but can’t apply to the species table; 15 taxa after BY adjustment, 9 of them the authors’ |
-| ANCOM-BC2 trend test | 20 genera and species with p \< 0.05, 3 after BY | W within 7e-04 of ANCOMBC 2.4.0 on the same table; with the species-based sampling fractions, 13 of the 20, all in the same direction, 1 after BY |
+| ANCOM-BC2, HIV-1 status | 38 taxa with p \< 0.05 (30 genera and species), 10 after BY adjustment | with the ASVs as `bias_counts`, the authors’ saved result to 5e-07 (fold changes); 38 with p \< 0.05 (30 genera and species), 10 after BY, 10 of them the authors’; identical to ANCOMBC 2.4.0 on the species table alone |
+| ANCOM-BC2 trend test | 20 genera and species with p \< 0.05, 3 after BY | W within 4e-05 of the published values; 20 of the 20 with p \< 0.05, all in the same direction, and no others; 2 of the 3 after BY (the p-values are bootstrap estimates); W within 9e-05 of ANCOMBC 2.4.0 on the species table alone |
 | CLME trend tests | not significant | not in mieco |
 
-**What mieco can’t do here.** ANCOMBC’s `tax_level` estimates the
-sampling fractions from one table (the ASVs) and tests another (the
-species). mieco’s
-[`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md)
-estimates them from the table it tests, and its documentation suggests
-aggregating first in place of `tax_level`. For these data the two give
-fold changes about 0.1 apart and different lists of significant taxa, so
-aggregating first does not reproduce an analysis made with `tax_level`.
-A way to fit one table with the sampling fractions of another, as the
-base R refit above does, would close the gap.
-
-In the same way, ANCOMBC estimates the bias before it drops the
-structural zeros, from all the taxa that pass `prv_cut`. With mieco the
-user drops them, and if that is done before the fit, as
-[`structural_zeros()`](https://cmmr.github.io/mieco/reference/structural_zeros.md)’s
-help suggests, the bias is estimated from fewer taxa than ANCOMBC uses.
-Fitting all the taxa and dropping the structural zeros from the result,
-as above, matches ANCOMBC, apart from the `var_quantile` term and the
-multiple-testing adjustment, which then run over the larger set.
+**What mieco can’t do here.** ANCOMBC’s preprocessing (`prv_cut`,
+`lib_cut`, `struc_zero`) is done by hand, as above, and `tax_level` is
+`bias_counts` with a table aggregated by
+[`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md).
+ANCOMBC 2.4.0’s own sensitivity filter (pseudocounts in place of the
+species table’s zeros, with the sampling fractions kept) is not offered:
+mieco’s follows ANCOMBC 2.10.1 and later. The CLME trend tests of alpha
+diversity are not in mieco.
 
 The paper’s other analyses (cytokines, mediation analysis, SECOM
 correlation networks) were not attempted.
@@ -1382,8 +1483,15 @@ stopifnot(
   status_diff[['p']] < 1e-4,
   all.equal(unname(bias_cmp[, 'mieco_em']), unname(bias_cmp[, 'ANCOMBC_em']), tolerance = 1e-6),
   all.equal(unname(bias_cmp[, 'mieco_wls']), unname(bias_cmp[, 'ANCOMBC_wls']), tolerance = 1e-6),
-  max(abs(refit[status_pub$taxon] - status_pub$lfc)) < 1e-6,
-  trend_w_diff < 2e-3,
-  all.equal(unname(attr(fit_group_same, 'bias')[, 'delta_em']), ref_same_bias, tolerance = 1e-6)
+  saved_diff[['lfc']] < 1e-5,
+  saved_diff[['se']] < 1e-4,
+  saved_diff[['p']] < 1e-4,
+  identical(st$reject[match(saved$taxon, st$feature)], saved$q <= 0.05),
+  max(abs(attr(fit_status, 'sample_fractions')[names(ref_sf)] - ref_sf)) < 1e-7,
+  trend_w_diff < 2e-4,
+  all.equal(unname(attr(fit_group_same, 'bias')[, 'delta_em']), ref_same_bias, tolerance = 1e-6),
+  all.equal(unname(attr(fit_group, 'bias')[, 'delta_em']), ref_primary_bias, tolerance = 1e-6),
+  pub_w_diff < 1e-4,
+  identical(trend$pattern[match(trend_pub$taxon, trend$feature)], trend_pub$pattern)
 )
 ```
